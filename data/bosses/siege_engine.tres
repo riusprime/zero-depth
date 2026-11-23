@@ -322,6 +322,10 @@ hazard = {
 }
 hazard_cause_key = &"CAUSE_SIEGE_ROCK"
 siege = {
+"beat_calm_seconds": 3.0,
+"beat_first_seconds": 6.0,
+"beat_gap_seconds": 6.0,
+"beat_late_gap_seconds": 0.0,
 "boulder_max": 4,
 "boulder_seconds": 30.0,
 "boulder_size_m": 3.0,
@@ -333,14 +337,10 @@ siege = {
 "cover_phase": 2,
 "doom_count": 1,
 "doom_delay_seconds": 1.0,
-"doom_every_seconds": 35.0,
-"doom_first_seconds": 14.0,
 "doom_late_count": 2,
 "doom_late_phase": 2,
 "doom_permille": 400,
 "doom_phase": 1,
-"lock_every_seconds": 14.0,
-"lock_first_seconds": 6.0,
 "lock_follow_permille": 800,
 "lock_hold_seconds": 0.6,
 "lock_permille": 350,

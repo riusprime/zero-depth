@@ -19,11 +19,12 @@ const ARROW := &"arrow"
 const PING := &"ping"
 const DOWN_GAP_PX := 54.0
 ## A reason whose target carries something above it has its arrow that much higher
-## (an hour orb's clock; the violet Warden's 2.2 m and her ward's dome; a boulder's 1.1 m).
+## (an hour orb's clock; the violet Warden's 2.2 m and her ward's dome; a boulder's 1.1 m; the cart).
 const DOWN_GAPS := {
 	MechanicHints.JUDGE_ORB: 132.0,
 	MechanicHints.TWINS_WARD: 150.0,
 	MechanicHints.SIEGE_BOULDER: 84.0,
+	MechanicHints.SIEGE_CART: 96.0,
 }
 
 ## reason -> bool: whether that reason's hint shows (unset: none shows).

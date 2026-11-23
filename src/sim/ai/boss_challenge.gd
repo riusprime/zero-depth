@@ -129,7 +129,8 @@ static func gap_close_due(w: World, b: int, t: BossTable) -> int:
 	if t.gap_attack < 0 or t.gap_ticks <= 0 or w.player_dead():
 		return -1
 	var k := BossTwin.own(w, b, t.gap_attack) if w.bosses.gap_t[b] >= t.gap_ticks else -1
-	return BossLens.unless_held(w, b, k)  # The Hive Lens dives in no Lattice
+	k = BossLens.unless_held(w, b, k)  # The Hive Lens dives in no Lattice
+	return BossSiege.unless_held(w, b, k)  # The Siege Engine drops no barrage on a big beat
 
 
 ## The punish attack's index when it is due now (the player stayed far long enough), else -1.

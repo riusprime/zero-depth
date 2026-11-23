@@ -55,15 +55,14 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	var st := t.siege
 	assert_not_null(st)
 	assert_eq(
-		[
-			st.lock_phase,
-			st.lock_first_ticks,
-			st.lock_every_ticks,
-			st.lock_ticks,
-			st.lock_hold_ticks
-		],
-		[1, 360, 840, 240, 36],
-		"the Target Lock: from phase 2, 6 s in, every 14 s, 4 s long, locked for the last 0.6 s"
+		[st.lock_phase, st.lock_ticks, st.lock_hold_ticks],
+		[1, 240, 36],
+		"the Target Lock: from phase 2, 4 s long, locked for the last 0.6 s"
+	)
+	assert_eq(
+		[st.beat_first_ticks, st.beat_calm_ticks, st.gap_ticks(1), st.gap_ticks(2)],
+		[360, 180, 360, 0],
+		"the beats: the first 6 s in, 3 s of calm after each, a 6 s gap in phase 2, none in phase 3"
 	)
 	assert_almost_eq(st.lock_radius_m, 2.2, 0.0001)
 	assert_eq([st.lock_follow, st.lock_hit], [800, 350])
@@ -71,8 +70,8 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	assert_eq([st.boulder_ticks, st.boulder_max], [1800, 4])
 	assert_eq([st.cover_phase, st.shock_cap], [2, 400])
 	assert_eq(
-		[st.doom_phase, st.doom_first_ticks, st.doom_every_ticks, st.carts_in(1), st.carts_in(2)],
-		[1, 840, 2100, 1, 2],
+		[st.doom_phase, st.carts_in(1), st.carts_in(2)],
+		[1, 1, 2],
 		"once in phase 2, twice in phase 3"
 	)
 	assert_eq([st.cart_hp, st.cart_ticks, st.doom_ticks, st.doom_hit], [60, 600, 60, 400])
@@ -98,8 +97,8 @@ func test_the_rules_refuse_a_bad_siege() -> void:
 		"a shell over 40 %": {"lock_permille": 401},
 		"a Doom Shell over 40 %": {"doom_permille": 500},
 		"a hold longer than the lock": {"lock_hold_seconds": 4.0},
-		"locks closer than their length": {"lock_every_seconds": 4.0},
-		"carts closer than their roll": {"doom_every_seconds": 10.5},
+		"a calm under 1 s": {"beat_calm_seconds": 0.5},
+		"a clock the beats replaced": {"lock_every_seconds": 14.0},
 		"a lock under the telegraph minimum": {"lock_seconds": 0.2},
 	}
 	for why: String in bad:
@@ -120,7 +119,7 @@ func test_the_lock_starts_on_the_hero_follows_lagging_then_holds_and_lands_tick_
 	var t0 := w.tick
 	var lock := _until(w, BossSiege.LOCK, 400)
 	assert_not_null(lock)
-	assert_eq(lock.tick, t0 + st.lock_first_ticks, "6 s into phase 2")
+	assert_eq(lock.tick, t0 + st.beat_first_ticks, "6 s into phase 2")
 	assert_eq(lock.amount, st.lock_ticks)
 	assert_eq(BossSiege.lock_centre(w), w.player_pos(), "it starts on the hero")
 	var c0 := BossSiege.lock_centre(w)
@@ -147,7 +146,9 @@ func test_the_lock_starts_on_the_hero_follows_lagging_then_holds_and_lands_tick_
 	assert_eq(shell[0].amount, 0, "the hero walked out of it")
 	assert_eq(_state(w)["lock"], {})
 	assert_eq(
-		_state(w)["lock_in"], lock.tick + st.lock_every_ticks - w.tick, "the next one 14 s on"
+		_state(w)["lock_in"],
+		shell[0].tick + st.beat_calm_ticks + st.gap_ticks(1) - w.tick,
+		"the next one after the calm and the gap"
 	)
 
 
@@ -185,15 +186,16 @@ func test_boulders_are_capped_at_four_and_crumble_after_their_time() -> void:
 	var s := SiegeLab.only(Vector2(-8, -8), Vector2(8, 0), 1, ["lock"])
 	var w: World = s[0]
 	var st := SiegeLab.siege(w, s[1])
-	st.lock_first_ticks = 1
-	st.lock_every_ticks = st.lock_ticks + 10
+	st.beat_first_ticks = 1
+	st.beat_calm_ticks = 5
+	st.beat_gap_ticks = 0
 	var spots: Array[Vector2] = [
 		Vector2(-8, -8), Vector2(-8, 0), Vector2(-8, 8), Vector2(0, -8), Vector2(0, 8)
 	]
 	var seq := 0
 	for k in spots.size():
 		w.actors.set_pos(0, spots[k])
-		var lock := _until(w, BossSiege.LOCK, st.lock_every_ticks + 5, seq)
+		var lock := _until(w, BossSiege.LOCK, st.lock_ticks + 15, seq)
 		assert_not_null(lock)
 		seq = lock.seq
 		_until(w, BossSiege.SHELL, st.lock_ticks + 2, seq)
@@ -356,17 +358,18 @@ func test_boulders_never_trap_or_seal_anyone_in() -> void:
 		var w: World = s[0]
 		var i := _i(w, s[1])
 		var st := SiegeLab.siege(w, s[1])
-		st.lock_first_ticks = 1
+		st.beat_first_ticks = 1
+		st.beat_calm_ticks = 1
+		st.beat_gap_ticks = 0
 		st.lock_ticks = 12
 		st.lock_hold_ticks = 2
-		st.lock_every_ticks = 14
 		for k in 6:
 			var p := Vector2(rng.range_int(-1150, 1150), rng.range_int(-1150, 1150)) * 0.01
 			if p.distance_to(boss) < w.actors.radius[i] + 1.0:
 				p = boss + Vector2(w.actors.radius[i] + 1.0, 0.0)
 			if EnemyAi.clear_of_walls(w, p, w.player.radius_m + 0.05):  # Never into a boulder
 				w.actors.set_pos(0, p)
-			_idle(w, st.lock_every_ticks)
+			_idle(w, 14)
 		raised += _fx(w, BossSiege.BOULDER_UP).size()
 		for e in _fx(w, BossSiege.BOULDER_UP):
 			pushed += e.amount_applied
@@ -391,14 +394,18 @@ func test_boulders_never_trap_or_seal_anyone_in() -> void:
 
 
 ## The Engine at the origin in phase index `phase`, one boulder at (5, 0) when `rock`; the hero at `hero` takes one
-## Shockwave. Returns [the HP it lost, the world].
-func _shockwave(hero: Vector2, phase: int, rock: bool, max_hp: int = SiegeLab.LONG) -> Array:
+## Shockwave (the boulder's time up `rock_left` ticks in, when set). Returns [the HP it lost, the world].
+func _shockwave(
+	hero: Vector2, phase: int, rock: bool, max_hp: int = SiegeLab.LONG, rock_left := -1
+) -> Array:
 	var s := SiegeLab.only(hero, Vector2.ZERO, phase, [])
 	var w: World = s[0]
 	w.actors.max_hp[0] = max_hp
 	w.actors.hp[0] = max_hp
 	if rock:
-		SiegeLab.boulder(w, s[1], Vector2(5, 0))
+		var row := SiegeLab.boulder(w, s[1], Vector2(5, 0))
+		if rock_left >= 0:
+			w.boss_fight.sg_b_until[row] = w.tick + rock_left
 	var i := _i(w, s[1])
 	BossLab.start(w, i, &"shockwave")
 	var lost := 0
@@ -421,12 +428,56 @@ func test_behind_a_boulder_is_safe_beside_it_is_hit_and_hugging_the_engine_no_lo
 	var beside: Array = _shockwave(Vector2(5, 4), 2, true)
 	assert_gt(beside[0], 0, "beside it: hit")
 	assert_eq((beside[1] as World).boss_fight.sg_b_x.size(), 1, "a boulder off the line stands")
-	var hug: Array = _shockwave(Vector2(0, 3.4), 2, false)
+	var hug: Array = _shockwave(Vector2(0, 3.4), 2, true)
 	assert_gt(hug[0], 0, "hugging the Engine is no longer safe")
 	var old: Array = _shockwave(Vector2(0, 3.4), 1, false)
 	assert_eq(old[0], 0, "before the last phase it keeps its safe ring")
 	var far: Array = _shockwave(Vector2(9, 0), 1, true)
 	assert_gt(far[0], 0, "and it hits the ring wherever the boulders are")
+
+
+## A point `d` m outside the edge of the boulder at (5, 0)'s shadow from the origin, 9.5 m out along that edge.
+func _by_the_edge(d: float) -> Vector2:
+	var u := Vector2(3.5, 1.5).normalized()  # The silhouette's corner farthest round from the Engine's line
+	return u * 9.5 + Vector2(-u.y, u.x) * d
+
+
+func test_a_hero_mostly_behind_a_boulder_is_covered_though_its_centre_peeks_out() -> void:
+	var r := 0.35
+	var peek: Array = _shockwave(_by_the_edge(r * 0.5), 2, true)
+	assert_eq(peek[0], 0, "its centre half a radius out of the shadow: covered")
+	# The thin line to its centre alone (the rule the owner was hit by) sees it
+	var s := SiegeLab.only(_by_the_edge(r * 0.5), Vector2.ZERO, 2, [])
+	var w: World = s[0]
+	SiegeLab.boulder(w, s[1], Vector2(5, 0))
+	assert_true(EnemyAi.sees_player(w, Vector2.ZERO), "the centre peeks out of the shadow")
+	assert_true(BossSiege.covered(w, _i(w, s[1])), "yet the body is behind the boulder")
+	var edge: Array = _shockwave(_by_the_edge(r * 0.6), 2, true)
+	assert_eq(edge[0], 0, "two fifths of its radius still in the shadow: covered")
+	var out: Array = _shockwave(_by_the_edge(r * 1.3), 2, true)
+	assert_gt(out[0], 0, "its whole body out of the shadow: hit")
+	var front: Array = _shockwave(Vector2(5, 0) + Vector2(-1.5 - r - 0.02, 0), 2, true)
+	assert_gt(front[0], 0, "in front of the boulder, on the Engine's side: hit")
+
+
+func test_a_boulder_whose_time_runs_out_in_the_windup_stands_until_the_blast() -> void:
+	var r: Array = _shockwave(Vector2(9, 0), 2, true, SiegeLab.LONG, 30)
+	var w: World = r[1]
+	assert_eq(r[0], 0, "still covered when it strikes")
+	var down := _fx(w, BossSiege.BOULDER_DOWN)
+	assert_eq(down.size(), 1)
+	assert_eq(
+		down[0].amount_applied, BossSiege.END_SHATTERED, "the blast broke it, its time did not"
+	)
+	assert_eq(_fx(w, BossSiege.SHOCKWAVE)[0].amount_applied, 1)
+	# And one off the line runs out only after the blast
+	var r2: Array = _shockwave(Vector2(0, 9), 2, true, SiegeLab.LONG, 30)
+	var w2: World = r2[1]
+	var blast := _fx(w2, BossSiege.SHOCKWAVE)[0]
+	var gone := _fx(w2, BossSiege.BOULDER_DOWN)
+	assert_eq(gone.size(), 1)
+	assert_eq(gone[0].amount_applied, BossSiege.END_EXPIRED)
+	assert_gte(gone[0].tick, blast.tick, "it waited for the blast")
 
 
 func test_one_shockwave_takes_at_most_40_percent_and_the_reader_shows_the_cover() -> void:
@@ -445,33 +496,30 @@ func test_one_shockwave_takes_at_most_40_percent_and_the_reader_shows_the_cover(
 	assert_eq(BossAi.ring_of(w, _i(w, s[1]))[1], 0.0, "its ring shows no safe inside")
 
 
-func test_a_shockwave_waits_for_cover_or_a_landed_shell() -> void:
+func test_under_the_cover_rule_a_shockwave_comes_only_as_its_beat_with_a_boulder() -> void:
 	var s := SiegeLab.only(Vector2(-11.4, 0), Vector2(6, 0), 2, [])
 	var w: World = s[0]
 	var aid: int = s[1]
 	var t := SiegeLab.table(w, aid)
+	var st := SiegeLab.siege(w, aid)
 	var k := t.attack_index(&"shockwave")
 	t.phase_attacks[2] = PackedInt32Array([k])
 	var b := BossAi.entry_of(w, _i(w, aid))
-	_idle(w, 300)
-	assert_eq(w.bosses.last_attack[b], -1, "no boulder, no Shockwave")
-	assert_gte(w.boss_fight.sg_held, 0, "held since then")
-	# A lock lands by the wall: no boulder, but a shell has landed since
-	var st := SiegeLab.siege(w, aid)
-	st.lock_phase = 2
-	st.lock_first_ticks = 1
-	_until(w, BossSiege.SHELL, st.lock_ticks + 5)
-	assert_eq(w.boss_fight.sg_b_x.size(), 0)
-	CombatLab.until(w, func(x: World) -> bool: return x.bosses.last_attack[b] == k, 30)
-	assert_eq(w.bosses.last_attack[b], k, "then it may come")
-	# With a boulder it comes at once
+	_idle(w, st.beat_first_ticks + 60)
+	assert_eq(w.bosses.last_attack[b], -1, "no boulder, no Shockwave: its beat was passed")
+	t.punish_ticks = 1
+	w.bosses.far_t[b] = 999
+	assert_eq(BossChallenge.punish_due(w, b, t), -1, "and it is never the punish")
+	# With a boulder it comes as its beat, on time
 	var s2 := SiegeLab.only(Vector2(-6, 0), Vector2(6, 0), 2, [])
 	var w2: World = s2[0]
 	SiegeLab.table(w2, s2[1]).phase_attacks[2] = PackedInt32Array([k])
 	SiegeLab.boulder(w2, s2[1], Vector2(-2, 0))
 	var b2 := BossAi.entry_of(w2, _i(w2, s2[1]))
-	CombatLab.until(w2, func(x: World) -> bool: return x.bosses.last_attack[b2] == k, 30)
+	var t0 := w2.tick
+	CombatLab.until(w2, func(x: World) -> bool: return x.bosses.last_attack[b2] == k, 400)
 	assert_eq(w2.bosses.last_attack[b2], k, "a boulder stands: it comes")
+	assert_eq(w2.tick, t0 + st.beat_first_ticks + 1, "as the phase's first beat")
 
 
 func test_the_markers_point_at_the_boulders_while_it_winds_up() -> void:
@@ -499,7 +547,7 @@ func test_the_cart_rolls_from_the_far_wall_and_the_doom_shell_fires_tick_exact()
 	var t0 := w.tick
 	var sent := _until(w, BossDoom.SENT, 900)
 	assert_not_null(sent)
-	assert_eq(sent.tick, t0 + st.doom_first_ticks, "14 s into phase 2")
+	assert_eq(sent.tick, t0 + st.beat_first_ticks, "the first beat of phase 2")
 	assert_eq(sent.pos, Vector2(-SiegeLab.HALF_M + 1.5, 0.0), "the wall farthest from the Engine")
 	w.step(InputFrame.new())
 	var ci := SiegeLab.cart(w)
@@ -568,6 +616,27 @@ func test_a_cart_destroyed_far_from_the_engine_blasts_round_itself_only() -> voi
 	assert_eq(_fx(w, BossDoom.DOOM).size(), 0, "no Doom Shell")
 
 
+func test_a_marker_follows_the_cart_while_it_rolls() -> void:
+	var s := SiegeLab.only(Vector2(-8, 3), Vector2(6, 0), 1, ["doom"])
+	var w: World = s[0]
+	assert_false(w.objectives.has(ObjectiveMarkers.SIEGE_CART), "none before a cart")
+	_until(w, BossDoom.SENT, 900)
+	_idle(w, 2)
+	var ci := SiegeLab.cart(w)
+	assert_eq(
+		w.objectives.reasons.count(String(ObjectiveMarkers.SIEGE_CART)), 1, "one, on the cart"
+	)
+	var rows := WorldReader.new(w).objectives()
+	var on_cart := false
+	for m: Dictionary in rows:
+		if m["reason"] == ObjectiveMarkers.SIEGE_CART:
+			on_cart = (m["pos"] as Vector2).distance_to(w.actors.pos(ci)) < 0.01
+	assert_true(on_cart, "where the cart is")
+	SiegeLab.break_cart(w)
+	_idle(w, 2)
+	assert_false(w.objectives.has(ObjectiveMarkers.SIEGE_CART), "gone with the cart")
+
+
 func test_a_cart_blown_up_against_the_engine_strips_its_armour_for_8_s() -> void:
 	var s := SiegeLab.only(Vector2(-8, 8), Vector2(6, 0), 1, ["doom"])
 	var w: World = s[0]
@@ -594,7 +663,7 @@ func test_carts_come_once_in_phase_2_and_twice_in_phase_3_never_with_a_shockwave
 	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom"])
 	var w: World = s[0]
 	var st := SiegeLab.siege(w, s[1])
-	_idle(w, st.doom_first_ticks + st.doom_every_ticks * 2)
+	_idle(w, 3000)
 	assert_eq(_fx(w, BossDoom.SENT).size(), 1, "one in phase 2")
 	var seq: int = w.events_since(0).back().seq if not w.events_since(0).is_empty() else 0
 	JudgeLab.set_phase(w, s[1], 2)
@@ -604,7 +673,7 @@ func test_carts_come_once_in_phase_2_and_twice_in_phase_3_never_with_a_shockwave
 	var i := _i(w, s[1])
 	var b := BossAi.entry_of(w, i)
 	var shock := t.attack_index(&"shockwave")
-	for k in st.doom_first_ticks + st.doom_every_ticks * 2:
+	for k in 4000:
 		w.step(InputFrame.new())
 		SiegeLab.take_lost(w)
 		if BossDoom.busy(w) and w.bosses.attack[b] == shock and w.actors.state[i] == S.WINDUP:
@@ -622,7 +691,7 @@ func test_everything_clears_when_the_hero_dies_and_when_the_engine_dies() -> voi
 	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom", "lock"])
 	var w: World = s[0]
 	SiegeLab.boulder(w, s[1], Vector2(-2, 6))
-	_until(w, BossDoom.SENT, 900)
+	_until(w, BossDoom.SENT, 1400)  # After the Lock, its calm and the gap
 	_idle(w, 2)
 	var walls := w.walls.size() - w.boss_fight.sg_b_x.size()
 	assert_gt(SiegeLab.cart(w), 0)
@@ -637,7 +706,7 @@ func test_everything_clears_when_the_hero_dies_and_when_the_engine_dies() -> voi
 	var s2 := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom", "lock"])
 	var w2: World = s2[0]
 	SiegeLab.boulder(w2, s2[1], Vector2(-2, 6))
-	_until(w2, BossDoom.SENT, 900)
+	_until(w2, BossDoom.SENT, 1400)  # After the Lock, its calm and the gap
 	_idle(w2, 2)
 	var cart_id := w2.boss_fight.sg_cart
 	assert_gte(cart_id, 0)
@@ -662,7 +731,7 @@ func test_a_world_without_a_siege_keeps_no_siege_state() -> void:
 
 
 ## A fight with the real data from phase 2 on, the hero walking a slow circle (too tough to die).
-func _mid_fight(seed_value: int, ticks: int = 60 * 20) -> World:
+func _mid_fight(seed_value: int, ticks: int = 60 * 22) -> World:
 	var s := SiegeLab.fight(Vector2(-6, 6), Vector2(6, 0), seed_value)
 	var w: World = s[0]
 	JudgeLab.set_phase(w, s[1], 1)
@@ -687,7 +756,7 @@ func test_deterministic_hashed_and_a_save_mid_fight_restores() -> void:
 	a.boss_fight.sg_lock_x += 0.5
 	assert_ne(a.state_hash(), before, "and the lock")
 	a.boss_fight.sg_lock_x -= 0.5
-	assert_gt(a.boss_fight.sg_b_x.size(), 0, "a boulder stands at 20 s")
+	assert_gt(a.boss_fight.sg_b_x.size(), 0, "a boulder stands at 22 s")
 	assert_gte(a.boss_fight.sg_cart_from, 0, "and a cart rolls")
 	var snap := WorldSnapshot.take(a)
 	var restored := World.from_snapshot(bytes_to_var(var_to_bytes(snap)), JudgeLab.world(7))

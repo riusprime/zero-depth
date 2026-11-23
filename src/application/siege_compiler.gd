@@ -14,9 +14,11 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	if sg.is_empty():
 		return
 	var st := BossSiegeTable.new()
+	st.beat_first_ticks = _ticks(sg, "beat_first_seconds")
+	st.beat_calm_ticks = _ticks(sg, "beat_calm_seconds")
+	st.beat_gap_ticks = _span(sg, "beat_gap_seconds")
+	st.beat_late_gap_ticks = _span(sg, "beat_late_gap_seconds")
 	st.lock_phase = _int(sg, "lock_phase")
-	st.lock_first_ticks = _ticks(sg, "lock_first_seconds")
-	st.lock_every_ticks = _ticks(sg, "lock_every_seconds")
 	st.lock_ticks = _ticks(sg, "lock_seconds")
 	st.lock_hold_ticks = _ticks(sg, "lock_hold_seconds")
 	st.lock_radius_m = SiegeRules.value(sg, "lock_radius_m")
@@ -28,8 +30,6 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	st.cover_phase = _int(sg, "cover_phase")
 	st.shock_cap = _int(sg, "shockwave_cap_permille")
 	st.doom_phase = _int(sg, "doom_phase")
-	st.doom_first_ticks = _ticks(sg, "doom_first_seconds")
-	st.doom_every_ticks = _ticks(sg, "doom_every_seconds")
 	st.doom_count = _int(sg, "doom_count")
 	st.doom_late_phase = _int(sg, "doom_late_phase")
 	st.doom_late_count = _int(sg, "doom_late_count")
@@ -59,4 +59,9 @@ static func _int(sg: Dictionary, key: String) -> int:
 
 
 static func _ticks(sg: Dictionary, key: String) -> int:
-	return maxi(1, SimTick.seconds_to_ticks(SiegeRules.value(sg, key)))
+	return maxi(1, _span(sg, key))
+
+
+## Ticks that may be none (a gap of 0 s).
+static func _span(sg: Dictionary, key: String) -> int:
+	return maxi(0, SimTick.seconds_to_ticks(SiegeRules.value(sg, key)))

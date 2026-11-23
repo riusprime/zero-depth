@@ -174,6 +174,8 @@ func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast()
 	assert_eq(view.cart_wheels(), 4, "a wagon on four wheels")
 	assert_false(BossPieceModels.get_piece(&"siege_cart").is_empty(), "the owner's cart")
 	assert_true(view.track_shown(), "its track")
+	assert_true(view.cart_glowing(), "it glows: the thing to break")
+	assert_true(SiegeCues.rolling(r), "its fuse loops while it rolls")
 	assert_almost_eq(
 		view.cast_share(), float(cart["progress"]) / 1000.0, 0.001, "the Engine's ring fills"
 	)
@@ -199,6 +201,8 @@ func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast()
 	assert_true(_until(w, r, [view, field], doom, 200), "it arrives")
 	_run(w, r, [view, field], 1)
 	assert_false(view.cart_shown(), "the cart is gone")
+	assert_false(view.cart_glowing(), "and its glow")
+	assert_false(SiegeCues.rolling(r), "and its fuse")
 	assert_true(view.doom_shown(), "the Doom Shell's cast on the Engine")
 	var fired := func() -> bool: return int(r.boss_siege()["doom"]) < 0
 	assert_true(_until(w, r, [view, field], fired, 120))
@@ -271,6 +275,23 @@ func test_the_boulders_carry_hint_arrows_without_text() -> void:
 	assert_false(MechanicHints.SIEGE_BOULDER in MechanicHints.ALWAYS, "the first two runs only")
 
 
+func test_the_rolling_cart_carries_a_hint_arrow_without_text() -> void:
+	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom"])
+	var w: World = s[0]
+	var r := WorldReader.new(w)
+	var rolling := func(x: World) -> bool: return SiegeLab.cart(x) > 0
+	assert_gte(CombatLab.until(w, rolling, 900), 0, "a cart rolls")
+	w.step(InputFrame.new())
+	var hints := ObjectiveHints.new()
+	add_child_autofree(hints)
+	var centre := hints.get_viewport().get_visible_rect().size * 0.5
+	hints.project = func(sim: Vector2) -> Vector2: return centre + sim * 10.0
+	hints.gate = func(_reason: StringName) -> bool: return true
+	hints.sync(r)
+	assert_true(hints.showing(MechanicHints.SIEGE_CART, ObjectiveHints.PING), "over the cart")
+	assert_true(ObjectiveHints.DOWN_GAPS.has(MechanicHints.SIEGE_CART), "above the wagon")
+
+
 func test_nothing_stays_once_the_fight_ends_and_reduced_motion_builds() -> void:
 	ViewPrefs.reduced_motion = true
 	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom", "lock"])
@@ -281,7 +302,7 @@ func test_nothing_stays_once_the_fight_ends_and_reduced_motion_builds() -> void:
 	var cart: SiegeCartViews = _view(SiegeCartViews, fx)
 	SiegeLab.boulder(w, s[1], Vector2(-2, 6))
 	var rolling := func() -> bool: return cart.cart_shown()
-	assert_true(_until(w, r, [field, cart], rolling, 900))
+	assert_true(_until(w, r, [field, cart], rolling, 1400))  # After the Lock, its calm and the gap
 	assert_gt(field.boulders_shown(), 0)
 	var i := _i(w, s[1])
 	w.actors.dead[i] = 1
