@@ -13,8 +13,8 @@ extends RefCounted
 const PANEL := Color("#0D1120", 0.93)
 const PANEL_EDGE := Color("#6E76A0", 0.7)
 const BACKDROP := Color("#070913", 0.62)
-const ROOM_FILL := Color("#C9CCE6", 0.08)
-const ROOM_EDGE := Color("#C9CCE6", 0.62)
+const ROOM_FILL := Color("#C9CCE6", 0.05)
+const ROOM_EDGE := Color("#C9CCE6", 0.45)
 const CURRENT_FILL := Color("#B5BDF0", 0.14)
 const CURRENT_EDGE := Color("#E4E6FF", 1.0)
 const UNEXPLORED := Color("#B5BDF0")
@@ -56,10 +56,10 @@ const GLOW_ALPHA := 0.12
 const CORNER_RADIUS := 0
 
 ## The corner map: its size and gap from the screen's top-right corner (under the shard counter), and its scale.
-const CORNER_SIZE := Vector2(300, 300)
+const CORNER_SIZE := Vector2(380, 380)
 const CORNER_TOP := 84.0
 const CORNER_RIGHT := 28.0
-const CORNER_PX_PER_M := 5.0
+const CORNER_PX_PER_M := 4.5
 ## The full map: the share of the screen it may use, and the legend's width beside it.
 const FULL_SHARE := 0.86
 const LEGEND_WIDTH := 400.0
@@ -77,8 +77,14 @@ const STUB_HEAD_M := 2.0
 const STUB_MIN_PX := 14.0
 const STUB_MAX_PX := 34.0
 ## Icon sizes in pixels at the corner map's scale (the full map grows them a little).
-const ICON := 6.0
+const ICON := 10.0
 const PLAYER_ICON := 11.0
+## The corner map's outer edge fades over this many pixels, so room lines don't stop mid-air.
+const EDGE_FADE := 24.0
+## The whole corner map's opacity while a fight is on, and the seconds it takes to get there (a steady switch under
+## reduced motion).
+const FIGHT_ALPHA := 0.4
+const FIGHT_FADE_S := 0.3
 
 
 ## Draws a line three times: a dark halo, a wide faint glow, then the line.

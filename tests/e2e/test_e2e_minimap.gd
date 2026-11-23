@@ -104,6 +104,8 @@ func test_the_corner_map_draws_the_rooms_after_walking_into_the_next_one() -> vo
 	var r := main.driver.reader
 	var start := r.floor_start_room()
 	assert_true(map.corner.layer_cached(), "the corner map uses its layer")
+	assert_eq(map.corner.size, Vector2(380, 380), "the corner map is 380 px")
+	assert_eq(map.corner_alpha(), 1.0, "calm: the map is at full strength")
 	var window := Rect2(Vector2.ZERO, map.corner.size)
 	assert_true(map.corner.layer_image_rect().size.x > 0.0, "its picture has a size")
 	var exits := map.state.unknown_doors(r)
