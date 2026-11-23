@@ -39,13 +39,22 @@ func _init() -> void:
 	name = "DoorRunes"
 
 
-## The doorway signposts and the boss room's seal heal view, under `parent`.
-static func attach(parent: Node, fx: PackFx, reader: WorldReader) -> void:
-	BossHealView.make(parent, fx, reader)
+## The doorway signposts under `parent`, watching `reader` on their own frames.
+static func attach(parent: Node, reader: WorldReader) -> DoorRuneViews:
 	var v := DoorRuneViews.new()
 	parent.add_child(v)
 	v.setup(reader)
 	v._reader = reader
+	return v
+
+
+## Rooms already entered (one byte a room, nonzero entered), as a floor resumed from a save keeps them: their runes
+## dim at once, not only the rooms the hero walks into from now on.
+func seed_visited(rooms: PackedByteArray) -> void:
+	for i in rooms.size():
+		if rooms[i] != 0:
+			_visited[i] = true
+	_apply()
 
 
 ## Which doorways get which rune: [{door, room, kind, pos}], the room being the one the rune announces and pos the

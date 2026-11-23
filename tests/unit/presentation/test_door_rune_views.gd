@@ -85,3 +85,18 @@ func test_each_kind_has_its_own_glyph() -> void:
 		var img := DoorRuneViews.glyph(k).get_image()
 		seen[img.get_data().hex_encode().sha256_text()] = true
 	assert_eq(seen.size(), DoorRuneViews.Kind.size(), "a distinct shape each")
+
+
+func test_rooms_entered_before_a_resume_start_dim() -> void:
+	var w := _world(302)
+	var reader := WorldReader.new(w)
+	var v := DoorRuneViews.new()
+	add_child_autofree(v)
+	v.setup(reader)
+	var room: int = v.runes[0]["room"]
+	var entered := PackedByteArray()
+	entered.resize(w.floor_layout.rooms.size())
+	entered[room] = 1
+	v.seed_visited(entered)
+	for i in v.runes.size():
+		assert_eq(v.is_dim(i), v.runes[i]["room"] == room, "only the entered room's runes dim")

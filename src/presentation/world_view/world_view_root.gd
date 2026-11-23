@@ -132,6 +132,8 @@ var altar: AltarStage
 var approach_view: FinalApproachView
 ## Run flow: the boss door (null without a boss room).
 var boss_door: BossDoorView
+## The doorway signposts (null on a floor with no floor layout).
+var door_runes: DoorRuneViews
 ## The timed door, its rune switches and the secret room's reveal (null on a floor without one).
 var timed_door: TimedDoorView
 ## The rune puzzle's pillars, its carved slab and its hidden room's reveal (null on a floor without one).
@@ -614,131 +616,10 @@ func _setup_effects() -> void:
 	add_child(stress_marks)  # v0.9.5 SM
 
 
-## The floor's portals and devices, the boss door, the shrine and the shop, the portal transit, the ink and hit feel.
+## The floor's devices (FloorDevices), then the ink and hit feel.
 func _setup_devices(palette: Dictionary) -> void:
-	if reader.has_floor() and reader.ascension_floor():  # Its own look, the gate's place
-		ascension = AscensionPortal.new()
-		add_child(ascension)
-		ascension.setup(reader.portal_pos(), reader.portal_angle())
-		if reader.has_loop_device():  # The Loop device beside it
-			loop_device = LoopDevice.new()
-			add_child(loop_device)
-			loop_device.setup(
-				reader.loop_device_pos(), reader.loop_device_angle(), reader.loop_device_radius()
-			)
-	elif reader.has_gate():  # Not in the Playground's room (a floor without a gate)
-		gate = PortalGate.new()
-		add_child(gate)
-		gate.setup(reader.portal_pos(), reader.portal_angle())
-	if reader.deep_portal_site():  # Also where the purple runes may still earn it (sealed: unseen)
-		deep_gate = PortalGate.new()
-		deep_gate.name = "DeepGate"
-		add_child(deep_gate)
-		deep_gate.setup(reader.deep_portal_pos(), reader.deep_portal_angle())
-		deep_gate.set_deep()
-	if reader.has_boss_room():
-		boss_door = BossDoorView.new()
-		add_child(boss_door)
-		boss_door.setup(
-			reader.boss_door_center(),
-			reader.boss_door_angle(),
-			reader.boss_door_width(),
-			reader.boss_door_half_thickness(),
-			palette["cover"],
-			stage.prop_style  # The biome's own door
-		)
-	if reader.has_timed_door():  # v0.9.0 TD
-		timed_door = TimedDoorView.new()
-		add_child(timed_door)
-		timed_door.setup(reader, stage, palette["cover"])
-	if reader.has_rune_puzzle():  # v0.9.0 RA
-		rune_view = RuneAlignmentView.new()
-		add_child(rune_view)
-		rune_view.setup(reader, stage, palette["cover"])
-	if reader.has_purple_runes():  # v0.9.0 DP
-		purple = PurpleRuneView.new()
-		purple.biome = stage.prop_style  # The biome's look
-		add_child(purple)
-		purple.setup(reader, palette["cover"])
-	if reader.has_lockdowns() or reader.overrun()["active"]:  # The Overrun's bars too
-		lockdowns = LockdownView.new()
-		add_child(lockdowns)
-		lockdowns.setup(reader, stage.prop_style)
-	if reader.has_shrines():  # v0.9.0 SH, HF
-		shrines = ShrinesView.new()
-		shrines.biome = stage.prop_style  # v0.9.0 BV
-		add_child(shrines)
-		shrines.setup(reader, palette["cover"])
-	if reader.has_cracked_wall() or reader.breakable_count() > 0:  # v0.9.0 DX
-		breakables = BreakablesView.new()
-		add_child(breakables)
-		breakables.setup(reader, stage, palette["cover"])
-	if reader.heart_room():  # After the cracked wall (its view draws the wall)
-		heart_room = HeartRoomView.new()
-		heart_room.pack_fx = pack_fx
-		add_child(heart_room)
-		heart_room.setup(reader, heart_lines)
-	relic_pulse = RelicPulseView.new()  # A held relic saves the hero on any floor
-	relic_pulse.pack_fx = pack_fx
-	add_child(relic_pulse)
-	relic_pulse.setup(reader)
-	DoorRuneViews.attach(self, pack_fx, reader)  # The door runes and the boss room's seal heal
-	if not reader.secret_doors().is_empty():  # Hidden rune markings
-		markings = RuneMarkingsView.new()
-		markings.biome = stage.prop_style  # v0.9.0 BV
-		add_child(markings)
-		markings.setup(reader)
-	if reader.has_collectibles():  # The pickups, as their sources give them
-		collectibles = CollectibleView.new()
-		add_child(collectibles)
-		collectibles.setup(reader, CollectibleBook.colors())
-	if reader.affinity_sense_m() > 0.0 and not reader.secret_spots().is_empty():  # A4 Astral
-		astral = AstralSenseView.new()
-		add_child(astral)
-		astral.setup(reader, markings.spots if markings != null else PackedVector2Array())
-	if reader.has_gamble():
-		gamble_shrine = GambleShrineView.new()
-		gamble_shrine.kit_model = stage.mood != null  # v0.6.0 Step SR: the owner's shrine with the new look
-		gamble_shrine.biome = stage.prop_style  # v0.9.0 BV
-		add_child(gamble_shrine)
-		gamble_shrine.setup(reader.gamble_pos())
-		if attack_forms.vfx != null:  # Its smoke and gold ring ride the effects layer
-			attack_forms.vfx.drawers.append(Callable(gamble_shrine, &"draw_fx"))
-	if reader.shop_stall():  # The biome's tent stall and vendor
-		shop_stall = ShopStallView.new()
-		shop_stall.heal_glow.pack_fx = pack_fx  # (the heal's green glow on the hero)
-		add_child(shop_stall)
-		shop_stall.setup(reader, stage.prop_style)
-	# Every run floor (not the final arena or the Playground) has an arrival. v0.9.0 SA/PT (owner Q16: "only
-	# floor 1 the rest of the floor spawn the same portal that you take at the end of the floor"): floor 1 of a run
-	# lands on the altar; a later floor's hero steps out of the portal taken (the Deep gate's violet on a Deep floor).
-	var arrival_gate: PortalGate = null
-	if reader.arrival_altar():  # Floor 1 of a run lands on the altar
-		altar = AltarStage.new(AltarStage.arrival())
-		add_child(altar)
-		altar.setup(reader.floor_start_pos())
-		actors.grounds.append(altar)  # The hero stands on it, not half inside it
-	elif reader.floor_receiver():
-		arrival_gate = PortalGate.new()
-		arrival_gate.name = "ArrivalGate"
-		if reader.floor_is_deep():
-			arrival_gate.set_deep()
-		arrival_gate.set_arrival()
-		add_child(arrival_gate)
-	add_child(transit)
-	transit.setup(actors, gate)
-	transit.receiver = receiver
-	transit.arrival_gate = arrival_gate
-	transit.altar = altar
-	transit.rig = rig
-	transit.deep_gate = deep_gate
-	transit.ascension = ascension  # v0.7.5 AP
-	transit.loop_device = loop_device  # v0.8.0 P2
-	if reader.final_approach():  # v0.9.0 FA
-		approach_view = FinalApproachView.new()
-		add_child(approach_view)
-		approach_view.setup(reader, rig)
-		actors.grounds.append(approach_view.altar)  # As floor 1's altar
+	FloorDevices.build(self, palette)
+
 	rig.camera.add_child(ink)
 	ink.position = Vector3(0, 0, -1)
 	hit_feel = HitFeel.new(actors, rig)
