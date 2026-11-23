@@ -389,6 +389,7 @@ func _sync_hp(reader: WorldReader) -> void:
 	var low := HudStyle.low_hp(hp, mx)
 	_hp_bar.warn = low
 	_vignette.active = low
+	_vignette.watch_hits(reader)  # Every hit on you flashes the red edge
 	var hp_color := HudStyle.warn() if low else HudStyle.text_color()
 	if _changed(&"hp", [hp, mx, hp_color]):
 		_hp_text.text = tr("HUD_HP") % [hp, mx]
