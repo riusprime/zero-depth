@@ -554,6 +554,11 @@ func _show(e: Dictionary) -> void:
 		var fam := CardFrames.family(e["id"], int(e["type"]))
 		var tier := tier_of(e)
 		var tier_word := tier_text(self, e)  # Every card says its tier
+		var role := CardRoles.of_info(e)
+		var role_word := CardRoles.word(self, role)
+		var line := tier_word
+		if role_word != "":
+			line = "%s · %s" % [role_word, tier_word] if tier_word != "" else role_word
 		if not locked and tier_word != "":
 			section_text = "%s · %s" % [section_text, tier_word]
 		if locked:
@@ -567,10 +572,11 @@ func _show(e: Dictionary) -> void:
 				fam,
 				tier,
 				PickSlot.TIERS[tier],
-				tier_word,
+				line,
 				"",
 				CodexIcon.color_of(e)
 			)
+			card.show_role(role_word, CardRoles.color(role, e["id"]))
 			card.modulate = Color(1, 1, 1, card.modulate.a)
 	else:
 		emblem.show_entry(e, locked)

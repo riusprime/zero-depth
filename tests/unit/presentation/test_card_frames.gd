@@ -137,7 +137,7 @@ func test_every_card_fits_in_english_and_spanish() -> void:
 					CardFrames.family(r.id),
 					1,
 					PickSlot.RARE,
-					"%s · %s" % [tr("UI_CARD_MODIFIER"), tr("RARITY_LEGENDARY")],
+					"%s · %s" % [tr("UI_ROLE_PASSIVE"), tr("RARITY_LEGENDARY")],
 					tr("UI_CARD_LEVEL_UP") % [4, 5]
 				)
 				var where := "%s %s x%.2f" % [lang, r.id, scale]

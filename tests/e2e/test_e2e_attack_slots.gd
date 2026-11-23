@@ -52,6 +52,16 @@ func test_a_second_pattern_at_an_altar_replaces_the_first_which_burns() -> void:
 	assert_eq(panel.slot(1).slot_text(), tr("UI_SLOT_SECONDARY"), "Pierce: Secondary")
 	assert_eq(panel.slot(1).replaces_text(), "", "with room: it replaces nothing")
 	assert_eq(panel.slot(2).slot_text(), tr("UI_SLOT_ELEMENT"))
+	# the role: its word in its colour leads each rarity line, with the gem
+	for k in 3:
+		var sc := panel.slot(k).card
+		assert_ne(sc.role_word(), "", "card %d wears a role" % k)
+		assert_true(sc.tier_text().begins_with(sc.role_word() + " · "), "the word leads the line")
+		assert_eq(sc.role_color().a, 1.0)
+	assert_eq(panel.slot(0).card.role_word(), tr("UI_SLOT_PATTERN"), "Halo is a Volley")
+	assert_eq(panel.slot(1).card.role_word(), tr("UI_SLOT_SECONDARY"), "Pierce is a Trait")
+	assert_eq(panel.slot(2).card.role_word(), tr("UI_SLOT_ELEMENT"), "Ember is an Element")
+	assert_eq(panel.slot(2).card.role_color(), ElementLooks.CORE[&"ember"], "in its element's hue")
 	await e.tap(KEY_1)
 	await e.tap(KEY_ENTER)
 	await e.frames(3)

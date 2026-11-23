@@ -230,6 +230,7 @@ static func _card(w: World, code: int, level: int) -> Dictionary:
 		"after_trigger_dead": dead_after_trigger(w, info["id"]),  # It does nothing right of a trigger
 		"remnant": remnant_of(w, code),  # What its remnant does (REMNANT_*)
 		"form_dead": not AttackSlots.compiles(w, code),  # The form fired now does not use it
+		"category": AttackSlots.category(w, code),  # Its slot category, limited or not (the card's role)
 		"slot": AttackSlots.tag(w, code),  # Its slot tag on this run (AttackSlots; 0 none)
 		"taken": WandLock.off(w, code),  # The Fallen holds it: its slot is dark, it does nothing
 	}

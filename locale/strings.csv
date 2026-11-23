@@ -369,9 +369,8 @@ STAT_REFLEX_DESC,A kill while your dash recharges cuts %s%% of its cooldown,Una 
 STAT_SCAVENGER,Scavenger,Carroñero
 STAT_SCAVENGER_DESC,Critical kills pay +%s%% shards,Las bajas críticas dan +%s %% de fragmentos
 RARITY_EPIC,Epic,Épico
-UI_CARD_ABILITY_NEW,New ability,Habilidad nueva
+UI_CARD_ABILITY_NEW,New,Nueva
 UI_CARD_ABILITY_LEVEL,Level %d,Nivel %d
-UI_CARD_MOD,Mod,Modificador
 UI_DEV_NEXT_ABILITY,Next ability,Siguiente habilidad
 UI_DEV_GRANT_ABILITY,Grant / level ability,Dar / subir habilidad
 ENEMY_SWARMER,Swarmer,Enjambre
@@ -618,13 +617,11 @@ MAP_LEGEND_ARENA,Arena,Arena
 UI_DEV_GO_ARENA,Go to an arena door,Ir a la puerta de una arena
 UI_DEV_CLEAR_WAVE,Clear the arena wave,Despejar la oleada de la arena
 RARITY_LEGENDARY,Legendary,Legendaria
-UI_CARD_MODIFIER,Modifier,Modificador
-UI_CARD_MODIFIER_NEW,New modifier,Modificador nuevo
-UI_SWAP_TITLE,Your %d modifier slots are full: swap one?,Tus %d huecos de modificador están llenos: ¿cambiar uno?
+UI_SWAP_TITLE,Your %d card slots are full: swap one?,Tus %d huecos de cartas están llenos: ¿cambiar uno?
 UI_SWAP_HINT,1–8 / ←→ choose · Enter swap · Esc skip,1–8 / ←→ elegir · Intro cambiar · Esc saltar
 UI_SWAP_SKIP,Skip,Saltar
 UI_SWAP_SKIP_KEY,Esc,Esc
-UI_DEV_GRANT_MOD,Grant attack mod,Dar mod de ataque
+UI_DEV_GRANT_MOD,Grant attack card,Dar carta de ataque
 UI_PAUSE_RUN,Floor %d · %02d:%02d · %d kills · %d shards,Piso %d · %02d:%02d · %d bajas · %d fragmentos
 UI_PAUSE_HINT,Enter / A to choose · Esc / B to resume,Intro / A para elegir · Esc / B para continuar
 UI_MENU_HINT,Enter / A to choose,Intro / A para elegir
@@ -681,7 +678,7 @@ ITEM_LONG_SHADOW,Dodge Imprint,Huella de Esquiva
 ITEM_LONG_SHADOW_DESC,"After a dash, your next attack comes from where it began.","Tras esquivar, tu siguiente ataque sale de donde empezó."
 ITEM_BLADE_ORBIT,Orbit Blades,Hojas en Órbita
 ITEM_BLADE_ORBIT_DESC,Your slashes throw blades that circle you.,Tus tajos sueltan espadas que te rodean.
-UI_DEV_NEXT_MOD,Next mod,Siguiente mod
+UI_DEV_NEXT_MOD,Next card,Siguiente carta
 ITEM_GUN_BIG_SHOT,Big Shot,Disparo Grande
 ITEM_GUN_BIG_SHOT_DESC,"Bigger, stronger, slower shots.","Disparos más grandes, fuertes y lentos."
 ITEM_GUN_RAPID_FIRE,Rapid Fire,Fuego Rápido
@@ -1003,7 +1000,7 @@ UI_PG_DPS_RESET,Reset DPS meter,Reiniciar medidor de DPS
 UI_PG_DPS_SHOW,Show DPS meter,Mostrar medidor de DPS
 UI_PG_GROUP_WAND,Wand cards,Cartas de varita
 UI_PG_GROUP_ABILITY,Abilities,Habilidades
-UI_PG_GROUP_ABILITY_MOD,Ability mods,Mejoras de habilidad
+UI_PG_GROUP_ABILITY_MOD,Ability cards,Cartas de habilidad
 UI_PG_GROUP_PASSIVE,Passives,Pasivas
 UI_PG_GROUP_STAT,Stat cards,Cartas de estadística
 UI_PG_RARITY_0,Common,Común
@@ -1079,9 +1076,13 @@ ITEM_GUN_THREADLINE_DESC,Shots fired close together are linked by a cutting thre
 ITEM_SHARED_STRESS_MARK,Stress Mark,Marca de Tensión
 ITEM_SHARED_STRESS_MARK_DESC,Nearby enemies show a weak side. Hit it for double damage.,Enemigos cercanos con lado débil. Golpéalo: daño doble.
 UI_SLOT_FORM,Form,Forma
-UI_SLOT_PATTERN,Pattern,Patrón
-UI_SLOT_SECONDARY,Secondary,Secundaria
+UI_SLOT_PATTERN,Volley,Ráfaga
+UI_SLOT_SECONDARY,Trait,Rasgo
 UI_SLOT_ELEMENT,Element,Elemento
+UI_ROLE_PASSIVE,Passive,Pasiva
+UI_ROLE_ABILITY,Ability,Habilidad
+UI_ROLE_SPELL,Spell,Hechizo
+UI_ROLE_BOOST,Boost,Mejora
 UI_SLOT_REPLACES,Replaces %s,Reemplaza a %s
 UI_FORM_ORBS,Orbs,Orbes
 UI_BUILD_FORM,Form: %s,Forma: %s

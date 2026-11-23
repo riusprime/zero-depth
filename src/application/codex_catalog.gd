@@ -264,6 +264,7 @@ static func _item_entry(def: ItemDefinition) -> Dictionary:
 		"desc_key": def.desc_key,
 		"type": Offers.MOD,
 		"rarity": ItemTable.tier_of(int(def.rarity)),  # The four tiers in order
+		"category": maxi(0, ItemDefinition.SLOT_CATEGORIES.find(def.slot_category)),  # Its role
 		"leveled": def.tags.has(WAND_TAG),
 	}
 
