@@ -38,6 +38,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 23, 23b | Door runes; the floor's devices in `floor_devices.gd`; runes stay dim on resume | 474e6fc6, 7b098637 |
 | 17 | Aegis is a bubble (1.5 s, absorbs 30–70, 10 s cooldown, a 20-dmg pulse); the hold guard and Bulwark retired | faa4c280, f9be6c38 |
 | 19 | The Blade's finisher throws a 6 m slash wave along the facing | a8142637 |
+| 21 | Wave wears the pack's magic wave along its crest, with spray at its foot and sparks at its ends | fa4a1d95 |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
