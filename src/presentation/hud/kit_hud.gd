@@ -114,6 +114,11 @@ func vent_text() -> String:
 	return _vent.text
 
 
+## The Vent plate's rectangle on screen (px).
+func plate_rect() -> Rect2:
+	return _vent_plate.get_global_rect()
+
+
 ## The vent hint is lit (venting now would blast).
 func vent_lit() -> bool:
 	return _vent.visible and _vent.modulate.a > DIM_ALPHA + 0.01
