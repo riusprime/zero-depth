@@ -185,16 +185,23 @@ func _tier_lines() -> Array:
 	var out: Array = []
 	for r in ["RARITY_COMMON", "RARITY_RARE", "RARITY_EPIC", "RARITY_LEGENDARY"]:
 		out.append(tr(r))
+		out.append("%s · %s · %s" % [tr("UI_ROLE_ABILITY"), tr("UI_CARD_ABILITY_NEW"), tr(r)])
 		for k in [
 			"UI_CARD_ABILITY_NEW",
-			"UI_CARD_MODIFIER_NEW",
-			"UI_CARD_MOD",
-			"UI_CARD_MODIFIER",
-			"UI_CARD_CURSE"
+			"UI_CARD_CURSE",
+			"UI_ROLE_PASSIVE",
+			"UI_ROLE_BOOST",
+			"UI_ROLE_ABILITY",
+			"UI_SLOT_PATTERN",
+			"UI_SLOT_SECONDARY",
+			"UI_SLOT_ELEMENT",
+			"UI_SLOT_FORM"
 		]:
 			out.append("%s · %s" % [tr(k), tr(r)])
 		for lv in [2, 5, 10]:
-			out.append("%s · %s" % [tr("UI_CARD_ABILITY_LEVEL") % lv, tr(r)])
+			out.append(
+				"%s · %s · %s" % [tr("UI_ROLE_ABILITY"), tr("UI_CARD_ABILITY_LEVEL") % lv, tr(r)]
+			)
 	return out
 
 

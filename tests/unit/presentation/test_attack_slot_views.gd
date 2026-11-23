@@ -47,8 +47,8 @@ func test_the_pick_card_wears_its_slot_and_a_ribbon_in_both_languages() -> void:
 	var w := _world([&"gun_twin", &"gun_pierce", &"gun_homing"])
 	var r := WorldReader.new(w)
 	var want := {
-		"en": ["Pattern", "Replaces Twin", "Secondary", "Choose one to replace", "Element"],
-		"es": ["Patrón", "Reemplaza a Gemelo", "Secundaria", "Elige cuál reemplazar", "Elemento"],
+		"en": ["Volley", "Replaces Twin", "Trait", "Choose one to replace", "Element"],
+		"es": ["Ráfaga", "Reemplaza a Gemelo", "Rasgo", "Elige cuál reemplazar", "Elemento"],
 	}
 	for lang: String in want:
 		TranslationServer.set_locale(lang)
@@ -105,21 +105,21 @@ func test_the_wand_tiles_and_the_pips_read_the_slots() -> void:
 			WorldReader.SLOT_NONE
 		]
 	)
-	assert_eq(row.level_text(0), "Pattern", "the tag alone: v0.9.5 CLV, Ring doesn't level")
+	assert_eq(row.level_text(0), "Volley", "the role alone: Ring doesn't level")
 	assert_eq(row.level_text(2), "Lv 1/3 · Element", "a 3-level card: its level, then the tag")
-	assert_eq(row.level_text(3), "Lv 1", "a free card: its level, no tag")
+	assert_eq(row.level_text(3), "Lv 1 · Passive", "a free card: its level, then its role")
 	var page := BuildPage.new()
 	add_child_autofree(page)
 	page.open(r.wand(), 8)
 	assert_true(page.pips.visible)
 	assert_eq(
 		page.pips.text(),
-		"Form: Orbs ●  ·  Pattern ●  ·  Secondary ●○  ·  Element ●○",
-		"Form 1, Pattern 1, 2, 2"
+		"Form: Orbs ●  ·  Volley ●  ·  Trait ●○  ·  Element ●○",
+		"Form 1, Volley 1, 2, 2"
 	)
 	TranslationServer.set_locale("es")
 	page.pips.show_wand(r.wand())
-	assert_eq(page.pips.text(), "Forma: Orbes ●  ·  Patrón ●  ·  Secundaria ●○  ·  Elemento ●○")
+	assert_eq(page.pips.text(), "Forma: Orbes ●  ·  Ráfaga ●  ·  Rasgo ●○  ·  Elemento ●○")
 	var blade := _blade_world()
 	var pips := SlotPips.new()
 	add_child_autofree(pips)
@@ -156,6 +156,6 @@ func test_a_full_secondary_slot_opens_the_swap_limited_to_its_two_cards() -> voi
 	assert_eq(panel.choices(), [0, 2] as Array[int], "Pierce and Homing, not Ember Core")
 	assert_eq(panel.row.focus, 0, "the focus starts on the first of them")
 	assert_true(panel.pips.visible, "the pips over the wand")
-	assert_string_contains(panel.title_text(), "Secondary")
+	assert_string_contains(panel.title_text(), "Trait")
 	assert_eq(panel.row.tile(1).modulate.a, 0.5, "Ember Core's tile is dimmed")
 	assert_eq(panel.row.tile(0).modulate, Color.WHITE)
