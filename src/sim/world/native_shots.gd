@@ -3,14 +3,16 @@ extends RefCounted
 ## The projectile phase (World._projectile_hits) with its sweep run by the native side (World.native;
 ## native/src/zd_shots.cpp): each projectile's segment this tick against the walls and the bodies of the other team,
 ## the earliest contact first, a tie going to the wall and then to the lower body; Void and Wave shots meet walls
-## only; a Mine disc holding is not swept. Three passes:
+## only; Big Shot's lance crosses the walls and ends where it would leave its room; a Mine disc holding is not swept.
+## Three passes:
 ## 1. the steering, in GDScript (ProjectileMoves.steer for every projectile when any has a behaviour, then a Gravity
 ##    Node's bend), before the sweep instead of interleaved with the hits;
 ## 2. one native call: projectiles that meet nothing are advanced there (pos_x, pos_y and life come back as new
 ##    arrays), and the rest come back as a list of events, at most one a projectile, in ascending projectile order;
 ## 3. the events in that order, in GDScript: a Mine's pulse (GlaiveMods.hold), the end of range, or the contact run
 ##    through ProjectileContacts (the hit rules: damage, procs, pierce, bounce, the end hooks). A contact whose body
-##    died earlier in this phase is swept again (sweep_one), so a dead body is never hit.
+##    died earlier in this phase is swept again (sweep_one), so a dead body is never hit. Then a wall-crossing lance
+##    whose centre left its room ends at the room's edge (the walls carry no kind, so the room's interior bounds it).
 ## The bodies are swept where they stood when the phase began, so a body pushed by an earlier hit of the same tick is
 ## met at its old place. A boss's shot fields (BossShotFields) cut a hero's shot's velocity for the sweep only: after
 ## the steering, back after the contacts. Deterministic: the native side keeps nothing between calls.
@@ -19,6 +21,10 @@ extends RefCounted
 const HOLD := 0
 const CONTACT := 1
 const END := 2
+## A projectile's sweep mode (ShotsScratch::MODE_*): walls and bodies, walls only, bodies only.
+const MODE_PLAIN := 0
+const MODE_WALLS_ONLY := 1
+const MODE_CROSS_WALLS := 2
 
 
 static func sweep(w: World) -> void:
@@ -45,12 +51,13 @@ static func sweep(w: World) -> void:
 		for i in n:
 			skip[i] = 1 if GlaiveMods.held(w, i) else 0
 	var crawl := BossShotFields.slow(w, skip)  # A boss's fields slow the hero's shots inside them
-	var through := _walls_only(w)
+	var rooms := {}
+	var modes := _modes(w, rooms)
 	if pp != null:
 		pp.end(&"proj.steer")
 		pp.begin(&"proj.sweep")
 	NativeWorld.sync_walls(w)
-	var count: int = w.native.sweep_shots(p, w.actors, skip, through)
+	var count: int = w.native.sweep_shots(p, w.actors, skip, modes)
 	if pp != null:
 		pp.end(&"proj.sweep")
 	if count < 0:
@@ -68,6 +75,8 @@ static func sweep(w: World) -> void:
 			continue
 		var at := Vector2(p.pos_x[i], p.pos_y[i])
 		if code == END:
+			if rooms.has(i):  # Out of range past its room's edge: it ends at the edge
+				continue
 			ProjectileContacts.range_end(w, i, at)
 			dead.append(i)
 			continue
@@ -76,13 +85,15 @@ static func sweep(w: World) -> void:
 		var t := et[e]
 		if actor >= 0 and w.actors.dead[actor] == 1:  # Killed by an earlier hit this phase
 			var again: PackedFloat32Array = w.native.sweep_one(
-				p, w.actors, i, not through.is_empty() and through[i] == 1
+				p, w.actors, i, modes[i] if not modes.is_empty() else MODE_PLAIN
 			)
 			t = again[0]
 			actor = int(again[1])
 			wall = int(again[2])
 		if ProjectileContacts.apply(w, i, at, Vector2(p.vel_x[i], p.vel_y[i]), t, actor, wall):
 			dead.append(i)
+	if not rooms.is_empty():
+		dead = _end_at_room_edge(w, rooms, dead)
 	BossShotFields.restore(w, crawl)  # Before the dead leave: the indices are still the sweep's
 	if pp != null:
 		pp.begin(&"proj.remove")
@@ -91,9 +102,11 @@ static func sweep(w: World) -> void:
 		pp.end(&"proj.remove")
 
 
-## One byte a projectile, 1 for a Void or Wave shot (it passes through bodies; only walls end it), or empty when
-## there is none. The answer depends on the projectile's spec only, so each spec is asked once.
-static func _walls_only(w: World) -> PackedByteArray:
+## One mode byte a projectile, or empty when every shot is a plain one: MODE_WALLS_ONLY a Void or Wave shot (it
+## passes through bodies; only walls end it), MODE_CROSS_WALLS a Big Shot lance in a known room (`rooms` gets its
+## row -> [the room's Rect2, its place before the sweep]). A lance in no room (a doorway, a floorless world) meets
+## walls as any shot. The spec part of the answer is asked once a spec.
+static func _modes(w: World, rooms: Dictionary) -> PackedByteArray:
 	var p := w.projectiles
 	var out := PackedByteArray()
 	var seen := {}
@@ -101,13 +114,52 @@ static func _walls_only(w: World) -> PackedByteArray:
 		if p.team[i] != ActorStore.TEAM_PLAYER or i >= p.spec_key.size() or p.spec_key[i] == "":
 			continue
 		var key := p.spec_key[i]
-		var hit: Variant = seen.get(key)
-		if hit == null:
-			hit = VoidShots.is_void_projectile(w, i) or WaveShots.is_wave_projectile(w, i)
-			seen[key] = hit
-		if hit:
-			if out.is_empty():
-				out.resize(p.size())
-				out.fill(0)
-			out[i] = 1
+		var mode: Variant = seen.get(key)
+		if mode == null:
+			mode = MODE_PLAIN
+			if VoidShots.is_void_projectile(w, i) or WaveShots.is_wave_projectile(w, i):
+				mode = MODE_WALLS_ONLY
+			elif LanceMods.crosses_walls(Attacks.projectile_spec(w, i)):
+				mode = MODE_CROSS_WALLS
+			seen[key] = mode
+		if mode == MODE_PLAIN:
+			continue
+		if mode == MODE_CROSS_WALLS:
+			var at := Vector2(p.pos_x[i], p.pos_y[i])
+			var room := LanceMods.bounds_at(w, at)
+			if not room.has_area():
+				continue
+			rooms[i] = [room, at]
+		if out.is_empty():
+			out.resize(p.size())
+			out.fill(MODE_PLAIN)
+		out[i] = mode
 	return out
+
+
+## Ends each wall-crossing lance of `rooms` still alive (not in `dead`) whose centre left its room this tick, at the
+## point where it touched the room's edge; returns `dead` with them, ascending.
+static func _end_at_room_edge(
+	w: World, rooms: Dictionary, dead: PackedInt32Array
+) -> PackedInt32Array:
+	var p := w.projectiles
+	var ended := false
+	var keys := rooms.keys()
+	keys.sort()
+	for i: int in keys:
+		if dead.has(i):
+			continue
+		var room: Rect2 = rooms[i][0]
+		var a: Vector2 = rooms[i][1]
+		var b := Vector2(p.pos_x[i], p.pos_y[i])
+		var at := LanceMods.clip_to(room, a, b, p.radius[i])
+		if at == b and p.life[i] > 0:
+			continue
+		p.pos_x[i] = at.x
+		p.pos_y[i] = at.y
+		ProjectileContacts.range_end(w, i, at)
+		dead.append(i)
+		ended = true
+	if ended:
+		dead.sort()
+	return dead

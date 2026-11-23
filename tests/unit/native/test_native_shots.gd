@@ -1,9 +1,9 @@
 extends GutTest
 ## The projectile sweep run by the native side (NativeShots, native/src/zd_shots.*), with the contacts' rules in
 ## GDScript (ProjectileContacts). A tie goes to the wall, then to the lower body; a Void or Wave shot meets walls
-## only; a body killed earlier in the same phase is not hit, the shot behind it is; a piercing shot goes on through
-## and a bouncing one comes off the wall; a shot out of life ends. The kernel gives the same result from the same
-## start, and a snapshot restored mid-run goes on as the run did.
+## only, a Big Shot lance bodies only; a body killed earlier in the same phase is not hit, the shot behind it is; a
+## piercing shot goes on through and a bouncing one comes off the wall; a shot out of life ends. The kernel gives the
+## same result from the same start, and a snapshot restored mid-run goes on as the run did.
 
 
 func test_a_tie_goes_to_the_wall_then_to_the_lower_body() -> void:
@@ -38,6 +38,26 @@ func test_a_void_shot_meets_walls_only() -> void:
 	)
 	var t: float = w.native.shot_t()[0]
 	assert_almost_eq(t, (2.5 - 0.1) / 4.0, 0.0001)
+
+
+func test_a_wall_crossing_shot_meets_bodies_only() -> void:
+	var wall := Obb.make(Vector2(1.0, 0.0), Vector2(0.3, 3.0), 0)
+	var w := _scene([Vector2(3.0, 0.0)], [wall])
+	_shoot(w, Vector2(0.0, 0.0), Vector2(4.0, 0.0), 0.1, 30)
+	var ev := _sweep(w)
+	assert_eq([ev[0], ev[2], ev[3]], [NativeShots.CONTACT, -1, 0], "a plain shot meets the wall")
+	var modes := PackedByteArray([NativeShots.MODE_CROSS_WALLS])
+	assert_eq(w.native.sweep_shots(w.projectiles, w.actors, PackedByteArray(), modes), 1)
+	ev = w.native.shot_events()
+	assert_eq(
+		[ev[0], ev[2], ev[3]],
+		[NativeShots.CONTACT, 1, -1],
+		"a wall-crossing shot passes it to the body"
+	)
+	var again: PackedFloat32Array = w.native.sweep_one(
+		w.projectiles, w.actors, 0, NativeShots.MODE_CROSS_WALLS
+	)
+	assert_eq([int(again[1]), int(again[2])], [1, -1], "and so does sweep_one")
 
 
 func test_a_shot_that_meets_nothing_is_advanced_and_ends_with_its_life() -> void:

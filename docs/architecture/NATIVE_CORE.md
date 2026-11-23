@@ -47,7 +47,7 @@ and no GDScript branch beside them (`world.gd` calls each bridge once a phase: `
 | 5 move (steer) | `move(actors, hero, slow, slow_permille)` (`zd_ai.cpp`) | the actor columns; a slow factor a row only while an element pair or a spell hold could change it | `pos_x pos_y lock_x lock_y lock_len lock_a facing`; intents | the script rows steer **before** the call (`NativeAi.move`); `CHARGE_STEP` intents after it; then `PlayerSkill.push` |
 | 5 move (collide) | `resolve_actors(actors, through, heavy, ghost0, iters)` (`zd_collide.cpp`) | `pos_x pos_y radius`, the wall and solid caches, the boss flags | `pos_x pos_y`; the number of pair pushes | `NativeMove.resolve` rebuilds `World._actor_grid` from the final positions for the later phases |
 | 6 resolve | `strike(actors, hero)` (`zd_strike.cpp`) | the actor columns, the hero | nothing written; a list of entries | `NativeStrike.resolve`: the list (all but touches), then the script rows' `resolve`, then the critters' touches |
-| 6 proj | `sweep_shots(projectiles, actors, skip, walls_only)` (`zd_shots.cpp`) | the projectile and actor columns, a Mine-hold byte and a walls-only byte a projectile (each empty when unused) | the advanced `pos_x pos_y life` of the projectiles that met nothing; at most one event a projectile | `NativeShots.sweep`: the steering pre-pass runs **before** the call; the events after it, each through `ProjectileContacts` |
+| 6 proj | `sweep_shots(projectiles, actors, skip, modes)` (`zd_shots.cpp`) | the projectile and actor columns, a Mine-hold byte and a mode byte a projectile (each empty when unused; `MODE_PLAIN` 0 walls and bodies, `MODE_WALLS_ONLY` 1 a Void or Wave shot, `MODE_CROSS_WALLS` 2 Big Shot's lance, the wall pass skipped) | the advanced `pos_x pos_y life` of the projectiles that met nothing; at most one event a projectile | `NativeShots.sweep`: the steering pre-pass runs **before** the call; the events after it, each through `ProjectileContacts`; then a wall-crossing lance whose centre left its room (`LanceMods.bounds_at`: the boss arena or the floor room; the walls carry no kind) ends at the room's edge |
 
 Every list a kernel returns is **ascending by row (or projectile), then by code**, and GDScript applies it in that
 order. A kernel returns `-1` and changes nothing when a cache is missing or a column has the wrong length. The
@@ -89,7 +89,7 @@ frozen, as the per-enemy checks did.
 `sweep_shots` (`zd_shots.h`, `NativeShots.HOLD/CONTACT/END`): `HOLD` a Mine disc holding (`GlaiveMods.hold`);
 `CONTACT` (projectile, body or -1, wall or -1, `t`); `END` advanced and out of life (`ProjectileContacts.range_end`).
 A contact whose body died earlier in the same phase is swept again with `sweep_one` against the bodies as they stand,
-so a dead body is never hit.
+so a dead body is never hit; it takes the projectile's mode as an int.
 
 ### 2.2 A worked example: an attack start
 
@@ -175,7 +175,8 @@ breaking it changes a float bit on one compiler or one run and not another.
 collision kernel for 60 ticks and returns the FNV-1a hash of every result's float bits. `tests/unit/app/
 test_native_move.gd` pins the value MSVC gives (`DETERMINISM_PROBE`). Since step 54b every kernel has a fixture too
 (`tests/support/native_fixtures.gd`): on a seeded horde world (floor 3 of run 31, 60 table-kind enemies, 120 ticks
-played) each kernel is called once, directly (`nav`, `think`, `move`, `collide`, `strike`, `shots`, plus the probe),
+played) each kernel is called once, directly (`nav`, `think`, `move`, `collide`, `strike`, `shots`, `shots_modes` (the sweep with each mode byte, and
+`sweep_one`), plus the probe),
 and its outputs and the columns it writes are hashed (`tests/golden/fixtures/native_kernels_hash.txt`); the same
 world played 600 ticks gives `native_horde_hash.txt`. Both were recorded from the owner's Windows build (MSVC,
 `tests/golden/generate_native_fixtures.gd`). `tests/golden/test_native_fixtures.gd` checks them in every GUT run (the

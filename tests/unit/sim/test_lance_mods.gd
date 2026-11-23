@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 extends GutTest
 ## v0.9.5 FC4 (FORM_COMBOS.md N1-N9): what nine cards do to the Lance form (LanceMods), one test a row with the table's
 ## numbers. A full charge (72 ticks) deals 58, a tap 5; the ball leaves 0.86 m out; aim 0 is +x, the hero stands at the
@@ -305,6 +306,66 @@ func test_n7_big_shot_is_twice_as_wide_60_percent_stronger_and_charges_0_3_s_lon
 	)
 	var e: SimEvent = W.events(w2, SimEvent.Kind.LANCE)[0]
 	assert_almost_eq(e.amount / 1000.0, w2.projectiles.radius[i], 0.001, "and the event says so")
+
+
+## A room from x -3 to 6 (y -5 to 5) round the hero, an obstacle across the line at x 2 and an enemy behind it at x 4.
+func _walled(cards: Array) -> World:
+	var w := _world(cards, [Vector2(4.0, 0.0)])
+	var f := FloorLayout.new()
+	f.rooms.append(Rect2(-3.0, -5.0, 9.0, 10.0))
+	w.floor_layout = f
+	w.add_wall_now(Obb.make(Vector2(2.0, 0.0), Vector2(0.2, 3.0), 0))
+	return w
+
+
+## The ball's last place before it ended, after a full release.
+func _fly_to_end(w: World) -> Vector2:
+	_release(w, -1, 1)
+	var last := Vector2.ZERO
+	for k in FLY:
+		var b := _balls(w)
+		if b.is_empty():
+			break
+		last = Vector2(w.projectiles.pos_x[b[0]], w.projectiles.pos_y[b[0]])
+		W.run(w, 1, 0, 0)
+	assert_true(_balls(w).is_empty(), "the ball ended")
+	return last
+
+
+func test_n7_big_shot_crosses_an_obstacle_and_ends_at_its_room_s_wall() -> void:
+	var w := _walled([&"gun_big_shot"])
+	var last := _fly_to_end(w)
+	assert_eq(_dealt(w, 1)[0], 1, "the enemy behind the obstacle is hit")
+	assert_gt(last.x, 4.0, "it flew on past the obstacle")
+	var r := 0.0
+	for e in W.events(w, SimEvent.Kind.LANCE):
+		r = e.amount / 1000.0
+	assert_lt(last.x, 6.0 - r + 0.001, "and never left its room")
+	var plain := _walled([])
+	_fly_to_end(plain)
+	assert_eq(_dealt(plain, 1)[0], 0, "a lance without Big Shot stops at the obstacle")
+
+
+func test_n7_big_shot_outside_any_room_meets_walls_as_any_lance() -> void:
+	var w := _world([&"gun_big_shot"], [Vector2(4.0, 0.0)])
+	w.add_wall_now(Obb.make(Vector2(2.0, 0.0), Vector2(0.2, 3.0), 0))
+	_fly_to_end(w)
+	assert_eq(_dealt(w, 1)[0], 0, "no room: the obstacle stops it")
+
+
+func test_clip_to_stops_a_ball_at_the_room_s_edge_only_when_it_moves_outward() -> void:
+	var room := Rect2(0.0, 0.0, 10.0, 4.0)
+	assert_eq(
+		LanceMods.clip_to(room, Vector2(9.0, 2.0), Vector2(11.0, 2.0), 0.5),
+		Vector2(9.5, 2.0),
+		"its edge touches the wall face"
+	)
+	assert_eq(
+		LanceMods.clip_to(room, Vector2(5.0, 3.8), Vector2(6.0, 3.8), 0.5),
+		Vector2(6.0, 3.8),
+		"along a wall it hugs, it flies on"
+	)
+	assert_eq(LanceMods.clip_to(room, Vector2(2.0, 2.0), Vector2(3.0, 2.0), 0.5), Vector2(3.0, 2.0))
 
 
 # --- N8 Rapid Fire ----------------------------------------------------------------------------------------------------
