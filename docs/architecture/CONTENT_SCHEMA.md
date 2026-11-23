@@ -890,7 +890,7 @@ class_name BossDefinition extends ContentDef       # data/bosses/<id>.tres (v0.3
   Engine's siege, checked by `SiegeRules` (`SPEC`: key → [default, min, max]; an unknown key or a value out of range
   is an error) and compiled by `SiegeCompiler` into `BossTable.siege` (`BossSiegeTable`). Keys, with the Engine's
   values: the rhythm `beat_first_seconds` 6, `beat_calm_seconds` 3 (at least 1), `beat_gap_seconds` 6,
-  `beat_late_gap_seconds` 0 (the gap of the boss's own attacks after each beat's calm; the late one from
+  `beat_late_gap_seconds` 2 (the gap of the boss's own attacks after each beat's calm; the late one from
   `cover_phase`); the Target Lock `lock_phase` 1, `lock_seconds` 4 (the
   painted circle's whole life), `lock_hold_seconds` 0.6 (its still end), `lock_radius_m` 2.2,
   `lock_follow_permille` 800 (of the hero's run speed), `lock_permille` 350 (of the hero's max HP); its boulders

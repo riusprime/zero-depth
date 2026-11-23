@@ -5,8 +5,8 @@ extends GutTest
 
 const S := EnemyAi.State
 const M := BossAttackTable.Move
-## Ticks of fight per seed: one round of each phase's order and the start of the next.
-const TICKS := 60 * 32
+## Ticks of fight per seed: one round of each phase's order (phase 2 opens with its cart, so its Lock comes late).
+const TICKS := 60 * 40
 
 
 ## The Engine at (6, 0) in phase index `phase` with its real attacks, the hero at (-6, 6), too tough to die.
@@ -122,11 +122,15 @@ func test_the_last_phase_plays_lock_shockwave_cart_tick_exact() -> void:
 	assert_eq(lock.size(), 1)
 	assert_eq(lock[0].tick, t0 + st.beat_first_ticks, "the Lock 6 s in")
 	assert_eq(JudgeLab.effects(w, BossSiege.BOULDER_UP).size(), 1, "it left a boulder")
-	assert_eq(shock, shell[0].tick + st.beat_calm_ticks, "the Shockwave after the calm")
+	assert_eq(
+		shock,
+		shell[0].tick + st.beat_calm_ticks + st.gap_ticks(2),
+		"the Shockwave after the calm and the gap"
+	)
 	var sent := SiegeLab.ticks_of(w, BossDoom.SENT)
 	assert_eq(sent, [], "no cart yet")
 	var blast := 0
-	for n in st.beat_calm_ticks + 200:
+	for n in st.beat_calm_ticks + st.gap_ticks(2) + 200:
 		w.step(InputFrame.new())
 		SiegeLab.take_lost(w)
 		if blast == 0 and not JudgeLab.effects(w, BossSiege.SHOCKWAVE).is_empty():
@@ -134,26 +138,33 @@ func test_the_last_phase_plays_lock_shockwave_cart_tick_exact() -> void:
 	assert_gt(blast, 0, "it struck")
 	var ended := w.boss_fight.sg_beat_end
 	assert_between(ended, blast - 1, blast + 10, "its beat ended with its blast")
-	assert_eq(SiegeLab.ticks_of(w, BossDoom.SENT), [ended + st.beat_calm_ticks], "then the cart")
+	assert_eq(
+		SiegeLab.ticks_of(w, BossDoom.SENT),
+		[ended + st.beat_calm_ticks + st.gap_ticks(2)],
+		"then the cart"
+	)
 
 
-func test_the_second_phase_leaves_a_gap_for_the_engines_own_attacks() -> void:
+func test_the_second_phase_opens_with_the_cart_and_leaves_a_gap_for_the_engines_own_attacks(
+) -> void:
 	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["lock", "doom"])
 	var w: World = s[0]
 	var st := SiegeLab.siege(w, s[1])
 	var t0 := w.tick
-	for n in 2400:
+	for n in 3200:
 		w.step(InputFrame.new())
 		SiegeLab.take_lost(w)
 	var lock := SiegeLab.ticks_of(w, BossSiege.LOCK)
 	var shell := SiegeLab.ticks_of(w, BossSiege.SHELL)
 	var sent := SiegeLab.ticks_of(w, BossDoom.SENT)
 	var doom := SiegeLab.ticks_of(w, BossDoom.DOOM)
-	assert_eq(lock[0], t0 + st.beat_first_ticks, "the Lock 6 s in")
+	assert_eq(sent, [t0 + st.beat_first_ticks], "the cart first, 6 s in")
 	var gap := st.beat_calm_ticks + st.gap_ticks(1)
-	assert_eq(sent, [shell[0] + gap], "the cart after the calm and the 6 s gap")
 	assert_eq(doom, [sent[0] + st.cart_ticks + st.doom_ticks], "its Doom Shell")
-	assert_eq(lock[1], doom[0] + gap, "then the Lock again")
+	assert_eq(lock[0], doom[0] + gap, "the Lock after the calm and the 6 s gap")
+	assert_eq(
+		lock[1], shell[0] + gap * 2, "the spent cart passed (a calm and a gap each), the Lock again"
+	)
 
 
 func test_a_shockwave_with_no_boulder_is_passed_and_never_picked() -> void:

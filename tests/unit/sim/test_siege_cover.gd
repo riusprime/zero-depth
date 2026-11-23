@@ -61,8 +61,8 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	)
 	assert_eq(
 		[st.beat_first_ticks, st.beat_calm_ticks, st.gap_ticks(1), st.gap_ticks(2)],
-		[360, 180, 360, 0],
-		"the beats: the first 6 s in, 3 s of calm after each, a 6 s gap in phase 2, none in phase 3"
+		[360, 180, 360, 120],
+		"the beats: the first 6 s in, 3 s of calm after each, a 6 s gap in phase 2, 2 s in phase 3"
 	)
 	assert_almost_eq(st.lock_radius_m, 2.2, 0.0001)
 	assert_eq([st.lock_follow, st.lock_hit], [800, 350])
@@ -189,6 +189,7 @@ func test_boulders_are_capped_at_four_and_crumble_after_their_time() -> void:
 	st.beat_first_ticks = 1
 	st.beat_calm_ticks = 5
 	st.beat_gap_ticks = 0
+	st.beat_late_gap_ticks = 0
 	var spots: Array[Vector2] = [
 		Vector2(-8, -8), Vector2(-8, 0), Vector2(-8, 8), Vector2(0, -8), Vector2(0, 8)
 	]
@@ -361,6 +362,7 @@ func test_boulders_never_trap_or_seal_anyone_in() -> void:
 		st.beat_first_ticks = 1
 		st.beat_calm_ticks = 1
 		st.beat_gap_ticks = 0
+		st.beat_late_gap_ticks = 0
 		st.lock_ticks = 12
 		st.lock_hold_ticks = 2
 		for k in 6:
@@ -730,12 +732,15 @@ func test_a_world_without_a_siege_keeps_no_siege_state() -> void:
 	assert_eq(WorldReader.new(w).boss_siege(), {})
 
 
-## A fight with the real data from phase 2 on, the hero walking a slow circle (too tough to die).
-func _mid_fight(seed_value: int, ticks: int = 60 * 22) -> World:
+## A fight with the real data from phase 2 on, the hero walking a slow circle (too tough to die), until a boulder
+## stands (the cart comes first, then the Lock), `limit` ticks at most.
+func _mid_fight(seed_value: int, limit: int = 60 * 60) -> World:
 	var s := SiegeLab.fight(Vector2(-6, 6), Vector2(6, 0), seed_value)
 	var w: World = s[0]
 	JudgeLab.set_phase(w, s[1], 1)
-	for k in ticks:
+	for k in limit:
+		if not w.boss_fight.sg_b_x.is_empty():
+			break
 		var dir := Kin.dir((k * 16) & 4095)
 		var f := InputFrame.make(Vector2i(roundi(dir.x * 60.0), roundi(dir.y * 60.0)), 0, 300, 0, 0)
 		w.step(f)
@@ -756,8 +761,11 @@ func test_deterministic_hashed_and_a_save_mid_fight_restores() -> void:
 	a.boss_fight.sg_lock_x += 0.5
 	assert_ne(a.state_hash(), before, "and the lock")
 	a.boss_fight.sg_lock_x -= 0.5
-	assert_gt(a.boss_fight.sg_b_x.size(), 0, "a boulder stands at 22 s")
-	assert_gte(a.boss_fight.sg_cart_from, 0, "and a cart rolls")
+	assert_gt(
+		a.boss_fight.sg_b_x.size(),
+		0,
+		"a boulder stands at 34 s (the cart came first, then the Lock)"
+	)
 	var snap := WorldSnapshot.take(a)
 	var restored := World.from_snapshot(bytes_to_var(var_to_bytes(snap)), JudgeLab.world(7))
 	assert_not_null(restored, "restores")

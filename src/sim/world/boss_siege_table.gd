@@ -10,7 +10,7 @@ extends RefCounted
 var beat_first_ticks := 360
 var beat_calm_ticks := 180
 var beat_gap_ticks := 360
-var beat_late_gap_ticks := 0
+var beat_late_gap_ticks := 120
 ## The Target Lock, from lock_phase, one of the big beats. Its circle (lock_radius_m) follows the hero for lock_ticks
 ## at lock_follow per mille of the hero's run speed now, holds still for its last lock_hold_ticks, then the shell
 ## lands: lock_hit per mille of max HP to a hero touching it.

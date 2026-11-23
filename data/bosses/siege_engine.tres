@@ -325,7 +325,7 @@ siege = {
 "beat_calm_seconds": 3.0,
 "beat_first_seconds": 6.0,
 "beat_gap_seconds": 6.0,
-"beat_late_gap_seconds": 0.0,
+"beat_late_gap_seconds": 2.0,
 "boulder_max": 4,
 "boulder_seconds": 30.0,
 "boulder_size_m": 3.0,

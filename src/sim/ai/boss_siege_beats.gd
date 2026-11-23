@@ -6,7 +6,8 @@ extends RefCounted
 ## Shell or its blast).
 ## - The order: a phase plays the beats it has, round and round: the Lock (from lock_phase), the Shockwave (from
 ##   cover_phase, when the phase has a `slam_ring` attack), the cart (from doom_phase; passed once the phase's
-##   carts_in are spent).
+##   carts_in are spent). Before cover_phase the cart opens the order, so even a phase cut short by a fast kill meets
+##   its cart.
 ## - The spacing: the phase's first beat beat_first_ticks after it begins (the first tick the boss stands in it); each
 ##   next one beat_calm_ticks and then the phase's gap_ticks after the last one ended. Never two at once.
 ## - A beat begins once it is due, the boss is not kneeling, none of its attacks but a light one (LIGHT: the turrets'
@@ -65,11 +66,15 @@ static func advance(w: World, i: int, st: BossSiegeTable, phase: int) -> void:
 ## The beats `phase` plays, in order.
 static func order(w: World, i: int, st: BossSiegeTable, phase: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
+	var cart := st.carts_in(phase) > 0
+	var early := phase < st.cover_phase
+	if cart and early:
+		out.append(CART)
 	if phase >= st.lock_phase:
 		out.append(LOCK)
-	if phase >= st.cover_phase and shock_of(w, i, phase) >= 0:
+	if not early and shock_of(w, i, phase) >= 0:
 		out.append(SHOCK)
-	if st.carts_in(phase) > 0:
+	if cart and not early:
 		out.append(CART)
 	return out
 

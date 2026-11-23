@@ -11,13 +11,13 @@ const MAX_HIT := 400
 ## key: [default, min, max]. Starting values (the lead's brief: a 2.2 m circle for 4 s that lands 35 %, 3 m
 ## boulders for 30 s, four at most; a cart worth 6 % of the boss that rolls 10 s; a Doom Shell of 40 %; a blast of
 ## 25 % in 6 m that strips the armour for 8 s). The rhythm: the first big beat 6 s into a phase, a 3 s calm after
-## each, then a 6 s gap of the boss's own attacks (none from cover_phase). A phase index past the boss's last phase
+## each, then a 6 s gap of the boss's own attacks (2 s from cover_phase). A phase index past the boss's last phase
 ## means never.
 const SPEC := {
 	"beat_first_seconds": [6.0, 1.0, 120.0],
 	"beat_calm_seconds": [3.0, 1.0, 30.0],
 	"beat_gap_seconds": [6.0, 0.0, 60.0],
-	"beat_late_gap_seconds": [0.0, 0.0, 60.0],
+	"beat_late_gap_seconds": [2.0, 0.0, 60.0],
 	"lock_phase": [1, 0, 9],
 	"lock_seconds": [4.0, 1.0, 10.0],
 	"lock_hold_seconds": [0.6, 0.1, 3.0],

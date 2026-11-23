@@ -2466,7 +2466,8 @@ No native change.
 - **The rhythm** (`BossSiegeBeats`; owner: every hit can be dodged when playing correctly). The big beats are the
   Target Lock, the Shockwave under the cover rule and the cart with its Doom Shell; one runs at a time. A phase plays
   its beats round and round in that order (the Lock from `lock_phase`, the Shockwave from `cover_phase` when the phase
-  has a `slam_ring` attack, the cart while `carts_in(phase)` is not spent; a beat that cannot begin is passed): the
+  has a `slam_ring` attack, the cart while `carts_in(phase)` is not spent; a beat that cannot begin is passed; before
+  `cover_phase` the cart opens the order, Cart then Lock, so a phase cut short by a fast kill still meets it): the
   first `beat_first_ticks` after the first tick the Engine stands in the phase, each next one `beat_calm_ticks` plus
   `gap_ticks(phase)` (`beat_gap_ticks`, `beat_late_gap_ticks` from `cover_phase`) after the last ended. A beat begins
   only with the Engine not kneeling, no attack of its under way but a light one (`pattern`, `lanes`: the turrets'
