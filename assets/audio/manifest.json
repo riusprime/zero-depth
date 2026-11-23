@@ -1275,6 +1275,46 @@
       "loop": true
     },
     {
+      "id": "prox_item",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/prox_item.wav",
+      "sha256": "b02ea2bca2af3885f22989c6ebc5d377c49c441cb0a6cdf5c7bb1eda50627b0c",
+      "seconds": 2.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -12.6,
+      "loop": true
+    },
+    {
+      "id": "prox_chest",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/prox_chest.wav",
+      "sha256": "92b85e04a3e5dd225835a75a3f217d9108e3c8333a4b7c1e443f247082bb8fc2",
+      "seconds": 2.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -10.08,
+      "loop": true
+    },
+    {
+      "id": "prox_crack",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/prox_crack.wav",
+      "sha256": "3b4465a853b2fe895d21967cdadc105b697b63ffe6a4d28d6b6cc1fb3a3386e5",
+      "seconds": 2.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -12.32,
+      "loop": true
+    },
+    {
+      "id": "prox_enemy",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/prox_enemy.wav",
+      "sha256": "5459ed3bb980bed1700367fc9e414cfead8d7642e93dda2445a08292b4c716e0",
+      "seconds": 2.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -10.29,
+      "loop": true
+    },
+    {
       "id": "ruins",
       "kind": "ambience",
       "path": "assets/audio/ambience/ruins.wav",

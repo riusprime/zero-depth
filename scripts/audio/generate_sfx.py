@@ -1654,10 +1654,63 @@ def a_starfall(r):
     return loop_echo(chord * breath * 0.4 + shimmer + void + chimes, 0.73, 0.5)
 
 
+PROX_SECONDS = 2.0
+
+
+def prox_cycles(freq):
+    """The whole-cycle count nearest to freq Hz over a PROX_SECONDS loop."""
+    return max(1, int(round(freq * PROX_SECONDS)))
+
+
+def s_prox_item(r):
+    """Proximity placeholder (docs/audio/PROXIMITY_SOUNDS.md): a ground item's soft glimmer, 2 s loop. Four high
+    pure partials, each fading in and out on its own whole-cycle swell, so small chimes seem to twinkle."""
+    n = n_of(PROX_SECONDS)
+    out = np.zeros(n)
+    for k, f in enumerate((1318.5, 1760.0, 2093.0, 2637.0)):
+        swell = np.maximum(0.0, loop_sine(n, k + 1, k * 1.7)) ** 3
+        out += loop_sine(n, prox_cycles(f), k * 0.9) * swell * (0.5 - 0.08 * k)
+    return out + loop_noise(r, n, 4000, 9000, 0.0) * 0.015
+
+
+def s_prox_chest(r):
+    """Proximity placeholder: a chest or altar's low hum, 2 s loop: a 98 Hz root with a fifth and an octave and a
+    slow breathing swell."""
+    n = n_of(PROX_SECONDS)
+    breath = 0.75 + 0.25 * loop_sine(n, 1)
+    hum = sum(a * loop_sine(n, prox_cycles(f), i) for i, (f, a) in enumerate(((98.0, 0.6), (147.0, 0.3), (196.0, 0.25), (392.0, 0.06))))
+    return hum * breath
+
+
+def s_prox_crack(r):
+    """Proximity placeholder: a cracked wall's stone rumble, 2 s loop: low band-limited noise with a slow grind and a
+    sub tone."""
+    n = n_of(PROX_SECONDS)
+    grind = 0.7 + 0.3 * loop_sine(n, 3, 0.4)
+    rumble = loop_noise(r, n, 30, 200, 0.3) * grind
+    return rumble * 0.8 + loop_sine(n, prox_cycles(48.0)) * 0.3
+
+
+def s_prox_enemy(r):
+    """Proximity placeholder: an enemy's low growl, 2 s loop: a 70 Hz buzz with rough harmonics, its pitch rolling
+    gently and a throat of band-limited noise."""
+    n = n_of(PROX_SECONDS)
+    t = np.arange(n) / n
+    base = prox_cycles(70.0)
+    roll = np.sin(2.0 * np.pi * t) * 0.04
+    buzz = sum(a * np.sin(2.0 * np.pi * (base * h * t + roll * h)) for h, a in ((1, 0.6), (2, 0.4), (3, 0.3), (5, 0.15)))
+    throat = loop_noise(r, n, 200, 900, 0.5) * (0.5 + 0.5 * loop_sine(n, 5)) * 0.35
+    return (buzz + throat) * (0.7 + 0.3 * loop_sine(n, 2, 0.8))
+
+
 # v0.9.0 LZ: seamless SFX loops (held sounds): normalised like the ambience (no fades, no filters: a loop has no
 # start or end to click), at the SFX peak, with the loop chunk.
 SFX_LOOPS = [
     ("laser_loop", s_laser_loop),
+    ("prox_item", s_prox_item),
+    ("prox_chest", s_prox_chest),
+    ("prox_crack", s_prox_crack),
+    ("prox_enemy", s_prox_enemy),
 ]
 
 AMBIENCE = [

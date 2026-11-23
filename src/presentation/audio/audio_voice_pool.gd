@@ -50,7 +50,7 @@ static func capacity(cues: Dictionary) -> Vector2i:
 	var panned := {}
 	for id: StringName in cues:
 		var c: AudioCueDefinition = cues[id]
-		if c.kind == &"ambience":
+		if c.kind == &"ambience" or c.loop:
 			continue
 		var key := c.voice_key()
 		flat[key] = maxi(int(flat.get(key, 0)), c.max_voices)
