@@ -50,3 +50,6 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   icons and a pause panel; dash and vent get wordless cues; heat above 90 % glows, with a subtle hiss; the danger bar
   gets a skull and tier pulses; the floor time bonus is declined. The minimap and card roles get mockups first.
   Sixteen direct-fix steps are with six agents.
+- 2026-11-23: the owner: "Lock boulders I know that mechanic but I was behind one and still took damage" (PLAN 1b,
+  passed to the step 1 agent). They asked for every boss fight to be 10–15 % shorter (PLAN 29) and for every boss to
+  have a clear rhythm, "not everything happening at the same time" (PLAN 30, after a G1 audit of each boss's clocks).

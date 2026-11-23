@@ -221,6 +221,36 @@ The owner answered each question by choosing from options the lead wrote. Their 
 - **28. The floor time bonus: declined.** The owner, to both options (show it on the bar, or add fast/slow rewards):
   "Don't like this one tho". Nothing is built. The hidden bonus stays as it is, unless the owner brings a new idea.
 
+### 1b. The lock boulder's cover holds (sim + tests; part of step 1)
+- The owner: "Lock boulders I know that mechanic but I was behind one and still took damage". So the Shockwave
+  hit while they stood behind a standing boulder. The likely causes, to be confirmed:
+  - the thin centre-to-centre sight line (`enemy_ai.gd:920`);
+  - the boulder breaking during the windup.
+- **Rule:** the hero is covered while their body is inside the boulder's shadow from the boss, with a small
+  margin, matching what the player sees. The dark-floor telegraph draws that safe shadow without words.
+- **Tests:** the hero behind a boulder, at the centre and at a body-radius offset, takes no damage; a boulder
+  that breaks during the windup.
+
+### 29. Every boss fight is 10–15 % shorter (data + sims)
+- The owner (2026-11-23): "make the bosses just a bit shorter, like 10-15% shorter".
+- **Rule:** boss HP drops by 12 % (a starting value) for every boss, The Fallen included. Phase thresholds stay
+  shares of HP. The boss bots measure the fight length before and after, and the target band is 10–15 % shorter
+  on the mean. If a boss misses the band, its numbers are reported, not retuned blind.
+- The v0.12.0 pace test (`test_final_pace.gd`, red on purpose) is re-measured.
+- **Tests:** the boss bot tests; evidence `evidence/BOSS_LENGTH.md`.
+
+### 30. Every boss has a clear rhythm: one big mechanic at a time (sim + tests + sims)
+- The owner (2026-11-23): "mechanics need to be organized as mentioned with siege engine make sure every boss has
+  a clear and enjoyable rythm and not everything happening at the same time".
+- **Rule:** R1 (one big mechanic at a time, with calm between) applies to **every** boss, not only the Tidecaller.
+  The boss bosses are the Gatekeeper, Warlord, Brood Mother, Clockwork Judge, Twin Wardens, Foundry, Hive Lens,
+  Hollow Crown and The Fallen. The Tidecaller and the Siege Engine already have beat scripts. For each boss:
+  - Phase 0 maps every clock (attacks, set pieces, adds, hazards) and every overlap a bot can produce, in the
+    audit `BOSS_RHYTHM.md`. That audit comes to the owner as a G1 list, row by row, before any boss changes.
+  - The beat scheduler from step 1 is shared, so no boss gets its own copy.
+- **Tests:** per boss, no two big beats overlap over 200 seeds; the bots still show the mechanic costs HP when
+  it is ignored.
+
 ### R. Release
 - Version 0.12.5, patch notes en + es, What's New, the ROADMAP row and History, the README status line,
   CLAUDE.md re-checked, PROGRESS final, PLAYTEST.md.
