@@ -44,8 +44,8 @@ const BUILDS := {
 	"gun_charged": [&"gun", [&"gun_lance", &"gun_big_shot"], false],  # v0.10.5 O1: the Lance for the retired Charge
 	"blade_charged": [&"blade", [&"heavy"], false],
 	# v0.10.5 O1: Gravity Stitch and Grand Finale are gone; the Threadline is the Gun's live remnant card.
-	"gun_remnant": [&"gun", [&"shared_faultline", &"shared_stress_mark", &"gun_threadline"], false],
-	"blade_remnant": [&"blade", [&"shared_faultline", &"shared_stress_mark"], false],
+	"gun_remnant": [&"gun", [&"shared_stress_mark", &"gun_threadline"], false],
+	"blade_remnant": [&"blade", [&"shared_stress_mark"], false],
 	"gun_returning": [&"gun", [&"gun_glaive"], false],  # v0.10.5 O1: the Glaive for the retired Boomerang
 	"blade_returning": [&"blade", [&"blade_storm"], false],
 	"gun_status": [&"gun", [&"ember_core", &"frost_core", &"venom_core"], false],

@@ -205,21 +205,28 @@ func test_a_wand_card_goes_in_at_its_level_and_comes_out() -> void:
 func test_a_full_wand_takes_no_new_card() -> void:
 	var w := _world()
 	var pg := PlaygroundApi.new(w)
+	for k in w.item_tables.size():  # fill the wand with whatever the Playground takes
+		if BuildSlots.full(w):
+			break
+		if (
+			BuildSlots.is_slot_item(w.item_tables[k])
+			and ItemPool.usable(w, k)
+			and not w.items_owned.has(k)
+		):
+			pg.grant_now(k)
+	assert_true(BuildSlots.full(w), "the wand filled")
 	for k in w.item_tables.size():
 		if (
 			BuildSlots.is_slot_item(w.item_tables[k])
 			and ItemPool.usable(w, k)
 			and not w.items_owned.has(k)
-			# v0.9.0 AS/AS2: a card of a full category replaces or asks; it never fills a new slot.
-			and AttackSlots.full_category(w, k) == AttackSlots.FREE
+			and BuildSlots.needs_swap(w, k)
 		):
-			if BuildSlots.full(w):
-				assert_false(pg.grant_now(k), "no Swap in the Playground")
-				assert_false(BuildSlots.swapping(w))
-				assert_eq(w.mod_slots.size(), Wand.MAX_SLOTS)
-				return
-			assert_true(pg.grant_now(k))
-	fail_test("not enough cards to fill the wand")
+			assert_false(pg.grant_now(k), "no Swap in the Playground")
+			assert_false(BuildSlots.swapping(w))
+			assert_eq(w.mod_slots.size(), Wand.MAX_SLOTS)
+			return
+	fail_test("no card left to offer a full wand")
 
 
 func test_an_ability_goes_in_at_a_level_and_down_again() -> void:

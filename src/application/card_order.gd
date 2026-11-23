@@ -125,7 +125,6 @@ const ITEMS: Array[StringName] = [
 	&"gun_threadline",
 	&"mut_double_exposure",
 	&"mut_grand_finale",
-	&"shared_faultline",
 	&"shared_gravity_stitch",
 	&"shared_stress_mark",
 ]
