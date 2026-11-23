@@ -4,7 +4,9 @@ extends Node3D
 ## its HP, its way, when the shell fires and whether the armour is stripped are the sim's, BossDoom).
 ## - The cart: the owner's red iron ammo wagon (SiegeCartModel; a code-made wagon without it), matte and lit like the
 ##   kit's props, on the cart's place, facing its way, its wheels turning as it rolls (the warden body the sim uses
-##   never shows: ActorViews hides it), with its own HP bar over it, shown from full.
+##   never shows: ActorViews hides it), with its own HP bar over it, shown from full. From the moment it is sent it
+##   wears the pack's hot gold pulse round its wheels (se_strip, the same glow as a boss open to hits): the thing to
+##   break.
 ## - Its track: two wheel ruts in the floor from where it set off to the Engine's edge (SiegeLooks.RUT_SHADER), faint
 ##   ahead of it and pressed deep behind it, so how far it has come reads at a glance; under the Engine a dull
 ##   countdown ring fills with the roll.
@@ -19,6 +21,9 @@ extends Node3D
 const CAST_ID := &"se_cast"
 const DOOM_ID := &"se_doom"
 const BLAST_ID := &"se_blast"
+## The glow the cart wears while it rolls, and its size (the pack's scale for the cart's 1 m radius).
+const GLOW_ID := &"se_strip"
+const GLOW_SCALE := 0.7
 const SENT := &"siege_cart"
 const DESTROYED := &"siege_cart_destroyed"
 const DOOM_EVENT := &"siege_doom_shell"
@@ -196,6 +201,7 @@ func _draw_cart(cart: Dictionary, still: bool) -> void:
 	var from: Vector2 = cart["from"]
 	var to: Vector2 = cart["to"]
 	var way := to - from
+	hold.put(&"glow", GLOW_ID, &"status", SiegeLooks.at(SimPlane.to_3d(at, 0.1), GLOW_SCALE))
 	_cart_root.position = SimPlane.to_3d(at)
 	_cart_root.rotation.y = atan2(way.y, way.x)
 	if _last_at != Vector2.INF and not still:
@@ -300,3 +306,8 @@ func cast_share() -> float:
 ## The Doom Shell is due: the cast's pack effects stand on the Engine.
 func doom_shown() -> bool:
 	return hold.has(&"cast")
+
+
+## The cart wears its glow.
+func cart_glowing() -> bool:
+	return hold.has(&"glow")

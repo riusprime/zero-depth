@@ -66,16 +66,17 @@ const WD_FIELDS: Array[StringName] = [
 ## The Wardens' own attack clocks, hashed only while a pair runs them (not with another boss's pending burst).
 const WD_CLOCK_FIELDS: Array[StringName] = [&"wd_charge_due", &"wd_ward_due"]
 const WD_FLOAT_FIELDS: Array[StringName] = [&"wd_dash_vx", &"wd_dash_vy", &"wd_aim_x", &"wd_aim_y"]
-## The siege mechanics' clocks (BossSiege, BossDoom).
+## The siege mechanics' clocks (BossSiege, BossDoom, BossSiegeBeats).
 const SIEGE_FIELDS: Array[StringName] = [
 	&"sg_boss",
-	&"sg_lock_due",
+	&"sg_beat_run",
+	&"sg_beat_phase",
+	&"sg_beat_k",
+	&"sg_beat_at",
+	&"sg_beat_end",
 	&"sg_lock_from",
-	&"sg_landed",
-	&"sg_held",
 	&"sg_doom_phase",
 	&"sg_doom_n",
-	&"sg_doom_due",
 	&"sg_cart",
 	&"sg_cart_from",
 	&"sg_doom_at",
@@ -288,23 +289,25 @@ var wd_aim_x := 0.0
 var wd_aim_y := 0.0
 var wd_rift_x := PackedFloat32Array()
 var wd_rift_y := PackedFloat32Array()
-## The Siege Engine's siege (BossSiege, BossDoom). sg_boss is the boss that runs it (-1 = none). The Target Lock:
-## sg_lock_due the tick the next may begin (-1 = not in its phase yet), sg_lock_from the tick the one running began
-## (-1 = none) and sg_lock_x/sg_lock_y its circle's centre now; sg_landed the tick a shell last landed (-1 = none yet).
-## sg_held the tick a Shockwave was first held for want of cover (-1 = none held). The Doom Shell: sg_doom_phase the
-## phase its carts are counted in (-1 = none yet), sg_doom_n the carts sent in it, sg_doom_due the tick the next may
-## roll; sg_cart the cart's actor id (-1 = none, or queued this tick), sg_cart_from the tick it set off (-1 = no cart
-## out), sg_cart_ax/ay where it set off and sg_cart_bx/by where it arrives; sg_doom_at the tick the Doom Shell fires
+## The Siege Engine's siege (BossSiege, BossDoom, BossSiegeBeats). sg_boss is the boss that runs it (-1 = none). Its
+## rhythm: sg_beat_run the big beat running (BossSiegeBeats.NONE, LOCK, SHOCK or CART), sg_beat_phase the phase its
+## order runs for (-1 = none yet), sg_beat_k how many beats of that order began, sg_beat_at the tick the next may
+## begin (-1 = one runs, or none planned), sg_beat_end the tick the last one ended (-1 = none yet). The Target Lock:
+## sg_lock_from the tick the one running began (-1 = none) and sg_lock_x/sg_lock_y its circle's centre now. The Doom
+## Shell: sg_doom_phase the phase its carts are counted in (-1 = none yet), sg_doom_n the carts sent in it; sg_cart the
+## cart's actor id (-1 = none, or queued this tick), sg_cart_from the tick it set off (-1 = no cart out), sg_cart_ax/ay
+## where it set off and sg_cart_bx/by where it arrives; sg_doom_at the tick the Doom Shell fires
 ## (-1 = none pending); sg_strip_until the tick the boss's armour comes back (0 = never stripped). sg_next: the next
 ## boulder id. Hashed only while a boss runs it or a boulder stands.
 var sg_boss := -1
-var sg_lock_due := -1
+var sg_beat_run := 0
+var sg_beat_phase := -1
+var sg_beat_k := 0
+var sg_beat_at := -1
+var sg_beat_end := -1
 var sg_lock_from := -1
-var sg_landed := -1
-var sg_held := -1
 var sg_doom_phase := -1
 var sg_doom_n := 0
-var sg_doom_due := -1
 var sg_cart := -1
 var sg_cart_from := -1
 var sg_doom_at := -1
@@ -615,6 +618,8 @@ func remove_boulder(k: int) -> void:
 func clear_siege() -> void:
 	for f: StringName in SIEGE_FIELDS:
 		set(f, -1)
+	sg_beat_run = 0
+	sg_beat_k = 0
 	sg_doom_n = 0
 	sg_strip_until = 0
 	sg_next = 0

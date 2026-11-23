@@ -6,8 +6,9 @@ extends Node3D
 ##   falls into it from above (the kit's boulder, the same KitModels piece the Stone Thrower's fallback throws).
 ## - Armed: the Foundry's a burning pool (VfxLayer.field &"fire", hostile: the pack's zone_fire_foe_a/b); the Brood
 ##   Mother's a venom pool (VfxLayer.field &"venom": zone_venom_a/b); the Siege Engine's fallen rubble (the kit's
-##   boulders) inside the pack's rim (ring_bleed: rim_area_vfx_01, in dust colours) over the boss strikes' crack mark,
-##   its landing the pack's short impact (vx1_impact_other: 18 ticks), no Smoke (S3: no smoke over a telegraph).
+##   boulders squashed into flat shards, a scorched patch and not cover) inside the pack's rim (ring_bleed:
+##   rim_area_vfx_01, in dust colours) over the boss strikes' crack mark, its landing the pack's short impact
+##   (vx1_impact_other: 18 ticks), no Smoke (S3: no smoke over a telegraph).
 ## - The Tidecaller's tide pools: its boss data names them `venom` (the slow disc's look), so a pool laid while the
 ##   Tidecaller fights is drawn as water instead: its warning the frost ring (blue), armed the pack's water ripple
 ##   (tc_pool), or the frost field when PackFx has no room for the ripple.
@@ -36,10 +37,12 @@ const ROCK_ZONE_COLORS := {
 	&"tertiary": Color(0.16, 0.13, 0.09)
 }
 const ROCK_MODEL := &"boulder_small"
-## The rubble: pieces per zone, how far out (share of the radius), their size and the sink as it fades (m).
-const RUBBLE := 6
+## The rubble: pieces per zone, how far out (share of the radius), their size, their height (share of their size:
+## flat shards on the floor, so the patch never reads as a rock to hide behind) and the sink as it fades (m).
+const RUBBLE := 7
 const RUBBLE_REACH := 0.72
-const RUBBLE_SCALE := 0.75
+const RUBBLE_SCALE := 0.6
+const RUBBLE_FLAT := 0.2
 const RUBBLE_SINK_M := 0.6
 ## The falling rock: its start height (m) and size.
 const FALL_M := 9.0
@@ -233,7 +236,8 @@ func _land(id: int, c: Vector3, radius: float) -> void:
 		var mi := _piece()
 		mi.position = c + Vector3(cos(a) * d, 0.0, sin(a) * d)
 		mi.rotation.y = a * 3.0
-		mi.scale = Vector3.ONE * (RUBBLE_SCALE * (0.8 + 0.2 * float(k % 3)))
+		var s := RUBBLE_SCALE * (0.8 + 0.2 * float(k % 3))
+		mi.scale = Vector3(s, s * RUBBLE_FLAT, s)
 		list.append(mi)
 	_meshes[id] = list
 	if pack_fx != null:

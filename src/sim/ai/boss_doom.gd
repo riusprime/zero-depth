@@ -2,9 +2,8 @@ class_name BossDoom
 extends RefCounted
 ## The Siege Engine's Doom Shell (BossSiegeTable.doom_*, cart_*; BossFightStore.sg_doom_*, sg_cart_*): an ammo cart
 ## rolls across the room to the boss. Run by BossSiege, beside the boss's attacks.
-## - From doom_phase, carts_in(phase) carts a phase: the first doom_first_ticks into the phase, then one every
-##   doom_every_ticks; never while one is out, a Doom Shell is due, the boss kneels at a phase change or winds up a
-##   Shockwave under the cover rule (and that Shockwave waits for the cart: BossSiege.holds).
+## - From doom_phase, carts_in(phase) carts a phase, each one a big beat sent by BossSiegeBeats
+##   (send), so never with a lock or a Shockwave.
 ## - The cart sets off from the room's wall farthest from the boss (the next farthest when a wall other than a
 ##   boulder stands in its way; none: it tries again a second later) and rolls straight to the boss's edge in
 ##   cart_ticks. It is an actor of cart_kind in the CART state (a script row; its HP cart_hp per mille of the boss's
@@ -35,33 +34,22 @@ const BLAST_EFFECT := &"boss_cart_blast"
 ## The cart stops this far from the boss's edge, and sets off this far inside the wall.
 const ARRIVE_GAP_M := 0.1
 const EDGE_M := 0.5
-## A way blocked by a wall: the next try this many ticks later.
-const RETRY_TICKS := 60
 ## The markers point at the boulders while a cart has this little of its roll left (and while the shell is due).
 const WARN_TICKS := 120
 
 
 ## BossSiege.advance: boss i's carts in `phase`.
 static func advance(w: World, i: int, st: BossSiegeTable, phase: int) -> void:
-	var bs := w.bosses
 	var fs := w.boss_fight
 	if phase >= st.doom_phase and fs.sg_doom_phase != phase:
 		fs.sg_doom_phase = phase
 		fs.sg_doom_n = 0
-		fs.sg_doom_due = w.tick + st.doom_first_ticks
 	if fs.sg_doom_at >= 0:
 		if w.tick >= fs.sg_doom_at:
 			_fire(w, i, st)
 		return
 	if fs.sg_cart_from >= 0:
 		_roll(w, i, st)
-		return
-	if fs.sg_doom_due < 0 or w.tick < fs.sg_doom_due or fs.sg_doom_n >= st.carts_in(phase):
-		return
-	var atk := BossAi.attack_of(w, i) if bs.attack[BossAi.entry_of(w, i)] >= 0 else null
-	if w.actors.state[i] == BossAi.GATE or BossSiege.covers(w, i, atk):
-		return
-	_send(w, i, st)
 
 
 ## True while a cart is out or a Doom Shell is due.
@@ -77,15 +65,13 @@ static func coming(w: World, st: BossSiegeTable) -> bool:
 	return bs.sg_cart_from >= 0 and w.tick - bs.sg_cart_from >= st.cart_ticks - WARN_TICKS
 
 
-## Sends a cart along the farthest open way, or tries again RETRY_TICKS later.
-static func _send(w: World, i: int, st: BossSiegeTable) -> void:
+## Sends a cart along the farthest open way. False when no way is open (BossSiegeBeats tries again later).
+static func send(w: World, i: int, st: BossSiegeTable) -> bool:
 	var bs := w.boss_fight
 	var way := way_of(w, i, st)
 	if way.is_empty() or w.enemy_table(st.cart_kind) == null:
-		bs.sg_doom_due = w.tick + RETRY_TICKS
-		return
+		return false
 	bs.sg_doom_n += 1
-	bs.sg_doom_due = w.tick + st.doom_every_ticks
 	bs.sg_cart = -1
 	bs.sg_cart_from = w.tick
 	bs.sg_cart_ax = way[0].x
@@ -95,6 +81,7 @@ static func _send(w: World, i: int, st: BossSiegeTable) -> void:
 	w.queue_egg(st.cart_kind, way[0], [CART])
 	var e := _event(w, i, SENT, way[0])
 	e.amount = st.cart_ticks
+	return true
 
 
 ## [where the cart sets off, where it arrives] for boss i: from the middle of the room's walls, farthest first, the
@@ -271,9 +258,8 @@ static func _event(w: World, i: int, effect: StringName, at: Vector2) -> SimEven
 
 ## BossSiege.state's cart part: "cart" ({} or "id" (its actor id, -1 until its body arrives), "position", "from",
 ## "to", "hp", "max", "progress" (0..1000 along its way), "left" (ticks of its roll), "state" (&"rolling")), "doom"
-## (ticks until the Doom Shell fires, -1 none due), "doom_in" (ticks until the next cart may roll, -1 none yet).
-static func state(w: World, i: int, st: BossSiegeTable) -> Dictionary:
-	var bs := w.bosses
+## (ticks until the Doom Shell fires, -1 none due).
+static func state(w: World, st: BossSiegeTable) -> Dictionary:
 	var fs := w.boss_fight
 	var cart := {}
 	if fs.sg_cart_from >= 0:
@@ -290,10 +276,8 @@ static func state(w: World, i: int, st: BossSiegeTable) -> Dictionary:
 			"left": maxi(0, st.cart_ticks - t),
 			"state": &"rolling",
 		}
-	var more := fs.sg_doom_n < st.carts_in(bs.phase[BossAi.entry_of(w, i)])
 	return {
 		"cart": cart,
 		"cart_blast": st.cart_blast_m,
 		"doom": maxi(0, fs.sg_doom_at - w.tick) if fs.sg_doom_at >= 0 else -1,
-		"doom_in": maxi(0, fs.sg_doom_due - w.tick) if fs.sg_doom_due >= 0 and more else -1,
 	}

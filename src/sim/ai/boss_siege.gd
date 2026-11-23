@@ -2,9 +2,8 @@ class_name BossSiege
 extends RefCounted
 ## The Siege Engine's siege (BossTable.siege, a BossSiegeTable; BossFightStore.sg_*): its shells leave the boulders you
 ## hide behind. Beside the boss's attacks (they are not attacks: it goes on fighting). The Doom Shell's cart is
-## BossDoom's.
-## - The Target Lock, from lock_phase: the first lock_first_ticks into that phase, then one every lock_every_ticks
-##   (start to start; never begun while the boss kneels at a phase change). A painted circle starts on the hero and
+## BossDoom's; when each big beat (the lock, the Shockwave, the cart) begins is BossSiegeBeats's.
+## - The Target Lock, from lock_phase, a big beat. A painted circle starts on the hero and
 ##   follows it at lock_follow per mille of the hero's run speed now (it lags), holds still for its last
 ##   lock_hold_ticks, then the shell lands: lock_hit per mille of max HP to a hero touching it (SafeArea ONCE: armour
 ##   and the dash's invulnerability apply). It destroys every turret of the boss's (turret_kind) it touches (they go
@@ -20,9 +19,10 @@ extends RefCounted
 ## - The Shockwave needs cover, from cover_phase: the boss's `slam_ring` attack hits the hero wherever it stands unless
 ##   the boss cannot see it (EnemyAi.sees_player from the boss's centre: a boulder, or any wall, on the line), at most
 ##   shock_cap per mille of max HP; each blast shatters the boulders on that line. Before cover_phase it keeps its
-##   ring. It is held (may_use, unless_held) while a cart rolls or a Doom Shell is due, and while no boulder stands
-##   unless a shell has landed since it was first held. The objective markers point at the boulders standing while it
-##   winds up and while a Doom Shell comes (ObjectiveMarkers.SIEGE_BOULDER).
+##   ring. Under the cover rule it starts only as its beat, and only while a boulder stands (holds; a blast with no
+##   boulder left standing strikes no one), and no boulder crumbles of its time while it winds up (bracing). The
+##   objective markers point at the boulders standing while it winds up and while a Doom Shell comes
+##   (ObjectiveMarkers.SIEGE_BOULDER), and at the cart while it rolls (SIEGE_CART).
 ## - Everything ends with the boss (on_boss_gone); the lock, the boulders and the cart also end when the hero is dead
 ##   or has left the room (cancel).
 ## Pure: no stream is drawn; everything follows from the clock and the positions.
@@ -57,6 +57,8 @@ const PASS_SLACK_M := 0.15
 const PUSH_SLACK_M := 0.05
 ## Round the boss when the fight has no room (a test world): this far each way.
 const NO_ROOM_HALF_M := 12.0
+## A boulder on this share of the hero's radius round the line from the boss to the hero covers it (screens).
+const COVER_SHARE := 0.75
 ## drop(): the boulders whose time is up, or every boulder.
 const DUE := -1
 const ALL := -2
@@ -78,8 +80,9 @@ static func advance(w: World) -> void:
 	var st := BossAi.table_of(w, i).siege
 	var b := BossAi.entry_of(w, i)
 	var phase := w.bosses.phase[b]
-	_lock(w, i, st, phase)
+	_lock(w, i, st)
 	BossDoom.advance(w, i, st, phase)
+	BossSiegeBeats.advance(w, i, st, phase)
 	_markers(w, i, b, st)
 
 
@@ -115,21 +118,22 @@ static func room_of(w: World, i: int) -> Rect2:
 # --- the Target Lock --------------------------------------------------------------------------------------------
 
 
-static func _lock(w: World, i: int, st: BossSiegeTable, phase: int) -> void:
+## BossSiegeBeats: a Target Lock of boss i begins now, on the hero.
+static func begin_lock(w: World, i: int, st: BossSiegeTable) -> void:
 	var bs := w.boss_fight
-	if phase >= st.lock_phase and bs.sg_lock_due < 0:
-		bs.sg_lock_due = w.tick + st.lock_first_ticks
+	bs.sg_lock_from = w.tick
+	var p := w.player_pos()
+	bs.sg_lock_x = p.x
+	bs.sg_lock_y = p.y
+	var e := _event(w, i, LOCK, p)
+	e.target_id = w.actors.ids[0]
+	e.amount = st.lock_ticks
+
+
+## The lock running follows the hero, holds, then lands.
+static func _lock(w: World, i: int, st: BossSiegeTable) -> void:
+	var bs := w.boss_fight
 	if bs.sg_lock_from < 0:
-		if bs.sg_lock_due < 0 or w.tick < bs.sg_lock_due or w.actors.state[i] == BossAi.GATE:
-			return
-		bs.sg_lock_due = w.tick + st.lock_every_ticks
-		bs.sg_lock_from = w.tick
-		var p := w.player_pos()
-		bs.sg_lock_x = p.x
-		bs.sg_lock_y = p.y
-		var e := _event(w, i, LOCK, p)
-		e.target_id = w.actors.ids[0]
-		e.amount = st.lock_ticks
 		return
 	var t := w.tick - bs.sg_lock_from
 	if t < st.lock_ticks - st.lock_hold_ticks:
@@ -154,7 +158,6 @@ static func _land(w: World, i: int, st: BossSiegeTable) -> void:
 	var bs := w.boss_fight
 	var c := lock_centre(w)
 	bs.sg_lock_from = -1
-	bs.sg_landed = w.tick
 	var got := 0
 	var pr := w.player.radius_m
 	if not w.player_dead() and AttackShapes.disc_touches(c, st.lock_radius_m, w.player_pos(), pr):
@@ -312,10 +315,13 @@ static func _push_out(w: World, i: int, box: Obb, j: int) -> bool:
 	return true
 
 
+## A boulder whose time is up while a blast that needs cover comes (bracing) stands until it struck.
 ## Removes the boulders whose time is up (DUE), every boulder (ALL) or every boulder of boss `which`, walls and all.
 static func drop(w: World, which: int = DUE) -> void:
 	var bs := w.boss_fight
 	var gone: Array[int] = []
+	if which == DUE and bracing(w):
+		return
 	for k in bs.sg_b_x.size():
 		var due := bs.sg_b_until[k] <= w.tick
 		if which == ALL or bs.sg_b_boss[k] == which or (which == DUE and due):
@@ -389,6 +395,9 @@ static func _strike(w: World, i: int, atk: BossAttackTable) -> void:
 	var bs := w.bosses
 	if bs.hit[b] == 1 or w.player_dead():
 		return
+	if w.boss_fight.sg_b_x.is_empty():  # The last boulder crumbled in its windup: no cover to take, no blast
+		bs.hit[b] = 1
+		return
 	var shattered := take_cover(w, i)
 	var got := 0
 	if shattered < 0:
@@ -405,23 +414,44 @@ static func _strike(w: World, i: int, atk: BossAttackTable) -> void:
 	e.amount_applied = maxi(0, shattered)
 
 
-## True while boss i cannot see the hero (the cover a blast needs).
+## True while the hero has the cover a blast of boss i needs: the boss cannot see its centre (any wall on the line),
+## or a boulder shadows a point within COVER_SHARE of the hero's radius of its centre (screens), so a hero with a
+## quarter of its radius or more inside a boulder's shadow is covered, though its centre peeks out.
 static func covered(w: World, i: int) -> bool:
-	return not EnemyAi.sees_player(w, w.actors.pos(i))
+	return not EnemyAi.sees_player(w, w.actors.pos(i)) or not screens(w, i).is_empty()
+
+
+## The boulders that shadow the hero from boss i: each one a thin line from the boss's centre to the hero's centre, or
+## to a point COVER_SHARE of the hero's radius to either side of it (square to the line), crosses. A side point inside
+## the boulder (the hero pressed against its flank) does not count, so a hero beside a boulder or in front of it is
+## never shadowed by it.
+static func screens(w: World, i: int) -> Array[int]:
+	var bs := w.boss_fight
+	var from := w.actors.pos(i)
+	var p := w.player_pos()
+	var to := p - from
+	var d := Kin.length(to)
+	var side := (
+		Vector2(-to.y, to.x) / d * (w.player.radius_m * COVER_SHARE) if d > 0.001 else Vector2.ZERO
+	)
+	var out: Array[int] = []
+	for k in bs.sg_b_x.size():
+		var box := boulder_obb(bs, k)
+		for q: Vector2 in [p, p + side, p - side]:
+			if Collide.circle_vs_obb(q, EnemyAi.SIGHT_R_M, box) != Vector2.ZERO:
+				continue
+			if Collide.sweep_vs_obb(from, q, EnemyAi.SIGHT_R_M, box) >= 0.0:
+				out.append(k)
+				break
+	return out
 
 
 ## A blast from boss i under the cover rule: -1 when it sees the hero (the caller hurts it); else the boulders on the
 ## line that saved the hero shatter, and their count is returned.
 static func take_cover(w: World, i: int) -> int:
-	var from := w.actors.pos(i)
-	if EnemyAi.sees_player(w, from):
+	if not covered(w, i):
 		return -1
-	var bs := w.boss_fight
-	var p := w.player_pos()
-	var on_line: Array[int] = []
-	for k in bs.sg_b_x.size():
-		if Collide.sweep_vs_obb(from, p, EnemyAi.SIGHT_R_M, boulder_obb(bs, k)) >= 0.0:
-			on_line.append(k)
+	var on_line := screens(w, i)
 	if not on_line.is_empty():
 		_remove(w, on_line, END_SHATTERED)
 	return on_line.size()
@@ -440,21 +470,11 @@ static func unless_held(w: World, b: int, k: int) -> int:
 	return -1 if i >= 0 and holds(w, i, BossAi.table_of(w, i).attacks[k]) else k
 
 
-## True while boss i's attack atk may not start under the cover rule: a cart rolls or a Doom Shell is due (never both
-## at once), or no boulder stands and no shell has landed since the attack was first held (the first refusal starts
-## that clock; a boulder standing ends it).
+## True while boss i may not start attack atk on its own (its pick, its punish, its gap-closer): a Shockwave under the
+## cover rule starts only as its beat (BossSiegeBeats), and the rhythm holds everything but the light attacks while a
+## beat is due, runs or its calm lasts.
 static func holds(w: World, i: int, atk: BossAttackTable) -> bool:
-	if not covers(w, i, atk):
-		return false
-	var bs := w.boss_fight
-	if BossDoom.busy(w):
-		return true
-	if not bs.sg_b_x.is_empty():
-		bs.sg_held = -1
-		return false
-	if bs.sg_held < 0:
-		bs.sg_held = w.tick
-	return bs.sg_landed < bs.sg_held
+	return covers(w, i, atk) or BossSiegeBeats.holds(w, i, atk)
 
 
 ## Damage.target_mult's boss multiplier (BossChallenge.hit_mult) and its ticks: what boss i takes while its armour is
@@ -467,7 +487,7 @@ static func taken_permille(w: World, i: int) -> int:
 
 
 ## The markers point at every boulder standing while a Shockwave under the cover rule winds up and while a Doom Shell
-## comes (BossDoom.coming).
+## comes (BossDoom.coming), and at the cart while it rolls (ObjectiveMarkers.SIEGE_CART).
 static func _markers(w: World, i: int, b: int, st: BossSiegeTable) -> void:
 	var bs := w.bosses
 	var fs := w.boss_fight
@@ -479,20 +499,29 @@ static func _markers(w: World, i: int, b: int, st: BossSiegeTable) -> void:
 	if want:
 		for k in fs.sg_b_x.size():
 			w.objectives.point(ObjectiveMarkers.SIEGE_BOULDER, Vector2(fs.sg_b_x[k], fs.sg_b_y[k]))
+	var ci := w.actors.index_of(fs.sg_cart) if fs.sg_cart >= 0 else -1
+	if ci >= 0 and w.actors.dead[ci] == 0:
+		w.objectives.follow(ObjectiveMarkers.SIEGE_CART, fs.sg_cart)
+	elif w.objectives.has(ObjectiveMarkers.SIEGE_CART):
+		w.objectives.clear(ObjectiveMarkers.SIEGE_CART)
 
 
 # --- the end of a fight -----------------------------------------------------------------------------------------
 
 
-## The hero is dead or outside the room: the lock ends, the boulders crumble, the cart and a Doom Shell due go (the
-## clocks stay).
+## The hero is dead or outside the room: the lock ends, the boulders crumble, the cart and a Doom Shell due go, the beat
+## running ends (the rhythm goes on).
 static func cancel(w: World) -> void:
 	var bs := w.boss_fight
 	bs.sg_lock_from = -1
 	if not bs.sg_b_x.is_empty():
 		drop(w, ALL)
 	BossDoom.cancel(w)
-	w.objectives.clear(ObjectiveMarkers.SIEGE_BOULDER)
+	var i := w.actors.index_of(bs.sg_boss) if bs.sg_boss >= 0 else -1
+	if i >= 0:
+		var phase := w.bosses.phase[BossAi.entry_of(w, i)]
+		BossSiegeBeats.cancel(w, BossAi.table_of(w, i).siege, phase)
+	_clear_markers(w)
 
 
 ## BossSignatures.on_boss_gone: the boss that ran the siege takes its boulders, its cart and its marker with it.
@@ -504,7 +533,12 @@ static func on_boss_gone(w: World, boss_id: int) -> void:
 		return
 	BossDoom.cancel(w)
 	bs.clear_siege()
+	_clear_markers(w)
+
+
+static func _clear_markers(w: World) -> void:
 	w.objectives.clear(ObjectiveMarkers.SIEGE_BOULDER)
+	w.objectives.clear(ObjectiveMarkers.SIEGE_CART)
 
 
 static func _event(w: World, i: int, effect: StringName, at: Vector2) -> SimEvent:
@@ -518,10 +552,11 @@ static func _event(w: World, i: int, effect: StringName, at: Vector2) -> SimEven
 
 
 ## {} with no boss running a siege; else "boss" (its actor index), "room" (Rect2), "lock" ({} or "centre", "radius",
-## "locked" (it holds still now), "left" (ticks to the shell)), "lock_in" (ticks until the next may begin, -1 not in
-## its phase yet), "boulders" ([{id, centre, half, size (m across), left (ticks), crumbling}], oldest first),
+## "locked" (it holds still now), "left" (ticks to the shell)), "lock_in" (ticks until the next lock is due, -1 when the
+## next beat is another), "boulders" ([{id, centre, half, size (m across), left (ticks), crumbling}], oldest first),
 ## "cover_rule" (a Shockwave now needs cover), "covered" (the boss cannot see the hero now), "cart", "cart_blast"
-## (the cart's blast radius, m), "doom" and "doom_in" (BossDoom.state), "stripped" (ticks of armour stripped left, 0
+## (the cart's blast radius, m), "doom" (BossDoom.state), "doom_in" (as "lock_in", for the cart),
+## "beats" (BossSiegeBeats.state), "stripped" (ticks of armour stripped left, 0
 ## none).
 static func state(w: World) -> Dictionary:
 	var bs := w.bosses
@@ -530,18 +565,26 @@ static func state(w: World) -> Dictionary:
 	if i < 0:
 		return {}
 	var st := BossAi.table_of(w, i).siege
+	var beats := BossSiegeBeats.state(w, i, st, bs.phase[BossAi.entry_of(w, i)])
 	var out := {
 		"boss": i,
 		"room": room_of(w, i),
 		"lock": _lock_state(w, st),
-		"lock_in": maxi(0, fs.sg_lock_due - w.tick) if fs.sg_lock_due >= 0 else -1,
+		"lock_in": _in(beats, BossSiegeBeats.LOCK),
 		"boulders": _boulder_rows(w),
 		"cover_rule": bs.phase[BossAi.entry_of(w, i)] >= st.cover_phase,
 		"covered": covered(w, i),
 		"stripped": maxi(0, fs.sg_strip_until - w.tick),
+		"doom_in": _in(beats, BossSiegeBeats.CART),
+		"beats": beats,
 	}
-	out.merge(BossDoom.state(w, i, st))
+	out.merge(BossDoom.state(w, st))
 	return out
+
+
+## Ticks until beat `kind` is due when it is the next one, else -1.
+static func _in(beats: Dictionary, kind: int) -> int:
+	return int(beats["in"]) if int(beats["next"]) == kind and int(beats["running"]) == 0 else -1
 
 
 static func _lock_state(w: World, st: BossSiegeTable) -> Dictionary:
@@ -576,3 +619,16 @@ static func _boulder_rows(w: World) -> Array:
 			)
 		)
 	return out
+
+
+## True while a blast that needs cover comes: the boss running the siege winds up (or strikes with) a Shockwave under
+## the cover rule, or a Doom Shell comes (BossDoom.coming). No boulder crumbles of its time meanwhile.
+static func bracing(w: World) -> bool:
+	var fs := w.boss_fight
+	var i := w.actors.index_of(fs.sg_boss) if fs.sg_boss >= 0 else -1
+	if i < 0:
+		return false
+	var st := BossAi.table_of(w, i).siege
+	if BossSiegeBeats.shocking(w, i) and covers(w, i, BossAi.attack_of(w, i)):
+		return true
+	return BossDoom.coming(w, st)

@@ -14,9 +14,9 @@ extends Node3D
 ##   the cap) it bursts into stone chunks and goes at once.
 ## - The cover: only while a blast that needs cover comes (a Shockwave under the cover rule winding up, the Doom
 ##   Shell's cart in its last 2 s, the Doom Shell due), a cool teal shadow lies behind each boulder, away from the
-##   Engine, clipped to the room (the sim's line of sight from the Engine's centre: the hero is safe with its centre in
-##   it), and the hero wears a ring drawn over the rocks: teal and steady with the pack's rim (se_cover) while covered,
-##   red and pulsing fast while the Engine sees it. Quiet at every other moment.
+##   Engine, clipped to the room (the sim's line of sight from the Engine's centre: the hero is safe with a quarter of
+##   its radius in it: BossSiege.covered), and the hero wears a ring drawn over the rocks: teal and steady with the
+##   pack's rim (se_cover) while covered, red and pulsing fast while the Engine sees it. Quiet at every other moment.
 ## Every slot is built hidden at the start and the first boulder is marked for the shader warm-up. Reduced motion stills
 ## the reticle's turn, the shake and the pulses. Nothing here decides.
 

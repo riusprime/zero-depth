@@ -3,18 +3,22 @@ extends RefCounted
 ## The content rules of a boss's siege mechanics (BossDefinition.siege: the Siege Engine's Target Lock and its
 ## boulders, the Shockwave that needs cover, and the Doom Shell's ammo cart; its own file, as the dance's rules).
 ## Every key is known and within its bounds, so no single hit takes more than MAX_HIT per mille of the hero's max HP;
-## a lock's painted circle lasts the telegraph minimum and locks before it lands; one lock and one cart each end
-## before the next begins; the boss holds a `marks` attack (the death recap names its shells).
+## a lock's painted circle lasts the telegraph minimum and locks before it lands; the boss holds a `marks` attack
+## (the death recap names its shells). The big beats never overlap: BossSiegeBeats runs one at a time.
 
 ## The most one hit of the siege may take, per mille of the hero's max HP: never a kill from full HP by one mistake.
 const MAX_HIT := 400
 ## key: [default, min, max]. Starting values (the lead's brief: a 2.2 m circle for 4 s that lands 35 %, 3 m
 ## boulders for 30 s, four at most; a cart worth 6 % of the boss that rolls 10 s; a Doom Shell of 40 %; a blast of
-## 25 % in 6 m that strips the armour for 8 s). A phase index past the boss's last phase means never.
+## 25 % in 6 m that strips the armour for 8 s). The rhythm: the first big beat 6 s into a phase, a 3 s calm after
+## each, then a 6 s gap of the boss's own attacks (2 s from cover_phase). A phase index past the boss's last phase
+## means never.
 const SPEC := {
+	"beat_first_seconds": [6.0, 1.0, 120.0],
+	"beat_calm_seconds": [3.0, 1.0, 30.0],
+	"beat_gap_seconds": [6.0, 0.0, 60.0],
+	"beat_late_gap_seconds": [2.0, 0.0, 60.0],
 	"lock_phase": [1, 0, 9],
-	"lock_first_seconds": [6.0, 1.0, 120.0],
-	"lock_every_seconds": [14.0, 5.0, 120.0],
 	"lock_seconds": [4.0, 1.0, 10.0],
 	"lock_hold_seconds": [0.6, 0.1, 3.0],
 	"lock_radius_m": [2.2, 0.5, 5.0],
@@ -26,8 +30,6 @@ const SPEC := {
 	"cover_phase": [2, 0, 9],
 	"shockwave_cap_permille": [400, 1, MAX_HIT],
 	"doom_phase": [1, 0, 9],
-	"doom_first_seconds": [14.0, 1.0, 120.0],
-	"doom_every_seconds": [35.0, 5.0, 120.0],
 	"doom_count": [1, 0, 6],
 	"doom_late_phase": [2, 0, 9],
 	"doom_late_count": [2, 0, 6],
@@ -73,20 +75,9 @@ static func validate(def: BossDefinition, issues: Array[ValidationIssue]) -> voi
 		issues.append(
 			ValidationIssue.new(&"duration", p, "siege.lock_hold_seconds must end inside the lock")
 		)
-	if value(sg, "lock_every_seconds") <= lock:
-		issues.append(
-			ValidationIssue.new(&"duration", p, "siege.lock_every_seconds must exceed the lock")
-		)
 	if int(round(lock * 60.0)) < BehaviourSchemas.MIN_TELEGRAPH_TICKS:
 		issues.append(
 			ValidationIssue.new(&"telegraph_short", p, "siege: the lock is under the minimum")
-		)
-	var doom := value(sg, "cart_roll_seconds") + value(sg, "doom_delay_seconds")
-	if value(sg, "doom_every_seconds") <= doom:
-		issues.append(
-			ValidationIssue.new(
-				&"duration", p, "siege.doom_every_seconds must exceed the cart's roll and the shell"
-			)
 		)
 	if not def.attacks.any(_is_marks):
 		issues.append(ValidationIssue.new(&"attacks", p, "siege needs a marks attack"))

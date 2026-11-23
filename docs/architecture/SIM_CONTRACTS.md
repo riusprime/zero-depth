@@ -2460,12 +2460,24 @@ draws a stream (`ai`). No native change.
 The Engine keeps its turrets, mortar grid, barrages, rails, deploys and falling rocks (§10d, §10f) and gains the pieces
 below. Its numbers are `BossTable.siege` (a `BossSiegeTable`, compiled from `BossDefinition.siege`; null for every
 other boss); its state is `BossFightStore.sg_*`. Code: `BossSiege` (Target Lock, boulders, the Shockwave's cover),
-`BossDoom` (the ammo cart, the Doom Shell). No stream is drawn; everything follows from the clock and the positions.
+`BossDoom` (the ammo cart, the Doom Shell), `BossSiegeBeats` (the rhythm). No stream is drawn; everything follows from the clock and the positions.
 No native change.
 
-- **The Target Lock** (from `lock_phase`; not an attack: the Engine goes on fighting). The first lock
-  `lock_first_ticks` into that phase, then one every `lock_every_ticks`, start to start; none begins while the
-  Engine kneels at a phase gate. Its circle (`lock_radius_m`) starts on the hero and each tick moves toward it by at
+- **The rhythm** (`BossSiegeBeats`; owner: every hit can be dodged when playing correctly). The big beats are the
+  Target Lock, the Shockwave under the cover rule and the cart with its Doom Shell; one runs at a time. A phase plays
+  its beats round and round in that order (the Lock from `lock_phase`, the Shockwave from `cover_phase` when the phase
+  has a `slam_ring` attack, the cart while `carts_in(phase)` is not spent; a beat that cannot begin is passed; before
+  `cover_phase` the cart opens the order, Cart then Lock, so a phase cut short by a fast kill still meets it): the
+  first `beat_first_ticks` after the first tick the Engine stands in the phase, each next one `beat_calm_ticks` plus
+  `gap_ticks(phase)` (`beat_gap_ticks`, `beat_late_gap_ticks` from `cover_phase`) after the last ended. A beat begins
+  only with the Engine not kneeling, no attack of its under way but a light one (`pattern`, `lanes`: the turrets'
+  cross and the rail) and no falling rock still coming down; the Shockwave also needs the Engine between attacks and a
+  boulder standing (none: passed). From the tick a beat is due, through it and its calm, the Engine starts only its
+  light attacks (its pick, its punish and its gap-closer are held: no mortar, no barrage, so no falling rock); while
+  the Shockwave is due it starts nothing. State: `sg_beat_run`, `sg_beat_phase`, `sg_beat_k`, `sg_beat_at`,
+  `sg_beat_end` (hashed).
+- **The Target Lock** (from `lock_phase`, a big beat; not an attack: the Engine goes on fighting). Its circle
+ (`lock_radius_m`) starts on the hero and each tick moves toward it by at
   most `lock_follow` per mille of the hero's run speed now (`BossTide.run_speed`), so it lags; for its last
   `lock_hold_ticks` it holds still; `lock_ticks` after it began the shell lands (tick phase 6): `lock_hit` per mille
   of max HP to a hero touching the circle (`SafeArea` ONCE: armour and the dash's invulnerability apply). Every live
@@ -2483,17 +2495,20 @@ No native change.
   free spot found stays at that way out, for the collision pass). Where it does not fit the shell lands but leaves
   none. A 400-seed flood test checks that no boulder ever seals floor off.
 - **The Shockwave needs cover** (from `cover_phase`). A `slam_ring` attack of a boss with a siege hits the hero
-  wherever it stands unless `EnemyAi.sees_player` from the Engine's centre fails (a boulder, or any wall, on the
-  line): the attack's powered damage, at most `shock_cap` per mille of max HP, once, with the attack's own death
+  wherever it stands unless the hero has cover (`BossSiege.covered`): `EnemyAi.sees_player` from the Engine's centre
+  fails (any wall on the line), or a boulder crosses a thin line from the Engine's centre to the hero's centre or to a
+  point `COVER_SHARE` (0.75) of the hero's radius to either side of it, square to the line (a side point inside the
+  boulder does not count), so a hero with a quarter of its radius in a boulder's shadow is covered. While it winds up
+  (and while a Doom Shell comes) no boulder crumbles of its time (`BossSiege.bracing`); a blast with no boulder left
+  standing strikes no one. Otherwise:
+ the attack's powered damage, at most `shock_cap` per mille of max HP, once, with the attack's own death
   recap. Each blast shatters the boulders on the line that saved the hero. Its ring reads an inner radius of 0
   (`BossSiege.ring`, which `BossAi.ring_of` returns). Before `cover_phase` the attack keeps its own ring (the punish
-  of the first phases). It is held (`BossSiege.may_use` in `BossAi._choose`, `unless_held` in
-  `BossChallenge.punish_due`) while a cart rolls or a Doom Shell is due, and while no boulder stands unless a shell
-  has landed since it was first held (`sg_held`, `sg_landed`). Its telegraph is 2.0 s (data).
+  of the first phases). Under the cover rule it never starts as a pick or a punish
+  (`BossSiege.holds`), only as its beat. Its telegraph is 2.0 s (data).
 - **The Doom Shell** (from `doom_phase`; `carts_in(phase)`: `doom_count` a phase, `doom_late_count` from
-  `doom_late_phase`). The first cart `doom_first_ticks` into the phase, then one every `doom_every_ticks`; never
-  while one is out or a Doom Shell is due, at a phase gate, or while a Shockwave under the cover rule winds up. The
-  cart sets off from the middle of the room's wall farthest from the Engine (`BossDoom.way_of`; the next farthest
+  `doom_late_phase`). Each cart is a big beat (`BossDoom.send`); an objective marker follows it
+  while it rolls (`siege_cart`). The cart sets off from the middle of the room's wall farthest from the Engine (`BossDoom.way_of`; the next farthest
   when a wall that is not a boulder stands on the way; none: tried again 1 s later) and rolls straight to the
   Engine's edge in `cart_ticks`. It is an actor of `cart_kind` (a `warden` body) queued as an egg
   (`World.queue_egg` with `[BossDoom.CART]`, made by `BossDoom.make_cart` from `BossSignatures.make_egg`) in the

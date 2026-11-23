@@ -22,8 +22,9 @@ const UI_MOVE_QUIET_S := 0.12
 ## How long a caption stays up (seconds).
 const CAPTION_S := 2.5
 const LOG_MAX := 256
-## The held sounds the game turns on and off in a fight (the Laser's hum): their players are made at boot.
-const HELD_CUES: Array[StringName] = [&"laser_loop", &"heat_hiss"]
+## The held sounds the game turns on and off in a fight (the Laser's hum, the heat hiss, the ammo cart's fuse):
+## their players are made at boot.
+const HELD_CUES: Array[StringName] = [&"laser_loop", &"heat_hiss", SiegeCues.ROLL_CUE]
 ## The heat hiss's volume (dB under the cue's own) and pitch at the start and at the end of the last tenth of heat.
 const HISS_DB_RANGE := Vector2(-14.0, 0.0)
 const HISS_PITCH_RANGE := Vector2(0.85, 1.35)
@@ -119,9 +120,10 @@ func detach() -> void:
 		hold(id, false)
 
 
-## The Laser's `laser_loop`: a held sound, one looping voice of cue `id` while `on`; it starts once (logged
-## in played_log) and stops when `on` goes false. A missing file plays nothing.
-func hold(id: StringName, on: bool) -> void:
+## A held sound (the Laser's `laser_loop`): one looping voice of cue `id` while `on`, `gain_db` over the cue's own
+## volume at `pitch`; it starts once (logged in played_log) and stops when `on` goes false. A missing file plays
+## nothing.
+func hold(id: StringName, on: bool, gain_db := 0.0, pitch := 1.0) -> void:
 	var p: AudioStreamPlayer = _held.get(id)
 	if not on:
 		if p != null:
@@ -135,7 +137,8 @@ func hold(id: StringName, on: bool) -> void:
 		return
 	p = _held_player(id)
 	p.stream = _bank.looped_stream(id, cue)
-	p.volume_db = cue.volume_db
+	p.volume_db = cue.volume_db + gain_db
+	p.pitch_scale = pitch
 	p.bus = BUS_NAMES[cue.bus]
 	_held[id] = p
 	_log(id)
@@ -181,6 +184,8 @@ func sync(reader: WorldReader = null) -> void:
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
 	proximity.update(_reader)
 	set_heat_hiss(HeatLooks.glow_share(_reader.heat_state()))
+	var rolling := SiegeCues.rolling(_reader)  # The ammo cart's fuse, louder, while it rolls
+	hold(SiegeCues.ROLL_CUE, rolling, SiegeCues.ROLL_GAIN_DB, SiegeCues.ROLL_PITCH)
 
 
 func _process(delta: float) -> void:
