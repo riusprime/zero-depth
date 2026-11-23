@@ -52,6 +52,7 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 		if a.move == &"marks" and st.shell_cause < 0:
 			st.shell_cause = k
 	t.siege = st
+	t.beats = BossBeatTable.of(BossBeatTable.SIEGE)
 
 
 static func _int(sg: Dictionary, key: String) -> int:

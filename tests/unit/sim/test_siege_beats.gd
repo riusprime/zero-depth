@@ -67,7 +67,7 @@ func test_no_two_big_beats_overlap_and_a_shockwave_needs_a_standing_boulder() ->
 			var atk := BossAi.attack_of(w, i)
 			var started := before != S.WINDUP and w.actors.state[i] == S.WINDUP and atk != null
 			if started and (atk.move == M.GRID or atk.move == M.MARKS):
-				if w.boss_fight.sg_beat_run != BossSiegeBeats.NONE:
+				if w.boss_fight.beat_run != BossSiegeBeats.NONE:
 					n["heavy_in_calm"] += 1
 					assert_true(
 						false, "seed %d tick %d: a mortar or barrage in a beat" % [sv, w.tick]
@@ -136,7 +136,7 @@ func test_the_last_phase_plays_lock_shockwave_cart_tick_exact() -> void:
 		if blast == 0 and not JudgeLab.effects(w, BossSiege.SHOCKWAVE).is_empty():
 			blast = w.tick
 	assert_gt(blast, 0, "it struck")
-	var ended := w.boss_fight.sg_beat_end
+	var ended := w.boss_fight.beat_end
 	assert_between(ended, blast - 1, blast + 10, "its beat ended with its blast")
 	assert_eq(
 		SiegeLab.ticks_of(w, BossDoom.SENT),

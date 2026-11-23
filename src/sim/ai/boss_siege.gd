@@ -2,7 +2,8 @@ class_name BossSiege
 extends RefCounted
 ## The Siege Engine's siege (BossTable.siege, a BossSiegeTable; BossFightStore.sg_*): its shells leave the boulders you
 ## hide behind. Beside the boss's attacks (they are not attacks: it goes on fighting). The Doom Shell's cart is
-## BossDoom's; when each big beat (the lock, the Shockwave, the cart) begins is BossSiegeBeats's.
+## BossDoom's; when each big beat (the lock, the Shockwave, the cart) begins is the rhythm's (BossBeats,
+## BossSiegeBeats).
 ## - The Target Lock, from lock_phase, a big beat. A painted circle starts on the hero and
 ##   follows it at lock_follow per mille of the hero's run speed now (it lags), holds still for its last
 ##   lock_hold_ticks, then the shell lands: lock_hit per mille of max HP to a hero touching it (SafeArea ONCE: armour
@@ -82,7 +83,7 @@ static func advance(w: World) -> void:
 	var phase := w.bosses.phase[b]
 	_lock(w, i, st)
 	BossDoom.advance(w, i, st, phase)
-	BossSiegeBeats.advance(w, i, st, phase)
+	BossBeats.advance(w, i, phase)
 	_markers(w, i, b, st)
 
 
@@ -118,7 +119,7 @@ static func room_of(w: World, i: int) -> Rect2:
 # --- the Target Lock --------------------------------------------------------------------------------------------
 
 
-## BossSiegeBeats: a Target Lock of boss i begins now, on the hero.
+## BossSiegeBeats.start: a Target Lock of boss i begins now, on the hero.
 static func begin_lock(w: World, i: int, st: BossSiegeTable) -> void:
 	var bs := w.boss_fight
 	bs.sg_lock_from = w.tick
@@ -471,10 +472,10 @@ static func unless_held(w: World, b: int, k: int) -> int:
 
 
 ## True while boss i may not start attack atk on its own (its pick, its punish, its gap-closer): a Shockwave under the
-## cover rule starts only as its beat (BossSiegeBeats), and the rhythm holds everything but the light attacks while a
-## beat is due, runs or its calm lasts.
+## cover rule starts only as its beat (BossSiegeBeats), and the rhythm (BossBeats) holds everything but the light
+## attacks while a beat is due, runs or its calm lasts.
 static func holds(w: World, i: int, atk: BossAttackTable) -> bool:
-	return covers(w, i, atk) or BossSiegeBeats.holds(w, i, atk)
+	return covers(w, i, atk) or BossBeats.holds(w, i, atk)
 
 
 ## Damage.target_mult's boss multiplier (BossChallenge.hit_mult) and its ticks: what boss i takes while its armour is
@@ -517,10 +518,7 @@ static func cancel(w: World) -> void:
 	if not bs.sg_b_x.is_empty():
 		drop(w, ALL)
 	BossDoom.cancel(w)
-	var i := w.actors.index_of(bs.sg_boss) if bs.sg_boss >= 0 else -1
-	if i >= 0:
-		var phase := w.bosses.phase[BossAi.entry_of(w, i)]
-		BossSiegeBeats.cancel(w, BossAi.table_of(w, i).siege, phase)
+	BossBeats.cancel(w)
 	_clear_markers(w)
 
 
@@ -556,7 +554,7 @@ static func _event(w: World, i: int, effect: StringName, at: Vector2) -> SimEven
 ## next beat is another), "boulders" ([{id, centre, half, size (m across), left (ticks), crumbling}], oldest first),
 ## "cover_rule" (a Shockwave now needs cover), "covered" (the boss cannot see the hero now), "cart", "cart_blast"
 ## (the cart's blast radius, m), "doom" (BossDoom.state), "doom_in" (as "lock_in", for the cart),
-## "beats" (BossSiegeBeats.state), "stripped" (ticks of armour stripped left, 0
+## "beats" (BossBeats.state), "stripped" (ticks of armour stripped left, 0
 ## none).
 static func state(w: World) -> Dictionary:
 	var bs := w.bosses
@@ -565,7 +563,7 @@ static func state(w: World) -> Dictionary:
 	if i < 0:
 		return {}
 	var st := BossAi.table_of(w, i).siege
-	var beats := BossSiegeBeats.state(w, i, st, bs.phase[BossAi.entry_of(w, i)])
+	var beats := BossBeats.state(w, i, bs.phase[BossAi.entry_of(w, i)])
 	var out := {
 		"boss": i,
 		"room": room_of(w, i),

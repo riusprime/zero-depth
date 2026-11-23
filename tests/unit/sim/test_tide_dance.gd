@@ -269,9 +269,7 @@ func test_a_row_is_four_casts_three_strips_each_tick_exact() -> void:
 	assert_eq(w.tick - waves[3].tick, 37, "the row ends with its last wave")
 	assert_eq(_state(w)["riptide"], {})
 	var gap := d.calm_ticks + d.gap_ticks(1)
-	assert_eq(
-		w.boss_fight.dance_beat_at, w.tick - 1 + gap, "the next beat 3 s and 8 s after it ended"
-	)
+	assert_eq(w.boss_fight.beat_at, w.tick - 1 + gap, "the next beat 3 s and 8 s after it ended")
 	var again := JudgeLab.until_effect(w, BossDance.RIP_CAST, 900, casts[3].seq)
 	assert_eq(again.tick, waves[3].tick + 36 + gap)
 
@@ -439,9 +437,7 @@ func test_outside_the_circle_costs_6_percent_a_second_for_6_s() -> void:
 	assert_eq(done[0].tick - flood[0].tick, 360)
 	assert_false(w.objectives.has(ObjectiveMarkers.TIDE_DRY), "the marker goes")
 	assert_eq(_state(w)["high_tide"], {})
-	assert_eq(
-		w.boss_fight.dance_beat_at, done[0].tick + 780, "the next 3 s and 10 s after it ended"
-	)
+	assert_eq(w.boss_fight.beat_at, done[0].tick + 780, "the next 3 s and 10 s after it ended")
 	assert_eq(_idle(w, 120), 0, "and nothing after it")
 
 
