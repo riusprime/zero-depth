@@ -1,10 +1,9 @@
 extends GutTest
-## v0.3.0 G: the engines (burn, shock, bleed, frost, guard charges) with the shipped data's numbers, and the loop
+## v0.3.0 G: the engines (burn, shock, bleed, frost) with the shipped data's numbers, and the loop
 ## rules (DoT never procs, once per root chain, ancestry, the watchdog). Aim angle 0 = +x.
 
 const P := InputFrame.PRIMARY
 const S := InputFrame.SHOOT
-const U := InputFrame.UTILITY
 const K := ItemTable.Kind
 
 var _tables: Array[ItemTable] = []
@@ -129,32 +128,6 @@ func test_cold_snap_chills_what_you_dash_through() -> void:
 	assert_eq(_events(w, SimEvent.Kind.STATUS_APPLY, &"cold_snap").size(), 1)
 
 
-# --- Guard charges --------------------------------------------------------------------------------------------
-func test_bulwark_stores_three_charges_and_the_next_swing_spends_them() -> void:
-	var w := _world([K.BULWARK], [Vector2(1.2, 0)], PlayerTable.Utility.GUARD)
-	var a := w.actors
-	w.step(_f(U))
-	assert_true(w.guarding())
-	for k in 4:
-		a.invuln[0] = 0
-		Damage.hit(w, 0, 20, a.ids[1], a.ids[1], 50 + k, 0, Vector2(3, 0), a.pos(0))
-	assert_eq(w.guard_charges, 3, "at most three")
-	_idle(w, 30)  # the hurt hit-stops pass
-	var before := w.last_event_seq()
-	_swing(w)
-	var dmg := _events(w, SimEvent.Kind.DAMAGE, &"", before).filter(
-		func(e: SimEvent) -> bool: return e.target_id == a.ids[1]
-	)
-	assert_eq(_amounts(dmg), [22], "10 × (1 + 3 × 0.4)")
-	assert_eq(w.guard_charges, 0, "spent")
-	before = w.last_event_seq()
-	_swing(w)
-	var plain := _events(w, SimEvent.Kind.DAMAGE, &"", before).filter(
-		func(e: SimEvent) -> bool: return e.target_id == a.ids[1]
-	)
-	assert_eq(_amounts(plain), [10], "no charges, no bonus")
-
-
 # --- Loop rules -----------------------------------------------------------------------------------------------
 func test_ancestry_and_the_watchdog() -> void:
 	var w := _world([K.CONDUCTOR])
@@ -177,8 +150,8 @@ func test_engine_state_is_hashed_but_item_free_worlds_hash_as_before() -> void:
 	w.actors.shock_stacks[1] = 2
 	assert_ne(w.state_hash(), h, "statuses are hashed")
 	h = w.state_hash()
-	w.guard_charges = 1
-	assert_ne(w.state_hash(), h, "guard charges are hashed")
+	w.engine_bolt_hits = 1
+	assert_ne(w.state_hash(), h, "the bolt feeders' count is hashed")
 	h = w.state_hash()
 	w.proc_ledger.try_mark(1, 2, 3, w.tick)
 	assert_ne(w.state_hash(), h, "the root ledger is hashed")

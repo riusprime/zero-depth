@@ -24,7 +24,7 @@ func _initialize() -> void:
 	var bosses := 0
 	for s in seeds:
 		for f in [1, 2, 3]:
-			var utility := &"guard" if s % 2 == 0 else &"blink"
+			var utility := &"bubble" if s % 2 == 0 else &"blink"
 			var r := CauseRun.run(9100 + s, f, floor_ticks, boss_ticks, utility)
 			damage += int(r["damage"])
 			violations.append_array(r["violations"])

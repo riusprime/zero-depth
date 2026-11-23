@@ -13,11 +13,11 @@ const NEW_IDS := [
 ]
 
 
-func test_there_are_14_icons_and_every_one_draws_a_symbol() -> void:
+func test_there_are_13_icons_and_every_one_draws_a_symbol() -> void:
 	assert_eq(
 		ItemIcons.IDS.size(),
-		14,
-		"v0.10.5 O1: the G eight + the three heat items + Wildfire, Cold Snap, Bulwark (the rest retired)"
+		13,
+		"v0.10.5 O1: the G eight + the three heat items + Wildfire, Cold Snap (the rest retired; Bulwark too)"
 	)
 	var gem := str(ItemIcons.gem())
 	var seen := {}
@@ -36,7 +36,7 @@ func test_there_are_14_icons_and_every_one_draws_a_symbol() -> void:
 					assert_gt(s["r"], 0.0, "%s circle" % id)
 				_:
 					fail_test("%s: unknown shape %s" % [id, s["t"]])
-	assert_eq(seen.size(), 14, "every symbol is different")
+	assert_eq(seen.size(), 13, "every symbol is different")
 	for id in NEW_IDS:
 		assert_true(ItemIcons.has_icon(id), "%s: an icon before the item exists" % id)
 

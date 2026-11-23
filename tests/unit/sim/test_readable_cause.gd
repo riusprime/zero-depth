@@ -9,7 +9,7 @@ func test_every_hit_on_each_floor_and_boss_has_a_readable_cause() -> void:
 	# Two seeds: one seed alone left the bot with too few hits once the bosses learned to clear the floor (BX).
 	for job in [[9100, 1], [9100, 2], [9100, 3], [9101, 1], [9101, 2], [9101, 3]]:
 		var f: int = job[1]
-		var r := CauseRun.run(job[0], f, 1200, 2400, &"guard" if f != 2 else &"blink")
+		var r := CauseRun.run(job[0], f, 1200, 2400, &"bubble" if f != 2 else &"blink")
 		damage += int(r["damage"])
 		assert_true(r["boss_seen"], "floor %d: its boss fought" % f)
 		for v: Dictionary in r["violations"]:

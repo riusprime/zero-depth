@@ -115,8 +115,11 @@ func sync(reader: WorldReader) -> void:
 		_slots.append(
 			_slot(&"blink", &"blink", &"utility", left, reader.blink_cooldown_total(), charges)
 		)
-	elif reader.has_guard():
-		_slots.append(_slot(&"blink", &"aegis", &"utility", 0, 1))
+	elif reader.has_bubble():
+		var b := reader.bubble()
+		_slots.append(
+			_slot(&"blink", &"aegis", &"utility", int(b["cooldown"]), int(b["cooldown_total"]))
+		)
 	for s in _slots:
 		var id: StringName = s["id"]
 		var cooling: bool = s["cooling"]

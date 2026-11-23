@@ -148,7 +148,6 @@ var _swing_dir := 1.0
 var _motion := 0
 var _sweep := 0.0
 var _spin_target := 0.0
-var _guarding := false
 var _dead := false
 ## The Gun build (faces the aim while shooting), the last tick it shot, and whether the body faces the aim.
 var _gun := false
@@ -170,7 +169,6 @@ var _dash := 0.0
 var _twist := 0.0
 var _spin := 0.0
 var _stab := 0.0
-var _crouch := 0.0
 var _slump := 0.0
 var _lean := Vector3.ZERO
 var _lunge := 0.0
@@ -334,7 +332,6 @@ func sync(reader: WorldReader) -> void:
 			"combo": reader.combo_step(),
 			"motion": step.motion,
 			"sweep_ticks": step.sweep_ticks,
-			"guarding": reader.guarding(),
 			"dead": reader.player_dead(),
 			"gun": reader.weapon_id() == &"pulse_gun",
 			"shooting": reader.shooting(),
@@ -357,7 +354,6 @@ func apply_state(s: Dictionary) -> void:
 	_track_motion(tick, pos, TELEPORT_SPEED)
 	_aim_yaw = SimPlane.yaw_of(s["aim"])
 	_dashing = s["dashing"]
-	_guarding = s["guarding"]
 	_dead = s["dead"]
 	_gun = s.get("gun", false)
 	if s.get("shooting", false):
@@ -381,7 +377,7 @@ func apply_state(s: Dictionary) -> void:
 		_spin_target = 0.0
 		if _spin > PI:
 			_spin -= TAU  # a full turn is the same pose: settle back from just under 0
-	_face_aim = _apply_skill(s, tick) or st > 0 or _guarding
+	_face_aim = _apply_skill(s, tick) or st > 0
 	_apply_swing_form(s.get("swing_form", {}), st)
 	if _gun and tick - _last_shot_tick < GUN_AIM_HOLD_TICKS:
 		_face_aim = true
@@ -495,7 +491,6 @@ func advance(delta: float) -> void:
 	var accel := (_vel_s - prev_vel) / dt
 	accel = accel.limit_length(80.0)
 	_dash = move_toward(_dash, 1.0 if _dashing else 0.0, dt * (14.0 if _dashing else 4.0))
-	_crouch = lerpf(_crouch, 1.0 if _guarding else 0.0, _rate(12.0, dt))
 	_slump = move_toward(_slump, 1.0 if _dead else 0.0, dt * (2.2 if _dead else 4.0))
 	_cast = move_toward(_cast, 0.0, dt / CAST_SECONDS)
 	if _acc_tick > 0:  # The accent runs on between syncs, at most a tick past the last one
@@ -663,7 +658,6 @@ func _pose(dt: float) -> void:
 		HIP_Y
 		+ bob
 		+ breath
-		- _crouch * 0.07
 		- _slump * 0.22
 		- _stab * 0.05
 		- _lunge * 0.09
@@ -671,13 +665,13 @@ func _pose(dt: float) -> void:
 		- _accent.x * WIND_CROUCH * accent_scale()
 	)
 	_pelvis.position = Vector3(0, hip, 0)
-	# Lean: into the movement (hard on a dash), forward when guarding or collapsing, a slow idle sway.
+	# Lean: into the movement (hard on a dash), forward when collapsing, a slow idle sway.
 	var face_dir := Vector3(cos(_body_yaw), 0, -sin(_body_yaw))
 	var move_dir := Vector3.ZERO if speed < 0.01 else Vector3(_vel_s.x, 0, _vel_s.z) / speed
 	var side := Vector3(face_dir.z, 0, -face_dir.x)
 	var lean_target := (
 		move_dir * (0.16 * clampf(speed / WALK_SPEED, 0.0, 1.0) * (1.0 - _dash) + 0.32 * _dash)
-		+ face_dir * (_crouch * 0.12 + _slump * 0.22 + _stab * 0.22 + _lunge * LUNGE_LEAN)
+		+ face_dir * (_slump * 0.22 + _stab * 0.22 + _lunge * LUNGE_LEAN)
 		- face_dir * (_recoil * RECOIL_LEAN + _cast * CAST_LEAN)
 		+ side * sin(_t * 1.1) * 0.02 * (1.0 - _walk)
 	)
@@ -704,7 +698,6 @@ func _pose(dt: float) -> void:
 		(
 			-HOOD_TILT
 			- _slump * 0.2
-			- _crouch * 0.08
 			- _lunge * 0.12
 			+ _recoil * 0.3
 			+ _cast * CAST_HOOD
@@ -779,13 +772,7 @@ func _cloak_frame() -> Transform3D:
 func _update_targets() -> void:
 	var xf := _cloak_frame()
 	var speed := Vector2(_vel_s.x, _vel_s.z).length()
-	var flare := (
-		1.0
-		+ 0.06 * clampf(speed / WALK_SPEED, 0.0, 1.0)
-		+ 0.3 * _dash
-		+ 0.08 * _crouch
-		+ 0.3 * _slump
-	)
+	var flare := 1.0 + 0.06 * clampf(speed / WALK_SPEED, 0.0, 1.0) + 0.3 * _dash + 0.3 * _slump
 	var m := flare * (1.0 + sin(_t * 2.1) * 0.012 * (1.0 - _slump))
 	for k in _spring_rest.size():
 		var r := _spring_rest[k]

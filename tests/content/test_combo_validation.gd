@@ -32,12 +32,12 @@ func test_each_engine_has_a_member() -> void:
 		for t in def.tags:
 			count[t] = count.get(t, 0) + 1
 	# v0.10.5 O1: the v0.3.0 items (3-4 per engine) are gone; each live engine keeps at least one
-	for engine in ["fire", "frost", "bleed", "guard"]:
+	for engine in ["fire", "frost", "bleed"]:  # (the guard-charge engine went with the hold guard)
 		assert_gt(count.get(engine, 0), 0, engine)
 
 
 func test_bad_tags_are_rejected() -> void:
-	var d := (_def("res://data/items/bulwark.tres") as ItemDefinition).duplicate(true)
+	var d := (_def("res://data/items/phase_strike.tres") as ItemDefinition).duplicate(true)
 	d.tags = PackedStringArray()
 	assert_has(_codes(d.validate()), &"tags", "no tags")
 	d.tags = PackedStringArray(["blade", "poison"])
@@ -55,9 +55,6 @@ func test_bad_engine_items_are_rejected() -> void:
 	var g := (load("res://data/items/cold_snap.tres") as ItemDefinition).duplicate(true)
 	g.freeze_seconds = 0.001
 	assert_has(_codes(g.validate()), &"duration_zero_ticks")
-	var w := (_def("res://data/items/bulwark.tres") as ItemDefinition).duplicate(true)
-	w.charge_max = 0
-	assert_has(_codes(w.validate()), &"not_positive")
 
 
 ## v0.10.5 O1: the four combos left are valid and name real items; the twelve retired effects are refused.
@@ -118,8 +115,8 @@ func test_new_items_and_combos_compile_to_their_starting_values() -> void:
 		by_id[t.id] = t
 	var g: ItemTable = by_id[&"frost_core"]
 	assert_eq([g.frost_threshold, g.freeze_ticks], [3, 60])
-	var b: ItemTable = by_id[&"bulwark"]
-	assert_eq([b.charge_max, b.charge_bonus_permille], [3, 400])
+	var b: ItemTable = by_id[&"phase_strike"]
+	assert_eq([b.phase_damage, b.phase_guard_window_ticks], [12, 120])
 	assert_eq(b.tags, PackedStringArray(["guard"]))
 	var combos := {}
 	for t in ContentCompiler.compile_combos(_repo()):

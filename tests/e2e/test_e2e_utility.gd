@@ -2,7 +2,7 @@ extends GutTest
 ## The utility button with real input (Shift or the left bumper). v0.4.0 BS (owner F11, PD-01 flipped): a run starts
 ## without a utility; Blink and Aegis are ability cards. Here the dev panel's forced loadout grants them (its
 ## buttons clicked with the mouse); picking one from an altar is tests/e2e/test_e2e_abilities.gd. Blink goes the way
-## you're moving and lands with a shock.
+## you're moving and lands with a shock; Aegis raises a bubble that ends in a pulse.
 
 
 func after_each() -> void:
@@ -35,7 +35,7 @@ func test_a_run_starts_without_a_utility_and_shift_does_nothing() -> void:
 	var start := w.player_pos()
 	e.key(KEY_SHIFT, true)
 	await e.frames(4)
-	assert_false(w.guarding(), "Shift doesn't guard")
+	assert_false(Aegis.up(w), "Shift raises no bubble")
 	e.key(KEY_SHIFT, false)
 	await e.frames(2)
 	assert_eq(w.blink_tick, -1, "nor blink")
@@ -44,22 +44,33 @@ func test_a_run_starts_without_a_utility_and_shift_does_nothing() -> void:
 	assert_false(hud.ability_squares.shown().has(&"blink"), "the HUD shows no utility square")
 
 
-func test_aegis_guards_with_shift_or_the_left_bumper() -> void:
+func test_aegis_raises_a_bubble_with_shift_or_the_left_bumper() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
 	await e.start_from_menu()
 	await _grant(e, main, &"aegis")
-	assert_eq(main.driver.reader.utility(), PlayerTable.Utility.GUARD, "Aegis is the guard")
+	await e.tap(KEY_QUOTELEFT)  # close the panel
+	var w := e.world()
+	assert_eq(main.driver.reader.utility(), PlayerTable.Utility.BUBBLE, "Aegis is the bubble")
 	e.key(KEY_SHIFT, true)
-	await e.frames(3)
-	assert_true(e.world().guarding(), "holding Shift guards")
 	e.key(KEY_SHIFT, false)
-	await e.frames(2)
-	assert_false(e.world().guarding())
+	await e.frames(3)
+	assert_true(Aegis.up(w), "a press of Shift raises the bubble")
+	assert_eq(w.ab.bubble_hp, 30, "it holds 30 at level 1")
+	assert_true(PlayerKit.armed(w), "the hero may still attack")
+	assert_ne(main.view.utility.bubble_look, "", "the bubble is drawn round the hero")
+	var hud: Hud = main.get_node("UI/Hud")
+	assert_true(hud.ability_squares.shown().has(&"blink"), "the HUD shows the utility square")
+	await e.frames(100)
+	assert_false(Aegis.up(w), "it lasts 1.5 s")
+	assert_eq(w.ab.bubble_pulse_tick >= 0, true, "and ends in its pulse")
+	assert_eq(main.view.utility.pulses, 1, "the pulse is drawn")
+	assert_gt(w.ab.bubble_cd, 0, "the cooldown runs")
+	w.ab.bubble_cd = 0  # (skip the 10 s wait)
 	e.joy_button(JOY_BUTTON_LEFT_SHOULDER, true)
 	await e.frames(3)
-	assert_true(e.world().guarding(), "holding the left bumper guards")
 	e.joy_button(JOY_BUTTON_LEFT_SHOULDER, false)
+	assert_true(Aegis.up(w), "the left bumper raises it too")
 
 
 func test_blink_follows_movement_and_lands_with_a_shock() -> void:

@@ -14,12 +14,16 @@ const UTILITY_SLOT := 1
 const BLINK_STEP_M := 0.1
 
 
-## Guard is a held state (World.guarding); Blink spends a buffered press when it's ready.
+## The bubble and Blink each spend a buffered press when they are ready (the bubble: Aegis).
 ## The utility is the forced loadout's or an owned Blink / Aegis ability (Abilities.utility); the
 ## ability's blink has its own range, cooldown, charges and a landing shock (Abilities).
 static func advance_utility(w: World) -> void:
 	Abilities.recharge_blink(w)
-	if Abilities.utility(w) != PlayerTable.Utility.BLINK:
+	var util := Abilities.utility(w)
+	if util == PlayerTable.Utility.BUBBLE:
+		Aegis.advance_press(w)
+		return
+	if util != PlayerTable.Utility.BLINK:
 		w.input_buffer[UTILITY_SLOT] = 0
 		return
 	if (
@@ -100,7 +104,6 @@ static func advance(w: World) -> void:
 		w.swing_root = w.take_root()
 		ItemEffects.on_swing_start(w)
 		ItemProcs.on_swing_start(w)  # Items: Momentum.
-		Engines.on_swing_start(w)  # Engines: Bulwark's guard charges.
 		FireRhythm.on_swing(w)  # Flurry's burst
 		# Every 5th root attack calls a meteor. Read only (melee_permille): melee_damage would
 		# use up the swing's carried remainder before the swing hits.
@@ -136,10 +139,10 @@ static func cancel_recovery(w: World) -> bool:
 	return true
 
 
-## The hero may attack now: not guarding or dashing, not in the overheat stall (Heat), not stunned (
+## The hero may attack now: not dashing, not in the overheat stall (Heat), not stunned (
 ## Brittle), no skill committing (Kit, v0.3.5 K). public, the Laser's beam reads it (Laser.firing).
 static func armed(w: World) -> bool:
-	var ok := not w.guarding() and not w.is_dashing() and Heat.can_attack(w)
+	var ok := not w.is_dashing() and Heat.can_attack(w)
 	ok = ok and not Curses.stunned(w)
 	return ok and not PlayerSkill.busy(w)
 
@@ -184,7 +187,6 @@ static func _resolve_swing(w: World) -> void:
 	var spec := Modifiers.step(w, w.combo_step)
 	var base := PlayerBuild.melee_damage(w, spec.damage)  # Builds: the Blade's damage factor.
 	var dmg := ItemProcs.momentum_damage(w, ItemEffects.swing_damage(w, base))
-	dmg = Engines.charged_damage(w, dmg)  # Engines: Bulwark.
 	dmg = Gamble.melee_damage(w, dmg)  # Gamble shrine.
 	dmg = Curses.swing_damage(w, dmg)  # Heavy Hands' 4th hit
 	dmg = BladeForms.counter_damage(w, spec, dmg)  # Counter

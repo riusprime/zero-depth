@@ -1,6 +1,6 @@
 extends GutTest
 ## v0.3.0 G presentation: status effects on enemies (embers, shock pips, drips, frost crystals, the frozen shell),
-## guard-charge orbs, payoff effects, the combo card and the HUD's combo badges. Materials are kept, never switched
+## payoff effects, the combo card and the HUD's combo badges. Materials are kept, never switched
 ## to another shader (the v0.2.0 DAMAGE_LAG rule).
 
 
@@ -44,7 +44,6 @@ func test_each_status_shows_its_pieces_and_they_go_when_it_ends() -> void:
 	a.shock_stacks[1] = 3
 	a.bleed_stacks[1] = 7
 	a.frost_stacks[1] = 2
-	w.guard_charges = 2
 	fx.sync(s[0])
 	assert_eq(fx.shown(id, &"embers"), StatusVisuals.EMBERS, "a full burn: every ember")
 	assert_eq(fx.badge(id, &"shock"), 3, "v0.10.0 FX: the shock badge reads x3")
@@ -52,7 +51,6 @@ func test_each_status_shows_its_pieces_and_they_go_when_it_ends() -> void:
 	assert_eq(fx.shown(id, &"drips"), 3)
 	assert_eq(fx.shown(id, &"crystals"), 2, "one crystal per frost stack")
 	assert_eq(fx.shown(id, &"shell"), 0)
-	assert_eq(fx.shown(w.actors.ids[0], &"orbs"), 2, "guard charges circle the player")
 	var keys := _keys(actors.actor_node(id))
 	assert_gt(keys.size(), 10)
 	a.frost_stacks[1] = 0
@@ -65,7 +63,6 @@ func test_each_status_shows_its_pieces_and_they_go_when_it_ends() -> void:
 		var arr: PackedInt32Array = a.get(m)
 		arr[1] = 0
 		a.set(m, arr)
-	w.guard_charges = 0
 	fx.sync(s[0])
 	assert_eq(fx.view_count(), 0, "statuses over: the pieces go")
 

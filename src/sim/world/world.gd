@@ -387,9 +387,6 @@ var combo_tables: Array[ComboTable] = []
 var combos_owned := PackedInt32Array()
 ## Bit (1 << ComboTable.Effect) per owned combo (derived from combos_owned, so not hashed).
 var combo_mask := 0
-## Bulwark: guard charges stored, and how many the current swing took.
-var guard_charges := 0
-var swing_charges := 0
 ## Landed player bolts counted by the bolt feeders (Cinder Shot, Static Chain, Barbed Bolts, Frost Core).
 var engine_bolt_hits := 0
 ## Which effects already fired in which root chain.
@@ -1045,16 +1042,6 @@ func player_dead() -> bool:
 	return actors.dead[0] == 1
 
 
-## The player's guard is up: guard chosen, the utility button held, not dashing, alive.
-func guarding() -> bool:
-	return (
-		Abilities.utility(self) == PlayerTable.Utility.GUARD  # the forced loadout's guard, or Aegis
-		and (held_buttons & InputFrame.UTILITY) != 0
-		and dash_ticks_left == 0
-		and not player_dead()
-	)
-
-
 ## Compiled numbers for an enemy kind; null for kinds without a table (the kernel's dummies).
 func enemy_table(kind: int) -> EnemyTable:
 	return enemy_tables.get(kind)
@@ -1699,9 +1686,8 @@ func state_hash() -> String:
 ## stay at their defaults otherwise, and leaving them out keeps the item-free goldens' hashes.
 func _hash_engines(h: StateHasher) -> void:
 	h.add_ints(combos_owned)
-	for v in [
-		guard_charges, swing_charges, engine_bolt_hits, 1 if echo_overcharged else 0, echo_wave
-	]:
+	# The two zeros hold the place of the removed guard charges, so recorded hashes keep their layout.
+	for v in [0, 0, engine_bolt_hits, 1 if echo_overcharged else 0, echo_wave]:
 		h.add_int(v)
 	h.add_int(slipstream_next)
 	proc_ledger.hash_into(h)
@@ -1893,8 +1879,6 @@ func _move_and_collide() -> void:
 			speed *= Curses.move_factor(self)  # Brittle (the stun, + move speed)
 			speed *= Laser.move_factor(self)  # 75 % while the beam fires
 			speed *= BossHazard.move_factor(self)  # Venom and fallen rock drag at the hero
-			if guarding():
-				speed = speed * player.guard_move_permille / 1000.0
 			target = mv * speed
 		var on_patch := ice != null and ice.covers(p)
 		if on_patch and ice.speed_permille != 1000:  # Starfall's starglow speeds the hero's step

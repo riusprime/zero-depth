@@ -32,8 +32,8 @@ UI_DEV_PAUSE,Pause / resume,Pausar / seguir
 UI_DEV_STEP,Step one tick,Avanzar un tick
 UI_DEV_HASH,Hash now,Hash ahora
 UI_DEV_RESEED,Reseed and restart,Nueva semilla y reiniciar
-UTIL_GUARD,Guard,Guardia
-UTIL_GUARD_DESC,Hold to block hits from the front.,Mantén para bloquear los golpes de frente.
+UTIL_BUBBLE,Bubble,Burbuja
+UTIL_BUBBLE_DESC,"A shield all round you absorbs damage, then bursts.","Un escudo a tu alrededor absorbe daño y luego estalla."
 UTIL_BLINK,Blink,Destello
 UTIL_BLINK_DESC,Teleport where you aim.,Teletranspórtate hacia donde apuntas.
 ENEMY_CHARGER,Charger,Embestidor
@@ -75,7 +75,7 @@ ITEM_EXECUTIONER_DESC,Deal more damage to weak enemies.,Haz más daño a los ene
 ITEM_SWIFT_FEET,Swift Feet,Pies Ligeros
 ITEM_SWIFT_FEET_DESC,Run faster and dash more often.,Corres más y esquivas más a menudo.
 ITEM_PHASE_STRIKE,Phase Strike,Golpe de Fase
-ITEM_PHASE_STRIKE_DESC,Blinking or blocking hurts enemies around you.,Teletransportarte o bloquear daña a tu alrededor.
+ITEM_PHASE_STRIKE_DESC,"Blinking, or your bubble taking a hit, hurts nearby foes.","Teletransportarte o parar con la burbuja daña cerca."
 HUD_TIME,%02d:%02d,%02d:%02d
 HUD_KILLS,Kills: %d,Bajas: %d
 HUD_PICKED_UP,Picked up,Recogido
@@ -114,8 +114,6 @@ ITEM_WILDFIRE,Wildfire,Incendio
 ITEM_WILDFIRE_DESC,Kills spread the fire.,Las bajas propagan el fuego.
 ITEM_COLD_SNAP,Cold Snap,Ola de Frío
 ITEM_COLD_SNAP_DESC,Dashing chills enemies. Frozen ones take more.,Al esquivar enfrías. Los congelados sufren más.
-ITEM_BULWARK,Bulwark,Baluarte
-ITEM_BULWARK_DESC,Blocking powers up your next swing.,Bloquear potencia tu siguiente tajo.
 ITEM_COMBO_SHATTER_DASH,Shatter Dash,Esprint Quebrador
 ITEM_COMBO_SHATTER_DASH_DESC,Dash through frozen enemies to shatter them.,Esquiva a través de un congelado y rómpelo.
 ITEM_COMBO_BLOOD_HARVEST,Blood Harvest,Cosecha de Sangre
@@ -318,7 +316,7 @@ ABILITY_PULSE_GUN_DESC,Increase the damage of your weapon and Scatter Blast.,Aum
 ABILITY_BLINK,Blink,Destello
 ABILITY_BLINK_DESC,Teleport forward.,Teletranspórtate hacia delante.
 ABILITY_AEGIS,Aegis,Égida
-ABILITY_AEGIS_DESC,Hold to guard against enemies. Next attack deals more damage based on your blocks.,Mantén para cubrirte de los enemigos. Potencia tu siguiente ataque al bloquear ataques enemigos.
+ABILITY_AEGIS_DESC,"Press to raise a bubble that absorbs 30 damage (+10 per level) for 1.5 s. When it ends, it bursts and knocks nearby enemies back.","Pulsa para crear una burbuja que absorbe 30 de daño (+10 por nivel) durante 1,5 s. Al terminar, estalla y empuja a los enemigos cercanos."
 STAT_MAX_HP,Vitality,Vitalidad
 STAT_MAX_HP_DESC,+%s%% max HP,+%s %% de vida máxima
 STAT_DAMAGE,Power,Poder

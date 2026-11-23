@@ -49,7 +49,6 @@ const LEGENDARY := {
 const BLADE_PLAIN := {
 	&"blade_orbit": true,
 	&"blade_storm": true,
-	&"bulwark": true,
 	&"chain_cut": true,
 	&"counter": true,
 	&"double_slash": true,

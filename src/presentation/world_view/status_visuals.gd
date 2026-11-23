@@ -7,13 +7,12 @@ extends Node3D
 ##   health bar (StatusBadges), in place of the shock pips and the poison and bleed dots;
 ## - bleed: red drips falling from the enemy (more stacks, more drips); a burst draws a red ring;
 ## - frost: ice crystals around the enemy's feet, one per stack; frozen: an ice shell (and ItemVisuals' icy tint);
-## - Bulwark's guard charges: gold orbs circling the player;
 ## - combo payoffs: Plasma Arc (an orange arc), Shatter Dash, Wildfire, Blood Harvest and Frozen Bastion rings,
 ##   Resonance's second wave.
 ## With the new look (v0.5.9 art, VFX phase 2: `vfx` set) the enemy statuses draw into the VfxLayer instead of the
 ## boxes: flames on a burning body, arcs over a shocked one, red drips, bubbles and green drips for poison, ice
 ## crystals and a crystal cage for frost and frozen; the bleed, shatter, wildfire and harvest payoffs burst in
-## their element and a discharge strikes as lightning. The badges and guard orbs stay (they are counts).
+## their element and a discharge strikes as lightning. The badges stay (they are counts).
 ## Materials are made once and kept (never emission toggles at runtime: the v0.2.0 DAMAGE_LAG rule); each actor's
 ## pieces are children of its ActorViews node, so they move and go with it.
 
@@ -31,7 +30,6 @@ const STRIKE_TOP_M := 3.5
 const EMBERS := 3
 const DRIPS := 3
 const CRYSTALS := 4
-const ORBS := 3
 const FX_FRAMES := 16
 ## The ring radii the payoffs draw (m), their meshes made by prepare(); and the fading pieces it pools (a
 ## starting value: a discharge's bolt and its ring).
@@ -111,7 +109,7 @@ func _init(p_actors: ActorViews) -> void:
 	_shell.height = 1.0
 	_shell.radial_segments = 8
 	_shell.rings = 4
-	for k: StringName in [&"burn", &"shock", &"bleed", &"frost", &"guard"]:
+	for k: StringName in [&"burn", &"shock", &"bleed", &"frost"]:
 		_mats[k] = _material(ItemLooks.status_color(k), 1.0, false)
 	_mats[&"dot_plus_fire"] = _material(PLUS_FIRE, 1.0, true)
 	_mats[&"dot_plus_frost"] = _material(PLUS_FROST, 1.0, true)
@@ -132,11 +130,9 @@ func sync(reader: WorldReader) -> void:
 	_last_tick = tick
 	_plus_fire = reader.element_plus(true)  # v0.9.5 EE2
 	_plus_frost = reader.element_plus(false)
-	# Only the actors that show something are visited: the hero with guard charges, and the ones the sim's status
+	# Only the actors that show something are visited: the ones the sim's status
 	# columns mark (one bulk read, not a status check and an anchor lookup per actor).
 	var shown := reader.status_indices()
-	if reader.guard_charges() > 0 and reader.actor_count() > 0:
-		shown.insert(0, 0)
 	_on.clear()
 	if shown.is_empty() and _views.is_empty() and _entries.is_empty():
 		_sync_payoffs(reader)  # Nothing on any actor, before or now
@@ -185,11 +181,9 @@ func sync(reader: WorldReader) -> void:
 
 
 ## What actor i shows: {status: stacks}, filled into `out` (a kept Dictionary, emptied by the caller).
-## Enemies show burn/shock/bleed/frost/frozen; the player its charges.
+## Enemies show burn/shock/bleed/frost/frozen; the player nothing.
 func _statuses(reader: WorldReader, i: int, out: Dictionary) -> Dictionary:
 	if i == 0:
-		if reader.guard_charges() > 0:
-			out[&"guard"] = reader.guard_charges()
 		return out
 	if not reader.any_status(i):
 		return out
@@ -226,14 +220,13 @@ func _build(node: Node3D, r: float) -> Dictionary:
 		"root": root,
 		"bar_y": bar_y,
 		"badges": StatusBadges.new(root, bar_y),
-		"orbs": [],
 		"dots_plus_fire": [],
 		"dots_plus_frost": []
 	}
 	if vfx != null:
 		# The effects layer draws the embers, drips, crystals, sparks and shell,
 		# so none of their ~15 hidden meshes is built per affected enemy (a burning horde built and freed them as
-		# statuses came and went); the badges and guard orbs are built the first time they show (_update).
+		# statuses came and went); the badges are built the first time they show (_update).
 		for kind: String in VFX_DRAWN:
 			v[kind] = []
 		v["shell"] = null
@@ -242,7 +235,6 @@ func _build(node: Node3D, r: float) -> Dictionary:
 	v["drips"] = _pieces(root, DRIPS, _box, Vector3(0.08, 0.2, 0.08), &"bleed")
 	v["crystals"] = _pieces(root, CRYSTALS, _prism, Vector3.ONE, &"frost")
 	v["sparks"] = _pieces(root, 2, _box, Vector3(0.05, 0.05, 0.5), &"shock")
-	_build_orbs(v)
 	var shell := _piece(root, _shell, Vector3(r * 2.6, 1.3, r * 2.6), &"shell")
 	shell.position = Vector3(0, 0.55, 0)
 	v["shell"] = shell
@@ -267,11 +259,6 @@ func _update_plus(v: Dictionary, status: StringName, on: bool) -> void:
 		p.visible = on
 
 
-## The guard orbs (once per view).
-func _build_orbs(v: Dictionary) -> void:
-	v["orbs"] = _pieces(v["root"], ORBS, _box, Vector3(0.12, 0.12, 0.12), &"guard")
-
-
 func _update(v: Dictionary, on: Dictionary, r: float) -> void:
 	var t := _frame / 60.0
 	if vfx == null:
@@ -285,15 +272,6 @@ func _update(v: Dictionary, on: Dictionary, r: float) -> void:
 	(v["badges"] as StatusBadges).update(on, _right)  # Icon and "xN" a status
 	_update_plus(v, &"plus_fire", on.has(&"plus_fire"))
 	_update_plus(v, &"plus_frost", on.has(&"plus_frost"))
-	var charges: int = on.get(&"guard", 0)
-	if charges > 0 and (v["orbs"] as Array).is_empty():
-		_build_orbs(v)
-	for k in (v["orbs"] as Array).size():
-		var o: Node3D = v["orbs"][k]
-		# The pack's orbs draw the first guard_orbs_packed of them (one frame behind)
-		o.visible = k < charges and (vfx == null or k >= vfx.guard_orbs_packed)
-		var a := t * 3.0 + TAU * k / ORBS
-		o.position = Vector3(cos(a) * (r + 0.35), 0.7, sin(a) * (r + 0.35))
 
 
 ## The old look's embers, drips, ice crystals, shell and shock sparks (without the effects layer).
@@ -337,7 +315,7 @@ func view_count() -> int:
 	return _views.size()
 
 
-## The visible pieces of `kind` (&"embers", &"drips", &"crystals", &"shell", &"orbs") on actor `id`.
+## The visible pieces of `kind` (&"embers", &"drips", &"crystals", &"shell") on actor `id`.
 func shown(id: int, kind: StringName) -> int:
 	var v: Dictionary = _views.get(id, {})
 	if v.is_empty():

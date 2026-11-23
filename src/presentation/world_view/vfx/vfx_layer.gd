@@ -63,7 +63,7 @@ const PACK_SEEN_TICKS := 180.0
 ## instance at a time, when PackFx has no room in the effect's family.
 const PACK_ZONES := true  # fire, frost, venom and bleed patches; the element rings
 const PACK_BURSTS := true  # frost, shatter, venom, bleed and Wildfire bursts
-const PACK_STATUS := true  # burn, poison and frost on an enemy; Bulwark's guard orbs
+const PACK_STATUS := true  # burn, poison and frost on an enemy
 ## What an element ring draws, for the frame probe's A/B runs (scripts/checks/frame_spans.gd --ab=no_ring,
 ## no_ring_light, no_ring_sparks): the ring at all, its light, the storm ring's sparks along its edge. The game
 ## never changes them.
@@ -73,8 +73,6 @@ static var ring_lights := true
 static var ring_sparks := true
 ## The pack effects (WorldViewRoot sets it); none: the sprite explosion draws.
 var pack_fx: PackFx = null
-## How many of the guard orbs the pack draws this frame (StatusVisuals hides that many of its own).
-var guard_orbs_packed := 0
 ## The pack explosion's child nodes the next burst() leaves out (the Mortar Grid's strikes: no Smoke).
 var burst_hide: Array = []
 ## ring() is drawing a followed ring (its `follow`), read by the ring drawers' hold keys.
@@ -308,9 +306,6 @@ func status(p: Vector3, r: float, on: Dictionary, sd: int, top: float = 0.9) -> 
 		_drips(p, r, top, age, sd + 3, mini(2, 1 + poison / 4), VENOM)
 		for k in mini(4, 1 + poison / 2):
 			_bubble(p + Vector3(0, top * 0.8, 0), r * 0.6, age, sd + 9 * k, 0.2, 1.0, 40.0, VENOM)
-	var guard: int = on.get(&"guard", 0)
-	if guard > 0 and PACK_STATUS and pack_fx != null:
-		guard_orbs_packed = _views.guard(p, r, guard, sd)
 	var frozen := on.has(&"frozen")
 	# The pack's mist at the feet replaces the frost crystals; a frozen enemy keeps our cage (and gets the mist too)
 	var mist: bool = (
@@ -534,7 +529,6 @@ func begin(p_now: float) -> void:
 	super.begin(p_now)
 	_views.begin(pack_fx)
 	_storm.begin(pack_fx)
-	guard_orbs_packed = 0
 	if pack_fx == null:
 		return
 	pack_fx.follow(p_now)

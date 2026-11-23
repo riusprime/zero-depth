@@ -141,8 +141,6 @@ func _feed(t: int) -> void:
 			a.frozen_t[i] = 20 if (i + t) % 11 == 0 else 0
 			a.bleed_stacks[i] = 2 if (i + t) % 7 == 0 else 0
 			a.shock_stacks[i] = 1 if (i + t) % 13 == 0 else 0
-	if t % 120 == 40:
-		_w.guard_charges = (t / 120) % 3
 	if t % 90 == 10:
 		var me := a.ids[0]
 		var e := _w.emit_event(SimEvent.Kind.SHARDS, me, me, me, Vector2(4, (t % 7) - 3.0))

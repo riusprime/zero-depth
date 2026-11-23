@@ -801,21 +801,18 @@ func utility() -> int:
 	return Abilities.utility(_w)
 
 
-func has_guard() -> bool:
-	return Abilities.utility(_w) == PlayerTable.Utility.GUARD
+func has_bubble() -> bool:
+	return Abilities.utility(_w) == PlayerTable.Utility.BUBBLE
 
 
 func has_blink() -> bool:
 	return Abilities.utility(_w) == PlayerTable.Utility.BLINK
 
 
-func guarding() -> bool:
-	return _w.guarding()
-
-
-## The guard's half arc, the same number Damage checks.
-func guard_half_arc() -> int:
-	return _w.player.guard_half_arc
+## Aegis, the bubble: up, what it still absorbs and held when raised, its start and end ticks, the last absorbed
+## hit's tick, the last pulse (tick, pos, radius) and the cooldown left and total (Aegis.read).
+func bubble() -> Dictionary:
+	return Aegis.read(_w)
 
 
 func blink_cooldown() -> int:
@@ -3158,11 +3155,6 @@ func shock_threshold() -> int:
 
 func frost_threshold() -> int:
 	return _w.item_mods.frost_threshold
-
-
-## Bulwark: guard charges stored now.
-func guard_charges() -> int:
-	return _w.guard_charges
 
 
 ## Owned combos in unlock order, as indices into the combo tables.

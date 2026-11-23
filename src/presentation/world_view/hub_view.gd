@@ -235,7 +235,6 @@ func _advance_walk(delta: float) -> void:
 				"swing_ticks": 1,
 				"swing_angle": 0,
 				"combo": 0,
-				"guarding": false,
 				"dead": false,
 				"gun": false,
 			}

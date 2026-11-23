@@ -335,28 +335,27 @@ func test_phase_strike_discharges_on_blink_arrival() -> void:
 	assert_almost_eq(r.phase_radius_m(), 1.5, 1e-6)
 
 
-func test_phase_strike_on_the_first_guard_block_in_each_two_seconds() -> void:
-	var w := _world([K.PHASE_STRIKE], [Vector2(1.0, 0)], PlayerTable.Utility.GUARD)
+func test_phase_strike_on_the_first_bubble_absorb_in_each_two_seconds() -> void:
+	var w := _world([K.PHASE_STRIKE], [Vector2(1.0, 0)], PlayerTable.Utility.BUBBLE)
+	w.player.bubble_absorb = 500  # (a bubble that outlasts the test's hits)
+	w.player.bubble_ticks = 600
 	var a := w.actors
-	w.step(_f(U))
-	assert_true(w.guarding())
+	w.step(_f(0, U))
+	assert_true(Aegis.up(w))
 	var front := Vector2(3, 0)
-	Damage.hit(w, 0, 50, a.ids[1], a.ids[1], 7, 0, front, a.pos(0))
+	Damage.hit(w, 0, 10, a.ids[1], a.ids[1], 7, 0, front, a.pos(0))
 	assert_eq(_amounts(_events(w, SimEvent.Kind.DAMAGE, SimEvent.TAG_AREA)), [12])
 	a.invuln[0] = 0
-	Damage.hit(w, 0, 50, a.ids[1], a.ids[1], 8, 0, front, a.pos(0))
+	Damage.hit(w, 0, 10, a.ids[1], a.ids[1], 8, 0, front, a.pos(0))
 	assert_eq(_events(w, SimEvent.Kind.DAMAGE, SimEvent.TAG_AREA).size(), 1, "once per 2 s")
-	_idle(w, 120, U)
+	_idle(w, 120)
 	a.invuln[0] = 0
-	Damage.hit(w, 0, 50, a.ids[1], a.ids[1], 9, 0, Vector2(-3, 0), a.pos(0))
+	Damage.hit(w, 0, 10, a.ids[1], a.ids[1], 9, 0, Vector2(-3, 0), a.pos(0))
 	assert_eq(
 		_events(w, SimEvent.Kind.DAMAGE, SimEvent.TAG_AREA).size(),
-		1,
-		"a hit from behind isn't blocked"
+		2,
+		"ready again, and the bubble takes hits from every side"
 	)
-	a.invuln[0] = 0
-	Damage.hit(w, 0, 50, a.ids[1], a.ids[1], 10, 0, front, a.pos(0))
-	assert_eq(_events(w, SimEvent.Kind.DAMAGE, SimEvent.TAG_AREA).size(), 2, "ready again")
 
 
 # --- All together -------------------------------------------------------------------------------------------
@@ -402,11 +401,11 @@ func test_new_item_state_is_hashed_and_deterministic() -> void:
 
 func test_the_pool_draws_every_item_without_repeats() -> void:
 	var w := _world([K.MOMENTUM], [])
-	w.player.utility = PlayerTable.Utility.GUARD  # v0.3.0 E: Bulwark is drawn only with the guard.
+	w.player.utility = PlayerTable.Utility.BUBBLE
 	var all := ItemPool.draw(w, 99)
 	assert_eq(
 		all.size(),
-		57,
+		56,
 		(
 			"everything but the owned one (v0.6.0 MX4: the M-list's 24 usable here too; v0.6.5 WN3: the Gun"
 			+ " pool's 12; WN4: the Blade pool's 12 new cards and Blade Orbit, no longer an ability merge): 72;"
@@ -416,12 +415,13 @@ func test_the_pool_draws_every_item_without_repeats() -> void:
 			+ "; v0.9.0 TW: − Spread (merged into Twin); v0.9.0 XP: − Explosive"
 			+ "; v0.9.0 LZ: + Laser; BM: + Bomb; VP: + Void, − Gravity Well (the old Void card)"
 			+ "; AF1: + Lance, Scatter, − Charge; AF2: + Glaive, Seekers, − Boomerang; AF3: + Wave, Wisps"
+			+ "; − Bulwark (it fed the hold guard)"
 		)
 	)
 	var seen := {}
 	for i in all:
 		seen[i] = true
 		w.add_pickup(i, Vector2(5, 5))
-	assert_eq(seen.size(), 57)
+	assert_eq(seen.size(), 56)
 	assert_false(seen.has(_index(K.MOMENTUM)))
 	assert_eq(ItemPool.draw(w, 3).size(), 0, "all placed: nothing left to draw")
