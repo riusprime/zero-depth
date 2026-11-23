@@ -67,6 +67,8 @@ var _last_step := -1
 var _last_cleave := -1
 ## The hero's centre at blade height as of the last sync.
 var _centre := Vector3.ZERO
+## The pommel's distance from the centre as of the last sync (KitView's hidden root).
+var _root := 0.0
 ## The flashes and motes still playing: [node, offset from the hero's centre, on the hilt].
 var _riders: Array = []
 
@@ -123,6 +125,7 @@ func _sync_blade(reader: WorldReader) -> void:
 	var t := reader.swing_tick()
 	var dead := reader.player_dead()
 	var root := reader.player_radius() * KitView.ROOT_FRACTION
+	_root = root
 	if _kit != null:
 		_rest_span = maxf(
 			KitView.blade_span(reader.swing_shape(), _kit.length_scale).y - root, MIN_SPAN_M
@@ -182,6 +185,23 @@ func _place(centre: Vector3, yaw: float, tip_m: float, root_m: float) -> void:
 	_holder.position = centre + out * (tip_m - _span)
 	_holder.rotation = Vector3(0, yaw, 0)
 	_holder.scale = Vector3.ONE * (_span / _length)
+
+
+## KitView's spin: while it shows, the holder leaves the engine's interpolation and is posed every frame with
+## the pivot (pose_spin), so it turns on the circle rather than along the chords between two tick poses.
+func set_spin(on: bool) -> void:
+	_holder.physics_interpolation_mode = (
+		Node.PHYSICS_INTERPOLATION_MODE_OFF if on else Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	)
+	if not on:
+		_holder.reset_physics_interpolation()
+
+
+## The spin's pose this frame: the blade on KitView's pivot as just posed, from the hero's centre `centre`.
+func pose_spin(centre: Vector3) -> void:
+	if _mode != SWING or not _has_model or _kit == null:
+		return
+	_place(centre, _kit.blade_yaw(), _kit.blade_tip_m(), _root)
 
 
 ## A new swing or cleave: the blade shows at once where the arc starts, in a flash of runes at its hilt.

@@ -402,10 +402,11 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 	if lm != 0:  # Big Shot, Rapid Fire, a full Halo's share, Ricochet's bounce
 		dmg = LanceMods.share(dmg, LanceMods.damage_permille(w, lm, ctx.lance_full))
 		bounces = LanceMods.bounces(w, lm, ctx.lance_full, bounces)
-	if gm != 0:  # Halo's, Big Shot's and Rapid Fire's share, speed and lap; Ricochet's bounces
+	if gm != 0:  # Halo's, Big Shot's and Rapid Fire's share, speed and lap
 		dmg = GlaiveMods.share(dmg, GlaiveMods.damage_permille(w, gm))
 		speed = GlaiveMods.speed(w, spec, gm)
 		life = GlaiveMods.life(w, spec, gm)
+	if spec.glaive > 0:  # A disc bounces off walls by default; Ricochet adds its own
 		bounces = GlaiveMods.bounces(w, gm, bounces)
 	var wvm := WaveMods.mask(spec) if spec.wave_mm > 0 else 0  # The Wave's cards (WaveMods)
 	if wvm != 0:  # Big Shot's and Rapid Fire's damage and speed; Ricochet's one bounce

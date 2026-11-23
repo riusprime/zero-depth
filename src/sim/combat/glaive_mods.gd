@@ -4,13 +4,14 @@ extends RefCounted
 ## card. A disc ignores these cards' generic ops (WandCompile.run: it only notes the id in modifier_ids), and this file
 ## reads them from there: mask(spec).
 ## - At the throw (Attacks._bolts): Halo's four discs round the aim (halo_offsets()), Big Shot's and Rapid Fire's size,
-##   speed and damage (wide(), speed(), damage_permille()), Orbit's lap on top of the life (life()), Ricochet's wall
-##   bounces (bounces()), Backfire's disc thrown behind (back_throw()), Echo's ghost disc waiting as a row (add_echo()).
+##   speed and damage (wide(), speed(), damage_permille()), Orbit's lap on top of the life (life()), the wall
+##   bounces (bounces(): one by default, Ricochet's on top), Backfire's disc thrown behind (back_throw()), Echo's
+##   ghost disc waiting as a row (add_echo()).
 ##   Rapid Fire's throw period is period() (ItemEffects.shot_period_ticks).
 ## - At the spawn (World._apply_spawns -> on_spawn): a disc with cards gets a K_BALL row (its heading, Mine's and
 ##   Orbit's state, Homing's outward target).
 ## - In flight: steer() (ProjectileMoves.steer, before the return rule) runs Orbit's lap and Mine's hold; steer_after()
-##   (after it) bends the disc for Homing, out and back, and drops Ricochet's bounces once it turns home; hold()
+##   (after it) bends the disc for Homing, out and back, and drops Ricochet's extra bounces once it turns home; hold()
 ##   (World._projectile_hits) lets a held Mine disc spin in place and hit; on_hit() (World._projectile_hits) makes
 ##   Split shed its two small discs.
 ## - Each tick (advance()): the ghosts and small discs to open, Ring's hits round every live disc, the rows of discs
@@ -72,6 +73,7 @@ const DEFAULTS := {
 	"ring_share": 400,
 	"ring_gap_ticks": 30,
 	"back_share": 1000,
+	"wall_bounces": 1,
 	"ricochet_bounces": 2,
 	"home_range_mm": 6000,
 	"home_turn_dps": 90,
@@ -185,9 +187,11 @@ static func life(w: World, spec: AttackSpec, m: int) -> int:
 	return spec.life_ticks + lap_ticks(w, m)
 
 
-## Ricochet: the wall bounces a disc is thrown with (they stop when it turns home).
+## The wall bounces a disc is thrown with: wall_bounces by default (or `base`, when more), and Ricochet's on top
+## (its extra ones stop when the disc turns home, steer_after()).
 static func bounces(w: World, m: int, base: int) -> int:
-	return param(w, "ricochet_bounces") if m & RICOCHET else base
+	var n := maxi(base, param(w, "wall_bounces"))
+	return n + param(w, "ricochet_bounces") if m & RICOCHET else n
 
 
 ## Halo: the disc angles (offsets from the aim), every 360 / halo_count degrees, the first at the aim.
@@ -400,7 +404,8 @@ static func steer(w: World, pi: int) -> bool:
 	return false
 
 
-## After disc `pi`'s return rule (ProjectileMoves.steer): Ricochet's bounces end as it turns home; Homing bends it.
+## After disc `pi`'s return rule (ProjectileMoves.steer): Ricochet's extra bounces end as it turns home; Homing
+## bends it.
 static func steer_after(w: World, pi: int) -> void:
 	var s := w.mx
 	if s.gm_kind.is_empty():
@@ -413,8 +418,8 @@ static func steer_after(w: World, pi: int) -> void:
 	var back: bool = p.ret[pi] == 2
 	if back and s.gm_aux2[k] == 0:
 		s.gm_aux2[k] = w.tick  # the tick it turned home
-		if m & RICOCHET:
-			p.bounces[pi] = 0
+		if m & RICOCHET:  # Its default bounce stays
+			p.bounces[pi] = mini(p.bounces[pi], param(w, "wall_bounces"))
 	if m & HOMING == 0:
 		return
 	var v := Vector2(p.vel_x[pi], p.vel_y[pi])

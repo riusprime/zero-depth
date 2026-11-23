@@ -262,3 +262,22 @@ func test_it_is_deterministic() -> void:
 	for x: World in [a, b]:
 		W.run(x, 200, 0, W.S)
 	assert_eq(a.state_hash(), b.state_hash())
+
+
+func test_it_bounces_off_a_wall_once_by_default_and_hits_on_the_way_back() -> void:
+	var w := _world([], [Vector2(2.5, 0.0)])
+	w.add_wall_now(Obb.make(Vector2(4.5, 0.0), Vector2(0.2, 3.0), 0))
+	W.run(w, 1, 0, W.S)
+	var i := _discs(w)[0]
+	var id := w.projectiles.ids[i]
+	assert_eq(w.projectiles.bounces[i], 1, "one bounce, with no card")
+	var turned := false
+	for k in 60:
+		W.run(w, 1, 0, 0)
+		i = w.projectiles.ids.find(id)
+		if i < 0:
+			break
+		if w.projectiles.vel_x[i] < 0.0 and w.projectiles.pos_x[i] > 3.0:
+			turned = true
+	assert_true(turned, "it came back off the wall")
+	assert_eq(_dealt(w, 1)[0], 2, "and hit the enemy going out and coming back")

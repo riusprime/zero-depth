@@ -328,3 +328,31 @@ func test_fast_combos_keep_one_rider_per_burst_and_drop_the_finished() -> void:
 		kit.sync(r)
 		_fx.advance(1.0 / 60.0)
 	assert_eq(kit.summoned.riders(), 0, "every burst played out and is dropped")
+
+
+func test_on_the_spin_it_turns_with_the_pivot_every_frame() -> void:
+	var w := _world_at(3)
+	var r := WorldReader.new(w)
+	var kit := _kit()
+	w.step(InputFrame.make(Vector2i.ZERO, 0, 100, 0, InputFrame.PRIMARY))
+	for k in 3:
+		kit.sync(r)
+		w.step(InputFrame.new())
+	kit.sync(r)
+	var centre := SimPlane.to_3d(w.player_pos(), KitView.BLADE_HEIGHT)
+	var reach := (kit.summoned.tip_point() - centre).length()
+	kit.frame_fraction = 0.4
+	await wait_frames(1)
+	assert_almost_eq(kit.summoned.yaw(), kit.blade_yaw(), 0.0001, "on the pivot as posed")
+	assert_almost_eq(
+		(kit.summoned.tip_point() - (kit.get_node("Blade") as Node3D).global_position).length(),
+		reach,
+		0.0001,
+		"its tip on the circle round the hero as drawn"
+	)
+	assert_almost_eq(
+		kit.summoned.drawn_transform().origin.distance_to(kit.summoned.hilt_point()),
+		0.0,
+		0.0001,
+		"drawn where it is posed (no interpolation of its own)"
+	)

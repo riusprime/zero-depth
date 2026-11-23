@@ -35,7 +35,7 @@ double sweep_vs_circle(float ax, float ay, float bx, float by, float r, float cx
 } // namespace
 
 float ShotsScratch::sweep(WallGrid &walls, float ax, float ay, float vx, float vy, float r, int32_t team,
-		bool walls_only, int &actor, int &wall) {
+		uint8_t mode, int &actor, int &wall) {
 	const float ex = ax + vx, ey = ay + vy;
 	// The segment's box grown by its radius (walls and bodies count their own extent).
 	const float x0 = std::min(ax, ex) - r, x1 = std::max(ax, ex) + r;
@@ -44,19 +44,21 @@ float ShotsScratch::sweep(WallGrid &walls, float ax, float ay, float vx, float v
 	actor = -1;
 	wall = -1;
 	const Box *base = walls.boxes.data();
-	walls.walls_in(x0, y0, x1, y1, [&](const Box &b) {
-		const float t = sweep_vs_obb(ax, ay, ex, ey, r, b);
-		if (t < 0.0f) {
-			return;
-		}
-		const int k = int(&b - base);
-		// The grid visits walls in its own order: a tie keeps the lower wall index.
-		if (double(t) < best || (double(t) == best && k < wall)) {
-			best = double(t);
-			wall = k;
-		}
-	});
-	if (!walls_only && bodies > 0) {
+	if (mode != MODE_CROSS_WALLS) { // Big Shot's lance crosses the walls (NativeShots ends it at its room's edge)
+		walls.walls_in(x0, y0, x1, y1, [&](const Box &b) {
+			const float t = sweep_vs_obb(ax, ay, ex, ey, r, b);
+			if (t < 0.0f) {
+				return;
+			}
+			const int k = int(&b - base);
+			// The grid visits walls in its own order: a tie keeps the lower wall index.
+			if (double(t) < best || (double(t) == best && k < wall)) {
+				best = double(t);
+				wall = k;
+			}
+		});
+	}
+	if (mode != MODE_WALLS_ONLY && bodies > 0) {
 		const float g = grid.cell * 0.5f; // A small body's centre lies within its radius (at most cell / 2)
 		grid.query_rect(x0 - g, y0 - g, x1 + g, y1 + g, cand);
 		for (const int k : cand) {
@@ -83,7 +85,7 @@ float ShotsScratch::sweep(WallGrid &walls, float ax, float ay, float vx, float v
 }
 
 int ZdWorld::sweep_shots(Object *projectiles, Object *actors, const PackedByteArray &skip,
-		const PackedByteArray &walls_only) {
+		const PackedByteArray &modes) {
 	ShotsScratch &s = shots_;
 	s.events.clear();
 	s.event_t.clear();
@@ -100,7 +102,7 @@ int ZdWorld::sweep_shots(Object *projectiles, Object *actors, const PackedByteAr
 	const int64_t n = px.size();
 	if (py.size() != n || vx.size() != n || vy.size() != n || pr.size() != n || team.size() != n ||
 			life.size() != n || (!skip.is_empty() && skip.size() != n) ||
-			(!walls_only.is_empty() && walls_only.size() != n)) {
+			(!modes.is_empty() && modes.size() != n)) {
 		return -1;
 	}
 	if (n == 0) {
@@ -127,7 +129,7 @@ int ZdWorld::sweep_shots(Object *projectiles, Object *actors, const PackedByteAr
 	cols::load(py, s.out_y);
 	cols::load(life, s.out_life);
 	const uint8_t *sk = skip.is_empty() ? nullptr : skip.ptr();
-	const uint8_t *wo = walls_only.is_empty() ? nullptr : walls_only.ptr();
+	const uint8_t *md = modes.is_empty() ? nullptr : modes.ptr();
 	const float *pxp = px.ptr(), *pyp = py.ptr(), *vxp = vx.ptr(), *vyp = vy.ptr(), *prp = pr.ptr();
 	const int32_t *tp = team.ptr();
 	bool moved = false;
@@ -138,8 +140,8 @@ int ZdWorld::sweep_shots(Object *projectiles, Object *actors, const PackedByteAr
 			continue;
 		}
 		int actor = -1, wall = -1;
-		const float t = s.sweep(walls_, pxp[i], pyp[i], vxp[i], vyp[i], prp[i], tp[i], wo != nullptr && wo[i] != 0,
-				actor, wall);
+		const float t = s.sweep(walls_, pxp[i], pyp[i], vxp[i], vyp[i], prp[i], tp[i],
+				md != nullptr ? md[i] : ShotsScratch::MODE_PLAIN, actor, wall);
 		if (t <= 1.0f) {
 			s.events.insert(s.events.end(), { ShotsScratch::CONTACT, int32_t(i), actor, wall });
 			s.event_t.push_back(t);
@@ -183,7 +185,7 @@ PackedFloat32Array ZdWorld::shot_t() const {
 	return out;
 }
 
-PackedFloat32Array ZdWorld::sweep_one(Object *projectiles, Object *actors, int row, bool walls_only) {
+PackedFloat32Array ZdWorld::sweep_one(Object *projectiles, Object *actors, int row, int mode) {
 	PackedFloat32Array out;
 	out.resize(3);
 	out.set(0, ShotsScratch::NONE);
@@ -221,7 +223,8 @@ PackedFloat32Array ZdWorld::sweep_one(Object *projectiles, Object *actors, int r
 	s.bodies = int(m);
 	s.grid.build(s.bx, s.by, s.br, s.bodies, ShotsScratch::BIG_R);
 	int actor = -1, wall = -1;
-	const float t = s.sweep(walls_, px[row], py[row], vx[row], vy[row], pr[row], team[row], walls_only, actor, wall);
+	const float t = s.sweep(walls_, px[row], py[row], vx[row], vy[row], pr[row], team[row], uint8_t(mode),
+			actor, wall);
 	s.bx = s.by = s.br = nullptr;
 	s.bteam = s.bdead = nullptr;
 	s.bodies = 0;

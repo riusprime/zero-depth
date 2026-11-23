@@ -175,6 +175,7 @@ params = {
 "ring_share": 400,
 "ring_gap_ticks": 30,
 "back_share": 1000,
+"wall_bounces": 1,
 "ricochet_bounces": 2,
 "home_range_mm": 6000,
 "home_turn_dps": 90,

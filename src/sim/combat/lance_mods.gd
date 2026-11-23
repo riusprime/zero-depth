@@ -9,7 +9,8 @@ extends RefCounted
 ##   charge), halo_offsets() (a full charge: six lances round the hero), bounces() (Ricochet, full charge only),
 ##   back_throw() (Backfire), add_echo() (Echo's ghost lance waits as a row).
 ## - At the spawn (World._apply_spawns -> on_spawn): a lance with cards gets a K_BALL row (Split counts its spitters).
-## - In flight: ProjectileMoves.steer -> steer() (Homing bends it); World._projectile_hits -> on_hit() (Split's shards).
+## - In flight: ProjectileMoves.steer -> steer() (Homing bends it); World._projectile_hits -> on_hit() (Split's shards);
+##   Big Shot's ball crosses obstacles and ends at its room's walls (crosses_walls(), bounds_at(), NativeShots).
 ## - At its end (Attacks.on_projectile_end -> on_end): Ring queues a growing lightning ring (K_RING).
 ## - Rows (World.mx lm_*, advance() each tick): K_BALL a live lance, K_ECHO a ghost lance to open, K_RING a ring
 ##   growing (each enemy once), K_SHARD a split shard (view only; its hits land when it is made). At most ROWS_MAX; a
@@ -282,6 +283,44 @@ static func on_spawn(w: World, pi: int) -> void:
 
 
 # --- Flight ---------------------------------------------------------------------------------------------------------
+## Big Shot's ball crosses obstacles: the sweep skips the walls for the lance `spec` carrying it
+## (NativeShots: mode 2).
+static func crosses_walls(spec: AttackSpec) -> bool:
+	return mask(spec) & BIG != 0
+
+
+## The rectangle a wall-crossing ball at `at` stays in (NativeShots ends it where its centre would leave it): the
+## sealed boss arena, else the floor's room it is in; an empty Rect2 when there is none (a doorway, a world without
+## a floor plan), and then the ball meets walls as any shot does. The room's interior runs wall face to wall face, so
+## the outer walls still stop it and it never flies into another room.
+static func bounds_at(w: World, at: Vector2) -> Rect2:
+	var arena := w.bosses.arena
+	if arena.has_area():
+		return arena if arena.has_point(at) else Rect2()
+	var f := w.floor_layout
+	var k := f.room_of(at) if f != null else -1
+	return f.rooms[k] if k >= 0 else Rect2()
+
+
+## The point where a ball of radius `r` moving from `a` to `b` touches the inside of `room` (`b` when it stays
+## inside). An axis counts only while the ball moves toward that side, so a ball fired along a wall it hugs flies on.
+static func clip_to(room: Rect2, a: Vector2, b: Vector2, r: float) -> Vector2:
+	var inset := Vector2(minf(r, room.size.x * 0.5), minf(r, room.size.y * 0.5))
+	var lo := room.position + inset
+	var hi := room.end - inset
+	var t := 1.0
+	var d := b - a
+	if b.x > hi.x and d.x > 0.0:
+		t = minf(t, (hi.x - a.x) / d.x)
+	if b.x < lo.x and d.x < 0.0:
+		t = minf(t, (lo.x - a.x) / d.x)
+	if b.y > hi.y and d.y > 0.0:
+		t = minf(t, (hi.y - a.y) / d.y)
+	if b.y < lo.y and d.y < 0.0:
+		t = minf(t, (lo.y - a.y) / d.y)
+	return b if t >= 1.0 else a + d * clampf(t, 0.0, 1.0)
+
+
 ## Before lance projectile `pi`'s sweep (ProjectileMoves.steer): Homing bends it toward the nearest enemy ahead.
 static func steer(w: World, pi: int) -> void:
 	var s := w.mx

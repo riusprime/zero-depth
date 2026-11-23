@@ -12,7 +12,7 @@ const KERNELS_FILE := "res://tests/golden/fixtures/native_kernels_hash.txt"
 const SCENE_FILE := "res://tests/golden/fixtures/native_horde_hash.txt"
 ## The kernels in the order they are checked (and the first one that differs is named).
 const ORDER: Array[StringName] = [
-	&"probe", &"nav", &"think", &"move", &"collide", &"strike", &"shots"
+	&"probe", &"nav", &"think", &"move", &"collide", &"strike", &"shots", &"shots_modes"
 ]
 const RUN_SEED := 31
 const FLOOR := 3
@@ -139,6 +139,31 @@ static func kernel_hashes() -> Dictionary:
 	h.add_f32s(w.projectiles.pos_y)
 	h.add_ints(w.projectiles.life)
 	out[&"shots"] = h.finish_hex()
+	# shots_modes: SHOTS more, faster, each with a sweep mode in turn (plain, walls only, crossing the walls), and
+	# sweep_one again for every crossing row
+	var modes := PackedByteArray()
+	for k in w.projectiles.size():
+		modes.append(0)
+	for k in SHOTS:
+		var at := p + Vector2(rng.range_int(-800, 800), rng.range_int(-800, 800)) / 100.0
+		var vel := Vector2(rng.range_int(-150, 150), rng.range_int(-150, 150)) / 100.0
+		var team := ActorStore.TEAM_PLAYER if k % 2 == 0 else ActorStore.TEAM_ENEMY
+		w.queue_projectile(
+			a.ids[0], team, at, vel, 1, 0.1 + 0.05 * (k % 3), 1 + k % 4, SimEvent.TAG_PROJECTILE
+		)
+		modes.append(k % 3)
+	w._apply_spawns()
+	h = StateHasher.new()
+	h.add_int(m.sweep_shots(w.projectiles, a, PackedByteArray(), modes))
+	h.add_ints(m.shot_events())
+	h.add_f32s(m.shot_t())
+	h.add_f32s(w.projectiles.pos_x)
+	h.add_f32s(w.projectiles.pos_y)
+	h.add_ints(w.projectiles.life)
+	for i in modes.size():
+		if modes[i] == NativeShots.MODE_CROSS_WALLS:
+			h.add_f32s(m.sweep_one(w.projectiles, a, i, NativeShots.MODE_CROSS_WALLS))
+	out[&"shots_modes"] = h.finish_hex()
 	return out
 
 

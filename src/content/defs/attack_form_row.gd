@@ -53,6 +53,7 @@ const GLAIVE_KEYS: Array[String] = [
 	"ring_share",
 	"ring_gap_ticks",
 	"back_share",
+	"wall_bounces",
 	"ricochet_bounces",
 	"home_range_mm",
 	"home_turn_dps",

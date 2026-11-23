@@ -89,3 +89,60 @@ func test_a_hit_freeze_on_the_swings_first_tick_keeps_the_trail_head() -> void:
 	await wait_physics_frames(2)  # _process rebuilds the trail from the head too
 	assert_eq(get_errors().size(), 0, "no out-of-bounds read of the trail")
 	assert_true(kit.blade_visible())
+
+
+## A world whose next press starts the finisher (combo step 3, aim 0).
+func _finisher_world() -> World:
+	var w := World.new(3, PlayerTable.starting_values())
+	for i in 3:
+		w.step(InputFrame.make(Vector2i.ZERO, 0, 100, 0, InputFrame.PRIMARY))
+		while w.swing_t > 0:
+			w.step(InputFrame.new())
+	return w
+
+
+func test_the_spin_is_drawn_on_the_circle_between_ticks() -> void:
+	var w := _finisher_world()
+	var r := WorldReader.new(w)
+	var kit: KitView = add_child_autofree(KitView.new())
+	var pivot: Node3D = kit.get_node("Blade")
+	w.step(InputFrame.make(Vector2i.ZERO, 0, 100, 0, InputFrame.PRIMARY))
+	assert_eq(r.swing_motion(), WorldReader.MOTION_SPIN)
+	kit.sync(r)
+	assert_eq(
+		pivot.physics_interpolation_mode,
+		Node.PHYSICS_INTERPOLATION_MODE_OFF,
+		"the spin is posed every frame, not interpolated between tick poses"
+	)
+	w.step(InputFrame.new())
+	w.step(InputFrame.new())
+	kit.sync(r)
+	var t := r.swing_tick()
+	var sweep := r.swing_sweep_ticks()
+	var centre := SimPlane.to_3d(w.player_pos(), KitView.BLADE_HEIGHT)
+	var span := (kit.blade_tip_point() - centre).length()
+	var before := kit.blade_yaw()
+	kit.frame_fraction = 0.5
+	await wait_frames(1)
+	var p := clampf((float(t - 2) + 0.5) / sweep, 0.0, 1.0)
+	p = 1.0 - (1.0 - p) * (1.0 - p)
+	assert_almost_eq(kit.blade_yaw(), SimPlane.yaw_of(r.swing_angle()) + TAU * p, 0.0001)
+	assert_lt(kit.blade_yaw(), before, "half a tick back from the tick's pose")
+	assert_almost_eq(
+		(kit.blade_tip_point() - pivot.global_position).length(),
+		span,
+		0.0001,
+		"the tip stays on the circle round the hero as drawn"
+	)
+	while r.swing_tick() > 0:
+		w.step(InputFrame.new())
+	kit.sync(r)
+	assert_eq(pivot.physics_interpolation_mode, Node.PHYSICS_INTERPOLATION_MODE_INHERIT)
+	w.step(InputFrame.make(Vector2i.ZERO, 0, 100, 0, InputFrame.PRIMARY))
+	kit.sync(r)
+	assert_ne(r.swing_motion(), WorldReader.MOTION_SPIN)
+	assert_eq(
+		pivot.physics_interpolation_mode,
+		Node.PHYSICS_INTERPOLATION_MODE_INHERIT,
+		"the other swings stay interpolated as before"
+	)
