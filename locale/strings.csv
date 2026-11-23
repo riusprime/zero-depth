@@ -558,6 +558,7 @@ UI_THREAT,Threat %d,Amenaza %d
 UI_THREAT_NONE,No curses,Sin maldiciones
 UI_RECAP_THREAT,Threat: %d (peak %d),Amenaza: %d (máximo %d)
 MAP_LEGEND_EVENT,Event,Evento
+MAP_LEGEND_CURSE,Curse room,Sala maldita
 CAPTION_CURSE,[curse],[maldición]
 CAPTION_AMBUSH,[ambush],[emboscada]
 CAPTION_GAMBLE_FAIL,[shrine fails],[el santuario falla]

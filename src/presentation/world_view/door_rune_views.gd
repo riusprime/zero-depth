@@ -2,11 +2,13 @@ class_name DoorRuneViews
 extends Node3D
 ## Door signposts: a small glowing rune on the floor just outside each doorway into a room that holds something worth
 ## the walk (a reward, a shop, a shrine, an event or the curse room), in that room's minimap icon shape and colour, so
-## the doorway says what lies beyond without a word. It dims once the hero has entered the room. Plain combat rooms,
+## the doorway says what lies beyond without a word. The shapes are MapIcons' (the altar's crystal on its plinth, the
+## chest with its lid, the shop's awning, the shrine's die, the event's lantern, the curse room's eye).
+## It dims once the hero has entered the room. Plain combat rooms,
 ## the boss door (it has its own seal), the Overrun (its own red rune) and secret rooms get none. Reads WorldReader
 ## only; the rune is a flat additive quad with a code-drawn glyph, as OverrunDoorViews draws its own.
 
-enum Kind { REWARD_ALTAR, REWARD_CHEST, SHOP, SHRINE, EVENT }
+enum Kind { REWARD_ALTAR, REWARD_CHEST, SHOP, SHRINE, EVENT, CURSE }
 
 const COLORS := {
 	Kind.REWARD_ALTAR: MinimapStyle.ALTAR,
@@ -14,7 +16,21 @@ const COLORS := {
 	Kind.SHOP: MinimapStyle.SHOP,
 	Kind.SHRINE: MinimapStyle.SHRINE,
 	Kind.EVENT: MinimapStyle.EVENT,
+	Kind.CURSE: MapIcons.CURSE,
 }
+## The map icon each rune wears.
+const ICONS := {
+	Kind.REWARD_ALTAR: &"altar",
+	Kind.REWARD_CHEST: &"chest",
+	Kind.SHOP: &"shop",
+	Kind.SHRINE: &"shrine",
+	Kind.EVENT: &"event",
+	Kind.CURSE: &"curse",
+}
+## The icon's half-size in the glyph's -1..1 square (it sits inside the ring).
+const ICON_HALF := 0.7
+## Samples a side per glyph pixel (anti-aliasing).
+const SAMPLES := 2
 ## The glow of an unvisited rune (the emission multiplier), its pulse swing, and the dim of a visited room's.
 const ENERGY := 1.0
 const PULSE := 0.15
@@ -95,7 +111,7 @@ static func _room_kinds(reader: WorldReader) -> Dictionary:
 	if reader.has_shrine_site():
 		kinds[reader.floor_room_of(reader.gamble_pos())] = Kind.SHRINE
 	for e in reader.event_count():
-		kinds[reader.event_room(e)] = Kind.EVENT
+		kinds[reader.event_room(e)] = Kind.CURSE if e == reader.event_curse_altar() else Kind.EVENT
 	for i in reader.reward_count():
 		var room := reader.floor_room_of(reader.reward_pos(i))
 		if kinds.has(room) or reader.reward_hidden(i):
@@ -182,11 +198,12 @@ func _rune(at: Vector2, kind: int) -> MeshInstance3D:
 	return m
 
 
-## The minimap's silhouette for `kind`, white on clear inside a faint ring (the material tints it); the alpha fades to
+## The map icon's silhouette for `kind`, white on clear inside a faint ring (the material tints it); the alpha fades to
 ## nothing before the quad's edge so its square never shows.
 static func glyph(kind: int) -> ImageTexture:
 	if _glyphs.has(kind):
 		return _glyphs[kind]
+	var polys := MapIcons.fill_polys(ICONS[kind], ICON_HALF)
 	var img := Image.create(TEX_PX, TEX_PX, false, Image.FORMAT_RGBA8)
 	for y in TEX_PX:
 		for x in TEX_PX:
@@ -194,7 +211,7 @@ static func glyph(kind: int) -> ImageTexture:
 			var v := (float(y) + 0.5) / TEX_PX * 2.0 - 1.0
 			var r := sqrt(u * u + v * v)
 			var ink := 0.45 * clampf(1.0 - absf(r - 0.86) / 0.05, 0.0, 1.0)  # the ring
-			ink = maxf(ink, _inside(kind, u, v))
+			ink = maxf(ink, _coverage(polys, u, v))
 			var edge := clampf((0.97 - r) / 0.12, 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, clampf(ink, 0.0, 1.0) * edge))
 	var tex := ImageTexture.create_from_image(img)
@@ -202,21 +219,18 @@ static func glyph(kind: int) -> ImageTexture:
 	return tex
 
 
-## The silhouette's ink at (u, v) in -1..1 (v grows downward): the altar's diamond, the chest's box, the shop's
-## house, the shrine's triangle and the event's hexagon, as the minimap draws them.
-static func _inside(kind: int, u: float, v: float) -> float:
-	var soft := 0.06
-	match kind:
-		Kind.REWARD_ALTAR:
-			return clampf((0.62 - (absf(u) + absf(v))) / soft, 0.0, 1.0)
-		Kind.REWARD_CHEST:
-			return clampf(minf(0.6 - absf(u), 0.45 - absf(v)) / soft, 0.0, 1.0)
-		Kind.SHOP:  # a box under a pointed roof
-			var half := clampf((v + 0.62) * 0.9, 0.0, 0.58)
-			return clampf(minf(half - absf(u), 0.55 - v) / soft, 0.0, 1.0) if v > -0.62 else 0.0
-		Kind.SHRINE:  # an upward triangle
-			var half := (v + 0.62) * 0.5
-			return clampf(minf(half - absf(u), 0.5 - v) / soft, 0.0, 1.0) if v > -0.62 else 0.0
-		_:  # EVENT: a hexagon
-			var q := maxf(absf(v) * 1.1547, absf(u) + absf(v) * 0.5773)
-			return clampf((0.6 - q) / soft, 0.0, 1.0)
+## The share of the glyph pixel at (u, v) that the icon's shapes cover.
+static func _coverage(polys: Array[PackedVector2Array], u: float, v: float) -> float:
+	var px := 2.0 / TEX_PX
+	var hit := 0
+	for sy in SAMPLES:
+		for sx in SAMPLES:
+			var at := Vector2(
+				u + (float(sx) + 0.5) / SAMPLES * px - px * 0.5,
+				v + (float(sy) + 0.5) / SAMPLES * px - px * 0.5
+			)
+			for poly in polys:
+				if Geometry2D.is_point_in_polygon(at, poly):
+					hit += 1
+					break
+	return float(hit) / (SAMPLES * SAMPLES)

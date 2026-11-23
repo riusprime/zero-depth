@@ -28,6 +28,7 @@ const LEGEND: Array = [
 	[&"portal_deep", "MAP_LEGEND_PORTAL_DEEP"],
 	[&"shrine", "MAP_LEGEND_SHRINE"],
 	[&"event", "MAP_LEGEND_EVENT"],
+	[&"curse", "MAP_LEGEND_CURSE"],
 	[&"overrun", "MAP_LEGEND_OVERRUN"],  # v0.4.0 AB
 	[&"arena", "MAP_LEGEND_ARENA"],  # v0.5.5 AR
 	[&"shop", "MAP_LEGEND_SHOP"],
@@ -40,6 +41,25 @@ const LEGEND_SECRET: Array = [&"secret", "MAP_LEGEND_SECRET"]
 const LAYER_MARGIN := 48.0
 ## W3-V3: the largest texture side the layer uses; a bigger floor draws directly, as before.
 const LAYER_MAX_PX := 8192
+## How far past the boss door the skull stands (m).
+const BOSS_SKULL_M := 6.0
+
+## The corner image's edge fade: the distance of each pixel to the view's nearest edge, over EDGE_FADE.
+const EDGE_SHADER := """
+shader_type canvas_item;
+render_mode blend_premul_alpha;
+uniform vec2 image_pos = vec2(0.0);
+uniform vec2 view_size = vec2(380.0);
+uniform float fade = 24.0;
+varying vec2 view_xy;
+void vertex() {
+	view_xy = VERTEX + image_pos;
+}
+void fragment() {
+	vec2 d = min(view_xy, view_size - view_xy);
+	COLOR *= smoothstep(0.0, 1.0, clamp(min(d.x, d.y) / fade, 0.0, 1.0));
+}
+"""
 
 ## True for the full map.
 var full := false
@@ -115,6 +135,7 @@ func _init(p_full: bool = false) -> void:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		visible = false
 	else:
+		_image.material = _edge_material()
 		clip_contents = true
 		set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		custom_minimum_size = MinimapStyle.CORNER_SIZE
@@ -251,6 +272,17 @@ func _draw_image() -> void:
 	)
 
 
+## The corner's image material: the same premultiplied blend, faded to nothing over the view's outer EDGE_FADE pixels
+## (image_pos places the image in the view, so the fade follows the view's edge as the map scrolls under it).
+func _edge_material() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = EDGE_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter(&"fade", MinimapStyle.EDGE_FADE)
+	return m
+
+
 ## Puts the image where the texture's top-left lands on a whole screen pixel this frame.
 func _place_image() -> void:
 	if not _cached or reader == null or not reader.has_floor():
@@ -260,6 +292,10 @@ func _place_image() -> void:
 	var at := xf.affine_inverse() * (_layer_screen_at() - _layer_sub).round()
 	if _image.position != at:
 		_image.position = at
+	var sm := _image.material as ShaderMaterial
+	if sm != null:
+		sm.set_shader_parameter(&"image_pos", _image.position)
+		sm.set_shader_parameter(&"view_size", size)
 
 
 ## W3-V3: the static part, drawn into the layer `ci` (MapLayer._draw): in the corner, at the corner's scale with the
@@ -527,7 +563,10 @@ func _draw_icons() -> void:
 	for e in reader.event_count():  # Event pedestals in rooms you have seen
 		if state.is_discovered(reader.event_room(e)):
 			var spent := reader.event_state(e) == WorldReader.EVENT_DONE
-			draw_icon(&"event_spent" if spent else &"event", to_map(reader.event_pos(e)), k)
+			var kind := &"curse" if e == reader.event_curse_altar() else &"event"
+			if spent and kind == &"event":
+				kind = &"event_spent"
+			draw_icon(kind, to_map(reader.event_pos(e)), k)
 	var over := reader.overrun()  # The Overrun room, once seen (dim once cleared)
 	if over["active"] and state.is_discovered(over["room"]):
 		draw_icon(&"overrun_cleared" if over["cleared"] else &"overrun", to_map(over["center"]), k)
@@ -541,6 +580,7 @@ func _draw_icons() -> void:
 					to_map(reader.floor_room(room).get_center()),
 					k
 				)
+	_draw_boss_skull(k)
 	if reader.has_shop() and state.is_discovered(reader.shop_room()):
 		draw_icon(&"shop", to_map(reader.shop_pos()), k)  # The shop terminal
 	if state.is_discovered(reader.floor_portal_room()):
@@ -561,6 +601,18 @@ func _draw_icons() -> void:
 			if state.is_discovered(room) and not bool(s["found"]):
 				var at := to_map(reader.floor_room(room).get_center()) + Vector2(9, -9) * k
 				draw_icon(&"secret", at, k)
+
+
+## The boss skull, just past the boss door once the door is known.
+func _draw_boss_skull(k: float) -> void:
+	var bd := reader.floor_boss_door()
+	if bd < 0 or not state.door_known(reader, bd):
+		return
+	var d := reader.floor_door_rooms(bd)
+	var far := d.y if state.is_discovered(d.x) else d.x
+	var c := reader.floor_door_rect(bd).get_center()
+	var into := (reader.floor_room(far).get_center() - c).normalized()
+	draw_icon(&"boss", to_map(c + into * BOSS_SKULL_M), k)
 
 
 ## The arrow's direction in the sim plane. W3-S8 (owner): it follows where the player walks, not only the aim;
@@ -603,6 +655,9 @@ func _draw_player_arrow(p: Vector2, dir: Vector2, k: float) -> void:
 ## One legend or map icon at p, `k` times the corner size.
 func draw_icon(kind: StringName, p: Vector2, k: float = 1.0) -> void:
 	var s := MinimapStyle.ICON * k
+	if MapIcons.has(kind):
+		MapIcons.draw(_ci, kind, p, s)
+		return
 	match kind:
 		&"player":
 			_draw_player_arrow(p, Vector2(0, -1), k)
@@ -612,81 +667,6 @@ func draw_icon(kind: StringName, p: Vector2, k: float = 1.0) -> void:
 			_ci.draw_rect(r, MinimapStyle.ROOM_EDGE, false, MinimapStyle.LINE)
 		&"unexplored":
 			_arrow(p - Vector2(s * 1.6, 0), p + Vector2(s * 0.8, 0), MinimapStyle.UNEXPLORED, s)
-		&"altar":
-			var dia := PackedVector2Array(
-				[p + Vector2(0, -s), p + Vector2(s, 0), p + Vector2(0, s), p + Vector2(-s, 0)]
-			)
-			_ci.draw_circle(p, s * 1.5, Color(MinimapStyle.ALTAR, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_colored_polygon(dia, MinimapStyle.ALTAR)
-		&"chest":
-			_ci.draw_circle(p, s * 1.5, Color(MinimapStyle.CHEST, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_rect(
-				Rect2(p - Vector2(s, s * 0.75), Vector2(s * 2, s * 1.5)), MinimapStyle.CHEST
-			)
-		&"chest_poor":
-			_ci.draw_rect(
-				Rect2(p - Vector2(s, s * 0.75), Vector2(s * 2, s * 1.5)),
-				MinimapStyle.CHEST_POOR,
-				false,
-				1.5
-			)
-		&"boss":
-			MinimapStyle.glow_line(
-				_ci, p - Vector2(s * 1.6, 0), p + Vector2(s * 1.6, 0), MinimapStyle.BOSS, 3.0
-			)
-		&"portal":
-			_ci.draw_circle(p, s * 1.9, Color(MinimapStyle.PORTAL_OPEN, 0.25))
-			_ci.draw_arc(p, s * 1.1, 0.0, TAU, 20, MinimapStyle.PORTAL_OPEN, 2.0, true)
-			_ci.draw_circle(p, s * 0.55, MinimapStyle.PORTAL_OPEN)
-		&"shrine":
-			var tri := PackedVector2Array(
-				[p + Vector2(0, -s * 1.2), p + Vector2(s, s * 0.8), p + Vector2(-s, s * 0.8)]
-			)
-			_ci.draw_circle(p, s * 1.5, Color(MinimapStyle.SHRINE, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_colored_polygon(tri, MinimapStyle.SHRINE)
-		&"portal_deep":
-			_ci.draw_circle(p, s * 1.9, Color(MinimapStyle.PORTAL_DEEP, 0.25))
-			_ci.draw_arc(p, s * 1.1, 0.0, TAU, 20, MinimapStyle.PORTAL_DEEP_RIM, 2.0, true)
-			_ci.draw_circle(p, s * 0.55, MinimapStyle.PORTAL_DEEP)
-		&"event", &"event_spent":
-			var hexa := PackedVector2Array()
-			for j in 6:
-				hexa.append(p + Vector2(cos(TAU * j / 6.0), sin(TAU * j / 6.0)) * s * 1.1)
-			var col := MinimapStyle.EVENT if kind == &"event" else Color(MinimapStyle.EVENT, 0.35)
-			if kind == &"event":
-				_ci.draw_circle(p, s * 1.6, Color(MinimapStyle.EVENT, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_colored_polygon(hexa, col)
-			_ci.draw_circle(p, s * 0.35, Color(0.05, 0.05, 0.08, 0.9))
-		&"overrun", &"overrun_cleared":  # A red crossed-swords mark in a square
-			var col := MinimapStyle.OVERRUN if kind == &"overrun" else MinimapStyle.PORTAL_SEALED
-			if kind == &"overrun":
-				_ci.draw_circle(p, s * 1.6, Color(col, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_rect(Rect2(p - Vector2(s, s), Vector2(s * 2, s * 2)), col, false, 2.0)
-			_ci.draw_line(p - Vector2(s, s) * 0.7, p + Vector2(s, s) * 0.7, col, 2.0)
-			_ci.draw_line(p + Vector2(-s, s) * 0.7, p + Vector2(s, -s) * 0.7, col, 2.0)
-		&"arena", &"arena_cleared":  # An amber square with a bar across its doors' line
-			var col := MinimapStyle.ARENA if kind == &"arena" else MinimapStyle.PORTAL_SEALED
-			if kind == &"arena":
-				_ci.draw_circle(p, s * 1.6, Color(col, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_rect(Rect2(p - Vector2(s, s), Vector2(s * 2, s * 2)), col, false, 2.0)
-			_ci.draw_rect(Rect2(p - Vector2(s * 0.45, s * 0.45), Vector2(s * 0.9, s * 0.9)), col)
-		&"shop":  # A storefront (a box under a roof), in the shards' violet
-			var house := PackedVector2Array(
-				[
-					p + Vector2(0, -s * 1.3),
-					p + Vector2(s * 1.1, -s * 0.3),
-					p + Vector2(s * 0.9, s * 0.9),
-					p + Vector2(-s * 0.9, s * 0.9),
-					p + Vector2(-s * 1.1, -s * 0.3)
-				]
-			)
-			_ci.draw_circle(p, s * 1.6, Color(MinimapStyle.SHOP, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_colored_polygon(house, MinimapStyle.SHOP)
-			_ci.draw_rect(
-				Rect2(p + Vector2(-s * 0.3, s * 0.1), Vector2(s * 0.6, s * 0.8)), MinimapStyle.PANEL
-			)
-		&"portal_sealed":
-			_ci.draw_arc(p, s * 1.1, 0.0, TAU, 20, MinimapStyle.PORTAL_SEALED, 1.5, true)
 		&"secret":  # A4 Astral's mark, a violet four-point star in a glow
 			var star := PackedVector2Array()
 			for j in 8:
