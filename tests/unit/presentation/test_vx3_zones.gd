@@ -167,6 +167,51 @@ func test_a_frost_field_is_an_ice_area_and_a_mist_in_the_frost_colours() -> void
 	assert_eq(_live(&"zone_frost_mist").size(), 1)
 	var node := _live_any_node(ice)
 	assert_eq(node.get("primary_color"), ElementLooks.core(&"frost"))
+	assert_eq(
+		float(node.get_meta(PackFx.GLOW_K, 1.0)),
+		1.0,
+		"a hostile or hazard patch keeps its full glow"
+	)
+
+
+func test_the_heros_blizzard_patch_is_calmer_than_a_hostile_one() -> void:
+	_frame(0.0, func() -> void: _layer.field(&"frost", Vector3.ZERO, 1.5, 1.0, 0.0, 1, false, true))
+	var ice: Array[StringName] = [
+		&"zone_frost_a", &"zone_frost_b", &"zone_frost_c", &"zone_frost_d"
+	]
+	var node := _live_any_node(ice)
+	var cool := AttackFormLooks.ground_safe(ElementLooks.FROST_GROUND)
+	assert_eq(node.get("secondary_color"), cool, "a cooler ice, not the near-white hot colour")
+	assert_eq(float(node.get_meta(PackFx.GLOW_K, 1.0)), VfxPackViews.CALM_GLOW)
+	var mist: Node3D = _live(&"zone_frost_mist")[0]
+	assert_eq(float(mist.get_meta(PackFx.GLOW_K, 1.0)), VfxPackViews.CALM_GLOW)
+
+
+func test_a_calmed_instance_comes_back_from_the_pool_at_full_glow() -> void:
+	_frame(0.0, func() -> void: _layer.field(&"venom", Vector3.ZERO, 1.5, 1.0, 0.0, 2, false, true))
+	var ids: Array[StringName] = [&"zone_venom_a", &"zone_venom_b"]
+	var node := _live_any_node(ids)
+	assert_eq(
+		float(node.get_meta(PackFx.GLOW_K, 1.0)),
+		VfxPackViews.CALM_GLOW,
+		"the hero's Venom Pool is calmer"
+	)
+	_frame(1.0, func() -> void: pass)  # untouched: released to the pool
+	_frame(2.0, func() -> void: _layer.field(&"venom", Vector3.ZERO, 1.5, 1.0, 0.0, 2))
+	assert_eq(
+		float(_live_any_node(ids).get_meta(PackFx.GLOW_K, 1.0)),
+		1.0,
+		"a hostile puddle from the same pool: full glow"
+	)
+
+
+func test_lasting_frost_and_venom_patches_stay_below_the_fight() -> void:
+	assert_lt(VfxLayer.FIELD_LIGHT, 0.5, "a small light")
+	assert_lt(VfxLayer.FROST_FIELD_MARK.a, VfxLayer.FROST_MARK.a)
+	assert_lt(VfxLayer.VENOM_FIELD_MARK.a, VfxLayer.VENOM_MARK.a)
+	assert_lt(ElementLooks.FROST_GROUND.get_luminance(), ElementLooks.hot(&"frost").get_luminance())
+	assert_lt(SpellFx.BLIZZARD_SNOW, 0.9)
+	assert_lt(SpellFx.BLIZZARD_STRIPS, 12)
 
 
 func _live_any_node(ids: Array[StringName]) -> Node3D:

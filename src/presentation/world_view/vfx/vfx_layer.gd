@@ -21,6 +21,14 @@ const SCORCH := Color(0.05, 0.04, 0.035, 0.85)
 const PROP_FIRE_COLOR := Color(1.6, 1.32, 1.04, 1.0)
 const FROST_MARK := Color(0.78, 0.93, 1.0, 0.8)
 const VENOM_MARK := Color(0.2, 0.55, 0.12, 0.85)
+## The hero's lasting frost or venom patch (Blizzard, Venom Pool; field's `calm`) under the fight: its floor mark in a
+## cooler, fainter ice and a fainter green, and a small light, so the patch reads without being the brightest thing
+## on screen. A hostile patch keeps FROST_MARK / VENOM_MARK and FROST_LIGHT / VENOM_LIGHT.
+const FROST_FIELD_MARK := Color(0.5, 0.84, 0.91, 0.45)
+const VENOM_FIELD_MARK := Color(0.2, 0.55, 0.12, 0.55)
+const FIELD_LIGHT := 0.35
+const FROST_LIGHT := 0.9
+const VENOM_LIGHT := 0.8
 const BLOOD_MARK := Color(0.32, 0.02, 0.04, 0.9)
 const VOID_MARK := Color(0.12, 0.04, 0.2, 0.85)
 ## v0.9.0 VX V43: the fire_patch decal's tint (Fire's core, ground-safe: AttackFormLooks.ground_safe keeps it).
@@ -93,8 +101,16 @@ var _gap := GapPack.new(self)
 
 # --- Public: one call per form ----------------------------------------------------------------------------------
 ## A lingering patch of radius `r` at `c` (ground). `fade` 0..1, `age` in ticks, `sd` the effect's seed.
+## `calm`: the hero's own lasting spell (Blizzard, Venom Pool), drawn quieter than a hostile patch (VfxPackViews).
 func field(
-	kind: StringName, c: Vector3, r: float, fade: float, age: float, sd: int, hostile := false
+	kind: StringName,
+	c: Vector3,
+	r: float,
+	fade: float,
+	age: float,
+	sd: int,
+	hostile := false,
+	calm := false
 ) -> void:
 	if fade <= 0.0:
 		return
@@ -104,9 +120,9 @@ func field(
 		&"storm":
 			_storm.field(c, r, fade, age, sd)
 		&"frost":
-			_frost_field(c, r, fade, age, sd)
+			_frost_field(c, r, fade, age, sd, calm)
 		&"venom":
-			_liquid_field(c, r, fade, age, sd, VENOM, true)
+			_liquid_field(c, r, fade, age, sd, VENOM, true, calm)
 		&"bleed":
 			_liquid_field(c, r, fade, age, sd, BLOOD, false)
 		&"void":
@@ -618,8 +634,8 @@ func _explosion_rest(c: Vector3, r: float, u: float, sd: int) -> void:
 
 # --- Frost ------------------------------------------------------------------------------------------------------
 ## Frost over a patch: ice crystals grown out of the floor, a low cold mist, glints, frost on the floor.
-func _frost_field(c: Vector3, r: float, fade: float, age: float, sd: int) -> void:
-	if PACK_ZONES and pack_fx != null and _views.frost_field(c, r, fade, sd):
+func _frost_field(c: Vector3, r: float, fade: float, age: float, sd: int, calm := false) -> void:
+	if PACK_ZONES and pack_fx != null and _views.frost_field(c, r, fade, sd, calm):
 		return
 	var grow := clampf(age / 10.0, 0.0, 1.0)
 	var n := _thin(&"ice", clampi(int(round((3.0 + r * r * 2.0) * density)), 3, 16))
@@ -647,8 +663,8 @@ func _frost_field(c: Vector3, r: float, fade: float, age: float, sd: int) -> voi
 			110.0,
 			Color(0.75, 0.88, 1.0)
 		)
-	_light(c + Vector3(0, 0.6, 0), ICE, 0.9 * fade, r + 2.0)
-	mark(sd * MARK_KINDS + 1, &"frost", c, r * 1.2, FROST_MARK)
+	_light(c + Vector3(0, 0.6, 0), ICE, (FIELD_LIGHT if calm else FROST_LIGHT) * fade, r + 2.0)
+	mark(sd * MARK_KINDS + 1, &"frost", c, r * 1.2, FROST_FIELD_MARK if calm else FROST_MARK)
 
 
 ## A ring of ice spikes erupting along the ring's front.
@@ -729,9 +745,9 @@ func _glint(p: Vector3, age: float, sd: int, fade: float) -> void:
 # --- Venom and bleed (liquids) -----------------------------------------------------------------------------------
 ## A liquid patch: splatters on the floor, splashes and drips cycling, and for venom bubbles and green gas.
 func _liquid_field(
-	c: Vector3, r: float, fade: float, age: float, sd: int, col: Color, toxic: bool
+	c: Vector3, r: float, fade: float, age: float, sd: int, col: Color, toxic: bool, calm := false
 ) -> void:
-	var mark_c := VENOM_MARK if toxic else BLOOD_MARK
+	var mark_c := (VENOM_FIELD_MARK if calm else VENOM_MARK) if toxic else BLOOD_MARK
 	mark(sd * MARK_KINDS + 2, _splat(sd), c, r * 1.15, mark_c)
 	if r > 1.4:
 		var a := TAU * h(sd, 70)
@@ -742,9 +758,11 @@ func _liquid_field(
 			r * 0.7,
 			mark_c
 		)
-	if PACK_ZONES and pack_fx != null and _views.liquid_field(c, r, fade, sd, toxic):
+	if PACK_ZONES and pack_fx != null and _views.liquid_field(c, r, fade, sd, toxic, calm):
 		if toxic:
-			_light(c + Vector3(0, 0.5, 0), col, 0.8 * fade, r + 2.0)
+			_light(
+				c + Vector3(0, 0.5, 0), col, (FIELD_LIGHT if calm else VENOM_LIGHT) * fade, r + 2.0
+			)
 		return
 	var n := clampi(int(round((2.0 + r * r * 1.5) * density)), 2, 12)
 	for k in n:

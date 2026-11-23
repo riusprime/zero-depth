@@ -100,6 +100,9 @@ const LOOK := {
 	&"bx_pulse_light": {"glow": 0.3, "dark": 0.6},
 }
 
+## The meta set_glow keeps its factor in.
+const GLOW_K := &"glow_k"
+
 ## The children spawn()'s `hide` may switch off (and back on for the next user of a pooled instance).
 ## Also an impact's white Core puff and its Ground_Impact disc (Blood Thorns' eruptions keep the sparks), and a beam's
 ## ball where it strikes (BeamEndPivot: a held beam's caller hides it, BossPackHold.no_end_ball).
@@ -227,6 +230,7 @@ func spawn(
 	if node == null:
 		return null
 	var info: Dictionary = _info[node]
+	set_glow(node, 1.0)  # (a pooled instance a caller quietened comes back at its scene's strength)
 	for hidden: String in HIDE.get(effect_id, []):
 		var child := node.get_node_or_null(hidden) as Node3D
 		if child != null:
@@ -500,6 +504,20 @@ func _unlight(node: Node3D, info: Dictionary) -> void:
 	for l in found:
 		(l as Light3D).visible = false
 	info["lights"] = found
+
+
+## Sets how strongly instance `node` glows (`k` times its scene's emission_strength; a caller that wants a held effect
+## quieter than it was made, as the hero's own lasting spells). Its materials are its own, so no other instance
+## changes, and the next spawn() of it from the pool starts at its scene's strength again. The factor is kept on the
+## node (meta GLOW_K).
+static func set_glow(node: Node3D, k: float) -> void:
+	if node == null or k <= 0.0:
+		return
+	var was := float(node.get_meta(GLOW_K, 1.0))
+	if is_equal_approx(was, k):
+		return
+	_quiet(node, k / was)
+	node.set_meta(GLOW_K, k)
 
 
 ## Scales the emission_strength of every material of `node`'s own (LOOK's "glow").
