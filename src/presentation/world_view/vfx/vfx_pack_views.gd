@@ -29,10 +29,14 @@ const ZONE_PER_M := {
 const BURST_PER_M := {
 	&"burst_frost": 0.45,
 	&"burst_shatter": 0.4,
-	&"burst_venom": 0.7,
+	&"burst_venom": 0.56,
 	&"burst_bleed": 0.7,
 	&"burst_wildfire": 0.6,
 }
+## The hero's lasting Blizzard and Venom patches (`calm`): their pack effects' glow (PackFx.set_glow) and size
+## against a hostile patch's, so they stay clearly seen without becoming the screen's main thing.
+const CALM_GLOW := 0.35
+const CALM_SCALE := 0.8
 ## The ring effect of each element kind (R26: Frost Nova's pulse, Ember Ward's rim).
 const RING_IDS := {
 	&"fire": &"ring_fire", &"frost": &"ring_frost", &"venom": &"ring_venom", &"bleed": &"ring_bleed"
@@ -226,26 +230,50 @@ func fire(c: Vector3, r: float, fade: float, age: float, sd: int, hostile: bool)
 	return true
 
 
-## The frost patch: an ice area and a low mist, held; its light and frost mark kept.
-func frost_field(c: Vector3, r: float, fade: float, sd: int) -> bool:
+## The frost patch: an ice area and a low mist, held; its light and frost mark kept. `calm` (the hero's Blizzard):
+## the ice in a cooler colour at CALM_GLOW, a smaller mist, a fainter mark and a small light, so it reads under the
+## fight rather than over it; a hostile patch (a Frost Charger's slick, a hazard) keeps its full look.
+func frost_field(c: Vector3, r: float, fade: float, sd: int, calm := false) -> bool:
 	var id: StringName = FROST_ZONES[absi(sd) % FROST_ZONES.size()]
-	var cols := kind_colors(&"frost", true)
+	var cols := frost_ground_colors() if calm else kind_colors(&"frost", true)
 	var s := r * float(ZONE_PER_M[&"zone_frost"]) * (0.6 + 0.4 * fade)
-	if zone_holds.touch(zkey(sd, 2, c), id, &"area", c, s, cols) == null:
+	var ice := zone_holds.touch(zkey(sd, 2, c), id, &"area", c, s, cols)
+	if ice == null:
 		return false
-	zone_holds.touch(zkey(sd, 3, c), &"zone_frost_mist", &"area", c, s, cols)
-	layer._light(c + Vector3(0, 0.6, 0), VfxLayer.ICE, 0.9 * fade, r + 2.0)
-	layer.mark(sd * VfxLayer.MARK_KINDS + 1, &"frost", c, r * 1.2, VfxLayer.FROST_MARK)
+	var mist := zone_holds.touch(
+		zkey(sd, 3, c), &"zone_frost_mist", &"area", c, s * (CALM_SCALE if calm else 1.0), cols
+	)
+	var glow := CALM_GLOW if calm else 1.0
+	PackFx.set_glow(ice, glow)
+	if mist != null:
+		PackFx.set_glow(mist, glow)
+	var light := VfxLayer.FIELD_LIGHT if calm else VfxLayer.FROST_LIGHT
+	layer._light(c + Vector3(0, 0.6, 0), VfxLayer.ICE, light * fade, r + 2.0)
+	var mark_c := VfxLayer.FROST_FIELD_MARK if calm else VfxLayer.FROST_MARK
+	layer.mark(sd * VfxLayer.MARK_KINDS + 1, &"frost", c, r * 1.2, mark_c)
 	return true
 
 
-## The venom puddle or bleed pool (R25: the puddle in bleed's colours), held; the old floor splats stay.
-func liquid_field(c: Vector3, r: float, fade: float, sd: int, toxic: bool) -> bool:
+## A frost patch's colours: frost's ground colours with its near-white hot colour swapped for a cooler ice
+## (ElementLooks.FROST_GROUND), so the additive ice area doesn't glare white on the floor.
+static func frost_ground_colors() -> Dictionary:
+	var cols := kind_colors(&"frost", true)
+	cols[&"secondary"] = AttackFormLooks.ground_safe(ElementLooks.FROST_GROUND)
+	return cols
+
+
+## The venom puddle or bleed pool (R25: the puddle in bleed's colours), held; the old floor splats stay. `calm` (the
+## hero's Venom Pool): smaller and at CALM_GLOW, as a calm frost patch.
+func liquid_field(c: Vector3, r: float, fade: float, sd: int, toxic: bool, calm := false) -> bool:
 	var id: StringName = VENOM_ZONES[absi(sd) % VENOM_ZONES.size()] if toxic else &"zone_bleed"
 	var per: float = ZONE_PER_M[&"zone_venom" if toxic else &"zone_bleed"]
 	var cols := kind_colors(&"venom" if toxic else &"bleed", true)
-	var s := r * per * (0.6 + 0.4 * fade)
-	return zone_holds.touch(zkey(sd, 4 if toxic else 5, c), id, &"area", c, s, cols) != null
+	var s := r * per * (0.6 + 0.4 * fade) * (CALM_SCALE if calm else 1.0)
+	var node := zone_holds.touch(zkey(sd, 4 if toxic else 5, c), id, &"area", c, s, cols)
+	if node == null:
+		return false
+	PackFx.set_glow(node, CALM_GLOW if calm else 1.0)
+	return true
 
 
 ## The ring of `kind` at radius `r` now, held while the ring is drawn, the layer's light kept (fire and frost).

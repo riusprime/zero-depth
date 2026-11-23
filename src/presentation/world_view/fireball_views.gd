@@ -384,6 +384,7 @@ const LOOKS := {
 		"energy": 2.8,
 		"trail_style": &"glow",
 		"tail": 0.3,
+		"edge_scale": 1.35,
 	},
 }
 const DEFAULT_LOOK := {
@@ -454,20 +455,22 @@ const PACK_HIDE := {
 	&"prism_orb": ["Flare"],
 	&"molten_drop": ["GPUParticles3D", "sparks"],
 }
-## The look a Dim Needle's shot draws with while it is dark (sync; look_of): a near-black core, a faint
-## green edge, no trail, the MultiMesh only (PACK_SKIP). Not one of LOOKS (whose cores are all bright).
+## The look a Dim Needle's shot draws with while it is dark (sync; look_of): the same foxfire green as its lit shot,
+## dimmer, with a faint short trail and its dark edge, so it reads as a shot on any floor and brightens as it nears
+## the hero. The MultiMesh only (PACK_SKIP).
 const DIM_DARK_LOOK := &"dim_needle_dark"
 const DIM_DARK := {
-	"core": Color("#0C140E"),
-	"edge": Color("#0E3A1C"),
-	"trail": Color("#0C140E"),
+	"core": Color("#1E8C48"),
+	"edge": Color("#04140A"),
+	"trail": Color("#145E30"),
 	"size": 0.8,
 	"tip": 1.0,
-	"trail_m": 0.01,
+	"trail_m": 0.25,
 	"mesh": &"orb",
-	"energy": 0.15,
-	"trail_style": &"smoke",
-	"tail": 0.05,
+	"energy": 1.2,
+	"trail_style": &"glow",
+	"tail": 0.15,
+	"edge_scale": 1.35,
 }
 ## Looks without a pack effect (they stay the MultiMesh). the Shade's wisp stays the MultiMesh so the
 ## Shade's dark covers it (only its 4 m outline shows over the dark). a dark Dim Needle shot too. A thrown rock is
@@ -484,7 +487,7 @@ const CRESCENT_KEY := &"nemesis_crescent"
 ## The crescent mesh's reach along its flight (x, m): what its UV's v runs over.
 const CRESCENT_X0 := -0.05
 const CRESCENT_X1 := 0.5
-## The dark shell's size over the core's.
+## The dark shell's size over the core's (a look's "edge_scale" sets its own: the Dim Needle's wider rim).
 const EDGE_SCALE := 1.15
 const HEIGHT := 0.55
 ## A lobbed fireball's radius (metres) and how high its arc rises over HEIGHT at the middle of its flight.
@@ -754,6 +757,7 @@ func _draw(f: float) -> void:
 		var edges := PackedFloat32Array()
 		var trails := PackedFloat32Array()
 		var size: float = look["size"]
+		var edge_s: float = look.get("edge_scale", EDGE_SCALE)
 		var glow: Color = look["core"]
 		var signature: bool = key == _signature
 		var lit := 0
@@ -772,9 +776,7 @@ func _draw(f: float) -> void:
 				)
 			edges.append_array(
 				_row(
-					Transform3D(
-						_scaled(basis, Vector3(r * float(look["tip"]), r, r) * EDGE_SCALE), at
-					)
+					Transform3D(_scaled(basis, Vector3(r * float(look["tip"]), r, r) * edge_s), at)
 				)
 			)
 			if signature and lit < SIGNATURE_LIGHTS and n % 6 == 0:

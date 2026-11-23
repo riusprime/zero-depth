@@ -23,6 +23,8 @@ const HOT := {
 	&"bleed": Color("#E84256"),
 	&"void": Color("#F2EEFF"),
 }
+## Frost's colour where a lasting patch lies on the floor in place of HOT's near white: a cooler ice.
+const FROST_GROUND := Color("#7FD6E8")
 const CORE := {
 	&"ember": Color("#FFAA33"),
 	&"storm": Color("#7FB2FF"),

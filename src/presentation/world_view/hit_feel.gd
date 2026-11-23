@@ -15,6 +15,8 @@ extends Node3D
 ## stronger and knocks the pose away from the swing, and it starts the view's hit-stop (HitStop: the hero's swing and
 ## the struck enemies held about 2 frames, shared by one swing's hits, rate-limited; a tiny camera kick). In the view
 ## only: the sim's own hit-stop above is unchanged and the sim never reads this one.
+## A hit to the hero (not a damage-over-time tick) also starts its blink through the hurt i-frames (HurtBlink); the
+## HUD's red edge flash is the Hud's (LowHpVignette.hit).
 
 ## The critter kind whose deaths this view tracks.
 const FLEAS := [WorldReader.KIND_EMBER_FLEA]
@@ -46,6 +48,8 @@ var impacts := ImpactFx.new()
 var flinches := 0
 ## The view's hit-stop (WorldViewRoot hands it the blade view, KitView, as `hit_stop.kit`).
 var hit_stop := HitStop.new()
+## The hero's blink through its hurt i-frames.
+var hurt_blink := HurtBlink.new()
 ## The pack's effects (WorldViewRoot hands it over); none: the box bursts.
 var pack_fx: PackFx = null
 ## A count of the swings seen (one swing's hits share one freeze), and the last sync's swing tick / step.
@@ -90,6 +94,8 @@ func sync(reader: WorldReader) -> void:
 					actors.flash(e.target_id)
 				if e.target_id == player_id:
 					rig.shake(0.55)
+					if (e.tags & SimEvent.TAG_DOT) == 0:
+						hurt_blink.on_hit(e.tick)
 				elif player_hit(e, player_id):
 					var hit := impacts.on_hit(reader, e)
 					_flinch(e.target_id, hit[0], hit[1], hit[2])
@@ -119,6 +125,7 @@ func sync(reader: WorldReader) -> void:
 					if _fleas.has(e.target_id):  # ENEMIES.md H3: a dead flea leaves a spark (a look)
 						_fleas.erase(e.target_id)
 						_spark(HitPack.WEAK, e.pos, FLEA_SPARK, SCALE_WEAK, 6, 0.09)
+	hurt_blink.sync(reader, actors)
 	_track_fleas(reader)
 	impacts.track(reader)
 
