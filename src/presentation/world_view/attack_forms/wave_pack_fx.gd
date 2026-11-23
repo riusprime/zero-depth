@@ -1,9 +1,10 @@
 class_name WavePackFx
 extends RefCounted
 ## The Wave's pack effects (WaveView owns one): the Magic Projectiles pack's wave (vx7_wave_crest,
-## mprojectile_wave_vfx_03) held along each crest, stretched across it in up to SEGS_MAX pieces so a wide band is
-## still one rolling front; a spray burst at the crest's foot every few ticks; and a small spark at both its ends. All
-## in the element's colours, and kept quiet (GLOW_K) so a volley of waves does not wash out the fight.
+## mprojectile_wave_vfx_03) held as foam along the top of each crest, in overlapping pieces that run from one end of
+## the band to the other, so the pack's rolling wave spans the whole hit band (WaveView's sheet stays the body under
+## it, edge to edge); a spray burst at the crest's foot every few ticks; and a small spark at both its ends. All in the
+## element's colours, and kept quiet (CREST_GLOW, BURST_GLOW) so a volley of waves does not wash out the fight.
 ## Spray and sparks are timed pack hits: they play only at Medium and High effects, never with reduced motion, and only
 ## while the hit family is under half its cap, so a fight's real hits are never pushed out for them. Presentation only
 ## (EI-07): the sim decides where the band is, how wide and which way; the timing reads the sim's tick.
@@ -11,19 +12,24 @@ extends RefCounted
 const CREST_ID := &"vx7_wave_crest"
 const SPRAY_ID := &"vx7_wave_spray"
 const SPARK_ID := &"vx7_wave_spark"
-## A crest piece spans at most SEG_HALF_M of half width; a wider band takes more pieces, up to SEGS_MAX.
-const SEG_HALF_M := 1.0
-const SEGS_MAX := 3
-## The pack wave's own size: its head is HEAD_R round (m) and sits HEAD_X ahead of its origin, along its -X.
-const HEAD_R := 0.45
-const HEAD_X := 0.6
-## The held crest: how tall it stands (m, its middle's height), how long it stretches along the flight (a factor on
-## the scene's), how much of a piece's span it fills, and how strongly it glows (a factor on its scene's).
-const CREST_UP := 0.5
-const CREST_TALL := 1.2
-const CREST_LONG := 0.7
-const CREST_FILL := 1.45
-const CREST_GLOW := 0.55
+## A foam piece covers at most SEG_HALF_M of half width; a wider band takes more pieces, up to SEGS_MAX (at Low
+## effects LOW_SEGS_MAX). Past the cap the pieces stretch, so the foam still spans the band.
+const SEG_HALF_M := 0.5
+const SEGS_MAX := 5
+const LOW_SEGS_MAX := 3
+## The pack wave's own size: its sheets are TUBE_R round (m) and their middle sits HEAD_X ahead of its origin, along -X.
+const TUBE_R := 0.3
+const HEAD_X := 0.5
+## The held foam: how high its middle rides (m, about the crest's top), how tall and long it stands (factors on the
+## scene's), how far each piece reaches past its share of the band (so neighbours overlap; the outer two end exactly at
+## the band's edges), and how strongly it glows (a factor on its scene's).
+const CREST_UP := 0.78
+const CREST_TALL := 0.7
+const CREST_LONG := 0.6
+const CREST_FILL := 1.3
+const CREST_GLOW := 0.5
+## How far forward of the crest's foot the foam rides (m): the sheet's top leans forward (WaveView.PACK_LEAN_M).
+const CREST_AHEAD := 0.4
 ## The pack wave's bolt head and its white-hot core: stretched across a band they read as glowing blobs, so a crest
 ## keeps only the wave's curling sheets (another user of the scene shows them again: PackFx.HIDE_PER_SPAWN,
 ## FormPackHold spawns its own instances).
@@ -52,6 +58,7 @@ var _colors := {}
 var _last_tick := -1
 var _burst := false
 var _rate := 1
+var _segs_max := SEGS_MAX
 
 
 ## Each sync, before the waves: the element's colours (when they changed) and whether this tick plays bursts.
@@ -60,6 +67,7 @@ func begin(tick: int, colors: Dictionary) -> void:
 	crest_hold.begin()
 	_burst = tick != _last_tick and not ViewPrefs.reduced_motion
 	_last_tick = tick
+	_segs_max = SEGS_MAX if ViewPrefs.effects_density != "low" else LOW_SEGS_MAX
 	match ViewPrefs.effects_density:
 		"high":
 			_rate = 1
@@ -69,32 +77,29 @@ func begin(tick: int, colors: Dictionary) -> void:
 			_burst = false
 
 
-## Holds wave `id`'s crest standing at `base` (its foot's middle; unit vectors `x` along the flight, `z` across) with
-## half width `half` (m); true when every piece is the pack's (the view then hides its own sheet).
-func crest(id: int, base: Vector3, x: Vector3, z: Vector3, half: float) -> bool:
+## Holds wave `id`'s foam along its crest top, its crest standing at `base` (its foot's middle; unit vectors `x` along
+## the flight, `z` across) with half width `half` (m); returns how many pieces are the pack's.
+func crest(id: int, base: Vector3, x: Vector3, z: Vector3, half: float) -> int:
 	if pack == null:
-		return false
-	var n := clampi(ceili(half / SEG_HALF_M - 0.001), 1, SEGS_MAX)
-	var seg := half / n
-	var basis := Basis(
-		-x * CREST_LONG,
-		Vector3.UP * (CREST_TALL / (2.0 * HEAD_R)),
-		-z * (seg * CREST_FILL / HEAD_R)
-	)
-	var origin := base - x * (HEAD_X * CREST_LONG) + Vector3.UP * CREST_UP
-	var all := true
+		return 0
+	var n := clampi(ceili(half / SEG_HALF_M - 0.001), 1, _segs_max)
+	var reach := minf(half / n * CREST_FILL, half)
+	var step := (half - reach) * 2.0 / maxi(n - 1, 1)
+	var basis := Basis(-x * CREST_LONG, Vector3.UP * CREST_TALL, -z * (reach / TUBE_R))
+	var origin := base + x * (CREST_AHEAD - HEAD_X * CREST_LONG) + Vector3.UP * CREST_UP
+	var held := 0
 	for j in n:
-		var xf := Transform3D(basis, origin + z * (seg * (2 * j + 1) - half))
+		var xf := Transform3D(basis, origin + z * (reach - half + step * j))
 		var node := crest_hold.put(id * SEGS_MAX + j, CREST_ID, &"projectile", xf, _colors)
 		if node == null:
-			all = false
-		else:
-			PackFx.set_glow(node, CREST_GLOW)
-			for part: NodePath in BALLS:
-				var ball := node.get_node_or_null(part) as Node3D
-				if ball != null and ball.visible:
-					ball.visible = false
-	return all
+			continue
+		held += 1
+		PackFx.set_glow(node, CREST_GLOW)
+		for part: NodePath in BALLS:
+			var ball := node.get_node_or_null(part) as Node3D
+			if ball != null and ball.visible:
+				ball.visible = false
+	return held
 
 
 ## The spray at wave `id`'s foot and the sparks at its ends, on their ticks.

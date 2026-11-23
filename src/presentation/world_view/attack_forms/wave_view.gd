@@ -11,8 +11,9 @@ extends Node3D
 ## VFX_AUDIT.md V30, owner: Wave and Wisps get V30/V31's intent and the element accents: the band unrolls
 ## from the hero over UNROLL_TICKS; its colours are the first element's centre and the second's edge; at its foot
 ## a skim of dust, or with an element its accent (HeroFx.accent), Medium and High only.
-## With the pack (WavePackFx): the pack's own magic wave rolls along the crest in place of the sheet, a spray bursts at
-## its foot and small sparks at both its ends; the ripple wash stays.
+## With the pack (WavePackFx): the crest sheet (the pack's pillar material) stays the body, edge to edge across the
+## whole hit band, so the band reads as wide as it hits; the pack's own magic wave rolls as foam along its top from
+## end to end, a spray bursts at its foot and small sparks at both its ends; the ripple wash stays.
 ## Pooled (WAVES_MAX drawn, the rest skipped). Presentation only (EI-07): the sim decides where, how wide and which
 ## way; the shimmer's clock is the shader's.
 
@@ -297,13 +298,13 @@ func _pack_wash(k: int, id: int, half: float) -> void:
 		_washes[k].visible = false
 
 
-## The pack's wave along the crest (the sheet hides while every piece of it shows), and its spray and sparks.
+## The pack's wave as foam along the crest's top (the sheet stays under it: it is what spans the band), and its spray
+## and sparks.
 func _pack_front(k: int, id: int, half: float) -> void:
 	var x := SimPlane.to_3d(_dir[k], 0.0).normalized()
 	var z := SimPlane.to_3d(Vector2(-_dir[k].y, _dir[k].x), 0.0).normalized()
 	var base := SimPlane.to_3d(_pos[k], LIFT)
-	if pack_look.crest(id, base, x, z, half):
-		_crests[k].visible = false
+	pack_look.crest(id, base, x, z, half)
 	pack_look.bursts(id, int(_tick), base, x, z, half)
 
 

@@ -215,8 +215,9 @@ func test_a_wave_without_a_pack_keeps_the_shader_crest_and_flat_wash() -> void:
 	assert_true((view.get(&"_washes")[0] as MeshInstance3D).visible)
 
 
-## The owner's pick for the Wave ("Pack wave + spray"): the pack's magic wave held along the crest (stretched across it,
-## more pieces for a wider band), a spray at its foot and sparks at both ends; gone with the wave.
+## The owner's pick for the Wave ("Pack wave + spray"): the pack's magic wave held as foam along the crest (more pieces
+## for a wider band, reaching both edges of the hit band), the crest sheet still spanning the band under it, a spray at
+## its foot and sparks at both ends; gone with the wave.
 func test_a_wave_holds_the_pack_wave_along_its_crest_with_spray_and_sparks() -> void:
 	var view: WaveView = add_child_autofree(WaveView.new())
 	view.pack_fx = _fx
@@ -229,7 +230,19 @@ func test_a_wave_holds_the_pack_wave_along_its_crest_with_spray_and_sparks() -> 
 	var half: float = view.widths[0] * 0.5
 	var pieces := clampi(ceili(half / WavePackFx.SEG_HALF_M - 0.001), 1, WavePackFx.SEGS_MAX)
 	assert_eq(_live(&"vx7_wave_crest").size(), pieces, "the pack wave spans the crest")
-	assert_false((view.get(&"_crests")[0] as MeshInstance3D).visible, "the sheet hides under it")
+	var sheet := view.get(&"_crests")[0] as MeshInstance3D
+	assert_true(sheet.visible, "the sheet stays the body")
+	assert_almost_eq(
+		sheet.transform.basis.z.length(), half, 0.001, "edge to edge across the hit band"
+	)
+	var across_axis := sheet.transform.basis.z.normalized()
+	var edge := 0.0
+	for n: Node3D in _live(&"vx7_wave_crest"):
+		var reach := n.transform.basis.z.length() * WavePackFx.TUBE_R
+		edge = maxf(
+			edge, absf((n.transform.origin - sheet.transform.origin).dot(across_axis)) + reach
+		)
+	assert_almost_eq(edge, half, 0.05, "the foam reaches the band's edge")
 	assert_gt(view.pack_look.sprays, 0, "a spray at its foot")
 	assert_gt(view.pack_look.sparks, 1, "sparks at its ends")
 	W.run(w, 200, 0, 0)
