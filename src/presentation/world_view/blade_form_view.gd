@@ -5,8 +5,9 @@ extends Node3D
 ## read each sync from WorldReader.blade_forms() and the live projectiles' specs. Presentation only (EI-07): it decides
 ## nothing, and its timing is sim ticks.
 ##
-## - Wave / Split Wave / Counter: each flying slash (a player bolt whose spec has an arc width) is a crescent, as wide
-##   as its arc, bowed forward along its flight (a counter's is the big one);
+## - the finisher's wave, Wave / Split Wave / Counter: each flying slash (a player bolt whose spec has an arc width) is
+##   a crescent (BladeWaveLook), as wide as its arc, bowed forward along its flight with a short smear behind, in its
+##   element's colour (a counter's is the big one); where one ends (its range run out, a wall) a small cut flash;
 ## - Afterimage, Double Slash, a trigger's slash, a back copy: a ghost slash sweeping its arc (a mirrored echo sweeps
 ##   the other way, so a Double Slash reads as a criss-cross);
 ## - Fissure: the crack line growing ahead while it waits, then its eruption;
@@ -28,6 +29,10 @@ const ERUPT_PER_M := 0.6
 const ERUPT_SPACING := 1.6
 const ERUPT_MAX := 3
 const PARRY_SCALE := 0.4
+## The cut flash where a flying slash ends: the pack hit per metre of the crescent's half-width, and how far ahead of
+## its centre (m).
+const WAVE_END_PER_M := 0.7
+const WAVE_END_AHEAD := 0.25
 const PULSE_M := 4.5
 const ONCE_KEEP_TICKS := 90
 const HEIGHT := 0.45
@@ -64,6 +69,9 @@ var _baked := BakedMeshPools.new()
 var _pack: PackFx = null
 var _rim: ShaderMaterial
 var _once := {}
+## The crescents in flight at the last sync: projectile id -> [position, direction, half-width, colour].
+var _flying := {}
+var _was_flying := {}
 
 
 func _init() -> void:
@@ -138,46 +146,76 @@ func _any_crescent(reader: WorldReader) -> bool:
 ## The arc width (1/4096 turns) a player projectile's spec gives its crescent (x; 0: not a flying slash) and its
 ## radius (y), cached per build digest.
 func _crescent_of(reader: WorldReader, key: String) -> Vector2:
+	return _look_of(reader, key)[0]
+
+
+## [arc width and radius (as _crescent_of), colour: the spec's first element's, else the hero's core].
+func _look_of(reader: WorldReader, key: String) -> Array:
 	if key == "":
-		return Vector2.ZERO
+		return [Vector2.ZERO, _core]
 	var sig := _digest + "|" + key
 	if not _looks.has(sig):
 		if _looks.size() > 64:
 			_looks.clear()
 		var s := reader.attack_spec_at(key)
 		var bolt := int(s.get("form", -1)) == WorldReader.FORM_BOLT
-		_looks[sig] = Vector2(
-			float(s.get("half_arc", 0)) if bolt else 0.0, float(s.get("radius_m", 0.0))
-		)
+		var els: Array = Array(s.get("elements", PackedStringArray()))
+		_looks[sig] = [
+			Vector2(float(s.get("half_arc", 0)) if bolt else 0.0, float(s.get("radius_m", 0.0))),
+			AttackFormLooks.element_color(StringName(els[0])) if not els.is_empty() else _core,
+		]
 	return _looks[sig]
 
 
 func _crescents(reader: WorldReader) -> bool:
+	var swap := _was_flying
+	_was_flying = _flying
+	_flying = swap
+	_flying.clear()
 	for i in reader.projectile_count():
 		if reader.projectile_team(i) != 0:
 			continue
-		var look := _crescent_of(reader, reader.projectile_spec_key(i))
+		var both := _look_of(reader, reader.projectile_spec_key(i))
+		var look: Vector2 = both[0]
 		if look.x <= 0.0:
 			continue
 		var p := reader.projectile_pos(i)
 		var v := reader.projectile_vel(i)
 		var yaw := v.angle() if v.length() > 0.0001 else 0.0
 		var half := minf(TAU * look.x / 4096.0, CRESCENT_MAX_HALF)
-		var r := CRESCENT_R + look.y
+		# As wide as the old band's chord: the arc's half-width round its radius
+		var half_w := snappedf((CRESCENT_R + look.y) * sin(half), 0.01)
 		var xf := Transform3D(Basis(Vector3.UP, yaw), SimPlane.to_3d(p))
-		if _baked.add(Vector4(SHAPE_CRESCENT, half, r, 0.0), xf, _bake):
+		if _baked.add([SHAPE_CRESCENT, half_w, both[1]], xf, _bake_wave):
 			_count(&"crescent")
+		_flying[reader.projectile_id(i)] = [p, Vector2.from_angle(yaw), half_w, both[1]]
+	if _pack != null:
+		for id: int in _was_flying:
+			if not _flying.has(id):
+				_wave_end(_was_flying[id])
 	return false  # the crescents are the pools' (the ImmediateMesh's surface doesn't hold them)
 
 
-## Shape `key` (SHAPE_*, half-width in radians, radius or reach, age) as a mesh round the origin, aimed
-## along +x, exactly the band _arc_band drew for it: a crescent round a centre 0.7 r behind its bolt, from r - 0.12 to
-## r + 0.08; a ghost slash swept and faded at its age.
+## A crescent's baked mesh: key [SHAPE_CRESCENT, half-width, colour].
+func _bake_wave(key: Array) -> ArrayMesh:
+	return BladeWaveLook.mesh(key[1], HEIGHT, BladeWaveLook.material(key[2]))
+
+
+## A flying slash ended (its range run out, or a wall): the pack's cut flash where its front was, in its colour.
+func _wave_end(last: Array) -> void:
+	if not _pack.has_room(&"hit"):
+		return
+	var at: Vector2 = (last[0] as Vector2) + (last[1] as Vector2) * WAVE_END_AHEAD
+	var scale := clampf(float(last[2]) * WAVE_END_PER_M, 0.25, 1.0)
+	var colors := BladePack.colors_of(last[3])
+	if _pack.spawn(&"vx8_cut", SimPlane.to_3d(at, HEIGHT), scale, colors) != null:
+		_count(&"wave_end")
+
+
+## Ghost slash `key` (SHAPE_GHOST or SHAPE_GHOST_MIRROR, half-width in radians, reach, age) as a mesh round the
+## origin, aimed along +x, exactly the band _arc_band drew for it, swept and faded at its age.
 func _bake(key: Vector4) -> ArrayMesh:
 	var half := key.y
-	if int(key.x) == SHAPE_CRESCENT:
-		var r := key.z
-		return _band_mesh(Vector2(-r * 0.7, 0.0), -half, half, r - 0.12, r + 0.08, _core, 0.9)
 	var age := int(key.w)
 	var sweep := clampf(float(age + 1) / GHOST_SWEEP, 0.0, 1.0)
 	var fade := 1.0 - clampf(float(age - GHOST_SWEEP) / (GHOST_TICKS - GHOST_SWEEP), 0.0, 1.0)
@@ -206,13 +244,14 @@ func _band_mesh(
 		var t1 := lerpf(a0, a1, float(k + 1) / ARC_SEGMENTS)
 		var d0 := Vector2(cos(t0), sin(t0))
 		var d1 := Vector2(cos(t1), sin(t1))
+		# Clockwise seen from above for a0 < a1 (the pack rim shader culls back faces)
 		for pair: Array in [
 			[d0 * r0, inner],
+			[d1 * r1, outer],
 			[d0 * r1, outer],
-			[d1 * r1, outer],
 			[d0 * r0, inner],
-			[d1 * r1, outer],
 			[d1 * r0, inner],
+			[d1 * r1, outer],
 		]:
 			verts.append(SimPlane.to_3d(centre + (pair[0] as Vector2), HEIGHT))
 			# The band seen as the rim of a disc (the rim material's masks are radial), 0.5 at its centre
