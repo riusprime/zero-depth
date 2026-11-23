@@ -23,7 +23,9 @@ func _drawn(ids: Array, ticks: int = TICKS) -> Dictionary:
 
 
 func test_a_plain_blade_draws_nothing_extra() -> void:
-	assert_eq(_drawn([]), {&"crescent": 1}, "no card: the laser blade, and the finisher's one slash wave")
+	assert_eq(
+		_drawn([]), {&"crescent": 1}, "no card: the laser blade, and the finisher's one slash wave"
+	)
 
 
 func test_wave_and_split_wave_draw_crescents() -> void:

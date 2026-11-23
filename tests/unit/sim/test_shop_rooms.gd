@@ -1,10 +1,10 @@
 extends GutTest
-## v0.8.0 SR (owner O13): the shop room per biome. The floor's shop room (ShopPlacement's pick, unchanged) is furnished
-## with its biome's tent stall (ShopRoom): the same seed gives the same room; the rest of the floor is untouched; and,
-## a property test over many run floors in every biome, the stall stands in every shop room, its counter faces the room's first
-## doorway, the box in front of the counter is clear, the counter's front is reachable from every doorway, every item
-## spot of the room and (every 10th floor, on the whole floor) from the start at the player's radius, and no enemy
-## spawns inside the stall. As Main builds a floor, the shop's interaction point is the counter.
+## The shop room per biome. The floor's shop room (ShopPlacement's pick, unchanged) is furnished with its biome's tent
+## stall (ShopRoom): the same seed gives the same room; the rest of the floor is untouched; and, a property test over
+## many run floors in every biome, the stall stands in every shop room, its counter faces the room's first doorway, the
+## box in front of the counter is clear, the counter's front is reachable from every doorway, every item spot of the
+## room and (every 10th floor, on the whole floor) from the start at the player's radius, and no enemy spawns inside
+## the stall. As Main builds a floor, the shop's interaction point is the counter.
 
 const SEEDS := 120
 const PLAYER_RADIUS := 0.35

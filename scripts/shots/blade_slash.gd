@@ -129,6 +129,11 @@ func _save() -> void:
 	print(
 		(
 			"blade_slash: %s  %d ticks after the hit, waves in flight %d, drawn %s"
-			% [ProjectSettings.globalize_path(path), AFTER[_frame], _waves(), _root.blade_forms.drawn]
+			% [
+				ProjectSettings.globalize_path(path),
+				AFTER[_frame],
+				_waves(),
+				_root.blade_forms.drawn
+			]
 		)
 	)

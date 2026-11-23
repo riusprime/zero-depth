@@ -108,7 +108,9 @@ func test_the_loops_fade_to_silent_while_the_game_is_paused() -> void:
 	var paused := [true]
 	d.paused_source = func() -> bool: return paused[0]
 	d.advance(1.0)
-	assert_eq(d.proximity.gain_of(&"item", 0), 0.0, "paused: silent although the target still stands")
+	assert_eq(
+		d.proximity.gain_of(&"item", 0), 0.0, "paused: silent although the target still stands"
+	)
 	paused[0] = false
 	d.advance(1.0)
 	assert_gt(d.proximity.gain_of(&"item", 0), 0.5, "unpaused: the loop comes back")
