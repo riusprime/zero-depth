@@ -39,6 +39,10 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 17 | Aegis is a bubble (1.5 s, absorbs 30–70, 10 s cooldown, a 20-dmg pulse); the hold guard and Bulwark retired | faa4c280, f9be6c38 |
 | 19 | The Blade's finisher throws a 6 m slash wave along the facing | a8142637 |
 | 21 | Wave wears the pack's magic wave along its crest, with spray at its foot and sparks at its ends | fa4a1d95 |
+| 21b | Wave as wide as its 3 m hit band again: the full crest sheet, the pack wave as foam edge to edge | 0b33e6b6 |
+| 19b, 19c | The slash wave and the ghost slashes are drawn (their triangles were wound the wrong way) | 4292561a, 0a83bcc4 |
+| 22 | Minimap C: 380 px, the silhouette icons, a 40 % fade in fights, a soft edge; the door runes share the icons | ec08e54b |
+| 18 | Card roles B: a corner gem and a coloured role word; "Modifier" gone; Boost in rose | 9b0135f7 |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
@@ -103,3 +107,15 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   - Fire vs Boost colour;
   - the minimap variant and its edge fade;
   - the R1–R31 rhythm rows.
+- 2026-11-24: **Seams on `1d917247`** (lead worktree, owner's PC; it holds steps 1–27 but not 18, 19b, 19c, 21b, 22,
+  29 or 30): **756 of 762, 1,432 s, exit 1.** The failures:
+  - three tests still expecting the removed cards and the old floor-1 cap: the dev-panel retired-card record,
+    `test_dev_tuning`, and `test_modifier_smoke`;
+  - `test_e2e_pad_menus` ("standing still, you die");
+  - `test_e2e_bosses_2` (the Warlord's cage is not drawn);
+  - `test_final_pace` without an assert line.
+
+  An agent is fixing them on `v0125-fix`. Then merged steps 18, 19b, 19c, 21b and 22 (`a5a68038`); the
+  `.translation` files were rebuilt from the merged csv. The first seams run stopped at format (four files) and a
+  long comment line, fixed in `18573196`. `seams.sh` calls `godot` by name; on this PC a wrapper in the
+  session's scratchpad puts it on PATH.
