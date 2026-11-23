@@ -268,7 +268,6 @@ func _ready() -> void:
 		boss_bar,
 		heat_meter,
 		minimap.corner,  # the map scrolls under the hero: still only while the hero stands
-		minimap.ticks,  # its frame never moves
 		spell_squares,
 		build_hud,
 	]:

@@ -3,15 +3,12 @@ extends RefCounted
 ## The minimap's look in one place (PLAN v0.3.0 MM), so a HUD restyle touches only this file. Thin lines with a
 ## soft glow: cyan for you, dim grey rooms, amber stubs where a doorway leads somewhere you haven't been, red for
 ## the boss door, blue for the open portal. Every number here is a starting value.
-## v0.5.5 A5 (owner: "minimap from B (we should remove the black background tho)"): the corner map has no panel; it
-## floats over the game. Every line draws over a soft dark halo (SHADOW) and every room over a faint dark wash, so
-## the map reads over light and dark floors alike; four small ember corner ticks mark the window's extent. The
-## full map (held) keeps its dimmed backdrop and panel.
-## UI style Astral; owner: "and what about the rest of the UI? it should match the new style": the
-## colours and the frame only (the map's content is unchanged): lilac-tinted silver rooms, the current room in the
-## moon-blue accent, the hero near-white, the unexplored stubs moon-blue, the chest pale gold (no orange or brown); the
-## full map's panel is Astral's ink with a contour line; the corner window's ticks are 1 px silver L's with an inner
-## tick, a small diamond at each corner and a four-point star under its foot (MinimapView.draw_astral_ticks).
+## The corner map has no panel, frame or room wash: it floats over the game. Every line draws over a soft dark halo
+## (SHADOW), so the map reads over light and dark floors alike. The full map (held) keeps its dimmed backdrop,
+## panel and legend.
+## Astral colours: lilac-tinted silver rooms, the current room in the moon-blue accent, the hero near-white, the
+## unexplored stubs moon-blue, the chest pale gold (no orange or brown); the full map's panel is Astral's ink with a
+## contour line.
 
 const PANEL := Color("#0D1120", 0.93)
 const PANEL_EDGE := Color("#6E76A0", 0.7)
@@ -48,13 +45,9 @@ const TEXT_DIM := Color("#9095B4", 0.9)
 
 ## The corner map draws a panel behind itself (false since v0.5.5 A5: no black background).
 const CORNER_PANEL := false
-## The halo under every map line and icon, and the wash under every room (corner map).
+## The halo under every map line and icon (corner map): the only thing between the map and the game.
 const SHADOW := Color(0.0, 0.0, 0.0, 0.5)
 const SHADOW_WIDTH := 3.0
-const ROOM_WASH := Color(0.02, 0.02, 0.03, 0.3)
-## The corner ticks (B's ember accent): their arm length and colour.
-const TICK_ARM := 16.0
-const TICK := Color("#C9CCE6", 0.85)
 
 ## Line widths in pixels; the glow is the same line drawn this much wider and this transparent beneath it.
 const LINE := 1.5

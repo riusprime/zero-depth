@@ -8,7 +8,7 @@ extends Control
 ## icons (and the full map's backdrop, panel and legend) are drawn once into a texture, a SubViewport rendered once
 ## (UPDATE_ONCE) each time MinimapState.revision, the view's size, its screen scale or the language changes. Each
 ## frame draws that texture (one object; the corner moves it under the hero, snapped to whole screen pixels,
-## without drawing it again) and, live, the hero's arrow; the corner's frame is its own Control (CornerTicks). The
+## without drawing it again) and, live, the hero's arrow; the corner has no frame or panel. The
 ## texture is rendered at the screen's own pixel density, so it is never scaled; it holds premultiplied colour and is
 ## drawn with a premultiplied-alpha blend, which composites as the shapes drawn straight on the screen did.
 ## A floor too big for a texture falls back to the direct draw.
@@ -76,26 +76,6 @@ var _layer_px := 1.0
 ## The sub-pixel phase (screen px) the layer was rendered at.
 var _layer_sub := Vector2.ZERO
 var _locale_gen := 0
-
-
-## The corner window's frame (the ticks, the diamonds, the star), drawn by its own Control over the corner view, with
-## the same rect and the same clip: it never moves while the map under it scrolls, so the HUD keeps it in a texture
-## (HudStill) and redraws only the map.
-class CornerTicks:
-	extends Control
-
-	func _init(view: MinimapView) -> void:
-		name = "MinimapTicks"
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			set_anchor(side, view.get_anchor(side))
-			set_offset(side, view.get_offset(side))
-		custom_minimum_size = view.custom_minimum_size
-		clip_contents = view.clip_contents
-		visible = false
-
-	func _draw() -> void:
-		MinimapView.draw_astral_ticks(self, MinimapStyle.TICK_ARM)
 
 
 ## W3-V3: the Node2D inside the layer's SubViewport; its draw is the view's static part.
@@ -363,45 +343,6 @@ func draws_backdrop() -> bool:
 	return full or MinimapStyle.CORNER_PANEL
 
 
-## Small L-ticks at the corner map's corners, over a dark halo, so its window reads without a
-## panel.
-## The corner window in Astral, on `ci` (CornerTicks, the corner's size): at each corner a 1 px silver L over a dark
-## halo, a fainter inner L 4 px in, and a small diamond on the corner; a four-point star under the window's foot and a
-## diamond over its head.
-static func draw_astral_ticks(ci: Control, arm: float) -> void:
-	var w := roundf(ci.size.x)
-	var h := roundf(ci.size.y)
-	var halo := Color(MinimapStyle.SHADOW, 0.6)
-	for c: Array in [
-		[0.0, 0.0, 1.0, 1.0],
-		[w - 1.0, 0.0, -1.0, 1.0],
-		[w - 1.0, h - 1.0, -1.0, -1.0],
-		[0.0, h - 1.0, 1.0, -1.0]
-	]:
-		var x: float = c[0]
-		var y: float = c[1]
-		var sx: float = c[2]
-		var sy: float = c[3]
-		for k: Array in [
-			[0.0, MinimapStyle.TICK, arm], [4.0, Color(MinimapStyle.TICK, 0.3), arm * 0.5]
-		]:
-			var d: float = k[0]
-			var col: Color = k[1]
-			var a: float = k[2]
-			var px := x + sx * d
-			var py := y + sy * d
-			if d == 0.0:
-				ci.draw_rect(Rect2(minf(px, px + sx * a) - 1.0, py - 1.0, a + 2.0, 3.0), halo)
-				ci.draw_rect(Rect2(px - 1.0, minf(py, py + sy * a) - 1.0, 3.0, a + 2.0), halo)
-			AstralChrome.hline(ci, px, px + sx * a, py, col)
-			AstralChrome.vline(ci, px, py, py + sy * a, col)
-		AstralChrome.dia(ci, Vector2(x + 0.5, y + 0.5), 3.0, MinimapStyle.TICK, HudStyle.A_INK)
-	AstralChrome.star4(ci, Vector2(roundf(w * 0.5) + 0.5, h + 8.5), 6.0, MinimapStyle.TICK, 0.18)
-	AstralChrome.dia(
-		ci, Vector2(roundf(w * 0.5) + 0.5, -5.5), 2.5, MinimapStyle.TICK, HudStyle.A_INK
-	)
-
-
 ## Sets the centre, scale and origin; returns the rect the floor is drawn in.
 func _place() -> Rect2:
 	if not full:
@@ -446,15 +387,9 @@ func _draw_rooms() -> void:
 	for r in reader.floor_room_count():
 		if not state.is_discovered(r) or r == state.current:
 			continue
-		if not draws_backdrop():
-			_ci.draw_colored_polygon(_poly(reader.floor_room(r)), MinimapStyle.ROOM_WASH)
 		_ci.draw_colored_polygon(_poly(reader.floor_room(r)), MinimapStyle.ROOM_FILL)
 		_outline(r, MinimapStyle.ROOM_EDGE, MinimapStyle.LINE)
 	if state.is_discovered(state.current):
-		if not draws_backdrop():
-			_ci.draw_colored_polygon(
-				_poly(reader.floor_room(state.current)), MinimapStyle.ROOM_WASH
-			)
 		_ci.draw_colored_polygon(_poly(reader.floor_room(state.current)), MinimapStyle.CURRENT_FILL)
 		_outline(state.current, MinimapStyle.CURRENT_EDGE, 2.0)
 

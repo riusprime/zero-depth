@@ -31,6 +31,8 @@ var cues := {}
 var played_log: Array[StringName] = []
 var mixer := SfxMixer.new()
 var events := AudioEvents.new()
+## The sounds of things near the hero: items, chests, a cracked wall, enemies.
+var proximity := ProximityLoops.new()
 var profile: ProfileStore
 ## The caption line's text while one is up ("" when none).
 var caption_text := ""
@@ -79,6 +81,7 @@ func _ready() -> void:
 	_build_caption()
 	_bank.warm(cues)
 	_pool.build(self, cues)
+	proximity.build(self, cues, _bank)
 	for id in HELD_CUES:
 		if cues.has(id):
 			_held_player(id)
@@ -106,6 +109,7 @@ func finish_warm() -> void:
 
 func detach() -> void:
 	_reader = null
+	proximity.silence()
 	for id: StringName in _held.keys():
 		hold(id, false)
 
@@ -156,6 +160,7 @@ func sync(reader: WorldReader = null) -> void:
 	for req: Array in events.collect(_reader):
 		play(req[0], req[1], req[2])
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
+	proximity.update(_reader)
 
 
 func _process(delta: float) -> void:
@@ -166,6 +171,7 @@ func _process(delta: float) -> void:
 func advance(delta: float) -> void:
 	_now += delta
 	_bank.poll()
+	proximity.advance(delta)
 	var duck_target := DUCK_DB if _now < _duck_until else 0.0
 	_duck_db = move_toward(_duck_db, duck_target, DUCK_RATE_DB * delta)
 	var sfx_bus := AudioServer.get_bus_index(BUS_NAMES[&"sfx"])

@@ -23,6 +23,10 @@ const BUSES: Array[StringName] = [&"sfx", &"ui", &"ambience"]
 @export var cooldown_s := 0.03
 ## While this cue plays, the sfx bus is ducked (boss telegraphs) so the warning reads.
 @export var duck := false
+## A proximity loop (ProximityLoops): it plays on its own looping voice, louder as the hero nears its source and
+## silent past max_dist metres, instead of as a one-shot.
+@export var loop := false
+@export var max_dist := 12.0
 ## Shown on the caption line when captions are on; empty = no caption.
 @export var caption_key: StringName = &""
 
@@ -59,6 +63,10 @@ func validate() -> Array[ValidationIssue]:
 		issues.append(
 			ValidationIssue.new(&"out_of_range", resource_path, "pitch_jitter must be in 0..0.5")
 		)
+	if loop and max_dist <= 0.0:
+		issues.append(ValidationIssue.new(&"not_positive", resource_path, "max_dist must be > 0"))
+	if loop and kind != &"sfx":
+		issues.append(ValidationIssue.new(&"bad_kind", resource_path, "a proximity loop is an sfx"))
 	if cooldown_s < 0.0:
 		issues.append(ValidationIssue.new(&"duration_negative", resource_path, "cooldown_s < 0"))
 	if KINDS.has(kind) and not ResourceLoader.exists(default_path()):
