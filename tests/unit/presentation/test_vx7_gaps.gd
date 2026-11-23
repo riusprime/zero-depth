@@ -53,6 +53,9 @@ func test_the_table_has_every_vx7_id_and_validates() -> void:
 		&"vx7_tide_disc",
 		&"vx7_tide_swell",
 		&"vx7_tide_bubble",
+		&"vx7_wave_crest",
+		&"vx7_wave_spray",
+		&"vx7_wave_spark",
 	]:
 		assert_true(_fx.has_id(id), "%s is in the table" % id)
 	var def := PackFx.shared_def()
@@ -210,6 +213,61 @@ func test_a_wave_without_a_pack_keeps_the_shader_crest_and_flat_wash() -> void:
 	view.sync(WorldReader.new(w))
 	assert_false(view.crest_packed)
 	assert_true((view.get(&"_washes")[0] as MeshInstance3D).visible)
+
+
+## The owner's pick for the Wave ("Pack wave + spray"): the pack's magic wave held along the crest (stretched across it,
+## more pieces for a wider band), a spray at its foot and sparks at both ends; gone with the wave.
+func test_a_wave_holds_the_pack_wave_along_its_crest_with_spray_and_sparks() -> void:
+	var view: WaveView = add_child_autofree(WaveView.new())
+	view.pack_fx = _fx
+	var w := W.world(&"gun", [&"gun_wave"])
+	var r := WorldReader.new(w)
+	W.run(w, 1, 0, W.S)
+	for k in 24:
+		view.sync(r)
+		W.run(w, 1, 0, 0)
+	var half: float = view.widths[0] * 0.5
+	var pieces := clampi(ceili(half / WavePackFx.SEG_HALF_M - 0.001), 1, WavePackFx.SEGS_MAX)
+	assert_eq(_live(&"vx7_wave_crest").size(), pieces, "the pack wave spans the crest")
+	assert_false((view.get(&"_crests")[0] as MeshInstance3D).visible, "the sheet hides under it")
+	assert_gt(view.pack_look.sprays, 0, "a spray at its foot")
+	assert_gt(view.pack_look.sparks, 1, "sparks at its ends")
+	W.run(w, 200, 0, 0)
+	view.sync(r)
+	assert_eq(_live(&"vx7_wave_crest").size(), 0, "gone with the wave")
+
+
+func test_a_wave_at_low_effects_or_reduced_motion_holds_its_crest_without_spray_or_sparks() -> void:
+	for low: bool in [true, false]:
+		ViewPrefs.effects_density = "low" if low else "high"
+		ViewPrefs.reduced_motion = not low
+		var view: WaveView = add_child_autofree(WaveView.new())
+		view.pack_fx = _fx
+		var w := W.world(&"gun", [&"gun_wave"])
+		var r := WorldReader.new(w)
+		W.run(w, 1, 0, W.S)
+		for k in 24:
+			view.sync(r)
+			W.run(w, 1, 0, 0)
+		ViewPrefs.reduced_motion = false
+		assert_gt(_live(&"vx7_wave_crest").size(), 0, "the crest still shows")
+		assert_eq(view.pack_look.sprays + view.pack_look.sparks, 0, "no bursts")
+		view.pack_look.clear()
+
+
+func test_the_waves_bursts_never_push_out_real_hits() -> void:
+	for k in _fx.cap_for(&"hit") / 2:
+		_fx.spawn(&"vx1_hit_plain", Vector3.ZERO, 1.0, {}, 0.0)
+	var view: WaveView = add_child_autofree(WaveView.new())
+	view.pack_fx = _fx
+	var w := W.world(&"gun", [&"gun_wave"])
+	var r := WorldReader.new(w)
+	W.run(w, 1, 0, W.S)
+	for k in 24:
+		view.sync(r)
+		W.run(w, 1, 0, 0)
+	assert_eq(view.pack_look.sprays + view.pack_look.sparks, 0, "the hit family is half full")
+	assert_eq(_live(&"vx1_hit_plain").size(), _fx.cap_for(&"hit") / 2, "every hit kept")
 
 
 func test_the_nemesis_crescent_keeps_its_shape_with_the_pack_rim_material() -> void:
