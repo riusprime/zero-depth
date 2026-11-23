@@ -62,6 +62,9 @@ static func apply(
 			if Heat.pierce(w, i, best_actor, a):  # Heat: a Hot bolt goes on through one enemy.
 				return false
 			if ProjectileMoves.pierce(w, i, best_actor, a):  # Edge Rounds, Boomerang
+				if projectiles.life[i] <= 0:  # A finisher wave whose flight that body used up
+					range_end(w, i, Vector2(projectiles.pos_x[i], projectiles.pos_y[i]))
+					return true
 				return false
 		elif (
 			best_wall >= 0

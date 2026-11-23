@@ -56,6 +56,11 @@ var bolt_life_ticks := 40
 ## The push a direct hit gives a normal enemy, in metres (the same as data/player/runner.tres).
 var hit_push_m := 0.15
 var finisher_push_m := 0.45
+## The finisher's slash wave (BladeWave): range and width in metres, speed in metres a tick, damage per mille.
+var finisher_wave_range_m := 6.0
+var finisher_wave_width_m := 1.2
+var finisher_wave_speed := 0.25
+var finisher_wave_permille := 600
 var bolt_push_m := 0.03
 var bolt_crit_push_m := 0.06
 ## Builds (v0.3.0 L15, L16; ContentCompiler.apply_build): the weapons this run may use (WEAPON_* bits; both outside

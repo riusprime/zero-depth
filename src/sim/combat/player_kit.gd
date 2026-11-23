@@ -191,6 +191,8 @@ static func _resolve_swing(w: World) -> void:
 	dmg = Curses.swing_damage(w, dmg)  # Heavy Hands' 4th hit
 	dmg = BladeForms.counter_damage(w, spec, dmg)  # Counter
 	var landed := swing_arc(w, w.swing_angle, dmg, w.swing_root, &"")
+	if is_finisher(w, w.combo_step):
+		BladeWave.throw(w, dmg)  # The spin throws its slash wave the way the swing goes
 	if landed:
 		w.add_freeze(spec.hitstop_ticks)
 	ItemEffects.after_swing(w, base, dmg)

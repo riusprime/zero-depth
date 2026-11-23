@@ -731,12 +731,12 @@ func projectile_is_void(i: int) -> bool:
 func void_active() -> bool:
 	return VoidShots.active(_w)
 
-
-## Player projectile `i` is a Wave shot (WaveView draws it, not the pulses); the Wave
+## Player projectile `i` is a Wave shot (WaveView draws it, not the pulses) or the Blade finisher's slash wave
+## (BladeFormView draws its crescent); the Wave
 ## shots in flight (WaveShots.read: id, pos, dir, half width, depth); the run's Gun shot is the Wave; the wisps round
 ## the hero (Wisps.read: pos, angle, wait, period; empty without the Wisps card).
 func projectile_is_wave(i: int) -> bool:
-	return WaveShots.is_wave_projectile(_w, i)
+	return WaveShots.is_wave_projectile(_w, i) or BladeWave.is_wave(_w, i)
 
 
 func wave_shots() -> Array[Dictionary]:
