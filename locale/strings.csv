@@ -1302,7 +1302,7 @@ FORMCARD_GLAIVE_SWIRL,The disc swirls at random on its way,El disco gira al azar
 FORMCARD_GLAIVE_HALO,4 discs fly out in a cross and come back (50 % each),4 discos salen en cruz y vuelven (50 % cada uno)
 FORMCARD_GLAIVE_RING,The disc carries a 1 m lightning ring around itself (40 %),El disco lleva un anillo de rayos de 1 m (40 %)
 FORMCARD_GLAIVE_BACKFIRE,A second disc is thrown behind you,Se lanza un segundo disco a tu espalda
-FORMCARD_GLAIVE_RICOCHET,The disc bounces off walls twice before it turns home,El disco rebota 2 veces en las paredes antes de volver
+FORMCARD_GLAIVE_RICOCHET,The disc bounces off walls two more times before it turns home,El disco rebota 2 veces más en las paredes antes de volver
 FORMCARD_GLAIVE_HOMING,"The disc curves to an enemy out, and another coming back",El disco se curva a un enemigo de ida y a otro de vuelta
 FORMCARD_GLAIVE_ECHO,A second disc follows the same path 0.3 s later (50 %),"Un segundo disco sigue el mismo camino 0,3 s después (50 %)"
 FORMCARD_GLAIVE_BIG_SHOT,"A bigger, slower disc, +60 % damage","Un disco mayor y más lento, +60 % de daño"

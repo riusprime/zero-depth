@@ -183,12 +183,12 @@ func test_g3_backfire_under_halo_adds_nothing_the_disc_at_180_is_there() -> void
 
 
 # --- G4 Ricochet ------------------------------------------------------------------------------------------------------
-func test_g4_ricochet_bounces_twice_on_the_way_out_then_it_turns_home() -> void:
+func test_g4_ricochet_bounces_twice_more_on_the_way_out_then_it_turns_home() -> void:
 	var w := _world([&"gun_ricochet"], [Vector2(3.0, 0.0)])
 	w.add_wall_now(Obb.make(Vector2(6.0, 0.0), Vector2(0.2, 3.0), 0))
 	_throw(w)
 	var i := _discs(w)[0]
-	assert_eq(w.projectiles.bounces[i], 2, "two bounces")
+	assert_eq(w.projectiles.bounces[i], 3, "the default bounce and Ricochet's two")
 	var turned := false
 	for k in 80:
 		W.run(w, 1, 0, 0)
@@ -201,13 +201,17 @@ func test_g4_ricochet_bounces_twice_on_the_way_out_then_it_turns_home() -> void:
 	assert_eq(_hits(w, 1).size(), 2, "and hit the enemy going out and coming back off the wall")
 
 
-func test_g4_ricochet_leaves_no_bounce_once_the_disc_turns_home() -> void:
+func test_g4_ricochet_leaves_only_the_default_bounce_once_the_disc_turns_home() -> void:
 	var w := _world([&"gun_ricochet"])
 	_throw(w)
 	W.run(w, 40, 0, 0)
 	var i := _discs(w)[0]
 	assert_true(Glaive.coming_back(w, i))
-	assert_eq(w.projectiles.bounces[i], 0, "the bounces end when it turns home")
+	assert_eq(
+		w.projectiles.bounces[i],
+		1,
+		"Ricochet's bounces end when it turns home; the default one stays"
+	)
 
 
 # --- G5 Homing --------------------------------------------------------------------------------------------------------
