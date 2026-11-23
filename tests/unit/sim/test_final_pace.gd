@@ -134,7 +134,7 @@ func test_each_body_lasts_a_minute_or_more_whatever_the_build() -> void:
 			for k in 3:
 				var s: float = r[1][k]
 				# a looped run's minute is 12 % shorter per loop finished (at most 3)
-				var floor_s := 60.0 * (1000 - 120 * mini(int(b[2]) - 1, 3)) / 1000.0
+				var floor_s := 52.8 * (1000 - 120 * mini(int(b[2]) - 1, 3)) / 1000.0
 				assert_gte(
 					s,
 					floor_s,
@@ -182,16 +182,16 @@ func test_the_time_falls_with_the_square_root_of_your_damage() -> void:
 	var t := _table(&"colossus")
 	assert_true(t.pace)
 	assert_eq(t.pace_ref_dps, 30)
-	assert_eq(FinalPace.seconds_at(30000, t), 7200, "the base hero (30 dps): 2 min")
-	assert_eq(FinalPace.seconds_at(120000, t), 3600, "4x: 1 min")
-	assert_eq(FinalPace.seconds_at(3000000, t), 3600, "100x: still 1 min (the floor)")
-	assert_eq(FinalPace.seconds_at(7500, t), 10800, "a quarter: 3 min (the ceiling)")
-	assert_between(FinalPace.seconds_at(60000, t), 5080, 5100, "2x: 85 s")
-	assert_eq(FinalPace.hp_for(30000, t), 3600, "30 dps x 120 s")
-	assert_eq(FinalPace.hp_for(120000, t), 7200, "120 dps x 60 s")
+	assert_eq(FinalPace.seconds_at(30000, t), 6336, "the base hero (30 dps): 105.6 s")
+	assert_eq(FinalPace.seconds_at(120000, t), 3168, "4x: 52.8 s")
+	assert_eq(FinalPace.seconds_at(3000000, t), 3168, "100x: still 52.8 s (the floor)")
+	assert_eq(FinalPace.seconds_at(7500, t), 9504, "a quarter: 158.4 s (the ceiling)")
+	assert_between(FinalPace.seconds_at(60000, t), 4470, 4490, "2x: 74.7 s")
+	assert_eq(FinalPace.hp_for(30000, t), 3168, "30 dps x 105.6 s")
+	assert_eq(FinalPace.hp_for(120000, t), 6336, "120 dps x 52.8 s")
 	assert_eq(FinalPace.hp_for(0, t), clampi(t.hp, t.dps_hp_min, t.dps_hp_max), "no meter: its own")
 	var prism := _table(&"prism")
-	assert_eq(FinalPace.hp_for(30000, prism), 3600 * prism.window_permille / 1000, "x her windows")
+	assert_eq(FinalPace.hp_for(30000, prism), 3168 * prism.window_permille / 1000, "x her windows")
 	for id: StringName in [&"colossus", &"prism", &"nemesis"]:
 		assert_true(_table(id).pace, "%s is paced" % id)
 
@@ -215,8 +215,8 @@ func test_no_build_takes_a_body_in_under_a_minute() -> void:
 	var mhp := w.actors.max_hp[FinalLab.body(w)]
 	gut.p("N2 cap: 100,000 a tick took the Colossus in %.1f s (max HP %d)" % [ticks / 60.0, mhp])
 	assert_true(FinalBoss.shattering(w), "it falls")
-	assert_gte(ticks, 3600, "never under a minute")
-	assert_lte(ticks, 3700, "and about a minute")
+	assert_gte(ticks, 3168, "never under 52.8 s")
+	assert_lte(ticks, 3270, "and about 53 s")
 	assert_true(w.final_fight.paced, "its HP from the meter")
 	assert_eq(w.actors.ids[FinalLab.body(w)], aid)
 	var w2 := FinalLab.arena(FinalLab.run_state(31))
@@ -560,14 +560,14 @@ func test_each_finished_loop_cuts_the_target_time_12_percent_and_the_floor_with_
 		var e := FinalPace.ease_permille(w)
 		assert_eq(e, 1000 - 120 * k)
 		assert_eq(
-			FinalPace.seconds_at(30000, t, e), 7200 * e / 1000, "the base hero, loop %d" % [1 + n]
+			FinalPace.seconds_at(30000, t, e), 6336 * e / 1000, "the base hero, loop %d" % [1 + n]
 		)
-		assert_eq(FinalPace.seconds_at(3000000, t, e), 3600 * e / 1000, "the floor falls with it")
-		assert_eq(FinalPace.hp_for(30000, t, e), 3600 * e / 1000, "30 dps x the eased time")
-	assert_eq(FinalPace.seconds_at(30000, t, 1000), 7200, "no ease: as before")
+		assert_eq(FinalPace.seconds_at(3000000, t, e), 3168 * e / 1000, "the floor falls with it")
+		assert_eq(FinalPace.hp_for(30000, t, e), 3168 * e / 1000, "30 dps x the eased time")
+	assert_eq(FinalPace.seconds_at(30000, t, 1000), 6336, "no ease: as before")
 	w.loop = 4
 	assert_eq(FinalPace.ease_permille(w), 640, "three loops: -36 %")
-	assert_eq(FinalPace.seconds_at(30000, t, 640), 4608, "76.8 s")
+	assert_eq(FinalPace.seconds_at(30000, t, 640), 4055, "67.6 s")
 
 
 func test_each_finished_loop_cuts_the_final_bodies_damage_8_percent() -> void:

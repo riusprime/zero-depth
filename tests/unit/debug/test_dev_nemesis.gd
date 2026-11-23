@@ -34,9 +34,9 @@ func test_the_nemesis_numbers_are_f10_rows() -> void:
 		"build_damage_cap_permille": 500,  # v0.8.0 N2 (O27, D36 superseded)
 		"pace": true,  # v0.8.0 N2: the pace and the mimic windows are F10 rows too
 		"pace_ref_dps": 30,
-		"pace_ref_seconds": 120.0,
-		"pace_min_seconds": 60.0,
-		"pace_max_seconds": 180.0,
+		"pace_ref_seconds": 105.6,
+		"pace_min_seconds": 52.8,
+		"pace_max_seconds": 158.4,
 		"pace_burst_seconds": 10.0,
 		"mimic_window_seconds": 5.6,
 		"mimic_every_seconds": 20.0,
