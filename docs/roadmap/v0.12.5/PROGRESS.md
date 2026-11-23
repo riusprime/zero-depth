@@ -33,9 +33,14 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 26 | Heat above 90 %: glow and hiss | 93597f59 |
 | 27 | The danger bar's skull and tier pulse | 61e244f5 |
 | 24 | The bottom-right item row wears the new icons; taken stat cards get a HUD row and a pause panel | 56513a13 |
+| 25, 25b | Wordless vent and dash cues (3 times per profile); a restart from pause no longer floods errors; `FloorHud` builds the floor HUD | 2ef4bc09, b2a40567 |
+| 20 | Every boss room heals 30 % when its door seals | c6af5ac5 |
+| 23, 23b | Door runes; the floor's devices in `floor_devices.gd`; runes stay dim on resume | 474e6fc6, 7b098637 |
+| 17 | Aegis is a bubble (1.5 s, absorbs 30–70, 10 s cooldown, a 20-dmg pulse); the hold guard and Bulwark retired | faa4c280, f9be6c38 |
+| 19 | The Blade's finisher throws a 6 m slash wave along the facing | a8142637 |
 
 ## Goldens changed on purpose
-- None: no golden file moved. Sim state hashes of the Siege fight (step 1) changed; replay goldens unchanged (steps 11, 12, 14 checked by their agents).
+- Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
 
 ## Gates
 | Gate | Blocks | Status |
@@ -87,3 +92,13 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   - step 25 (dash and vent cues);
   - the G2 mockups (steps 18, 22);
   - the step-30 G1 audit.
+- 2026-11-24: merged steps 17, 19, 20, 23, 23b, 24, 25, 25b and the two G2 mockup sets. Rebuilt the credits list for the
+  new placeholder sounds (`5c23ba1e`). Step 29 (boss HP −12 %) is built on `v0125-short` (`80f9782c`, `ae58f501`) and
+  held there until step 30. In shorter fights the Warlord's duel and the Siege Engine's Lock can be missed; R26 of the
+  rhythm audit fixes that. The fight lengths are in `evidence/BOSS_LENGTH.md`: five bosses are outside 10–15 %, and
+  none was retuned. Blade survival, before → after the slash: boss HP lost F4 1389 → 1141, F5 1351 → 1057. Waiting
+  on the owner:
+  - the card-role variant;
+  - Fire vs Boost colour;
+  - the minimap variant and its edge fade;
+  - the R1–R31 rhythm rows.
