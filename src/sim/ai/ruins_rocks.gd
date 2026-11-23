@@ -424,6 +424,41 @@ static func _unhide(w: World, i: int) -> void:
 	s.remove_hide(k)
 
 
+## A waiting Lurker that is the last living enemy of a sealed room walks out, without its slam, once `hunt_ticks` have
+## passed with the hero still not having found it; another enemy alive (or still to come), or the room opening, starts
+## the count over.
+static func _give_away(w: World, i: int, t: EnemyTable) -> void:
+	var s := w.ruins_rocks
+	var k := s.hide_of(w.actors.ids[i])
+	if k < 0:
+		return
+	if not _last_of_sealed_room(w, i):
+		s.hide_alone[k] = -1
+		return
+	if s.hide_alone[k] < 0:
+		s.hide_alone[k] = w.tick
+	elif w.tick - s.hide_alone[k] >= t.hunt_ticks:
+		_unhide(w, i)
+
+
+## Whether actor i is the only living enemy while an arena or a Lockdown is sealed and no more are due to come in.
+static func _last_of_sealed_room(w: World, i: int) -> bool:
+	var later := PackedInt32Array()
+	if w.arenas.sealed():
+		later = w.arenas.later_kinds
+	elif w.lockdown != null and w.lockdown.sealed():
+		later = w.lockdown.later_kinds
+	else:
+		return false
+	if not later.is_empty():
+		return false
+	var a := w.actors
+	for j in range(1, a.size()):
+		if j != i and a.dead[j] == 0 and a.teams[j] != ActorStore.TEAM_PLAYER:
+			return false
+	return true
+
+
 static func _lurker_think(w: World, i: int, t: EnemyTable, planning: bool) -> void:
 	var a := w.actors
 	if a.state[i] != EnemyAi.State.MOVE:
@@ -437,6 +472,8 @@ static func _lurker_think(w: World, i: int, t: EnemyTable, planning: bool) -> vo
 			_unhide(w, i)
 			if near:
 				_begin(w, i, t, a.pos(i), Kin.angle_of(to))  # it bursts out with its slam
+			return
+		_give_away(w, i, t)
 		return
 	if planning:
 		a.facing[i] = Kin.angle_of(to)

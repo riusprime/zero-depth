@@ -33,6 +33,7 @@ static func compile(def: EnemyDefinition, t: EnemyTable) -> void:
 		&"rock_lurker":
 			t.wake_m = float(bp["wake_m"])
 			t.rumble_m = float(bp["rumble_m"])
+			t.hunt_ticks = maxi(1, SimTick.seconds_to_ticks(float(bp["hunt_seconds"])))
 			t.hide_half_m = def.radius_m * HIDE_SHARE
 			t.slam_radius_m = float(sp["radius_m"])
 		&"stone_thrower":
