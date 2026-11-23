@@ -743,16 +743,7 @@ func open_pause() -> void:
 	_pause.hub_pressed.connect(_show_hub)  # The run stays saved; Continue resumes it
 	var recap := run_recap()  # The run's line under the pause list; the loop rules
 	_pause.show_recap(recap, driver.reader)  # And the depths' answer, in one sentence (above ×1)
-	if driver.reader.has_gamble():  # The stats won at the gamble shrine.
-		var stats := GambleStatsPanel.new()
-		_pause.add_child(stats)
-		stats.place_top_right(84)
-		stats.sync(driver.reader)
-	if driver.reader.threat_peak() > 0:  # Threat T and the curses held
-		var threat := ThreatPanel.new()
-		_pause.add_child(threat)
-		threat.place_top_left(84)
-		threat.sync(driver.reader)
+	PausePanels.add_to(_pause, driver.reader)  # Shrine stats, Threat, the stat cards taken
 	ui.add_child(_pause)
 	_pause.focus_first()
 

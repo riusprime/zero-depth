@@ -77,6 +77,7 @@ var shrine_hud := ShrineHud.new()
 ## The difficulty phase's name, and the line announcing a new phase or a new enemy kind.
 var phase_hud := PhaseHud.new()
 var starbound_hud := StarboundHud.new()  # The Starbound buff row, above the combo row
+var stat_row := StatCardRow.new()  # The stat cards taken, above the Starbound row
 ## The shop's prompt and panel.
 var shop := ShopHud.new()
 ## The boss door's interact prompt.
@@ -201,6 +202,7 @@ func _init() -> void:
 	_combos.offset_top = -ITEMS_LIFT - ROW_ICON - 12
 	_combos.offset_bottom = -ITEMS_LIFT - ROW_ICON - 12
 	add_child(starbound_hud)  # It places itself (StarboundHud.LIFT)
+	add_child(stat_row)  # It places itself (StatCardRow.LIFT)
 	add_child(notices)  # The ticker under the top plate
 	_gate.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_gate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -264,6 +266,7 @@ func _ready() -> void:
 		_items,
 		_combos,
 		starbound_hud,
+		stat_row,
 		depths_tag,
 		boss_bar,
 		heat_meter,
@@ -314,6 +317,7 @@ func sync(reader: WorldReader) -> void:
 		_sync_items(reader)
 		_sync_combos(reader)
 		starbound_hud.sync(reader)  # v0.10.5 W3-P10b
+		stat_row.sync(reader)
 		PerfMarks.add(&"hud.pickups", t)
 	else:
 		var wave := [&"HUD_WAVE", maxi(reader.wave_number(), 1), reader.wave_count()]
@@ -841,7 +845,11 @@ func _sync_items(reader: WorldReader) -> void:
 		c.queue_free()
 	for idx in owned:
 		var id := reader.item_id(idx)
-		var icon := ItemIconView.new(id, ItemLooks.color_of_id(id), true)
+		var icon := TextureRect.new()  # the card's own icon, as on its card and in the pause
+		icon.texture = AstralCardArt.icon(id)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.custom_minimum_size = Vector2(ROW_ICON, ROW_ICON)
 		_items.add_child(icon)
 
