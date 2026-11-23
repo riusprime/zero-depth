@@ -243,7 +243,7 @@ The owner answered each question by choosing from options the lead wrote. Their 
 - The owner (2026-11-23): "mechanics need to be organized as mentioned with siege engine make sure every boss has
   a clear and enjoyable rythm and not everything happening at the same time".
 - **Rule:** R1 (one big mechanic at a time, with calm between) applies to **every** boss, not only the Tidecaller.
-  The boss bosses are the Gatekeeper, Warlord, Brood Mother, Clockwork Judge, Twin Wardens, Foundry, Hive Lens,
+  The bosses it covers are the Gatekeeper, Warlord, Brood Mother, Clockwork Judge, Twin Wardens, Foundry, Hive Lens,
   Hollow Crown and The Fallen. The Tidecaller and the Siege Engine already have beat scripts. For each boss:
   - Phase 0 maps every clock (attacks, set pieces, adds, hazards) and every overlap a bot can produce, in the
     audit `BOSS_RHYTHM.md`. That audit comes to the owner as a G1 list, row by row, before any boss changes.
