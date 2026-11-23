@@ -170,10 +170,56 @@ words, line by line: [`FEEDBACK.md`](FEEDBACK.md).
   off). The line shadow halo is kept for contrast. The size and icons wait for step 22.
 - **Tests:** `test_minimap.gd`.
 
-### 17–28. Waiting on design questions (each a step once answered)
-17 Aegis (DQ1) · 18 card roles and names (DQ2, G2) · 19 the Blade (DQ3) · 20 the boss-entry heal (DQ4) ·
-21 Wave (DQ5) · 22 minimap icons and size (G2) · 23 room signposts (DQ6) · 24 taken stat cards (DQ7, G2) ·
-25 teaching dash and vent (DQ8) · 26 heat near the cap (DQ9) · 27 the difficulty bar (DQ10) · 28 the floor time bonus (DQ11).
+### 17–28. The design answers (owner, 2026-11-23)
+The owner answered each question by choosing from options the lead wrote. Their own words are quoted where they wrote some.
+- **17. Aegis becomes a Bubble (DQ1: "Bubble").** Press it for a 360° shield that lasts 1.5 s and absorbs
+  30 damage (+10 per level). Cooldown 10 s. No slowdown, and you can attack while it is up. It ends in a
+  knockback pulse of 20 damage over 2.5 m. Starting values. The old hold guard and its charge engine go.
+  *Sim + tests + sims.*
+- **18. Card roles get names and a tint (DQ2: "Rename + role tint").** The word "Modifier" goes. The roles are:
+
+  | en | es |
+  |---|---|
+  | Form | Forma |
+  | Volley (was Pattern) | Ráfaga |
+  | Trait (was Secondary) | Rasgo |
+  | Element | Elemento |
+  | Passive (was Free) | Pasiva |
+  | Ability | Habilidad |
+  | Spell | Hechizo |
+  | Boost (stat cards) | Mejora |
+
+  Each card also gets a role-coloured band or corner gem, separate from its theme colour. **G2 first:** 2–3 card
+  mockups, and the owner picks one. *Presentation + strings.*
+- **19. The Blade throws a ranged slash (DQ3: "Add a ranged slash").** The finisher throws a slash wave of about 6 m,
+  so the Blade can answer shooters and thin swarms. F12, the owner's notes on the Blade against bosses, may still
+  change the tuning. *Sim + tests + sims.*
+- **20. Every boss room heals 30 % when the door seals (DQ4: "Every boss heals a share").** A green glow and a sound
+  show it, with the step 7 heal look. This amends blueprint D9 (it was a full heal on floor 1 only); the blueprint is
+  edited in this step. *Sim (data) + presentation.*
+- **21. Wave wears the pack's wave (DQ5: "Pack wave + spray").** The pack's magic wave projectile is held along the
+  crest, the ground wash stays, and a spray burst plays at its foot, with sparks at both ends. *Presentation only.*
+- **22. Minimap size and icons (G2: "Mockups first").** The lead makes 2–3 mockups: about 380 × 380 px, 10 px
+  silhouette icons, and an optional fade during fights. *Presentation only, after the pick.*
+- **23. Door runes signpost rooms (DQ6: "Floor rune at the door").** A small glowing rune outside each doorway,
+  in that room's minimap icon shape and colour. It dims once the room has been visited. *Presentation only.*
+- **24. Taken stat cards (DQ7).** The owner: "We already have this in the hud it is just not clear enough, pause
+  panel should be there but one that shows the new icons, still has the first ones on the bottom right". So make the
+  existing bottom-right HUD display clearer, give it the new card icons, and add a pause panel with the new icons.
+  The Phase 0 trace missed that display; the step starts by finding it. *Presentation only.*
+- **25. Teaching dash and vent without words (DQ8: "Wordless cues in play").**
+  - At the first Hot, a ring at the vent radius pulses around the hero, and an arrow points from the heat bar to the
+    Vent key glyph.
+  - The first dash that passes through a shot shows a ghost trail and an i-frame shimmer.
+  - The key-only hints stay.
+
+  *Presentation only.*
+- **26. Heat above 90 % (DQ9).** The owner: "Make it above 90% + hiss subtle". Above 90 % the hero's body glows
+  white-hot and a subtle hiss plays, its pitch rising with the heat. *Presentation only.*
+- **27. The danger bar says "danger" (DQ10: "Skull + tier pulse").** A small skull glyph sits at the bar's left end.
+  At each tier rise, a red pulse runs out of the bar and the enemies' rims flash red for a moment. *Presentation only.*
+- **28. The floor time bonus: declined.** The owner, to both options (show it on the bar, or add fast/slow rewards):
+  "Don't like this one tho". Nothing is built. The hidden bonus stays as it is, unless the owner brings a new idea.
 
 ### R. Release
 - Version 0.12.5, patch notes en + es, What's New, the ROADMAP row and History, the README status line,
