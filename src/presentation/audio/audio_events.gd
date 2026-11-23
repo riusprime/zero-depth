@@ -525,6 +525,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 			SimEvent.Kind.HEAL:  # A Mender's beam lands a heal on an ally
 				if e.target_id != player_id:
 					out.append([&"mender_heal", e.pos, 1.0])
+				elif e.effect_id == &"boss_room_heal":  # The sealed boss room's heal, the fountain's cue
+					out.append([&"fountain_heal", e.pos, 1.0])
 			SimEvent.Kind.STATUS_APPLY:  # The Nemesis dashes with the hero's dash cue, lower
 				if e.effect_id == WorldReader.EFFECT_NEMESIS_DASH:
 					out.append([&"dash", e.pos, 0.8])

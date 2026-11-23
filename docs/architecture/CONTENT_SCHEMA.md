@@ -1288,7 +1288,7 @@ F10) the tables live with the run and the spawner (there is no `data/threat/scal
   its anchor and never takes the alive count past the cap. A new enemy joins the hordes with one more entry.
 - **`RunDefinition`, v0.4.0 TU (owner D9, "Ease floor 1 only"):** `boss_ease_floor_permille` (`[800, 1000, 1000]`:
   a floor's boss HP and attack damage × this, on top of the per-floor factors and Deep) and
-  `boss_room_heal_floor_permille` (`[1000, 0, 0]`: the share of max HP restored when the boss room seals); both per
+  `boss_room_heal_floor_permille` (`[300, 300, 300]`: the share of max HP restored when the boss room seals, every floor and loop); both per
   floor, past the end the last entry, entries 1..1000 / 0..1000 (`range`).
 - **`RunDefinition`, v0.5.5 EC (owner Q-S4, "Keep half"):** `shard_carry` (0.5: the share of unspent shards a
   portal carries to the next floor, rounded down; the rest is shown as left behind on the arrival card; 0..1,
