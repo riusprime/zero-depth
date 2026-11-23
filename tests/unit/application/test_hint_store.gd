@@ -69,3 +69,21 @@ func test_the_dev_panel_switch_is_on_here_and_off_for_a_public_release() -> void
 				String(presets.get_value(s, "custom_features")).contains(DevGate.RELEASE_FEATURE),
 				"%s isn't a public release yet: the panel stays ON" % s
 			)
+
+
+func test_the_wordless_cues_count_their_plays_in_the_profile_and_stop_at_their_limit() -> void:
+	var path := "user://test_hint_store_teach.json"
+	var p := ProfileStore.new(path)
+	var s := HintStore.new(p)
+	assert_true(s.teach_due(&"vent"))
+	for k in HintStore.TEACH_LIMITS[&"vent"]:
+		s.teach_mark(&"vent")
+	assert_false(s.teach_due(&"vent"), "stopped at the limit")
+	assert_true(s.teach_due(&"dash"), "the other cue has its own count")
+	assert_false(s.teach_due(&"nothing"), "an unknown cue never plays")
+	assert_true(p.save_file())
+	assert_eq(
+		HintStore.new(ProfileStore.open(path)).teach_plays(&"vent"), HintStore.TEACH_LIMITS[&"vent"]
+	)
+	s.reset()
+	assert_true(s.teach_due(&"vent"), "Reset hints plays them again")

@@ -41,6 +41,8 @@ var toast := AchievementToast.new()
 ## The first-run hints (seen ones in the profile's hints section), on the UI layer like the toast.
 var hint_store: HintStore
 var hints := OnboardingHints.new()
+## The wordless vent and dash cues of the floor playing (child of the HUD; null between floors).
+var teach: TeachCues
 ## Every floor load runs behind the loading cover (CoverLoads; it took over the fade-in).
 var loads := CoverLoads.new()
 ## The Playground while it runs (null otherwise).
@@ -486,6 +488,11 @@ func _floor_live(nodes: Dictionary) -> void:
 	_hud.minimap.state.preset = saves.rooms.duplicate()  # The rooms already entered
 	ui.add_child(_hud)
 	ui.move_child(_hud, 0)
+	teach = TeachCues.new()
+	var teach_fx := TeachWorldFx.new()
+	view.add_child(teach_fx)
+	teach.setup(hint_store, _hud, teach_fx)
+	_hud.add_child(teach)
 	hints.stack_under = _hud.phase_hud  # A top hint sits under the phase lines
 	# Rewards: a pick is input; so is a shop action, a swap answer, a Constellation (W3-P10c)
 	for p: ModalPanel in [_hud.pick_panel(), _hud.shop.panel, _hud.swap, _hud.constellation]:
@@ -520,6 +527,8 @@ func _on_frame(from: SimDriver) -> void:
 	if from != driver or _hud == null:
 		return
 	_hud.sync(driver.reader)
+	if teach != null:
+		teach.observe(driver.reader)
 
 
 func _on_tick(from: SimDriver) -> void:
@@ -968,6 +977,7 @@ func _end_floor() -> void:
 	playground = null
 	training = null
 	_hud = null
+	teach = null
 
 	_end = null
 	_dev = null

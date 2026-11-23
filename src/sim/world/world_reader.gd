@@ -3291,6 +3291,16 @@ func heat_state() -> Dictionary:
 	return Heat.read(_w)  # Overclock heat: the meter's values (Heat.read); {} without heat.
 
 
+## The vent blast's radius now (m), before any vent: the Vent's spec with the build's bonuses; 0 without heat.
+func vent_radius() -> float:
+	return 0.0 if _w.heat == null else Heat.vent_radius_m(_w)
+
+
+## A dash's invulnerable ticks are running: a hit on the hero now is let through (Damage).
+func dash_iframes_active() -> bool:
+	return _w.dash_iframes_active()
+
+
 # --- Gamble shrine -----------------------------------------------------------------------------
 ## The floor has a gamble shrine.
 func has_gamble() -> bool:
