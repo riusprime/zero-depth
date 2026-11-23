@@ -38,7 +38,6 @@ func test_walk_to_the_shop_buy_a_card_and_reroll() -> void:
 	)
 	var stall: ShopStallView = main.view.shop_stall
 	assert_not_null(stall, "the stall is drawn")
-	assert_null(main.view.shop_terminal, "no terminal")
 	assert_eq(stall.vendor.biome, main.run_biome_id(), "the biome's vendor")
 	await e.tap(KEY_QUOTELEFT)
 	await e.click_dev("God")

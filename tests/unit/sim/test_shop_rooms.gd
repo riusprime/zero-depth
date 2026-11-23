@@ -1,8 +1,7 @@
 extends GutTest
 ## v0.8.0 SR (owner O13): the shop room per biome. The floor's shop room (ShopPlacement's pick, unchanged) is furnished
 ## with its biome's tent stall (ShopRoom): the same seed gives the same room; the rest of the floor is untouched; and,
-## a property test over many run floors in every biome, the stall stands in at least 97 % of the shop rooms (else the
-## room is untouched and the terminal stands, as before SR), its counter faces the room's first
+## a property test over many run floors in every biome, the stall stands in every shop room, its counter faces the room's first
 ## doorway, the box in front of the counter is clear, the counter's front is reachable from every doorway, every item
 ## spot of the room and (every 10th floor, on the whole floor) from the start at the player's radius, and no enemy
 ## spawns inside the stall. As Main builds a floor, the shop's interaction point is the counter.
@@ -151,7 +150,7 @@ func test_the_stall_stands_and_is_reachable_over_many_floors() -> void:
 			% [SEEDS, failures, sizes.size(), dressing, Time.get_ticks_msec() - t0]
 		)
 	)
-	assert_lte(failures, SEEDS * 3 / 100, "the stall stands in at least 97 % of shop rooms")
+	assert_eq(failures, 0, "the stall stands in every shop room")
 	assert_gt(sizes.size(), 3, "rooms of several sizes")
 
 
