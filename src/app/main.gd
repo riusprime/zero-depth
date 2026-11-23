@@ -481,24 +481,8 @@ func _floor_live(nodes: Dictionary) -> void:
 	achievement_tracker.attach(driver.reader)  # And the achievements
 	audio.attach(driver.reader, biome.id)
 	driver.ticked.connect(audio.sync.bind(driver.reader))
-	audio.paused_source = func() -> bool: return driver.paused
-	_hud = Hud.new()
-	if codex != null and codex_recorder.enabled:  # "New: ..." only for enemies this profile hasn't met
-		_hud.phase_hud.set_known_kinds(codex_catalog().known_kinds(codex))
-	_hud.minimap.state.preset = saves.rooms.duplicate()  # The rooms already entered
-	ui.add_child(_hud)
-	ui.move_child(_hud, 0)
-	teach = TeachCues.new()
-	var teach_fx := TeachWorldFx.new()
-	view.add_child(teach_fx)
-	teach.setup(hint_store, _hud, teach_fx)
-	_hud.add_child(teach)
-	hints.stack_under = _hud.phase_hud  # A top hint sits under the phase lines
-	# Rewards: a pick is input; so is a shop action, a swap answer, a Constellation (W3-P10c)
-	for p: ModalPanel in [_hud.pick_panel(), _hud.shop.panel, _hud.swap, _hud.constellation]:
-		p.picked.connect(driver.latch.note_pick)
-	_hud.swap.moved.connect(driver.latch.queue_wand_move)  # And its reorders and inserts.
-	_hud.sync(driver.reader)
+	audio.paused_source = _sim_paused
+	_hud = FloorHud.build(self)
 	_hud.show_floor(
 		run.floor_index,
 		String(biome.name_key),
@@ -926,6 +910,11 @@ func _set_playground_biome(id: StringName) -> void:
 func _playground_view(biome: BiomeDefinition) -> void:
 	var player_input := TrainingFlow.room_view(self, biome)
 	playground.set_biome(biome.id, player_input.mouse_world)
+
+
+## Whether the floor's sim is paused; false once the floor is gone (a restart frees the driver).
+func _sim_paused() -> bool:
+	return is_instance_valid(driver) and driver.paused
 
 
 func _on_playground_tick() -> void:
