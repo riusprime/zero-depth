@@ -12,6 +12,8 @@ extends Node3D
 const FX_FRAMES := 24
 const STEAM_EVERY := 3
 const TRAIL_EVERY := 4
+## Radians per tick of the glow's breathing (60 ticks a second).
+const GLOW_PULSE_RATE := 0.15
 
 var kit: KitView
 var actors: ActorViews
@@ -58,6 +60,9 @@ func sync(reader: WorldReader) -> void:
 	var avatar := _avatar(reader)
 	if avatar != null:
 		avatar.set_heat(look[0], look[1])
+		avatar.set_heat_glow(
+			glow_level(HeatLooks.glow_share(s), reader.tick(), ViewPrefs.reduced_motion)
+		)
 	if s.is_empty():
 		return
 	var tick := reader.tick()
@@ -85,6 +90,14 @@ func sync(reader: WorldReader) -> void:
 			_ember(pos, 1.2)
 	_last_tick = tick
 	_last_pos = pos
+
+
+## The glow's strength for heat share `share` (0 to 1 above 90 % heat) at `tick`: steady with reduced motion, else it
+## breathes gently (about 1.4 Hz, 15 % deep) so the hero reads as straining.
+static func glow_level(share: float, tick: int, reduced: bool) -> float:
+	if share <= 0.0 or reduced:
+		return share
+	return share * (0.85 + 0.15 * sin(float(tick) * GLOW_PULSE_RATE))
 
 
 func _avatar(reader: WorldReader) -> PlayerAvatar:

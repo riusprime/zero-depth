@@ -96,3 +96,19 @@ func test_a_loop_with_no_distance_is_refused() -> void:
 	c.max_dist = 0.0
 	var codes: Array = c.validate().map(func(i: ValidationIssue) -> StringName: return i.code)
 	assert_has(codes, &"not_positive")
+
+
+func test_the_loops_fade_to_silent_while_the_game_is_paused() -> void:
+	var d := AudioDirector.new()
+	add_child_autofree(d)
+	var s: Dictionary = d.proximity._slots[ProximityLoops._key(&"item", 0)]
+	s["target"] = 1.0
+	d.advance(1.0)
+	assert_gt(d.proximity.gain_of(&"item", 0), 0.5, "a target the sim set is followed")
+	var paused := [true]
+	d.paused_source = func() -> bool: return paused[0]
+	d.advance(1.0)
+	assert_eq(d.proximity.gain_of(&"item", 0), 0.0, "paused: silent although the target still stands")
+	paused[0] = false
+	d.advance(1.0)
+	assert_gt(d.proximity.gain_of(&"item", 0), 0.5, "unpaused: the loop comes back")

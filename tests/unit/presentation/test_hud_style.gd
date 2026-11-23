@@ -309,3 +309,33 @@ func test_the_hp_plate_is_15_percent_bigger_and_shares_the_squares_bottom_line()
 	assert_almost_eq(
 		squares.rect_of(&"attack").end.y, bottom, 1.0, "the squares' bottom is the plate's bottom"
 	)
+
+
+func test_the_danger_bar_has_a_skull_and_pulses_at_a_tier_rise() -> void:
+	var m := DangerMeter.new()
+	add_child_autofree(m)
+	assert_gt(
+		m.custom_minimum_size.x,
+		DangerMeter.SIZE.x + DangerMeter.NUMBER_W,
+		"room for the skull at its left end"
+	)
+	m.set_danger(2, 0.0)
+	assert_false(m.rising(), "the first reading is no rise")
+	m.set_danger(3, 0.0)
+	assert_true(m.rising(), "a tier rise pulses")
+	assert_true(m.pulsing())
+	m.set_danger(3, 0.5)
+	assert_true(m.rising(), "progress inside a tier does not end it")
+	m._process(DangerMeter.RISE_S + 0.01)
+	assert_false(m.rising(), "it ends")
+	HudStyle.reduced_motion = true
+	m.set_danger(4, 0.0)
+	var steady := m.look_key()
+	m._process(DangerMeter.RISE_S * 0.4)
+	assert_eq(
+		m.look_key(), steady, "reduced motion: a steady brighten, nothing moves while it lasts"
+	)
+	assert_eq(m.lean(), DangerMeter.RISE_STEADY)
+	m._process(DangerMeter.RISE_S)
+	assert_eq(m.lean(), 0.0, "and it ends")
+	HudStyle.reduced_motion = false

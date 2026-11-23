@@ -1703,6 +1703,16 @@ def s_prox_enemy(r):
     return (buzz + throat) * (0.7 + 0.3 * loop_sine(n, 2, 0.8))
 
 
+def s_heat_hiss(r):
+    """Placeholder (docs/audio/PROXIMITY_SOUNDS.md): the soft steam hiss of a hero running too hot, 2 s loop: airy noise
+    between 2.5 and 8 kHz breathing slowly, with a faint low body under it. The game raises its volume and pitch with
+    the heat."""
+    n = n_of(PROX_SECONDS)
+    air = loop_noise(r, n, 2500, 8000, 0.0) * (0.7 + 0.3 * loop_sine(n, 3, 0.3))
+    body = loop_noise(r, n, 400, 1400, 0.5) * 0.25
+    return (air + body) * (0.8 + 0.2 * loop_sine(n, 1, 0.6))
+
+
 # v0.9.0 LZ: seamless SFX loops (held sounds): normalised like the ambience (no fades, no filters: a loop has no
 # start or end to click), at the SFX peak, with the loop chunk.
 SFX_LOOPS = [
@@ -1711,6 +1721,7 @@ SFX_LOOPS = [
     ("prox_chest", s_prox_chest),
     ("prox_crack", s_prox_crack),
     ("prox_enemy", s_prox_enemy),
+    ("heat_hiss", s_heat_hiss),
 ]
 
 AMBIENCE = [

@@ -32,21 +32,27 @@ class _Skull:
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	func _draw() -> void:
-		var c := COLORS[clampi(level, 1, COLORS.size()) - 1]
-		var h := SKULL.y
-		var mid := Vector2(SKULL.x * 0.5, h * 0.42)
-		var r := h * 0.42
-		var jaw := Rect2(mid.x - r * 0.62, h * 0.62, r * 1.24, h * 0.34)
-		draw_circle(mid, r + 0.8, Color(INK, 0.75))
-		draw_rect(jaw.grow(0.8), Color(INK, 0.75))
-		draw_circle(mid, r, c)
-		draw_rect(jaw, c)
-		var eye := r * 0.36
-		draw_circle(mid + Vector2(-r * 0.42, r * 0.1), eye, INK)
-		draw_circle(mid + Vector2(r * 0.42, r * 0.1), eye, INK)
-		for k in 3:
-			var x := jaw.position.x + jaw.size.x * (k + 1) / 4.0
-			draw_line(Vector2(x, jaw.position.y + 1), Vector2(x, jaw.end.y), INK, 1.0)
+		DepthsTag.draw_skull(
+			self, Vector2.ZERO, SKULL.y, COLORS[clampi(level, 1, COLORS.size()) - 1]
+		)
+
+
+## The skull on `c`: a square `h` px on a side with its top left at `at`, in colour `col` (this tag's, and the danger
+## bar's).
+static func draw_skull(c: CanvasItem, at: Vector2, h: float, col: Color) -> void:
+	var mid := at + Vector2(h * 0.5, h * 0.42)
+	var r := h * 0.42
+	var jaw := Rect2(mid.x - r * 0.62, at.y + h * 0.62, r * 1.24, h * 0.34)
+	c.draw_circle(mid, r + 0.8, Color(INK, 0.75))
+	c.draw_rect(jaw.grow(0.8), Color(INK, 0.75))
+	c.draw_circle(mid, r, col)
+	c.draw_rect(jaw, col)
+	var eye := r * 0.36
+	c.draw_circle(mid + Vector2(-r * 0.42, r * 0.1), eye, INK)
+	c.draw_circle(mid + Vector2(r * 0.42, r * 0.1), eye, INK)
+	for k in 3:
+		var x := jaw.position.x + jaw.size.x * (k + 1) / 4.0
+		c.draw_line(Vector2(x, jaw.position.y + 1), Vector2(x, jaw.end.y), INK, 1.0)
 
 
 func _init() -> void:

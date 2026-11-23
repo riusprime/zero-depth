@@ -28,6 +28,9 @@ const SILENT_GAIN := 0.002
 ## How fast a loop's gain moves toward its target (linear gain per second): a fast walk never pops a loop in.
 const GAIN_RATE := 3.0
 
+## While true every loop fades to silent whatever its target (the game is paused: the sim sends no new targets).
+var quiet := false
+
 var _bank: AudioStreamBank
 var _cues := {}
 ## "category/slot" -> its player and gain.
@@ -126,7 +129,8 @@ func update(reader: WorldReader) -> void:
 func advance(delta: float) -> void:
 	for key: String in _slots:
 		var s: Dictionary = _slots[key]
-		var g := move_toward(s["gain"], s["target"], GAIN_RATE * delta)
+		var goal: float = 0.0 if quiet else s["target"]
+		var g := move_toward(s["gain"], goal, GAIN_RATE * delta)
 		s["gain"] = g
 		var p: AudioStreamPlayer3D = s["player"]
 		if g <= SILENT_GAIN:

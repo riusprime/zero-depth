@@ -91,6 +91,8 @@ const STRIKE_VISOR := 0.8
 ## The visor's
 ## resting emission (was 2.4): it still reads as lit, and blooms less over the hood and the poncho.
 const VISOR_ENERGY := 1.4
+## The brightest the heat glow lights the hood and the poncho (emission colour multiplier).
+const HEAT_GLOW_ENERGY := 0.9
 const FOLLOW_TWIST := 0.36
 const FOLLOW_LEAN := 0.06
 const ACCENT_FINISHER := 1.6
@@ -133,6 +135,7 @@ var _cloak_mesh := ArrayMesh.new()
 var _visor_mat := StandardMaterial3D.new()
 ## Overclock heat (v0.3.0 L18; HeatVisuals): how far (0..1) the visor leans toward the heat colour.
 var _heat_amount := 0.0
+var _glow := 0.0
 # Rest cloak rings in the cloak frame (pelvis * cloak yaw): top (fixed), flare (springs), hem (springs).
 var _top_rest: Array[Vector3] = []
 var _spring_rest: Array[Vector3] = []
@@ -235,6 +238,10 @@ func setup() -> void:
 	cloak = _mesh_piece(self, _cloak_mesh, Color.WHITE)
 	var cm := cloak.material_override as StandardMaterial3D
 	cm.vertex_color_use_as_albedo = true
+	cm.emission_enabled = true  # on from the start (black) so the heat glow only changes its colour, never the shader
+	cm.emission = Color.BLACK
+	_hood_mat.emission_enabled = true
+	_hood_mat.emission = Color.BLACK
 	cm.vertex_color_is_srgb = true
 	_leg_root.position.y = HIP_Y
 	add_child(_leg_root)
@@ -523,6 +530,19 @@ func set_heat(c: Color, amount: float) -> void:
 	var col := ThemePalette.color(&"player_core").lerp(c, _heat_amount)
 	_visor_mat.albedo_color = col
 	_visor_mat.emission = col
+
+
+## The white-hot glow of a hero near the overheat point: `amount` 0 to 1 of the hood's and the poncho's emission.
+func set_heat_glow(amount: float) -> void:
+	_glow = clampf(amount, 0.0, 1.0)
+	var c := HeatLooks.WHITE_HOT * (_glow * HEAT_GLOW_ENERGY)
+	c.a = 1.0
+	_hood_mat.emission = c
+	(cloak.material_override as StandardMaterial3D).emission = c
+
+
+func heat_glow() -> float:
+	return _glow
 
 
 func visor_color() -> Color:

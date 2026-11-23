@@ -1,4 +1,4 @@
-# Proximity sounds (placeholders)
+# Looping sounds: proximity and held (placeholders)
 
 Four looping sounds play on their own voices as the hero comes near their source. Each is loudest at the source and
 silent 12 m away, with loudness `(1 - d / 12 m)^2`. At most 5 sound at once, and 2 of a kind (the nearest first).
@@ -13,3 +13,11 @@ length, so make it seamless, mono, and about 2 s. Level is set per cue in `data/
 | `prox_chest` | a chest, altar or legendary reward | `assets/audio/sfx/prox_chest.wav` | a low, warm hum |
 | `prox_crack` | the cracked wall, until it breaks | `assets/audio/sfx/prox_crack.wav` | a stone rumble, a slow grind |
 | `prox_enemy` | a living enemy | `assets/audio/sfx/prox_enemy.wav` | a low growl |
+
+## Held loops
+
+Not heard by distance: one voice that plays while a state holds.
+
+| Cue | Source | Placeholder file | Wanted |
+|---|---|---|---|
+| `heat_hiss` | the hero's heat above 90 % (stops at overheat and at a vent) | `assets/audio/sfx/heat_hiss.wav` | a soft, airy steam hiss; quiet under the mix. The game raises its volume (14 dB range) and pitch (0.85 to 1.35) from 90 % to 100 % heat |

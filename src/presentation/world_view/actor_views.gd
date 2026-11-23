@@ -96,6 +96,8 @@ var _flash := {}
 var _flash_hold := {}
 ## A steady glow per actor id (e.g. burning), shown when not flashing: [color, energy].
 var _tint := {}
+## The red rim every enemy wears for a moment when the danger tier rises (the hero never does).
+var _rise := TierRiseFlash.new()
 ## The glow state last written to each actor's body materials, by id ([true] lit, [false] rest, or
 ## [false, colour, energy] a tint), so an unchanged one is not written again every tick (a burning horde's ~10
 ## materials each, every tick).
@@ -115,6 +117,8 @@ var _cart_id := -1
 
 func sync(reader: WorldReader) -> void:
 	heat_tier = reader.heat_tier()
+	if _rise.note(reader.tier()):
+		_refresh_rise()
 	var batch_now := batch_enemies if batching == null else bool(batching)
 	if _vat_on != ViewPrefs.enemy_vat or _batch_on != batch_now:  # A dev or probe switch flipped
 		_vat_on = ViewPrefs.enemy_vat  # (those kinds are built again)
@@ -386,6 +390,8 @@ func flash_held(id: int) -> bool:
 
 
 func _process(delta: float) -> void:
+	if _rise.advance(delta):
+		_refresh_rise()
 	for id in _flash.keys():
 		if _flash_hold.has(id):
 			_flash_hold[id] = float(_flash_hold[id]) - delta
@@ -411,13 +417,30 @@ func set_tint(id: int, c: Color, energy: float) -> void:
 		_set_flash(_actors.get(id), false, id)
 
 
+## The glow actor `id` wears now: the tier rise's red on an enemy while it lasts, else its own (burning, frozen).
+func _tint_of(id: int, node: Node3D) -> Array:
+	if _rise.active() and not (node != null and node.has_meta(&"avatar")):
+		return _rise.tint(ViewPrefs.reduced_motion)
+	return _tint.get(id, [])
+
+
+## Writes the rise's start or end to every enemy not mid-flash.
+func _refresh_rise() -> void:
+	var ids: Array = _actors.keys()
+	if critters != null:
+		ids.append_array(critters.ids())
+	for id: int in ids:
+		if not _flash.has(id):
+			_set_flash(_actors.get(id), false, id)
+
+
 ## Only the emission colour and energy change here, never emission_enabled or another feature flag: those pick the
 ## material's shader, and switching it compiles a new shader variant (and frees it again when no material uses
 ## it), which stalled the frame on every hit (docs/roadmap/v0.2.0/evidence/DAMAGE_LAG.md). Flashable materials
 ## are built with emission on at energy 0 (flashable()).
 ## An actor's materials are written only when its glow state changes (_shown), whatever writes them.
 func _set_flash(node: Node3D, on: bool, id: int = -1) -> void:
-	var tint: Array = _tint.get(id, [])
+	var tint: Array = _tint_of(id, node)
 	if id >= 0:
 		var was: Array = _shown.get(id, [])
 		if on:

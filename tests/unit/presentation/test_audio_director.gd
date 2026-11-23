@@ -345,3 +345,25 @@ func test_a_full_pool_takes_the_voice_that_ends_soonest() -> void:
 	assert_true(pool.start(s, 0.0, 1.0, &"Master", false, Vector3.ZERO, 0.5, 2.0), "a third steals")
 	assert_eq(pool.busy(0.5), 2, "still two players: the one ending at 1 s was taken")
 	assert_eq(pool.busy(2.6), 1, "the 3 s sound plays on; the stolen slot ends at 2.55 s")
+
+
+func test_the_heat_hiss_rises_with_the_last_tenth_of_heat_and_stops_when_paused() -> void:
+	var d := _director()
+	assert_not_null(d.cues.get(&"heat_hiss"), "the cue exists")
+	assert_not_null(d.stream_for(&"heat_hiss"), "and its placeholder file")
+	d.set_heat_hiss(0.0)
+	assert_false(d.holding(&"heat_hiss"), "cool: silent")
+	d.set_heat_hiss(0.1)
+	assert_true(d.holding(&"heat_hiss"))
+	var p: AudioStreamPlayer = d._held[&"heat_hiss"]
+	var low_db := p.volume_db
+	var low_pitch := p.pitch_scale
+	d.set_heat_hiss(1.0)
+	assert_gt(p.volume_db, low_db, "louder")
+	assert_gt(p.pitch_scale, low_pitch, "and higher")
+	assert_lt(p.volume_db, -15.0, "but quiet under the mix")
+	d.paused_source = func() -> bool: return true
+	d.advance(0.1)
+	assert_false(d.holding(&"heat_hiss"), "paused: stopped")
+	d.set_heat_hiss(0.0)
+	assert_false(d.holding(&"heat_hiss"), "overheated or vented: stopped")

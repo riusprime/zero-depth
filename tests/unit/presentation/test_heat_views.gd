@@ -194,3 +194,51 @@ func test_the_view_tiers_match_the_sim() -> void:
 		],
 		[Heat.TIER_COOL, Heat.TIER_HOT, Heat.TIER_OVERCLOCK, Heat.TIER_OVERHEAT]
 	)
+
+
+func test_the_glow_share_starts_above_ninety_percent_and_ends_at_overheat() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	assert_eq(HeatLooks.glow_share({}), 0.0, "no heat, no glow")
+	_set_heat(w, 90)
+	assert_eq(HeatLooks.glow_share(r.heat_state()), 0.0, "at 90 % it has not begun")
+	_set_heat(w, 95)
+	assert_almost_eq(HeatLooks.glow_share(r.heat_state()), 0.5, 0.01)
+	_set_heat(w, 99)
+	assert_gt(HeatLooks.glow_share(r.heat_state()), 0.85)
+	w.heat.stall = 1
+	w.heat.milli = 100 * HeatTable.MILLI
+	assert_eq(HeatLooks.glow_share(r.heat_state()), 0.0, "overheated: the steam takes over")
+
+
+func test_the_glow_is_steady_with_reduced_motion_and_breathes_otherwise() -> void:
+	assert_eq(HeatVisuals.glow_level(0.8, 5, true), 0.8)
+	assert_eq(HeatVisuals.glow_level(0.8, 77, true), 0.8, "reduced motion: the same on every tick")
+	var seen := {}
+	for t in 60:
+		seen[snappedf(HeatVisuals.glow_level(0.8, t, false), 0.001)] = true
+	assert_gt(seen.size(), 10, "otherwise it moves")
+	assert_eq(HeatVisuals.glow_level(0.0, 5, false), 0.0)
+
+
+func test_the_hero_glows_white_hot_above_ninety_percent_without_changing_a_shader() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	var actors := ActorViews.new()
+	add_child_autofree(actors)
+	var kit := KitView.new()
+	add_child_autofree(kit)
+	var fx := HeatVisuals.new(kit, actors)
+	add_child_autofree(fx)
+	actors.sync(r)
+	fx.sync(r)
+	var node := actors.actor_node(w.actors.ids[0])
+	var avatar: PlayerAvatar = node.get_meta(&"avatar")
+	var before := DamageFlashKeys.of(node)
+	_set_heat(w, 85)
+	fx.sync(r)
+	assert_eq(avatar.heat_glow(), 0.0, "below 90 %: no glow")
+	_set_heat(w, 98)
+	fx.sync(r)
+	assert_gt(avatar.heat_glow(), 0.5, "above 90 %: the body glows")
+	assert_eq(DamageFlashKeys.of(node), before, "the glow changed no shader")
