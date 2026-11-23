@@ -24,6 +24,8 @@ const ANIMATE_RADIUS_M := 24.0
 const LEAN_RAD := 0.35
 ## Body colours under this saturation count as grey (stone, metal, bone) for the biome's enemy cast.
 const GREY_SATURATION := 0.3
+## The meta tint_greys leaves on a grey material it pulled toward a cast (role_glow skips it).
+const CAST_GREY := &"cast_grey"
 ## A body material's rest emission without a role glow: [colour, energy] (flashable's dark white).
 const NO_GLOW := [Color.WHITE, 0.0]
 ## v0.8.0 N1 (owner O39: "colors are still a bit to dimmed so yellow orange and red are close because of the room
@@ -624,12 +626,17 @@ func _drop_missing(nodes: Dictionary, alive: Dictionary) -> void:
 
 ## Pulls an actor's grey and bone body materials (saturation under GREY_SATURATION, untextured) toward
 ## `tint` by its alpha. Each avatar builds its own materials, so no other actor or biome is touched.
+## A pulled grey is marked (CAST_GREY): a strong cast (a biome version's own colour) can leave it saturated enough to
+## pass for a role plate, and role_glow would then light it all over in flat colour (a textured base's white
+## multiplier glowed lavender on the Dim Needle's legs and underside).
 static func tint_greys(node: Node3D, tint: Color) -> void:
 	if tint.a <= 0.0:
 		return
 	for m: StandardMaterial3D in node.get_meta(&"mats", []):
 		if m.albedo_texture != null and not m.has_meta(&"enemy_tex"):
 			continue
+		if m.albedo_color.s < GREY_SATURATION:
+			m.set_meta(CAST_GREY, true)
 		m.albedo_color = grey_tinted(m.albedo_color, tint)
 
 
@@ -667,6 +674,7 @@ static func role_glow(node: Node3D, kind: int, energy: float) -> void:
 	for m: StandardMaterial3D in node.get_meta(&"mats", []):
 		if (
 			(m.albedo_texture != null and not m.has_meta(&"enemy_tex"))
+			or m.has_meta(CAST_GREY)
 			or not role_glows(m.albedo_color)
 		):
 			continue

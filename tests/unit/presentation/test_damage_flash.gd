@@ -85,6 +85,28 @@ func test_shots_share_one_kept_material_per_look() -> void:
 	assert_same(second.material_override, mat, "the next shot reuses the kept material")
 
 
+func test_a_hostile_shot_has_a_dark_rim_around_its_core() -> void:
+	var s := _setup()
+	var w: World = s[0]
+	var reader: WorldReader = s[1]
+	var views: ActorViews = s[2]
+	w.queue_projectile(2, ActorStore.TEAM_ENEMY, Vector2(0, 5), Vector2(0.1, 0), 0, 0.1, 3, 0)
+	w.step(InputFrame.new())
+	views.sync(reader)
+	var node := views.projectile_node(w.projectiles.ids[0])
+	var core := node.get_child(0) as MeshInstance3D
+	var rim := node.get_node("Rim") as MeshInstance3D
+	var cs: Vector3 = (core.mesh as BoxMesh).size
+	var rs: Vector3 = (rim.mesh as BoxMesh).size
+	assert_true(rs.x > cs.x and rs.y > cs.y and rs.z > cs.z, "the rim encloses the core")
+	var rm := rim.material_override as StandardMaterial3D
+	assert_eq(
+		rm.cull_mode, BaseMaterial3D.CULL_FRONT, "only its far faces: the core shows in front"
+	)
+	assert_lt(rm.albedo_color.get_luminance(), 0.15, "dark")
+	assert_gt((core.material_override as StandardMaterial3D).emission_energy_multiplier, 3.0)
+
+
 func test_kill_shards_reuse_their_material() -> void:
 	var s := _setup()
 	var w: World = s[0]
