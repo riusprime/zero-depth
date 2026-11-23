@@ -10,6 +10,8 @@ static func build(main: Main) -> Hud:
 	if main.codex != null and main.codex_recorder.enabled:  # "New: ..." only for enemies this profile hasn't met
 		hud.phase_hud.set_known_kinds(main.codex_catalog().known_kinds(main.codex))
 	hud.minimap.state.preset = main.saves.rooms.duplicate()  # The rooms already entered
+	if main.view != null and main.view.door_runes != null:  # Their runes dim for those rooms too
+		main.view.door_runes.seed_visited(main.saves.rooms)
 	main.ui.add_child(hud)
 	main.ui.move_child(hud, 0)
 	main.teach = TeachCues.new()
