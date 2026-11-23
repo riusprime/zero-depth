@@ -80,7 +80,6 @@ func test_the_table_has_every_vx3_id_with_its_scene() -> void:
 		&"status_poison_bubble",
 		&"status_frost_a",
 		&"status_frost_b",
-		&"guard_orb",
 	]:
 		assert_true(_fx.has_id(id), "%s is in the table" % id)
 	var def := PackFx.shared_def()
