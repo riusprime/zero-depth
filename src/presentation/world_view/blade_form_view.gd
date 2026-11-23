@@ -244,13 +244,14 @@ func _band_mesh(
 		var t1 := lerpf(a0, a1, float(k + 1) / ARC_SEGMENTS)
 		var d0 := Vector2(cos(t0), sin(t0))
 		var d1 := Vector2(cos(t1), sin(t1))
+		# Clockwise seen from above for a0 < a1 (the pack rim shader culls back faces)
 		for pair: Array in [
 			[d0 * r0, inner],
+			[d1 * r1, outer],
 			[d0 * r1, outer],
-			[d1 * r1, outer],
 			[d0 * r0, inner],
-			[d1 * r1, outer],
 			[d1 * r0, inner],
+			[d1 * r1, outer],
 		]:
 			verts.append(SimPlane.to_3d(centre + (pair[0] as Vector2), HEIGHT))
 			# The band seen as the rim of a disc (the rim material's masks are radial), 0.5 at its centre

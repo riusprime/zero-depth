@@ -165,3 +165,21 @@ func test_a_flying_slash_is_a_crescent_as_wide_as_its_bolt() -> void:
 	var mat := mesh.surface_get_material(0) as ShaderMaterial
 	assert_not_null(mat, "the pack's shader")
 	assert_eq(Color(mat.get_shader_parameter(&"secondary_color")), Color.RED, "in its colour")
+
+
+## The pack shaders cull back faces: every triangle of a crescent and a ghost slash (both ways) faces the camera
+## above (clockwise seen from above), or the shape is never drawn.
+func test_crescents_and_ghosts_face_the_camera() -> void:
+	var view: BladeFormView = add_child_autofree(BladeFormView.new())
+	var meshes: Array[ArrayMesh] = [
+		view._bake_wave([BladeFormView.SHAPE_CRESCENT, 0.6, Color.WHITE]),
+		view._bake(Vector4(BladeFormView.SHAPE_GHOST, 0.8, 1.2, 3.0)),
+		view._bake(Vector4(BladeFormView.SHAPE_GHOST_MIRROR, 0.8, 1.2, 3.0)),
+	]
+	for m in meshes:
+		var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var away := 0
+		for k in range(0, v.size(), 3):
+			if (v[k + 1] - v[k]).cross(v[k + 2] - v[k]).y > 0.0001:  # a flat sliver at a tip draws nothing either way
+				away += 1
+		assert_eq(away, 0, "no triangle turned away from the camera")

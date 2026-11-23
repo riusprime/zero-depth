@@ -4,7 +4,8 @@ extends SceneTree
 ## to the wave's last metre, so the crescent is seen leaving the spin, flying through the row and ending.
 ## Needs a renderer (no --headless); run it off screen:
 ##   godot --path . --position -10000,-10000 --audio-driver Dummy --resolution 1600x900 -s scripts/shots/blade_slash.gd
-## Writes build/shots/v0125_slash/ (or out=<folder>) and prints each path.
+## Writes build/shots/v0125_slash/ (or out=<folder>) and prints each path. cards=<id,id> holds those cards too
+## (cards=double_slash shows its ghost slashes); their names prefix the files.
 
 const SIZE := Vector2i(1200, 900)
 const SETTLE := 4
@@ -21,6 +22,8 @@ var _wait := 12
 var _stage := 0
 var _frame := 0
 var _since := 0
+var _prefix := ""
+var _ghost_saved := false
 
 
 func _initialize() -> void:
@@ -43,6 +46,20 @@ func _initialize() -> void:
 	ContentCompiler.apply_build(t, repo.get_def(&"build", &"blade"))
 	_world = World.new(5, t)
 	_world.dummy_speed = 0.0
+	if args.has("cards"):  # the run's tables, as the playground has them, so a card can be held
+		_world.set_item_tables(ContentCompiler.compile_items(repo))
+		_world.wand_table = WandCompiler.from_repo(repo)
+		_world.blade_table = BladeCompiler.from_repo(repo)
+		_world.slot_table = WandCompiler.slots(repo, _world.item_tables)
+		_world.pair_table = WandCompiler.pairs(repo)
+	for id in String(args.get("cards", "")).split(",", false):
+		for k in _world.item_tables.size():
+			if _world.item_tables[k].id == StringName(id):
+				_world.add_item(k)
+	_prefix = String(args.get("cards", "")).replace(",", "_")
+	if _prefix != "":
+		_prefix += "_"
+		_world.add_dummy(Vector2(1.4, 0.0), 0.35, 5000)  # in the swing's reach: a card that needs a hit fires
 	for x in [3.0, 4.5]:
 		_world.add_dummy(Vector2(x, 0.0), 0.35, 5000)
 	_world.step(InputFrame.new())
@@ -82,6 +99,18 @@ func _to_the_spin_hit() -> bool:
 	return false
 
 
+## Swings once and ticks until BladeFormView draws a ghost slash (a held card's), two ticks into it.
+func _to_a_ghost() -> bool:
+	_tick(InputFrame.PRIMARY)
+	for k in 40:
+		_tick()
+		if _root.blade_forms.drawn.has(&"ghost"):
+			_tick()
+			_tick()
+			return true
+	return false
+
+
 func _waves() -> int:
 	var n := 0
 	for i in _world.projectiles.size():
@@ -96,7 +125,16 @@ func _process(_delta: float) -> bool:
 		_wait -= 1
 		return false
 	match _stage:
+		-1:
+			_save_as(_dir + _prefix + "ghosts.png", "the first swing's ghost slashes")
+			_stage = 0
 		0:
+			if _prefix != "" and not _ghost_saved:
+				_ghost_saved = true
+				if _to_a_ghost():
+					_stage = -1
+					_wait = SETTLE
+					return false
 			if not _to_the_spin_hit():
 				push_error("blade_slash: the finisher threw no wave")
 				quit(1)
@@ -124,7 +162,7 @@ func _advance_to(after: int) -> void:
 func _save() -> void:
 	var img := _vp.get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)
-	var path := _dir + "slash_after%02d.png" % AFTER[_frame]
+	var path := _dir + _prefix + "slash_after%02d.png" % AFTER[_frame]
 	img.save_png(path)
 	print(
 		(
@@ -135,5 +173,17 @@ func _save() -> void:
 				_waves(),
 				_root.blade_forms.drawn
 			]
+		)
+	)
+
+
+func _save_as(path: String, what: String) -> void:
+	var img := _vp.get_texture().get_image()
+	img.convert(Image.FORMAT_RGB8)
+	img.save_png(path)
+	print(
+		(
+			"blade_slash: %s  %s, drawn %s"
+			% [ProjectSettings.globalize_path(path), what, _root.blade_forms.drawn]
 		)
 	)
