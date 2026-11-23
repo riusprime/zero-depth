@@ -38,6 +38,8 @@ var profile: ProfileStore
 var caption_text := ""
 ## Captions follow the profile's "captions" setting; tests may force them.
 var captions_forced := -1
+## Returns whether the game is paused (Main sets it); the proximity loops go quiet while it does.
+var paused_source := Callable()
 
 var _reader: WorldReader
 var _now := 0.0
@@ -171,6 +173,7 @@ func _process(delta: float) -> void:
 func advance(delta: float) -> void:
 	_now += delta
 	_bank.poll()
+	proximity.quiet = paused_source.is_valid() and paused_source.call()
 	proximity.advance(delta)
 	var duck_target := DUCK_DB if _now < _duck_until else 0.0
 	_duck_db = move_toward(_duck_db, duck_target, DUCK_RATE_DB * delta)

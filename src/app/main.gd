@@ -479,6 +479,7 @@ func _floor_live(nodes: Dictionary) -> void:
 	achievement_tracker.attach(driver.reader)  # And the achievements
 	audio.attach(driver.reader, biome.id)
 	driver.ticked.connect(audio.sync.bind(driver.reader))
+	audio.paused_source = func() -> bool: return driver.paused
 	_hud = Hud.new()
 	_hud.minimap.state.preset = saves.rooms.duplicate()  # The rooms already entered
 	ui.add_child(_hud)
