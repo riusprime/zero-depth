@@ -123,6 +123,10 @@ static func compile_player(def: PlayerDefinition) -> PlayerTable:
 	t.bolt_life_ticks = SimTick.seconds_to_ticks(p.bolt_life_seconds)
 	t.hit_push_m = p.hit_push_m
 	t.finisher_push_m = p.finisher_push_m
+	t.finisher_wave_range_m = p.finisher_wave_range_m
+	t.finisher_wave_width_m = p.finisher_wave_width_m
+	t.finisher_wave_speed = p.finisher_wave_speed_mps / SimTick.TICKS_PER_SECOND
+	t.finisher_wave_permille = p.finisher_wave_permille
 	t.bolt_push_m = p.bolt_push_m
 	t.bolt_crit_push_m = p.bolt_crit_push_m
 	return t
@@ -445,11 +449,14 @@ static func apply_utility(t: PlayerTable, def: UtilityDefinition) -> PlayerTable
 		t.utility = PlayerTable.Utility.NONE
 		return t
 	match def.kind:
-		UtilityDefinition.Kind.GUARD:
-			t.utility = PlayerTable.Utility.GUARD
-			t.guard_half_arc = degrees_to_units(def.guard_arc_degrees * 0.5)
-			t.guard_mult_permille = int(round(def.guard_multiplier * 1000.0))
-			t.guard_move_permille = int(round(def.guard_move_multiplier * 1000.0))
+		UtilityDefinition.Kind.BUBBLE:
+			t.utility = PlayerTable.Utility.BUBBLE
+			t.bubble_absorb = def.bubble_absorb
+			t.bubble_ticks = maxi(1, SimTick.seconds_to_ticks(def.bubble_seconds))
+			t.bubble_cooldown_ticks = SimTick.seconds_to_ticks(def.bubble_cooldown_seconds)
+			t.bubble_pulse_damage = def.bubble_pulse_damage
+			t.bubble_pulse_radius_m = def.bubble_pulse_radius_m
+			t.bubble_push_m = def.bubble_push_m
 		UtilityDefinition.Kind.BLINK:
 			t.utility = PlayerTable.Utility.BLINK
 			t.blink_range_m = def.blink_range_m
@@ -521,7 +528,7 @@ static func compile_item(def: ItemDefinition, repo: ContentRepository = null) ->
 	t.name_key = def.name_key
 	t.desc_key = def.desc_key
 	t.rarity = def.rarity
-	var needs := {&"guard": PlayerTable.Utility.GUARD, &"blink": PlayerTable.Utility.BLINK}
+	var needs := {&"bubble": PlayerTable.Utility.BUBBLE, &"blink": PlayerTable.Utility.BLINK}
 	t.requires_utility = needs.get(def.requires_utility, -1)
 	t.requires_weapon = WEAPON_BITS.get(def.requires_weapon, 0)
 	t.requires_ability = ItemDefinition.ability_kind(def.requires_ability)  # v0.5.0 CP
@@ -581,8 +588,6 @@ static func _compile_item_engines(def: ItemDefinition, t: ItemTable) -> void:
 	t.spread_radius_m = def.spread_radius_m
 	t.chill_bonus_permille = def.chill_bonus_permille
 	t.frozen_bonus_permille = def.frozen_bonus_permille
-	t.charge_max = def.charge_max
-	t.charge_bonus_permille = def.charge_bonus_permille
 	# Overclock heat.
 	t.requires_heat = (
 		def.kind

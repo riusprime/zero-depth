@@ -9,7 +9,7 @@ func test_all_data_validates() -> void:
 	assert_eq(repo.count(&"player"), 1)
 	assert_eq(repo.count(&"biomes"), 5)  # v0.7.5 NB1: Frozen Shore; NB2: Starfall
 	assert_eq(repo.count(&"credits"), 1)
-	assert_eq(repo.count(&"utility"), 2, "guard and blink")
+	assert_eq(repo.count(&"utility"), 2, "bubble and blink")
 
 
 ## A release build skips the first-load check; the next debug load of the same root still makes it.

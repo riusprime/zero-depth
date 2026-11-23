@@ -20,7 +20,6 @@ const IDS: Array[StringName] = [
 	&"phase_strike",
 	&"wildfire",
 	&"cold_snap",
-	&"bulwark",
 	&"heat_sink",
 	&"thermal_edge",
 	&"meltdown",
@@ -142,22 +141,6 @@ static func _engine_shapes(id: StringName) -> Array:
 				var dir := Vector2(cos(a), sin(a)) * 0.3
 				out.append(_line([c - dir, c + dir], 0.07))
 			return out
-		&"bulwark":
-			return [
-				_poly(
-					[
-						Vector2(0.5, 0.06),
-						Vector2(0.86, 0.18),
-						Vector2(0.82, 0.58),
-						Vector2(0.5, 0.94),
-						Vector2(0.18, 0.58),
-						Vector2(0.14, 0.18),
-					]
-				),
-				_circle(Vector2(0.34, 0.4), 0.07, 0.0, true),
-				_circle(Vector2(0.5, 0.4), 0.07, 0.0, true),
-				_circle(Vector2(0.66, 0.4), 0.07, 0.0, true),
-			]
 		&"heat_sink", &"thermal_edge", &"meltdown":
 			return _heat_icon(id)
 	return gem()

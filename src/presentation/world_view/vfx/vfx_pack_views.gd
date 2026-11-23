@@ -2,7 +2,7 @@ class_name VfxPackViews
 extends RefCounted
 ## VFX_PACK R19-R26, R28-R30, R41; the owner's purchased Binbun pack through PackFx: the pack's version of
 ## the VfxLayer's zones (fire, frost, venom and bleed patches), rings, element bursts (frost, shatter, venom, bleed,
-## Wildfire), the statuses on an enemy (burn, poison, frost) and Bulwark's guard orbs. The layer asks first; every
+## Wildfire), the statuses on an enemy (burn, poison, frost). The layer asks first; every
 ## function says whether the pack drew it, and the layer draws its old sprites when it did not (no PackFx, or no room
 ## in the effect's family). The layer's own lights, floor marks and budgets stay (VfxLayer, VfxCore). Cosmetic only.
 ## - Held effects (a patch, a ring, a status, an orb) are touched every frame they should be there (PackHold) and go
@@ -70,10 +70,6 @@ const BUBBLE_TICKS := 70.0
 const FLAME_PER_M := 0.8
 const MIST_PER_M := 0.7
 const MIST_LIFT := 1.0
-## The guard orbs: how many circle the body, and their scale. was 0.07 (the orb's 2 m star flare drew
-## at full size whatever the scale, W3-S20; at 0.07 it is 0.14 m); 0.25 draws a ~0.5 m gold orb.
-const ORBS := 3
-const ORB_SCALE := 0.25
 ## The element each effects kind is drawn in (the pack's effects take ElementLooks' colours).
 const KIND_ELEMENT := {
 	&"fire": &"ember",
@@ -398,22 +394,3 @@ func frost(p: Vector3, r: float, sd: int) -> bool:
 		)
 		!= null
 	)
-
-
-## Bulwark's guard orbs: `charges` orbs circling the body, held. Returns how many the pack draws.
-func guard(p: Vector3, r: float, charges: int, sd: int) -> int:
-	var gold := ItemLooks.status_color(&"guard")
-	var cols := {
-		&"primary": gold, &"secondary": gold.lightened(0.5), &"tertiary": gold.darkened(0.3)
-	}
-	var packed := 0
-	for k in mini(charges, ORBS):
-		var a := layer.now() / 60.0 * 3.0 + TAU * k / ORBS
-		var at := p + Vector3(cos(a) * (r + 0.35), 0.7, sin(a) * (r + 0.35))
-		if (
-			status_holds.touch(skey(sd, 10 + k), &"guard_orb", &"status", at, ORB_SCALE, cols)
-			== null
-		):
-			break
-		packed += 1
-	return packed

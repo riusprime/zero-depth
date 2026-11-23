@@ -14,7 +14,7 @@ static func run(
 	floor_index: int,
 	floor_ticks: int,
 	boss_ticks: int,
-	utility: StringName = &"guard"
+	utility: StringName = &"bubble"
 ) -> Dictionary:
 	var w := FightLab.floor_world(run_seed, floor_index, utility)
 	var bot := FightBot.new(run_seed * 31 + floor_index)

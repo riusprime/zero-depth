@@ -159,11 +159,11 @@ static func drift_of(w: World, i: int) -> Vector2:
 
 
 ## The hero's own run speed now (metres a tick): what World's walk gives a full push of the stick (the build's
-## speed, the overheat stall, a curse, the beam, a hazard's drag, the guard).
+## speed, the overheat stall, a curse, the beam, a hazard's drag).
 static func run_speed(w: World) -> float:
 	var speed := ItemProcs.move_speed(w) * Heat.move_factor(w) * Curses.move_factor(w)
 	speed *= Laser.move_factor(w) * BossHazard.move_factor(w)
-	return speed * w.player.guard_move_permille / 1000.0 if w.guarding() else speed
+	return speed
 
 
 ## How fast boss i's tide attack moves the hero in part `ph` (metres a tick, before the body gap and the wall rule):

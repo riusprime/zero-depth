@@ -21,8 +21,9 @@ extends ContentDef
 ##   period_seconds; `damage` per touch, once per enemy every hit_seconds.
 ## - BLINK (utility button): the v0.3.0 blink (range_m, level_cooldown, duration_seconds of iframes) with a landing
 ##   shock of `damage` in radius_m x level_radius; level_extra = charges.
-## - AEGIS (utility button): the guard (guard numbers from the player table); level_extra = the guard-charge cap,
-##   `damage` = each charge's bonus to the next swing, in per mille.
+## - AEGIS (utility button): a press raises the bubble (Aegis): level_extra = the damage it absorbs, lasting
+##   duration_seconds, level_cooldown between presses; it ends in a pulse of `damage` in radius_m that pushes each
+##   enemy range_m metres away.
 ## Three auto abilities that feed the v0.3.0 status engines (Engines). `engine_item` names the item whose
 ## engine numbers (threshold, how long stacks last, the DoT or discharge, the freeze) the ability's status uses when no
 ## owned item brings stronger ones; level_extra = the status stacks each hit adds.
@@ -193,6 +194,13 @@ func validate() -> Array[ValidationIssue]:
 		Kind.BLINK:
 			check_positive(issues, "range_m", range_m)
 			check_positive(issues, "level_cooldown[0]", level_cooldown[0])
+		Kind.AEGIS:
+			check_positive(issues, "duration_seconds", duration_seconds)
+			check_positive(issues, "radius_m", radius_m)
+			check_positive(issues, "damage", damage)
+			for k in MAX_LEVEL:
+				check_positive(issues, "level_extra[%d]" % k, level_extra[k])
+				check_positive(issues, "level_cooldown[%d]" % k, level_cooldown[k])
 		Kind.ARC_FIELD:
 			check_positive(issues, "radius_m", radius_m)  # The field
 			check_positive(issues, "duration_seconds", duration_seconds)

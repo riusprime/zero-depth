@@ -174,9 +174,6 @@ func test_the_statuses_rest_with_none_on_the_floor_and_wake_on_the_first() -> vo
 	for k in 60:
 		fx.sync(r)
 	assert_eq(fx.worked, worked, "back at rest")
-	w.guard_charges = 2
-	fx.sync(r)
-	assert_eq(fx.shown(w.actors.ids[0], &"orbs"), 2, "the hero's guard charges wake it too")
 
 
 func test_a_shard_burst_makes_no_node_a_gem() -> void:

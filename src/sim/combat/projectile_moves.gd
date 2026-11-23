@@ -154,8 +154,11 @@ static func pierce(w: World, pi: int, k: int, from: Vector2) -> bool:
 	var out := from + dir * (along + sqrt(maxf(0.0, reach * reach - perp2)))
 	p.pos_x[pi] = out.x
 	p.pos_y[pi] = out.y
+	var spent := roundi(Kin.length(out - from) / speed)
 	if p.ret[pi] == 1 and Glaive.is_disc(w, pi):  # The push spends the disc's flight (it turns 7 m out)
-		p.life[pi] = maxi(1, p.life[pi] - roundi(Kin.length(out - from) / speed))
+		p.life[pi] = maxi(1, p.life[pi] - spent)
+	elif BladeWave.is_wave(w, pi):  # And a finisher wave's: at 0 it ends there (ProjectileContacts)
+		p.life[pi] -= spent
 	return true
 
 

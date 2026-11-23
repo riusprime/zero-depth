@@ -86,7 +86,7 @@ static func available(
 	return left
 
 
-## The item works with the player's utility (Bulwark needs the guard) and weapon (a Gun run
+## The item works with the player's utility (ItemTable.requires_utility) and weapon (a Gun run
 ## is never offered blade items, nor a Blade run bolt items), and a heat item only in a world with heat.
 ## An ability mod only while the player owns its ability. never a retired v0.6 card.
 ## Never a card the run's attack form can't use (AttackSlots.usable: the form × card table).

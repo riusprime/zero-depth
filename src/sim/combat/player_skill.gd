@@ -75,7 +75,6 @@ static func ready(w: World) -> bool:
 		and w.kit.skill_t == 0
 		and w.swing_t == 0
 		and not w.is_dashing()
-		and not w.guarding()
 		and not w.player_dead()
 		and Heat.can_attack(w)
 		and not Curses.stunned(w)

@@ -14,6 +14,17 @@ var shock_pending := -1
 var shock_tick := -1
 var shock_pos := Vector2.ZERO
 var shock_r := 0.0
+## Aegis, the bubble: what it still absorbs and held when raised, the ticks it was raised and ends (-1 = none up),
+## the cooldown left, and for the views the last absorbed hit's tick and the last pulse (tick, where, radius).
+var bubble_hp := 0
+var bubble_max := 0
+var bubble_start := -1
+var bubble_end := -1
+var bubble_cd := 0
+var bubble_hit_tick := -1
+var bubble_pulse_tick := -1
+var bubble_pulse_pos := Vector2.ZERO
+var bubble_pulse_r := 0.0
 ## Drone Buddy: each drone's position, ticks to its next shot and the tick it last fired.
 var drone_pos := PackedVector2Array()
 var drone_cd := PackedInt32Array()
@@ -175,8 +186,14 @@ func touched() -> bool:
 		or regen_tick != -1
 		or echo_at != -1
 		or echo_tick != -1
+		or touched_bubble()
 		or touched_ab()
 	)
+
+
+## Any bubble field away from its default (a world that never raised one hashes as before).
+func touched_bubble() -> bool:
+	return bubble_start != -1 or bubble_cd != 0 or bubble_pulse_tick != -1
 
 
 ## Any v0.4.0 AB field away from its default.
@@ -233,6 +250,13 @@ func hash_into(h: StateHasher) -> void:
 	h.add_f32s(blast_r)
 	h.add_ints(orbit_ids)
 	h.add_ints(orbit_next)
+	if touched_bubble():
+		for v in [bubble_hp, bubble_max, bubble_start, bubble_end, bubble_cd, bubble_hit_tick]:
+			h.add_int(v)
+		h.add_int(bubble_pulse_tick)
+		h.add_f32(bubble_pulse_pos.x)
+		h.add_f32(bubble_pulse_pos.y)
+		h.add_f32(bubble_pulse_r)
 	if not touched_ab():
 		return
 	for v in [arc_tick, arc_super, nova_tick, trail_tick, storm_tick, dance_until, wing_next]:

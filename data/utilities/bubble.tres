@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_util")
 kind = 0
-name_key = &"UTIL_GUARD"
-desc_key = &"UTIL_GUARD_DESC"
-id = &"guard"
+name_key = &"UTIL_BUBBLE"
+desc_key = &"UTIL_BUBBLE_DESC"
+id = &"bubble"

@@ -129,11 +129,13 @@ const ITEMS: Array[StringName] = [
 	&"shared_stress_mark",
 ]
 
-## The item cards deleted in O1: id -> [ItemTable.kind, ItemTable.rarity, ItemTable.requires_weapon] (WandMigration
-## refunds an unmatched card at its rarity's salvage price; the weapon picks its migration row).
+## The deleted item cards (O1's, and Bulwark with the hold guard it fed): id -> [ItemTable.kind, ItemTable.rarity,
+## ItemTable.requires_weapon] (WandMigration refunds an unmatched card at its rarity's salvage price; the weapon
+## picks its migration row).
 const RETIRED_ITEMS := {
 	&"afterimage": [30, 1, 0],
 	&"barbed_bolts": [20, 0, 2],
+	&"bulwark": [23, 1, 1],
 	&"cinder_shot": [16, 0, 2],
 	&"cluster_payload": [27, 1, 0],
 	&"conductor": [18, 1, 1],

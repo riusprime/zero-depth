@@ -4,9 +4,8 @@ extends RefCounted
 ## Engines and named combos (v0.3.0 PLAN L8, step G; BLUEPRINT §D). Statuses that stack and come back every fight:
 ## burn (Ember Edge, Cinder Shot, Wildfire), shock (Static Chain, Overcharge, Conductor: at the threshold it
 ## discharges a chain and resets), bleed (Serrated Edge, Barbed Bolts: a DoT; a dash through the enemy bursts every
-## stack), frost (Frost Core, Glacial Edge, Cold Snap: at the threshold it freezes, never a freeze-immune actor) and
-## guard charges (Bulwark: guard blocks store charges, the next swing spends them). Owning both items of a combo
-## (ComboTable) adds its effect.
+## stack) and frost (Frost Core, Glacial Edge, Cold Snap: at the threshold it freezes, never a freeze-immune actor).
+## Owning both items of a combo (ComboTable) adds its effect.
 ##
 ## The loop rules (SIM_CONTRACTS §7–§8), all enforced here:
 ## - DoT never procs: tick_dot emits DAMAGE only, and on_hit ignores DOT; payoff hits (PAYOFFS) never add stacks.
@@ -27,7 +26,6 @@ const EFFECT_BLEED_BURST := &"bleed_burst"
 const EFFECT_FROST := &"frost"
 const EFFECT_FREEZE := &"freeze"
 const EFFECT_COLD_SNAP := &"cold_snap"
-const EFFECT_BULWARK := &"bulwark"
 const EFFECT_SHATTER_DASH := &"shatter_dash"
 const EFFECT_BLOOD_HARVEST := &"blood_harvest"
 const EFFECT_SPIKED_PHASE := &"spiked_phase"
@@ -447,30 +445,6 @@ static func attacker_mult(w: World, target: int, owner_id: int) -> int:
 	if a.frost_stacks[target] > 0:
 		return 1000 + m.chill_bonus_permille
 	return 1000
-
-
-# --- Guard charges (Bulwark) ----------------------------------------------------------------------------------
-## The guard reduced a hit from `owner_id` (root `root`): store a charge.
-static func on_guard_block(w: World, _owner_id: int, root: int) -> void:
-	if w.player_dead():
-		return
-	var cap := Abilities.charge_max(w)  # Aegis stores charges like Bulwark
-	if cap > 0 and w.guard_charges < cap:
-		w.guard_charges += 1
-		_status(w, 0, root, w.guard_charges, EFFECT_BULWARK)
-
-
-## A swing starts: it takes every stored guard charge.
-static func on_swing_start(w: World) -> void:
-	w.swing_charges = w.guard_charges
-	w.guard_charges = 0
-
-
-## A swing's damage with the guard charges it took: × (1 + charges × bonus / 1000).
-static func charged_damage(w: World, dmg: int) -> int:
-	if w.swing_charges <= 0:
-		return dmg
-	return dmg * (1000 + w.swing_charges * Abilities.charge_bonus(w)) / 1000
 
 
 # --- Dash passes (bleed burst, Cold Snap, Shatter Dash) -------------------------------------------------------

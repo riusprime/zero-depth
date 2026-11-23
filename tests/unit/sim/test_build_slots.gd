@@ -63,7 +63,7 @@ func test_what_takes_a_slot() -> void:
 		assert_true(BuildSlots.is_modifier(w, _it(w, id)), "%s is a modifier" % id)
 	for id: StringName in [&"combo_sword", &"pulse_gun", &"blink", &"aegis"]:
 		assert_false(BuildSlots.is_modifier(w, _ab(w, id)), "%s takes no slot" % id)
-	for id: StringName in [&"momentum", &"executioner", &"bulwark", &"kinetic_dash", &"wildfire"]:
+	for id: StringName in [&"momentum", &"executioner", &"kinetic_dash", &"wildfire"]:
 		assert_false(BuildSlots.is_modifier(w, _it(w, id)), "item %s takes no slot" % id)
 	assert_false(BuildSlots.is_modifier(w, Offers.stat_code(0, 0)), "a stat card takes no slot")
 

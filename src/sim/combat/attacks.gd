@@ -3,7 +3,7 @@ class_name Attacks
 extends RefCounted
 ## docs/design/MODIFIER_ENGINE.md §7; SIM_CONTRACTS §5b: the one entry point that runs an attack from
 ## its compiled spec. The weapon drivers keep their timing (PlayerKit: the combo's ticks, the shot period; PlayerSkill:
-## the lunge), compute the damage with the runtime factors (the build's per mille, Overcharge, Momentum, Bulwark, the
+## the lunge), compute the damage with the runtime factors (the build's per mille, Overcharge, Momentum, the
 ## gamble shrine) and call launch(spec, ctx) at the moment the attack happens. The shape tests here are the ones the
 ## views' forecasts read too (EI-07).
 ##

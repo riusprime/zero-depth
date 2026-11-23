@@ -344,7 +344,6 @@ func _avatar(shot: bool) -> PlayerAvatar:
 				"swing_ticks": 1,
 				"swing_angle": 0,
 				"combo": 0,
-				"guarding": false,
 				"dead": false,
 				"gun": true,
 				"shooting": true,

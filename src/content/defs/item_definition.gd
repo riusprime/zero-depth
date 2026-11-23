@@ -104,7 +104,7 @@ const SLOT_CATEGORIES: Array[StringName] = [&"free", &"form", &"pattern", &"seco
 
 @export var kind := Kind.LONG_EDGE
 @export var rarity := Rarity.COMMON
-## The utility the item needs to do anything: a UtilityDefinition id (&"guard", &"blink"), or empty for
+## The utility the item needs to do anything: a UtilityDefinition id (&"bubble", &"blink"), or empty for
 ## any. Altars and chests never offer an item whose utility you didn't choose.
 @export var requires_utility: StringName = &""
 ## The weapon the item feeds: a BuildDefinition weapon id (&"blade", &"gun"), or empty for any. A run
@@ -191,9 +191,6 @@ const SLOT_CATEGORIES: Array[StringName] = [&"free", &"form", &"pattern", &"seco
 ## Cold Snap: your hits on chilled (frost stacks) and frozen enemies deal × (1 + bonus / 1000).
 @export var chill_bonus_permille := 0
 @export var frozen_bonus_permille := 0
-## Bulwark: guard charges stored at most, and the swing bonus per charge spent.
-@export var charge_max := 0
-@export var charge_bonus_permille := 0
 # --- Overclock heat (v0.3.0 L18; Heat).
 ## Heat Sink: vent blasts deal × (1 + bonus / 1000) and reach × (1 + radius bonus / 1000).
 @export var vent_damage_bonus_permille := 0
@@ -315,10 +312,10 @@ func validate() -> Array[ValidationIssue]:
 				&"range", resource_path, "rarity is common, rare, epic or legendary"
 			)
 		)
-	if not requires_utility in [&"", &"guard", &"blink"]:
+	if not requires_utility in [&"", &"bubble", &"blink"]:
 		issues.append(
 			ValidationIssue.new(
-				&"range", resource_path, "requires_utility is empty, guard or blink"
+				&"range", resource_path, "requires_utility is empty, bubble or blink"
 			)
 		)
 	if requires_weapon != &"" and not BuildDefinition.WEAPON_IDS.has(requires_weapon):
@@ -424,9 +421,6 @@ func _validate_engines(issues: Array[ValidationIssue]) -> void:
 			check_positive(issues, "chill_bonus_permille", chill_bonus_permille)
 			check_positive(issues, "frozen_bonus_permille", frozen_bonus_permille)
 			_check_element_levels(issues)  # Frost's Lv 2 and 3
-		Kind.BULWARK:
-			check_positive(issues, "charge_max", charge_max)
-			check_positive(issues, "charge_bonus_permille", charge_bonus_permille)
 		Kind.HEAT_SINK:
 			check_positive(issues, "vent_damage_bonus_permille", vent_damage_bonus_permille)
 			check_positive(issues, "vent_radius_bonus_permille", vent_radius_bonus_permille)

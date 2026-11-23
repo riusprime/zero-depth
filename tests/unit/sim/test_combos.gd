@@ -215,11 +215,11 @@ func test_slipstream_a_momentum_hit_refunds_the_dash_once_per_window() -> void:
 
 
 # --- All 24 items against enemies -----------------------------------------------------------------------------
-## 5,000 ticks with every item and combo, the guard, real enemies kept at six, walls to bounce off, and a scripted
-## mix of swings, shots, dashes and guarding. Returns [world, LIMIT events, the most events in one tick].
+## 5,000 ticks with every item and combo, the bubble, real enemies kept at six, walls to bounce off, and a scripted
+## mix of swings, shots, dashes and bubbles. Returns [world, LIMIT events, the most events in one tick].
 func _soak(seed_value: int) -> Array:
 	var t := PlayerTable.starting_values()
-	t.utility = PlayerTable.Utility.GUARD
+	t.utility = PlayerTable.Utility.BUBBLE
 	t.hp = 1000000
 	var w := World.new(seed_value, t)
 	w.set_enemy_tables(CombatLab.tables())
@@ -245,8 +245,8 @@ func _soak(seed_value: int) -> Array:
 		if w.actors.size() > 1:
 			aim = Kin.angle_of(w.actors.pos(1) - w.player_pos())
 		var phase := tick % 240
-		var held := S if phase < 120 else (U if phase < 160 else 0)
-		var pressed := 0
+		var held := S if phase < 120 else 0
+		var pressed := U if phase == 120 else 0  # The bubble, once a cycle
 		if phase >= 160 and phase % 8 == 0:
 			pressed = P
 		if tick % 97 == 0:

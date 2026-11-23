@@ -16,9 +16,9 @@ func test_every_item_is_valid() -> void:
 	var repo := _repo()
 	assert_eq(
 		repo.count(&"items"),
-		62,
+		61,
 		(
-			"v0.10.5 O1: the 54 retired cards are gone (their saved indices stay as tombstones)."
+			"v0.10.5 O1: the 54 retired cards are gone (their saved indices stay as tombstones), and Bulwark after them."
 			+ " It was 117: 24 + the three heat items (L18) + four ability mods (v0.5.0 CP) + the M-list's 29 new cards"
 			+ " (Frost Core was one) + 3 legendary (v0.6.0 MX4) + the wand's 4 triggers (v0.6.5 WN1)"
 			+ " + the Gun pool's 12 new cards (v0.6.5 WN3; G5, G9, G10, G16 are M-list cards)"

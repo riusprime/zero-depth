@@ -185,14 +185,12 @@ func test_a_combo_owned_on_floor_one_is_active_on_floor_two() -> void:
 	var combo := w.combo_tables[first]
 	w.add_item(combo.item_a)
 	w.add_item(combo.item_b)
-	w.guard_charges = 2
 	assert_eq(w.combos_owned, PackedInt32Array([first]), "both items unlock the combo")
 	assert_true(Engines.has_combo(w, combo.effect))
 	r.finish_floor(w)
 	var w2 := _floor_world(r.floor_seed(), r)
 	assert_eq(w2.combos_owned, PackedInt32Array([first]), "the combo came along")
 	assert_true(Engines.has_combo(w2, combo.effect), "and it is active on floor 2")
-	assert_eq(w2.guard_charges, 2, "guard charges carry too")
 	var unlocks := 0
 	for e in w2.events_since(0):
 		if e.kind == SimEvent.Kind.COMBO_UNLOCKED:
@@ -249,7 +247,6 @@ func test_the_boss_room_takes_the_bosses_arena() -> void:
 func test_the_carry_names_its_fields_in_one_place() -> void:
 	assert_has(RunCarry.FIELDS, &"items_owned")
 	assert_has(RunCarry.FIELDS, &"combos_owned")
-	assert_has(RunCarry.FIELDS, &"guard_charges")
 	assert_has(RunCarry.FIELDS, &"shards", "E's shards carry when World has them")
 	var w := CombatLab.world()
 	var c := RunCarry.take(w, 400)

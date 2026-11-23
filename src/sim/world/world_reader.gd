@@ -731,12 +731,12 @@ func projectile_is_void(i: int) -> bool:
 func void_active() -> bool:
 	return VoidShots.active(_w)
 
-
-## Player projectile `i` is a Wave shot (WaveView draws it, not the pulses); the Wave
+## Player projectile `i` is a Wave shot (WaveView draws it, not the pulses) or the Blade finisher's slash wave
+## (BladeFormView draws its crescent); the Wave
 ## shots in flight (WaveShots.read: id, pos, dir, half width, depth); the run's Gun shot is the Wave; the wisps round
 ## the hero (Wisps.read: pos, angle, wait, period; empty without the Wisps card).
 func projectile_is_wave(i: int) -> bool:
-	return WaveShots.is_wave_projectile(_w, i)
+	return WaveShots.is_wave_projectile(_w, i) or BladeWave.is_wave(_w, i)
 
 
 func wave_shots() -> Array[Dictionary]:
@@ -801,21 +801,18 @@ func utility() -> int:
 	return Abilities.utility(_w)
 
 
-func has_guard() -> bool:
-	return Abilities.utility(_w) == PlayerTable.Utility.GUARD
+func has_bubble() -> bool:
+	return Abilities.utility(_w) == PlayerTable.Utility.BUBBLE
 
 
 func has_blink() -> bool:
 	return Abilities.utility(_w) == PlayerTable.Utility.BLINK
 
 
-func guarding() -> bool:
-	return _w.guarding()
-
-
-## The guard's half arc, the same number Damage checks.
-func guard_half_arc() -> int:
-	return _w.player.guard_half_arc
+## Aegis, the bubble: up, what it still absorbs and held when raised, its start and end ticks, the last absorbed
+## hit's tick, the last pulse (tick, pos, radius) and the cooldown left and total (Aegis.read).
+func bubble() -> Dictionary:
+	return Aegis.read(_w)
 
 
 func blink_cooldown() -> int:
@@ -3164,11 +3161,6 @@ func shock_threshold() -> int:
 
 func frost_threshold() -> int:
 	return _w.item_mods.frost_threshold
-
-
-## Bulwark: guard charges stored now.
-func guard_charges() -> int:
-	return _w.guard_charges
 
 
 ## Owned combos in unlock order, as indices into the combo tables.

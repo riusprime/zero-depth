@@ -92,14 +92,10 @@ func test_blink_and_aegis_are_exclusive_and_drive_the_utility_button() -> void:
 	var w := _world()
 	assert_eq(Abilities.utility(w), PlayerTable.Utility.NONE, "no utility at the start (F11)")
 	assert_true(Abilities.grant(w, _idx(w, AbilityTable.Kind.AEGIS)))
-	assert_eq(Abilities.utility(w), PlayerTable.Utility.GUARD)
+	assert_eq(Abilities.utility(w), PlayerTable.Utility.BUBBLE)
 	assert_false(Abilities.can_take(w, _idx(w, AbilityTable.Kind.BLINK)), "one utility only")
-	w.step(_f(U, Vector2i.ZERO, U))
-	w.step(_f(0, Vector2i.ZERO, U))
-	assert_true(w.guarding(), "Aegis: holding the utility button guards")
-	assert_eq(Abilities.charge_max(w), 1, "Aegis L1 stores one guard charge")
-	Abilities.grant(w, _idx(w, AbilityTable.Kind.AEGIS))
-	assert_eq(Abilities.charge_max(w), 2, "+1 charge cap per level")
+	w.step(_f(U))
+	assert_true(Aegis.up(w), "Aegis: a press of the utility button raises the bubble")
 
 
 # --- Blink --------------------------------------------------------------------------------------------------

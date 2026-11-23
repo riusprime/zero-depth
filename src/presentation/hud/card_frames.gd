@@ -46,7 +46,6 @@ const TINT := {
 ## Every card in the game → its family. Mods (items), stat cards, abilities.
 const FAMILY_OF := {
 	# Mods
-	&"bulwark": &"damage",
 	&"cold_snap": &"projectile",
 	&"executioner": &"damage",
 	&"frost_core": &"projectile",

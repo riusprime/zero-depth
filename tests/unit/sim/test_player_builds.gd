@@ -191,7 +191,7 @@ func test_shots_go_along_the_aim_while_moving_elsewhere() -> void:
 func _offer_world(build: StringName) -> World:
 	var repo := SharedContent.repo()
 	var t := ContentCompiler.apply_build(PlayerTable.starting_values(), _build(build))
-	t.utility = PlayerTable.Utility.GUARD
+	t.utility = PlayerTable.Utility.BUBBLE
 	var w := World.new(5, t)
 	var items: Array[ItemTable] = []
 	for def: ItemDefinition in repo.all_of(&"items"):
@@ -215,7 +215,6 @@ func test_items_are_tagged_by_weapon_honestly() -> void:
 		[
 			"blade_orbit",  # v0.6.5 WN4: the Blade pool B1–B16 (WAND.md) is Blade-only
 			"blade_storm",  # v0.8.0 BL (BLADE_AUDIT B4)
-			"bulwark",
 			"chain_cut",
 			"counter",
 			"double_slash",
@@ -289,7 +288,7 @@ func test_every_combo_is_reachable_in_some_build() -> void:
 	var heat := ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock"))
 	var reach := {}
 	for build: StringName in [&"blade", &"gun"]:
-		for util in [PlayerTable.Utility.GUARD, PlayerTable.Utility.BLINK]:
+		for util in [PlayerTable.Utility.BUBBLE, PlayerTable.Utility.BLINK]:
 			var w := _offer_world(build)
 			w.player.utility = util
 			Heat.enable(w, heat)

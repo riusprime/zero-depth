@@ -80,7 +80,6 @@ func test_the_table_has_every_vx3_id_with_its_scene() -> void:
 		&"status_poison_bubble",
 		&"status_frost_a",
 		&"status_frost_b",
-		&"guard_orb",
 	]:
 		assert_true(_fx.has_id(id), "%s is in the table" % id)
 	var def := PackFx.shared_def()
@@ -353,7 +352,7 @@ func test_a_burst_with_no_room_draws_the_old_look_for_all_its_frames() -> void:
 	_layer.finish()
 
 
-# --- Statuses on an enemy (R28-R30) and the guard orbs (R41) ------------------------------------------------------
+# --- Statuses on an enemy (R28-R30) --------------------------------------------------------------------------------
 func test_burn_is_a_held_pack_flame_that_follows_the_enemy_and_ends_with_the_status() -> void:
 	var burns: Array[StringName] = [&"status_burn_a", &"status_burn_b", &"status_burn_c"]
 	var asked := 0
@@ -420,22 +419,8 @@ func test_a_full_status_family_draws_the_old_flames_for_the_rest() -> void:
 	assert_gt(_layer.sprites_asked, asked, "the old flame sprites")
 
 
-func test_the_guard_orbs_are_held_pack_orbs_and_go_with_the_charges() -> void:
-	for k in 3:
-		_frame(float(k), func() -> void: _layer.status(Vector3.ZERO, 0.4, {&"guard": 3}, 0, 0.9))
-	assert_eq(_layer.guard_orbs_packed, 3)
-	assert_eq(_live(&"guard_orb").size(), 3)
-	assert_eq(_fx.spawned, 3)
-	_frame(3.0, func() -> void: _layer.status(Vector3.ZERO, 0.4, {&"guard": 1}, 0, 0.9))
-	assert_eq(_live(&"guard_orb").size(), 1, "one charge left, one orb")
-	_frame(4.0, func() -> void: pass)
-	assert_eq(_layer.guard_orbs_packed, 0)
-	assert_eq(_live(&"guard_orb").size(), 0)
-
-
-func test_status_visuals_hide_their_own_orbs_the_pack_draws() -> void:
+func test_status_visuals_send_their_payoffs_to_the_pack() -> void:
 	var src := FileAccess.get_file_as_string("res://src/presentation/world_view/status_visuals.gd")
-	assert_true(src.contains("guard_orbs_packed"), "the boxes yield to the pack's orbs")
 	assert_true(src.contains('fx.burst(&"shatter"'), "the shatter payoff")
 	assert_true(src.contains('fx.burst(&"wildfire"'), "the wildfire payoff")
 

@@ -54,8 +54,6 @@ var frost_ticks := 0
 var freeze_ticks := 0
 var chill_bonus_permille := 0
 var frozen_bonus_permille := 0
-var charge_max := 0
-var charge_bonus_permille := 0
 ## Overclock heat: Heat Sink's vent bonuses add up; Thermal Edge's Hot threshold takes the lowest owned
 ## (0 = none); Meltdown's blast share takes the strongest.
 var vent_damage_bonus_permille := 0
@@ -168,9 +166,6 @@ static func _build_engines(m: ItemMods, t: ItemTable) -> void:
 			m.frost_dash = t.stacks_per_hit
 			m.chill_bonus_permille = t.chill_bonus_permille
 			m.frozen_bonus_permille = t.frozen_bonus_permille
-		ItemTable.Kind.BULWARK:
-			m.charge_max = t.charge_max
-			m.charge_bonus_permille = t.charge_bonus_permille
 	if t.kind in [ItemTable.Kind.GLACIAL_EDGE, ItemTable.Kind.COLD_SNAP]:
 		m.slow_permille = mini(m.slow_permille, t.slow_permille)
 		m.slow_ticks = maxi(m.slow_ticks, t.slow_ticks)

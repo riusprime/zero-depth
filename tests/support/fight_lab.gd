@@ -5,13 +5,13 @@ extends RefCounted
 ## rewards, items and combos). The fighting player is FightBot. Test-side only.
 
 
-## Floor `floor_index` of the run with seed `run_seed`, with utility `utility` (&"guard" or &"blink"). `items`:
+## Floor `floor_index` of the run with seed `run_seed`, with utility `utility` (&"bubble" or &"blink"). `items`:
 ## indices into the compiled items the player starts with (engines and combos follow). `boss_id`: this boss's room
 ## and fight instead of the floor's own (v0.11.0 F8: the arena hazards' real rooms).
 static func floor_world(
 	run_seed: int,
 	floor_index: int,
-	utility: StringName = &"guard",
+	utility: StringName = &"bubble",
 	items: Array = [],
 	boss_id: StringName = &""
 ) -> World:
