@@ -95,14 +95,20 @@ static func _raise(w: World, i: int, q: QuakeTable, area: Rect2, hero_m: float) 
 	var span := area.size - Vector2(inset, inset) * 2.0
 	if span.x < 0.0 or span.y < 0.0:
 		return false
-	var sx := int(span.x * 100.0)
-	var sy := int(span.y * 100.0)
+	var lo := area.position + Vector2(inset, inset)
+	var hi := lo + span
+	if q.max_boss_m > 0.0:
+		# Pillars stay near the boss, so the draw covers only the box that reaches them.
+		var reach := w.actors.radius[i] + q.max_boss_m + q.half_m
+		var c := w.actors.pos(i)
+		lo = Vector2(maxf(lo.x, c.x - reach), maxf(lo.y, c.y - reach))
+		hi = Vector2(minf(hi.x, c.x + reach), minf(hi.y, c.y + reach))
+		if hi.x < lo.x or hi.y < lo.y:
+			return false
+	var sx := int((hi.x - lo.x) * 100.0)
+	var sy := int((hi.y - lo.y) * 100.0)
 	for k in TRIES:
-		var p := (
-			area.position
-			+ Vector2(inset, inset)
-			+ Vector2(w.rng_ai.range_int(0, sx), w.rng_ai.range_int(0, sy)) * 0.01
-		)
+		var p := lo + Vector2(w.rng_ai.range_int(0, sx), w.rng_ai.range_int(0, sy)) * 0.01
 		if _open(w, i, q, p, hero_m):
 			BossSignatures.add_pillar(w, w.actors.ids[i], p, q.half_m, UNTIL - w.tick)
 			return true
@@ -120,9 +126,10 @@ static func _area(w: World, i: int) -> Rect2:
 
 
 ## True when a quake pillar fits at p: as an S1 pillar, with wall_m of clear floor round it, gap_m from the other
-## quake pillars, boss_m from the boss's edge and hero_m from the hero's.
+## quake pillars, boss_m to max_boss_m (when set) from the boss's edge and hero_m from the hero's.
 static func _open(w: World, i: int, q: QuakeTable, p: Vector2, hero_m: float) -> bool:
-	if Kin.length(p - w.actors.pos(i)) < w.actors.radius[i] + q.boss_m + q.half_m:
+	var from_boss := Kin.length(p - w.actors.pos(i)) - w.actors.radius[i] - q.half_m
+	if from_boss < q.boss_m or (q.max_boss_m > 0.0 and from_boss > q.max_boss_m):
 		return false
 	if hero_m > 0.0 and Kin.length(p - w.player_pos()) < w.player.radius_m + hero_m + q.half_m:
 		return false
