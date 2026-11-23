@@ -1076,8 +1076,6 @@ UI_GAIN_HASTE_DAMAGE,+%s%% damage (attack speed past its top),+%s %% de daño (v
 UI_CURSE_ALTAR_OPEN,Touch,Tocar
 ITEM_GUN_THREADLINE,Threadline,Hilo Conector
 ITEM_GUN_THREADLINE_DESC,Shots fired close together are linked by a cutting thread.,Los disparos seguidos quedan unidos por un hilo cortante.
-ITEM_SHARED_FAULTLINE,Faultline,Falla
-ITEM_SHARED_FAULTLINE_DESC,Hits leave cracks; attacking across one makes it erupt.,Los golpes dejan grietas que estallan al cruzarlas.
 ITEM_SHARED_STRESS_MARK,Stress Mark,Marca de Tensión
 ITEM_SHARED_STRESS_MARK_DESC,Nearby enemies show a weak side. Hit it for double damage.,Enemigos cercanos con lado débil. Golpéalo: daño doble.
 UI_SLOT_FORM,Form,Forma

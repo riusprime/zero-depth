@@ -104,7 +104,6 @@ func test_every_wand_and_trigger_card_has_a_category() -> void:
 		[&"gun_twin", LootPacing.Category.ADVANCED],
 		[&"gun_echo", LootPacing.Category.ADVANCED],
 		[&"finisher_plus", LootPacing.Category.ADVANCED],
-		[&"shared_faultline", LootPacing.Category.ADVANCED],
 	]:
 		assert_eq(LootPacing.category(w, _it(w, pair[0])), pair[1], "%s" % pair[0])
 

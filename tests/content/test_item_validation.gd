@@ -16,7 +16,7 @@ func test_every_item_is_valid() -> void:
 	var repo := _repo()
 	assert_eq(
 		repo.count(&"items"),
-		63,
+		62,
 		(
 			"v0.10.5 O1: the 54 retired cards are gone (their saved indices stay as tombstones)."
 			+ " It was 117: 24 + the three heat items (L18) + four ability mods (v0.5.0 CP) + the M-list's 29 new cards"
@@ -25,7 +25,7 @@ func test_every_item_is_valid() -> void:
 			+ " + the Blade pool's 12 new cards (v0.6.5 WN4) + the shared pool's 2 new (v0.6.5 WN5a:"
 			+ " S5 Bleed, S7 Explosive; S1-S4 and S6 are M-list cards) + the 3 legendary triggers (v0.6.5 WN5b)"
 			+ " + the Blade's 2 multiplier cards (v0.8.0 BL: Blade Storm, Riposte Chain) + v0.8.0 RR: Chain Blast"
-			+ " + v0.8.0 RM: Threadline, Faultline, Gravity Stitch, Stress Mark and the two mutations"
+			+ " + v0.8.0 RM: Threadline, Gravity Stitch, Stress Mark and the two mutations"
 			+ " + v0.9.0 LZ, BM, VP, AF1: the Laser, the Bomb, the Void, the Lance, the Scatter"
 			+ " + v0.9.0 AF2: the Glaive, the Seekers"
 			+ " + v0.9.0 AF3: the Wave, the Wisps"

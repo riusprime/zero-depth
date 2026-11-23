@@ -111,7 +111,6 @@ const FAMILY_OF := {
 	&"riposte_chain": &"damage",
 	# The remnant cards and the two mutations (Dodge Imprint and Fracture Bank keep theirs)
 	&"gun_threadline": &"projectile",
-	&"shared_faultline": &"area",
 	&"shared_stress_mark": &"damage",
 	# Stat cards
 	&"area": &"area",

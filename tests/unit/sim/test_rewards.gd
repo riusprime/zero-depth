@@ -143,7 +143,6 @@ func test_the_shipped_data() -> void:
 			"gun_wave",  # v0.9.0 AF3: the Wave form, rare
 			"gun_wisps",  # v0.9.0 AF3: the Wisps form, rare
 			"meltdown",
-			"shared_faultline",
 			"wildfire"
 		],
 		"the rare items (lead, 2026-10-07; Meltdown, v0.3.0 L18; the ability mods, v0.5.0 CP; v0.8.0 RR: Blade Storm is Epic)"

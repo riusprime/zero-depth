@@ -21,7 +21,7 @@ func test_every_modifier_is_discovered_and_valid() -> void:
 	var repo := _repo()
 	assert_eq(
 		repo.count(&"modifiers"),
-		50,
+		49,
 		(
 			"v0.10.5 O1: the retired cards are gone (it was 105, saved indices stay as tombstones)."
 			+ " MX1's 14, MX2's frost_nova and razor_orbit; MX4: the M-list's 29 new (Frost Core was one),"
@@ -29,7 +29,7 @@ func test_every_modifier_is_discovered_and_valid() -> void:
 			+ " v0.6.5 WN3: the Gun pool's 12 new; WN4: the Blade pool's 12 new cards (B3–B11, B13, B14,"
 			+ " B16); WN5a: the shared pool's 2 new (S5 Bleed, S7 Explosive); v0.6.5 WN5b: the 3 legendary"
 			+ " triggers (On Hit, On Kill, On End ×2); v0.8.0 BL: Blade Storm and Riposte Chain; v0.8.0 RR: Chain Blast"
-			+ " + v0.8.0 RM: Threadline, Faultline, Gravity Stitch, Stress Mark and the two mutations"
+			+ " + v0.8.0 RM: Threadline, Gravity Stitch, Stress Mark and the two mutations"
 			+ " + v0.9.0 LZ, BM, VP, AF1: the Laser, the Bomb, the Void, the Lance, the Scatter"
 			+ " + v0.9.0 AF2: the Glaive, the Seekers"
 			+ " + v0.9.0 AF3: the Wave, the Wisps"

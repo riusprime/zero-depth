@@ -9,7 +9,7 @@ extends GutTest
 ## trimmed and plays on.
 
 const W := preload("res://tests/support/mx4_world.gd")
-const TRIGGERS: Array[StringName] = [&"chain_blast", &"shared_faultline", &"shared_stress_mark"]
+const TRIGGERS: Array[StringName] = [&"chain_blast", &"shared_stress_mark"]
 
 
 ## A world of `weapon` with the shipped wand, its slot table and floor `f`'s slots (v0.9.0 FV: 5: eight), holding
@@ -114,8 +114,7 @@ func test_every_live_card_has_the_slot_the_owner_gave_it() -> void:
 		# v0.9.0 VP: the old Void (gravity_well) is retired
 		AttackSlots.ELEMENT:
 		[&"ember_core", &"storm_core", &"frost_core", &"venom_core", &"shared_bleed"],
-		AttackSlots.FREE:
-		[&"shared_faultline", &"shared_stress_mark", &"echo_slash", &"chain_blast"],
+		AttackSlots.FREE: [&"shared_stress_mark", &"echo_slash", &"chain_blast"],
 	}
 	for cat: int in want:
 		for id: StringName in want[cat]:
@@ -231,14 +230,13 @@ func test_the_choice_arrives_as_the_swaps_input_and_a_skip_keeps_the_card_untake
 func test_a_full_wand_asks_for_the_swap_only_for_a_card_whose_slot_has_room() -> void:
 	var w := _world()
 	_take(w, [&"gun_twin", &"gun_pierce", &"gun_homing", &"ember_core", &"storm_core"])
-	_take(w, TRIGGERS)
+	_take(w, TRIGGERS + [&"echo_slash"])
 	assert_true(BuildSlots.full(w), "eight cards, eight slots")
 	assert_false(BuildSlots.needs_swap(w, W.item(w, &"halo_shot")), "a Pattern replaces Twin")
 	for id: StringName in [&"gun_ricochet", &"frost_core"]:
 		assert_true(BuildSlots.needs_swap(w, W.item(w, id)), "%s: choose in its slot" % id)
 	var frost := W.item(w, &"frost_core")
 	assert_eq(Array(AttackSlots.choices(w, frost)), [3, 4], "only the Elements, not any slot")
-	assert_true(BuildSlots.needs_swap(w, W.item(w, &"echo_slash")), "a free card still swaps")
 	assert_false(BuildSlots.take(w, frost, 0), "Twin's slot is not an Element's")
 	assert_true(BuildSlots.take(w, frost, 3))
 	assert_eq(w.mod_slots.size(), 8)

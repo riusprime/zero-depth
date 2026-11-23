@@ -93,7 +93,7 @@ const TRACKS := {
 		["gun_twin:2", "gun_pierce:1"],
 		["gun_twin:3", "gun_pierce:1", "split_shot:1"],
 		["gun_twin:3", "gun_pierce:1", "split_shot:2", "chain_blast:1"],
-		["gun_twin:3", "gun_pierce:1", "split_shot:3", "chain_blast:2", "shared_faultline:1"],
+		["gun_twin:3", "gun_pierce:1", "split_shot:3", "chain_blast:2"],
 	],
 	"gun_void_fire_venom":
 	[
@@ -317,7 +317,6 @@ const GUN_CARDS: Array[StringName] = [
 	&"gun_spiral",
 	&"gun_swirl",
 	&"chain_blast",
-	&"shared_faultline",
 	&"shared_stress_mark",
 	&"ember_core",
 	&"venom_core",
@@ -342,7 +341,6 @@ const BLADE_CARDS: Array[StringName] = [
 	&"finisher_plus",
 	&"riposte_chain",
 	&"chain_blast",
-	&"shared_faultline",
 	&"shared_stress_mark",
 	&"ember_core",
 	&"venom_core",

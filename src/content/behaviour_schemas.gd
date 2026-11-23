@@ -273,10 +273,11 @@ const SCHEMAS := {
 		"shape_params": ["length_m", "speed_mps"],
 	},
 	## The Rock Lurker waits as a boulder (cover) until you come within wake_m (it bursts out with its slam, a disc of
-	## radius_m round it) or hit it; rumble_m is how near you hear it.
+	## radius_m round it) or hit it; rumble_m is how near you hear it. As the last enemy of a sealed room it gives itself
+	## away after hunt_seconds, walking out without its slam.
 	&"rock_lurker":
 	{
-		"params": ["attack_range_m", "cooldown_seconds", "wake_m", "rumble_m"],
+		"params": ["attack_range_m", "cooldown_seconds", "wake_m", "rumble_m", "hunt_seconds"],
 		"shape": 0,
 		"shape_params": ["radius_m"],
 	},
