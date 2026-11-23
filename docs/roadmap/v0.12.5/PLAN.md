@@ -266,3 +266,19 @@ The owner answered each question by choosing from options the lead wrote. Their 
 - The lead merges and runs `bash scripts/ci/seams.sh` from a clean worktree.
 - Goldens change only on purpose. They are named in PROGRESS: steps 1, 11, 12 and 14 move sim hashes.
 - One shot per visible change for the owner. The full suite runs on GitHub on the PR, then the owner's Windows playtest.
+
+## The owner's answers of 2026-11-24
+- **The boss rhythm audit (R1–R31) is approved as proposed.** The owner: "the boss rythm is fine i'll playtest
+  it". Step 30 builds every row. Step 29 (boss HP −12 %) lands with it, since R26 brings each phase's first beat at
+  3 s so shorter fights still show every mechanic.
+- **The card roles use variant B (step 18).** The owner: "Cards B option". Each card gets a corner gem in its role
+  colour, and the role word in that colour leads the rarity line ("Trait · Common"). The theme colours stay on the
+  title and inlay. The Fire-vs-Boost colour is OQ1 in [`OWNER_QUESTIONS.md`](OWNER_QUESTIONS.md).
+- **The minimap uses variant C (step 22).** The owner: "minimap C". It is 380 px at 4.5 px/m with the new
+  silhouette icon set, and it fades to 40 % in a fight. The door runes share the icon set. The edge fade and what
+  counts as a fight are OQ2 and OQ3.
+- **Wave is redone (step 21b).** The owner: "Nah not to good, we lost the wideness for wave, let's try again and
+  pictures from different angles". The new look must keep the wave as wide as its hit band, and the shots show it
+  from several angles.
+- The owner is away. The rule while they are: "don't stop the plan, save the questions and keep going until done".
+  Questions go to `OWNER_QUESTIONS.md`.
