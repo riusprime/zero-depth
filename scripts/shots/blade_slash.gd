@@ -10,7 +10,7 @@ const SIZE := Vector2i(1200, 900)
 const SETTLE := 4
 const AIM := 0
 ## The ticks after the spin's hit each frame is taken on.
-const AFTER: Array[int] = [2, 5, 9, 13]
+const AFTER: Array[int] = [2, 4, 6, 8, 12]
 
 var _vp: SubViewport
 var _world: World
@@ -129,6 +129,11 @@ func _save() -> void:
 	print(
 		(
 			"blade_slash: %s  %d ticks after the hit, waves in flight %d, drawn %s"
-			% [ProjectSettings.globalize_path(path), AFTER[_frame], _waves(), _root.blade_forms.drawn]
+			% [
+				ProjectSettings.globalize_path(path),
+				AFTER[_frame],
+				_waves(),
+				_root.blade_forms.drawn
+			]
 		)
 	)
