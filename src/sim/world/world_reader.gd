@@ -3623,6 +3623,41 @@ func card_info(code: int) -> Dictionary:
 	return Offers.info(_w, code)
 
 
+## The stat cards taken this run, one entry per stat in the order first taken: {"id", "kind" (Stats.Stat), "name_key",
+## "desc_key", "count" (cards of it), "amount" (their amounts added up, per mille) and "side" (a rule card's second
+## number added up)}. Derived from the cards list and the stat tables, so it adds no sim state.
+func stat_cards_taken() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var at := {}
+	for code in _w.stat_cards:
+		var s := Offers.stat_of(code)
+		if s >= _w.stat_tables.size():
+			continue
+		var t := _w.stat_tables[s]
+		var r := clampi(Offers.rarity_of(code), 0, t.amounts.size() - 1)
+		if not at.has(s):
+			at[s] = out.size()
+			(
+				out
+				. append(
+					{
+						"id": t.id,
+						"kind": t.stat,
+						"name_key": t.name_key,
+						"desc_key": t.desc_key,
+						"count": 0,
+						"amount": 0,
+						"side": 0,
+					}
+				)
+			)
+		var e: Dictionary = out[at[s]]
+		e["count"] = int(e["count"]) + 1
+		e["amount"] = int(e["amount"]) + t.amounts[r]
+		e["side"] = int(e["side"]) + (t.side[r] if r < t.side.size() else 0)
+	return out
+
+
 ## The Starbound cards held (Starbound.read: each card's id, picks and stacks; the room's crits and
 ## kills, and the crit-damage and haste bonuses they give now).
 func starbound() -> Dictionary:
