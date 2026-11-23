@@ -480,6 +480,8 @@ func _floor_live(nodes: Dictionary) -> void:
 	audio.attach(driver.reader, biome.id)
 	driver.ticked.connect(audio.sync.bind(driver.reader))
 	_hud = Hud.new()
+	if codex != null and codex_recorder.enabled:  # "New: ..." only for enemies this profile hasn't met
+		_hud.phase_hud.set_known_kinds(codex_catalog().known_kinds(codex))
 	_hud.minimap.state.preset = saves.rooms.duplicate()  # The rooms already entered
 	ui.add_child(_hud)
 	ui.move_child(_hud, 0)

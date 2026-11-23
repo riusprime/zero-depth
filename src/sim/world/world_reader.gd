@@ -1167,6 +1167,14 @@ func pairing_names() -> Array[StringName]:
 	return out
 
 
+## The enemy kinds (lead and partner) of the `i`-th duo of pairing_names().
+func pairing_kinds(i: int) -> PackedInt32Array:
+	if _w.spawner == null or _w.spawner.pairings == null or i >= _w.pairs_seen.size():
+		return PackedInt32Array()
+	var r := _w.pairs_seen[i]
+	return PackedInt32Array([_w.spawner.pairings.lead[r], _w.spawner.pairings.partner[r]])
+
+
 ## The locale key of enemy kind `kind`'s name (empty when it has no table).
 func enemy_name_key(kind: int) -> StringName:
 	var t := _w.enemy_table(kind)
