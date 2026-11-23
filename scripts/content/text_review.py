@@ -109,7 +109,7 @@ DEV = "Dev tools (hidden from players)"
 PLUMBING = {
     "world_reader", "item_looks", "item_visuals", "attack_view", "attack_form_looks", "audio_events", "sim_event",
     "core_views", "player_avatar", "skill_visuals", "world_view_root", "portal_transit_view", "shop_stall_view",
-    "shop_terminal_view", "playground_api",
+    "playground_api",
 }
 
 

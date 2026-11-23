@@ -19,8 +19,9 @@ var stun_ticks := 120
 var stun_permille := 1500
 var stuns_per_phase := 2
 ## Placement: at least gap_m between two quake pillars' centres, wall_m of clear floor round a pillar's edge, and
-## boss_m between a pillar's edge and the boss's.
+## boss_m between a pillar's edge and the boss's, and at most max_boss_m (0 = no limit).
 var gap_m := 5.0
 var wall_m := 1.5
 var boss_m := 2.0
+var max_boss_m := 0.0
 var cause_key := &""

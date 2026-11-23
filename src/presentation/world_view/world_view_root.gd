@@ -157,9 +157,7 @@ var collectibles: CollectibleView
 var astral: AstralSenseView
 ## The gamble shrine (v0.3.0 L19; null on a floor without one).
 var gamble_shrine: GambleShrineView
-## The shop terminal (v0.5.0 SH; null on a floor without one, or whose shop is a stall).
-var shop_terminal: ShopTerminalView
-## The shop's tent stall and its vendor (null on a floor without one: no shop, or a terminal).
+## The shop's tent stall and its vendor (null on a floor without a shop).
 var shop_stall: ShopStallView
 ## Boss challenge: the closing band, the pull's vortex, enemies dissolving on the summon.
 var challenge: BossChallengeView = _part(BossChallengeView)
@@ -709,10 +707,6 @@ func _setup_devices(palette: Dictionary) -> void:
 		shop_stall = ShopStallView.new()
 		add_child(shop_stall)
 		shop_stall.setup(reader, stage.prop_style)
-	elif reader.has_shop():
-		shop_terminal = ShopTerminalView.new()
-		add_child(shop_terminal)
-		shop_terminal.setup(reader.shop_pos(), reader.shop_angle())
 	# Every run floor (not the final arena or the Playground) has an arrival. v0.9.0 SA/PT (owner Q16: "only
 	# floor 1 the rest of the floor spawn the same portal that you take at the end of the floor"): floor 1 of a run
 	# lands on the altar; a later floor's hero steps out of the portal taken (the Deep gate's violet on a Deep floor).
@@ -931,8 +925,6 @@ func sync() -> void:
 			rig.thud(DOOR_LAND_THUD)
 	if gamble_shrine != null:
 		gamble_shrine.sync(reader)
-	if shop_terminal != null:
-		shop_terminal.sync(reader)
 	if shop_stall != null:
 		shop_stall.sync(reader)
 	# Each gate closes when the other one is taken. nothing stands before the boss

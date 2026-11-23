@@ -11,9 +11,9 @@ extends GutTest
 const KIND := ActorStore.Kind
 const CALM: Array[int] = [KIND.CHARGER, KIND.NEEDLE, KIND.SWARMER]
 ## v0.5.5 D1 (starting values): floor 1's calm phase, its ramp to the peak, and when each floor peaks.
-const CALM_S := 30
-const FLOOR_1_RAMP_S := 60
-const PEAK_S := {1: 90, 2: 30, 3: 30}
+const CALM_S := 40
+const FLOOR_1_RAMP_S := 80
+const PEAK_S := {1: 120, 2: 30, 3: 30}
 const PHASES := {1: 5, 2: 4, 3: 4}
 ## The kinds each floor brings into the run (owner, 2026-10-08), and the calm minute's on every floor.
 const NEW_BY_FLOOR := {
@@ -87,13 +87,13 @@ func test_every_floor_has_a_curve_and_the_run_uses_it() -> void:
 		assert_eq(t.curve.kind_phase.size(), t.kinds.size())
 
 
-func test_floor_1_is_calm_for_30_s_then_ramps_faster() -> void:
+func test_floor_1_is_calm_for_40_s_then_ramps_gently() -> void:
 	var t := _table(1)
 	var c := t.curve
 	assert_eq(c.starts[0], 0)
 	assert_eq(c.holds[0], 1, "floor 1 opens with a calm phase that holds")
 	assert_eq(c.name_keys[0], &"PHASE_CALM")
-	assert_eq(c.starts[1], CALM_S * 60, "D1: the calm phase is the first 30 s")
+	assert_eq(c.starts[1], CALM_S * 60, "the calm phase is the first 40 s")
 	var calm_behaviours := CALM.map(func(k: int) -> int: return EnemyAi.behaviour_of(k))
 	for ticks in [0, 900, CALM_S * 60 - 1]:
 		assert_eq(t.danger_tier(ticks), 0, "no tier growth in the calm phase")
@@ -112,8 +112,7 @@ func test_floor_1_is_calm_for_30_s_then_ramps_faster() -> void:
 	assert_gt(t.interval_now(0), t.interval(0), "calm spawns come slower than SC's tier 0")
 	assert_between(t.cap_now(1, 0), 4, 6, "floor 1's calm cap is 4-6")
 	var ramp := c.starts[c.phase_count() - 1] - c.starts[1]
-	assert_eq(ramp, FLOOR_1_RAMP_S * 60, "D1: the ramp to the peak takes 60 s")
-	assert_lt(ramp, 84 * 60, "steeper than v0.4.0's 84 s ramp to the same peak")
+	assert_eq(ramp, FLOOR_1_RAMP_S * 60, "the ramp to the peak takes 80 s")
 
 
 func test_floors_2_and_3_start_at_the_warm_up_level() -> void:
@@ -126,14 +125,14 @@ func test_floors_2_and_3_start_at_the_warm_up_level() -> void:
 		assert_ne(c.name_keys[0], &"PHASE_CALM", "floor %d: no calm phase" % f)
 		assert_eq(c.name_keys[0], one.name_keys[1], "floor %d opens at the warm-up phase" % f)
 		assert_eq(
-			[c.tier_permille[0], c.interval_permille[0], c.hp_permille[0], c.damage_permille[0]],
-			[
-				one.tier_permille[1],
-				one.interval_permille[1],
-				one.hp_permille[1],
-				one.damage_permille[1]
-			],
-			"floor %d starts at floor 1's warm-up level" % f
+			[c.tier_permille[0], c.interval_permille[0]],
+			[one.tier_permille[1], one.interval_permille[1]],
+			"floor %d starts at floor 1's warm-up tier and pace" % f
+		)
+		# Floor 1 is eased on purpose, so a later floor opens no softer than floor 1's warm-up.
+		assert_gte(c.hp_permille[0], one.hp_permille[1], "floor %d: HP from floor 1's warm-up" % f)
+		assert_gte(
+			c.damage_permille[0], one.damage_permille[1], "floor %d: damage from floor 1's" % f
 		)
 		assert_gt(t.danger_permille(600), 0, "floor %d: the tier grows from the start" % f)
 		for k: int in CALM:
@@ -173,7 +172,7 @@ func test_the_peak_comes_on_time_and_holds() -> void:
 			t.danger_permille(peak), t.cap_now(f, peak), t.hp_now(100, peak), t.power_now(peak)
 		]
 		assert_between(t.danger_tier(peak), 1, tier_max, "within SC's tables")
-		for ticks in [peak + 600, 5399]:  # v0.9.5 DC: it holds until the overtime (90 s)
+		for ticks in [peak + 600, 5399]:  # v0.9.5 DC: it holds until the overtime
 			if ticks <= peak or ticks >= 5400:
 				continue
 			assert_eq(
@@ -342,7 +341,9 @@ func test_the_overtime_tier_schedule_on_floors_1_2_and_5() -> void:
 	for f in [1, 2, 5]:
 		var t := _table(f)
 		for s: float in want:
-			assert_eq(_at_s(t, s), want[s], "floor %d at %d s" % [f, int(s)])
+			# Floor 1's overtime opens 30 s later, with its longer peak.
+			var at: float = s + 30.0 if f == 1 and s < 150.0 else s
+			assert_eq(_at_s(t, at), want[s], "floor %d at %d s" % [f, int(at)])
 		var last := 0
 		for s in range(0, 1300, 5):
 			var tier := _at_s(t, float(s))
