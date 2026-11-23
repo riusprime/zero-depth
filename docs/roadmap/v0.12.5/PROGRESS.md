@@ -32,6 +32,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 16 | The corner minimap without frame or wash | 4291731e |
 | 26 | Heat above 90 %: glow and hiss | 93597f59 |
 | 27 | The danger bar's skull and tier pulse | 61e244f5 |
+| 24 | The bottom-right item row wears the new icons; taken stat cards get a HUD row and a pause panel | 56513a13 |
 
 ## Goldens changed on purpose
 - None: no golden file moved. Sim state hashes of the Siege fight (step 1) changed; replay goldens unchanged (steps 11, 12, 14 checked by their agents).
