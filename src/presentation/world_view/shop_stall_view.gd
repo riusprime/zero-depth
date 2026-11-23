@@ -11,8 +11,9 @@ extends Node3D
 ## red on a refusal).
 ## It reads only: the vendor turns to you within NEAR_M of the counter, nods when a purchase or sale lands and shakes
 ## its head on a refusal (the reader's shop state, as the terminal's cues), and the lantern brightens while you are in
-## reach. Reduced motion is the vendor's (ShopVendor). The stall's front (the counter) faces local +X, turned to the
-## sim's facing (SimPlane.yaw_of(shop_angle)), its origin the centre of the stall's footprint.
+## reach. A heal bought here glows green on the hero (ShopHealGlow, its child). Reduced motion is the vendor's
+## (ShopVendor). The stall's front (the counter) faces local +X, turned to the sim's facing
+## (SimPlane.yaw_of(shop_angle)), its origin the centre of the stall's footprint.
 
 ## The vendor turns to you within this distance of the counter (m).
 const NEAR_M := 7.0
@@ -41,6 +42,8 @@ const SALE_ACTIONS := [
 
 var root: Node3D
 var vendor: ShopVendor
+## The green glow on the hero when a heal is bought here (WorldViewRoot hands it the pack effects).
+var heal_glow := ShopHealGlow.new()
 var biome := &"ruins"
 ## True when the owner's tent model is drawn (ShopModels).
 var tent_from_model := false
@@ -66,6 +69,8 @@ func _init() -> void:
 ## Builds the stall from the reader's shop pieces, in biome `p_biome` (once; it never moves).
 func setup(reader: WorldReader, p_biome: StringName) -> void:
 	biome = p_biome if LOOKS.has(p_biome) else &"ruins"
+	add_child(heal_glow)
+	heal_glow.setup(reader)
 	_counter = reader.shop_pos()
 	var angle := reader.shop_angle()
 	var counter := {}
@@ -120,6 +125,7 @@ func setup(reader: WorldReader, p_biome: StringName) -> void:
 func sync(reader: WorldReader) -> void:
 	if root == null:
 		return
+	heal_glow.sync(reader)
 	_hot = reader.shop_in_reach() or reader.shop_open()
 	var s := reader.shop()
 	var t: int = s["last_tick"]

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PackFxDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/pack_fx_definition.gd" id="1_packfx"]
+
+[resource]
+script = ExtResource("1_packfx")
+id = &"pack_fx_sh"
+ids = Array[StringName]([&"shop_heal_ring", &"shop_heal_lift"])
+scenes = PackedStringArray("res://assets/BinbunVFX/magic_areas/effects/pulse_area/pulse_area_vfx_02.tscn", "res://assets/BinbunVFX/magic_areas/effects/lift_area/lift_area_vfx_04.tscn")
+families = Array[StringName]([&"area", &"area"])
+scales = PackedFloat32Array(0.9, 0.85)
+primary = Array[Color]([Color(0.486, 1, 0.541, 1), Color(0.788, 1, 0.816, 1)])
+secondary = Array[Color]([Color(0.184, 0.722, 0.353, 1), Color(0.486, 1, 0.541, 1)])
+tertiary = Array[Color]([Color(0.184, 0.722, 0.353, 1), Color(0.184, 0.722, 0.353, 1)])

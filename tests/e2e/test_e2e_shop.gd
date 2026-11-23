@@ -104,6 +104,14 @@ func test_walk_to_the_shop_buy_a_card_and_reroll() -> void:
 	assert_eq(values, [1, 2, 3, 4, InputFrame.PICK_SHOP_HEAL, InputFrame.PICK_SHOP_REROLL])
 	assert_eq(panel.index_of_value(6), -1, "nothing after the reroll")
 	assert_null(panel.find_child("ShopSalvage", true, false), "no salvage list")
+	# Heal with the keyboard: the hero glows green (ShopHealGlow).
+	w.actors.hp[0] = maxi(1, w.actors.hp[0] / 2)  # TEST HELPER (labelled): room for the heal
+	w.shards += Shop.heal_price(w)  # TEST HELPER (labelled): the heal's price on top, so the reroll below still fits
+	await _focus_to(e, panel, panel.index_of_value(InputFrame.PICK_SHOP_HEAL))
+	await e.tap(KEY_ENTER)
+	await e.frames(2)
+	assert_eq(w.shop.last_action, ShopState.Action.HEAL, "healed")
+	assert_eq(stall.heal_glow.played, 1, "the heal glows green on the hero")
 	# Reroll with the pad: down to the services, along to the reroll, A.
 	await _pad(e, JOY_BUTTON_DPAD_DOWN)
 	await _pad(e, JOY_BUTTON_DPAD_DOWN)

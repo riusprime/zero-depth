@@ -707,6 +707,7 @@ func _setup_devices(palette: Dictionary) -> void:
 			attack_forms.vfx.drawers.append(Callable(gamble_shrine, &"draw_fx"))
 	if reader.shop_stall():  # The biome's tent stall and vendor
 		shop_stall = ShopStallView.new()
+		shop_stall.heal_glow.pack_fx = pack_fx  # (the heal's green glow on the hero)
 		add_child(shop_stall)
 		shop_stall.setup(reader, stage.prop_style)
 	elif reader.has_shop():
