@@ -340,6 +340,7 @@ func test_the_danger_bar_has_a_skull_and_pulses_at_a_tier_rise() -> void:
 	assert_eq(m.lean(), 0.0, "and it ends")
 	HudStyle.reduced_motion = false
 
+
 func test_every_hit_on_you_flashes_the_red_edge_scaled_by_its_share_of_max_hp() -> void:
 	var w := _world()
 	var r := WorldReader.new(w)
