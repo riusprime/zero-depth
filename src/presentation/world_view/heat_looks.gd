@@ -18,6 +18,8 @@ const HOT := Color("#FFA63A")
 const OVERCLOCK := Color("#FF4A1A")
 const WHITE_HOT := Color("#FFF4DE")
 const STEAM := Color("#E6EEF2")
+## Heat share where the hero starts to glow white-hot and hiss: the last tenth before the overheat point.
+const GLOW_FROM := 0.9
 
 
 ## The heat colour at `heat` points of `mx`, with the Hot and Overclock thresholds `hot` and `oc`.
@@ -52,6 +54,15 @@ static func attack_color(base: Color, tier: int) -> Color:
 		TIER_OVERCLOCK, TIER_OVERHEAT:
 			return OVERCLOCK
 	return base
+
+
+## How far into the last tenth of the meter the heat is, 0 to 1: 0 below GLOW_FROM, while overheated (its steam takes
+## over) and without heat. Drives the hero's white-hot glow and the hiss.
+static func glow_share(s: Dictionary) -> float:
+	if s.is_empty() or int(s["tier"]) == TIER_OVERHEAT:
+		return 0.0
+	var r: float = float(s["heat"]) / maxf(float(s["max"]), 1.0)
+	return clampf((r - GLOW_FROM) / (1.0 - GLOW_FROM), 0.0, 1.0)
 
 
 ## The colour and tint amount for a WorldReader.heat_state() ({} gives [COOL, 0.0]).

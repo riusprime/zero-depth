@@ -23,7 +23,10 @@ const UI_MOVE_QUIET_S := 0.12
 const CAPTION_S := 2.5
 const LOG_MAX := 256
 ## The held sounds the game turns on and off in a fight (the Laser's hum): their players are made at boot.
-const HELD_CUES: Array[StringName] = [&"laser_loop"]
+const HELD_CUES: Array[StringName] = [&"laser_loop", &"heat_hiss"]
+## The heat hiss's volume (dB under the cue's own) and pitch at the start and at the end of the last tenth of heat.
+const HISS_DB_RANGE := Vector2(-14.0, 0.0)
+const HISS_PITCH_RANGE := Vector2(0.85, 1.35)
 
 ## Cue id -> AudioCueDefinition.
 var cues := {}
@@ -140,6 +143,20 @@ func hold(id: StringName, on: bool) -> void:
 		p.play()
 
 
+## The hiss of a hero near the overheat point: off at 0, else louder and higher the nearer `share` (0 to 1) is to 1.
+func set_heat_hiss(share: float) -> void:
+	if share <= 0.0:
+		hold(&"heat_hiss", false)
+		return
+	hold(&"heat_hiss", true)
+	var p: AudioStreamPlayer = _held.get(&"heat_hiss")
+	var cue: AudioCueDefinition = cues.get(&"heat_hiss")
+	if p == null or cue == null:
+		return
+	p.volume_db = cue.volume_db + lerpf(HISS_DB_RANGE.x, HISS_DB_RANGE.y, share)
+	p.pitch_scale = lerpf(HISS_PITCH_RANGE.x, HISS_PITCH_RANGE.y, share)
+
+
 func _held_player(id: StringName) -> AudioStreamPlayer:
 	var p: AudioStreamPlayer = _held_players.get(id)
 	if p == null:
@@ -163,6 +180,7 @@ func sync(reader: WorldReader = null) -> void:
 		play(req[0], req[1], req[2])
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
 	proximity.update(_reader)
+	set_heat_hiss(HeatLooks.glow_share(_reader.heat_state()))
 
 
 func _process(delta: float) -> void:
@@ -173,7 +191,10 @@ func _process(delta: float) -> void:
 func advance(delta: float) -> void:
 	_now += delta
 	_bank.poll()
-	proximity.quiet = paused_source.is_valid() and paused_source.call()
+	var paused: bool = paused_source.is_valid() and paused_source.call()
+	proximity.quiet = paused
+	if paused and holding(&"heat_hiss"):
+		hold(&"heat_hiss", false)  # the sim sends no new share while paused; the next tick brings it back
 	proximity.advance(delta)
 	var duck_target := DUCK_DB if _now < _duck_until else 0.0
 	_duck_db = move_toward(_duck_db, duck_target, DUCK_RATE_DB * delta)

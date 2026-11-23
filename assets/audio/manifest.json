@@ -1315,6 +1315,16 @@
       "loop": true
     },
     {
+      "id": "heat_hiss",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/heat_hiss.wav",
+      "sha256": "d48e24694e451e81f6191a5b09bedcc2b25cfdb408888a49529f2a007b83629c",
+      "seconds": 2.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -16.96,
+      "loop": true
+    },
+    {
       "id": "ruins",
       "kind": "ambience",
       "path": "assets/audio/ambience/ruins.wav",
