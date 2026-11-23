@@ -684,6 +684,7 @@ func _setup_devices(palette: Dictionary) -> void:
 	relic_pulse.pack_fx = pack_fx
 	add_child(relic_pulse)
 	relic_pulse.setup(reader)
+	BossHealView.make(self, pack_fx, reader)  # The boss room's seal heal
 	if not reader.secret_doors().is_empty():  # Hidden rune markings
 		markings = RuneMarkingsView.new()
 		markings.biome = stage.prop_style  # v0.9.0 BV

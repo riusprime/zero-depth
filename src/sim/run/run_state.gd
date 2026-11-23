@@ -247,7 +247,7 @@ func prepare(w: World) -> void:
 	w.floor_count = table.floors
 	w.boss_room_heal_permille = SpawnTable.per_floor(
 		table.boss_room_heal_floor_permille, run_floor()
-	)  # TU; the run's first floor only
+	)
 	w.loop = loop  # The loop, the run's floor, the loop's threat and catch-up cap
 	if loop > 1:  # The compile reads the loop (Attacks.hook_depth); never a stale loop-1 book
 		Modifiers.invalidate(w)

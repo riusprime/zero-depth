@@ -237,7 +237,7 @@ func test_the_state_is_hashed_once_used_and_survives_a_snapshot() -> void:
 	assert_has(props, "ready_tick")
 
 
-func test_floor_1_bosses_are_eased_and_their_room_heals_you() -> void:
+func test_floor_1_bosses_are_eased_and_their_room_heals_you_a_share() -> void:
 	var repo := SharedContent.repo()
 	var run := RunState.start(5, ContentCompiler.compile_run(repo.get_def(&"run", RunSaver.RUN_ID)))
 	var base := ContentCompiler.compile_bosses(repo)
@@ -247,16 +247,18 @@ func test_floor_1_bosses_are_eased_and_their_room_heals_you() -> void:
 		assert_eq(t[k].hp, base[k].hp * 800 / 1000, "%s: -20 %% HP on floor 1" % t[k].id)
 	var lab := RunLab.new(repo, 77, &"blade")
 	var w := lab.floor_world()
-	assert_eq(w.boss_room_heal_permille, 1000, "floor 1: full")
+	assert_eq(w.boss_room_heal_permille, 300, "floor 1: 30 %")
 	w.actors.hp[0] = 20
 	w.actors.set_pos(0, w.floor_layout.boss_door_inside(BossFlow.ENTRY_DEPTH_M + 1.2))
 	w.vel = Vector2.ZERO
 	w.step(InputFrame.new())
 	assert_true(w.boss_flow.door_sealed())
-	assert_eq(w.actors.hp[0], w.actors.max_hp[0], "the floor-1 boss room restores your HP")
+	assert_eq(
+		w.actors.hp[0], 20 + w.actors.max_hp[0] * 300 / 1000, "the floor-1 boss room restores 30 %"
+	)
 	lab.next_floor(w)
 	var w2 := lab.floor_world()
-	assert_eq(w2.boss_room_heal_permille, 0, "floor 2: no heal")
+	assert_eq(w2.boss_room_heal_permille, 300, "floor 2: the same 30 %")
 	var t2 := ContentCompiler.compile_bosses(repo)
 	run.scale_bosses(t2, 2)
 	assert_eq(t2[0].hp, base[0].hp * 1200 / 1000, "floor 2 unchanged (v0.9.0 FV: +20 % a floor)")
