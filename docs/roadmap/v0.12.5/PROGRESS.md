@@ -13,10 +13,28 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 ## Done
 | Step | Outcome | SHA |
 |---|---|---|
-| 0 | FEEDBACK, PLAN, PROGRESS | (this commit) |
+| 0 | FEEDBACK, PLAN, PROGRESS | dc5a4266 |
+| 1, 1b, 1c | The Siege Engine fights one beat at a time (Cart first in phase 2); cover is checked across the hero's body; boulders stay through a blast; the cart has an arrow, glow and fuse loop | 7548e2c5, 316945db (merge af3e8995) |
+| 2 | The Big Lance crosses obstacles and ends at its room's walls (native mode 2) | 68698e79 |
+| 3 | The Glaive bounces off walls once; Ricochet adds two | 08a011a7 |
+| 4 | The Blade's spin is a true circle | 0cd25b82 |
+| 5 | Needle shots read on every floor; the Dim Needle's glowing underside fixed (role_glow skips cast greys) | 3493f04f |
+| 6 | Blizzard and Venom calmer (`PackFx.set_glow`) | 543e234e |
+| 7 | The shop heal glows green | aaeedf5e |
+| 8 | A red edge flash on every hit; the hero blinks through i-frames | bd43d305 |
+| 9 | Fault Line removed | b41ea0e8 |
+| 10 | "New: enemy" once per profile | 406475ac |
+| 11 | A last hidden Rock Lurker walks out after 7 s | b57ba0d3 |
+| 12 | The Gatekeeper in an open room, spikes within 6 m | c4d6c092 |
+| 13 | Only the tent stall (cause: no stall spot cleared the item spots, 1 floor in 60) | c89bb836 |
+| 14 | Floor 1 gentler | 0418a90b |
+| 15, 15b | Proximity loops (placeholder sounds), quiet on pause | bacc9707, 5d3d0fd2 |
+| 16 | The corner minimap without frame or wash | 4291731e |
+| 26 | Heat above 90 %: glow and hiss | 93597f59 |
+| 27 | The danger bar's skull and tier pulse | 61e244f5 |
 
 ## Goldens changed on purpose
-- None yet.
+- None: no golden file moved. Sim state hashes of the Siege fight (step 1) changed; replay goldens unchanged (steps 11, 12, 14 checked by their agents).
 
 ## Gates
 | Gate | Blocks | Status |
@@ -53,3 +71,18 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-23: the owner: "Lock boulders I know that mechanic but I was behind one and still took damage" (PLAN 1b,
   passed to the step 1 agent). They asked for every boss fight to be 10–15 % shorter (PLAN 29) and for every boss to
   have a clear rhythm, "not everything happening at the same time" (PLAN 30, after a G1 audit of each boss's clocks).
+- 2026-11-23: steps 1–16, 26 and 27 were merged on `claude/v0125` at `af3e8995`. The merges had two conflicts:
+  `locale/*.translation` (taken from one side, to be rebuilt from `strings.csv` at the next import) and
+  `audio_director.gd` (both loops kept). The Siege bot rule, "ignoring costs ≥30 % more HP", is now `NOT MET`:
+  - Gun: 140 when the bot ignores the mechanic, 230 when it plays it.
+  - Blade: 116 ignoring, 120 playing.
+
+  The playing bot breaks the cart near the Engine, and the Doom Shell missed the ignoring bot in 4 of 6 fights.
+  Nothing was retuned; it is reported in `evidence/SIEGE_BEATS.md`, and the step-30 audit looks at it. Seams have
+  not been run on the merge yet. At work:
+  - step 17 + 19 (Aegis Bubble, Blade slash);
+  - steps 20 + 23 (boss heal, door runes);
+  - step 24 (stat cards);
+  - step 25 (dash and vent cues);
+  - the G2 mockups (steps 18, 22);
+  - the step-30 G1 audit.
