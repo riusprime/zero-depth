@@ -11,6 +11,8 @@ extends Node3D
 ## VFX_AUDIT.md V30, owner: Wave and Wisps get V30/V31's intent and the element accents: the band unrolls
 ## from the hero over UNROLL_TICKS; its colours are the first element's centre and the second's edge; at its foot
 ## a skim of dust, or with an element its accent (HeroFx.accent), Medium and High only.
+## With the pack (WavePackFx): the pack's own magic wave rolls along the crest in place of the sheet, a spray bursts at
+## its foot and small sparks at both its ends; the ripple wash stays.
 ## Pooled (WAVES_MAX drawn, the rest skipped). Presentation only (EI-07): the sim decides where, how wide and which
 ## way; the shimmer's clock is the shader's.
 
@@ -21,6 +23,10 @@ const LIFT := 0.04
 const UNROLL_TICKS := 4.0
 ## The foot's pieces a wave a frame at High (half at Medium).
 const FOOT_PIECES := 4
+## With the pack's wave on the crest (its own spray and sparks), the foot keeps fewer, smaller accents, so the band
+## does not read as a row of glows.
+const PACK_FOOT_PIECES := 2
+const PACK_FOOT_S := 0.55
 
 ## VFX_PACK N4: the crest takes the pack's pillar material (a copy, in the element's colours) on a sheet
 ## whose UVs run like the pack's pillar (data/vfx/pack_fx_vx7.tres: the wash is the pack's ripple, held while the wave
@@ -81,7 +87,10 @@ var pack_fx: PackFx = null:
 	set(v):
 		pack_fx = v
 		wash_hold.pack = v if PACK_WAVE else null
+		pack_look.pack = v if PACK_WAVE else null
 var wash_hold := FormPackHold.new()
+## The pack's wave held along each crest, the spray at its foot and the sparks at its ends.
+var pack_look := WavePackFx.new()
 var crest_packed := false
 var _pack_crest: Array[ShaderMaterial] = []
 var _crests: Array[MeshInstance3D] = []
@@ -97,6 +106,7 @@ var _dir: Array[Vector2] = []
 var _half: PackedFloat32Array = PackedFloat32Array()
 var _ids: PackedInt32Array = PackedInt32Array()
 var _tick := 0.0
+var _colors := {}
 
 
 func _init() -> void:
@@ -181,6 +191,8 @@ func sync(reader: WorldReader) -> void:
 	if pack_fx != null and not crest_packed and PACK_WAVE:
 		_wear_pack_crest()
 		changed = true
+	if changed or _colors.is_empty():
+		_colors = _crest_colors()
 	var shots := reader.wave_shots()
 	waves = mini(shots.size(), WAVES_MAX)
 	widths.clear()
@@ -190,6 +202,7 @@ func sync(reader: WorldReader) -> void:
 	_ids.clear()
 	_seen.clear()
 	wash_hold.begin()
+	pack_look.begin(int(_tick), _colors)
 	for k in WAVES_MAX:
 		var on := k < waves
 		_crests[k].visible = on
@@ -199,7 +212,7 @@ func sync(reader: WorldReader) -> void:
 			_crest_mat[k].set_shader_parameter(&"edge", _form.edge)
 			_wash_mat[k].set_shader_parameter(&"edge", _form.edge)
 			if crest_packed:
-				GapPack.colour(_pack_crest[k], _crest_colors())
+				GapPack.colour(_pack_crest[k], _colors)
 		if not on:
 			continue
 		var s: Dictionary = shots[k]
@@ -216,7 +229,9 @@ func sync(reader: WorldReader) -> void:
 		_ids.append(id)
 		_place(k, s["pos"], s["dir"], half * maxf(grow, 0.05))
 		_pack_wash(k, id, half * maxf(grow, 0.05))
+		_pack_front(k, id, half * maxf(grow, 0.05))
 	wash_hold.end()
+	pack_look.end()
 	for id: int in _born.keys():
 		if not _seen.has(id):
 			_born.erase(id)
@@ -278,8 +293,18 @@ func _pack_wash(k: int, id: int, half: float) -> void:
 	var x := SimPlane.to_3d(_dir[k], 0.0).normalized()
 	var at := SimPlane.to_3d(_pos[k], LIFT) - x * (half * WASH_BACK)
 	var xf := Transform3D(Basis.from_scale(Vector3.ONE * half * WASH_PER_M), at)
-	if wash_hold.put(id, WASH_ID, &"area", xf, _crest_colors()) != null:
+	if wash_hold.put(id, WASH_ID, &"area", xf, _colors) != null:
 		_washes[k].visible = false
+
+
+## The pack's wave along the crest (the sheet hides while every piece of it shows), and its spray and sparks.
+func _pack_front(k: int, id: int, half: float) -> void:
+	var x := SimPlane.to_3d(_dir[k], 0.0).normalized()
+	var z := SimPlane.to_3d(Vector2(-_dir[k].y, _dir[k].x), 0.0).normalized()
+	var base := SimPlane.to_3d(_pos[k], LIFT)
+	if pack_look.crest(id, base, x, z, half):
+		_crests[k].visible = false
+	pack_look.bursts(id, int(_tick), base, x, z, half)
 
 
 ## The effects layer's drawer (WorldViewRoot appends it): at each wave's foot its element's accent, or a skim of dust
@@ -287,7 +312,10 @@ func _pack_wash(k: int, id: int, half: float) -> void:
 func draw_fx(layer: VfxCore) -> void:
 	if layer.density < HeroFx.LOW:
 		return
-	var n := FOOT_PIECES if layer.density >= 0.7 else FOOT_PIECES / 2
+	var packed := pack_look.pack != null
+	var pieces := PACK_FOOT_PIECES if packed else FOOT_PIECES
+	var n := pieces if layer.density >= 0.7 else pieces / 2
+	var s := PACK_FOOT_S if packed else 1.0
 	var now := layer.now()
 	for k in _pos.size():
 		var x := SimPlane.to_3d(_dir[k], 0.0).normalized()
@@ -298,9 +326,11 @@ func draw_fx(layer: VfxCore) -> void:
 			var across := (VfxCore.h(sd, int(now / 9.0)) * 2.0 - 1.0) * _half[k] * 0.9
 			var q := base + z * across
 			if _form.kind != &"":
-				HeroFx.accent(layer, _form.kind, _form.element, q + Vector3(0, 0.25, 0), x, sd, 0.9)
+				HeroFx.accent(
+					layer, _form.kind, _form.element, q + Vector3(0, 0.25, 0), x, sd, 0.9 * s
+				)
 				continue
 			var u := fposmod(now + VfxCore.h(sd, 3) * 24.0, 24.0) / 24.0
 			var dust := Color(0.62, 0.58, 0.52, 0.32 * sin(PI * u))
 			var dq := q - x * (0.3 + 0.6 * u) + Vector3(0, 0.3 * u, 0)
-			layer.sprite(&"smoke", dq, 0.45 + 0.4 * u, dust, sd % 4, VfxCore.h(sd, 5) * TAU)
+			layer.sprite(&"smoke", dq, (0.45 + 0.4 * u) * s, dust, sd % 4, VfxCore.h(sd, 5) * TAU)

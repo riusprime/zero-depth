@@ -77,6 +77,9 @@ const SHORT := {
 	# The meteor's landing burst and the star's hit sparkle
 	&"p10l_meteor_land": [0.4, 27.0],
 	&"p10l_star_hit": [0.2, 15.0],
+	# The Wave's spray at its foot and the sparks at its ends: quick pops, many a second
+	&"vx7_wave_spray": [0.3, 18.0],
+	&"vx7_wave_spark": [0.2, 12.0],
 }
 ## Families whose animated scenes play their particles once (left looping, an explosion's 0.5 s sparks fire again and
 ## again through its 1.2 s and it reads as two or three blasts).
