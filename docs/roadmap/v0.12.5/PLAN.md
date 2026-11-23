@@ -1,0 +1,192 @@
+# v0.12.5 — The v0.12.0 feedback pass: fair fights, clearer cards, readable signals (plan, DRAFT)
+
+Recorded so these decisions never depend on chat context. Progress: [`PROGRESS.md`](PROGRESS.md). The owner's
+words, line by line: [`FEEDBACK.md`](FEEDBACK.md).
+
+## Context
+- `main` is v0.12.0 at `0cf0b2f4` (PR riusprime/zero-depth#13). The owner played it and so did their friends.
+  The feedback came on 2026-11-23.
+- The owner's rule for this round is: "direct fixes can be applied directly, but open things or me saying "we need
+  to change this" but not specifying what need to be talked over and discussed".
+- Agents: "3 sonnet subagents for lighter tasks that don't need much thinking and 3 opus for the ones that are
+  heavier". Each agent runs one Godot process at a time.
+- Performance tweaks are out of this round. The owner: "performance wise we did a good job and we are keeping
+  more tweaks out of the frame for now".
+- Phase 0 was six read-only traces on 2026-11-23. Their findings are folded into the steps below with `file:line`.
+- **Gates.** The design questions DQ1–DQ12 block steps 17–28 only. The direct fixes (steps 1–16) start at once.
+  G2 mockups come before the minimap icons, card tints and the taken-cards display.
+
+## Every owner line → where it lands
+| # | Owner line (short; verbatim in FEEDBACK.md) | Decision | Step |
+|---|---|---|---|
+| F1 | Night Rocks Needle, bottom of body | Direct. This is the Dim Needle variant. It is the only Needle still on per-node meshes, so make a clip sheet against a Night Rocks floor, find the cause and fix it | 5 |
+| F2 | Needle shots start almost black | Direct. The Dim Needle's shots are dark on purpose until 4 m from the hero (`variants.gd:167`, `fireball_views.gd:460-471`). Keep the trait but make the far look dim green, not black. The sim distance is unchanged | 5 |
+| F3 | Needle shots hard to see, Frozen Shore | Direct. Add a dark rim behind a thicker, brighter core (`shot_views.gd:94-141`), on both Needles | 5 |
+| F4 | Rock enemy last in a sealed room moves after 7 s | Direct. The Rock Lurker wakes 7 s after it becomes the last living enemy in a sealed arena or lockdown | 11 |
+| F5 | "New Enemy" every run | Direct. Announce only kinds the profile's codex didn't know at floor start | 10 |
+| F6 | Remove Fault Line | Direct. Remove the card everywhere. The Remnants engine stays (Stress Mark uses it) | 9 |
+| F7 | Aegis vs Blink | DQ1 | 17 |
+| F8, F34 | Modifier / form / secondary unclear; tint; terminology | DQ2 + G2 mockups | 18 |
+| F9 | Blade balance, swarms, ranged | DQ3 | 19 |
+| F11 | Spin swing looks like an octagon | Direct. Compute the spin angle every drawn frame, not per tick | 4 |
+| F12 | Blade vs bosses | Waiting for the owner's notes | — |
+| F13 | Lance + Big Shot through obstacles | Direct. A "skip walls" sweep mode in the native shots, for the Big Lance. The lead's default is that it still ends at the room's bounds | 2 |
+| F14 | Glaive bounces off walls by default | Direct. One wall bounce by default; Ricochet adds to it | 3 |
+| F15 | Siege Engine attacks overlap | Direct. A beat scheduler like the Tidecaller's: one big beat at a time (Lock, Shockwave, Cart) with calm between, and no falling rocks during a beat | 1 |
+| F16 | Siege dark floor unavoidable; the cart unclear | Direct. It is the phase-3 Shockwave. It waits for a standing boulder; falling rocks look unlike cover; the cart gets an arrow, a glow and a louder fuse | 1 |
+| F17 | Gatekeeper room open, spikes closer | Direct. Use the OPEN template (it was PILLARS by data) and spikes within 6 m of the boss | 12 |
+| F18 | Boss entry heal inconsistent | Cause found: a full heal on floor 1 only (blueprint D9). The Brood Mother is in the floor 1 and floor 2 pools. The rule is DQ4 | 20 |
+| F19 | Old store model | Direct. The old console is drawn when the tent stall can't be placed (`floor_scenario.gd:138-149`). Delete the console; find and fix the failing placement | 13 |
+| F20 | Shop heal green | Direct. A green pack ring and lift area on the hero (PD-13) | 7 |
+| F21 | Blizzard and Venom too bright | Direct. Lower the light, mark alpha, scale and near-white tint | 6 |
+| F22 | Player hit not noticed | Direct goal: a red edge flash scaled by damage and an i-frame blink. A shot to the owner before it ships | 8 |
+| F23 | Wave visual | DQ5 | 21 |
+| F24 | Minimap icons | G2 mockups | 22 |
+| F25 | Minimap without a window, overlay, larger | Direct part: drop the corner ticks and room wash. Size: with F24's mockups | 16, 22 |
+| F26 | Rooms more clearly signposted | DQ6 | 23 |
+| F27 | Taken stat cards visible, pause detail | DQ7 + G2 | 24 |
+| F28, F30 | Teach dash and vent subtly | DQ8 | 25 |
+| F29 | Heat near cap not noticed | DQ9 | 26 |
+| F31 | Difficulty bar should say "difficulty" | DQ10 | 27 |
+| F32 | Ease floor 1 | Direct, with the numbers in step 14 | 14 |
+| F33 | Floor time bonus | DQ11 | 28 |
+| F35 | Proximity sounds | Direct. A presentation-only proximity loop player, with synthesised placeholder sounds until the owner's own | 15 |
+| F36 | Performance is good | Nothing | — |
+
+## Steps
+
+### 0. Setup
+- The branch `claude/v0125` is cut from `origin/main` at `0cf0b2f4`. FEEDBACK, PLAN and PROGRESS are committed first.
+
+### 1. The Siege Engine fights one beat at a time, and every hit can be dodged (sim + tests + sims)
+- **Files:** a new `src/sim/ai/boss_siege_beats.gd` (modelled on `boss_tide_beats.gd`), `boss_siege.gd:118-145`
+  (the Lock clock), `:446-457` (`holds()`), `boss_doom.gd:45-65` (the cart clock), `src/content/siege_rules.gd`,
+  `src/application/siege_compiler.gd`, `data/bosses/siege_engine.tres`. Presentation: `objective_markers.gd`
+  (a `SIEGE_CART` arrow), a glow on the cart from SENT, the fuse cue (`siege_cues.gd:20`) louder and looping, and
+  the falling-rock hazard drawn as a flat rubble patch, not a rock.
+- **Rule:** the big beats are Lock, Shockwave and Cart + Doom Shell. Only one runs at a time, with a calm of
+  180 ticks between beats. During a beat, the boss starts only turret_cross and rail: no mortar or barrage, so no
+  falling rocks, and no punish. The Shockwave fires only while a lock boulder stands; landing a shell no longer
+  releases it. Starting order from the trace (ticks after the kneel):
+  - Phase 2: Lock 360–600, calm, normal attacks 780–1140, Cart 1140–1740, Doom Shell 1800, calm, then repeat.
+  - Phase 3: Lock 360–600, Shockwave windup 780–900, calm, Cart 1080–1680, Doom Shell 1740, calm, then repeat.
+- **Tests:** a new test that no two big beats overlap and that a Shockwave never fires without a standing
+  boulder, over 200 seeds. Re-run `test_siege_bots.gd` and `test_siege_cover.gd`, and refresh `SIEGE_BOTS` evidence.
+- **Done when:** the bots show the beat sequence, and the "ignore the mechanic" bot still loses clearly more HP.
+
+### 2. The Big Lance crosses obstacles (sim, native + tests)
+- **Files:** `native/src/zd_shots.cpp:37-58, 141, 224` (a mode byte: 2 = skip the wall pass),
+  `src/sim/world/native_shots.gd:48-53, 96`, `src/sim/combat/lance_mods.gd` (mode 2 when `mask & BIG`), and
+  GDScript code that ends the ball at the room's bounds. `docs/architecture/NATIVE_CORE.md`.
+- **Tests:** `test_lance_mods.gd`; a new native fixture case (`generate_native_fixtures.gd`, `test_native_fixtures.gd`).
+  The MSVC and gcc builds give the same results (CI).
+
+### 3. The Glaive bounces off walls by default (sim + tests)
+- **Files:** `src/sim/combat/glaive_mods.gd:75, 189-190, 414-417` (`wall_bounces` 1 in `DEFAULTS`; Ricochet adds),
+  the glaive row of `data/wand/attack_slots.tres`. The Ricochet card text, if it names the count.
+- **Tests:** `test_glaive.gd`, `test_glaive_mods.gd`, the DEFAULTS-vs-data content test.
+
+### 4. The Blade's spin is a smooth circle (presentation only)
+- **Files:** `src/presentation/world_view/kit_view.gd:336-354, 405-410`, `summoned_blade.gd:179-185`. The spin's
+  angle is computed in `_process` from the interpolation fraction; physics interpolation is off for the pivot
+  and holder during the spin. The sim's 9-tick sweep is unchanged.
+- **Tests:** the kit-view and summoned-blade tests; one shot sequence.
+
+### 5. Needle shots read on every floor; the Dim Needle's body is fixed (presentation only)
+- **Files:** `fireball_views.gd:460-476` (DIM_DARK: core about `#1E8C48`, energy about 1.2, a faint trail),
+  `shot_views.gd:94-141` (a dark rim box behind a 0.55 × 0.09 × 0.11 m core, energy 3.5), and the Dim Needle's
+  model path (`needle_avatar.gd:260-293`, its palette at `enemy_palettes.gd:161`, the prep and role map).
+- **Tests:** `tests/unit/presentation`; one shot on Frozen Shore and one on Night Rocks.
+
+### 6. Blizzard and Venom stay visible without taking over the screen (presentation only)
+- **Files:** `vfx_layer.gd:22, 650, 747`, `vfx_pack_views.gd:32, 230-248`, `spell_fx.gd:388-396, 489, 617-633`,
+  `element_looks.gd` (a cooler frost tint for ground use). These are starting values; the trace's list is
+  in PROGRESS.
+- **Tests:** `test_vx3_zones.gd`, `test_vx_looks.gd`, `test_attack_visuals_2.gd`; one shot on a light floor and
+  one on a dark floor.
+
+### 7. Healing at the shop glows green on the hero (presentation only)
+- **Files:** a new view modelled on `relic_pulse_view.gd`, triggered by `reader.shop()` `last_action == SHOP_HEAL`.
+  It uses pack ids in a `data/vfx/pack_fx_*.tres` (`pulse_area_vfx_02`, `lift_area_vfx_04`), tinted with a heal
+  green (`#7CFF8A`), not Venom's green.
+- **Tests:** the new view's unit test and the PackFx definition tests; e2e in the shop's e2e; one shot.
+
+### 8. Taking a hit is unmistakable (presentation only)
+- **Files:** `hit_feel.gd:91-92`, `low_hp_vignette.gd` (a hit flash on its strips, about 0.25 s, its strength
+  scaled by damage as a share of max HP), and the hero blinking during i-frames. With reduced motion it stays steady.
+- **Tests:** `test_hit_feel.gd`; one shot for the owner before the merge.
+
+### 9. Fault Line is gone (content + tests)
+- **Files:** `data/items/shared_faultline.tres`, `data/modifiers/shared_faultline.tres`, its icon, the strings
+  `locale/strings.csv:1079-1080`, `card_order.gd:128`, `card_frames.gd:114`, `progression_audit.gd`. Tests:
+  `test_remnants.gd` moves to `shared_stress_mark` as its fixture card. The trace lists the rest. The v0.8.0 patch note stays.
+- **Tests:** the edited ones; `tests/content`. `MIN_TEST_COUNT` drops by the tests that are deleted.
+
+### 10. "New: <enemy>" shows once per profile, not once per run (presentation + application)
+- **Files:** `phase_hud.gd:29, 91-105`, `hud.gd:78`, `main.gd` (the codex and catalog are handed to the HUD).
+  The known set is a snapshot taken at floor start; the pairing key is gated too; tweaked runs follow
+  `codex_recorder.enabled`.
+- **Tests:** the phase HUD unit test; an e2e of two runs through `main.tscn`, where the second run doesn't announce.
+
+### 11. A hidden Rock Lurker gives itself away after 7 s as the last enemy (sim + tests)
+- **Files:** `src/sim/ai/ruins_rocks.gd:389-441`, `src/sim/world/ruins_rocks_state.gd` (a hashed tick field),
+  `data/enemies/rock_lurker.tres` (`hunt_seconds` 7), `behaviour_schemas.gd:277`, `content_compiler.gd`. The
+  existing unhide burst shows the move.
+- **Tests:** a new Lurker test, with sealed and unsealed rooms; `tests/content`.
+
+### 12. The Gatekeeper fights in an open room with spikes near it (sim + tests)
+- **Files:** `data/bosses/gatekeeper.tres:271` (`arena_template` 2 → 0, OPEN), `boss_quake.gd:93-135` (a
+  `max_boss_m` 6.0 key, on the `on_phase` path only, `gap_m` about 5), `QuakeRules`, `quake_compiler.gd`.
+- **Tests:** `test_gatekeeper_quake*.gd` (keep a fifth of the floor outside the rings), `test_e2e_quake_pillars.gd`.
+
+### 13. Only the tent stall is ever drawn as the shop (presentation + sim map)
+- **Files:** `world_view_root.gd:161, 708-715, 934-935` (the console branch removed), `shop_terminal_view.gd`
+  (deleted), `floor_scenario.gd:138-149` and `shop_room.gd:54-84, 114` (find why placement fails and fix it
+  there, with a relaxed retry). `run_content_compiler.gd:234` asserts that every biome has a shop room table.
+- **Tests:** a seed loop per biome, where a shop present means a stall present; the shop view tests; `test_e2e_shop.gd`.
+
+### 14. Floor 1 is gentler, to learn the game on (data + sims)
+- **Starting values:** `data/curves/floor_1.tres`:
+  - calm until 40 s and the peak at 120 s;
+  - damage ‰ 350/400/425/450/475;
+  - HP ‰ about −50 per phase;
+  - `cap_by_floor[0]` 14 → 12;
+  - the smallest pack 1;
+  - the first overtime tier at 120 s.
+- **Tests:** the curve and spawning content tests, `test_difficulty_curve.gd`, `test_catch_up.gd`, the enemy
+  and live-balance e2e. The floor-1 death share in the SCORECARD bots is reported as evidence.
+
+### 15. Items, chests, hidden walls and enemies can be heard as you come near (presentation only)
+- **Files:** a new `src/presentation/audio/proximity_loops.gd` called from `AudioDirector.sync()`, and a `loop` /
+  `max_dist` flag on `audio_cue_definition.gd`. New loop cues: ground item, chest/altar hum, cracked-wall rumble,
+  enemy idle. The placeholders come from `scripts/audio/generate_sfx.py` and are listed in `docs/audio/SOUND_LIST.md`
+  for the owner to replace.
+- **Rule:** loudness is `(1 − d/12 m)²`, with at most 5 loops (2 per category), sorted by distance then id.
+  It reads the sim and never writes to it.
+- **Tests:** the curve and cap; an e2e near a pickup.
+
+### 16. The corner minimap floats over the game, without a frame (presentation only)
+- **Files:** `minimap.gd:13` and `minimap_view.gd:371` (CornerTicks removed), `minimap_style.gd:54` (ROOM_WASH
+  off). The line shadow halo is kept for contrast. The size and icons wait for step 22.
+- **Tests:** `test_minimap.gd`.
+
+### 17–28. Waiting on design questions (each a step once answered)
+17 Aegis (DQ1) · 18 card roles and names (DQ2, G2) · 19 the Blade (DQ3) · 20 the boss-entry heal (DQ4) ·
+21 Wave (DQ5) · 22 minimap icons and size (G2) · 23 room signposts (DQ6) · 24 taken stat cards (DQ7, G2) ·
+25 teaching dash and vent (DQ8) · 26 heat near the cap (DQ9) · 27 the difficulty bar (DQ10) · 28 the floor time bonus (DQ11).
+
+### R. Release
+- Version 0.12.5, patch notes en + es, What's New, the ROADMAP row and History, the README status line,
+  CLAUDE.md re-checked, PROGRESS final, PLAYTEST.md.
+
+## Open items (what they block)
+- DQ1–DQ11 and the G2 mockups (steps 17–28).
+- F12: the owner's notes on the Blade against bosses.
+- Placeholder proximity sounds until the owner's recordings are in (step 15 ships with placeholders).
+- The eight `NOT MET` bot lines carried from v0.12.0.
+
+## Verification
+- Each agent runs lint, the tests of the folders it touched, and the e2e that reach its change, on its own branch.
+- The lead merges and runs `bash scripts/ci/seams.sh` from a clean worktree.
+- Goldens change only on purpose. They are named in PROGRESS: steps 1, 11, 12 and 14 move sim hashes.
+- One shot per visible change for the owner. The full suite runs on GitHub on the PR, then the owner's Windows playtest.
