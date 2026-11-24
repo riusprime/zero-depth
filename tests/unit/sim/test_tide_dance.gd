@@ -66,7 +66,11 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	assert_eq(
 		[d.rip_warn_ticks, d.rip_last_warn_ticks, d.rip_wave_ticks, d.rip_hit], [150, 180, 36, 350]
 	)
-	assert_eq([d.ht_phase, d.ht_cast_ticks, d.ht_flood_ticks], [2, 150, 360])
+	assert_eq(
+		[d.ht_phase, d.ht_cast_ticks, d.ht_flood_ticks],
+		[2, 240, 360],
+		"4 s to reach the dry circle"
+	)
 	assert_eq([d.calm_ticks, d.resume_ticks], [180, 90], "3 s of calm, the stream back after 1.5 s")
 	assert_eq(d.beat_first_ticks, PackedInt32Array([180, 180, 180]), "the first beats: 3 s each")
 	assert_eq(d.beat_gap_ticks, PackedInt32Array([720, 480, 600]), "then 12, 8, 10 s between")
@@ -393,7 +397,7 @@ func test_high_tide_shows_a_dry_circle_far_from_the_hero_and_points_at_it() -> v
 	var cast: SimEvent = s[2]
 	assert_not_null(cast)
 	assert_between(cast.tick - int(s[3]), 180, 181, "3 s into the phase")
-	assert_eq(cast.amount, 150, "a 2.5 s cast")
+	assert_eq(cast.amount, 240, "a 4 s cast: time to walk to the circle")
 	var st: Dictionary = _state(w)["high_tide"]
 	var c: Vector2 = st["centre"]
 	assert_eq(c, cast.pos)
@@ -406,7 +410,7 @@ func test_high_tide_shows_a_dry_circle_far_from_the_hero_and_points_at_it() -> v
 	var marks := WorldReader.new(w).objectives()
 	assert_eq(marks.size(), 1)
 	assert_eq(marks[0]["reason"], ObjectiveMarkers.TIDE_DRY)
-	assert_eq(_idle(w, 149), 0, "the cast costs nothing")
+	assert_eq(_idle(w, 239), 0, "the cast costs nothing")
 
 
 func test_outside_the_circle_costs_6_percent_a_second_for_6_s() -> void:
@@ -429,7 +433,7 @@ func test_outside_the_circle_costs_6_percent_a_second_for_6_s() -> void:
 	var flood := _fx(w, BossDance.HT_FLOOD)
 	var done := _fx(w, BossDance.HT_END)
 	assert_eq(flood.size(), 1)
-	assert_eq(flood[0].tick - cast.tick, 150, "the water is up as the cast ends")
+	assert_eq(flood[0].tick - cast.tick, 240, "the water is up as the cast ends")
 	assert_eq(paid.size(), 12, "twelve steps in 6 s")
 	assert_eq(paid[1] - paid[0], 30, "0.5 s apart")
 	assert_eq(total, step * 12, "36 % of max HP in all: never a kill from full")
@@ -445,7 +449,7 @@ func test_reaching_the_circle_stops_the_loss() -> void:
 	var s := _to_high_tide(Vector2(9, -4))
 	var w: World = s[0]
 	var c: Vector2 = _state(w)["high_tide"]["centre"]
-	JudgeLab.until_effect(w, BossDance.HT_FLOOD, 200)
+	JudgeLab.until_effect(w, BossDance.HT_FLOOD, 300)
 	TideLab.take_lost(w)
 	var step := TideLab.LONG * 30 / 1000
 	assert_eq(_idle(w, 95), step * 3, "three steps outside")
@@ -645,7 +649,7 @@ func test_one_mistake_never_kills_from_full() -> void:
 	var u: World = _to_high_tide(Vector2(9, -4))[0]
 	u.actors.max_hp[0] = 100
 	u.actors.hp[0] = 100
-	CombatLab.idle(u, 150 + 360 + 5)
+	CombatLab.idle(u, 240 + 360 + 5)
 	assert_eq(u.actors.hp[0], 64, "a whole High Tide outside: 36")
 
 

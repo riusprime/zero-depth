@@ -51,9 +51,14 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 30f | Every boss's rhythm tested together; Prism and pace tests after step 29 | 530ab261 |
 | 30g | Brood Mother: Brood second in every order, no swarm cap, Leap Chain and Burrow 36 (was 50); Twin Wardens: the waits between them removed, big beats still apart | 72605b8f |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
+| 32 | Every boss room is empty (Brood Mother, Foundry, Hive Lens, Siege Engine lose their template pieces); validation rejects any other arena; the kept mechanic pieces are named in `BossSchemas.ARENA_MECHANIC_PIECES` (Q4a open) | (this branch) |
+| 33 (D) | The Tidecaller's High Tide cast is 4 s (was 2.5 s) to reach the dry circle; its signal is unchanged (Q6) | (this branch) |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
+- Step 32: `native_horde_hash` 04c7e283 → 23238586. The horde scene's floor has the Foundry's boss room, which lost its
+  bunker pieces, so the floor's walls differ; no kernel hash moved. Step 33 moves the Tidecaller's fight state (a
+  longer High Tide cast); no recorded golden holds it.
 
 ## Gates
 | Gate | Blocks | Status |
@@ -158,3 +163,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: the owner's first playtest, one run of about an hour. Frames held, apart from a moment or two. Their
   21 lines are in `PLAYTEST1_FEEDBACK.md` as steps 31–43, with 7 questions. A new session builds them. The push
   and the PR wait until these steps are done.
+- 2026-11-24: steps 32 and 33 (direct part). Every boss room is empty; the kept mechanic pieces (Siege boulders,
+  Gatekeeper spikes, and also the Judge's gears and the Nemesis's pillars) are listed in
+  `BossSchemas.ARENA_MECHANIC_PIECES` until the owner answers Q4a. The High Tide's cast is 4 s; its signal waits on Q6.
+  The bot targets already NOT MET before (Tide, Brood, Foundry, Lens, Siege) are still NOT MET, none newly.
