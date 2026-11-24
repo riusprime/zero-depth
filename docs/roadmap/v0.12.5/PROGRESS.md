@@ -155,3 +155,6 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   `lead-v0125` in `wt-v0125` and fast-forwards `claude/v0125`. Push and PR: the owner said "After my playtest".
   Next: the owner's playtest (`PLAYTEST.md`), then the push, the PR's full suite, `MIN_TEST_COUNT`, the shot tour
   and the Windows export.
+- 2026-11-24: the owner's first playtest, one run of about an hour. Frames held, apart from a moment or two. Their
+  21 lines are in `PLAYTEST1_FEEDBACK.md` as steps 31–43, with 7 questions. A new session builds them. The push
+  and the PR wait until these steps are done.

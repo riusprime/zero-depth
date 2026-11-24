@@ -251,6 +251,14 @@ The owner answered each question by choosing from options the lead wrote. Their 
 - **Tests:** per boss, no two big beats overlap over 200 seeds; the bots still show the mechanic costs HP when
   it is ignored.
 
+### 31–43. The owner's first playtest (2026-11-24)
+- The owner played one run of about an hour. Their 21 lines (P0–P20) and steps 31–43 are in
+  [`PLAYTEST1_FEEDBACK.md`](PLAYTEST1_FEEDBACK.md): effects, empty boss rooms, the Tidecaller's safe spot, the
+  Judge's Echo, the off-screen arrows, the HUD's bottom-corner order and icons, attack-form balance, the threat line,
+  the big map, the boss door's sound, the heat glow, the portal tint, and the Siege cart and ground slam.
+- Its questions (Q4a, Q6, Q7, Q10, Q12a, Q16a, Q19a) are asked before their parts are built. R, the push and the
+  PR come after these steps.
+
 ### R. Release
 - Version 0.12.5, patch notes en + es, What's New, the ROADMAP row and History, the README status line,
   CLAUDE.md re-checked, PROGRESS final, PLAYTEST.md.
