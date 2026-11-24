@@ -560,13 +560,13 @@ func test_her_hp_is_the_formula_of_the_measured_dps() -> void:
 	for k in 30:
 		secs.append(1000 if k < 10 else 100)  # the last 20 s: 100 a second
 	_fill_meter(w, secs)
-	# v0.8.0 N2 (owner O41): the pace: at 100 dps she lasts 120 s × sqrt(30 / 100) = 65.6 s of windows
+	# the pace: at 100 dps she lasts 105.6 s × sqrt(30 / 100) = 57.8 s of windows
 	var secs_at := FinalPace.seconds_at(100000, t)
-	assert_eq(secs_at, 3938, "120 s × sqrt(30 / 100), in ticks (the integer root: 0.547)")
+	assert_eq(secs_at, 3465, "105.6 s × sqrt(30 / 100), in ticks (the integer root: 0.547)")
 	var expect := 100 * secs_at / 60 * t.window_permille / 1000
 	# v0.9.5 BH5 (HC3): the rotation's open share, 0.287 (a 3.5 s window and 2 s open after each orb spell; was 0.180)
-	assert_eq(FinalBoss.dps_hp_of(w, t), expect, "100 dps × 65.6 s × 0.287 window share")
-	assert_eq(expect, 1883)
+	assert_eq(FinalBoss.dps_hp_of(w, t), expect, "100 dps × 57.8 s × 0.287 window share")
+	assert_eq(expect, 1657)
 	FinalBoss.jump(w, 1)
 	var i := FinalLab.body(w)
 	assert_eq(w.actors.max_hp[i], expect, "she rises with it")
