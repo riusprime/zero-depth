@@ -4,7 +4,8 @@ extends GutTest
 ## tracks and locked at the end, the shell's fall and its slam into the stone; each boulder the rock of its exact
 ## square, rising, cracking near its end and gone with it; the cover's shadow behind each boulder and the hero's ring,
 ## teal when covered and red when seen, only while a blast that needs cover comes), SiegeCartViews (the cart drawn as a
-## wagon on its place with its HP, its track, its blast circle, the Engine's countdown ring and the Doom Shell's cast),
+## wagon on its place with its HP, its track, its blast circle near the Engine, the Engine's countdown ring, the Doom
+## Shell's cast and the rage's fire),
 ## the armour stripped (BossVulnerableViews' pulse and stars on the Engine, the bar's gold shimmer, no words), the hint
 ## arrow on the boulders, the borrowed sounds and the reduced-motion path. Nothing stays once the fight ends.
 
@@ -179,12 +180,9 @@ func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast()
 	assert_almost_eq(
 		view.cast_share(), float(cart["progress"]) / 1000.0, 0.001, "the Engine's ring fills"
 	)
-	var blast := view.blast_circle()
-	var boss_id := w.actors.ids[int(r.boss_siege()["boss"])]
-	assert_almost_eq(
-		blast[1], SiegeLab.siege(w, boss_id).cart_blast_m, 0.0001, "the reader's radius"
+	assert_eq(
+		view.blast_circle(), [], "far from the Engine no circle: its blast never hurts the hero"
 	)
-	assert_false(blast[2], "far from the Engine: red")
 	assert_eq(field.hero_read(), &"", "no cover read yet")
 	var ci := SiegeLab.cart(w)
 	w.actors.hp[ci] = w.actors.max_hp[ci] / 2
@@ -195,7 +193,12 @@ func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast()
 	assert_ne(view.wheel_turn(), turned, "its wheels turn as it rolls")
 	var near := func() -> bool: return int(r.boss_siege().get("cart", {}).get("left", 999)) <= 100
 	assert_true(_until(w, r, [view, field], near, 700))
-	assert_true(view.blast_circle()[2], "near the Engine: gold")
+	var blast := view.blast_circle()
+	var boss_id := w.actors.ids[int(r.boss_siege()["boss"])]
+	assert_almost_eq(
+		blast[1], SiegeLab.siege(w, boss_id).cart_blast_m, 0.0001, "the reader's radius"
+	)
+	assert_true(blast[2], "near the Engine: gold")
 	assert_ne(field.hero_read(), &"", "its last 2 s: the cover reads")
 	var doom := func() -> bool: return int(r.boss_siege()["doom"]) >= 0
 	assert_true(_until(w, r, [view, field], doom, 200), "it arrives")
@@ -204,11 +207,17 @@ func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast()
 	assert_false(view.cart_glowing(), "and its glow")
 	assert_false(SiegeCues.rolling(r), "and its fuse")
 	assert_true(view.doom_shown(), "the Doom Shell's cast on the Engine")
+	assert_true(view.rage_shown(), "the Engine rages: its fire ring")
 	var fired := func() -> bool: return int(r.boss_siege()["doom"]) < 0
 	assert_true(_until(w, r, [view, field], fired, 120))
 	_run(w, r, [view, field], 1)
 	assert_gt(fx.live_count(&"explosion"), 0, "the Doom Shell's blast")
 	assert_false(view.doom_shown())
+	assert_true(view.rage_shown(), "still raging")
+	var calm := func() -> bool: return int(r.boss_siege()["rage"]) == 0
+	assert_true(_until(w, r, [view, field], calm, 600), "the rage ends")
+	_run(w, r, [view, field], 1)
+	assert_false(view.rage_shown(), "and its fire with it")
 
 
 func test_the_cart_body_is_not_drawn_as_a_warden() -> void:

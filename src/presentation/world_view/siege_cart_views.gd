@@ -10,12 +10,16 @@ extends Node3D
 ## - Its track: two wheel ruts in the floor from where it set off to the Engine's edge (SiegeLooks.RUT_SHADER), faint
 ##   ahead of it and pressed deep behind it, so how far it has come reads at a glance; under the Engine a dull
 ##   countdown ring fills with the roll.
-## - Its blast: a plain dull red circle of the blast's radius round it, stronger as its HP runs low, and turning a
-##   dull gold once the Engine stands inside it (blowing it up now strips the armour).
+## - Its blast: breaking it costs the Engine, never the hero, so no circle warns the hero off it; once the Engine stands
+##   within the blast's radius of it, a plain dull gold circle of that radius rings it (blowing it up now strips the
+##   armour too), stronger as its HP runs low.
 ## - The Doom Shell: when the cart arrives the Engine's ring flashes white-hot and the pack's rising cast (se_cast)
 ##   and pillar (se_doom) stand on it until the shell fires; it fires in the pack's explosion on the Engine and, when
 ##   the hero stood in the open, on the hero. The cart destroyed: the pack's explosion of the blast's size where it
 ##   stood.
+## - The Engine's rage (a cart reached it): the pack's fire ring (ring_fire) round its feet and its burning flames
+##   (status_burn_a) rising from them, the size of its body, for exactly the ticks the sim says it rages (boss_siege
+##   "rage"), without a word.
 ## Built hidden; marked for the shader warm-up. Reduced motion stills the wheels and the pulses. Nothing here decides.
 
 const CAST_ID := &"se_cast"
@@ -24,6 +28,12 @@ const BLAST_ID := &"se_blast"
 ## The glow the cart wears while it rolls, and its size (the pack's scale for the cart's 1 m radius).
 const GLOW_ID := &"se_strip"
 const GLOW_SCALE := 0.7
+## The rage: the fire ring's and the flames' scale per metre of the Engine's radius (ElementVisuals sizes ring_fire
+## alike); the flames rise from its feet, as ForgeHeroViews' do from the hero's.
+const RAGE_RING_ID := &"ring_fire"
+const RAGE_FLAME_ID := &"status_burn_a"
+const RAGE_RING_PER_M := 0.55
+const RAGE_FLAME_PER_M := 0.6
 const SENT := &"siege_cart"
 const DESTROYED := &"siege_cart_destroyed"
 const DOOM_EVENT := &"siege_doom_shell"
@@ -175,7 +185,8 @@ func _process(delta: float) -> void:
 func advance(delta: float) -> void:
 	var cart: Dictionary = _siege.get("cart", {})
 	var doom := int(_siege.get("doom", -1))
-	if cart.is_empty() and doom < 0 and hold.count() == 0:
+	var rage := int(_siege.get("rage", 0)) > 0
+	if cart.is_empty() and doom < 0 and not rage and hold.count() == 0:
 		if quiet:
 			return
 		quiet = true
@@ -186,14 +197,27 @@ func advance(delta: float) -> void:
 	hold.begin()
 	_draw_cart(cart, still)
 	_draw_cast(cart, doom, delta)
+	if rage:
+		_draw_rage()
 	hold.end()
+
+
+## The Engine's rage: its fire ring and flames (the class comment's rule).
+func _draw_rage() -> void:
+	var feet := SimPlane.to_3d(_engine, 0.06)
+	hold.put(&"rage_ring", RAGE_RING_ID, &"area", SiegeLooks.at(feet, _engine_r * RAGE_RING_PER_M))
+	var up := feet + Vector3(0, 0.04, 0)
+	hold.put(
+		&"rage_flame", RAGE_FLAME_ID, &"status", SiegeLooks.at(up, _engine_r * RAGE_FLAME_PER_M)
+	)
 
 
 func _draw_cart(cart: Dictionary, still: bool) -> void:
 	var on := not cart.is_empty()
 	_cart_root.visible = on and int(cart["id"]) >= 0  # (its body arrives a tick after it sets off)
-	for mi: MeshInstance3D in [_ahead, _behind, _blast_ring]:
+	for mi: MeshInstance3D in [_ahead, _behind]:
 		mi.visible = on
+	_blast_ring.visible = false
 	if not on:
 		_last_at = Vector2.INF
 		return
@@ -218,11 +242,12 @@ func _draw_cart(cart: Dictionary, still: bool) -> void:
 	WardenLooks.lay_strip(_behind, from, at, _rail_w, 0.045)
 	SiegeLooks.param(_behind, &"alpha", BEHIND_ALPHA)
 	var near_engine := at.distance_to(_engine) <= _blast_m + _engine_r
+	_blast_ring.visible = near_engine
 	_blast_ring.position = SimPlane.to_3d(at, 0.03)
 	_blast_ring.scale = Vector3.ONE * _blast_m
-	SiegeLooks.param(_blast_ring, &"tint", GOLD if near_engine else SiegeLooks.BLAST)
+	SiegeLooks.param(_blast_ring, &"tint", GOLD)
 	SiegeLooks.param(_blast_ring, &"alpha", lerpf(BLAST_STRONG, BLAST_FAINT, frac))
-	SiegeLooks.param(_blast_ring, &"locked", 1.0 if near_engine else 0.0)
+	SiegeLooks.param(_blast_ring, &"locked", 1.0)
 	SiegeLooks.param(_blast_ring, &"fill", 0.0)
 	SiegeLooks.param(_blast_ring, &"edge", BLAST_EDGE_M / maxf(_blast_m, 0.1))
 	SiegeLooks.param(_blast_ring, &"clock", _clock)
@@ -311,3 +336,8 @@ func doom_shown() -> bool:
 ## The cart wears its glow.
 func cart_glowing() -> bool:
 	return hold.has(&"glow")
+
+
+## The Engine wears its rage's fire ring.
+func rage_shown() -> bool:
+	return hold.has(&"rage_ring")

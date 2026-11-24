@@ -4,8 +4,9 @@ extends GutTest
 ## lags, locks and lands; the boulders it leaves (their cap, their time, never on a body, never sealing anyone in,
 ## the hero pushed out); the turrets a shell destroys; the Shockwave that needs cover from the last phase (behind a
 ## boulder safe, beside it hit, hugging the Engine no longer safe), its cap and its wait for cover; the Doom Shell's
-## cart (it arrives and the shell fires; destroyed far away; destroyed against the Engine, which strips its armour);
-## what ends with the fight; determinism and a save.
+## cart (it arrives and the shell fires; destroyed far away; destroyed against the Engine, which strips its armour;
+## its slow start, its break's cost and the rage are test_siege_cart_rage's); what ends with the fight; determinism
+## and a save.
 
 const S := EnemyAi.State
 const NEVER := SiegeLab.NEVER
@@ -75,9 +76,16 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 		"once in phase 2, twice in phase 3"
 	)
 	assert_eq([st.cart_hp, st.cart_ticks, st.doom_ticks, st.doom_hit], [60, 600, 60, 400])
+	assert_eq(
+		[st.cart_slow_ticks, st.cart_slow, st.cart_ease_ticks],
+		[120, 350, 30],
+		"the cart's first 2 s at 35 % of its speed, then a 0.5 s ramp up to it"
+	)
+	assert_eq(st.cart_arrive_ticks(), 688, "it arrives 11.5 s after it set off")
 	assert_almost_eq(st.cart_radius_m, 1.0, 0.0001)
 	assert_almost_eq(st.cart_blast_m, 6.0, 0.0001)
-	assert_eq([st.cart_blast_hit, st.strip_ticks, st.strip_taken], [250, 480, 1500])
+	assert_eq([st.cart_break, st.strip_ticks, st.strip_taken], [300, 480, 1500])
+	assert_eq([st.rage_ticks, st.rage_haste], [600, 300], "a 10 s rage, 30 % haste")
 	assert_eq(st.carts_in(0), 0, "none in phase 1")
 	assert_eq(st.cart_kind, ActorStore.Kind.WARDEN)
 	assert_eq(st.turret_kind, ActorStore.Kind.NEEDLE, "the deployed turrets")
@@ -85,7 +93,7 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	assert_eq(t.attacks[st.shell_cause].cause_key, &"CAUSE_SIEGE_BARRAGE")
 	var shock := t.attacks[t.attack_index(&"shockwave")]
 	assert_eq(shock.windup_ticks, 120, "the Shockwave's telegraph is 2 s")
-	for hit in [st.lock_hit, st.shock_cap, st.doom_hit, st.cart_blast_hit]:
+	for hit in [st.lock_hit, st.shock_cap, st.doom_hit]:
 		assert_lte(hit, SiegeRules.MAX_HIT, "no single hit over 40 % of max HP")
 
 
@@ -100,6 +108,10 @@ func test_the_rules_refuse_a_bad_siege() -> void:
 		"a calm under 1 s": {"beat_calm_seconds": 0.5},
 		"a clock the beats replaced": {"lock_every_seconds": 14.0},
 		"a lock under the telegraph minimum": {"lock_seconds": 0.2},
+		"a slow start as long as the roll":
+		{"cart_roll_seconds": 3.0, "cart_slow_seconds": 2.5, "cart_ease_seconds": 0.5},
+		"a break over the boss's HP": {"cart_break_permille": 1001},
+		"the old blast on the hero": {"cart_blast_permille": 250},
 	}
 	for why: String in bad:
 		var def: BossDefinition = base.duplicate(true)
@@ -635,16 +647,15 @@ func test_the_cart_rolls_from_the_far_wall_and_the_doom_shell_fires_tick_exact()
 	assert_eq(w.actors.state[ci], BossDoom.CART)
 	assert_eq(w.actors.max_hp[ci], w.actors.max_hp[i] * 60 / 1000, "6 % of the Engine's HP")
 	assert_almost_eq(w.actors.radius[ci], 1.0, 0.0001)
-	_idle(w, st.cart_ticks / 2 - 1)
+	var half := st.cart_arrive_ticks() - st.cart_ticks / 2  # Its full speed's last 5 s are the way's second half
+	_idle(w, half - 1)
 	var cart: Dictionary = _state(w)["cart"]
-	assert_eq(cart["progress"], (w.tick - sent.tick) * 1000 / st.cart_ticks, "the next tick's")
+	assert_eq(cart["progress"], BossDoom.progress(st, w.tick - sent.tick), "the next tick's")
 	var to: Vector2 = cart["to"]
 	assert_almost_eq(to.x, 6.0 - w.actors.radius[i] - 1.0 - BossDoom.ARRIVE_GAP_M, 0.001)
-	assert_almost_eq(
-		w.actors.pos(SiegeLab.cart(w)).x, (sent.pos.x + to.x) * 0.5, 0.001, "half-way at 5 s"
-	)
-	var arrived := _until(w, BossDoom.ARRIVED, st.cart_ticks)
-	assert_eq(arrived.tick, sent.tick + st.cart_ticks, "10 s to roll home")
+	assert_almost_eq(w.actors.pos(SiegeLab.cart(w)).x, (sent.pos.x + to.x) * 0.5, 0.02, "half-way")
+	var arrived := _until(w, BossDoom.ARRIVED, st.cart_arrive_ticks())
+	assert_eq(arrived.tick, sent.tick + st.cart_arrive_ticks(), "11.5 s to roll home")
 	assert_eq(SiegeLab.cart(w), -1, "it is gone")
 	assert_eq(_state(w)["doom"], st.doom_ticks - 1)
 	var doom := _until(w, BossDoom.DOOM, st.doom_ticks + 2)
@@ -670,15 +681,15 @@ func test_a_boulder_on_the_carts_way_is_shattered() -> void:
 	var st := SiegeLab.siege(w, s[1])
 	SiegeLab.boulder(w, s[1], Vector2(-3, 0))
 	var sent := _until(w, BossDoom.SENT, 900)
-	var arrived := _until(w, BossDoom.ARRIVED, st.cart_ticks + 2)
+	var arrived := _until(w, BossDoom.ARRIVED, st.cart_arrive_ticks() + 2)
 	assert_not_null(arrived)
-	assert_eq(arrived.tick, sent.tick + st.cart_ticks, "it was not held up")
+	assert_eq(arrived.tick, sent.tick + st.cart_arrive_ticks(), "it was not held up")
 	var down := _fx(w, BossSiege.BOULDER_DOWN)
 	assert_eq(down.size(), 1)
 	assert_eq(down[0].amount_applied, BossSiege.END_SHATTERED)
 
 
-func test_a_cart_destroyed_far_from_the_engine_blasts_round_itself_only() -> void:
+func test_a_cart_destroyed_far_from_the_engine_keeps_its_armour_on() -> void:
 	var s := SiegeLab.only(Vector2(-8, 3), Vector2(6, 0), 1, ["doom"])
 	var w: World = s[0]
 	var st := SiegeLab.siege(w, s[1])
@@ -689,10 +700,9 @@ func test_a_cart_destroyed_far_from_the_engine_blasts_round_itself_only() -> voi
 	var blast := _until(w, BossDoom.DESTROYED, 3)
 	assert_not_null(blast)
 	assert_almost_eq(blast.pos.x, at.x, 0.2, "where it was")
-	assert_eq(blast.amount, SafeArea.cost(w, st.cart_blast_hit), "25 % to a hero within 6 m")
 	assert_eq(blast.amount_applied, 0, "the Engine is far: its armour stays")
 	assert_eq(_state(w)["stripped"], 0)
-	_idle(w, st.cart_ticks + st.doom_ticks)
+	_idle(w, st.cart_arrive_ticks() + st.doom_ticks)
 	assert_eq(_fx(w, BossDoom.DOOM).size(), 0, "no Doom Shell")
 
 
@@ -723,11 +733,11 @@ func test_a_cart_blown_up_against_the_engine_strips_its_armour_for_8_s() -> void
 	var st := SiegeLab.siege(w, s[1])
 	var i := _i(w, s[1])
 	_until(w, BossDoom.SENT, 900)
-	_idle(w, st.cart_ticks * 9 / 10)
+	_idle(w, st.cart_arrive_ticks() * 9 / 10)
 	var before := BossChallenge.hit_mult(w, i)[0]
 	SiegeLab.break_cart(w)
 	var blast := _until(w, BossDoom.DESTROYED, 3)
-	assert_eq(blast.amount, 0, "the hero stood far from it")
+	assert_eq(blast.amount, w.actors.max_hp[i] * st.cart_break / 1000, "it cost the Engine 30 %")
 	assert_eq(blast.amount_applied, 1, "the Engine was inside the blast")
 	var strip := _fx(w, BossDoom.STRIPPED)
 	assert_eq(strip.size(), 1)

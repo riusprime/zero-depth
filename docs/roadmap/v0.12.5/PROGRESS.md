@@ -53,9 +53,10 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 | 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
 | 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
+| 42 | Siege cart: starts slowly (2 s at 35 %, then a ramp); breaking it costs the Engine 30 % of its max HP and never hurts the hero; one that arrives enrages it 10 s (30 % faster wind-ups and cooldowns, light attacks with no gap, its movement and the beats unchanged; the pack's fire on it) | (this commit) |
 
 ## Goldens changed on purpose
-- Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
+- Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved. Step 42: every Siege fight's state hash after a cart moves on purpose (the cart's slow start and arrival tick, the break's 30 % on the Engine, the rage fields `sg_rage_from`/`sg_rage_until` in the siege hash); no stored golden file holds them (the bots' and tests' hashes are compared run against run).
 
 ## Gates
 | Gate | Blocks | Status |
@@ -163,3 +164,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: step 35 (agent `s35`, branch `v0125-s35`): all boss hint arrows (`ObjectiveHints`, the one shared view: Judge orbs, Tidecaller spot, Siege cart and boulders, Twins' ward, Forge slab, Gatekeeper pillar, Lantern) now sit on an inner ellipse (`RING_FRAC` 0.32 of half-width and half-height) instead of the screen edge, are 1.6x larger and pulse in size and opacity. Unit test of the placement passes; the Judge e2e passes. `test_e2e_boss_hints.gd` did not finish in 20 min on a busy machine (not run to a result).
 - 2026-11-24: step 43. The phase-2 ground slam was the Engine's punish Shockwave (the hero far away for 4 s), which kept
   its old ring and ignored boulders (cover held only from phase 3). Cover now holds against every Shockwave.
+- 2026-11-24: step 42 (agent `s42`, branch `v0125-s42`). The cart starts slowly and ramps up (it now arrives in 11.5 s,
+  was 10 s); its break costs the Engine 30 % (`Damage.share`, the phase gate cuts it) and never the hero; an arrival
+  enrages it 10 s (`BossSiegeRage`). Kept, for the owner (OWNER_TODO D71): the Doom Shell after an arrival and the
+  armour strip near the Engine. PD-05 clarified in LOCKED_DECISIONS. Bots: [SIEGE_CART](evidence/SIEGE_CART.md).

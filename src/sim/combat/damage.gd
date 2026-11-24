@@ -269,6 +269,22 @@ static func tick_dot(
 	)
 
 
+## A set share of a target's HP that a deed of `owner_id`'s costs it (the Siege Engine's ammo cart the hero broke):
+## exactly `amount`, through no multiplier of either side's, and DAMAGE alone, never a HIT, so nothing procs from it.
+## The rest is any hit's: a boss's HP stops at its next phase gate, the bar and the numbers read the DAMAGE, and the
+## last HP is a KILL. Skips invulnerable or dead targets. Returns the HP removed.
+static func share(
+	w: World, target: int, amount: int, owner_id: int, at: Vector2, effect_id: StringName
+) -> int:
+	var a := w.actors
+	if a.dead[target] == 1 or a.invuln[target] > 0 or amount <= 0:
+		return 0
+	var root := w.take_root()
+	return _apply(
+		w, target, amount, owner_id, owner_id, root, SimEvent.TAG_AREA, at, -1, 0, effect_id
+	)
+
+
 ## Removes HP, emits DAMAGE (child of parent_seq at `depth`) and at most one KILL.
 static func _apply(
 	w: World,
