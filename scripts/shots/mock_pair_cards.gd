@@ -404,7 +404,10 @@ func _mark() -> void:
 	for c in hud.find_children("PairBadge*", "", true, false):
 		var x := String(c.name).trim_prefix("PairBadge").to_int()
 		var ids := reader.pair_card_ids(x)
-		var icon := c.find_children("*", "ComboIconView", true, false)[0] as ComboIconView
+		var old := c.find_children("*", "ComboIconView", true, false)
+		if old.is_empty():  # the game's badge already draws the picked look (PairMedallion)
+			continue
+		var icon := old[0] as ComboIconView
 		icon.self_modulate.a = 0.0
 		var bm := BadgeMark.new()
 		bm.variant = _variant

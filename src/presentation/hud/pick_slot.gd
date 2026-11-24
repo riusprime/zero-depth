@@ -147,6 +147,7 @@ func _render() -> void:
 		_face.get("color", Color(0, 0, 0, 0))  # The element's colour on the inlay ring
 	)
 	card.show_role(_face.get("role_text", ""), _face.get("role_color", Color(0, 0, 0, 0)))
+	card.show_pair(_face.get("pair_ids", []))  # The pair it would make, as its corner mark
 	card.show_gain(_face.get("gain", {}))  # What gets better, old → new
 	card.show_form_line(_face.get("form_line", ""), _face.get("form_color", Color.WHITE))  # v0.9.5 TX
 	_show_slot_line()

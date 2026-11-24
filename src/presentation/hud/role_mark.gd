@@ -3,17 +3,26 @@ extends Control
 ## A card's role, drawn over its face (StoneCard): a cut gem in the role's colour on the top-left corner, and the rarity
 ## line redrawn with the role's word in that colour and the rest ("· Common") in the rarity's. The card's own rarity
 ## label stays under it, invisible, as the line's text, size and place; a line too long for one line wraps by words as
-## the label does. It draws; it decides nothing (EI-07).
+## the label does. An element card that would make a pair wears the pair's medallion (PairMedallion: its own element
+## left, its partner right) in the gem's place. It draws; it decides nothing (EI-07).
 
 ## The gem's centre and half-width from the card's corner (px at scale 1).
 const GEM_AT := Vector2(19.0, 19.0)
 const GEM_R := 13.0
 const OUTLINE := 3
+## The pair medallion's ring radius over the gem's, and how far it sits in from the gem's centre (px at scale 1), so the
+## larger mark stays on the face.
+const PAIR_R := 1.77
+const PAIR_IN := Vector2(6.0, 6.0)
 
 var card: StoneCard
 ## The role's word and colour; a colour with no alpha means no role.
 var word := ""
 var color := Color(0, 0, 0, 0)
+## The pair this card would make: [its own element card id, its partner's], or [] for the plain gem.
+var pair_ids: Array[StringName] = []
+## What the medallion drew last ({} when the gem drew; PairMedallion.draw_ring), for tests.
+var pair_drawn := {}
 
 
 func _init(p_card: StoneCard) -> void:
@@ -31,11 +40,23 @@ func show_role(p_word: String, p_color: Color) -> void:
 	queue_redraw()
 
 
+## Shows the pair medallion for `ids` ([own, partner]) in the gem's place, or the plain gem ([]).
+func show_pair(ids: Array) -> void:
+	pair_ids.assign(ids if ids.size() == 2 else [])
+	queue_redraw()
+
+
 func _draw() -> void:
+	pair_drawn = {}
 	if not visible:
 		return
 	var k := card.scale_factor
-	_draw_gem(GEM_AT * k, GEM_R * k)
+	if pair_ids.size() == 2:
+		pair_drawn = PairMedallion.draw_ring(
+			self, (GEM_AT + PAIR_IN) * k, GEM_R * PAIR_R * k, pair_ids[0], pair_ids[1]
+		)
+	else:
+		_draw_gem(GEM_AT * k, GEM_R * k)
 	_draw_line()
 
 
