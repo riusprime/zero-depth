@@ -189,6 +189,9 @@ const GLASS_FLOAT_FIELDS: Array[StringName] = [&"hl_s_x", &"hl_s_y", &"hl_s_len"
 ## time_bell_from the tick the wait for the toll pending began and time_bell_at the tick it tolls (-1 = none
 ## pending), time_tolls the tolls that follow it. time_back is 1 once the Judge has returned to its own past.
 ## The Bell's Verdict locked at a toll: time_bv_at the tick it drops (-1 = none), time_bv_x/time_bv_y its centre.
+## The landing, fixed as the wait for a toll begins (BossRewind.fix_landing): time_land 1 with the spot at
+## time_land_x/time_land_y, 0 when no spot is free (the hero stays where it is), -1 with no toll awaited; hashed only
+## while a toll is awaited.
 ## time_px/time_py: where the hero stood, oldest first, one point every BossTimeTable.step_ticks (the pale copy's
 ## trail); time_bx/time_by the Judge's own. Hashed only while a Judge runs them or a gear stands.
 var time_boss := -1
@@ -202,6 +205,9 @@ var time_back := 0
 var time_bv_at := -1
 var time_bv_x := 0.0
 var time_bv_y := 0.0
+var time_land := -1
+var time_land_x := 0.0
+var time_land_y := 0.0
 var time_px := PackedFloat32Array()
 var time_py := PackedFloat32Array()
 var time_bx := PackedFloat32Array()
@@ -466,6 +472,9 @@ func hash_into(h: StateHasher) -> void:
 		for f: StringName in GEAR_FLOAT_FIELDS + [&"time_px", &"time_py", &"time_bx", &"time_by"]:
 			h.add_f32s(get(f))
 		h.add_f32s(PackedFloat32Array([time_bv_x, time_bv_y]))
+		if time_bell_at >= 0:
+			h.add_int(time_land)
+			h.add_f32s(PackedFloat32Array([time_land_x, time_land_y]))
 	if dance_boss >= 0:  # Only while a boss runs its dance
 		h.add_int(-14)
 		for f: StringName in DANCE_FIELDS:
@@ -551,6 +560,9 @@ func clear_time() -> void:
 	time_back = 0
 	time_bv_x = 0.0
 	time_bv_y = 0.0
+	time_land = -1
+	time_land_x = 0.0
+	time_land_y = 0.0
 	for f: StringName in [&"time_px", &"time_py", &"time_bx", &"time_by"]:
 		set(f, PackedFloat32Array())
 

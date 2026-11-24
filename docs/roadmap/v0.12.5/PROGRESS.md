@@ -63,14 +63,15 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 44 | The Wardrobe is a character select: the hero stands large beside the list wearing the focused robe, slowly turning; Left / Right only preview, Enter (pad A, a click on the middle) equips an owned robe; a robe not owned previews with a padlock under it (it flashes on a try) and can't be equipped; the two epic robes not owned show as black silhouettes named "???". Shots: `build/shots/v0125_wardrobe_preview/` | c7bc50f0 |
 | 32 | Every boss room is empty (Brood Mother, Foundry, Hive Lens, Siege Engine lose their template pieces); validation rejects any other arena; the kept mechanic pieces are named in `BossSchemas.ARENA_MECHANIC_PIECES` (Q4a: both stay) | 2d86fab4 |
 | 33 (D) | The Tidecaller's High Tide cast is 4 s (was 2.5 s) to reach the dry circle; its signal comes in 33b | 6677205c |
-| 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | — |
 | 46 | Options stage their changes and apply together on an Apply button; leaving with changes waiting asks keep or discard; FSR 2 no longer runs with TAA or MSAA; the display and graphics settings apply in one pass | 8cdbccf9 |
+| 34 | Clockwork Judge's Bell (the throw back to the pale copy; Q7 (a)): the landing is fixed when the 2 s cast begins (where the copy will stand at the toll, as before) and shown the whole cast: a ring round the hero closes to the toll, a pale marker with the pack's rim (`cj_land`, rim_area_vfx_03) lies on the landing. A spot a live shot will cross in the 0.5 s after the toll is passed over for the nearest free one; shots fired during the cast that would cross it go at the toll. Cast length unchanged | 213fe622 |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved. Step 42: every Siege fight's state hash after a cart moves on purpose (the cart's slow start and arrival tick, the break's 30 % on the Engine, the rage fields `sg_rage_from`/`sg_rage_until` in the siege hash); no stored golden file holds them (the bots' and tests' hashes are compared run against run).
 - Step 32: `native_horde_hash` 04c7e283 → 23238586. The horde scene's floor has the Foundry's boss room, which lost its
   bunker pieces, so the floor's walls differ; no kernel hash moved. Step 33 moves the Tidecaller's fight state (a
   longer High Tide cast); no recorded golden holds it.
+- Step 34: the sim state hash of a Clockwork Judge fight while a Bell toll is awaited (`BossFightStore.hash_into` adds the fixed landing then), and any Judge fight in which a shot is passed over or cleared. No golden file covers a Judge fight; none moved.
 
 ## Gates
 | Gate | Blocks | Status |
@@ -198,3 +199,9 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   `BossSchemas.ARENA_MECHANIC_PIECES` until the owner answers Q4a. The High Tide's cast is 4 s; its signal waits on Q6.
   The bot targets already NOT MET before (Tide, Brood, Foundry, Lens, Siege) are still NOT MET, none newly.
 - 2026-11-24: step 46 (agent `s46`, branch `v0125-s46`): Options. Every option changed one at a time (menu only, and in a live run, windowed off screen, this PC): no crash. Changed in bursts, a whole group at once on every frame, in a live run: the graphics group (upscaler, render scale, anti-aliasing, texture filtering, shadows) stalled the process (the unbatched probe never finished its 150 bursts in 200 s; the same group applied in one pass finished 151 bursts at about 60 ms each). The engine also warned "FSR 2 ... is not compatible with TAA" on every flip into FSR 2 with TAA on. Cause: each change applied straight away, so a quick run of changes rebuilt the 3D render buffers (scale, mode, TAA/MSAA, shadow atlases) once per change in between states. Fix: the menu stages changes and `GameSettings.apply_many` applies them together once on Apply (the window mode first, then the size and the 3D view once); FSR 2 takes TAA and MSAA as off and the mode is set in the order that avoids the warning. The export's own crash was not seen here; the owner's PC should confirm.
+- 2026-11-24: step 34 (P7, Q7 (a)): the Judge's Bell (its throw back to the pale copy, the owner's "echo that
+  teleports you") fixes its landing when the cast begins and shows it (a ring closing on the hero, a marker on the
+  landing); no live shot crosses it in the 0.5 s after the toll. 200 seeds: 300 tolls, 47 landings moved off the
+  copy's spot for a shot, 6 shots cleared at the toll, 0 crossed. The landing test, the Judge's time, echo, bot and
+  beat tests, the time views, arch and pack-fx tests and the new Bell e2e plus the Judge e2e ran green. Shot:
+  `build/shots/v0.12.5/judge_time/b_phase_2.png`.

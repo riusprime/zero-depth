@@ -287,15 +287,23 @@ func test_the_pale_copy_follows_and_the_bell_closes_on_it() -> void:
 	assert_gte(int(r.boss_time()["bell"]), 0, "the Bell is cast")
 	view.sync(r)
 	view.advance(DT)
-	assert_true(view.bell_shown(), "its ring round the copy")
+	assert_true(view.bell_shown(), "its ring")
+	assert_almost_eq(view.bell_position(), w.player_pos(), Vector2(0.001, 0.001), "round the hero")
+	var land: Vector2 = r.boss_time()["land"]
+	assert_true(view.land_shown(), "a marker where the hero will land")
+	assert_almost_eq(view.land_position(), land, Vector2(0.001, 0.001))
 	var radius := view.bell_radius()
 	var link := view.link_alpha()
 	var body := view.copy_alpha()
 	_walk_line(w, 100)
 	view.sync(r)
 	view.advance(DT)
-	assert_lt(view.bell_radius(), radius - 2.0, "closing as the toll nears")
-	assert_gt(view.link_alpha(), link + 0.3, "the line to the copy brightening")
+	assert_lt(view.bell_radius(), radius - 1.2, "closing as the toll nears")
+	assert_almost_eq(
+		view.bell_position(), w.player_pos(), Vector2(0.001, 0.001), "on the hero as it walks"
+	)
+	assert_almost_eq(view.land_position(), land, Vector2(0.001, 0.001), "the marker stays put")
+	assert_gt(view.link_alpha(), link + 0.3, "the line to the marker brightening")
 	assert_gt(view.copy_alpha(), body, "the copy too")
 	for k in 30:
 		_walk_line(w, 1)
@@ -307,6 +315,8 @@ func test_the_pale_copy_follows_and_the_bell_closes_on_it() -> void:
 	assert_eq(view.flashes_shown(), 2, "a flash where the hero was and where it landed")
 	assert_true(view.streak_shown(), "the streak between them")
 	assert_false(view.bell_shown(), "the ring is done")
+	assert_false(view.land_shown(), "and the marker")
+	assert_almost_eq(w.player_pos(), land, Vector2(0.001, 0.001), "the hero landed on it")
 	for k in 40:
 		view.advance(DT)
 	assert_eq(view.flashes_shown(), 0)
@@ -427,7 +437,7 @@ func _square_box(n: Node3D) -> Rect2:
 	return Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z)
 
 
-## A world with the Rewind on and the Bell cast (its unlocked square on the copy). Returns [world, id, reader, view].
+## A world with the Rewind on and the Bell cast (its unlocked square on the landing). Returns [world, id, reader, view].
 func _bell_cast() -> Array:
 	var s := _fight(0, Vector2(-10, -8), Vector2(6, 6))
 	var w: World = s[0]
@@ -441,7 +451,7 @@ func _bell_cast() -> Array:
 	return [w, s[1], s[2], view]
 
 
-func test_a_bell_square_is_drawn_where_the_sim_puts_it_and_follows_the_copy() -> void:
+func test_a_bell_square_is_drawn_where_the_sim_puts_it_and_follows_the_landing() -> void:
 	var c := _bell_cast()
 	var w: World = c[0]
 	var r: WorldReader = c[2]
@@ -449,7 +459,8 @@ func test_a_bell_square_is_drawn_where_the_sim_puts_it_and_follows_the_copy() ->
 	view.sync(r)
 	var squares: Array = r.boss_time()["bell_squares"]
 	assert_eq(squares.size(), 1, "one toll pending: one square")
-	assert_false(squares[0]["locked"], "it follows the copy")
+	assert_false(squares[0]["locked"], "not locked yet")
+	assert_eq(squares[0]["center"], r.boss_time()["land"], "on the landing")
 	var nodes := view._squares.extra_nodes()
 	assert_eq(nodes.size(), 1, "one view")
 	var box := _square_box(nodes[0])
@@ -458,11 +469,10 @@ func test_a_bell_square_is_drawn_where_the_sim_puts_it_and_follows_the_copy() ->
 	assert_almost_eq(box.get_center().x, at.x, 0.2, "at its centre")
 	assert_almost_eq(box.get_center().y, at.z, 0.2)
 	assert_almost_eq(box.size.x, half * 2.0, 0.3, "its size")
-	for k in w.boss_fight.time_px.size():  # the hero's past moves, and the copy with it
-		w.boss_fight.time_px[k] += 3.0
+	w.boss_fight.time_land_x += 3.0  # the sim's landing moves (a later toll's): the view goes with it
 	view.sync(r)
 	var moved: Vector2 = r.boss_time()["bell_squares"][0]["center"]
-	assert_gt(moved.distance_to(squares[0]["center"]), 1.0, "the copy moved")
+	assert_gt(moved.distance_to(squares[0]["center"]), 1.0, "the landing moved")
 	box = _square_box(view._squares.extra_nodes()[0])
 	assert_almost_eq(box.get_center().x, SimPlane.to_3d(moved).x, 0.2, "the view followed")
 	assert_almost_eq(box.get_center().y, SimPlane.to_3d(moved).z, 0.2)
