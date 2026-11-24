@@ -49,6 +49,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 30d | Hive Lens's Lattice as a beat; The Fallen's windows never meet a mechanic (hit-stop cause) | 766fbd46 |
 | 30e | Gatekeeper and Brood Mother bots; the rhythm e2e | 9fe2cb6c |
 | 30f | Every boss's rhythm tested together; Prism and pace tests after step 29 | 530ab261 |
+| 30g | Brood Mother: Brood second in every order, no swarm cap, Leap Chain and Burrow 36 (was 50); Twin Wardens: the waits between them removed, big beats still apart | 72605b8f |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 
 ## Goldens changed on purpose
