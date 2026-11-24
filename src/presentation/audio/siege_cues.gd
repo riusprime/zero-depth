@@ -24,7 +24,6 @@ const CUES := {
 	&"siege_turret_destroyed": [&"barrel_blast", 1.15, true],
 	&"siege_cart": [&"barrel_fuse", 0.8, true],
 	&"siege_cart_arrived": [&"elite_charge", 0.7, false],
-	&"siege_doom_shell": [&"mine_blast", 0.6, false],
 	&"siege_cart_destroyed": [&"barrel_blast", 0.8, true],
 	&"siege_armour_stripped": [&"boss_stagger", 1.2, false],
 }

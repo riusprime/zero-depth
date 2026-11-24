@@ -2530,7 +2530,7 @@ func boss_dance() -> Dictionary:
 ## "locked", "left" (ticks to the shell)), "lock_in", "boulders" ([{id, centre, half, size, left, crumbling}]),
 ## "cover_rule" (a Shockwave needs cover now), "covered" (the hero has cover now: BossSiege.covered),
 ## "cart" ({} or "id", "position", "from", "to", "hp", "max", "progress" (0..1000), "left", "state"),
-## "cart_blast" (the cart's blast radius, m), "doom" (ticks to the Doom Shell, -1 none due), "doom_in", "stripped"
+## "cart_blast" (the cart's blast radius, m), "doom_in", "stripped"
 ## (ticks of armour stripped left), "beats" (the rhythm: BossSiegeBeats.state). The markers: objectives()
 ## (`siege_boulder`, `siege_cart`).
 ## (BossSiege.state)

@@ -1,7 +1,7 @@
 class_name BossSiegeBeats
 extends RefCounted
 ## The Siege Engine's big beats on the shared rhythm (BossBeats): the Target Lock (its circle and its shell), the
-## Shockwave under the cover rule (its windup and its blast) and the ammo cart (its roll, then its Doom Shell or its
+## Shockwave under the cover rule (its windup and its blast) and the ammo cart (its roll, then the rage it brings or its
 ## blast). What each needs and how it begins is here; when each comes is BossBeats's.
 ## - The order (order_of, compiled into BossBeatTable.orders): a phase plays the beats it has, round and round: the
 ##   Lock (from lock_phase), the Shockwave (from cover_phase, when the phase has a `slam_ring` attack), the cart (from
@@ -77,7 +77,7 @@ static func start(w: World, i: int, kind: int, phase: int) -> int:
 
 
 ## True while beat `kind` of boss i still runs: the lock's circle is out, the Shockwave winds up or strikes, a cart
-## rolls or its Doom Shell is due.
+## rolls.
 static func running(w: World, i: int, kind: int) -> bool:
 	match kind:
 		LOCK:

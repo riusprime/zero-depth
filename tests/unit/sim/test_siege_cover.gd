@@ -3,8 +3,8 @@ extends GutTest
 ## The Siege Engine's siege (BossSiege, BossDoom), in SiegeLab's walled 24 m room: the Target Lock that follows,
 ## lags, locks and lands; the boulders it leaves (their cap, their time, never on a body, never sealing anyone in,
 ## the hero pushed out); the turrets a shell destroys; the Shockwave that needs cover from the last phase (behind a
-## boulder safe, beside it hit, hugging the Engine no longer safe), its cap and its wait for cover; the Doom Shell's
-## cart (it arrives and the shell fires; destroyed far away; destroyed against the Engine, which strips its armour;
+## boulder safe, beside it hit, hugging the Engine no longer safe), its cap and its wait for cover; the ammo
+## cart (it arrives and hurts no one; destroyed far away; destroyed against the Engine, which strips its armour;
 ## its slow start, its break's cost and the rage are test_siege_cart_rage's); what ends with the fight; determinism
 ## and a save.
 
@@ -75,7 +75,7 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 		[1, 1, 2],
 		"once in phase 2, twice in phase 3"
 	)
-	assert_eq([st.cart_hp, st.cart_ticks, st.doom_ticks, st.doom_hit], [60, 600, 60, 400])
+	assert_eq([st.cart_hp, st.cart_ticks], [60, 600])
 	assert_eq(
 		[st.cart_slow_ticks, st.cart_slow, st.cart_ease_ticks],
 		[120, 350, 30],
@@ -93,7 +93,7 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	assert_eq(t.attacks[st.shell_cause].cause_key, &"CAUSE_SIEGE_BARRAGE")
 	var shock := t.attacks[t.attack_index(&"shockwave")]
 	assert_eq(shock.windup_ticks, 120, "the Shockwave's telegraph is 2 s")
-	for hit in [st.lock_hit, st.shock_cap, st.doom_hit]:
+	for hit in [st.lock_hit, st.shock_cap]:
 		assert_lte(hit, SiegeRules.MAX_HIT, "no single hit over 40 % of max HP")
 
 
@@ -103,7 +103,7 @@ func test_the_rules_refuse_a_bad_siege() -> void:
 	var bad := {
 		"an unknown key": {"lock_strength": 3},
 		"a shell over 40 %": {"lock_permille": 401},
-		"a Doom Shell over 40 %": {"doom_permille": 500},
+		"the old Doom Shell's hit": {"doom_permille": 400},
 		"a hold longer than the lock": {"lock_hold_seconds": 4.0},
 		"a calm under 1 s": {"beat_calm_seconds": 0.5},
 		"a clock the beats replaced": {"lock_every_seconds": 14.0},
@@ -628,10 +628,10 @@ func test_the_markers_point_at_the_boulders_while_it_winds_up() -> void:
 	assert_false(w.objectives.has(ObjectiveMarkers.SIEGE_BOULDER), "gone once it struck")
 
 
-# --- the Doom Shell -------------------------------------------------------------------------------------------
+# --- the ammo cart -------------------------------------------------------------------------------------------
 
 
-func test_the_cart_rolls_from_the_far_wall_and_the_doom_shell_fires_tick_exact() -> void:
+func test_the_cart_rolls_from_the_far_wall_and_arrives_tick_exact() -> void:
 	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom"])
 	var w: World = s[0]
 	var st := SiegeLab.siege(w, s[1])
@@ -657,22 +657,21 @@ func test_the_cart_rolls_from_the_far_wall_and_the_doom_shell_fires_tick_exact()
 	var arrived := _until(w, BossDoom.ARRIVED, st.cart_arrive_ticks())
 	assert_eq(arrived.tick, sent.tick + st.cart_arrive_ticks(), "11.5 s to roll home")
 	assert_eq(SiegeLab.cart(w), -1, "it is gone")
-	assert_eq(_state(w)["doom"], st.doom_ticks - 1)
-	var doom := _until(w, BossDoom.DOOM, st.doom_ticks + 2)
-	assert_eq(doom.tick, arrived.tick + st.doom_ticks, "1 s later")
-	assert_eq(doom.amount, SafeArea.cost(w, st.doom_hit), "40 % in the open")
-	assert_eq(doom.amount_applied, -1)
+	assert_false(_state(w).has("doom"), "no Doom Shell is due")
 	assert_eq(_fx(w, BossDoom.DESTROYED).size(), 0)
 
 
-func test_behind_a_boulder_the_doom_shell_misses_and_breaks_it() -> void:
+func test_a_cart_that_arrives_hurts_no_one_in_the_open() -> void:
 	var s := SiegeLab.only(Vector2(6, -10), Vector2(6, 0), 1, ["doom"])
 	var w: World = s[0]
-	SiegeLab.boulder(w, s[1], Vector2(6, -6))
-	var doom := _until(w, BossDoom.DOOM, 900 + 700)
-	assert_not_null(doom)
-	assert_eq([doom.amount, doom.amount_applied], [0, 1], "covered; the boulder breaks")
-	assert_eq(w.boss_fight.sg_b_x.size(), 0)
+	var st := SiegeLab.siege(w, s[1])
+	var arrived := _until(w, BossDoom.ARRIVED, 900 + 700)
+	assert_not_null(arrived)
+	var hp := w.actors.hp[0]
+	_idle(w, 120)
+	assert_eq(w.actors.hp[0], hp, "the hero in the open takes nothing from the arrival")
+	assert_eq(_fx(w, BossSiege.SHELL).size(), 0, "and no shell comes of it")
+	assert_gt(st.rage_ticks, 0)
 
 
 func test_a_boulder_on_the_carts_way_is_shattered() -> void:
@@ -702,8 +701,8 @@ func test_a_cart_destroyed_far_from_the_engine_keeps_its_armour_on() -> void:
 	assert_almost_eq(blast.pos.x, at.x, 0.2, "where it was")
 	assert_eq(blast.amount_applied, 0, "the Engine is far: its armour stays")
 	assert_eq(_state(w)["stripped"], 0)
-	_idle(w, st.cart_arrive_ticks() + st.doom_ticks)
-	assert_eq(_fx(w, BossDoom.DOOM).size(), 0, "no Doom Shell")
+	_idle(w, st.cart_arrive_ticks())
+	assert_eq(_fx(w, BossDoom.ARRIVED).size(), 0, "the broken cart never arrives")
 
 
 func test_a_marker_follows_the_cart_while_it_rolls() -> void:

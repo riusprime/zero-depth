@@ -10,7 +10,7 @@ extends RefCounted
 const MAX_HIT := 400
 ## key: [default, min, max]. Starting values (the lead's brief: a 2.2 m circle for 4 s that lands 35 %, 3 m
 ## boulders for 30 s, four at most; a cart worth 6 % of the boss that rolls 10 s at its full speed, after its first
-## 2 s at 35 % of it and a 0.5 s ramp up, so the hero notices it coming; a Doom Shell of 40 %; a broken cart costs the
+## 2 s at 35 % of it and a 0.5 s ramp up, so the hero notices it coming; a broken cart costs the
 ## boss 30 % of his max HP and never the hero anything (the owner: "it should be a reward"), and strips his armour for
 ## 8 s when it blew within 6 m of him; a cart that reaches him enrages him for 10 s, his wind-ups and cooldowns 30 %
 ## faster). The rhythm: the first big beat 6 s into a phase, a 3 s calm after each, then a 6 s gap of the boss's own
@@ -41,8 +41,6 @@ const SPEC := {
 	"cart_slow_seconds": [2.0, 0.0, 5.0],
 	"cart_slow_permille": [350, 100, 1000],
 	"cart_ease_seconds": [0.5, 0.0, 2.0],
-	"doom_delay_seconds": [1.0, 0.3, 5.0],
-	"doom_permille": [400, 1, MAX_HIT],
 	"cart_blast_m": [6.0, 1.0, 12.0],
 	"cart_break_permille": [300, 1, 1000],
 	"strip_seconds": [8.0, 1.0, 30.0],

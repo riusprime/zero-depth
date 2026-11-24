@@ -13,17 +13,13 @@ extends Node3D
 ## - Its blast: breaking it costs the Engine, never the hero, so no circle warns the hero off it; once the Engine stands
 ##   within the blast's radius of it, a plain dull gold circle of that radius rings it (blowing it up now strips the
 ##   armour too), stronger as its HP runs low.
-## - The Doom Shell: when the cart arrives the Engine's ring flashes white-hot and the pack's rising cast (se_cast)
-##   and pillar (se_doom) stand on it until the shell fires; it fires in the pack's explosion on the Engine and, when
-##   the hero stood in the open, on the hero. The cart destroyed: the pack's explosion of the blast's size where it
+## - The cart destroyed: the pack's explosion of the blast's size where it
 ##   stood.
 ## - The Engine's rage (a cart reached it): the pack's fire ring (ring_fire) round its feet and its burning flames
 ##   (status_burn_a) rising from them, the size of its body, for exactly the ticks the sim says it rages (boss_siege
 ##   "rage"), without a word.
 ## Built hidden; marked for the shader warm-up. Reduced motion stills the wheels and the pulses. Nothing here decides.
 
-const CAST_ID := &"se_cast"
-const DOOM_ID := &"se_doom"
 const BLAST_ID := &"se_blast"
 ## The glow the cart wears while it rolls, and its size (the pack's scale for the cart's 1 m radius).
 const GLOW_ID := &"se_strip"
@@ -36,10 +32,7 @@ const RAGE_RING_PER_M := 0.55
 const RAGE_FLAME_PER_M := 0.6
 const SENT := &"siege_cart"
 const DESTROYED := &"siege_cart_destroyed"
-const DOOM_EVENT := &"siege_doom_shell"
 const BLAST_PER_M := 0.6
-const CAST_SCALE := 1.4
-const DOOM_SCALE := 1.1
 ## The countdown ring under the Engine: this far past its edge (m).
 const RING_PAST_M := 0.9
 ## The track: its ruts lie at RUT_AT of its half width (SiegeLooks.RUT_SHADER), under the wheels, and this strong
@@ -52,10 +45,9 @@ const BLAST_FAINT := 0.35
 const BLAST_STRONG := 0.85
 const BLAST_EDGE_M := 0.16
 const GOLD := SiegeLooks.BLAST_GOLD
-## The countdown ring's band (m) and its alpha while the cart rolls and once the shell is due.
+## The countdown ring's band (m) and its alpha while the cart rolls.
 const RING_EDGE_M := 0.14
 const RING_ALPHA := 0.45
-const RING_FIRING := 0.75
 ## The HP bar (m: its width, its height over the floor).
 const BAR_W := 1.3
 const BAR_H := 0.12
@@ -72,11 +64,9 @@ var _engine := Vector2.ZERO
 var _engine_r := 2.8
 ## The cart's blast radius (m), as the reader gives it (boss_siege "cart_blast").
 var _blast_m := 0.0
-var _hero := Vector2.ZERO
 var _last_seq := 0
 var _primed := false
 var _clock := 0.0
-var _locked_for := -1.0
 var _cart_root: Node3D
 var _wheels: Array[Node3D] = []
 ## The wheels' radius (m): how far the cart rolls per turn of them; the track's width (m: its ruts under the wheels).
@@ -147,7 +137,6 @@ func sync(reader: WorldReader) -> void:
 	if pack_fx == null and is_inside_tree():
 		pack_fx = GapPack.pack_of(self)
 	_siege = reader.boss_siege()
-	_hero = reader.actor_pos(0)
 	if not _siege.is_empty():
 		var b := int(_siege["boss"])
 		_engine = reader.actor_pos(b)
@@ -164,10 +153,6 @@ func sync(reader: WorldReader) -> void:
 		match e.effect_id:
 			DESTROYED:
 				_spawn(SimPlane.to_3d(e.pos, 0.1), _blast_m * BLAST_PER_M)
-			DOOM_EVENT:
-				_spawn(SimPlane.to_3d(e.pos, 1.2), 2.0)
-				if e.amount_applied < 0:  # in the open: the shell lands on the hero
-					_spawn(SimPlane.to_3d(_hero, 0.1), 1.4)
 			SENT:
 				_last_at = Vector2.INF
 
@@ -184,9 +169,8 @@ func _process(delta: float) -> void:
 ## Frame-time animation (the tests and the shot scripts call it too).
 func advance(delta: float) -> void:
 	var cart: Dictionary = _siege.get("cart", {})
-	var doom := int(_siege.get("doom", -1))
 	var rage := int(_siege.get("rage", 0)) > 0
-	if cart.is_empty() and doom < 0 and not rage and hold.count() == 0:
+	if cart.is_empty() and not rage and hold.count() == 0:
 		if quiet:
 			return
 		quiet = true
@@ -196,7 +180,7 @@ func advance(delta: float) -> void:
 	_clock += delta * (0.0 if still else 1.0)
 	hold.begin()
 	_draw_cart(cart, still)
-	_draw_cast(cart, doom, delta)
+	_draw_cast(cart)
 	if rage:
 		_draw_rage()
 	hold.end()
@@ -253,30 +237,18 @@ func _draw_cart(cart: Dictionary, still: bool) -> void:
 	SiegeLooks.param(_blast_ring, &"clock", _clock)
 
 
-func _draw_cast(cart: Dictionary, doom: int, delta: float) -> void:
-	var on := not cart.is_empty() or doom >= 0
-	_cast_ring.visible = on
-	if not on:
-		_locked_for = -1.0
+func _draw_cast(cart: Dictionary) -> void:
+	_cast_ring.visible = not cart.is_empty()
+	if cart.is_empty():
 		return
-	var share := float(cart["progress"]) / 1000.0 if not cart.is_empty() else 1.0
-	var firing := doom >= 0
-	_locked_for = (0.0 if _locked_for < 0.0 else _locked_for + delta) if firing else -1.0
+	var share := float(cart["progress"]) / 1000.0
 	var at := SimPlane.to_3d(_engine, 0.05)
 	_cast_ring.position = at
 	_cast_ring.scale = Vector3.ONE * (_engine_r + RING_PAST_M)
 	SiegeLooks.param(_cast_ring, &"share", share)
-	SiegeLooks.param(_cast_ring, &"locked", 1.0 if firing else 0.0)
-	SiegeLooks.param(
-		_cast_ring, &"flash", 1.0 - clampf(_locked_for / 0.2, 0.0, 1.0) if firing else 0.0
-	)
-	SiegeLooks.param(_cast_ring, &"fill", share if firing else 0.0)
-	SiegeLooks.param(_cast_ring, &"alpha", RING_FIRING if firing else RING_ALPHA)
+	SiegeLooks.param(_cast_ring, &"alpha", RING_ALPHA)
 	SiegeLooks.param(_cast_ring, &"edge", RING_EDGE_M / (_engine_r + RING_PAST_M))
 	SiegeLooks.param(_cast_ring, &"clock", _clock)
-	if firing:
-		hold.put(&"cast", CAST_ID, &"status", SiegeLooks.at(at, _engine_r * 0.5 * CAST_SCALE))
-		hold.put(&"doom", DOOM_ID, &"area", SiegeLooks.at(at, _engine_r * 0.5 * DOOM_SCALE))
 
 
 # --- tests and the shot scripts ----------------------------------------------------------------------------------
@@ -326,11 +298,6 @@ func cast_share() -> float:
 	if not _cast_ring.visible:
 		return -1.0
 	return float((_cast_ring.material_override as ShaderMaterial).get_shader_parameter("share"))
-
-
-## The Doom Shell is due: the cast's pack effects stand on the Engine.
-func doom_shown() -> bool:
-	return hold.has(&"cast")
 
 
 ## The cart wears its glow.
