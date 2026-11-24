@@ -34,6 +34,25 @@ func test_it_warms_the_table_one_id_at_a_time() -> void:
 	assert_false(w.done())
 
 
+## A later launch: the scenes are read behind the menu and no id is drawn (the first floor's cover draws them).
+func test_reading_only_draws_nothing() -> void:
+	var w := PackFxSessionWarm.new(false)
+	add_child_autofree(w)
+	assert_null(w._viewport, "no viewport")
+	assert_null(w.fx)
+	assert_true(w.done(), "no id to draw")
+	for k in 6000:  # a busy machine reads slowly
+		if not PackFx.requests_queued():
+			break
+		await wait_frames(1)
+	assert_false(PackFx.requests_queued(), "every scene asked of the loader threads")
+	assert_eq(w.boot_warm_progress(), 1.0)
+	for id in PackFx.shared_def().ids:
+		assert_false(PackFx.is_warmed(id), "%s not drawn" % id)
+	await wait_frames(PackFxSessionWarm.STEP_FRAMES + 2)
+	assert_false(w.is_processing(), "then it stops")
+
+
 ## v0.10.5 (DRAW_CALLS.md): once every id is warmed the viewport stops rendering its empty world.
 func test_the_viewport_stops_once_everything_is_warmed() -> void:
 	var w := PackFxSessionWarm.new()

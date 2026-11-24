@@ -117,7 +117,8 @@ func _ready() -> void:
 	add_child(GameCursor.new())  # The cursor
 	add_child(fps_counter)
 	fps_counter.apply(profile)
-	PackFxSessionWarm.start(self)  # v0.10.0 VX-W: the VFX pack warms up behind the menu
+	# The VFX pack's scenes read from now; drawn behind the title only on a first launch (later, the first floor's cover)
+	PackFxSessionWarm.start(self, not BootSplash.is_warm_start())
 	show_main_menu()
 	var perf_mode := PerfRecorder.mode_of(OS.get_cmdline_user_args())
 	if perf_mode != "":

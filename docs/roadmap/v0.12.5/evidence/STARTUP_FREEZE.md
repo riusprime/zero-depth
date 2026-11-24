@@ -466,3 +466,144 @@ What it shows:
 - Not measured: a run started from a warm menu before its warm-up is done, in the export (`NOT YET RUN`; the e2e
   drives it headless: the load waits behind the cover for the model job, then the floor goes live); the friend's PC
   `OWNER ONLY`.
+
+## Step 45d: a warm launch draws the effects under the first floor's cover (D45c)
+
+- **Status:** RUN (the build PC, scripted, the owner's go for timing; this agent the only Godot job, one process at a
+  time). The friend's PC: `OWNER ONLY`.
+- **Build:** before = the lead's head `0d5a809b`; after = `0d5a809b` plus this step's code (`git diff | sha1sum` =
+  `3526d5adc588`, the diff the step's commit holds; the docs came after). Both packs also carried a measuring probe
+  (below; removed, not in the commit).
+- **Machine:** i7-10700K (8 cores, 16 threads), RTX 3060, Windows 11 Pro 10.0.26200; Godot 4.7.2 (Vulkan, Forward+).
+  `tasklist | grep -ci game.exe` was 0 after every launch.
+- **Date:** 2026-11-24. **Who ran it:** agent.
+
+### What changed
+
+| Piece | What |
+|---|---|
+| `PackFxSessionWarm` | `draws`: Main starts it with `not BootSplash.is_warm_start()`. Drawing (a first launch): as 45b/45c, under the title. Reading only (a later launch): the effect scenes are queued and read behind the menu (2 at once, the 4-thread cap kept), no viewport, no spawn; its `boot_warm_progress()` is 1 once every read is asked. |
+| The first floor's load (`WorldViewRoot._queue_pack_warmup`) | The same list: every id not warmed this session (`PackFx.pending_warm_ids`), so on a warm launch all 242, under the cover. Now **paced** jobs (`ViewBuildQueue.add_next_paced`): after a frame under 25 ms up to a batch start (1, doubling to 2), after a slower frame none starts and the batch halves (30 slow frames in a row at most). Was: as many as the 6 ms budget let in one frame. |
+| `PackFx._scene` | A scene not read yet is read through the loader threads' path too (request, then wait for it), not `load()`: the first e2e run of the warm path (a run started while the reads went on, headless) got an instance with a null texture (`Parameter "t" is null` at `texture_2d_initialize`, from `PackFx._make`); with the change the same e2e ran clean (one run each). |
+
+### Commands
+
+The method of steps 45b and 45c, in `C:/Users/extri/Desktop/zerodepth/m45d/` (deleted after): the owner's `game.exe`
+and release library from `C:\Users\extri\Desktop\game_windows_x86_64` (2026-11-23, for measuring start-up only)
+beside a pack exported from the worktree; 45b's sampler (`sampler.py`, copied unchanged from `C:/zd45b`). The
+"before" pack was exported from the same worktree with the step's files checked out at `0d5a809b`
+(`git checkout -- src tests`), then the step's diff applied back (`git apply`) for the "after" pack.
+
+A probe (`src/app/m45d_probe.gd`, measuring only, added by one line at the end of `Main._ready` in both packs and
+removed after): with `--m45d-run=25000`, at 25 s after the engine started it starts a new run from the menu as the
+build pick does (`loads.behind(..., _covered_start, ...)`) and on `CoverLoads.finished` (the floor live, the cover's
+fade starting) prints `M45D_LOAD from_ms end_ms load_ms total_ms frames worst_ms over33 warmed` (`warmed`: the ids
+warmed this session).
+
+```
+godot --headless --path . --export-pack "Windows Desktop" C:/Users/extri/Desktop/zerodepth/m45d/x/game.pck
+bash series.sh before|after   # 1 cold launch (fresh APPDATA and LOCALAPPDATA), then 3 warm ones of its folder
+python -I analyze.py <v>_c1 <v>_w1 <v>_w2 <v>_w3
+python -I excerpt.py <v>_c1 <v>_w1 <v>_w2 <v>_w3
+```
+
+One launch: `python -I sampler.py <m45d>/x/game.exe <m45d>/runs/<run> 45 <m45d>/ad/<v>_c1 cold|warm --
+--position -10000,-10000 -- --perf-log=light --m45d-run=25000`. Menu = `lift_ms`. Menu frames: the perf log's rows
+whose scene is `menu`, in the 5 s from the lift. Load frames: the perf log's rows whose scene is `loading`. CPU
+statistics over 0–24 s (the menu, before the run starts at 25 s).
+
+### Raw output (excerpts)
+
+```
+before_c1 exit 0 games=0 | before_w1 exit 0 games=0 | before_w2 exit 0 games=0 | before_w3 exit 0 games=0
+after_c1 exit 0 games=0  | after_w1 exit 0 games=0  | after_w2 exit 0 games=0  | after_w3 exit 0 games=0
+(before)
+33178 ZD_BOOT start=cold main_ms=12318 lift_ms=32901 now_ms=32901 BootWarm_ms=25044 PackFxSessionWarm_ms=32829
+42799 M45D_LOAD from_ms=25002 end_ms=42522 load_ms=17520 total_ms=17479 frames=485 worst_ms=4077.1 over33=50 warmed=242
+11343 ZD_BOOT start=warm main_ms=11153 lift_ms=11302 now_ms=11302
+21379 ZD_BOOT_TAIL start=warm main_ms=11153 lift_ms=11302 now_ms=21338 BootWarm_ms=19878 PackFxSessionWarm_ms=21338
+36466 M45D_LOAD from_ms=25004 end_ms=36425 load_ms=11421 total_ms=11408 frames=451 worst_ms=3063.4 over33=27 warmed=242
+11476 ZD_BOOT start=warm main_ms=11276 lift_ms=11438 now_ms=11438
+21637 ZD_BOOT_TAIL start=warm main_ms=11276 lift_ms=11438 now_ms=21599 BootWarm_ms=20036 PackFxSessionWarm_ms=21599
+34817 M45D_LOAD from_ms=25002 end_ms=34780 load_ms=9778 total_ms=9763 frames=480 worst_ms=3077.0 over33=30 warmed=242
+11432 ZD_BOOT start=warm main_ms=11261 lift_ms=11405 now_ms=11405
+21253 ZD_BOOT_TAIL start=warm main_ms=11261 lift_ms=11405 now_ms=21226 BootWarm_ms=19829 PackFxSessionWarm_ms=21226
+36527 M45D_LOAD from_ms=25002 end_ms=36500 load_ms=11498 total_ms=11484 frames=497 worst_ms=3018.8 over33=26 warmed=242
+(after)
+33978 ZD_BOOT start=cold main_ms=13124 lift_ms=33951 now_ms=33951 BootWarm_ms=25999 PackFxSessionWarm_ms=33883
+43374 M45D_LOAD from_ms=25001 end_ms=43348 load_ms=18347 total_ms=17349 frames=546 worst_ms=3992.0 over33=56 warmed=242
+11540 ZD_BOOT start=warm main_ms=11366 lift_ms=11512 now_ms=11512
+21297 ZD_BOOT_TAIL start=warm main_ms=11366 lift_ms=11512 now_ms=21269 BootWarm_ms=20075 PackFxSessionWarm_ms=21269
+36419 M45D_LOAD from_ms=25005 end_ms=36391 load_ms=11386 total_ms=11371 frames=643 worst_ms=3200.9 over33=32 warmed=242
+11501 ZD_BOOT start=warm main_ms=11320 lift_ms=11463 now_ms=11463
+21349 ZD_BOOT_TAIL start=warm main_ms=11320 lift_ms=11463 now_ms=21312 BootWarm_ms=20000 PackFxSessionWarm_ms=21312
+35594 M45D_LOAD from_ms=25004 end_ms=35556 load_ms=10552 total_ms=10538 frames=636 worst_ms=3015.3 over33=29 warmed=242
+11473 ZD_BOOT start=warm main_ms=11303 lift_ms=11447 now_ms=11447
+21392 ZD_BOOT_TAIL start=warm main_ms=11303 lift_ms=11447 now_ms=21366 BootWarm_ms=19983 PackFxSessionWarm_ms=21366
+35688 M45D_LOAD from_ms=25002 end_ms=35662 load_ms=10660 total_ms=10646 frames=632 worst_ms=3167.4 over33=27 warmed=242
+```
+
+The warm launches' menu frames over 33 ms (perf log: `frame t_s frame_ms`, t_s from Main's arrival; the lift at
+0.14–0.16 s, so frame 0 is under the title):
+
+```
+before_w1: 0 0.046 45.8 | 75 0.704 148.2 | 107 1.000 89.8 | 193 1.629 38.1 | 342 2.724 43.0 | 388 3.089 59.7 | 491 3.965 138.9 | 493 4.025 57.0 | 551 4.480 56.5 | 592 4.775 34.8
+before_w2: 0 0.052 52.2 | 71 0.688 150.5 | 102 0.989 97.9 | 175 1.545 43.2 | 381 3.059 64.0 | 488 3.921 106.6 | 490 3.984 59.1 | 546 4.419 52.1 | 586 4.717 39.9 | 828 6.459 47.5
+before_w3: 0 0.038 38.2 | 71 0.590 72.4 | 113 0.912 46.8 | 352 2.593 40.3 | 513 3.769 55.3 | 1009 7.267 41.0
+after_w1:  0 0.042 41.9
+after_w2:  0 0.039 38.6
+after_w3:  0 0.039 39.0
+```
+
+The 8 longest frames under the first floor's cover (ms):
+
+```
+before_w1: 3063 2321 441 280 207 130 112 105      after_w1: 3201 536 308 220 184 151 134 97
+before_w2: 3077 531 244 228 206 139 122 110       after_w2: 3015 454 227 225 175 135 90 87
+before_w3: 3019 2146 436 263 219 180 138 88       after_w3: 3167 459 276 248 171 129 85 82
+```
+
+CPU by second (`second:mean %/most busy threads`), one warm launch each:
+
+```
+before_w1 0:7/2 1:10/5 2:7/2 … 10:7/1 11:13/4 12:17/5 13:15/4 14:16/4 15:19/5 16:18/5 17:17/4 18:15/5 19:16/4 20:13/5 21:6/3 22:0/1 23:0/1 24:0/0 25:6/1 26:6/1 27:6/2 28:16/5 29:11/5 30:12/5 31:6/1 32:5/1 33:9/5 34:12/3 35:7/3 36:10/3 37:4/1
+after_w1  0:7/4 1:11/5 2:7/2 … 10:7/1 11:10/3 12:16/5 13:15/5 14:14/3 15:16/4 16:17/4 17:18/4 18:14/4 19:16/5 20:14/4 21:6/3 22:1/1 23:0/0 24:0/1 25:6/2 26:6/2 27:6/2 28:14/5 29:14/5 30:9/6 31:6/1 32:6/1 33:4/1 34:18/5 35:7/3 36:8/3 37:10/3
+```
+
+No `ERROR` line in any launch's stdout.
+
+### Result
+
+| Run | Menu (s) | Warm-up done (s) | CPU peak % | CPU p95 % | CPU mean % (0–24 s) | Worst menu frame, first 5 s (ms) | Menu frames > 33 ms, first 5 s | Last menu frame > 33 ms (s after menu) | First floor load (s) | Worst load frame (ms) | Load frames > 33 ms | Load frames | Ids warmed at the lift | Peak working set (MB) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| before_c1 | 32.9 | 32.9 | 27 | 23 | 12.7 | — | — | — | (17.52) | (4077) | (49) | (485) | 242 | 2542 |
+| before_w1 | 11.3 | 21.3 | 24 | 20 | 10.3 | 148 | 9 | 10.0 | 11.42 | 3063 | 27 | 451 | 242 | 2823 |
+| before_w2 | 11.4 | 21.6 | 24 | 20 | 10.3 | 151 | 8 | 10.1 | 9.78 | 3077 | 30 | 480 | 242 | 2539 |
+| before_w3 | 11.4 | 21.2 | 22 | 18 | 9.7 | 72 | 4 | 7.1 | 11.50 | 3019 | 26 | 497 | 242 | 2554 |
+| after_c1 | 34.0 | 34.0 | 26 | 22 | 12.2 | — | — | — | (18.35) | (3992) | (56) | (546) | 242 | 2528 |
+| **after_w1** | 11.5 | 21.3 | 21 | 19 | 9.9 | 30 | 0 | 0.0 | 11.39 | 3201 | 32 | 643 | 242 | 2776 |
+| **after_w2** | 11.5 | 21.3 | 24 | 20 | 10.7 | 30 | 0 | 0.0 | 10.55 | 3015 | 29 | 636 | 242 | 2510 |
+| **after_w3** | 11.4 | 21.4 | 22 | 19 | 10.0 | 25 | 0 | 0.0 | 10.66 | 3167 | 27 | 632 | 242 | 2474 |
+
+The cold rows' menu-frame cells are `—` and their load cells are in brackets: the probe started the run at 25 s,
+under the cold title (it lifts at 33–34 s), so there were no menu frames after the lift and that load overlapped the
+title's warm-up. They are kept only to compare the title's own lift, before and after.
+
+What it shows:
+- **Warm: the menu is smooth from its lift. Target MET:** no menu frame over 33 ms in its first 5 s (and none later
+  in the ~13 s of menu sampled), worst 25–30 ms. Before: 4–9 frames over 33 ms, worst 72–151 ms, the last 7–10 s
+  after the lift.
+- **Warm: the menu comes as early** (11.4–11.5 s against 11.3–11.4 s), and the reads behind it are over as early
+  (21.3–21.4 s against 21.2–21.6 s). CPU over the menu is level as before (peak 21–24 %, p95 19–20 %, mean
+  9.9–10.7 %; before 22–24 / 18–20 / 9.7–10.3).
+- **Warm: the first floor's load is not measurably longer:** 10.55–11.39 s (mean 10.87 s) against 9.78–11.50 s
+  (mean 10.90 s), with all 242 effects drawn under its cover before it lifts. It draws more frames (632–643 against
+  451–497): the paced draws fill frames the load spent waiting on its other work. Frames over 33 ms under the cover:
+  27–32 against 26–30.
+- **A 3.0–3.2 s frame under the first floor's cover, before and after** (and a second one of 2.1–2.3 s in two of
+  the three "before" loads). It is there without the effect draws, so it is not this step's; not chased here.
+- **Cold: the same behaviour** (the title holds until every job is done, `PackFxSessionWarm_ms` just before the
+  lift): 34.0 s after against 32.9 s before, one launch each. Both are much later than step 45c's cold launches
+  (21.1–21.7 s), with Main in later too (12.3–13.1 s against 9.8–10.4 s), on the lead's newer head (peak working set
+  ~2.5 GB; 45c ~1.6 GB) and with this run's probe loading a floor under the title from 25 s. Not investigated.
+- Not measured: the friend's PC, `OWNER ONLY`.
