@@ -54,16 +54,21 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 41 | At 90 %+ heat the hero model blinks warm orange (0.25 s every 1.2 s) instead of a steady glow; the hiss stays; the portal's coloured screen tint 18 % softer | e7a7741e |
 | 41b | The heat teach cue's ring around the hero is gone (the glint to the Vent plate stays; the hero's blink is the heat cue in the world) | 4c7a24a9 |
 | 31 | Effects never hide what they hit: burning and frozen enemies take a light, capped tint (burn 0.15 + 0.03 a stack up to 0.3, was 0.4 + 0.15 a stack uncapped; frozen 0.35, was 1.1); the burn's flames and light stop growing past 3 stacks (flame scale at most 1.1, was 1.8); the hero's shots trail half as far (pulse 0.3 m, was 0.55; the pack shot's own trail cut to half), the Wisps' orbit trail 2 ghosts (was 4), the Siege Engine's cannon embers half their flame lifetime. Shots: `build/shots/s31/` | 1632e7e8 |
-| 36 | The bottom-right HUD is one column from the bottom up: stat cards, buffs, combos, items, ability squares, spell squares, each above the one under it by its real height; the ability squares draw the new card icons | (this commit) |
+| 36 | The bottom-right HUD is one column from the bottom up: stat cards, buffs, combos, items, ability squares, spell squares, each above the one under it by its real height; the ability squares draw the new card icons | 8605e308 |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 | 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
 | 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
 | 39 | The top-left threat window is gone: a red "Threat N" and one small icon per curse on one line (`ThreatLine`); the big map (Select) has no backdrop or panel, like the corner map, only larger; the pause menu keeps its threat list | 9698f071 |
 | 42 | Siege cart: starts slowly (2 s at 35 %, then a ramp); breaking it costs the Engine 30 % of its max HP and never hurts the hero; one that arrives enrages it 10 s (30 % faster wind-ups and cooldowns, light attacks with no gap, its movement and the beats unchanged; the pack's fire on it) | 344afc15 |
-| 44 | The Wardrobe is a character select: the hero stands large beside the list wearing the focused robe, slowly turning; Left / Right only preview, Enter (pad A, a click on the middle) equips an owned robe; a robe not owned previews with a padlock under it (it flashes on a try) and can't be equipped; the two epic robes not owned show as black silhouettes named "???". Shots: `build/shots/v0125_wardrobe_preview/` | (this commit) |
+| 44 | The Wardrobe is a character select: the hero stands large beside the list wearing the focused robe, slowly turning; Left / Right only preview, Enter (pad A, a click on the middle) equips an owned robe; a robe not owned previews with a padlock under it (it flashes on a try) and can't be equipped; the two epic robes not owned show as black silhouettes named "???". Shots: `build/shots/v0125_wardrobe_preview/` | c7bc50f0 |
+| 32 | Every boss room is empty (Brood Mother, Foundry, Hive Lens, Siege Engine lose their template pieces); validation rejects any other arena; the kept mechanic pieces are named in `BossSchemas.ARENA_MECHANIC_PIECES` (Q4a: both stay) | 2d86fab4 |
+| 33 (D) | The Tidecaller's High Tide cast is 4 s (was 2.5 s) to reach the dry circle; its signal comes in 33b | 6677205c |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved. Step 42: every Siege fight's state hash after a cart moves on purpose (the cart's slow start and arrival tick, the break's 30 % on the Engine, the rage fields `sg_rage_from`/`sg_rage_until` in the siege hash); no stored golden file holds them (the bots' and tests' hashes are compared run against run).
+- Step 32: `native_horde_hash` 04c7e283 → 23238586. The horde scene's floor has the Foundry's boss room, which lost its
+  bunker pieces, so the floor's walls differ; no kernel hash moved. Step 33 moves the Tidecaller's fight state (a
+  longer High Tide cast); no recorded golden holds it.
 
 ## Gates
 | Gate | Blocks | Status |
@@ -186,3 +191,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   enrages it 10 s (`BossSiegeRage`). Kept, for the owner (OWNER_TODO D71): the Doom Shell after an arrival and the
   armour strip near the Engine. PD-05 clarified in LOCKED_DECISIONS. Bots: [SIEGE_CART](evidence/SIEGE_CART.md).
 - 2026-11-24: step 44 (P21, agent `s44`): `Wardrobe.showcase` (application, unit-tested) decides each robe's preview, equip and silhouette; `RobePreview` (a SubViewport with a real PlayerAvatar) draws it in `WardrobePanel`. The Divine Hollow Crown is not `hidden` in its data, so the "???" and the silhouette key off `epic` and not owned, in the Wardrobe only; the Progression Station still lists the Crown by name (unchanged). The old "· locked" word on the robe row is gone (dimmed row + padlock); the shop note stays. Equipping now needs a confirm, so the Wardrobe, Rune Fragments and Runic stone e2e press Enter after moving.
+- 2026-11-24: steps 32 and 33 (direct part). Every boss room is empty; the kept mechanic pieces (Siege boulders,
+  Gatekeeper spikes, and also the Judge's gears and the Nemesis's pillars) are listed in
+  `BossSchemas.ARENA_MECHANIC_PIECES` until the owner answers Q4a. The High Tide's cast is 4 s; its signal waits on Q6.
+  The bot targets already NOT MET before (Tide, Brood, Foundry, Lens, Siege) are still NOT MET, none newly.

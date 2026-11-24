@@ -28,7 +28,8 @@ extends ContentDef
 @export var stagger_seconds := 2.5
 @export var attacks: Array[BossAttackDefinition] = []
 @export var phases: Array[BossPhaseDefinition] = []
-## The boss room: its size in cells and its interior template (BossSchemas.ARENA_TEMPLATES index).
+## The boss room: its size in cells and its interior template (BossSchemas.ARENA_TEMPLATES index), always open: a
+## boss room is empty (BossSchemas.ARENA_MECHANIC_PIECES).
 @export var arena_cells := Vector2i(2, 2)
 @export_enum("open", "scatter", "pillars", "centre", "cross", "lines", "bunkers")
 var arena_template := 0
@@ -185,6 +186,12 @@ func validate() -> Array[ValidationIssue]:
 	if arena_template < 0 or arena_template >= BossSchemas.ARENA_TEMPLATES.size():
 		issues.append(
 			ValidationIssue.new(&"arena", p, "unknown arena_template %d" % arena_template)
+		)
+	elif arena_template != BossSchemas.ARENA_TEMPLATE_EMPTY:
+		issues.append(
+			ValidationIssue.new(
+				&"arena", p, "a boss room is empty: arena_template must be open (BossSchemas)"
+			)
 		)
 	return issues
 

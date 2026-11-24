@@ -5,7 +5,8 @@ extends GutTest
 ## door seals; the Tidecaller rises (its model, its name on the boss bar) and fights: its Pull comes, the water drawn
 ## round it (TideViews) and the hero, standing still, drawn toward it; then, the shield down, the hero closes in and
 ## the mouse's attack lands hits on it. Brought to its second phase, its Riptide row comes and its four strips are drawn
-## on the real room's, three struck and the sim's safe one dry (TideDanceViews).
+## on the real room's, three struck and the sim's safe one dry (TideDanceViews). In its third phase its High Tide
+## comes, and the stick walks into the dry circle before the 4 s cast ends and the water is up.
 
 const FLOOR := 4
 const LEG_FRAMES := 900
@@ -173,3 +174,27 @@ func test_continue_floor_4_and_fight_the_tidecaller_through_its_pull() -> void:
 			struck += 1
 	assert_eq(struck, 3, "three struck, one dry")
 	assert_false(td.strip_struck(int(rip["safe"])), "the dry one is the sim's safe strip")
+	# Its High Tide (phase 3): the room floods but for one dry circle at least 12 m off, and the cast leaves time to
+	# walk there. TEST HELPER: its HP is set just under the third phase's threshold, as above; the rest is the game.
+	w.actors.hp[j] = w.actors.max_hp[j] * 320 / 1000
+	var ht := {}
+	for k in 60 * 40:
+		await e.frames(1)
+		ht = reader.boss_dance().get("high_tide", {})
+		if not ht.is_empty():
+			break
+	assert_false(ht.is_empty(), "a High Tide began")
+	if ht.is_empty():
+		return
+	var c: Vector2 = ht["centre"]
+	var from := w.tick
+	var reached: bool = await _walk(
+		e,
+		c,
+		func() -> bool: return bool(reader.boss_dance().get("high_tide", {}).get("inside", false))
+	)
+	assert_true(reached, "the stick walks into the dry circle")
+	var now: Dictionary = reader.boss_dance().get("high_tide", {})
+	assert_eq(int(now.get("flood", 0)), -1, "before the water is up")
+	assert_gt(int(now.get("cast", -1)), 0, "with the cast still running")
+	assert_lt(w.tick - from, 240, "inside the 4 s cast")

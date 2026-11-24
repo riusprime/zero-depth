@@ -80,8 +80,8 @@ func test_arenas_come_from_data() -> void:
 	var w := BossLab.world()
 	var want := {
 		&"warlord": [Vector2i(4, 4), FloorLayout.Template.OPEN],  # v0.7.5 N18: the big room
-		&"hive_lens": [Vector2i(4, 4), FloorLayout.Template.CENTRE],
-		&"foundry": [Vector2i(4, 4), FloorLayout.Template.BUNKERS],
+		&"hive_lens": [Vector2i(4, 4), FloorLayout.Template.OPEN],  # a boss room is empty
+		&"foundry": [Vector2i(4, 4), FloorLayout.Template.OPEN],
 	}
 	for id: StringName in want:
 		var t := w.boss_tables[BossLab.table_index(w, id)]

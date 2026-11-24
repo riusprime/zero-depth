@@ -26,6 +26,19 @@ const KINDS: Array[StringName] = [
 const ARENA_TEMPLATES: Array[String] = [
 	"open", "scatter", "pillars", "centre", "cross", "lines", "bunkers"
 ]
+## Boss rooms are empty: every arena names "open", since obstacles in the room make some bosses' mechanics too hard
+## to play (BossDefinition's validation rejects any other template). What may still block in a boss fight is only the
+## boss's own mechanic pieces, which its fight raises and clears, never the room. This list is the one place that
+## names them; removing one here means removing that piece from its boss's fight:
+## - siege_boulders: the Siege Engine's boulders, the cover its Shockwave and Doom Shell need (BossSiege);
+## - quake_spikes: the Gatekeeper's rock spikes, its quake pillars (BossQuake) and its fist slams' pillars
+##   (BossSignatures);
+## - judge_gears: the Clockwork Judge's stopped gears (BossGears);
+## - nemesis_pillars: the Nemesis's slam pillars (BossSignatures).
+const ARENA_TEMPLATE_EMPTY := 0
+const ARENA_MECHANIC_PIECES: Array[StringName] = [
+	&"siege_boulders", &"quake_spikes", &"judge_gears", &"nemesis_pillars"
+]
 ## Arena size limits, in cells per side.
 const ARENA_MAX_CELLS := 4
 

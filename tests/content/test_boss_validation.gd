@@ -53,6 +53,13 @@ func test_arena_templates_match_the_generator() -> void:
 	assert_eq(_codes(d).count(&"arena"), 2)
 
 
+func test_a_boss_room_with_obstacles_is_rejected() -> void:
+	var d := _def()
+	assert_does_not_have(_codes(d), &"arena", "the open room is valid")
+	d.arena_template = FloorLayout.Template.PILLARS
+	assert_has(_codes(d), &"arena", "a boss room is empty")
+
+
 func test_a_short_telegraph_is_rejected() -> void:
 	var d := _def()
 	d.attacks[0].telegraph_seconds = 0.2
