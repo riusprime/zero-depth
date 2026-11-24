@@ -441,3 +441,33 @@ func test_the_forge_effects_are_in_the_pack_table() -> void:
 		ForgeHeroViews.STEAM_ID,
 	]:
 		assert_true(fx.has_id(id), String(id))
+
+
+func test_a_light_pillar_rises_from_the_safe_slab_through_the_overpressure_cast() -> void:
+	var s := _only(Vector2(-8, 0), LAST, ["over"])
+	var w: World = s[0]
+	var r := WorldReader.new(w)
+	var slag: ForgeSlagViews = _view(ForgeSlagViews)
+	ForgeLab.slab(w, s[1], Vector2(6, 6), 6000)
+	_run(w, r, [slag], 2)
+	assert_eq(slag.pillars.shown(), [], "no pillar before the cast")
+	w.boss_fight.fg_over_due = w.tick + 1
+	var casting := func() -> bool: return not r.boss_forge()["overpressure"].is_empty()
+	assert_true(_until(w, r, [slag], casting, 30), "the cast begins")
+	var ticks := 0
+	while int(r.boss_forge()["overpressure"].get("cast", -1)) >= 0:
+		var pillars := slag.pillars.shown()
+		var row: Dictionary = r.boss_forge()["slabs"][0]
+		assert_true(bool(row["safe"]))
+		assert_eq(pillars.size(), 1, "a pillar on the safe slab")
+		assert_almost_eq((pillars[0]["centre"] as Vector2).distance_to(row["centre"]), 0.0, 0.001)
+		assert_almost_eq(float(pillars[0]["radius"]), float(row["radius"]), 0.001)
+		ticks += 1
+		_run(w, r, [slag], 1)
+	assert_gt(ticks, 30, "through the whole cast")
+	assert_eq(slag.pillars.shown(), [], "gone once the floor burns")
+	var i := _i(w, s[1])
+	w.actors.dead[i] = 1
+	w.actors.hp[i] = 0
+	_run(w, r, [slag], 40)
+	assert_eq(slag.pillars.shown(), [], "none after the fight")

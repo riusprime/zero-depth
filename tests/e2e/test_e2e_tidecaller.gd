@@ -6,7 +6,8 @@ extends GutTest
 ## round it (TideViews) and the hero, standing still, drawn toward it; then, the shield down, the hero closes in and
 ## the mouse's attack lands hits on it. Brought to its second phase, its Riptide row comes and its four strips are drawn
 ## on the real room's, three struck and the sim's safe one dry (TideDanceViews). In its third phase its High Tide
-## comes, and the stick walks into the dry circle before the 4 s cast ends and the water is up.
+## comes: the light pillar rises from the dry circle through the cast, the stick walks into the circle before the 4 s
+## cast ends and the water is up, and the pillar is gone once it is.
 
 const FLOOR := 4
 const LEG_FRAMES := 900
@@ -174,18 +175,25 @@ func test_continue_floor_4_and_fight_the_tidecaller_through_its_pull() -> void:
 			struck += 1
 	assert_eq(struck, 3, "three struck, one dry")
 	assert_false(td.strip_struck(int(rip["safe"])), "the dry one is the sim's safe strip")
-	# Its High Tide (phase 3): the room floods but for one dry circle at least 12 m off, and the cast leaves time to
-	# walk there. TEST HELPER: its HP is set just under the third phase's threshold, as above; the rest is the game.
+	# Its High Tide (phase 3): the room floods but for one dry circle at least 12 m off, a light pillar rises from it,
+	# and the cast leaves time to walk there. TEST HELPER: its HP is set just under the third phase's threshold, as
+	# above; the rest is the game.
 	w.actors.hp[j] = w.actors.max_hp[j] * 320 / 1000
 	var ht := {}
+	var pillars := []
 	for k in 60 * 40:
 		await e.frames(1)
 		ht = reader.boss_dance().get("high_tide", {})
-		if not ht.is_empty():
+		pillars = td.pillar.shown()
+		if not ht.is_empty() and int(ht["cast"]) >= 0 and not pillars.is_empty():
 			break
 	assert_false(ht.is_empty(), "a High Tide began")
 	if ht.is_empty():
 		return
+	assert_eq(pillars.size(), 1, "a High Tide's cast: a light pillar over the dry circle")
+	if pillars.size() == 1:
+		assert_almost_eq((pillars[0]["centre"] as Vector2).distance_to(ht["centre"]), 0.0, 0.01)
+	assert_true(td.pillar.is_visible_in_tree(), "drawn in the real world view")
 	var c: Vector2 = ht["centre"]
 	var from := w.tick
 	var reached: bool = await _walk(
@@ -198,3 +206,10 @@ func test_continue_floor_4_and_fight_the_tidecaller_through_its_pull() -> void:
 	assert_eq(int(now.get("flood", 0)), -1, "before the water is up")
 	assert_gt(int(now.get("cast", -1)), 0, "with the cast still running")
 	assert_lt(w.tick - from, 240, "inside the 4 s cast")
+	for k in 60 * 10:
+		await e.frames(1)
+		ht = reader.boss_dance().get("high_tide", {})
+		if ht.is_empty() or int(ht["cast"]) < 0:
+			break
+	await e.frames(1)
+	assert_eq(td.pillar.shown(), [], "gone once the water is up")

@@ -17,7 +17,8 @@ extends RaisedGround
 ##   along their seams with `cast`, sorted under the bodies and telegraphs); every whole slab is cut out of it with a
 ##   thin cool edge, and the safe ones' rims strengthen and beat slowly: the only cool islands. While it burns the
 ##   seams run hotter and pulse; it fades out when it ends. The hint arrows (ObjectiveHints, `foundry_slab`) and the
-##   HUD's edge glow (ForgeHud) are the HUD's.
+##   HUD's edge glow (ForgeHud) are the HUD's; through the cast the pack's light pillar rises, in the slabs' cool
+##   rim colour, from each safe slab (SafeSpotPillars), seen from anywhere on screen.
 ## Every slot is built hidden at the start (the warm-up draws them). Reduced motion stills the floor's flicker.
 
 const DROP_ID := &"fo_drop"
@@ -43,6 +44,9 @@ const STEP_OUT := 0.1
 ## The floor's level through the cast (it reaches this at the cast's end), and its fade at the end (s).
 const CAST_LEVEL := 0.75
 const FADE_S := 0.5
+## The light pillars' bright edge over the slabs' cool rim, and how many safe slabs carry one at once.
+const PILLAR_EDGE := Color(0.88, 0.97, 1.0)
+const PILLARS := 3
 
 var pack_fx: PackFx = null:
 	set(v):
@@ -51,6 +55,8 @@ var pack_fx: PackFx = null:
 var hold := FormPackHold.new()
 ## True once a frame with nothing to show drew it all hidden: later frames return at once.
 var quiet := false
+## The light pillars on the safe slabs through Overpressure's cast.
+var pillars: SafeSpotPillars
 var _rows: Array = []
 var _over := {}
 var _room := Rect2()
@@ -84,6 +90,8 @@ func _init() -> void:
 	_heat = ForgeLooks.floor_mesh(self, ForgeLooks.HEAT_SHADER, 1.0, ForgeLooks.UNDER)
 	ForgeLooks.param(_heat, &"cool", ForgeLooks.COOL)
 	ForgeLooks.param(_heat, &"tile_m", StageView.TILE_M)
+	pillars = SafeSpotPillars.new({"primary": PILLAR_EDGE, "secondary": ForgeLooks.COOL}, PILLARS)
+	add_child(pillars)
 
 
 func sync(reader: WorldReader) -> void:
@@ -161,6 +169,7 @@ func advance(delta: float) -> void:
 	_draw_rows()
 	_draw_drops()
 	_draw_heat(delta)
+	_draw_pillars()
 	hold.end()
 
 
@@ -168,6 +177,7 @@ func _hide_all() -> void:
 	for mi in _crusts + _slabs:
 		mi.visible = false
 	_heat.visible = false
+	pillars.hide_all()
 	_level = 0.0
 	hold.begin()
 	hold.end()
@@ -272,6 +282,17 @@ func _draw_heat(delta: float) -> void:
 		n += 1
 	ForgeLooks.param(_heat, &"holes", holes)
 	ForgeLooks.param(_heat, &"hole_n", n)
+
+
+## A light pillar on each whole slab the Overpressure counts safe, through its cast (until the floor burns).
+func _draw_pillars() -> void:
+	var cast := int(_over.get("cast", -1))
+	var spots := []
+	if cast >= 0:
+		for row: Dictionary in _rows:
+			if bool(row["slab"]) and bool(row["safe"]) and not bool(row["shattered"]):
+				spots.append({"centre": row["centre"], "radius": float(row["radius"])})
+	pillars.show_spots(spots, SafeSpotPillars.strength_at(cast))
 
 
 ## The top of the slab under the floor point `at` (m), eased across its edge; 0 off every slab (RaisedGround).

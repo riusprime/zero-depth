@@ -366,3 +366,37 @@ func test_the_pack_rows_are_in_the_table() -> void:
 		var k := def.row(id)
 		assert_gte(k, 0, "%s is in the table" % id)
 		assert_string_starts_with(def.scenes[k], "res://assets/BinbunVFX/", "a pack scene")
+
+
+func test_a_light_pillar_rises_from_the_dry_circle_exactly_through_the_cast() -> void:
+	var s := _to_high_tide()
+	var w: World = s[0]
+	var r: WorldReader = s[2]
+	var view := _view()
+	var casting := 0
+	var strength := 0.0
+	while true:
+		_draw(view, r)
+		var ht: Dictionary = r.boss_dance()["high_tide"]
+		var pillars := view.pillar.shown()
+		if int(ht["cast"]) < 0:
+			assert_eq(pillars, [], "gone once the water is up")
+			break
+		casting += 1
+		ViewPrefs.reduced_motion = casting > 30  # half way: a steady pillar from then on
+		assert_eq(pillars.size(), 1, "one pillar through the cast")
+		var p: Dictionary = pillars[0]
+		assert_almost_eq(
+			(p["centre"] as Vector2).distance_to(ht["centre"]), 0.0, 0.001, "on the circle"
+		)
+		assert_almost_eq(float(p["radius"]), float(ht["radius"]), 0.001)
+		assert_gte(float(p["height"]), 40.0, "tall enough for the top of the screen")
+		assert_gte(float(p["strength"]), strength, "it fades in with the cast and never dims")
+		strength = float(p["strength"])
+		w.step(InputFrame.new())
+	assert_true(view.pillar.still(), "reduced motion: a steady pillar")
+	assert_gt(casting, 60, "the whole wind-up, read from the sim")
+	assert_almost_eq(strength, 1.0, 0.001, "at full strength by the end of the cast")
+	assert_not_null(JudgeLab.until_effect(w, BossDance.HT_END, 600), "it ends")
+	_draw(view, r)
+	assert_eq(view.pillar.shown(), [], "none after")
