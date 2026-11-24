@@ -58,3 +58,66 @@ Open points for the owner:
 - The map is clipped hard at its square's edge (no frame), so a room line ends in mid-air there. A soft fade at the
   edge would hide it; not in these shots.
 - The size is in screen px at 1920 x 1080; at other resolutions it scales with the HUD as today.
+
+## Q6: the safe spot (step 33, P6)
+
+Script: `scripts/shots/mock_safe_spot.gd`. A real World (TideLab's walled 24 m room, the Tidecaller on the Frozen
+Shore) stepped into a High Tide's cast (tick 261, 540 ‰ of the cast, the water half up), the hero at (6.3, 4.0), 15 m
+from the dry circle at (-4.42, -6.49), radius 4 m. Drawn by the real WorldViewRoot and HUD at the game's own camera
+size (17), centred on the hero, so the circle sits just past the screen's left edge and today's ring arrow shows. All
+three are wordless. The mockup-only looks are added by the script; nothing in `src/` changes before the pick.
+
+```
+godot --path . --position -10000,-10000 --audio-driver Dummy --resolution 1920x1080 -s scripts/shots/mock_safe_spot.gd -- variant=A
+godot --headless --path . -s scripts/shots/mock_safe_spot.gd -- compose=1
+```
+
+| Option | What it is | Image |
+|---|---|---|
+| A | The inner-ring arrow 2.8x today's base size (1.75x step 35's), in the circle's warm gold with a dark outline, a soft glow and a second chevron behind it; the pack's light pulse (`bx_pulse_light`, gold) ripples out from the circle | `build/shots/v0.12.5/g2_q6/safe_spot_A.png` |
+| B | Today's arrow, plus the pack's light pillar (`pillar_area_vfx_01`, the scene `bx_pillar_light` plays, warm gold) rising from the circle to the top of the screen, seen even when the circle is off screen | `build/shots/v0.12.5/g2_q6/safe_spot_B.png` |
+| C | Today's arrow, plus the room's floor darkening as the cast fills (35 % to 95 %), darkest far from the circle; the circle and a soft margin round it stay bright | `build/shots/v0.12.5/g2_q6/safe_spot_C.png` |
+| A, B, C | Side by side, each at a third | `build/shots/v0.12.5/g2_q6/safe_spot_ABC.png` |
+
+Lead's recommendation: —
+
+Notes for the owner:
+- The other "go to the safe spot" mechanics the pick also applies to (ObjectiveMarkers reasons): the Foundry's
+  Overpressure (its nearest safe slab, `foundry_slab`), the Siege Engine's Shockwave / Doom Shell (the boulders as
+  cover, `siege_boulder`) and the Twin Wardens' charge (stand so the violet Warden is on the amber one's line,
+  `twins_ward`). The Tidecaller's Riptide (its dry strip) and the Wardens' Crossfire gap are safe spots with no marker
+  today.
+- Today every boss hint shows only in the first 2 runs that meet it (MechanicHints) and only with Options "Boss hints"
+  on. B's pillar and C's darkening are world looks, not hints, so they could show every time; A is the hint itself.
+- C's darkening is a plain floor shade (not a pack effect); the circle's own look is unchanged.
+- One frame each, the pulse and pillar held at their brightest; the motion is not shown.
+
+## Q10: element-combination cards (step 37, P10)
+
+Script: `scripts/shots/mock_pair_cards.gd`. Where the old icons are: an element pair's HUD badge (the bottom-right
+combo row) and its ticker line when it turns on both draw `ComboIconView`, the two elements' old `ItemIcons`
+overlapped. The pick card of an element that would make a pair shows the new card icon and only a text line
+("Pair: Thermal Shock"). The shots: a Gun run holding Fire and Lightning (Ignition Arc on, its badge in the HUD), an
+altar's real 3-card pick offering Frost (would make Thermal Shock with Fire) and Venom (Toxic Fumes) next to a normal
+card (Homing, a Trait). Each option is drawn on the two combination cards' corner gem (the role mark, step 18's
+variant B) and on the Ignition Arc badge; the mockup marks live in the script.
+
+```
+godot --path . --position -10000,-10000 --resolution 1920x1080 -s scripts/shots/mock_pair_cards.gd -- variant=A
+godot --headless --path . -s scripts/shots/mock_pair_cards.gd -- compose=1
+```
+
+| Option | What it is | Image |
+|---|---|---|
+| A | Split gem: the corner gem cut down the middle, left half the card's own element, right half its partner's; the badge the same gem, larger | `build/shots/v0.12.5/g2_q10/pair_cards_A.png` |
+| B | Split tint: the gem stays the card's element; the card's edge line and a soft corner wash split between the two (top-left the card's, bottom-right the partner's); the badge a tile split on the diagonal with the two new icons | `build/shots/v0.12.5/g2_q10/pair_cards_B.png` |
+| C | Combined glyph: the two elements' new card icons cut on the diagonal into one round medallion, ringed half in each colour, in the gem's place and on the badge | `build/shots/v0.12.5/g2_q10/pair_cards_C.png` |
+| A, B, C | Side by side, each at a third | `build/shots/v0.12.5/g2_q10/pair_cards_ABC.png` |
+
+Lead's recommendation: —
+
+Notes for the owner:
+- With Fire and Lightning held, Frost would make two pairs (Thermal Shock with Fire, Cold Circuit with Lightning);
+  the card names the first, as the game's preview does today.
+- The ticker line when a pair turns on would take the same mark as the badge; it is hidden in these shots (it lingered
+  over the altar's title, still with the old icons).
