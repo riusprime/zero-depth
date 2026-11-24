@@ -60,3 +60,35 @@ SIEGEBOT| weapon=blade over 3 seeds: plays { "ticks": 7643, "hp_lost": 1049, "sh
 Tests                 2
 Passing Tests         2
 ```
+
+## Step 42b: the Doom Shell removed (owner D71), the bots again
+
+Machine: the owner's PC (i7-10700K), Windows, Godot 4.7.2, native debug library copied from the lead's worktree. Base a2141d5b plus the uncommitted step 42b change (the commit SHA is the one that follows it on branch `v0125-s42b`). Command: `godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_siege_bots.gd -gexit` (run in one process with the siege tests: 57 tests, exit 0). The bots no longer print the `doom*` columns, as no Doom Shell exists.
+
+Before: the "After: 344afc15" block above. After (raw lines):
+
+```
+SIEGEBOT| weapon=gun bot=plays seed=5 dead=true ticks=3529 seconds=58.8 max_hp=100 hp_lost=848 biggest=50 shell=0 shock=40 other=808 locks=1 boulders=1 shock_hits=1 shock_covered=0 carts=2 carts_broken=2 break_hp=716 rages=0 strips=0 shell_cost=0 shock_cost=40
+SIEGEBOT| weapon=gun bot=ignores seed=5 dead=true ticks=4057 seconds=67.6 max_hp=100 hp_lost=995 biggest=50 shell=35 shock=40 other=920 locks=2 boulders=2 shock_hits=1 shock_covered=0 carts=1 carts_broken=0 break_hp=0 rages=1 strips=0 shell_cost=35 shock_cost=40
+SIEGEBOT| weapon=gun bot=plays seed=6 dead=true ticks=3533 seconds=58.9 max_hp=100 hp_lost=890 biggest=50 shell=0 shock=40 other=850 locks=1 boulders=1 shock_hits=1 shock_covered=0 carts=2 carts_broken=2 break_hp=706 rages=0 strips=0 shell_cost=0 shock_cost=40
+SIEGEBOT| weapon=gun bot=ignores seed=6 dead=true ticks=4282 seconds=71.4 max_hp=100 hp_lost=970 biggest=50 shell=0 shock=0 other=970 locks=2 boulders=2 shock_hits=0 shock_covered=1 carts=1 carts_broken=0 break_hp=0 rages=1 strips=0 shell_cost=0 shock_cost=0
+SIEGEBOT| weapon=gun bot=plays seed=7 dead=true ticks=3942 seconds=65.7 max_hp=100 hp_lost=740 biggest=30 shell=0 shock=0 other=740 locks=1 boulders=1 shock_hits=0 shock_covered=1 carts=2 carts_broken=2 break_hp=771 rages=0 strips=0 shell_cost=0 shock_cost=0
+SIEGEBOT| weapon=gun bot=ignores seed=7 dead=true ticks=4442 seconds=74.0 max_hp=100 hp_lost=929 biggest=50 shell=35 shock=40 other=854 locks=2 boulders=2 shock_hits=1 shock_covered=0 carts=1 carts_broken=0 break_hp=0 rages=1 strips=0 shell_cost=35 shock_cost=40
+SIEGEBOT| weapon=gun over 3 seeds: plays { "ticks": 11004, "hp_lost": 2478, "shell": 0, "shock": 80, "other": 2398, "shock_hits": 2, "break_hp": 2193, "rages": 0 }, ignores { "ticks": 12781, "hp_lost": 2894, "shell": 70, "shock": 80, "other": 2744, "shock_hits": 2, "break_hp": 0, "rages": 3 }
+SIEGEBOT| weapon=blade bot=plays seed=5 dead=true ticks=2452 seconds=40.9 max_hp=100 hp_lost=331 biggest=38 shell=0 shock=0 other=331 locks=1 boulders=1 shock_hits=0 shock_covered=0 carts=1 carts_broken=1 break_hp=106 rages=0 strips=0 shell_cost=0 shock_cost=0
+SIEGEBOT| weapon=blade bot=ignores seed=5 dead=true ticks=2361 seconds=39.4 max_hp=100 hp_lost=298 biggest=38 shell=0 shock=0 other=298 locks=1 boulders=0 shock_hits=0 shock_covered=0 carts=1 carts_broken=0 break_hp=0 rages=0 strips=0 shell_cost=0 shock_cost=0
+SIEGEBOT| weapon=blade bot=plays seed=6 dead=true ticks=2686 seconds=44.8 max_hp=100 hp_lost=363 biggest=38 shell=0 shock=0 other=363 locks=1 boulders=1 shock_hits=0 shock_covered=1 carts=1 carts_broken=1 break_hp=195 rages=0 strips=0 shell_cost=0 shock_cost=0
+SIEGEBOT| weapon=blade bot=ignores seed=6 dead=true ticks=2228 seconds=37.1 max_hp=100 hp_lost=312 biggest=38 shell=26 shock=0 other=286 locks=1 boulders=1 shock_hits=0 shock_covered=0 carts=1 carts_broken=0 break_hp=0 rages=0 strips=0 shell_cost=26 shock_cost=0
+SIEGEBOT| weapon=blade bot=plays seed=7 dead=true ticks=2505 seconds=41.8 max_hp=100 hp_lost=355 biggest=26 shell=0 shock=0 other=355 locks=1 boulders=1 shock_hits=0 shock_covered=0 carts=1 carts_broken=1 break_hp=28 rages=0 strips=0 shell_cost=0 shock_cost=0
+SIEGEBOT| weapon=blade bot=ignores seed=7 dead=true ticks=2311 seconds=38.5 max_hp=100 hp_lost=273 biggest=26 shell=26 shock=0 other=247 locks=1 boulders=1 shock_hits=0 shock_covered=0 carts=1 carts_broken=0 break_hp=0 rages=0 strips=0 shell_cost=26 shock_cost=0
+SIEGEBOT| weapon=blade over 3 seeds: plays { "ticks": 7643, "hp_lost": 1049, "shell": 0, "shock": 0, "other": 1049, "shock_hits": 0, "break_hp": 329, "rages": 0 }, ignores { "ticks": 6900, "hp_lost": 883, "shell": 52, "shock": 0, "other": 831, "shock_hits": 0, "break_hp": 0, "rages": 0 }
+```
+
+Pace, summed over seeds 5, 6, 7 (no retune, no target):
+
+| Bot | Fight ticks before -> after | HP lost before -> after |
+|---|---|---|
+| Gun, plays | 11004 -> 11004 | 2478 -> 2478 (it breaks every cart: no arrival, so nothing changed) |
+| Gun, ignores | 12780 -> 12781 | 3101 -> 2894 (3 arrivals, 3 rages; the 3 Doom Shells it took are gone) |
+| Blade, plays | 7643 -> 7643 | 1049 -> 1049 |
+| Blade, ignores | 6900 -> 6900 | 883 -> 883 (the Engine dies before its cart arrives) |

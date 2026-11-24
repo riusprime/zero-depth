@@ -79,7 +79,6 @@ const SIEGE_FIELDS: Array[StringName] = [
 	&"sg_doom_n",
 	&"sg_cart",
 	&"sg_cart_from",
-	&"sg_doom_at",
 	&"sg_strip_until",
 	&"sg_next",
 	&"sg_rage_from",
@@ -295,12 +294,12 @@ var beat_run := 0
 var beat_from := -1
 var beat_end := -1
 ## The Siege Engine's siege (BossSiege, BossDoom). sg_boss is the boss that runs it (-1 = none). The Target Lock:
-## sg_lock_from the tick the one running began (-1 = none) and sg_lock_x/sg_lock_y its circle's centre now. The Doom
-## Shell: sg_doom_phase the phase its carts are counted in (-1 = none yet), sg_doom_n the carts sent in it; sg_cart the
+## sg_lock_from the tick the one running began (-1 = none) and sg_lock_x/sg_lock_y its circle's centre now. The ammo
+## cart: sg_doom_phase the phase its carts are counted in (-1 = none yet), sg_doom_n the carts sent in it; sg_cart the
 ## cart's actor id (-1 = none, or queued this tick), sg_cart_from the tick it set off (-1 = no cart out), sg_cart_ax/ay
-## where it set off and sg_cart_bx/by where it arrives; sg_doom_at the tick the Doom Shell fires
-## (-1 = none pending); sg_strip_until the tick the boss's armour comes back (0 = never stripped); sg_rage_from the
-## tick the boss's rage began (-1 = never) and sg_rage_until the tick it ends (0 = never raged; BossSiegeRage).
+## where it set off and sg_cart_bx/by where it arrives; sg_strip_until the tick the boss's armour comes back (0 = never
+## stripped); sg_rage_from the tick the boss's rage began (-1 = never) and sg_rage_until the tick it ends (0 = never
+## raged; BossSiegeRage).
 ## sg_next: the next boulder id. Hashed only while a boss runs it or a boulder stands.
 var sg_boss := -1
 var sg_lock_from := -1
@@ -308,7 +307,6 @@ var sg_doom_phase := -1
 var sg_doom_n := 0
 var sg_cart := -1
 var sg_cart_from := -1
-var sg_doom_at := -1
 var sg_strip_until := 0
 var sg_next := 0
 var sg_rage_from := -1

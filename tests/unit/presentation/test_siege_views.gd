@@ -158,7 +158,7 @@ func test_the_cover_reads_only_while_a_blast_comes_and_follows_covered() -> void
 	assert_eq(float(tg["inner"]), 0.0, "its ring shows no safe ring round the Engine")
 
 
-func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast() -> void:
+func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_rage() -> void:
 	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom"])
 	var w: World = s[0]
 	var r := WorldReader.new(w)
@@ -199,20 +199,16 @@ func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast()
 		blast[1], SiegeLab.siege(w, boss_id).cart_blast_m, 0.0001, "the reader's radius"
 	)
 	assert_true(blast[2], "near the Engine: gold")
-	assert_ne(field.hero_read(), &"", "its last 2 s: the cover reads")
-	var doom := func() -> bool: return int(r.boss_siege()["doom"]) >= 0
-	assert_true(_until(w, r, [view, field], doom, 200), "it arrives")
+	assert_eq(field.hero_read(), &"", "no cover read: the cart never hurts the hero")
+	var rages := func() -> bool: return int(r.boss_siege()["rage"]) > 0
+	assert_true(_until(w, r, [view, field], rages, 200), "it arrives")
 	_run(w, r, [view, field], 1)
 	assert_false(view.cart_shown(), "the cart is gone")
 	assert_false(view.cart_glowing(), "and its glow")
 	assert_false(SiegeCues.rolling(r), "and its fuse")
-	assert_true(view.doom_shown(), "the Doom Shell's cast on the Engine")
 	assert_true(view.rage_shown(), "the Engine rages: its fire ring")
-	var fired := func() -> bool: return int(r.boss_siege()["doom"]) < 0
-	assert_true(_until(w, r, [view, field], fired, 120))
-	_run(w, r, [view, field], 1)
-	assert_gt(fx.live_count(&"explosion"), 0, "the Doom Shell's blast")
-	assert_false(view.doom_shown())
+	_run(w, r, [view, field], 120)
+	assert_eq(fx.live_count(&"explosion"), 0, "no blast: the arrival hurts no one")
 	assert_true(view.rage_shown(), "still raging")
 	var calm := func() -> bool: return int(r.boss_siege()["rage"]) == 0
 	assert_true(_until(w, r, [view, field], calm, 600), "the rage ends")

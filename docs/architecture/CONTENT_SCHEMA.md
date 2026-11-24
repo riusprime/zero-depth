@@ -895,10 +895,10 @@ class_name BossDefinition extends ContentDef       # data/bosses/<id>.tres (v0.3
   painted circle's whole life), `lock_hold_seconds` 0.6 (its still end), `lock_radius_m` 2.2,
   `lock_follow_permille` 800 (of the hero's run speed), `lock_permille` 350 (of the hero's max HP); its boulders
   `boulder_size_m` 3 (a square, side), `boulder_seconds` 30, `boulder_max` 4; the Shockwave's cover `cover_phase` 2,
-  `shockwave_cap_permille` 400; the Doom Shell `doom_phase` 1, `doom_count` 1, `doom_late_phase` 2, `doom_late_count` 2, `cart_hp_permille` 60 (of the boss's max HP),
+  `shockwave_cap_permille` 400; the ammo cart `doom_phase` 1, `doom_count` 1, `doom_late_phase` 2, `doom_late_count` 2, `cart_hp_permille` 60 (of the boss's max HP),
   `cart_radius_m` 1, `cart_roll_seconds` 10 (the way at the cart's full speed), `cart_slow_seconds` 2 and
-  `cart_slow_permille` 350 (its slow start), `cart_ease_seconds` 0.5 (its ramp up to full speed), `doom_delay_seconds`
-  1, `doom_permille` 400, `cart_break_permille` 300 (of the boss's max HP: what a broken cart costs him; the hero is
+  `cart_slow_permille` 350 (its slow start), `cart_ease_seconds` 0.5 (its ramp up to full speed),
+  `cart_break_permille` 300 (of the boss's max HP: what a broken cart costs him; the hero is
   never hurt by it), `cart_blast_m` 6 (a boss this close to the broken cart is also stripped), `strip_seconds` 8,
   `strip_taken_permille` 1500, `rage_seconds` 10 and `rage_haste_permille` 300 (a cart that arrives enrages the
   boss: his wind-ups and cooldowns this much faster). Phases are indices from 0; one past the boss's last phase means

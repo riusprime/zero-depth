@@ -12,8 +12,8 @@ extends Node3D
 ##   so the hero shows over it. It rises out of the shell's cracks with a kick of grit and dust when placed; in its
 ##   last seconds its cracks glow, and over its last second it shakes and sinks; shattered (a blast it took, the cart,
 ##   the cap) it bursts into stone chunks and goes at once.
-## - The cover: only while a blast that needs cover comes (a Shockwave under the cover rule winding up, the Doom
-##   Shell's cart in its last 2 s, the Doom Shell due), a cool teal shadow lies behind each boulder, away from the
+## - The cover: only while a blast that needs cover comes (a Shockwave under the cover rule winding up), a cool teal
+##   shadow lies behind each boulder, away from the
 ##   Engine, clipped to the room (the sim's line of sight from the Engine's centre: the hero is safe with a quarter of
 ##   its radius in it: BossSiege.covered), and the hero wears a ring drawn over the rocks: teal and steady with the
 ##   pack's rim (se_cover) while covered, red and pulsing fast while the Engine sees it. Quiet at every other moment.
@@ -29,8 +29,6 @@ const BOULDER_UP := &"siege_boulder"
 const BOULDER_DOWN := &"siege_boulder_down"
 ## BOULDER_DOWN's reason: run out (it sinks: no burst).
 const END_EXPIRED := 0
-## The cart's last 2 s of its roll (BossDoom.WARN_TICKS): the Doom Shell comes.
-const DOOM_WARN_TICKS := 120
 const BOULDERS := 6
 ## The pack rim's size per metre of radius.
 const RIM_PER_M := 0.55
@@ -141,14 +139,8 @@ func sync(reader: WorldReader) -> void:
 			_event(e)
 
 
-## A blast that needs cover comes now: a Shockwave under the cover rule winding up (its ring telegraph), the cart's
-## last 2 s, or the Doom Shell due.
+## A blast that needs cover comes now: a Shockwave under the cover rule winding up (its ring telegraph).
 static func need_cover(reader: WorldReader, siege: Dictionary) -> bool:
-	if int(siege.get("doom", -1)) >= 0:
-		return true
-	var cart: Dictionary = siege.get("cart", {})
-	if not cart.is_empty() and int(cart["left"]) <= DOOM_WARN_TICKS:
-		return true
 	if not bool(siege.get("cover_rule", false)):
 		return false
 	return reader.telegraph(int(siege["boss"])).get("shape", &"") == &"ring"

@@ -1,7 +1,7 @@
 class_name BossSiege
 extends RefCounted
 ## The Siege Engine's siege (BossTable.siege, a BossSiegeTable; BossFightStore.sg_*): its shells leave the boulders you
-## hide behind. Beside the boss's attacks (they are not attacks: it goes on fighting). The Doom Shell's cart is
+## hide behind. Beside the boss's attacks (they are not attacks: it goes on fighting). The ammo cart is
 ## BossDoom's, and the rage a cart that reaches him brings is BossSiegeRage's; when each big beat (the lock, the
 ## Shockwave, the cart) begins is the rhythm's (BossBeats, BossSiegeBeats).
 ## - The Target Lock, from lock_phase, a big beat. A painted circle starts on the hero and
@@ -25,8 +25,8 @@ extends RefCounted
 ##   it shatter the same way. Under the cover rule it starts only as its beat, and only while a boulder stands (holds;
 ##   a blast with no boulder left standing strikes no one). No boulder crumbles of its time while any Shockwave winds
 ##   up (bracing). The
-##   objective markers point at the boulders standing while it winds up and while a Doom Shell comes
-##   (ObjectiveMarkers.SIEGE_BOULDER), and at the cart while it rolls (SIEGE_CART).
+##   objective markers point at the boulders standing while it winds up (ObjectiveMarkers.SIEGE_BOULDER), and at the
+##   cart while it rolls (SIEGE_CART).
 ## - Everything ends with the boss (on_boss_gone); the lock, the boulders and the cart also end when the hero is dead
 ##   or has left the room (cancel).
 ## Pure: no stream is drawn; everything follows from the clock and the positions.
@@ -93,7 +93,7 @@ static func advance(w: World) -> void:
 	BossDoom.advance(w, i, st, phase)
 	BossSiegeRage.advance(w, i, st)
 	BossBeats.advance(w, i, phase)
-	_markers(w, i, b, st)
+	_markers(w, i, b)
 
 
 ## The boss that runs the siege (its actor index), or -1. The first live one with a siege takes the clocks once it has
@@ -527,14 +527,13 @@ static func taken_permille(w: World, i: int) -> int:
 	return BossAi.table_of(w, i).siege.strip_taken
 
 
-## The markers point at every boulder standing while a Shockwave (in any phase) winds up and while a Doom Shell
-## comes (BossDoom.coming), and at the cart while it rolls (ObjectiveMarkers.SIEGE_CART).
-static func _markers(w: World, i: int, b: int, st: BossSiegeTable) -> void:
+## The markers point at every boulder standing while a Shockwave (in any phase) winds up, and at the cart while it
+## rolls (ObjectiveMarkers.SIEGE_CART).
+static func _markers(w: World, i: int, b: int) -> void:
 	var bs := w.bosses
 	var fs := w.boss_fight
 	var atk := BossAi.attack_of(w, i) if bs.attack[b] >= 0 else null
 	var want := atk != null and w.actors.state[i] == EnemyAi.State.WINDUP and shelters(w, i, atk)
-	want = want or BossDoom.coming(w, st)
 	if w.objectives.has(ObjectiveMarkers.SIEGE_BOULDER):
 		w.objectives.clear(ObjectiveMarkers.SIEGE_BOULDER)
 	if want:
@@ -550,7 +549,7 @@ static func _markers(w: World, i: int, b: int, st: BossSiegeTable) -> void:
 # --- the end of a fight -----------------------------------------------------------------------------------------
 
 
-## The hero is dead or outside the room: the lock ends, the boulders crumble, the cart and a Doom Shell due go, the
+## The hero is dead or outside the room: the lock ends, the boulders crumble, the cart goes, the
 ## rage ends, the beat running ends (the rhythm goes on).
 static func cancel(w: World) -> void:
 	var bs := w.boss_fight
@@ -594,7 +593,7 @@ static func _event(w: World, i: int, effect: StringName, at: Vector2) -> SimEven
 ## "locked" (it holds still now), "left" (ticks to the shell)), "lock_in" (ticks until the next lock is due, -1 when the
 ## next beat is another), "boulders" ([{id, centre, half, size (m across), left (ticks), crumbling}], oldest first),
 ## "cover_rule" (a Shockwave now needs cover), "covered" (the boss cannot see the hero now), "cart", "cart_blast"
-## (the radius round the cart a boss must stand in for its blast to strip his armour, m), "doom" (BossDoom.state),
+## (the radius round the cart a boss must stand in for its blast to strip his armour, m) (BossDoom.state),
 ## "doom_in" (as "lock_in", for the cart), "beats" (BossBeats.state), "stripped" (ticks of armour stripped left, 0
 ## none), "rage" (ticks of rage left, 0 none).
 static func state(w: World) -> Dictionary:
@@ -662,13 +661,10 @@ static func _boulder_rows(w: World) -> Array:
 
 
 ## True while a blast a boulder covers from comes: the boss running the siege winds up (or strikes with) a Shockwave
-## (in any phase), or a Doom Shell comes (BossDoom.coming). No boulder crumbles of its time meanwhile.
+## (in any phase). No boulder crumbles of its time meanwhile.
 static func bracing(w: World) -> bool:
 	var fs := w.boss_fight
 	var i := w.actors.index_of(fs.sg_boss) if fs.sg_boss >= 0 else -1
 	if i < 0:
 		return false
-	var st := BossAi.table_of(w, i).siege
-	if BossSiegeBeats.shocking(w, i):
-		return true
-	return BossDoom.coming(w, st)
+	return BossSiegeBeats.shocking(w, i)

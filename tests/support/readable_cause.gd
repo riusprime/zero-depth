@@ -487,7 +487,7 @@ func _no_actor_hit(w: World, e: SimEvent) -> bool:
 			_cable_hit(w, e)
 		CanyonShore.BURST_EFFECT, CanyonShore.VENT_EFFECT, CanyonShore.CHUNK_EFFECT:  # v0.11.0 O13c
 			_canyon_shore_hit(w, e)
-		BossSiege.SHELL_EFFECT, BossDoom.DOOM_EFFECT:  # The Siege Engine's shells
+		BossSiege.SHELL_EFFECT:  # The Siege Engine's shells
 			_siege_hit(w, e)
 		BossLattice.EFFECT, BossGlass.EFFECT:  # The Hive Lens's strands and burnt glass
 			_lens_hit(w, e)

@@ -28,13 +28,13 @@ var boulder_max := 4
 ## shock_cap per mille of max HP.
 var cover_phase := 2
 var shock_cap := 400
-## The Doom Shell, from doom_phase: doom_count carts a phase (doom_late_count from doom_late_phase), each one a
+## The ammo cart, from doom_phase: doom_count carts a phase (doom_late_count from doom_late_phase), each one a
 ## big beat. A cart (cart_hp per mille of the boss's max HP, cart_radius_m) rolls to the boss: its first
 ## cart_slow_ticks at cart_slow per mille of its full speed, then cart_ease_ticks ramping up to it (cart_roll), and
-## the way would take cart_ticks at its full speed. doom_ticks after it arrives the shell hits doom_hit per mille of
-## max HP to a hero the boss can see, and the boss rages for rage_ticks: his wind-ups and cooldowns run rage_haste per
-## mille faster (BossSiegeRage). Destroyed first, it costs the boss cart_break per mille of his max HP, never the hero
-## anything, and a boss within cart_blast_m of it takes strip_taken per mille for strip_ticks.
+## the way would take cart_ticks at its full speed. When it arrives the boss rages for rage_ticks: his wind-ups and
+## cooldowns run rage_haste per mille faster (BossSiegeRage). Destroyed first, it costs the boss cart_break per mille of
+## his max HP, never the hero anything, and a boss within cart_blast_m of it takes strip_taken per mille for
+## strip_ticks.
 var doom_phase := 1
 var doom_count := 1
 var doom_late_phase := 2
@@ -45,8 +45,6 @@ var cart_ticks := 600
 var cart_slow_ticks := 120
 var cart_slow := 350
 var cart_ease_ticks := 30
-var doom_ticks := 60
-var doom_hit := 400
 var cart_blast_m := 6.0
 var cart_break := 300
 var strip_ticks := 480
@@ -57,7 +55,7 @@ var rage_haste := 300
 ## none: the boss's first `deploy` attack's enemy).
 var cart_kind := -1
 var turret_kind := -1
-## The attack the death recap names for a shell, the Doom Shell and the cart's blast (the boss's first `marks`
+## The attack the death recap names for a shell and the cart's blast (the boss's first `marks`
 ## attack, -1 none).
 var shell_cause := -1
 

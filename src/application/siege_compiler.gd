@@ -39,8 +39,6 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	st.cart_slow_ticks = _span(sg, "cart_slow_seconds")
 	st.cart_slow = _int(sg, "cart_slow_permille")
 	st.cart_ease_ticks = _span(sg, "cart_ease_seconds")
-	st.doom_ticks = _ticks(sg, "doom_delay_seconds")
-	st.doom_hit = _int(sg, "doom_permille")
 	st.cart_blast_m = SiegeRules.value(sg, "cart_blast_m")
 	st.cart_break = _int(sg, "cart_break_permille")
 	st.strip_ticks = _ticks(sg, "strip_seconds")

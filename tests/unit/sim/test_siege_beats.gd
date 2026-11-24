@@ -1,6 +1,6 @@
 extends GutTest
 ## The Siege Engine's rhythm (BossSiegeBeats) in its real fight: one big beat at a time (the Target Lock, the Shockwave
-## under the cover rule, the cart and its Doom Shell), no mortar or barrage started while one runs, a Shockwave that
+## under the cover rule, the ammo cart), no mortar or barrage started while one runs, a Shockwave that
 ## strikes only while a boulder stands, and the schedule of each phase from its start.
 
 const S := EnemyAi.State
@@ -157,12 +157,12 @@ func test_the_second_phase_opens_with_the_cart_and_leaves_a_gap_for_the_engines_
 	var lock := SiegeLab.ticks_of(w, BossSiege.LOCK)
 	var shell := SiegeLab.ticks_of(w, BossSiege.SHELL)
 	var sent := SiegeLab.ticks_of(w, BossDoom.SENT)
-	var doom := SiegeLab.ticks_of(w, BossDoom.DOOM)
+	var arrived := SiegeLab.ticks_of(w, BossDoom.ARRIVED)
 	assert_eq(sent, [t0 + st.beat_first_ticks], "the cart first, 3 s in")
 	var gap := st.beat_calm_ticks + st.gap_ticks(1)
-	assert_eq(doom, [sent[0] + st.cart_arrive_ticks() + st.doom_ticks], "its Doom Shell")
+	assert_eq(arrived, [sent[0] + st.cart_arrive_ticks()], "it arrives")
 	assert_eq(
-		lock[0], doom[0] + st.beat_calm_ticks, "the Lock after the calm only (the first round)"
+		lock[0], arrived[0] + st.beat_calm_ticks, "the Lock after the calm only (the first round)"
 	)
 	assert_eq(
 		lock[1], shell[0] + gap * 2, "the spent cart passed (a calm and a gap each), the Lock again"

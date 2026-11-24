@@ -288,3 +288,22 @@ func test_the_rage_is_hashed_and_ends_with_the_fight() -> void:
 	wa.actors.hp[0] = 0
 	wa.step(InputFrame.new())
 	assert_eq(BossSiegeRage.left(wa), 0, "the hero's death ends it")
+
+
+func test_a_cart_that_arrives_fires_no_doom_shell_and_hurts_no_one() -> void:
+	var s := SiegeLab.only(Vector2(-8, 8), Vector2(6, 0), 1, ["doom"])
+	var w: World = s[0]
+	var hurt := 0
+	var n := 0
+	while _fx(w, BossDoom.ARRIVED).is_empty() and n < 900 + 700:
+		w.step(InputFrame.new())
+		hurt += SiegeLab.take_lost(w)
+		n += 1
+	assert_false(_fx(w, BossDoom.ARRIVED).is_empty(), "the cart arrives")
+	assert_eq(_fx(w, BossSiegeRage.RAGE).size(), 1, "the rage starts")
+	for k in 180:
+		w.step(InputFrame.new())
+		hurt += SiegeLab.take_lost(w)
+	assert_eq(hurt, 0, "the hero took nothing on the way, at the arrival or in the 3 s after")
+	assert_eq(_fx(w, BossSiege.SHELL).size(), 0)
+	assert_false(WorldReader.new(w).boss_siege().has("doom"), "no Doom Shell is due")

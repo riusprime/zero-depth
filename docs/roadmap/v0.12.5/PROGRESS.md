@@ -66,13 +66,14 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 33 (D) | The Tidecaller's High Tide cast is 4 s (was 2.5 s) to reach the dry circle; its signal comes in 33b | 6677205c |
 | 46 | Options stage their changes and apply together on an Apply button; leaving with changes waiting asks keep or discard; FSR 2 no longer runs with TAA or MSAA; the display and graphics settings apply in one pass | 8cdbccf9 |
 | 34 | Clockwork Judge's Bell (the throw back to the pale copy; Q7 (a)): the landing is fixed when the 2 s cast begins (where the copy will stand at the toll, as before) and shown the whole cast: a ring round the hero closes to the toll, a pale marker with the pack's rim (`cj_land`, rim_area_vfx_03) lies on the landing. A spot a live shot will cross in the 0.5 s after the toll is passed over for the nearest free one; shots fired during the cast that would cross it go at the toll. Cast length unchanged | 213fe622 |
+| 42b | Owner D71: a cart that reaches the Siege Engine only enrages him; the Doom Shell that fired 1 s after an arrival is gone (sim, data fields `doom_delay_seconds` / `doom_permille`, its cast and blast on the Engine, its cover read); the armour strip stays | 89a55035 |
 
 ## Goldens changed on purpose
-- Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved. Step 42: every Siege fight's state hash after a cart moves on purpose (the cart's slow start and arrival tick, the break's 30 % on the Engine, the rage fields `sg_rage_from`/`sg_rage_until` in the siege hash); no stored golden file holds them (the bots' and tests' hashes are compared run against run).
 - Step 32: `native_horde_hash` 04c7e283 → 23238586. The horde scene's floor has the Foundry's boss room, which lost its
   bunker pieces, so the floor's walls differ; no kernel hash moved. Step 33 moves the Tidecaller's fight state (a
   longer High Tide cast); no recorded golden holds it.
 - Step 34: the sim state hash of a Clockwork Judge fight while a Bell toll is awaited (`BossFightStore.hash_into` adds the fixed landing then), and any Judge fight in which a shot is passed over or cleared. No golden file covers a Judge fight; none moved.
+- Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved. Step 42: every Siege fight's state hash after a cart moves on purpose (the cart's slow start and arrival tick, the break's 30 % on the Engine, the rage fields `sg_rage_from`/`sg_rage_until` in the siege hash); no stored golden file holds them (the bots' and tests' hashes are compared run against run). Step 42b: every Siege fight's state hash after a cart arrives moves on purpose (no Doom Shell fires; `sg_doom_at` leaves the siege hash fields); no stored golden file holds them.
 
 ## Gates
 | Gate | Blocks | Status |
@@ -207,3 +208,5 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   copy's spot for a shot, 6 shots cleared at the toll, 0 crossed. The landing test, the Judge's time, echo, bot and
   beat tests, the time views, arch and pack-fx tests and the new Bell e2e plus the Judge e2e ran green. Shot:
   `build/shots/v0.12.5/judge_time/b_phase_2.png`.
+- 2026-11-24: step 42b (agent `s42b`, branch `v0125-s42b`), owner D71. The Doom Shell an arriving cart fired is
+  removed: an arriving cart only starts the rage. The armour strip stays. Bots: [SIEGE_CART](evidence/SIEGE_CART.md).
