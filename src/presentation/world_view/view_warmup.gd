@@ -23,19 +23,9 @@ static var _kept: Array = []
 ## `shop`: the floor has the biome's shop stall.
 static func warm(final: bool, kit: bool, biome: StringName, shop: bool) -> void:
 	BossModels.preload_all(final)
-	# The owner's enemy models (read here, so a Mender's first spawn never reads a file mid-fight) and the
-	# two devices' models (the Loop device's pad, the Ascension portal).
-	for id: StringName in EnemyModels.SPECS:
-		EnemyModels.get_model(id)
-	LoopDevice.warm_model()
-	AscensionPortal.warm_model()
+	_warm_shared(kit, shop)
 	BossDoorModels.get_model(biome)  # The biome's boss door
 	if kit:
-		for id: StringName in KitModels.SPECS:
-			var piece := KitModels.get_piece(id)
-			if not piece.is_empty() and KitModels.SPECS[id]["role"] == &"decor":
-				KitModels.decor_mesh(piece["mesh"])
-		KitModels.split(&"chest", KitModels.CHEST_LID_CUT)
 		var keep: Array = StageView.wall_textures(biome).values()
 		for path: String in [StarglowViews.STARS_TEX, StarglowViews.CRACKS_TEX]:
 			if biome == &"starfall" and ResourceLoader.exists(path):
@@ -43,5 +33,31 @@ static func warm(final: bool, kit: bool, biome: StringName, shop: bool) -> void:
 		_kept = keep
 		VfxCore.warm()  # the effects layer's sheets and floor marks (a floor with a mood has the layer)
 	if shop:
-		for id: StringName in [&"shop_tent", &"shop_wares", ShopModels.vendor_id(biome)]:
+		ShopModels.get_model(ShopModels.vendor_id(biome))
+
+
+## The part of warm() no floor's choice changes (the bosses but the final three, the enemies, the devices, the kit's
+## pieces and the shop stall's tent and wares): the title splash reads it on one worker while it is up (BootWarm), so
+## a run's first floor finds these caches filled. Same thread rule as warm(): nothing reads these caches meanwhile (the
+## title holds the menu until it is done).
+static func warm_common() -> void:
+	BossModels.preload_all(false)
+	_warm_shared(true, true)
+
+
+static func _warm_shared(kit: bool, shop: bool) -> void:
+	# The owner's enemy models (read here, so a Mender's first spawn never reads a file mid-fight) and the
+	# two devices' models (the Loop device's pad, the Ascension portal).
+	for id: StringName in EnemyModels.SPECS:
+		EnemyModels.get_model(id)
+	LoopDevice.warm_model()
+	AscensionPortal.warm_model()
+	if kit:
+		for id: StringName in KitModels.SPECS:
+			var piece := KitModels.get_piece(id)
+			if not piece.is_empty() and KitModels.SPECS[id]["role"] == &"decor":
+				KitModels.decor_mesh(piece["mesh"])
+		KitModels.split(&"chest", KitModels.CHEST_LID_CUT)
+	if shop:
+		for id: StringName in [&"shop_tent", &"shop_wares"]:
 			ShopModels.get_model(id)

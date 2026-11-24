@@ -1,5 +1,5 @@
 extends GutTest
-## v0.10.0 VX-W: the pack's warm-up once a session at the main menu (PackFxSessionWarm): one id every few frames, in an
+## v0.10.0 VX-W: the pack's warm-up once a session under the title (PackFxSessionWarm): paced batches of ids, in an
 ## off-screen viewport, from scenes the loader threads read; a floor load then only warms what is left.
 
 
@@ -30,7 +30,7 @@ func test_it_warms_the_table_one_id_at_a_time() -> void:
 		if n > 0:
 			break
 	assert_gt(n, 0, "some ids are warmed")
-	assert_lt(n, all, "one id every STEP_FRAMES, not all at once")
+	assert_lt(n, all, "paced in batches, not all at once")
 	assert_false(w.done())
 
 
@@ -63,3 +63,37 @@ func test_a_scene_kept_for_the_session_is_the_same_resource() -> void:
 	var def := PackFx.shared_def()
 	var path: String = def.scenes[def.row(id)]
 	assert_same(PackFx._scene(path), PackFx._scene(path), "read once")
+
+
+## The title splash's pacing: after a slow frame (the last batch still compiling) nothing new starts and the batch
+## halves; after a quick one a batch starts and the next doubles.
+func test_a_slow_frame_holds_the_next_batch() -> void:
+	var w := PackFxSessionWarm.new()
+	add_child_autofree(w)
+	w.set_process(false)
+	w._batch = PackFxSessionWarm.BATCH_MAX
+	var left := w._todo.size()
+	w._last_us = Time.get_ticks_usec() - int(PackFxSessionWarm.SLOW_MS * 4000.0)
+	w._process(0.0)
+	assert_eq(w._held, 1, "a slow frame holds")
+	assert_eq(w._batch, PackFxSessionWarm.BATCH_MAX / 2, "and halves the batch")
+	assert_eq(w._todo.size(), left, "nothing new started")
+	w._last_us = Time.get_ticks_usec()
+	w._process(0.0)
+	assert_eq(w._held, 0)
+	assert_eq(w._batch, PackFxSessionWarm.BATCH_MAX, "a quick frame doubles it")
+
+
+## BootSplash reads boot_warm_progress(): under 1 while ids or scene reads are left, 1 when nothing is.
+func test_its_progress_for_the_title() -> void:
+	var w := PackFxSessionWarm.new()
+	add_child_autofree(w)
+	w.set_process(false)
+	assert_true(w.is_in_group(PackFxSessionWarm.BOOT_GROUP), "the title waits for it")
+	assert_lt(w.boot_warm_progress(), 1.0)
+	var half: Array[StringName] = w._todo.slice(0, w._todo.size() / 2)
+	w._todo = half
+	assert_lt(w.boot_warm_progress(), 1.0)
+	w._todo.clear()
+	PackFx._queued.clear()
+	assert_eq(w.boot_warm_progress(), 1.0)
