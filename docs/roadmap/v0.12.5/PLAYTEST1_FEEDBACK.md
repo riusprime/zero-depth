@@ -38,6 +38,7 @@ Kind:
 | P18 | Siege Engine, cart | When the cart appears, it should start slower, giving the player "a couple of seconds" to notice that a cart is moving and that they must go there. | D | 42 |
 | P19 | Siege Engine, cart | Breaking the cart explodes and damages the player, but breaking it should be a reward. The new mechanic: a cart that reaches the boss enrages him for 10 s, so he goes faster and does more. A broken cart costs the boss 30 % of his HP. ("it happened twice, so 30% would be a good number"). The explosion no longer hurts the player. | D (+Q19a) | 42 |
 | P20 | Siege Engine, cover | In phase 2, the ground slam hit the player while they were behind a rock. Check the cover again (it was fixed in step 1b). | D (bug) | 43 |
+| P21 | Rune Ring, Wardrobe | Added the same day (2026-11-24). When choosing a robe, the player previews each one on the hero before equipping it, "like a character selection screen in videogames". The two expensive ones, The Fallen's Regalia and the Divine Hollow Crown, show blacked out, as locked characters, until they are unlocked. | D | 44 |
 
 Nothing in these notes asks for performance work; performance stays out of scope for v0.12.5.
 
@@ -138,6 +139,19 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
   boulder broke.
 - Test: in phase 2 the slam never hits a hero behind an unbroken boulder.
 
+### 44. The Wardrobe previews each robe like a character select (presentation + application): P21
+- In the Wardrobe (the Rune Ring), moving through the robes shows the hero wearing the focused one, large, before
+  the player equips it. The preview works for every robe, owned or not, except the two epic ones.
+- The Fallen's Regalia and the Divine Hollow Crown show as a black silhouette with their name hidden ("???") until
+  they are unlocked. Then they preview like any other robe.
+- Choosing an owned robe equips it, as today. A robe that isn't owned can be previewed but not equipped. The
+  lock's state shows wordlessly: a dimmed equip slot or a lock glyph, no explaining text.
+- The lead's default: the Wardrobe only. The Progression Station, where robes are bought, may share the same preview
+  if the owner asks.
+- e2e: open the Wardrobe through `main.tscn`, cycle the robes, see the preview change, find an epic one dark, and
+  equip an owned one.
+- Proof: one shot with a normal robe in preview and one with an epic robe locked.
+
 ## 3. Questions for the owner
 
 | # | Question | Lead's default |
@@ -218,3 +232,9 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
 > basically it for now.
 
 ("card" in the Siege lines is the cart; "tide color" is the Tidecaller.)
+
+Added later the same day (P21):
+
+> Also for this feedback wave, let's add something to the rune ring, when chosing a robe, you should be able to
+> previsualize them before equiping them like a character selection screen in videogames, unless the two expensive
+> ones, the fallen's regalia and divine hollow crown that appear  blacked out as locked characters until unlocked
