@@ -68,7 +68,12 @@ func test_a_lone_burning_enemy_keeps_its_light() -> void:
 	layer.finish()
 	assert_eq(layer.status_lights_asked, 1)
 	assert_eq(layer.lights_asked(), 1)
-	assert_almost_eq(layer.lights[0].light_energy, 1.1, 0.0001, "0.7 + 0.1 per stack, as before")
+	assert_almost_eq(
+		layer.lights[0].light_energy,
+		VfxLayer.BURN_LIGHT + VfxLayer.BURN_LIGHT_PER_STACK * VfxLayer.BURN_STACKS_SHOWN,
+		0.0001,
+		"its own light, its stacks counted up to the cap"
+	)
 
 
 func _burning_horde(layer: VfxLayer, n: int) -> void:

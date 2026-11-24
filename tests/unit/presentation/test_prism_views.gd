@@ -513,7 +513,8 @@ func test_the_kneel_shows_her_core_and_its_crack() -> void:
 	v.sync(reader)
 	assert_true(v.last.core_drawn(), "her core shows while she is down")
 	assert_eq(v.last.crack_lit(), 0)
-	FinalLab.hit(w, w.actors.max_hp[i] * atk.crack_permille / 1000 / 2)
+	var need: int = w.actors.max_hp[i] * atk.crack_permille / 1000
+	FinalLab.hit(w, (need + 1) / 2)  # half, rounded up: an odd need would light one mark short
 	w.step(InputFrame.new())
 	v.sync(reader)
 	assert_eq(v.last.crack_lit(), PrismLastViews.CRACK_MARKS / 2, "half the crack lit")
