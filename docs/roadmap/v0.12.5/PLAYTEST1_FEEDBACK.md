@@ -222,6 +222,7 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
   redone (two whole icons meeting on a thin seam, larger) and shown again before step 37 is built. The owner then
   picked C2: the two elements' whole new icons side by side in one ring split in their colours, no seam, on the card's
   corner (1.4 times the old gem) and on the combo badge. Built as step 37.
+- **P11 (step 38's table, `evidence/ATTACK_FORMS_DPS.md`):** Void already measured tier S; Wave measured C (its wave  flies 5.4 m). The owner took V1 for Void: hits twice as big, half as often (damage 2000 to 4000, its tick 0.2 to  0.4 s). For Wave: "We could do longer reach but less damage boost so it is still behind void but we don't only boost  reach". Wave's reach doubles (life 0.9 to 1.8 s) with a damage rise smaller than W2's, tuned so Wave stays behind  Void in every column. Built as step 38b.
 
 ## 4. The owner's words
 
