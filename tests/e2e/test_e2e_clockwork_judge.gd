@@ -162,6 +162,16 @@ func test_continue_floor_5_and_fight_the_judge_through_its_echo() -> void:
 	assert_eq(hud.attack_slow.percent(), reader.boss_attack_slow() / 10, "and how much is lost")
 	assert_gt(hud.attack_slow.pips(), 0, "a pip per orb, no words")
 	assert_true(hud.objective_hints.showing(MechanicHints.JUDGE_ORB), "hint arrows on the orbs")
+	var vp_c := hud.get_viewport_rect().get_center()
+	var ring := hud.get_viewport_rect().size * 0.5 * ObjectiveHints.RING_FRAC
+	for m: Dictionary in hud.objective_hints.shown():
+		if m["mode"] == ObjectiveHints.ARROW:
+			var dd: Vector2 = (m["at"] as Vector2) - vp_c
+			assert_lte(
+				dd.x * dd.x / (ring.x * ring.x) + dd.y * dd.y / (ring.y * ring.y),
+				1.001,
+				"an off-screen orb arrow sits on the inner ring"
+			)
 	var won := hud.attack_slow.pips_won()
 	var near: Vector2 = orbs[0]["centre"]
 	for o: Dictionary in orbs:
