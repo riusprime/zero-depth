@@ -50,8 +50,9 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 30e | Gatekeeper and Brood Mother bots; the rhythm e2e | 9fe2cb6c |
 | 30f | Every boss's rhythm tested together; Prism and pace tests after step 29 | 530ab261 |
 | 30g | Brood Mother: Brood second in every order, no swarm cap, Leap Chain and Burrow 36 (was 50); Twin Wardens: the waits between them removed, big beats still apart | 72605b8f |
-| 40 | The boss door's impact plays 6 dB louder (the timed door unchanged; no existing swell sound fits, none added) | — |
-| 41 | At 90 %+ heat the hero model blinks warm orange (0.25 s every 1.2 s) instead of a steady glow; the hiss stays; the portal's coloured screen tint 18 % softer | — |
+| 40 | The boss door's impact plays 6 dB louder (the timed door unchanged; no existing swell sound fits, none added) | e7a7741e |
+| 41 | At 90 %+ heat the hero model blinks warm orange (0.25 s every 1.2 s) instead of a steady glow; the hiss stays; the portal's coloured screen tint 18 % softer | e7a7741e |
+| 41b | The heat teach cue's ring around the hero is gone (the glint to the Vent plate stays; the hero's blink is the heat cue in the world) | — |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 
 ## Goldens changed on purpose

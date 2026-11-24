@@ -2,11 +2,11 @@ class_name TeachCues
 extends Control
 ## The wordless lessons for the vent and the dash (owner: "subtle but effective", no text), each only the first few
 ## times in a profile (HintStore.teach_due; Options "Show hints: Off" hides them too):
-## - the first time heat reads Hot in a floor, a soft ring at the vent blast's radius pulses around the hero and a small
-##   glint travels from the heat bar to the Vent plate (TeachWorldFx; the glint is drawn here);
+## - the first time heat reads Hot in a floor, a small glint travels from the heat bar to the Vent plate (drawn here;
+##   no ring in the world: the hero's own blink near overheat is the heat cue there);
 ## - a dash that lets a hit through (the i-frames saved it) leaves a short ghost trail and a ripple on the hero.
 ## The key-only hints (OnboardingHints) stay. Reads WorldReader only (EI-07); its clock is the screen's.
-## Reduced motion: the ring glows steady and the plate's outline glows instead of a glint travelling.
+## Reduced motion: the plate's outline glows instead of a glint travelling.
 
 ## The vent cue's length (s); the glint makes ARROW_LAPS trips of ARROW_S each.
 const VENT_S := 2.7
@@ -45,8 +45,6 @@ func observe(reader: WorldReader) -> void:
 		return
 	if _last_seq < 0:
 		_last_seq = reader.last_event_seq()
-	if world_fx != null:
-		world_fx.follow(reader.player_pos())
 	_observe_vent(reader)
 	_observe_dash(reader)
 
@@ -60,23 +58,19 @@ func _observe_vent(reader: WorldReader) -> void:
 	if _vent_t >= 0.0 and (not ready or vented):  # vented or cooled: the lesson is over
 		stop_vent()
 	if ready and not _vent_was_ready and not _vent_played and store.teach_due(&"vent"):
-		start_vent(reader.vent_radius())
+		start_vent()
 	_vent_was_ready = ready
 
 
-func start_vent(radius: float) -> void:
+func start_vent() -> void:
 	_vent_played = true
 	store.teach_mark(&"vent")
 	_vent_t = 0.0
-	if world_fx != null:
-		world_fx.start_ring(radius, ViewPrefs.reduced_motion)
 	queue_redraw()
 
 
 func stop_vent() -> void:
 	_vent_t = -1.0
-	if world_fx != null:
-		world_fx.stop_ring()
 	queue_redraw()
 
 

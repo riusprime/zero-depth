@@ -52,16 +52,11 @@ func test_the_vent_cue_starts_at_the_first_hot_and_not_again_in_the_floor() -> v
 	_set_heat(w, 50)
 	c.observe(r)
 	assert_true(c.vent_cue_live(), "Hot: the cue plays")
-	assert_true(c.world_fx.ring_live())
-	assert_almost_eq(
-		c.world_fx.ring_radius(), r.vent_radius(), 1e-5, "the ring is at the blast's radius"
-	)
-	assert_gt(r.vent_radius(), 0.0)
+	assert_eq(c.world_fx.get_child_count(), 1, "no ring in the world: only the dash ripple node")
 	assert_eq(s.teach_plays(&"vent"), 1)
 	_set_heat(w, 10)
 	c.observe(r)
 	assert_false(c.vent_cue_live(), "cooled: the cue ends")
-	assert_false(c.world_fx.ring_live())
 	_set_heat(w, 60)
 	c.observe(r)
 	assert_false(c.vent_cue_live(), "once a floor")
@@ -117,17 +112,6 @@ func test_the_glint_travels_for_two_trips_and_rests_with_reduced_motion() -> voi
 	var steady := TeachCues.glint(TeachCues.VENT_S * 0.5, a, b, true)
 	assert_false(steady.has("pos"), "reduced motion: no travelling glint")
 	assert_gt(float(steady["alpha"]), 0.9, "a steady glow")
-	assert_almost_eq(TeachWorldFx.ring_alpha(0.0, false), 0.0, 1e-4, "a pulse starts dark")
-	assert_gt(
-		TeachWorldFx.ring_alpha(TeachWorldFx.PULSE_S * 0.5, false), TeachWorldFx.RING_ALPHA * 0.99
-	)
-	assert_lt(TeachWorldFx.ring_alpha(1.0, true), TeachWorldFx.STEADY_ALPHA + 1e-4)
-	assert_almost_eq(
-		TeachWorldFx.ring_alpha(0.9, true),
-		TeachWorldFx.ring_alpha(0.9, true),
-		1e-6,
-		"reduced motion: one smooth glow"
-	)
 
 
 func _dash_hit(w: World) -> void:
