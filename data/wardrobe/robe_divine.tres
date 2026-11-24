@@ -11,5 +11,6 @@ underside = Color(0.85098, 0.807843, 0.709804, 1)
 free = false
 price = 250
 epic = true
+hidden = true
 style = &"divine"
 id = &"divine"

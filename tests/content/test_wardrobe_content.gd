@@ -107,7 +107,7 @@ func test_the_six_robes() -> void:
 
 
 ## MP2 (owner, PLAN "Owner decisions" MP2): the four robes on the 75 + 25 ladder; the two epic robes at 250, styled, the
-## first hidden ("???").
+## both hidden ("???") until bought (owner, 2026-11-24).
 func test_the_robe_prices_and_the_epic_robes() -> void:
 	for id: StringName in [&"night", &"canyon", &"frost", &"moss"]:
 		var r: RobeDefinition = _repo.get_def(&"robe", id)
@@ -117,4 +117,4 @@ func test_the_robe_prices_and_the_epic_robes() -> void:
 	var f: RobeDefinition = _repo.get_def(&"robe", &"fallen")
 	var d: RobeDefinition = _repo.get_def(&"robe", &"divine")
 	assert_eq([f.price, f.price_step, f.epic, f.hidden, f.style], [250, 0, true, true, &"fallen"])
-	assert_eq([d.price, d.price_step, d.epic, d.hidden, d.style], [250, 0, true, false, &"divine"])
+	assert_eq([d.price, d.price_step, d.epic, d.hidden, d.style], [250, 0, true, true, &"divine"])

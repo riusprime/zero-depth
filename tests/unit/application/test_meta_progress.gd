@@ -218,11 +218,13 @@ func test_the_hidden_robe_is_revealed_when_bought() -> void:
 	var p := ProfileStore.new("")
 	var fallen: RobeDefinition = _repo.get_def(&"robe", &"fallen")
 	var divine: RobeDefinition = _repo.get_def(&"robe", &"divine")
-	assert_true(fallen.hidden, "The Fallen's robe is the ??? one")
+	assert_true(fallen.hidden and divine.hidden, "both epic robes are ??? until bought")
 	assert_eq(Wardrobe.shown_name(p, fallen), &"ROBE_HIDDEN", "??? until bought")
-	assert_eq(Wardrobe.shown_name(p, divine), &"ROBE_DIVINE", "the divine one shows its name")
+	assert_eq(Wardrobe.shown_name(p, divine), &"ROBE_HIDDEN", "the divine one too")
 	Wardrobe.unlock_robe(p, &"fallen")
 	assert_eq(Wardrobe.shown_name(p, fallen), &"ROBE_FALLEN", "revealed")
+	Wardrobe.unlock_robe(p, &"divine")
+	assert_eq(Wardrobe.shown_name(p, divine), &"ROBE_DIVINE", "revealed")
 
 
 func test_an_old_profile_keeps_its_robes() -> void:

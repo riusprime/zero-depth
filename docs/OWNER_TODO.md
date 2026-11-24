@@ -60,7 +60,7 @@ Priority: **P1** changes the game most · **P2** worth doing soon · **P3** nice
 
 ## 1. Playtest: what you haven't tried yet
 
-- [ ] **v0.12.5, the Wardrobe as a character select (step 44; `OWNER ONLY`):** move through the robes and watch the hero beside the list; Enter equips an owned one. Do the black silhouettes of the two epic robes read as locked characters? Should the Progression Station also hide the Divine Hollow Crown as "???" (today it shows its name there)?
+- [ ] **v0.12.5, the Wardrobe as a character select (step 44; `OWNER ONLY`):** move through the robes and watch the hero beside the list; Enter equips an owned one. Do the black silhouettes of the two epic robes read as locked characters? (Answered 2026-11-24: the Progression Station hides the Divine Hollow Crown as "???" too, until bought.)
 
 - [ ] **The v0.9.0 playtest (2026-10-24):** the build, what to try and the questions are in
   [`roadmap/v0.9.0/PLAYTEST.md`](roadmap/v0.9.0/PLAYTEST.md) (branch `claude/world-combat-v090`, then its PR into
