@@ -29,6 +29,7 @@ const NAMED := {
 	"great_javelin": "",
 	"banner": "warlord",
 	"duel": "warlord",
+	"lattice": "lattice",
 }
 
 
@@ -86,6 +87,10 @@ static func _check_phase(
 				)
 			if name == "great_javelin" and not _has_move(def, ph, &"great_javelin"):
 				issues.append(ValidationIssue.new(&"beats", p, "beats: no great javelin in phase"))
+			if name == "lattice" and k < int(LatticeRules.value(def.lattice, "lattice_phase")):
+				issues.append(
+					ValidationIssue.new(&"beats", p, "beats: no lattice before its phase")
+				)
 		elif ph == null or not ph.attack_ids.has(name):
 			issues.append(
 				ValidationIssue.new(&"attacks", p, "beats.orders: %s is not a phase attack" % name)

@@ -9,6 +9,7 @@ const KINDS := {
 	"great_javelin": BossBeatKinds.WARLORD_JAVELIN,
 	"banner": BossBeatKinds.WARLORD_BANNER,
 	"duel": BossBeatKinds.WARLORD_DUEL,
+	"lattice": BossBeatKinds.LENS_LATTICE,
 }
 
 

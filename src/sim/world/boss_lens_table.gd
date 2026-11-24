@@ -27,16 +27,12 @@ var strip_damage := 6
 var strip_step_ticks := 30
 var strip_max := 3
 var strip_cause := -1
-## The Lattice, from lat_phase: due lat_first_ticks into each phase (its first standing tick), then lat_every_ticks
-## after each cast began. It needs lat_min living drones (fewer: the split first); a lat_cast_ticks cast, then for
-## lat_ticks strands strand_half_m each side join the boss, its drones in turn and the boss again. A strand costs
-## strand_hit per mille of the hero's max HP, then none for strand_lock_ticks; strand_cause is the recap's attack.
-## The drones orbit the boss at orbit_step thousandths of 1/4096 turn a tick, eased toward their distance held to
-## orbit_min_m..orbit_max_m. While a Lattice is cast or runs the boss starts none of `holds`; the Gaze and the
-## Lattice keep calm_ticks apart.
+## The Lattice, from lat_phase, when the boss's rhythm says (BossBeats, BossBeatKinds.LENS_LATTICE). It needs lat_min
+## living drones (fewer: the split first); a lat_cast_ticks cast, then for lat_ticks strands strand_half_m each side
+## join the boss, its drones in turn and the boss again. A strand costs strand_hit per mille of the hero's max HP,
+## then none for strand_lock_ticks; strand_cause is the recap's attack. The drones orbit the boss at orbit_step
+## thousandths of 1/4096 turn a tick, eased toward their distance held to orbit_min_m..orbit_max_m.
 var lat_phase := 1
-var lat_first_ticks := 600
-var lat_every_ticks := 2700
 var lat_cast_ticks := 120
 var lat_ticks := 600
 var lat_min := 2
@@ -47,8 +43,6 @@ var strand_cause := -1
 var orbit_step := 3793
 var orbit_min_m := 6.0
 var orbit_max_m := 12.0
-var calm_ticks := 180
-var holds := PackedInt32Array()
 
 
 ## The first phase any part of the lattice runs in.

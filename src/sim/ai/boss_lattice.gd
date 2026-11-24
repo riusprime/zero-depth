@@ -2,10 +2,9 @@ class_name BossLattice
 extends RefCounted
 ## The Hive Lens's Lattice (BossLensTable.lat_*, strand_*, orbit_*; BossFightStore.hl_*), run by BossLens: the boss's
 ## light bounces from drone to drone and weaves a web that turns across the room.
-## - The clock, from lat_phase: the first is due lat_first_ticks after the first tick the boss stands in a phase
-##   (after its gate), the next lat_every_ticks after that one's cast began. It waits while the boss is in an attack
-##   (an attack under way finishes first), kneels at a gate, winds up or burns a Gaze or the calm after one runs
-##   (calm_ticks), and while fewer than lat_min drones live (BossLens casts the split first).
+## - When: a beat of the boss's rhythm (BossBeats, BossBeatKinds.LENS_LATTICE), from lat_phase. It begins only while
+##   the boss is between attacks and lat_min drones live (fewer: BossLens casts the split first); while it is due the
+##   boss starts nothing else, and while it is cast or runs only the rhythm's light attacks.
 ## - The cast: lat_cast_ticks (its turn, +1 or -1, drawn from the ai stream as it begins). With fewer than lat_min
 ##   drones alive when it ends, there is no web this time.
 ## - The web, for lat_ticks: the drones in the order of their angle round the boss; a strand joins the boss to the
@@ -38,10 +37,26 @@ const STRAND_HIT := &"lattice_strand_hit"
 const EFFECT := &"lens_strand"
 
 
-## True when the next Lattice's time has come and none is cast or runs.
+## True when the rhythm's next beat is the Lattice of the boss that runs it and it is due.
 static func due(w: World) -> bool:
 	var fs := w.boss_fight
-	return fs.hl_due >= 0 and w.tick >= fs.hl_due and not busy(w)
+	if fs.hl_boss < 0 or fs.beat_boss != fs.hl_boss or not BossBeats.due(w):
+		return false
+	var i := w.actors.index_of(fs.hl_boss)
+	return i >= 0 and BossBeats.next_of(w, i, fs.beat_phase) == BossBeatKinds.LENS_LATTICE
+
+
+## Ticks until the Lattice is due when it is the rhythm's next beat (0 once due), else -1.
+static func due_in(w: World) -> int:
+	var fs := w.boss_fight
+	if fs.hl_boss < 0 or fs.beat_boss != fs.hl_boss or fs.beat_run != BossBeatKinds.NONE:
+		return -1
+	var i := w.actors.index_of(fs.hl_boss)
+	if i < 0 or fs.beat_at < 0:
+		return -1
+	if BossBeats.next_of(w, i, fs.beat_phase) != BossBeatKinds.LENS_LATTICE:
+		return -1
+	return maxi(0, fs.beat_at - w.tick)
 
 
 ## True while a Lattice is cast or runs.
@@ -63,30 +78,31 @@ static func advance(w: World, i: int, f: BossLensTable, phase: int) -> void:
 	if gate:
 		stop(w, i)
 		return
-	if fs.hl_phase != phase:  # The first tick it stands in a new phase starts that phase's clock
-		fs.hl_phase = phase
-		fs.hl_due = w.tick + f.lat_first_ticks
 	if fs.hl_run_from >= 0:
 		_run(w, i, f)
 	elif fs.hl_cast_from >= 0:
 		if w.tick - fs.hl_cast_from >= f.lat_cast_ticks:
 			_rise(w, i, f)
-	elif _may_cast(w, i, f):
-		fs.hl_cast_from = w.tick
-		fs.hl_due = w.tick + f.lat_every_ticks
-		fs.hl_spin = 1 if w.rng_ai.range_int(0, 1) == 0 else -1
-		var e := BossLens.event(w, i, CAST, w.actors.pos(i))
-		e.amount = f.lat_cast_ticks
-		e.amount_applied = fs.hl_spin
 
 
-static func _may_cast(w: World, i: int, f: BossLensTable) -> bool:
-	var fs := w.boss_fight
-	if not due(w) or w.player_dead() or w.actors.state[i] != S.MOVE:
-		return false
-	if BossLens.gazing(w, i) or (fs.hl_gaze_end >= 0 and w.tick - fs.hl_gaze_end <= f.calm_ticks):
+## True when boss i may begin its Lattice now (BossBeatKinds.ready): it runs the lattice, is in its phase and enough
+## drones live.
+static func may_cast(w: World, i: int) -> bool:
+	var f := BossLens.lens_of(w, i)
+	if f == null or busy(w) or w.bosses.phase[BossAi.entry_of(w, i)] < f.lat_phase:
 		return false
 	return BossLens.drones(w, f).size() >= f.lat_min
+
+
+## BossBeatKinds.start: boss i begins its Lattice's cast (its turn drawn now).
+static func begin(w: World, i: int) -> void:
+	var fs := w.boss_fight
+	var f := BossLens.lens_of(w, i)
+	fs.hl_cast_from = w.tick
+	fs.hl_spin = 1 if w.rng_ai.range_int(0, 1) == 0 else -1
+	var e := BossLens.event(w, i, CAST, w.actors.pos(i))
+	e.amount = f.lat_cast_ticks
+	e.amount_applied = fs.hl_spin
 
 
 ## The cast is over: the web rises through the drones alive, in the order of their angle round the boss.
@@ -229,7 +245,6 @@ static func _end(w: World, i: int, left: int) -> void:
 	free_drones(w)
 	fs.hl_cast_from = -1
 	fs.hl_run_from = -1
-	fs.hl_end = w.tick
 	if i >= 0:
 		BossLens.event(w, i, END, w.actors.pos(i)).amount = left
 
