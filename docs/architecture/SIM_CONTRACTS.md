@@ -2504,7 +2504,9 @@ No native change.
  the attack's powered damage, at most `shock_cap` per mille of max HP, once, with the attack's own death
   recap. Each blast shatters the boulders on the line that saved the hero. Its ring reads an inner radius of 0
   (`BossSiege.ring`, which `BossAi.ring_of` returns). Before `cover_phase` the attack keeps its own ring (the punish
-  of the first phases). Under the cover rule it never starts as a pick or a punish
+  of the first phases), but cover still holds against it: a hero the ring touches is not hit while it has cover
+  (`BossSiege.covered`), and the boulders on the line that saved it shatter; `bracing` and the boulder markers apply
+  to it too (`BossSiege.shelters`). Under the cover rule it never starts as a pick or a punish
   (`BossSiege.holds`), only as its beat. Its telegraph is 2.0 s (data).
 - **The Doom Shell** (from `doom_phase`; `carts_in(phase)`: `doom_count` a phase, `doom_late_count` from
   `doom_late_phase`). Each cart is a big beat (`BossDoom.send`); an objective marker follows it

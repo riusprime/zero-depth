@@ -21,8 +21,10 @@ extends RefCounted
 ## - The Shockwave needs cover, from cover_phase: the boss's `slam_ring` attack hits the hero wherever it stands unless
 ##   the boss cannot see it (EnemyAi.sees_player from the boss's centre: a boulder, or any wall, on the line), at most
 ##   shock_cap per mille of max HP; each blast shatters the boulders on that line. Before cover_phase it keeps its
-##   ring. Under the cover rule it starts only as its beat, and only while a boulder stands (holds; a blast with no
-##   boulder left standing strikes no one), and no boulder crumbles of its time while it winds up (bracing). The
+##   ring (the punish of the first phases), yet a hero with cover is not hit by it either, and the boulders that saved
+##   it shatter the same way. Under the cover rule it starts only as its beat, and only while a boulder stands (holds;
+##   a blast with no boulder left standing strikes no one). No boulder crumbles of its time while any Shockwave winds
+##   up (bracing). The
 ##   objective markers point at the boulders standing while it winds up and while a Doom Shell comes
 ##   (ObjectiveMarkers.SIEGE_BOULDER), and at the cart while it rolls (SIEGE_CART).
 ## - Everything ends with the boss (on_boss_gone); the lock, the boulders and the cart also end when the hero is dead
@@ -404,14 +406,24 @@ static func ring(w: World, i: int, atk: BossAttackTable) -> Array:
 
 ## BossAi.resolve, boss i's ring attack atk strikes (its first active tick; r its ring, p and pr the hero): true when
 ## its ring touches the hero, which BossAi then hits; under the cover rule the blast is struck here instead (_strike)
-## and this is false.
+## and this is false. Before the cover rule a Shockwave keeps its ring, yet a hero the ring touches is still not hit
+## while it has cover (covered): the boulders that saved it shatter, as under the rule, so a boulder covers alike in
+## every phase.
 static func ring_hits(
 	w: World, i: int, atk: BossAttackTable, r: Array, p: Vector2, pr: float
 ) -> bool:
-	if not covers(w, i, atk):
-		return AttackShapes.ring_touches(r[0], r[1], r[2], p, pr)
-	_strike(w, i, atk)
-	return false
+	if covers(w, i, atk):
+		_strike(w, i, atk)
+		return false
+	if not AttackShapes.ring_touches(r[0], r[1], r[2], p, pr):
+		return false
+	return not shelters(w, i, atk) or take_cover(w, i) < 0
+
+
+## True when boss i's attack atk is a Shockwave: a `slam_ring` of a boss with a siege, in any phase (under the cover
+## rule or not).
+static func shelters(w: World, i: int, atk: BossAttackTable) -> bool:
+	return atk != null and atk.move == M.SLAM_RING and BossAi.table_of(w, i).siege != null
 
 
 static func _strike(w: World, i: int, atk: BossAttackTable) -> void:
@@ -514,13 +526,13 @@ static func taken_permille(w: World, i: int) -> int:
 	return BossAi.table_of(w, i).siege.strip_taken
 
 
-## The markers point at every boulder standing while a Shockwave under the cover rule winds up and while a Doom Shell
+## The markers point at every boulder standing while a Shockwave (in any phase) winds up and while a Doom Shell
 ## comes (BossDoom.coming), and at the cart while it rolls (ObjectiveMarkers.SIEGE_CART).
 static func _markers(w: World, i: int, b: int, st: BossSiegeTable) -> void:
 	var bs := w.bosses
 	var fs := w.boss_fight
 	var atk := BossAi.attack_of(w, i) if bs.attack[b] >= 0 else null
-	var want := atk != null and w.actors.state[i] == EnemyAi.State.WINDUP and covers(w, i, atk)
+	var want := atk != null and w.actors.state[i] == EnemyAi.State.WINDUP and shelters(w, i, atk)
 	want = want or BossDoom.coming(w, st)
 	if w.objectives.has(ObjectiveMarkers.SIEGE_BOULDER):
 		w.objectives.clear(ObjectiveMarkers.SIEGE_BOULDER)
@@ -646,14 +658,14 @@ static func _boulder_rows(w: World) -> Array:
 	return out
 
 
-## True while a blast that needs cover comes: the boss running the siege winds up (or strikes with) a Shockwave under
-## the cover rule, or a Doom Shell comes (BossDoom.coming). No boulder crumbles of its time meanwhile.
+## True while a blast a boulder covers from comes: the boss running the siege winds up (or strikes with) a Shockwave
+## (in any phase), or a Doom Shell comes (BossDoom.coming). No boulder crumbles of its time meanwhile.
 static func bracing(w: World) -> bool:
 	var fs := w.boss_fight
 	var i := w.actors.index_of(fs.sg_boss) if fs.sg_boss >= 0 else -1
 	if i < 0:
 		return false
 	var st := BossAi.table_of(w, i).siege
-	if BossSiegeBeats.shocking(w, i) and covers(w, i, BossAi.attack_of(w, i)):
+	if BossSiegeBeats.shocking(w, i):
 		return true
 	return BossDoom.coming(w, st)

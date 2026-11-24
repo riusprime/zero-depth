@@ -51,7 +51,8 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 30f | Every boss's rhythm tested together; Prism and pace tests after step 29 | 530ab261 |
 | 30g | Brood Mother: Brood second in every order, no swarm cap, Leap Chain and Burrow 36 (was 50); Twin Wardens: the waits between them removed, big beats still apart | 72605b8f |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
-| 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | — |
+| 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
+| 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
@@ -160,3 +161,5 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   21 lines are in `PLAYTEST1_FEEDBACK.md` as steps 31–43, with 7 questions. A new session builds them. The push
   and the PR wait until these steps are done.
 - 2026-11-24: step 35 (agent `s35`, branch `v0125-s35`): all boss hint arrows (`ObjectiveHints`, the one shared view: Judge orbs, Tidecaller spot, Siege cart and boulders, Twins' ward, Forge slab, Gatekeeper pillar, Lantern) now sit on an inner ellipse (`RING_FRAC` 0.32 of half-width and half-height) instead of the screen edge, are 1.6x larger and pulse in size and opacity. Unit test of the placement passes; the Judge e2e passes. `test_e2e_boss_hints.gd` did not finish in 20 min on a busy machine (not run to a result).
+- 2026-11-24: step 43. The phase-2 ground slam was the Engine's punish Shockwave (the hero far away for 4 s), which kept
+  its old ring and ignored boulders (cover held only from phase 3). Cover now holds against every Shockwave.
