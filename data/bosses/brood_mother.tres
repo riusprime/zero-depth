@@ -124,8 +124,8 @@ shape_params = {
 telegraph_seconds = 1.0
 active_seconds = 0.4
 recovery_seconds = 1.0
-damage = 50
-hit_class = &"big"
+damage = 36
+hit_class = &"medium"
 move = &"leap"
 min_range_m = 4.0
 max_range_m = 14.0
@@ -149,8 +149,8 @@ shape_params = {
 telegraph_seconds = 1.0
 active_seconds = 0.0167
 recovery_seconds = 1.2
-damage = 50
-hit_class = &"big"
+damage = 36
+hit_class = &"medium"
 orb_damage = 22
 move = &"burrow"
 min_range_m = 0.0
@@ -175,8 +175,8 @@ shape_params = {
 telegraph_seconds = 1.0
 active_seconds = 0.0167
 recovery_seconds = 1.1
-damage = 50
-hit_class = &"big"
+damage = 36
+hit_class = &"medium"
 orb_damage = 22
 move = &"burrow"
 min_range_m = 0.0
@@ -287,9 +287,8 @@ beats = {
 "first_seconds": 3.0,
 "gap_seconds": [2.0, 2.0, 2.0],
 "light": [["web_spiral", "leap"], ["web_spiral", "leap"], ["web_spiral", "leap"]],
-"orders": [["egg_storm", "burrow", "brood"], ["egg_storm_5", "leap_chain", "burrow", "brood_4"], ["egg_storm_5", "leap_chain", "burrow_2", "brood_4"]],
-"pattern_waits_eggs": 1,
-"swarm_cap": 4
+"orders": [["egg_storm", "brood", "burrow"], ["egg_storm_5", "brood_4", "leap_chain", "burrow"], ["egg_storm_5", "brood_4", "leap_chain", "burrow_2"]],
+"pattern_waits_eggs": 1
 }
 name_key = &"BOSS_BROOD_MOTHER"
 desc_key = &"BOSS_BROOD_MOTHER_DESC"

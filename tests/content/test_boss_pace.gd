@@ -136,11 +136,12 @@ func test_a_big_attack_is_followed_by_its_punish_window() -> void:
 			assert_between(rec, BossSchemas.PUNISH_MIN_TICKS, BossSchemas.PUNISH_MAX_TICKS, where)
 	assert_eq(
 		bigs,
-		23,
+		20,
 		(
 			"N2: the Colossus's leap_slam_3, The Fallen's three card casts; NB1: the Shell Slam;"
 			+ " NB2: the Shield Bash; NB3: the Gavel Slam; NB4: the Lantern Sweep;"
-			+ " v0.11.0 O5: the Wardens' Charge and Ground Slam"
+			+ " v0.11.0 O5: the Wardens' Charge and Ground Slam; the Brood Mother's Leap Chain and"
+			+ " two Burrows are medium (no beat hit over 40 % of the hero's HP)"
 		)
 	)
 

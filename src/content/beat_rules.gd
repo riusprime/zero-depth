@@ -15,9 +15,7 @@ const SPEC := {
 	"wait_seconds": [0.0, 0.0, 30.0],
 	"first_round_calm": [1, 0, 1],
 	"quake_pulses": [2, 1, 6],
-	"swarm_cap": [0, 0, 20],
 	"pattern_waits_eggs": [0, 0, 1],
-	"hazards_last": [0, 0, 1],
 }
 ## The per-phase lists.
 const ORDERS := "orders"

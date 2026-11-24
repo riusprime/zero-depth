@@ -412,8 +412,7 @@ beats = {
 "calm_seconds": 3.0,
 "first_seconds": 3.0,
 "gap_seconds": [0.0, 2.0, 6.0],
-"hazards_last": 1,
-"light": [[], ["orb_volley", "blink"], ["sword_combo", "orb_volley", "blink"]],
+"light": [[], ["orb_volley", "rune_ring", "blink"], ["sword_combo", "chain_sweep_fast", "overhead", "crossfire_3", "orb_volley", "rune_ring", "blink", "shadow_swords"]],
 "orders": [[], ["mirror_ward", "shadow_swords", "crossfire"], ["ward", "ward_charge"]]
 }
 hazard = {

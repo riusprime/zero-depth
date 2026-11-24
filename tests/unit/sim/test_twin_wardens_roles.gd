@@ -198,7 +198,9 @@ func test_phase_three_both_alternate_and_never_overlap() -> void:
 	for id in r[1]:
 		assert_has(VIOLET, id)
 	assert_eq(r[2], 0, "never both winding up or striking at once")
-	assert_lte(absi(r[0].size() - r[1].size()), 1, "they take turns")
+	# The rhythm's beats (the whole ward, its breaking charge) start outside the turns, and either body's normal
+	# attacks may run during the other's beat, so the two counts drift apart by a start or two.
+	assert_lte(absi(r[0].size() - r[1].size()), 2, "they take turns")
 
 
 func test_phase_three_the_amber_takes_hits_and_the_violet_is_warded() -> void:
@@ -276,13 +278,6 @@ func test_the_one_standing_back_sparks_off_and_casts_a_bolt_every_4_s() -> void:
 			blocked = (e.tags & SimEvent.TAG_BLOCKED) != 0
 	assert_true(blocked, "the hit sparks off (TAG_BLOCKED)")
 	assert_gt(_hit(w, s[1], 100), 0, "the leader takes it")
-	# The leader swings nothing here: a bolt due while it winds up a charge, an Overhead or a Sword Lane waits
-	# (test_boss_beats checks that), so with it idle the bolts come exactly every 4 s.
-	var lead_t := BossAi.table_of(w, i)
-	for p in lead_t.phase_attacks.size():
-		lead_t.phase_attacks[p] = PackedInt32Array()
-	lead_t.punish_ticks = 0
-	lead_t.gap_ticks = 0
 	seq = w.last_event_seq()
 	var bolts := []
 	for k in 60 * 13:

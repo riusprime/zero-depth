@@ -34,13 +34,8 @@ var light: Array[PackedInt32Array] = []
 var wait_ticks := 0
 ## The quake beat (BossBeatKinds.QUAKE): its pillars pulse this many times, then rest.
 var quake_pulses := 2
-## An attack beat that lays eggs or calls hatchlings is passed while this many of them are on the floor (0: no cap).
-var swarm_cap := 0
 ## True when the boss starts no bullet pattern while one of its eggs lies (two patterns from two places).
 var pattern_waits_eggs := false
-## True when an attack beat whose attack lays the boss's arena hazards lasts until they are gone (the Twin Wardens'
-## Shadow Swords: nothing big starts on their burning floor).
-var hazards_last := false
 
 
 ## A rhythm whose order and spacing are its mechanic's (SIEGE, TIDE), ticked by that mechanic.

@@ -300,3 +300,84 @@ Twins and Foundry unit and view files (203 tests: 201 passed before the two fixe
 three bot files plus `test_twin_wardens_roles` (18 tests, 17 passed, 1 pending: the Foundry Blade NOT MET line).
 
 Not done: the reachable e2e per boss family (§5), NOT YET RUN. Whether the fights read one beat at a time: `OWNER ONLY`.
+
+# Part four: the owner's changes to the Brood Mother and the Twin Wardens (Step 30g)
+
+**Build.** Branch `v0125-30g`, one commit on top of `1cdfe4d5`. Machine: the owner's PC, Windows, Godot 4.7.2,
+`--headless --fixed-fps 60`, native debug library. No time here is timing evidence. OWNER_QUESTIONS OQB4, OQE1, OQC3,
+OQC4 (the owner's answers).
+
+**Built.**
+
+- **Brood Mother.** The swarm cap is gone (data and code: `swarm_cap`), so an Egg Storm or Brood beat goes through
+  with any number of eggs and hatchlings on the floor. Brood is second in every phase's order: `[Egg Storm, Brood,
+  Burrow]`, `[Egg Storm 5, Brood 4, Leap Chain, Burrow]`, `[Egg Storm 5, Brood 4, Leap Chain, Burrow 2]`. The beat hit
+  that cost a Gun hero 50 of 100 HP was Burrow (the plays bot) and Leap Chain (the ignores bot; the base run's
+  per-hit print). Leap Chain, Burrow and Burrow 2 now deal 36 (were 50; a starting value), so they are under 40 % on
+  floors 1 and 2 (×1.1: 39); a loop's ×1.2 takes them over again. At 36 a hit no longer kills in 2, so their class is
+  `medium` (3 hits) instead of `big`; their recovery and weak-point window are unchanged. The single Leap (a light
+  attack, not a beat) still deals 50. Blade speed: no change.
+- **Twin Wardens.** The rest bolt fires every 4 s whatever the leader does (`BossTwin.bolt_waits` removed). Crossfire
+  stays the third beat of phase 2's order; only the wait is removed (`hazards_last`, data and code), so Shadow Swords'
+  beat ends with its strike and Crossfire may come while its pools burn: the least code. Every normal attack of both
+  bodies is light in phases 2 and 3 (phase 2: Orb Volley, Rune Ring, Blink; phase 3: Sword Combo, Chain Sweep,
+  Overhead, Crossfire, Orb Volley, Rune Ring, Blink, Shadow Swords), so they run during each other's beats and holds.
+  Kept: the beats never overlap each other (the whole ward, its breaking charge and Through the Rift each wait for the
+  beat running), and the ward-breaking charge is not light. The phase-1 charge keeps its own clock (OQC4).
+
+## 11. The beats (`test_boss_beats.gd`, 200 seeds, 14 s from the kneel)
+
+```
+    brood_mother beats: 200 seeds x 840 ticks, phases [0, 1, 2]: { "overlaps": 0, "heavy_in_hold": 0, "broken": 0, "beats": { "egg_storm": 10117, "brood": 3619, "egg_storm_5": 25669, "brood_4": 5189, "leap_chain": 11267 }, "first": { "egg_storm": [67, 268, 268, 444], "brood": [67, 599, 599, 775], "egg_storm_5": [133, 2, 2, 2], "brood_4": [133, 375, 375, 375], "leap_chain": [133, 738, 754, 778] }, "seen": { "0": { "egg_storm": 67, "brood": 67 }, "1": { "egg_storm_5": 67, "brood_4": 67, "leap_chain": 67 }, "2": { "egg_storm_5": 66, "brood_4": 66, "leap_chain": 66 } }, "seeds": { "0": 67, "1": 67, "2": 66 } }
+    twin_wardens beats: 200 seeds x 840 ticks, phases [0, 1, 2]: { "overlaps": 0, "heavy_in_hold": 0, "broken": 0, "beats": { "crossfire": 10519, "mirror_ward": 4087, "shadow_swords": 6767, "ward": 4290, "ward_charge": 10967 }, "first": { "crossfire": [67, 2, 2, 2], "mirror_ward": [67, 371, 371, 371], "shadow_swords": [67, 612, 612, 612], "ward": [66, 226, 226, 226], "ward_charge": [66, 510, 594, 599] }, "seen": { "0": {  }, "1": { "crossfire": 67, "mirror_ward": 67, "shadow_swords": 67 }, "2": { "ward": 66, "ward_charge": 66 } }, "seeds": { "0": 67, "1": 67, "2": 66 } }
+```
+
+Brood now comes in every seed of every phase in 14 s (section 2: never). The Wardens' count of overlaps is now only
+among the beats kept apart (Shadow Swords' pools and phase 3's normal Crossfire and Shadow Swords no longer count).
+
+## 12. Ignoring still costs (bots, 3 seeds; base `1cdfe4d5` → Step 30g; asserts not edited)
+
+| Bot | Base: plays / ignores | 30g: plays / ignores |
+|---|---|---|
+| Brood, Gun (beat HP) | 1496 / 1320 (NOT MET) | 810 / 1134 (met) |
+| Brood, Blade (beat HP) | 550 / 552 (NOT MET) | 418 / 552 (met) |
+| Brood, Gun (most one beat hit) | 50 in all 6 fights (NOT MET) | 36 at most (met) |
+| Twins, Gun (HP) | 3975 / 9039 | 3975 / 8740 |
+| Twins, Blade (HP) | 532 / 740 | 508 / 812 |
+
+Still NOT MET, as printed: "every mechanic is seen in every fight". Gun fights now see Brood and Brood 4 in all six
+fights; Burrow 2 is unseen in five of six. The Blade fights (about 34 s) still end before Leap Chain, Burrow and
+Brood, which the owner accepts.
+
+## 13. Tests changed on purpose (Step 30g)
+
+- `test_boss_beats`: the Brood Mother's swarm-cap rule is gone, and the test now asserts that Egg Storm and Brood come
+  in both versions. The Wardens' rest-bolt-waits rule is gone. Their overlap check covers only the beats kept apart:
+  phase 2's Mirror Ward, Shadow Swords and Crossfire strikes, and phase 3's whole ward, charge and rift.
+- `test_twin_wardens_roles`: the bolt-every-4-s test no longer keeps the leader idle. In "phase three both alternate",
+  the two bodies' start counts may now differ by 2 (was 1). In 40 s that was 10 / 11 at the base and is 10 / 12 now:
+  the beats start outside the turns, and the violet's normal attacks now run during them. "Never both at once" is
+  still 0.
+- `test_boss_pace`: 20 big attacks (was 23): Leap Chain, Burrow and Burrow 2 are medium.
+
+## 14. Runs (Step 30g)
+
+```
+godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=<test_boss_beats, test_brood_mother_bots, test_twins_bots, test_twin_wardens_roles, test_twin_wardens, test_twins_apart, test_twins_tweaks> -gexit
+Tests                70
+Passing Tests        68
+Failing Tests         1      (test_twin_wardens_roles "they take turns": 2 <= 1; then changed, above)
+Risky/Pending         1      (the Brood bots' "every mechanic seen" NOT MET line)
+exit=1
+godot ... -gtest=res://tests/unit/sim/test_twin_wardens_roles.gd -gexit      (after the change)
+Tests                12
+Passing Tests        12
+exit=0
+godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/golden,res://tests/content -ginclude_subdirs -gexit
+Tests               187
+Passing Tests       187
+exit=0
+```
+
+No golden file changed. The state hash of a Brood Mother or Twin Wardens fight changes, on purpose. Not run: e2e,
+seams (the lead's). Whether the fights feel right: `OWNER ONLY`.
