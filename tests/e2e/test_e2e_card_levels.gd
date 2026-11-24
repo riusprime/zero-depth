@@ -237,7 +237,8 @@ func test_a_held_wand_card_shows_lv_n_to_n_plus_1_and_its_pip() -> void:
 func test_a_later_loop_offers_a_held_card_past_its_max() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
-	await e.start_from_menu(&"gun")
+	# The altar's offer comes from the loot stream, which the starting build seeds; this one offers a wand card.
+	await e.start_from_menu(&"blade")
 	var w := e.world()
 	var reader: WorldReader = main.driver.reader
 	var hud: Hud = main.get_node("UI/Hud")
