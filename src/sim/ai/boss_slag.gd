@@ -15,6 +15,8 @@ extends RefCounted
 ##   ObjectiveMarkers.FOUNDRY_SLAB at the nearest safe slab (kept on the nearest through the burn); then for
 ##   over_ticks the open floor burns: every over_step_ticks a hero off every slab loses over_hit per mille of max HP
 ##   (SafeArea STEP: never swallowed by the hurt invulnerability) and its scald gauge fills by scald_open.
+##   A boss whose rhythm plays it as a beat (BossBeatKinds.FOUNDRY_OVER) casts it only as that beat (begin_over), and
+##   also only while no step of its meltdown glows; while it runs that meltdown holds still (_hold_melt).
 ## Pure: no stream is drawn.
 
 ## STATUS_APPLY effects (source the boss). SLAB_COOL: a pool cooled into a slab (pos its centre, amount its id,
@@ -33,6 +35,8 @@ const SLAG_DROP := &"slag_drop"
 const OVER_EFFECT := &"boss_overpressure"
 ## A shattered slab's row stays this long for the view, then goes.
 const SHATTER_SHOW_TICKS := 30
+## The rhythm holds the boss for its Overpressure from this long before a pool cools into a slab (over_may_begin).
+const SOON_TICKS := 120
 
 
 ## BossForge.advance, tick phase 6: pools cool, slabs crumble or shatter, Overpressure runs.
@@ -241,18 +245,17 @@ static func _overpressure(w: World, i: int, f: BossForgeTable, phase: int) -> vo
 		return
 	if bs.fg_over_due < 0:
 		bs.fg_over_due = w.tick + f.over_first_ticks
+	var beat := BossBeatPieces.plays(BossAi.table_of(w, i), BossBeatKinds.FOUNDRY_OVER)
 	if bs.fg_over_from < 0:
-		if w.tick < bs.fg_over_due or w.actors.state[i] == BossAi.GATE:
-			return
+		if beat or w.tick < bs.fg_over_due or w.actors.state[i] == BossAi.GATE:
+			return  # A rhythm's Overpressure begins as its beat (begin_over)
 		var safe := safe_slabs(w, f.over_cast_ticks + f.over_ticks)
 		if safe.is_empty():
 			return  # It waits for a slab: never a burn with nowhere to stand
-		bs.fg_over_from = w.tick
-		bs.fg_over_step = -1
-		bs.fg_over_due = w.tick + f.over_every_ticks
-		var c := _point(w, safe)
-		BossForge.event(w, i, OVER_CAST, c).amount = f.over_cast_ticks
+		_begin(w, i, f, safe)
 		return
+	if beat:
+		_hold_melt(w, i)
 	var burn_at := bs.fg_over_from + f.over_cast_ticks
 	var s := w.tick - burn_at
 	_point(w, safe_slabs(w, maxi(0, f.over_ticks - maxi(0, s))))
@@ -270,6 +273,78 @@ static func _overpressure(w: World, i: int, f: BossForgeTable, phase: int) -> vo
 				BossForge.set_scald(w, i, f, bs.fg_scald + f.scald_open)
 	if s >= f.over_ticks and bs.fg_over_step > burn_at + f.over_ticks:
 		_end(w, i)
+
+
+static func _begin(w: World, i: int, f: BossForgeTable, safe: PackedInt32Array) -> void:
+	var bs := w.boss_fight
+	bs.fg_over_from = w.tick
+	bs.fg_over_step = -1
+	bs.fg_over_due = w.tick + f.over_every_ticks
+	var c := _point(w, safe)
+	BossForge.event(w, i, OVER_CAST, c).amount = f.over_cast_ticks
+
+
+## The rhythm's Overpressure beat (BossBeatPieces) for boss i in `phase`: it begins now (BossBeatKinds.STARTED) when a
+## slab is safe for its whole length and no step of the boss's meltdown glows; else it waits (NOT_YET), and is passed
+## (PASSED) once it has waited long enough (`waited_out`) or before its phase.
+static func begin_over(w: World, i: int, phase: int, waited_out: bool) -> int:
+	var bs := w.boss_fight
+	var f := BossAi.table_of(w, i).forge
+	if f == null or phase < f.over_phase or bs.fg_over_from >= 0:
+		return BossBeatKinds.PASSED
+	var safe := safe_slabs(w, f.over_cast_ticks + f.over_ticks)
+	if bs.fg_boss != w.actors.ids[i] or safe.is_empty() or _melt_glows(w, i):
+		return BossBeatKinds.PASSED if waited_out else BossBeatKinds.NOT_YET
+	if w.actors.state[i] == BossAi.GATE:
+		return BossBeatKinds.NOT_YET
+	_begin(w, i, f, safe)
+	return BossBeatKinds.STARTED
+
+
+## True when boss i's Overpressure could begin now or very soon: a slab is safe for its whole length, or one of its
+## pools cools into a slab within SOON_TICKS on floor the meltdown leaves; and no meltdown step glows. A fresh slab
+## is safe for only about a second, so the rhythm holds the boss from just before it cools: its attack in hand is
+## over by then and the burn can begin on it.
+static func over_may_begin(w: World, i: int) -> bool:
+	var f := BossAi.table_of(w, i).forge
+	if f == null or w.boss_fight.fg_boss != w.actors.ids[i] or _melt_glows(w, i):
+		return false
+	return not safe_slabs(w, f.over_cast_ticks + f.over_ticks).is_empty() or _slab_soon(w, i, f)
+
+
+## True when a pool of boss i cools into a slab within SOON_TICKS where the meltdown leaves cool floor for an
+## Overpressure on it.
+static func _slab_soon(w: World, i: int, f: BossForgeTable) -> bool:
+	var bs := w.bosses
+	var id := w.actors.ids[i]
+	var ahead := SOON_TICKS + f.over_cast_ticks + f.over_ticks
+	for k in bs.hz_x.size():
+		if bs.hz_boss[k] != id or bs.hz_kind[k] != HazardTable.Kind.DAMAGE:
+			continue
+		var age := w.tick - bs.hz_from[k]
+		if age < f.slab_cool_ticks - SOON_TICKS:
+			continue
+		if not _melted_at(w, Vector2(bs.hz_x[k], bs.hz_y[k]), ahead, w.player.radius_m):
+			return true
+	return false
+
+
+## True while a step of boss i's meltdown glows (its warning before it melts closer).
+static func _melt_glows(w: World, i: int) -> bool:
+	var bs := w.bosses
+	for k in bs.melt_boss.size():
+		if bs.melt_boss[k] == w.actors.ids[i] and int(BossLava.melt_warn(w, k)[1]) >= 0:
+			return true
+	return false
+
+
+## While its Overpressure beat runs, boss i's meltdown holds still: its clock is moved on a tick each tick, so no step
+## begins under the burn (the edge is the arena's; the slab is the only job then).
+static func _hold_melt(w: World, i: int) -> void:
+	var bs := w.bosses
+	for k in bs.melt_boss.size():
+		if bs.melt_boss[k] == w.actors.ids[i]:
+			bs.melt_from[k] += 1
 
 
 ## The marker on the nearest of slabs `ks` (none when there is none). Returns that slab's centre (the boss's spot

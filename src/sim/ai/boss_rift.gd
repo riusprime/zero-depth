@@ -1,7 +1,8 @@
 class_name BossRift
 extends RefCounted
 ## The Twin Wardens' set piece, Through the Rift (BossWardensTable.rift_*; BossFightStore.wd_rift_*). Once a fight,
-## in the last phase, when rift_hp_permille of its bar is left and the amber Warden is free (between two attacks):
+## in the last phase, when rift_hp_permille of its bar is left and the amber Warden is free (between two attacks); for
+## a pair on the shared rhythm also once no beat runs, and then it is the beat running (BossBeatKinds.TWIN_RIFT):
 ## 1. OPEN: three rifts open on a ring round the middle of the boss room, rift_gap_m apart, each clear of walls (the
 ##    ring is turned until all three fit; with no fit the set piece is skipped for good). Neither Warden starts
 ##    anything for rift_open_ticks (the violet one ends the attack she is in first).
@@ -95,8 +96,15 @@ static func _due(w: World, lead: int, violet: int, wt: BossWardensTable) -> bool
 		return false
 	if fs.wd_dash_t > 0 or a.dead[violet] == 1:
 		return false
+	if _rhythm(w, lead) and fs.beat_run != BossBeatKinds.NONE:
+		return false  # It waits for the beat running, then is a beat of its own
 	# hp / max_hp <= the last bar's share × rift_hp_permille, in per mille of per mille
 	return a.hp[lead] * 1000000 <= a.max_hp[lead] * t.phase_threshold[last] * wt.rift_hp_permille
+
+
+## True when the pair of amber Warden `lead` runs the shared rhythm (BossBeats).
+static func _rhythm(w: World, lead: int) -> bool:
+	return BossAi.table_of(w, lead).beats != null and BossBeats.owner_of(w, lead) == lead
 
 
 static func _open(w: World, lead: int, violet: int, wt: BossWardensTable) -> void:
@@ -129,6 +137,8 @@ static func _open(w: World, lead: int, violet: int, wt: BossWardensTable) -> voi
 		fs.wd_rift_in = -1
 		fs.wd_rift_out = -1
 		_tell(w, violet, OPENED, w.actors.pos(violet), wt.rift_open_ticks)
+		if _rhythm(w, lead):
+			BossBeats.begin(w, lead, bs.phase[BossAi.entry_of(w, lead)], BossBeatKinds.TWIN_RIFT)
 		return
 
 

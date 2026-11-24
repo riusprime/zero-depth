@@ -19,6 +19,14 @@ const QUAKE := 7
 const WARLORD_JAVELIN := 8
 const WARLORD_BANNER := 9
 const WARLORD_DUEL := 10
+## The Clockwork Judge's Bell, the Twin Wardens' whole ward, ward-breaking charge and Through the Rift, the Foundry's
+## Forged Plate and Overpressure (BossBeatPieces).
+const JUDGE_BELL := 31
+const TWIN_WARD := 32
+const TWIN_CHARGE := 33
+const TWIN_RIFT := 34
+const FOUNDRY_PLATE := 35
+const FOUNDRY_OVER := 36
 ## Attack k of the boss as a beat: ATTACK + k.
 const ATTACK := 1000
 ## start()'s answers: the beat began; it is passed (it cannot come this time); try again RETRY_TICKS later; not yet
@@ -125,16 +133,40 @@ static func start(w: World, i: int, kind: int, phase: int) -> int:
 			if not idle(w, i) or BossGreatJavelin.is_out(w, w.actors.ids[i]):
 				return NOT_YET
 			return STARTED if BossWarlord.begin_beat(w, i, kind) else PASSED
+		JUDGE_BELL, TWIN_WARD, TWIN_CHARGE, TWIN_RIFT, FOUNDRY_PLATE, FOUNDRY_OVER:
+			return BossBeatPieces.start(w, i, kind, phase)
 	var t := BossAi.table_of(w, i)
 	var k := attack_in(t, phase, kind)
 	if k < 0:
 		return PASSED
 	if kind >= ATTACK and _swarm_full(w, t, t.attacks[k]):
 		return PASSED
-	if not idle(w, i):
+	var body := body_of(w, i, k)
+	if body < 0:
+		return PASSED
+	if not idle(w, body):
 		return NOT_YET
-	BossAi.start_attack(w, i, k)
+	BossAi.start_attack(w, body, k)
 	return STARTED
+
+
+## The body that strikes boss i's attack k: for a twin pair the other body when the attack is of its moveset (-1 when
+## that body is gone), else boss i.
+static func body_of(w: World, i: int, k: int) -> int:
+	if k < 0 or BossTwin.pair_of(w, i) < 0:
+		return i
+	if not BossAi.table_of(w, i).attacks[k].twin_body or BossTwin.is_twin(w, i):
+		return i
+	return BossTwin.partner_of(w, i)
+
+
+## Boss i and, for a twin pair, its other body.
+static func bodies(w: World, i: int) -> PackedInt32Array:
+	var out := PackedInt32Array([i])
+	var j := BossTwin.partner_of(w, i)
+	if j >= 0:
+		out.append(j)
+	return out
 
 
 ## True while boss i stands between attacks and the hero lives.
@@ -170,7 +202,22 @@ static func running(w: World, i: int, kind: int) -> bool:
 			return w.boss_fight.wl_du_stage != 0
 		WARLORD_JAVELIN:
 			return _javelin_out(w, i)
-	return attacking(w, i, attack_of(kind))
+		JUDGE_BELL, TWIN_WARD, TWIN_CHARGE, TWIN_RIFT, FOUNDRY_PLATE, FOUNDRY_OVER:
+			return BossBeatPieces.running(w, i, kind)
+	var k := attack_of(kind)
+	var body := body_of(w, i, k)
+	if body < 0:
+		return false
+	return attacking(w, body, k) or _hazards_burn(w, i, body, k)
+
+
+## True while the beat of boss i's attack k lasts on because the arena hazards it laid (from `body`) still burn: the
+## rhythm's hazards_last.
+static func _hazards_burn(w: World, i: int, body: int, k: int) -> bool:
+	var t := BossAi.table_of(w, i)
+	if k < 0 or not t.beats.hazards_last or not BossHazard.lays_on(t, k):
+		return false
+	return BossHazard.count_of(w, w.actors.ids[body]) > 0
 
 
 ## The attack index of an ATTACK beat (-1 for a named kind).
@@ -205,9 +252,23 @@ static func ready(w: World, i: int, kind: int) -> bool:
 			return w.actors.state[i] == S.MOVE
 	if w.player_dead():
 		return false
-	var atk := BossAi.attack_of(w, i)
 	var t := BossAi.table_of(w, i)
-	return atk == null or is_light(t, w.bosses.phase[BossAi.entry_of(w, i)], atk)
+	var phase := w.bosses.phase[BossAi.entry_of(w, i)]
+	for body in bodies(w, i):  # Both bodies of a pair
+		var atk := BossAi.attack_of(w, body)
+		if atk != null and not is_light(t, phase, atk):
+			return false
+	return true
+
+
+## False while beat `kind` is due but waits for what it needs before it can begin (an Overpressure with no safe slab
+## yet): the boss fights on meanwhile, so a long wait is not a lull. True for every other kind: from the tick it is due
+## the boss starts only its light attacks.
+static func holds_while_due(w: World, i: int, kind: int) -> bool:
+	match kind:
+		FOUNDRY_OVER:
+			return BossSlag.over_may_begin(w, i)
+	return true
 
 
 ## True while beat `kind` is due and boss i must start nothing at all, so that it can begin (a beat that is an attack
@@ -217,6 +278,8 @@ static func needs_idle(w: World, kind: int) -> bool:
 		SIEGE_SHOCK:
 			return not w.boss_fight.sg_b_x.is_empty()
 		WARLORD_JAVELIN, WARLORD_BANNER, WARLORD_DUEL:
+			return true
+		TWIN_WARD, TWIN_CHARGE:
 			return true
 	return kind >= ATTACK
 
@@ -230,9 +293,10 @@ static func adopted(w: World, i: int, order: PackedInt32Array) -> int:
 		return TIDE_PULL
 	if order.has(WARLORD_JAVELIN) and _javelin_out(w, i):
 		return WARLORD_JAVELIN
-	var k := w.bosses.attack[BossAi.entry_of(w, i)]
-	if k >= 0 and order.has(ATTACK + k) and attacking(w, i, k):
-		return ATTACK + k
+	for body in bodies(w, i):  # Either body of a pair
+		var k := w.bosses.attack[BossAi.entry_of(w, body)]
+		if k >= 0 and order.has(ATTACK + k) and attacking(w, body, k):
+			return ATTACK + k
 	return NONE
 
 
@@ -249,3 +313,5 @@ static func stop(w: World, i: int, kind: int) -> void:
 			BossWarlord.cancel(w)
 		WARLORD_JAVELIN:
 			BossGreatJavelin.on_boss_gone(w, w.actors.ids[i])
+		JUDGE_BELL, TWIN_WARD, TWIN_CHARGE, TWIN_RIFT, FOUNDRY_PLATE, FOUNDRY_OVER:
+			BossBeatPieces.stop(w, i, kind)

@@ -9,6 +9,11 @@ const KINDS := {
 	"great_javelin": BossBeatKinds.WARLORD_JAVELIN,
 	"banner": BossBeatKinds.WARLORD_BANNER,
 	"duel": BossBeatKinds.WARLORD_DUEL,
+	"bell": BossBeatKinds.JUDGE_BELL,
+	"ward": BossBeatKinds.TWIN_WARD,
+	"ward_charge": BossBeatKinds.TWIN_CHARGE,
+	"plate": BossBeatKinds.FOUNDRY_PLATE,
+	"overpressure": BossBeatKinds.FOUNDRY_OVER,
 }
 
 
@@ -27,6 +32,7 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	bt.quake_pulses = int(BeatRules.value(d, "quake_pulses"))
 	bt.swarm_cap = int(BeatRules.value(d, "swarm_cap"))
 	bt.pattern_waits_eggs = int(BeatRules.value(d, "pattern_waits_eggs")) == 1
+	bt.hazards_last = int(BeatRules.value(d, "hazards_last")) == 1
 	bt.gap_ticks = PackedInt32Array()
 	var gaps: Array = d.get(BeatRules.GAPS, [])
 	for k in def.phases.size():

@@ -97,6 +97,9 @@ static func _signature_due(w: World, i: int, b: int, t: BossTable, cd: int) -> i
 	if t.sig_every_ticks <= 0 or w.player_dead():
 		return -1
 	var bs := w.bosses
+	var sig := signature_of(t, bs.phase[b])
+	if sig >= 0 and BossBeatPieces.plays(t, BossBeatKinds.ATTACK + sig):
+		return -1  # Its rhythm starts it as a beat (the Clockwork Judge's echo): no cadence
 	var id := w.actors.ids[i]
 	var k := bs.sig_of(id)
 	if k < 0:
@@ -105,7 +108,6 @@ static func _signature_due(w: World, i: int, b: int, t: BossTable, cd: int) -> i
 		k = bs.sig_boss.size() - 1
 	if w.tick < bs.sig_due[k]:
 		return -1
-	var sig := signature_of(t, bs.phase[b])
 	return HOLD if sig >= 0 and cd > 0 else sig
 
 

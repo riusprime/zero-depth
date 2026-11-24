@@ -114,3 +114,89 @@ No golden file changed. The state hash of a boss fight that runs a rhythm change
 - New bots for the Gatekeeper and the Brood Mother (§5): NOT YET RUN.
 - The reachable e2e that reads the beat order from `main.tscn` (§5): NOT YET RUN.
 - Whether the fights read as one beat at a time, and feel good: `OWNER ONLY`.
+
+# Part two: the Clockwork Judge, the Twin Wardens and the Foundry (Step 30c)
+
+**Build.** Branch `v0125-beats2`: Step 30c is the one commit on top of `5c94fbd9`. Machine: the
+owner's PC, Windows, Godot 4.7.2, `--headless --fixed-fps 60`, native debug library. Another agent ran Godot at the
+same time, so no time here is timing evidence.
+
+**Built.** R9–R17 as written, with the defaults of OWNER_QUESTIONS OQC1–OQC8:
+
+- **Judge (R9, R10):** orders `[Echo, Time Wave]`, `[Time Wave, Echo, Bell, Echo]`, `[Bell, Echo, Time Wave]`, a 3 s
+  calm and a 2 s gap; light: the phase's Gear Spiral. The echo's 10 s cadence, the Time Wave's 25 s clock and the
+  Bell's 20 s clock are gone (the Bell is beat `JUDGE_BELL`: cast, tolls and the Bell's Verdict). Fields stay ambient.
+- **Twin Wardens (R11–R14):** the rest bolt waits through the leader's charge, Overhead and Sword Lane and through any
+  beat (its clock is held back a tick at a time). Phase 2 `[Mirror Ward, Shadow Swords, Crossfire]`, light Orb Volley
+  and Blink; the Shadow Swords beat lasts while its rift pools burn (`hazards_last`). Phase 3 `[ward, ward_charge]`
+  (beats `TWIN_WARD`, `TWIN_CHARGE`), the ward-breaking charge off its random clock; Through the Rift waits for the
+  beat running and is a beat of its own (`TWIN_RIFT`). The scheduler holds both bodies of the pair. R14: no change.
+- **Foundry (R15–R17):** phase 2 `[plate]` with a 17 s gap (light Furnace Waves); no Bomb Launch while the plate's
+  drone lives; Bomb Launch at most 3 drones (was 4). Phase 3 `[Overpressure, Molten Flood]`, light Bomb Launch.
+  Overpressure waits for a safe slab without holding the boss, and holds it from 2 s before a pool cools into a slab;
+  it also waits while a meltdown step glows, and the meltdown holds still while it runs.
+
+## 7. No two big beats at once (`test_boss_beats.gd`, 200 seeds, 14 s from the kneel)
+
+```
+    clockwork_judge beats: 200 seeds x 840 ticks, phases [0, 1, 2]: { "overlaps": 0, "heavy_in_hold": 0, "broken": 0, "beats": { "echo": 19792, "time_wave": 8285, "bell": 21582, "verdict": 3104 }, "seen": { "0": { "echo": 67, "verdict": 32, "time_wave": 32 }, "1": { "time_wave": 67, "echo": 67 }, "2": { "bell": 66 } }, "seeds": { "0": 67, "1": 67, "2": 66 } }
+    twin_wardens beats: 200 seeds x 840 ticks, phases [0, 1, 2]: { "overlaps": 0, "heavy_in_hold": 0, "broken": 0, "beats": { "crossfire": 22465, "mirror_ward": 4087, "shadow_swords": 15343, "ward": 4290, "ward_charge": 11520 }, "seen": { "0": {  }, "1": { "crossfire": 67, "mirror_ward": 67, "shadow_swords": 67 }, "2": { "crossfire": 66, "ward": 66, "ward_charge": 66 } }, "seeds": { "0": 67, "1": 67, "2": 66 } }
+    foundry beats: 200 seeds x 840 ticks, phases [1, 2]: { "overlaps": 0, "heavy_in_hold": 0, "broken": 0, "beats": { "slag_fountain": 57437, "plate": 9000, "meltdown": 15400, "firestorm": 2588, "overpressure": 4920 }, "seen": { "1": { "slag_fountain": 100, "plate": 100 }, "2": { "meltdown": 100, "firestorm": 14, "slag_fountain": 83, "overpressure": 41 } }, "seeds": { "1": 100, "2": 100 } }
+```
+
+The Gatekeeper's and the Warlord's lines in the same run were identical to section 2 (72000/21000; 29398/6767/39600).
+The extra rules checked: the rest bolt never cast while it waits; no Bomb Launch while the plate's drone lives; no
+meltdown step during Overpressure (all in `broken`: 0).
+
+**Every mechanic in a short fight: NOT MET for two bosses.** In 14 s the Judge's phase 1 showed its Time Wave in 32 of
+67 seeds, phase 2 no Bell and phase 3 neither Echo nor Time Wave (the echo beat lasts about 4 s; with the calms a
+round of three or four beats is 20–30 s). The Foundry's phase 3 showed Overpressure in 41 of 100 and its Molten Flood
+in none: this lab starts phase 3 with no pool on the floor, so Overpressure waits up to 20 s for a slab. The Twin
+Wardens showed every beat of phases 2 and 3 in every seed (Through the Rift needs its HP mark: not in 14 s). Nothing
+was retuned for these.
+
+## 8. Ignoring still costs (bots, 3 seeds; base `5c94fbd9` → Step 30c)
+
+| Bot | Base: plays / ignores HP | 30c: plays / ignores HP |
+|---|---|---|
+| Judge, Gun | 1322 / 4706 | 1368 / 4860 |
+| Judge, Blade | 376 / 871 | 51 / 276 |
+| Twins, Gun | 4558 / 8370 | 3975 / 9039 |
+| Twins, Blade | 824 / 830 (NOT MET) | 532 / 740 (met) |
+| Foundry, Gun | 2566 / 4538 | 2220 / 5707 |
+| Foundry, Blade | 871 / 728 (NOT MET) | 622 / 630 (NOT MET) |
+
+```
+[Pending]:  NOT MET, ignoring the forge is clearly slower and costs clearly more: blade: the forge cost ignoring 40 HP, playing 38 HP; blade: ignoring took 7374 ticks, playing 7445 ticks
+```
+
+`test_foundry_forge` "most last phases see an Overpressure": 49 of 60 (`FORGE| seeds=60 with_overpressure=49
+casts=67`; it asks for more than 48). With a held 2 s wait it was 0 of 60, and with an unheld wait but no look-ahead
+34 of 60, which is why the wait no longer holds the boss (OQC8).
+
+## 9. Tests changed on purpose
+
+- Labs that hush a boss (`JudgeLab.hush`, `only_wave`, `TwinsLab.hush`, `ForgeLab.hush`, the Judge tests' and views'
+  own hush) also drop its rhythm, so their mechanics run on their own clocks, as for a boss without beats.
+- `test_clockwork_judge`: the echo comes as a beat (first about 3 s in, once a round, 10–20 s apart), not every 10 s.
+- `test_judge_time`: the Time Wave comes after the echo as its beat, two or more in 40 s (was exactly two at 8 s and
+  33 s).
+- `test_twins_tweaks`: the ward-breaking charge's clock test drops the rhythm (the beat is checked in
+  `test_boss_beats`).
+- `test_twin_wardens_roles`: the bolt-every-4-s test keeps the leader idle (a bolt now waits out the leader's swings).
+
+## 10. Goldens and content (Step 30c)
+
+```
+godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/golden,res://tests/content -ginclude_subdirs -gexit
+Tests               187
+Passing Tests       187
+exit=0
+```
+
+No golden file changed. The state hash of a Judge, Twin Wardens or Foundry fight changed, on purpose (their rhythm's
+`beat_*` block, the held-back bolt clock, the meltdown clock held under Overpressure). Also run, green: the Judge,
+Twins and Foundry unit and view files (203 tests: 201 passed before the two fixes above, both then green), and the
+three bot files plus `test_twin_wardens_roles` (18 tests, 17 passed, 1 pending: the Foundry Blade NOT MET line).
+
+Not done: the reachable e2e per boss family (§5), NOT YET RUN. Whether the fights read one beat at a time: `OWNER ONLY`.

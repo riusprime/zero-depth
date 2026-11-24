@@ -2,7 +2,9 @@ class_name BossForge
 extends RefCounted
 ## The Foundry's forge (BossTable.forge, a BossForgeTable; BossFightStore.fg_*): a plate its own bomb drones blow off,
 ## and the scald gauge the hero carries in its last phase. The cooling slag and Overpressure are BossSlag's. All are
-## beside the boss's attacks (casts, not attacks: it goes on fighting).
+## beside the boss's attacks (casts, not attacks: it goes on fighting). A boss whose rhythm plays the plate or
+## Overpressure as a beat (BossBeatKinds.FOUNDRY_PLATE, FOUNDRY_OVER) casts them as those beats instead, its other
+## attacks held to its light ones meanwhile (BossBeats), and launches no Bomb Launch while its plate's drone lives.
 ## - The Forged Plate, from plate_phase: the first forging begins plate_first_ticks into that phase, then one is due
 ##   plate_every_ticks after each blow (never while it wears one). The forging lasts plate_cast_ticks; then the boss
 ##   takes plate_taken per mille of every hit and damage tick from the hero (Damage, taken_permille). A bomb drone's
@@ -105,13 +107,53 @@ static func _plate(w: World, i: int, f: BossForgeTable, phase: int) -> void:
 		and w.tick >= bs.fg_plate_due
 		and w.tick >= bs.fg_exposed_until
 		and w.actors.state[i] != BossAi.GATE
+		and _on_clock(w, i, phase)
 	):
-		bs.fg_cast_from = w.tick
-		_event(w, i, FORGE_CAST, w.actors.pos(i)).amount = f.plate_cast_ticks
+		_forge(w, i, f)
 	if bs.fg_plate == 1:
 		_blasts(w, i, f)
 	if bs.fg_plate == 1:
 		_drone(w, i, f)
+
+
+static func _forge(w: World, i: int, f: BossForgeTable) -> void:
+	w.boss_fight.fg_cast_from = w.tick
+	_event(w, i, FORGE_CAST, w.actors.pos(i)).amount = f.plate_cast_ticks
+
+
+## True when boss i's plate is forged on its own clock in `phase`: a boss whose rhythm plays the plate forges it only
+## as that beat in a phase whose order has it, and elsewhere only while the rhythm does not hold.
+static func _on_clock(w: World, i: int, phase: int) -> bool:
+	var t := BossAi.table_of(w, i)
+	if not BossBeatPieces.plays(t, BossBeatKinds.FOUNDRY_PLATE):
+		return true
+	if BossBeatPieces.plays_in(t, phase, BossBeatKinds.FOUNDRY_PLATE):
+		return false
+	return not BossBeats.holding(w, i)
+
+
+## The rhythm's plate beat (BossBeatPieces): the forging begins now (BossBeatKinds.STARTED), waits while the boss is
+## exposed or kneels (NOT_YET), or is passed while the plate is on or before its phase (PASSED).
+static func begin_plate(w: World, i: int, phase: int) -> int:
+	var bs := w.boss_fight
+	var f := BossAi.table_of(w, i).forge
+	if f == null or phase < f.plate_phase or bs.fg_plate == 1 or bs.fg_cast_from >= 0:
+		return BossBeatKinds.PASSED
+	if bs.fg_boss != w.actors.ids[i]:
+		return BossBeatKinds.NOT_YET  # The forge's clocks are not taken yet (the next tick)
+	if w.tick < bs.fg_exposed_until or w.actors.state[i] == BossAi.GATE:
+		return BossBeatKinds.NOT_YET
+	_forge(w, i, f)
+	return BossBeatKinds.STARTED
+
+
+## True while boss i wears its plate and a drone of the plate's kind lives (the Bomb Launch waits: BossBeats.may_pick).
+static func plate_drone_lives(w: World, i: int) -> bool:
+	var bs := w.boss_fight
+	if bs.fg_boss < 0 or bs.fg_boss != w.actors.ids[i] or bs.fg_plate != 1:
+		return false
+	var f := BossAi.table_of(w, i).forge
+	return f != null and f.drone_kind >= 0 and BossAi.alive_of(w, f.drone_kind) > 0
 
 
 ## A drone's bomb landing this tick within drone_blast_m of boss i's edge blows its plate off (the first one, in

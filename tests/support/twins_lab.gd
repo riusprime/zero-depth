@@ -34,6 +34,7 @@ static func hush(w: World, aid: int, still := true) -> void:
 	for k in t.phase_attacks.size():
 		t.phase_attacks[k] = PackedInt32Array()
 		t.phase_entry[k] = -1
+	t.beats = null  # No rhythm: what clocks it has run on their own
 	t.punish_ticks = 0
 	t.gap_ticks = 0
 	t.twin_bolt = -1

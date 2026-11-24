@@ -38,6 +38,9 @@ var quake_pulses := 2
 var swarm_cap := 0
 ## True when the boss starts no bullet pattern while one of its eggs lies (two patterns from two places).
 var pattern_waits_eggs := false
+## True when an attack beat whose attack lays the boss's arena hazards lasts until they are gone (the Twin Wardens'
+## Shadow Swords: nothing big starts on their burning floor).
+var hazards_last := false
 
 
 ## A rhythm whose order and spacing are its mechanic's (SIEGE, TIDE), ticked by that mechanic.

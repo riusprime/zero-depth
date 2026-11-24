@@ -276,6 +276,13 @@ func test_the_one_standing_back_sparks_off_and_casts_a_bolt_every_4_s() -> void:
 			blocked = (e.tags & SimEvent.TAG_BLOCKED) != 0
 	assert_true(blocked, "the hit sparks off (TAG_BLOCKED)")
 	assert_gt(_hit(w, s[1], 100), 0, "the leader takes it")
+	# The leader swings nothing here: a bolt due while it winds up a charge, an Overhead or a Sword Lane waits
+	# (test_boss_beats checks that), so with it idle the bolts come exactly every 4 s.
+	var lead_t := BossAi.table_of(w, i)
+	for p in lead_t.phase_attacks.size():
+		lead_t.phase_attacks[p] = PackedInt32Array()
+	lead_t.punish_ticks = 0
+	lead_t.gap_ticks = 0
 	seq = w.last_event_seq()
 	var bolts := []
 	for k in 60 * 13:

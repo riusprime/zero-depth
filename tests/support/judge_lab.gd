@@ -41,6 +41,7 @@ static func only_wave(w: World, aid: int) -> void:
 	var t := BossAi.table_of(w, w.actors.index_of(aid))
 	for k in t.phase_attacks.size():
 		t.phase_attacks[k] = PackedInt32Array([t.attack_index(&"time_wave")])
+	t.beats = null  # No rhythm: the time mechanics run on their own clocks
 	t.punish_ticks = 0
 	t.gap_ticks = 0
 	t.sig_every_ticks = 0
@@ -51,6 +52,7 @@ static func hush(w: World, aid: int) -> void:
 	var t := BossAi.table_of(w, w.actors.index_of(aid))
 	for k in t.phase_attacks.size():
 		t.phase_attacks[k] = PackedInt32Array()
+	t.beats = null  # No rhythm: the time mechanics run on their own clocks
 	t.punish_ticks = 0
 	t.gap_ticks = 0
 	t.sig_every_ticks = 0

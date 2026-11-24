@@ -8,7 +8,9 @@ extends RefCounted
 ## - The Bell: bell_first_ticks into rewind_phase, then every bell_every_ticks from one cast's start to the next,
 ##   the Judge's bell is cast beside whatever it is doing (not an attack: its attacks go on); bell_cast_ticks later
 ##   it tolls and the hero is thrown to where the copy stands then. From late_phase it tolls late_tolls times,
-##   toll_gap_ticks apart. A cast never begins during a phase gate or with the hero dead or outside the arena.
+##   toll_gap_ticks apart. A cast never begins during a phase gate or with the hero dead or outside the arena. A
+##   Judge whose rhythm plays the Bell as a beat (BossBeatKinds.JUDGE_BELL) casts it only as that beat: then only its
+##   light attacks run beside it, so the throw lands you where nothing else is marked.
 ## - The throw (snap): a dash does not prevent it and it deals no damage. Never into a wall, a gear or the Judge's
 ##   body: when the copy's spot is taken the hero lands on the nearest free spot of free_spot's rings, and stays
 ##   where it is when there is none.
@@ -95,11 +97,24 @@ static func think(w: World, i: int, tt: BossTimeTable, phase: int) -> void:
 		bs.time_bell_due = w.tick + tt.bell_first_ticks
 	if w.tick < bs.time_bell_due or bs.time_bell_at >= 0:
 		return
-	if w.actors.state[i] == BossAi.GATE or BossSlow.fight_over(w):
-		return
+	if BossBeatPieces.plays(BossAi.table_of(w, i), BossBeatKinds.JUDGE_BELL):
+		return  # Its rhythm casts it (begin_bell)
+	begin_bell(w, i, phase)
+
+
+## The Bell's cast begins now for boss i in `phase` (its own clock, or its rhythm's Bell beat). False when it cannot: no
+## Rewind yet, a toll already awaited, a phase gate, or the hero dead or outside the arena.
+static func begin_bell(w: World, i: int, phase: int) -> bool:
+	var bs := w.boss_fight
+	var tt := BossAi.table_of(w, i).time
+	if tt == null or bs.time_boss != w.actors.ids[i] or phase < tt.rewind_phase:
+		return false
+	if bs.time_bell_at >= 0 or w.actors.state[i] == BossAi.GATE or BossSlow.fight_over(w):
+		return false
 	bs.time_bell_due = w.tick + tt.bell_every_ticks
 	bs.time_tolls = (tt.late_tolls if phase >= tt.late_phase else 1) - 1
 	_wait(w, i, tt.bell_cast_ticks)
+	return true
 
 
 static func _keep(xs: PackedFloat32Array, ys: PackedFloat32Array, p: Vector2, most: int) -> void:
