@@ -113,6 +113,7 @@ func test_with_aim_assist_off_in_options_the_frame_holds_the_raw_aim() -> void:
 	assert_true(await _key_to(e, main, KEY_DOWN, &"aim_assist"), "down to Aim assist")
 	await e.tap(KEY_RIGHT)  # On -> Off
 	await e.frames(2)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(profile, "aim_assist"), "off")
 	await e.tap(KEY_ESCAPE)  # to the category
 	await e.tap(KEY_ESCAPE)  # out of Options

@@ -50,6 +50,7 @@ func test_the_floor_is_lit_by_its_mood_and_options_lower_the_lighting() -> void:
 		await _pad_to(e, main, JOY_BUTTON_DPAD_DOWN, &"lighting"), "down to Lighting quality"
 	)
 	await _press(e, JOY_BUTTON_A)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(main.profile, "lighting"), "low", "pad A steps High -> Low")
 	assert_false(stage.environment.ssao_enabled, "the running floor drops SSAO at once")
 	assert_false(stage.environment.ssil_enabled, "and SSIL")

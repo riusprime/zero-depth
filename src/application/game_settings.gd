@@ -26,6 +26,8 @@ const EFFECTS_DENSITIES: Array[String] = ["low", "medium", "high"]
 ## (the window's content scale; the 3D view is not scaled). Layouts are built for 1920×1080 at 100; 110 is the most the
 ## pick panel takes at 1280×720 (at 125 its column overflows the 864 px it is given: v0.7.5 evidence/SMALL_THINGS.md).
 const UI_SCALES: Array[String] = ["90", "100", "110"]
+## The keys whose change is the window or the 3D view: applied together, once, after the rest.
+const DISPLAY_KEYS: Array[String] = ["window_mode", "render_scale", "resolution", "upscaler"]
 ## Starting values; the shipped look stays the default.
 const DEFAULTS := {
 	"audio/master": 80,
@@ -77,6 +79,37 @@ static func apply_all(profile: ProfileStore) -> void:
 
 
 static func apply_one(profile: ProfileStore, key: String) -> void:
+	apply_many(profile, [key])
+
+
+## Applies `keys` as one change: the window mode first, then the size and the 3D view once however many of them
+## changed (a mode switch and a resize in the same frame is what upset the window), then everything else.
+static func apply_many(profile: ProfileStore, keys: Array) -> void:
+	var display := false
+	for key: String in keys:
+		if key == "window_mode":
+			_apply_window_mode(String(get_value(profile, key)))
+		if DISPLAY_KEYS.has(key):
+			display = true
+		else:
+			_apply_key(profile, key)
+	if display:
+		GraphicsSettings.apply_display(profile)
+
+
+static func _apply_window_mode(value: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_mode(
+		(
+			DisplayServer.WINDOW_MODE_FULLSCREEN
+			if value == "fullscreen"
+			else DisplayServer.WINDOW_MODE_WINDOWED
+		)
+	)
+
+
+static func _apply_key(profile: ProfileStore, key: String) -> void:
 	var v: Variant = get_value(profile, key)
 	match key:
 		"audio/master", "audio/sfx", "audio/ambience":
@@ -85,8 +118,6 @@ static func apply_one(profile: ProfileStore, key: String) -> void:
 				AudioServer.set_bus_volume_db(
 					bus, linear_to_db(clampf(float(v) / 100.0, 0.0001, 1.0))
 				)
-		"render_scale", "resolution", "upscaler":
-			GraphicsSettings.apply_display(profile)
 		"shadows":
 			GraphicsSettings.apply_shadows(String(v))
 		"ambient_occlusion":
@@ -97,16 +128,6 @@ static func apply_one(profile: ProfileStore, key: String) -> void:
 			GraphicsSettings.set_anti_aliasing(String(v))
 		"texture_filtering":
 			GraphicsSettings.apply_texture_filtering(String(v))
-		"window_mode":
-			if DisplayServer.get_name() != "headless":
-				DisplayServer.window_set_mode(
-					(
-						DisplayServer.WINDOW_MODE_FULLSCREEN
-						if String(v) == "fullscreen"
-						else DisplayServer.WINDOW_MODE_WINDOWED
-					)
-				)
-			GraphicsSettings.apply_display(profile)
 		"language":
 			TranslationServer.set_locale(String(v))
 		"ui_scale":
