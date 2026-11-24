@@ -169,3 +169,4 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: steps 40 and 41 (the boss door's impact +6 dB; the heat blink; the portal tint at 0.82). Presentation
   only. The unit tests for the touched files and the heat, portal, purple-portal, timed-door and door-rune e2e ran;
   see the report. Shot: `build/shots/v0.12.5/heat_blink/a_blink.png`.
+- 2026-11-24: step 38, measured only (agent `s38`): `scripts/sims/attack_forms_dps.gd` measures every Gun form and the Blade, at 0/3/6 Damage cards, on loops 1 and 2, with 20 seeds, against an ideal dummy, the Gatekeeper and a mixed pack. At 3 cards: S Seekers, Glaive, Void; A Wisps, Rune; B Lance, Orbs; C Wave, Laser. Void is already S (its hits read small); Wave is C (5.4 m range). Proposals W1/W2/V1/P1 are dry-run and wait for the owner (OWNER_TODO D71). Nothing in data/ changed: [ATTACK_FORMS_DPS](evidence/ATTACK_FORMS_DPS.md).
