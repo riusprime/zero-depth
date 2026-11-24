@@ -8,8 +8,6 @@ extends Control
 
 const SIDE := 40.0
 const GAP := 6.0
-## The band's height above the ability squares (Hud.ITEMS_LIFT leaves room for it).
-const BAND := SIDE + 10.0
 const PLATE := Color("#1A1D24", 0.88)
 const EMPTY := Color("#C8CCD4", 0.18)
 const COVER := Color(0, 0, 0, 0.62)
@@ -17,6 +15,8 @@ const FLASH_SECONDS := 0.25
 const FLASH_ALPHA := 0.6
 const SWEEP_POINTS := 24
 
+## This row's bottom edge above the screen's (CornerStack sets it).
+var bottom_lift := 0.0
 var _slots: Array = []
 var _max := 4
 ## Per slot: the last cast tick seen, and the flash left (s).
@@ -88,10 +88,21 @@ func flashing(k: int) -> bool:
 	return k < _flash.size() and _flash[k] > 0.0
 
 
+## The row's height (CornerStack).
+func row_height() -> float:
+	return SIDE if visible else 0.0
+
+
+func set_bottom_lift(v: float) -> void:
+	if not is_equal_approx(v, bottom_lift):
+		bottom_lift = v
+		queue_redraw()
+
+
 func rect_of(k: int) -> Rect2:
 	var total := _max * SIDE + maxi(0, _max - 1) * GAP
 	var x0 := size.x - AbilitySquares.MARGIN_RIGHT - total
-	var y := size.y - AbilitySquares.MARGIN_BOTTOM - AbilitySquares.SIDE - 8.0 - SIDE
+	var y := size.y - bottom_lift - SIDE
 	return Rect2(Vector2(x0 + k * (SIDE + GAP), y), Vector2(SIDE, SIDE))
 
 

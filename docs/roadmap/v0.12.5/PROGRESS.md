@@ -54,6 +54,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 41 | At 90 %+ heat the hero model blinks warm orange (0.25 s every 1.2 s) instead of a steady glow; the hiss stays; the portal's coloured screen tint 18 % softer | e7a7741e |
 | 41b | The heat teach cue's ring around the hero is gone (the glint to the Vent plate stays; the hero's blink is the heat cue in the world) | 4c7a24a9 |
 | 31 | Effects never hide what they hit: burning and frozen enemies take a light, capped tint (burn 0.15 + 0.03 a stack up to 0.3, was 0.4 + 0.15 a stack uncapped; frozen 0.35, was 1.1); the burn's flames and light stop growing past 3 stacks (flame scale at most 1.1, was 1.8); the hero's shots trail half as far (pulse 0.3 m, was 0.55; the pack shot's own trail cut to half), the Wisps' orbit trail 2 ghosts (was 4), the Siege Engine's cannon embers half their flame lifetime. Shots: `build/shots/s31/` | 1632e7e8 |
+| 36 | The bottom-right HUD is one column from the bottom up: stat cards, buffs, combos, items, ability squares, spell squares, each above the one under it by its real height; the ability squares draw the new card icons | (this commit) |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 | 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
 | 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
@@ -173,3 +174,4 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: step 31 (P1–P3), presentation only: the status tint, burn flames and light capped; the Gun's, the
   Wisps' and the Siege cannon embers' trails about halved (pack parameters only). Before/after shots of a crowded
   fight and the Turret Cross by `scripts/shots/status_fx_fight.gd`. The owner judges them in the next playtest.
+- 2026-11-24: step 36 (P9, P15): CornerStack stacks the bottom-right rows by their real heights; the ability squares use the new card icon set (the Gun's Scatter Blast shows icon_unknown until drawn).

@@ -3,6 +3,7 @@
 Only what is **still open**: tests, decisions and art. Anything you answered or delivered is gone from here; your
 answers live in [`roadmap/v0.8.0/PLAN.md`](roadmap/v0.8.0/PLAN.md) (owner lines O39–O50 and "Owner decisions"). Last
 rewritten 2026-10-16 from your annotated copy, v0.8.0 (branch `claude/lucid-fermat-9wv2tf`).
+- [ ] **v0.12.5, one icon owed (step 36):** the Gun's Scatter Blast skill square has no icon in the new set (`assets/ui/card_icons/`), so it shows `icon_unknown`. Draw `icon_scatter_blast.png` and add its id to `AbilitySquares.ICON_OF` (drop the `unknown` row).
 
 - [ ] **v0.11.1, playtest the native core when it flips (step 54; `OWNER ONLY`):** do fights feel the same? You said
   "Yes, port the rest" on 2026-11-10; nothing changes in your game until the flip, and I will tell you when.

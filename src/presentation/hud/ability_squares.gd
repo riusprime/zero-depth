@@ -25,9 +25,18 @@ const DECIMAL_BELOW := 10.0
 const PS_NAMES := {"RT": "R2", "LT": "L2", "RB": "R1", "LB": "L1"}
 ## The medallion's radius inside a square (its cooldown arc runs 6 px outside it).
 const A_RADIUS := 29.0
+## A square's symbol -> the card icon that draws it (AstralCardArt.icon: icon_<id>).
+const ICON_OF := {
+	&"lunge_cleave": &"lunge_step",
+	&"dash": &"kinetic_dash",
+	&"skill": &"unknown",
+	&"scatter_blast": &"unknown",
+}
 
 ## True while the last device used was a gamepad (tests set it).
 var pad_active := false
+## This row's bottom edge above the screen's (CornerStack sets it).
+var bottom_lift := MARGIN_BOTTOM
 var _slots: Array[Dictionary] = []
 var _flash := {}
 var _was_cooling := {}
@@ -183,10 +192,21 @@ static func seconds_text(secs: float) -> String:
 	return "%.1f" % secs if secs < DECIMAL_BELOW else str(ceili(secs))
 
 
+## The row's height (CornerStack).
+func row_height() -> float:
+	return SIDE if visible and not _slots.is_empty() else 0.0
+
+
+func set_bottom_lift(v: float) -> void:
+	if not is_equal_approx(v, bottom_lift):
+		bottom_lift = v
+		queue_redraw()
+
+
 func _rect_of(k: int) -> Rect2:
 	var total := _slots.size() * SIDE + maxi(0, _slots.size() - 1) * GAP
 	var x0 := size.x - MARGIN_RIGHT - total
-	return Rect2(Vector2(x0 + k * (SIDE + GAP), size.y - MARGIN_BOTTOM - SIDE), Vector2(SIDE, SIDE))
+	return Rect2(Vector2(x0 + k * (SIDE + GAP), size.y - bottom_lift - SIDE), Vector2(SIDE, SIDE))
 
 
 func _draw() -> void:
@@ -201,10 +221,13 @@ func _medallion(r: Rect2, s: Dictionary) -> void:
 	var c := (r.get_center() - Vector2(0, 5)).round()
 	var rad := A_RADIUS
 	AstralHudParts.medallion(self, c, rad, float(s["share"]) if cooling else 0.0)
-	var ir := roundf(rad * 0.52)
-	var icol := HudStyle.A_TEXT if not cooling else Color(HudStyle.A_METAL, 0.3)
-	AbilitySquareIcons.draw(
-		self, s["icon"], Rect2(c - Vector2.ONE * ir, Vector2.ONE * ir * 2.0), icol
+	var half := roundf(rad * 0.72)
+	var tint := Color.WHITE if not cooling else Color(1, 1, 1, 0.35)
+	draw_texture_rect(
+		AstralCardArt.icon(card_icon(s["icon"])),
+		Rect2(c - Vector2.ONE * half, Vector2.ONE * half * 2.0),
+		false,
+		tint
 	)
 	if cooling:
 		AstralHudParts.serif_text(
@@ -302,3 +325,9 @@ func drawn_rect() -> Rect2:
 ## Blink's charge count is printed in the corner circle only above one.
 func charges_shown(id: StringName) -> bool:
 	return int(slot_of(id).get("charges", 0)) > 1
+
+
+## The card icon (the set the item row and the cards use) of a square's symbol. A symbol the set has no icon for
+## (the Gun's Scatter Blast) falls back to icon_unknown until the owner draws one.
+static func card_icon(id: StringName) -> StringName:
+	return ICON_OF.get(id, id)
