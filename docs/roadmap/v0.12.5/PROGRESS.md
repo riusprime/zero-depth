@@ -150,3 +150,8 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   - `test_training_room`: the known headless "Parameter t is null" flake.
 
   The fix (this commit's parent) re-ran those four files: **32 of 32, exit 0**, and the flake did not repeat.
+- 2026-11-24: the owner's folder is on `claude/v0125` at `cf1aebda`. The native library is built and the project
+  imported (`ensure.sh` exit 0); their `docs/audio/README.md` change is untouched. The lead now works on
+  `lead-v0125` in `wt-v0125` and fast-forwards `claude/v0125`. Push and PR: the owner said "After my playtest".
+  Next: the owner's playtest (`PLAYTEST.md`), then the push, the PR's full suite, `MIN_TEST_COUNT`, the shot tour
+  and the Windows export.
