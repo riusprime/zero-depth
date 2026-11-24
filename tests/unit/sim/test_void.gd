@@ -72,9 +72,9 @@ func test_the_card_makes_the_shot_a_slow_void() -> void:
 	assert_almost_eq(s.speed / orb.speed, 0.6, 0.001, "0.6 × the orbs' speed")
 	assert_almost_eq(s.speed * s.life_ticks, orb.speed * orb.life_ticks, 0.1, "as far as an orb")
 	assert_eq(
-		[s.void_mm, s.void_tick_ticks, s.void_pull_mm, s.void_pull_mmps], [1000, 12, 3000, 1000]
+		[s.void_mm, s.void_tick_ticks, s.void_pull_mm, s.void_pull_mmps], [1000, 24, 3000, 1000]
 	)
-	assert_eq(s.damage, 10, "each aura hit 2 × the orb's 5")
+	assert_eq(s.damage, 20, "each aura hit 4 × the orb's 5, every 0.4 s")
 	var def: ItemDefinition = W.repo().get_def(&"items", &"gun_void")
 	assert_eq([def.rarity, def.requires_weapon], [ItemDefinition.Rarity.RARE, &"gun"])
 	assert_eq(w.item_tables[W.item(w, &"gun_void")].slot_category, AttackSlots.FORM)
@@ -91,7 +91,7 @@ func test_one_shot_every_point_six_seconds() -> void:
 	assert_eq(seen.size(), 10, "10 shots in 6 s")
 
 
-func test_it_passes_through_enemies_and_its_aura_hits_twice_in_a_pass() -> void:
+func test_it_passes_through_enemies_and_its_aura_hits_once_in_a_pass() -> void:
 	var w := _world()
 	W.run(w, 1, 0, W.S)
 	W.run(w, 34, 0, 0)
@@ -99,9 +99,7 @@ func test_it_passes_through_enemies_and_its_aura_hits_twice_in_a_pass() -> void:
 	for i in _voids(w):
 		far = maxf(far, w.projectiles.pos_x[i])
 	assert_gt(far, 5.0, "past the enemy at 4 m: it went through")
-	assert_eq(
-		_dealt(w, 1), [2, 20], "in as it came, then 0.2 s later while it was still in the aura"
-	)
+	assert_eq(_dealt(w, 1), [1, 20], "in as it came; out again before its next tick 0.4 s later")
 
 
 func test_the_aura_reaches_one_metre_from_its_centre_to_an_enemy_edge() -> void:
@@ -241,7 +239,7 @@ func test_twin_throws_two_voids_and_three_at_level_three_at_its_share() -> void:
 	var dmg := []
 	for i in _voids(w):
 		dmg.append(w.projectiles.damage[i])
-	assert_eq(dmg, [7, 7], "two voids at 70 % of 10 each")
+	assert_eq(dmg, [14, 14], "two voids at 70 % of 20 each")
 
 
 func test_the_elements_apply_on_the_aura_at_the_fair_rate() -> void:
@@ -249,7 +247,7 @@ func test_the_elements_apply_on_the_aura_at_the_fair_rate() -> void:
 	assert_eq(
 		VoidShots.feed_permille(w, Modifiers.bolt(w)),
 		1000,
-		"0.2 s ticks over the orbs' 0.15 s: every hit"
+		"0.4 s ticks over the orbs' 0.15 s: every hit"
 	)
 	var o := _world([&"venom_core"], [Vector2(4.0, 0.0)], true)
 	W.run(w, 600, 0, W.S)

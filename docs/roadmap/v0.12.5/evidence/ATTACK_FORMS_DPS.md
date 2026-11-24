@@ -195,3 +195,113 @@ wall time 1913.7 s
 ## Owner
 - The decision on W1 / W2 / V1 / P1 (or none): `OWNER ONLY`. No data changes until the owner says go.
 - Whether Void and Wave *feel* right in play: `OWNER ONLY`.
+
+## Step 38b: after the owner's tuning (D72)
+**The owner's decision** (OWNER_TODO D72, PLAYTEST1_FEEDBACK §3 P11): V1 for Void. For Wave: "We could do longer reach
+but less damage boost so it is still behind void but we don't only boost reach".
+
+**Data changed** (`data/modifiers/`):
+- `gun_void.tres`: `damage` 2000 → **4000**, `void_tick_seconds` 0.2 → **0.4**. Each aura hit is 20 instead of 10
+  (bare, level 1), once every 24 ticks instead of 12.
+- `gun_wave.tres`: `life_seconds` 0.9 → **1.8** (10.8 m, as far as an orb), `damage` 6000 → **7500**. A bare hit is
+  37 instead of 30 (5 × 7500 / 1000, the integer op rounds down).
+
+**Build.** Base `6dc4e04e` plus the two data edits (this step's commit). Owner's PC, Windows, Godot 4.7.2, native
+debug library copied from the lead's worktree, `--headless`. Sim ticks only, so the machine's load changes nothing.
+
+### Choosing Wave's damage (dry runs, 20 seeds, loops 1 and 2)
+```
+export APPDATA=C:/Users/extri/Desktop/zerodepth/appdata-s38b
+godot --headless --path . -s scripts/sims/attack_forms_dps.gd -- seeds=20 powers=3 forms=void "tweak=gun_void:damage:4000;gun_void:void_tick_ticks:24" tag=_dry38b_void
+godot --headless --path . -s scripts/sims/attack_forms_dps.gd -- seeds=20 powers=3 forms=wave "tweak=gun_wave:life_ticks:108;gun_wave:damage:6500" tag=_dry38b_wave6500
+# the same for 7000 and 7500; then, on the edited data (life 1.8 s), at 0 and 6 cards:
+godot --headless --path . -s scripts/sims/attack_forms_dps.gd -- seeds=20 powers=0,6 forms=wave "tweak=gun_wave:damage:6000" tag=_dry38b_p06_wave6000
+# the same for 6500 and 7000
+```
+Exit code 0 every time; determinism `MATCH` every time.
+
+At 3 power cards (Void with V1: boss 92 / 101, pack clear 5.9 / 13.4 s):
+
+| Wave damage (+ 10.8 m) | Boss DPS L1 / L2 | Pack clear s L1 / L2 | Tier score | Void's lead, worst column |
+|---|---|---|---|---|
+| 6000 (W1, step 38) | 43 / 46 | 7.5 / 20.1 | 1.20 | — |
+| 6500 | 46 / 49 | 7.5 / 17.4 | 1.29 | pack L1: 7.5 vs 5.9 s (Void 27 % faster) |
+| 7000 | 49 / 53 | 7.5 / 16.9 | 1.35 | the same |
+| **7500 (chosen)** | **51 / 56** | **7.5 / 16.9** | **1.38** | **the same; boss Void +80 %, pack L2 Void 26 % faster** |
+| 8000 (W2, step 38) | 54 / 61 | 5.0 / 13.6 | — | Wave ahead on pack L1 (5.0 vs 5.9 s): fails |
+
+**Why 7500:** it is the highest value searched that keeps Wave behind Void in every column at 3 cards with a margin
+well above 5 % (the closest is the loop-1 pack: 7.5 s vs 5.9 s). 8000 passes Void on the loop-1 pack. 7500 is clearly
+better than reach alone: boss DPS +19 % / +22 %, the loop-2 pack 20.1 → 16.9 s, score 1.20 → 1.38.
+
+**Not met at 0 and 6 cards: the loop-1 pack.** Here Wave clears faster than Void:
+
+| Wave damage | 0 cards: pack clear L1 (Void 8.2 s) | 6 cards: pack clear L1 (Void 5.4 s) |
+|---|---|---|
+| 6000 (reach only) | 8.8 s (behind) | **5.0 s (ahead)** |
+| 6500 | **7.5 s (ahead)** | **5.0 s (ahead)** |
+| 7000 | **7.5 s (ahead)** | **5.0 s (ahead)** |
+| 7500 (chosen) | **7.5 s (ahead)** | **5.0 s (ahead)** |
+
+At 6 cards the reach alone does it, so no damage rise keeps Wave behind Void there. The cause is the reach, not the
+damage. The loop-1 pack has only 327 HP in all, so one 10.8 m wave crossing it kills most of it. The clear time
+jumps in steps (7.5 s for every value from 6500 to 7500), so it reads like a threshold. Every other column at 0
+and 6 cards still has Void well ahead (boss DPS 65-129 against 35-73; loop-2 pack 19.0 / 10.5 s against
+21.1 / 12.2 s). Whether this loop-1 exception is acceptable is the owner's call (`OWNER ONLY`, OWNER_TODO D72b).
+
+### The full table on the edited data
+```
+godot --headless --path . -s scripts/sims/attack_forms_dps.gd -- seeds=20 tag=_38b
+```
+Exit code 0. Determinism `MATCH`. Wall time 1516.5 s. Raw files: `build/attack_forms_dps_38b.txt` and
+`build/attack_forms_dps_38b_raw.txt` (2431 lines, not tracked). Only the Void and Wave rows differ from step 38. Every
+other row is identical to the step-38 table above, line for line.
+
+Raw excerpt (mode 1 = BOSS, 2 = PACK):
+```
+void p3 L1 seed 1000 mode 1: landed 1848 raw 1865 hp 1848 ticks 1045 done 1045 hits 46 no_num 0 stall 72 kills 1 alive
+void p3 L1 seed 1000 mode 2: landed 327 raw 522 hp 327 ticks 490 done 490 hits 18 no_num 0 stall 0 kills 11 alive
+wave p3 L1 seed 1000 mode 1: landed 1552 raw 1594 hp 1848 ticks 1800 done -1 hits 25 no_num 0 stall 122 kills 0 alive 6@2.7m
+wave p3 L2 seed 1000 mode 2: landed 1151 raw 1498 hp 1151 ticks 838 done 838 hits 28 no_num 0 stall 0 kills 11 alive
+```
+
+The changed rows (summary output, raw paste):
+```
+void | 0 | 1 | 36 | 59/65/72 | 26.6 (14/20) | 1.82 | 33/41/53 | 8.2 (20/20) | 1.13 | 7.9 | 4.0 | 2.8 | 0.0 | 20.4
+void | 0 | 2 | 36 | 71/75/78 | — (0/20) | 2.08 | 54/61/74 | 19.0 (20/20) | 1.68 | 2.2 | 6.5 | 3.1 | 0.0 | 21.1
+void | 3 | 1 | 52 | 81/92/106 | 20.0 (20/20) | 1.77 | 40/56/64 | 5.9 (20/20) | 1.07 | 11.1 | 4.6 | 2.8 | 0.0 | 29.6
+void | 3 | 2 | 52 | 95/101/105 | — (0/20) | 1.93 | 71/86/98 | 13.4 (20/20) | 1.65 | 5.0 | 5.6 | 3.2 | 0.0 | 30.3
+void | 6 | 1 | 68 | 110/117/134 | 16.2 (20/20) | 1.71 | 52/61/74 | 5.4 (20/20) | 0.90 | 15.1 | 4.4 | 2.8 | 0.0 | 38.8
+void | 6 | 2 | 68 | 122/129/141 | — (0/20) | 1.89 | 86/109/118 | 10.5 (20/20) | 1.60 | 6.4 | 5.0 | 3.4 | 0.0 | 39.1
+wave | 0 | 1 | 43 | 30/35/39 | — (0/20) | 0.83 | 35/44/51 | 7.5 (20/20) | 1.03 | 18.5 | 5.4 | 2.0 | 0.0 | 38.7
+wave | 0 | 2 | 43 | 35/39/41 | — (0/20) | 0.91 | 50/55/63 | 21.1 (20/20) | 1.28 | 4.8 | 6.3 | 1.6 | 0.0 | 36.8
+wave | 3 | 1 | 62 | 48/51/58 | — (0/20) | 0.82 | 35/44/51 | 7.5 (20/20) | 0.71 | 26.4 | 5.4 | 2.0 | 0.0 | 56.2
+wave | 3 | 2 | 62 | 51/56/60 | — (0/20) | 0.91 | 66/69/102 | 16.9 (20/20) | 1.12 | 11.0 | 6.0 | 1.8 | 0.0 | 54.6
+wave | 6 | 1 | 81 | 58/66/74 | 26.9 (13/20) | 0.82 | 53/70/113 | 5.0 (20/20) | 0.87 | 23.4 | 4.6 | 2.3 | 0.0 | 77.1
+wave | 6 | 2 | 81 | 67/73/76 | — (0/20) | 0.91 | 82/95/122 | 12.2 (20/20) | 1.17 | 13.5 | 5.0 | 1.9 | 0.0 | 72.4
+determinism (first pack fight run twice, world hash): MATCH
+wall time 1516.5 s
+```
+
+### Before / after (3 power cards)
+| Form | Ideal DPS | Boss DPS L1 / L2 | Pack clear s L1 / L2 | Mean hit number | Tier score |
+|---|---|---|---|---|---|
+| Void before | 51 | 77 / 79 | 7.0 / 16.7 | 14.8 | 1.72 |
+| **Void after** | 52 | **92 / 101** | **5.9 / 13.4** | **29.6** | **2.12** |
+| Wave before | 50 | 43 / 46 | 17.4 / 28.0 (6/20) | 46.0 | ~0.92 |
+| **Wave after** | 62 | **51 / 56** | **7.5 / 16.9 (20/20)** | **56.2** | **1.38** |
+
+### The tiers after (3 power cards, the same score as above)
+| Tier | Forms (score) |
+|---|---|
+| S (≥ 1.7) | **Void 2.12**, Seekers 1.91, Glaive 1.78 |
+| A (1.3-1.7) | Wisps 1.52, **Wave 1.38**, Rune Explosion 1.34 |
+| B (1.0-1.3) | Lance 1.07, Orbs 1.00 |
+| C (< 1.0) | Laser ~0.77 |
+
+- Void is now the top Gun form. At 3 cards it leads every column except loop-2 boss DPS, where Glaive has 115
+  against Void's 101. Its hits read twice as big (mean number 14.8 → 29.6).
+- Wave rises from C to A, below Void in every column at 3 cards. The loop-1 exception at 0 and 6 cards is above.
+- Combos that scale off one aura tick double as well: a Void Ring is 60 instead of 30 (it is 60 % of one tick × 5),
+  and Echo, Split, Big Shot and Rapid Fire voids hit for twice as much, half as often. The Ring is a one-off burst,
+  so it is a real ×2 buff. Nothing was retuned for it (not asked; owner D72b).
