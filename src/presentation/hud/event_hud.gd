@@ -2,10 +2,10 @@ class_name EventHud
 extends Control
 ## Event rooms and curses on the HUD: the interact prompt by a ready pedestal, the status line while an
 ## Ambush Cache fight or a Wandering Drone defence runs, the event panel (EventPanel), and threat T with the curses
-## held (ThreatPanel, top left, while T > 0). Reads only; only the panel's cards take the mouse.
+## held (ThreatLine, top left, while T > 0). Reads only; only the panel's cards take the mouse.
 
 var panel := EventPanel.new()
-var threat := ThreatPanel.new()
+var threat := ThreatLine.new()
 var _prompt := InteractPrompt.new()
 var _status := HudStyle.label(20, true)
 

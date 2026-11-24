@@ -61,6 +61,11 @@ func test_walking_into_a_room_reveals_it_and_tab_shows_the_full_map() -> void:
 	e.joy_button(JOY_BUTTON_BACK, true)
 	await e.frames(2)
 	assert_true(map.full_map_showing(), "pad Select shows it too")
+	assert_false(map.full_map.draws_backdrop(), "the big map has no window behind it")
+	for c in map.full_map.get_children():
+		assert_false(
+			c is Panel or c is PanelContainer or c is ColorRect, "no panel node: %s" % c.name
+		)
 	e.joy_button(JOY_BUTTON_BACK, false)
 	await e.frames(2)
 	assert_false(map.full_map_showing())

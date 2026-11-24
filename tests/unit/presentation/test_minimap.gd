@@ -159,7 +159,7 @@ func test_the_views_draw_once_per_change() -> void:
 	assert_eq(map.get_child_count(), 2, "two views, no frame and no node per room")
 	assert_null(map.find_child("MinimapTicks", true, false), "the corner map has no frame")
 	assert_false(map.corner.draws_backdrop(), "the corner map floats: no panel behind it")
-	assert_true(map.full_map.draws_backdrop(), "the full map keeps its panel")
+	assert_false(map.full_map.draws_backdrop(), "the full map floats too: no window behind it")
 
 
 func test_the_arrow_follows_the_walk_not_only_the_aim() -> void:

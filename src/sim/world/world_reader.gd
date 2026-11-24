@@ -3987,6 +3987,10 @@ func curses_owned() -> PackedInt32Array:
 	return _w.curses_owned
 
 
+func curse_id(c: int) -> StringName:
+	return _w.ev.curses[c].id if c < _w.ev.curses.size() else &""
+
+
 func curse_name_key(c: int) -> StringName:
 	return _w.ev.curses[c].name_key if c < _w.ev.curses.size() else &""
 
