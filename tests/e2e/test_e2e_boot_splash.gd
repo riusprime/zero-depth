@@ -1,11 +1,17 @@
 extends GutTest
 ## The game's first scene (project.godot run/main_scene) is the title splash: the menu logo on the loading cover's
 ## ink, the same picture as the engine's boot splash (no Godot logo), while main.tscn loads on a loader thread so
-## the window keeps drawing. Then Main goes in under it and the title holds, its thin bar filling (no text), until every
-## warm-up job is done; then it lifts, and the menu answers input.
+## the window keeps drawing. Then Main goes in under it. A first launch (no marker of this build) holds the title, its
+## thin bar filling (no text), until every warm-up job is done, then writes the marker; a later launch (the marker
+## there) lifts as soon as the menu is ready, the jobs going on behind it. Either way the menu answers once it lifts.
 
 ## Wall clock for main.tscn's load and for the title's own model job (headless, a busy machine).
 const LOAD_MS := 180000
+## The tests' own marker (the game's stays as the test machine's launches left it).
+const MARKER := "user://test_boot_warm_marker.cfg"
+const SLOW_MODELS_MS := 1500
+
+var _marker_was := ""
 
 
 ## A warm-up job the test finishes by hand (BootSplash.WARM_GROUP).
@@ -15,6 +21,17 @@ class FakeJob:
 
 	func boot_warm_progress() -> float:
 		return progress
+
+
+func before_each() -> void:
+	_marker_was = BootSplash.marker_path
+	BootSplash.marker_path = MARKER
+	DirAccess.remove_absolute(MARKER)
+
+
+func after_each() -> void:
+	BootSplash.marker_path = _marker_was
+	DirAccess.remove_absolute(MARKER)
 
 
 func test_the_settings_show_the_title_not_the_godot_logo() -> void:
@@ -29,30 +46,28 @@ func test_the_settings_show_the_title_not_the_godot_logo() -> void:
 	assert_true(bg.is_equal_approx(BootSplash.INK), "the loading cover's ink behind it")
 
 
+func test_a_marker_of_another_build_is_a_cold_start() -> void:
+	assert_false(BootSplash.is_warm_start(), "no marker: cold")
+	var cfg := ConfigFile.new()
+	cfg.set_value("boot", "build", BootSplash.build_id() + "|an older export")
+	cfg.save(MARKER)
+	assert_false(BootSplash.is_warm_start(), "an update or another export counts as cold")
+	BootSplash.write_marker()
+	assert_true(BootSplash.is_warm_start(), "this build's marker: warm")
+	assert_string_contains(
+		BootSplash.build_id(), str(ProjectSettings.get_setting("application/config/version"))
+	)
+
+
 func test_the_title_holds_until_the_warm_up_is_done_then_the_menu_answers() -> void:
-	Main.fixed_seed = Main.STAGE_SEED
-	Main.quick_start = true
-	E2e.center_sticks()
-	ProfileStore.use_shared(ProfileStore.new(""))
-	RunSaveStore.use_shared(RunSaveStore.new(""))
-	var job := FakeJob.new()
-	job.add_to_group(BootSplash.WARM_GROUP)
-	add_child_autofree(job)
-	var first := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
-	var splash := first.instantiate() as BootSplash
+	var job := _job()
+	var splash := await _boot()
 	assert_not_null(splash, "the first scene is the splash")
-	var host := Node.new()
-	add_child_autofree(host)
-	host.add_child(splash)
-	assert_true(splash.is_inside_tree(), "the splash draws while main.tscn loads")
-	var from := Time.get_ticks_msec()
-	while splash.main == null and Time.get_ticks_msec() - from < LOAD_MS:
-		await get_tree().process_frame
-	var main := splash.main as Main
-	assert_not_null(main, "Main is in")
-	if main == null:
+	if splash == null or splash.main == null:
 		return
-	assert_eq(main.get_parent(), host, "under the splash's parent")
+	assert_false(splash.warm_start, "no marker: a first launch")
+	var main := splash.main as Main
+	var host := main.get_parent()
 	assert_eq(
 		host.get_child(host.get_child_count() - 1),
 		splash,
@@ -78,13 +93,103 @@ func test_the_title_holds_until_the_warm_up_is_done_then_the_menu_answers() -> v
 		main.get_viewport().gui_get_focus_owner().name, &"Play", "the menu waits under the title"
 	)
 	job.progress = 1.0
-	from = Time.get_ticks_msec()
+	var from := Time.get_ticks_msec()
 	while is_instance_valid(splash) and Time.get_ticks_msec() - from < LOAD_MS:
 		await get_tree().process_frame
 	assert_false(is_instance_valid(splash), "every job done, the title lifts and goes")
+	assert_true(
+		BootSplash.is_warm_start(), "a complete warm-up wrote the marker: the next launch is warm"
+	)
 	assert_eq(main.get_viewport().gui_get_focus_owner().name, &"Play")
 	await _press(KEY_DOWN)
 	assert_eq(main.get_viewport().gui_get_focus_owner().name, &"Options", "the menu answers input")
+
+
+func test_a_later_launch_lifts_early_and_the_warm_up_goes_on_behind_the_menu() -> void:
+	BootSplash.write_marker()
+	var job := _job()
+	var splash := await _boot()
+	assert_not_null(splash, "the first scene is the splash")
+	if splash == null or splash.main == null:
+		return
+	assert_true(splash.warm_start, "this build's marker: a later launch")
+	var main := splash.main as Main
+	var from := Time.get_ticks_msec()
+	while not splash.lifted() and Time.get_ticks_msec() - from < LOAD_MS:
+		await get_tree().process_frame
+	assert_true(splash.lifted(), "the title lifts with a job not done")
+	assert_eq(job.progress, 0.0)
+	await _frames(30)  # the fade
+	assert_eq(splash.phase, BootSplash.Phase.TAIL, "gone from the screen, waiting for its jobs")
+	assert_false(splash.get_node("Frame").visible)
+	await _press(KEY_DOWN)
+	assert_eq(
+		main.get_viewport().gui_get_focus_owner().name,
+		&"Options",
+		"the menu answers while the warm-up goes on"
+	)
+	await _press(KEY_UP)
+	# A run started while the model job still reads: its load waits behind the cover for it, then the floor goes live.
+	# (Headless, the real job is over in a moment; a slow stand-in takes its place.)
+	ViewWarmup.finish_common()
+	ViewWarmup._common_task = WorkerThreadPool.add_task(_slow_models, true, "test_models")
+	var e := E2e.new(self)
+	e.main = main
+	await _press(KEY_ENTER)  # Play: the build screen
+	await _press(KEY_ENTER)  # the Blade (raw frames: E2e.frames would wait the load out)
+	var waited := 0
+	var built_early := false
+	while not ViewWarmup.common_done():
+		built_early = built_early or main.driver != null
+		waited += 1
+		await get_tree().process_frame
+	assert_gt(waited, 0, "the load waited for the model job")
+	assert_false(built_early, "no floor is built while the model job reads")
+	assert_true(main.loads.busy(), "behind the cover")
+	await e.loaded()
+	assert_not_null(main.driver, "then the run started")
+	assert_true(is_instance_valid(splash), "a job not done keeps the hidden title waiting")
+	job.progress = 1.0
+	await _frames(3)
+	assert_false(is_instance_valid(splash), "every job done, it goes")
+
+
+## The model job's stand-in: reads nothing, takes a while.
+func _slow_models() -> void:
+	OS.delay_msec(SLOW_MODELS_MS)
+
+
+## A warm-up job held at 0 until the test moves it.
+func _job() -> FakeJob:
+	var job := FakeJob.new()
+	job.add_to_group(BootSplash.WARM_GROUP)
+	add_child_autofree(job)
+	return job
+
+
+## The project's first scene in the tree, waited until Main is in under it.
+func _boot() -> BootSplash:
+	Main.fixed_seed = Main.STAGE_SEED
+	Main.quick_start = true
+	E2e.center_sticks()
+	ProfileStore.use_shared(ProfileStore.new(""))
+	SwordLock.grant(ProfileStore.shared())
+	RunSaveStore.use_shared(RunSaveStore.new(""))
+	var first := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
+	var splash := first.instantiate() as BootSplash
+	if splash == null:
+		return null
+	var host := Node.new()
+	add_child_autofree(host)
+	host.add_child(splash)
+	assert_true(splash.is_inside_tree(), "the splash draws while main.tscn loads")
+	var from := Time.get_ticks_msec()
+	while splash.main == null and Time.get_ticks_msec() - from < LOAD_MS:
+		await get_tree().process_frame
+	assert_not_null(splash.main, "Main is in")
+	if splash.main != null:
+		assert_eq(splash.main.get_parent(), host, "under the splash's parent")
+	return splash
 
 
 func _frames(n: int) -> void:

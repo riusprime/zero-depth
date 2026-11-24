@@ -1,19 +1,26 @@
 class_name BootSplash
 extends CanvasLayer
 ## The game's first scene: the title (the owner's menu logo on the loading cover's ink, the same picture as
-## project.godot's boot splash) over everything until the menu is warm, so the menu is smooth from its first frame.
+## project.godot's boot splash) over everything until the menu is ready, so the menu is smooth from its first frame.
 ## - main.tscn loads on a loader thread: loading it compiles every script of the game (about 8 s in the Windows
 ##   export, one core); read on the main thread, that held the window with no frame drawn, so Windows showed it as not
 ##   responding. Here the window keeps drawing and answering.
 ## - Then Main goes in under the title and the warm-up jobs run: every node in WARM_GROUP (the effect pack's warm-up,
 ##   PackFxSessionWarm; the run's model files, BootWarm). Each answers boot_warm_progress() (0 to 1) and paces its own
 ##   work, so the load stays level instead of compiling everything in one burst on the menu's first frames.
-## - The title lifts (a short fade) once every job is done and the frames have settled; HOLD_MAX_MS at most.
+## - A first launch (cold: no marker of this build, or no shader cache) holds the title until every job is done and
+##   the frames have settled (HOLD_MAX_MS at most), then writes the marker: on a cold cache the first menu frames
+##   compile shaders for hundreds of ms each, and the jobs' compiles would land on the menu.
+## - A later launch (warm: the marker names this build and its GPU) lifts as soon as the frames under the title have
+##   settled; the jobs go on behind the menu, each paced by its own rule (a warm cache has little to compile), so the
+##   menu comes about as early as it did before the hold. A run started meanwhile waits for the model job behind its
+##   loading cover (ViewWarmup.common_done) and warms only the effects not warmed yet.
 ## A thin bar under the logo fills as the work goes (no text). Input waits until the title is gone.
 ## This script names no game class: the boot scene compiles nothing of the game before its first frame.
 ## App only: nothing here reads or writes the sim.
 
-enum Phase { LOAD, WARM, FADE }
+## TAIL: a warm launch's title is gone (hidden, input passes) while the jobs finish behind the menu.
+enum Phase { LOAD, WARM, FADE, TAIL }
 
 const MAIN := "res://src/app/main.tscn"
 const LOGO := "res://assets/ui/menu/logo.png"
@@ -41,10 +48,17 @@ const SETTLE_MS := 40.0
 const HOLD_MAX_MS := 120000
 const FADE_S := 0.3
 const LAYER := 128
+## The engine's shader cache folder (rendering/shader_compiler/shader_cache): gone means every shader compiles again.
+const SHADER_CACHE := "user://shader_cache"
+
+## The first launch's marker: the build and the GPU a complete warm-up ran on (the tests point it elsewhere).
+static var marker_path := "user://boot_warm.cfg"
 
 ## The main scene once it is in the tree (tests).
 var main: Node = null
 var phase := Phase.LOAD
+## This launch found its marker (is_warm_start): the title lifts once the menu is ready, not once the jobs are done.
+var warm_start := false
 ## The bar's shown fill, 0 to 1 (never goes back).
 var shown := 0.0
 var _target := 0.0
@@ -59,11 +73,13 @@ var _settled := 0
 var _last_us := 0
 var _warm_from_ms := 0
 var _main_ms := 0
+var _lift_ms := 0
 var _fade := 0.0
 
 
 func _ready() -> void:
 	layer = LAYER
+	warm_start = is_warm_start()
 	_build()
 	_last_us = Time.get_ticks_usec()
 	_requested = ResourceLoader.load_threaded_request(MAIN, "PackedScene") == OK
@@ -134,18 +150,27 @@ func _process(delta: float) -> void:
 		Phase.LOAD:
 			_poll_load()
 		Phase.WARM:
-			_target = LOAD_SHARE + (1.0 - LOAD_SHARE) * _jobs_progress()
 			_settled = _settled + 1 if frame_ms < SETTLE_MS else 0
+			var jobs := _jobs_progress()
+			var ready := jobs >= 1.0
+			if warm_start:  # The bar follows the settling frames: the jobs go on behind the menu
+				ready = true
+				jobs = minf(1.0, float(_settled) / SETTLE_FRAMES)
+			_target = LOAD_SHARE + (1.0 - LOAD_SHARE) * jobs
 			var held := Time.get_ticks_msec() - _warm_from_ms
-			if (_target >= 1.0 and _settled >= SETTLE_FRAMES) or held >= HOLD_MAX_MS:
+			if (ready and _settled >= SETTLE_FRAMES) or held >= HOLD_MAX_MS:
 				_lift()
 		Phase.FADE:
 			_fade += delta / FADE_S
 			_frame.modulate.a = 1.0 - clampf(_fade, 0.0, 1.0)
 			if _fade >= 1.0:
+				_gone()
+		Phase.TAIL:
+			if _jobs_progress() >= 1.0:
+				_print_line("ZD_BOOT_TAIL")
 				queue_free()
 	shown = maxf(shown, lerpf(shown, _target, clampf(delta * BAR_EASE, 0.0, 1.0)))
-	if phase == Phase.FADE:
+	if phase >= Phase.FADE:
 		shown = 1.0  # the last stretch fills at once
 	_fill.size = Vector2(BAR_W * shown, BAR_H)
 
@@ -211,19 +236,84 @@ func _jobs_progress() -> float:
 	return sum / _jobs.size()
 
 
+## A cold launch: every job finishes first (one that ran out of HOLD_MAX_MS too), and the marker is written when they
+## all reported done. A warm one leaves the jobs running.
 func _lift() -> void:
-	for id: int in _job_nodes:
-		var job: Object = _job_nodes[id]
-		if is_instance_valid(job) and job.has_method(&"boot_warm_finish"):
-			job.call(&"boot_warm_finish")
-	_job_nodes.clear()
+	if not warm_start:
+		var complete := _jobs_progress() >= 1.0
+		for id: int in _job_nodes:
+			var job: Object = _job_nodes[id]
+			if is_instance_valid(job) and job.has_method(&"boot_warm_finish"):
+				job.call(&"boot_warm_finish")
+		if complete:
+			write_marker()
+		_job_nodes.clear()
 	phase = Phase.FADE
 	_target = 1.0
-	if _perf_logging():
-		var line := "ZD_BOOT main_ms=%d lift_ms=%d" % [_main_ms, Time.get_ticks_msec()]
-		for job_name: String in _done_ms:
-			line += " %s_ms=%d" % [job_name, _done_ms[job_name]]
-		print(line)
+	_lift_ms = Time.get_ticks_msec()
+	_print_line("ZD_BOOT")
+
+
+## True once the title has started to go (tests): the menu answers from the fade's end.
+func lifted() -> bool:
+	return phase >= Phase.FADE
+
+
+## The fade is over: a cold launch's title goes; a warm one's hides and lets input through until its jobs are done.
+func _gone() -> void:
+	if not warm_start or _jobs_progress() >= 1.0:
+		queue_free()
+		return
+	phase = Phase.TAIL
+	_frame.visible = false
+	set_process_input(false)
+
+
+## The measuring runs' stdout line (with --perf-log): the moments in ms since the engine started.
+func _print_line(tag: String) -> void:
+	if not _perf_logging():
+		return
+	var line := (
+		"%s start=%s main_ms=%d lift_ms=%d now_ms=%d"
+		% [tag, "warm" if warm_start else "cold", _main_ms, _lift_ms, Time.get_ticks_msec()]
+	)
+	for job_name: String in _done_ms:
+		line += " %s_ms=%d" % [job_name, _done_ms[job_name]]
+	print(line)
+
+
+## This build on this GPU: the game's version, the engine's build, the executable's and its pack's file times (an
+## update or a new export changes them) and the video adapter and its driver (a new driver drops its caches).
+static func build_id() -> String:
+	var exe := OS.get_executable_path()
+	var parts: Array[String] = [
+		str(ProjectSettings.get_setting("application/config/version", "")),
+		str(Engine.get_version_info().get("hash", "")),
+		"%s@%d" % [exe.get_file(), FileAccess.get_modified_time(exe)],
+	]
+	var pck := exe.get_basename() + ".pck"
+	if FileAccess.file_exists(pck):
+		parts.append("pck@%d" % FileAccess.get_modified_time(pck))
+	parts.append(RenderingServer.get_video_adapter_name())
+	parts.append(RenderingServer.get_video_adapter_api_version())
+	return "|".join(parts)
+
+
+## A warm start: the marker names this build, and (with a renderer) the shader cache is there.
+static func is_warm_start() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(marker_path) != OK or str(cfg.get_value("boot", "build", "")) != build_id():
+		return false
+	return DisplayServer.get_name() == "headless" or DirAccess.dir_exists_absolute(SHADER_CACHE)
+
+
+## Written after a complete warm-up on a cold start: the next launch of this build is warm.
+static func write_marker() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("boot", "build", build_id())
+	var err := cfg.save(marker_path)
+	if err != OK:
+		push_warning("BootSplash: could not write %s (%s)" % [marker_path, error_string(err)])
 
 
 ## The perf log's flag (PerfRecorder's): the measuring runs read the title's two moments from stdout.

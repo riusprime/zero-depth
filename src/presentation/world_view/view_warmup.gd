@@ -16,6 +16,8 @@ extends RefCounted
 ## thread by the job that uses it.
 
 static var _kept: Array = []
+## warm_common()'s worker task while it runs (-1: none).
+static var _common_task := -1
 
 
 ## `final`: the final boss's three models too (the final arena, the Playground). `kit`: the floor is dressed from
@@ -37,12 +39,33 @@ static func warm(final: bool, kit: bool, biome: StringName, shop: bool) -> void:
 
 
 ## The part of warm() no floor's choice changes (the bosses but the final three, the enemies, the devices, the kit's
-## pieces and the shop stall's tent and wares): the title splash reads it on one worker while it is up (BootWarm), so
-## a run's first floor finds these caches filled. Same thread rule as warm(): nothing reads these caches meanwhile (the
-## title holds the menu until it is done).
+## pieces and the shop stall's tent and wares): the game reads it on one worker from its start (BootWarm,
+## start_common), so a run's first floor finds these caches filled. Same thread rule as warm(): nothing reads these
+## caches meanwhile. On a first launch the title holds the menu until it is done; on a later one the menu is up while
+## it runs, so whatever reads these caches first (the hub, a floor's load, the Playground) waits for common_done().
 static func warm_common() -> void:
 	BossModels.preload_all(false)
 	_warm_shared(true, true)
+
+
+## Starts warm_common() on one high-priority worker (main thread only; once).
+static func start_common() -> void:
+	if _common_task < 0:
+		_common_task = WorkerThreadPool.add_task(ViewWarmup.warm_common, true, "boot_models")
+
+
+## True once warm_common()'s worker is over or none runs (main thread only: it lets the finished task go).
+static func common_done() -> bool:
+	if _common_task >= 0 and WorkerThreadPool.is_task_completed(_common_task):
+		finish_common()
+	return _common_task < 0
+
+
+## Waits for warm_common()'s worker, if one runs (main thread only; a task is waited for once).
+static func finish_common() -> void:
+	if _common_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_common_task)
+		_common_task = -1
 
 
 static func _warm_shared(kit: bool, shop: bool) -> void:

@@ -344,3 +344,125 @@ What it shows:
 - The peak working set is ~320 MB higher: the run's models are read at the title (before, at the first floor's load).
 - Not measured: the first floor's load time now that it reads fewer models, `NOT YET RUN`; the friend's PC
   `OWNER ONLY`.
+
+## Step 45c: the long hold only on a first launch (D45b)
+
+- **Status:** RUN (the build PC, scripted, the owner's go for timing; this agent's one Godot process at a time, no
+  other agent ran Godot). The friend's PC: `OWNER ONLY`.
+- **Build:** base `73ffa321` (the lead's head) plus this step's code, exported from the worktree before the commit
+  (`git diff | sha1sum` = `a3c170fbedd7`, the same diff the step's commit holds; the docs came after). The step's
+  commit is the `v0.12.5 Step 45c` commit on `v0125-s45c`.
+- **Machine:** i7-10700K (8 cores, 16 threads), RTX 3060, Windows 11 Pro 10.0.26200; Godot 4.7.2 (Vulkan, Forward+).
+  `tasklist | grep -ci game.exe` was 0 after every launch.
+- **Date:** 2026-11-24. **Who ran it:** agent.
+
+### What changed
+
+| Piece | What |
+|---|---|
+| Cold or warm (`BootSplash.is_warm_start`) | A marker `user://boot_warm.cfg` holds the build id: the game's version, the engine's build hash, the executable's and its `.pck`'s file times, the video adapter and its driver version. Warm = the marker names this build **and** `user://shader_cache` is there (no renderer: the marker alone). Written only after a cold launch's jobs all reported done. An update or a new export changes the id, so it is cold again (seen below: the first launch of a re-exported pack on a warm folder came up `start=cold`). |
+| Cold launch | 45b's hold unchanged: every `boot_warm` job done, then 20 frames under 40 ms, then the fade. |
+| Warm launch | The title lifts once Main is in and 20 frames in a row are under 40 ms (the bar follows those frames). After the fade the title hides, lets input through, and waits (phase `TAIL`) for the jobs, which go on behind the menu with their own pacing (effect spawns by frame time, 2 scene reads, the models on one worker; the 4-thread cap kept). |
+| The model job (`ViewWarmup.start_common / common_done / finish_common`) | The task now lives in ViewWarmup. Whatever reads the same caches waits for it: a load behind the cover (`CoverLoads.behind`: a new run, Continue, Restart, the Training Room) waits behind the cover before its work; the hub (`Main._show_hub`, built at once on the main thread) opens behind the cover after it when it still runs; the Playground (a dev tool) waits for it outright. The effects a floor finds not warmed yet are warmed by its own load, as before (`PackFx.pending_warm_ids`). |
+
+### Commands
+
+The method of step 45b, in `C:/Users/extri/Desktop/zerodepth/m45c/` (deleted after): the owner's `game.exe` and
+release library from `C:\Users\extri\Desktop\game_windows_x86_64` (2026-11-23, for measuring start-up only) beside a
+pack exported from the worktree; 45b's sampler (`sampler.py`, copied unchanged) and `analyze.py` (paths changed;
+it also reads the warm launch's second line, `ZD_BOOT_TAIL`, for "warm-up done").
+
+```
+godot --headless --path . --export-pack "Windows Desktop" C:/Users/extri/Desktop/zerodepth/m45c/x/game.pck
+bash series.sh after      # 2 cold launches (fresh APPDATA and LOCALAPPDATA), then 3 warm ones of the 2nd's folder
+python -I analyze.py after_c1 after_c2 after_w1 after_w2 after_w3
+```
+
+One launch: `python -I sampler.py <m45c>/x/game.exe <m45c>/runs/<run> 40 <m45c>/ad/<folder> cold|warm --
+--position -10000,-10000 -- --perf-log=light`. Menu = `lift_ms` (the fade's start); menu frames from the perf log
+(it starts with Main's `_ready`; the lift is `lift_ms - main_ms` into it). CPU statistics over 0–35 s.
+
+### Raw output (excerpts)
+
+```
+after_c1 exit 0 games=0
+after_c2 exit 0 games=0
+after_w1 exit 0 games=0
+after_w2 exit 0 games=0
+after_w3 exit 0 games=0
+21943 ZD_BOOT start=cold main_ms=10410 lift_ms=21715 now_ms=21715 BootWarm_ms=20486 PackFxSessionWarm_ms=21709
+21143 ZD_BOOT start=cold main_ms=9813 lift_ms=21120 now_ms=21120 BootWarm_ms=20168 PackFxSessionWarm_ms=21114
+9280 ZD_BOOT start=warm main_ms=9112 lift_ms=9258 now_ms=9258
+17977 ZD_BOOT_TAIL start=warm main_ms=9112 lift_ms=9258 now_ms=17955 BootWarm_ms=16648 PackFxSessionWarm_ms=17955
+9327 ZD_BOOT start=warm main_ms=9155 lift_ms=9305 now_ms=9305
+17856 ZD_BOOT_TAIL start=warm main_ms=9155 lift_ms=9305 now_ms=17834 BootWarm_ms=16595 PackFxSessionWarm_ms=17834
+9236 ZD_BOOT start=warm main_ms=9067 lift_ms=9215 now_ms=9215
+17758 ZD_BOOT_TAIL start=warm main_ms=9067 lift_ms=9215 now_ms=17737 BootWarm_ms=16519 PackFxSessionWarm_ms=17737
+```
+
+CPU by second (`second:mean %/most busy threads`):
+
+```
+after_c1 0:6/2 1:16/5 2:8/5 3:8/2 … 9:9/3 10:11/4 11:16/4 12:17/4 13:18/4 14:18/5 15:21/5 16:18/5 17:17/4 18:18/5 19:17/6 20:18/5 21:16/5 22:1/1
+after_c2 0:7/5 1:13/5 2:8/2 … 9:8/4 10:16/3 11:16/4 12:18/4 13:18/4 14:19/4 15:20/4 16:18/5 17:18/5 18:16/5 19:19/5 20:15/5 21:5/4 22:0/0
+after_w1 0:7/4 1:8/5 2:6/1 … 9:13/5 10:16/4 11:15/4 12:16/4 13:18/4 14:17/4 15:15/5 16:16/5 17:13/3 18:1/0
+after_w2 0:7/2 1:7/1 2:6/1 … 9:12/4 10:15/3 11:14/3 12:16/4 13:18/4 14:17/4 15:14/5 16:16/4 17:12/4 18:1/1
+after_w3 0:6/2 1:7/2 2:6/1 … 9:13/4 10:15/4 11:14/3 12:16/4 13:17/4 14:16/4 15:15/4 16:16/4 17:10/3 18:0/0
+```
+
+Pings with no reply in 250 ms (s since launch):
+
+```
+after_c1: 1.0 1.3 1.6 1.9 2.2 11.1 11.4 12.0 12.3 15.0 15.3 15.9
+after_c2: 0.7 1.0 1.3 1.6 10.2 10.5 10.9 11.2 11.5 14.2 15.3
+after_w1: 0.8
+after_w2: 0.8
+after_w3: 0.8
+```
+
+The warm launches' menu frames over 33 ms (perf log: `frame t_s frame_ms`; t_s from Main's arrival, the lift at
+0.15–0.19 s):
+
+```
+after_w1: 64 0.569 110.6 | 91 0.801 57.8 | 169 1.354 33.8 | 337 2.587 45.0 | 439 3.372 79.6 | 441 3.419 37.4 | 495 3.816 36.8 | 975 7.245 42.5
+after_w2: 63 0.503 49.0 | 99 0.780 42.1 | 307 2.239 34.2 | 454 3.312 38.3 | 1212 8.638 36.6
+after_w3: 63 0.502 51.3 | 99 0.775 40.2 | 459 3.323 37.9
+```
+
+### Result
+
+| Run | Window (s) | Menu (s) | Warm-up done (s) | Not answering (s) | CPU peak % | CPU p95 % | CPU mean % (0–35 s) | Busy threads max | Worst menu frame, first 5 s (ms) | Menu frames > 33 ms, first 5 s | Last menu frame > 33 ms (s after menu) | Peak working set (MB) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| after_c1 | 0.9 | 21.7 | 21.7 | 3.12 | 27 | 22 | 8.8 | 6 | 10 | 0 | 0.0 | 1593 |
+| after_c2 | 0.6 | 21.1 | 21.1 | 2.85 | 28 | 22 | 7.9 | 5 | 10 | 0 | 0.0 | 1585 |
+| after_w1 | 0.7 | 9.3 | 18.0 | 0.27 | 22 | 18 | 6.4 | 5 | 111 | 7 | 7.1 | 1563 |
+| after_w2 | 0.7 | 9.3 | 17.8 | 0.26 | 21 | 18 | 5.8 | 5 | 49 | 4 | 8.5 | 1549 |
+| after_w3 | 0.7 | 9.2 | 17.7 | 0.26 | 22 | 18 | 5.5 | 4 | 51 | 3 | 3.2 | 1547 |
+
+What it shows:
+- **Cold: as 45b.** The menu at 21.1–21.7 s (45b: 21.0–21.4 s), smooth from its first frame (worst 10 ms, none over
+  33 ms in the 40 s), CPU level at 15–21 % a second, peak 27–28 %.
+- **Warm: the menu at 9.2–9.3 s** (45b: 17.8–18.2 s; before 45b: 9.2 s). The rest of the warm-up runs behind the
+  menu until 17.7–18.0 s, CPU level (12–18 % a second, peak 21–22 %, 4–5 busy threads), the window answering
+  (0.26 s of late pings, all at 0.8 s, the engine's own start).
+- **Warm: the smooth-menu rule is NOT MET.** Worst frame of the menu's first 5 s 49–111 ms, 3–7 frames over 33 ms
+  (45b's held menu: 10–12 ms, none; before 45b: 83–88 ms, 4–5 frames). The last one 3–8.5 s after the menu.
+- **The cause is the effect warm-up's spawns behind the menu.** One warm launch each, a temporary switch (removed;
+  not in the commit) on the same code:
+
+  | Trial (warm) | Menu (s) | Warm-up done (s) | Worst menu frame, first 5 s (ms) | Frames > 33 ms, first 5 s |
+  |---|---|---|---|---|
+  | both jobs (as shipped) | 9.2 | 17.7 | 48 | 3 |
+  | the effect warm-up only | 9.3 | 16.1 | 41 | 2 |
+  | the model job only | 9.3 | 16.7 | 22 | 0 |
+
+  Frame-time pacing cannot help here: a single spawn's frame (its pipelines made from the cache) is the long one.
+  Not retuned; left for the owner (`OWNER_TODO.md` D45c). The way out the numbers point to: on a warm launch, keep
+  the effect scenes' reads behind the menu but leave the spawns to the first floor's load (it already warms the ids
+  left), at the cost of a longer first load, `NOT YET RUN`.
+- The first launch of a re-exported pack on a folder warmed by the previous export came up `start=cold` (17.1 s,
+  `ZD_BOOT start=cold main_ms=9585 lift_ms=17130`, the trial pack with the effect warm-up switched off): a new
+  export counts as cold.
+- Not measured: a run started from a warm menu before its warm-up is done, in the export (`NOT YET RUN`; the e2e
+  drives it headless: the load waits behind the cover for the model job, then the floor goes live); the friend's PC
+  `OWNER ONLY`.
