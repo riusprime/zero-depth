@@ -168,14 +168,10 @@ const RIP_FIELDS: Array[StringName] = [
 ## The Hive Lens's lattice clocks (BossLens, BossLattice, BossGlass), with the value each takes when it is forgotten.
 const LENS_FIELDS := {
 	&"hl_boss": -1,
-	&"hl_phase": -1,
-	&"hl_due": -1,
 	&"hl_cast_from": -1,
 	&"hl_run_from": -1,
-	&"hl_end": -1,
 	&"hl_spin": 0,
 	&"hl_hit_at": 0,
-	&"hl_gaze_end": -1,
 	&"hl_empty_at": -1,
 	&"hl_strip_at": 0,
 	&"hl_cuts": 0,
@@ -419,21 +415,15 @@ var wl_du_y := 0.0
 var wl_du_r0 := 0.0
 var wl_du_r1 := 0.0
 ## The Hive Lens's lattice (BossLens, BossLattice, BossGlass). hl_boss is the boss that runs it (-1 = none). The
-## Lattice: hl_phase the phase its clock was set for (-1 = none yet), hl_due the tick the next is due (-1 = not in its
-## phase yet), hl_cast_from the tick the cast running began and hl_run_from the tick its strands rose (-1 = none),
-## hl_end the tick the last one ended (-1 = none yet), hl_spin its turn (+1 or -1, 0 before the first), hl_hit_at the
-## first tick a strand may hurt again. hl_gaze_end the last tick the Gaze winded up or burned (-1 = never). hl_empty_at
-## the tick since which no drone lives, arrives or is being split off (-1 = some do). hl_strip_at the first tick the
-## burnt glass may hurt again. hl_cuts the drones its own Focus Beam has cut down.
+## Lattice (when it comes is the rhythm's, beat_*): hl_cast_from the tick the cast running began and hl_run_from the
+## tick its strands rose (-1 = none), hl_spin its turn (+1 or -1, 0 before the first), hl_hit_at the first tick a
+## strand may hurt again. hl_empty_at the tick since which no drone lives, arrives or is being split off (-1 = some
+## do). hl_strip_at the first tick the burnt glass may hurt again. hl_cuts the drones its own Focus Beam has cut down.
 var hl_boss := -1
-var hl_phase := -1
-var hl_due := -1
 var hl_cast_from := -1
 var hl_run_from := -1
-var hl_end := -1
 var hl_spin := 0
 var hl_hit_at := 0
-var hl_gaze_end := -1
 var hl_empty_at := -1
 var hl_strip_at := 0
 var hl_cuts := 0

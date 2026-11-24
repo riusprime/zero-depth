@@ -19,6 +19,9 @@ const QUAKE := 7
 const WARLORD_JAVELIN := 8
 const WARLORD_BANNER := 9
 const WARLORD_DUEL := 10
+## The Hive Lens's Lattice (BossLattice: its cast and its web), numbered apart (from 41) so that the kinds other
+## bosses add keep a range of their own.
+const LENS_LATTICE := 41
 ## Attack k of the boss as a beat: ATTACK + k.
 const ATTACK := 1000
 ## start()'s answers: the beat began; it is passed (it cannot come this time); try again RETRY_TICKS later; not yet
@@ -125,6 +128,11 @@ static func start(w: World, i: int, kind: int, phase: int) -> int:
 			if not idle(w, i) or BossGreatJavelin.is_out(w, w.actors.ids[i]):
 				return NOT_YET
 			return STARTED if BossWarlord.begin_beat(w, i, kind) else PASSED
+		LENS_LATTICE:
+			if not idle(w, i):
+				return NOT_YET
+			BossLattice.begin(w, i)
+			return STARTED
 	var t := BossAi.table_of(w, i)
 	var k := attack_in(t, phase, kind)
 	if k < 0:
@@ -170,6 +178,8 @@ static func running(w: World, i: int, kind: int) -> bool:
 			return w.boss_fight.wl_du_stage != 0
 		WARLORD_JAVELIN:
 			return _javelin_out(w, i)
+		LENS_LATTICE:
+			return BossLattice.busy(w)
 	return attacking(w, i, attack_of(kind))
 
 
@@ -203,6 +213,8 @@ static func ready(w: World, i: int, kind: int) -> bool:
 			return BossSiegeBeats.ready(w, i)
 		TIDE_PULL, TIDE_RIPTIDE, TIDE_HIGH:
 			return w.actors.state[i] == S.MOVE
+		LENS_LATTICE:
+			return not w.player_dead() and BossLattice.may_cast(w, i)
 	if w.player_dead():
 		return false
 	var atk := BossAi.attack_of(w, i)
@@ -217,6 +229,8 @@ static func needs_idle(w: World, kind: int) -> bool:
 		SIEGE_SHOCK:
 			return not w.boss_fight.sg_b_x.is_empty()
 		WARLORD_JAVELIN, WARLORD_BANNER, WARLORD_DUEL:
+			return true
+		LENS_LATTICE:
 			return true
 	return kind >= ATTACK
 
@@ -249,3 +263,5 @@ static func stop(w: World, i: int, kind: int) -> void:
 			BossWarlord.cancel(w)
 		WARLORD_JAVELIN:
 			BossGreatJavelin.on_boss_gone(w, w.actors.ids[i])
+		LENS_LATTICE:
+			BossLattice.stop(w, i)

@@ -17,7 +17,7 @@ func _ready_lens(phase: int, hero_at := Vector2(-10, 10), no_lattice := false) -
 	var w: World = s[0]
 	LensLab.hush(w, s[1])
 	if no_lattice:
-		LensLab.lens(w, s[1]).lat_phase = 9
+		LensLab.no_lattice(w, s[1])
 	LensLab.set_phase(w, s[1], phase)
 	w.step(InputFrame.new())
 	return s
@@ -92,20 +92,22 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	)
 	assert_eq([f.strip_step_ticks, f.strip_max], [30, 3])
 	assert_eq(
-		[
-			f.lat_phase,
-			f.lat_first_ticks,
-			f.lat_every_ticks,
-			f.lat_cast_ticks,
-			f.lat_ticks,
-			f.lat_min
-		],
-		[1, 600, 2700, 120, 600, 2],
-		"the Lattice's clock"
+		[f.lat_phase, f.lat_cast_ticks, f.lat_ticks, f.lat_min], [1, 120, 600, 2], "the Lattice"
 	)
 	assert_eq([f.strand_half_m, f.strand_hit, f.strand_lock_ticks], [0.3, 200, 30], "a strand")
-	assert_eq([f.orbit_step, f.orbit_min_m, f.orbit_max_m, f.calm_ticks], [3793, 6.0, 12.0, 180])
-	assert_eq(f.holds.size(), 7, "Gaze, Focus Beam, Dive and Prism Spiral (and their fast ones)")
+	assert_eq([f.orbit_step, f.orbit_min_m, f.orbit_max_m], [3793, 6.0, 12.0])
+	var bt := t.beats
+	var gaze := BossBeatKinds.ATTACK + t.attack_index(&"gaze")
+	var gaze_fast := BossBeatKinds.ATTACK + t.attack_index(&"gaze_fast")
+	assert_eq(Array(bt.order_of(0)), [], "phase 1 plays no beat")
+	assert_eq(
+		Array(bt.order_of(P2)), [BossBeatKinds.LENS_LATTICE, gaze], "then the Lattice, the Gaze"
+	)
+	assert_eq(
+		Array(bt.order_of(P3)), [gaze_fast, BossBeatKinds.LENS_LATTICE], "the fast Gaze first"
+	)
+	assert_eq([bt.first_of(P2), bt.calm_ticks, bt.gap_of(P2), bt.gap_of(P3)], [180, 180, 360, 360])
+	assert_eq(Array(bt.light[P2]), [t.attack_index(&"lens_flare")], "Lens Flare only beside them")
 	assert_eq(t.attacks[f.strand_cause].cause_key, &"CAUSE_HIVE_GLARE", "the recap")
 	assert_eq(t.attacks[f.strip_cause].cause_key, &"CAUSE_HIVE_FOCUS")
 	assert_null(ContentCompiler.compile_boss(repo.get_def(&"bosses", &"foundry"), repo).lens)
@@ -118,12 +120,11 @@ func test_the_rules_refuse_what_breaks_the_brief() -> void:
 		[{"nonsense": 1}, &"unknown_field"],
 		[{"feed_cut_permille": 600}, &"range"],
 		[{"lattice_cast_seconds": 0.2}, &"telegraph_short"],
-		[{"lattice_every_seconds": 12.0}, &"duration"],
 		[{"orbit_min_m": 13.0}, &"range"],
 		[{"strand_hit_permille": 500}, &"range"],
 		[{"split_attack": "petal_bloom"}, &"attacks"],
 		[{"strand_cause": "no_such_attack"}, &"attacks"],
-		[{"lattice_holds": "gaze"}, &"type"],
+		[{"beam_attacks": "focus_beam"}, &"type"],
 		[{"beam_attacks": ["no_such_beam"]}, &"attacks"],
 	]
 	for c: Array in cases:
@@ -133,6 +134,12 @@ func test_the_rules_refuse_what_breaks_the_brief() -> void:
 		def.lattice = f
 		var codes := def.validate().map(func(v: ValidationIssue) -> StringName: return v.code)
 		assert_true(codes.has(c[1]), "%s is refused (%s)" % [c[0], codes])
+	var early: BossDefinition = base.duplicate(true)
+	var beats: Dictionary = early.beats.duplicate(true)
+	beats["orders"] = [["lattice"], ["lattice", "gaze"], ["gaze_fast", "lattice"]]
+	early.beats = beats
+	var early_codes := early.validate().map(func(v: ValidationIssue) -> StringName: return v.code)
+	assert_true(early_codes.has(&"beats"), "no Lattice beat before its phase (%s)" % [early_codes])
 
 
 func test_no_lattice_state_in_the_first_phase() -> void:
@@ -328,13 +335,15 @@ func test_no_glass_before_the_last_phase() -> void:
 # --- the Lattice --------------------------------------------------------------------------------------------------
 
 
-func test_the_lattice_is_cast_on_its_clock_and_its_web_turns() -> void:
+func test_the_lattice_is_cast_as_its_beat_and_its_web_turns() -> void:
 	var s := _ready_lens(P2)
 	var w: World = s[0]
 	var i := _i(w, s[1])
 	var f := LensLab.lens(w, s[1])
-	var due := w.boss_fight.hl_due
-	assert_eq(due, w.tick - 1 + f.lat_first_ticks, "10 s into the phase")
+	var bt := LensLab.table(w, s[1]).beats
+	var due := w.boss_fight.beat_at
+	assert_eq(due, w.tick - 1 + bt.first_of(P2), "the phase's first beat, 3 s into it")
+	assert_eq(BossBeats.next_of(w, i, P2), BossBeatKinds.LENS_LATTICE)
 	var ids := _three(w, s[1])
 	var seq := _seq(w)
 	var web := _until_web(w, ids, PLACES)
@@ -391,7 +400,9 @@ func test_the_lattice_is_cast_on_its_clock_and_its_web_turns() -> void:
 			w.actors.state[w.actors.index_of(id)], EnemyAi.State.MOVE, "back to their own ways"
 		)
 	assert_eq(fs.hl_d_id.size(), 0)
-	assert_eq(fs.hl_due, due + f.lat_every_ticks, "the next 45 s after this one's cast")
+	var gaze := BossBeatKinds.ATTACK + LensLab.table(w, s[1]).attack_index(&"gaze")
+	assert_eq(BossBeats.next_of(w, i, P2), gaze, "the Gaze is the next beat")
+	assert_eq(fs.beat_at, end.tick + bt.calm_ticks, "after the calm (the first round has no gap)")
 
 
 func test_a_strand_costs_twenty_percent_at_most_twice_a_second() -> void:
@@ -439,31 +450,31 @@ func test_killing_a_drone_removes_its_two_strands_and_the_gap_stays() -> void:
 	assert_eq(JudgeLab.effects(w, BossLattice.STRAND_HIT, seq).size(), 0, "the gap is safe")
 
 
-func test_the_lattice_holds_the_attacks_it_may_not_use() -> void:
+func test_the_lattice_holds_all_but_lens_flare() -> void:
 	var s := _ready_lens(P2)
 	var w: World = s[0]
 	var i := _i(w, s[1])
 	var t := LensLab.table(w, s[1])
-	var f := LensLab.lens(w, s[1])
 	var ids := _three(w, s[1])
 	assert_true(_until(w, func() -> bool: return BossLattice.busy(w), 900), "the cast begins")
-	for stage in 2:
-		for id: StringName in [&"gaze", &"focus_beam", &"focus_beam_3", &"dive", &"prism_spiral"]:
+	var held: Array[StringName] = [
+		&"gaze", &"focus_beam", &"focus_beam_3", &"dive", &"prism_spiral", &"petal_bloom"
+	]
+	for stage in 3:
+		for id: StringName in held:
 			assert_false(BossLens.may_use(w, i, t.attacks[t.attack_index(id)]), "%s held" % id)
-		for id: StringName in [&"petal_bloom", &"lens_flare", &"split"]:
-			assert_true(BossLens.may_use(w, i, t.attacks[t.attack_index(id)]), "%s allowed" % id)
+		assert_true(BossLens.may_use(w, i, t.attacks[t.attack_index(&"lens_flare")]), "Lens Flare")
 		var b := BossAi.entry_of(w, i)
 		assert_eq(BossLens.unless_held(w, b, t.attack_index(&"focus_beam")), -1, "no punish beam")
 		assert_eq(BossLens.unless_held(w, b, t.attack_index(&"dive")), -1, "no dive")
 		if stage == 0:
 			assert_not_null(_until_web(w, ids, PLACES), "and through the web")
-	assert_true(_until(w, func() -> bool: return not BossLattice.busy(w), 700))
-	assert_true(BossLens.may_use(w, i, t.attacks[t.attack_index(&"focus_beam")]), "after it")
-	assert_false(
-		BossLens.may_use(w, i, t.attacks[t.attack_index(&"gaze")]), "the Gaze waits its calm"
-	)
-	LensLab.idle(w, f.calm_ticks)
-	assert_true(BossLens.may_use(w, i, t.attacks[t.attack_index(&"gaze")]), "then it may")
+		elif stage == 1:
+			assert_true(_until(w, func() -> bool: return not BossLattice.busy(w), 700))
+			LensLab.idle(w, 2)  # And in the calm after it
+	LensLab.idle(w, t.beats.calm_ticks)
+	var gaze := BossBeatKinds.ATTACK + t.attack_index(&"gaze")
+	assert_eq(w.boss_fight.beat_run, gaze, "then the Gaze, the next beat")
 
 
 func test_with_too_few_drones_the_split_comes_first() -> void:
@@ -515,7 +526,7 @@ func _rhythm(phase: int, ticks: int, seed_value: int) -> Dictionary:
 	var s := LensLab.fight(Vector2(-8, 0), Vector2(4, 0), seed_value)
 	var w: World = s[0]
 	LensLab.set_phase(w, s[1], phase)
-	var calm := LensLab.lens(w, s[1]).calm_ticks
+	var calm := LensLab.table(w, s[1]).beats.calm_ticks
 	var out := {"lattice": 0, "gaze": 0, "lattices": 0, "gazes": 0, "overlap": 0, "short_calm": 0}
 	var was_l := false
 	var was_g := false
@@ -573,7 +584,9 @@ func test_the_lattice_and_the_gaze_never_meet_over_long_fights() -> void:
 		assert_eq(r["overlap"], 0, "phase %d: never together" % (phase + 1))
 		assert_eq(r["short_calm"], 0, "phase %d: 3 s of calm between them" % (phase + 1))
 		if phase > 0:
-			assert_gte(r["lattices"], 4, "phase %d: a Lattice every 45 s" % (phase + 1))
+			assert_gte(
+				r["lattices"], 4, "phase %d: a Lattice every round of its order" % (phase + 1)
+			)
 
 
 func test_a_fight_is_deterministic() -> void:

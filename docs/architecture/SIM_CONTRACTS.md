@@ -2651,9 +2651,12 @@ pick and the pieces' own spots draw a stream (`ai`). No native change.
 - **The hold.** From the tick one may be cast until it ends, `BossRemembered.think` (BossAi.think, after
   `BossNemesis.think`) keeps the body's cooldown at least 1, so it starts no attack of its own; its dash between
   moves stays (the quake asks for it). `FinalPace.advance`: while a mechanic is cast or runs, or the next tick is less
-  than `calm_ticks` after one ended (`holds_window`), a window that would begin its warning on the next tick waits:
-  `fl_delay` += 1 (the window's clock subtracts `fl_delay` where it subtracted `ip_total`), so every later window moves
-  by as much. Never a mechanic during a window or its warning (a 4-minute scripted fight checks it every tick).
+  than `calm_ticks` after one ended (`holds_window`), a window whose warning would begin within the next
+  `FREEZE_CAP_TICKS + 1` ticks waits: `fl_delay` grows until it begins later than that (the window's clock subtracts
+  `fl_delay` where it subtracted `ip_total`), so every later window moves by as much. The margin is for hit-stop: a
+  frozen tick runs the clock on without this check, at most `FREEZE_CAP_TICKS` (8) of them in a row; with a one-tick
+  margin a warning crept in through them, mid-mechanic. Never a mechanic during a window or its warning (a 4-minute
+  scripted fight and 200 bot fights, `test_boss_beats.gd`, check it every tick).
 - **Time Wave** (`FallenTime`). As it begins the hero's weapon loses `time_cut` per mille (`BossSlow.apply`, owned by
   The Fallen; event `time_wave`) and `BossTime.place_orbs` places `time.orb_count` hour orbs (`BossPickups`, each
   `time.orb.amount`, radius `time.orb.radius_m`, life `time_ticks`) inside `inner_of`, `time.orb_gap_m` from the hero
@@ -2844,10 +2847,10 @@ as before.
   oldest first. A hero whose body touches one loses `strip_damage` HP (`BossAi.powered`) every `strip_step_ticks`, as
   a DoT step whose hurt invulnerability is neither needed nor given (SafeArea's STEP, a flat amount). The death recap
   names `strip_cause` (`focus_beam`, CAUSE_HIVE_FOCUS); effect `lens_glass`.
-- **The Lattice** (from `lat_phase`). Due `lat_first_ticks` (10 s) after the first tick the boss stands in a phase,
-  then `lat_every_ticks` (45 s) after each cast began. It is cast only while the boss is between attacks (MOVE: an
-  attack under way finishes first), not kneeling, not winding up or burning a Gaze, more than `calm_ticks` after the
-  Gaze's last such tick, and with `lat_min` drones alive. The cast (`lat_cast_ticks`, 2 s) draws its turn (+1 or -1)
+- **The Lattice** (from `lat_phase`). A beat of the boss's rhythm (`BossBeats`, kind `BossBeatKinds.LENS_LATTICE`;
+  `data/bosses/hive_lens.tres` `beats`: phase 2 Lattice then Gaze, phase 3 fast Gaze then Lattice, the first 3 s
+  into the phase, a 3 s calm after each, a 6 s gap after the first round). It is cast only while the boss is between
+  attacks (MOVE: an attack under way finishes first), not kneeling, and with `lat_min` drones alive. The cast (`lat_cast_ticks`, 2 s) draws its turn (+1 or -1)
   from the ai stream. At its end, with fewer than `lat_min` drones alive, no web rises (END amount 0); else the web
   stands `lat_ticks` (10 s): the drones alive, in the order of their angle round the boss (ties by id), go into
   `BossLattice.ORBIT` (11, a script row: the native kernels skip a row in that state or past it, and
@@ -2860,12 +2863,11 @@ as before.
   segment pays `strand_hit` per mille of max HP (SafeArea ONCE: armour and the dash's invulnerability apply) and no
   strand hurts it again for `strand_lock_ticks`. The death recap names `strand_cause` (`lens_flare`,
   CAUSE_HIVE_GLARE); effect `lens_strand`. A gate or the end of the fight ends the web; the drones go back to MOVE.
-- **One big mechanic at a time.** While a Lattice is cast or stands the boss starts none of `holds`
-  (`BossLens.may_use` in `BossAi._choose`, chained before the Siege Engine's; `BossLens.unless_held` on the punish and
-  the gap-closer): the Gaze, the Focus Beams, the dive and the Prism Spirals; the Petal Bloom, the Lens Flare and the
-  split stay. A Gaze starts only with no Lattice cast or standing, at least `calm_ticks` after the last one ended, and
-  when the next is not due before the Gaze's windup, its active time and `calm_ticks` have passed. So the two never
-  overlap and at least 3 s of calm separates them.
+- **One big mechanic at a time.** The shared rhythm holds: from the tick a beat is due to the end of the calm after it
+  the boss starts only Lens Flare (the light attack); while the Lattice is due, nothing (the split it needs comes
+  through `BossTide.due`). Beside it, from `strip_phase` no Focus Beam starts when the Lattice is the next beat and
+  due before the beam's windup, its active time and `strip_ticks` have passed (`BossLens.may_use` in
+  `BossAi._choose`; `BossLens.unless_held` on the punish and the gap-closer), so no burnt glass lies under the web.
 - **Fight end.** With the hero dead or outside the room (checked before and after the tick's lattice work) the web
   ends and the glass goes (`BossLens.cancel`; the feeding stays with the drones); with the boss gone everything goes
   (`on_boss_gone`, `BossFightStore.clear_lens`).
@@ -2879,7 +2881,8 @@ as before.
 - **Reads.** `WorldReader.boss_lens()`: `boss`, `drones` ([{`id`, `position`}], those that feed it), `taken`, `cut`,
   `cuts`, `resend_in` (-1 none counting), `lattice` ({} or `casting` 0..1000 or -1, `cast_left`, `running`, `left`,
   `spin`, `half_width`, `strands` ([{`from`, `to`, `a`, `b`}]: the actor ids at its ends, the boss's own at the boss),
-  `drones` (the web's, in order)), `lattice_in` (-1 not in its phase), `gazing`, `calm_left`, `glass` ([{`from`,
+  `drones` (the web's, in order)), `lattice_in` (-1 unless the Lattice is the rhythm's next beat), `gazing`,
+  `calm_left` (the rhythm's calm), `glass` ([{`from`,
   `to`, `half_width`, `left`, `progress`}]).
 
 ## 11. Scaling and threat

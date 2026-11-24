@@ -133,13 +133,8 @@ static func advance(w: World, i: int, t: BossTable) -> void:
 		var rate := rate_milli(a.max_hp[i], t, ease_permille(w))
 		f.pace_budget = mini(f.pace_budget + rate, rate * maxi(1, t.pace_burst_ticks))
 	if t.mimic and t.window_ticks > 0:
+		_wait_for_remembered(w, t)
 		_cue(w, i, t)
-		if (
-			BossRemembered.holds_window(w)
-			and window(w) == Mimic.OFF
-			and window_at(w, w.tick + 1) != Mimic.OFF
-		):
-			w.boss_fight.fl_delay += 1  # The next warning waits for the remembered mechanic and its calm
 
 
 ## The bucket's gain a tick (× 1000) for a body of `max_hp`.
@@ -179,14 +174,7 @@ static func window_at(w: World, tick: int) -> int:
 	var i := FinalBoss.body_index(w)
 	if i < 0 or w.actors.dead[i] == 1 or w.actors.state[i] == EnemyAi.State.SPAWN:
 		return Mimic.OFF
-	var u := (
-		tick
-		- f.phase_tick
-		- w.boss_fight.fl_delay
-		- w.tuning.boss_intro_ticks
-		- t.window_first_ticks
-		+ t.window_warn_ticks
-	)
+	var u := _since(w, t, tick)
 	if u < 0:
 		return Mimic.OFF
 	var c := u % maxi(1, t.window_every_ticks)
@@ -195,6 +183,30 @@ static func window_at(w: World, tick: int) -> int:
 	if c < t.window_warn_ticks + t.window_ticks:
 		return Mimic.ON
 	return Mimic.OFF
+
+
+## Ticks into the windows' cycle at `tick` for table t (the first warning at 0; negative before it).
+static func _since(w: World, t: BossTable, tick: int) -> int:
+	return (
+		tick
+		- w.final_fight.phase_tick
+		- w.boss_fight.fl_delay
+		- w.tuning.boss_intro_ticks
+		- t.window_first_ticks
+		+ t.window_warn_ticks
+	)
+
+
+## While a remembered mechanic is cast or runs, or its calm lasts, the next warning waits: the windows' clock
+## (fl_delay) keeps it more than FREEZE_CAP_TICKS ahead. A hit-stop's frozen ticks run the tick on without this check
+## (at most FREEZE_CAP_TICKS of them between two checks), so a warning held only a tick ahead would show through them.
+static func _wait_for_remembered(w: World, t: BossTable) -> void:
+	var look := w.tick + SimTick.FREEZE_CAP_TICKS + 1
+	if not BossRemembered.holds_window(w) or window_at(w, look) != Mimic.WARN:
+		return
+	var c := _since(w, t, look) % maxi(1, t.window_every_ticks)
+	if c <= SimTick.FREEZE_CAP_TICKS:  # A warning that began before the hold is not put back
+		w.boss_fight.fl_delay += c + 1
 
 
 ## True when the mimic body copies the build now: in a window, or always when its table has no windows.
@@ -229,14 +241,7 @@ static func window_clock(w: World) -> Array[int]:
 	var t := table(w)
 	if t == null or not t.mimic or t.window_ticks <= 0 or f.shatter_t > 0:
 		return [0, 0]
-	var u := (
-		w.tick
-		- f.phase_tick
-		- w.boss_fight.fl_delay
-		- w.tuning.boss_intro_ticks
-		- t.window_first_ticks
-		+ t.window_warn_ticks
-	)
+	var u := _since(w, t, w.tick)
 	if u < 0:
 		return [-u, t.window_first_ticks - t.window_warn_ticks]
 	var every := maxi(1, t.window_every_ticks)

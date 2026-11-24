@@ -114,3 +114,104 @@ No golden file changed. The state hash of a boss fight that runs a rhythm change
 - New bots for the Gatekeeper and the Brood Mother (§5): NOT YET RUN.
 - The reachable e2e that reads the beat order from `main.tscn` (§5): NOT YET RUN.
 - Whether the fights read as one beat at a time, and feel good: `OWNER ONLY`.
+
+## Part three: Hive Lens, Hollow Crown, The Fallen (R18 to R24)
+
+**Builds.** Branch `v0125-beats3`, from `5c94fbd9`. Machine: the owner's PC, Windows, Godot 4.7.2,
+`--headless --fixed-fps 60`, native debug library. Other agents were using the PC, so the times are not timing
+evidence. The commits are named in PROGRESS by the lead (the SHAs are in the agent's report).
+
+**Built.**
+
+- **Hive Lens, R18 and R19.** The Lattice is a beat kind of the shared scheduler (`BossBeatKinds.LENS_LATTICE`, a
+  named beat `lattice` in `data/bosses/hive_lens.tres` `beats`). Phase 2 plays Lattice then Gaze, phase 3 the fast
+  Gaze then Lattice (the Gaze as an ATTACK beat), the first 3 s into the phase, a 3 s calm, a 6 s gap after the first
+  round (OQD2). The only light attack is Lens Flare. The Lattice's own clock is gone: `lattice_first_seconds`,
+  `lattice_every_seconds`, `calm_seconds`, `lattice_holds`, `hl_phase`, `hl_due`, `hl_end`, `hl_gaze_end`. From the
+  glass's phase no Focus Beam starts if the Lattice is due before the beam and its 6 s of glass are over (OQD3).
+  R20 is kept.
+- **Hollow Crown, R21 and R22.** Kept. The Prism's rotation stays her own (OQD7). No code changed.
+- **The Fallen, R23.** The cause was **hit-stop**, not the HP-gate cast. `World._step` returns early on a frozen tick
+  (`freeze_ticks > 0`). `w.tick` still counts on, so the window's clock (a pure function of the tick) moves too. But
+  `FinalPace.advance`, where the window waits for a remembered mechanic, does not run. The wait kept the warning
+  one tick ahead, so the frozen ticks of a hit let it in mid-mechanic. Probe (`build/probe/test_fallen_probe.gd`,
+  not committed; the ignores bot of `test_fallen_bots.gd`, Gun and Blade, seeds 5 to 7, the full fight), ticks with a
+  mechanic and a window or warning at once:
+
+```
+before: gun 5: 0, gun 6: 16, gun 7: 564, blade 5: 113, blade 6: 622, blade 7: 601
+one-tick catch-up: 0, 4, 4, 14, 44, 40
+FREEZE_CAP_TICKS + 1 margin (built): 0, 0, 0, 0, 0, 0
+```
+
+  The first fix (put back a warning that crept in) still let up to 8 frozen ticks of warning show. The built fix keeps
+  the warning more than `FREEZE_CAP_TICKS` (8) ticks ahead while the mechanic holds it. The window and the mechanics
+  were not put on the shared scheduler (OQD6). R24 is kept.
+
+### Tests (`test_boss_beats.gd`, Seeds.count(1000) = 200)
+
+The Lens runs 30 s a seed, phases 2 and 3 in turn. The Fallen runs 30 s a seed, Gun and Blade in turn, from just above
+its 66 % or 33 % gate. `first` is [seeds it came in, earliest, median, latest] tick into the phase.
+
+```
+    hive_lens beats: 200 seeds x 1800 ticks, phases [1, 2]: { "overlaps": 0, "heavy_in_hold": 0, "broken": 0, "beats": { "lattice": 121772, "gaze": 31598, "gaze_fast": 79542 }, "first": { "lattice": [200, 227, 1218, 1222], "gaze": [100, 1155, 1155, 1159], "gaze_fast": [200, 286, 1751, 1769] } }
+    fallen beats: 200 seeds x 1800 ticks: { "overlaps": 0, "windows": 200, "mechanics": 200, "gate_casts": 200, "kinds": { 1: 48, 3: 52, 2: 47, 4: 53 } }
+Tests 1 / Passing 1 (the Lens, after the fix below); the full file: 7 tests, the other 6 passing
+```
+
+`broken` also counts a web rising over burnt glass and a Focus Beam started under R18's rule: 0. The first run of the
+Lens test counted 100 `heavy_in_hold`. All of them came at the phase-3 kneel's entry attack, in phase-2 seeds that
+crossed into phase 3. The test compared against the seed's first phase. It now reads the boss's phase. This is a test
+fix; nothing in the sim changed.
+
+**Every mechanic in a short fight: NOT MET for the Hive Lens.** In phase 2 the Lattice comes at 3.8 s (median), the
+Gaze at 19.3 s. In phase 3 the fast Gaze comes at 4.8 s, the Lattice at 20.3 s. Step 29's shortest Blade phases are
+about 10 to 13 s, so a fast kill sees only the first beat of each phase. The audit's order with a 12 s Lattice and a
+12 s Gaze cannot fit both. Not retuned (OQD5).
+
+### Bots (asserts not edited; NOT MET as printed)
+
+```
+LENSBOT| weapon=gun over 3 seeds: plays { "ticks": 15337, "hp_lost": 2898, "strand": 0, ... }, ignores { "ticks": 15559, "hp_lost": 3230, "strand": 40, ... }
+LENSBOT| weapon=blade over 3 seeds: plays { "ticks": 8692, "hp_lost": 705, "strand": 45, ... }, ignores { "ticks": 7576, "hp_lost": 723, "strand": 120, ... }
+    [Pending]:  NOT MET, ignoring is 20 % slower or costs 30 % more HP: gun: ignoring took 15559 ticks and 3230 HP, playing 15337 ticks and 2898 HP; blade: ignoring took 7576 ticks and 723 HP, playing 8692 ticks and 705 HP
+FALLENBOT| weapon=gun over 3 seeds: plays { "ticks": 18946, "hp_lost": 4700, ... }, ignores { "ticks": 20762, "hp_lost": 5574, ... }
+FALLENBOT| weapon=blade over 3 seeds: plays { "ticks": 13505, "hp_lost": 3726, ... }, ignores { "ticks": 14453, "hp_lost": 4068, ... }
+    [Pending]:  NOT MET, ignoring is at least 10 % slower or costs at least 30 % more HP: gun: ignoring took 20762 ticks and lost 5574 HP (340 to the mechanics), playing 18946 ticks, 4700 HP (166); blade: ignoring took 14453 ticks and lost 4068 HP (210 to the mechanics), playing 13505 ticks, 3726 HP (84)
+    [Pending]:  NOT MET, a card is taken in every fight: none in gun seed 5, gun seed 6, gun seed 7, blade seed 5, blade seed 6, blade seed 7
+```
+
+Batch run: `test_lens_lattice`, `test_lens_bots`, `test_lens_views`, `test_fallen_remembered`, `test_fallen_bots`,
+`test_fallen_theft`, `test_final_pace`, `test_prism`, `test_prism_last`, `test_colossus`, `test_nemesis`,
+`test_final_boss`. Result: `Tests 182, Passing 177, Failing 2` (and the pending NOT MET lines). The two failing tests
+are about pace and HP numbers that this part did not touch:
+
+```
+[Failed]: [40.1] expected to be >= than [40.128]:  absurd blade (Chain Blast + Double Slash + On Hit x2 Lv 5, loop 3), seed 23, body 0: never under 40.1 s (40.1 s)   (test_final_pace.gd:138, body 0 = the Colossus)
+[Failed]: [3465] expected to equal [3938]:  120 s × sqrt(30 / 100), in ticks (the integer root: 0.547)   (test_prism.gd:565; 3465 = 3938 × 0.88)
+[Failed]: [1657] expected to equal [1883]   (test_prism.gd:569)
+```
+
+3465 is 3938 × 0.88, which matches step 29's 12 % cut of the pace. Body 0 is the Colossus, which has no mimic windows.
+They were not run on the base: NOT YET RUN there.
+
+Reachable: `tests/e2e/test_e2e_boss_signatures_2.gd` (the Lens's Gaze, feeding and Lattice drawn in `main.tscn`): `Tests 5, Passing 5`.
+
+Goldens, content and arch: `-gdir=res://tests/golden,res://tests/content,res://tests/arch`: `Tests 195, Passing 195`.
+No golden file changed. The state hash of a Hive Lens fight and of a Fallen fight with hit-stop changed, on purpose (the
+Lens's `beat_*` block replaces `hl_phase`/`hl_due`/`hl_end`/`hl_gaze_end`; the Fallen's `fl_delay` grows sooner).
+
+### Tests changed on purpose
+
+- `test_lens_lattice.gd`:
+  - The data test reads the beat order, not the Lattice's own clock.
+  - The rules test drops the removed keys and adds "no Lattice beat before its phase".
+  - "cast on its clock" became "cast as its beat": due 3 s in, then the Gaze next after the calm.
+  - The hold test: Petal Bloom is now held too, Lens Flare alone allowed, and the Gaze follows as the beat.
+  - The rhythm test reads the calm from the beats.
+- `LensLab.no_lattice` also takes the rhythm away (used by `test_lens_lattice` and `test_lens_views`).
+
+### Not done in this part
+
+- The reachable e2e reading the beat order from `main.tscn` (§5): NOT YET RUN.
+- Whether these fights read as one beat at a time and feel good: `OWNER ONLY`.
