@@ -199,7 +199,7 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
 | Q12a | The threat line: show the curses as text or as icons? | Small icons after the red "Threat" |
 | Q16a | The heat glow: does "19%" mean the 90 % threshold? | 90 % |
 | Q19a | The Siege rage: what does "faster and does more things" mean in numbers? | +30 % speed, light attacks with no gap, big beats still apart |
-| Q45a | The Godot logo at start-up: keep it, show the game's own splash, or none? | A plain dark splash in the game's colours |
+| Q45a | The Godot logo at start-up: keep it, show the game's own splash, or none? | A plain dark splash in the game's colours. **Settled 2026-11-24:** the owner asked whether the splash usually shows who made the game and thought of making a studio name and logo; the lead suggested the game's title now and a studio card later, which the owner took. The splash is a plain dark screen with the "Zero Depth" title; a studio card comes when the owner has one. |
 | — | P11 tuning: the measured table goes to the owner before any change | — |
 
 ### The owner's answers (2026-11-24)
