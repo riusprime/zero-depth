@@ -127,3 +127,31 @@ func test_continue_rebuilds_the_saved_affinity() -> void:
 	assert_eq(cont.world.affinity.ward, 0, "and the ward as it was saved")
 	assert_eq(cont.world.affinity.ward_tick, 77)
 	assert_eq(cont.world.state_hash(), plan.world.state_hash(), "the saved floor, exactly")
+
+
+func test_the_wardrobe_showcase_previews_every_robe_and_equips_only_owned_ones() -> void:
+	var p := ProfileStore.new("")
+	for r: RobeDefinition in Wardrobe.robes(_repo):
+		var s := Wardrobe.showcase(p, r)
+		assert_eq(s["equip"], r.free, "%s: equipped only when owned (free here)" % r.id)
+		assert_eq(s["silhouette"], r.epic, "%s: only an epic robe not owned is a silhouette" % r.id)
+	var night: RobeDefinition = _repo.get_def(&"robe", &"night")
+	assert_eq(Wardrobe.showcase(p, night)["name"], night.name_key, "a colour robe keeps its name")
+	Wardrobe.unlock_robe(p, &"night")
+	assert_true(Wardrobe.showcase(p, night)["equip"], "bought: it equips")
+
+
+func test_both_epic_robes_are_hidden_silhouettes_until_owned() -> void:
+	var p := ProfileStore.new("")
+	for id: StringName in [&"fallen", &"divine"]:
+		var def: RobeDefinition = _repo.get_def(&"robe", id)
+		var s := Wardrobe.showcase(p, def)
+		assert_true(s["silhouette"], "%s: a black silhouette" % id)
+		assert_eq(s["name"], Wardrobe.HIDDEN_NAME, "%s: named ???" % id)
+		assert_false(s["equip"], "%s: not equipped" % id)
+		Wardrobe.unlock_robe(p, id)
+		s = Wardrobe.showcase(p, def)
+		assert_false(s["silhouette"], "%s owned: previews normally" % id)
+		assert_eq(s["name"], def.name_key, "%s owned: its own name" % id)
+		assert_true(s["equip"], "%s owned: equips" % id)
+	assert_false(Wardrobe.showcase(p, null)["equip"], "no robe: nothing to equip")

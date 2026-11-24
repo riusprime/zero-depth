@@ -142,33 +142,76 @@ func test_the_hub_hero_wears_the_wardrobe_choice() -> void:
 		assert_eq((robe.material_override as StandardMaterial3D).albedo_color, v.avatar.cloak_color)
 
 
-func _panel(unlocked: Array[bool]) -> WardrobePanel:
-	var p := WardrobePanel.new(
-		Wardrobe.robes(_repo), unlocked, &"cream", Wardrobe.affinities(_repo), &"none"
-	)
+## The panel as the hub builds it: a fresh profile's showcases, the real looks.
+func _panel() -> WardrobePanel:
+	var profile := ProfileStore.new("")
+	var robes := Wardrobe.robes(_repo)
+	var shows: Array = []
+	for r: RobeDefinition in robes:
+		shows.append(Wardrobe.showcase(profile, r))
+	var p := WardrobePanel.new(robes, shows, &"cream", Wardrobe.affinities(_repo), &"none")
+	p.look_of = func(id: StringName, aff: StringName) -> Dictionary:
+		return Wardrobe.look(_repo, _repo.get_def(&"robe", id), aff)
 	add_child_autofree(p)
 	return p
 
 
-func test_the_wardrobe_panel_picks_a_robe_and_an_affinity() -> void:
-	var p := _panel([true, true, false, false, false, false])
+func test_the_wardrobe_panel_previews_a_robe_and_equips_it_on_confirm() -> void:
+	var p := _panel()
 	var got := []
 	p.picked.connect(func(r: StringName, a: StringName) -> void: got.append([r, a]))
+	var ash: RobeDefinition = _repo.get_def(&"robe", &"ash")
+	assert_eq(p.preview.slot, RobePreview.Slot.WORN, "Cream, worn, is shown first")
 	p.robe_cycler.step(1)
-	assert_eq(got.back(), [&"ash", &"none"], "Ash is worn")
+	assert_eq(p.preview.avatar.cloak_color, ash.cloak, "moving to Ash previews it")
+	assert_eq(p.preview.slot, RobePreview.Slot.OPEN, "owned, not worn: an open slot")
+	assert_true(got.is_empty(), "moving only previews: nothing worn")
+	p.equip_focused()
+	assert_eq(got.back(), [&"ash", &"none"], "the confirm wears Ash")
+	assert_eq(p.preview.slot, RobePreview.Slot.WORN, "the slot fills")
 	p.robe_cycler.step(1)
-	assert_eq(got.size(), 1, "Night is locked: nothing worn")
-	assert_true(p.lock_note.visible, "and the panel says so")
-	assert_true(p.robe_cycler.text.contains(tr("WARDROBE_LOCKED")))
+	var night: RobeDefinition = _repo.get_def(&"robe", &"night")
+	assert_eq(p.preview.avatar.cloak_color, night.cloak, "Night previews though it isn't owned")
+	assert_eq(p.preview.slot, RobePreview.Slot.LOCKED, "with a padlock")
+	assert_true(p.lock_note.visible, "and the shop's note")
+	p.equip_focused()
+	assert_eq(got.size(), 1, "Night is locked: the confirm wears nothing")
+	assert_eq(p.worn_robe, &"ash")
 	p.affinity_cycler.step(1)
 	assert_eq(got.back(), [&"ash", &"ember"], "the worn robe stays Ash; Ember picked")
 	assert_true(p.desc.text.contains(tr("AFFINITY_EMBER_DESC")), "its gain")
 	assert_true(p.desc.text.contains(tr("AFFINITY_EMBER_COST")), "and its trade-off")
 
 
+func test_the_wardrobe_shows_the_locked_epic_robes_as_black_silhouettes() -> void:
+	ElementLooks.set_energy(&"")
+	var p := _panel()
+	for id: String in ["fallen", "divine"]:
+		while p.robe_cycler.value() != id:
+			p.robe_cycler.step(1)
+		assert_eq(p.robe_cycler.shown_word(), tr("ROBE_HIDDEN"), "%s: listed as ???" % id)
+		assert_true(p.preview.silhouette, "%s: a silhouette" % id)
+		assert_not_null(p.preview.avatar.epic, "%s: in its own epic shape" % id)
+		await get_tree().process_frame
+		for m: Node in p.preview.avatar.find_children("*", "GeometryInstance3D", true, false):
+			var mat := (m as GeometryInstance3D).material_override as StandardMaterial3D
+			assert_true(
+				mat != null and mat.albedo_color == Color.BLACK, "%s: %s black" % [id, m.name]
+			)
+			if mat == null or mat.albedo_color != Color.BLACK:
+				break
+		assert_eq(p.preview.slot, RobePreview.Slot.LOCKED, "%s: padlocked" % id)
+	assert_ne(
+		ElementLooks.player_energy(), ElementLooks.FALLEN_CORE, "the preview leaves the shots alone"
+	)
+	p.robe_cycler.step(1)
+	assert_false(p.preview.silhouette, "the next robe is lit again")
+	assert_null(p.preview.avatar.epic, "in its own shape")
+
+
 func test_the_wardrobe_panel_reads_in_spanish() -> void:
 	TranslationServer.set_locale("es")
-	var p := _panel([true, true, false, false, false, false])
+	var p := _panel()
 	p.affinity_cycler.step(5)
 	assert_true(p.affinity_cycler.text.contains("Guardián"), "the affinity's name in Spanish")
 	assert_true(p.desc.text.contains("Una guarda bloquea"), "its line in Spanish")

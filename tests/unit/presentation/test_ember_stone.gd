@@ -147,13 +147,7 @@ func test_every_menu_wears_astral() -> void:
 		EndPanel.new(false, 0),
 		HubPauseMenu.new(),
 		ProgressionPanel.new(MetaProgress.wares(repo), [] as Array[bool], 0, false),
-		WardrobePanel.new(
-			Wardrobe.robes(repo),
-			[true] as Array[bool],
-			&"cream",
-			Wardrobe.affinities(repo),
-			&"none"
-		),
+		WardrobePanel.new(Wardrobe.robes(repo), [], &"cream", Wardrobe.affinities(repo), &"none"),
 		OptionsMenu.new(ProfileStore.new("")),
 		CreditsView.new(repo.get_def(&"credits", &"main"), repo.get_def(&"licences", &"generated")),
 	]:

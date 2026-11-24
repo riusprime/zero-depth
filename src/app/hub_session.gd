@@ -236,19 +236,26 @@ func look() -> Dictionary:
 	)
 
 
-## The Wardrobe's panel; each pick is worn at once and kept in the profile (written when it closes).
+## The look of robe `id` with `affinity` (the Wardrobe's preview, worn or not).
+func _robe_look(id: StringName, affinity: StringName) -> Dictionary:
+	return Wardrobe.look(repo, repo.get_def(&"robe", id), affinity)
+
+
+## The Wardrobe's panel; each equip is worn at once and kept in the profile (written when it closes). Its stage
+## previews each robe with the look the run would give it.
 func open_wardrobe() -> void:
 	var robes := Wardrobe.robes(repo)
-	var unlocked: Array[bool] = []
+	var shows: Array = []
 	for r: RobeDefinition in robes:
-		unlocked.append(Wardrobe.robe_unlocked(profile, r))
+		shows.append(Wardrobe.showcase(profile, r))
 	var p := WardrobePanel.new(
 		robes,
-		unlocked,
+		shows,
 		Wardrobe.worn_robe(repo, profile).id,
 		Wardrobe.affinities(repo),
 		Wardrobe.chosen_affinity(repo, profile)
 	)
+	p.look_of = _robe_look
 	p.picked.connect(
 		func(robe: StringName, affinity: StringName) -> void:
 			Wardrobe.set_robe(profile, robe)
