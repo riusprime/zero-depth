@@ -141,3 +141,12 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   OQB4, OQE1 and OQC3 became step 30g, which is being built. The owner: "Wait until it's done" before their folder
   moves to this branch. Still to do: 30g, seams on the whole branch, the shot tour, the push, the PR's full suite,
   `MIN_TEST_COUNT` from it, and the Windows export.
+- 2026-11-24: **Seams on `daa8953a`** (the whole branch, lead worktree, owner's PC): **757 of 762, 1,436 s, exit 1.**
+  The four failures:
+  - `test_world_snapshot`: `BossBeatTable` was missing from the snapshot's loadout classes. A real bug, now fixed.
+  - `test_boss_pace`: the expected count of big attacks went 17 → 14, since the Brood's three attacks are medium
+    on purpose (OQG1).
+  - `test_e2e_codex`: the role word now precedes the tier.
+  - `test_training_room`: the known headless "Parameter t is null" flake.
+
+  The fix (this commit's parent) re-ran those four files: **32 of 32, exit 0**, and the flake did not repeat.
