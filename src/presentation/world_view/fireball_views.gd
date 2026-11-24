@@ -848,7 +848,7 @@ func _pack_shot(
 		var node := pack_fx.spawn(pid, at, scale_f, colors, 0.0)
 		if node == null:
 			return false
-		FireballPack.keep_playing(node, node.scale.x)
+		FireballPack.keep_playing(node, node.scale.x, FireballPack.TRAIL_LIFE.get(key, 1.0))
 		for part: String in CandidateLooks.bolt_hide(key, PACK_HIDE.get(key, [])):
 			var child := node.get_node_or_null(part) as Node3D
 			if child != null:

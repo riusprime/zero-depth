@@ -68,6 +68,9 @@ const BUBBLE_TICKS := 70.0
 ## puffs ~0.85 m spread ~0.55 m round the feet, about twice the body across. MIST_LIFT (per unit of the mist's scale,
 ## the scene's emission half-height) sets the cloud on the floor: the small puffs no longer reach above it from below.
 const FLAME_PER_M := 0.8
+## The most a burning body's flame scene is scaled (its smoke rose far over a big body); its stacks are already held
+## to VfxLayer.BURN_STACKS_SHOWN by the caller. A starting value (it was 1.8).
+const FLAME_MAX := 1.1
 const MIST_PER_M := 0.7
 const MIST_LIFT := 1.0
 ## The element each effects kind is drawn in (the pack's effects take ElementLooks' colours).
@@ -346,8 +349,14 @@ func front(p: Vector3, d: float) -> Vector3:
 ## Burn: small flames on the body, one of three scenes by enemy. `p` the feet, `top` the body's height.
 func burn(p: Vector3, r: float, stacks: int, sd: int, top: float) -> bool:
 	var id: StringName = BURNS[absi(sd) % BURNS.size()]
-	var size := clampf(top * FLAME_PER_M * (0.85 + 0.08 * stacks), 0.5, 1.8)
+	var size := burn_size(top, stacks)
 	return status_holds.touch(skey(sd, 1), id, &"status", front(p, r * 0.9), size) != null
+
+
+## The burn flame scene's scale on a body `top` m tall with `stacks` burn stacks (held to FLAME_MAX).
+static func burn_size(top: float, stacks: int) -> float:
+	var shown := mini(stacks, VfxLayer.BURN_STACKS_SHOWN)
+	return clampf(top * FLAME_PER_M * (0.85 + 0.08 * shown), 0.5, FLAME_MAX)
 
 
 ## Poison: a stink cloud at the body and now and then a bubble.
