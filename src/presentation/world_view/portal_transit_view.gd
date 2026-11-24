@@ -79,6 +79,9 @@ const LIGHT_ENERGY := 6.0
 ## The screen flash at its peak (alpha), and the reduced-motion fade colour.
 const SCREEN_FLASH := 0.35
 const FADE_COLOR := Color(0.0, 0.0, 0.0)
+## The coloured screen tints (flash, arrival wash) are drawn at this share of their strength (18 % softer), so the
+## whole map is not drowned in violet. The black reduced-motion fade is not a tint and keeps its full alpha.
+const TINT_SCALE := 0.82
 
 const COLUMN_SHADER := """
 shader_type spatial;
@@ -247,7 +250,7 @@ func _enter(reader: WorldReader, node: Node3D, avatar: Node3D) -> void:
 	light.position = at
 	light.light_color = _flash
 	_set_light(LIGHT_ENERGY * f)
-	_set_overlay(_flash.lightened(0.5), SCREEN_FLASH * f * f)
+	_set_tint(_flash.lightened(0.5), SCREEN_FLASH * f * f)
 
 
 func _arrive(node: Node3D, avatar: Node3D) -> void:
@@ -294,7 +297,7 @@ func _land(avatar: Node3D) -> void:
 		receiver.set_burst(-1.0)
 		flash_ball.visible = false
 		_set_light(0.0)
-		_set_overlay(FloorReceiver.CORE, 0.22 * (1.0 - q))
+		_set_tint(FloorReceiver.CORE, 0.22 * (1.0 - q))
 		if avatar != null:
 			_pose(avatar, Vector3.ZERO, 1.0, q >= 0.3)
 		landed = q >= 0.3
@@ -315,7 +318,7 @@ func _land_first(avatar: Node3D, q: float) -> void:
 		altar.set_burst(-1.0)
 		flash_ball.visible = false
 		_set_light(0.0)
-		_set_overlay(l.core, 0.18 * (1.0 - q))
+		_set_tint(l.core, 0.18 * (1.0 - q))
 		if avatar != null:
 			_pose(avatar, Vector3.ZERO, 1.0, q >= 0.3)
 		landed = q >= 0.3
@@ -408,7 +411,7 @@ func _flash_at(at: Vector3, f: float, c: Color, screen: float) -> void:
 	light.position = at
 	light.light_color = c
 	_set_light(LIGHT_ENERGY * f)
-	_set_overlay(c, screen * f * f)
+	_set_tint(c, screen * f * f)
 
 
 ## An overshooting ease (0..1 → 0..1, past 1 on the way): the pop's punch.
@@ -458,6 +461,11 @@ func _hide_extras(node: Node3D, avatar: Node3D) -> void:
 func _set_light(energy: float) -> void:
 	light.light_energy = energy
 	light.visible = energy > 0.0
+
+
+## A coloured screen tint at TINT_SCALE of `alpha`.
+func _set_tint(c: Color, alpha: float) -> void:
+	_set_overlay(c, alpha * TINT_SCALE)
 
 
 func _set_overlay(c: Color, alpha: float) -> void:

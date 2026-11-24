@@ -50,6 +50,8 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 30e | Gatekeeper and Brood Mother bots; the rhythm e2e | 9fe2cb6c |
 | 30f | Every boss's rhythm tested together; Prism and pace tests after step 29 | 530ab261 |
 | 30g | Brood Mother: Brood second in every order, no swarm cap, Leap Chain and Burrow 36 (was 50); Twin Wardens: the waits between them removed, big beats still apart | 72605b8f |
+| 40 | The boss door's impact plays 6 dB louder (the timed door unchanged; no existing swell sound fits, none added) | — |
+| 41 | At 90 %+ heat the hero model blinks warm orange (0.25 s every 1.2 s) instead of a steady glow; the hiss stays; the portal's coloured screen tint 18 % softer | — |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 
 ## Goldens changed on purpose
@@ -158,3 +160,6 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: the owner's first playtest, one run of about an hour. Frames held, apart from a moment or two. Their
   21 lines are in `PLAYTEST1_FEEDBACK.md` as steps 31–43, with 7 questions. A new session builds them. The push
   and the PR wait until these steps are done.
+- 2026-11-24: steps 40 and 41 (the boss door's impact +6 dB; the heat blink; the portal tint at 0.82). Presentation
+  only. The unit tests for the touched files and the heat, portal, purple-portal, timed-door and door-rune e2e ran;
+  see the report. Shot: `build/shots/v0.12.5/heat_blink/a_blink.png`.

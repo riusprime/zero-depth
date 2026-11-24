@@ -434,7 +434,7 @@ func _door_impact(reader: WorldReader, out: Array) -> void:
 	var progress := reader.boss_door_progress()
 	var at := door_impact_at(reader)
 	if progress >= at and _door_progress >= 0.0 and _door_progress < at:
-		out.append([&"boss_door_impact", reader.boss_door_center(), 1.0])
+		out.append([&"boss_door_impact", reader.boss_door_center(), 1.0, BossDoorView.IMPACT_DB])
 	_door_progress = progress
 
 

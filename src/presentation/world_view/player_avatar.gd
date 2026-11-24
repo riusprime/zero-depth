@@ -91,8 +91,8 @@ const STRIKE_VISOR := 0.8
 ## The visor's
 ## resting emission (was 2.4): it still reads as lit, and blooms less over the hood and the poncho.
 const VISOR_ENERGY := 1.4
-## The brightest the heat glow lights the hood and the poncho (emission colour multiplier).
-const HEAT_GLOW_ENERGY := 0.9
+## The brightest the heat blink lights the hood and the poncho (emission colour multiplier, warm orange).
+const HEAT_GLOW_ENERGY := 1.6
 const FOLLOW_TWIST := 0.36
 const FOLLOW_LEAN := 0.06
 const ACCENT_FINISHER := 1.6
@@ -527,10 +527,10 @@ func set_heat(c: Color, amount: float) -> void:
 	_visor_mat.emission = col
 
 
-## The white-hot glow of a hero near the overheat point: `amount` 0 to 1 of the hood's and the poncho's emission.
+## The warm blink of a hero near the overheat point: `amount` 0 to 1 of the hood's and the poncho's emission.
 func set_heat_glow(amount: float) -> void:
 	_glow = clampf(amount, 0.0, 1.0)
-	var c := HeatLooks.WHITE_HOT * (_glow * HEAT_GLOW_ENERGY)
+	var c := HeatLooks.HOT * (_glow * HEAT_GLOW_ENERGY)
 	c.a = 1.0
 	_hood_mat.emission = c
 	(cloak.material_override as StandardMaterial3D).emission = c
@@ -538,6 +538,11 @@ func set_heat_glow(amount: float) -> void:
 
 func heat_glow() -> float:
 	return _glow
+
+
+## The hood's emission colour (what the heat blink lights; black at rest).
+func hood_emission() -> Color:
+	return _hood_mat.emission
 
 
 func visor_color() -> Color:

@@ -18,7 +18,7 @@ const HOT := Color("#FFA63A")
 const OVERCLOCK := Color("#FF4A1A")
 const WHITE_HOT := Color("#FFF4DE")
 const STEAM := Color("#E6EEF2")
-## Heat share where the hero starts to glow white-hot and hiss: the last tenth before the overheat point.
+## Heat share where the hero starts to blink and hiss: the last tenth before the overheat point.
 const GLOW_FROM := 0.9
 
 
@@ -57,7 +57,7 @@ static func attack_color(base: Color, tier: int) -> Color:
 
 
 ## How far into the last tenth of the meter the heat is, 0 to 1: 0 below GLOW_FROM, while overheated (its steam takes
-## over) and without heat. Drives the hero's white-hot glow and the hiss.
+## over) and without heat. Drives the hero's blink and the hiss.
 static func glow_share(s: Dictionary) -> float:
 	if s.is_empty() or int(s["tier"]) == TIER_OVERHEAT:
 		return 0.0
