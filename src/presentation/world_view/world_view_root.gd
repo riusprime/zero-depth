@@ -407,7 +407,12 @@ func _enter_tree() -> void:
 
 ## The floor's effect, attack and enemy shaders drawn once, tiny, behind the cover (ShaderWarmup).
 func _warm_shaders() -> void:
-	ShaderWarmup.build(self, rig.camera, actors)
+	ShaderWarmup.build(
+		self,
+		rig.camera,
+		actors,
+		reader.floor_boss_kinds() if reader != null else PackedInt32Array()
+	)
 
 
 ## VFX_PACK I2: every pack effect spawned once in front of the camera behind the cover, so the shaders

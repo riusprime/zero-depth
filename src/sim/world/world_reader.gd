@@ -2148,6 +2148,26 @@ func boss_index() -> int:
 	return -1
 
 
+## The boss kinds this floor's fights can bring in: the boss room's boss, the final fight's bodies (its approach's
+## too) and the Twin Wardens' second body. The view draws each once behind the loading cover, so a boss's first
+## frame compiles nothing.
+func floor_boss_kinds() -> PackedInt32Array:
+	var tables := PackedInt32Array()
+	if _w.boss_flow != null:
+		tables.append(_w.boss_flow.boss_index)
+	if _w.final_fight != null:
+		tables.append_array(_w.final_fight.tables)
+	if _w.approach != null:
+		tables.append_array(_w.approach.tables)
+	var kinds := PackedInt32Array()
+	for t in tables:
+		if t >= 0 and t < _w.boss_tables.size() and not kinds.has(_w.boss_tables[t].kind):
+			kinds.append(_w.boss_tables[t].kind)
+	if kinds.has(KIND_TWIN_WARDEN) and not kinds.has(KIND_TWIN_WARDEN_VIOLET):
+		kinds.append(KIND_TWIN_WARDEN_VIOLET)
+	return kinds
+
+
 ## Locale key of boss i's name (tr() it in the view).
 func boss_name_key(i: int) -> StringName:
 	return BossAi.table_of(_w, i).name_key

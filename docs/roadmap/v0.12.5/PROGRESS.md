@@ -73,6 +73,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 33b | A light pillar (the pack's `pillar_area_vfx_01`, held at full strength) rises from the Tidecaller's dry circle through every High Tide cast (gold) and from each safe Foundry slab through Overpressure's cast (cool blue), seen from anywhere on screen; it fades in with the sim's cast progress and is gone when the water lands / the floor burns; the arrow stays; reduced motion stills it. Shots: `build/shots/v0.12.5/safe_spot_pillar/` | a720c0e1 |
 | 37 | Element pairs wear the picked look (Q10 C2, `PairMedallion`): the two elements' new card icons side by side in one ring split in their colours, on the HUD's pair badge, the ticker line when a pair turns on, and in the corner gem's place on a pick card that would make a pair (its own element left); the "Pair: X" line stays. Named item combos keep their icons. Shots: `build/shots/0.12.5/pair_cards/` | 05a1bdbf |
 | 38b | Owner D72: Void hits twice as big, half as often (damage ×2 → ×4, one aura tick every 0.4 s instead of 0.2 s); Wave reaches twice as far (10.8 m, as far as an orb) and hits a little harder (×6 → ×7.5). At 3 power cards Void goes from 1.72 to 2.12 (top of S) and Wave from ~0.92 (C) to 1.38 (A), behind Void in every column. Wave clears the small loop-1 pack faster than Void at 0 and 6 cards (owner D72b): [ATTACK_FORMS_DPS](evidence/ATTACK_FORMS_DPS.md) §Step 38b | afd4db75 |
+| 45 | Start-up and boss entry (P22, P23, Q45a): a title splash (the menu logo on the cover's ink, no Godot logo) while main.tscn loads on a thread, so the window answers through the 8 s of script compiling (was 8 s not answering); the worker pool capped at 4 threads (cold start-up CPU peak 74–90 % → 26–27 % of 16 threads; the cold menu warm-up now settles 14–15 s after the menu instead of 8–9 s); effect scenes read two at a time; the floor's boss drawn behind the loading cover (its first frame cold 139 → 34 ms). Evidence `evidence/STARTUP_FREEZE.md`; the friend's PC `OWNER ONLY` | (this commit) |
 
 ## Goldens changed on purpose
 - Step 32: `native_horde_hash` 04c7e283 → 23238586. The horde scene's floor has the Foundry's boss room, which lost its
@@ -231,3 +232,10 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   burn light's cap). The whole `tests/unit/presentation` folder before those fixes: 2,048/2,050. Seams on `815120d4`
   (`ZD_NATIVE_PREBUILT=1`: no native source changed since the library's build): 764 passing, 1 pending NOT MET (the
   final pace, carried from step 29), exit 0, 1,636 s, i7-10700K.
+- 2026-11-24 (s45): step 45 measured on the owner's go (quiet machine, i7-10700K): the owner's export, re-exported
+  packs on its own `game.exe` and release library (no templates or scons here; the library predates `68698e79`), and
+  the editor binary. Causes: 8 s of script compiling on the main thread before the first frame (window not
+  answering, Godot logo), every core taken by shader/pipeline compiles at the menu on a cold cache, effect scenes
+  requested all at once, boss pipelines compiled on the room's entry. Not fixed: the 8 s itself (one core, behind the
+  title now). Tests: the touched presentation/sim files, the boot, menu, quick-start, after-boss and loading-cover
+  e2e, `tests/arch`: all pass, exit 0.

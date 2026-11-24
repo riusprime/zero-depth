@@ -43,7 +43,9 @@ func test_the_viewport_stops_once_everything_is_warmed() -> void:
 	await wait_frames(PackFxSessionWarm.STEP_FRAMES + 2)
 	assert_true(w.done())
 	assert_eq(w._viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED)
-	assert_false(w.is_processing())
+	assert_eq(
+		w.is_processing(), PackFx.requests_queued(), "it goes on only to read the queued scenes"
+	)
 
 
 func test_a_scene_kept_for_the_session_is_the_same_resource() -> void:
@@ -54,6 +56,7 @@ func test_a_scene_kept_for_the_session_is_the_same_resource() -> void:
 	for i in 600:
 		if PackFx.scenes_ready(id):
 			break
+		PackFx.pump_requests()
 		await wait_frames(1)
 	assert_true(PackFx.scenes_ready(id))
 	assert_not_null(fx.spawn(id, Vector3.ZERO))

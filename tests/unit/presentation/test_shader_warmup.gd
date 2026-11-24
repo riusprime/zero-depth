@@ -99,3 +99,24 @@ func test_the_msaa_switch_leaves_a_tools_own_viewport_alone() -> void:
 	var want := Viewport.MSAA_DISABLED if RenderSwitches.MSAA_OFF else RenderSwitches.OLD_MSAA
 	assert_eq(get_tree().root.msaa_3d, want, "the game's window")
 	get_tree().root.msaa_3d = before
+
+
+func test_the_warmup_draws_the_floors_bosses() -> void:
+	if not RenderSwitches.SHADER_WARMUP:
+		pass_test("switched off")
+		return
+	var v := _view()
+	var kinds := PackedInt32Array(
+		[WorldReader.KIND_GATEKEEPER, WorldReader.KIND_TWIN_WARDEN, WorldReader.KIND_SWARMER]
+	)
+	var w := ShaderWarmup.build(v[0], v[1], v[2], kinds)
+	autofree(w)
+	assert_eq(
+		w.bosses,
+		2,
+		"each boss kind of the floor, as ActorViews builds it; a non-boss kind is skipped"
+	)
+	var bodies := w.get_children().filter(func(c: Node) -> bool: return c is BossAvatar)
+	assert_eq(bodies.size(), 2)
+	assert_true(bodies[0] is GatekeeperAvatar, "the body the fight shows")
+	assert_eq(ShaderWarmup.build(v[0], v[1], v[2]).bosses, 0, "no boss kinds given: none")

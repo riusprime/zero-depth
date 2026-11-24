@@ -817,25 +817,7 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3
 			height = HatchlingAvatar.attach(self, root, facing)
 		_ when WorldReader.is_boss_kind(kind):
 			# The bosses: their own models; their HP shows in the HUD's boss bar, not over them.
-			var boss: BossAvatar = (
-				{
-					WorldReader.KIND_GATEKEEPER: GatekeeperAvatar,
-					WorldReader.KIND_BROOD_MOTHER: BroodMotherAvatar,
-					WorldReader.KIND_SIEGE_ENGINE: SiegeEngineAvatar,
-					WorldReader.KIND_WARLORD: WarlordAvatar,  # v0.4.0 BO
-					WorldReader.KIND_HIVE_LENS: HiveLensAvatar,
-					WorldReader.KIND_FOUNDRY: FoundryAvatar,
-					WorldReader.KIND_COLOSSUS: ColossusAvatar,  # The final boss's bodies
-					WorldReader.KIND_PRISM: PrismAvatar,
-					WorldReader.KIND_NEMESIS: NemesisAvatar,
-					WorldReader.KIND_TIDECALLER: TidecallerAvatar,  # v0.9.0 NB1
-					WorldReader.KIND_TWIN_WARDEN: TwinWardenAvatar,  # The amber body
-					WorldReader.KIND_TWIN_WARDEN_VIOLET: TwinWardenVioletAvatar,  # its twin
-					WorldReader.KIND_CLOCKWORK_JUDGE: ClockworkJudgeAvatar,  # v0.9.0 NB3
-					WorldReader.KIND_LANTERN_SHADE: LanternShadeAvatar,  # v0.9.0 NB4
-				}[kind]
-				. new()
-			)
+			var boss := BossAvatars.of_kind(kind)
 			boss.setup()
 			facing.add_child(boss)
 			height = 2.6 * BossModels.SIZE_SCALE

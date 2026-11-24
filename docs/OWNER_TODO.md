@@ -6,6 +6,7 @@ rewritten 2026-10-16 from your annotated copy, v0.8.0 (branch `claude/lucid-ferm
 - [ ] **v0.12.5, one icon owed (step 36):** the Gun's Scatter Blast skill square has no icon in the new set (`assets/ui/card_icons/`), so it shows `icon_unknown`. Draw `icon_scatter_blast.png` and add its id to `AbilitySquares.ICON_OF` (drop the `unknown` row).
 
 - [ ] **v0.12.5, try the Options in the Windows export (step 46; `OWNER ONLY`):** change display and graphics options (try fast flips of the upscaler, anti-aliasing and window mode), press Apply, and leave with a change waiting. The crash did not show on the build PC, so your machine is the check.
+- [ ] **v0.12.5, the start-up and boss freezes on your friend's PC (step 45; `OWNER ONLY`):** with the next Windows export, have your friend launch it for the first time with Discord in a call: does the window stay answering on the title (no Godot logo, no "not responding"), and does the PC or Discord stutter? Then enter a few boss rooms: any freeze on the door? Their CPU (cores/threads), RAM and GPU help. Numbers on the build PC: [`roadmap/v0.12.5/evidence/STARTUP_FREEZE.md`](roadmap/v0.12.5/evidence/STARTUP_FREEZE.md).
 - [ ] **v0.11.1, playtest the native core when it flips (step 54; `OWNER ONLY`):** do fights feel the same? You said
   "Yes, port the rest" on 2026-11-10; nothing changes in your game until the flip, and I will tell you when.
 - [ ] **v0.11.1, the sim on its own thread: keep it? (step 48, measured 2026-11-10).** On a quiet machine, with the
