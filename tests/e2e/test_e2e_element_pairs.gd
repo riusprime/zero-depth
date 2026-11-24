@@ -1,7 +1,8 @@
 extends GutTest
 ## v0.9.5 EE3 (ELEMENTS.md X1) through the real game (main.tscn, input by Input.parse_input_event only): a Gun run holds
 ## Fire and Frost at Lv 3 (the dev panel's GrantMod, real clicks), the pair banner shows, and a bolt hits an enemy
-## that is burning and frozen: a neighbour within 1.5 m takes Thermal Shock's burst.
+## that is burning and frozen: a neighbour within 1.5 m takes Thermal Shock's burst. The pair's HUD badge shows its
+## medallion (PairMedallion: the two elements' new card icons in one split ring).
 
 const W := preload("res://tests/support/mx4_world.gd")
 
@@ -44,7 +45,19 @@ func test_fire_and_frost_at_level_3_wake_thermal_shock() -> void:
 	var hud: Hud = main.get_node("UI/Hud")
 	assert_true(hud.notices.texts().has(tr("PAIR_THERMAL_SHOCK")), "its name is a ticker line")
 	assert_null(hud.find_child("PairTitle", true, false), "no big centred title any more")
-	assert_not_null(hud.find_child("PairBadge0", true, false), "the pair's HUD badge shows")
+	var badge := hud.find_child("PairBadge0", true, false)
+	assert_not_null(badge, "the pair's HUD badge shows")
+	var medal := badge.find_children("*", "PairMedallion", true, false)
+	assert_eq(medal.size(), 1, "the badge shows the pair's medallion")
+	assert_eq(
+		[medal[0].id_a, medal[0].id_b], [&"ember_core", &"frost_core"], "Fire's and Frost's icons"
+	)
+	assert_eq(
+		medal[0].drawn.get("icons", []),
+		[AstralCardArt.icon(&"ember_core"), AstralCardArt.icon(&"frost_core")],
+		"drawn from their new card icons"
+	)
+	assert_eq(badge.find_children("*", "ComboIconView", true, false).size(), 0, "not the old icons")
 	# TEST HELPER (labelled): two standing dummies 4 m away on a clear line, 1 m apart across it; the first is burning
 	# and frozen (the statuses are set; the hit is the real bolt).
 	var bomb := load("res://tests/e2e/test_e2e_laser.gd")  # v0.9.5 BR: the Bomb's test went; the same clear_spot

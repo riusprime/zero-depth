@@ -254,6 +254,7 @@ func show_face(
 	_desc.text = sentence
 	_tier.text = tier_text
 	show_role("", Color(0, 0, 0, 0))  # a role is set after the face (show_role)
+	_role.show_pair([])
 	_tier.add_theme_color_override("font_color", tier_color.lightened(0.12))
 	_level.text = level_text  # v0.7.5 SM
 	_level.visible = level_text != ""
@@ -299,6 +300,12 @@ func show_face(
 func show_role(word: String, c: Color) -> void:
 	_role.show_role(word, c)
 	_tier.self_modulate.a = 0.0 if _role.visible else 1.0
+
+
+## The element pair this card would make ([its own element card id, its partner's]) as its corner mark, or [] for the
+## role's plain gem.
+func show_pair(ids: Array) -> void:
+	_role.show_pair(ids)
 
 
 func set_focused(on: bool) -> void:

@@ -67,6 +67,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 46 | Options stage their changes and apply together on an Apply button; leaving with changes waiting asks keep or discard; FSR 2 no longer runs with TAA or MSAA; the display and graphics settings apply in one pass | 8cdbccf9 |
 | 34 | Clockwork Judge's Bell (the throw back to the pale copy; Q7 (a)): the landing is fixed when the 2 s cast begins (where the copy will stand at the toll, as before) and shown the whole cast: a ring round the hero closes to the toll, a pale marker with the pack's rim (`cj_land`, rim_area_vfx_03) lies on the landing. A spot a live shot will cross in the 0.5 s after the toll is passed over for the nearest free one; shots fired during the cast that would cross it go at the toll. Cast length unchanged | 213fe622 |
 | 42b | Owner D71: a cart that reaches the Siege Engine only enrages him; the Doom Shell that fired 1 s after an arrival is gone (sim, data fields `doom_delay_seconds` / `doom_permille`, its cast and blast on the Engine, its cover read); the armour strip stays | 89a55035 |
+| 37 | Element pairs wear the picked look (Q10 C2, `PairMedallion`): the two elements' new card icons side by side in one ring split in their colours, on the HUD's pair badge, the ticker line when a pair turns on, and in the corner gem's place on a pick card that would make a pair (its own element left); the "Pair: X" line stays. Named item combos keep their icons. Shots: `build/shots/0.12.5/pair_cards/` | — |
 
 ## Goldens changed on purpose
 - Step 32: `native_horde_hash` 04c7e283 → 23238586. The horde scene's floor has the Foundry's boss room, which lost its
@@ -210,3 +211,9 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   `build/shots/v0.12.5/judge_time/b_phase_2.png`.
 - 2026-11-24: step 42b (agent `s42b`, branch `v0125-s42b`), owner D71. The Doom Shell an arriving cart fired is
   removed: an arriving cart only starts the rage. The armour strip stays. Bots: [SIEGE_CART](evidence/SIEGE_CART.md).
+- 2026-11-24: step 37 (agent `s37`, branch `v0125-s37`), P10 / Q10 C2. `PairMedallion` replaces `ComboIconView` on the pair
+  badge and the pair's ticker line; `RoleMark` draws it in the gem's place when the face has `pair_ids`
+  (`PickPanel.pair_face`). `ComboIconView` stays: the named item combos' badges and ticker lines still use it. Tests:
+  `test_pair_medallion.gd` (new), the HUD/card presentation files (298/300: `test_boss_challenge_views` and
+  `test_rarity_views` fail on a boss bar fill and the rarity line's role word, files this step does not touch), the
+  element-pairs e2e (1/1).

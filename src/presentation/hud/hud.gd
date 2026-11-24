@@ -916,7 +916,7 @@ func _sync_combos(reader: WorldReader) -> void:
 	_sync_pair_badges(reader)
 
 
-## One badge per pair that is on (PairBadge<X>: its two element icons and "Lv N"), after the combo badges;
+## One badge per pair that is on (PairBadge<X>: its medallion, PairMedallion, and "Lv N"), after the combo badges;
 ## rebuilt when the mask or any level changes.
 func _sync_pair_badges(reader: WorldReader) -> void:
 	var sig := reader.pair_mask()
@@ -945,7 +945,7 @@ func _sync_pair_badges(reader: WorldReader) -> void:
 		var col_box := VBoxContainer.new()
 		col_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col_box.alignment = BoxContainer.ALIGNMENT_CENTER
-		var badge := ComboIconView.new(cards[0], cards[1], col, false)
+		var badge := PairMedallion.new(cards[0], cards[1])
 		badge.custom_minimum_size = Vector2(COMBO_BADGE, COMBO_BADGE)
 		badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col_box.add_child(badge)

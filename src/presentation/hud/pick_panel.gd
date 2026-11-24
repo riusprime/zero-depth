@@ -293,14 +293,18 @@ static func form_face(reader: WorldReader, info: Dictionary, face: Dictionary) -
 
 ## An
 ## element card that would turn on or raise a pair says so under the sentence ("Pair: Thermal Shock", "Thermal Shock
-## -> Lv 2") in the pair's colour, unless the card already has a form line. `code` is the item's index.
+## -> Lv 2") in the pair's colour, unless the card already has a form line, and wears the pair's medallion in its corner
+## (face["pair_ids"]: its own element card id, then its partner's). `code` is the item's index.
 static func pair_face(ci: Object, reader: WorldReader, code: int, face: Dictionary) -> void:
-	if face.has("form_line"):
-		return
 	var pv := reader.pair_preview(code)
 	if pv.size() < 2:
 		return
 	var x := pv[0]
+	var ids := reader.pair_card_ids(x)
+	var own: StringName = face["id"]
+	face["pair_ids"] = [own, ids[1] if ids[0] == own else ids[0]]
+	if face.has("form_line"):
+		return
 	var lv := pv[1]
 	var pname: String = ci.tr(reader.pair_name_key(x))
 	if lv <= 1:
