@@ -114,6 +114,15 @@ func test_through_the_boss_door_and_down_the_portal_to_floor_two() -> void:
 	assert_true(
 		cells == arena or cells == Vector2i(arena.y, arena.x), "the room has the boss's arena size"
 	)
+	# A boss room is empty: no interior piece nor solid prop stands in it (BossSchemas.ARENA_MECHANIC_PIECES)
+	var inside := f.rooms[f.boss_room].grow(-0.2)
+	var pieces := 0
+	for i in range(f.slab_first, f.walls.size()):
+		if f.walls[i].bounds().intersects(inside):
+			pieces += 1
+	assert_eq(pieces, 0, "no obstacle in the boss room")
+	for k in w.solids.size():
+		assert_false(inside.has_point(w.solids.center[k]), "no solid prop in the boss room")
 	await e.frames(30)
 	assert_true(main.view.boss_door.is_sealed(), "the door view shut")
 	assert_lt(main.view.boss_door.open_amount, 0.5, "and its slab is up")
