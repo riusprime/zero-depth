@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="PatchNotesDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/patch_notes_definition.gd" id="1_hgp2v"]
+
+[resource]
+script = ExtResource("1_hgp2v")
+version = "0.12.5"
+body_en = "# Zero Depth v0.12.5 — The v0.12.0 Feedback Pass
+_2026-11-24_ · Every boss fights to a clear rhythm, the Siege Engine can be dodged, the Aegis is a bubble, the Blade throws a slash, cards show their role, the minimap is larger and see-through, and floor 1 is gentler.
+
+## New Features
+### Bosses with a rhythm
+Every boss now plays one big mechanic at a time, with a moment of calm after it. Lighter attacks fill the gaps, and the first big move of each phase comes within a few seconds, so even a short fight shows every mechanic. Nothing is explained in words: the order is learned by playing.
+- **The Siege Engine** fights one beat at a time. In phase 2 the ammo cart comes first. Cover is checked across the whole width of your body, boulders stay standing through a blast, and the cart wears an arrow, a glow and a burning fuse so you know it is the thing to hit.
+- **The Clockwork Judge, The Foundry, The Hive Lens, The Gatekeeper, The Warlord and The Brood Mother** each follow an order of big mechanics, round and round. The Hive Lens's Lattice and Gaze take turns, and The Fallen never copies a mechanic of yours while another is running.
+- **The Brood Mother** calls her brood earlier in her order, and her Egg Storm and Brood come even with a full floor. Her hardest beat now takes less than 40 % of your maximum health.
+- **The Twin Wardens** attack freely together again, as the fight is meant to be. Only their two big set pieces, the whole ward and the Rift, never start on top of each other.
+- **Every boss has 12 % less health**, so the fights are shorter.
+- **Boss rooms heal you for 30 % of your health** when the door seals, every one of them.
+- **The Gatekeeper** now fights in an open room, and its spikes rise within 6 m of it.
+
+### Cards and abilities
+- **The Aegis is a bubble.** It lasts 1.5 s and absorbs 30 to 70 damage (more with levels). When it ends it bursts for 20 damage and pushes nearby enemies away. It has a 10 s cooldown. The hold-to-guard version and Bulwark are gone.
+- **Cards show their role.** A coloured gem in the corner and the role word in the same colour (Passive, Ability, Spell, Boost) lead each card's rarity line. The word \"Modifier\" is gone, and Boost has its own rose colour.
+- **Fault Line has been removed.**
+- **The Glaive bounces off a wall once** by default, and Ricochet adds two more.
+- **The Big Lance goes through obstacles** and stops at the walls of its room, so far fewer shots die against pillars.
+
+### The Blade
+- The Blade's finisher throws a slash wave 6 m ahead of you, so ranged enemies can be answered.
+- The spin is a true circle now, with no straight segments.
+
+### Wave
+Wave has a new look: the pack's magic wave along its crest, with spray at its foot and sparks at its ends, as wide as the band it hits.
+
+### Minimap and rooms
+- The corner minimap is larger, with no frame or background, and fades to 40 % while you fight. Its icons are new silhouettes, and its edge fades softly.
+- Rooms have runes over their doors that show what is inside, drawn with the same icons.
+
+### Taking hits and heat
+- **Hits are unmistakable.** The screen edge flashes red on every hit, harder for bigger ones, and the hero blinks while invulnerable.
+- **Heat above 90 %** makes the hero glow and hiss, so you notice before the cap.
+- **The danger bar** at the top has a skull, and each tier pulses when it arrives.
+- **The shop's healing** glows green on the hero.
+- **The cards you have taken** appear in a row at the bottom right with the new icons. Stat cards, such as damage or speed, get their own row and a panel in the pause menu.
+- **Dash and Vent** are taught without words: a short cue the first three times, per profile.
+
+### Sound
+Items, chests, hidden walls and enemies can be heard as you come near. These are placeholder sounds until the real recordings arrive. Nothing plays while the game is paused.
+
+## Combat
+- **Floor 1 is gentler.** The room stays calm for 40 s, enemies are weaker and fewer, the smallest packs are single enemies, and the first overtime comes at 120 s.
+- **Needle shots** are easy to read on every floor, including the Frozen Shore. The Dim Needle's glowing underside is fixed.
+- **Blizzard and Venom** are calmer, so they no longer dominate the screen.
+- **A last hidden Rock Lurker** walks out after 7 s if you have not found it.
+
+## Bug Fixes
+- \"New: enemy\" appears once per profile, not once per run.
+- Only the tent stall is ever shown as the shop. The old console is gone.
+- Restarting from the pause menu no longer floods the log with errors.
+- The slash wave and ghost slashes are drawn the right way round.
+"
+body_es = "# Zero Depth v0.12.5 — La ronda de comentarios de v0.12.0
+_2026-11-24_ · Cada jefe lucha con un ritmo claro, se puede esquivar The Siege Engine, la Égida es una burbuja, la Espada lanza un tajo, las cartas muestran su papel, el minimapa es más grande y transparente, y el piso 1 es más suave.
+
+## Novedades
+### Jefes con ritmo
+Cada jefe juega ahora una sola mecánica grande a la vez, con un momento de calma después. Los ataques ligeros llenan los huecos, y el primer movimiento grande de cada fase llega en pocos segundos, así que hasta un combate corto enseña todas las mecánicas. Nada se explica con palabras: el orden se aprende jugando.
+- **The Siege Engine** lucha de una en una. En la fase 2 el carro de munición va primero. La cobertura se comprueba a lo ancho de todo tu cuerpo, las rocas siguen en pie tras una explosión, y el carro lleva una flecha, un brillo y una mecha encendida para que sepas que es lo que hay que golpear.
+- **The Clockwork Judge, The Foundry, The Hive Lens, The Gatekeeper, The Warlord y The Brood Mother** siguen cada uno un orden de mecánicas grandes, una y otra vez. El Entramado y la Mirada de The Hive Lens se turnan, y The Fallen nunca copia una mecánica tuya mientras otra está en marcha.
+- **The Brood Mother** llama a su camada antes en su orden, y su Tormenta de Huevos y su Camada llegan aunque el suelo esté lleno. Su golpe más duro te quita ahora menos del 40 % de tu vida máxima.
+- **The Twin Wardens** vuelven a atacar libremente a la vez, como debe ser en este combate. Solo sus dos grandes números, el escudo completo y la Grieta, nunca empiezan uno encima del otro.
+- **Todos los jefes tienen un 12 % menos de vida**, así que los combates son más cortos.
+- **Las salas de jefe te curan un 30 % de tu vida** cuando se sella la puerta, todas ellas.
+- **The Gatekeeper** lucha ahora en una sala abierta, y sus púas brotan a menos de 6 m de él.
+
+### Cartas y habilidades
+- **La Égida es una burbuja.** Dura 1,5 s y absorbe de 30 a 70 de daño (más con los niveles). Al acabar estalla con 20 de daño y aparta a los enemigos cercanos. Tiene 10 s de reutilización. La versión de mantener para guardia y Bulwark han desaparecido.
+- **Las cartas muestran su papel.** Una gema de color en la esquina y la palabra del papel en el mismo color (Pasiva, Habilidad, Hechizo, Mejora) abren la línea de rareza de cada carta. La palabra \"Modificador\" ya no está, y Mejora tiene su propio color rosa.
+- **Fault Line se ha eliminado.**
+- **El Disco rebota una vez en una pared** por defecto, y Rebote añade dos más.
+- **La Gran Lanza atraviesa obstáculos** y se detiene en las paredes de su sala, así que muchos menos disparos mueren contra los pilares.
+
+### La Espada
+- El remate de la Espada lanza una onda de tajo a 6 m delante de ti, para poder responder a los enemigos a distancia.
+- El giro es ahora un círculo perfecto, sin tramos rectos.
+
+### Oleada
+Oleada tiene un aspecto nuevo: la ola mágica del paquete a lo largo de su cresta, con espuma en la base y chispas en los extremos, tan ancha como la franja que golpea.
+
+### Minimapa y salas
+- El minimapa de la esquina es más grande, sin marco ni fondo, y se atenúa al 40 % mientras luchas. Sus iconos son siluetas nuevas y su borde se desvanece con suavidad.
+- Las salas tienen runas sobre sus puertas que muestran lo que hay dentro, dibujadas con los mismos iconos.
+
+### Golpes y calor
+- **Los golpes se notan.** El borde de la pantalla destella en rojo con cada golpe, más fuerte cuanto mayor es, y el héroe parpadea mientras es invulnerable.
+- **El calor por encima del 90 %** hace que el héroe brille y sisee, para que lo notes antes del límite.
+- **La barra de peligro** de arriba tiene una calavera, y cada nivel pulsa al llegar.
+- **La curación de la tienda** brilla en verde sobre el héroe.
+- **Las cartas que has cogido** aparecen en una fila abajo a la derecha con los iconos nuevos. Las cartas de estadísticas, como daño o velocidad, tienen su propia fila y un panel en el menú de pausa.
+- **La esquiva y la Purga** se enseñan sin palabras: una breve señal las tres primeras veces, por perfil.
+
+### Sonido
+Los objetos, cofres, muros ocultos y enemigos se oyen al acercarte. Son sonidos provisionales hasta que lleguen las grabaciones definitivas. No suena nada con el juego en pausa.
+
+## Combate
+- **El piso 1 es más suave.** La sala se queda tranquila 40 s, los enemigos son más débiles y menos numerosos, los grupos más pequeños son de un solo enemigo y el primer tiempo extra llega a los 120 s.
+- **Los disparos de la Aguja** se leen bien en todos los pisos, también en la Costa Helada. Se arregla el brillo inferior de la Aguja Tenue.
+- **Ventisca y Veneno** son más tranquilos y ya no dominan la pantalla.
+- **Un último Rock Lurker escondido** sale caminando a los 7 s si no lo has encontrado.
+
+## Correcciones
+- \"Nuevo: enemigo\" aparece una vez por perfil, no una vez por partida.
+- Solo la tienda de campaña se muestra como tienda. La vieja consola ha desaparecido.
+- Reiniciar desde la pausa ya no inunda el registro de errores.
+- La onda de tajo y los tajos fantasma se dibujan del lado correcto.
+"
+id = &"v0_12_5"
