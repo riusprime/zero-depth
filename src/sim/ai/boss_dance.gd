@@ -330,6 +330,13 @@ static func cancel(w: World) -> void:
 		w.objectives.clear(ObjectiveMarkers.TIDE_DRY)
 
 
+## A kneel ends the cast running (BossBeatKinds.stop): a row of Riptide stops, a High Tide's water goes down.
+static func stop(w: World, i: int) -> void:
+	w.boss_fight.dance_rip_from = -1
+	if w.boss_fight.dance_ht_from >= 0:
+		_end_tide(w, i)
+
+
 ## BossSignatures.on_boss_gone: the boss that ran the dance takes it and its marker with it.
 static func on_boss_gone(w: World, boss_id: int) -> void:
 	if w.boss_fight.dance_boss != boss_id:

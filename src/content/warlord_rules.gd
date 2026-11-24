@@ -9,12 +9,10 @@ extends RefCounted
 ## The most one hit may take, per mille of the hero's max HP: never a kill from full HP by one mistake.
 const MAX_HIT := 400
 ## key: [default, min, max]. Starting values (the lead's brief: a 6 m banner for 20 s, the Warlord's cooldowns ×0.7
-## and the hero's damage ×1.4 inside it; a 9 m cage closing to 5 m over 12 s, 10 % a fence touch, 40 % for the recall
+## and the hero's damage ×1.4 inside it; a 9 m cage closing to 5 m over 10 s, 10 % a fence touch, 40 % for the recall
 ## through its 2.5 m centre). A phase index past the boss's last phase means never.
 const SPEC := {
 	"banner_phase": [1, 0, 9],
-	"banner_first_seconds": [8.0, 0.0, 120.0],
-	"banner_gap_seconds": [12.0, 0.0, 120.0],
 	"banner_cast_seconds": [1.0, 0.4, 10.0],
 	"banner_radius_m": [6.0, 1.0, 20.0],
 	"banner_seconds": [20.0, 1.0, 120.0],
@@ -22,12 +20,10 @@ const SPEC := {
 	"banner_damage_permille": [1400, 1000, 3000],
 	"banner_pole_m": [0.8, 0.0, 5.0],
 	"duel_phase": [2, 0, 9],
-	"duel_first_seconds": [8.0, 0.0, 120.0],
-	"duel_gap_seconds": [25.0, 0.0, 120.0],
 	"duel_cast_seconds": [1.2, 0.4, 10.0],
 	"duel_radius_m": [9.0, 3.0, 30.0],
 	"duel_end_radius_m": [5.0, 2.0, 30.0],
-	"duel_seconds": [12.0, 1.0, 60.0],
+	"duel_seconds": [10.0, 1.0, 60.0],
 	"fence_touch_m": [0.3, 0.0, 2.0],
 	"fence_permille": [100, 1, 400],
 	"fence_every_seconds": [0.6, 0.1, 10.0],

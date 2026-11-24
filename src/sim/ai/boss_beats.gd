@@ -5,11 +5,14 @@ extends RefCounted
 ## beat does is BossBeatKinds's; when each comes is this.
 ## - The order: a phase plays its beats (BossBeatTable.orders) round and round.
 ## - The spacing: the phase's first beat first_of(phase) after the boss first stands in it; each next one calm_ticks
-##   and then the phase's gap after the last one ended (no gap in the first round when first_round_calm). Never two
-##   at once.
+##   and then the phase's gap after the last one ended (no gap in the phase's first round when first_round_calm, so
+##   a phase cut short by a fast kill still shows its whole order). Never two at once.
 ## - A beat begins once it is due, the boss is not kneeling, the calm is over and the kind's own needs are met
-##   (BossBeatKinds.ready, start). A beat the boss starts itself (an attack of the order picked as its entry or its
-##   punish, the Tidecaller's Pull) is taken as the beat running.
+##   (BossBeatKinds.ready, start); a phase's first beat also waits for the kneel's adds to rise. A beat the boss starts
+##   itself (an attack of the order picked as its entry or its punish, the Tidecaller's Pull) is taken as the beat
+##   running; the order's attacks are never picked by weight (may_pick).
+## - A kneel ends the beat running (BossBeatKinds.stop), as the hero's death does: the new phase's order starts after
+##   it.
 ## - The hold: from the tick a beat is due, through the beat, to hold_ticks after it ends, the boss starts only the
 ##   phase's light attacks (holds: its pick, its punish and its gap-closer); while a beat that needs the boss between
 ##   attacks is due, it starts nothing (BossBeatKinds.needs_idle).
@@ -67,6 +70,9 @@ static func advance(w: World, i: int, phase: int) -> void:
 	if fs.beat_boss != w.actors.ids[i]:
 		fs.clear_beats()
 		fs.beat_boss = w.actors.ids[i]
+	if fs.beat_run != NONE and w.actors.state[i] == BossAi.GATE:
+		BossBeatKinds.stop(w, i, fs.beat_run)
+		end(w, i, phase)
 	if fs.beat_run == NONE:
 		var own := BossBeatKinds.adopted(w, i, BossBeatKinds.order_of(t, phase))
 		if own != NONE:
@@ -114,7 +120,18 @@ static func may_begin(w: World, i: int, phase: int, kind: int) -> bool:
 		return false
 	if w.actors.state[i] == BossAi.GATE or next_of(w, i, phase) != kind:
 		return false
+	if fs.beat_k == 0 and adds_rising(w):
+		return false
 	return BossBeatKinds.ready(w, i, kind)
+
+
+## True while an enemy that is not a boss still rises (the kneel's adds come in with the normal spawn-in).
+static func adds_rising(w: World) -> bool:
+	var a := w.actors
+	for j in range(1, a.size()):
+		if a.dead[j] == 0 and a.state[j] == EnemyAi.State.SPAWN and BossAi.entry_of(w, j) < 0:
+			return true
+	return false
 
 
 ## Beat `kind` begins now (the next beat of the order when it is that one).
@@ -133,7 +150,10 @@ static func end(w: World, i: int, phase: int) -> void:
 	var t := _t(w, i)
 	fs.beat_run = NONE
 	fs.beat_end = w.tick
-	fs.beat_at = w.tick + BossBeatKinds.calm_of(t) + BossBeatKinds.gap_of(t, phase)
+	var gap := BossBeatKinds.gap_of(t, phase)
+	if t.beats.first_round_calm and fs.beat_k < order(w, i, phase).size():
+		gap = 0  # The phase's first round: the calm only
+	fs.beat_at = w.tick + BossBeatKinds.calm_of(t) + gap
 
 
 ## A beat that cannot begin (a Shockwave with no boulder standing, a cart with none left this phase, a High Tide with
@@ -179,6 +199,31 @@ static func holds(w: World, i: int, atk: BossAttackTable) -> bool:
 		return true  # Nothing starts, so the beat can
 	var phase := w.bosses.phase[BossAi.entry_of(w, i)]
 	return holding(w, i) and not BossBeatKinds.is_light(t, phase, atk)
+
+
+## BossAi._choose (through BossSiege.may_use): false for an attack the rhythm starts as a beat of this phase (never
+## picked by weight), and for a bullet pattern while an egg of the boss's lies when its rhythm says so.
+static func may_pick(w: World, i: int, atk: BossAttackTable) -> bool:
+	var t := _t(w, i)
+	if t.beats == null or t.beats.source != BossBeatTable.DATA:
+		return true
+	var phase := w.bosses.phase[BossAi.entry_of(w, i)]
+	var k := t.attacks.find(atk)
+	for kind in t.beats.order_of(phase):
+		if BossBeatKinds.attack_in(t, phase, kind) == k:
+			return false
+		if kind == BossBeatKinds.WARLORD_JAVELIN and atk.move == BossAttackTable.Move.GREAT_JAVELIN:
+			return false
+	if t.beats.pattern_waits_eggs and atk.move == BossAttackTable.Move.PATTERN:
+		return not _egg_lies(w)
+	return true
+
+
+static func _egg_lies(w: World) -> bool:
+	for j in range(1, w.actors.size()):
+		if w.actors.dead[j] == 0 and BossSignatures.is_egg(w, j):
+			return true
+	return false
 
 
 ## The hero is dead or out of the room: the beat running ends now (the rhythm goes on).

@@ -30,9 +30,14 @@ var first_round_calm := false
 var hold_ticks := 180
 ## The attacks (indices into the boss's attacks) each phase may start while a beat is due, runs or its hold lasts.
 var light: Array[PackedInt32Array] = []
-## A beat that cannot begin yet (a Shockwave with no boulder standing) waits this long, then is passed (0: passed at
-## once).
+## A beat that cannot begin yet waits this long, then is passed (0: passed at once).
 var wait_ticks := 0
+## The quake beat (BossBeatKinds.QUAKE): its pillars pulse this many times, then rest.
+var quake_pulses := 2
+## An attack beat that lays eggs or calls hatchlings is passed while this many of them are on the floor (0: no cap).
+var swarm_cap := 0
+## True when the boss starts no bullet pattern while one of its eggs lies (two patterns from two places).
+var pattern_waits_eggs := false
 
 
 ## A rhythm whose order and spacing are its mechanic's (SIEGE, TIDE), ticked by that mechanic.
@@ -40,6 +45,7 @@ static func of(from: int) -> BossBeatTable:
 	var bt := BossBeatTable.new()
 	bt.source = from
 	bt.driven = from != DATA
+	bt.first_round_calm = true
 	return bt
 
 
@@ -56,6 +62,14 @@ func first_of(phase: int) -> int:
 
 func gap_of(phase: int) -> int:
 	return _of(gap_ticks, phase)
+
+
+## True when some phase plays beat `kind`.
+func plays(kind: int) -> bool:
+	for o in orders:
+		if o.has(kind):
+			return true
+	return false
 
 
 ## True when attack k may start in `phase` while the rhythm holds.

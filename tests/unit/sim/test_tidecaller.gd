@@ -294,8 +294,8 @@ func test_the_pull_comes_on_its_rhythm_and_never_by_the_pick() -> void:
 			ends.append(w.tick)
 		was = now
 	assert_gte(starts.size(), 3, "three Pulls in 60 s")
-	# Due 6 s in, then 3 s of calm and 12 s after each one ends; it starts at the boss's first free moment.
-	assert_between(starts[0], 361, 480, "the first about 6 s in")
+	# Due 3 s in, then 3 s of calm and 12 s after each one ends; it starts at the boss's first free moment.
+	assert_between(starts[0], 181, 300, "the first about 3 s in")
 	for k in range(1, starts.size()):
 		assert_between(starts[k] - ends[k - 1], 900, 1020, "15 s after the last one ended")
 	for k in t.attacks.size():

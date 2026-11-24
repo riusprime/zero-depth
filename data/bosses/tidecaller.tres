@@ -275,9 +275,9 @@ hazard = {
 "warn_seconds": 0.8
 }
 dance = {
-"beat_first_2_seconds": 6.0,
-"beat_first_3_seconds": 8.0,
-"beat_first_seconds": 6.0,
+"beat_first_2_seconds": 3.0,
+"beat_first_3_seconds": 3.0,
+"beat_first_seconds": 3.0,
 "beat_gap_2_seconds": 8.0,
 "beat_gap_3_seconds": 10.0,
 "beat_gap_seconds": 12.0,

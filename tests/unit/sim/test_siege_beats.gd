@@ -120,12 +120,12 @@ func test_the_last_phase_plays_lock_shockwave_cart_tick_exact() -> void:
 	var lock := JudgeLab.effects(w, BossSiege.LOCK)
 	var shell := JudgeLab.effects(w, BossSiege.SHELL)
 	assert_eq(lock.size(), 1)
-	assert_eq(lock[0].tick, t0 + st.beat_first_ticks, "the Lock 6 s in")
+	assert_eq(lock[0].tick, t0 + st.beat_first_ticks, "the Lock 3 s in")
 	assert_eq(JudgeLab.effects(w, BossSiege.BOULDER_UP).size(), 1, "it left a boulder")
 	assert_eq(
 		shock,
-		shell[0].tick + st.beat_calm_ticks + st.gap_ticks(2),
-		"the Shockwave after the calm and the gap"
+		shell[0].tick + st.beat_calm_ticks,
+		"the Shockwave after the calm (the phase's first round has no gap)"
 	)
 	var sent := SiegeLab.ticks_of(w, BossDoom.SENT)
 	assert_eq(sent, [], "no cart yet")
@@ -140,8 +140,8 @@ func test_the_last_phase_plays_lock_shockwave_cart_tick_exact() -> void:
 	assert_between(ended, blast - 1, blast + 10, "its beat ended with its blast")
 	assert_eq(
 		SiegeLab.ticks_of(w, BossDoom.SENT),
-		[ended + st.beat_calm_ticks + st.gap_ticks(2)],
-		"then the cart"
+		[ended + st.beat_calm_ticks],
+		"then the cart, after the calm only"
 	)
 
 
@@ -158,25 +158,56 @@ func test_the_second_phase_opens_with_the_cart_and_leaves_a_gap_for_the_engines_
 	var shell := SiegeLab.ticks_of(w, BossSiege.SHELL)
 	var sent := SiegeLab.ticks_of(w, BossDoom.SENT)
 	var doom := SiegeLab.ticks_of(w, BossDoom.DOOM)
-	assert_eq(sent, [t0 + st.beat_first_ticks], "the cart first, 6 s in")
+	assert_eq(sent, [t0 + st.beat_first_ticks], "the cart first, 3 s in")
 	var gap := st.beat_calm_ticks + st.gap_ticks(1)
 	assert_eq(doom, [sent[0] + st.cart_ticks + st.doom_ticks], "its Doom Shell")
-	assert_eq(lock[0], doom[0] + gap, "the Lock after the calm and the 6 s gap")
+	assert_eq(
+		lock[0], doom[0] + st.beat_calm_ticks, "the Lock after the calm only (the first round)"
+	)
 	assert_eq(
 		lock[1], shell[0] + gap * 2, "the spent cart passed (a calm and a gap each), the Lock again"
 	)
 
 
-func test_a_shockwave_with_no_boulder_is_passed_and_never_picked() -> void:
+func test_a_lock_by_the_wall_leaves_its_boulder_nearby_so_the_shockwave_comes() -> void:
 	var s := SiegeLab.only(Vector2(-11.4, 0), Vector2(6, 0), 2, ["lock"])
 	var w: World = s[0]
 	var aid: int = s[1]
 	var t := SiegeLab.table(w, aid)
 	var k := t.attack_index(&"shockwave")
 	t.phase_attacks[2] = PackedInt32Array([k])
-	assert_eq(_until_attack(w, aid, k, 2400), -1, "no boulder by the wall: no Shockwave")
-	assert_eq(JudgeLab.effects(w, BossSiege.BOULDER_UP).size(), 0)
-	assert_gte(JudgeLab.effects(w, BossSiege.LOCK).size(), 2, "the order went on: Lock after Lock")
+	assert_gt(_until_attack(w, aid, k, 2400), 0, "the Shockwave comes")
+	var shell := JudgeLab.effects(w, BossSiege.SHELL)
+	var up := JudgeLab.effects(w, BossSiege.BOULDER_UP)
+	assert_eq(up.size(), 1, "the shell by the wall left its boulder")
+	var off := up[0].pos.distance_to(shell[0].pos)
+	assert_between(off, 0.01, BossSiege.FIT_REACH_M + 0.01, "at the nearest spot that fits")
+
+
+func test_a_shockwave_with_no_boulder_waits_a_locks_length_then_is_passed() -> void:
+	var s := SiegeLab.only(Vector2(-6, 0), Vector2(6, 0), 2, ["lock"])
+	var w: World = s[0]
+	var aid: int = s[1]
+	var st := SiegeLab.siege(w, aid)
+	var t := SiegeLab.table(w, aid)
+	var k := t.attack_index(&"shockwave")
+	t.phase_attacks[2] = PackedInt32Array([k])
+	for n in 1200:
+		w.step(InputFrame.new())
+		SiegeLab.take_lost(w)
+		if not w.boss_fight.sg_b_x.is_empty():
+			BossSiege.drop(w, BossSiege.ALL)  # Every boulder gone as it stands
+	var shell := SiegeLab.ticks_of(w, BossSiege.SHELL)
+	var lock := SiegeLab.ticks_of(w, BossSiege.LOCK)
+	assert_true(JudgeLab.effects(w, BossSiege.SHOCKWAVE).is_empty(), "no Shockwave with no cover")
+	assert_gte(lock.size(), 2, "the order went on")
+	# Due after the shell's calm, it waits one Lock's length, is passed (a calm and a gap), then the Lock again.
+	var due := shell[0] + st.beat_calm_ticks
+	assert_eq(
+		lock[1],
+		due + st.lock_ticks + st.beat_calm_ticks + st.gap_ticks(2),
+		"passed after a Lock's wait"
+	)
 
 
 func test_while_a_beat_runs_the_engine_starts_only_light_attacks() -> void:

@@ -15,8 +15,9 @@ extends RefCounted
 ##   body, and BODY_MARGIN_M from the ammo cart, every other boss and every body that is not an enemy, so it is an
 ##   island in the free floor and seals nobody in. Other enemies do not stop it (one hugging the hero would deny every
 ##   boulder): each one the boulder stands on takes the shell's hit (lock_hit per mille of the hero's max HP, from the
-##   boss), and one that lives is pushed out to the nearest free spot as a hero it lands on is. Where it does not fit
-##   the shell still lands but leaves none.
+##   boulder, and one that lives is pushed out to the nearest free spot as a hero it lands on is. Where it does not fit
+##   the shell still lands, and its boulder stands at the nearest spot within FIT_REACH_M that fits (none when no
+##   spot does), so a hero who fights up close still gets cover.
 ## - The Shockwave needs cover, from cover_phase: the boss's `slam_ring` attack hits the hero wherever it stands unless
 ##   the boss cannot see it (EnemyAi.sees_player from the boss's centre: a boulder, or any wall, on the line), at most
 ##   shock_cap per mille of max HP; each blast shatters the boulders on that line. Before cover_phase it keeps its
@@ -54,6 +55,11 @@ const CRUMBLE_TICKS := 60
 const BODY_MARGIN_M := 0.3
 ## It keeps the hero's width plus this from every wall, every other boulder and the boss's body.
 const PASS_SLACK_M := 0.15
+## A boulder that does not fit where its shell lands looks for the nearest spot that does this far round it, in
+## rings FIT_STEP_M apart, FIT_DIRS ways each (a starting value: 3 m).
+const FIT_REACH_M := 3.0
+const FIT_STEP_M := 0.25
+const FIT_DIRS := 16
 ## A pushed-out hero stands this far clear of the boulder.
 const PUSH_SLACK_M := 0.05
 ## Round the boss when the fight has no room (a test world): this far each way.
@@ -198,9 +204,10 @@ static func boulder_obbs(w: World) -> Array[Obb]:
 
 ## A boulder of boss i at c where it fits; the oldest crumbles first when the cap is reached; the enemies under it
 ## take the shell's hit, and the hero and the enemies that live are pushed out.
-static func _raise(w: World, i: int, st: BossSiegeTable, c: Vector2) -> void:
+static func _raise(w: World, i: int, st: BossSiegeTable, at: Vector2) -> void:
 	var h := st.boulder_half
-	if not fits(w, i, c, h):
+	var c := nearest_fit(w, i, at, h)
+	if not c.is_finite():
 		return
 	var bs := w.boss_fight
 	if bs.sg_b_x.size() >= st.boulder_max:
@@ -263,6 +270,22 @@ static func _denies(w: World, i: int, j: int) -> bool:
 		or BossAi.entry_of(w, j) >= 0
 		or not EnemyAi.is_enemy_kind(a.kinds[j])
 	)
+
+
+## The nearest spot to c where a boulder of half side h fits for boss i: c itself, else the first that fits on rings
+## FIT_STEP_M apart out to FIT_REACH_M, each searched from the side away from the boss round; Vector2.INF when none.
+static func nearest_fit(w: World, i: int, c: Vector2, h: float) -> Vector2:
+	if fits(w, i, c, h):
+		return c
+	var away := Kin.angle_of(c - w.actors.pos(i))
+	var rings := int(FIT_REACH_M / FIT_STEP_M)
+	for r in range(1, rings + 1):
+		for k in FIT_DIRS:
+			var turn := (k + 1) / 2 * (1 if k % 2 == 1 else -1)  # 0, +1, -1, +2, -2 ... steps either side
+			var p := c + Kin.dir((away + turn * 4096 / FIT_DIRS) & 4095) * (r * FIT_STEP_M)
+			if fits(w, i, p, h):
+				return p
+	return Vector2.INF
 
 
 ## True when a boulder of half side h fits at c for boss i: the rule in the class comment. The closest points of two
@@ -460,7 +483,11 @@ static func take_cover(w: World, i: int) -> int:
 
 ## BossAi._choose (through BossGreatJavelin.may_use): false while the attack is held for want of cover (holds()).
 static func may_use(w: World, i: int, atk: BossAttackTable) -> bool:
-	return BossGreatJavelin.may_use(w, i, atk) and not holds(w, i, atk)
+	return (
+		BossGreatJavelin.may_use(w, i, atk)
+		and not holds(w, i, atk)
+		and BossBeats.may_pick(w, i, atk)
+	)
 
 
 ## BossChallenge.punish_due: attack k of boss entry b, or -1 while it is held (holds()).

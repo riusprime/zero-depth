@@ -282,6 +282,15 @@ cooldown_permille = 487
 
 [resource]
 script = ExtResource("3_boss")
+beats = {
+"calm_seconds": 3.0,
+"first_seconds": 3.0,
+"gap_seconds": [2.0, 2.0, 2.0],
+"light": [["web_spiral", "leap"], ["web_spiral", "leap"], ["web_spiral", "leap"]],
+"orders": [["egg_storm", "burrow", "brood"], ["egg_storm_5", "leap_chain", "burrow", "brood_4"], ["egg_storm_5", "leap_chain", "burrow_2", "brood_4"]],
+"pattern_waits_eggs": 1,
+"swarm_cap": 4
+}
 name_key = &"BOSS_BROOD_MOTHER"
 desc_key = &"BOSS_BROOD_MOTHER_DESC"
 hp = 1760

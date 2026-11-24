@@ -11,7 +11,9 @@ extends RefCounted
 ##   sink by time: their pillar_until is UNTIL.
 ## - Pulse: every pulse_ticks after it rose a pillar pulses: a player within ring_m of its centre takes
 ##   damage_permille of their max HP, damage over time from the boss (EFFECT; the recap's line is the table's
-##   cause_key, BossCauses). The ring grows over the warn_ticks before (ring_state, the view's telegraph; EI-07).
+##   cause_key, BossCauses). The ring grows over the warn_ticks before (ring_state, the view's telegraph; EI-07). A
+##   boss whose rhythm plays the quake as a beat (BossBeatKinds.QUAKE) pulses only inside it: every pulse_ticks after
+##   the beat began, quake_pulses times, then the pillars rest (they still stand as walls).
 ## - Shatter: a Shock Lanes strike (BossDodge.resolve_marks, a row_lanes attack) shatters every quake pillar its lanes
 ##   run into (lanes_strike: the very clear_run the lane is drawn and hit with stops at the pillar). The first
 ##   stuns_per_phase breaks of a phase stun the boss stun_ticks (BossAi.STAGGERED, its old reel; its attack ends) and
@@ -168,10 +170,34 @@ static func advance(w: World) -> void:
 				return
 
 
-## True on the ticks pillar k pulses: every pulse_ticks after it rose.
+## True on the ticks pillar k pulses: every pulse_ticks after its clock began (clock_of).
 static func pulses_now(w: World, q: QuakeTable, k: int) -> bool:
-	var age := w.tick - w.bosses.pillar_from[k]
-	return age > 0 and age % q.pulse_ticks == 0
+	var from := clock_of(w, k)
+	var age := w.tick - from
+	return from >= 0 and age > 0 and age % q.pulse_ticks == 0
+
+
+## The tick pillar k's pulses count from: the tick it rose, or for a boss that plays the quake as a beat the tick the
+## beat began (-1 while no quake beat runs: it does not pulse).
+static func clock_of(w: World, k: int) -> int:
+	var bs := w.bosses
+	var bi := w.actors.index_of(bs.pillar_boss[k])
+	var t := BossAi.table_of(w, bi) if bi >= 0 else null
+	if t == null or t.beats == null or not t.beats.plays(BossBeatKinds.QUAKE):
+		return bs.pillar_from[k]
+	return w.boss_fight.beat_from if beat_left(w, bi) >= 0 else -1
+
+
+## The ticks left of boss i's quake beat (0 on its last), or -1 while none runs.
+static func beat_left(w: World, i: int) -> int:
+	var fs := w.boss_fight
+	if fs.beat_boss != w.actors.ids[i] or fs.beat_run != BossBeatKinds.QUAKE:
+		return -1
+	var t := BossAi.table_of(w, i)
+	if t.quake == null:
+		return -1
+	var left := fs.beat_from + t.beats.quake_pulses * t.quake.pulse_ticks - w.tick
+	return left if left >= 0 else -1
 
 
 ## Pillar k's ring now, for the views (the same centre, radius and clock the pulse hits with, EI-07): {"center",
@@ -179,11 +205,14 @@ static func pulses_now(w: World, q: QuakeTable, k: int) -> bool:
 ## through its pulse period), "struck" (true on a pulse tick), "rose", "pulse_ticks", "warn_ticks"}.
 static func ring_state(w: World, q: QuakeTable, k: int) -> Dictionary:
 	var bs := w.bosses
-	var age := w.tick - bs.pillar_from[k]
+	var from := clock_of(w, k)
+	var age := w.tick - from
 	var into := posmod(age, q.pulse_ticks)
 	var left := q.pulse_ticks - into
 	var warn := -1
-	if age > 0 and into == 0:
+	if from < 0:
+		into = 0
+	elif age > 0 and into == 0:
 		warn = 1000
 	elif left <= q.warn_ticks:
 		warn = clampi((q.warn_ticks - left) * 1000 / maxi(1, q.warn_ticks), 0, 1000)

@@ -152,8 +152,6 @@ const FALLEN_FLOAT_FIELDS: Array[StringName] = [
 ## The Warlord's banner and duel (BossWarlord, BossDuel), with the value each takes when they are forgotten.
 const WARLORD_FIELDS := {
 	&"wl_boss": -1,
-	&"wl_phase": -1,
-	&"wl_next": -1,
 	&"wl_bn_stage": 0,
 	&"wl_bn_from": -1,
 	&"wl_du_stage": 0,
@@ -401,16 +399,13 @@ var fl_sh_len := 0.0
 var fl_bu_x := 0.0
 var fl_bu_y := 0.0
 var fl_beaten := PackedStringArray()
-## The Warlord's banner and duel (BossWarlord, BossDuel). wl_boss is the Warlord that runs them (-1 = none). The
-## rhythm: wl_phase the phase its clock is for (-1 = none yet), wl_next the tick the next big mechanic of that phase
-## may begin (-1 = after the one running). The banner: wl_bn_stage 0 none, 1 its cast, 2 it stands, since wl_bn_from;
+## The Warlord's banner and duel (BossWarlord, BossDuel). wl_boss is the Warlord that runs them (-1 = none); when each
+## begins is the rhythm's (BossBeats). The banner: wl_bn_stage 0 none, 1 its cast, 2 it stands, since wl_bn_from;
 ## its pole at wl_bn_x/wl_bn_y. The duel: wl_du_stage 0 none, 1 its cast, 2 the cage closes, 3 the recall's warning,
 ## since wl_du_from; the cage's centre wl_du_x/wl_du_y, its fence from wl_du_r0 to wl_du_r1 (m); wl_fence_at the
 ## first tick the fence may hurt again. wl_cd_acc: the per mille of a cooldown tick the banner has run ahead.
 ## Hashed only while a Warlord runs them.
 var wl_boss := -1
-var wl_phase := -1
-var wl_next := -1
 var wl_bn_stage := 0
 var wl_bn_from := -1
 var wl_du_stage := 0

@@ -15,7 +15,7 @@ extends RefCounted
 ##   front arc takes the normal share) and it starts only the duel's attacks (BossWarlord.may_use).
 ## - The recall: duel_ticks after the cage closed, recall_warn_ticks of warning on the centre's recall_radius_m; then
 ##   the javelins fly back through it: a hero touching it loses recall_hit per mille (ONCE). Then the cage is gone and
-##   the next duel is due duel_gap_ticks later.
+##   the rhythm's next beat comes after its calm (BossBeats).
 ## Pure: no stream is drawn.
 
 const CAST := 1
@@ -189,15 +189,14 @@ static func _recall(w: World, i: int, wt: BossWarlordTable) -> void:
 	e.amount = cost
 
 
-## The duel ends (after its recall, or cut short): the cage is gone and the next one is due duel_gap_ticks later.
-static func end(w: World, i: int, wt: BossWarlordTable, recalled: bool) -> void:
+## The duel ends (after its recall, or cut short): the cage is gone (the rhythm's beat ends with it, BossBeats).
+static func end(w: World, i: int, _wt: BossWarlordTable, recalled: bool) -> void:
 	var fs := w.boss_fight
 	if fs.wl_du_stage == 0:
 		return
 	fs.wl_du_stage = 0
 	fs.wl_du_from = -1
 	fs.wl_fence_at = -1
-	fs.wl_next = w.tick + wt.duel_gap_ticks
 	BossWarlord.event(w, i, END, centre(w)).amount_applied = 1 if recalled else 0
 
 

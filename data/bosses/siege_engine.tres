@@ -323,7 +323,7 @@ hazard = {
 hazard_cause_key = &"CAUSE_SIEGE_ROCK"
 siege = {
 "beat_calm_seconds": 3.0,
-"beat_first_seconds": 6.0,
+"beat_first_seconds": 3.0,
 "beat_gap_seconds": 6.0,
 "beat_late_gap_seconds": 2.0,
 "boulder_max": 4,

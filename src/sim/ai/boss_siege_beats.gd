@@ -9,7 +9,8 @@ extends RefCounted
 ##   phase cut short by a fast kill meets its cart.
 ## - A beat begins once the boss's attack under way, if any, is a light one (LIGHT: the turrets' cross and the rail)
 ##   and no falling rock of its is still coming down (ready). The Shockwave also needs the boss between attacks and a
-##   boulder standing; with none standing when it is due it is passed, so it never strikes with no cover to take.
+##   boulder standing; with none standing it waits up to one Lock's length (lock_ticks) from the tick it was due, then
+##   is passed, so it never strikes with no cover to take.
 ## - The hold: the boss starts only its light attacks from the tick a beat is due through its calm (no mortar or
 ##   barrage, so no falling rock; no punish and no gap-closer); while the Shockwave is due it starts nothing, so the
 ##   Shockwave can begin (BossBeatKinds.needs_idle). Under the cover rule the Shockwave starts only as its beat
@@ -60,7 +61,9 @@ static func start(w: World, i: int, kind: int, phase: int) -> int:
 			return BossBeatKinds.STARTED
 		SHOCK:
 			if fs.sg_b_x.is_empty():
-				return BossBeatKinds.PASSED
+				var waited := w.tick - fs.beat_at
+				var wait := BossAi.table_of(w, i).siege.lock_ticks
+				return BossBeatKinds.PASSED if waited >= wait else BossBeatKinds.NOT_YET
 			if w.actors.state[i] != EnemyAi.State.MOVE:
 				return BossBeatKinds.NOT_YET
 			BossAi.start_attack(w, i, shock_of(BossAi.table_of(w, i), phase))
