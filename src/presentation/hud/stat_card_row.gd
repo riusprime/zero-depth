@@ -1,12 +1,10 @@
 class_name StatCardRow
 extends HBoxContainer
-## The stat cards taken this run, at the bottom right above the Starbound row: one small tile per stat with the
-## card's icon (AstralCardArt.icon) and, when more than one was taken, its stack count (×N). A stat that just gained
-## a card brightens for a moment and settles back. Reads only (EI-07); numbers only, no words.
+## The stat cards taken this run, the bottom row of the bottom-right stack (CornerStack): one small tile per stat
+## with the card's icon (AstralCardArt.icon) and, when more than one was taken, its stack count (×N). A stat that just
+## gained a card brightens for a moment and settles back. Reads only (EI-07); numbers only, no words.
 
 const ICON := 30.0
-## Its bottom edge above the screen's, over the Starbound row.
-const LIFT := StarboundHud.LIFT + StarboundHud.ICON + 14.0
 const GLOW_S := 0.7
 const DIM := Color(1, 1, 1, 0.82)
 const LIT := Color(1.9, 1.9, 1.9, 1.0)
@@ -30,8 +28,6 @@ func _ready() -> void:
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_left = -28
 	offset_right = -28
-	offset_top = -LIFT
-	offset_bottom = -LIFT
 
 
 func sync(reader: WorldReader) -> void:

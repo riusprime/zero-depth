@@ -1,14 +1,12 @@
 class_name StarboundHud
 extends HBoxContainer
 ## v0.10.5 W3-P10b (owner W7, V3: "Echo Cast, Rising Edge and Fervour add nothing in the world, only a stack count
-## on the HUD's buff row"): the buff row of the three Starbound cards that build up, at the bottom right above the
-## combo row (LIFT). Each held card is its icon (AstralCardArt.icon: icon_<card id>, else icon_unknown) and a number:
+## on the HUD's buff row"): the buff row of the three Starbound cards that build up, at the bottom right (CornerStack)
+## above the combo row. Each held card is its icon (AstralCardArt.icon: icon_<card id>, else icon_unknown) and a number:
 ## Rising Edge the crits and Fervour the kills counted since the room was cleared, Echo Cast its stacks. A card not
 ## held, or a counter at 0, shows nothing. Reads only (EI-07); numbers only, no words.
 
 const ICON := 32.0
-## Its bottom edge above the screen's, over the item row and the combo row (Hud).
-const LIFT := Hud.ITEMS_LIFT + 2 * (Hud.ROW_ICON + 12)
 ## The cards shown, in order (WorldReader.STARBOUND_*).
 const SHOWN: Array[int] = [
 	WorldReader.STARBOUND_RISING_EDGE,
@@ -59,8 +57,6 @@ func _ready() -> void:
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_left = -28
 	offset_right = -28
-	offset_top = -LIFT
-	offset_bottom = -LIFT
 
 
 func sync(reader: WorldReader) -> void:
