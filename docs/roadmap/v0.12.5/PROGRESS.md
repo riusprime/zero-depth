@@ -51,6 +51,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 30f | Every boss's rhythm tested together; Prism and pace tests after step 29 | 530ab261 |
 | 30g | Brood Mother: Brood second in every order, no swarm cap, Leap Chain and Burrow 36 (was 50); Twin Wardens: the waits between them removed, big beats still apart | 72605b8f |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
+| 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | (this commit) |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
@@ -158,3 +159,5 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: the owner's first playtest, one run of about an hour. Frames held, apart from a moment or two. Their
   21 lines are in `PLAYTEST1_FEEDBACK.md` as steps 31–43, with 7 questions. A new session builds them. The push
   and the PR wait until these steps are done.
+- 2026-11-24: step 43. The phase-2 ground slam was the Engine's punish Shockwave (the hero far away for 4 s), which kept
+  its old ring and ignored boulders (cover held only from phase 3). Cover now holds against every Shockwave.

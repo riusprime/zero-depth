@@ -449,7 +449,71 @@ func test_behind_a_boulder_is_safe_beside_it_is_hit_and_hugging_the_engine_no_lo
 	var old: Array = _shockwave(Vector2(0, 3.4), 1, false)
 	assert_eq(old[0], 0, "before the last phase it keeps its safe ring")
 	var far: Array = _shockwave(Vector2(9, 0), 1, true)
-	assert_gt(far[0], 0, "and it hits the ring wherever the boulders are")
+	assert_eq(far[0], 0, "its ring misses a hero behind a boulder too")
+	assert_eq(
+		(far[1] as World).boss_fight.sg_b_x.size(), 0, "and shatters the boulder that saved it"
+	)
+	var open: Array = _shockwave(Vector2(5, 4), 1, true)
+	assert_gt(open[0], 0, "out in the ring beside the boulder: hit")
+
+
+## Every Shockwave, in phase 2 (its ring, the punish) and in phase 3 (the cover rule), misses a hero behind an
+## unbroken boulder: at the shadow's centre line and toward its flanks, near the boulder and far, over several seeds.
+func test_no_shockwave_hits_a_hero_behind_an_unbroken_boulder_in_any_phase() -> void:
+	for phase in [1, 2]:
+		for seed_value in [3, 11, 29]:
+			for y in [-1.1, -0.6, 0.0, 0.6, 1.1]:
+				for x in [6.9, 8.5, 10.5]:
+					var hero := Vector2(x, y)
+					var s := SiegeLab.only(hero, Vector2.ZERO, phase, [], seed_value)
+					var w: World = s[0]
+					SiegeLab.boulder(w, s[1], Vector2(5, 0))
+					BossLab.start(w, _i(w, s[1]), &"shockwave")
+					var lost := 0
+					for k in 125:
+						w.step(InputFrame.new())
+						w.actors.set_pos(0, hero)
+						lost += SiegeLab.take_lost(w)
+					assert_eq(
+						lost, 0, "phase %d seed %d at %s: covered" % [phase + 1, seed_value, hero]
+					)
+
+
+## The real phase-2 punish: the hero waits far from the Engine behind a boulder, the Engine winds up its Shockwave
+## (its punish) and it strikes; the hero takes nothing and the boulder that saved it shatters. Out in the open at the
+## same spot the same punish hits.
+func test_the_phase_2_punish_shockwave_misses_a_hero_behind_a_boulder() -> void:
+	for rock in [true, false]:
+		var hero := Vector2(9, 0)
+		var s := SiegeLab.fight(hero, Vector2(-8, 0))
+		var w: World = s[0]
+		var t := SiegeLab.table(w, s[1])
+		var punish_ticks := t.punish_ticks
+		SiegeLab.hush(w, s[1])
+		t.punish_ticks = punish_ticks
+		var st := SiegeLab.siege(w, s[1])
+		st.lock_phase = NEVER
+		st.doom_phase = NEVER
+		JudgeLab.set_phase(w, s[1], 1)
+		if rock:
+			SiegeLab.boulder(w, s[1], Vector2.ZERO)
+		var i := _i(w, s[1])
+		var k := t.attack_index(&"shockwave")
+		var struck := false
+		var lost := 0
+		for n in punish_ticks + 400:
+			w.step(InputFrame.new())
+			w.actors.set_pos(0, hero)
+			lost += SiegeLab.take_lost(w)
+			if w.bosses.attack[BossAi.entry_of(w, i)] == k and w.actors.state[i] == S.RECOVER:
+				struck = true
+				break
+		assert_true(struck, "the punish Shockwave struck (rock %s)" % rock)
+		if rock:
+			assert_eq(lost, 0, "behind the boulder: not hit")
+			assert_eq(w.boss_fight.sg_b_x.size(), 0, "the boulder that saved it shattered")
+		else:
+			assert_gt(lost, 0, "in the open: hit")
 
 
 ## A point `d` m outside the edge of the boulder at (5, 0)'s shadow from the origin, 9.5 m out along that edge.
