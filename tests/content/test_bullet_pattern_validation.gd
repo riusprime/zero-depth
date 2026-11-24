@@ -126,7 +126,7 @@ func test_the_two_fights_follow_the_design() -> void:
 	signature[&"warlord"].append(&"shield_wall_cross")
 	for id: StringName in signature:
 		var def: BossDefinition = repo.get_def(&"bosses", id)
-		assert_eq(def.hp, 1750, "%s: HP ×1.25 of 1400 (BOSS_FIGHTS.md rule 4)" % id)
+		assert_eq(def.hp, 1540, "%s: HP x1.25 of 1400, then x0.88 (the 12 %% cut)" % id)
 		for atk in def.attacks:
 			var sig: bool = (signature[id] as Array).has(atk.id)
 			assert_eq(atk.shielded, sig, "%s %s: only the signature is shielded" % [id, atk.id])

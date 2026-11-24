@@ -68,7 +68,7 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	)
 	assert_eq([d.ht_phase, d.ht_cast_ticks, d.ht_flood_ticks], [2, 150, 360])
 	assert_eq([d.calm_ticks, d.resume_ticks], [180, 90], "3 s of calm, the stream back after 1.5 s")
-	assert_eq(d.beat_first_ticks, PackedInt32Array([360, 360, 480]), "the first beats: 6, 6, 8 s")
+	assert_eq(d.beat_first_ticks, PackedInt32Array([180, 180, 180]), "the first beats: 3 s each")
 	assert_eq(d.beat_gap_ticks, PackedInt32Array([720, 480, 600]), "then 12, 8, 10 s between")
 	assert_eq(t.phase_ring_ticks, PackedInt32Array([156, 144, 132]), "a ring every 2.6, 2.4, 2.2 s")
 	assert_eq(t.phase_ring_atk[2], t.attack_index(&"ring_stream"), "the plain stream in phase 3")
@@ -229,7 +229,7 @@ func test_a_row_is_four_casts_three_strips_each_tick_exact() -> void:
 	var d := TideLab.dance(w, s[1])
 	var first: SimEvent = s[2]
 	assert_not_null(first, "the first row begins")
-	assert_between(first.tick - int(s[3]), 360, 361, "6 s into the phase")
+	assert_between(first.tick - int(s[3]), 180, 181, "3 s into the phase")
 	var st := _state(w)
 	assert_eq((st["strips"] as Array).size(), 4)
 	assert_eq(st["strips"][0], Rect2(-12, -12, 24, 6), "strips along the room, 6 m wide")
@@ -269,9 +269,7 @@ func test_a_row_is_four_casts_three_strips_each_tick_exact() -> void:
 	assert_eq(w.tick - waves[3].tick, 37, "the row ends with its last wave")
 	assert_eq(_state(w)["riptide"], {})
 	var gap := d.calm_ticks + d.gap_ticks(1)
-	assert_eq(
-		w.boss_fight.dance_beat_at, w.tick - 1 + gap, "the next beat 3 s and 8 s after it ended"
-	)
+	assert_eq(w.boss_fight.beat_at, w.tick - 1 + gap, "the next beat 3 s and 8 s after it ended")
 	var again := JudgeLab.until_effect(w, BossDance.RIP_CAST, 900, casts[3].seq)
 	assert_eq(again.tick, waves[3].tick + 36 + gap)
 
@@ -394,7 +392,7 @@ func test_high_tide_shows_a_dry_circle_far_from_the_hero_and_points_at_it() -> v
 	var w: World = s[0]
 	var cast: SimEvent = s[2]
 	assert_not_null(cast)
-	assert_between(cast.tick - int(s[3]), 480, 481, "8 s into the phase")
+	assert_between(cast.tick - int(s[3]), 180, 181, "3 s into the phase")
 	assert_eq(cast.amount, 150, "a 2.5 s cast")
 	var st: Dictionary = _state(w)["high_tide"]
 	var c: Vector2 = st["centre"]
@@ -439,9 +437,7 @@ func test_outside_the_circle_costs_6_percent_a_second_for_6_s() -> void:
 	assert_eq(done[0].tick - flood[0].tick, 360)
 	assert_false(w.objectives.has(ObjectiveMarkers.TIDE_DRY), "the marker goes")
 	assert_eq(_state(w)["high_tide"], {})
-	assert_eq(
-		w.boss_fight.dance_beat_at, done[0].tick + 780, "the next 3 s and 10 s after it ended"
-	)
+	assert_eq(w.boss_fight.beat_at, done[0].tick + 780, "the next 3 s and 10 s after it ended")
 	assert_eq(_idle(w, 120), 0, "and nothing after it")
 
 
@@ -565,7 +561,8 @@ func _whirl(hero_at: Vector2, boss_at := Vector2.ZERO, seed_value: int = 11) -> 
 	return s
 
 
-func _mid_fight(seed_value: int, ticks: int = 60 * 40) -> World:
+## Phase 3 for `ticks`, or until the cast `until` ("high_tide" or "riptide") runs when one is named.
+func _mid_fight(seed_value: int, ticks: int = 60 * 40, until := "") -> World:
 	var s := TideLab.fight(Vector2(-6, 0), Vector2(6, 0), seed_value)
 	var w: World = s[0]
 	TideLab.set_phase(w, s[1], 2)
@@ -574,11 +571,15 @@ func _mid_fight(seed_value: int, ticks: int = 60 * 40) -> World:
 		w.step(f if k % 120 < 60 else InputFrame.make(Vector2i(-90, -50), 0, 300, 0, 0))
 		w.actors.hp[0] = TideLab.LONG
 		w.actors.hp[w.actors.index_of(s[1])] = 400
+		if until == "high_tide" and w.boss_fight.dance_ht_from >= 0:
+			break
+		if until == "riptide" and w.boss_fight.dance_rip_from >= 0:
+			break
 	return w
 
 
 func test_everything_goes_when_the_tidecaller_dies() -> void:
-	var w := _mid_fight(7, 60 * 12)
+	var w := _mid_fight(7, 60 * 40, "high_tide")
 	var aid := w.boss_fight.dance_boss
 	assert_gte(aid, 0)
 	assert_gte(w.boss_fight.dance_ht_from, 0, "a High Tide runs")
@@ -680,10 +681,10 @@ func test_deterministic_hashed_and_a_save_mid_fight_restores() -> void:
 	a.boss_fight.dance_ht_x += 0.5
 	assert_ne(a.state_hash(), before, "and the dry circle")
 	# A save with a High Tide running, then one with a row running
-	for ticks: int in [60 * 12, 60 * 33]:
-		var c := _mid_fight(7, ticks)
+	for cast: String in ["high_tide", "riptide"]:
+		var c := _mid_fight(7, 60 * 40, cast)
 		var bs := c.boss_fight
-		assert_true(bs.dance_ht_from >= 0 or bs.dance_rip_from >= 0, "a cast runs at %d" % ticks)
+		assert_true(bs.dance_ht_from >= 0 or bs.dance_rip_from >= 0, "a %s runs" % cast)
 		var snap := WorldSnapshot.take(c)
 		var restored := World.from_snapshot(bytes_to_var(var_to_bytes(snap)), JudgeLab.world(7))
 		assert_not_null(restored, "restores")

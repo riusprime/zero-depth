@@ -12,8 +12,6 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 		return
 	var wt := BossWarlordTable.new()
 	wt.banner_phase = _int(d, "banner_phase")
-	wt.banner_first_ticks = _ticks(d, "banner_first_seconds")
-	wt.banner_gap_ticks = _ticks(d, "banner_gap_seconds")
 	wt.banner_cast_ticks = _ticks(d, "banner_cast_seconds")
 	wt.banner_radius_m = WarlordRules.value(d, "banner_radius_m")
 	wt.banner_ticks = _ticks(d, "banner_seconds")
@@ -21,8 +19,6 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	wt.banner_damage = _int(d, "banner_damage_permille")
 	wt.banner_pole_m = WarlordRules.value(d, "banner_pole_m")
 	wt.duel_phase = _int(d, "duel_phase")
-	wt.duel_first_ticks = _ticks(d, "duel_first_seconds")
-	wt.duel_gap_ticks = _ticks(d, "duel_gap_seconds")
 	wt.duel_cast_ticks = _ticks(d, "duel_cast_seconds")
 	wt.duel_radius_m = WarlordRules.value(d, "duel_radius_m")
 	wt.duel_end_radius_m = WarlordRules.value(d, "duel_end_radius_m")

@@ -13,9 +13,9 @@ extends RefCounted
 ##   room, clear of walls, the whole circle clear of the Maelstrom's eye by the hero's width and a metre), which the
 ##   objective markers point at (ObjectiveMarkers.TIDE_DRY); then for ht_flood_ticks a hero outside it loses ht_hit
 ##   per mille of max HP every ht_step_ticks.
-## - When each begins is the rhythm's (BossTideBeats: one big mechanic at a time, the Pull's beats among them, with
-##   calm between); neither begins while the boss rises, kneels at a phase change or is in an attack; one running
-##   goes on. Both end with the boss (on_boss_gone) and when the hero is dead or has left the room (cancel).
+## - When each begins is the rhythm's (BossBeats, BossTideBeats: one big mechanic at a time, the Pull's beats among
+##   them, with calm between); neither begins while the boss rises, kneels at a phase change or is in an attack; one
+##   running goes on. Both end with the boss (on_boss_gone) and when the hero is dead or has left the room (cancel).
 ## - The floor they cut is the sealed boss room's interior, wall face to wall face (room_of); a Tidecaller fought
 ##   without one (the Playground, the dev panel) dances over the room it stands in.
 ## Pure: the ai stream only (a row's mirror, the dry circle's spot, the Maelstrom's way).
@@ -63,9 +63,9 @@ static func advance(w: World) -> void:
 	var t := BossAi.table_of(w, i)
 	var d := t.dance
 	var phase := w.bosses.phase[BossAi.entry_of(w, i)]
-	BossTideBeats.advance(w, i, t, d, phase)
-	_riptide(w, i, t, d, phase)
-	_high_tide(w, i, t, d, phase)
+	BossBeats.advance(w, i, phase)
+	_riptide(w, i, d, phase)
+	_high_tide(w, i, d, phase)
 	BossMaelstrom.advance(w, i, d, phase)
 
 
@@ -106,15 +106,15 @@ static func room_of(w: World, i: int) -> Rect2:
 # --- Riptide ------------------------------------------------------------------------------------------------------
 
 
-static func _riptide(w: World, i: int, t: BossTable, d: BossDanceTable, phase: int) -> void:
+static func _riptide(w: World, i: int, d: BossDanceTable, phase: int) -> void:
 	if w.boss_fight.dance_rip_from < 0:
-		if not BossTideBeats.may_begin(w, i, t, d, phase, BossTideBeats.RIPTIDE):
+		if not BossBeats.may_begin(w, i, phase, BossTideBeats.RIPTIDE):
 			return
-		BossTideBeats.begin(w, t, d, phase, BossTideBeats.RIPTIDE)
+		BossBeats.begin(w, i, phase, BossTideBeats.RIPTIDE)
 		start_row(w, i, d, room_of(w, i))
 		return
 	if run_row(w, i, d, room_of(w, i)):
-		BossTideBeats.end(w, d, phase)
+		BossBeats.end(w, i, phase)
 
 
 ## A row of Riptide begins on `room` for boss i (whoever casts it: the Tidecaller, or The Fallen remembering it): its
@@ -218,16 +218,16 @@ static func front_m(d: BossDanceTable, length: float, s: int) -> float:
 # --- High Tide ----------------------------------------------------------------------------------------------------
 
 
-static func _high_tide(w: World, i: int, t: BossTable, d: BossDanceTable, phase: int) -> void:
+static func _high_tide(w: World, i: int, d: BossDanceTable, phase: int) -> void:
 	var bs := w.boss_fight
 	if bs.dance_ht_from < 0:
-		if not BossTideBeats.may_begin(w, i, t, d, phase, BossTideBeats.HIGH_TIDE):
+		if not BossBeats.may_begin(w, i, phase, BossTideBeats.HIGH_TIDE):
 			return
 		var c := dry_spot(w, i, d)
 		if not c.is_finite():  # No dry floor to give: none this time
-			BossTideBeats.skip(w, t, d, phase, BossTideBeats.HIGH_TIDE)
+			BossBeats.skip(w, i, phase, BossTideBeats.HIGH_TIDE)
 			return
-		BossTideBeats.begin(w, t, d, phase, BossTideBeats.HIGH_TIDE)
+		BossBeats.begin(w, i, phase, BossTideBeats.HIGH_TIDE)
 		bs.dance_ht_from = w.tick
 		bs.dance_ht_x = c.x
 		bs.dance_ht_y = c.y
@@ -245,7 +245,7 @@ static func _high_tide(w: World, i: int, t: BossTable, d: BossDanceTable, phase:
 		SafeArea.check(w, i, [], dry, d.ht_hit, SafeArea.Mode.STEP, d.tide_cause, HT_EFFECT)
 	if s >= d.ht_flood_ticks:
 		_end_tide(w, i)
-		BossTideBeats.end(w, d, phase)
+		BossBeats.end(w, i, phase)
 
 
 ## The dry circle's centre (of the High Tide running).
@@ -319,7 +319,7 @@ static func eye_keep_m(w: World, i: int, d: BossDanceTable) -> float:
 ## The hero is dead or outside the room: the casts running end and a throw stops (the rhythm's beat running ends).
 static func cancel(w: World) -> void:
 	var bs := w.boss_fight
-	BossTideBeats.cancel(w)
+	BossBeats.cancel(w)
 	bs.dance_rip_from = -1
 	bs.dance_throw = 0
 	if bs.dance_ht_from >= 0:
@@ -328,6 +328,13 @@ static func cancel(w: World) -> void:
 			_end_tide(w, i)
 		bs.dance_ht_from = -1
 		w.objectives.clear(ObjectiveMarkers.TIDE_DRY)
+
+
+## A kneel ends the cast running (BossBeatKinds.stop): a row of Riptide stops, a High Tide's water goes down.
+static func stop(w: World, i: int) -> void:
+	w.boss_fight.dance_rip_from = -1
+	if w.boss_fight.dance_ht_from >= 0:
+		_end_tide(w, i)
 
 
 ## BossSignatures.on_boss_gone: the boss that ran the dance takes it and its marker with it.
@@ -355,7 +362,7 @@ static func _event(w: World, i: int, effect: StringName, at: Vector2) -> SimEven
 ## room's low end), "hit"), "riptide_in" (ticks until the next row may begin when it is the next beat, else -1),
 ## "high_tide" ({} or "centre", "radius", "cast" (0..1000, -1 once the water is up), "flood" (0..1000, -1 before),
 ## "left" (ticks of the flood left), "inside" (the hero stands in the dry circle)), "high_tide_in" (as riptide_in),
-## "maelstrom" (BossMaelstrom.state) and "beats" (the rhythm: BossTideBeats.state).
+## "maelstrom" (BossMaelstrom.state) and "beats" (the rhythm: BossBeats.state).
 static func state(w: World) -> Dictionary:
 	var bs := w.bosses
 	var fs := w.boss_fight
@@ -365,7 +372,7 @@ static func state(w: World) -> Dictionary:
 	var t := BossAi.table_of(w, i)
 	var d := t.dance
 	var room := room_of(w, i)
-	var beats := BossTideBeats.state(w, i, t, d, bs.phase[BossAi.entry_of(w, i)])
+	var beats := BossBeats.state(w, i, bs.phase[BossAi.entry_of(w, i)])
 	var rip_next := int(beats["next"]) == BossTideBeats.RIPTIDE
 	var ht_next := int(beats["next"]) == BossTideBeats.HIGH_TIDE
 	return {

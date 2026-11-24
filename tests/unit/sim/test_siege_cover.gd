@@ -61,8 +61,8 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	)
 	assert_eq(
 		[st.beat_first_ticks, st.beat_calm_ticks, st.gap_ticks(1), st.gap_ticks(2)],
-		[360, 180, 360, 120],
-		"the beats: the first 6 s in, 3 s of calm after each, a 6 s gap in phase 2, 2 s in phase 3"
+		[180, 180, 360, 120],
+		"the beats: the first 3 s in, 3 s of calm after each, a 6 s gap in phase 2, 2 s in phase 3"
 	)
 	assert_almost_eq(st.lock_radius_m, 2.2, 0.0001)
 	assert_eq([st.lock_follow, st.lock_hit], [800, 350])
@@ -323,10 +323,19 @@ func test_the_ammo_cart_and_the_engine_still_deny_a_boulder() -> void:
 	w.actors.state[w.actors.index_of(cart)] = BossDoom.CART
 	_idle(w, 1)
 	assert_eq(_fx(w, BossSiege.SHELL)[0].tick, lock.tick + st.lock_ticks, "it lands")
-	assert_eq(_fx(w, BossSiege.BOULDER_UP).size(), 0, "but the cart under it denies the boulder")
 	var k := w.actors.index_of(cart)
-	assert_eq(w.actors.dead[k], 0, "and the cart takes no hit")
 	var at := w.actors.pos(k)
+	var up := _fx(w, BossSiege.BOULDER_UP)
+	assert_eq(up.size(), 1, "the boulder stands")
+	var box := BossSiege.boulder_obb(w.boss_fight, 0)
+	assert_eq(
+		Collide.circle_vs_obb(at, w.actors.radius[k] + BossSiege.BODY_MARGIN_M, box),
+		Vector2.ZERO,
+		"but off the cart, at the nearest spot that fits"
+	)
+	assert_lte(up[0].pos.distance_to(_fx(w, BossSiege.SHELL)[0].pos), BossSiege.FIT_REACH_M + 0.01)
+	assert_eq(w.actors.dead[k], 0, "and the cart takes no hit")
+	BossSiege.drop(w, BossSiege.ALL)
 	var i := _i(w, s[1])
 	assert_false(BossSiege.fits(w, i, at, st.boulder_half), "the cart")
 	w.actors.state[k] = S.MOVE
@@ -334,14 +343,19 @@ func test_the_ammo_cart_and_the_engine_still_deny_a_boulder() -> void:
 	assert_false(BossSiege.fits(w, i, w.actors.pos(i), st.boulder_half), "the Engine's body")
 
 
-func test_a_shell_by_a_wall_leaves_no_boulder() -> void:
+func test_a_shell_by_a_wall_leaves_its_boulder_at_the_nearest_spot_that_fits() -> void:
 	var s := SiegeLab.only(Vector2(-11.4, 0), Vector2(6, 0), 1, ["lock"])
 	var w: World = s[0]
 	var st := SiegeLab.siege(w, s[1])
 	_until(w, BossSiege.LOCK, 400)
 	_until(w, BossSiege.SHELL, st.lock_ticks + 2)
 	assert_eq(_fx(w, BossSiege.SHELL).size(), 1, "it still lands")
-	assert_eq(_fx(w, BossSiege.BOULDER_UP).size(), 0, "but too near the wall for a boulder")
+	var up := _fx(w, BossSiege.BOULDER_UP)
+	assert_eq(up.size(), 1, "too near the wall where it landed, so its boulder stands nearby")
+	var c := _fx(w, BossSiege.SHELL)[0].pos
+	assert_false(BossSiege.fits(w, _i(w, s[1]), c, st.boulder_half), "not where it landed")
+	assert_lte(up[0].pos.distance_to(c), BossSiege.FIT_REACH_M + 0.01, "within reach")
+	BossSiege.drop(w, BossSiege.ALL)
 	assert_true(BossSiege.fits(w, _i(w, s[1]), Vector2(-4, 0), st.boulder_half), "open floor fits")
 	assert_false(
 		BossSiege.fits(w, _i(w, s[1]), Vector2(4, 0), st.boulder_half), "the Engine's body"

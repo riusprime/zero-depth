@@ -101,7 +101,7 @@ func test_phase_1_is_pull_after_pull_with_calm_and_12_s_between() -> void:
 	var got := _play(w, s[1], 60 * 70)
 	var beats: Array = got["beats"]
 	assert_gte(beats.size(), 3, "three Pulls in 70 s")
-	assert_eq(beats[0][1], int(got["first"]) + 360, "the first 6 s into the fight")
+	assert_eq(beats[0][1], int(got["first"]) + 180, "the first 3 s into the fight")
 	for k in beats.size():
 		assert_eq(beats[k][0], B.PULL, "only Pulls in phase 1")
 		if beats[k][2] >= 0:
@@ -118,10 +118,12 @@ func test_phase_2_opens_with_its_riptide_then_alternates_with_the_pull() -> void
 	var got := _play(w, s[1], 60 * 90)
 	var beats: Array = got["beats"]
 	assert_gte(beats.size(), 4)
-	assert_eq(beats[0][1], int(got["first"]) + 360, "the first beat 6 s into the phase")
+	assert_eq(beats[0][1], int(got["first"]) + 180, "the first beat 3 s into the phase")
 	for k in beats.size():
 		assert_eq(beats[k][0], B.RIPTIDE if k % 2 == 0 else B.PULL, "Riptide, Pull, Riptide, ...")
-		if k > 0:
+		if k == 1:
+			assert_eq(beats[k][1] - beats[k - 1][2], 180, "the first round: 3 s of calm only")
+		elif k > 1:
 			assert_eq(beats[k][1] - beats[k - 1][2], 180 + 480, "3 s of calm and 8 s after")
 
 
@@ -131,10 +133,12 @@ func test_phase_3_is_high_tide_then_riptide_and_never_a_pull() -> void:
 	var got := _play(w, s[1], 60 * 100)
 	var beats: Array = got["beats"]
 	assert_gte(beats.size(), 4)
-	assert_eq(beats[0][1], int(got["first"]) + 480, "the first beat 8 s into the phase")
+	assert_eq(beats[0][1], int(got["first"]) + 180, "the first beat 3 s into the phase")
 	for k in beats.size():
 		assert_eq(beats[k][0], B.HIGH_TIDE if k % 2 == 0 else B.RIPTIDE, "High Tide, Riptide, ...")
-		if k > 0:
+		if k == 1:
+			assert_eq(beats[k][1] - beats[k - 1][2], 180, "the first round: 3 s of calm only")
+		elif k > 1:
 			assert_eq(beats[k][1] - beats[k - 1][2], 180 + 600, "3 s of calm and 10 s after")
 	var t := TideLab.table(w, s[1])
 	assert_eq(t.phase_wave_n[2], 0, "no crossing waves in the Maelstrom")
@@ -154,8 +158,8 @@ func test_the_first_beat_of_a_phase_comes_after_its_gate() -> void:
 		w, func(x: World) -> bool: return x.actors.state[_i(x, aid)] != BossAi.GATE, 600
 	)
 	var stood := w.tick - 1
-	assert_eq(w.boss_fight.dance_beat_phase, 1, "phase 2's order")
-	assert_eq(w.boss_fight.dance_beat_at, stood + 360, "its first beat 6 s after the gate")
+	assert_eq(w.boss_fight.beat_phase, 1, "phase 2's order")
+	assert_eq(w.boss_fight.beat_at, stood + 180, "its first beat 3 s after the gate")
 	var reader: Dictionary = WorldReader.new(w).boss_dance()["beats"]
 	assert_eq(reader["next"], B.RIPTIDE, "the Riptide it brings")
 	assert_eq(reader["order"], PackedInt32Array([B.RIPTIDE, B.PULL]))
@@ -191,7 +195,8 @@ func test_three_minutes_a_phase_one_at_a_time_and_nothing_else_meanwhile() -> vo
 							"phase %d: a %s at %d, held %d..%d" % [phase + 1, key, at, due, until]
 						)
 			if b[2] >= 0:
-				due = b[2] + d.calm_ticks + d.gap_ticks(phase)
+				var first_round := k + 1 < (1 if phase == 0 else 2)  # The order's size: no gap in it
+				due = b[2] + d.calm_ticks + (0 if first_round else d.gap_ticks(phase))
 		assert_eq(held, 0, "phase %d: the stream, the waves and the attacks wait" % (phase + 1))
 		assert_gt((got["rings"] as PackedInt32Array).size(), 0, "the stream runs between beats")
 		assert_gt((got["attacks"] as PackedInt32Array).size(), 0, "and so do its attacks")
@@ -447,11 +452,11 @@ func test_the_rhythm_is_deterministic_hashed_and_restores_mid_beat() -> void:
 	var a: World = make.call(60 * 20)
 	var b: World = make.call(60 * 20)
 	assert_eq(a.state_hash(), b.state_hash(), "two runs agree")
-	assert_gte(a.boss_fight.dance_beat_k, 1, "a beat has come")
+	assert_gte(a.boss_fight.beat_k, 1, "a beat has come")
 	var before := a.state_hash()
-	a.boss_fight.dance_beat_at += 1
+	a.boss_fight.beat_at += 1
 	assert_ne(a.state_hash(), before, "the rhythm is hashed")
-	a.boss_fight.dance_beat_at -= 1
+	a.boss_fight.beat_at -= 1
 	a.boss_fight.dance_rip_warn += 1
 	assert_ne(a.state_hash(), before, "and the warning's length")
 	a.boss_fight.dance_rip_warn -= 1

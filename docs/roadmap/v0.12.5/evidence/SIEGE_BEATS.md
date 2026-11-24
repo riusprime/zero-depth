@@ -141,3 +141,62 @@ the bot that ignores lets the cart arrive and its Doom Shell missed it in 4 of 6
 The Gun bot's hiding (lead: left as is): in both runs the bot that plays takes more Shockwave hits than the one
 that ignores (4 against 2 in section 2; 2 against 0 here). Why was not looked into (its `_hide` walks to the
 nearest spot behind a boulder once the windup starts); NOT YET RUN: a trace of those hits.
+
+## 5. Step 30: the shared rhythm (R26, R27, R28, R31)
+
+Build: the working tree of `3a38b453` (branch `v0125-beats`), before that commit's test-file edits and its one-line
+`BossBeats.may_pick` change (which only reaches a lab whose phase has no great javelin). Machine: the owner's PC,
+Windows, Godot 4.7.2 headless, native debug library. Other agents were using the PC, so the times are not timing
+evidence. Base for comparison: `898821dc` (step 29 merged), run in the same worktree with the step-30 work stashed.
+
+What changed for the Siege Engine: the first beat of a phase comes 3 s after the kneel (was 6 s). The phase's first
+round has the calm only, with no gap. The order is unchanged (R27). The light attacks are unchanged (R28). A shell whose
+boulder does not fit where it lands puts it at the nearest spot within 3 m that does fit. A Shockwave with no boulder
+standing waits one Lock's length, then is passed (R31).
+
+```
+godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_boss_beats.gd,res://tests/unit/sim/test_siege_beats.gd,...,res://tests/unit/sim/test_siege_bots.gd,res://tests/unit/sim/test_tide_bots.gd,res://tests/unit/sim/test_warlord_bots.gd -gexit
+```
+
+The beats test, raw:
+
+```
+    beats: 200 seeds x 2400 ticks: { "locks": 297, "carts": 200, "shocks": 100, "heavy_in_calm": 0, "overlaps": 0, "bare": 0 }
+```
+
+The bots: `a Target Lock came` now passes in every fight. It was red after step 29 on the base: 4 failed asserts,
+every one from a Blade fight with `locks=0`. The asserts were not edited. The 30 % rule: **NOT MET** for the Gun, and
+met for the Blade (no NOT MET line for it). Raw:
+
+```
+    [Pending]:  NOT MET, ignoring the siege costs at least 30 % more HP: gun: the siege cost the bot that ignores it 225 HP, the one that plays it 225 HP
+SIEGEBOT| weapon=gun bot=plays seed=5 dead=true ticks=5789 seconds=96.5 max_hp=100 hp_lost=1459 biggest=50 shell=0 shock=40 doom=40 blast=25 other=1354 locks=2 boulders=2 shock_hits=1 shock_covered=0 doom_taken=1 doom_covered=0 carts=2 carts_broken=1 strips=1 shell_cost=0 shock_cost=40 doom_cost=40 blast_cost=25
+SIEGEBOT| weapon=gun bot=ignores seed=5 dead=true ticks=4510 seconds=75.2 max_hp=100 hp_lost=1102 biggest=50 shell=70 shock=0 doom=40 blast=0 other=992 locks=2 boulders=2 shock_hits=0 shock_covered=1 doom_taken=1 doom_covered=0 carts=2 carts_broken=0 strips=0 shell_cost=35 shock_cost=0 doom_cost=40 blast_cost=0
+SIEGEBOT| weapon=gun bot=plays seed=6 dead=true ticks=5392 seconds=89.9 max_hp=100 hp_lost=1346 biggest=50 shell=0 shock=40 doom=0 blast=0 other=1306 locks=2 boulders=2 shock_hits=1 shock_covered=0 doom_taken=0 doom_covered=1 carts=2 carts_broken=1 strips=1 shell_cost=0 shock_cost=40 doom_cost=0 blast_cost=0
+SIEGEBOT| weapon=gun bot=ignores seed=6 dead=true ticks=4081 seconds=68.0 max_hp=100 hp_lost=994 biggest=50 shell=0 shock=0 doom=40 blast=0 other=954 locks=2 boulders=1 shock_hits=0 shock_covered=1 doom_taken=1 doom_covered=0 carts=1 carts_broken=0 strips=0 shell_cost=0 shock_cost=0 doom_cost=40 blast_cost=0
+SIEGEBOT| weapon=gun bot=plays seed=7 dead=true ticks=6821 seconds=113.7 max_hp=100 hp_lost=1528 biggest=50 shell=0 shock=40 doom=40 blast=0 other=1448 locks=3 boulders=2 shock_hits=1 shock_covered=0 doom_taken=1 doom_covered=0 carts=2 carts_broken=1 strips=1 shell_cost=0 shock_cost=40 doom_cost=40 blast_cost=0
+SIEGEBOT| weapon=gun bot=ignores seed=7 dead=true ticks=4688 seconds=78.1 max_hp=100 hp_lost=1009 biggest=50 shell=35 shock=40 doom=0 blast=0 other=934 locks=2 boulders=2 shock_hits=1 shock_covered=0 doom_taken=0 doom_covered=1 carts=2 carts_broken=0 strips=0 shell_cost=35 shock_cost=40 doom_cost=0 blast_cost=0
+SIEGEBOT| weapon=gun over 3 seeds: plays { "ticks": 18002, "hp_lost": 4333, "shell": 0, "shock": 120, "doom": 80, "blast": 25, "other": 4108, "shock_hits": 3, "strips": 3 }, ignores { "ticks": 13279, "hp_lost": 3105, "shell": 105, "shock": 40, "doom": 80, "blast": 0, "other": 2880, "shock_hits": 1, "strips": 0 }
+SIEGEBOT| weapon=blade bot=plays seed=5 dead=true ticks=2432 seconds=40.5 max_hp=100 hp_lost=332 biggest=38 shell=0 shock=0 doom=0 blast=0 other=332 locks=1 boulders=1 shock_hits=0 shock_covered=0 doom_taken=0 doom_covered=0 carts=1 carts_broken=0 strips=0 shell_cost=0 shock_cost=0 doom_cost=0 blast_cost=0
+SIEGEBOT| weapon=blade bot=ignores seed=5 dead=true ticks=2361 seconds=39.4 max_hp=100 hp_lost=298 biggest=38 shell=0 shock=0 doom=0 blast=0 other=298 locks=1 boulders=0 shock_hits=0 shock_covered=0 doom_taken=0 doom_covered=0 carts=1 carts_broken=0 strips=0 shell_cost=0 shock_cost=0 doom_cost=0 blast_cost=0
+SIEGEBOT| weapon=blade bot=plays seed=6 dead=true ticks=2272 seconds=37.9 max_hp=100 hp_lost=337 biggest=38 shell=0 shock=0 doom=0 blast=0 other=337 locks=1 boulders=1 shock_hits=0 shock_covered=0 doom_taken=0 doom_covered=0 carts=1 carts_broken=0 strips=0 shell_cost=0 shock_cost=0 doom_cost=0 blast_cost=0
+SIEGEBOT| weapon=blade bot=ignores seed=6 dead=true ticks=2228 seconds=37.1 max_hp=100 hp_lost=312 biggest=38 shell=26 shock=0 doom=0 blast=0 other=286 locks=1 boulders=1 shock_hits=0 shock_covered=0 doom_taken=0 doom_covered=0 carts=1 carts_broken=0 strips=0 shell_cost=26 shock_cost=0 doom_cost=0 blast_cost=0
+SIEGEBOT| weapon=blade bot=plays seed=7 dead=true ticks=2380 seconds=39.7 max_hp=100 hp_lost=290 biggest=26 shell=0 shock=0 doom=0 blast=0 other=290 locks=1 boulders=1 shock_hits=0 shock_covered=0 doom_taken=0 doom_covered=0 carts=1 carts_broken=0 strips=0 shell_cost=0 shock_cost=0 doom_cost=0 blast_cost=0
+SIEGEBOT| weapon=blade bot=ignores seed=7 dead=true ticks=2311 seconds=38.5 max_hp=100 hp_lost=273 biggest=26 shell=26 shock=0 doom=0 blast=0 other=247 locks=1 boulders=1 shock_hits=0 shock_covered=0 doom_taken=0 doom_covered=0 carts=1 carts_broken=0 strips=0 shell_cost=26 shock_cost=0 doom_cost=0 blast_cost=0
+SIEGEBOT| weapon=blade over 3 seeds: plays { "ticks": 7084, "hp_lost": 959, "shell": 0, "shock": 0, "doom": 0, "blast": 0, "other": 959, "shock_hits": 0, "strips": 0 }, ignores { "ticks": 6900, "hp_lost": 883, "shell": 52, "shock": 0, "doom": 0, "blast": 0, "other": 831, "shock_hits": 0, "strips": 0 }
+```
+
+The same bots on the base `898821dc`: `NOT MET`, Gun 190 HP (ignores) against 205 HP (plays), Blade 90 against 90.
+The Shockwave seen in the fights, counted as shock_hits plus shock_covered:
+
+| | Gun plays | Gun ignores | Blade plays | Blade ignores |
+|---|---|---|---|---|
+| Base `898821dc` | 3 of 3 fights | 0 of 3 | 0 of 3 | 0 of 3 |
+| Step 30 | 3 of 3 | 3 of 3 | 0 of 3 | 0 of 3 |
+
+The fighter who stands up close (the Gun bot that ignores the siege) now meets the Shockwave in every fight: R31
+works. The Blade fights last 37–41 s. Each meets 1 Lock and 1 cart, and phase 3 ends before its Shockwave is due.
+That is reported here, not retuned.
+
+Hash: the siege's beat fields now live in the shared `beat_*` block (Step 30a), so a Siege Engine fight's state
+hash changed. No golden file changed (`tests/golden`: exit 0).

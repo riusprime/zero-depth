@@ -251,9 +251,17 @@ cooldown_permille = 487
 
 [resource]
 script = ExtResource("3_boss")
+beats = {
+"calm_seconds": 3.0,
+"first_seconds": 3.0,
+"gap_seconds": [0.0, 2.0, 2.0],
+"light": [[], ["rock_rings_4", "sweep"], ["rock_rings_4", "sweep"]],
+"orders": [[], ["quake", "shock_lanes_follow"], ["quake", "shock_lanes_2"]],
+"quake_pulses": 2
+}
 name_key = &"BOSS_GATEKEEPER"
 desc_key = &"BOSS_GATEKEEPER_DESC"
-hp = 1750
+hp = 1540
 radius_m = 2.25
 move_speed_mps = 1.95
 turn_rate_dps = 110.0

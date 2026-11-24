@@ -57,7 +57,7 @@ static func ready(hero_at: Vector2, phase: int, due_now := true, seed_value: int
 	w.actors.hp[0] = 1000
 	w.step(InputFrame.new())
 	if due_now:
-		w.boss_fight.wl_next = w.tick
+		w.boss_fight.beat_at = w.tick
 	return s
 
 
