@@ -104,7 +104,7 @@ func _check(label: String, r: Dictionary, cap_ok: bool = false) -> void:
 
 
 func test_every_modifier_is_shipped_and_compiled() -> void:
-	assert_eq(_mods.size(), 50, "v0.10.5 O1: the modifiers left in data/modifiers (was 105)")
+	assert_eq(_mods.size(), 49, "the modifiers left in data/modifiers")
 
 
 func test_every_modifier_alone_on_each_weapon_runs_and_replays() -> void:

@@ -112,6 +112,8 @@ func test_the_warlord_is_reached_through_the_dev_panel_and_shows_its_banner_and_
 		float(banner.ring_circle()[1]), float(b["radius"]), 0.001, "its ring of its radius"
 	)
 	# Its Duel (phase 3). TEST HELPER: its HP set just under the last phase's threshold; then the game again.
+	# The Duel waits for a great javelin in the room (it stays embedded 5 s, then recalls), so its cage can close a
+	# javelin's life after it is due.
 	i = w.actors.index_of(bid)
 	if i < 0:
 		return
@@ -122,7 +124,7 @@ func test_the_warlord_is_reached_through_the_dev_panel_and_shows_its_banner_and_
 			int(reader.boss_warlord().get("duel", {}).get("stage", 0)) == 2
 			and cage.shafts_shown() > 0
 		)
-	assert_true(await _wait(e, closed, 60 * 14), "the javelin cage closes and is drawn")
+	assert_true(await _wait(e, closed, 60 * 22), "the javelin cage closes and is drawn")
 	if not closed.call():
 		return
 	assert_false(banner.banner_shown(), "the banner fell with its phase")
