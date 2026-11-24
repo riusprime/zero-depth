@@ -239,3 +239,4 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   requested all at once, boss pipelines compiled on the room's entry. Not fixed: the 8 s itself (one core, behind the
   title now). Tests: the touched presentation/sim files, the boot, menu, quick-start, after-boss and loading-cover
   e2e, `tests/arch`: all pass, exit 0.
+- 2026-11-24 (lead): step 45 merged (`83fb0fd8`); seams on `cd5dcfcb`: 764 passing, 1 pending NOT MET (the final pace, carried), exit 0, 1,722 s, i7-10700K. The owner kept the 4-thread cap and asked for a paced load screen (P26, step 45b).
