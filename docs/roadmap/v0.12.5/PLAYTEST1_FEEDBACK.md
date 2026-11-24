@@ -159,6 +159,15 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
 ### 45. Start-up and boss entry don't freeze the machine (measure, then fix): P22, P23
 - This reverses "performance stays out of scope" for these two moments only. It comes at the end of the plan, as the
   owner asked.
+- The owner, the same day: the freezes happen only in the Windows export, never when the game runs from Godot.
+  Measure the exported game. The owner's build is `C:\Users\extri\Desktop\game_windows_x86_64` (`game.exe`,
+  `game.pck`, the release native library). Rebuild from the branch with `scripts/export_windows.ps1` to compare. The
+  export differs from the editor in its release native library, its exported (not imported) shaders and resources,
+  its threading settings and its boot splash.
+- The owner also saw the Godot logo at the first launch. It isn't mandatory: Godot's MIT licence asks only for the
+  licence notice in the credits, so `application/boot_splash` can show the game's own image or nothing. It is still
+  shown today because `project.godot` sets no boot splash. Whether to replace it is the owner's call (Q45a; the lead's
+  default is a plain dark splash in the game's colours).
 - Measure first, on the owner's PC, with the tools in `docs/process/PERF_TOOLS.md`: the time from launch to the first
   menu frame, peak CPU (every thread), RAM and VRAM through start-up, and the longest frame on entering each boss
   room. Timing runs start only on the owner's go, with the machine quiet.
@@ -189,6 +198,7 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
 | Q12a | The threat line: show the curses as text or as icons? | Small icons after the red "Threat" |
 | Q16a | The heat glow: does "19%" mean the 90 % threshold? | 90 % |
 | Q19a | The Siege rage: what does "faster and does more things" mean in numbers? | +30 % speed, light attacks with no gap, big beats still apart |
+| Q45a | The Godot logo at start-up: keep it, show the game's own splash, or none? | A plain dark splash in the game's colours |
 | — | P11 tuning: the measured table goes to the owner before any change | — |
 
 ### The owner's answers (2026-11-24)
