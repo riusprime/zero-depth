@@ -72,6 +72,12 @@ const PACK_SEEN_TICKS := 180.0
 const PACK_ZONES := true  # fire, frost, venom and bleed patches; the element rings
 const PACK_BURSTS := true  # frost, shatter, venom, bleed and Wildfire bursts
 const PACK_STATUS := true  # burn, poison and frost on an enemy
+## The most burn stacks a body's flames and light grow with: past it more stacks look the same, so a heavily burning
+## crowd keeps its models readable (the owner: the fire "covers the whole enemies"). A starting value.
+const BURN_STACKS_SHOWN := 3
+## A burning body's light (it washed the model orange): this, and a little more a stack shown. Starting values.
+const BURN_LIGHT := 0.45
+const BURN_LIGHT_PER_STACK := 0.05
 ## What an element ring draws, for the frame probe's A/B runs (scripts/checks/frame_spans.gd --ab=no_ring,
 ## no_ring_light, no_ring_sparks): the ring at all, its light, the storm ring's sparks along its edge. The game
 ## never changes them.
@@ -276,7 +282,7 @@ func _burst_kind(kind: StringName, c: Vector3, r: float, u: float, sd: int) -> v
 ## frost: ice crystals at its feet, frozen: a crystal cage and frost under it.
 func status(p: Vector3, r: float, on: Dictionary, sd: int, top: float = 0.9) -> void:
 	var age := _now
-	var burn: int = on.get(&"burn", 0)
+	var burn: int = mini(on.get(&"burn", 0), BURN_STACKS_SHOWN)
 	if burn > 0:
 		var packed := PACK_STATUS and pack_fx != null and _views.burn(p, r, burn, sd, top)
 		var n := 0 if packed else clampi(1 + burn / 2, 1, 4)
@@ -298,7 +304,9 @@ func status(p: Vector3, r: float, on: Dictionary, sd: int, top: float = 0.9) -> 
 		if not packed:
 			_embers(p + Vector3(0, top, 0), age, sd, 2, 1.0)
 		# A status light (merged, the brightest few: VfxCore.STATUS_LIGHTS_MAX).
-		_light_status(p + Vector3(0, top + 0.4, 0), WARM, 0.7 + 0.1 * burn, 3.0)
+		_light_status(
+			p + Vector3(0, top + 0.4, 0), WARM, BURN_LIGHT + BURN_LIGHT_PER_STACK * burn, 3.0
+		)
 	var shock: int = on.get(&"shock", 0)
 	if shock > 0 and not _storm.shock(p, r, sd, age, top) and (int(age / 3.0) + sd) % 3 != 0:
 		var strike := int(age / 3.0)

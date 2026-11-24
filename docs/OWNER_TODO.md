@@ -72,6 +72,9 @@ Shortcut to every fight: Main menu → **F10** → **Playground** (top bar) → 
   redo?
 - [ ] **Windows export,** on the next builds (you confirmed this one works).
 - [ ] After the next build (Ring as a travelling shot, the longer final boss, loading screens): the same checks again.
+- [ ] **v0.12.5 step 31 (P1–P3):** in a crowded fight with fire and frost, can you see the burning and frozen
+  enemies' models now? Are the Gun's, the Wisps' and the Siege Engine's fireball trails short enough, and still
+  readable? Before/after stills: `build/shots/s31/crowd_before_after.png` and `siege_before_after.png`.
 
 **What I hope to get back:** the same as before: per boss too easy / right / too hard and how long it took; fps
 with your biggest builds; bugs (what you did, saw, expected; a screenshot); anything you'd cut.

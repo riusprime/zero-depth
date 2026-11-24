@@ -29,7 +29,10 @@ const GLOW_SCALE := 1.6
 ## The core is a little longer than wide along the flight (a pulse, not a bead).
 const TIP := 1.2
 ## The trail behind (metres at the plain dart's look) and its strip's width over the core's.
-const TRAIL_M := 0.55
+const TRAIL_M := 0.3
+## The share of a pack shot's own trail kept (FireballPack.shorten_trail): the Gun's and the Wisps' shots trailed far
+## enough to hide the enemies in a crowded fight (owner). Starting values: both about half what they were.
+const PACK_TRAIL_SHARE := 0.5
 const TRAIL_WIDTH_SCALE := 1.5
 const HEIGHT := SimPlane.CORE_HEIGHT
 ## How far the look's core is pulled toward white (the pale centre), and the glow's strength.
@@ -251,7 +254,10 @@ func _pack_draws(id: int, p: Vector2, d: Vector2, r: float) -> bool:
 	var xf := Transform3D(
 		PackLooks.facing(Vector3(d.x, 0.0, -d.y), r * float(pk[2])), Vector3(p.x, HEIGHT, -p.y)
 	)
-	return hold.put(id, pk[0], &"projectile", xf, pk[1]) != null
+	var n := hold.put(id, pk[0], &"projectile", xf, pk[1])
+	if n != null:
+		FireballPack.shorten_trail(n, PACK_TRAIL_SHARE)
+	return n != null
 
 
 ## The look a shot fired now takes: the bolt's colour and energy (ActorViews), and its stretch along the flight.

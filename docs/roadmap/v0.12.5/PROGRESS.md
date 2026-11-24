@@ -50,6 +50,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 30e | Gatekeeper and Brood Mother bots; the rhythm e2e | 9fe2cb6c |
 | 30f | Every boss's rhythm tested together; Prism and pace tests after step 29 | 530ab261 |
 | 30g | Brood Mother: Brood second in every order, no swarm cap, Leap Chain and Burrow 36 (was 50); Twin Wardens: the waits between them removed, big beats still apart | 72605b8f |
+| 31 | Effects never hide what they hit: burning and frozen enemies take a light, capped tint (burn 0.15 + 0.03 a stack up to 0.3, was 0.4 + 0.15 a stack uncapped; frozen 0.35, was 1.1); the burn's flames and light stop growing past 3 stacks (flame scale at most 1.1, was 1.8); the hero's shots trail half as far (pulse 0.3 m, was 0.55; the pack shot's own trail cut to half), the Wisps' orbit trail 2 ghosts (was 4), the Siege Engine's cannon embers half their flame lifetime. Shots: `build/shots/s31/` | — |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 
 ## Goldens changed on purpose
@@ -158,3 +159,6 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: the owner's first playtest, one run of about an hour. Frames held, apart from a moment or two. Their
   21 lines are in `PLAYTEST1_FEEDBACK.md` as steps 31–43, with 7 questions. A new session builds them. The push
   and the PR wait until these steps are done.
+- 2026-11-24: step 31 (P1–P3), presentation only: the status tint, burn flames and light capped; the Gun's, the
+  Wisps' and the Siege cannon embers' trails about halved (pack parameters only). Before/after shots of a crowded
+  fight and the Turret Cross by `scripts/shots/status_fx_fight.gd`. The owner judges them in the next playtest.
