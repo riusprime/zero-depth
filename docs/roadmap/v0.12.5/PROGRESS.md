@@ -53,7 +53,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 | 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
 | 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
-| 42 | Siege cart: starts slowly (2 s at 35 %, then a ramp); breaking it costs the Engine 30 % of its max HP and never hurts the hero; one that arrives enrages it 10 s (30 % faster wind-ups and cooldowns, light attacks with no gap, its movement and the beats unchanged; the pack's fire on it) | (this commit) |
+| 42 | Siege cart: starts slowly (2 s at 35 %, then a ramp); breaking it costs the Engine 30 % of its max HP and never hurts the hero; one that arrives enrages it 10 s (30 % faster wind-ups and cooldowns, light attacks with no gap, its movement and the beats unchanged; the pack's fire on it) | 344afc15 |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved. Step 42: every Siege fight's state hash after a cart moves on purpose (the cart's slow start and arrival tick, the break's 30 % on the Engine, the rage fields `sg_rage_from`/`sg_rage_until` in the siege hash); no stored golden file holds them (the bots' and tests' hashes are compared run against run).

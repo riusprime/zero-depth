@@ -40,7 +40,7 @@ Passing Tests         1
 Risky/Pending         1
 ```
 
-## After: step 42 working tree on a68ec4c6 (slow start, break = 30 % of the Engine, rage; the bot goes for every cart; `blast` is gone, `break_hp` and `rages` added)
+## After: 344afc15 (run on its code before the commit) (slow start, break = 30 % of the Engine, rage; the bot goes for every cart; `blast` is gone, `break_hp` and `rages` added)
 
 ```
 SIEGEBOT| weapon=gun bot=plays seed=5 dead=true ticks=3529 seconds=58.8 max_hp=100 hp_lost=848 biggest=50 shell=0 shock=40 doom=0 other=808 locks=1 boulders=1 shock_hits=1 shock_covered=0 doom_taken=0 doom_covered=0 carts=2 carts_broken=2 break_hp=716 rages=0 strips=0 shell_cost=0 shock_cost=40 doom_cost=0
