@@ -305,3 +305,34 @@ wall time 1516.5 s
 - Combos that scale off one aura tick double as well: a Void Ring is 60 instead of 30 (it is 60 % of one tick × 5),
   and Echo, Split, Big Shot and Rapid Fire voids hit for twice as much, half as often. The Ring is a one-off burst,
   so it is a real ×2 buff. Nothing was retuned for it (not asked; owner D72b).
+
+## Step 47: the Laser's hit a little wider (owner P27)
+**Data changed:** `gun_laser.tres` `radius_m` 0.15 → **0.18** (the lance's hit half-width, +20 %). The drawn lance's
+outer glow now reaches exactly that half-width (WorldReader.beams' `r`), so an enemy it visibly touches is hit.
+
+**Build.** Base `c54806dd` plus this step's edits. Owner's PC, Windows, Godot 4.7.2, native debug library copied from
+the lead's worktree, `--headless`. Sim ticks only. "Before" is a dry run of the old width in memory.
+
+```
+export APPDATA=C:/Users/extri/Desktop/zerodepth/appdata-s47
+godot --headless --path . -s scripts/sims/attack_forms_dps.gd -- seeds=20 powers=3 forms=laser "tweak=gun_laser:radius_m:0.15" tag=_s47_before
+godot --headless --path . -s scripts/sims/attack_forms_dps.gd -- seeds=20 powers=3 forms=orbs,laser tag=_s47_after
+```
+Exit 0 both; determinism `MATCH` both; wall time 54.1 s and 104.3 s.
+
+Before (0.15 m, dry run):
+```
+laser | 3 | 1 | 55 | 25/32/41 | — (0/20) | 0.58 | 12/14/14 | 24.2 (19/20) | 0.25 | 50.5 | 5.9 | 0.4 | 0.0 | 136.6
+laser | 3 | 2 | 55 | 30/39/47 | — (0/20) | 0.71 | 27/32/37 | 27.2 (1/20) | 0.58 | 27.3 | 6.7 | 0.4 | 0.0 | 136.7
+```
+After (0.18 m, the data):
+```
+orbs | 3 | 1 | 49 | 31/38/43 | — (0/20) | 0.77 | 34/35/41 | 9.4 (20/20) | 0.71 | 2.6 | 5.2 | 5.3 | 0.0 | 7.4
+orbs | 3 | 2 | 49 | 36/40/44 | — (0/20) | 0.81 | 41/45/48 | 25.8 (20/20) | 0.93 | 1.7 | 5.8 | 6.0 | 0.0 | 7.6
+laser | 3 | 1 | 55 | 25/32/41 | — (0/20) | 0.58 | 12/14/14 | 24.2 (20/20) | 0.25 | 50.5 | 5.9 | 0.4 | 0.0 | 136.1
+laser | 3 | 2 | 55 | 30/39/47 | — (0/20) | 0.71 | 27/33/38 | 27.2 (2/20) | 0.60 | 27.3 | 6.7 | 0.4 | 0.0 | 136.3
+```
+The before run gives the same Laser rows as the step 38 table. The Orbs are unchanged. With the wider hit, one more L1
+pack clears (19 → 20 of 20) and one more L2 pack (1 → 2 of 20); L2 pack DPS goes 32 → 33 (p90 37 → 38). Boss DPS does
+not move: the bot aims straight at the boss, so the extra 3 cm rarely matters there. Tier score stays ~0.77 (C). The
+change makes near misses hit; it is not a power change, and no other number was retuned.

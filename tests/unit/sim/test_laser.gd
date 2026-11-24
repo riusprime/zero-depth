@@ -410,3 +410,17 @@ func test_every_enemy_in_a_line_is_fed_three_hits_of_status_whatever_the_falloff
 	var want := mini(3 * per_hit, ElementLevels.poison_cap(w))
 	for i in range(1, 7):
 		assert_eq(w.actors.poison_stacks[i], want, "enemy %d: 3 hits' worth" % i)
+
+
+## Owner P27 ("sometimes it goes so near enemies it looks like it hits but it doesnt"): the lance is 0.18 m wide each
+## side of its line (was 0.15). An enemy whose edge is 0.165 m off the line is hit now; one 0.195 m off is not.
+func test_the_lance_hits_an_enemy_whose_edge_is_within_its_wider_half_width() -> void:
+	assert_almost_eq(Modifiers.bolt(_world()).radius_m, 0.18, 0.001, "0.18 m (P27: +20 %)")
+	var probe := _world()
+	var er := probe.actors.radius[1]
+	var near := W.world(&"gun", [&"gun_laser"], [[Vector2(4.0, er + 0.165), HP]])
+	W.run(near, 2, 0, W.S)
+	assert_eq(_dealt(near, 1)[0], 1, "an edge 0.165 m off the line is hit (missed at 0.15 m)")
+	var far := W.world(&"gun", [&"gun_laser"], [[Vector2(4.0, er + 0.195), HP]])
+	W.run(far, 2, 0, W.S)
+	assert_eq(_dealt(far, 1)[0], 0, "an edge 0.195 m off the line is not")

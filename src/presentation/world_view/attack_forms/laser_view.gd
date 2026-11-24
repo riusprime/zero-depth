@@ -21,7 +21,8 @@ extends Node3D
 ## by the end (lance_fade). A minimal look: the final one waits for the owner's sketch (PLAN X2).
 ## With the pack (the game), each lance is the pack's laser of its element laid on one tube
 ## through the sim's points (LaserPackTube: laser_vfx_0N's BeamCore, BeamOuter and its start and end balls), drawn out
-## and faded the same way; the outer glow's width follows Effects density. The ribbons stay for a bare view (tests).
+## and faded the same way; the outer glow reaches the half-width the sim hit with (WorldReader.beams' r), so an
+## enemy it touches is one it hit. The ribbons stay for a bare view (tests), as wide as the hit too.
 const PACK_TUBE := true
 ## The tube's core radius per metre of the look's width, and its outer glow's radius over the core's at a glow of 1.
 const TUBE_CORE_PER_W := 0.22
@@ -356,13 +357,7 @@ func _place_ribbons() -> void:
 			continue
 		_ribbons[k].visible = true
 		_beam_mat[k].set_shader_parameter(&"energy", LaserWeight.LANCE_ENERGY * fade_now)
-		_lay_path(
-			_ribbons[k],
-			_beam_mat[k],
-			cut(b["pts"], drawn_now),
-			wide * int(b.get("wmul", 1000)) / 1000.0,
-			view
-		)
+		_lay_path(_ribbons[k], _beam_mat[k], cut(b["pts"], drawn_now), _ribbon_width(b, wide), view)
 	hold.end()
 	for k in range(shown, tubes.size()):
 		tubes[k].off()
@@ -437,6 +432,10 @@ func _tube_beam(k: int, b: Dictionary, w: float) -> bool:
 	var thin := lerpf(0.35, 1.0, fade_now)  # the lance thins as its glow fades
 	var core := maxf(BEAM_RADIUS_MIN, w * TUBE_CORE_PER_W) * width_now * thin
 	var outer := core * (1.0 + TUBE_OUTER_PER_GLOW * LaserWeight.glow(ViewPrefs.effects_density))
+	var edge := hit_half_width(b)
+	if edge > 0.0:  # The glow reaches the edge the sim hit with, never past it: what it touches, it hit
+		outer = edge * thin
+		core = minf(core, outer)
 	var start := 0.0
 	if k == 0:
 		start = _muzzle.scale.x / MUZZLE_SIZE * TUBE_START_PER_MUZZLE * thin
@@ -448,6 +447,17 @@ func _tube_beam(k: int, b: Dictionary, w: float) -> bool:
 	t.lay(p3, core, outer, fade_now, start, end)
 	tubes_shown += 1
 	return true
+
+
+## The half-width beam `b` hit with (m; WorldReader.beams' r, 0 when not given).
+static func hit_half_width(b: Dictionary) -> float:
+	return float(b.get("r", 0.0))
+
+
+## A ribbon's full width: twice the half-width the beam hit with (the look's `wide` when not given).
+static func _ribbon_width(b: Dictionary, wide: float) -> float:
+	var edge := hit_half_width(b)
+	return 2.0 * edge if edge > 0.0 else wide * int(b.get("wmul", 1000)) / 1000.0
 
 
 ## The beams as drawn: each lane's chain of main legs (Homing's curve, a Ricochet bounce) is one beam
