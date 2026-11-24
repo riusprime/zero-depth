@@ -9,10 +9,12 @@ extends RefCounted
 ## The most one hit of the siege may take, per mille of the hero's max HP: never a kill from full HP by one mistake.
 const MAX_HIT := 400
 ## key: [default, min, max]. Starting values (the lead's brief: a 2.2 m circle for 4 s that lands 35 %, 3 m
-## boulders for 30 s, four at most; a cart worth 6 % of the boss that rolls 10 s; a Doom Shell of 40 %; a blast of
-## 25 % in 6 m that strips the armour for 8 s). The rhythm: the first big beat 6 s into a phase, a 3 s calm after
-## each, then a 6 s gap of the boss's own attacks (2 s from cover_phase). A phase index past the boss's last phase
-## means never.
+## boulders for 30 s, four at most; a cart worth 6 % of the boss that rolls 10 s at its full speed, after its first
+## 2 s at 35 % of it and a 0.5 s ramp up, so the hero notices it coming; a Doom Shell of 40 %; a broken cart costs the
+## boss 30 % of his max HP and never the hero anything (the owner: "it should be a reward"), and strips his armour for
+## 8 s when it blew within 6 m of him; a cart that reaches him enrages him for 10 s, his wind-ups and cooldowns 30 %
+## faster). The rhythm: the first big beat 6 s into a phase, a 3 s calm after each, then a 6 s gap of the boss's own
+## attacks (2 s from cover_phase). A phase index past the boss's last phase means never.
 const SPEC := {
 	"beat_first_seconds": [6.0, 1.0, 120.0],
 	"beat_calm_seconds": [3.0, 1.0, 30.0],
@@ -36,12 +38,17 @@ const SPEC := {
 	"cart_hp_permille": [60, 1, 500],
 	"cart_radius_m": [1.0, 0.3, 2.0],
 	"cart_roll_seconds": [10.0, 2.0, 30.0],
+	"cart_slow_seconds": [2.0, 0.0, 5.0],
+	"cart_slow_permille": [350, 100, 1000],
+	"cart_ease_seconds": [0.5, 0.0, 2.0],
 	"doom_delay_seconds": [1.0, 0.3, 5.0],
 	"doom_permille": [400, 1, MAX_HIT],
 	"cart_blast_m": [6.0, 1.0, 12.0],
-	"cart_blast_permille": [250, 1, MAX_HIT],
+	"cart_break_permille": [300, 1, 1000],
 	"strip_seconds": [8.0, 1.0, 30.0],
 	"strip_taken_permille": [1500, 1000, 3000],
+	"rage_seconds": [10.0, 0.0, 30.0],
+	"rage_haste_permille": [300, 0, 1000],
 }
 
 
@@ -78,6 +85,13 @@ static func validate(def: BossDefinition, issues: Array[ValidationIssue]) -> voi
 	if int(round(lock * 60.0)) < BehaviourSchemas.MIN_TELEGRAPH_TICKS:
 		issues.append(
 			ValidationIssue.new(&"telegraph_short", p, "siege: the lock is under the minimum")
+		)
+	var slow := value(sg, "cart_slow_seconds") + value(sg, "cart_ease_seconds")
+	if slow >= value(sg, "cart_roll_seconds"):
+		issues.append(
+			ValidationIssue.new(
+				&"duration", p, "siege: the cart's slow start must end inside its roll"
+			)
 		)
 	if not def.attacks.any(_is_marks):
 		issues.append(ValidationIssue.new(&"attacks", p, "siege needs a marks attack"))

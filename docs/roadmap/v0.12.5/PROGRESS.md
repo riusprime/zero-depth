@@ -59,9 +59,10 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
 | 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
 | 39 | The top-left threat window is gone: a red "Threat N" and one small icon per curse on one line (`ThreatLine`); the big map (Select) has no backdrop or panel, like the corner map, only larger; the pause menu keeps its threat list | 9698f071 |
+| 42 | Siege cart: starts slowly (2 s at 35 %, then a ramp); breaking it costs the Engine 30 % of its max HP and never hurts the hero; one that arrives enrages it 10 s (30 % faster wind-ups and cooldowns, light attacks with no gap, its movement and the beats unchanged; the pack's fire on it) | 344afc15 |
 
 ## Goldens changed on purpose
-- Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
+- Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved. Step 42: every Siege fight's state hash after a cart moves on purpose (the cart's slow start and arrival tick, the break's 30 % on the Engine, the rage fields `sg_rage_from`/`sg_rage_until` in the siege hash); no stored golden file holds them (the bots' and tests' hashes are compared run against run).
 
 ## Gates
 | Gate | Blocks | Status |
@@ -179,3 +180,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: step 39 (owner P12, P13; Q12a: small icons). The HUD's threat window is a `ThreatLine`: "Threat N" in red,
   then one card icon per curse held (all seven curses have one). The big map's backdrop and panel are gone; its
   legend text gets a dark outline to read over the game. Presentation only.
+- 2026-11-24: step 42 (agent `s42`, branch `v0125-s42`). The cart starts slowly and ramps up (it now arrives in 11.5 s,
+  was 10 s); its break costs the Engine 30 % (`Damage.share`, the phase gate cuts it) and never the hero; an arrival
+  enrages it 10 s (`BossSiegeRage`). Kept, for the owner (OWNER_TODO D71): the Doom Shell after an arrival and the
+  armour strip near the Engine. PD-05 clarified in LOCKED_DECISIONS. Bots: [SIEGE_CART](evidence/SIEGE_CART.md).

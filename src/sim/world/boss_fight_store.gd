@@ -81,7 +81,9 @@ const SIEGE_FIELDS: Array[StringName] = [
 	&"sg_cart_from",
 	&"sg_doom_at",
 	&"sg_strip_until",
-	&"sg_next"
+	&"sg_next",
+	&"sg_rage_from",
+	&"sg_rage_until"
 ]
 const SIEGE_FLOAT_FIELDS: Array[StringName] = [
 	&"sg_lock_x", &"sg_lock_y", &"sg_cart_ax", &"sg_cart_ay", &"sg_cart_bx", &"sg_cart_by"
@@ -291,8 +293,9 @@ var beat_end := -1
 ## Shell: sg_doom_phase the phase its carts are counted in (-1 = none yet), sg_doom_n the carts sent in it; sg_cart the
 ## cart's actor id (-1 = none, or queued this tick), sg_cart_from the tick it set off (-1 = no cart out), sg_cart_ax/ay
 ## where it set off and sg_cart_bx/by where it arrives; sg_doom_at the tick the Doom Shell fires
-## (-1 = none pending); sg_strip_until the tick the boss's armour comes back (0 = never stripped). sg_next: the next
-## boulder id. Hashed only while a boss runs it or a boulder stands.
+## (-1 = none pending); sg_strip_until the tick the boss's armour comes back (0 = never stripped); sg_rage_from the
+## tick the boss's rage began (-1 = never) and sg_rage_until the tick it ends (0 = never raged; BossSiegeRage).
+## sg_next: the next boulder id. Hashed only while a boss runs it or a boulder stands.
 var sg_boss := -1
 var sg_lock_from := -1
 var sg_doom_phase := -1
@@ -302,6 +305,8 @@ var sg_cart_from := -1
 var sg_doom_at := -1
 var sg_strip_until := 0
 var sg_next := 0
+var sg_rage_from := -1
+var sg_rage_until := 0
 var sg_lock_x := 0.0
 var sg_lock_y := 0.0
 var sg_cart_ax := 0.0
@@ -598,6 +603,7 @@ func clear_siege() -> void:
 	sg_doom_n = 0
 	sg_strip_until = 0
 	sg_next = 0
+	sg_rage_until = 0
 	for f: StringName in SIEGE_FLOAT_FIELDS:
 		set(f, 0.0)
 

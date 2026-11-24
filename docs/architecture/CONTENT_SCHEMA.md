@@ -896,10 +896,14 @@ class_name BossDefinition extends ContentDef       # data/bosses/<id>.tres (v0.3
   `lock_follow_permille` 800 (of the hero's run speed), `lock_permille` 350 (of the hero's max HP); its boulders
   `boulder_size_m` 3 (a square, side), `boulder_seconds` 30, `boulder_max` 4; the Shockwave's cover `cover_phase` 2,
   `shockwave_cap_permille` 400; the Doom Shell `doom_phase` 1, `doom_count` 1, `doom_late_phase` 2, `doom_late_count` 2, `cart_hp_permille` 60 (of the boss's max HP),
-  `cart_radius_m` 1, `cart_roll_seconds` 10, `doom_delay_seconds` 1, `doom_permille` 400, `cart_blast_m` 6,
-  `cart_blast_permille` 250, `strip_seconds` 8, `strip_taken_permille` 1500. Phases are indices from 0; one past the
-  boss's last phase means never. Every hit's share is at most 400 per mille. Also checked: the hold ends inside the
-  lock and the lock lasts the telegraph minimum; a boss with a siege holds a `marks` attack (the death recap names its shells). The
+  `cart_radius_m` 1, `cart_roll_seconds` 10 (the way at the cart's full speed), `cart_slow_seconds` 2 and
+  `cart_slow_permille` 350 (its slow start), `cart_ease_seconds` 0.5 (its ramp up to full speed), `doom_delay_seconds`
+  1, `doom_permille` 400, `cart_break_permille` 300 (of the boss's max HP: what a broken cart costs him; the hero is
+  never hurt by it), `cart_blast_m` 6 (a boss this close to the broken cart is also stripped), `strip_seconds` 8,
+  `strip_taken_permille` 1500, `rage_seconds` 10 and `rage_haste_permille` 300 (a cart that arrives enrages the
+  boss: his wind-ups and cooldowns this much faster). Phases are indices from 0; one past the boss's last phase means
+  never. Every hit on the hero is at most 400 per mille. Also checked: the hold ends inside the lock and the lock
+  lasts the telegraph minimum; the cart's slow start and ramp end inside its roll; a boss with a siege holds a `marks` attack (the death recap names its shells). The
   Engine's `shockwave` telegraph is now 2.0 s. The cart's body is a `warden` (`SiegeCompiler.CART_ENEMY`); the
   turrets a shell destroys are the boss's first `deploy` attack's enemy.
 - **v0.12.0 step 10 (owner brief FO1, FO2, SG-FO).** `BossDefinition.forge: Dictionary` (empty: none), the

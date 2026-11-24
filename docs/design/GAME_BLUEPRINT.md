@@ -65,7 +65,9 @@ only adds numbers, menus or breadth fails the filter.
 
   The exact pools and weights are from GA: rewards.
 - **Threat T** (PD-05). T rises only when the player chooses it: an optional branch, a cursed reward, a threat
-  door. There is no global clock and no enrage timer. What T changes is in §H.
+  door. There is no global clock and no enrage timer. What T changes is in §H. (A boss's short rage that answers a
+  mechanic the player let through is no timer: the Siege Engine rages 10 s when its ammo cart reaches it, and a cart
+  the player breaks costs it 30 % of its HP and the player nothing; LOCKED_DECISIONS, 2026-11-24.)
 - **Optional routes** (v0.5.0 R5, step RT). After the bosses of floors 1 and 2 the boss room opens **two
   portals**: the normal one (the visor's light blue) and a **Deep** portal (violet with a red rim and frame). Walking
   into one chooses; the other closes. A Deep floor scales enemies and bosses ×1.25 on top of the floor and has one

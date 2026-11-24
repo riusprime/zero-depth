@@ -36,12 +36,17 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	st.cart_hp = _int(sg, "cart_hp_permille")
 	st.cart_radius_m = SiegeRules.value(sg, "cart_radius_m")
 	st.cart_ticks = _ticks(sg, "cart_roll_seconds")
+	st.cart_slow_ticks = _span(sg, "cart_slow_seconds")
+	st.cart_slow = _int(sg, "cart_slow_permille")
+	st.cart_ease_ticks = _span(sg, "cart_ease_seconds")
 	st.doom_ticks = _ticks(sg, "doom_delay_seconds")
 	st.doom_hit = _int(sg, "doom_permille")
 	st.cart_blast_m = SiegeRules.value(sg, "cart_blast_m")
-	st.cart_blast_hit = _int(sg, "cart_blast_permille")
+	st.cart_break = _int(sg, "cart_break_permille")
 	st.strip_ticks = _ticks(sg, "strip_seconds")
 	st.strip_taken = _int(sg, "strip_taken_permille")
+	st.rage_ticks = _span(sg, "rage_seconds")
+	st.rage_haste = _int(sg, "rage_haste_permille")
 	st.cart_kind = ContentCompiler.ENEMY_KINDS[CART_ENEMY]
 	for k in def.attacks.size():
 		var a := def.attacks[k]

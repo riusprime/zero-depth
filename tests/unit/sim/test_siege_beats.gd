@@ -160,7 +160,7 @@ func test_the_second_phase_opens_with_the_cart_and_leaves_a_gap_for_the_engines_
 	var doom := SiegeLab.ticks_of(w, BossDoom.DOOM)
 	assert_eq(sent, [t0 + st.beat_first_ticks], "the cart first, 3 s in")
 	var gap := st.beat_calm_ticks + st.gap_ticks(1)
-	assert_eq(doom, [sent[0] + st.cart_ticks + st.doom_ticks], "its Doom Shell")
+	assert_eq(doom, [sent[0] + st.cart_arrive_ticks() + st.doom_ticks], "its Doom Shell")
 	assert_eq(
 		lock[0], doom[0] + st.beat_calm_ticks, "the Lock after the calm only (the first round)"
 	)
