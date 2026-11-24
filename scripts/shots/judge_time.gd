@@ -6,7 +6,7 @@ extends SceneTree
 ##   d_gears_rising.png the second phase's wave just landed: the stopped gears rolling up out of the floor,
 ##                     throwing up its stone;
 ##   b_phase_2.png     the second phase: the stopped gears, a slow field with the hero's shots inside it, the pale
-##                     copy and the Bell's ring closing on it.
+##                     copy, the Bell's ring closing on the hero and the marker where the toll will land it.
 ## Needs a renderer (no --headless); run it off screen:
 ##   godot --path . --position -10000,-10000 --audio-driver Dummy --resolution 1600x900 -s scripts/shots/judge_time.gd
 ## Writes build/shots/<version>/judge_time/ and prints each path with what the sim held at that moment.
@@ -202,7 +202,7 @@ func _process(_delta: float) -> bool:
 				"b_phase_2.png",
 				_frame(),
 				(
-					"tick %d gears %d fields %d shots %d (in a field %d) rewind %s bell %d copy %s"
+					"tick %d gears %d fields %d shots %d (in a field %d) rewind %s bell %d copy %s land %s"
 					% [
 						_world.tick,
 						(t["gears"] as Array).size(),
@@ -211,7 +211,8 @@ func _process(_delta: float) -> bool:
 						inside,
 						t["rewind"],
 						t.get("bell", -1),
-						t.get("copy", Vector2.ZERO)
+						t.get("copy", Vector2.ZERO),
+						t.get("land", Vector2.ZERO)
 					]
 				)
 			)

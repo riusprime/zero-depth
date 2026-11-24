@@ -4,8 +4,10 @@ extends Node3D
 ## - The pale copy: while the Rewind is on, a pale translucent figure of the hero's shape stands where the Bell would
 ##   throw the hero (`copy`), over a pale ring on the floor, seen through anything in front of it. The sim moves that
 ##   point a step at a time; the figure glides after it.
-## - The Bell's cast (`bell` 0..1000): a pale-gold ring closes on the copy and reaches it at the toll, a line of
-##   light from the hero to the copy brightens through the cast, and the copy itself brightens.
+## - The Bell's cast (`bell` 0..1000): a pale-gold ring round the hero closes on it and reaches it at the toll (the
+##   countdown), a marker lies on the floor where the toll will throw the hero (`land`, fixed for the whole wait: the
+##   pack's rim, cj_land, over a pale ring), a line of light from the hero to the marker brightens through the cast,
+##   and the copy itself brightens.
 ## - The throw (the `judge_rewind` event): a ring flashes where the hero was and where it landed, a streak joins
 ##   them for a moment, and the pack's pulse (cj_pulse) bursts at both ends.
 ## - The Judge's own return (the `judge_return` event): the same gold rings where it stood and where it stands now.
@@ -18,9 +20,13 @@ const PALE := Color(0.82, 0.9, 1.0)
 const EFFECT_REWIND := &"judge_rewind"
 const EFFECT_RETURN := &"judge_return"
 const EFFECT_BELL_VERDICT := &"judge_bell_verdict"
-## The bell's ring: its radius at the cast's start and at the toll (m).
-const BELL_FROM_M := 4.5
-const BELL_TO_M := 0.7
+## The bell's ring round the hero: its radius at the cast's start and at the toll (m).
+const BELL_FROM_M := 2.4
+const BELL_TO_M := 0.55
+## The landing marker: the pack's rim effect and its radius (m); the rim scene is RIM_PER_M of its scale a metre.
+const LAND_ID := &"cj_land"
+const LAND_R_M := 0.75
+const RIM_PER_M := 0.55
 const COPY_ALPHA := 0.42
 const COPY_ALPHA_BELL := 0.8
 ## How fast the figure closes on the copy's point (1/s).
@@ -29,7 +35,10 @@ const FLASHES := 4
 const FLASH_S := 0.45
 const STREAK_S := 0.3
 
-var pack_fx: PackFx = null
+var pack_fx: PackFx = null:
+	set(v):
+		pack_fx = v
+		_hold.pack = v
 ## True once a frame with nothing to show drew it all hidden: later frames return at once.
 var quiet := false
 ## What follows the copy: the figure, its floor ring, the bell's ring.
@@ -46,6 +55,10 @@ var _figure_mat := StandardMaterial3D.new()
 var _foot_mat := StandardMaterial3D.new()
 var _bell_ring := MeshInstance3D.new()
 var _bell_mat := ShaderMaterial.new()
+## The landing marker: its pale ring (the old look when the pack has no room) and the pack's rim held over it.
+var _land := Node3D.new()
+var _land_mat := StandardMaterial3D.new()
+var _hold := FormPackHold.new()
 var _link := MeshInstance3D.new()
 var _link_mat := StandardMaterial3D.new()
 var _streak := MeshInstance3D.new()
@@ -99,7 +112,19 @@ func _init() -> void:
 	_bell_ring.material_override = _bell_mat
 	_bell_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bell_ring.visible = false
-	copy_parts.add_child(_bell_ring)
+	_bell_ring.set_meta(ShaderWarmup.WARM_META, true)
+	add_child(_bell_ring)
+	_land.name = "Landing"
+	_land.visible = false
+	_land.set_meta(ShaderWarmup.WARM_META, true)
+	add_child(_land)
+	var mark := TorusMesh.new()
+	mark.inner_radius = LAND_R_M - 0.1
+	mark.outer_radius = LAND_R_M
+	mark.rings = 40
+	_glow(_land_mat, PALE, 0.0)
+	_land_mat.no_depth_test = true  # where the Bell throws you is never hidden
+	_piece(_land, mark, _land_mat, Vector3(0, 0.06, 0))
 	var box := BoxMesh.new()
 	box.size = Vector3(1.0, 0.02, 1.0)
 	_glow(_link_mat, PALE, 0.0)
@@ -253,6 +278,10 @@ func _draw_copy(delta: float, on: bool) -> void:
 	if not on:
 		_shown = false
 		_link.visible = false
+		_bell_ring.visible = false
+		_land.visible = false
+		_hold.begin()
+		_hold.end()
 		return
 	var target := SimPlane.to_3d(_time["copy"])
 	if not _shown:
@@ -267,16 +296,29 @@ func _draw_copy(delta: float, on: bool) -> void:
 	_foot_mat.albedo_color.a = 0.7 if not cast else 1.0
 	_bell_ring.visible = cast
 	_link.visible = cast
+	_land.visible = cast and _time.has("land")
+	_hold.begin()
 	if not cast:
+		_hold.end()
 		return
 	var r := bell_radius()
-	_bell_ring.position = Vector3(0, 0.07, 0)
+	_bell_ring.position = _hero_at + Vector3(0, 0.07, 0)
 	_bell_ring.scale = Vector3.ONE * r
 	_bell_mat.set_shader_parameter("alpha", 0.35 + 0.65 * bell)
 	_bell_mat.set_shader_parameter("band", clampf(0.35 / r, 0.03, 0.4))
 	_bell_mat.set_shader_parameter("clock", _clock)
+	var to := copy_parts.position
+	if _land.visible:
+		_land.position = SimPlane.to_3d(_time["land"])
+		to = _land.position
+		_land_mat.albedo_color.a = 0.5 + 0.5 * bell
+		var xf := Transform3D(
+			Basis.from_scale(Vector3.ONE * LAND_R_M * RIM_PER_M), to + Vector3(0, 0.05, 0)
+		)
+		_hold.put(&"land", LAND_ID, &"area", xf)
+	_hold.end()
 	var lift := Vector3(0, 0.9, 0)
-	_stretch(_link, _hero_at + lift, copy_parts.position + lift, 0.05 + 0.1 * bell)
+	_stretch(_link, _hero_at + lift, to + lift, 0.05 + 0.1 * bell)
 	_link_mat.albedo_color.a = 0.12 + 0.78 * bell * bell
 
 
@@ -314,7 +356,25 @@ func bell_shown() -> bool:
 	return copy_parts.visible and _bell_ring.visible
 
 
-## The bell ring's radius now: it closes on the copy as the toll nears.
+## Where the bell's ring stands (sim plane): on the hero.
+func bell_position() -> Vector2:
+	return SimPlane.to_sim(_bell_ring.position)
+
+
+## Whether the landing marker shows, where (sim plane), and whether the pack's rim is held on it.
+func land_shown() -> bool:
+	return _land.visible
+
+
+func land_position() -> Vector2:
+	return SimPlane.to_sim(_land.position)
+
+
+func land_pack_held() -> bool:
+	return _hold.has(&"land")
+
+
+## The bell ring's radius now: it closes on the hero as the toll nears.
 func bell_radius() -> float:
 	return lerpf(BELL_FROM_M, BELL_TO_M, clampf(float(_time.get("bell", 0)) / 1000.0, 0.0, 1.0))
 

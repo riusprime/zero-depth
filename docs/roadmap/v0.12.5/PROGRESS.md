@@ -57,9 +57,11 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 | 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
 | 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
+| 34 | Clockwork Judge's Bell (the throw back to the pale copy; Q7 (a)): the landing is fixed when the 2 s cast begins (where the copy will stand at the toll, as before) and shown the whole cast: a ring round the hero closes to the toll, a pale marker with the pack's rim (`cj_land`, rim_area_vfx_03) lies on the landing. A spot a live shot will cross in the 0.5 s after the toll is passed over for the nearest free one; shots fired during the cast that would cross it go at the toll. Cast length unchanged | (this commit) |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
+- Step 34: the sim state hash of a Clockwork Judge fight while a Bell toll is awaited (`BossFightStore.hash_into` adds the fixed landing then), and any Judge fight in which a shot is passed over or cleared. No golden file covers a Judge fight; none moved.
 
 ## Gates
 | Gate | Blocks | Status |
@@ -173,3 +175,9 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: step 31 (P1–P3), presentation only: the status tint, burn flames and light capped; the Gun's, the
   Wisps' and the Siege cannon embers' trails about halved (pack parameters only). Before/after shots of a crowded
   fight and the Turret Cross by `scripts/shots/status_fx_fight.gd`. The owner judges them in the next playtest.
+- 2026-11-24: step 34 (P7, Q7 (a)): the Judge's Bell (its throw back to the pale copy, the owner's "echo that
+  teleports you") fixes its landing when the cast begins and shows it (a ring closing on the hero, a marker on the
+  landing); no live shot crosses it in the 0.5 s after the toll. 200 seeds: 300 tolls, 47 landings moved off the
+  copy's spot for a shot, 6 shots cleared at the toll, 0 crossed. The landing test, the Judge's time, echo, bot and
+  beat tests, the time views, arch and pack-fx tests and the new Bell e2e plus the Judge e2e ran green. Shot:
+  `build/shots/v0.12.5/judge_time/b_phase_2.png`.

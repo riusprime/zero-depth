@@ -1358,6 +1358,19 @@ func drop_pending_hostile() -> void:
 	_pending_projectiles = keep
 
 
+## Drops the hostile shots queued this tick that would pass within `reach` of `spot` in their first `moves` moves
+## (BossRewind.crosses; the Bell's landing is cleared of them).
+func drop_pending_hostile_crossing(spot: Vector2, reach: float, moves: int) -> void:
+	var keep: Array[Array] = []
+	for s in _pending_projectiles:
+		if (
+			s[1] == ActorStore.TEAM_PLAYER
+			or not BossRewind.crosses(s[2], s[3], s[5], s[6], spot, reach, 0, moves)
+		):
+			keep.append(s)
+	_pending_projectiles = keep
+
+
 ## Queues an enemy for phase 9 of this tick (a boss's eggs and turrets).
 func queue_enemy(kind: int, pos: Vector2) -> void:
 	_pending_enemies.append([kind, pos])

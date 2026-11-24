@@ -75,6 +75,10 @@ Shortcut to every fight: Main menu → **F10** → **Playground** (top bar) → 
 - [ ] **v0.12.5 step 31 (P1–P3):** in a crowded fight with fire and frost, can you see the burning and frozen
   enemies' models now? Are the Gun's, the Wisps' and the Siege Engine's fireball trails short enough, and still
   readable? Before/after stills: `build/shots/s31/crowd_before_after.png` and `siege_before_after.png`.
+- [ ] **v0.12.5 step 34 (P7, Q7 (a)):** the Clockwork Judge's Bell (the teleport back to your pale copy): a ring
+  round you closes over its 2 s cast and a marker on the floor shows where you will land, fixed for the whole cast;
+  no live bullet crosses that spot in the 0.5 s after you land (bullets fired during the cast that would vanish).
+  Does it read without words, and is it fair now? Still: `build/shots/v0.12.5/judge_time/b_phase_2.png`.
 
 **What I hope to get back:** the same as before: per boss too easy / right / too hard and how long it took; fps
 with your biggest builds; bugs (what you did, saw, expected; a screenshot); anything you'd cut.
