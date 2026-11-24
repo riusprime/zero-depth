@@ -170,6 +170,8 @@ func _boss_step() -> void:
 		if _round >= w.boss_tables.size():
 			_next_part()
 			return
+		if _round == 0 and w.boss_flow != null:  # the boss the floor's boss room brings (warmed at the load)
+			_out("floor boss index %d" % w.boss_flow.boss_index)
 		_open_window()
 		_boss_id = w.spawn_boss(_round, w.player_pos() + Vector2(4.0, 0.0))
 	elif _step_frame == 1 + WINDOW:

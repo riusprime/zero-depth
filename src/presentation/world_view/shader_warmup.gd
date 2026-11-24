@@ -11,6 +11,9 @@ extends Node3D
 ##   strike marks, the impact flare and the cast sigil);
 ## - one enemy of each horde kind and a Charger and Hatchling, built as ActorViews builds them (their shared
 ##   EnemyLooks materials, this floor's tint);
+## - the floor's bosses (WorldReader.floor_boss_kinds), built as ActorViews builds them: a boss's skinned model drew
+##   on pipelines no other piece of the floor uses, and its first frame in the boss room compiled them (60-140 ms
+##   with cold caches, evidence STARTUP_FREEZE);
 ## - v0.10.5 (the cracked wall's 1.1 s freeze, owner PERF_PLAYLOG_1): every piece under a node marked WARM_META, on any
 ##   material, shown or hidden (the cracked wall's runes, cracks and rubble, the hidden room's pieces): their
 ##   StandardMaterial3D variants (the runes' alpha + unshaded + texture) may be drawn nowhere else on the floor.
@@ -59,6 +62,8 @@ var lazy_proxies := 0
 ## The proxies made from the views' warm_looks() (tests; counted in hidden_proxies too).
 var look_proxies := 0
 var enemies := 0
+## How many boss bodies were drawn (tests).
+var bosses := 0
 ## How many other enemies' merged bodies were drawn (tests).
 var rigs := 0
 var _frames := 0
@@ -68,9 +73,14 @@ var _seen := {}
 var _quad := QuadMesh.new()
 
 
-## Builds the warm-up under `camera` for the view under `view_root` (its ActorViews `actors`); null when the switch
-## is off or there is no camera.
-static func build(view_root: Node, camera: Camera3D, actors: ActorViews) -> ShaderWarmup:
+## Builds the warm-up under `camera` for the view under `view_root` (its ActorViews `actors`, the floor's
+## `boss_kinds`); null when the switch is off or there is no camera.
+static func build(
+	view_root: Node,
+	camera: Camera3D,
+	actors: ActorViews,
+	boss_kinds: PackedInt32Array = PackedInt32Array()
+) -> ShaderWarmup:
 	if not RenderSwitches.SHADER_WARMUP or camera == null:
 		return null
 	var w := ShaderWarmup.new()
@@ -82,6 +92,7 @@ static func build(view_root: Node, camera: Camera3D, actors: ActorViews) -> Shad
 		w._from_view(c, false, false)
 	w._first_use()
 	w._enemies(actors)
+	w._bosses(boss_kinds)
 	var host := view_root.get_parent() if view_root.is_inside_tree() else null
 	if host != null and camera.is_inside_tree():
 		host.add_child(w)
@@ -308,6 +319,19 @@ func _enemies(actors: ActorViews) -> void:
 				)
 			)
 	_merged_kinds()
+
+
+## Each of the floor's bosses, built and its shadow pieces trimmed as ActorViews does, still.
+func _bosses(kinds: PackedInt32Array) -> void:
+	for kind in kinds:
+		if not WorldReader.is_boss_kind(kind):
+			continue
+		var b := BossAvatars.of_kind(kind)
+		b.setup()
+		b.set_process(false)
+		add_child(b)
+		ShadowTrim.trim(b, ShadowTrim.BOSS_KEEP)
+		bosses += 1
 
 
 ## The other enemies' merged bodies (RigMerge) draw on the skinned variant of the standard material; one of

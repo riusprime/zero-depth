@@ -115,6 +115,8 @@ const REST_MS := 1000
 const REST_PER_ID := 4
 ## The resting instances are looked over this often (msec), not every frame.
 const REST_CHECK_MS := 100
+## At most this many effect scenes are read at once (pump_requests).
+const IN_FLIGHT := 2
 
 static var _shared: PackFxDefinition
 ## How floor loads warm the pack (VX-W): &"menu" (PackFxSessionWarm warms at the main menu; a load warms what is
@@ -123,6 +125,7 @@ static var _shared: PackFxDefinition
 static var warm_mode := &"menu"
 static var _scenes := {}  # scene path -> PackedScene, kept for the session
 static var _requested := {}  # scene path -> true, once asked of the loader threads
+static var _queued := {}  # scene path -> true, waiting for pump_requests() to ask the loader threads
 static var _warmed := {}  # id -> true, once warm() ran it this session
 ## Id -> the most instances of it live at once this session (PackPrefill sizes a floor's pools by it).
 static var _peak := {}
@@ -755,15 +758,45 @@ static func is_warmed(effect_id: StringName) -> bool:
 	return _warmed.has(effect_id)
 
 
-## Asks the loader threads for every effect scene in the table (once; PackFxSessionWarm calls it at the menu).
+## Queues every effect scene in the table for the loader threads (once; PackFxSessionWarm calls it at the menu and
+## pump_requests() each frame). Asked all at once, the requests filled the worker pool's low-priority threads, and
+## any other low-priority task (a save's write) waited behind every one of them: a menu frame of 9 s with the pool
+## capped (evidence STARTUP_FREEZE).
 static func request_scenes() -> void:
 	var def := shared_def()
 	if def == null:
 		return
 	for path in def.scenes:
-		if not _scenes.has(path) and not _requested.has(path):
-			_requested[path] = true
-			ResourceLoader.load_threaded_request(path)
+		if not _scenes.has(path) and not _requested.has(path) and not _queued.has(path):
+			_queued[path] = true
+
+
+## Starts queued scene reads while fewer than IN_FLIGHT are being read.
+static func pump_requests() -> void:
+	var busy := 0
+	for path: String in _requested:
+		if (
+			not _scenes.has(path)
+			and (
+				ResourceLoader.load_threaded_get_status(path)
+				== ResourceLoader.THREAD_LOAD_IN_PROGRESS
+			)
+		):
+			busy += 1
+	for path: String in _queued.keys():
+		if busy >= IN_FLIGHT:
+			return
+		_queued.erase(path)
+		if _scenes.has(path) or _requested.has(path):
+			continue
+		_requested[path] = true
+		ResourceLoader.load_threaded_request(path)
+		busy += 1
+
+
+## True while scene reads wait in the queue.
+static func requests_queued() -> bool:
+	return not _queued.is_empty()
 
 
 ## True when the scene of `effect_id` is read (or its read failed, so nothing waits on it for ever).
@@ -773,6 +806,8 @@ static func scenes_ready(effect_id: StringName) -> bool:
 	if k < 0:
 		return true
 	var path: String = def.scenes[k]
+	if _queued.has(path):
+		return false
 	if _scenes.has(path) or not _requested.has(path):
 		return true
 	return ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
@@ -795,6 +830,7 @@ static func scene_at(scene_path: String) -> PackedScene:
 ## in the renderer, so a PackFx made by a later floor does not compile them again (VX-W).
 static func _scene(scene_path: String) -> PackedScene:
 	if not _scenes.has(scene_path):
+		_queued.erase(scene_path)  # needed now: read here, not queued
 		if _requested.has(scene_path):
 			_scenes[scene_path] = ResourceLoader.load_threaded_get(scene_path) as PackedScene
 		else:
