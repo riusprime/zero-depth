@@ -39,8 +39,12 @@ Kind:
 | P19 | Siege Engine, cart | Breaking the cart explodes and damages the player, but breaking it should be a reward. The new mechanic: a cart that reaches the boss enrages him for 10 s, so he goes faster and does more. A broken cart costs the boss 30 % of his HP. ("it happened twice, so 30% would be a good number"). The explosion no longer hurts the player. | D (+Q19a) | 42 |
 | P20 | Siege Engine, cover | In phase 2, the ground slam hit the player while they were behind a rock. Check the cover again (it was fixed in step 1b). | D (bug) | 43 |
 | P21 | Rune Ring, Wardrobe | Added the same day (2026-11-24). When choosing a robe, the player previews each one on the hero before equipping it, "like a character selection screen in videogames". The two expensive ones, The Fallen's Regalia and the Divine Hollow Crown, show blacked out, as locked characters, until they are unlocked. | D | 44 |
+| P22 | Performance, start-up | Added the same day, "for the end of the plan". The game freezes a bit when it opens and takes a lot of resources. A friend's computer froze, and they lost their Discord connection to the spike. | M | 45 |
+| P23 | Performance, boss entry | Entering some bosses gave a small freeze. | M | 45 |
+| P24 | Options | Tweaking some options crashes the game. Add an Apply button, and make sure the options apply properly without a crash. | D (bug) | 46 |
 
-Nothing in these notes asks for performance work; performance stays out of scope for v0.12.5.
+The first notes asked for no performance work. P22 and P23, added later the same day, bring start-up and boss entry
+into scope (step 45). The rest of performance stays out of scope for v0.12.5.
 
 ## 2. Steps
 
@@ -152,6 +156,28 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
   equip an owned one.
 - Proof: one shot with a normal robe in preview and one with an epic robe locked.
 
+### 45. Start-up and boss entry don't freeze the machine (measure, then fix): P22, P23
+- This reverses "performance stays out of scope" for these two moments only. It comes at the end of the plan, as the
+  owner asked.
+- Measure first, on the owner's PC, with the tools in `docs/process/PERF_TOOLS.md`: the time from launch to the first
+  menu frame, peak CPU (every thread), RAM and VRAM through start-up, and the longest frame on entering each boss
+  room. Timing runs start only on the owner's go, with the machine quiet.
+- Likely causes to check: shader or pipeline compilation at start-up, every content `.tres` or model loaded at once,
+  thread pools that take every core (a friend's whole machine froze and Discord dropped), and boss assets or shaders
+  loaded on the door instead of ahead of it.
+- Fix what the numbers show. For example, cap the worker threads below the core count, spread the start-up loading
+  across frames behind the menu, and warm boss assets while the hero walks the floor. Each fix gets a before/after
+  number.
+- Report the table to the owner. No target is widened.
+
+### 46. Options apply with an Apply button and never crash (bug + presentation): P24
+- First find which options crash, by changing every option in the Options menu one at a time and in quick bursts.
+  Fix each crash at its cause.
+- Changes wait until Apply, which applies them all in one place. Leaving the menu with changes still waiting asks
+  to keep or discard them; the prompt goes through `tr()` with en and es.
+- Tests: an e2e through `main.tscn` that changes every option, applies them, reopens the menu and sees the values
+  kept, with no error in the log; and the same options flipped quickly.
+
 ## 3. Questions for the owner
 
 | # | Question | Lead's default |
@@ -238,3 +264,10 @@ Added later the same day (P21):
 > Also for this feedback wave, let's add something to the rune ring, when chosing a robe, you should be able to
 > previsualize them before equiping them like a character selection screen in videogames, unless the two expensive
 > ones, the fallen's regalia and divine hollow crown that appear  blacked out as locked characters until unlocked
+
+Added later the same day (P22–P24):
+
+> And a bit of performance feedback for the end of the plan, the game freezes a bit when opening and takes a lot of
+> resources, my friends computer froze, and we lost discord connection due to this resource spike, when entering some
+> bosses also a small freeze happened, and the game crashes when tweaking some options, we could do a apply button and
+> make sure they apply properly without a crash
