@@ -111,7 +111,7 @@ godot --headless --path . -s scripts/shots/mock_pair_cards.gd -- compose=1
 |---|---|---|
 | A | Split gem: the corner gem cut down the middle, left half the card's own element, right half its partner's; the badge the same gem, larger | `build/shots/v0.12.5/g2_q10/pair_cards_A.png` |
 | B | Split tint: the gem stays the card's element; the card's edge line and a soft corner wash split between the two (top-left the card's, bottom-right the partner's); the badge a tile split on the diagonal with the two new icons | `build/shots/v0.12.5/g2_q10/pair_cards_B.png` |
-| C | Combined glyph: the two elements' new card icons cut on the diagonal into one round medallion, ringed half in each colour, in the gem's place and on the badge | `build/shots/v0.12.5/g2_q10/pair_cards_C.png` |
+| C (redone) | One combined medallion, 1.4 times the first try, no gap: the two elements' whole new card icons in one round medallion ringed half in each colour, in the gem's place and on the badge. C1: each icon whole in its own half, the halves meeting on a thin bright seam. C2: the two icons side by side, overlapping a little, no seam (the ring's two meeting points marked). The zooms crop the Frost and Venom medallions and the badge, 3x | `build/shots/v0.12.5/g2_q10/pair_cards_C1.png`, `pair_cards_C2.png`; zooms `zoom_C1.png`, `zoom_C2.png` |
 | A, B, C | Side by side, each at a third | `build/shots/v0.12.5/g2_q10/pair_cards_ABC.png` |
 
 Lead's recommendation: —

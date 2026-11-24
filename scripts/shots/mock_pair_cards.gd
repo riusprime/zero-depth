@@ -9,12 +9,13 @@ extends SceneTree
 ## - A: a split gem: the corner gem cut down the middle, half in each element's colour;
 ## - B: a split tint: the gem stays the card's own element, the card's edge line and a soft wash split between the two
 ##   elements (top-left the card's, bottom-right its partner's); the badge a tile split the same way;
-## - C: one combined glyph: the two elements' new card icons (AstralCardArt) cut on the diagonal into one medallion,
-##   ringed in the two colours, in the gem's place and on the badge.
+## - C: one combined medallion: the two elements' whole new card icons (AstralCardArt) in one round medallion, ringed
+##   half in each colour, in the gem's place (larger than the gem) and on the badge; C1 (or C) puts each icon in its
+##   own half, the halves meeting on a thin bright seam, C2 sets the two side by side, overlapping a little.
 ## A tool, not a test, and mockup only: the marks are drawn here over the real cards and badge, so no game code path
 ## changes until the owner picks. Needs a renderer (off screen):
 ##   godot --path . --position -10000,-10000 --resolution 1920x1080 -s scripts/shots/mock_pair_cards.gd -- variant=A
-## `compose=1` instead lays the three shots side by side. Writes build/shots/v0.12.5/g2_q10/.
+## (variant A, B, C1 or C2). `compose=1` instead lays the three shots side by side. Writes build/shots/v0.12.5/g2_q10/.
 
 const OUT := "res://build/shots/v0.12.5/g2_q10/"
 const LAND_MAX := 1200
@@ -57,41 +58,101 @@ class PairLook:
 		ring.append(dia[0])
 		ci.draw_polyline(ring, Color(1, 1, 1, 0.35), 1.0, true)
 
-	## The two icons in one medallion, cut on the diagonal (top-left the first), ringed in their two colours.
+	## The two elements' whole icons in one round medallion ringed half in each colour (the first on the left).
+	## `split`: each icon scaled into its own half, the halves meeting on a thin bright seam (C1); otherwise the two
+	## whole icons side by side, overlapping a little at the middle (C2). `r` is the coloured ring's radius.
 	static func draw_glyph(
-		ci: CanvasItem, p: Vector2, r: float, ia: StringName, ib: StringName, a: Color, b: Color
+		ci: CanvasItem,
+		p: Vector2,
+		r: float,
+		ia: StringName,
+		ib: StringName,
+		a: Color,
+		b: Color,
+		split: bool
 	) -> void:
-		ci.draw_circle(p, r * 1.35, Color(a.lerp(b, 0.5), 0.18))
-		ci.draw_circle(p, r * 1.08, Color(INK, 0.96))
-		var s := r * 1.5  # the icon square's half-side (the icons' art sits inside their canvas)
-		var c0 := p + Vector2(-s, -s)
-		var c1 := p + Vector2(s, -s)
-		var c2 := p + Vector2(s, s)
-		var c3 := p + Vector2(-s, s)
-		var white := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+		var w := maxf(1.5, r * 0.13)  # the coloured ring's width
+		ci.draw_circle(p, r + w * 2.2, Color(a.lerp(b, 0.5), 0.18))
+		ci.draw_circle(p, r + w * 1.1, Color(INK, 0.96))
+		var inner := r - w * 0.5
 		var ta := AstralCardArt.icon(ia)
 		var tb := AstralCardArt.icon(ib)
-		# Each icon shifted toward its own half, so each half shows its icon's heart.
-		var sh := Vector2(r * 0.28, r * 0.28)
-		ci.draw_polygon(
-			PackedVector2Array([c0 - sh, c1 - sh, c3 - sh]),
-			white,
-			PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 1)]),
-			ta
-		)
-		ci.draw_polygon(
-			PackedVector2Array([c1 + sh, c2 + sh, c3 + sh]),
-			white,
-			PackedVector2Array([Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]),
-			tb
-		)
-		# The medallion's round edge: a dark ring hides the square's corners, then the two coloured half rings.
-		ci.draw_arc(p, r * 1.55, 0.0, TAU, 48, INK, r * 0.95, true)
-		ci.draw_line(
-			p + Vector2(r * 0.76, -r * 0.76), p + Vector2(-r * 0.76, r * 0.76), INK, r * 0.12, true
-		)
-		ci.draw_arc(p, r * 1.1, PI * 0.75, PI * 1.75, 32, a, maxf(1.5, r * 0.16), true)
-		ci.draw_arc(p, r * 1.1, -PI * 0.25, PI * 0.75, 32, b, maxf(1.5, r * 0.16), true)
+		if split:
+			# Each half a half-disc; its icon whole, centred on the half's inscribed circle.
+			var side := inner * 1.4
+			_icon_in(
+				ci,
+				p,
+				inner,
+				PI * 0.5,
+				PI * 1.5,
+				Rect2(p + Vector2(-inner * 0.5 - side * 0.5, -side * 0.5), Vector2(side, side)),
+				ta
+			)
+			_icon_in(
+				ci,
+				p,
+				inner,
+				-PI * 0.5,
+				PI * 0.5,
+				Rect2(p + Vector2(inner * 0.5 - side * 0.5, -side * 0.5), Vector2(side, side)),
+				tb
+			)
+			ci.draw_line(
+				p + Vector2(0, -inner),
+				p + Vector2(0, inner),
+				Color(1, 1, 1, 0.85),
+				maxf(1.0, r * 0.05),
+				true
+			)
+		else:
+			var side := inner * 1.6
+			var off := inner * 0.42
+			_icon_in(
+				ci,
+				p,
+				inner,
+				0.0,
+				TAU,
+				Rect2(p + Vector2(-off - side * 0.5, -side * 0.5), Vector2(side, side)),
+				ta
+			)
+			_icon_in(
+				ci,
+				p,
+				inner,
+				0.0,
+				TAU,
+				Rect2(p + Vector2(off - side * 0.5, -side * 0.5), Vector2(side, side)),
+				tb
+			)
+		ci.draw_arc(p, r, PI * 0.5, PI * 1.5, 32, a, w, true)
+		ci.draw_arc(p, r, -PI * 0.5, PI * 0.5, 32, b, w, true)
+		# The ring's two meeting points, bright like the seam.
+		for y: float in [-r, r]:
+			ci.draw_line(
+				p + Vector2(0, y - w * 0.6),
+				p + Vector2(0, y + w * 0.6),
+				Color(1, 1, 1, 0.85),
+				maxf(1.0, r * 0.05),
+				true
+			)
+
+	## A texture drawn in `rect`, cut to the disc sector from angle `from` to `to` (clockwise, screen space).
+	static func _icon_in(
+		ci: CanvasItem, p: Vector2, rad: float, from: float, to: float, rect: Rect2, tex: Texture2D
+	) -> void:
+		var pts := PackedVector2Array()
+		if to - from < TAU - 0.001:
+			pts.append(p)
+		var n := 40
+		for i in n + 1:
+			var t := from + (to - from) * float(i) / n
+			pts.append(p + Vector2(cos(t), sin(t)) * rad)
+		var uvs := PackedVector2Array()
+		for q in pts:
+			uvs.append((q - rect.position) / rect.size)
+		ci.draw_polygon(pts, PackedColorArray([Color.WHITE]), uvs, tex)
 
 	static func _grow(poly: PackedVector2Array, by: float) -> PackedVector2Array:
 		var c := Vector2.ZERO
@@ -122,8 +183,19 @@ class PairMark:
 			"B":
 				_draw_split_tint()
 				super._draw_gem(p, r)
-			"C":
-				PairLook.draw_glyph(self, p + Vector2(2, 2), r * 1.15, icon_a, icon_b, color, col_b)
+			"C", "C1", "C2":
+				# 1.4 times the first medallion, moved in from the corner so it stays on the face.
+				var k := card.scale_factor
+				PairLook.draw_glyph(
+					self,
+					p + Vector2(6, 6) * k,
+					r * 1.77,
+					icon_a,
+					icon_b,
+					color,
+					col_b,
+					variant != "C2"
+				)
 
 	## B: the face's edge line and a soft wash, top-left in the card's element, bottom-right in its partner's.
 	func _draw_split_tint() -> void:
@@ -196,8 +268,10 @@ class BadgeMark:
 				draw_texture_rect(
 					AstralCardArt.icon(icon_b), Rect2(br - half * 1.15, half * 1.15), false
 				)
-			"C":
-				PairLook.draw_glyph(self, p, r * 0.8, icon_a, icon_b, a, b)
+			"C", "C1", "C2":
+				PairLook.draw_glyph(
+					self, p, minf(size.x, size.y) * 0.4, icon_a, icon_b, a, b, variant != "C2"
+				)
 
 
 var main: Main
