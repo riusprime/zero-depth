@@ -1,18 +1,20 @@
 class_name PackFxSessionWarm
 extends Node
-## The VFX pack's warm-up, once a session, under the title splash before the menu (instead of one spawn per effect
-## behind every floor's loading cover, which froze the cover for 0.5 s a frame and made a load 3-4 times longer).
+## The VFX pack's warm-up, once a session, from Main's arrival (instead of one spawn per effect behind every floor's
+## loading cover, which froze the cover for 0.5 s a frame and made a load 3-4 times longer).
 ## - The effect scenes are queued (PackFx.request_scenes), read on loader threads a few at a time (PackFx.pump_requests,
 ##   every frame here) and kept for the session (PackFx keeps them: a scene that is let go takes its compiled shaders
 ##   with it).
-## - A tiny off-screen SubViewport with its own World3D and a camera holds a PackFx. The ids no floor has warmed yet
-##   are spawned in front of the camera (PackFx.warm) and go back to their pool two frames later; the frame that
-##   draws one compiles its shaders and pipelines. It runs under the title splash (the boot scene holds the title until
-##   boot_warm_progress() is 1), paced so the load is level, not a burst: after a quick frame (under SLOW_MS) a batch
-##   of ids starts, the batch doubling after each quick frame up to BATCH_MAX, the spawning stopping after
-##   SPAWN_BUDGET_MS of the frame, only while the id's family has room; after a slow frame (the last batch compiling)
-##   none starts and the batch halves, HOLD_MAX slow frames in a row at most. A cold cache so spreads its compiles at
-##   about the rate they finish; with a warm one (nothing to compile) the scene reads set the pace.
+## - Drawing (`draws`, a first launch: BootSplash holds the title until boot_warm_progress() is 1): a tiny off-screen
+##   SubViewport with its own World3D and a camera holds a PackFx. The ids no floor has warmed yet are spawned in front
+##   of the camera (PackFx.warm) and go back to their pool two frames later; the frame that draws one compiles its
+##   shaders and pipelines. Paced so the load is level, not a burst: after a quick frame (under SLOW_MS) a batch of ids
+##   starts, the batch doubling after each quick frame up to BATCH_MAX, the spawning stopping after SPAWN_BUDGET_MS of
+##   the frame, only while the id's family has room; after a slow frame (the last batch compiling) none starts and the
+##   batch halves, HOLD_MAX slow frames in a row at most.
+## - Reading only (a later launch, the menu up): the scenes are read and nothing is drawn. Even made from the driver's
+##   cache, a first draw's pipelines held a menu frame for 40-110 ms, so the first floor's load draws them under its
+##   cover instead (WorldViewRoot's paced pack warm-up, PackFx.pending_warm_ids).
 ## - A floor that loads before this is done warms only what is left (PackFx.pending_warm_ids).
 ## Cosmetic only: nothing here reads or writes the sim.
 
@@ -26,6 +28,11 @@ const BOOT_GROUP := &"boot_warm"
 const HOLD_MAX := 30
 const VIEW_SIZE := Vector2i(96, 96)
 
+## Tests: start() adds the warm-up without a renderer too.
+static var headless_too := false
+
+## False: the scenes are read, no id is drawn (the first floor's cover draws them).
+var draws := true
 var fx: PackFx = null
 var _viewport: SubViewport = null
 var _camera: Camera3D = null
@@ -38,10 +45,14 @@ var _last_us := 0
 var _total := 1
 
 
-## Adds the warm-up to `parent` (Main, at boot) in PackFx.warm_mode "menu", when it is wanted().
-static func start(parent: Node) -> void:
-	if PackFx.warm_mode == &"menu" and wanted():
-		parent.add_child(PackFxSessionWarm.new())
+## Adds the warm-up to `parent` (Main, at boot) in PackFx.warm_mode "menu", when it is wanted(); `p_draws` false
+## reads the scenes only. Returns it (null: not wanted).
+static func start(parent: Node, p_draws: bool = true) -> PackFxSessionWarm:
+	if PackFx.warm_mode != &"menu" or not (wanted() or (headless_too and PackFx.available())):
+		return null
+	var w := PackFxSessionWarm.new(p_draws)
+	parent.add_child(w)
+	return w
 
 
 ## False without a renderer (the headless tests) or without the pack's table.
@@ -49,8 +60,17 @@ static func wanted() -> bool:
 	return DisplayServer.get_name() != "headless" and PackFx.available()
 
 
+func _init(p_draws: bool = true) -> void:
+	draws = p_draws
+
+
 func _ready() -> void:
+	name = "PackFxSessionWarm"
+	add_to_group(BOOT_GROUP)
 	PackFx.request_scenes()
+	_last_us = Time.get_ticks_usec()
+	if not draws:
+		return
 	_viewport = SubViewport.new()
 	_viewport.size = VIEW_SIZE
 	_viewport.own_world_3d = true
@@ -68,9 +88,6 @@ func _ready() -> void:
 	_viewport.add_child(fx)
 	_todo = fx.pending_warm_ids()
 	_total = maxi(1, _todo.size())
-	_last_us = Time.get_ticks_usec()
-	name = "PackFxSessionWarm"
-	add_to_group(BOOT_GROUP)
 
 
 func done() -> bool:
@@ -95,7 +112,8 @@ func _process(_delta: float) -> void:
 		# needed go on being read until the queue is empty.
 		_frame += 1
 		if _frame % STEP_FRAMES == 0:
-			_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			if _viewport != null:
+				_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 			set_process(PackFx.requests_queued())
 		return
 	if frame_ms > SLOW_MS and _held < HOLD_MAX:

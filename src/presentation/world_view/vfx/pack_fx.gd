@@ -13,8 +13,9 @@ extends Node3D
 ##   beam scene's glow strength is its own unless the caller asks for an `emission` (a float) in the same dictionary.
 ## - Pause: while the sim holds (follow() sees no tick for HOLD_S), every live instance's speed_scale is 0.
 ## - warm(id): the id once, in front of the camera, for WARM_FRAMES frames, so its shaders compile before the first
-##   fight. v0.10.0 VX-W: once a session, at the main menu (PackFxSessionWarm), never one spawn an id on every floor
-##   load; the effect scenes are kept for the session, so a later floor reuses the compiled pipelines.
+##   fight. v0.10.0 VX-W: once a session (PackFxSessionWarm under a first launch's title; on a later launch the
+##   first floor's load), never one spawn an id on every floor load; the effect scenes are kept for the session, so a
+##   later floor reuses the compiled pipelines.
 
 ## Live instances per family at Effects density High (I5; starting values).
 const CAPS := {
@@ -120,9 +121,10 @@ const REST_CHECK_MS := 100
 const IN_FLIGHT := 2
 
 static var _shared: PackFxDefinition
-## How floor loads warm the pack (VX-W): &"menu" (PackFxSessionWarm warms at the main menu; a load warms what is
-## left), &"session" (the first load warms everything, later loads nothing), &"load" (every load warms every id: VX0),
-## &"none". The probes set it (scripts/checks/load_probe.gd --warm=).
+## How floor loads warm the pack (VX-W): &"menu" (PackFxSessionWarm warms under a first launch's title, or only reads
+## the scenes behind a later launch's menu; a load warms what is left), &"session" (the first load warms everything,
+## later loads nothing), &"load" (every load warms every id: VX0), &"none". The probes set it
+## (scripts/checks/load_probe.gd --warm=).
 static var warm_mode := &"menu"
 static var _scenes := {}  # scene path -> PackedScene, kept for the session
 static var _requested := {}  # scene path -> true, once asked of the loader threads
@@ -832,8 +834,10 @@ static func scene_at(scene_path: String) -> PackedScene:
 static func _scene(scene_path: String) -> PackedScene:
 	if not _scenes.has(scene_path):
 		_queued.erase(scene_path)  # needed now: read here, not queued
-		if _requested.has(scene_path):
-			_scenes[scene_path] = ResourceLoader.load_threaded_get(scene_path) as PackedScene
-		else:
-			_scenes[scene_path] = load(scene_path) as PackedScene
+		# Through the loader threads' own path even now (waited for): a plain load() beside their reads of the same
+		# textures gave an instance with a null texture (the headless e2e, a run started while they read).
+		if not _requested.has(scene_path):
+			_requested[scene_path] = true
+			ResourceLoader.load_threaded_request(scene_path)
+		_scenes[scene_path] = ResourceLoader.load_threaded_get(scene_path) as PackedScene
 	return _scenes[scene_path]

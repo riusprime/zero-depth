@@ -415,9 +415,10 @@ func _warm_shaders() -> void:
 	)
 
 
-## VFX_PACK I2: every pack effect spawned once in front of the camera behind the cover, so the shaders
-## compile before the first fight (PackFx returns them to their pools two frames later). One job an effect, so no one
-## frame carries every pipeline compile.
+## VFX_PACK I2: every pack effect not warmed yet this session spawned once in front of the camera behind the cover, so
+## its shaders compile before the first fight (PackFx returns them to their pools two frames later). After a launch
+## that read the scenes behind the menu without drawing them (PackFxSessionWarm), that is every id, on the first floor.
+## Paced jobs (ViewBuildQueue.add_next_paced): a frame draws at most a couple, and none after a slow frame.
 func _queue_pack_warmup(q: ViewBuildQueue) -> void:
 	if pack_fx == null:
 		return
@@ -426,7 +427,7 @@ func _queue_pack_warmup(q: ViewBuildQueue) -> void:
 	for id in PackPrefill.ids(pack_fx, PackPrefill.boss_floor(reader)):
 		q.add_next("pack_prefill_%s" % id, PackPrefill.fill.bind(pack_fx, id))
 	for id in pack_fx.pending_warm_ids():
-		q.add_next("pack_fx_warmup_%s" % id, pack_fx.warm.bind(id))
+		q.add_next_paced("pack_fx_warmup_%s" % id, pack_fx.warm.bind(id))
 	# The shots' and the elite beam's
 	# pools filled now, one job an id, so their first spawns of the floor instance nothing.
 	for id in FireballPack.ids():

@@ -4,6 +4,8 @@ extends GutTest
 ## the window keeps drawing. Then Main goes in under it. A first launch (no marker of this build) holds the title, its
 ## thin bar filling (no text), until every warm-up job is done, then writes the marker; a later launch (the marker
 ## there) lifts as soon as the menu is ready, the jobs going on behind it. Either way the menu answers once it lifts.
+## The effect warm-up draws its effects behind a first launch's title; a later launch's only reads their scenes
+## behind the menu, and the first floor's load draws them under its cover before the cover lifts.
 
 ## Wall clock for main.tscn's load and for the title's own model job (headless, a busy machine).
 const LOAD_MS := 180000
@@ -27,11 +29,14 @@ func before_each() -> void:
 	_marker_was = BootSplash.marker_path
 	BootSplash.marker_path = MARKER
 	DirAccess.remove_absolute(MARKER)
+	PackFxSessionWarm.headless_too = true  # Main starts the effect warm-up as the game does
+	PackFx._warmed.clear()
 
 
 func after_each() -> void:
 	BootSplash.marker_path = _marker_was
 	DirAccess.remove_absolute(MARKER)
+	PackFxSessionWarm.headless_too = false
 
 
 func test_the_settings_show_the_title_not_the_godot_logo() -> void:
@@ -80,6 +85,11 @@ func test_the_title_holds_until_the_warm_up_is_done_then_the_menu_answers() -> v
 	)
 	var menu: MainMenu = main.get_node("UI/MainMenu")
 	assert_not_null(menu, "the menu is built under the title")
+	var fx_warm := main.get_node_or_null("PackFxSessionWarm") as PackFxSessionWarm
+	assert_not_null(fx_warm, "the effect warm-up runs under the title")
+	if fx_warm != null:
+		assert_true(fx_warm.draws, "a first launch draws the effects under the title")
+		fx_warm.free()  # (its own pacing is the unit test's; a job that is gone counts as done)
 	await _frames(30)
 	var a := splash.bar_fill()
 	assert_true(is_instance_valid(splash), "a job not done holds the title")
@@ -114,6 +124,11 @@ func test_a_later_launch_lifts_early_and_the_warm_up_goes_on_behind_the_menu() -
 		return
 	assert_true(splash.warm_start, "this build's marker: a later launch")
 	var main := splash.main as Main
+	var fx_warm := main.get_node_or_null("PackFxSessionWarm") as PackFxSessionWarm
+	assert_not_null(fx_warm, "the effect warm-up runs behind the menu")
+	if fx_warm != null:
+		assert_false(fx_warm.draws, "a later launch only reads the effect scenes")
+		assert_null(fx_warm._viewport, "no viewport to draw them in")
 	var from := Time.get_ticks_msec()
 	while not splash.lifted() and Time.get_ticks_msec() - from < LOAD_MS:
 		await get_tree().process_frame
@@ -129,6 +144,7 @@ func test_a_later_launch_lifts_early_and_the_warm_up_goes_on_behind_the_menu() -
 		"the menu answers while the warm-up goes on"
 	)
 	await _press(KEY_UP)
+	assert_eq(_warmed(), 0, "no effect drawn behind the menu")
 	# A run started while the model job still reads: its load waits behind the cover for it, then the floor goes live.
 	# (Headless, the real job is over in a moment; a slow stand-in takes its place.)
 	ViewWarmup.finish_common()
@@ -146,12 +162,38 @@ func test_a_later_launch_lifts_early_and_the_warm_up_goes_on_behind_the_menu() -
 	assert_gt(waited, 0, "the load waited for the model job")
 	assert_false(built_early, "no floor is built while the model job reads")
 	assert_true(main.loads.busy(), "behind the cover")
-	await e.loaded()
+	var all := PackFx.shared_def().ids.size()
+	var under_cover := 0
+	var max_frame := 0
+	var frames := 0
+	while main.loads.busy() and frames < 60000:
+		var before := _warmed()
+		await get_tree().process_frame
+		frames += 1
+		var now := _warmed()
+		if now > before:
+			assert_true(main.loads.cover.shut(), "an effect is drawn only under the cover")
+			under_cover += now - before
+			max_frame = maxi(max_frame, now - before)
+	assert_false(main.loads.busy(), "the load ended")
+	assert_eq(under_cover, all, "every effect drawn under the first floor's cover")
+	assert_lte(max_frame, ViewBuildQueue.PACED_MAX, "a couple a frame at most")
+	assert_eq(_warmed(), all, "all drawn before the cover lifts")
 	assert_not_null(main.driver, "then the run started")
+	await _frames(60)
+	assert_false(main.loads.cover.showing(), "the cover lifted")
 	assert_true(is_instance_valid(splash), "a job not done keeps the hidden title waiting")
 	job.progress = 1.0
 	await _frames(3)
 	assert_false(is_instance_valid(splash), "every job done, it goes")
+
+
+## The pack's ids drawn once this session (PackFx.warm).
+func _warmed() -> int:
+	var n := 0
+	for id: StringName in PackFx.shared_def().ids:
+		n += 1 if PackFx.is_warmed(id) else 0
+	return n
 
 
 ## The model job's stand-in: reads nothing, takes a while.

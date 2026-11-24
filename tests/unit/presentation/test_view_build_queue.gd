@@ -68,6 +68,42 @@ func test_a_budget_spreads_the_jobs_over_frames() -> void:
 	assert_gte(q.longest_ms, 5.0)
 
 
+## Paced jobs (an effect's first draw, whose cost is the next frame's): a batch of them a quick frame, the batch
+## doubling up to PACED_MAX; none after a slow frame, the batch halving; in order with the rest. In one call, all.
+func test_paced_jobs_wait_for_quick_frames_a_few_at_a_time() -> void:
+	_log.clear()
+	var q := _paced_queue()
+	assert_false(q.step(100.0))
+	assert_eq(_log, ["a", "add", "p1"] as Array[String], "the first frame: one")
+	q._last_step_us = Time.get_ticks_usec() - int(ViewBuildQueue.PACED_SLOW_MS * 4000.0)
+	assert_false(q.step(100.0))
+	assert_eq(_log.size(), 3, "after a slow frame none starts")
+	assert_false(q.step(100.0))
+	assert_eq(_log.back(), "p2", "a quick one: the halved batch, one")
+	assert_false(q.step(100.0))
+	assert_eq(_log.slice(4), ["p3", "p4"] as Array[String], "then PACED_MAX")
+	assert_true(q.step(100.0))
+	assert_eq(_log.slice(6), ["p5", "z"] as Array[String], "the jobs after them follow in order")
+	var paced := _log.duplicate()
+	_log.clear()
+	_paced_queue().run_all()
+	assert_eq(_log, paced, "the same jobs in the same order in one call")
+
+
+func _paced_queue() -> ViewBuildQueue:
+	var q := ViewBuildQueue.new()
+	q.add("a", _note.bind("a"))
+	q.add(
+		"add",
+		func() -> void:
+			_note("add")
+			for k in 5:
+				q.add_next_paced("p%d" % (k + 1), _note.bind("p%d" % (k + 1)))
+	)
+	q.add("z", _note.bind("z"))
+	return q
+
+
 func _paths(n: Node, base: Node, out: PackedStringArray) -> void:
 	for c in n.get_children():
 		var line := "%s %s" % [_auto.sub(str(base.get_path_to(c)), "@", true), c.get_class()]

@@ -12,9 +12,10 @@ extends CanvasLayer
 ##   the frames have settled (HOLD_MAX_MS at most), then writes the marker: on a cold cache the first menu frames
 ##   compile shaders for hundreds of ms each, and the jobs' compiles would land on the menu.
 ## - A later launch (warm: the marker names this build and its GPU) lifts as soon as the frames under the title have
-##   settled; the jobs go on behind the menu, each paced by its own rule (a warm cache has little to compile), so the
-##   menu comes about as early as it did before the hold. A run started meanwhile waits for the model job behind its
-##   loading cover (ViewWarmup.common_done) and warms only the effects not warmed yet.
+##   settled; the jobs go on behind the menu, each paced by its own rule, so the menu comes about as early as it did
+##   before the hold. The effect job only reads its scenes there (Main starts it so): a first draw's pipelines, even
+##   from the cache, held a menu frame for 40-110 ms, so the first floor's load draws them under its cover. A run
+##   started meanwhile waits for the model job behind its loading cover (ViewWarmup.common_done).
 ## A thin bar under the logo fills as the work goes (no text). Input waits until the title is gone.
 ## This script names no game class: the boot scene compiles nothing of the game before its first frame.
 ## App only: nothing here reads or writes the sim.
