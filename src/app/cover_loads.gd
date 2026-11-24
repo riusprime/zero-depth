@@ -57,6 +57,8 @@ func behind(tree: SceneTree, ui: Node, work: Callable, fade_s: float) -> void:
 	ui.move_child(cover, ui.get_child_count() - 1)
 	for k in COVER_FRAMES:
 		await tree.process_frame
+	while not ViewWarmup.common_done():  # The start's model job, when the menu came before it was done
+		await tree.process_frame
 	waiting = false
 	await _run(work)
 	cover.unveil(fade_s)  # a floor that started has begun its unveil already; a failed Continue's menu shows too

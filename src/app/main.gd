@@ -199,7 +199,10 @@ func show_main_menu() -> void:
 
 ## The hub, from Play, the end panel or the pause menu (HubFlow.open).
 func _show_hub() -> void:
-	HubFlow.open(self)
+	if ViewWarmup.common_done() or loads.busy():  # busy: a load runs it, after the same wait
+		HubFlow.open(self)
+	else:  # The hub reads the start's model caches: behind the cover until their job is done
+		loads.behind(get_tree(), ui, HubFlow.open.bind(self), FADE_SECONDS)
 
 
 func _close_station() -> void:
@@ -857,6 +860,7 @@ func _show_playground_picker() -> void:
 
 ## The Playground's room with weapon `build_id` in biome `biome_id`: no run, save, Codex, achievements or hints.
 func _start_playground(build_id: StringName, biome_id: StringName) -> void:
+	ViewWarmup.finish_common()  # It builds its view at once, from the caches the start's model job fills
 	_end_hub()
 	_set_menu(null)
 	_end_stage()
