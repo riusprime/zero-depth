@@ -86,7 +86,9 @@ func _note_tier(main: Main, codex: CodexView, at: Dictionary, seen: Dictionary) 
 		and main.codex.is_unlocked(&"cards", at["id"])
 	):
 		var word := tr(CodexView.RARITY_KEYS[int(at["rarity"])])
-		assert_eq(codex.card.tier_text(), word, "%s: the card says its tier" % at["id"])
+		assert_string_contains(
+			codex.card.tier_text(), word, "%s: the card says its tier (after its role)" % at["id"]
+		)
 		assert_string_contains(codex.section_label.text, word, "and the section line")
 		seen[int(at["rarity"])] = true
 

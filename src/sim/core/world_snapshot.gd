@@ -87,6 +87,7 @@ const WORLD_KEPT := {
 }
 ## Content tables: compiled from content at setup, read-only in play (the guard test checks they don't change).
 const LOADOUT_CLASSES: Array[StringName] = [
+	&"BossBeatTable",  # A boss's beat order (content, compiled at setup)
 	&"StarboundTable",  # The Starbound cards (content, compiled at setup)
 	&"SpellTable",  # The spells and their rules (content, compiled at setup)
 	&"SpellRules",
