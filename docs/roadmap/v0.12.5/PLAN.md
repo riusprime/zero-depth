@@ -258,6 +258,9 @@ The owner answered each question by choosing from options the lead wrote. Their 
   the big map, the boss door's sound, the heat glow, the portal tint, and the Siege cart and ground slam.
 - Its questions (Q4a, Q6, Q7, Q10, Q12a, Q16a, Q19a) are asked before their parts are built. R, the push and the
   PR come after these steps.
+- The owner answered Q4a (both stay), Q7 ((a): a ring and a bullet-free landing), Q12a (curse icons), Q16a (90 %)
+  and Q19a (haste: wind-ups and attacks 30 % faster, light attacks with no gap, movement unchanged) on 2026-11-24.
+  The answers are in `PLAYTEST1_FEEDBACK.md` §3.
 
 ### R. Release
 - Version 0.12.5, patch notes en + es, What's New, the ROADMAP row and History, the README status line,

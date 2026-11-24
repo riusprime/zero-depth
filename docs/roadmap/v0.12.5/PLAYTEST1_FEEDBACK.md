@@ -151,6 +151,18 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
 | Q19a | The Siege rage: what does "faster and does more things" mean in numbers? | +30 % speed, light attacks with no gap, big beats still apart |
 | — | P11 tuning: the measured table goes to the owner before any change | — |
 
+### The owner's answers (2026-11-24)
+- **Q4a:** both stay. Every other obstacle leaves the boss rooms; the Siege Engine's lock boulders and the
+  Gatekeeper's spikes stay.
+- **Q7:** (a). A closing ring on the hero counts down to the Echo, a marker shows where the hero will land, and the
+  landing spot is free of bullets for its first 0.5 s.
+- **Q12a:** small icons. The red "Threat" and its tier, then one small icon per active curse.
+- **Q16a:** 90 %. The blink on the hero model starts above 90 % heat.
+- **Q19a:** the rage is haste, not movement. The owner: "haste speed i didnt mean movement speed just in case, yes 30%
+  no gaps". For 10 s the boss's wind-ups and attacks run 30 % faster and his light attacks come with no gap. His
+  movement speed does not change, and big beats stay apart.
+- Q6 and Q10 wait for their G2 mockups.
+
 ## 4. The owner's words
 
 > Okay, here goes some feedback. From the game I just played a very long run, 1 hour run. The performance is above
