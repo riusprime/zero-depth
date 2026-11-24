@@ -77,6 +77,7 @@ func test_options_from_pause_with_the_pad_then_a_remapped_key_works_in_play() ->
 	await _press(e, JOY_BUTTON_DPAD_RIGHT)
 	assert_eq(_focused(main).name, &"audio_master", "d-pad right enters the section")
 	await _press(e, JOY_BUTTON_DPAD_LEFT)
+	await OptionsApply.press(e)
 	assert_eq(int(GameSettings.get_value(main.profile, "audio/master")), 75, "80 -> 75")
 	var master := AudioServer.get_bus_index("Master")
 	assert_almost_eq(
@@ -90,6 +91,7 @@ func test_options_from_pause_with_the_pad_then_a_remapped_key_works_in_play() ->
 	await _press(e, JOY_BUTTON_DPAD_RIGHT)
 	assert_eq(_focused(main).name, &"shake")
 	await _press(e, JOY_BUTTON_A)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(main.profile, "shake"), "off", "pad A flips the choice")
 	assert_false(main.view.rig.shake_enabled, "the running view's shake turns off at once")
 	# Keyboard: back to the categories, up to Controls, into it, down to Dash's key, Enter, then J.
@@ -147,6 +149,7 @@ func test_the_mouse_changes_the_language_from_the_main_menu() -> void:
 	# Its left end: GUT's own output panel covers the right of the headless window and would take the click.
 	await e.click_at(lang.get_global_rect().position + Vector2(30, lang.size.y * 0.5))
 	await e.frames(2)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(main.profile, "language"), "es", "a click steps the choice")
 	assert_eq(TranslationServer.get_locale(), "es")
 	assert_eq(tab.text, "UI_SECTION_LANGUAGE", "labels stay keys")
@@ -156,7 +159,7 @@ func test_the_mouse_changes_the_language_from_the_main_menu() -> void:
 
 
 ## The graphics rows are reached with the keyboard alone (Display: the resolution; Graphics: the shadows and the
-## anti-aliasing) and each choice applies at once.
+## anti-aliasing) and each choice applies on Apply.
 func test_the_keyboard_reaches_resolution_shadows_and_anti_aliasing() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
@@ -168,6 +171,7 @@ func test_the_keyboard_reaches_resolution_shadows_and_anti_aliasing() -> void:
 	await e.tap(KEY_RIGHT)
 	assert_true(await _key_to(e, main, KEY_DOWN, &"resolution"), "down to the resolution")
 	await e.tap(KEY_ENTER)
+	await OptionsApply.press(e)
 	assert_ne(
 		GameSettings.get_value(main.profile, "resolution"), "native", "Enter steps the resolution"
 	)
@@ -175,6 +179,7 @@ func test_the_keyboard_reaches_resolution_shadows_and_anti_aliasing() -> void:
 		GraphicsSettings.parse_resolution(GameSettings.get_value(main.profile, "resolution")).x > 0
 	)
 	await e.tap(KEY_LEFT)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(main.profile, "resolution"), "native", "left steps back")
 	# Back to the categories, then Graphics.
 	await e.tap(KEY_ESCAPE)
@@ -182,10 +187,12 @@ func test_the_keyboard_reaches_resolution_shadows_and_anti_aliasing() -> void:
 	await e.tap(KEY_RIGHT)
 	assert_true(await _key_to(e, main, KEY_DOWN, &"shadows"), "down to the shadows")
 	await e.tap(KEY_ENTER)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(main.profile, "shadows"), "off", "Enter steps High to Off")
 	assert_eq(GraphicsSettings.shadows, "off")
 	assert_true(await _key_to(e, main, KEY_DOWN, &"anti_aliasing"), "down to the anti-aliasing")
 	await e.tap(KEY_ENTER)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(main.profile, "anti_aliasing"), "fxaa")
 	assert_eq(
 		main.get_tree().root.screen_space_aa, Viewport.SCREEN_SPACE_AA_FXAA, "applied to the window"
@@ -194,6 +201,7 @@ func test_the_keyboard_reaches_resolution_shadows_and_anti_aliasing() -> void:
 		await _key_to(e, main, KEY_DOWN, &"texture_filtering"), "down to the texture filtering"
 	)
 	await e.tap(KEY_ENTER)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(main.profile, "texture_filtering"), "8x")
 	assert_eq(main.get_tree().root.anisotropic_filtering_level, Viewport.ANISOTROPY_8X)
 	assert_eq(get_errors().size(), 0, "no engine or script error")

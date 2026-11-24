@@ -4,6 +4,7 @@ Only what is **still open**: tests, decisions and art. Anything you answered or 
 answers live in [`roadmap/v0.8.0/PLAN.md`](roadmap/v0.8.0/PLAN.md) (owner lines O39–O50 and "Owner decisions"). Last
 rewritten 2026-10-16 from your annotated copy, v0.8.0 (branch `claude/lucid-fermat-9wv2tf`).
 
+- [ ] **v0.12.5, try the Options in the Windows export (step 46; `OWNER ONLY`):** change display and graphics options (try fast flips of the upscaler, anti-aliasing and window mode), press Apply, and leave with a change waiting. The crash did not show on the build PC, so your machine is the check.
 - [ ] **v0.11.1, playtest the native core when it flips (step 54; `OWNER ONLY`):** do fights feel the same? You said
   "Yes, port the rest" on 2026-11-10; nothing changes in your game until the flip, and I will tell you when.
 - [ ] **v0.11.1, the sim on its own thread: keep it? (step 48, measured 2026-11-10).** On a quiet machine, with the
