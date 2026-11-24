@@ -215,7 +215,11 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
 - **D71 (the Siege cart's old pieces):** the owner chose "Rage replaces Doom Shell". A cart that reaches the Engine only
   enrages him; the Doom Shell no longer fires after it. Breaking the cart within 6 m of him still strips his armour for
   8 s. Built as step 42b.
-- Q6 and Q10 wait for their G2 mockups.
+- **Q6:** B, the light pillar. The pack's light pillar rises from the safe circle, seen from anywhere on screen and shown
+  every time; the arrow stays. It also marks the other safe spots: the Foundry's slab (Overpressure). Built as step 33b.
+- **Q10:** the owner looked at the mockups and said of C: "The combined medallion doesnt clearly show the elements there
+  is a gap between them right?". It did: a black band hid both icons. The owner: "redo C without the gap". C is
+  redone (two whole icons meeting on a thin seam, larger) and shown again before step 37 is built.
 
 ## 4. The owner's words
 
