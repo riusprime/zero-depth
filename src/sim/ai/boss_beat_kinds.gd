@@ -147,8 +147,6 @@ static func start(w: World, i: int, kind: int, phase: int) -> int:
 	var k := attack_in(t, phase, kind)
 	if k < 0:
 		return PASSED
-	if kind >= ATTACK and _swarm_full(w, t, t.attacks[k]):
-		return PASSED
 	var body := body_of(w, i, k)
 	if body < 0:
 		return PASSED
@@ -182,15 +180,6 @@ static func idle(w: World, i: int) -> bool:
 	return w.actors.state[i] == S.MOVE and not w.player_dead()
 
 
-## True when attack atk lays eggs or calls hatchlings and the floor already holds the boss's swarm_cap of them (eggs
-## and hatchlings counted together).
-static func _swarm_full(w: World, t: BossTable, atk: BossAttackTable) -> bool:
-	var cap := t.beats.swarm_cap
-	if cap <= 0 or atk.enemy_kind < 0 or (atk.move != M.BROOD and atk.move != M.MARKS):
-		return false
-	return BossAi.alive_of(w, atk.enemy_kind) >= cap
-
-
 ## True while beat `kind` of boss i still runs.
 static func running(w: World, i: int, kind: int) -> bool:
 	match kind:
@@ -218,16 +207,7 @@ static func running(w: World, i: int, kind: int) -> bool:
 	var body := body_of(w, i, k)
 	if body < 0:
 		return false
-	return attacking(w, body, k) or _hazards_burn(w, i, body, k)
-
-
-## True while the beat of boss i's attack k lasts on because the arena hazards it laid (from `body`) still burn: the
-## rhythm's hazards_last.
-static func _hazards_burn(w: World, i: int, body: int, k: int) -> bool:
-	var t := BossAi.table_of(w, i)
-	if k < 0 or not t.beats.hazards_last or not BossHazard.lays_on(t, k):
-		return false
-	return BossHazard.count_of(w, w.actors.ids[body]) > 0
+	return attacking(w, body, k)
 
 
 ## The attack index of an ATTACK beat (-1 for a named kind).

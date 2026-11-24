@@ -316,31 +316,12 @@ static func _roles(w: World, i: int, k: int) -> void:
 		e.amount = ph
 
 
-## True while the rest bolt of body i (standing back) waits: the leader winds up or strikes a charge, an overhead or a
-## Sword Lane, or a beat of the pair's rhythm runs (BossBeats).
-static func bolt_waits(w: World, i: int) -> bool:
-	if w.boss_fight.beat_run != BossBeatKinds.NONE and BossBeats.owner_of(w, i) >= 0:
-		return true
-	var j := partner_of(w, i)
-	if j < 0:
-		return false
-	var s := w.actors.state[j]
-	var atk := BossAi.attack_of(w, j)
-	if atk == null or (s != S.WINDUP and s != S.ACTIVE):
-		return false
-	return atk.move == M.CHARGE or atk.move == M.SWEEP or atk.move == M.CHAIN_SWEEP
-
-
 ## The body standing back (free, facing the player) casts its bolt every twin_bolt_ticks of the phase: the table's
-## twin_bolt attack's pattern, aimed at the player, its shots carrying that attack (the recap's line). A bolt due while
-## the leader winds up or strikes a big swing (bolt_waits) waits: its clock is held back a tick at a time until the
-## swing is over, so the big swings are read alone and the bolts fill the gaps.
+## twin_bolt attack's pattern, aimed at the player, its shots carrying that attack (the recap's line), whatever the
+## leader does: both Wardens attacking at once is the fight.
 static func _bolt(w: World, i: int, k: int, t: BossTable, aim: int) -> void:
 	var c := w.bosses.twin_clock[k]
 	if t.twin_bolt < 0 or w.player_dead() or c <= 0 or c % t.twin_bolt_ticks != 0:
-		return
-	if bolt_waits(w, i):
-		w.bosses.twin_clock[k] = c - 1
 		return
 	var atk := t.attacks[t.twin_bolt]
 	if atk.pattern == null:

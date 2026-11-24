@@ -88,7 +88,7 @@ func _running(w: World, i: int, id: StringName, phase: int) -> Array[String]:
 					M.SLAM_RING:
 						out.append("gavel_slam")
 		&"twin_wardens":
-			out = _twins_running(w, i, phase)
+			out = _twins_running(w, i)
 		&"foundry":
 			if fs.fg_over_from >= 0:
 				out.append("overpressure")
@@ -110,11 +110,12 @@ func _running(w: World, i: int, id: StringName, phase: int) -> Array[String]:
 	return out
 
 
-## The Wardens' big mechanics, both bodies: the whole ward's cast, its breaking charge, Shadow Swords (in phase 2 also
-## while its rift pools burn), the Mirror Ward, Crossfire and Through the Rift.
-func _twins_running(w: World, i: int, phase: int) -> Array[String]:
+## The Wardens' beats that are kept apart, both bodies: phase 2's Mirror Ward, Shadow Swords and Crossfire (their
+## casts and strikes; Crossfire may cross the burning rift pools), phase 3's whole ward, its breaking charge and Through
+## the Rift. Phase 3's Shadow Swords and Crossfire are normal attacks, free to run beside them.
+func _twins_running(w: World, i: int) -> Array[String]:
 	var out: Array[String] = []
-	var j := BossTwin.partner_of(w, i)
+	var late := w.bosses.phase[BossAi.entry_of(w, i)] >= 2  # A fight may cross into the next phase
 	for body in BossBeatKinds.bodies(w, i):
 		var atk := BossAi.attack_of(w, body)
 		var s := w.actors.state[body]
@@ -124,31 +125,23 @@ func _twins_running(w: World, i: int, phase: int) -> Array[String]:
 			out.append("ward")
 		elif atk.id == &"warden_charge_long":
 			out.append("ward_charge")
+		elif late:
+			continue
 		elif atk.move == M.SHADOW_SWORDS:
 			out.append("shadow_swords")
 		elif atk.move == M.MIRROR_WARD:
 			out.append("mirror_ward")
 		elif atk.move == M.CROSSFIRE:
 			out.append("crossfire")
-	var pools := j >= 0 and BossHazard.count_of(w, w.actors.ids[j]) > 0
-	if phase == 1 and pools and not out.has("shadow_swords"):
-		out.append("shadow_swords")
 	if w.boss_fight.wd_rift_stage != BossRift.NONE:
 		out.append("rift")
 	return out
 
 
-## What a boss's rules need from before the tick: the Foundry's plate drone alive, the Wardens' rest bolt waiting.
+## What a boss's rules need from before the tick: the Foundry's plate drone alive.
 func _pre(w: World, i: int, id: StringName) -> Dictionary:
-	match id:
-		&"foundry":
-			return {"plate_drone": BossForge.plate_drone_lives(w, i)}
-		&"twin_wardens":
-			var rest := -1
-			for body in BossBeatKinds.bodies(w, i):
-				if BossTwin.resting(w, body):
-					rest = body
-			return {"bolt_waits": rest >= 0 and BossTwin.bolt_waits(w, rest)}
+	if id == &"foundry":
+		return {"plate_drone": BossForge.plate_drone_lives(w, i)}
 	return {}
 
 
@@ -190,7 +183,6 @@ func _run(id: StringName, phases: Array, ticks: int = TICKS) -> Dictionary:
 				before[w.actors.ids[j]] = w.actors.state[j]
 			var was_held := held
 			var pre := _pre(w, i, id)
-			var seq := w.last_event_seq()
 			w.step(_frame(w, i, steps))
 			w.actors.hp[0] = JudgeLab.LONG
 			i = w.actors.index_of(aid)
@@ -227,7 +219,7 @@ func _run(id: StringName, phases: Array, ticks: int = TICKS) -> Dictionary:
 					assert_true(
 						false, "%s seed %d tick %d: %s broke its rule" % [id, sv, w.tick, atk.id]
 					)
-			if not _fair_tick(w, i, id, pre, seq):
+			if not _fair_tick(w, id):
 				n["broken"] += 1
 				assert_true(false, "%s seed %d tick %d: a rule broken" % [id, sv, w.tick])
 			held = BossBeats.holding(w, i)
@@ -271,7 +263,7 @@ func _may_start(w: World, i: int, j: int, id: StringName, phase: int, atk: BossA
 
 
 ## The rules a boss's beats bring, checked as an attack starts: the Warlord's Spear Wall never inside its banner; the
-## Brood Mother calls no swarm onto a full floor and spins no web while an egg lies; the Foundry launches no Bomb
+## Brood Mother spins no web while an egg lies; the Foundry launches no Bomb
 ## Launch while its plate's drone lives.
 func _fair_start(w: World, i: int, id: StringName, atk: BossAttackTable, pre: Dictionary) -> bool:
 	match id:
@@ -282,11 +274,6 @@ func _fair_start(w: World, i: int, id: StringName, atk: BossAttackTable, pre: Di
 				for j in range(1, w.actors.size()):
 					if w.actors.dead[j] == 0 and BossSignatures.is_egg(w, j):
 						return false
-			if atk.enemy_kind >= 0 and (atk.move == M.BROOD or atk.move == M.MARKS):
-				var cap := BossAi.table_of(w, i).beats.swarm_cap
-				# The new ones are queued this tick: those already there must have been under the cap.
-				var queued := w.pending_enemies_of(atk.enemy_kind)
-				return BossAi.alive_of(w, atk.enemy_kind) - queued < cap
 		&"hive_lens":
 			var f := BossAi.table_of(w, i).lens
 			var k := BossAi.table_of(w, i).attacks.find(atk)
@@ -300,31 +287,15 @@ func _fair_start(w: World, i: int, id: StringName, atk: BossAttackTable, pre: Di
 	return true
 
 
-## The rules checked every tick: the Hive Lens's web never rises over burnt glass; the Wardens' rest bolt is not cast
-## while it waits (before and after the tick); no step of the Foundry's meltdown comes during its Overpressure.
-func _fair_tick(w: World, i: int, id: StringName, pre: Dictionary, seq: int) -> bool:
+## The rules checked every tick: the Hive Lens's web never rises over burnt glass; no step of the Foundry's meltdown
+## comes during its Overpressure.
+func _fair_tick(w: World, id: StringName) -> bool:
 	match id:
 		&"hive_lens":
 			var fs := w.boss_fight
 			return not (fs.hl_run_from == w.tick - 1 and not fs.hl_s_x.is_empty())
-		&"twin_wardens":
-			return not pre.get("bolt_waits", false) or _no_bolt_while_waiting(w, i, seq)
 		&"foundry":
 			return w.boss_fight.fg_over_from < 0 or not _melt_steps(w)
-	return true
-
-
-## False when the resting Warden's bolt was cast this tick while it still waits.
-func _no_bolt_while_waiting(w: World, i: int, seq: int) -> bool:
-	var rest := -1
-	for body in BossBeatKinds.bodies(w, i):
-		if BossTwin.resting(w, body):
-			rest = body
-	if rest < 0 or not BossTwin.bolt_waits(w, rest):
-		return true
-	for e in w.events_since(seq):
-		if e.kind == SimEvent.Kind.STATUS_APPLY and e.effect_id == BossTwin.EFFECT_BOLT:
-			return false
 	return true
 
 
@@ -364,9 +335,12 @@ func test_the_warlords_javelin_banner_and_duel_take_turns() -> void:
 		assert_gt(int(n["beats"].get(name, 0)), 0, "the %s comes" % name)
 
 
+## Brood comes second in every phase's order, so a short fight sees it; it goes through however many eggs and
+## hatchlings are on the floor.
 func test_the_brood_mothers_swarm_comes_one_wave_at_a_time() -> void:
 	var n := _run(&"brood_mother", [0, 1, 2])
 	assert_eq([n["overlaps"], n["heavy_in_hold"], n["broken"]], [0, 0, 0])
+	_all_seen(n, ["egg_storm", "egg_storm_5", "brood", "brood_4"])
 
 
 ## The Hive Lens's phases 2 and 3: the Lattice and the Gaze take turns, Lens Flare alone beside them, and no burnt glass
@@ -385,7 +359,8 @@ func test_the_judges_bell_echo_and_time_wave_take_turns() -> void:
 	_all_seen(n, ["echo", "time_wave", "bell"])
 
 
-## The Wardens' beats take turns on both bodies; the rest bolt waits out the leader's big swings.
+## The Wardens' beats take turns on both bodies (the whole ward and Through the Rift never at once); the normal attacks
+## of either body run beside them.
 func test_the_wardens_wards_swords_and_charges_take_turns() -> void:
 	var n := _run(&"twin_wardens", [0, 1, 2])
 	assert_eq([n["overlaps"], n["heavy_in_hold"], n["broken"]], [0, 0, 0])

@@ -31,9 +31,7 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	bt.wait_ticks = _span(d, "wait_seconds")
 	bt.first_round_calm = int(BeatRules.value(d, "first_round_calm")) == 1
 	bt.quake_pulses = int(BeatRules.value(d, "quake_pulses"))
-	bt.swarm_cap = int(BeatRules.value(d, "swarm_cap"))
 	bt.pattern_waits_eggs = int(BeatRules.value(d, "pattern_waits_eggs")) == 1
-	bt.hazards_last = int(BeatRules.value(d, "hazards_last")) == 1
 	bt.gap_ticks = PackedInt32Array()
 	var gaps: Array = d.get(BeatRules.GAPS, [])
 	for k in def.phases.size():
