@@ -3,12 +3,14 @@
 Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 
 ## Where we are
-(The lead keeps this block current at every push. Updated 2026-11-23.)
-- The owner's v0.12.0 feedback (36 lines, theirs and their friends') is recorded and traced to code. The PLAN is
-  written: 16 direct-fix steps and 12 steps waiting on design questions DQ1–DQ11 and G2 mockups.
-- Branch `claude/v0125` from `origin/main` `0cf0b2f4`, lead worktree `Desktop/zerodepth/wt-v0125`.
-- Next: agents build the direct fixes, at most 3 Opus and 3 Sonnet, one Godot process each. The owner
-  answers the design questions.
+(The lead keeps this block current at every push. Updated 2026-11-24.)
+- The owner's first playtest (P0–P25, `PLAYTEST1_FEEDBACK.md`) is built: steps 31–44 and 46, with 33b, 38b, 39b, 41b,
+  42b and 44b, are merged on `lead-v0125` (lead worktree `Desktop/zerodepth/wt-v0125`). Every question the owner was
+  asked is answered (Q4a, Q6, Q7, Q10, Q12a, Q16a, Q19a, Q45a, D71, D72, D72b).
+- Seams on `815120d4`: 764/765 passing, 1 pending NOT MET carried from step 29 (the final pace's absurd blade, 40.1 s
+  under 40.128 s), exit 0, 1,636 s, the owner's PC.
+- Left: step 45 (the Windows export's start-up and boss-entry freezes, and the title splash): its timing runs wait for
+  the owner's go on a quiet machine. Then the owner's next playtest; the push and the PR come after it.
 
 ## Done
 | Step | Outcome | SHA |
@@ -224,3 +226,8 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   `test_rarity_views` fail on a boss bar fill and the rarity line's role word, files this step does not touch), the
   element-pairs e2e (1/1).
 - 2026-11-24: step 38b (agent `s38b`), owner D72. Void gets V1 (damage 4000, tick 0.4 s). Wave gets 1.8 s of flight and damage 7500, the highest of 6500/7000/7500 that stays behind Void with V1 in every column at 3 cards (8000 passes it on the loop-1 pack). Full 0/3/6 table rerun: only the Void and Wave rows moved. Open for the owner: Wave is ahead of Void on the loop-1 pack at 0 and 6 cards (the reach causes it), and the Void Ring doubles (D72b). Pins updated in test_void, test_void_mods, test_wave, test_wave_mods.
+- 2026-11-24 (lead): steps 31–44, 46 and their follow-ups merged; four presentation tests that earlier steps of this
+  version left behind fixed (`c05b3ea3`, `4cd49c7d`: the boss bar's max HP, the role word, the Prism crack's half, the
+  burn light's cap). The whole `tests/unit/presentation` folder before those fixes: 2,048/2,050. Seams on `815120d4`
+  (`ZD_NATIVE_PREBUILT=1`: no native source changed since the library's build): 764 passing, 1 pending NOT MET (the
+  final pace, carried from step 29), exit 0, 1,636 s, i7-10700K.
