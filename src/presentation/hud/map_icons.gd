@@ -2,7 +2,7 @@ class_name MapIcons
 extends RefCounted
 ## The map's icon set, one silhouette per kind of place: a chest with its lid, a shop's striped awning, a boss skull,
 ## a portal ring, an altar's crystal on its plinth, a die for the gamble shrine, a lantern for an event, an eye for the
-## curse room, crossed blades for an arena. The corner map, the full map's legend and the door runes in the world all
+## curse room, crossed blades for an arena. The corner map, the full map and the door runes in the world all
 ## take their shapes from here (fill_polys), so a doorway shows the very icon the map will. Every icon is `s` px from
 ## its centre to its edge, over the map's dark halo.
 

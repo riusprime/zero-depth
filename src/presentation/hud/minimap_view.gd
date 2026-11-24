@@ -2,10 +2,10 @@ class_name MinimapView
 extends Control
 ## One picture of the minimap (PLAN v0.3.0 MM), drawn in a single _draw() and redrawn only when the map changes or
 ## the player moves a pixel or turns: no nodes per room. The corner map is a window that scrolls with you at a fixed
-## scale; the full map fits the whole floor in the middle of the screen, with a legend. Both turn with the iso camera
+## scale; the full map fits the whole floor in the middle of the screen. Both turn with the iso camera
 ## (up on the map is up on screen). Reads WorldReader and a MinimapState; writes neither.
 ## DRAW_GROWTH: ~470 drawn objects per room found, 85-88 % of a late floor's frame: the rooms, doors,
-## icons (and the full map's backdrop, panel and legend) are drawn once into a texture, a SubViewport rendered once
+## icons are drawn once into a texture, a SubViewport rendered once
 ## (UPDATE_ONCE) each time MinimapState.revision, the view's size, its screen scale or the language changes. Each
 ## frame draws that texture (one object; the corner moves it under the hero, snapped to whole screen pixels,
 ## without drawing it again) and, live, the hero's arrow; the corner has no frame or panel. The
@@ -16,26 +16,8 @@ extends Control
 const C45 := 0.70710678118654752
 ## Door sides: direction from room .x to room .y for door angles 0, 1024, 2048, 3072.
 const SIDES: Array[Vector2] = [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]
-## Legend rows: [icon, locale key].
-const LEGEND: Array = [
-	[&"player", "MAP_LEGEND_YOU"],
-	[&"room", "MAP_LEGEND_ROOM"],
-	[&"unexplored", "MAP_LEGEND_UNEXPLORED"],
-	[&"altar", "MAP_LEGEND_ALTAR"],
-	[&"chest", "MAP_LEGEND_CHEST"],
-	[&"boss", "MAP_LEGEND_BOSS"],
-	[&"portal", "MAP_LEGEND_PORTAL"],
-	[&"portal_deep", "MAP_LEGEND_PORTAL_DEEP"],
-	[&"shrine", "MAP_LEGEND_SHRINE"],
-	[&"event", "MAP_LEGEND_EVENT"],
-	[&"curse", "MAP_LEGEND_CURSE"],
-	[&"overrun", "MAP_LEGEND_OVERRUN"],  # v0.4.0 AB
-	[&"arena", "MAP_LEGEND_ARENA"],  # v0.5.5 AR
-	[&"shop", "MAP_LEGEND_SHOP"],
-]
-## A4 Astral's secret mark (the void violet) and its legend row, shown only with Astral.
+## A4 Astral's secret mark (the void violet), shown only with Astral.
 const SECRET := Color("#A982FF")
-const LEGEND_SECRET: Array = [&"secret", "MAP_LEGEND_SECRET"]
 ## W3-V3: the corner layer's margin around the floor's rooms (px at the corner's scale): the stubs (34 px at most),
 ## their heads, the glow and the icons' halos all fit inside it.
 const LAYER_MARGIN := 48.0
@@ -95,7 +77,6 @@ var _layer_frame := Rect2()
 var _layer_px := 1.0
 ## The sub-pixel phase (screen px) the layer was rendered at.
 var _layer_sub := Vector2.ZERO
-var _locale_gen := 0
 
 
 ## W3-V3: the Node2D inside the layer's SubViewport; its draw is the view's static part.
@@ -200,17 +181,12 @@ func _screen_xf() -> Transform2D:
 	return get_viewport().get_final_transform() * get_global_transform_with_canvas()
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED:
-		_locale_gen += 1  # the full map's legend is in the layer
-
-
 ## W3-V3: renders the layer again when what it shows changed. True when it did.
 func _sync_layer() -> bool:
 	if not reader.has_floor():
 		return false
 	var s := absf(_screen_xf().get_scale().x)
-	var key := "%d|%s|%s|%d" % [state.revision, size, s, _locale_gen]
+	var key := "%d|%s|%s" % [state.revision, size, s]
 	if key == _layer_key:
 		return false
 	_layer_key = key
@@ -243,8 +219,6 @@ func _sync_layer() -> bool:
 	_layer_vp.canvas_transform = Transform2D(
 		0.0, Vector2(s, s), 0.0, _layer_sub - frame.position * s
 	)
-	if "oversampling_override" in _layer_vp:  # the legend's text rasterised at the screen's density
-		_layer_vp.set(&"oversampling_override", s)
 	_layer.queue_redraw()
 	_layer_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return true
@@ -306,11 +280,10 @@ func draw_layer(ci: CanvasItem) -> void:
 	_layer_draws += 1
 	_ci = ci
 	if full:
-		var map_rect := _place()
+		_place()
 		_draw_rooms()
 		_draw_doors()
 		_draw_icons()
-		_draw_legend(Vector2(map_rect.end.x + 40, map_rect.position.y))
 	else:
 		_scale = MinimapStyle.CORNER_PX_PER_M
 		_centre = Vector2.ZERO
@@ -342,7 +315,7 @@ func _draw() -> void:
 	_draws += 1
 	if reader == null or state == null or not reader.has_floor():
 		return
-	var map_rect := _place()
+	_place()
 	if not _cached:  # W3-V3: else the layer (drawn behind this view by _image) holds all of this
 		if draws_backdrop():
 			draw_style_box(_panel(), Rect2(Vector2.ZERO, size))
@@ -350,8 +323,6 @@ func _draw() -> void:
 		_draw_doors()
 		_draw_icons()
 	_draw_player()
-	if full and not _cached:
-		_draw_legend(Vector2(map_rect.end.x + 40, map_rect.position.y))
 
 
 func _panel() -> StyleBoxFlat:
@@ -375,7 +346,7 @@ func _place() -> Rect2:
 		_centre = reader.player_pos()
 		_origin = size * 0.5
 		return Rect2(Vector2.ZERO, size)
-	# The whole floor (every room, known or not, so the scale never jumps) fits the screen's share, legend beside.
+	# The whole floor (every room, known or not, so the scale never jumps) fits the screen's share, centred.
 	var lo := Vector2.INF
 	var hi := -Vector2.INF
 	for r in reader.floor_room_count():
@@ -385,11 +356,11 @@ func _place() -> Rect2:
 			var t := _turn(c)
 			lo = lo.min(t)
 			hi = hi.max(t)
-	var avail := size * MinimapStyle.FULL_SHARE - Vector2(MinimapStyle.LEGEND_WIDTH, 0)
+	var avail := size * MinimapStyle.FULL_SHARE
 	var extent := (hi - lo).max(Vector2.ONE)
 	_scale = minf(avail.x / extent.x, avail.y / extent.y)
 	var drawn := extent * _scale
-	var top_left := (size - drawn - Vector2(MinimapStyle.LEGEND_WIDTH, 0)) * 0.5
+	var top_left := (size - drawn) * 0.5
 	_centre = Vector2.ZERO
 	_origin = top_left - lo * _scale
 	return Rect2(top_left, drawn)
@@ -641,21 +612,13 @@ func _draw_player_arrow(p: Vector2, dir: Vector2, k: float) -> void:
 	_ci.draw_colored_polygon(tri, MinimapStyle.PLAYER)
 
 
-## One legend or map icon at p, `k` times the corner size.
+## One map icon at p, `k` times the corner size.
 func draw_icon(kind: StringName, p: Vector2, k: float = 1.0) -> void:
 	var s := MinimapStyle.ICON * k
 	if MapIcons.has(kind):
 		MapIcons.draw(_ci, kind, p, s)
 		return
 	match kind:
-		&"player":
-			_draw_player_arrow(p, Vector2(0, -1), k)
-		&"room":
-			var r := Rect2(p - Vector2(s * 1.6, s), Vector2(s * 3.2, s * 2))
-			_ci.draw_rect(r, MinimapStyle.ROOM_FILL)
-			_ci.draw_rect(r, MinimapStyle.ROOM_EDGE, false, MinimapStyle.LINE)
-		&"unexplored":
-			_arrow(p - Vector2(s * 1.6, 0), p + Vector2(s * 0.8, 0), MinimapStyle.UNEXPLORED, s)
 		&"secret":  # A4 Astral's mark, a violet four-point star in a glow
 			var star := PackedVector2Array()
 			for j in 8:
@@ -663,55 +626,3 @@ func draw_icon(kind: StringName, p: Vector2, k: float = 1.0) -> void:
 				star.append(p + Vector2(cos(TAU * j / 8.0), sin(TAU * j / 8.0)) * rr)
 			_ci.draw_circle(p, s * 1.7, Color(SECRET, MinimapStyle.GLOW_ALPHA))
 			_ci.draw_colored_polygon(star, SECRET)
-
-
-func _draw_legend(at: Vector2) -> void:
-	var font := get_theme_default_font()
-	_legend_text(
-		font,
-		at + Vector2(0, MinimapStyle.TITLE_SIZE),
-		tr("MAP_TITLE"),
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		MinimapStyle.TITLE_SIZE,
-		MinimapStyle.TEXT
-	)
-	var y := at.y + MinimapStyle.TITLE_SIZE + 30
-	var rows := LEGEND.duplicate()
-	if reader.affinity_maps_secrets():
-		rows.append(LEGEND_SECRET)
-	for row: Array in rows:
-		draw_icon(row[0], Vector2(at.x + 16, y), 1.4)
-		_legend_text(
-			font,
-			Vector2(at.x + 44, y + MinimapStyle.FONT_SIZE * 0.35),
-			tr(row[1]),
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			MinimapStyle.FONT_SIZE,
-			MinimapStyle.TEXT_DIM
-		)
-		y += 38
-	_legend_text(
-		font,
-		Vector2(at.x, y + 18),
-		tr("MAP_ROOMS") % [state.discovered_count(), reader.floor_room_count()],
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		MinimapStyle.FONT_SIZE,
-		MinimapStyle.TEXT
-	)
-
-
-## A legend line over the game with no panel behind it: a dark outline under the text keeps it readable.
-func _legend_text(
-	font: Font,
-	pos: Vector2,
-	text: String,
-	align: HorizontalAlignment,
-	width: float,
-	size: int,
-	col: Color
-) -> void:
-	_ci.draw_string_outline(font, pos, text, align, width, size, 5, Color(MinimapStyle.SHADOW, 0.8))
-	_ci.draw_string(font, pos, text, align, width, size, col)

@@ -286,16 +286,6 @@ UI_PAD_RS_DOWN,Right stick down,Stick derecho abajo
 UI_PAD_RS_LEFT,Right stick left,Stick derecho a la izquierda
 UI_PAD_RS_RIGHT,Right stick right,Stick derecho a la derecha
 UI_PAD_OTHER,Pad button,Botón del mando
-MAP_TITLE,MAP,MAPA
-MAP_LEGEND_YOU,You,Tú
-MAP_LEGEND_ROOM,Explored room,Sala explorada
-MAP_LEGEND_UNEXPLORED,Way to an unexplored room,Paso a una sala sin explorar
-MAP_LEGEND_ALTAR,Altar,Altar
-MAP_LEGEND_CHEST,Chest (dim: can't pay yet),Cofre (tenue: aún no te alcanza)
-MAP_LEGEND_BOSS,Boss door,Puerta del jefe
-MAP_LEGEND_PORTAL,Portal (blue: open),Portal (azul: abierto)
-MAP_ROOMS,Rooms found: %d / %d,Salas halladas: %d / %d
-MAP_LEGEND_SHRINE,Shrine,Santuario
 UI_ACTION_VENT,Vent,Purgar
 UI_ACTION_SKILL,Skill,Técnica
 HUD_KEY_HINT,[%s] %s,[%s] %s
@@ -387,7 +377,6 @@ CAUSE_MINE_LAYER,A Mine Layer's mine blew you up.,Una mina de un Minador te hizo
 CAUSE_SNIPER,A Sniper's shot took you down.,El disparo de un Francotirador te abatió.
 HUD_OVERRUN,OVERRUN,ASEDIO
 HUD_OVERRUN_CLEARED,Overrun cleared,Asedio superado
-MAP_LEGEND_OVERRUN,"Overrun (optional, harder)","Asedio (opcional, más difícil)"
 UI_DEV_GO_OVERRUN,Go to the Overrun door,Ir a la puerta del asedio
 CAPTION_OVERRUN_ENTER,[Overrun alarm],[Alarma de asedio]
 CAPTION_OVERRUN_CLEAR,[Overrun cleared],[Asedio superado]
@@ -556,8 +545,6 @@ UI_CURSE_LIFTED,Curse lifted,Maldición eliminada
 UI_THREAT,Threat %d,Amenaza %d
 UI_THREAT_NONE,No curses,Sin maldiciones
 UI_RECAP_THREAT,Threat: %d (peak %d),Amenaza: %d (máximo %d)
-MAP_LEGEND_EVENT,Event,Evento
-MAP_LEGEND_CURSE,Curse room,Sala maldita
 CAPTION_CURSE,[curse],[maldición]
 CAPTION_AMBUSH,[ambush],[emboscada]
 CAPTION_GAMBLE_FAIL,[shrine fails],[el santuario falla]
@@ -587,7 +574,6 @@ SHOP_BUYS_LEFT,Buys left: %d,Compras restantes: %d
 SHOP_BUYS_DONE,No buys left (%d/%d),Sin compras (%d/%d)
 SHOP_REROLL_NONE,Nothing left to reroll,No queda nada que renovar
 SHOP_HINT,"Arrows or 1-4 to choose · Enter or A to buy · Esc or B to leave","Flechas o 1-4 para elegir · Intro o A para comprar · Esc o B para salir"
-MAP_LEGEND_SHOP,Shop,Tienda
 HUD_FLOOR_DEEP,Floor %d · Deep · %s,Piso %d · Profundo · %s
 HUD_FLOOR_CARD_DEEP,Floor %d · Deep,Piso %d · Profundo
 HUD_SHARDS_HALVED,-%d shards,-%d fragmentos
@@ -596,7 +582,6 @@ HUD_PORTALS_OPEN,Two portals are open.,Hay dos portales abiertos.
 REWARD_OPEN_EPIC_ALTAR,Open,Abrir
 REWARD_OPEN_DROP,Take,Tomar
 PICK_TITLE_EPIC_ALTAR,Epic altar · choose one,Altar épico · elige uno
-MAP_LEGEND_PORTAL_DEEP,Deep portal (violet in red),Portal profundo (violeta en rojo)
 UI_RECAP_ROUTE,Route: %s,Ruta: %s
 ROUTE_NORMAL,Normal,Normal
 ROUTE_DEEP,Deep,Profundo
@@ -613,7 +598,6 @@ UI_DEV_BLADE_HELD,Blade held,Espada en mano
 HUD_ARENA,ARENA,ARENA
 HUD_ARENA_WAVE,Wave %d / %d · %d left,Oleada %d / %d · quedan %d
 HUD_ARENA_CLEARED,Arena cleared,Arena superada
-MAP_LEGEND_ARENA,Arena,Arena
 UI_DEV_GO_ARENA,Go to an arena door,Ir a la puerta de una arena
 UI_DEV_CLEAR_WAVE,Clear the arena wave,Despejar la oleada de la arena
 RARITY_LEGENDARY,Legendary,Legendaria
@@ -1171,7 +1155,6 @@ AFFINITY_ASTRAL_COST,No combat effect at all.,Ningún efecto en combate.
 AFFINITY_GUARDIAN,Guardian,Guardián
 AFFINITY_GUARDIAN_DESC,A ward blocks the next hit that would damage you. It refills at the start of each floor.,Una guarda bloquea el siguiente golpe que te haría daño. Se recarga al empezar cada piso.
 AFFINITY_GUARDIAN_COST,You pick up 20% fewer run shards.,Recoges un 20 % menos de fragmentos en la partida.
-MAP_LEGEND_SECRET,Secret (Astral),Secreto (Astral)
 UI_RECAP_FRAGMENTS,Rune Fragments: +%d (now %d),Fragmentos de Runa: +%d (ahora %d)
 UI_UNLOCK_TOAST,FORM UNLOCKED,FORMA DESBLOQUEADA
 UNLOCK_VOID_NAME,The Void,El Vacío

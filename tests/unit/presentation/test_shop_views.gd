@@ -2,7 +2,7 @@ extends GutTest
 ## The shop's views: the panel shows the stock
 ## as the pick's stone tablets (v0.8.0 MU) with prices and the shard icon, dims what you can't afford or use, lists the
 ## salvage, moves its focus by keyboard and pad and sends actions as picks; the minimap draws the shop and lists it
-## in the legend.
+## on the map.
 
 var _repo: ContentRepository
 
@@ -166,21 +166,13 @@ func test_every_shop_string_has_en_and_es() -> void:
 		"SHOP_HEAL_USED",
 		"SHOP_HEAL_FULL",
 		"SHOP_REROLL",
-		"SHOP_HINT",
-		"MAP_LEGEND_SHOP"
+		"SHOP_HINT"
 	]
 	for lang in ["en", "es"]:
 		var t := TranslationServer.get_translation_object(lang)
 		for k: String in keys:
 			var s := String(t.get_message(StringName(k)))
 			assert_false(s.is_empty() or s == k, "%s has %s" % [k, lang])
-
-
-func test_the_minimap_lists_the_shop() -> void:
-	var found := false
-	for row: Array in MinimapView.LEGEND:
-		found = found or row[0] == &"shop"
-	assert_true(found, "the legend has the shop")
 
 
 func _key(k: Key) -> InputEventKey:

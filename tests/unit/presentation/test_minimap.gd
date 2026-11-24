@@ -162,6 +162,25 @@ func test_the_views_draw_once_per_change() -> void:
 	assert_false(map.full_map.draws_backdrop(), "the full map floats too: no window behind it")
 
 
+func test_the_full_map_fits_the_floor_centred_with_no_legend_beside_it() -> void:
+	var w := _floor(11)
+	var map := Minimap.new()
+	add_child_autofree(map)
+	map.sync(WorldReader.new(w))
+	await get_tree().process_frame
+	var v := map.full_map
+	v.size = Vector2(1600, 900)
+	var rect: Rect2 = v._place()
+	assert_true(Rect2(Vector2.ZERO, v.size).encloses(rect), "the floor fits inside the screen")
+	assert_almost_eq(
+		rect.get_center().x, v.size.x * 0.5, 0.5, "centred across: no strip kept for a legend"
+	)
+	assert_almost_eq(rect.get_center().y, v.size.y * 0.5, 0.5, "and centred down")
+	var share := maxf(rect.size.x / v.size.x, rect.size.y / v.size.y)
+	assert_almost_eq(share, MinimapStyle.FULL_SHARE, 0.001, "sized by the screen share alone")
+	assert_false("LEGEND" in MinimapView, "the view has no legend rows")
+
+
 func test_the_arrow_follows_the_walk_not_only_the_aim() -> void:
 	var w := _floor(11)
 	var r := WorldReader.new(w)
