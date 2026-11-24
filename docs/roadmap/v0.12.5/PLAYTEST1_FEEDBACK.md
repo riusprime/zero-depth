@@ -43,7 +43,7 @@ Kind:
 | P23 | Performance, boss entry | Entering some bosses gave a small freeze. | M | 45 |
 | P24 | Options | Tweaking some options crashes the game. Add an Apply button, and make sure the options apply properly without a crash. | D (bug) | 46 |
 | P25 | Map | Added the same day: "for the map remove the leyend that explains every Icon, we dont need that". The full map loses its icon legend. | D | 39b |
-| P26 | Start-up | Added the same day, after step 45: "keep the 4 thread cap, but dont games have like a loading screen so the menu does not lag when opening it?". The title splash stays until the menu's warm-up is done, then fades into a smooth menu; the thread cap stays 4. | D | 45b |
+| P26 | Start-up | Added the same day, after step 45: "keep the 4 thread cap, but dont games have like a loading screen so the menu does not lag when opening it?". Then: "what we want is that menu loading + the game not making a huge spike so it is distributed evenly and not a spike load at al the same time during this load screen". The title splash stays while the menu's warm-up and the game's first loading run, paced evenly (a few compiles at once, a time budget per frame) so the CPU stays level instead of spiking; then it fades into a smooth menu. The thread cap stays 4. Proof: a CPU-over-time trace of a cold launch, before and after. | D | 45b |
 
 The first notes asked for no performance work. P22 and P23, added later the same day, bring start-up and boss entry
 into scope (step 45). The rest of performance stays out of scope for v0.12.5.
