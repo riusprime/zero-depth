@@ -43,6 +43,8 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 19b, 19c | The slash wave and the ghost slashes are drawn (their triangles were wound the wrong way) | 4292561a, 0a83bcc4 |
 | 22 | Minimap C: 380 px, the silhouette icons, a 40 % fade in fights, a soft edge; the door runes share the icons | ec08e54b |
 | 18 | Card roles B: a corner gem and a coloured role word; "Modifier" gone; Boost in rose | 9b0135f7 |
+| 29, 29b | Every boss 12 % less HP (final bodies: pace 105.6/52.8/158.4 s); the pace tests follow | 80f9782c, ae58f501 |
+| 30a, 30b | The shared beat scheduler (`BossBeats`); Siege and Tide on it unchanged; R25–R28, R30, R31; Gatekeeper, Warlord, Brood Mother rhythms | 2d7f36aa, 3a38b453 |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
@@ -119,3 +121,13 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   `.translation` files were rebuilt from the merged csv. The first seams run stopped at format (four files) and a
   long comment line, fixed in `18573196`. `seams.sh` calls `godot` by name; on this PC a wrapper in the
   session's scratchpad puts it on PATH.
+- 2026-11-24: merged steps 29 and 30a–b (`5c94fbd9`). Over 200 seeds the beats test found 0 overlaps. The Warlord's
+  duel and the Siege's Lock are now seen in the shorter fights. Siege Shockwaves rose from 75 to 100. Plays vs
+  ignores:
+  - Siege: Gun `NOT MET` (225 vs 225), Blade met.
+  - Tide: Gun met, Blade `NOT MET`.
+  - Warlord: Gun `NOT MET`, Blade met.
+
+  Nothing was retuned. Part one's defaults are OQB1–OQB7. Steps 30c (Judge, Wardens, Foundry) and 30d (Lens,
+  Crown, Fallen) are with two agents. Not done from part one: new Gatekeeper and Brood Mother bots, and the e2e of
+  the beat order.
