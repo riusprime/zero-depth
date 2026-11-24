@@ -219,7 +219,9 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
   every time; the arrow stays. It also marks the other safe spots: the Foundry's slab (Overpressure). Built as step 33b.
 - **Q10:** the owner looked at the mockups and said of C: "The combined medallion doesnt clearly show the elements there
   is a gap between them right?". It did: a black band hid both icons. The owner: "redo C without the gap". C is
-  redone (two whole icons meeting on a thin seam, larger) and shown again before step 37 is built.
+  redone (two whole icons meeting on a thin seam, larger) and shown again before step 37 is built. The owner then
+  picked C2: the two elements' whole new icons side by side in one ring split in their colours, no seam, on the card's
+  corner (1.4 times the old gem) and on the combo badge. Built as step 37.
 
 ## 4. The owner's words
 
