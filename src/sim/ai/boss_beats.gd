@@ -26,7 +26,7 @@ const NONE := BossBeatKinds.NONE
 ## Tick phase 6 (BossSignatures.advance): the rhythm of a boss whose own mechanic does not tick it.
 static func tick(w: World) -> void:
 	var i := boss_of(w)
-	if i < 0 or table_of(w, i).driven:
+	if i < 0 or table_of(w, i) == null or table_of(w, i).driven:
 		return
 	if BossSlow.fight_over(w):
 		cancel(w)
@@ -47,6 +47,8 @@ static func boss_of(w: World) -> int:
 		var i := a.index_of(bs.ids[b])
 		if t.beats == null or i < 0 or a.dead[i] == 1 or a.state[i] == EnemyAi.State.SPAWN:
 			continue
+		if BossTwin.is_twin(w, i):
+			continue  # A pair's rhythm is its boss's (the amber Warden's)
 		fs.clear_beats()
 		fs.beat_boss = bs.ids[b]
 		return i
@@ -169,27 +171,42 @@ static func due(w: World) -> bool:
 	return fs.beat_run == NONE and fs.beat_at >= 0 and w.tick >= fs.beat_at
 
 
-## True while boss i's rhythm holds its attacks: a beat runs, or the next is due, or the last ended less than
-## hold_ticks ago.
-static func holding(w: World, i: int) -> bool:
+## The actor index of the boss that runs the rhythm when it is `body` or, for a twin pair, its other body; else -1.
+## The rhythm holds both bodies of a pair.
+static func owner_of(w: World, body: int) -> int:
 	var fs := w.boss_fight
-	if fs.beat_boss != w.actors.ids[i]:
+	if body < 0 or fs.beat_boss < 0:
+		return -1
+	if fs.beat_boss == w.actors.ids[body]:
+		return body
+	var j := BossTwin.partner_of(w, body)
+	return j if j >= 0 and fs.beat_boss == w.actors.ids[j] else -1
+
+
+## True while the rhythm of boss `body` (either body of a pair) holds its attacks: a beat runs, or the next is due, or
+## the last ended less than hold_ticks ago.
+static func holding(w: World, body: int) -> bool:
+	var fs := w.boss_fight
+	var i := owner_of(w, body)
+	if i < 0:
 		return false
 	var t := _t(w, i)
 	if t.beats == null:
 		return false
 	if fs.beat_run != NONE or BossBeatKinds.adopted(w, i, order(w, i, fs.beat_phase)) != NONE:
 		return true
-	if due(w) and next_of(w, i, fs.beat_phase) != NONE:  # A phase with no beat holds nothing
+	var next := next_of(w, i, fs.beat_phase)
+	if due(w) and next != NONE and BossBeatKinds.holds_while_due(w, i, next):  # No beat: no hold
 		return true
 	return fs.beat_end >= 0 and w.tick < fs.beat_end + BossBeatKinds.hold_of(t)
 
 
 ## True while boss i may not start attack atk on its own (its pick, its punish, its gap-closer): the rhythm holds it
 ## (only the phase's light attacks start), or the beat due needs the boss between attacks.
-static func holds(w: World, i: int, atk: BossAttackTable) -> bool:
+static func holds(w: World, body: int, atk: BossAttackTable) -> bool:
 	var fs := w.boss_fight
-	if atk == null or fs.beat_boss != w.actors.ids[i]:
+	var i := owner_of(w, body)
+	if atk == null or i < 0:
 		return false
 	var t := BossAi.table_of(w, i)
 	if t.beats == null:
@@ -202,7 +219,8 @@ static func holds(w: World, i: int, atk: BossAttackTable) -> bool:
 
 
 ## BossAi._choose (through BossSiege.may_use): false for an attack the rhythm starts as a beat of this phase (never
-## picked by weight), and for a bullet pattern while an egg of the boss's lies when its rhythm says so.
+## picked by weight), for a bullet pattern while an egg of the boss's lies when its rhythm says so, and for a Bomb
+## Launch while the Foundry's plate drone lives.
 static func may_pick(w: World, i: int, atk: BossAttackTable) -> bool:
 	var t := _t(w, i)
 	if t.beats == null or t.beats.source != BossBeatTable.DATA:
@@ -216,6 +234,8 @@ static func may_pick(w: World, i: int, atk: BossAttackTable) -> bool:
 			return false
 	if t.beats.pattern_waits_eggs and atk.move == BossAttackTable.Move.PATTERN:
 		return not _egg_lies(w)
+	if atk.move == BossAttackTable.Move.BROOD and BossForge.plate_drone_lives(w, i):
+		return false  # The plate's drone is the only bomb on the floor while it is worn
 	return true
 
 

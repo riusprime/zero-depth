@@ -229,6 +229,7 @@ func _fight() -> Array:
 	for k in t.phase_attacks.size():
 		t.phase_attacks[k] = PackedInt32Array()
 	t.sig_every_ticks = 0
+	t.beats = null  # No rhythm either: only what the test starts
 	t.punish_ticks = 0
 	t.gap_ticks = 0
 	w.actors.hp[0] = 1 << 20

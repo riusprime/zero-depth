@@ -209,6 +209,13 @@ gap_close_distance_m = 10.0
 gap_close_seconds = 2.0
 signature_every_seconds = 10.0
 signature_first_seconds = 4.0
+beats = {
+"calm_seconds": 3.0,
+"first_seconds": 3.0,
+"gap_seconds": [2.0, 2.0, 2.0],
+"light": [["gear_spiral"], ["gear_spiral_2"], ["gear_spiral_3"]],
+"orders": [["the_echo", "time_wave"], ["time_wave", "the_echo", "bell", "the_echo"], ["bell", "the_echo", "time_wave"]]
+}
 time = {
 "bell_cast_seconds": 2.0,
 "bell_every_seconds": 20.0,

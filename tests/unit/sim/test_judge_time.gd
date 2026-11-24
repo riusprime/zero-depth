@@ -148,7 +148,7 @@ func test_the_wave_is_cast_on_its_cadence_and_takes_75_percent() -> void:
 	assert_eq(again.tick, cast.tick + WAVE_EVERY, "every 25 s, start to start")
 
 
-func test_the_wave_waits_for_the_echo_and_is_never_picked() -> void:
+func test_the_wave_comes_after_the_echo_as_its_beat_and_is_never_picked() -> void:
 	var s := JudgeLab.fight(Vector2(-6, 0), Vector2(6, 0))
 	var w: World = s[0]
 	var aid: int = s[1]
@@ -165,8 +165,9 @@ func test_the_wave_waits_for_the_echo_and_is_never_picked() -> void:
 		if now == wave and was != wave:
 			casts += 1
 			assert_ne(was, echo, "never out of the echo")
-			assert_gte(w.tick, WAVE_FIRST, "not before its first due tick")
-	assert_eq(casts, 2, "8 s, then 25 s later: two in 40 s, none by the weighted pick")
+			assert_gte(w.tick, 360, "not before the echo's beat (3 s in) and the calm after it")
+	# Its rhythm in phase 1: the echo, then the Time Wave, round and round; none by the weighted pick
+	assert_gte(casts, 2, "a wave every round: two or more in 40 s")
 
 
 func test_three_orbs_spread_apart_give_it_back() -> void:

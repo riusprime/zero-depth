@@ -17,6 +17,7 @@ const SPEC := {
 	"quake_pulses": [2, 1, 6],
 	"swarm_cap": [0, 0, 20],
 	"pattern_waits_eggs": [0, 0, 1],
+	"hazards_last": [0, 0, 1],
 }
 ## The per-phase lists.
 const ORDERS := "orders"
@@ -30,6 +31,11 @@ const NAMED := {
 	"banner": "warlord",
 	"duel": "warlord",
 	"lattice": "lattice",
+	"bell": "time",
+	"ward": "wardens",
+	"ward_charge": "wardens",
+	"plate": "forge",
+	"overpressure": "forge",
 }
 
 

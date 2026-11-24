@@ -177,7 +177,7 @@ shape_params = {
 "count": 3,
 "distance_m": 3.0,
 "enemy_id": "bomb_drone",
-"max_alive": 4,
+"max_alive": 3,
 "radius_m": 1.0
 }
 telegraph_seconds = 0.7
@@ -311,6 +311,14 @@ dash_read_seconds = 0.5
 gap_close_attack = &"molten_flood"
 gap_close_distance_m = 10.0
 gap_close_seconds = 2.0
+beats = {
+"calm_seconds": 3.0,
+"first_seconds": 3.0,
+"gap_seconds": [0.0, 17.0, 6.0],
+"light": [[], ["furnace_waves"], ["bomb_launch_3"]],
+"orders": [[], ["plate"], ["overpressure", "molten_flood_5"]],
+"wait_seconds": 20.0
+}
 lines_clear_shots = true
 hazard = {
 "attack_ids": ["molten_flood", "molten_flood_5"],

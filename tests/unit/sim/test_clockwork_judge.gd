@@ -28,6 +28,7 @@ func _hush(w: World, aid: int) -> void:
 	t.punish_ticks = 0
 	t.gap_ticks = 0
 	t.sig_every_ticks = 0
+	t.beats = null  # No rhythm either
 
 
 func _i(w: World, aid: int) -> int:
@@ -245,7 +246,7 @@ func test_shielded_through_the_echo() -> void:
 	assert_false(BossDodge.shielded(w, _i(w, aid)), "and after")
 
 
-func test_the_echo_comes_every_10_s_one_at_a_time_never_by_the_pick() -> void:
+func test_the_echo_comes_as_a_beat_once_a_round_never_by_the_pick() -> void:
 	var s := _fight(Vector2(-7, 0))
 	var w: World = s[0]
 	var aid: int = s[1]
@@ -263,11 +264,12 @@ func test_the_echo_comes_every_10_s_one_at_a_time_never_by_the_pick() -> void:
 		if now and not was:
 			starts.append(w.tick)
 		was = now
-	assert_gte(starts.size(), 3, "three echoes in 40 s")
-	# Due 4 s in, then 10 s after the last start; it starts at the boss's first free moment (another attack may run).
-	assert_between(starts[0], 230, 480, "the first about 4 s in")
+	assert_gte(starts.size(), 2, "two echoes or more in 40 s")
+	# Its rhythm (phase 1: the echo, then the Time Wave, a 3 s calm after each and a 2 s gap): the first 3 s in, then
+	# once a round, at the boss's first free moment.
+	assert_between(starts[0], 180, 300, "the first about 3 s in")
 	for k in range(1, starts.size()):
-		assert_between(starts[k] - starts[k - 1], 600, 860, "every 10 s, start to start")
+		assert_between(starts[k] - starts[k - 1], 600, 1200, "once a round, start to start")
 	for k in t.attacks.size():
 		if t.attacks[k].move == BossAttackTable.Move.ECHO:
 			assert_true(BossTide.on_cadence(t, t.attacks[k]), "the pick leaves it out")
@@ -275,7 +277,7 @@ func test_the_echo_comes_every_10_s_one_at_a_time_never_by_the_pick() -> void:
 
 func test_a_far_player_cannot_starve_the_echo() -> void:
 	# The punish and the gap-closer (both the Verdict) would chain while the player keeps away: once the echo is due
-	# they wait for it (BossTide.HOLD), so it still comes on its cadence.
+	# they wait for it (the rhythm holds them), so it still comes once a round.
 	var s := _fight(Vector2(12, 0))
 	var w: World = s[0]
 	var aid: int = s[1]
@@ -294,7 +296,7 @@ func test_a_far_player_cannot_starve_the_echo() -> void:
 		was = now
 	assert_gte(starts.size(), 2, "the echo keeps coming with the player far away")
 	for k in range(1, starts.size()):
-		assert_between(starts[k] - starts[k - 1], 600, 860, "every 10 s, start to start")
+		assert_between(starts[k] - starts[k - 1], 600, 1200, "once a round, start to start")
 
 
 func test_the_verdict_tracks_a_square_then_locks_and_drops() -> void:
