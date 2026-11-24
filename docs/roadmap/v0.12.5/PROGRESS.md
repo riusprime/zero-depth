@@ -45,6 +45,11 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 18 | Card roles B: a corner gem and a coloured role word; "Modifier" gone; Boost in rose | 9b0135f7 |
 | 29, 29b | Every boss 12 % less HP (final bodies: pace 105.6/52.8/158.4 s); the pace tests follow | 80f9782c, ae58f501 |
 | 30a, 30b | The shared beat scheduler (`BossBeats`); Siege and Tide on it unchanged; R25–R28, R30, R31; Gatekeeper, Warlord, Brood Mother rhythms | 2d7f36aa, 3a38b453 |
+| 30c | Clockwork Judge, Twin Wardens and Foundry rhythms | 6ced8a3d |
+| 30d | Hive Lens's Lattice as a beat; The Fallen's windows never meet a mechanic (hit-stop cause) | 766fbd46 |
+| 30e | Gatekeeper and Brood Mother bots; the rhythm e2e | 9fe2cb6c |
+| 30f | Every boss's rhythm tested together; Prism and pace tests after step 29 | 530ab261 |
+| R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
@@ -131,3 +136,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   Nothing was retuned. Part one's defaults are OQB1–OQB7. Steps 30c (Judge, Wardens, Foundry) and 30d (Lens,
   Crown, Fallen) are with two agents. Not done from part one: new Gatekeeper and Brood Mother bots, and the e2e of
   the beat order.
+- 2026-11-24: merged 30c, 30d, 30e, 30f and the release step (`b3ce679b`). The owner answered every away question;
+  OQB4, OQE1 and OQC3 became step 30g, which is being built. The owner: "Wait until it's done" before their folder
+  moves to this branch. Still to do: 30g, seams on the whole branch, the shot tour, the push, the PR's full suite,
+  `MIN_TEST_COUNT` from it, and the Windows export.
