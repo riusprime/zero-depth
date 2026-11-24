@@ -50,7 +50,7 @@ func test_nested_fields_dictionaries_and_packed_arrays() -> void:
 	assert_almost_eq(float(e.behaviour_params["cooldown_seconds"]), 0.9, 0.0001)
 	var s: SpawnDirectorDefinition = load(SPAWN)
 	assert_eq(s.cap_by_floor[1], 44)
-	assert_eq(s.cap_by_floor[0], 14, "the rest of the array untouched")
+	assert_eq(s.cap_by_floor[0], 12, "the rest of the array untouched")
 
 
 func test_a_value_equal_to_the_shipped_one_is_no_override() -> void:
