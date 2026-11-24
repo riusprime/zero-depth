@@ -115,7 +115,8 @@ const REST_MS := 1000
 const REST_PER_ID := 4
 ## The resting instances are looked over this often (msec), not every frame.
 const REST_CHECK_MS := 100
-## At most this many effect scenes are read at once (pump_requests).
+## At most this many effect scenes are read at once (pump_requests): the loader's low-priority threads, 2 of the
+## pool's 4 (project.godot low_priority_thread_ratio 0.5; at 0.3 there was one, and the reads went one by one).
 const IN_FLIGHT := 2
 
 static var _shared: PackFxDefinition
