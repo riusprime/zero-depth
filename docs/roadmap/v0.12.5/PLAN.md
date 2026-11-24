@@ -282,3 +282,15 @@ The owner answered each question by choosing from options the lead wrote. Their 
   from several angles.
 - The owner is away. The rule while they are: "don't stop the plan, save the questions and keep going until done".
   Questions go to `OWNER_QUESTIONS.md`.
+
+### 30g. The owner's changes to the rhythm defaults (2026-11-24; OWNER_QUESTIONS OQB4, OQE1, OQC3)
+- **Brood Mother.**
+  - An Egg Storm or Brood beat goes through even with 4 on the floor. The owner: "it should come due, … it is okay
+    for it to go through".
+  - Brood comes earlier in her order.
+  - Her beat hits stay under 40 % of the hero's max HP. The owner: "let's look for the 40% hit as well".
+  - The Blade's speed stays as it is. The owner: "the blade fastness is ok, it is slowed down by being a melee".
+- **Twin Wardens.** The owner: "2 things happening at the same time is fine, it is the main point of the fight";
+  then "Undo the waits, keep big beats apart".
+  - The rest bolt fires every 4 s again, and Crossfire may cross burning pools.
+  - Only the whole ward and Through the Rift still never start on top of each other.
