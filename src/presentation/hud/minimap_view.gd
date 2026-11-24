@@ -307,7 +307,6 @@ func draw_layer(ci: CanvasItem) -> void:
 	_ci = ci
 	if full:
 		var map_rect := _place()
-		_draw_full_panel(map_rect)
 		_draw_rooms()
 		_draw_doors()
 		_draw_icons()
@@ -345,9 +344,7 @@ func _draw() -> void:
 		return
 	var map_rect := _place()
 	if not _cached:  # W3-V3: else the layer (drawn behind this view by _image) holds all of this
-		if full:
-			_draw_full_panel(map_rect)
-		elif draws_backdrop():
+		if draws_backdrop():
 			draw_style_box(_panel(), Rect2(Vector2.ZERO, size))
 		_draw_rooms()
 		_draw_doors()
@@ -366,17 +363,9 @@ func _panel() -> StyleBoxFlat:
 	return panel
 
 
-## The full map's dimmed backdrop and its panel around the floor and the legend.
-func _draw_full_panel(map_rect: Rect2) -> void:
-	_ci.draw_rect(Rect2(Vector2.ZERO, size), MinimapStyle.BACKDROP)
-	var whole := map_rect.grow(24)
-	whole.size.x += MinimapStyle.LEGEND_WIDTH
-	_ci.draw_style_box(_panel(), whole)
-
-
-## True when this view draws a dark panel behind the map: the full map only (the corner map floats).
+## True when this view draws a dark panel behind the map: neither does (the full map floats, only larger).
 func draws_backdrop() -> bool:
-	return full or MinimapStyle.CORNER_PANEL
+	return MinimapStyle.CORNER_PANEL
 
 
 ## Sets the centre, scale and origin; returns the rect the floor is drawn in.
@@ -678,7 +667,7 @@ func draw_icon(kind: StringName, p: Vector2, k: float = 1.0) -> void:
 
 func _draw_legend(at: Vector2) -> void:
 	var font := get_theme_default_font()
-	_ci.draw_string(
+	_legend_text(
 		font,
 		at + Vector2(0, MinimapStyle.TITLE_SIZE),
 		tr("MAP_TITLE"),
@@ -693,7 +682,7 @@ func _draw_legend(at: Vector2) -> void:
 		rows.append(LEGEND_SECRET)
 	for row: Array in rows:
 		draw_icon(row[0], Vector2(at.x + 16, y), 1.4)
-		_ci.draw_string(
+		_legend_text(
 			font,
 			Vector2(at.x + 44, y + MinimapStyle.FONT_SIZE * 0.35),
 			tr(row[1]),
@@ -703,7 +692,7 @@ func _draw_legend(at: Vector2) -> void:
 			MinimapStyle.TEXT_DIM
 		)
 		y += 38
-	_ci.draw_string(
+	_legend_text(
 		font,
 		Vector2(at.x, y + 18),
 		tr("MAP_ROOMS") % [state.discovered_count(), reader.floor_room_count()],
@@ -712,3 +701,17 @@ func _draw_legend(at: Vector2) -> void:
 		MinimapStyle.FONT_SIZE,
 		MinimapStyle.TEXT
 	)
+
+
+## A legend line over the game with no panel behind it: a dark outline under the text keeps it readable.
+func _legend_text(
+	font: Font,
+	pos: Vector2,
+	text: String,
+	align: HorizontalAlignment,
+	width: float,
+	size: int,
+	col: Color
+) -> void:
+	_ci.draw_string_outline(font, pos, text, align, width, size, 5, Color(MinimapStyle.SHADOW, 0.8))
+	_ci.draw_string(font, pos, text, align, width, size, col)

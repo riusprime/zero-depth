@@ -226,7 +226,7 @@ func test_the_corner_minimap_has_no_black_background() -> void:
 	var m := Minimap.new()
 	add_child_autofree(m)
 	assert_false(m.corner.draws_backdrop(), "the corner map floats over the game")
-	assert_true(m.full_map.draws_backdrop(), "the held full map keeps its dimmed panel")
+	assert_false(m.full_map.draws_backdrop(), "the held full map has none either, only larger")
 	assert_gt(MinimapStyle.SHADOW.a, 0.0, "a dark halo under the lines")
 
 

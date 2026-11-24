@@ -4,15 +4,14 @@ extends RefCounted
 ## soft glow: cyan for you, dim grey rooms, amber stubs where a doorway leads somewhere you haven't been, red for
 ## the boss door, blue for the open portal. Every number here is a starting value.
 ## The corner map has no panel, frame or room wash: it floats over the game. Every line draws over a soft dark halo
-## (SHADOW), so the map reads over light and dark floors alike. The full map (held) keeps its dimmed backdrop,
-## panel and legend.
+## (SHADOW), so the map reads over light and dark floors alike. The full map (held) is the same, only larger: no
+## backdrop or panel; its legend stands beside it.
 ## Astral colours: lilac-tinted silver rooms, the current room in the moon-blue accent, the hero near-white, the
 ## unexplored stubs moon-blue, the chest pale gold (no orange or brown); the full map's panel is Astral's ink with a
 ## contour line.
 
 const PANEL := Color("#0D1120", 0.93)
 const PANEL_EDGE := Color("#6E76A0", 0.7)
-const BACKDROP := Color("#070913", 0.62)
 const ROOM_FILL := Color("#C9CCE6", 0.05)
 const ROOM_EDGE := Color("#C9CCE6", 0.45)
 const CURRENT_FILL := Color("#B5BDF0", 0.14)

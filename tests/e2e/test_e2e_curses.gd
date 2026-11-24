@@ -74,6 +74,8 @@ func test_take_a_cursed_chest_card_and_feel_its_trade_off() -> void:
 	assert_eq(w.choosing, -1, "A took it")
 	assert_eq(w.curses_owned, PackedInt32Array([curse]), "the curse is held")
 	assert_eq(hud.events.threat.title_text(), tr("UI_THREAT") % 1, "T + 1")
+	assert_eq(hud.events.threat.icon_count(), 1, "the curse shows as an icon on the threat line")
+	assert_false(hud.events.threat.is_class("PanelContainer"), "no window behind it")
 	await e.frames(2)
 	var r := WorldReader.new(w)
 	var line := CurseLook.line(hud, r, curse)

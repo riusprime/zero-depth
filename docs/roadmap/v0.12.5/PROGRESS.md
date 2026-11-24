@@ -56,6 +56,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 | 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
 | 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
+| 39 | The top-left threat window is gone: a red "Threat N" and one small icon per curse on one line (`ThreatLine`); the big map (Select) has no backdrop or panel, like the corner map, only larger; the pause menu keeps its threat list | — |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
@@ -169,3 +170,6 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: steps 40 and 41 (the boss door's impact +6 dB; the heat blink; the portal tint at 0.82). Presentation
   only. The unit tests for the touched files and the heat, portal, purple-portal, timed-door and door-rune e2e ran;
   see the report. Shot: `build/shots/v0.12.5/heat_blink/a_blink.png`.
+- 2026-11-24: step 39 (owner P12, P13; Q12a: small icons). The HUD's threat window is a `ThreatLine`: "Threat N" in red,
+  then one card icon per curse held (all seven curses have one). The big map's backdrop and panel are gone; its
+  legend text gets a dark outline to read over the game. Presentation only.
