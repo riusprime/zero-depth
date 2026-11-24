@@ -59,3 +59,19 @@ func test_a_door_never_pressed_stays_silent() -> void:
 		w.step(InputFrame.new())
 		total += _impacts(a.collect(r))
 	assert_eq(total, 0)
+
+
+func test_the_boss_doors_impact_is_six_decibels_louder_than_the_cue() -> void:
+	assert_eq(BossDoorView.IMPACT_DB, 6.0)
+	var w := _world()
+	var r := WorldReader.new(w)
+	var a := AudioEvents.new()
+	a.prime(r)
+	_press(w)
+	var gain := -1.0
+	for k in BossFlow.DOOR_OPEN_TICKS + 10:
+		w.step(InputFrame.new())
+		for c in a.collect(r):
+			if c[0] == &"boss_door_impact":
+				gain = c[3]
+	assert_eq(gain, 6.0, "the boss door's request carries +6 dB")

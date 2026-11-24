@@ -12,8 +12,11 @@ extends Node3D
 const FX_FRAMES := 24
 const STEAM_EVERY := 3
 const TRAIL_EVERY := 4
-## Radians per tick of the glow's breathing (60 ticks a second).
-const GLOW_PULSE_RATE := 0.15
+## The hero's blink above 90 % heat: it lights for BLINK_TICKS (0.25 s) out of every BLINK_EVERY_TICKS (1.2 s).
+const BLINK_TICKS := 15
+const BLINK_EVERY_TICKS := 72
+## With reduced motion the hero holds this steady light instead of blinking.
+const BLINK_STEADY := 0.4
 
 var kit: KitView
 var actors: ActorViews
@@ -92,12 +95,17 @@ func sync(reader: WorldReader) -> void:
 	_last_pos = pos
 
 
-## The glow's strength for heat share `share` (0 to 1 above 90 % heat) at `tick`: steady with reduced motion, else it
-## breathes gently (about 1.4 Hz, 15 % deep) so the hero reads as straining.
+## The hero's light for heat share `share` (0 to 1 above 90 % heat) at `tick`: a short blink every so often (a swell
+## and fade over BLINK_TICKS), nothing between blinks, a steady light with reduced motion, and 0 at or below 90 %.
 static func glow_level(share: float, tick: int, reduced: bool) -> float:
-	if share <= 0.0 or reduced:
-		return share
-	return share * (0.85 + 0.15 * sin(float(tick) * GLOW_PULSE_RATE))
+	if share <= 0.0:
+		return 0.0
+	if reduced:
+		return BLINK_STEADY
+	var phase := tick % BLINK_EVERY_TICKS
+	if phase >= BLINK_TICKS:
+		return 0.0
+	return sin(PI * float(phase) / float(BLINK_TICKS))
 
 
 func _avatar(reader: WorldReader) -> PlayerAvatar:

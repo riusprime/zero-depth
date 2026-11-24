@@ -211,17 +211,33 @@ func test_the_glow_share_starts_above_ninety_percent_and_ends_at_overheat() -> v
 	assert_eq(HeatLooks.glow_share(r.heat_state()), 0.0, "overheated: the steam takes over")
 
 
-func test_the_glow_is_steady_with_reduced_motion_and_breathes_otherwise() -> void:
-	assert_eq(HeatVisuals.glow_level(0.8, 5, true), 0.8)
-	assert_eq(HeatVisuals.glow_level(0.8, 77, true), 0.8, "reduced motion: the same on every tick")
-	var seen := {}
-	for t in 60:
-		seen[snappedf(HeatVisuals.glow_level(0.8, t, false), 0.001)] = true
-	assert_gt(seen.size(), 10, "otherwise it moves")
-	assert_eq(HeatVisuals.glow_level(0.0, 5, false), 0.0)
+func test_the_hero_blinks_for_a_quarter_second_every_1_2_seconds() -> void:
+	var lit := 0
+	for t in HeatVisuals.BLINK_EVERY_TICKS:
+		if HeatVisuals.glow_level(0.8, t, false) > 0.0:
+			lit += 1
+	assert_eq(HeatVisuals.BLINK_TICKS, 15, "0.25 s at 60 Hz")
+	assert_eq(HeatVisuals.BLINK_EVERY_TICKS, 72, "1.2 s at 60 Hz")
+	assert_between(
+		lit, HeatVisuals.BLINK_TICKS - 2, HeatVisuals.BLINK_TICKS - 1, "lit only during the blink"
+	)
+	assert_almost_eq(HeatVisuals.glow_level(0.8, 7, false), 1.0, 0.01, "the blink peaks mid-way")
+	assert_eq(HeatVisuals.glow_level(0.8, 40, false), 0.0, "dark between blinks")
+	assert_eq(
+		HeatVisuals.glow_level(0.8, 72 + 7, false),
+		HeatVisuals.glow_level(0.8, 7, false),
+		"it repeats"
+	)
+	assert_eq(
+		HeatVisuals.glow_level(0.8, 40, true),
+		HeatVisuals.BLINK_STEADY,
+		"reduced motion: steady, no blink"
+	)
+	assert_eq(HeatVisuals.glow_level(0.0, 5, false), 0.0, "no blink at or below 90 %")
+	assert_eq(HeatVisuals.glow_level(0.0, 5, true), 0.0)
 
 
-func test_the_hero_glows_white_hot_above_ninety_percent_without_changing_a_shader() -> void:
+func test_the_hero_model_blinks_orange_above_ninety_percent_and_is_restored_below() -> void:
 	var w := _world()
 	var r := WorldReader.new(w)
 	var actors := ActorViews.new()
@@ -238,7 +254,25 @@ func test_the_hero_glows_white_hot_above_ninety_percent_without_changing_a_shade
 	_set_heat(w, 85)
 	fx.sync(r)
 	assert_eq(avatar.heat_glow(), 0.0, "below 90 %: no glow")
-	_set_heat(w, 98)
+	var peak := 0.0
+	var dark := false
+	var max_emit := 0.0
+	for k in HeatVisuals.BLINK_EVERY_TICKS:
+		_set_heat(w, 98)
+		w.step(InputFrame.new())
+		_set_heat(w, 98)
+		fx.sync(r)
+		peak = maxf(peak, avatar.heat_glow())
+		dark = dark or avatar.heat_glow() == 0.0
+		max_emit = maxf(max_emit, avatar.hood_emission().r)
+	assert_gt(peak, 0.9, "above 90 %: the model lights in a blink")
+	assert_true(dark, "and goes dark between blinks")
+	assert_gt(
+		max_emit, 0.5, "the hood's own emission carries it (the avatar's materials, no circle)"
+	)
+	assert_eq(DamageFlashKeys.of(node), before, "the blink changed no shader")
+	assert_null(fx.find_child("*Glow*", true, false), "no glow circle node")
+	_set_heat(w, 85)
 	fx.sync(r)
-	assert_gt(avatar.heat_glow(), 0.5, "above 90 %: the body glows")
-	assert_eq(DamageFlashKeys.of(node), before, "the glow changed no shader")
+	assert_eq(avatar.heat_glow(), 0.0, "below 90 % the blink is gone")
+	assert_eq(avatar.hood_emission(), Color.BLACK, "the emission is restored exactly")

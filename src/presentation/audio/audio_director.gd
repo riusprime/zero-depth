@@ -180,7 +180,7 @@ func sync(reader: WorldReader = null) -> void:
 	if _reader == null or (reader != null and reader != _reader):
 		return
 	for req: Array in events.collect(_reader):
-		play(req[0], req[1], req[2])
+		play(req[0], req[1], req[2], req[3] if req.size() > 3 else 0.0)
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
 	proximity.update(_reader)
 	set_heat_hiss(HeatLooks.glow_share(_reader.heat_state()))
@@ -219,7 +219,7 @@ func advance(delta: float) -> void:
 
 ## Plays cue `id` (at sim-plane `pos` when given; null = not positional), unless its voice limit or cooldown
 ## refuses. Returns whether it was allowed. A cue whose file is missing still shows its caption.
-func play(id: StringName, pos: Variant = null, pitch: float = 1.0) -> bool:
+func play(id: StringName, pos: Variant = null, pitch: float = 1.0, gain_db := 0.0) -> bool:
 	var cue: AudioCueDefinition = cues.get(id)
 	if cue == null:
 		return false
@@ -241,7 +241,9 @@ func play(id: StringName, pos: Variant = null, pitch: float = 1.0) -> bool:
 	if stream != null and is_inside_tree():
 		var panned := pos is Vector2 and cue.bus == &"sfx"
 		var at := SimPlane.to_3d(pos, 0.5) if panned else Vector3.ZERO
-		_pool.start(stream, cue.volume_db, ps, BUS_NAMES[cue.bus], panned, at, _now, seconds)
+		_pool.start(
+			stream, cue.volume_db + gain_db, ps, BUS_NAMES[cue.bus], panned, at, _now, seconds
+		)
 	return true
 
 

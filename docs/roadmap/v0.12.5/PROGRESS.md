@@ -50,6 +50,9 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 30e | Gatekeeper and Brood Mother bots; the rhythm e2e | 9fe2cb6c |
 | 30f | Every boss's rhythm tested together; Prism and pace tests after step 29 | 530ab261 |
 | 30g | Brood Mother: Brood second in every order, no swarm cap, Leap Chain and Burrow 36 (was 50); Twin Wardens: the waits between them removed, big beats still apart | 72605b8f |
+| 40 | The boss door's impact plays 6 dB louder (the timed door unchanged; no existing swell sound fits, none added) | e7a7741e |
+| 41 | At 90 %+ heat the hero model blinks warm orange (0.25 s every 1.2 s) instead of a steady glow; the hiss stays; the portal's coloured screen tint 18 % softer | e7a7741e |
+| 41b | The heat teach cue's ring around the hero is gone (the glint to the Vent plate stays; the hero's blink is the heat cue in the world) | 4c7a24a9 |
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 | 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
 | 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
@@ -163,3 +166,6 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24: step 35 (agent `s35`, branch `v0125-s35`): all boss hint arrows (`ObjectiveHints`, the one shared view: Judge orbs, Tidecaller spot, Siege cart and boulders, Twins' ward, Forge slab, Gatekeeper pillar, Lantern) now sit on an inner ellipse (`RING_FRAC` 0.32 of half-width and half-height) instead of the screen edge, are 1.6x larger and pulse in size and opacity. Unit test of the placement passes; the Judge e2e passes. `test_e2e_boss_hints.gd` did not finish in 20 min on a busy machine (not run to a result).
 - 2026-11-24: step 43. The phase-2 ground slam was the Engine's punish Shockwave (the hero far away for 4 s), which kept
   its old ring and ignored boulders (cover held only from phase 3). Cover now holds against every Shockwave.
+- 2026-11-24: steps 40 and 41 (the boss door's impact +6 dB; the heat blink; the portal tint at 0.82). Presentation
+  only. The unit tests for the touched files and the heat, portal, purple-portal, timed-door and door-rune e2e ran;
+  see the report. Shot: `build/shots/v0.12.5/heat_blink/a_blink.png`.

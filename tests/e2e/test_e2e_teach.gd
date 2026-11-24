@@ -1,6 +1,6 @@
 extends GutTest
-## The wordless vent cue in the real game, through real input only: swinging at Wardens raises heat to Hot, the soft
-## ring at the vent radius and the glint to the Vent plate start (once, counted in the profile), and Vent ends them.
+## The wordless vent cue in the real game, through real input only: swinging at Wardens raises heat to Hot, the
+## glint to the Vent plate starts (once, counted in the profile), and Vent ends it; no ring is drawn in the world.
 
 const MAX_FRAMES := 9000
 const CLOSE_M := 1.5
@@ -111,13 +111,11 @@ func test_hot_starts_the_wordless_vent_cue_once() -> void:
 	if not started:
 		return
 	var fx: TeachWorldFx = main.teach.world_fx
-	assert_true(fx.ring_live(), "the ring pulses around the hero")
-	assert_almost_eq(fx.ring_radius(), r.vent_radius(), 1e-5, "at the vent radius")
+	assert_eq(fx.get_child_count(), 1, "no ring in the world: only the dash ripple node is there")
 	assert_eq(main.hint_store.teach_plays(&"vent"), 1, "counted in the profile")
 	e.joy_button(JOY_BUTTON_B, true)
 	await e.frames(3)
 	e.joy_button(JOY_BUTTON_B, false)
 	await e.frames(2)
 	assert_false(main.teach.vent_cue_live(), "Vent ends the cue")
-	assert_false(fx.ring_live(), "and the ring")
 	assert_eq(main.hint_store.teach_plays(&"vent"), 1, "still one play")
