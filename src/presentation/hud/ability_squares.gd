@@ -89,13 +89,15 @@ func sync(reader: WorldReader) -> void:
 	var was := _slots  # The last sync's row, kept whole: this one is built in a new array (no copy)
 	_slots = []
 	var blade := reader.weapon_id() == &"combo_sword"
+	var lz := reader.laser_cooldown()  # The Laser's 3 s between lances fills the attack square (empty: no Laser)
+	var laser := not blade and not lz.is_empty()
 	_slots.append(
 		_slot(
 			&"attack",
-			&"combo_sword" if blade else &"pulse_gun",
+			&"combo_sword" if blade else (&"gun_laser" if laser else &"pulse_gun"),
 			&"primary" if blade else &"shoot",
-			0,
-			1
+			lz[0] if laser else 0,
+			lz[1] if laser else 1
 		)
 	)
 	var sk := reader.skill_state()

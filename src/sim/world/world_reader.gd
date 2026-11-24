@@ -551,8 +551,8 @@ func shooting() -> bool:
 ## The Laser's paths. Q7: instant, drawn fast, a glow fading: the paths of the last
 ## lance, as the sim planned and hit them on its firing tick (LaserMods.record, EI-07), for LANCE_GLOW_TICKS after it;
 ## empty after that or when the Gun's shot is no Laser. Each {from, to, kind, lane, wmul, impact, end, wall, hits
-## (empty: the shot's hits are its DAMAGE events), age (ticks since the shot), glow (LANCE_GLOW_TICKS)}; a Ring also
-## {circle}.
+## (empty: the shot's hits are its DAMAGE events), age (ticks since the shot), glow (LANCE_GLOW_TICKS), r (the
+## half-width it hit with, m: the view draws its glow no wider)}; a Ring also {circle}.
 func beams() -> Array[Dictionary]:
 	var s := _w.mx
 	var out: Array[Dictionary] = []
@@ -562,6 +562,7 @@ func beams() -> Array[Dictionary]:
 	if age >= LANCE_GLOW_TICKS:
 		return out
 	var ring := LaserMods.mm(LaserMods.param(_w, "ring_mm"))
+	var half := LaserMods.spec_radius(_w)  # The hit half-width before a card's width (wmul)
 	for k in s.lz_shot_from.size():
 		var kind: StringName = LaserMods.KINDS[clampi(
 			s.lz_shot_row[k * 4], 0, LaserMods.KINDS.size() - 1
@@ -579,6 +580,7 @@ func beams() -> Array[Dictionary]:
 			"hits": PackedInt32Array(),
 			"age": age,
 			"glow": LANCE_GLOW_TICKS,
+			"r": half * s.lz_shot_row[k * 4 + 2] / 1000.0,
 		}
 		if kind == LaserMods.K_RING:
 			b["circle"] = ring
@@ -791,6 +793,14 @@ func beam_elements() -> PackedStringArray:
 ## period: PlayerKit and GunForms set it on every shot, and it only counts down after). The hero's cast flourish.
 func shot_fired() -> bool:
 	return _w.shot_cd > 0 and _w.shot_cd == ItemEffects.last_shot_cd(_w)  # v0.10.5 W3-P9
+
+
+## The Laser's cooldown, [left, total]: the ticks until it can fire again (the Gun's shot_cd) and the cooldown its
+## last shot set; empty when the Gun's shot is no Laser. The HUD's attack square and the hero's ready flash read it.
+func laser_cooldown() -> Array[int]:
+	if not Laser.active(_w):
+		return []
+	return [_w.shot_cd, maxi(1, ItemEffects.last_shot_cd(_w))]
 
 
 func projectile_team(i: int) -> int:
