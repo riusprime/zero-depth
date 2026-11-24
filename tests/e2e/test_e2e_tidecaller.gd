@@ -5,7 +5,8 @@ extends GutTest
 ## door seals; the Tidecaller rises (its model, its name on the boss bar) and fights: its Pull comes, the water drawn
 ## round it (TideViews) and the hero, standing still, drawn toward it; then, the shield down, the hero closes in and
 ## the mouse's attack lands hits on it. Brought to its second phase, its Riptide row comes and its four strips are drawn
-## on the real room's, three struck and the sim's safe one dry (TideDanceViews).
+## on the real room's, three struck and the sim's safe one dry (TideDanceViews). Brought to its third phase, its
+## High Tide comes and the light pillar rises from the dry circle through the cast, gone once the water is up.
 
 const FLOOR := 4
 const LEG_FRAMES := 900
@@ -173,3 +174,37 @@ func test_continue_floor_4_and_fight_the_tidecaller_through_its_pull() -> void:
 			struck += 1
 	assert_eq(struck, 3, "three struck, one dry")
 	assert_false(td.strip_struck(int(rip["safe"])), "the dry one is the sim's safe strip")
+	await _high_tide(e, main, bid)
+
+
+## Its High Tide (phase 3). TEST HELPER: its HP is set just under the third phase's threshold, as for the Riptide.
+## The light pillar rises from the sim's dry circle through the cast and is gone once the water is up.
+func _high_tide(e: E2e, main: Main, bid: int) -> void:
+	var w := e.world()
+	var reader := main.driver.reader
+	var td: TideDanceViews = main.view.tide_dance
+	var j := w.actors.index_of(bid)
+	assert_gte(j, 0, "the Tidecaller still stands")
+	if j < 0:
+		return
+	w.actors.hp[j] = w.actors.max_hp[j] * 320 / 1000
+	var ht := {}
+	var pillars := []
+	for k in 60 * 60:
+		await e.frames(1)
+		ht = reader.boss_dance().get("high_tide", {})
+		pillars = td.pillar.shown()
+		if not ht.is_empty() and int(ht["cast"]) >= 0 and not pillars.is_empty():
+			break
+	assert_eq(pillars.size(), 1, "a High Tide's cast: a light pillar over the dry circle")
+	if pillars.size() != 1:
+		return
+	assert_almost_eq((pillars[0]["centre"] as Vector2).distance_to(ht["centre"]), 0.0, 0.01)
+	assert_true(td.pillar.is_visible_in_tree(), "drawn in the real world view")
+	for k in 60 * 10:
+		await e.frames(1)
+		ht = reader.boss_dance().get("high_tide", {})
+		if ht.is_empty() or int(ht["cast"]) < 0:
+			break
+	await e.frames(1)
+	assert_eq(td.pillar.shown(), [], "gone once the water is up")

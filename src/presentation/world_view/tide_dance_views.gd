@@ -12,7 +12,8 @@ extends Node3D
 ##   the waterline), full while it floods and draining on `high_tide_end`. The dry circle is a warm disc of the exact
 ##   `radius` at `centre` with a bright rim, the pack's rim (tc_dry) on it, and a ring that fills through the cast and
 ##   shrinks with the flood's time left. A hero outside it in the flood is splashed on each of the sim's steps (and the
-##   HUD's edge glow, flooding()).
+##   HUD's edge glow, flooding()). Through the cast, until the water is up, the pack's light pillar rises from the
+##   circle in its gold (SafeSpotPillars), seen from anywhere on screen; the hint arrow stays.
 ## - The cast on the Tidecaller: the pack's rising water (tc_cast) under it through a Riptide warning or a High Tide
 ##   cast (its avatar tolls the bell meanwhile, TidecallerAvatar).
 ## - The Fallen's remembered Riptide: the same strips and walls on the square the sim cuts round the final arena's
@@ -26,6 +27,8 @@ const SEA := Color(0.42, 0.86, 1.0)
 const DEEP := Color(0.04, 0.22, 0.5)
 const FOAM := Color(0.9, 0.98, 1.0)
 const DRY := Color(1.0, 0.86, 0.5)
+## The light pillar's gold body over the dry circle's warm edge.
+const DRY_GOLD := Color(1.0, 0.74, 0.25)
 ## The Fallen's remembered Riptide in the Hollow arena's own dark teal-violet (Frozen Shore's sky-blue flooded its dark
 ## stone), the foam edges kept pale so the strips still read; its ripple in the same tones.
 const HOLLOW_SEA := Color(0.17, 0.3, 0.38)
@@ -171,6 +174,8 @@ var pack_fx: PackFx = null:
 var hold := FormPackHold.new()
 ## True once a frame with nothing to show drew it all hidden: later frames return at once.
 var quiet := false
+## The light pillar on the dry circle through the High Tide's cast (SafeSpotPillars).
+var pillar: SafeSpotPillars
 var _dance := {}
 var _hero_at := Vector3.ZERO
 var _boss_at := Vector3.ZERO
@@ -236,6 +241,8 @@ func _init() -> void:
 	_dry_mat.set_shader_parameter("dry", DRY)
 	_dry = _mesh(disc, _dry_mat)
 	_dry_mat.render_priority = UNDER + 1
+	pillar = SafeSpotPillars.new({"primary": DRY, "secondary": DRY_GOLD})
+	add_child(pillar)
 
 
 func _material(shader: Shader, noise: Texture2D) -> ShaderMaterial:
@@ -472,8 +479,12 @@ func _draw_high_tide(delta: float) -> void:
 	_flood_mat.set_shader_parameter("clock", _clock)
 	_dry.visible = not ht.is_empty()
 	if ht.is_empty():
+		pillar.hide_all()
 		return
 	var radius := float(ht["radius"])
+	pillar.show_spots(
+		[{"centre": ht["centre"], "radius": radius}], SafeSpotPillars.strength_at(int(ht["cast"]))
+	)
 	_dry.position = SimPlane.to_3d(ht["centre"], 0.045)
 	_dry.scale = Vector3.ONE * radius
 	_dry_mat.set_shader_parameter("radius_m", radius)
