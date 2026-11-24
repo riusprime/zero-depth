@@ -58,6 +58,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | R | Version 0.12.5, patch notes en and es, What's New, ROADMAP row, PLAYTEST.md | 0a879bb3 |
 | 35 | Every boss arrow sits on one inner ring round the screen's centre (32 % of half-size), 1.6x larger and pulsing | 6a005e65 |
 | 43 | Siege Engine: a boulder covers from the phase-2 Shockwave (the punish) too, and the boulder that saved the hero shatters | 671b17a1 |
+| 44 | The Wardrobe is a character select: the hero stands large beside the list wearing the focused robe, slowly turning; Left / Right only preview, Enter (pad A, a click on the middle) equips an owned robe; a robe not owned previews with a padlock under it (it flashes on a try) and can't be equipped; the two epic robes not owned show as black silhouettes named "???". Shots: `build/shots/v0125_wardrobe_preview/` | (this commit) |
 
 ## Goldens changed on purpose
 - Native fixtures (step 19, the horde fixture is a Blade run): `native_horde_hash` 6dcfd08c → 04c7e283, kernel shots 71c72598 → c8725946, `shots_modes` 8f2bc5ce → 89effe8b. The gcc build checks them on GitHub only. Sim state hashes of the Siege fight (step 1) changed. No other golden moved.
@@ -175,3 +176,4 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   Wisps' and the Siege cannon embers' trails about halved (pack parameters only). Before/after shots of a crowded
   fight and the Turret Cross by `scripts/shots/status_fx_fight.gd`. The owner judges them in the next playtest.
 - 2026-11-24: step 36 (P9, P15): CornerStack stacks the bottom-right rows by their real heights; the ability squares use the new card icon set (the Gun's Scatter Blast shows icon_unknown until drawn).
+- 2026-11-24: step 44 (P21, agent `s44`): `Wardrobe.showcase` (application, unit-tested) decides each robe's preview, equip and silhouette; `RobePreview` (a SubViewport with a real PlayerAvatar) draws it in `WardrobePanel`. The Divine Hollow Crown is not `hidden` in its data, so the "???" and the silhouette key off `epic` and not owned, in the Wardrobe only; the Progression Station still lists the Crown by name (unchanged). The old "· locked" word on the robe row is gone (dimmed row + padlock); the shop note stays. Equipping now needs a confirm, so the Wardrobe, Rune Fragments and Runic stone e2e press Enter after moving.

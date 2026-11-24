@@ -117,6 +117,7 @@ func test_a_run_banks_fragments_and_the_station_sells_a_robe() -> void:
 	await e.tap(KEY_RIGHT)
 	await e.tap(KEY_RIGHT)
 	assert_eq(wardrobe.robe_cycler.value(), "night", "Right x2: Night")
+	await e.tap(KEY_ENTER)
 	assert_false(wardrobe.lock_note.visible, "no longer locked")
 	assert_eq(wardrobe.worn_robe, &"night", "worn")
 	assert_eq(main.hub.view.avatar.cloak_color, night.cloak, "the hub's hero wears it")

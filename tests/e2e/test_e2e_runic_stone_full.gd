@@ -72,6 +72,7 @@ func test_the_tenth_line_comes_from_switching_the_language_in_the_hub() -> void:
 			break
 		await e.tap(KEY_RIGHT)
 	assert_eq(wardrobe.robe_cycler.value(), "runic", "the Runic robe is in the list")
+	await e.tap(KEY_ENTER)
 	assert_false(wardrobe.lock_note.visible, "and not locked")
 	assert_eq(wardrobe.worn_robe, &"runic", "worn")
 	assert_eq(main.hub.view.avatar.cloak_color, robe.cloak, "the hub's hero wears it")

@@ -123,6 +123,8 @@ var under_color := UNDER_COLOR
 var runes: AffinityRunes
 ## An epic robe's pieces (EpicRobeView: The Fallen's or the divine; null for a colour robe).
 var epic: EpicRobeView
+## False for a stand-in that only shows a robe (the Wardrobe's preview): its epic robe leaves the shots' colour alone.
+var sets_energy := true
 ## The arms and gauntlets, and the Blade in their hands (HeroArms).
 var arms := HeroArms.new()
 var _style := &""
@@ -296,7 +298,8 @@ func set_look(look: Dictionary) -> void:
 ## Builds (or drops) the epic robe's pieces for `style` (&"": none) once the model exists.
 func _set_epic(style: StringName) -> void:
 	_style = style
-	ElementLooks.set_energy(style)  # The Fallen's robe turns the plain shots violet
+	if sets_energy:
+		ElementLooks.set_energy(style)  # The Fallen's robe turns the plain shots violet
 	if hood == null or (epic != null and epic.style == style):
 		return
 	if epic != null:
