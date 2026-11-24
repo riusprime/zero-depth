@@ -42,6 +42,7 @@ Kind:
 | P22 | Performance, start-up | Added the same day, "for the end of the plan". The game freezes a bit when it opens and takes a lot of resources. A friend's computer froze, and they lost their Discord connection to the spike. | M | 45 |
 | P23 | Performance, boss entry | Entering some bosses gave a small freeze. | M | 45 |
 | P24 | Options | Tweaking some options crashes the game. Add an Apply button, and make sure the options apply properly without a crash. | D (bug) | 46 |
+| P25 | Map | Added the same day: "for the map remove the leyend that explains every Icon, we dont need that". The full map loses its icon legend. | D | 39b |
 
 The first notes asked for no performance work. P22 and P23, added later the same day, bring start-up and boss entry
 into scope (step 45). The rest of performance stays out of scope for v0.12.5.
