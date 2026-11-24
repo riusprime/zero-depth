@@ -15,7 +15,7 @@ script = ExtResource("2_op")
 op = 4
 stage = 3
 field = &"damage"
-value = 6000.0
+value = 7500.0
 per_level = 300.0
 
 [sub_resource type="Resource" id="Op_3"]
@@ -37,7 +37,7 @@ script = ExtResource("2_op")
 op = 0
 stage = 5
 field = &"life_seconds"
-value = 0.9
+value = 1.8
 
 [sub_resource type="Resource" id="Op_6"]
 script = ExtResource("2_op")

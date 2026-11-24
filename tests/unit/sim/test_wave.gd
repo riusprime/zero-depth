@@ -74,12 +74,9 @@ func test_the_card_makes_the_shot_a_wide_slow_wave() -> void:
 	assert_almost_eq(s.speed * SimTick.TICKS_PER_SECOND, 6.0, 0.01, "6 m/s")
 	assert_eq(s.period_ticks, 54, "every 0.9 s")
 	assert_almost_eq(
-		s.speed * s.life_ticks * 2.0,
-		orb.speed * orb.life_ticks,
-		0.11,
-		"v0.10.5 W3-P5: half as far as an orb flies (5.4 m)"
+		s.speed * s.life_ticks, orb.speed * orb.life_ticks, 0.11, "as far as an orb flies (10.8 m)"
 	)
-	assert_eq(s.damage, orb.damage * 6, "× 6 an orb hit (the class doc: one target about the orbs)")
+	assert_eq(s.damage, orb.damage * 7500 / 1000, "× 7.5 an orb hit")
 	assert_false(s.has_tag(&"wave"), "not the Blade's wave: Split Wave never reads it")
 	var def: ItemDefinition = W.repo().get_def(&"items", &"gun_wave")
 	assert_eq([def.rarity, def.requires_weapon], [ItemDefinition.Rarity.RARE, &"gun"])
@@ -95,11 +92,11 @@ func test_it_rolls_through_every_enemy_once() -> void:
 	assert_eq(_waves(w).size(), 1, "one wave a shot")
 	W.run(w, 200, 0, 0)
 	for k in [1, 2, 3, 4]:
-		assert_eq(_dealt(w, k), [1, 30], "enemy %d: one hit of 30 as the wave rolls over" % k)
+		assert_eq(_dealt(w, k), [1, 37], "enemy %d: one hit of 37 as the wave rolls over" % k)
 	assert_eq(_waves(w).size(), 0, "gone at the end of its flight")
-	var far := _world([], [Vector2(7.0, 0.0)])
+	var far := _world([], [Vector2(12.0, 0.0)])
 	_one(far, 250)
-	assert_eq(_dealt(far, 1)[0], 0, "past its 5.4 m (v0.10.5 W3-P5): missed")
+	assert_eq(_dealt(far, 1)[0], 0, "past its 10.8 m: missed")
 
 
 func test_it_flies_along_the_aim() -> void:
@@ -147,7 +144,7 @@ func test_shots_come_every_point_nine_seconds() -> void:
 func test_twin_fires_side_by_side_waves_at_its_share_and_backfire_one_behind() -> void:
 	var w := _world([&"gun_twin"], [Vector2(4.0, 0.0)])
 	_one(w)
-	assert_eq(_dealt(w, 1), [2, 42], "two waves, each 70 % of 30")  # v0.9.5 CLV: Twin level 1 is 70 %
+	assert_eq(_dealt(w, 1), [2, 52], "two waves, each 70 % of 37")  # Twin level 1 is 70 %
 	var twin := W.item(w, &"gun_twin")
 	CardLevels.set_level(w, twin, 3)  # v0.9.5 CLV: Twin tops out at level 3
 	W.run(w, 1, 0, W.S)

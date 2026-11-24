@@ -1,8 +1,8 @@
 # gdlint: disable=max-public-methods
 extends GutTest
 ## v0.9.5 FC3 (FORM_COMBOS.md V1-V10): what ten cards do to the Void form (VoidMods), one test a row with the table's
-## numbers. The plain void deals 10 a tick (one orb hit x 2.0), flies 0.162 m a tick for 67 ticks from 0.86 m out, one
-## every 36 ticks; aim 0 is +x, the hero stands at the origin and the aim point is 3.0 m out.
+## numbers. The plain void deals 20 a tick every 24 ticks (one orb hit x 4.0), flies 0.162 m a tick for 67 ticks
+## from 0.86 m out, one every 36 ticks; aim 0 is +x, the hero stands at the origin and the aim point is 3.0 m out.
 
 const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
@@ -70,7 +70,7 @@ func test_each_card_sets_its_bit_and_a_plain_void_has_none() -> void:
 		var s := Modifiers.bolt(w)
 		assert_eq(
 			[s.void_mm, s.period_ticks, s.damage, s.life_ticks],
-			[1000, 36, 10, 67],
+			[1000, 36, 20, 67],
 			"its generic ops are skipped"
 		)
 		assert_true(s.hooks.is_empty(), "no hook from %s" % VoidMods.CARD_IDS[k])
@@ -124,11 +124,11 @@ func test_v1_ring_collapses_in_a_3_m_lightning_ring_over_0_3_s_hitting_each_enem
 			k = q
 	assert_eq(w.mx.vm_r[k], 3000, "3 m")
 	assert_eq(w.mx.vm_due[k] - w.mx.vm_born[k], 18, "0.3 s")
-	assert_eq(w.mx.vm_dmg[k], 30, "60 % of one aura tick x 5")
+	assert_eq(w.mx.vm_dmg[k], 60, "60 % of one aura tick x 5")
 	assert_eq(_dealt(w, 1), [0, 0], "nothing yet: the enemy is 2 m past the end")
 	W.run(w, 20, 0, 0)
 	assert_eq(_rows(w, VoidMods.K_RING), 0, "gone")
-	assert_eq(_dealt(w, 1), [1, 30], "one ring hit")
+	assert_eq(_dealt(w, 1), [1, 60], "one ring hit")
 
 
 # --- V2 Backfire ------------------------------------------------------------------------------------------------------
@@ -140,7 +140,7 @@ func test_v2_backfire_throws_a_second_void_behind_at_full_damage() -> void:
 	var p := w.projectiles
 	assert_gt(p.vel_x[v[0]], 0.0, "one along the aim")
 	assert_almost_eq(p.vel_x[v[1]], -p.vel_x[v[0]], 0.0001, "one straight behind")
-	assert_eq([p.damage[v[0]], p.damage[v[1]]], [10, 10], "100 %")
+	assert_eq([p.damage[v[0]], p.damage[v[1]]], [20, 20], "100 %")
 	assert_eq(p.life[v[0]], p.life[v[1]])
 
 
@@ -225,7 +225,7 @@ func test_v5_echo_opens_a_smaller_void_where_it_ended_at_60_percent_half_the_lif
 		return
 	var p := w.projectiles
 	assert_almost_eq(p.pos_x[echo], end_x, 0.35, "where the first ended")
-	assert_eq(p.damage[echo], 6, "60 % of 10")
+	assert_eq(p.damage[echo], 12, "60 % of 20")
 	assert_between(p.life[echo], 31, 33, "half the 67 ticks")
 	var seen := VoidShots.read(w)
 	var aura := 0.0
@@ -249,7 +249,7 @@ func test_v6_big_shot_has_a_1_3_m_aura_pulls_from_4_m_flies_30_percent_slower_fo
 	W.run(w, 2, 0, W.S)
 	var i := _voids(w)[0]
 	var p := w.projectiles
-	assert_eq(p.damage[i], 12, "+20 % a tick (FC4: was +60 %)")
+	assert_eq(p.damage[i], 24, "+20 % a tick")
 	assert_almost_eq(Vector2(p.vel_x[i], p.vel_y[i]).length(), 0.162 * 0.7, 0.0001, "30 % slower")
 	var v := VoidShots.read(w)[0]
 	assert_almost_eq(v["aura"], 1.3, 0.001)
@@ -274,7 +274,7 @@ func test_v7_rapid_fire_throws_every_0_4_s_smaller_voids_with_half_the_life_at_7
 	assert_eq(ItemEffects.shot_period_ticks(_world([])), 36)
 	W.run(w, 2, 0, W.S)
 	var i := _voids(w)[0]
-	assert_eq(w.projectiles.damage[i], 7, "x 0.7 a tick")
+	assert_eq(w.projectiles.damage[i], 14, "x 0.7 a tick")
 	assert_between(w.projectiles.life[i], 32, 33, "half the life")
 	assert_almost_eq(VoidShots.read(w)[0]["aura"], 0.7, 0.001, "0.7 m")
 	assert_almost_eq(VoidShots.read(w)[0]["pull"], 3.0, 0.001, "the pull is unchanged")
@@ -311,7 +311,7 @@ func test_v8_split_makes_mini_voids_3_m_out_at_even_angles_for_1_s_at_40_percent
 		/ 2.0
 	)
 	assert_almost_eq(Vector2(p.pos_x[minis[0]], p.pos_y[minis[0]]).distance_to(centre), 3.0, 0.05)
-	assert_eq(p.damage[minis[0]], 4, "40 % of 10")
+	assert_eq(p.damage[minis[0]], 8, "40 % of 20")
 	assert_between(p.life[minis[0]], 58, 60, "1.0 s")
 	var read := VoidShots.read(w)
 	var found := 0
@@ -368,7 +368,7 @@ func test_v9_mine_stops_at_the_aim_point_holds_3_s_its_aura_ticking_then_ends() 
 	var hits_a: int = _dealt(w, 1)[0]
 	W.run(w, 120, 0, 0)
 	var hits_b: int = _dealt(w, 1)[0]
-	assert_gte(hits_b - hits_a, 9, "its aura ticks the whole time (every 12 ticks)")
+	assert_gte(hits_b - hits_a, 4, "its aura ticks the whole time (every 24 ticks)")
 	assert_gte(_index_of(w, id), 0, "still there 2.5 s on")
 	var gone := _until_gone(w, id, 120)
 	assert_between(gone, 195, 215, "gone 3 s after it stopped")

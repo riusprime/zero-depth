@@ -1,7 +1,7 @@
 # gdlint: disable=max-public-methods
 extends GutTest
 ## v0.9.5 FC8 (FORM_COMBOS.md W1-W8): what eight cards do to the Wave form (WaveMods), one test a row with the table's
-## numbers. A plain wave deals 30 a hit, rolls 0.1 m a tick for 54 ticks (5.4 m; v0.10.5 W3-P5, 10.8 m before) from
+## numbers. A plain wave deals 37 a hit, rolls 0.1 m a tick for 108 ticks (10.8 m, as far as an orb) from
 ## 0.65 m out, is 3 m wide
 ## (1.5 m a side, 0.5 m deep), and is thrown every 54 ticks; aim 0 is +x, the hero stands at the origin, the dummies are
 ## 0.35 m wide. A dummy 4 m out takes its hit on tick 28 of the throw.
@@ -62,7 +62,7 @@ func test_each_card_sets_its_bit_and_a_plain_wave_has_none() -> void:
 		assert_eq(WaveMods.mask(s), WaveMods.CARD_BITS[k], "%s" % WaveMods.CARD_IDS[k])
 		assert_eq(
 			[s.wave_mm, s.period_ticks, s.life_ticks, s.homing, s.spiral, s.bounces],
-			[3000, 54, 54, 0, 0, 0],  # v0.10.5 W3-P5: 5.4 m
+			[3000, 54, 108, 0, 0, 0],
 			"its generic ops are skipped (%s)" % WaveMods.CARD_IDS[k]
 		)
 		assert_true(s.hooks.is_empty(), "no hook from %s" % WaveMods.CARD_IDS[k])
@@ -101,12 +101,12 @@ func test_a_plain_wave_leaves_no_state() -> void:
 	_throw(w, RUN)
 	assert_false(w.mx.wm_touched())
 	assert_eq(w.mx.wm_next, 0)
-	assert_eq(_hits(w, 1), [[28, 30]], "one hit of 30 on tick 28")
+	assert_eq(_hits(w, 1), [[28, 37]], "one hit of 37 on tick 28")
 
 
 # --- W1 Ricochet ------------------------------------------------------------------------------------------------------
 func test_w1_ricochet_reflects_off_the_first_wall_and_rolls_back_once() -> void:
-	var at := [Vector2(1.3, 0.0), Vector2(-1.5, 0.0)]  # W3-P5: the wall nearer, inside the 5.4 m run
+	var at := [Vector2(1.3, 0.0), Vector2(-1.5, 0.0)]  # the wall inside the run
 	var plain := _world([], at)
 	plain.add_wall_now(Obb.make(Vector2(2.0, 0.0), Vector2(0.2, 4.0), 0))
 	_throw(plain, RUN)
@@ -130,12 +130,12 @@ func test_w1_ricochet_reflects_off_the_first_wall_and_rolls_back_once() -> void:
 	assert_true(turned, "it rolled back off the wall")
 	assert_eq(_hits(w, 1).size(), 1, "the near one is hit once (a wave hits each enemy once)")
 	assert_eq(_hits(w, 2).size(), 1, "and the one behind the hero is hit on the way back")
-	assert_eq(_hits(w, 2)[0][1], 30, "for the full 30")
+	assert_eq(_hits(w, 2)[0][1], 37, "for the full 37")
 
 
 func test_w1_ricochet_bounces_only_once() -> void:
 	var w := _world([&"gun_ricochet"], [])
-	w.add_wall_now(Obb.make(Vector2(2.0, 0.0), Vector2(0.2, 4.0), 0))  # W3-P5: inside the 5.4 m run
+	w.add_wall_now(Obb.make(Vector2(2.0, 0.0), Vector2(0.2, 4.0), 0))  # inside the run
 	w.add_wall_now(Obb.make(Vector2(-2.0, 0.0), Vector2(0.2, 4.0), 0))
 	_throw(w, RUN)
 	assert_true(_waves(w).is_empty(), "the second wall ends it")
@@ -143,7 +143,7 @@ func test_w1_ricochet_bounces_only_once() -> void:
 
 # --- W2 Homing --------------------------------------------------------------------------------------------------------
 func test_w2_homing_bends_toward_the_biggest_group_at_45_degrees_a_second() -> void:
-	# v0.10.5 W3-P5: nearer, inside the 5.4 m run
+	# inside the run
 	var cluster := [Vector2(4.0, 2.4), Vector2(4.5, 2.4), Vector2(4.0, 2.9)]
 	var at := [Vector2(3.0, 0.0)]
 	at.append_array(cluster)
@@ -188,8 +188,8 @@ func test_w3_echo_sends_a_second_wave_24_ticks_later_at_half_damage_and_no_more(
 	_throw(w, RUN)
 	var hits := _hits(w, 1)
 	assert_eq(hits.size(), 2, "the wave and its echo, no echo of the echo")
-	assert_eq(hits[0], [28, 30])
-	assert_eq(hits[1][1], 15, "50 %")
+	assert_eq(hits[0], [28, 37])
+	assert_eq(hits[1][1], 18, "50 %")
 	assert_between(hits[1][0] - hits[0][0], 24, 25, "24 ticks later")
 
 
@@ -207,8 +207,8 @@ func test_w4_big_shot_is_5_m_wide_1_6_damage_and_a_quarter_slower() -> void:
 	assert_almost_eq(WaveShots.half_of(w, i), 2.5, 1e-6)
 	W.run(w, RUN, 0, 0)
 	assert_eq(_hits(w, 1).size(), 1, "5 m reaches it")
-	assert_eq(_hits(w, 1)[0][1], 48, "30 x 1.6")
-	assert_eq(_hits(w, 2)[0][1], 48)
+	assert_eq(_hits(w, 1)[0][1], 59, "37 x 1.6")
+	assert_eq(_hits(w, 2)[0][1], 59)
 	assert_gt(_hits(w, 2)[0][0], 28 + 8, "and it arrives later")
 
 
@@ -224,7 +224,7 @@ func test_w5_rapid_fire_is_2_m_wide_70_percent_damage_every_33_ticks() -> void:
 	assert_eq(w.mx.wm_w[0], 2000, "2 m wide")
 	W.run(w, RUN, 0, 0)
 	assert_eq(_hits(w, 1).size(), 0, "2 m does not reach 1.5 m off the line")
-	assert_eq(_hits(w, 2)[0][1], 21, "30 x 0.7")
+	assert_eq(_hits(w, 2)[0][1], 25, "37 x 0.7")
 	var held := _world([&"gun_rapid_fire"], [Vector2(4.0, 0.0)])
 	var base := _world([], [Vector2(4.0, 0.0)])
 	W.run(held, 200, 0, W.S)
@@ -258,7 +258,7 @@ func test_w6_split_makes_two_half_width_waves_at_45_degrees_that_roll_3_m_more()
 	_throw(w, RUN)
 	assert_eq(_hits(w, 1).size(), 1, "the upper child hits")
 	assert_eq(_hits(w, 2).size(), 1, "the lower child hits")
-	assert_eq(_hits(w, 1)[0][1], 15, "50 %")
+	assert_eq(_hits(w, 1)[0][1], 18, "50 %")
 	assert_eq(_hits(w, 3).size(), 0, "a child is half as wide: 1.5 m, 0.75 a side")
 	assert_eq(_hits(w, 4).size(), 0, "and rolls 3 m, not more")
 	assert_true(_waves(w).is_empty(), "no follow-ups: they end")
@@ -314,14 +314,14 @@ func test_w7_mine_hits_what_walks_into_it_once() -> void:
 	w.add_dummy(stop + Vector2(0.3, 0.0), 0.35, HP)
 	W.run(w, 60, 0, 0)
 	assert_eq(_hits(w, 1).size(), 1, "the normal per-enemy rule: once, for the whole churn")
-	assert_eq(_hits(w, 1)[0][1], 30)
+	assert_eq(_hits(w, 1)[0][1], 37)
 
 
 # --- W8 Spiral --------------------------------------------------------------------------------------------------------
 func test_w8_spiral_sways_08_m_a_side_with_a_one_second_period() -> void:
 	var w := _world([&"gun_spiral"], [])
 	_throw(w)
-	w.projectiles.life[_waves(w)[0]] = 108  # TEST HELPER: the 10.8 m run of before W3-P5, so a full period fits
+	w.projectiles.life[_waves(w)[0]] = 108  # TEST HELPER: the full 10.8 m run, so a full period fits
 	var ys := []
 	var xs := []
 	for k in 70:
