@@ -54,6 +54,12 @@ func test_walking_into_a_room_reveals_it_and_tab_shows_the_full_map() -> void:
 	assert_gt(
 		on_screen.normalized().dot(on_map.normalized()), 0.9, "the map points where the screen does"
 	)
+	var fv := map.full_map
+	var rect: Rect2 = fv._place()
+	assert_true(Rect2(Vector2.ZERO, fv.size).encloses(rect), "the whole floor fits the screen")
+	assert_almost_eq(
+		rect.get_center().x, fv.size.x * 0.5, 0.5, "centred, no legend strip beside it"
+	)
 	e.key(KEY_TAB, false)
 	await e.frames(2)
 	assert_false(map.full_map_showing(), "letting go hides it")

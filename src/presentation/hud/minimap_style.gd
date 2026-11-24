@@ -5,7 +5,7 @@ extends RefCounted
 ## the boss door, blue for the open portal. Every number here is a starting value.
 ## The corner map has no panel, frame or room wash: it floats over the game. Every line draws over a soft dark halo
 ## (SHADOW), so the map reads over light and dark floors alike. The full map (held) is the same, only larger: no
-## backdrop or panel; its legend stands beside it.
+## backdrop or panel.
 ## Astral colours: lilac-tinted silver rooms, the current room in the moon-blue accent, the hero near-white, the
 ## unexplored stubs moon-blue, the chest pale gold (no orange or brown); the full map's panel is Astral's ink with a
 ## contour line.
@@ -39,8 +39,6 @@ const PORTAL_SEALED := Color(0.55, 0.60, 0.70, 0.8)
 ## The Deep portal, violet in a red ring (the gate's own colours).
 const PORTAL_DEEP := Color("#8B3DFF")
 const PORTAL_DEEP_RIM := Color("#FF2A3D")
-const TEXT := Color("#ECEEFA", 0.95)
-const TEXT_DIM := Color("#9095B4", 0.9)
 
 ## The corner map draws a panel behind itself (false since v0.5.5 A5: no black background).
 const CORNER_PANEL := false
@@ -59,11 +57,8 @@ const CORNER_SIZE := Vector2(380, 380)
 const CORNER_TOP := 84.0
 const CORNER_RIGHT := 28.0
 const CORNER_PX_PER_M := 4.5
-## The full map: the share of the screen it may use, and the legend's width beside it.
+## The full map: the share of the screen it may use.
 const FULL_SHARE := 0.86
-const LEGEND_WIDTH := 400.0
-const FONT_SIZE := 20
-const TITLE_SIZE := 30
 
 ## The map turns with the iso camera, so up on the map is up on screen (the camera looks along sim (-X, +Y), 45 degrees
 ## off the sim's axes; MinimapView.turn), and squashes the vertical a little toward the camera's tilt so rooms look as
