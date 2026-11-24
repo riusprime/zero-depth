@@ -211,6 +211,9 @@ reached from `main.tscn` by its e2e test, and every new string goes through `tr(
 - **Q19a:** the rage is haste, not movement. The owner: "haste speed i didnt mean movement speed just in case, yes 30%
   no gaps". For 10 s the boss's wind-ups and attacks run 30 % faster and his light attacks come with no gap. His
   movement speed does not change, and big beats stay apart.
+- **D71 (the Siege cart's old pieces):** the owner chose "Rage replaces Doom Shell". A cart that reaches the Engine only
+  enrages him; the Doom Shell no longer fires after it. Breaking the cart within 6 m of him still strips his armour for
+  8 s. Built as step 42b.
 - Q6 and Q10 wait for their G2 mockups.
 
 ## 4. The owner's words
