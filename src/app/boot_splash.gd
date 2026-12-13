@@ -168,7 +168,7 @@ func _process(delta: float) -> void:
 				_gone()
 		Phase.TAIL:
 			if _jobs_progress() >= 1.0:
-				_print_line("ZD_BOOT_TAIL")
+				_print_line("zd_boot_tail")
 				queue_free()
 	shown = maxf(shown, lerpf(shown, _target, clampf(delta * BAR_EASE, 0.0, 1.0)))
 	if phase >= Phase.FADE:
@@ -252,7 +252,7 @@ func _lift() -> void:
 	phase = Phase.FADE
 	_target = 1.0
 	_lift_ms = Time.get_ticks_msec()
-	_print_line("ZD_BOOT")
+	_print_line("zd_boot")
 
 
 ## True once the title has started to go (tests): the menu answers from the fade's end.

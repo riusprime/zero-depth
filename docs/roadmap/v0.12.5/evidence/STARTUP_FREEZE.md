@@ -607,3 +607,7 @@ What it shows:
   (21.1–21.7 s), with Main in later too (12.3–13.1 s against 9.8–10.4 s), on the lead's newer head (peak working set
   ~2.5 GB; 45c ~1.6 GB) and with this run's probe loading a floor under the title from 25 s. Not investigated.
 - Not measured: the friend's PC, `OWNER ONLY`.
+
+> Note (lead, 2026-12-13): the perf-log lines above printed `ZD_BOOT` and `ZD_BOOT_TAIL`. From `lead-v0125` after
+> step 45d they print `zd_boot` and `zd_boot_tail`: an upper-case literal reads as a locale key to
+> `test_locale_coverage.gd`. The fields after the tag are unchanged.
