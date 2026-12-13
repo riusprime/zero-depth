@@ -3,14 +3,14 @@
 Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 
 ## Where we are
-(The lead keeps this block current at every push. Updated 2026-11-24.)
-- The owner's first playtest (P0–P25, `PLAYTEST1_FEEDBACK.md`) is built: steps 31–44 and 46, with 33b, 38b, 39b, 41b,
-  42b and 44b, are merged on `lead-v0125` (lead worktree `Desktop/zerodepth/wt-v0125`). Every question the owner was
-  asked is answered (Q4a, Q6, Q7, Q10, Q12a, Q16a, Q19a, Q45a, D71, D72, D72b).
-- Seams on `815120d4`: 764/765 passing, 1 pending NOT MET carried from step 29 (the final pace's absurd blade, 40.1 s
-  under 40.128 s), exit 0, 1,636 s, the owner's PC.
-- Left: step 45 (the Windows export's start-up and boss-entry freezes, and the title splash): its timing runs wait for
-  the owner's go on a quiet machine. Then the owner's next playtest; the push and the PR come after it.
+(The lead keeps this block current at every push. Updated 2026-12-13.)
+- The owner's first playtest (P0–P27, `PLAYTEST1_FEEDBACK.md`) is built and merged on `lead-v0125`: steps 31–47 and
+  their follow-ups (33b, 38b, 39b, 41b, 42b, 44b, 45b, 45c, 45d), plus two fixes from the owner's outside analysis
+  (the hero-effects dimming at any frame rate; the procs profile). Every question asked is answered.
+- Seams on `65d1fd1a`: 765/766 passing, 1 pending NOT MET carried from step 29 (the final pace's absurd blade, 40.1 s
+  under 40.128 s), exit 0, 1,583 s, the owner's PC.
+- Next: the owner's second playtest on `claude/v0125`; the push and the PR come after it. The next Windows export must
+  be built fresh: the owner's last export carried a native library older than step 2.
 
 ## Done
 | Step | Outcome | SHA |
@@ -255,3 +255,4 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   line), `tests/golden` 5/5, `tests/arch` 8/8: exit 0. Lint clean.
 - 2026-11-24 (s45d): step 45d on `v0125-s45d` (D45c): `PackFxSessionWarm(draws)` (Main: `not BootSplash.is_warm_start()`), `ViewBuildQueue.add_next_paced` for the floor's pack warm-up, `PackFx._scene` reads through the loader threads' path (a headless null-texture error in the first e2e run). Measured exported, before `0d5a809b` vs after, 1 cold + 3 warm each (STARTUP_FREEZE §Step 45d): warm menu smooth (0 frames > 33 ms), floor load unchanged within noise; cold 32.9 / 34.0 s, slower than 45c's 21 s on this head (not investigated). Tests: boot splash e2e 4/4 (after the fix; 3/4 before it), loading cover, main menu, quick start e2e 6/6; `test_view_build_queue`, `test_pack_fx_session_warm`, `test_pack_fx` and the vfx unit files 81/81; `tests/arch` 8/8; exit 0. Lint clean.
 - 2026-12-13 (lead): from the owner's outside analysis (#9, #11): the hero-effects dimming moves by the ticks a sync covers (it assumed one tick a sync, so at 30 fps it dimmed half as fast), and the forms' on-hit work (Lance, Glaive, Seekers, Wisps) is counted inside `proj.procs` in the profile. Tests: `test_hero_fx_budget` (a new 30-vs-60 fps test), `test_view_sync_once_a_frame`, `test_native_shots`, the Wisps and Laser e2e: 32/32, exit 0.
+- 2026-12-13 (lead): the boot log tags lower case (`0a436a49`); seams on `65d1fd1a`: 765 passing, 1 pending NOT MET (carried), exit 0, 1,583 s, i7-10700K.
