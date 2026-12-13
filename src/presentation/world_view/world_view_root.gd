@@ -293,6 +293,8 @@ var empty_cull := EmptyDrawCull.new()
 ## The particles under the view cast no shadow (ParticleShadowOff).
 var particle_shadows := ParticleShadowOff.new()
 var _half_synced := {}
+## The sim tick of the last sync, so the hero-effects budget moves by the ticks that really passed (-1: none yet).
+var _budget_tick := -1
 ## The floor's walls for the occlusion test, indexed once (Occlusion.build_index).
 var _occlusion_index := {}
 var _occ_specs: Array = []
@@ -726,8 +728,12 @@ func sync() -> void:
 	_sync_view(&"elite_fx", elite_fx)  # v0.9.0 EL
 	if elite_fx.take_thud():  # The Breaker's slam near the hero (none with reduced motion)
 		rig.thud(EliteViews.THUD)
-	# The hostile threats on screen dim the hero's effects (HeroFxBudget), once a tick
-	attack_forms.budget.settle(HeroFxBudget.threats_of(telegraphs.threats, reader, cull))
+	# The hostile threats on screen dim the hero's effects (HeroFxBudget) by the ticks since the last sync: a sync runs
+	# once per rendered frame, so at 30 fps one sync covers two ticks and must move the opacity twice as far
+	var now := reader.tick()
+	var dt := HeroFxBudget.seconds_since(_budget_tick, now)
+	_budget_tick = now
+	attack_forms.budget.settle(HeroFxBudget.threats_of(telegraphs.threats, reader, cull), dt)
 	_sync_view(&"attack_forms", attack_forms)  # v0.6.0 MX3
 	_sync_view(&"laser", laser)  # v0.9.0 LZ
 	_sync_view(&"bombs", bombs)  # v0.9.0 BM
