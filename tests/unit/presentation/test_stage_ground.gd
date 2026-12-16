@@ -60,3 +60,26 @@ func test_arena_ground_is_the_square_checker() -> void:
 	var grounds := _grounds(stage)
 	assert_eq(grounds.size(), 2)
 	assert_eq(grounds[0][1] + grounds[1][1], tiles * tiles, "every tile kept")
+
+
+func test_textured_room_shares_its_world_projection_with_hidden_tiles() -> void:
+	var stage := _stage()
+	stage.mood = BiomeMood.new()
+	stage.prop_style = &"frozen_shore"
+	stage._ground_rects = [Rect2(-7.23, -6.62, 13.4, 11.58)]
+	var hidden: Array[Rect2] = [Rect2(10.0, -3.0, 3.0, 5.0)]
+	stage._hidden_ground[1] = hidden
+	stage._build_room_ground()
+	var ground := stage.get_node("Ground0") as MultiMeshInstance3D
+	var other := stage.get_node("HiddenGround1_0") as MultiMeshInstance3D
+	var mat := ground.material_override as ShaderMaterial
+	assert_same(other.material_override, mat)
+	assert_eq(mat.get_shader_parameter(&"tint"), PALETTE["ground"])
+	assert_eq(mat.get_shader_parameter(&"repeats_per_metre"), 1.0 / StageView.GROUND_TEXTURE_M)
+	assert_same(
+		mat.get_shader_parameter(&"ground_texture"),
+		load(StageView.GROUND_TEXTURES[stage.prop_style])
+	)
+	assert_false(other.visible)
+	stage.reveal_hidden(1)
+	assert_true(other.visible)

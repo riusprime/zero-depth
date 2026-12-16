@@ -83,6 +83,10 @@ func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
 		views.elites.add_bar(root, "Elite")
 		var avatar: EliteAvatar = root.get_meta(&"enemy_avatar")
 		assert_same(avatar, prepared)
+		if avatar.has_model():
+			assert_not_null(avatar.merged_rig)
+			assert_eq(avatar.merged_rig.get_meta(&"stats")["surfaces"], 1)
+			assert_eq(avatar._hit_pieces.size(), 1)
 		assert_false(avatar.is_processing())
 		assert_false(root.get_meta(&"elite_bar").is_processing())
 		avatar.show_hit(true)

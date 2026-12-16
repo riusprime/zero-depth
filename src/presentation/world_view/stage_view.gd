@@ -482,7 +482,7 @@ static func room_ground_cells(rects: Array[Rect2]) -> Array:
 ## v0.8.0 Step FS (owner O86; perf review Part 2 item 4): the ground tiles of each material (cells[k] with mats[k]:
 ## each tile's transform, _tile_xform) drawn as one MultiMeshInstance3D of a unit plane, each instance scaled to its
 ## cell (was a PlaneMesh and a MeshInstance3D per tile). The same pixels: the checker is flat colour, the textured
-## ground maps in world space (triplanar on the world position), and a plane scaled in x and z keeps its up normal.
+## ground maps in world space (XZ projection), and a plane scaled in x and z keeps its up normal.
 ## No shadow cast.
 func _add_ground_tiles(cells: Array, mats: Array, prefix := "Ground") -> Array[Node3D]:
 	var made: Array[Node3D] = []
@@ -550,18 +550,17 @@ static func _tile_xform(at: Vector3, size: Vector2) -> Transform3D:
 
 
 ## The kit ground (Ruins: stone tiles; the other biomes: packed dirt), or null without a mood or the texture.
-func _ground_material() -> StandardMaterial3D:
+func _ground_material() -> ShaderMaterial:
 	if mood == null:
 		return null
 	var path := GROUND_TEXTURES.get(prop_style, GROUND_TEXTURES[&""]) as String
 	if not ResourceLoader.exists(path):
 		return null
-	var m := _mat(palette["ground"])
-	m.albedo_texture = load(path)
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE / GROUND_TEXTURE_M
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://src/presentation/world_view/stage_ground.gdshader")
+	m.set_shader_parameter(&"tint", palette["ground"])
+	m.set_shader_parameter(&"ground_texture", load(path))
+	m.set_shader_parameter(&"repeats_per_metre", 1.0 / GROUND_TEXTURE_M)
 	return m
 
 

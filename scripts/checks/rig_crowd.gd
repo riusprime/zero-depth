@@ -55,6 +55,7 @@ func _run() -> void:
 	_room()
 	print("rig_crowd: 20 enemies, %d s measured after %d s warm-up, OFF ON OFF ON" % [_secs, _warm])
 	for on: bool in PHASES:
+		RigMerge.elite_models = false
 		RigMerge.enabled = on
 		var t0 := Time.get_ticks_usec()
 		_build()

@@ -467,6 +467,7 @@ func _apply_ab() -> void:
 				ItemVisuals.burn_tint = false
 				StatusVisuals.burn_embers = false
 			"no_rig_merge":  # v0.9.5 PF5: enemy rigs as built, one node per piece (enemies spawned after this)
+				RigMerge.elite_models = false
 				RigMerge.enabled = false
 			"no_interp":
 				root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
