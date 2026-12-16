@@ -24,6 +24,12 @@ func _view(states: Dictionary, trophies: Array[bool] = [false, true]) -> HubView
 
 func test_every_station_and_the_machine_are_drawn() -> void:
 	var v := _view({})
+	var ruins: BiomeDefinition = _repo.get_def(&"biomes", &"ruins")
+	assert_ne(v.stage.mood, ruins.mood, "hub lighting must not change the Ruins")
+	assert_null(v.rig.camera.get_node_or_null("InkPass"))
+	var masonry := v.plan.get_node("Masonry") as MeshInstance3D
+	assert_eq(masonry.mesh.get_surface_count(), 1, "stonework and inlay share a surface")
+	assert_not_null(v.plan.get_node_or_null("FootShadows"), "contacts remain on low")
 	for id: StringName in [&"archive", &"trophy", &"wardrobe", &"progression", &"runic"]:
 		assert_true(v.stations.has(id), "%s is drawn" % id)
 		assert_not_null(v.plan.get_node_or_null("Station_%s" % id))
@@ -263,7 +269,9 @@ func test_the_walk_into_the_portal() -> void:
 	var v := _view({})
 	watch_signals(v)
 	var tick := v.reader.tick()
+	assert_not_null(v.avatar.cloak.material_overlay, "visible behind the portal")
 	var length := v.walk_into_portal()
+	assert_null(v.avatar.cloak.material_overlay, "no silhouette during the crossing")
 	assert_between(length, 1.8, 3.2, "about 2-3 s")
 	var top := 0.0
 	for k in int(length * 60.0) + 2:

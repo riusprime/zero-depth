@@ -117,9 +117,8 @@ func setup(
 	_on_tick()
 
 
-## The view's settings (the outline style and the lighting tier) from the profile, as Options changes them.
+## The hub always uses its own lighting and silhouettes. Respect the player's lighting quality.
 func apply_settings(profile: ProfileStore) -> void:
-	view.ink.set_style(InkPass.style_from_setting(GameSettings.get_value(profile, "outline")))
 	view.stage.set_lighting(GameSettings.get_value(profile, "lighting"))
 
 

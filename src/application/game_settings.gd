@@ -58,7 +58,7 @@ const DEFAULTS := {
 	"shake": "on",
 	"show_fps": "off",  # FpsCounter
 	"aim_assist": "on",  # AimAssist: the aim bends a little toward an enemy
-	"outline": "ink",
+	"outline": "off",
 	"lighting": "high",
 	"effects_density": "high",
 	"frame_cap": "off",

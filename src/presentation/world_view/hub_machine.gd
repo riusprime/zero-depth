@@ -79,7 +79,7 @@ func _init() -> void:
 		self, "Portal", q, HubProps.portal_material(), Vector3(0, ring_y, ring_z)
 	)
 	portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	core_glow = HubProps.glow(
+	core_glow = HubProps.fixture(
 		self,
 		"CoreGlow",
 		HubProps.BLUE,
@@ -194,8 +194,9 @@ func set_looped(on: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	_focus_shown = move_toward(_focus_shown, focus, delta * 3.0)
-	_apply_focus()
+	if _focus_shown != focus:
+		_focus_shown = move_toward(_focus_shown, focus, delta * 3.0)
+		_apply_focus()
 	if ViewPrefs.reduced_motion:
 		return
 	_t += delta
@@ -205,7 +206,11 @@ func _process(delta: float) -> void:
 
 
 func _apply_focus() -> void:
-	HubProps.set_glow(core_glow, 0.85 + 0.6 * _focus_shown + 1.6 * flare, 1.6)
+	HubProps.set_glow(core_glow, 0.85 + 0.6 * _focus_shown + 1.6 * flare, 4.4)
+	var halo := core_glow["halo"] as MeshInstance3D
+	(halo.material_override as ShaderMaterial).set_shader_parameter(
+		&"strength", 0.055 + 0.18 * _focus_shown + 2.0 * flare
+	)
 	(portal.material_override as ShaderMaterial).set_shader_parameter(
 		&"strength", 0.9 + 0.5 * _focus_shown + 1.8 * flare
 	)
