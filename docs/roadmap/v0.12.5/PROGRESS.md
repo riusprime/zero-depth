@@ -3,14 +3,15 @@
 Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 
 ## Where we are
-(The lead keeps this block current at every push. Updated 2026-12-13.)
-- The owner's first playtest (P0–P27, `PLAYTEST1_FEEDBACK.md`) is built and merged on `lead-v0125`: steps 31–47 and
-  their follow-ups (33b, 38b, 39b, 41b, 42b, 44b, 45b, 45c, 45d), plus two fixes from the owner's outside analysis
-  (the hero-effects dimming at any frame rate; the procs profile). Every question asked is answered.
-- Seams on `65d1fd1a`: 765/766 passing, 1 pending NOT MET carried from step 29 (the final pace's absurd blade, 40.1 s
-  under 40.128 s), exit 0, 1,583 s, the owner's PC.
-- Next: the owner's second playtest on `claude/v0125`; the push and the PR come after it. The next Windows export must
-  be built fresh: the owner's last export carried a native library older than step 2.
+(The lead keeps this block current at every push. Updated 2026-12-16.)
+- **New session: read [`docs/HANDOVER.md`](../../HANDOVER.md) first.** It says how we work, what v0.12.5 changed and what
+  is pending.
+- The owner's first playtest (P0–P27, `PLAYTEST1_FEEDBACK.md`) is built: steps 31–47 and their follow-ups. The only
+  working copy is the owner's folder, branch `claude/v0125`, pushed to GitHub as a backup with no PR.
+- Seams on `65d1fd1a`: 765/766 passing, 1 pending NOT MET carried from step 29, exit 0. Step 45e came after: its e2e
+  passes; the seams are NOT YET RUN on it.
+- Next: seams, the second playtest's sheet, the owner's playtest, the release text for steps 31–47, then the PR when
+  the owner says so.
 
 ## Done
 | Step | Outcome | SHA |
@@ -78,6 +79,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 | 45c | Hold only on a first launch (D45b, P26): a marker of the build and GPU in `user://` (written after a complete warm-up; an update or a new export is cold again). Cold: 45b's hold, the menu at 21.1-21.7 s, smooth (worst 10 ms). Warm: the title lifts once the menu is ready, at 9.2-9.3 s (was 18 s), the rest loading behind it until ~18 s, CPU level (peak 21-22 %); a run started meanwhile waits behind its cover for the model job. Warm menu smoothness NOT MET: worst frame of its first 5 s 49-111 ms, 3-7 frames over 33 ms (the effect warm-up's spawns; without them 22 ms), D45c. Evidence `evidence/STARTUP_FREEZE.md` §Step 45c | 95babc55 |
 | 45d | Warm launches draw the effects under the first floor's cover (D45c): behind a warm menu the effect scenes are only read; the first floor's load draws all 242 under its cover, paced (1-2 a quick frame, none after a slow one), before it lifts. Cold unchanged. Exported, 3 warm launches: menu worst frame of its first 5 s 25-30 ms, none over 33 ms (target MET; before 72-151 ms, 4-9 frames); menu at 11.4-11.5 s; first floor's load 10.55-11.39 s (before 9.78-11.50 s, not measurably longer). A 3.0-3.2 s frame under that cover is there before and after (not this step's). Evidence `evidence/STARTUP_FREEZE.md` §Step 45d | c4534be6 |
 | 47 | The Laser (owner P27): its hit is 0.18 m each side of the line (was 0.15, +20 %), and the drawn lance's glow reaches exactly that, so an enemy the lance touches is hit. Its cooldown shows, wordless: the HUD's attack square wears the Laser's card icon and fills over the 3 s (the cooling wedge and arc, then the ready flash), and the hero's hand sparks (the pack's muzzle flash) the moment it is ready when SHOOT is not held. Laser at 3 cards: L1 packs 19 → 20/20, L2 1 → 2/20, boss DPS unchanged, still C ([ATTACK_FORMS_DPS](evidence/ATTACK_FORMS_DPS.md) §Step 47). Shot: `build/shots/v0125_laser_cooldown/cooldown.png` | dcb4d8f0 |
+| 45e | A first launch's title lifts when a warm-up job has already freed itself (in a debug build it could stay up for ever) | 38d3de9f |
 
 ## Goldens changed on purpose
 - Step 32: `native_horde_hash` 04c7e283 → 23238586. The horde scene's floor has the Foundry's boss room, which lost its
@@ -256,3 +258,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - 2026-11-24 (s45d): step 45d on `v0125-s45d` (D45c): `PackFxSessionWarm(draws)` (Main: `not BootSplash.is_warm_start()`), `ViewBuildQueue.add_next_paced` for the floor's pack warm-up, `PackFx._scene` reads through the loader threads' path (a headless null-texture error in the first e2e run). Measured exported, before `0d5a809b` vs after, 1 cold + 3 warm each (STARTUP_FREEZE §Step 45d): warm menu smooth (0 frames > 33 ms), floor load unchanged within noise; cold 32.9 / 34.0 s, slower than 45c's 21 s on this head (not investigated). Tests: boot splash e2e 4/4 (after the fix; 3/4 before it), loading cover, main menu, quick start e2e 6/6; `test_view_build_queue`, `test_pack_fx_session_warm`, `test_pack_fx` and the vfx unit files 81/81; `tests/arch` 8/8; exit 0. Lint clean.
 - 2026-12-13 (lead): from the owner's outside analysis (#9, #11): the hero-effects dimming moves by the ticks a sync covers (it assumed one tick a sync, so at 30 fps it dimmed half as fast), and the forms' on-hit work (Lance, Glaive, Seekers, Wisps) is counted inside `proj.procs` in the profile. Tests: `test_hero_fx_budget` (a new 30-vs-60 fps test), `test_view_sync_once_a_frame`, `test_native_shots`, the Wisps and Laser e2e: 32/32, exit 0.
 - 2026-12-13 (lead): the boot log tags lower case (`0a436a49`); seams on `65d1fd1a`: 765 passing, 1 pending NOT MET (carried), exit 0, 1,583 s, i7-10700K.
+- 2026-12-16 (lead): step 45e, found uncommitted in the lead worktree, kept and tested: `test_e2e_boot_splash` fails on the
+  old code (the title never lifts) and passes 4/4 on the new, three runs in a row; its later-launch test failed in two
+  earlier runs (HANDOVER §5). `test_e2e_boss_hints`, never finished in step 35, passes 1/1. Both native libraries
+  rebuilt. Every other worktree but the VFX lab's removed. Handover written.
