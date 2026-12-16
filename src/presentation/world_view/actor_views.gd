@@ -138,6 +138,7 @@ func sync(reader: WorldReader) -> void:
 	var hero := reader.player_pos()
 	var leans := reader.void_leans()  # Empty unless a Void shot pulls someone
 	var latched := reader as LatchedReader  # v0.10.5 W3-Q8
+	var multi := latched != null and latched.has_previous_tick()
 	var crowd := _critters()
 	var cols: Array = []  # The batched enemies' columns, read once (the first batched enemy's)
 	var batch_was := batch
@@ -168,20 +169,20 @@ func sync(reader: WorldReader) -> void:
 			else:
 				add_child(node)
 			if node.has_meta(&"elite"):  # Its own framed bar with its name (EliteBar)
-				_add_elite_bar(node, tr(reader.elite_name_key(i)))
+				elites.add_bar(node, tr(reader.elite_name_key(i)))
 			if reader.actor_team(i) != 0:
 				tint_greys(node, VariantLooks.cast(kinds[i], enemy_tint))  # A variant's own
 				lift_model(node, WorldReader.body_kind(kinds[i]))  # v0.11.0 F2
 				role_glow(node, WorldReader.body_kind(kinds[i]), role_glow_energy)  # v0.8.0 N1
+			if PerfMarks.on:
+				PerfMarks.add(StringName("actors.spawn.kind_%d" % kinds[i]), t_sp)
 			PerfMarks.add(&"actors.spawn", t_sp)  # Building new actors' nodes (a horde's top-up)
 		var parts := _parts_of(node, id)
 		var t_up := PerfMarks.start()
 		if parts[9]:
 			if not fresh:  # (the tick before the latest moves its anchor, as a node is moved below)
 				var b: Variant = (
-					latched.actor_pos_before(i)
-					if latched != null and batch.has_anchor(id)
-					else null
+					latched.actor_pos_before(i) if multi and batch.has_anchor(id) else null
 				)
 				batch.place(id, pos, null if b == null else _grounded(b))
 			if node.position != pos:
@@ -192,10 +193,12 @@ func sync(reader: WorldReader) -> void:
 					reader.actor_state_column(),
 					reader.actor_hp_column(),
 					reader.actor_max_hp_column(),
+					reader.any_egg(),
+					reader.tick(),
 				]
-			batch.update(id, reader, i, parts, cols)
+			batch.update(id, reader, i, parts, cols, at)
 		else:
-			if latched != null and not fresh and node.is_physics_interpolated_and_enabled():
+			if multi and not fresh and node.is_physics_interpolated_and_enabled():
 				var t_tb := PerfMarks.start()
 				_start_from_tick_before(node, latched.actor_pos_before(i))
 				PerfMarks.add(&"actors.tick_before", t_tb)
@@ -219,8 +222,7 @@ func sync(reader: WorldReader) -> void:
 		batch.flush_avatars()
 	if batch != null and batch != batch_was:  # Made this sync: it first runs next frame, so draw this one now
 		batch.write_furniture()
-	# Every live actor has its node by now, so as many nodes as live actors means none is gone: no walk
-	# over the nodes' and the per-id state's keys on a sync where nobody died.
+	# Equal counts after adding all live actors mean there were no removals.
 	var t_cc := PerfMarks.start()
 	crowd.grounds = grounds
 	var critters_gone := crowd.sync(reader, latched)
@@ -933,17 +935,6 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3
 
 ## The elite's framed bar and name (EliteBar), above its head on the actor's root (it never turns with
 ## the facing).
-func _add_elite_bar(root: Node3D, name_text: String) -> void:
-	var eb := EliteBar.new()
-	eb.name = "EliteBar"
-	var bar: Node3D = root.get_meta(&"bar")
-	eb.position = (bar.get_parent() as Node3D).position + Vector3(0, 0.25, 0)
-	eb.setup(name_text)
-	root.add_child(eb)
-	root.set_meta(&"elite_bar", eb)
-	elites.track(root.get_meta(&"enemy_avatar"), eb)
-
-
 func _add_core_panels(root: Node3D, size: float) -> void:
 	var core := StandardMaterial3D.new()
 	core.albedo_color = ThemePalette.color(&"player_core")

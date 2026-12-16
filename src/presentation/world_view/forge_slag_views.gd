@@ -71,6 +71,7 @@ var _clock := 0.0
 var _level := 0.0
 var _fade := 0.0
 var _crusts: Array[MeshInstance3D] = []
+var _visible_slabs := 0
 var _slabs: Array[MeshInstance3D] = []
 ## Each slab slot's top now (m): the plinth's height, lower as it sinks.
 var _tops := PackedFloat32Array()
@@ -174,6 +175,7 @@ func advance(delta: float) -> void:
 
 
 func _hide_all() -> void:
+	_visible_slabs = 0
 	for mi in _crusts + _slabs:
 		mi.visible = false
 	_heat.visible = false
@@ -222,6 +224,7 @@ func _draw_rows() -> void:
 		ForgeLooks.param(s, &"clock", _clock)
 	for k in range(pools, SLOTS):
 		_crusts[k].visible = false
+	_visible_slabs = slabs
 	for k in range(slabs, SLOTS):
 		_slabs[k].visible = false
 	for id: int in _life.keys():
@@ -298,10 +301,8 @@ func _draw_pillars() -> void:
 ## The top of the slab under the floor point `at` (m), eased across its edge; 0 off every slab (RaisedGround).
 func height_at(at: Vector3) -> float:
 	var h := 0.0
-	for k in SLOTS:
+	for k in _visible_slabs:
 		var s := _slabs[k]
-		if not s.visible:
-			continue
 		var d := (
 			Vector2(at.x - position.x - s.position.x, at.z - position.z - s.position.z).length()
 		)

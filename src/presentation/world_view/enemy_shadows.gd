@@ -167,10 +167,24 @@ static func _merge(casters: Array) -> ArrayMesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_INDEX] = idx
+	arrays[Mesh.ARRAY_INDEX] = _shadow_indices(verts, idx)
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return out
+
+
+## Only the static depth mesh may collapse sub-centimetre detail. Reuse an
+## original point in each 10 mm cell (maximum displacement < 17.4 mm).
+## Small meshes and builds without the native helper keep the full index list.
+static func _shadow_indices(
+	vertices: PackedVector3Array, indices: PackedInt32Array
+) -> PackedInt32Array:
+	if indices.size() < 3000 or not ClassDB.class_exists(&"ZdCrowd"):
+		return indices
+	var writer := ClassDB.instantiate(&"ZdCrowd") as Object
+	if writer.has_method(&"shadow_indices"):
+		return writer.shadow_indices(vertices, indices, 0.01)
+	return indices
 
 
 ## The blob: a flat soft disc under the actor (on its root, so it never tilts with the body).

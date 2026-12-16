@@ -147,6 +147,10 @@ static func seed_shot(
 		node.reset_physics_interpolation()
 
 
+func has_previous_tick() -> bool:
+	return _multi
+
+
 ## Actor i's place at the tick before the latest when this sync's frame ran two ticks or more (its
 ## node's interpolation starts there); null on a one-tick frame or for an actor that was not there then.
 func actor_pos_before(i: int) -> Variant:

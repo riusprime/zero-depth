@@ -6,6 +6,8 @@
 #include <vector>
 
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/templates/hash_map.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -233,7 +235,57 @@ bool ZdCrowd::write_streaks(const Ref<MultiMesh> &mesh, int start, const Basis &
 	return true;
 }
 
+// Reuse existing vertices for the depth-only proxy. First occurrence wins,
+// including across material seams. Never touch the visible source geometry.
+PackedInt32Array ZdCrowd::shadow_indices(const PackedVector3Array &points,
+		const PackedInt32Array &indices, double cell) const {
+	if (!(cell > 0.0) || indices.size() % 3 != 0 || indices.size() < 3 || points.is_empty()) {
+		return indices;
+	}
+	HashMap<Vector3i, int32_t> first;
+	first.reserve(points.size());
+	std::vector<int32_t> remap(points.size());
+	for (int64_t i = 0; i < points.size(); ++i) {
+		const Vector3 v = points[i] / cell;
+		if (!v.is_finite() || v.length_squared() > 1e16) {
+			return indices;
+		}
+		const Vector3i key(v.round());
+		const int32_t *p = first.getptr(key);
+		if (!p) {
+			first.insert(key, int32_t(i));
+		}
+		remap[i] = p ? *p : int32_t(i);
+	}
+	PackedInt32Array out;
+	out.resize(indices.size());
+	int64_t n = 0;
+	int32_t *dst = out.ptrw();
+	const int32_t *src = indices.ptr();
+	for (int64_t i = 0; i < indices.size(); i += 3) {
+		int32_t tri[3];
+		for (int k = 0; k < 3; ++k) {
+			const int32_t j = src[i + k];
+			if (j < 0 || j >= points.size()) {
+				return indices;
+			}
+			tri[k] = remap[j];
+		}
+		if (tri[0] != tri[1] && tri[1] != tri[2] && tri[2] != tri[0]) {
+			for (int32_t j : tri) {
+				dst[n++] = j;
+			}
+		}
+	}
+	if (n == 0 || n == indices.size()) {
+		return indices;
+	}
+	out.resize(n);
+	return out;
+}
+
 void ZdCrowd::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("shadow_indices", "points", "indices", "cell"), &ZdCrowd::shadow_indices);
 	ClassDB::bind_method(D_METHOD("write_streaks", "mesh", "start", "cam", "rays", "count", "origin",
 			"t0", "t1", "drop0", "drop1", "width", "color", "cell"), &ZdCrowd::write_streaks);
 	ClassDB::bind_method(D_METHOD("dart_transforms", "positions", "velocities", "height", "scale"),

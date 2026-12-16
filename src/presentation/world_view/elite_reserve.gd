@@ -17,6 +17,8 @@ func prepare(tint: Color, glow: float) -> void:
 		if not _spares.has(kind):
 			var avatar := take(kind, tint, glow)
 			RigMerge.merge(avatar, kind)
+			if ViewPrefs.enemy_shadows == "proxy":
+				EnemyShadows.proxy_mesh(kind, avatar)
 			_store(avatar)
 
 
@@ -55,6 +57,17 @@ func retire(root: Node3D, avatar: EliteAvatar) -> void:
 			avatar.reset_pose()
 			_store(avatar)
 	root.queue_free()
+
+
+func add_bar(root: Node3D, name_text: String) -> void:
+	var eb := EliteBar.new()
+	eb.name = "EliteBar"
+	var bar: Node3D = root.get_meta(&"bar")
+	eb.position = (bar.get_parent() as Node3D).position + Vector3(0, 0.25, 0)
+	eb.setup(name_text)
+	root.add_child(eb)
+	root.set_meta(&"elite_bar", eb)
+	track(root.get_meta(&"enemy_avatar"), eb)
 
 
 func track(avatar: EliteAvatar, bar: EliteBar) -> void:

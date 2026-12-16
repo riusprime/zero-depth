@@ -83,6 +83,36 @@ func _views_with(mode: String) -> Array:
 	return [views, ids]
 
 
+func test_dense_shadow_remap_preserves_winding_and_rejects_bad_indices() -> void:
+	if not ClassDB.class_exists(&"ZdCrowd"):
+		pending("Native crowd unavailable")
+		return
+	var writer := ClassDB.instantiate(&"ZdCrowd") as Object
+	var p := PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3.RIGHT * 0.001])
+	var idx := PackedInt32Array([0, 3, 1, 3, 1, 2])
+	assert_eq(writer.shadow_indices(p, idx, 0.01), PackedInt32Array([0, 1, 2]))
+	assert_eq(idx, PackedInt32Array([0, 3, 1, 3, 1, 2]))
+	var bad := PackedInt32Array([0, 3, 1, 0, 9, 2])
+	assert_eq(writer.shadow_indices(p, bad, 0.01), bad)
+	assert_eq(writer.shadow_indices(p, idx, 0.0), idx)
+
+
+func test_elite_preparation_warms_only_the_requested_shadow_mode() -> void:
+	var views := ActorViews.new()
+	add_child_autofree(views)
+	ViewPrefs.enemy_shadows = "proxy"
+	views.elites.prepare(views.enemy_tint, ActorViews.role_glow_energy)
+	for kind: int in EliteAvatar.HEIGHTS:
+		assert_true(EnemyShadows.has_proxy(kind))
+		assert_true((views.elites._spares[kind] as EliteAvatar)._fresh)
+	EnemyShadows.clear_cache()
+	ViewPrefs.enemy_shadows = "blob"
+	var blobs := ActorViews.new()
+	add_child_autofree(blobs)
+	blobs.elites.prepare(blobs.enemy_tint, ActorViews.role_glow_energy)
+	assert_eq(EnemyShadows.cached_kinds(), 0)
+
+
 func test_enemy_parts_cast_none_and_one_proxy_casts_its_shadow() -> void:
 	var made := _views_with("proxy")
 	var views: ActorViews = made[0]

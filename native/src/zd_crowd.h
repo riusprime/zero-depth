@@ -29,6 +29,8 @@ class ZdCrowd : public godot::RefCounted {
 	GDCLASS(ZdCrowd, godot::RefCounted)
 
 public:
+	godot::PackedInt32Array shadow_indices(const godot::PackedVector3Array &points,
+			const godot::PackedInt32Array &indices, double cell) const;
 	bool write_streaks(const godot::Ref<godot::MultiMesh> &mesh, int start, const godot::Basis &cam,
 			const godot::PackedVector3Array &rays, int count, const godot::Vector3 &origin,
 			double t0, double t1, const godot::Vector3 &drop0, const godot::Vector3 &drop1,

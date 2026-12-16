@@ -137,6 +137,7 @@ var _born := PackedInt32Array()
 ## Each slot's facing node, and where VatCrowd draws its body this frame (body_at; INF: hidden).
 var _facings: Array[Node3D] = []
 var _bo := PackedVector3Array()
+var _sync_size := -1
 var _bo_fresh := false  # _bo written since the last change (a sync, a slot come or gone)
 var _phys_seen := -1
 ## The native writer's inputs kept as columns, written on events instead of read off each enemy every frame: its bar
@@ -287,22 +288,14 @@ func set_interpolated(id: int, on: bool) -> void:
 	_interp[k] = 1 if on else 0
 
 
-## Its bar, dazed ring and blob show (`bar`, `dazed`, `blob`) after this sync.
-func show_parts(id: int, bar: bool, dazed: bool, blob: bool) -> void:
-	_bo_fresh = false
-	var k: int = _slot_of[id]
-	_bar_on[k] = 1 if bar else 0
-	_dazed_on[k] = 1 if dazed and _dazed_y[k] >= 0.0 else 0
-	_blob_on[k] = 1 if blob and _blob_s[k] > 0.0 else 0
-
-
 ## A batched enemy's sync (ActorViews.sync calls it): _update_actor's rules for its kinds (the facing, the avatar's
 ## sync, the bar once hurt and not rising in, the dazed ring while it recovers, the blob with the body, an egg
-## hidden), its numbers from the columns read once this sync (`cols`: facing, state, HP, max HP).
-func update(id: int, reader: WorldReader, i: int, parts: Array, cols: Array) -> void:
+## hidden), its numbers from the columns read once this sync (`cols`: facing, state, HP, max HP, eggs present, tick).
+func update(id: int, reader: WorldReader, i: int, parts: Array, cols: Array, at: Vector2) -> void:
 	var facing: Node3D = parts[0]
 	var yaw := SimPlane.yaw_of((cols[0] as PackedInt32Array)[i])
-	if yaw != parts[7]:  # Write only what changed
+	var turned: bool = yaw != parts[7]
+	if turned:
 		facing.rotation = Vector3(0, yaw, 0)
 		parts[7] = yaw
 	var state: int = (cols[1] as PackedInt32Array)[i]
@@ -311,20 +304,29 @@ func update(id: int, reader: WorldReader, i: int, parts: Array, cols: Array) -> 
 	var bar := state != WorldReader.STATE_SPAWN and hp < max_hp
 	if bar:  # Its chunk and refill (the batch scales the bar to the trail's fill)
 		views.bar_chunks.feed(id, null, clampf(float(hp) / maxf(1.0, max_hp), 0.0, 1.0))
-	var shown := reader.actor_egg_permille(i) < 0  # Still an egg: BossSignatureViews draws it
+	var shown: bool = not cols[4] or reader.actor_egg_permille(i) < 0  # Still an egg: BossSignatureViews draws it
 	if facing.visible != shown:
 		facing.visible = shown
 	var avatar: Node3D = parts[5]
 	var k: int = _slot_of[id]
 	var t_en := PerfMarks.start()
-	if _avatars_native():  # Its inputs, applied with every other batched enemy's in one call (flush_avatars)
+	if turned:
 		avatars.facing_moved(k, facing, false)
-		avatars.note_sync(k, reader, i)
+	# Re-evaluate the backend at the first row and after a mid-sync spawn.
+	if _sync_size != _ids.size():
+		_sync_size = _ids.size()
+		_avatars_native()
+	if avatars.on:
+		avatars.note_sync(k, reader, i, at, hp, max_hp, cols[5])
 	else:
 		avatar.call(&"sync", reader, i)
 	PerfMarks.add(&"actors.enemy_sync", t_en)
-	show_parts(id, bar and shown, state == WorldReader.STATE_RECOVER, shown and avatar.visible)
-	_shown[k] = 1 if shown and avatar.visible and (_roots[k] as Node3D).visible else 0
+	_bo_fresh = false
+	var body_on := shown and avatar.visible
+	_bar_on[k] = 1 if bar and shown else 0
+	_dazed_on[k] = 1 if state == WorldReader.STATE_RECOVER and _dazed_y[k] >= 0.0 else 0
+	_blob_on[k] = 1 if body_on and _blob_s[k] > 0.0 else 0
+	_shown[k] = 1 if body_on and (_roots[k] as Node3D).visible else 0
 	if _held.has(id):
 		BatchHeld.follow(_held[id])
 		VariantLooks.show_crust(_roots[k], reader, i)  # The Rubble Warden's (a node with none is left alone)
@@ -351,6 +353,7 @@ func show_rings(id: int, on: bool) -> void:
 
 ## The end of the views' sync: the batched avatars' syncs noted this sync, applied natively in one call.
 func flush_avatars() -> void:
+	_sync_size = -1
 	if _avatars_native():
 		avatars.flush(_crowd, avatars.frame_columns(_x1, _y1, _z1))
 		for id: int in _held:  # The parts as the sync left them (a batch made this sync steps next frame)

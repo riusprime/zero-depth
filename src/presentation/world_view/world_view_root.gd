@@ -292,6 +292,7 @@ var syncs := 0
 var empty_cull := EmptyDrawCull.new()
 ## The particles under the view cast no shadow (ParticleShadowOff).
 var particle_shadows := ParticleShadowOff.new()
+var _boss_views_live := false
 var _half_synced := {}
 ## The sim tick of the last sync, so the hero-effects budget moves by the ticks that really passed (-1: none yet).
 var _budget_tick := -1
@@ -753,30 +754,35 @@ func sync() -> void:
 	_sync_view(&"boss_shields", boss_shields)
 	_sync_view(&"spikes", spikes)  # v0.8.0 AV
 	_sync_view(&"signatures", signatures)  # v0.8.0 BS1
-	_sync_view(&"great_javelin", great_javelin)  # v0.11.0 F9
-	_sync_view(&"tides", tides)  # v0.9.0 NB1
-	_sync_view(&"tide_waves", tide_waves)  # v0.9.5 BH4
-	_sync_view(&"tide_dance", tide_dance)
-	_sync_view(&"maelstrom", maelstrom)
-	_sync_view(&"fallen_remembered", fallen_remembered)
-	_sync_view(&"twins", twins)  # v0.9.0 NB2
-	_sync_view(&"warden_wards", warden_wards)
-	_sync_view(&"warden_blades", warden_blades)
-	_sync_view(&"charge_bursts", charge_bursts)
-	_sync_view(&"siege_field", siege_field)
-	_sync_view(&"siege_cart", siege_cart)
-	_sync_view(&"boss_vulnerable", boss_vulnerable)
-	_sync_view(&"forge_plate", forge_plate)
-	_sync_view(&"forge_slag", forge_slag)
-	_sync_view(&"forge_hero", forge_hero)
-	_sync_view(&"war_banner", war_banner)
-	_sync_view(&"duel_cage", duel_cage)
-	_sync_view(&"lens_feed", lens_feed)
-	_sync_view(&"lens_lattice", lens_lattice)
-	_sync_view(&"judges", judges)  # v0.9.0 NB3
-	_sync_view(&"judge_time", judge_time)
-	_sync_view(&"judge_rewind", judge_rewind)
-	_sync_view(&"shades", shades)  # v0.9.0 NB4
+	# Prime once, then wait for the first boss. Stay awake through despawn
+	# so delayed hits, hazards, fades and final-arena echoes can finish.
+	if not _boss_views_live:
+		_boss_views_live = reader.final_fight() or reader.any_boss()
+	if syncs == 1 or _boss_views_live:
+		_sync_view(&"great_javelin", great_javelin)  # v0.11.0 F9
+		_sync_view(&"tides", tides)  # v0.9.0 NB1
+		_sync_view(&"tide_waves", tide_waves)  # v0.9.5 BH4
+		_sync_view(&"tide_dance", tide_dance)
+		_sync_view(&"maelstrom", maelstrom)
+		_sync_view(&"fallen_remembered", fallen_remembered)
+		_sync_view(&"twins", twins)  # v0.9.0 NB2
+		_sync_view(&"warden_wards", warden_wards)
+		_sync_view(&"warden_blades", warden_blades)
+		_sync_view(&"charge_bursts", charge_bursts)
+		_sync_view(&"siege_field", siege_field)
+		_sync_view(&"siege_cart", siege_cart)
+		_sync_view(&"boss_vulnerable", boss_vulnerable)
+		_sync_view(&"forge_plate", forge_plate)
+		_sync_view(&"forge_slag", forge_slag)
+		_sync_view(&"forge_hero", forge_hero)
+		_sync_view(&"war_banner", war_banner)
+		_sync_view(&"duel_cage", duel_cage)
+		_sync_view(&"lens_feed", lens_feed)
+		_sync_view(&"lens_lattice", lens_lattice)
+		_sync_view(&"judges", judges)  # v0.9.0 NB3
+		_sync_view(&"judge_time", judge_time)
+		_sync_view(&"judge_rewind", judge_rewind)
+		_sync_view(&"shades", shades)  # v0.9.0 NB4
 
 	_sync_view(&"strikes", strikes)  # v0.8.0 AV part 2
 	_sync_view(&"final_views", final_views)  # v0.8.0 FB1

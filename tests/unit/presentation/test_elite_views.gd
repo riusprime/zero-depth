@@ -80,7 +80,7 @@ func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
 		var prepared: EliteAvatar = views.elites._spares[kind]
 		var root := views._make_actor(kind, false, 0.8)
 		views.add_child(root)
-		views._add_elite_bar(root, "Elite")
+		views.elites.add_bar(root, "Elite")
 		var avatar: EliteAvatar = root.get_meta(&"enemy_avatar")
 		assert_same(avatar, prepared)
 		assert_false(avatar.is_processing())
