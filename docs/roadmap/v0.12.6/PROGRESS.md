@@ -2,7 +2,7 @@
 
 ## Where we are
 
-Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16) and the [latest comparisons](#shared-rendering-and-animated-effects).
+Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16) and the [latest comparisons](#enemy-rendering-damage-numbers-and-statuses).
 
 ## Measurement notes
 
@@ -305,3 +305,59 @@ Separate rendered comparisons used identical, stationary arrangements. The 20 el
 The targeted headless run passed 548 tests across 56 scripts with 56,028 assertions. Godot reported 283 ObjectDB instances and one resource at exit. GUT reported five UI orphans in the status tests. The rendered probes still report shutdown cleanup errors. An earlier Starfall sample taken while the new script was being renamed failed to load PackFx. It is excluded from all results.
 
 After moving the interpolation reset to follow projectile placement, a final run passed 73 tests in 11 scripts, including end-to-end heat, elite, attack and gun pool scenarios. This run overlaps the larger set. Godot reported 1,310 ObjectDB instances and three resources at shutdown. Formatting and lint passed on all 14 changed GDScript files.
+
+## Enemy rendering, damage numbers and statuses
+
+The comparison starts from the shared rendering pass committed as `95c05d42`. Night Rocks has a fresh baseline. The other four baselines are the final runs in the preceding section, recorded before that commit. All five use the same fixed-input probe flags and machine as above. The additional fight uses the following arguments.
+
+```sh
+--biome=night_rocks --enemies=60 --secs=8 --warm=3 --cards=gun_twin:3,split_shot:3,gun_rapid_fire:1,venom_core:3
+```
+
+### What changed
+
+- Contact discs have straight sides without intermediate rows. Target rings and daze markers retain 64 steps around the silhouette and use eight segments around the flattened tube. Both individual and batched actors use these meshes.
+- Elite poses apply the final body offset and rotation once, without resetting every joint to rest. Wounded elites keep the ordinary health bar hidden. Actors skip redundant position, processing and interpolation writes.
+- The room prepares a shared digit atlas from the engine font and draws outlines and fills in two passes. Up to four digits share an instance. A long integer can use several instances. Numbers retain their pool of 40, colours, crit motion, reduced motion and lifetimes. Standalone views, unsupported fonts and custom sizes can use Label3D.
+- Status icons reuse their layout until counts, the anchor, camera direction or relative orientation change. The effect layer keeps animating between layout changes. Damage numbers and timed status effects sleep while empty.
+
+### Fixed fights
+
+Draw calls and primitives are means of the once-per-second samples across passes. Frame times use all measured frames. These are short paired runs, so small changes in FPS can reflect run-to-run variation.
+
+| Fight | Draw calls | Primitives (M) | Mean ms | P95 ms | P99 ms | Avg FPS | Frames over 16.67 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Night Rocks, Double Fire + Venom, 60 | 794 → 770 | 1.830 → 1.590 | 19.051 → 17.915 | 22.338 → 20.443 | 25.535 → 23.151 | 52.5 → 55.8 | 438 → 370 |
+| Starfall, stacked Seekers, 60 | 875 → 810 | 2.243 → 2.034 | 22.137 → 21.352 | 25.869 → 25.704 | 29.434 → 32.133 | 45.2 → 46.8 | 600 → 595 |
+| Red Canyon, Wisps, 60 | 589 → 569 | 1.659 → 1.455 | 16.512 → 15.784 | 20.502 → 19.077 | 27.868 → 23.350 | 60.6 → 63.4 | 134 → 110 |
+| Frozen Shore, Double Fire, 42 | 460 → 445 | 1.118 → 0.976 | 13.027 → 13.354 | 16.153 → 16.004 | 16.861 → 19.033 | 76.8 → 74.9 | 7 → 8 |
+| Ruins, Laser, 42 | 434 → 449 | 1.214 → 1.162 | 11.385 → 13.740 | 13.610 → 16.508 | 14.753 → 18.740 | 87.8 → 72.8 | 0 → 16 |
+
+All five comparisons matched on simulation hash, final tick, frame count, player shot means and peaks and PackFx spawn and reuse totals. The three follow-up runs matched those checks too.
+
+- Night Rocks spent 10.865 ms in node processing, down from 11.205 ms. The interval after processing fell from 1.503 to 1.117 ms, and the draw interval from 3.958 to 3.678 ms.
+- Starfall repeated at 46.3 FPS with 806 sampled calls and 29.527 ms P99. The first run's 32.133 ms P99 did not repeat. The two runs spent 11.686 and 11.826 ms in node processing against 11.409 ms previously. Savings came mostly after processing and during submission. This fight is still about 4.7–5.0 ms above budget on average.
+- Frozen Shore repeated at 69.2 FPS with 456 sampled calls and 24.215 ms P99. Ruins repeated at 79.8 FPS with 458 sampled calls and 17.963 ms P99. Both were slower than the previous pass. Wall-clock sampling visits different points in a fight when frame rate changes.
+
+### Draw calls across the entire fight
+
+The probe now reports `draw_calls_avg` and `primitives_avg` for every measured frame. The old one-second samples remain available for the expensive particle and object counts. A fresh comparison ran the previous presentation code at `95c05d42` and the revised code separately with the updated probe. Each process alternated Ruins Laser and Frozen Shore Double Fire twice with the same cards, 42 enemies, two seconds of warm-up and 360 measured frames per fight. A local wrapper switched only the cards by biome.
+
+| Fight | Mean calls | Mean primitives | Mean ms | P99 ms | Avg FPS | Frames over 16.67 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Laser 1 | 450.48 → 450.48 | 1,312,388 → 1,164,660 | 11.455 → 12.652 | 15.226 → 18.163 | 87.3 → 79.0 | 1 → 13 |
+| Double Fire 1 | 454.66 → 442.81 | 1,150,489 → 1,007,194 | 13.250 → 12.580 | 17.613 → 16.485 | 75.5 → 79.5 | 10 → 2 |
+| Laser 2 | 450.48 → 450.48 | 1,312,394 → 1,164,660 | 11.731 → 12.003 | 15.241 → 16.440 | 85.2 → 83.3 | 1 → 2 |
+| Double Fire 2 | 454.66 → 442.81 | 1,150,489 → 1,007,194 | 13.112 → 12.751 | 19.079 → 16.505 | 76.3 → 78.4 | 8 → 3 |
+
+All four pairs matched on the same simulation and pool checks. Double Fire improved on both fresh comparisons. Laser still regressed despite 11% fewer primitives and slightly lower GPU time. Its node processing rose from 6.641 to 7.333 ms and from 6.598 to 6.722 ms. Physics and draw timings varied too. The data do not isolate a cause. Profile CPU callbacks during beam combat and the remaining animated body meshes before drawing conclusions about general frame rate. The 60 FPS floor remains open.
+
+### Visual checks
+
+- A fixed layout of 35 sets of discs, rings and daze markers fell from 313,600 to 80,640 triangles with 19 calls in both cases. In a 1920 × 1080 capture, 52 pixels changed.
+- Twelve damage numbers fell from 24 draw calls to two. The stationary comparison covered normal, critical, double critical and weakness hits. Glyph edges differ slightly. The batch shares one transparent sorting bound, so overlapping labels and translucent effects still need a moving-camera play check.
+- An intermediate version submitting one instance per digit reduced Night Rocks to 769 calls but measured 19.115 ms per frame against 19.051 ms initially. The final pass includes both grouped digits and the marker geometry change. The fight alone cannot attribute the difference to one optimization.
+
+### Regression checks
+
+The final targeted run passed 218 tests in 29 scripts with 33,258 assertions. It covered the damage pool, idle views, badges, actor visibility, packs, native fixtures, replay checkpoints and end-to-end elite, heat, attack and gun pool fights. Formatting and lint passed on all 11 changed scripts. GUT reported five UI orphans and two numeric comparison warnings. Godot reported 1,318 ObjectDB instances and three resources at exit. The rendered probes also report shutdown cleanup errors. The full CI suite was outside this local check.

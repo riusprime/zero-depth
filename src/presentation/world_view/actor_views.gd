@@ -194,7 +194,8 @@ func sync(reader: WorldReader) -> void:
 				var t_tb := PerfMarks.start()
 				_start_from_tick_before(node, latched.actor_pos_before(i))
 				PerfMarks.add(&"actors.tick_before", t_tb)
-			node.position = pos  # Written once
+			if node.position != pos:
+				node.position = pos
 			_update_actor(node, reader, i, parts)
 			VariantLooks.show_crust(node, reader, i)  # v0.11.0 O13a
 		PerfMarks.add(&"actors.update", t_up)
@@ -282,16 +283,14 @@ func _animate_if_seen(
 	else:
 		on = (pos - hero).length() <= ANIMATE_RADIUS_M
 	var first := not _anim_on.has(id)
-	if batched and not first and was == on:
+	if not first and was == on:
 		return
 	_anim_on[id] = on
 	if batched:  # (the batch steps it: its own switch and the native rows')
 		batch.set_processing(id, on)
-	else:
-		avatar.set_process(on)
-	if batched and (first or on != was):
 		batch.set_interpolated(id, on)
-	elif first or on != was:  # Physics interpolation only where it could show
+	else:  # Physics interpolation only where it could show
+		avatar.set_process(on)
 		node.physics_interpolation_mode = (
 			Node.PHYSICS_INTERPOLATION_MODE_INHERIT if on else Node.PHYSICS_INTERPOLATION_MODE_OFF
 		)
@@ -531,13 +530,16 @@ func _update_actor(node: Node3D, reader: WorldReader, i: int, parts: Array = [])
 	var hp := reader.actor_hp(i)
 	var max_hp := reader.actor_max_hp(i)
 	var hero := reader.actor_team(i) == 0
-	var show_bar: bool = not spawning and not parts[6] and (hp < max_hp or hero)
+	var show_bar: bool = (
+		parts[2] == null and not spawning and not parts[6] and (hp < max_hp or hero)
+	)
 	if bar.visible != show_bar:
 		bar.visible = show_bar
 	if parts[2] != null:  # The elite's bar shows while it is out (gone while it has vanished)
-		bar.visible = false
 		var eb := parts[2] as EliteBar
-		eb.visible = not spawning and not reader.elite_vanished(i)
+		var show_elite := not spawning and not reader.elite_vanished(i)
+		if eb.visible != show_elite:
+			eb.visible = show_elite
 		eb.set_fraction(float(hp) / maxf(1.0, max_hp))
 	if bar.visible:  # Its chunk and refill (BarChunks scales the bar to the trail's fill)
 		var frac := clampf(float(hp) / maxf(1.0, max_hp), 0.0, 1.0)

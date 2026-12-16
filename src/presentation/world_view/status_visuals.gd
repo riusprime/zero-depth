@@ -31,6 +31,7 @@ const EMBERS := 3
 const DRIPS := 3
 const CRYSTALS := 4
 const FX_FRAMES := 16
+const EMPTY_VIEW := {}
 ## The ring radii the payoffs draw (m), their meshes made by prepare(); and the fading pieces it pools (a
 ## starting value: a discharge's bolt and its ring).
 const RING_RADII: Array[float] = [0.8, 0.9, 1.0, SPLASH_RADIUS_M, 1.6]
@@ -93,11 +94,7 @@ var _idle_fx: Array[MeshInstance3D] = []
 var _on := {}
 ## Payoffs drawn by the vfx layer: [kind, at (Vector3), radius, start tick, life, seed, to (Array of Vector3)].
 var _shots: Array = []
-## The per-tick Dictionaries kept and refilled instead of built every tick: the actors alive with a
-## status, each one's _on entry by id ({on, r, node, top}, its "on" swapped with the scratch), and the scratch a
-## status-free enemy is read into (left empty, nothing kept for it).
-var _alive := {}
-var _entries := {}
+## Swap with the previous stack counts only when the actor's status changes.
 var _scratch := {}
 
 
@@ -123,6 +120,10 @@ func use_vfx(layer: VfxLayer) -> void:
 	layer.drawers.append(_draw_vfx)
 
 
+func _ready() -> void:
+	set_process(not _fx.is_empty())
+
+
 func sync(reader: WorldReader) -> void:
 	# It may sync every other tick, so the animation clock counts ticks, not syncs.
 	var tick := reader.tick()
@@ -134,14 +135,13 @@ func sync(reader: WorldReader) -> void:
 	# columns mark (one bulk read, not a status check and an anchor lookup per actor).
 	var shown := reader.status_indices()
 	_on.clear()
-	if shown.is_empty() and _views.is_empty() and _entries.is_empty():
+	if shown.is_empty() and _views.is_empty():
 		_sync_payoffs(reader)  # Nothing on any actor, before or now
 		return
 	worked += 1
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam != null:
 		_right = cam.global_transform.basis.x
-	_alive.clear()
 	for i in shown:
 		var id := reader.actor_id(i)
 		var node := actors.anchor_node(id)  # (a batched enemy's anchor in the tree)
@@ -151,28 +151,39 @@ func sync(reader: WorldReader) -> void:
 		_statuses(reader, i, _scratch)
 		if _scratch.is_empty():
 			continue
-		_alive[id] = true
-		var v: Dictionary = _views.get(id, {})
-		if v.is_empty() or not is_instance_valid(v["root"]):
-			v = _build(node, reader.actor_radius(i))
+		var r := reader.actor_radius(i)
+		var v: Dictionary = _views.get(id, EMPTY_VIEW)
+		if v.is_empty() or not is_instance_valid(v["root"]) or v["node"] != node:
+			if not v.is_empty() and is_instance_valid(v["root"]):
+				(v["root"] as Node3D).queue_free()
+			v = _build(node, r)
+			v["node"] = node
+			v["top"] = maxf(0.5, float(v["bar_y"]) - 0.4)
+			v["on"] = {}
 			_views[id] = v
-		var entry: Dictionary = _entries.get(id, {})
-		if entry.is_empty():
-			entry = {"on": {}}
-			_entries[id] = entry
-		var on: Dictionary = _scratch
-		_scratch = entry["on"]
-		entry["on"] = on
-		_update(v, on, reader.actor_radius(i))
-		entry["r"] = reader.actor_radius(i)
-		entry["node"] = node
-		entry["top"] = maxf(0.5, float(v["bar_y"]) - 0.4)
-		_on[id] = entry
-	for id in _entries.keys():
-		if not _alive.has(id):
-			_entries.erase(id)
+		var changed: bool = _scratch != v["on"]
+		if changed:
+			var previous: Dictionary = v["on"]
+			v["on"] = _scratch
+			_scratch = previous
+		# The effects layer still draws on every frame. Rebuild the badge row
+		# only when its input or the camera relative to the actor has changed.
+		var basis := node.global_basis if node.is_inside_tree() else Basis.IDENTITY
+		if (
+			vfx == null
+			or changed
+			or v.get("right") != _right
+			or v.get("basis") != basis
+			or v.get("layer") != vfx
+		):
+			_update(v, v["on"], r)
+			v["right"] = _right
+			v["basis"] = basis
+			v["layer"] = vfx
+		v["r"] = r
+		_on[id] = v
 	for id in _views.keys():
-		if not _alive.has(id):
+		if not _on.has(id):
 			var v: Dictionary = _views[id]
 			if is_instance_valid(v["root"]):
 				(v["root"] as Node3D).queue_free()
@@ -185,24 +196,27 @@ func sync(reader: WorldReader) -> void:
 func _statuses(reader: WorldReader, i: int, out: Dictionary) -> Dictionary:
 	if i == 0:
 		return out
-	if not reader.any_status(i):
-		return out
-	if reader.burn_stacks(i) > 0:
-		out[&"burn"] = reader.burn_stacks(i)
+	var burn := reader.burn_stacks(i)
+	if burn > 0:
+		out[&"burn"] = burn
 		if _plus_fire:
 			out[&"plus_fire"] = 1  # Heat sync
-	if reader.shock_stacks(i) > 0:
-		out[&"shock"] = reader.shock_stacks(i)
-	if reader.bleed_stacks(i) > 0:
-		out[&"bleed"] = reader.bleed_stacks(i)
-	if reader.frost_stacks(i) > 0:
-		out[&"frost"] = reader.frost_stacks(i)
+	var shock := reader.shock_stacks(i)
+	if shock > 0:
+		out[&"shock"] = shock
+	var bleed := reader.bleed_stacks(i)
+	if bleed > 0:
+		out[&"bleed"] = bleed
+	var frost := reader.frost_stacks(i)
+	if frost > 0:
+		out[&"frost"] = frost
 	if reader.actor_frozen(i):
 		out[&"frozen"] = 1
 		if _plus_frost:
 			out[&"plus_frost"] = 1  # Shatter
-	if reader.poison_stacks(i) > 0:
-		out[&"poison"] = reader.poison_stacks(i)
+	var poison := reader.poison_stacks(i)
+	if poison > 0:
+		out[&"poison"] = poison
 	return out
 
 
@@ -587,6 +601,7 @@ func _ring(at: Vector2, radius: float, c: Color) -> void:
 func _add_fx(n: MeshInstance3D, c: Color, a: float, grow: float) -> void:
 	var m := n.material_override as StandardMaterial3D
 	m.albedo_color = Color(c, a)
+	set_process(true)
 	_fx.append([n, m, FX_FRAMES, a, grow])
 
 
@@ -674,6 +689,8 @@ func _process(_delta: float) -> void:
 			_idle_fx.append(done)
 			remove_child(done)  # (idle outside the tree)
 			_fx.remove_at(k)
+	if _fx.is_empty():
+		set_process(false)
 
 
 # --- Building blocks ------------------------------------------------------------------------------------------

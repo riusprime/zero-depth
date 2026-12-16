@@ -109,6 +109,7 @@ func _disc(r: float) -> CylinderMesh:
 		disc.top_radius = r
 		disc.bottom_radius = r
 		disc.height = 0.01
+		disc.rings = 0  # Straight sides need no intermediate rows.
 		_meshes[key] = disc
 	return _meshes[key]
 
@@ -119,6 +120,9 @@ func _torus(inner: float, outer: float) -> TorusMesh:
 		var torus := TorusMesh.new()
 		torus.inner_radius = inner
 		torus.outer_radius = outer
+		# Keep the 64 steps around the silhouette. The tube is compressed
+		# vertically to 8 or 15 percent and uses an unshaded material.
+		torus.ring_segments = 8
 		_meshes[key] = torus
 	return _meshes[key]
 

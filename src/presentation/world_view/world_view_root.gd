@@ -482,6 +482,7 @@ func _setup_views(palette: Dictionary) -> void:
 	add_child(arenas)  # v0.5.5 AR
 	arenas.setup(reader)
 	add_child(damage_numbers)
+	damage_numbers.prepare()
 	add_child(horde_fx)  # v0.4.0 EN
 	add_child(variant_fx)  # v0.11.0 O13a
 	add_child(hazards)  # v0.11.0 F8

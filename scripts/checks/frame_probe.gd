@@ -107,6 +107,8 @@ var _frames := PackedFloat64Array()
 var _cpu := 0.0
 var _gpu := 0.0
 var _rs_n := 0
+var _draw_sum := 0.0
+var _primitive_sum := 0.0
 var _samples: Array = []
 var _held := ""
 var _out: PackedStringArray = []
@@ -254,6 +256,10 @@ func _process(delta: float) -> bool:
 			_cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp)
 			_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 			_rs_n += 1
+			# Wall-clock samples can land on different volleys in fixed runs.
+			# Average the two cheap counters over exactly the measured frames.
+			_draw_sum += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			_primitive_sum += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 			if now >= _next_sample_us:
 				_next_sample_us = now + 1000000
 				_samples.append(_sample())
@@ -345,6 +351,8 @@ func _begin_measure(now: int) -> void:
 	_cpu = 0.0
 	_gpu = 0.0
 	_rs_n = 0
+	_draw_sum = 0.0
+	_primitive_sum = 0.0
 	_bk.clear()
 	_fx_rows.clear()
 	PerfMarks.clear()
@@ -586,15 +594,11 @@ func _finish_biome() -> void:
 	for budget: float in [8.33, 11.11, 16.67, 33.33]:
 		var misses := n - sorted.bsearch(budget, false)
 		lines.append("over_%.2fms=%d (%.2f %%)" % [budget, misses, 100.0 * misses / maxf(n, 1)])
-	(
-		lines
-		. append(
-			(
-				"render_cpu_ms_avg=%.3f  render_gpu_ms_avg=%.3f  (RenderingServer viewport measured time)"
-				% [_cpu / maxf(_rs_n, 1), _gpu / maxf(_rs_n, 1)]
-			)
-		)
-	)
+	var samples := maxf(_rs_n, 1)
+	var timing := "render_cpu_ms_avg=%.3f  render_gpu_ms_avg=%.3f  (RenderingServer viewport measured time)"
+	var geometry := "draw_calls_avg=%.2f  primitives_avg=%.0f  (all measured frames, all passes)"
+	lines.append(timing % [_cpu / samples, _gpu / samples])
+	lines.append(geometry % [_draw_sum / samples, _primitive_sum / samples])
 	var pack: PackFx = _main.view.pack_fx  # v0.10.0 VX0
 	if pack != null:
 		lines.append(

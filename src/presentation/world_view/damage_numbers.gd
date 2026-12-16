@@ -2,7 +2,7 @@ class_name DamageNumbers
 extends Node3D
 ## Damage numbers: every direct hit the player lands on an enemy shows its damage from where it
 ## landed: a small white number, or for a crit (TAG_CRIT) a bigger yellow one. Read from the event log (DAMAGE events
-## the player owns; damage over time stays quiet). Pooled Label3Ds, the oldest reused once POOL are in the air, so a
+## the player owns; damage over time stays quiet). Pooled numbers, the oldest reused once POOL are in the air, so a
 ## crowd never allocates per hit (that is the rule for rapid hits: no merging, the oldest gives way). Nothing here
 ## changes an outcome.
 ## v0.8.0 GF2 (owner O21: "a little bit bigger, just a bit, and they should come out like they are thrown from the
@@ -56,7 +56,16 @@ const CRIT_SHAKE_S := 0.22
 const CRIT_SHAKE_M := 0.05
 const CRIT_VANISH := 0.3
 
-var _labels: Array[Label3D] = []
+const DamageDigits := preload("res://src/presentation/world_view/damage_digits.gd")
+const STYLES := {
+	SIZE: EDGE_SIZE,
+	CRIT_SIZE: EDGE_SIZE,
+	WEAK_TO_SIZE: EDGE_SIZE,
+	RESISTED_SIZE: EDGE_SIZE,
+	DOUBLE_CRIT_SIZE: DOUBLE_CRIT_EDGE_SIZE
+}
+var _batch: DamageDigits
+var _labels: Array = []  # DamageDigits.Number, or Label3D on the fallback path
 ## Per label: seconds left, start position, crit, the throw (sideways in metres along the screen, peak height).
 var _left := PackedFloat32Array()
 var _from: Array[Vector3] = []
@@ -76,6 +85,20 @@ var _right := Vector3(cos(deg_to_rad(IsoRig.YAW_DEG)), 0.0, -sin(deg_to_rad(IsoR
 func _init() -> void:
 	name = "DamageNumbers"
 	_rng.seed = 21
+
+
+func _ready() -> void:
+	set_process(showing() > 0)
+
+
+## WorldViewRoot prepares the atlas under the load cover. Unsupported fonts
+## and standalone views keep their ordinary labels.
+func prepare() -> void:
+	if _batch != null or not _labels.is_empty():
+		return
+	var batch := DamageDigits.new()
+	if batch.setup(self, STYLES, POOL):
+		_batch = batch
 
 
 func sync(reader: WorldReader) -> void:
@@ -124,17 +147,9 @@ static func matchup_look(tags: int, crit: bool) -> Array:
 func show_number(
 	at: Vector2, amount: int, crit: bool, tint := Color(0, 0, 0, 0), size := 0, double := false
 ) -> void:
-	var l: Label3D
+	set_process(true)
 	if _labels.size() < POOL:
-		l = Label3D.new()
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.no_depth_test = true
-		l.fixed_size = false
-		l.pixel_size = 0.005
-		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		add_child(l)
-		_labels.append(l)
+		_labels.append(null)
 		_left.append(0.0)
 		_from.append(Vector3.ZERO)
 		_crit.append(false)
@@ -143,11 +158,27 @@ func show_number(
 	else:
 		_next = (_next + 1) % POOL
 	var k := _next
-	l = _labels[k]
+	var px := size if size > 0 else (CRIT_SIZE if crit else SIZE)
+	var edge := DOUBLE_CRIT_EDGE_SIZE if double else EDGE_SIZE
+	var l: Variant = _labels[k]
+	if _batch != null and amount >= 0 and STYLES.get(px) == edge:
+		if l == null:
+			l = DamageDigits.Number.new()
+			_labels[k] = l
+	elif not l is Label3D:
+		# Retain a pooled label for custom sizes or signed text in this slot.
+		l = Label3D.new()
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.pixel_size = 0.005
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(l)
+		_labels[k] = l
 	l.text = str(amount)
-	l.outline_size = DOUBLE_CRIT_EDGE_SIZE if double else EDGE_SIZE  # Per number (pooled)
+	l.outline_size = edge  # Per number (pooled)
 	l.outline_modulate = DOUBLE_CRIT_EDGE if double else EDGE_COLOR
-	l.font_size = size if size > 0 else (CRIT_SIZE if crit else SIZE)
+	l.font_size = px
 	l.modulate = tint if tint.a > 0.0 else (CRIT_COLOR if crit else COLOR)
 	_from[k] = SimPlane.to_3d(at, 1.3 if crit else 1.1)
 	_crit[k] = crit
@@ -160,6 +191,8 @@ func show_number(
 	l.position = _from[k]
 	l.scale = Vector3.ONE * (1.0 + CRIT_POP if crit else 1.0)
 	l.visible = true
+	if l is DamageDigits.Number:
+		_batch.layout(l)
 
 
 # --- Reads (tests) ------------------------------------------------------------------------------------------
@@ -180,14 +213,20 @@ func shown() -> Array:
 
 
 func _process(delta: float) -> void:
+	var active := false
+	if _batch != null:
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if cam != null:
+			_batch.axes = cam.global_basis
 	for k in _labels.size():
-		var l := _labels[k]
+		var l: Variant = _labels[k]
 		if not l.visible:
 			continue
 		_left[k] -= delta
 		if _left[k] <= 0.0:
 			l.visible = false
 			continue
+		active = true
 		var life := CRIT_LIFE_S if _crit[k] else LIFE_S
 		var t := 1.0 - _left[k] / life
 		var o := offset(t, _crit[k], _throw[k], ViewPrefs.reduced_motion)
@@ -200,8 +239,15 @@ func _process(delta: float) -> void:
 				* fall
 			)
 		l.position = _from[k] + _right * o.x + Vector3(0, o.y, 0) + shake
-		l.scale = Vector3.ONE * size_at(t, _crit[k])
+		if _crit[k]:
+			l.scale = Vector3.ONE * size_at(t, true)
 		l.modulate.a = alpha_at(t, _crit[k]) * (1.0 if _crit[k] else 0.92)
+		if l is DamageDigits.Number:
+			_batch.put(l)
+	if _batch != null:
+		_batch.finish()
+	if not active:
+		set_process(false)
 
 
 ## Where a number is at t (0..1) through its life, from where it spawned: x along the screen's right, y up (m).

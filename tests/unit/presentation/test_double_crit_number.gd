@@ -39,3 +39,42 @@ func test_a_double_crit_number_is_bigger_ice_white_with_a_thin_ink_edge() -> voi
 	assert_eq(double.modulate, Color("#CFE4FF"))
 	assert_eq(double.outline_modulate, Color("#0E131C"))
 	assert_lt(double.outline_size, crit.outline_size, "a thin edge")
+
+
+func test_batched_digits_follow_the_label_pool_through_reuse_and_expiry() -> void:
+	var n := _numbers()
+	n.prepare()
+	assert_not_null(n._batch)
+	if n._batch == null:
+		return
+	var reference := _numbers()
+	for i in DamageNumbers.POOL + 3:
+		for view in [n, reference]:
+			view.show_number(Vector2(i, 0), i + 1, i % 2 == 0)
+	for view in [n, reference]:
+		view._process(0.1)
+	assert_eq(n.shown(), reference.shown())
+	assert_eq(n.get_child_count(), 1, "two passes share a single batch")
+	assert_eq(n._batch.instances.visible_instance_count, 40, "4 through 43")
+	for k in DamageNumbers.POOL:
+		assert_eq(n.label_at(k)[0].position, reference.label_at(k)[0].position)
+		assert_eq(n.label_at(k)[0].modulate, reference.label_at(k)[0].modulate)
+	n._process(1.0)
+	assert_eq(n.showing(), 0)
+	assert_false(n.is_processing())
+	assert_eq(n._batch.instances.visible_instance_count, 0)
+	n.show_number(
+		Vector2.ZERO,
+		105047031,
+		true,
+		DamageNumbers.DOUBLE_CRIT_COLOR,
+		DamageNumbers.DOUBLE_CRIT_SIZE,
+		true
+	)
+	n._process(0.1)
+	assert_eq(n._batch.instances.visible_instance_count, 3)
+	assert_true(n.is_processing())
+	n.show_number(Vector2.ZERO, -3, false, Color.WHITE, 44)
+	n._process(0.1)
+	assert_eq(n.shown()[1], ["-3", false, 44])
+	assert_eq(n._batch.instances.visible_instance_count, 3)

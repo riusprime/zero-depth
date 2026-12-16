@@ -93,12 +93,15 @@ func test_an_elite_gets_its_framed_bar_with_its_name() -> void:
 	views.sync(reader)
 	assert_true(bar.visible, "shown once it is out, before any hit")
 	assert_false((node.get_meta(&"bar") as Node3D).visible, "the small bar never shows for it")
+	var ordinary := node.get_meta(&"bar") as Node3D
+	watch_signals(ordinary)
 	var i := w.actors.index_of(id)
 	var p := w.actors.pos(i)
 	Damage.hit(
 		w, i, w.actors.max_hp[i] / 2, w.actors.ids[0], w.actors.ids[0], w.take_root(), 0, p, p
 	)
 	views.sync(reader)
+	assert_signal_not_emitted(ordinary, "visibility_changed")
 	assert_almost_eq(bar.fraction(), 0.5, 0.01, "half its HP")
 	assert_almost_eq(bar.chunk_fraction(), 1.0, 0.01, "the chunk holds where the hit took it")
 	bar._process(1.0)
