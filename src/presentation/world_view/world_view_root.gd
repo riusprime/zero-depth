@@ -314,6 +314,10 @@ static func prebuild(budget_ms: float) -> bool:
 	for script: GDScript in parts:
 		if _made.has(script):
 			continue
+		if script == BossStrikeViews:
+			var deadline := from + maxi(1, roundi(budget_ms * 1000))
+			if not GroundSlamViews.warm_slots(BossStrikeViews.SLAM_SLOTS, deadline):
+				return false
 		_made[script] = script.new()
 		if (Time.get_ticks_usec() - from) / 1000.0 >= budget_ms:
 			return _made.size() == parts.size()

@@ -57,6 +57,7 @@ const KIND_DUST := 2
 
 static var _rock_mesh: ArrayMesh
 static var _flash_mesh: ArrayMesh
+static var _slot_meshes: Array[ArrayMesh] = []
 
 ## The floor's colour and the darker stone under it (floor_palette).
 var stone := STONE
@@ -99,10 +100,11 @@ func _init(slots := SLOTS) -> void:
 	_node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_node.extra_cull_margin = 16384.0  # the pieces of every slam anywhere in the room
 	add_child(_node)
+	warm_slots(_slots, 0)
 	for k in _slots:
 		var mi := MeshInstance3D.new()
 		mi.name = "Cracks%d" % k
-		mi.mesh = crack_mesh(k * 131 + 7)
+		mi.mesh = _slot_meshes[k]
 		var cm := StandardMaterial3D.new()
 		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -598,6 +600,16 @@ static func flash_mesh() -> ArrayMesh:
 	_flash_mesh = ArrayMesh.new()
 	_flash_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return _flash_mesh
+
+
+## Geometry depends only on the slot. Palette, visibility and transforms live on
+## each view. A covered load can yield between the individual fracture meshes.
+static func warm_slots(count: int, deadline_us: int) -> bool:
+	while _slot_meshes.size() < count:
+		_slot_meshes.append(crack_mesh(_slot_meshes.size() * 131 + 7))
+		if deadline_us and Time.get_ticks_usec() >= deadline_us:
+			return false
+	return true
 
 
 ## The fractured floor, made for MADE_FOR_M (scaled per slam): a dark, ragged crater and jagged cracks branching out

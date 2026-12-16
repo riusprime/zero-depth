@@ -317,8 +317,7 @@ static func pack(c: Color) -> float:
 
 ## An owner texture by id (VfxCore.DIR for the fx_ ones, KIT_DIR for the surfaces), or null.
 static func texture(id: String) -> Texture2D:
-	var path := tex_path(id)
-	return load(path) if ResourceLoader.exists(path) else null
+	return FxTextures.texture_at(tex_path(id))
 
 
 static func tex_path(id: String) -> String:
