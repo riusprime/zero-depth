@@ -1,11 +1,11 @@
 extends GutTest
-## The synthesised sounds (v0.3.0 AU): assets/audio/manifest.json lists every file with its id, path, sha256 and the
+## The mixed sounds (v0.3.0 AU): assets/audio/manifest.json lists every file with its id, path, sha256 and the
 ## generator version, and the files on disk match it both ways; durations are sane; every cue has its file and
 ## every file a cue; every biome has a loop; every caption key has en and es. Regenerate with
 ## `python3 scripts/audio/generate_sfx.py` (docs/audio/README.md).
 
 const MANIFEST := "res://assets/audio/manifest.json"
-const DIRS := ["res://assets/audio/sfx", "res://assets/audio/ambience"]
+const DIRS := ["res://assets/audio/sfx", "res://assets/audio/ambience", "res://assets/audio/takes"]
 
 
 func _manifest() -> Dictionary:
@@ -68,7 +68,13 @@ func test_every_cue_has_a_file_and_every_file_a_cue() -> void:
 		cue_ids[c.id] = true
 		assert_true(ResourceLoader.exists(c.default_path()), "%s has its file" % c.id)
 	for s: Dictionary in _manifest().get("sounds", []):
-		assert_true(cue_ids.has(StringName(s["id"])), "%s has a cue" % s["id"])
+		var owner := StringName(s.get("cue_id", s["id"]))
+		assert_true(cue_ids.has(owner), "%s has a cue" % s["id"])
+		if s["kind"] == "take":
+			var cue: AudioCueDefinition = repo.get_def(&"audio_cues", owner)
+			var number := String(s["id"]).rsplit("_", true, 1)[1].to_int()
+			assert_between(number, 2, cue.takes)
+			assert_eq(cue.take_path(number), "res://" + String(s["path"]))
 	for b: BiomeDefinition in repo.all_of(&"biomes"):
 		var cue: AudioCueDefinition = repo.get_def(&"audio_cues", b.id)
 		assert_not_null(cue, "biome %s has an ambience loop" % b.id)

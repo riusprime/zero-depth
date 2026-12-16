@@ -227,7 +227,7 @@ func play(id: StringName, pos: Variant = null, pitch: float = 1.0, gain_db := 0.
 		return false
 	if not mixer.allows(cue, _now):
 		return false
-	var stream := stream_for(id)
+	var stream := _bank.next_take(id, cue)
 	var ps := pitch * (1.0 + _rng.randf_range(-cue.pitch_jitter, cue.pitch_jitter))
 	var seconds := (stream.get_length() / ps) if stream != null else 0.5
 	mixer.note_play(cue, _now, seconds)

@@ -33,6 +33,8 @@ The Hollow Arena now uses the existing Starfall parallax art, textured islands, 
 
 ## Sound bank v3
 
+This section records the earlier design. [Sound bank 4](../../audio/README.md) replaced these recipes with layered recordings and alternate takes.
+
 The generator and [offline layers](../../../scripts/audio/sound_layers.py) produce original mono 44.1 kHz PCM. There are 173 manifest entries, including 34 new sounds and 127 updated ones. The five ambience beds, four proximity loops, heat hiss and both owner-supplied boss door recordings are unchanged. Existing overrides still win.
 
 The attack profiles use separate pitch curves, transient spacing and tails. A Seekers volley lasts 129 ms. Wisps last 114 ms. Scatter gets a separate cue from Scatter Blast. A sustained beam uses a periodic one-second loop. Impacts distinguish armor, stone, ice and unarmored targets. The cracked wall sounds different before it breaks. The Stone Thrower and Rock Lurker have distinct sounds. The Colossus, Prism and Nemesis each have their own telegraph and English and Spanish captions.

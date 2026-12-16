@@ -225,16 +225,21 @@ func test_ambience_loops_and_crossfades_on_a_floor_change() -> void:
 
 func test_an_override_file_replaces_the_shipped_sound() -> void:
 	DirAccess.make_dir_recursive_absolute(OVERRIDE_DIR)
-	var path := OVERRIDE_DIR + "/ui_back.wav"
+	var path := OVERRIDE_DIR + "/seekers_fire.wav"
+	if FileAccess.file_exists(path):
+		pending("A local Seekers override already exists")
+		return
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_buffer(_tiny_wav(4410))
 	f.close()
 	var d := _director()
-	var s := d.stream_for(&"ui_back")
+	var s := d.stream_for(&"seekers_fire")
 	assert_true(s is AudioStreamWAV)
 	assert_almost_eq(s.get_length(), 0.1, 0.01, "the override's length, not the shipped file's")
+	for k in 4:
+		assert_eq(d._bank.next_take(&"seekers_fire", d.cues[&"seekers_fire"]), s)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	assert_null(AudioStreamBank.override_stream(&"ui_back"), "gone again")
+	assert_null(AudioStreamBank.override_stream(&"seekers_fire"), "gone again")
 
 
 func _ids(reqs: Array) -> Array:
@@ -304,6 +309,15 @@ func test_every_cue_is_loaded_before_a_floor_starts() -> void:
 	for id: StringName in d.cues:
 		assert_true(d._bank._streams.has(id), "%s is in the bank before any play" % id)
 	assert_true(d._bank.all_loaded())
+	var cue: AudioCueDefinition = d.cues[&"seekers_fire"]
+	assert_eq(cue.takes, 3)
+	var takes := {}
+	for k in cue.takes:
+		var take := d._bank.next_take(cue.id, cue)
+		assert_not_null(take)
+		takes[take] = true
+	assert_eq(takes.size(), cue.takes)
+	assert_eq(d._bank.next_take(cue.id, cue), d.stream_for(cue.id))
 
 
 func test_200_sounds_play_on_the_pool_and_make_no_nodes() -> void:

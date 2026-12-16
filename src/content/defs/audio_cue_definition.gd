@@ -14,6 +14,8 @@ const BUSES: Array[StringName] = [&"sfx", &"ui", &"ambience"]
 @export var volume_db := 0.0
 ## Each play is pitched by a random factor in [1 - jitter, 1 + jitter] (presentation's own RNG, never the sim's).
 @export var pitch_jitter := 0.04
+## Shipped recordings played in sequence under the same mixer budget.
+@export_range(1, 8) var takes := 1
 ## How many copies may sound at once; a play beyond that is dropped.
 @export var max_voices := 3
 ## Cues sharing a group share max_voices (every blade swing is in &"blade_swing", so at most two swing
@@ -45,6 +47,10 @@ func default_path() -> String:
 	return "res://assets/audio/%s/%s.wav" % [kind, id]
 
 
+func take_path(number: int) -> String:
+	return "res://assets/audio/takes/%s_%d.wav" % [id, number]
+
+
 func validate() -> Array[ValidationIssue]:
 	var issues := super.validate()
 	if not kind in KINDS:
@@ -55,6 +61,18 @@ func validate() -> Array[ValidationIssue]:
 		issues.append(
 			ValidationIssue.new(&"bad_bus", resource_path, "ambience plays on the ambience bus")
 		)
+	if takes < 1 or takes > 8 or (takes > 1 and (kind != &"sfx" or loop)):
+		issues.append(
+			ValidationIssue.new(&"out_of_range", resource_path, "one-shot takes must be in 1..8")
+		)
+	else:
+		for i in range(2, takes + 1):
+			if not ResourceLoader.exists(take_path(i)):
+				issues.append(
+					ValidationIssue.new(
+						&"missing_file", resource_path, "%s is missing" % take_path(i)
+					)
+				)
 	if max_voices < 1:
 		issues.append(
 			ValidationIssue.new(&"not_positive", resource_path, "max_voices must be >= 1")
