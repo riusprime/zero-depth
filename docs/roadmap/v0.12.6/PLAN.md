@@ -11,3 +11,5 @@ Rius, 2026-12-16 — “let's go for these pendings before moving into sound ani
 | 5 | Duplication, assets and final comparison | Keep imports stable and compare against step 1 |
 
 Use the existing C++ extension and Godot renderer. No new mechanics, reduced counts, balance adjustments or quality cuts. Preserve existing benchmark evidence and goldens. Record misses and unresolved work in PROGRESS. Version and release files wait for release work.
+
+Rius subsequently requested a longer Seeker flight and testing a higher dart cap. Record these gameplay changes separately from the performance comparisons.

@@ -20,6 +20,8 @@ func _world(items: Array = []) -> World:
 
 func test_a_volley_shows_three_needles_whose_trails_grow_then_go() -> void:
 	var w := _world()
+	w.slot_table = WandCompiler.slots(W.repo(), w.item_tables)
+	assert_eq(SeekersView.DARTS_MAX, SeekerMods.param(w, "live_max"), "every live dart has a slot")
 	var r := WorldReader.new(w)
 	_view.sync(r)
 	assert_eq([_view.darts, _view.motes], [0, 0])
@@ -30,7 +32,7 @@ func test_a_volley_shows_three_needles_whose_trails_grow_then_go() -> void:
 		W.run(w, 1, 0, 0)
 		_view.sync(r)
 	assert_eq([_view.darts, _view.motes], [3, 3 * SeekersView.TRAIL], "each trails its motes")
-	W.run(w, 80, 0, 0)  # v0.10.0 FX: Seekers live 1.3 s (78 ticks)
+	W.run(w, Modifiers.bolt(w).life_ticks, 0, 0)
 	_view.sync(r)
 	assert_eq([_view.darts, _view.motes], [0, 0], "gone")
 

@@ -39,6 +39,7 @@ extends RefCounted
 ## The extra --ab switches handled here.
 const AB := [
 	"script_darts",
+	"cap24",
 	"no_fti",
 	"hide_actors",
 	"detach_actors",
@@ -667,12 +668,18 @@ func describe_shot(main: Main) -> void:
 func attach_driver(main: Main, ab: PackedStringArray) -> void:
 	var driver := main.driver
 	driver.world.native_dart_search = not ab.has("script_darts")
+	if ab.has("cap24") and driver.world.slot_table != null:
+		driver.world.slot_table.params[&"seekers"]["live_max"] = 24
 	if fixed_run:
-		_fixed_input = [Vector2.ZERO, Vector2.ZERO, 0.0]
 		main.set_process_unhandled_input(false)
 		main.playground.set_process_unhandled_input(false)
-		driver.set_process_input(false)
-		driver.input_source = func() -> Array: return _fixed_input
+		bind_input(driver)
+
+
+func bind_input(driver: SimDriver) -> void:
+	_fixed_input = [Vector2.ZERO, Vector2.ZERO, 0.0]
+	driver.set_process_input(false)
+	driver.input_source = func() -> Array: return _fixed_input
 
 
 func drive_fixed(t: float, leg: int, boss: bool) -> void:

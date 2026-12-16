@@ -102,6 +102,7 @@ const SEEKER_KEYS: Array[String] = [
 	"mine_hold_ticks",
 	"orbit_mm",
 	"orbit_ticks",
+	"split_live_max",
 	"live_max",
 ]
 

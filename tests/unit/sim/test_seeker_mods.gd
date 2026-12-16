@@ -1,8 +1,8 @@
 # gdlint: disable=max-public-methods
 extends GutTest
 ## v0.9.5 FC7 (FORM_COMBOS.md S1-S11): what eleven cards do to the Seekers form (SeekerMods), one test a row with the
-## table's numbers. A plain volley is three darts of 2 damage (45 % of 5) every 18 ticks, 10 m/s for 78 ticks (v0.10.0
-## FX: 1.3 s), curving at 360 degrees a second; aim 0 is +x, the hero stands at the origin, the dummies are 0.35 m wide.
+## table's numbers. A plain volley is three darts of 2 damage (45 % of 5) every 18 ticks, 10 m/s for 108 ticks
+## (1.8 s), curving at 360 degrees a second; aim 0 is +x, the hero stands at the origin, the dummies are 0.35 m wide.
 
 const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
@@ -78,7 +78,7 @@ func test_each_card_sets_its_bit_and_a_plain_seekers_has_none() -> void:
 				s.bounces,
 				s.pierce
 			],
-			[1, 3, 18, 78, 900, 0, 0],  # v0.10.5 W3-P5: share 90 %
+			[1, 3, 18, 108, 900, 0, 0],  # v0.10.5 W3-P5: share 90 %
 			"its generic ops are skipped (%s)" % SeekerMods.CARD_IDS[k]
 		)
 		assert_true(s.hooks.is_empty(), "no hook from %s" % SeekerMods.CARD_IDS[k])
@@ -366,7 +366,32 @@ func test_s11_orbit_circles_the_hero_once_at_2_5_m_then_launches() -> void:
 
 
 # --- Bound, determinism, saves ----------------------------------------------------------------------------------------
-func test_at_most_24_live_darts_a_hero_and_64_rows() -> void:
+func test_new_splits_yield_before_visible_darts_and_main_volleys() -> void:
+	var w := _world([&"gun_twin", &"split_shot"])
+	_volley(w)
+	var p := w.projectiles
+	assert_eq(p.size(), 6)
+	var ids := p.ids.duplicate()
+	w.slot_table = WandCompiler.slots(W.repo(), w.item_tables)
+	var limits: Dictionary = w.slot_table.params[&"seekers"]
+	limits["split_live_max"] = 3
+	limits["live_max"] = 5
+	# One older child and one newborn mixed into the volley.
+	for i in [1, 3]:
+		var k := SeekerMods.row_of(w.mx, ids[i])
+		w.mx.sk_kind[k] |= SeekerMods.F_CHILD
+		if i == 3:
+			w.mx.sk_born[k] = w.tick
+	SeekerMods.cull(w)
+	ids.remove_at(3)
+	assert_eq(p.ids, ids, "only the new child yields above the soft limit")
+	limits["live_max"] = 4
+	SeekerMods.cull(w)
+	ids.remove_at(1)
+	assert_eq(p.ids, ids, "at the hard limit the older child yields before a main dart")
+
+
+func test_at_most_48_live_darts_a_hero_and_64_rows() -> void:
 	var w := _world(
 		[&"gun_twin", &"gun_echo", &"gun_rapid_fire", &"split_shot", &"gun_ring", &"orbit_rounds"],
 		[Vector2(4.0, 0.0), Vector2(0.0, 4.0)]
@@ -377,9 +402,9 @@ func test_at_most_24_live_darts_a_hero_and_64_rows() -> void:
 		W.run(w, 1, 0, W.S)
 		most = maxi(most, _darts(w).size())
 		rows = maxi(rows, w.mx.sk_kind.size())
-	assert_lte(most, SeekerMods.param(w, "live_max"), "at most 24 live darts")
+	assert_lte(most, SeekerMods.param(w, "live_max"), "at most 48 live darts")
 	assert_lte(rows, SeekerMods.ROWS_MAX)
-	assert_eq(most, 24, "and the cap is reached")
+	assert_eq(most, 48, "and the cap is reached")
 
 
 func test_a_seekers_with_cards_is_deterministic_and_its_rows_round_trip_a_snapshot() -> void:

@@ -110,9 +110,16 @@ static func _steer(w: World, pi: int) -> void:
 		if best < 0:
 			best = _nearest(w, at, HOME_M)
 		if best >= 0:
-			var want := Kin.angle_of(w.actors.pos(best) - at)
-			var cur := Kin.angle_of(Vector2(p.vel_x[pi], p.vel_y[pi]))
-			var v := Kin.dir(Kin.turn_toward(cur, want, p.home[pi])) * p.speed[pi]
+			var toward := w.actors.pos(best) - at
+			var velocity := Vector2(p.vel_x[pi], p.vel_y[pi])
+			var v: Vector2
+			if w.native_dart_search and w.native != null and w.native.has_method(&"turn_dart"):
+				v = w.native.turn_dart(velocity, toward, p.home[pi], p.speed[pi])
+			else:
+				var turn := Kin.turn_toward(
+					Kin.angle_of(velocity), Kin.angle_of(toward), p.home[pi]
+				)
+				v = Kin.dir(turn) * p.speed[pi]
 			p.vel_x[pi] = v.x
 			p.vel_y[pi] = v.y
 

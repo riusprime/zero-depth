@@ -240,3 +240,14 @@ func test_split_and_pierce_targets_match_reference_at_ties_and_range_edges() -> 
 				var got: int = w.native.seek_dart(a, nearby, at, Seekers.SEEK_M, skip, hit, rank)
 				assert_eq(got, want, "rank %d at %s" % [rank, at])
 		hit[a.ids[8]] = true
+
+
+func test_native_turn_matches_kin_on_axes_diagonals_and_wraparound() -> void:
+	var w := _scene([], [])
+	for angle in [0, 1, 511, 512, 1024, 2048, 3072, 4095]:
+		var velocity := Kin.dir(angle) * 0.16666667
+		for delta in [-70, -68, -1, 0, 68, 71, 2048]:
+			var toward := Kin.dir(angle + delta) * 11.5
+			var turn := Kin.turn_toward(Kin.angle_of(velocity), Kin.angle_of(toward), 68)
+			var got: Vector2 = w.native.turn_dart(velocity, toward, 68, 0.16666667)
+			assert_eq(got, Kin.dir(turn) * 0.16666667)

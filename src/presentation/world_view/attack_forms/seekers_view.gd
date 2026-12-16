@@ -9,7 +9,7 @@ extends Node3D
 ## ember, a crackle, a shard, a drop: HeroFx.mote), same count; V47 Low keeps LOW_MOTES a dart; V48 in-place buffers.
 ## Presentation only (EI-07): it reads the reader, never writes.
 
-const DARTS_MAX := 24
+const DARTS_MAX := 48
 ## Ring's lightning rings where a dart hit (the Glaive's ring look): at most ARCS_MAX at once; the ring
 ## shader's phase that puts its band at ARC_FRONT of the quad's half-width (0.25 + 0.72 u), so a ring of radius r is
 ## drawn at r / ARC_FRONT.

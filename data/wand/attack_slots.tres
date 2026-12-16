@@ -229,7 +229,8 @@ params = {
 "mine_hold_ticks": 36,
 "orbit_mm": 2500,
 "orbit_ticks": 60,
-"live_max": 24
+"split_live_max": 32,
+"live_max": 48
 }
 
 [sub_resource type="Resource" id="Form_wave"]

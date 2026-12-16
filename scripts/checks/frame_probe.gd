@@ -9,6 +9,7 @@ extends SceneTree
 ## (the probe uses an in-memory profile anyway, and restores vsync / fps cap / shadow settings before it quits):
 ##   APPDATA=$TEMP/zd-frame godot --path . --resolution 1920x1080 --windowed -s scripts/checks/frame_probe.gd
 ##   ... -s scripts/checks/frame_probe.gd -- --biome=frozen_shore [--secs=30] [--warm=3] [--ab=shadows_low,no_ssil]
+## --fixed-run        pair with --fixed-fps 60. Drive the same inputs and report the final simulation hash.
 ## --biome=<id[,id]>  default frozen_shore,red_canyon (any id of data/biomes).
 ## --ab=<flags>       toggles a suspected cost off for an A/B run, no code edits:
 ##   shadows_low      directional shadow atlas 2048, soft-shadow filter quality 1 (the project: 4096, quality 4)
@@ -392,34 +393,11 @@ func _aim(at: Vector2) -> void:
 
 ## Keeps ENEMIES live enemies round the hero, 7-12 m out, kinds cycling through the Playground's list.
 func _top_up() -> void:
-	var w := _main.driver.world
-	var alive := 0
-	var a := w.actors
-	for i in a.ids.size():
-		if a.teams[i] == ActorStore.TEAM_ENEMY and a.dead[i] == 0 and a.hp[i] > 0:
-			alive += 1
-	var p := w.player_pos()
 	if _boss >= 0:
 		if not _boss_placed:
-			_boss_placed = _api.place_boss_now(_boss, p + Vector2(5.0, -2.0))
+			_boss_placed = _api.place_boss_now(_boss, _api.world.player_pos() + Vector2(5.0, -2.0))
 		return
-	var kinds := _api.enemy_choices()
-	if kinds.is_empty():
-		return
-	var tries := 0
-	while alive < _enemies and tries < maxi(80, _enemies * 3):
-		tries += 1
-		var ang := float(tries * 137) * 0.0174533 + float(w.tick) * 0.01
-		var dist := 7.0 + float((tries * 53) % 6)
-		var kind: int = kinds[(tries + alive) % kinds.size()]["kind"] if _only < 0 else _only
-		if not _kinds.is_empty():
-			kind = _kinds[(tries + alive) % _kinds.size()]
-		if _api.place_enemy_now(kind, p + Vector2(cos(ang), sin(ang)) * dist):
-			alive += 1
-			if _hp_permille != 1000:  # a later floor's toughness: statuses stack as they do there
-				var last := a.ids.size() - 1
-				a.max_hp[last] = a.max_hp[last] * _hp_permille / 1000
-				a.hp[last] = a.max_hp[last]
+	ProbeBuild.top_up(_api, _enemies, _only, _kinds, _hp_permille)
 
 
 func _sample() -> Array:

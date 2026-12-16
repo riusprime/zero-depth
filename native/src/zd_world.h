@@ -171,12 +171,15 @@ public:
 	// Probe: NavField.direction at each (x, y) pair, on the cache's grid and distances.
 	godot::PackedFloat32Array nav_directions(const godot::PackedFloat32Array &xy) const;
 
-	// The projectile sweep (zd_shots.cpp, §3.5). Every projectile's segment this tick against the walls and the
-	// bodies; skip (a Mine disc holding) and modes (ShotsScratch::MODE_*: Void and Wave shots meet walls only, Big
-	// Shot's lance crosses the walls) are empty or one byte a projectile.
+	// Same direction tables and turn limit as ProjectileMoves._steer.
+	godot::Vector2 turn_dart(godot::Vector2 velocity, godot::Vector2 toward, int step, double speed);
 	// SeekerMods.pick for a Split child or a piercing dart. -2 means fly straight, -1 rejects bad columns.
 	int seek_dart(godot::Object *actors, const godot::PackedInt32Array &nearby, godot::Vector2 at,
 			double reach, int skip, const godot::Dictionary &hit, int rank);
+
+	// The projectile sweep (zd_shots.cpp, §3.5). Every projectile's segment this tick against the walls and the
+	// bodies; skip (a Mine disc holding) and modes (ShotsScratch::MODE_*: Void and Wave shots meet walls only, Big
+	// Shot's lance crosses the walls) are empty or one byte a projectile.
 	// Projectiles that meet nothing are advanced (pos_x, pos_y and life written back as new arrays). Returns the
 	// events, in ascending projectile order, at most one each: HOLD (skip), CONTACT (body or wall, t), END (advanced
 	// and out of life); -1 when a column is missing or of another length.

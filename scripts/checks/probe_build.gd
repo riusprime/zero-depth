@@ -207,3 +207,33 @@ func tag(enemies: int, default_count: int) -> String:
 			"_cards-" + ("-".join(cards).replace(":", "L") if not cards.is_empty() else "none")
 		)
 	return suffix
+
+
+## Shared by the rendered and headless combat probes. Spawn order is part of the workload.
+static func top_up(
+	api: PlaygroundApi, enemies: int, only := -1, kind_list: Array[int] = [], hp_permille := 1000
+) -> void:
+	var w := api.world
+	var alive := 0
+	var a := w.actors
+	for i in a.ids.size():
+		if a.teams[i] == ActorStore.TEAM_ENEMY and a.dead[i] == 0 and a.hp[i] > 0:
+			alive += 1
+	var p := w.player_pos()
+	var kinds := api.enemy_choices()
+	if kinds.is_empty():
+		return
+	var tries := 0
+	while alive < enemies and tries < maxi(80, enemies * 3):
+		tries += 1
+		var ang := float(tries * 137) * 0.0174533 + float(w.tick) * 0.01
+		var dist := 7.0 + float((tries * 53) % 6)
+		var kind: int = kinds[(tries + alive) % kinds.size()]["kind"] if only < 0 else only
+		if not kind_list.is_empty():
+			kind = kind_list[(tries + alive) % kind_list.size()]
+		if api.place_enemy_now(kind, p + Vector2(cos(ang), sin(ang)) * dist):
+			alive += 1
+			if hp_permille != 1000:  # a later floor's toughness: statuses stack as they do there
+				var last := a.ids.size() - 1
+				a.max_hp[last] = a.max_hp[last] * hp_permille / 1000
+				a.hp[last] = a.max_hp[last]

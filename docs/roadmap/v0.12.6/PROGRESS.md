@@ -84,3 +84,41 @@ godot --path . --windowed --position -10000,-10000 -s scripts/checks/frame_probe
 godot --path . --windowed --position -10000,-10000 -s scripts/checks/frame_probe.gd -- --enemies=60 --secs=20 --warm=5 --size=2560x1440 --biome=starfall --projectiles
 godot --path . --gpu-profile --resolution 2560x1440 --windowed --position -10000,-10000 -s scripts/checks/frame_probe.gd -- --enemies=60 --secs=20 --warm=5 --size=2560x1440 --biome=starfall --cards=gun_seekers:1,gun_twin:3,split_shot:3,gun_rapid_fire:1,venom_core:3 --breakdown --perf-log
 ```
+
+## Fixed-input Seeker follow-up
+
+Rius noticed darts vanishing before impact and requested longer flight and a higher-cap comparison. This is a gameplay change after the initial performance work. Earlier real-time runs are historical. The old refill condition could miss a whole second when no frame fell within a 16 ms interval. Refills now use crossed seconds. Fixed runs use the driver input source and reject a missing tick.
+
+Starfall, 60 enemies, Gun with Seekers L1, Twin L3, Split L3, Rapid Fire L1 and Venom L3. Ten setup ticks, 180 warm-up frames and 600 measured frames, ending on tick 790. One physics tick per rendered frame. Frame time is measured in wall time. These runs isolate the simulation workload and do not model real-time catch-up. The initial mouse-driven runs produced different hashes and one run stopped at tick 275. Excluded those runs.
+
+- Before changing flight time, the script and native target searches both produced hash `1c1dbdbcaafc1ae081c051cb6525a80289ecbc3f073edd711ce78e2cf3b521df`, 21.84 player shots on average and a peak of 24. Mean steering was 1.519 vs 1.313 ms. Whole frames averaged 24.862 vs 25.012 ms. No demonstrated whole-frame win.
+- The next build also uses the existing native direction table for turning. Acquisition range stays at 12 m and speed stays at 10 m/s. A 1.8 s lifetime gives 18 m of travel around curves. For plain Seekers, 10 darts ended on their last life tick with 1.3 s, 5 with 1.6 s and 2 with 1.8 s. The stacked build had zero last-tick exits at all three durations.
+- In the original oldest-first policy, mid-flight removals occurred at a median age of 24 ticks with 24 slots, 37 with 32 slots and 54 with 40 slots. The 13-second figures below include warm-up for direct damage events and removals. Wall-time measurements cover the last 10 simulated seconds. The rendered pair predates the packed row search. Each cap changes combat outcomes, including the number of subsequent enemies and Split children.
+
+| Cap | Direct hits | Removed in flight | Mean active | Steering ms | Frame mean / P95 / P99 ms | GPU ms |
+|---|---:|---:|---:|---:|---|---:|
+| 24 | 335 | 444 | 21.84 | 1.188 | 24.184 / 30.092 / 32.047 | 11.137 |
+| 32 | 534 | 291 | 28.35 | 1.398 | 26.109 / 31.039 / 34.022 | 11.135 |
+| 40 | 622 | 235 | 33.82 | — | Headless only | — |
+
+The packed row search preserved the two rendered hashes in the headless checks. Additional matches can be run with the following commands. Use `--ab=cap24` for the lower cap or `--ab=script_darts` for the reference target search and turn.
+
+```sh
+godot --path . --headless --fixed-fps 60 -s scripts/checks/seeker_probe.gd
+godot --path . --fixed-fps 60 --resolution 2560x1440 --windowed --position -10000,-10000 -s scripts/checks/frame_probe.gd -- --enemies=60 --fixed-run --secs=10 --warm=3 --size=2560x1440 --biome=starfall --cards=gun_seekers:1,gun_twin:3,split_shot:3,gun_rapid_fire:1,venom_core:3 --breakdown
+```
+
+### Flight policy selected for playtesting
+
+Use 1.8 s of flight. Split children can fill up to 32 live slots. Main volleys can use 48. A new child above the lower threshold is dropped before drawing. At 48 the oldest surviving children yield before the oldest main shots. The separate simulation row bound remains 64. At saturation, even a main dart can still be removed. No change to per-hit damage, launch cadence, steering rate, acquisition distance or visual quality settings.
+
+| Policy | Mean / peak active | Direct hits | Removed in flight | Mean / P95 / P99 ms | FPS / 1% low |
+|---|---|---:|---:|---|---|
+| 32 Split threshold, 48 maximum | 35.02 / 47 | 629 | 0 | 25.882 / 30.261 / 34.098 | 38.6 / 24.6 |
+| Temporary 192 maximum, 384 simulation rows | 54.74 / 81 | 847 | 0 | 28.874 / 33.982 / 37.404 | 34.6 / 23.6 |
+
+The second run had effectively unlimited space in this fight. Its temporary pools were also larger. Both rows include native turning and packed row search. On the selected build, mean steering was 1.319 ms, the Seekers view cost 0.669 ms and GPU time was 11.679 ms. The rendered hash `b17cd0987ac14b0d79687128cc0f87d9bb8d7d971e2fc691ed09277e0f20c141` matched the headless trial. One sample per configuration cannot establish a frame-rate improvement.
+
+In the policy experiment, protecting every previous dart at a flat 32 rejected 156 new main darts. The selected policy allowed all new main darts in this fight, with 602 prospective Split children removed before display. The extra hits are a significant buff. Review Split frequency and damage in play before release. The 60 fps target remains unmet.
+
+Both Windows native configurations built. Formatting and lint passed on 17 scripts. The final targeted run passed 122 of 122 tests across 16 scripts, including direction and targeting parity, the turn to a target 11.5 m behind the hero, Split admission, snapshot continuation, golden fixtures and both Seeker end-to-end scripts. The run logged 1,238 ObjectDB instances and three resources still in use at shutdown. These warnings remain unresolved.

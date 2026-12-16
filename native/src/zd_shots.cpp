@@ -234,6 +234,17 @@ PackedFloat32Array ZdWorld::sweep_one(Object *projectiles, Object *actors, int r
 	return out;
 }
 
+Vector2 ZdWorld::turn_dart(Vector2 velocity, Vector2 toward, int step, double speed) {
+	if (!trig_.ready || step < 0) {
+		return velocity;
+	}
+	const int from = trig_.angle_of(velocity.x, velocity.y);
+	const int to = trig_.angle_of(toward.x, toward.y);
+	float x, y;
+	trig_.dir(turn_toward(from, to, step), x, y);
+	return Vector2(x, y) * float(speed);
+}
+
 // Keep the grid query and hit history in the sim. All columns are borrowed for this call only.
 int ZdWorld::seek_dart(Object *actors, const PackedInt32Array &nearby, Vector2 at,
 		double reach, int skip, const Dictionary &hit, int rank) {

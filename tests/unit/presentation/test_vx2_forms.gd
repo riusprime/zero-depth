@@ -147,7 +147,7 @@ func test_seekers_are_javelins_held_on_the_darts() -> void:
 	view.sync(r)
 	assert_eq(view.hold.count(), 3)
 	assert_eq(_fx.pooled(&"vx2_jav_storm"), 3)
-	W.run(w, 80, 0, 0)
+	W.run(w, Modifiers.bolt(w).life_ticks, 0, 0)
 	view.sync(r)
 	assert_eq(view.hold.count(), 0, "released with the darts")
 
