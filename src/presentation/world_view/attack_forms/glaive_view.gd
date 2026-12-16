@@ -105,6 +105,10 @@ var _form := FormLook.new()
 var _arcs: Array[MeshInstance3D] = []
 
 
+func _ready() -> void:
+	set_process(discs > 0)
+
+
 func _init() -> void:
 	name = "GlaiveView"
 	var plane := PlaneMesh.new()
@@ -188,7 +192,8 @@ func sync(reader: WorldReader) -> void:
 	_pos.clear()
 	_back.clear()
 	_ghost_n.clear()
-	_ids.clear()
+	var previous_ids := _ids
+	_ids = PackedInt32Array()
 	_seen.clear()
 	returning = 0
 	ghosts = 0
@@ -218,6 +223,8 @@ func sync(reader: WorldReader) -> void:
 	_drop_gone()
 	_place_arcs(reader)
 	discs = _pos.size()
+	if previous_ids.is_empty() != (discs == 0):
+		set_process(discs > 0)
 	for k in DISCS_MAX:
 		var on := k < discs
 		_nodes[k].visible = on
@@ -228,6 +235,9 @@ func sync(reader: WorldReader) -> void:
 		if on:
 			_mats[k].set_shader_parameter(&"hot", 1.0 if _back[k] else 0.0)
 	_place()
+	for k in discs:
+		var fresh := k >= previous_ids.size() or previous_ids[k] != _ids[k]
+		LatchedReader.seed_shot(_nodes[k], reader as LatchedReader, _ids[k], _pos[k], fresh)
 	_pack_rings()
 
 

@@ -279,3 +279,50 @@ func test_the_density_option_is_saved_and_applied() -> void:
 			TranslationServer.set_locale(locale)
 			assert_ne(TranslationServer.translate(key), StringName(key), "%s in %s" % [key, locale])
 	TranslationServer.set_locale("en")
+
+
+func test_bulk_rows_keep_basis_translation_and_hdr_when_a_busy_layer_shrinks() -> void:
+	var p := _view.pool(&"arc_core")
+	var xf := Transform3D(
+		Basis(Vector3(1, 2, 3), Vector3(4, 5, 6), Vector3(7, 8, 9)), Vector3(-2, 3, 7)
+	)
+	var c := Color(2.5, 0.125, 3.0, 0.75)
+	p.begin()
+	for k in p.bulk_min:
+		p.add(Transform3D.IDENTITY, Color.WHITE)
+	p.finish()
+	p.begin()
+	assert_true(p._bulk)
+	p.add(xf, c)
+	p.finish()
+	var writer: Object = ClassDB.instantiate(&"ZdCrowd")
+	var data: PackedFloat32Array = writer.call(&"form_buffer", p._xfs, p._colors, p.used)
+	assert_eq(data.size(), p.capacity * 16)
+	assert_eq(
+		data.slice(0, 16),
+		PackedFloat32Array([1, 4, 7, -2, 2, 5, 8, 3, 3, 6, 9, 7, 2.5, 0.125, 3, 0.75])
+	)
+	assert_eq(p._written, 1)
+	p.begin()
+	assert_false(p._bulk)
+	p.add(xf, c)
+	p.add(Transform3D.IDENTITY, Color.WHITE)
+	p.finish()
+	assert_eq(p._written, 2)
+	assert_eq(p.instance_color(1), Color.WHITE)
+	assert_true(writer.call(&"form_buffer", p._xfs, p._colors, p.capacity + 1).is_empty())
+
+
+func test_pool_sleeps_after_last_draw_and_wakes_once() -> void:
+	var p := _view.pool(&"arc_core")
+	assert_false(EmptyDrawCull.is_pool(p), "the canvas owns visibility")
+	for cycle in 2:
+		_view.spawn(_spec(WorldReader.FORM_ARC), AT, 0.0, {"start": 0})
+		_view.draw_at(6.0)
+		assert_true(p.visible)
+		assert_eq(_view._active_pools.count(p), 1)
+		_view.clear()
+		_view.draw_at(7.0)
+		assert_false(p.visible)
+		assert_eq(p.used, 0)
+		assert_true(_view._active_pools.is_empty())

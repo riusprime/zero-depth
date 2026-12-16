@@ -130,6 +130,23 @@ func projectile_pos_before(id: int) -> Variant:
 	return _was.get(id)
 
 
+## A pooled projectile can take a different slot when a neighbour disappears.
+## Seed interpolation after placement, preserving the mesh's offset from the shot.
+static func seed_shot(
+	node: Node3D, reader: LatchedReader, id: int, pos: Vector2, fresh: bool
+) -> void:
+	if not node.is_physics_interpolated_and_enabled():
+		return
+	var before: Variant = reader.projectile_pos_before(id) if reader != null else null
+	if before != null and before != pos:
+		var target := node.global_position
+		node.global_position = target + SimPlane.to_3d(Vector2(before) - pos, 0.0)
+		node.reset_physics_interpolation()
+		node.global_position = target
+	elif fresh:
+		node.reset_physics_interpolation()
+
+
 ## Actor i's place at the tick before the latest when this sync's frame ran two ticks or more (its
 ## node's interpolation starts there); null on a one-tick frame or for an actor that was not there then.
 func actor_pos_before(i: int) -> Variant:

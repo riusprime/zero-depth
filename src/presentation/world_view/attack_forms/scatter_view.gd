@@ -75,6 +75,10 @@ var _pellet_pos: Array[Vector2] = []
 var _pellet_vel: Array[Vector2] = []
 
 
+func _ready() -> void:
+	set_process(pellets > 0)
+
+
 func _init() -> void:
 	name = "ScatterView"
 	var quad := QuadMesh.new()
@@ -161,6 +165,8 @@ func sync(reader: WorldReader) -> void:
 		_live.pop_front()
 	var pellets_was := pellets
 	pellets = _pellet_pos.size()
+	if (pellets_was > 0) != (pellets > 0):
+		set_process(pellets > 0)
 	cones = _live.size()
 	# A new look writes every slug; otherwise only the ones shown now or at the last sync (the rest are hidden)
 	for k in PELLETS_MAX if changed else maxi(pellets, pellets_was):

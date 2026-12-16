@@ -49,7 +49,7 @@ func _exit_tree() -> void:
 ## A pool: its MultiMesh shows a counted part (visible_instance_count 0 or more when it joins the tree); a whole
 ## static MultiMesh (-1: all its instances, the kit's decoration) is never watched.
 static func is_pool(n: Node) -> bool:
-	if not n is MultiMeshInstance3D:
+	if not n is MultiMeshInstance3D or n is AttackFormPool:  # finish() already hides idle layers
 		return false
 	var mm := (n as MultiMeshInstance3D).multimesh
 	return mm != null and mm.visible_instance_count >= 0

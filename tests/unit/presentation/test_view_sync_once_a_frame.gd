@@ -246,6 +246,32 @@ func test_an_actor_is_drawn_between_the_last_two_ticks_when_a_frame_ran_several(
 				assert_eq(probe_still.seen, [], "a still actor is left as it is")
 
 
+func test_specialized_shots_interpolate_from_the_last_two_ticks_after_catch_up() -> void:
+	for card in [&"gun_seekers", &"gun_glaive"]:
+		var w := Mx4World.world(&"gun", [card])
+		var reader := LatchedReader.new(WorldReader.new(w))
+		var view: Variant = add_child_autofree(
+			SeekersView.new() if card == &"gun_seekers" else GlaiveView.new()
+		)
+		var node: Node3D = view._needles[0] if card == &"gun_seekers" else view._nodes[0]
+		var probe := ResetProbe.new()
+		node.add_child(probe)
+		for steps in [1, 2, 4, 1]:
+			probe.seen.clear()
+			for step in steps:
+				Mx4World.run(w, 1, 0, Mx4World.S if w.tick == 0 else 0)
+				reader.note()
+			reader.settle()
+			view.sync(reader)
+			assert_true(node.visible)
+			if steps > 1:
+				var prior: Vector2 = reader.projectile_pos_before(reader.projectile_id(0))
+				var offset := SimPlane.to_3d(prior - reader.projectile_pos(0), 0.0)
+				assert_eq(probe.seen, [node.position + offset])
+			elif w.tick > 1:
+				assert_true(probe.seen.is_empty())
+
+
 ## Which form draws each shot is kept per tick by the views' reader: every answer equals the sim's own, on every tick
 ## of a fight with darts and plain orbs in the air, asked twice in a sync and again after a settle.
 func test_the_kept_shot_kinds_are_the_sims_on_every_tick() -> void:

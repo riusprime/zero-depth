@@ -201,6 +201,9 @@ Array ZdCrowd::write_furniture(const Array &slots, const PackedInt32Array &set_p
 }
 
 void ZdCrowd::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("dart_transforms", "positions", "velocities", "height", "scale"),
+			&ZdCrowd::dart_transforms);
+	ClassDB::bind_method(D_METHOD("form_buffer", "transforms", "colors", "used"), &ZdCrowd::form_buffer);
 	ClassDB::bind_method(D_METHOD("write_pulses", "shots", "capacity", "fraction", "height", "tip", "core_scale",
 								 "glow_scale", "length", "width", "thin"), &ZdCrowd::write_pulses);
 	ClassDB::bind_method(D_METHOD("write_furniture", "slots", "set_parts", "set_caps", "fraction", "interp_on",

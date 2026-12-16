@@ -57,4 +57,36 @@ func _measure() -> void:
 			)
 		)
 		view.free()
+	_measure_forms()
 	quit()
+
+
+func _measure_forms() -> void:
+	for count in [1, 8, 16, 32, 64, 128, 384]:
+		var samples := [[], []]
+		for mode in 2:
+			var pool := AttackFormPool.new(
+				&"trial", AttackFormMeshes.mesh(&"quad"), AttackFormMeshes.glow(), 384
+			)
+			root.add_child(pool)
+			pool.bulk_min = 1 if mode else 385
+			for rep in 66:
+				var xf := Transform3D(Basis.IDENTITY, Vector3(rep, 0, 0))
+				var color := Color(0.1, 0.3, 0.7, rep * 0.01)
+				var start := Time.get_ticks_usec()
+				pool.begin()
+				for i in count:
+					pool.add(xf, color)
+				pool.finish()
+				var elapsed := Time.get_ticks_usec() - start
+				if rep >= 6:
+					assert(pool.used == count and pool._bulk == bool(mode))
+					samples[mode].append(elapsed)
+			pool.free()
+			samples[mode].sort()
+		print(
+			(
+				"forms=%d median_us direct=%d bulk=%d p95_us direct=%d bulk=%d"
+				% [count, samples[0][30], samples[1][30], samples[0][56], samples[1][56]]
+			)
+		)

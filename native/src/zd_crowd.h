@@ -12,6 +12,8 @@
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
@@ -25,6 +27,10 @@ class ZdCrowd : public godot::RefCounted {
 	GDCLASS(ZdCrowd, godot::RefCounted)
 
 public:
+	godot::Array dart_transforms(const godot::PackedVector2Array &positions,
+			const godot::PackedVector2Array &velocities, double height, double scale) const;
+	godot::PackedFloat32Array form_buffer(const godot::Array &transforms,
+			const godot::PackedColorArray &colors, int used) const;
 	// One ordinary pulse group. Rows are previous/current XY, velocity XY and radius.
 	godot::Array write_pulses(const godot::PackedFloat32Array &shots, int capacity, double fraction,
 			double height, double tip, double core_scale, double glow_scale, double length, double width, bool thin);

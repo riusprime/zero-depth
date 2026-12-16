@@ -23,8 +23,10 @@ func test_a_throw_shows_one_disc_that_comes_back_and_is_gone() -> void:
 	var r := WorldReader.new(w)
 	_view.sync(r)
 	assert_eq(_view.discs, 0)
+	assert_false(_view.is_processing())
 	W.run(w, 1, 0, W.S)
 	_view.sync(r)
+	assert_true(_view.is_processing())
 	assert_eq([_view.discs, _view.returning], [1, 0], "one disc going out")
 	W.run(w, 40, 0, 0)
 	_view.sync(r)
@@ -32,6 +34,7 @@ func test_a_throw_shows_one_disc_that_comes_back_and_is_gone() -> void:
 	W.run(w, 40, 0, 0)
 	_view.sync(r)
 	assert_eq(_view.discs, 0, "caught")
+	assert_false(_view.is_processing())
 
 
 func test_discs_are_not_drawn_as_pulses_or_bolt_layers() -> void:

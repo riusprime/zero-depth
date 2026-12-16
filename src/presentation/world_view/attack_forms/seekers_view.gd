@@ -75,13 +75,18 @@ var pack_fx: PackFx = null:
 var hold := FormPackHold.new()
 
 var _placed_basis := Basis()
+var _writer: Object
+var _pack_rows: Array = []
+var _round_motes := false
+var _pack_id: StringName
+var _pack_colors := {}
 var _dart_ids: PackedInt32Array = PackedInt32Array()
 var _needles: Array[MeshInstance3D] = []
 var _needle_mat: Array[ShaderMaterial] = []
 var _motes: Array[MeshInstance3D] = []
 var _mote_mat: Array[ShaderMaterial] = []
-var _pos: Array[Vector2] = []
-var _vel: Array[Vector2] = []
+var _pos := PackedVector2Array()
+var _vel := PackedVector2Array()
 var _mote_pos: Array[Vector2] = []
 var _mote_fade: PackedFloat32Array = PackedFloat32Array()
 var _mote_id: PackedInt32Array = PackedInt32Array()
@@ -131,8 +136,16 @@ func _place_arcs(rows: Array) -> void:
 		_arcs[k].visible = false
 
 
+func _ready() -> void:
+	set_process(darts > 0)
+
+
 func _init() -> void:
 	name = "SeekersView"
+	if ClassDB.class_exists(EnemyBatch.NATIVE_CLASS):
+		var writer: Object = ClassDB.instantiate(EnemyBatch.NATIVE_CLASS)
+		if writer.has_method(&"dart_transforms"):
+			_writer = writer
 	_make_arcs()
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -172,15 +185,16 @@ func sync(reader: WorldReader) -> void:
 	_mote_pos.clear()
 	_mote_fade.clear()
 	_mote_id.clear()
-	_dart_ids.clear()
+	var previous_ids := _dart_ids
+	_dart_ids = PackedInt32Array()
 	_seen.clear()
 	for i in LatchedReader.shots(reader, LatchedReader.KIND_DART):
 		var id := reader.projectile_id(i)
 		var p := reader.projectile_pos(i)
 		_seen[id] = true
-		var past: Array = _trail.get(id, [])
-		if past.is_empty():
-			_trail[id] = past
+		if not _trail.has(id):
+			_trail[id] = []
+		var past: Array = _trail[id]
 		if _pos.size() < DARTS_MAX:
 			_pos.append(p)
 			_vel.append(reader.projectile_vel(i))
@@ -208,6 +222,14 @@ func sync(reader: WorldReader) -> void:
 	var previous_motes := motes
 	darts = _pos.size()
 	motes = _mote_pos.size()
+	if (previous_darts > 0) != (darts > 0):
+		set_process(darts > 0)
+	_pack_rows.clear()
+	if darts > 0 and hold.active():
+		_pack_id = PackLooks.id_of("jav", _form.element)
+		_pack_colors = PackLooks.colors(_form.elements)
+		if _writer != null:
+			_pack_rows = _writer.call(&"dart_transforms", _pos, _vel, HEIGHT, JAVELIN_SCALE)
 	var round := not vfx_on or _form.kind == &""
 	for k in DARTS_MAX if changed else maxi(darts, previous_darts):
 		if k >= darts:
@@ -215,13 +237,23 @@ func sync(reader: WorldReader) -> void:
 		if changed:
 			_needle_mat[k].set_shader_parameter(&"core", _form.core)
 			_needle_mat[k].set_shader_parameter(&"edge", _form.edge)
-	for k in _motes.size() if changed else maxi(motes, previous_motes):
+	var write_motes := maxi(motes, previous_motes) if round or _round_motes else 0
+	_round_motes = round
+	for k in _motes.size() if changed else write_motes:
 		_motes[k].visible = k < motes and round
 		if changed:
 			_mote_mat[k].set_shader_parameter(&"edge", _form.edge)
 		if k < motes and round:
 			_mote_mat[k].set_shader_parameter(&"fade", _mote_fade[k])
 	_place()
+	var latched := reader as LatchedReader
+	for k in darts:
+		var id := _dart_ids[k]
+		if _needles[k].visible:
+			var fresh := k >= previous_ids.size() or previous_ids[k] != id
+			LatchedReader.seed_shot(_needles[k], latched, id, _pos[k], fresh)
+		elif latched != null and latched.projectile_pos_before(id) != null:
+			LatchedReader.seed_shot(hold.node(id), latched, id, _pos[k], false)
 
 
 func _process(_delta: float) -> void:
@@ -233,16 +265,25 @@ func _process(_delta: float) -> void:
 func _place(moved: bool = true) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var camera_basis := Basis() if cam == null else cam.global_transform.basis
-	if not moved and camera_basis == _placed_basis and not hold.active():
+	if not moved and camera_basis == _placed_basis and hold.intact():
 		return
 	_placed_basis = camera_basis
 	var view := Vector3(0, 1, 1).normalized() if cam == null else cam.global_transform.basis.z
 	hold.begin()
 	for k in darts:
+		if not _pack_rows.is_empty() and _pack_dart(k, _pack_rows[k]):
+			_needles[k].visible = false
+			continue
 		var v := _vel[k]
 		var dir2 := v.normalized() if v.length_squared() > 1e-8 else Vector2.RIGHT
 		var x := SimPlane.to_3d(dir2, 0.0).normalized()
-		if _pack_dart(k, x):
+		if (
+			hold.active()
+			and _pack_rows.is_empty()
+			and _pack_dart(
+				k, Transform3D(PackLooks.facing(x, JAVELIN_SCALE), SimPlane.to_3d(_pos[k], HEIGHT))
+			)
+		):
 			_needles[k].visible = false  # The pack's javelin is the dart
 			continue
 		_needles[k].visible = true
@@ -253,32 +294,27 @@ func _place(moved: bool = true) -> void:
 		var at := SimPlane.to_3d(_pos[k], HEIGHT) - x * (NEEDLE.x * 0.35)
 		_needles[k].transform = Transform3D(Basis(x * NEEDLE.x, y * NEEDLE.y, n), at)
 	hold.end()
+	if not _round_motes:
+		return
 	var right := Vector3.RIGHT if cam == null else cam.global_transform.basis.x
 	var up := view.cross(right).normalized()
 	for k in motes:
 		if hold.has(_mote_id[k] >> 3):  # a javelin's own trail replaces its motes
 			_motes[k].visible = false
 			continue
-		if not _motes[k].visible:  # the effects layer's sprite draws it instead (vfx_on): nothing to place
-			continue
+		_motes[k].visible = true
 		var b := Basis(right * MOTE, up * MOTE, view)
 		_motes[k].transform = Transform3D(b, SimPlane.to_3d(_mote_pos[k], HEIGHT))
 
 
-## Dart `k` (flying along `x` on the ground) as the pack's javelin of its element, held on it. False:
-## the needle draws.
-func _pack_dart(k: int, x: Vector3) -> bool:
-	if not hold.active():
-		return false
-	var id := _dart_ids[k]
-	var cols := {} if hold.has(id) else PackLooks.colors(_form.elements)
-	var xf := Transform3D(PackLooks.facing(x, JAVELIN_SCALE), SimPlane.to_3d(_pos[k], HEIGHT))
-	return hold.put(id, PackLooks.id_of("jav", _form.element), &"projectile", xf, cols) != null
+## Keep admission in projectile order, including when a full pack falls back to needles.
+func _pack_dart(k: int, xf: Transform3D) -> bool:
+	return hold.put(_dart_ids[k], _pack_id, &"projectile", xf, _pack_colors) != null
 
 
 ## The effects layer's drawer (WorldViewRoot appends it): V29's element motes, one sprite where each round mote was.
 func draw_fx(layer: VfxCore) -> void:
-	if not vfx_on or _form.kind == &"":
+	if not vfx_on or _form.kind == &"" or hold.count() == darts:
 		return
 	for k in motes:
 		if hold.has(_mote_id[k] >> 3):

@@ -121,6 +121,7 @@ var _census := false  # --census
 var _shot := ""  # --shot=<png path>: the viewport 0.5 s before the end (PF4)
 var _boss := -1  # --boss=<table index>: one boss instead of the 20 enemies (PF4)
 var _boss_placed := false
+var _boss_frames := 0
 var _timers: Array = []
 var _t_proc := 0
 var _t_pre := 0
@@ -241,6 +242,8 @@ func _process(delta: float) -> bool:
 			if _bd or _spans.on or _spans.redraws:
 				_collect(now)
 			_frames.append(dt_ms)
+			if _boss >= 0 and _main.driver.reader.any_boss():
+				_boss_frames += 1
 			if _build.matrix or _spans.fixed_run:
 				_build.sample(_main.driver.reader)
 			if _fx:
@@ -267,6 +270,8 @@ func _process(delta: float) -> bool:
 
 
 func _next_biome() -> void:
+	_boss_placed = false
+	_boss_frames = 0
 	_bi += 1
 	if _bi >= _biomes.size():
 		_restore()
@@ -303,8 +308,9 @@ func _setup_scenario() -> void:
 	)
 	if _bd:
 		PerfMarks.on = true
-		RenderingServer.frame_pre_draw.connect(func() -> void: _t_pre = Time.get_ticks_usec())
-		RenderingServer.frame_post_draw.connect(func() -> void: _t_post = Time.get_ticks_usec())
+		if _bi == 0:
+			RenderingServer.frame_pre_draw.connect(func() -> void: _t_pre = Time.get_ticks_usec())
+			RenderingServer.frame_post_draw.connect(func() -> void: _t_post = Time.get_ticks_usec())
 		_main.view.profile_sync = true
 		_main.driver.world.phase_probe = _phase_timer
 		_time_listeners()
@@ -486,6 +492,11 @@ func _finish_biome() -> void:
 	if _held != "":
 		Input.action_release(StringName(_held))
 		_held = ""
+	if _boss >= 0 and _boss_frames == 0:
+		push_error("No boss present during measurement. Discarding run.")
+		_restore()
+		quit(2)
+		return
 	var biome := String(_biomes[_bi])
 	var sorted := _frames.duplicate()
 	sorted.sort()
@@ -524,13 +535,16 @@ func _finish_biome() -> void:
 			)
 		)
 	)
-	(
-		lines
-		. append(
-			(
-				"scenario: Playground room seed 4404, %s, %d live enemies, warm-up %.1f s, measured %.1f s"
-				% [_weapon, _enemies, _warm, _secs]
-			)
+	var roster := "%d live enemies" % _enemies
+	if _boss >= 0:
+		roster = (
+			"boss %d %s present %d/%d frames"
+			% [_boss, _api.world.boss_tables[_boss].name_key, _boss_frames, n]
+		)
+	lines.append(
+		(
+			"scenario: Playground room seed 4404, %s, %s, warm-up %.1f s, measured %.1f s"
+			% [_weapon, roster, _warm, _secs]
 		)
 	)
 	lines.append(_build.describe())
@@ -620,6 +634,8 @@ func _finish_biome() -> void:
 	var tag := "" if _ab.is_empty() else "_ab-" + "-".join(_ab)
 	if _spans.fixed_run:
 		tag += "_fixed"
+	if _boss >= 0:
+		tag += "_boss%d" % _boss
 	if _weapon != &"gun":
 		tag += "_" + String(_weapon)
 	tag += _build.tag(_enemies, ENEMIES)
