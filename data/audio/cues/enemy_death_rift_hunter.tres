@@ -8,6 +8,7 @@ kind = &"sfx"
 bus = &"sfx"
 volume_db = -10.0
 pitch_jitter = 0.095
+takes = 3
 max_voices = 4
 cooldown_s = 0.065
 voice_group = &"enemy_down"

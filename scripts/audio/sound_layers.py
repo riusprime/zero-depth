@@ -10,7 +10,10 @@ RATE = 44100
 SOURCES = Path(__file__).with_name("foley")
 # Alternate prints share a cooldown, pitch range and voice limit at runtime.
 MULTI = set("""bolt_fire seekers_fire wisp_fire scatter_fire enemy_fire enemy_hit
-bolt_hit hit_taken rock_hit armor_hit ice_hit glaive_throw dash""".split())
+bolt_hit hit_taken rock_hit armor_hit ice_hit glaive_throw dash wave_fire void_hum lance_release bomb_throw
+blade_slash_1 blade_slash_2 blade_slash_3 blade_thrust blade_spin
+shard_collect container_break bomb_blast rune_erupt rock_land arc_bolt bomb_lob
+enemy_windup charge_windup needle_windup guard_windup spell_windup""".split())
 
 
 def frames(seconds):
@@ -81,6 +84,28 @@ class Mix:
         x = band(self.r.normal(size=frames(duration)), low, high)
         t = np.arange(len(x)) / RATE
         self.put(level(x) * np.exp(-3.2 * t / duration), gain, start, attack)
+
+    def rush(self, gain, start, duration, first, last, crest=.35):
+        """Moving broadband resonance. Rise into a warning or fall away from a release."""
+        # Vary the timing and contour with the weight of the take.
+        first *= (1., .78, 1.18)[self.take]
+        last *= (1., 1.13, .85)[self.take]
+        gain *= (1., .68, .87)[self.take]
+        crest *= (1., 1.23, .79)[self.take]
+        n = frames(duration)
+        window = 1024
+        hop = window // 4
+        pad = np.zeros(n + 2 * window)
+        bins = np.fft.rfftfreq(window, 1 / RATE)
+        grain = np.hanning(window)
+        for i in range(0, n + window, hop):
+            frac = np.clip((i - window / 2) / n, 0, 1)
+            center = first * (last / first) ** frac
+            tint = np.exp(-.5 * ((bins - center) / (.47 * center)) ** 2)
+            noise = np.fft.rfft(self.r.normal(size=window))
+            pad[i:i+window] += grain * np.fft.irfft(noise * tint) / np.sqrt(center)
+        env = np.interp(np.arange(n) / n, [0, crest, 1], [0, 1, 0]) ** 1.5
+        self.put(level(pad[window:window+n] * env), gain, start)
 
     def bloom(self, name, gain, pitch, start, duration):
         # Freeze the spectrum of an actual vibrating object. A fresh phase for
@@ -158,14 +183,14 @@ def strike(m, material, size=1):
     elif material == "wood":
         p(SNAP, .78, .68 / size)
         p("woodheavy0", .88, 1 / size)
-        p("creak1", .38, 1.45 / size, .009, 240, 4500, .17)
+        p(("woodlight1", "plankmedium1", "woodmedium0"), .47, 1.22 / size, .019, 240, 5100)
         m.debris(["woodlight0", "woodmedium0", "woodlight1"], .54, 6, .24 * size)
     elif material == "blast":
         p(STONE, 1, .84 / size)
         p("chop", .62, .49, .006)
         m.air(1.38, .004, .54 * size, 56, 346)
         m.air(.88, .011, .36 * size, 360, 2400)
-        p("gravel", .54, .55 / size, .041)
+        p(("gravel", "stone01", "leaves01"), .54, .55 / size, .041)
         m.debris(GRIT, .49, 9, .46 * size)
     else:
         raise KeyError(material)
@@ -173,7 +198,7 @@ def strike(m, material, size=1):
 
 # Each release has its own motion and surface. Leave short gaps in the volleys.
 SHOTS = {
-    "bolt_fire": .158, "seekers_fire": .143, "wisp_fire": .149, "scatter_fire": .211,
+    "bolt_fire": .208, "seekers_fire": .173, "wisp_fire": .189, "scatter_fire": .211,
     "wave_fire": .42, "void_hum": .378, "lance_release": .54, "glaive_throw": .372,
     "bomb_throw": .332, "enemy_fire": .201, "arc_bolt": .33, "sniper_shot": .56,
     "skill_scatter_blast": .53, "rune_burst": .58,
@@ -183,22 +208,20 @@ SHOTS = {
 def cast(m, cue):
     p = m.play
     if cue == "bolt_fire":
-        p(SNAP, .58, 1.04)
-        p(("swing3", "swing", "swing2"), .98, .83)
-        p("punchmedium1", .82, 1.25, .003)
-        m.air(.81, 0, .126, 680, 4600, .002)
+        p(SNAP, .7, 1.05, length=.061)
+        p(("dropLeather", "punchmedium1", "bookClose"), .9, .92, .002, hi=1300)
+        m.rush(.77, 0, .182, 3450, 375, .07)
+        m.air(.74, 0, .091, 1250, 7800, .001)
+        m.bloom("glassheavy0", .22, .76, .009, .15)
     elif cue == "seekers_fire":
-        # A fan opening under tension followed by two separate air cuts.
-        p(("Bow", "armor-light", "metalLatch"), .34, .82, hi=6900)
-        p(("swing2", "swing3", "swing"), .89, 1.11)
-        p("cloth-heavy", .51, 1.8)
-        m.air(.76, 0, .085, 870, 4700, .003)
-        m.air(.49, m.r.uniform(.018, .035), .079, 1440, 5700)
+        p(("chainmail2", "Bow", "leaves01"), .59, 1.54, length=.093)
+        p(("woodlight1", "bookClose", "woodmedium1"), .57, 1.27)
+        m.rush(.74, 0, .115, 1450, 460, .08)
+        m.rush(.76, (.029, .043, .021)[m.take], .125, 790, 4420, .22)
     elif cue == "wisp_fire":
-        p(("leaves01", "cloth1", "beads"), .22, 1.34, hi=5700)
-        p(("swing", "swing2", "swing3"), .59, 1.52)
-        m.air(.76, 0, .119, 980, 3800, .006)
-        m.bloom("glasslight0", .18, 1.45, .004, .125)
+        p(("leaves01", "cloth1", "beads"), .29, 1.22, hi=7100)
+        m.rush(.76, 0, .138, 3200, 1460, .19)
+        m.bloom("glasslight0", .48, 1.27, .003, .18)
     elif cue in ("scatter_fire", "skill_scatter_blast"):
         p(STONE, .81, 1.47)
         p("bookClose", .79, .84)
@@ -209,12 +232,14 @@ def cast(m, cue):
             m.air(1.08, .045, .41, 54, 258)
             p("chainmail2", .52, .69, .08)
     elif cue == "wave_fire":
-        p("swish_3", 1.03, .72)
+        p(SWISH, .59, .75)
+        m.rush(1.07, .003, .395, 160, 1900, .37)
         p("cloth1", .65, .71, .036)
         m.air(.92, .012, .35, 92, 580, .044)
         m.air(.66, .05, .29, 810, 3600, .05)
     elif cue == "void_hum":
-        p("~swish_3", .89, 1.14)
+        p(("~swish_3", "~cloth-heavy", "~cloth1"), .48, 1.14)
+        m.rush(.91, 0, .366, 890, 109, .55)
         p("mining2", .82, .79, .035)
         m.bloom("shade2", .49, .46, 0, .34)
     elif cue == "glaive_throw":
@@ -224,23 +249,24 @@ def cast(m, cue):
             p("swing2", .75 - k * .16, 1.05 - k * .11, .069 * k + .018)
         p("metal-ringing", .22, .45, .039)
     elif cue == "bomb_throw":
-        p("dropLeather", .78, 1.16)
+        p(("dropLeather", "clothBelt", "woodheavy0"), .78, 1.16)
         p("swish_3", .78, .86)
         p("metalLatch", .29, .59)
     elif cue == "enemy_fire":
-        p(("bite-small", "creak1", "Bow"), .41, 1.3, hi=3900)
-        p(("woodmedium0", "woodmedium1", "woodmedium0"), .58, .72)
-        p("cloth-heavy", .72, 1.47, .003)
-        m.air(.68, .01, .158, 580, 1990)
+        p(("Bow", "clothBelt", "woodlight1"), .53, 1.16, hi=6900, length=.09)
+        p(("leaves01", "chainmail1", "cloth1"), .32, 1.15, .012)
+        m.rush(.58, .002, .162, 3260, 1210, .13)
+        m.air(.52, 0, .088, 300, 1270, .002)
     elif cue in ("arc_bolt", "rune_burst"):
-        p("glassheavy0", .69, .63)
+        p(("glassheavy0", "chainmail2", "stone01"), .57, .81)
+        m.rush(.97, .004, .22, 3850, 237, .12)
         p("swish_2", .83, .81)
         m.debris(["leaves01", "chainmail2", "stone01"], .41, 8, .14)
         m.bloom("metal-ringing", .19, .42, .01, .29)
         if cue == "rune_burst":
             strike(m, "blast", .92)
     else:  # Lance and sniper releases
-        p("Bow", .68, .72)
+        p(("Bow", "chainmail2", "chop"), .68, .72)
         p("metalLatch", .31, .75)
         p("swish_2", .93, .69)
         m.air(1.07, .002, .22, 370, 4200, .002)
@@ -283,7 +309,7 @@ DEATHS = {
     "lens_drone": ("iron", "glassheavy0", 1.23), "swarmer": ("hide", "bite-small", 1.5),
     "splitter": ("hide", "slime2", .74), "splitling": ("hide", "slime3", 1.36),
     "shield_bearer": ("iron", "ogre1", .87), "mender": ("ice", "shade3", .81),
-    "mine_layer": ("iron", "creak1", 1.16), "sniper": ("wood", "shade2", .87),
+    "mine_layer": ("iron", "chainmail2", 1.16), "sniper": ("wood", "shade2", .87),
     "rock_lurker": ("stone", "mnstr7", .63), "stone_thrower": ("stone", "ogre2", .71),
     "wire_weaver": ("iron", "chainmail1", 1.39), "scrap_hound": ("iron", "wolfman", .96),
     "star_warper": ("ice", "shade2", .56), "gravity_node": ("stone", "~swish_3", .7),
@@ -316,7 +342,7 @@ MOVEMENT = {
 WARNINGS = {
     "gatekeeper": ("mining2", "gravel", .67),
     "brood_mother": ("bite-small2", "mnstr7", .65),
-    "siege_engine": ("metalheavy1", "creak1", .72),
+    "siege_engine": ("metalheavy1", "chainmail1", .72),
     "warlord": ("chainmail2", "ogre2", .74),
     "hive_lens": ("glassheavy0", "chainmail1", 1.12),
     "foundry": ("metalheavy0", "bellheavy1", .59),
@@ -336,7 +362,7 @@ DETAIL = {
     "ui_back": (.21, "woodmedium1", "cloth-heavy", .91),
     "timer_beep": (.15, "metalmedium0", "woodlight1", 1.17),
     "item_pickup": (.42, "beads", "cloth1", 1.16),
-    "shard_collect": (.17, "glasslight0", "beads", 1.33),
+    "shard_collect": (.208, ("glasslight0", "beads", "handleCoins"), "beads", 1.16),
     "shop_buy": (.55, "handleCoins", "dropLeather", 1.1),
     "shop_sell": (.56, "coin2", "woodmedium0", .94),
     "shop_open": (.6, "clothBelt", "woodmedium0", 1.14),
@@ -357,7 +383,6 @@ DETAIL = {
     "shell_rattle": (.53, "bite-small2", "woodlight1", .79),
     "drone_lock": (.42, "chainmail1", "metalLatch", .8),
     "ice_charge": (.52, "~beads", "glassheavy0", .88),
-    "enemy_windup": (.39, "cloth-heavy", "creak1", .97),
 }
 
 # Long-form magic uses bowed and struck resonances excited by real objects.
@@ -402,12 +427,50 @@ AURAS = {
     "elite_beam": (.74, "chainmail2", "glasslight0", .64),
 }
 
-CUES = [*SHOTS, *IMPACTS, *MOVEMENT, *DETAIL, *AURAS,
+# Give the warning a recognisable attack well before the enemy releases.
+TELLS = {"charge_windup": .41, "guard_windup": .39, "needle_windup": .27,
+         "spell_windup": .43, "enemy_windup": .295}
+
+
+def windup(m, cue):
+    p = m.play
+    if cue == "charge_windup":
+        # A braced foot and grit under a short, rough intake of breath.
+        p(("stone01", "dropLeather", "woodheavy0"), .63, .82, hi=3900)
+        p("gravel", .75, .91, .017, 290, 5500, .146, .26)
+        m.rush(.9, 0, .39, 170, 770, .46)
+        m.bloom(("mnstr7", "wolfman", "ogre2")[m.take], .61, .67, .01, .34)
+    elif cue == "needle_windup":
+        # Two tight clicks followed by a short pull of air.
+        p(("woodlight1", "woodmedium0", "plankmedium1"), .79, 1.33, length=.061)
+        p(("leaves01", "beads", "clothBelt"), .47, 1.26, .055, 820, 7300, length=.125)
+        m.rush(.71, .011, .241, 770, 3500, .57)
+    elif cue == "guard_windup":
+        p(("armor-light", "chainmail2", "chainmail1"), .83, .77, hi=5800)
+        p(("metalmedium0", "metalheavy1", "mining1"), .65, .56, .059, hi=3400)
+        m.rush(.64, 0, .32, 580, 188, .21)
+    elif cue == "spell_windup":
+        p(("~cloth-heavy", "~leaves01", "~chainmail2"), .44, 1.22)
+        m.rush(.78, 0, .4, 225, 1750, .63)
+        m.bloom("glassheavy0", .48, .64, .02, .38)
+    else:
+        p(("cloth-heavy", "dropLeather", "cloth1"), .78, 1.13)
+        m.rush(.84, .008, .26, 390, 1420, .33)
+        p(("mud02", "leaves01", "softmedium0"), .49, .85, .039, hi=5200)
+
+
+MULTI.update("enemy_death_" + kind for kind in DEATHS)
+
+CUES = [*TELLS, *SHOTS, *IMPACTS, *MOVEMENT, *DETAIL, *AURAS,
         *("enemy_death_" + k for k in DEATHS),
         *("boss_telegraph_" + k for k in WARNINGS)]
 
 
 def render(cue, rng, take=0):
+    if cue in TELLS:
+        m = Mix(rng, TELLS[cue], take)
+        windup(m, cue)
+        return m.finish(.18)
     if cue in SHOTS:
         m = Mix(rng, SHOTS[cue], take)
         cast(m, cue)
@@ -417,6 +480,11 @@ def render(cue, rng, take=0):
         m = Mix(rng, seconds, take)
         strike(m, material, size)
         m.play(detail, .49, .85 / size, .017)
+        if cue == "enemy_hit":
+            m.play(("woodheavy0", "plankmedium1", "stone01"), .59, .87, .001, 310, 5800)
+            m.air(.52, 0, .058, 1620, 7100, .001)
+        if cue == "armor_hit":
+            m.play(("stone01", "metalmedium0", "mining1"), .57, 1.27, .001, 420, 8100)
         if cue == "bolt_hit":
             m.play(("stone01", "chainmail2", "metalLatch"), .4, 1.08, .002)
             m.air(.67, .001, .071, 920, 4760, .002)
@@ -439,17 +507,41 @@ def render(cue, rng, take=0):
         seconds = np.clip(.403 / rate, .204, .71)
         m = Mix(rng, seconds, take)
         strike(m, material, np.clip(.84 / rate, .58, 1.47))
-        m.play(voice, .75, rate, .008, 103, 4980)
+        # Keep each creature's timbre but vary the articulation of its last breath.
+        m.play(voice, (.67, .39, .56)[take], rate * (1., .84, 1.09)[take],
+               (.008, .041, .018)[take], 103, 4610)
+        if take == 1:
+            m.rush(.76, .007, seconds * .91, 1310, 192, .26)
+        elif take == 2:
+            m.debris(CHIPS if material in ("iron", "ice") else GRIT,
+                     .34, 5, seconds * .62)
         if material == "hide":
             m.play("cloth-heavy", .52, .94, .037)
         return m.finish(.18)
     if cue in MOVEMENT:
         seconds, pass_by, edge, speed = MOVEMENT[cue]
         m = Mix(rng, seconds, take)
-        m.play(pass_by, 1, speed)
-        m.play(edge, .39, speed * .74, .022, 156, 7470)
-        m.play("cloth-heavy", .62, speed * 1.34)
-        m.air(.79, .005, seconds * .72, 218, 1800, .019)
+        if cue in MULTI:
+            speed *= (1., .9, 1.09)[take]
+            m.play(pass_by, .44, speed)
+            m.play(edge, .33, speed * .78, .023, 280, 8400)
+            m.play(("cloth-heavy", "cloth1", "clothBelt"), .58, speed * 1.26)
+            # Weight on the leading edge and a later, brighter tip.
+            if cue == "blade_thrust":
+                m.rush(.71, 0, .185, 2250, 370, .13)
+                m.play("knifeSlice", .64, 1.03, .025)
+            elif cue == "blade_spin":
+                m.rush(.68, 0, .31, 1700, 310, .37)
+                m.play("chainmail2", .52, .87, .1)
+            else:
+                m.rush(.79, 0, seconds * .9, 245 * speed, 1560 * speed, .31)
+            m.rush(.54, seconds * .08, seconds * .67, 5200, 770, .36)
+            m.air(.65, .006, seconds * .68, 87, 510, .011)
+        else:
+            m.play(pass_by, 1, speed)
+            m.play(edge, .39, speed * .74, .022, 156, 7470)
+            m.play("cloth-heavy", .62, speed * 1.34)
+            m.air(.79, .005, seconds * .72, 218, 1800, .019)
         if cue == "blade_spin":
             m.play("swing3", .83, .91, .126)
             m.play("swing2", .72, .87, .236)
@@ -479,6 +571,8 @@ def render(cue, rng, take=0):
             m.air(.91, .019, seconds * .82, 50, 220, .064)
         if cue == "boss_twin_chain":
             m.play("chainmail2", .68, .84, .32)
+        if cue == "shard_collect":
+            m.bloom("glasslight0", .48, (1.0, 1.25, 1.5)[take], .01, .187)
         if cue == "chest_open":
             m.play("woodheavy1", .58, .77, .47)
         return m.finish(.1 if cue.startswith("ui_") else .19)

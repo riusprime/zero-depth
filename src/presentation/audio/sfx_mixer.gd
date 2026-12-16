@@ -5,6 +5,24 @@ extends RefCounted
 ## once (counted per voice_group when the cue has one, v0.3.5 F17). Times are the director's own clock in seconds
 ## (presentation time, never the sim's tick).
 
+## Distance on the floor, independent of the height of the isometric camera.
+## Only local combat sounds recede. Boss tells, the door and interface retain
+## their authored levels. Return dB relative to the cue, before the user slider.
+const DISTANT_DB := {
+	&"warnings": -9.0,
+	&"contacts": -7.0,
+	&"enemy_down": -11.0,
+	&"enemy_fire": -18.0,
+	&"bomb_lob": -11.0,
+	&"bomb_blast": -13.0,
+	&"rock_land": -11.0,
+	&"rune_erupt": -10.0,
+	&"arc_bolt": -12.0,
+	&"container_break": -10.0,
+	&"barrel_blast": -12.0,
+	&"mine_blast": -10.0
+}
+
 ## Voice key (cue id or voice group) -> end times of the copies still sounding.
 var _voices := {}
 ## Cue id -> the time it last started.
@@ -16,6 +34,17 @@ func allows(cue: AudioCueDefinition, now: float) -> bool:
 	if _last.has(cue.id) and now - float(_last[cue.id]) < cue.cooldown_s:
 		return false
 	return active(cue.voice_key(), now) < cue.max_voices
+
+
+## Give the first stroke space. Successive notes in a sustained burst
+## recede, recovering after a short break. Read before note_play().
+func combat_gain(cue: AudioCueDefinition, now: float, distance_m: float) -> float:
+	var far_db: float = DISTANT_DB.get(cue.voice_key(), 0.0)
+	var gain := far_db * smoothstep(2.5, 16.0, distance_m)
+	if cue.takes > 1 and cue.id != &"hit_taken":
+		var gap := now - float(_last.get(cue.id, -1.0))
+		gain += lerpf(-3.0, 2.5, smoothstep(0.055, 0.32, gap))
+	return gain
 
 
 ## Records that `cue` started at `now` and sounds for `seconds`.

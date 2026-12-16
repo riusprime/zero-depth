@@ -14,7 +14,7 @@ const BUSES: Array[StringName] = [&"sfx", &"ui", &"ambience"]
 @export var volume_db := 0.0
 ## Each play is pitched by a random factor in [1 - jitter, 1 + jitter] (presentation's own RNG, never the sim's).
 @export var pitch_jitter := 0.04
-## Shipped recordings played in sequence under the same mixer budget.
+## Shipped recordings shuffled in sets under the same mixer budget.
 @export_range(1, 8) var takes := 1
 ## How many copies may sound at once; a play beyond that is dropped.
 @export var max_voices := 3

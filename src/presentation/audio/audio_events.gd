@@ -16,7 +16,8 @@ const LANCE_HUM_AT := 0.1
 ## A Tidecaller wave's whoosh is the tide cue at this pitch.
 const WAVE_PITCH := 1.35
 ## A crit's hit is pitched up, so it rings sharper.
-const CRIT_PITCH := 1.6
+const CRIT_PITCH := 1.13
+const CRIT_DB := 3.5
 ## `boss_door_impact.wav` peaks about 0.3 s in, so its cue starts this many ticks before
 ## the slab touches down (WorldReader.boss_door_open_ticks), and the boom lands with the slab.
 const DOOR_IMPACT_LEAD_TICKS := 18
@@ -461,10 +462,11 @@ func _events(reader: WorldReader, out: Array) -> void:
 				else:
 					var p := BOSS_PITCH if _is_boss(e.target_id) else 1.0
 					var proj := (e.tags & SimEvent.TAG_PROJECTILE) != 0
-					if e.tags & SimEvent.TAG_CRIT:  # A crit rings sharper (the hit, pitched up)
+					var crit := (e.tags & SimEvent.TAG_CRIT) != 0
+					if crit:
 						p *= CRIT_PITCH
 					var hit := CombatCues.impact(_kinds.get(e.target_id, -1), proj)
-					out.append([hit, e.pos, p])
+					out.append([hit, e.pos, p, CRIT_DB if crit else 0.0])
 			SimEvent.Kind.HIT:
 				if e.tags & (SimEvent.TAG_GUARDED | SimEvent.TAG_BLOCKED):
 					out.append([&"guard_block", e.pos, 1.0])
@@ -817,7 +819,9 @@ func _scan_projectiles(reader: WorldReader, out: Array) -> void:
 	var seen := _projectiles_spare
 	seen.clear()
 	var fired := false
-	var hostile := false
+	var nearest := INF
+	var origin := Vector2.ZERO
+	var hero := reader.player_pos()
 	var wisp := false  # A wisp's own shot chirps, not the Gun's cue
 	for i in reader.projectile_count():
 		var id := reader.projectile_id(i)
@@ -829,7 +833,12 @@ func _scan_projectiles(reader: WorldReader, out: Array) -> void:
 		elif reader.projectile_team(i) == 0:
 			fired = fired or not reader.projectile_is_shard(i)
 		else:
-			hostile = true
+			# One release per tick, placed at the nearest new hostile projectile.
+			var at := reader.projectile_pos(i)
+			var d2 := at.distance_squared_to(hero)
+			if d2 < nearest:
+				nearest = d2
+				origin = at
 	_projectiles_spare = _projectiles
 	_projectiles = seen
 	if fired and reader.lance_active():  # The Lance's ball sounds with its LANCE event (_events)
@@ -860,8 +869,8 @@ func _scan_projectiles(reader: WorldReader, out: Array) -> void:
 	_rune_seen = bursts
 	if burst_new:
 		out.append([&"rune_burst", reader.player_pos(), 1.0])
-	if hostile:
-		out.append([&"enemy_fire", null, 1.0])
+	if nearest < INF:
+		out.append([&"enemy_fire", origin, 1.0])
 
 
 func _rewards(reader: WorldReader, out: Array) -> void:

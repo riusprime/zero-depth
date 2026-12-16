@@ -1,4 +1,4 @@
-# Source recordings for sound bank 4
+# Source recordings for sound bank 5
 
 These edited sources are inputs for [sound_layers.py](../sound_layers.py). The shipped game plays rendered mixes. The .gdignore file keeps the raw library out of Godot imports. No downloads or additional decoders are required to rebuild the mixes.
 
@@ -18,4 +18,6 @@ The 72 source clips in this directory come from packs released under [CC0 1.0](h
 
 The recipes combine contacts, movement, debris and short room reflections offline. Longer magical sounds sustain the spectrum of an object using overlapping, randomized grains. The generator tapers each one-shot after filtering to avoid a hard edge.
 
-Thirteen rapid or repeated cues each have three prints. They use different source performances or layers with independent deterministic seeds. Their loudest 40 ms windows are matched within the peak ceiling. Change the corresponding takes count in the cue resource and the MULTI set together. The audio bank warms alternates alongside the main clip. Overrides suppress all alternates, and rejected plays do not advance the sequence.
+The bank gives 67 cues three takes each. New windups distinguish a charge, a needle shot, heavy armour, a spell and a general attack. The creaking hinge is retired from the mix. Long close-enemy sounds use a loop of two overlapping breaths.
+
+The generator caps the loudest 40 ms of each alternate. Keep the resource's take count and the MULTI set in sync. The audio bank warms alternates alongside the main clip and shuffles them without an immediate repeat. Overrides suppress all alternates. Rejected plays do not advance the sequence.

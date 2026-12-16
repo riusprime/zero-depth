@@ -18,6 +18,7 @@ var _cues := {}
 ## Only populated for the shipped stream. A user or project override wins on every play.
 var _takes := {}
 var _cursor := {}
+var _rng := RandomNumberGenerator.new()
 
 
 ## Starts loading the sound of every cue in `cues` (cue id -> AudioCueDefinition): user:// overrides are read now,
@@ -62,15 +63,28 @@ func _request(id: StringName, path: String) -> void:
 		_finish(id, load(path))
 
 
-## Rotate only after the mixer accepts a play. Cooling down a volley skips no take.
+## Shuffle each set without repeating at its boundary. Only accepted plays
+## advance the bag. This RNG is independent of the simulation and pitch jitter.
 func next_take(id: StringName, cue: AudioCueDefinition) -> AudioStream:
 	if not _takes.has(id):
 		return stream(id, cue)
 	var keys: Array[StringName] = _takes[id]
 	var k: int = _cursor.get(id, 0)
+	if k == 0:
+		var previous: StringName = keys.back() if _cursor.has(id) else &""
+		for i in range(keys.size() - 1, 0, -1):
+			_swap(keys, i, _rng.randi_range(0, i))
+		if keys[0] == previous:
+			_swap(keys, 0, _rng.randi_range(1, keys.size() - 1))
 	_cursor[id] = (k + 1) % keys.size()
 	var take := stream(keys[k], cue)
 	return take if take != null else stream(id, cue)
+
+
+static func _swap(keys: Array[StringName], i: int, j: int) -> void:
+	var tmp := keys[i]
+	keys[i] = keys[j]
+	keys[j] = tmp
 
 
 ## Collects the loads that have finished (a frame's cheap check while the menu shows).

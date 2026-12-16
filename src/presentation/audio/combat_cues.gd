@@ -60,6 +60,16 @@ const CONTACT := {
 }
 
 const WINDUP := {
+	WorldReader.KIND_CHARGER: &"charge_windup",
+	WorldReader.KIND_EMBER_CHARGER: &"charge_windup",
+	WorldReader.KIND_WARDEN: &"guard_windup",
+	WorldReader.KIND_SHIELD_BEARER: &"guard_windup",
+	WorldReader.KIND_NEEDLE: &"needle_windup",
+	WorldReader.KIND_DIM_NEEDLE: &"needle_windup",
+	WorldReader.KIND_SNIPER: &"needle_windup",
+	WorldReader.KIND_SPLIT_SNIPER: &"needle_windup",
+	WorldReader.KIND_ARC_CASTER: &"spell_windup",
+	WorldReader.KIND_MENDER: &"spell_windup",
 	WorldReader.KIND_BOMB_DRONE: &"bomb_lob",
 	WorldReader.KIND_SCRAP_HOUND: &"hound_call",
 	WorldReader.KIND_ROCK_LURKER: &"stone_grind",

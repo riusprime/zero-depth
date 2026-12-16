@@ -8,6 +8,7 @@ kind = &"sfx"
 bus = &"sfx"
 volume_db = -6.0
 pitch_jitter = 0.05
+takes = 3
 max_voices = 2
 cooldown_s = 0.08
 id = &"rune_erupt"

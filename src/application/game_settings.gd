@@ -163,6 +163,11 @@ static func ensure_buses() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, name)
 			AudioServer.set_bus_send(i, BUS_SENDS.get(name, "Master"))
+			if name == "Effects":
+				# Catch simultaneous hits and explosions without lifting the noise floor.
+				var limiter := AudioEffectHardLimiter.new()
+				limiter.ceiling_db = -1.5
+				AudioServer.add_bus_effect(i, limiter)
 			if name == "BossDoor":
 				_build_door_mix(i)
 

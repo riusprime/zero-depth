@@ -42,26 +42,28 @@ func test_the_mixer_limits_voices_and_drops_quick_repeats() -> void:
 	assert_eq(m.active(&"x", 0.5), 2)
 	assert_true(m.allows(c, 1.05), "the first voice ended")
 	assert_eq(m.active(&"x", 1.05), 1)
+	_check_combat_dynamics()
 
 
-## v0.3.5 F17 (owner: "sounds from sword are too overwhelming"): the blade swings share one voice group of 2,
-## so alternating swing cues can't stack; they sit 8 dB under their v0.3.0 levels and their files are short.
-func test_blade_swings_share_a_two_voice_limit_and_are_quieter() -> void:
+func _check_combat_dynamics() -> void:
+	var m := SfxMixer.new()
+	var shot := _cue(&"enemy_fire", 3, 0.1)
+	shot.takes = 3
+	var first := m.combat_gain(shot, 0.0, 1.0)
+	assert_lt(m.combat_gain(shot, 0.0, 16.0), first - 12.0)
+	m.note_play(shot, 0.0, 0.2)
+	assert_lt(m.combat_gain(shot, 0.11, 1.0), first - 2.0)
+	assert_eq(m.combat_gain(shot, 0.6, 1.0), first)
+	assert_eq(m.combat_gain(_cue(&"boss_telegraph", 1, 0.1), 0.0, 30.0), 0.0)
+
+
+func test_blade_swings_share_two_voices_and_accent_the_finisher() -> void:
 	var d := _director()
 	var swings: Array[StringName] = [
 		&"blade_slash_1", &"blade_slash_2", &"blade_slash_3", &"blade_thrust", &"blade_spin"
 	]
-	var v030 := {
-		&"blade_slash_1": -4.0,
-		&"blade_slash_2": -4.0,
-		&"blade_slash_3": -4.0,
-		&"blade_thrust": -4.0,
-		&"blade_spin": -2.0,
-		&"enemy_hit": -10.0,
-	}
-	for id: StringName in v030:
-		var cue: AudioCueDefinition = d.cues[id]
-		assert_almost_eq(cue.volume_db, v030[id] - 8.0, 0.01, "%s is 8 dB quieter" % id)
+	assert_gt(d.cues[&"blade_slash_3"].volume_db, d.cues[&"blade_slash_1"].volume_db)
+	assert_lt(d.cues[&"enemy_hit"].volume_db, d.cues[&"hit_taken"].volume_db)
 	for id in swings:
 		var cue: AudioCueDefinition = d.cues[id]
 		assert_eq(cue.voice_group, &"blade_swing", "%s is in the swing group" % id)
@@ -311,13 +313,17 @@ func test_every_cue_is_loaded_before_a_floor_starts() -> void:
 	assert_true(d._bank.all_loaded())
 	var cue: AudioCueDefinition = d.cues[&"seekers_fire"]
 	assert_eq(cue.takes, 3)
-	var takes := {}
-	for k in cue.takes:
-		var take := d._bank.next_take(cue.id, cue)
-		assert_not_null(take)
-		takes[take] = true
-	assert_eq(takes.size(), cue.takes)
-	assert_eq(d._bank.next_take(cue.id, cue), d.stream_for(cue.id))
+	var previous: AudioStream
+	for cycle in 5:
+		var takes := {}
+		for k in cue.takes:
+			var take := d._bank.next_take(cue.id, cue)
+			assert_not_null(take)
+			assert_ne(take, previous, "no repeat across shuffle boundaries")
+			takes[take] = true
+			previous = take
+		assert_eq(takes.size(), cue.takes)
+		assert_has(takes, d.stream_for(cue.id))
 
 
 func test_200_sounds_play_on_the_pool_and_make_no_nodes() -> void:

@@ -18,7 +18,7 @@ import numpy as np
 
 import sound_layers
 
-GENERATOR_VERSION = 4
+GENERATOR_VERSION = 5
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
@@ -200,15 +200,15 @@ def s_prox_crack(r):
 
 
 def s_prox_enemy(r):
-    """Proximity placeholder: an enemy's low growl, 2 s loop: a 70 Hz buzz with rough harmonics, its pitch rolling
-    gently and a throat of band-limited noise."""
+    """A low breath under close enemies. Wrap both exhalations across the loop."""
     n = n_of(PROX_SECONDS)
-    t = np.arange(n) / n
-    base = prox_cycles(70.0)
-    roll = np.sin(2.0 * np.pi * t) * 0.04
-    buzz = sum(a * np.sin(2.0 * np.pi * (base * h * t + roll * h)) for h, a in ((1, 0.6), (2, 0.4), (3, 0.3), (5, 0.15)))
-    throat = loop_noise(r, n, 200, 900, 0.5) * (0.5 + 0.5 * loop_sine(n, 5)) * 0.35
-    return (buzz + throat) * (0.7 + 0.3 * loop_sine(n, 2, 0.8))
+    out = loop_noise(r, n, 98, 420, .68) * (.23 + .11 * loop_sine(n, 2))
+    for voice, pitch, at in [("mnstr7", .57, .19), ("wolfman", .45, 1.23)]:
+        m = sound_layers.Mix(r, 1.09, 0)
+        m.bloom(voice, .43, pitch, .014, 1.05)
+        m.rush(.57, .02, .89, 460, 147, .29)
+        out += np.roll(np.pad(m.x, (0, n - len(m.x))), n_of(at))
+    return out
 
 
 def s_heat_hiss(r):

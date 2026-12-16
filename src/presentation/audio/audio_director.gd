@@ -22,6 +22,7 @@ const UI_MOVE_QUIET_S := 0.12
 ## How long a caption stays up (seconds).
 const CAPTION_S := 2.5
 const LOG_MAX := 256
+const LISTENER_HEIGHT := 8.0
 ## The held sounds the game turns on and off in a fight (the Laser's hum, the heat hiss, the ammo cart's fuse):
 ## their players are made at boot.
 const HELD_CUES: Array[StringName] = [&"laser_loop", &"heat_hiss", SiegeCues.ROLL_CUE]
@@ -51,6 +52,9 @@ var _now := 0.0
 var _rng := RandomNumberGenerator.new()
 var _bank := AudioStreamBank.new()
 var _pool := AudioVoicePool.new()
+## The camera sits 60 m back. Listen just above the hero so the stereo image
+## follows screen left/right and the hero's own releases stay centred.
+var _listener: AudioListener3D
 var _duck_until := 0.0
 var _duck_db := 0.0
 var _door_trim_db := 0.0
@@ -90,6 +94,9 @@ func _ready() -> void:
 	_build_caption()
 	_bank.warm(cues)
 	_pool.build(self, cues)
+	_listener = AudioListener3D.new()
+	_listener.rotation_degrees = Vector3(-90.0, IsoRig.YAW_DEG, 0)
+	add_child(_listener)
 	proximity.build(self, cues, _bank)
 	for id in HELD_CUES:
 		if cues.has(id):
@@ -106,6 +113,9 @@ func setup(p_profile: ProfileStore) -> void:
 func attach(reader: WorldReader, biome: StringName) -> void:
 	finish_warm()
 	_reader = reader
+	if _listener != null:
+		_listener.position = SimPlane.to_3d(reader.player_pos(), LISTENER_HEIGHT)
+		_listener.make_current()
 	events.prime(reader)
 	music.floor_music(biome, reader)
 	set_ambience(biome)
@@ -120,6 +130,8 @@ func finish_warm() -> void:
 
 func detach() -> void:
 	_reader = null
+	if _listener != null and _listener.is_current():
+		_listener.clear_current()
 	proximity.silence()
 	for id: StringName in _held.keys():
 		hold(id, false)
@@ -184,6 +196,8 @@ func holding(id: StringName) -> bool:
 func sync(reader: WorldReader = null) -> void:
 	if _reader == null or (reader != null and reader != _reader):
 		return
+	if _listener != null:
+		_listener.position = SimPlane.to_3d(_reader.player_pos(), LISTENER_HEIGHT)
 	for req: Array in events.collect(_reader):
 		play(
 			req[0],
@@ -248,6 +262,11 @@ func play(
 	var stream := _bank.next_take(id, cue)
 	var ps := pitch * (1.0 + _rng.randf_range(-cue.pitch_jitter, cue.pitch_jitter))
 	var seconds := (stream.get_length() / ps) if stream != null else 0.5
+	if cue.bus == &"sfx" and bus == &"" and pos is Vector2:
+		var distance := _reader.player_pos().distance_to(pos) if _reader != null else 0.0
+		gain_db += mixer.combat_gain(cue, _now, distance)
+		if cue.takes > 1:
+			gain_db += _rng.randf_range(-1.25, 0.85)
 	mixer.note_play(cue, _now, seconds)
 	if cue.duck:
 		_duck_until = maxf(_duck_until, _now + seconds)
