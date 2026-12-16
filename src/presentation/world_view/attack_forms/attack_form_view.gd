@@ -180,20 +180,9 @@ func look_of_projectile(reader: WorldReader, i: int) -> Dictionary:
 func _sync_bolts(reader: WorldReader) -> void:
 	_live.clear()
 	var seen := {}
-	for i in reader.projectile_count():
+	for i in LatchedReader.shots(reader, 0):
 		if _live.size() >= live_bolts_cap():
 			break  # The rest fly as their plain darts (draw_at's budget); their trails start when drawn
-		if (
-			reader.projectile_team(i) != 0
-			or reader.projectile_is_wave(i)  # WaveView draws the Wave shots
-			or reader.projectile_is_shard(i)
-			or reader.projectile_is_bomb(i)
-			or reader.projectile_is_void(i)
-			or reader.projectile_is_pellet(i)
-			or reader.projectile_is_disc(i)  # GlaiveView the discs, SeekersView the darts
-			or reader.projectile_is_dart(i)
-		):  # VoidView draws the Void shots; ScatterView the pellets
-			continue
 		var look := _projectile_look(reader, i)
 		# A shot still flying when Ring is picked has a spec whose look is now a ring;
 		# it keeps its plain dart (ActorViews) instead of a bolt layer it has no length for.

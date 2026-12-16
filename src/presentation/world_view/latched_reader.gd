@@ -7,7 +7,7 @@ extends WorldReader
 ## - shot_fired: a Gun shot in any tick since the last sync (the sim's is true for the shot's own tick only).
 ## - actor_state: an actor that was STATE_ACTIVE in a tick since the last sync reads STATE_ACTIVE once (most enemy
 ##   strikes are active one tick: the avatars' strike motions, the tracers and the boss attack cues key on it).
-## The events need nothing here: each view reads the log from its own cursor (events_since). Everything else reads
+## Views with the same event cursor share a read-only slice until the next sync. Everything else reads
 ## the latest tick. Presentation only (EI-07): it reads the World through WorldReader and decides nothing.
 ## telegraph(i) is read by several views in one sync (the telegraphs, the enemy models' windups, the
 ## elites, the lobs, the bosses' cues): each actor's is worked out once per tick and handed to them all, until the
@@ -63,6 +63,11 @@ var _a_was_xs := PackedFloat32Array()
 var _a_was_ys := PackedFloat32Array()
 var _a_was := {}
 var _a_was_made := false
+var _event_end := -1
+var _event_slices := {}
+var _routes := {}
+var _route_tick := -1
+var _route_count := -1
 var _kind_tick := -1
 var _kind_asked := PackedInt32Array()
 var _kind_is := PackedInt32Array()
@@ -223,3 +228,76 @@ func _kind_note(i: int, bit: int, yes: bool) -> bool:
 
 func _kind_drop() -> void:
 	_kind_tick = -1
+	_route_tick = -1
+	_event_slices.clear()
+
+
+## A new event between syncs also invalidates the slices, including same-tick edits.
+func events_since(after_seq: int) -> Array[SimEvent]:
+	var end := last_event_seq()
+	if end != _event_end:
+		_event_end = end
+		_event_slices.clear()
+	if not _event_slices.has(after_seq):
+		var events := super.events_since(after_seq)
+		events.make_read_only()
+		_event_slices[after_seq] = events
+	return _event_slices[after_seq]
+
+
+## Ordered indices for a specialized view, or zero for the common bolt layer.
+## Only spec-derived flags are shared. Shrapnel and Wisp repeat tags belong to individual shots.
+static func shots(reader: WorldReader, kind: int) -> PackedInt32Array:
+	var latched := reader as LatchedReader
+	if latched == null or not keep_kinds:
+		var result := PackedInt32Array()
+		for i in reader.projectile_count():
+			if reader.projectile_team(i) != 0:
+				continue
+			var bits := _flags(reader, i)
+			if (kind == 0 and bits == 0 and not reader.projectile_is_shard(i)) or bits & kind:
+				result.append(i)
+		return result
+	if latched._route_tick != latched._w.tick or latched._route_count != reader.projectile_count():
+		latched._route_shots()
+	return latched._routes[kind]
+
+
+static func _flags(reader: WorldReader, i: int) -> int:
+	var bits := KIND_BOMB if reader.projectile_is_bomb(i) else 0
+	if reader.projectile_is_pellet(i):
+		bits |= KIND_PELLET
+	if reader.projectile_is_disc(i):
+		bits |= KIND_DISC
+	if reader.projectile_is_dart(i):
+		bits |= KIND_DART
+	if reader.projectile_is_void(i):
+		bits |= KIND_VOID
+	if reader.projectile_is_wave(i):
+		bits |= KIND_WAVE
+	return bits
+
+
+func _route_shots() -> void:
+	_route_tick = _w.tick
+	_route_count = projectile_count()
+	var kinds := [KIND_BOMB, KIND_DISC, KIND_DART, KIND_PELLET]
+	for kind: int in kinds:
+		_routes[kind] = PackedInt32Array()
+	_routes[0] = PackedInt32Array()
+	var by_spec := {}
+	for i in _route_count:
+		if projectile_team(i) != 0:
+			continue
+		var key := projectile_spec_key(i)
+		var bits: int = by_spec.get(key, -1)
+		if bits < 0:
+			bits = _flags(self, i)
+			by_spec[key] = bits
+		if bits == 0:
+			if not projectile_is_shard(i):
+				_routes[0].append(i)
+		else:
+			for kind: int in kinds:
+				if bits & kind:
+					_routes[kind].append(i)

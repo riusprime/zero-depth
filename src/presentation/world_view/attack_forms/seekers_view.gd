@@ -74,6 +74,7 @@ var pack_fx: PackFx = null:
 		hold.pack = v if PACK_DARTS else null
 var hold := FormPackHold.new()
 
+var _placed_basis := Basis()
 var _dart_ids: PackedInt32Array = PackedInt32Array()
 var _needles: Array[MeshInstance3D] = []
 var _needle_mat: Array[ShaderMaterial] = []
@@ -173,9 +174,7 @@ func sync(reader: WorldReader) -> void:
 	_mote_id.clear()
 	_dart_ids.clear()
 	_seen.clear()
-	for i in reader.projectile_count():
-		if reader.projectile_team(i) != 0 or not reader.projectile_is_dart(i):
-			continue
+	for i in LatchedReader.shots(reader, LatchedReader.KIND_DART):
 		var id := reader.projectile_id(i)
 		var p := reader.projectile_pos(i)
 		_seen[id] = true
@@ -205,15 +204,18 @@ func sync(reader: WorldReader) -> void:
 	else:
 		quiet = false
 	_place_arcs(rings)
+	var previous_darts := darts
+	var previous_motes := motes
 	darts = _pos.size()
 	motes = _mote_pos.size()
 	var round := not vfx_on or _form.kind == &""
-	for k in DARTS_MAX:
-		_needles[k].visible = k < darts
+	for k in DARTS_MAX if changed else maxi(darts, previous_darts):
+		if k >= darts:
+			_needles[k].visible = false
 		if changed:
 			_needle_mat[k].set_shader_parameter(&"core", _form.core)
 			_needle_mat[k].set_shader_parameter(&"edge", _form.edge)
-	for k in _motes.size():
+	for k in _motes.size() if changed else maxi(motes, previous_motes):
 		_motes[k].visible = k < motes and round
 		if changed:
 			_mote_mat[k].set_shader_parameter(&"edge", _form.edge)
@@ -224,12 +226,16 @@ func sync(reader: WorldReader) -> void:
 
 func _process(_delta: float) -> void:
 	if darts > 0:
-		_place()
+		_place(false)
 
 
 ## The needles and motes face the camera (each frame: the camera moves between ticks).
-func _place() -> void:
+func _place(moved: bool = true) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var camera_basis := Basis() if cam == null else cam.global_transform.basis
+	if not moved and camera_basis == _placed_basis and not hold.active():
+		return
+	_placed_basis = camera_basis
 	var view := Vector3(0, 1, 1).normalized() if cam == null else cam.global_transform.basis.z
 	hold.begin()
 	for k in darts:

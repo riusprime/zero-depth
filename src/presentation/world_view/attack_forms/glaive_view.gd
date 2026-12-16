@@ -192,9 +192,7 @@ func sync(reader: WorldReader) -> void:
 	_seen.clear()
 	returning = 0
 	ghosts = 0
-	for i in reader.projectile_count():
-		if reader.projectile_team(i) != 0 or not reader.projectile_is_disc(i):
-			continue
+	for i in LatchedReader.shots(reader, LatchedReader.KIND_DISC):
 		var id := reader.projectile_id(i)
 		var p := reader.projectile_pos(i)
 		_seen[id] = true
@@ -265,7 +263,7 @@ func _drop_gone() -> void:
 func _process(delta: float) -> void:
 	if discs > 0:
 		_spin += delta * 60.0 * SPIN
-		_place()
+		_place(false)
 		_turn_rings()
 
 
@@ -295,13 +293,15 @@ func _ring_xf(k: int) -> Transform3D:
 	return Transform3D(basis, SimPlane.to_3d(_pos[k], HEIGHT + RING_LIFT))
 
 
-func _place() -> void:
+func _place(moved: bool = true) -> void:
 	for k in discs:
 		var s := -_spin if _back[k] else _spin
-		_nodes[k].transform = _at(_pos[k], 1.0)
+		if moved:
+			_nodes[k].transform = _at(_pos[k], 1.0)
 		_mats[k].set_shader_parameter(&"spin", s)
 		for g in _ghost_n[k]:
-			_ghosts[k * GHOSTS + g].transform = _at(_ghost_pos[k * GHOSTS + g], 0.92 - 0.06 * g)
+			if moved:
+				_ghosts[k * GHOSTS + g].transform = _at(_ghost_pos[k * GHOSTS + g], 0.92 - 0.06 * g)
 			_ghost_mats[k * GHOSTS + g].set_shader_parameter(&"spin", s - 0.4 * (g + 1))
 
 

@@ -249,6 +249,20 @@ func test_the_kept_shot_kinds_are_the_sims_on_every_tick() -> void:
 		mx4.run(w, 1, 0, mx4.S if t % 20 == 0 else 0)
 		latched.note()
 		latched.settle()
+		for kind: int in [
+			0,
+			LatchedReader.KIND_DART,
+			LatchedReader.KIND_DISC,
+			LatchedReader.KIND_BOMB,
+			LatchedReader.KIND_PELLET
+		]:
+			assert_eq(LatchedReader.shots(latched, kind), LatchedReader.shots(plain, kind))
+		var events := latched.events_since(0)
+		assert_eq(events, plain.events_since(0))
+		assert_true(events.is_read_only())
+		assert_eq(
+			latched.events_since(plain.last_event_seq()), plain.events_since(plain.last_event_seq())
+		)
 		for twice in 2:
 			for i in plain.projectile_count():
 				var want := [

@@ -70,6 +70,7 @@ var _form := FormLook.new()
 ## Each live cone: [origin (Vector2), angle (1/4096 turns), half spread (1/4096 turns), tick (float)].
 var _live: Array = []
 var _tick := 0.0
+var _placed_view := Vector3.ZERO
 var _pellet_pos: Array[Vector2] = []
 var _pellet_vel: Array[Vector2] = []
 
@@ -141,9 +142,7 @@ func sync(reader: WorldReader) -> void:
 	var now := _seen_now
 	now.clear()
 	var fresh := false
-	for i in reader.projectile_count():
-		if reader.projectile_team(i) != 0 or not reader.projectile_is_pellet(i):
-			continue
+	for i in LatchedReader.shots(reader, LatchedReader.KIND_PELLET):
 		var id := reader.projectile_id(i)
 		now[id] = true
 		if not _seen.has(id):
@@ -178,7 +177,7 @@ func sync(reader: WorldReader) -> void:
 
 func _process(_delta: float) -> void:
 	if pellets > 0:
-		_place_slugs()
+		_place_slugs(false)
 
 
 func _place_cone(k: int) -> void:
@@ -199,9 +198,12 @@ func _place_cone(k: int) -> void:
 
 
 ## The slugs face the camera, stretched along their flight (each frame: the camera moves between ticks).
-func _place_slugs() -> void:
+func _place_slugs(moved: bool = true) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var view := Vector3(0, 1, 1).normalized() if cam == null else cam.global_transform.basis.z
+	if not moved and view == _placed_view:
+		return
+	_placed_view = view
 	for k in pellets:
 		var v := _pellet_vel[k]
 		var dir2 := v.normalized() if v.length_squared() > 1e-8 else Vector2.RIGHT

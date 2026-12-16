@@ -25,6 +25,9 @@ class ZdCrowd : public godot::RefCounted {
 	GDCLASS(ZdCrowd, godot::RefCounted)
 
 public:
+	// One ordinary pulse group. Rows are previous/current XY, velocity XY and radius.
+	godot::Array write_pulses(const godot::PackedFloat32Array &shots, int capacity, double fraction,
+			double height, double tip, double core_scale, double glow_scale, double length, double width, bool thin);
 	// The slot columns' order in write_furniture's `slots` (EnemyBatch.NATIVE_COLUMNS).
 	enum Slot {
 		X0, Y0, Z0, X1, Y1, Z1, // f32: the place at the tick before the latest, and at the latest

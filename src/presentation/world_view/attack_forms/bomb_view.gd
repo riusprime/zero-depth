@@ -213,11 +213,9 @@ func sync(reader: WorldReader) -> void:
 			var sm := spark.material_override as ShaderMaterial
 			sm.set_shader_parameter(&"core", _form.core)
 			sm.set_shader_parameter(&"edge", _form.edge)
-	for i in reader.projectile_count():
+	for i in LatchedReader.shots(reader, LatchedReader.KIND_BOMB):
 		if bombs >= BOMBS_MAX:
 			break
-		if reader.projectile_team(i) != 0 or not reader.projectile_is_bomb(i):
-			continue
 		var p := reader.projectile_pos(i)
 		var at := SimPlane.to_3d(p, HEIGHT)
 		var spin := float(reader.projectile_id(i) * 37 % 360) + (p.x + p.y) * 140.0

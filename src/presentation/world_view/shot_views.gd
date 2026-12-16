@@ -36,6 +36,7 @@ func _init(p_views: ActorViews) -> void:
 
 func sync(reader: WorldReader) -> void:
 	var live := {}
+	var latched := reader as LatchedReader
 	for i in reader.projectile_count():
 		if reader.projectile_look(i) != "":
 			continue  # A fireball (FireballViews draws them)
@@ -52,6 +53,13 @@ func sync(reader: WorldReader) -> void:
 			if node.get_parent() == null:  # a pooled node is already here
 				views.add_child(node)
 		var last: Vector2 = _last.get(id, p - reader.projectile_vel(i))
+		if latched != null and not fresh:
+			var before: Variant = latched.projectile_pos_before(id)
+			if before != null:
+				last = before
+				if node.is_physics_interpolated_and_enabled():
+					node.position = SimPlane.to_3d(last, SimPlane.CORE_HEIGHT)
+					node.reset_physics_interpolation()
 		var dir := p - last
 		if dir.length() > 0.0001:
 			node.rotation = Vector3(0, atan2(dir.y, dir.x), 0)
