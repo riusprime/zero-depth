@@ -82,6 +82,7 @@ static var native := true
 
 ## This batch's own native switch (null: the shared `native`; the equality test runs a GDScript batch beside a native
 ## one on the same frames).
+var retirement := preload("res://src/presentation/world_view/batch_retirement.gd").new()
 var native_override: Variant = null
 ## How many slots have gone (VatCrowd drops its dead entries only when this moved).
 var removed := 0
@@ -445,6 +446,8 @@ func set_fill(id: int, f: float) -> void:
 ## A batched enemy left the sim: its body falls a moment where its avatar has a death (its disc and ring stay with
 ## it, as its node's did; its bar and blob go), else its instances go now.
 func drop(id: int, node: Node3D) -> void:
+	if retirement.queued.has(id):
+		return
 	var av: Variant = node.get_meta(&"enemy_avatar")
 	if (av as Object).has_method(&"die") and is_inside_tree() and av.die():
 		set_processing(id, true)
@@ -640,6 +643,8 @@ func _process(delta: float) -> void:
 ## The frame: drops the slots whose fall ended, runs every avatar's frame step the camera could show (as the tree
 ## ran its _process), then writes the furniture.
 func advance(delta: float) -> void:
+	if not retirement.queued.is_empty():
+		retirement.drain(self)
 	var k := _ids.size() - 1
 	if _falls == 0 and _native_on():  # (only a falling body's root is freed while its slot stays)
 		k = -1

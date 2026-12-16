@@ -135,3 +135,36 @@ func test_the_band_the_vortex_and_the_dissolve_are_drawn() -> void:
 	assert_eq(view.vortex_count(), 1, "the vortex turns while the pull winds up")
 	view._process(0.05)
 	assert_gt((view.vortex_mesh.mesh as ImmediateMesh).get_surface_count(), 0)
+
+
+func test_summon_hides_the_horde_and_recycles_nearest_first() -> void:
+	var w := BossLab.world()
+	var reader := WorldReader.new(w)
+	var actors := ActorViews.new()
+	var view := BossChallengeView.new()
+	add_child_autofree(actors)
+	add_child_autofree(view)
+	view.actors = actors
+	for i in range(39, 0, -1):
+		w.add_enemy(ActorStore.Kind.SWARMER, w.player_pos() + Vector2(i, 0))
+	actors.sync(reader)
+	var before := view.get_child_count()
+	assert_eq(BossChallenge.dissolve_floor(w), 39)
+	view.sync(reader)
+	actors.sync(reader)
+	assert_eq(view.dissolved_count(), 39)
+	assert_eq(view.get_child_count(), before)
+	assert_eq(view._pending.front(), SimPlane.to_3d(w.player_pos() + Vector2.RIGHT))
+	assert_lt(view._sent, 39)
+	if actors.batch != null:
+		for root in actors.batch.roots():
+			assert_false(root.visible)
+		actors.batch.advance(0.016)
+		assert_gt(actors.batched_count(), 0)
+		for frame in 40:
+			actors.batch.advance(0.016)
+		assert_eq(actors.batched_count(), 0)
+	for frame in 60:
+		view._process(1.0 / 60)
+	assert_eq(view._rings.visible_instance_count, 0)
+	assert_eq(view._motes.visible_instance_count, 0)
