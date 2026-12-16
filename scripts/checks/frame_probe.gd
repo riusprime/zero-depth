@@ -35,6 +35,7 @@ extends SceneTree
 ## v0.10.5 W3-V1 (the enemy VAT pilot): --only=<kind> (an ActorStore.Kind name, e.g. swarmer) makes every live enemy
 ## that kind; --enemy-vat=on|off sets ViewPrefs.enemy_vat (VatCrowd draws the VatCrowd.KINDS enemies):
 ##   ... -s scripts/checks/frame_probe.gd -- --biome=red_canyon --enemies=60 --only=swarmer --enemy-vat=on
+## --projectiles runs Twin, Wisps and Seekers separately in one biome and reports player shot counts.
 ## --kinds=<kind,...> cycles the live enemies through those kinds only (a biome's roster: core, signatures, variant);
 ## --hp=<permille> scales every placed enemy's hit points (a later floor's toughness).
 ## --fx counts, per measured frame, the hero's effect instances (the forms' meshes and particles, the effects layer's
@@ -135,8 +136,7 @@ var _lights := LightCensus.new()  # --fx: the rings and lights a frame
 var _fx := false  # --fx (O12)
 var _fx_rows := {}  # counter name -> PackedFloat64Array, one value per measured frame
 var _spans := FrameSpans.new()
-## --weapon=<build id>: the Playground build the hero holds (gun, blade); the Blade takes --cards (the default
-## build is the Gun's).
+## --weapon=<build id>: gun or blade. Use --cards with Blade.
 var _weapon := &"gun"
 ## --proc-census: what the engine processes each frame, counted once halfway through the measure (process_census.gd).
 var _pcensus := false
@@ -190,6 +190,9 @@ func _initialize() -> void:
 		else:
 			_spans.parse(s)
 	_biomes = Array(biome_arg.split(",", false))
+	if _build.matrix and not _build.prepare(_biomes, _weapon):
+		quit(2)
+		return
 	var git: Array = []
 	if OS.execute("git", ["rev-parse", "--short", "HEAD"], git) == 0 and git.size() > 0:
 		_sha = String(git[0]).strip_edges()
@@ -234,6 +237,8 @@ func _process(delta: float) -> bool:
 			if _bd or _spans.on or _spans.redraws:
 				_collect(now)
 			_frames.append(dt_ms)
+			if _build.matrix:
+				_build.sample(_main.driver.reader)
 			if _fx:
 				_count_fx()
 			if _pcensus and _pcensus_lines.is_empty() and (now - _t0) >= int(_secs * 0.5e6):
@@ -283,6 +288,7 @@ func _next_biome() -> void:
 func _setup_scenario() -> void:
 	_api = _main.playground.api
 	_api.god = true
+	_build.select_case(_bi)
 	var errors := _build.grant(_api)
 	if not errors.is_empty():
 		for e in errors:
@@ -310,7 +316,8 @@ func _setup_scenario() -> void:
 	_apply_ab()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
-	_spans.setup(self, _main, _ab)
+	if _bi == 0 or not _build.matrix:
+		_spans.setup(self, _main, _ab)
 	if _fx:
 		_lights.setup(self)
 	_floor_triplanar = _triplanar_state()
@@ -557,6 +564,8 @@ func _finish_biome() -> void:
 		)
 	)
 	lines.append(_build.describe())
+	if _build.matrix:
+		lines.append(_build.counts())
 	lines.append(
 		"floor: " + _floor_triplanar + " (no planar path exists: planar_floor NOT AVAILABLE)"
 	)
@@ -586,6 +595,9 @@ func _finish_biome() -> void:
 			)
 		)
 	)
+	for budget: float in [8.33, 11.11, 16.67, 33.33]:
+		var misses := n - sorted.bsearch(budget, false)
+		lines.append("over_%.2fms=%d (%.2f %%)" % [budget, misses, 100.0 * misses / maxf(n, 1)])
 	(
 		lines
 		. append(
@@ -635,13 +647,7 @@ func _finish_biome() -> void:
 	var tag := "" if _ab.is_empty() else "_ab-" + "-".join(_ab)
 	if _weapon != &"gun":
 		tag += "_" + String(_weapon)
-	if _build.heavy or _enemies != ENEMIES:
-		tag += "_heavy%d" % _enemies
-	if _build.exact:
-		tag += (
-			"_cards-"
-			+ ("-".join(_build.cards).replace(":", "L") if not _build.cards.is_empty() else "none")
-		)
+	tag += _build.tag(_enemies, ENEMIES)
 	if _only >= 0:  # v0.10.5 W3-V1
 		tag += "_only-" + String(ActorStore.Kind.keys()[_only]).to_lower()
 	if not _kinds.is_empty():
@@ -709,9 +715,9 @@ func _count_fx() -> void:
 
 
 func _fx_add(key: String, value: float) -> void:
-	var rows: PackedFloat64Array = _fx_rows.get(key, PackedFloat64Array())
-	rows.append(value)
-	_fx_rows[key] = rows  # a packed array is a value: store it back
+	if not _fx_rows.has(key):
+		_fx_rows[key] = PackedFloat64Array()
+	_fx_rows[key].append(value)
 
 
 func _fx_lines() -> PackedStringArray:
@@ -776,14 +782,10 @@ func _collect(now: int) -> void:
 			var z := PackedFloat64Array()
 			z.resize(n)
 			_bk[k] = z
-		var a: PackedFloat64Array = _bk[k]
-		a.append(this[k])
-		_bk[k] = a
+		_bk[k].append(this[k])
 	for k: String in _bk:
 		if not this.has(k):
-			var b: PackedFloat64Array = _bk[k]
-			b.append(0.0)
-			_bk[k] = b
+			_bk[k].append(0.0)
 	PerfBreakdown.clear(_main.view, _phase_timer)
 
 
