@@ -33,6 +33,7 @@ const HISS_PITCH_RANGE := Vector2(0.85, 1.35)
 var cues := {}
 ## Every cue that was allowed to play, newest last (tests read it; trimmed to LOG_MAX).
 var played_log: Array[StringName] = []
+var music := preload("res://src/presentation/audio/music_director.gd").new()
 var mixer := SfxMixer.new()
 var events := AudioEvents.new()
 ## The sounds of things near the hero: items, chests, a cracked wall, enemies.
@@ -77,6 +78,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	GameSettings.ensure_buses()
+	music.build(self)
 	for k in 2:
 		var p := AudioStreamPlayer.new()
 		p.name = "Ambience%d" % k
@@ -104,6 +106,7 @@ func attach(reader: WorldReader, biome: StringName) -> void:
 	finish_warm()
 	_reader = reader
 	events.prime(reader)
+	music.floor_music(biome, reader)
 	set_ambience(biome)
 	play(&"floor_enter")
 
@@ -111,6 +114,7 @@ func attach(reader: WorldReader, biome: StringName) -> void:
 ## Waits for every cue's sound still loading (a floor's build, behind its cover).
 func finish_warm() -> void:
 	_bank.finish()
+	music.finish_warm()
 
 
 func detach() -> void:
@@ -203,6 +207,7 @@ func advance(delta: float) -> void:
 	proximity.advance(delta)
 	var duck_target := DUCK_DB if _now < _duck_until else 0.0
 	_duck_db = move_toward(_duck_db, duck_target, DUCK_RATE_DB * delta)
+	music.advance(delta, _reader, paused, _duck_db)
 	var sfx_bus := AudioServer.get_bus_index(BUS_NAMES[&"sfx"])
 	if sfx_bus >= 0:
 		AudioServer.set_bus_volume_db(sfx_bus, _duck_db)

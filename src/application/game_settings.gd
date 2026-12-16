@@ -12,10 +12,13 @@ const BUS_SENDS := {
 }
 const FRAME_CAPS: Array[String] = ["30", "60", "120", "144", "off"]
 const LANGUAGES: Array[String] = ["en", "es"]
-## v0.3.0 O + AU: the three volumes the Options screen shows (0-100), applied to these buses when they exist. Sound
+## v0.3.0 O + AU: the volumes the Options screen shows (0-100), applied to these buses when they exist. Sound
 ## effects move Effects, which carries both the world sounds (SFX) and the menu/alert sounds (UI).
 const VOLUME_BUSES := {
-	"audio/master": "Master", "audio/sfx": "Effects", "audio/ambience": "Ambience"
+	"audio/master": "Master",
+	"audio/music": "Music",
+	"audio/sfx": "Effects",
+	"audio/ambience": "Ambience"
 }
 const WINDOW_MODES: Array[String] = ["windowed", "fullscreen"]
 const RENDER_SCALES: Array[String] = ["50", "67", "75", "85", "100"]
@@ -31,6 +34,7 @@ const DISPLAY_KEYS: Array[String] = ["window_mode", "render_scale", "resolution"
 ## Starting values; the shipped look stays the default.
 const DEFAULTS := {
 	"audio/master": 80,
+	"audio/music": 65,
 	"audio/sfx": 80,
 	"audio/ambience": 60,
 	"window_mode": "windowed",
@@ -112,7 +116,7 @@ static func _apply_window_mode(value: String) -> void:
 static func _apply_key(profile: ProfileStore, key: String) -> void:
 	var v: Variant = get_value(profile, key)
 	match key:
-		"audio/master", "audio/sfx", "audio/ambience":
+		"audio/master", "audio/music", "audio/sfx", "audio/ambience":
 			var bus := AudioServer.get_bus_index(VOLUME_BUSES[key])
 			if bus >= 0:
 				AudioServer.set_bus_volume_db(

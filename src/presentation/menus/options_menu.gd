@@ -40,6 +40,7 @@ const SECTION_KEYS := {
 }
 const VOLUMES := {
 	"audio/master": "UI_AUDIO_MASTER",
+	"audio/music": "UI_VOLUME_MUSIC",
 	"audio/sfx": "UI_AUDIO_SFX",
 	"audio/ambience": "UI_AUDIO_AMBIENCE"
 }

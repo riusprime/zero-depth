@@ -43,6 +43,16 @@ func warm(cues: Dictionary) -> void:
 			_takes[id] = keys
 
 
+## A separately keyed file (the score uses its own bank), with no cue overrides.
+func warm_file(id: StringName, path: String) -> void:
+	if not _pending.has(id) and not _streams.has(id):
+		_request(id, path)
+
+
+func ready_stream(id: StringName) -> AudioStream:
+	return _streams.get(id)
+
+
 func _request(id: StringName, path: String) -> void:
 	if path == "":
 		_streams[id] = null

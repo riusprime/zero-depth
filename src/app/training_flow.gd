@@ -76,6 +76,7 @@ static func start(main: Main, build_id: StringName) -> void:
 	driver.frame_ticked.connect(main._on_playground_tick)  # The HUD reads once a frame
 	driver.edited.connect(main._on_playground_tick)
 	main.audio.set_ambience(HubSession.BIOME)
+	main.audio.music.menu()
 	main._sync_pause()
 
 

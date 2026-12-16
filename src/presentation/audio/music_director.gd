@@ -1,0 +1,109 @@
+extends RefCounted
+## Two music decks persist across covers. Load only the current region and its
+## encounter in the background. The old track keeps playing until the next is ready.
+
+const FIGHTS := {
+	&"ruins": &"iron",
+	&"red_canyon": &"iron",
+	&"night_rocks": &"tempest",
+	&"frozen_shore": &"tempest",
+	&"starfall": &"eclipse",
+}
+const MENU := &"menu"
+const FINAL := &"final"
+
+var current := &""
+var _region := &""
+var _started := false
+var _bank := AudioStreamBank.new()
+var _players: Array[AudioStreamPlayer] = []
+var _keys: Array[StringName] = [&"", &""]
+var _power: Array[float] = [0.0, 0.0]
+var _resume := {}
+var _active := 0
+var _target := &""
+var _trim := 0.0
+
+
+func build(parent: Node) -> void:
+	for i in 2:
+		var p := AudioStreamPlayer.new()
+		p.name = "Music%d" % i
+		p.bus = &"Music"
+		p.volume_linear = 0.0
+		parent.add_child(p)
+		_players.append(p)
+
+
+func menu() -> void:
+	_started = true
+	_region = &""
+	_request(MENU)
+
+
+func floor_music(biome: StringName, reader: WorldReader) -> void:
+	_started = true
+	_region = biome if FIGHTS.has(biome) else &"ruins"
+	_request(_region)
+	_request(FIGHTS[_region])
+	if reader.final_arena() or reader.final_fight():
+		_request(FINAL)
+
+
+func _request(key: StringName) -> void:
+	_bank.warm_file(key, "res://assets/audio/music/%s.ogg" % key)
+
+
+func finish_warm() -> void:
+	_bank.finish()
+
+
+func _track(reader: WorldReader) -> StringName:
+	if _region == &"":
+		return MENU
+	if reader == null:
+		return _target  # Between floors, under the loading cover.
+	if reader.final_fight():
+		return _region if reader.final_won() else FINAL
+	return FIGHTS[_region] if reader.boss_alive() else _region
+
+
+func advance(delta: float, reader: WorldReader, paused: bool, duck_db: float) -> void:
+	if not _started or _players.is_empty():
+		return
+	var desired := _track(reader)
+	if desired != _target:
+		_target = desired
+		_request(desired)  # Covers a final boss summoned in the Playground.
+	_bank.poll()
+	var changing := current != _target and _bank.ready_stream(_target) != null
+	var other := 1 - _active
+	# On a third request, briefly finish the previous fade before reusing its deck.
+	if changing and (_power[other] == 0.0 or _keys[other] == _target):
+		_active = other
+		current = _target
+		if _keys[_active] != current:
+			var p := _players[_active]
+			_keys[_active] = current
+			p.stream = AudioStreamBank.looped(_bank.ready_stream(current))
+			p.play(_resume.get(current, 0.0))
+		changing = false
+	var trim := -7.0 if paused else duck_db * 0.4
+	_trim = move_toward(_trim, trim, 30.0 * delta)
+	var fight := current != MENU and not FIGHTS.has(current)
+	var seconds := 0.16 if changing else (0.95 if fight else 2.4)
+
+	for i in 2:
+		if _keys[i] == &"":
+			continue
+		var p := _players[i]
+		_power[i] = move_toward(_power[i], 1.0 if i == _active else 0.0, delta / seconds)
+		var gain := db_to_linear(_trim - (4.0 if _keys[i] == MENU else 7.0))
+		var volume := gain * sqrt(_power[i])
+		if not is_equal_approx(p.volume_linear, volume):
+			p.volume_linear = volume
+		if _power[i] == 0.0 and i != _active:
+			if FIGHTS.has(_keys[i]):
+				_resume[_keys[i]] = p.get_playback_position()
+			p.stop()
+			_keys[i] = &""

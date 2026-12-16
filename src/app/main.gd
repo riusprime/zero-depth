@@ -185,6 +185,7 @@ func show_main_menu() -> void:
 	_end_hub()
 	loads.cover.unveil(FADE_SECONDS)  # A cover left up by a run that was left (none: nothing)
 	audio.set_ambience(&"")
+	audio.music.menu()
 	var m := MainMenu.new(GameVersion.label(), not saves.usable().is_empty(), saves.take_refused())
 	m.continue_pressed.connect(
 		func() -> void: loads.behind(get_tree(), ui, _covered_continue, FADE_SECONDS)  # v0.8.0 N3

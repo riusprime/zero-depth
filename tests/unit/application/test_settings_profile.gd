@@ -5,10 +5,13 @@ func test_settings_round_trip_through_a_profile_file() -> void:
 	var path := "user://test_profile_roundtrip.json"
 	var p := ProfileStore.new(path)
 	GameSettings.set_value(p, "audio/ambience", 35)
+	GameSettings.set_value(p, "audio/music", 45)
 	InputRemap.set_binding(p, &"dash", [[&"key", KEY_SHIFT]])
 	assert_true(p.save_file())
 	var q := ProfileStore.open(path)
 	assert_eq(int(GameSettings.get_value(q, "audio/ambience")), 35)
+	assert_eq(int(GameSettings.get_value(q, "audio/music")), 45)
+	InputDefaults.apply()  # Register actions just as Main does before applying a saved binding.
 	InputRemap.apply(q)
 	var events := InputMap.action_get_events(&"dash")
 	assert_eq(events.size(), 1)
@@ -20,6 +23,7 @@ func test_settings_round_trip_through_a_profile_file() -> void:
 	InputDefaults.apply()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	GameSettings.set_value(ProfileStore.new(""), "audio/ambience", 60)
+	GameSettings.apply_one(ProfileStore.new(""), "audio/music")
 
 
 ## v0.3.0 O: the volumes apply to the buses by name when they exist (the audio workstream adds SFX and Ambience).

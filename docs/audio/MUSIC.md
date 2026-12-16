@@ -1,0 +1,35 @@
+# Zero Depth score
+
+The game ships ten stereo Vorbis loops in `assets/audio/music` (15 minutes 17 seconds, 13.3 MB). The five environmental loops still play through Ambience. Options → Audio → Music changes just the score. It defaults to 65%.
+
+| Location | File | Length | Arrangement |
+| --- | --- | --- | --- |
+| Menu and hub | menu.ogg | 1:41 | Soft upright piano, harp and bowed strings |
+| Ruins | ruins.ogg | 1:47 | Flute over broken harp chords |
+| Night Rocks | night_rocks.ogg | 1:53 | Low clarinet, horn, piano and long reflections |
+| Red Canyon | red_canyon.ogg | 1:47 | Cello, plucked strings and a five-beat drum pulse |
+| Frozen Shore | frozen_shore.ogg | 1:30 | High strings and widely spaced piano notes |
+| Starfall | starfall.ogg | 1:33 | Harp melody over rolling piano triplets |
+| Ruins and Red Canyon bosses | iron.ogg | 1:12 | Accented low strings, horn and percussion |
+| Night Rocks and Frozen Shore bosses | tempest.ogg | 1:23 | Five-beat string figures and timpani |
+| Starfall bosses | eclipse.ogg | 1:11 | Three-beat pulse with harp over the orchestra |
+| Final encounter | final.ogg | 1:21 | The opening piano phrase returns in the strings |
+
+## Playback
+
+`src/presentation/audio/music_director.gd` runs under AudioDirector. A separate AudioStreamBank loads the region and its battle music on background threads. At most two players run. The old player carries the music through loading covers and slow reads. A same-region floor change preserves the current player.
+
+Entering combat with a boss crossfades over 0.95 seconds. Exploration returns over 2.4 seconds from the position saved when its fade ended. Both Wardens must fall before the music changes. The final theme continues through shatters until victory. Pausing softens the score by 7 dB. A boss warning reduces it by up to 3.6 dB.
+
+## Rebuilding the music
+
+Run from the project root. Godot only needs the Ogg files and import metadata. The offline render uses Python, NumPy, SciPy, SoundFile with Vorbis encoding, and curl. The first render used Python 3.14, NumPy 2.5.4, SciPy 1.18.1 and SoundFile 0.14.0.
+
+```sh
+python scripts/audio/fetch_score.py
+python scripts/audio/render_score.py
+```
+
+Pass track names to rerender selected pieces, for example `python scripts/audio/render_score.py menu final`. The renderer contains the chord charts, melodies, voicings, timing, dynamics, room reflections and mix. It folds releases and reverb across each boundary, then decodes each export to check sample count, peak and the transition between the last and first samples. Godot enables looping when it assigns the stream to a player.
+
+The compositions use recordings from [Versilian Studios Chamber Orchestra 2 Community Edition](https://versilian-studios.com/vsco-community/), released under [CC0 1.0](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e). The fetch script checks 107 recordings against the Git blob hashes in `scripts/audio/score_sources.json`. The local cache in `build/score` is excluded from version control.
