@@ -30,39 +30,17 @@ const BOSS_FLAVOUR := {
 	WorldReader.KIND_WARLORD: &"boss_telegraph_warlord",
 	WorldReader.KIND_HIVE_LENS: &"boss_telegraph_hive_lens",
 	WorldReader.KIND_FOUNDRY: &"boss_telegraph_foundry",
-	# FINAL_BOSS.md F9: the existing boss sounds until audio is made: the stone one, the light one, the
-	# blade one.
-	WorldReader.KIND_COLOSSUS: &"boss_telegraph_gatekeeper",
-	WorldReader.KIND_PRISM: &"boss_telegraph_hive_lens",
-	WorldReader.KIND_NEMESIS: &"boss_telegraph_warlord",
+	WorldReader.KIND_COLOSSUS: &"boss_telegraph_colossus",
+	WorldReader.KIND_PRISM: &"boss_telegraph_prism",
+	WorldReader.KIND_NEMESIS: &"boss_telegraph_nemesis",
 	WorldReader.KIND_TIDECALLER: &"boss_telegraph_tidecaller",  # Its bell tolls
 	WorldReader.KIND_TWIN_WARDEN: &"boss_telegraph_twin_wardens",  # Their chain rattles
 	WorldReader.KIND_TWIN_WARDEN_VIOLET: &"boss_telegraph_twin_wardens",
 	WorldReader.KIND_CLOCKWORK_JUDGE: &"boss_telegraph_clockwork_judge",  # Its clock ticks
 	WorldReader.KIND_LANTERN_SHADE: &"boss_telegraph_lantern_shade",  # Its lantern flares
 }
-const DEATHS := {
-	WorldReader.KIND_CHARGER: &"enemy_death_charger",
-	WorldReader.KIND_WARDEN: &"enemy_death_warden",
-	WorldReader.KIND_NEEDLE: &"enemy_death_needle",
-	WorldReader.KIND_HATCHLING: &"enemy_death_hatchling",
-	WorldReader.KIND_ARC_CASTER: &"enemy_death_arc_caster",
-	WorldReader.KIND_BOMB_DRONE: &"enemy_death_bomb_drone",
-	WorldReader.KIND_SWARMER: &"enemy_death_swarmer",
-	WorldReader.KIND_SPLITTER: &"enemy_death_splitter",
-	WorldReader.KIND_SPLITLING: &"enemy_death_hatchling",
-	WorldReader.KIND_SHIELD_BEARER: &"enemy_death_shield_bearer",
-	WorldReader.KIND_MENDER: &"enemy_death_mender",
-	WorldReader.KIND_MINE_LAYER: &"enemy_death_mine_layer",
-	WorldReader.KIND_SNIPER: &"enemy_death_sniper",
-	WorldReader.KIND_LENS_DRONE: &"enemy_death_lens_drone",
-	# The horde critters pop like the Swarmer, higher (1.3)
-	WorldReader.KIND_DUST_MITE: &"enemy_death_swarmer",
-	WorldReader.KIND_CAVE_BAT: &"enemy_death_swarmer",
-	WorldReader.KIND_EMBER_FLEA: &"enemy_death_swarmer",
-	WorldReader.KIND_ICE_CRAB: &"enemy_death_swarmer",
-	WorldReader.KIND_STAR_MOTE: &"enemy_death_swarmer",
-}
+const CombatCues := preload("res://src/presentation/audio/combat_cues.gd")
+const DEATHS := CombatCues.DEATHS
 
 ## The element abilities' hits (and their combos') by effect: their own sound.
 const ELEMENT_CUES := {
@@ -267,7 +245,7 @@ static func lockdown_marks(reader: WorldReader) -> Array:
 	return [int(d["sealed"]), (d["cleared"] as PackedInt32Array).size(), int(d["landed_tick"])]
 
 
-## A Skill hit on the cracked wall (`container_break`, at it) and its break
+## A Skill hit on the cracked wall (`rock_hit`, at it) and its break
 ## (`wall_break`); a container breaking (`container_break`); a barrel's fuse lit (`barrel_fuse`) and its blast
 ## (`barrel_blast`).
 func _breakables(reader: WorldReader, out: Array) -> void:
@@ -276,7 +254,7 @@ func _breakables(reader: WorldReader, out: Array) -> void:
 		if reader.crack_broken() and not _crack_broken:
 			out.append([&"wall_break", at, 1.0])
 		elif reader.crack_hit_tick() != _crack_hit:
-			out.append([&"container_break", at, 1.0])
+			out.append([&"rock_hit", at, 1.0])
 		_crack_hit = reader.crack_hit_tick()
 		_crack_broken = reader.crack_broken()
 	var marks := prop_marks(reader)
@@ -482,7 +460,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 					var proj := (e.tags & SimEvent.TAG_PROJECTILE) != 0
 					if e.tags & SimEvent.TAG_CRIT:  # A crit rings sharper (the hit, pitched up)
 						p *= CRIT_PITCH
-					out.append([&"bolt_hit" if proj else &"enemy_hit", e.pos, p])
+					var hit := CombatCues.impact(_kinds.get(e.target_id, -1), proj)
+					out.append([hit, e.pos, p])
 			SimEvent.Kind.HIT:
 				if e.tags & (SimEvent.TAG_GUARDED | SimEvent.TAG_BLOCKED):
 					out.append([&"guard_block", e.pos, 1.0])
@@ -491,7 +470,7 @@ func _events(reader: WorldReader, out: Array) -> void:
 					out.append([&"player_death", null, 1.0])
 				elif DEATHS.has(_kinds.get(e.target_id, -1)):
 					var dk: int = _kinds[e.target_id]
-					out.append([DEATHS[dk], e.pos, 1.3 if WorldReader.is_critter_kind(dk) else 1.0])
+					out.append([DEATHS[dk], e.pos, 1.0])
 			SimEvent.Kind.PICKUP:
 				out.append([&"item_pickup", null, 1.0])
 			SimEvent.Kind.COMBO_UNLOCKED, SimEvent.Kind.PAIR_ON:  # A pair shares the combo's chime
@@ -593,8 +572,8 @@ func _scan_actors(reader: WorldReader, out: Array) -> void:
 		var info: int = _kind_info.get(raw_kinds[i], -1)
 		if info < 0:
 			info = _kind_info_of(raw_kinds[i])
-		var kind := info >> 1  # A variant sounds as its base
-		_kinds[id] = kind
+		var kind := info >> 1  # Animation state follows the base. Material follows the variant.
+		_kinds[id] = raw_kinds[i]
 		if kind >= WorldReader.KIND_DUST_MITE and kind <= WorldReader.KIND_STAR_MOTE:
 			continue  # A critter has no windup and no attack: no state cue (a surge skips the rest)
 		if reader.actor_dead(i):
@@ -719,9 +698,7 @@ func _enemy_cue(reader: WorldReader, i: int, kind: int, st: int, at: Vector2, ou
 	# avatars and must keep their cues.
 	_ruins_rocks_cue(reader, i, kind, st, at, out)
 	if st == WorldReader.STATE_WINDUP:
-		out.append(
-			[&"bomb_lob" if kind == WorldReader.KIND_BOMB_DRONE else &"enemy_windup", at, 1.0]
-		)
+		out.append([CombatCues.windup(_kinds[reader.actor_id(i)]), at, 1.0])
 		var tg := reader.telegraph_cue(i)
 		if tg.has("center"):
 			_targets[reader.actor_id(i)] = tg["center"]
@@ -862,8 +839,8 @@ func _scan_projectiles(reader: WorldReader, out: Array) -> void:
 			cue = &"void_hum"
 		elif reader.wave_active():  # The Wave's rolling whoosh
 			cue = &"wave_fire"
-		elif reader.scatter_active():  # The Scatter's bark (Scatter Blast's cue until its own sound)
-			cue = &"skill_scatter_blast"
+		elif reader.scatter_active():
+			cue = &"scatter_fire"
 		elif reader.glaive_active():  # The Glaive's spinning throw
 			cue = &"glaive_throw"
 		elif reader.seekers_active():  # The Seekers' volley of chirps
@@ -989,12 +966,12 @@ func _ruins_rocks_cue(
 				out.append([&"wall_break", at, 1.0])
 		WorldReader.KIND_STONE_THROWER:
 			if st == WorldReader.STATE_RECOVER:
-				out.append([&"boss_slam", reader.thrower_target(i), 0.7])
+				out.append([&"rock_land", reader.thrower_target(i), 1.0])
 
 
 ## A waiting Rock Lurker's rumble starts as the hero comes within its rumble distance.
 func _lurker_rumble(reader: WorldReader, i: int, id: int, out: Array) -> void:
 	var now := reader.lurker_rumbling(i)
 	if now and not _rumbles.get(id, false):
-		out.append([&"boss_floor_burst", reader.actor_pos(i), 0.6])
+		out.append([&"rock_rumble", reader.actor_pos(i), 1.0])
 	_rumbles[id] = now

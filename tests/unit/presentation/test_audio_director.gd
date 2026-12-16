@@ -87,6 +87,7 @@ func test_the_director_drops_a_play_over_the_voice_limit() -> void:
 		d.advance(0.031)  # past the cooldown, well inside the sound
 	assert_eq(allowed, limit)
 	assert_false(d.play(&"no_such_cue"))
+	_check_horde_budgets()
 
 
 func test_damage_kill_and_guard_events_pick_their_cues() -> void:
@@ -367,3 +368,44 @@ func test_the_heat_hiss_rises_with_the_last_tenth_of_heat_and_stops_when_paused(
 	assert_false(d.holding(&"heat_hiss"), "paused: stopped")
 	d.set_heat_hiss(0.0)
 	assert_false(d.holding(&"heat_hiss"), "overheated or vented: stopped")
+
+
+func test_materials_and_biome_deaths_follow_the_enemy_that_was_hit() -> void:
+	var w := CombatLab.world()
+	var reader := WorldReader.new(w)
+	var events := AudioEvents.new()
+	var cases := {
+		WorldReader.KIND_RUBBLE_WARDEN: [&"rock_hit", &"enemy_death_rubble_warden"],
+		WorldReader.KIND_FROST_SPITTER: [&"ice_hit", &"enemy_death_frost_spitter"],
+		WorldReader.KIND_LENS_DRONE: [&"armor_hit", &"enemy_death_lens_drone"]
+	}
+	for kind: int in cases:
+		var i := w.actors.index_of(w.add_enemy(kind, Vector2(4, 0)))
+		events.prime(reader)
+		var id := w.actors.ids[i]
+		var at := w.actors.pos(i)
+		var d := w.emit_event(SimEvent.Kind.DAMAGE, 1, 1, id, at)
+		d.tags = SimEvent.TAG_PROJECTILE
+		w.emit_event(SimEvent.Kind.KILL, 1, 1, id, at)
+		var ids := _ids(events.collect(reader))
+		assert_has(ids, cases[kind][0])
+		assert_has(ids, cases[kind][1])
+		assert_false(_ids(events.collect(reader)).has(cases[kind][1]))
+
+
+func _check_horde_budgets() -> void:
+	var director := _director()
+	assert_true(director.play(&"rock_hit"))
+	assert_true(director.play(&"ice_hit"))
+	assert_false(director.play(&"armor_hit"))
+	for id: StringName in [
+		&"enemy_death_needle",
+		&"enemy_death_warden",
+		&"enemy_death_swarmer",
+		&"enemy_death_scrap_hound"
+	]:
+		assert_true(director.play(id))
+	assert_false(director.play(&"enemy_death_dust_mite"))
+	director.advance(0.75)
+	assert_true(director.play(&"armor_hit"))
+	assert_true(director.play(&"enemy_death_dust_mite"))

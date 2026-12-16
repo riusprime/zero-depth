@@ -1,0 +1,84 @@
+extends RefCounted
+## Sound uses the actual enemy kind, even when two creatures share animation.
+const DEATHS := {
+	WorldReader.KIND_CHARGER: &"enemy_death_charger",
+	WorldReader.KIND_WARDEN: &"enemy_death_warden",
+	WorldReader.KIND_NEEDLE: &"enemy_death_needle",
+	WorldReader.KIND_SWARMER: &"enemy_death_swarmer",
+	WorldReader.KIND_HATCHLING: &"enemy_death_hatchling",
+	WorldReader.KIND_SPLITLING: &"enemy_death_splitling",
+	WorldReader.KIND_SPLITTER: &"enemy_death_splitter",
+	WorldReader.KIND_SHIELD_BEARER: &"enemy_death_shield_bearer",
+	WorldReader.KIND_MINE_LAYER: &"enemy_death_mine_layer",
+	WorldReader.KIND_MENDER: &"enemy_death_mender",
+	WorldReader.KIND_SNIPER: &"enemy_death_sniper",
+	WorldReader.KIND_BOMB_DRONE: &"enemy_death_bomb_drone",
+	WorldReader.KIND_LENS_DRONE: &"enemy_death_lens_drone",
+	WorldReader.KIND_ARC_CASTER: &"enemy_death_arc_caster",
+	WorldReader.KIND_ROCK_LURKER: &"enemy_death_rock_lurker",
+	WorldReader.KIND_STONE_THROWER: &"enemy_death_stone_thrower",
+	WorldReader.KIND_WIRE_WEAVER: &"enemy_death_wire_weaver",
+	WorldReader.KIND_SCRAP_HOUND: &"enemy_death_scrap_hound",
+	WorldReader.KIND_STAR_WARPER: &"enemy_death_star_warper",
+	WorldReader.KIND_GRAVITY_NODE: &"enemy_death_gravity_node",
+	WorldReader.KIND_KILN_BEETLE: &"enemy_death_kiln_beetle",
+	WorldReader.KIND_CINDER_PRIEST: &"enemy_death_cinder_priest",
+	WorldReader.KIND_FROST_SPITTER: &"enemy_death_frost_spitter",
+	WorldReader.KIND_GLACIER_TURTLE: &"enemy_death_glacier_turtle",
+	WorldReader.KIND_DUST_MITE: &"enemy_death_dust_mite",
+	WorldReader.KIND_CAVE_BAT: &"enemy_death_cave_bat",
+	WorldReader.KIND_EMBER_FLEA: &"enemy_death_ember_flea",
+	WorldReader.KIND_ICE_CRAB: &"enemy_death_ice_crab",
+	WorldReader.KIND_STAR_MOTE: &"enemy_death_star_mote",
+	WorldReader.KIND_RUBBLE_WARDEN: &"enemy_death_rubble_warden",
+	WorldReader.KIND_BREAKER: &"enemy_death_breaker",
+	WorldReader.KIND_RIFT_HUNTER: &"enemy_death_rift_hunter",
+	WorldReader.KIND_CONDUIT: &"enemy_death_conduit",
+	WorldReader.KIND_DIM_NEEDLE: &"enemy_death_needle",
+	WorldReader.KIND_EMBER_CHARGER: &"enemy_death_charger",
+	WorldReader.KIND_FROST_CHARGER: &"enemy_death_charger",
+	WorldReader.KIND_SPLIT_SNIPER: &"enemy_death_sniper",
+	WorldReader.KIND_WIRE_POST: &"enemy_death_wire_weaver",
+}
+
+const CONTACT := {
+	WorldReader.KIND_ROCK_LURKER: &"rock_hit",
+	WorldReader.KIND_STONE_THROWER: &"rock_hit",
+	WorldReader.KIND_RUBBLE_WARDEN: &"rock_hit",
+	WorldReader.KIND_COLOSSUS: &"rock_hit",
+	WorldReader.KIND_FROST_CHARGER: &"ice_hit",
+	WorldReader.KIND_GLACIER_TURTLE: &"ice_hit",
+	WorldReader.KIND_ICE_CRAB: &"ice_hit",
+	WorldReader.KIND_FROST_SPITTER: &"ice_hit",
+	WorldReader.KIND_PRISM: &"ice_hit",
+	WorldReader.KIND_SHIELD_BEARER: &"armor_hit",
+	WorldReader.KIND_WARDEN: &"armor_hit",
+	WorldReader.KIND_SIEGE_ENGINE: &"armor_hit",
+	WorldReader.KIND_BREAKER: &"armor_hit",
+	WorldReader.KIND_LENS_DRONE: &"armor_hit",
+	WorldReader.KIND_BOMB_DRONE: &"armor_hit",
+}
+
+const WINDUP := {
+	WorldReader.KIND_BOMB_DRONE: &"bomb_lob",
+	WorldReader.KIND_SCRAP_HOUND: &"hound_call",
+	WorldReader.KIND_ROCK_LURKER: &"stone_grind",
+	WorldReader.KIND_STONE_THROWER: &"stone_grind",
+	WorldReader.KIND_RUBBLE_WARDEN: &"stone_grind",
+	WorldReader.KIND_FROST_CHARGER: &"ice_charge",
+	WorldReader.KIND_GLACIER_TURTLE: &"ice_charge",
+	WorldReader.KIND_FROST_SPITTER: &"ice_charge",
+	WorldReader.KIND_KILN_BEETLE: &"shell_rattle",
+	WorldReader.KIND_SPLITTER: &"shell_rattle",
+	WorldReader.KIND_LENS_DRONE: &"drone_lock",
+	WorldReader.KIND_WIRE_WEAVER: &"drone_lock",
+	WorldReader.KIND_GRAVITY_NODE: &"drone_lock",
+}
+
+
+static func impact(kind: int, projectile: bool) -> StringName:
+	return CONTACT.get(kind, &"bolt_hit" if projectile else &"enemy_hit")
+
+
+static func windup(kind: int) -> StringName:
+	return WINDUP.get(kind, &"enemy_windup")

@@ -26,7 +26,9 @@ import zlib
 
 import numpy as np
 
-GENERATOR_VERSION = 2
+import sound_layers
+
+GENERATOR_VERSION = 3
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
@@ -251,21 +253,6 @@ def s_blade_spin(r):
     return echo(w, 70, 0.2, 0.15, 3000, 0.08)
 
 
-def s_bolt_fire(r):
-    n = n_of(0.16)
-    zap = osc(curve(1500, 260, n), "square", n) * env(n, 0.002, 0.05)
-    zap = bitcrush(one_pole_lp(zap, 5000), 6, 3)
-    click = noise(r, n_of(0.01)) * 0.5
-    return echo(mix(zap * 0.7, click), 90, 0.32, 0.3, 3000, 0.22)
-
-
-def s_enemy_fire(r):
-    n = n_of(0.2)
-    zap = osc(curve(700, 140, n), "saw", n) * env(n, 0.002, 0.07)
-    zap = bitcrush(one_pole_lp(zap, 3000), 5, 4)
-    return echo(zap * 0.8, 100, 0.3, 0.3, 2500, 0.22)
-
-
 def s_bolt_hit(r):
     n = n_of(0.12)
     thump = osc(curve(900, 180, n), "sine") * env(n, 0.001, 0.035)
@@ -281,90 +268,12 @@ def s_hit_taken(r):
     return echo(bitcrush(x, 5, 3), 85, 0.3, 0.3, 2500, 0.25)
 
 
-def s_enemy_hit(r):
-    tick = metal_ping(0.1, 620, 2.71, 3.0, 0.025)
-    n = n_of(0.04)
-    grit = one_pole_hp(noise(r, n), 1500) * env(n, 0.001, 0.012)
-    return echo(mix(tick * 0.8, grit * 0.5), 50, 0.25, 0.18, 4000, 0.1)
-
-
-def s_guard_block(r):
-    bell = metal_ping(0.35, 1180, 3.5, 5.0, 0.12)
-    n = n_of(0.05)
-    clank = bandpass(noise(r, n), 3000, 2.0) * env(n, 0.001, 0.015)
-    return echo(mix(bell * 0.7, clank), 75, 0.35, 0.3, 4500, 0.3)
-
-
-def death(r, f0, f1, seconds, crush, ring=0.0, chirp=False):
-    n = n_of(seconds)
-    body = osc(curve(f0, f1, n), "saw", n) * env(n, 0.003, seconds * 0.3)
-    burst = bandpass(noise(r, n), curve(3000, 400, n), 1.2) * env(n, 0.001, seconds * 0.15)
-    parts = [body * 0.6, burst * 0.7]
-    if ring:
-        parts.append(metal_ping(seconds, ring, 1.73, 4.0, seconds * 0.25) * 0.35)
-    if chirp:
-        for k in range(4):
-            c = osc(curve(3200 - 500 * k, 1200 - 200 * k, n_of(0.05)), "square") * env(n_of(0.05), 0.001, 0.02)
-            parts.append(at(c * 0.25, 0.04 + 0.06 * k))
-    x = bitcrush(soft_clip(mix(*parts), 1.8), crush, 3)
-    return echo(x, 110, 0.35, 0.3, 2500, 0.35)
-
-
-def s_enemy_death_charger(r):
-    return death(r, 420, 60, 0.45, 5)
-
-
-def s_enemy_death_warden(r):
-    return death(r, 260, 40, 0.6, 6, ring=330)
-
-
-def s_enemy_death_needle(r):
-    return death(r, 900, 200, 0.35, 5, chirp=True)
-
-
-def s_enemy_death_hatchling(r):
-    n = n_of(0.18)
-    squelch = bandpass(noise(r, n), curve(1800, 500, n), 6.0) * env(n, 0.002, 0.05)
-    pip = osc(curve(1400, 500, n), "tri") * env(n, 0.001, 0.04) * 0.5
-    return echo(bitcrush(mix(squelch, pip), 6, 2), 70, 0.25, 0.22, 3000, 0.15)
-
-
 def s_enemy_windup(r):
     n = n_of(0.3)
     t = np.arange(n) / RATE
     tone = osc(curve(300, 720, n), "square", n) * (0.6 + 0.4 * np.sin(2 * np.pi * 24 * t))
     tone = one_pole_lp(tone, 2200) * env(n, 0.04, 0.2)
     return echo(bitcrush(tone, 6, 2) * 0.7, 95, 0.3, 0.3, 2500, 0.2)
-
-
-# v0.3.5 AI: the Arc Caster and the Bomb Drone.
-def s_enemy_death_arc_caster(r):
-    return death(r, 1200, 140, 0.45, 5, ring=880, chirp=True)
-
-
-def s_enemy_death_bomb_drone(r):
-    n = n_of(0.5)
-    whine = osc(curve(1600, 180, n), "saw", n) * env(n, 0.002, 0.3) * 0.4
-    pop = bandpass(noise(r, n), curve(2400, 300, n), 1.0) * env(n, 0.001, 0.12)
-    x = bitcrush(soft_clip(mix(whine, pop), 1.6), 5, 3)
-    return echo(x, 100, 0.3, 0.28, 2400, 0.3)
-
-
-def s_enemy_death_lens_drone(r):
-    """v0.4.0 BO: a Lens Drone popping: a falling glassy chirp and a crackle."""
-    n = n_of(0.45)
-    chirp = osc(curve(2200, 260, n), "sine") * env(n, 0.002, 0.25) * 0.5
-    crackle = bandpass(noise(r, n), 3200, 3.0) * env(n, 0.001, 0.08)
-    x = bitcrush(mix(chirp, crackle), 6, 2)
-    return echo(x, 90, 0.3, 0.28, 3000, 0.3)
-
-
-def s_arc_bolt(r):
-    n = n_of(0.22)
-    zap = osc(curve(2600, 500, n), "square", n) * env(n, 0.001, 0.08)
-    crackle = bandpass(noise(r, n), 3800, 2.0) * env(n, 0.001, 0.06)
-    x = bitcrush(mix(zap * 0.5, crackle * 0.6), 6, 2)
-    return echo(x, 80, 0.25, 0.25, 4000, 0.15)
 
 
 def s_rune_erupt(r):
@@ -382,75 +291,9 @@ def s_bomb_lob(r):
     return echo(bitcrush(mix(whistle, thunk), 7, 2), 90, 0.25, 0.22, 3000, 0.15)
 
 
-def s_bomb_blast(r):
-    n = n_of(0.7)
-    boom = osc(curve(120, 30, n), "sine", n) * env(n, 0.002, 0.35)
-    debris = one_pole_lp(noise(r, n), 1800) * env(n, 0.001, 0.25)
-    x = bitcrush(soft_clip(mix(boom, debris * 0.8), 2.2), 6, 3)
-    return echo(x, 140, 0.35, 0.3, 1800, 0.4)
-
-
-# v0.4.0 EN: the horde kinds.
-def s_enemy_death_swarmer(r):
-    n = n_of(0.14)
-    crunch = bandpass(noise(r, n), curve(4200, 1200, n), 5.0) * env(n, 0.001, 0.03)
-    pip = osc(curve(2200, 900, n), "square", n) * env(n, 0.001, 0.03) * 0.3
-    return echo(bitcrush(mix(crunch, pip), 6, 2), 60, 0.2, 0.18, 3500, 0.1)
-
-
-def s_enemy_death_splitter(r):
-    n = n_of(0.4)
-    tear = bandpass(noise(r, n), curve(600, 2400, n), 3.0) * env(n, 0.004, 0.14)
-    halves = mix(osc(curve(300, 120, n), "saw", n), osc(curve(360, 150, n), "saw", n)) * env(n, 0.002, 0.12) * 0.35
-    return echo(bitcrush(soft_clip(mix(tear, halves), 1.4), 6, 2), 90, 0.3, 0.25, 2800, 0.25)
-
-
-def s_enemy_death_shield_bearer(r):
-    return death(r, 220, 35, 0.6, 6, ring=410)
-
-
-def s_enemy_death_mender(r):
-    n = n_of(0.5)
-    fall = fm(curve(1400, 350, n), 1.5, 2.0, n) * env(n, 0.003, 0.2) * 0.6
-    sparkle = bandpass(noise(r, n), 5200, 3.0) * env(n, 0.002, 0.12) * 0.4
-    return echo(mix(fall, sparkle), 110, 0.35, 0.3, 4000, 0.3)
-
-
-def s_enemy_death_mine_layer(r):
-    return death(r, 520, 70, 0.5, 5, ring=600)
-
-
-def s_enemy_death_sniper(r):
-    return death(r, 1500, 220, 0.4, 5, chirp=True)
-
-
-def s_sniper_shot(r):
-    n = n_of(0.5)
-    crack = one_pole_hp(noise(r, n), 1500) * env(n, 0.0005, 0.03)
-    boom = osc(curve(240, 60, n), "sine", n) * env(n, 0.001, 0.12) * 0.8
-    whine = osc(curve(3800, 1800, n), "tri", n) * env(n, 0.001, 0.08) * 0.25
-    return echo(soft_clip(mix(crack, boom, whine), 1.8), 150, 0.35, 0.3, 3000, 0.35)
-
-
 def s_mine_arm(r):
     x = mix(*[at(osc(1760.0, "square", n_of(0.05)) * env(n_of(0.05), 0.001, 0.02), k * 0.09) for k in range(3)])
     return echo(bitcrush(x * 0.6, 7, 2), 70, 0.25, 0.2, 4000, 0.1)
-
-
-def s_mine_blast(r):
-    n = n_of(0.6)
-    boom = osc(curve(150, 35, n), "sine", n) * env(n, 0.002, 0.25)
-    grit = one_pole_lp(noise(r, n), 2600) * env(n, 0.001, 0.16)
-    x = bitcrush(soft_clip(mix(boom, grit * 0.7), 2.0), 6, 3)
-    return echo(x, 120, 0.3, 0.28, 2000, 0.35)
-
-
-def s_shield_bash(r):
-    n = n_of(0.35)
-    clang = metal_ping(0.35, 240.0, 1.37, 3.0, 0.1) * 0.6
-    thud = osc(curve(130, 55, n), "sine", n) * env(n, 0.002, 0.07)
-    scrape = bandpass(noise(r, n), 1600, 2.0) * env(n, 0.002, 0.05) * 0.4
-    return echo(mix(clang, thud, scrape), 80, 0.25, 0.22, 3000, 0.2)
 
 
 def s_mender_heal(r):
@@ -773,24 +616,6 @@ def s_gamble_win(r):
     return echo(mix(first, second, shimmer), 60, 0.4, 0.3, 6000, 0.15)
 
 
-def s_boss_floor_burst(r):
-    """v0.4.0 BO: a flood's lanes bursting up (spears through the floor, molten metal): a crack and a hiss."""
-    n = n_of(0.7)
-    crack = bandpass(noise(r, n), curve(3000, 600, n), 1.5) * env(n, 0.001, 0.06)
-    thud = osc(curve(140, 50, n), "sine") * env(n, 0.002, 0.12)
-    hiss = one_pole_hp(noise(r, n), 3500) * env(n, 0.04, 0.35) * 0.35
-    x = soft_clip(mix(crack, thud, hiss), 1.5)
-    return echo(bitcrush(x, 7, 2), 120, 0.35, 0.3, 2500, 0.4)
-
-
-def s_boss_slam(r):
-    n = n_of(0.7)
-    boom = osc(curve(120, 32, n), "sine") * env(n, 0.002, 0.2)
-    crunch = one_pole_lp(noise(r, n), curve(4000, 300, n)) * env(n, 0.001, 0.09)
-    x = soft_clip(mix(boom * 1.2, crunch * 0.8), 2.0)
-    return echo(bitcrush(x, 7, 2), 180, 0.4, 0.35, 1500, 0.6)
-
-
 def s_boss_laser(r):
     n = n_of(0.9)
     t = np.arange(n) / RATE
@@ -834,15 +659,6 @@ def s_boss_death(r):
     pops = mix(*[at(s_bolt_hit(r) * 0.4, 0.15 + 0.17 * k) for k in range(5)])
     x = soft_clip(mix(boom * 1.2, rubble * 0.8, fall, pops), 2.0)
     return echo(bitcrush(x, 7, 2), 220, 0.45, 0.4, 1500, 1.0)
-
-
-def s_boss_door_seal(r):
-    n = n_of(0.35)
-    clunk = osc(curve(110, 50, n), "square", n) * env(n, 0.002, 0.07)
-    clunk = one_pole_lp(clunk, 900)
-    m = n_of(0.45)
-    hiss = one_pole_hp(noise(r, m), 3000) * env(m, 0.02, 0.15) * 0.4
-    return echo(mix(clunk * 0.9, at(hiss, 0.12)), 160, 0.4, 0.35, 2000, 0.45)
 
 
 def s_portal_open(r):
@@ -898,7 +714,6 @@ def s_low_hp_heartbeat(r):
     return echo(one_pole_lp(x, 400), 120, 0.2, 0.15, 800, 0.1)
 
 
-
 # --- v0.3.5 K: the build skills and the cold Vent click ---------------------------------------------------------
 def s_skill_lunge_cleave(r):
     """The Lunge Cleave: a rising rush over the 0.2 s lunge, then one heavy, wide slash with a low ring."""
@@ -908,15 +723,6 @@ def s_skill_lunge_cleave(r):
     ring = metal_ping(0.45, 330.0, 1.41, 2.0, 0.14) * 0.35
     thump = osc(curve(110, 50, n_of(0.18)), "sine") * env(n_of(0.18), 0.002, 0.05) * 0.6
     return echo(mix(rush * 0.7, at(mix(slash, ring, thump), 0.2)), 90, 0.25, 0.2, 3000, 0.2)
-
-
-def s_skill_scatter_blast(r):
-    """The Scatter Blast: a short, dry, crunchy boom with a spray of pellet ticks."""
-    n = n_of(0.32)
-    boom = one_pole_lp(noise(r, n), curve(6000, 500, n)) * env(n, 0.001, 0.07)
-    body = osc(curve(160, 55, n), "sine") * env(n, 0.002, 0.08) * 0.8
-    ticks = mix(*[at(one_pole_hp(noise(r, n_of(0.01)), 3000) * env(n_of(0.01), 0.0005, 0.003), 0.02 + k * 0.011) for k in range(7)])
-    return echo(mix(bitcrush(boom, 7, 2), body, ticks * 0.4), 60, 0.2, 0.15, 2500, 0.12)
 
 
 def s_vent_cold(r):
@@ -972,15 +778,6 @@ def s_arc_field(r):
     crack = one_pole_hp(noise(r, n), 2500) * env(n, 0.0005, 0.03)
     buzz = fm(curve(900, 300, n), 3.01, 4.0, n) * env(n, 0.002, 0.08) * 0.5
     return echo(bitcrush(mix(crack, buzz), 7, 2), 60, 0.25, 0.2, 5000, 0.12)
-
-
-def s_frost_nova(r):
-    """Frost Nova: a glassy chime over a falling, cold whoosh."""
-    w = whoosh(r, 0.45, 6000, 1500, 3.0, 0.15) * 0.6
-    chime = metal_ping(0.6, 1568.0, 2.76, 1.6, 0.18) * 0.45
-    n = n_of(0.45)
-    sparkle = bandpass(noise(r, n), 7000, 8.0) * env(n, 0.005, 0.12) * 0.4
-    return echo(mix(w, chime, sparkle), 110, 0.35, 0.3, 6000, 0.3)
 
 
 def s_flame_trail(r):
@@ -1066,63 +863,14 @@ def s_timer_beep(r):
 
 
 def s_laser_loop(r):
-    """v0.9.0 LZ (the lead's placeholder for docs/art/requests/v0.9.0_ART_LIST.md §6 `laser_loop`: "the beam's
-    sustained hum (loopable)"): 0.5 s that loops seamlessly while the beam is held (AudioDirector.hold). Every partial,
-    the FM buzz and the 8 Hz wobble complete whole cycles over the loop, so the last sample runs into the first: a low
-    hum on 110 Hz with its harmonics, a thin FM buzz on top."""
-    t = np.arange(n_of(0.5)) / RATE
-    partials = ((110, 0.5), (220, 0.35), (330, 0.18), (880, 0.12), (1760, 0.05))
-    hum = sum(a * np.sin(2.0 * np.pi * f * t) for f, a in partials)
-    buzz = np.sin(2.0 * np.pi * 440.0 * t + 1.5 * np.sin(2.0 * np.pi * 660.0 * t)) * 0.12
-    return (hum + buzz) * (0.8 + 0.2 * np.sin(2.0 * np.pi * 8.0 * t))
-
-
-def s_bomb_throw(r):
-    """v0.9.0 BM (the lead's placeholder for docs/art/requests/v0.9.0_ART_LIST.md §6 `bomb_throw`: "a bomb toss"; the
-    blast reuses `bomb_blast`): 0.26 s, a short airy whoosh rising 500 to 1800 Hz and the soft thump of the toss."""
-    n = n_of(0.26)
-    wh = bandpass(noise(r, n), curve(500.0, 1800.0, n), 2.5) * env(n, 0.02, 0.1) * 0.9
-    m = n_of(0.07)
-    thump = osc(curve(180.0, 70.0, m), "sine", m) * env(m, 0.001, 0.03) * 0.8
-    return mix(wh, thump)
-
-
-def s_pillar_turn(r):
-    """v0.9.0 RA (owner Q22; the lead's placeholder for docs/art/requests/v0.9.0_ART_LIST.md `pillar_turn`): a stone
-    drum grinding a quarter round, 0.45 s: band-passed grit wobbling round 260 Hz over a low saw rumble, ending on a
-    soft clunk as it locks. (This machine had no numpy: the committed file was rendered by a pure-Python copy of this
-    recipe whose noise differs, so a numpy run re-renders it slightly differently.)"""
-    n = n_of(0.45)
-    t = np.arange(n) / RATE
-    grit = bandpass(noise(r, n), 260.0 + 120.0 * np.sin(2 * np.pi * 7.0 * t), 2.0)
-    rumble = one_pole_lp(osc(curve(70.0, 55.0, n), "saw", n) * 0.35, 400.0)
-    body = (grit + rumble) * env(n, 0.03, 0.25) * (0.75 + 0.25 * np.sin(2 * np.pi * 11.0 * t))
-    m = n_of(0.12)
-    clunk = at(osc(curve(140.0, 60.0, m), "sine", m) * env(m, 0.002, 0.04), 0.33)
-    return mix(body, clunk * 0.9)
-
-
-def s_wall_break(r):
-    """v0.9.0 DX (the lead's placeholder for the art list's `wall_break`; rendered like `pillar_turn`, without numpy):
-    a cracked wall giving way, 0.9 s: a sharp crack, a deep falling boom and a crumble of stone darkening as it
-    settles."""
-    n = n_of(0.9)
-    c = n_of(0.05)
-    crack = one_pole_hp(noise(r, c), 1500.0) * env(c, 0.001, 0.015)
-    b = n_of(0.5)
-    boom = osc(curve(90.0, 38.0, b), "sine", b) * env(b, 0.003, 0.18)
-    crumble = one_pole_lp(noise(r, n), curve(2400.0, 300.0, n)) * env(n, 0.02, 0.35) * 0.7
-    return mix(crack * 0.8, boom, crumble)
-
-
-def s_container_break(r):
-    """v0.9.0 DX (`container_break`; the same render): a crate or an urn smashing, 0.3 s: a band-passed snap sweeping
-    down with a short hollow knock."""
-    n = n_of(0.3)
-    snap = bandpass(noise(r, n), curve(2600.0, 900.0, n), 3.0) * env(n, 0.001, 0.07)
-    m = n_of(0.1)
-    knock = osc(curve(220.0, 120.0, m), "sine", m) * env(m, 0.001, 0.03)
-    return mix(snap, knock * 0.6)
+    """A phase-locked field with a slow beat and a brighter moving harmonic."""
+    t = times(1.0)
+    angle = t * (2 * np.pi)
+    pulse = np.sin(angle * 5)
+    body = .41 * np.sin(angle * 110) + .33 * np.sin(angle * 112)
+    core = np.sin(angle * 220 + .68 * np.sin(angle * 330 + pulse))
+    edge = np.sin(angle * 880 + 1.2 * np.sin(angle * 443))
+    return (body + .32 * core) * (.83 + .11 * pulse) + .09 * edge * (.6 - .4 * pulse)
 
 
 def s_barrel_fuse(r):
@@ -1133,27 +881,6 @@ def s_barrel_fuse(r):
     hiss = one_pole_hp(noise(r, n), 3000.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 23.0 * t))
     rise = osc(curve(600.0, 1400.0, n), "sine", n) * 0.12
     return (hiss + rise) * env(n, 0.02, 2.0)
-
-
-def s_barrel_blast(r):
-    """v0.9.0 DX (`barrel_blast`; the same render): the barrel's blast, 1.0 s: a noise burst closing from bright to
-    dark over a deep falling boom."""
-    n = n_of(1.0)
-    burst = one_pole_lp(noise(r, n), curve(5000.0, 200.0, n)) * env(n, 0.002, 0.25)
-    boom = osc(curve(110.0, 30.0, n), "sine", n) * env(n, 0.003, 0.3)
-    return mix(burst, boom * 1.2)
-
-
-def s_void_hum(r):
-    """v0.9.0 VP (the lead's placeholder for docs/art/requests/v0.9.0_ART_LIST.md §6 `void_hum`: "a low warping hum for
-    the void shot"): 0.42 s, a low sine falling 92 to 58 Hz whose pitch warps with a slow 7 Hz bend, a soft FM growl
-    under it and a dark airy swirl of noise sinking 420 to 160 Hz, swelling in and fading out."""
-    m = n_of(0.42)
-    bend = curve(92.0, 58.0, m) * (1.0 + 0.06 * np.sin(2.0 * np.pi * 7.0 * np.arange(m) / RATE))
-    hum = osc(bend, "sine") * env(m, 0.04, 0.22) * 0.9
-    growl = one_pole_lp(fm(bend * 2.0, 0.5, 1.6, m), 600) * env(m, 0.06, 0.18) * 0.35
-    swirl = bandpass(noise(r, m), curve(420.0, 160.0, m), 3.0) * env(m, 0.08, 0.16) * 0.5
-    return mix(hum, growl, swirl)
 
 
 def s_lance_charge(r):
@@ -1171,51 +898,6 @@ def s_lance_charge(r):
     shimmer = fm(rise * 2.0, 1.5, 1.2 + 1.5 * t / t[-1], m) * 0.3
     swirl = bandpass(noise(r, m), curve(400.0, 2600.0, m), 4.0) * 0.4
     return echo(mix(hum, shimmer, swirl) * trem * swell, 80, 0.25, 0.2, 3500, 0.12)
-
-
-def s_lance_release(r):
-    """v0.9.0 AF1b (the agent's placeholder for the Lance's release): 0.5 s, a whoosh of noise sweeping 3200 down to
-    500 Hz under a bright FM zap falling 880 to 140 Hz and a soft low thump (the push back), with a short echo."""
-    w = whoosh(r, 0.42, 3200, 500, 2.2, 0.16)
-    m = n_of(0.3)
-    zap = fm(curve(880.0, 140.0, m), 2.0, 2.5 * env(m, 0.001, 0.08), m) * env(m, 0.002, 0.1) * 0.6
-    k = n_of(0.2)
-    thump = osc(curve(120.0, 45.0, k), "sine", k) * env(k, 0.003, 0.07) * 0.8
-    return echo(mix(w, zap, thump), 75, 0.25, 0.22, 3000, 0.1)
-
-
-def s_wave_fire(r):
-    """v0.9.0 AF3 (owner Q7, ATTACK_FORMS F9; the agent's placeholder for the Gun's Wave): 0.55 s (0.75 s with its
-    echo), a wide rolling whoosh: noise swept up 300 to 1400 Hz as it swells and washes out, over a soft low swell
-    rising 70 to 110 Hz and a short glassy shimmer on top, so the slow band reads as a wave leaving."""
-    n = n_of(0.55)
-    wash = bandpass(noise(r, n), curve(300.0, 1400.0, n, "lin"), 2.0) * env(n, 0.09, 0.35) * 0.8
-    swell = osc(curve(70.0, 110.0, n), "sine", n) * env(n, 0.06, 0.3) * 0.6
-    shimmer = bandpass(noise(r, n), 3800.0, 6.0) * env(n, 0.02, 0.12) * 0.25
-    return echo(mix(wash, swell, shimmer), delay_ms=90.0, feedback=0.25, mix=0.25, tail=0.2)
-
-
-def s_wisp_fire(r):
-    """v0.9.0 AF3 (owner Q7, ATTACK_FORMS F10; the agent's placeholder for a wisp's shot): 0.14 s, a small airy chirp:
-    a soft FM blip falling 1500 to 900 Hz with a breath of high noise, lighter than the Gun's own shot."""
-    n = n_of(0.14)
-    blip = fm(curve(1500.0, 900.0, n), 2.0, 0.8, n) * env(n, 0.002, 0.07) * 0.7
-    air = bandpass(noise(r, n), 5000.0, 4.0) * env(n, 0.002, 0.04) * 0.2
-    return mix(blip, air)
-
-
-def s_rune_burst(r):
-    """v0.9.5 FC0 (owner: Rune Explosion, a violet shield bursting from the hero; the agent's placeholder): 0.5 s, a
-    soft low whoomp (a sine falling 120 to 55 Hz), a rising airy shimmer (noise swept 900 to 4200 Hz as the ring grows)
-    and a short glassy tail (two FM chimes) as it fades."""
-    n = n_of(0.5)
-    whoomp = osc(curve(120.0, 55.0, n), "sine", n) * env(n, 0.006, 0.22) * 0.9
-    shimmer = bandpass(noise(r, n), curve(900.0, 4200.0, n, "lin"), 3.0) * env(n, 0.12, 0.3) * 0.5
-    m = n_of(0.3)
-    chime = fm(1175.0, 2.0, 1.2 * np.exp(-np.arange(m) / RATE / 0.1), m) * env(m, 0.002, 0.14) * 0.22
-    chime2 = fm(1568.0, 2.0, 1.0 * np.exp(-np.arange(m) / RATE / 0.1), m) * env(m, 0.002, 0.12) * 0.15
-    tail = mix(at(chime, 0.2, n), at(chime2, 0.23, n))
-    return mix(whoomp, shimmer, tail)
 
 
 def s_purple_runes(r):
@@ -1265,36 +947,6 @@ def s_lockdown_open(r):
     c = n_of(0.2)
     clack = one_pole_lp(osc(curve(240.0, 120.0, c), "square", c), 1500.0) * env(c, 0.001, 0.05) * 0.7
     return mix(body, at(clack, 1.15))
-
-
-def s_glaive_throw(r):
-    """v0.9.0 AF2 (the agent's placeholder for the Glaive form's throw, owner Q7 F7 "a spinning disc that flies out and
-    returns"): 0.38 s, an airy whir whose band rises 700 to 2400 Hz and falls back, chopped at a 22 Hz spin (the disc's
-    blades), over a thin metallic ring and the soft flick of the release."""
-    n = n_of(0.38)
-    t = np.arange(n) / RATE
-    band = np.concatenate([curve(700.0, 2400.0, n // 2), curve(2400.0, 900.0, n - n // 2)])
-    chop = 0.55 + 0.45 * np.sin(2.0 * np.pi * 22.0 * t) ** 2
-    whir = bandpass(noise(r, n), band, 3.0) * chop * env(n, 0.03, 0.16) * 0.9
-    ring = metal_ping(0.3, 1320.0, ratio=1.5, index=1.8, decay=0.09) * 0.25
-    m = n_of(0.05)
-    flick = one_pole_hp(noise(r, m), 2500.0) * env(m, 0.001, 0.015) * 0.6
-    return mix(whir, ring, flick)
-
-
-def s_seekers_fire(r):
-    """v0.9.0 AF2 (the agent's placeholder for the Seekers form's volley, owner Q7 F8 "three small darts that curve to
-    the nearest enemies"): 0.2 s, three quick glassy chirps 35 ms apart, each an FM ping sweeping up (1500 to 2600 Hz,
-    a little higher each), with a breath of high air under them."""
-    chirps = []
-    for k in range(3):
-        m = n_of(0.09)
-        f = curve(1500.0 + 150.0 * k, 2600.0 + 200.0 * k, m)
-        ping = fm(f, 2.0, 1.2 * np.exp(-np.arange(m) / RATE / 0.03), m) * env(m, 0.001, 0.035)
-        chirps.append(at(ping * 0.5, 0.035 * k))
-    n = n_of(0.2)
-    air = one_pole_hp(noise(r, n), 4000.0) * env(n, 0.005, 0.06) * 0.2
-    return mix(air, *chirps)
 
 
 def s_shrine_blood(r):
@@ -1352,18 +1004,6 @@ def s_elite_arrive(r):
     return mix(swell, at(body, 0.2))
 
 
-def s_elite_slam(r):
-    """v0.9.0 EL (E1, the Breaker's Ground Slam; the agent's placeholder): 0.9 s, the stone fist hitting the ground: a
-    deep falling boom, a crack of rubble noise and a long low rumble of dust settling."""
-    n = n_of(0.6)
-    boom = one_pole_lp(osc(curve(80.0, 30.0, n), "sine", n), 220.0) * env(n, 0.002, 0.5)
-    c = n_of(0.15)
-    crack = one_pole_hp(noise(r, c), 900.0) * env(c, 0.001, 0.08) * 0.7
-    d = n_of(0.8)
-    rumble = one_pole_lp(noise(r, d), 260.0) * env(d, 0.05, 0.7) * 0.5
-    return mix(boom, crack, at(rumble, 0.05))
-
-
 def s_elite_rift(r):
     """v0.9.0 EL (E2, the Rift Hunter's mark; the agent's placeholder): 0.9 s, a rift tearing open on the floor: a
     thin rising violet whine (an FM tone sweeping up) over a breathy noise tear, cut short as it locks."""
@@ -1409,51 +1049,41 @@ def s_elite_beam(r):
     return mix(zap, burst, at(tail, 0.05))
 
 
-def s_stress_break(r):
-    """v0.9.5 SM (the Stress Mark's weak side broken): 0.3 s, a sharp metallic ting (two inharmonic FM partials that
-    ring and fade) on a short noise crack."""
-    n = n_of(0.3)
-    ting = metal_ping(0.3, 2350.0, 1.47, 3.0, 0.12) * 0.55
-    ting2 = metal_ping(0.3, 3620.0, 1.62, 2.0, 0.07) * 0.3
-    c = n_of(0.03)
-    crack = one_pole_hp(noise(r, c), 2000.0) * env(c, 0.0005, 0.012) * 0.6
-    return mix(pad_to(ting, n), pad_to(ting2, n), crack)
-
-
+# None selects a complete recipe in sound_layers. Other entries supply an original motif.
 SFX = [
     ("blade_slash_1", s_blade_slash_1),
     ("blade_slash_2", s_blade_slash_2),
     ("blade_slash_3", s_blade_slash_3),
     ("blade_thrust", s_blade_thrust),
     ("blade_spin", s_blade_spin),
-    ("bolt_fire", s_bolt_fire),
-    ("bolt_hit", s_bolt_hit),
-    ("enemy_fire", s_enemy_fire),
-    ("hit_taken", s_hit_taken),
-    ("enemy_hit", s_enemy_hit),
-    ("guard_block", s_guard_block),
-    ("enemy_death_charger", s_enemy_death_charger),
-    ("enemy_death_warden", s_enemy_death_warden),
-    ("enemy_death_needle", s_enemy_death_needle),
-    ("enemy_death_hatchling", s_enemy_death_hatchling),
+    ("bolt_fire", None),
+    ("bolt_hit", None),
+    ("enemy_fire", None),
+    ("hit_taken", None),
+    ("enemy_hit", None),
+    ("guard_block", None),
+    ("enemy_death_charger", None),
+    ("enemy_death_warden", None),
+    ("enemy_death_needle", None),
+    ("enemy_death_hatchling", None),
     ("enemy_windup", s_enemy_windup),
-    ("enemy_death_arc_caster", s_enemy_death_arc_caster),
-    ("enemy_death_bomb_drone", s_enemy_death_bomb_drone),
-    ("enemy_death_lens_drone", s_enemy_death_lens_drone),
-    ("arc_bolt", s_arc_bolt),
+    ("enemy_death_arc_caster", None),
+    ("enemy_death_bomb_drone", None),
+    ("enemy_death_lens_drone", None),
+    ("arc_bolt", None),
     ("rune_erupt", s_rune_erupt),
     ("bomb_lob", s_bomb_lob),
-    ("bomb_blast", s_bomb_blast),
-    ("enemy_death_swarmer", s_enemy_death_swarmer),
-    ("enemy_death_splitter", s_enemy_death_splitter),
-    ("enemy_death_shield_bearer", s_enemy_death_shield_bearer),
-    ("enemy_death_mender", s_enemy_death_mender),
-    ("enemy_death_mine_layer", s_enemy_death_mine_layer),
-    ("enemy_death_sniper", s_enemy_death_sniper),
-    ("sniper_shot", s_sniper_shot),
+    ("bomb_blast", None),
+    ("enemy_death_swarmer", None),
+    ("enemy_death_splitter", None),
+    ("enemy_death_shield_bearer", None),
+    ("enemy_death_mender", None),
+    ("enemy_death_mine_layer", None),
+    ("enemy_death_sniper", None),
+    ("sniper_shot", None),
     ("mine_arm", s_mine_arm),
-    ("mine_blast", s_mine_blast),
-    ("shield_bash", s_shield_bash),
+    ("mine_blast", None),
+    ("shield_bash", None),
     ("mender_heal", s_mender_heal),
     ("player_death", s_player_death),
     ("dash", s_dash),
@@ -1489,14 +1119,14 @@ SFX = [
     ("boss_shade_relight", s_boss_shade_relight),
     ("gamble_fail", s_gamble_fail),  # v0.9.5 SS
     ("gamble_win", s_gamble_win),
-    ("boss_floor_burst", s_boss_floor_burst),
-    ("boss_slam", s_boss_slam),
+    ("boss_floor_burst", None),
+    ("boss_slam", None),
     ("boss_laser", s_boss_laser),
     ("boss_mortar", s_boss_mortar),
     ("boss_stagger", s_boss_stagger),
     ("boss_phase", s_boss_phase),
     ("boss_death", s_boss_death),
-    ("boss_door_seal", s_boss_door_seal),
+    ("boss_door_seal", None),
     ("portal_open", s_portal_open),
     ("deep_portal_open", s_deep_portal_open),
     ("floor_enter", s_floor_enter),
@@ -1505,14 +1135,14 @@ SFX = [
     ("ui_back", s_ui_back),
     ("low_hp_heartbeat", s_low_hp_heartbeat),
     ("skill_lunge_cleave", s_skill_lunge_cleave),
-    ("skill_scatter_blast", s_skill_scatter_blast),
+    ("skill_scatter_blast", None),
     ("vent_cold", s_vent_cold),
     ("event_open", s_event_open),
     ("curse_gain", s_curse_gain),
     ("ambush_start", s_ambush_start),
     ("event_done", s_event_done),
     ("arc_field", s_arc_field),
-    ("frost_nova", s_frost_nova),
+    ("frost_nova", None),
     ("flame_trail", s_flame_trail),
     ("overrun_enter", s_overrun_enter),
     ("overrun_clear", s_overrun_clear),
@@ -1520,33 +1150,33 @@ SFX = [
     ("pylon_lock", s_pylon_lock),
     ("final_altar", s_final_altar),
     ("timer_beep", s_timer_beep),
-    ("bomb_throw", s_bomb_throw),
-    ("void_hum", s_void_hum),
-    ("wave_fire", s_wave_fire),  # v0.9.0 AF3
-    ("wisp_fire", s_wisp_fire),
-    ("rune_burst", s_rune_burst),  # v0.9.5 FC0
-    ("pillar_turn", s_pillar_turn),
-    ("wall_break", s_wall_break),
-    ("container_break", s_container_break),
+    ("bomb_throw", None),
+    ("void_hum", None),
+    ("wave_fire", None),  # v0.9.0 AF3
+    ("wisp_fire", None),
+    ("rune_burst", None),  # v0.9.5 FC0
+    ("pillar_turn", None),
+    ("wall_break", None),
+    ("container_break", None),
     ("barrel_fuse", s_barrel_fuse),
-    ("barrel_blast", s_barrel_blast),
+    ("barrel_blast", None),
     ("purple_runes", s_purple_runes),
     ("lockdown_close", s_lockdown_close),
     ("lockdown_open", s_lockdown_open),
     ("lance_charge", s_lance_charge),
-    ("lance_release", s_lance_release),
-    ("glaive_throw", s_glaive_throw),
-    ("seekers_fire", s_seekers_fire),
+    ("lance_release", None),
+    ("glaive_throw", None),
+    ("seekers_fire", None),
     ("shrine_blood", s_shrine_blood),
     ("shrine_chaos", s_shrine_chaos),
     ("fountain_heal", s_fountain_heal),
     ("elite_arrive", s_elite_arrive),  # v0.9.0 EL
-    ("elite_slam", s_elite_slam),
+    ("elite_slam", None),
     ("elite_rift", s_elite_rift),
     ("elite_slash", s_elite_slash),
     ("elite_charge", s_elite_charge),
     ("elite_beam", s_elite_beam),
-    ("stress_break", s_stress_break),  # v0.9.5 SM
+    ("stress_break", None),  # v0.9.5 SM
 ]
 
 # --- ambience (seamless loops) -----------------------------------------------------------------------------------
@@ -1780,8 +1410,13 @@ def wav_bytes(pcm, loop=False):
 
 def render_all():
     out = []
-    for sid, fn in SFX:
-        x = master_sfx(fn(rng_for(sid)))
+    recipes = dict(SFX)
+    ids = list(recipes) + sound_layers.EXTRA
+    ids.extend("enemy_death_" + name for name in sound_layers.VOICES if "enemy_death_" + name not in recipes)
+    for sid in ids:
+        recipe = recipes.get(sid)
+        motif = recipe(rng_for(sid)) if recipe else None
+        x = master_sfx(sound_layers.render(sid, rng_for("layers_" + sid), motif))
         pcm = to_pcm16(x)
         out.append(("sfx", sid, os.path.join(OUT_SFX, sid + ".wav"), pcm, wav_bytes(pcm)))
     for sid, fn in SFX_LOOPS:

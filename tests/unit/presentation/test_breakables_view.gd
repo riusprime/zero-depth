@@ -71,6 +71,9 @@ func test_the_cracked_wall_its_room_and_the_markings() -> void:
 	v.sync()
 	assert_gt(bv.crack_shade, BreakablesView.CRACK_BASE, "a Skill hit darkens the cracks")
 	assert_true(bv.wall.visible, "still whole")
+	assert_has(
+		_ids(cues.collect(reader)), &"rock_hit", "a solid stone impact before the wall breaks"
+	)
 	CrackLab.skill(w)
 	CrackLab.skill(w)
 	v.sync()

@@ -1745,3 +1745,6 @@ UI_OPTIONS_UNAPPLIED,Some changes are not applied yet.,Hay cambios sin aplicar.
 UI_OPTIONS_KEEP,Keep (apply),Conservar (aplicar)
 UI_OPTIONS_DISCARD,Discard,Descartar
 UI_OPTIONS_STAY,Keep editing,Seguir editando
+CAPTION_TELEGRAPH_COLOSSUS,[Colossus winds up with a deep rumble],[El Coloso se prepara con un retumbo grave]
+CAPTION_TELEGRAPH_PRISM,[Prism charges with a rising chime],[El Prisma carga con un tintineo ascendente]
+CAPTION_TELEGRAPH_NEMESIS,[Nemesis prepares to strike],[Némesis se prepara para atacar]
