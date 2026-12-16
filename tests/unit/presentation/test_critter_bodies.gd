@@ -53,6 +53,10 @@ func test_each_body_is_its_own() -> void:
 	var bodies := {}
 	for kind in [WorldReader.KIND_SWARMER] + KINDS:
 		var mesh := VatBake.mesh_for(kind, Color(0, 0, 0, 0), 0.0, Color.BLACK)
+		var pose := VatBake.pose_for(kind)
+		assert_eq(
+			pose["critter"], kind != WorldReader.KIND_SWARMER, "only surge bodies get the rim"
+		)
 		var key := "%d / %.3v" % [mesh.surface_get_array_len(0), mesh.get_aabb().size]
 		assert_false(bodies.has(key), "kind %d: a body of its own (%s)" % [kind, key])
 		bodies[key] = kind
@@ -88,6 +92,7 @@ func test_actor_views_draw_every_critter_through_the_crowd() -> void:
 		var bodies := 0
 		for m in views.critters.instances():
 			if String(m.name).begins_with("CritterBodies"):
+				assert_null(m.material_override.next_pass, "no extra pass for the horde highlight")
 				bodies += 1
 		assert_eq(bodies, KINDS.size(), "one body MultiMesh per kind")
 
