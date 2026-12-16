@@ -25,7 +25,9 @@ const LOG_MAX := 256
 const LISTENER_HEIGHT := 8.0
 ## The held sounds the game turns on and off in a fight (the Laser's hum, the heat hiss, the ammo cart's fuse):
 ## their players are made at boot.
-const HELD_CUES: Array[StringName] = [&"laser_loop", &"heat_hiss", SiegeCues.ROLL_CUE]
+const HELD_CUES: Array[StringName] = [
+	&"laser_loop", &"lance_draw", &"heat_hiss", SiegeCues.ROLL_CUE
+]
 ## The heat hiss's volume (dB under the cue's own) and pitch at the start and at the end of the last tenth of heat.
 const HISS_DB_RANGE := Vector2(-14.0, 0.0)
 const HISS_PITCH_RANGE := Vector2(0.85, 1.35)
@@ -207,10 +209,21 @@ func sync(reader: WorldReader = null) -> void:
 			req[4] if req.size() > 4 else &""
 		)
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
+	_set_lance_draw(_reader.lance_charge())
 	proximity.update(_reader)
 	set_heat_hiss(HeatLooks.glow_share(_reader.heat_state()))
 	var rolling := SiegeCues.rolling(_reader)  # The ammo cart's fuse, louder, while it rolls
 	hold(SiegeCues.ROLL_CUE, rolling, SiegeCues.ROLL_GAIN_DB, SiegeCues.ROLL_PITCH)
+
+
+## Stay silent on a tap. Release, dash and interruption all drop the field.
+func _set_lance_draw(charge: float) -> void:
+	hold(&"lance_draw", charge >= 0.1)
+	var p: AudioStreamPlayer = _held.get(&"lance_draw")
+	if p != null:
+		var cue: AudioCueDefinition = cues[&"lance_draw"]
+		p.volume_db = cue.volume_db + lerpf(-15.0, 0.0, charge)
+		p.pitch_scale = lerpf(0.7, 1.53, charge)
 
 
 func _process(delta: float) -> void:

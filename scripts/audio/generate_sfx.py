@@ -18,7 +18,7 @@ import numpy as np
 
 import sound_layers
 
-GENERATOR_VERSION = 5
+GENERATOR_VERSION = 6
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
@@ -55,6 +55,17 @@ def s_laser_loop(r):
     brushed = np.fft.irfft(np.fft.rfft(edge) * tint, n)
     detail = sound_layers.level(brushed) * (.23 + .064 * loop_sine(n, 11))
     return air * (.74 + .14 * loop_sine(n, 4)) + detail + edge * .29
+
+
+def s_lance_draw(r):
+    """Circular, turbulent rotating field. Pitch and level follow the live charge."""
+    n = n_of(2.)
+    phase = 2*np.pi*np.arange(n)/n
+    roll = .64 + .23*np.sin(phase*14 + .72*np.sin(phase*3)) + .11*np.sin(phase*31)
+    throat = loop_noise(r, n, 88, 380, .65)
+    halo = loop_noise(r, n, 530, 1620, .45)
+    core = sum(np.sin(phase*f + .65*np.sin(phase*7)) for f in (193, 205, 313))
+    return roll*(throat + .18*core) + .28*halo*(1-roll)
 
 
 # --- ambience (seamless loops) -----------------------------------------------------------------------------------
@@ -225,6 +236,7 @@ def s_heat_hiss(r):
 # start or end to click), at the SFX peak, with the loop chunk.
 SFX_LOOPS = [
     ("laser_loop", s_laser_loop),
+    ("lance_draw", s_lance_draw),
     ("prox_item", s_prox_item),
     ("prox_chest", s_prox_chest),
     ("prox_crack", s_prox_crack),

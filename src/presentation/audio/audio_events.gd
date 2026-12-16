@@ -11,8 +11,6 @@ const LOW_HP_PERMILLE := 300
 const HEARTBEAT_TICKS := 54
 ## Boss hits and deaths are pitched down a little.
 const BOSS_PITCH := 0.8
-## The Lance's charge-up hum starts once a charge passes this (a tap stays quiet).
-const LANCE_HUM_AT := 0.1
 ## A Tidecaller wave's whoosh is the tide cue at this pitch.
 const WAVE_PITCH := 1.35
 ## A crit's hit is pitched up, so it rings sharper.
@@ -119,8 +117,9 @@ var _props := PackedInt32Array()
 var _purple_lit := false
 ## The Lockdown sealed and the count opened, and the last strike's landing tick, for their cues' edges.
 var _lock := [-1, 0, -1]
-## The Lance's charge hum has played for the charge running (it starts once the charge passes this).
-var _lance_hum := false
+## Charge just before release, and the Laser's cooldown edge during hit-stop.
+var _lance_charge := 0.0
+var _laser_shot := false
 ## v0.9.0 SH, HF: the shrine's use tick and the fountain's heal tick, for their cues' edges.
 var _shrine := [-1, -1]
 ## The last elite arrival's tick, for its cue's edge.
@@ -162,7 +161,8 @@ func prime(reader: WorldReader) -> void:
 	_props = prop_marks(reader)
 	_purple_lit = reader.purple_lit()
 	_lock = lockdown_marks(reader)
-	_lance_hum = reader.lance_charge() >= LANCE_HUM_AT
+	_lance_charge = reader.lance_charge()
+	_laser_shot = reader.shot_fired() and reader.beam_firing()
 	_shrine = shrine_marks(reader)
 	_elite_arrive = elite_arrive_tick(reader)
 	_waves_heard.clear()
@@ -448,6 +448,7 @@ func _overrun_edges(reader: WorldReader, out: Array) -> void:
 
 func _events(reader: WorldReader, out: Array) -> void:
 	var player_id := reader.actor_id(0)
+	var form := &"unknown"
 	for e in reader.events_since(_last_seq):
 		_last_seq = e.seq
 		match e.kind:
@@ -465,7 +466,17 @@ func _events(reader: WorldReader, out: Array) -> void:
 					var crit := (e.tags & SimEvent.TAG_CRIT) != 0
 					if crit:
 						p *= CRIT_PITCH
-					var hit := CombatCues.impact(_kinds.get(e.target_id, -1), proj)
+					var direct := proj and e.owner_id == player_id and e.effect_id == &""
+					if direct and form == &"unknown":
+						form = reader.attack_form_id()
+					var shape := form if direct else &""
+					var cut := (e.tags & SimEvent.TAG_MELEE) != 0 and e.owner_id == player_id
+					if (
+						e.effect_id == &"finisher_wave"
+						or (cut and e.effect_id == &"" and reader.swing_tick() > 0)
+					):
+						shape = &"blade"
+					var hit := CombatCues.impact(_kinds.get(e.target_id, -1), proj, shape)
 					out.append([hit, e.pos, p, CRIT_DB if crit else 0.0])
 			SimEvent.Kind.HIT:
 				if e.tags & (SimEvent.TAG_GUARDED | SimEvent.TAG_BLOCKED):
@@ -530,7 +541,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 			SimEvent.Kind.BLAST:  # A bomb bursts
 				out.append([&"bomb_blast", e.pos, 1.0])
 			SimEvent.Kind.LANCE:  # A Lance released, its whoosh
-				out.append([&"lance_release", e.pos, 1.0])
+				var pitch := lerpf(1.19, 0.91, _lance_charge)
+				out.append([&"lance_release", e.pos, pitch, lerpf(-5.0, 1.5, _lance_charge)])
 			SimEvent.Kind.COLLECTIBLE:  # A collectible taken (the combo unlock's chime, a placeholder)
 				out.append([&"combo_unlock", null, 1.0])
 			SimEvent.Kind.STRESS_BREAK:  # A Stress Mark side broken, a metallic ting
@@ -785,11 +797,11 @@ func _player(reader: WorldReader, out: Array) -> void:
 		out.append([&"blink_out", reader.blink_from(), 1.0])
 		out.append([&"blink_in", here, 1.0])
 	_blink_tick = bt
-	# The Lance's charge-up hum, once a charge passes LANCE_HUM_AT (a tap stays quiet).
-	var c := reader.lance_charge()
-	if c >= LANCE_HUM_AT and not _lance_hum:
-		out.append([&"lance_charge", here, 1.0])
-	_lance_hum = c >= LANCE_HUM_AT or (_lance_hum and c > 0.0)
+	_lance_charge = reader.lance_charge()
+	var laser := reader.shot_fired() and reader.beam_firing()
+	if laser and not _laser_shot:
+		out.append([&"laser_fire", here, 1.0])
+	_laser_shot = laser
 
 
 ## The sound of a build skill (SkillUsed's amount).
@@ -822,16 +834,18 @@ func _scan_projectiles(reader: WorldReader, out: Array) -> void:
 	var nearest := INF
 	var origin := Vector2.ZERO
 	var hero := reader.player_pos()
-	var wisp := false  # A wisp's own shot chirps, not the Gun's cue
+	var wisp := Vector2.INF
+	var blade_wave := false
 	for i in reader.projectile_count():
 		var id := reader.projectile_id(i)
 		seen[id] = true
 		if _projectiles.has(id):
 			continue
 		if reader.projectile_team(i) == 0 and reader.projectile_is_wisp(i):
-			wisp = true
+			wisp = reader.projectile_pos(i)
 		elif reader.projectile_team(i) == 0:
 			fired = fired or not reader.projectile_is_shard(i)
+			blade_wave = blade_wave or reader.projectile_spec_key(i) == "finisher_wave"
 		else:
 			# One release per tick, placed at the nearest new hostile projectile.
 			var at := reader.projectile_pos(i)
@@ -841,25 +855,10 @@ func _scan_projectiles(reader: WorldReader, out: Array) -> void:
 				origin = at
 	_projectiles_spare = _projectiles
 	_projectiles = seen
-	if fired and reader.lance_active():  # The Lance's ball sounds with its LANCE event (_events)
-		fired = false
-	if fired:  # The Bomb form's throw has its own toss; the Void's shot its hum
-		var cue := &"bolt_fire"
-		if reader.bomb_active():
-			cue = &"bomb_throw"
-		elif reader.void_active():
-			cue = &"void_hum"
-		elif reader.wave_active():  # The Wave's rolling whoosh
-			cue = &"wave_fire"
-		elif reader.scatter_active():
-			cue = &"scatter_fire"
-		elif reader.glaive_active():  # The Glaive's spinning throw
-			cue = &"glaive_throw"
-		elif reader.seekers_active():  # The Seekers' volley of chirps
-			cue = &"seekers_fire"
-		out.append([cue, reader.player_pos(), 1.0])
-	if wisp:
-		out.append([&"wisp_fire", reader.player_pos(), 1.0])
+	if fired and not reader.lance_active():
+		out.append([CombatCues.projectile_release(reader, blade_wave), hero, 1.0])
+	if wisp != Vector2.INF:
+		out.append([&"wisp_fire", wisp, 1.0])
 	# Each new rune burst booms once (the burst's own uid, so Twin's later ones sound too).
 	var bursts := {}
 	var burst_new := false

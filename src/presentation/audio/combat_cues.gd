@@ -85,9 +85,42 @@ const WINDUP := {
 	WorldReader.KIND_GRAVITY_NODE: &"drone_lock",
 }
 
+# Form sounds take the place of the generic bolt. Material cues still win,
+# and all contacts use the same two voices even when a beam hits a crowd.
+const FORM_HITS := {
+	&"blade": &"blade_hit",
+	&"laser": &"laser_hit",
+	&"void": &"void_hit",
+	&"lance": &"lance_hit",
+	&"rune_explosion": &"rune_hit",
+	&"glaive": &"glaive_hit",
+	&"seekers": &"seekers_hit",
+	&"wave": &"wave_hit",
+	&"wisps": &"wisp_hit"
+}
 
-static func impact(kind: int, projectile: bool) -> StringName:
-	return CONTACT.get(kind, &"bolt_hit" if projectile else &"enemy_hit")
+
+static func projectile_release(reader: WorldReader, blade_wave: bool) -> StringName:
+	if blade_wave:
+		return &"blade_wave"
+	if reader.bomb_active():
+		return &"bomb_throw"
+	if reader.void_active():
+		return &"void_hum"
+	if reader.wave_active():
+		return &"wave_fire"
+	if reader.scatter_active():
+		return &"scatter_fire"
+	if reader.glaive_active():
+		return &"glaive_throw"
+	if reader.seekers_active():
+		return &"seekers_fire"
+	return &"wisp_cast" if reader.attack_form_id() == &"wisps" else &"bolt_fire"
+
+
+static func impact(kind: int, projectile: bool, form: StringName = &"") -> StringName:
+	var ordinary: StringName = FORM_HITS.get(form, &"bolt_hit" if projectile else &"enemy_hit")
+	return CONTACT.get(kind, ordinary)
 
 
 static func windup(kind: int) -> StringName:

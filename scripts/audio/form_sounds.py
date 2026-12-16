@@ -1,0 +1,215 @@
+"""Print each attack's release and contact into single voices, offline."""
+import numpy as np
+
+RATE = 44100
+
+
+# Lengths in seconds. A quick volley needs air between strokes, a heavy
+# release gets a longer tail. All of these have three distinct takes.
+DURATIONS = {
+    "bolt_fire": .151, "bolt_hit": .115, "laser_fire": .79, "laser_hit": .25,
+    "void_hum": .508, "void_hit": .234, "lance_release": .67, "lance_hit": .26,
+    "rune_burst": .79, "rune_hit": .272, "glaive_throw": .49, "glaive_hit": .148,
+    "seekers_fire": .213, "seekers_hit": .13, "wave_fire": .687, "wave_hit": .245,
+    "wisp_cast": .145, "wisp_fire": .175, "wisp_hit": .103, "blade_wave": .315, "blade_hit": .157,
+}
+
+
+def weight(m, gain, hz, length, at=0, bite=1.):
+    """Short, damped membrane with a harder initial stroke and a rough edge.
+    The upper modes carry the impact on speakers that lose the fundamental.
+    """
+    t = np.arange(round(length * RATE)) / RATE
+    f = hz * (1., .94, 1.064)[m.take]
+    phase = 2*np.pi*f*(t + .009*bite*(1-np.exp(-t/.008)))
+    body = np.sin(phase) + .43*np.sin(1.59*phase + .3) + .27*np.sin(2.42*phase)
+    body *= 1 + .19*m.r.normal(size=len(t))
+    pulse = np.tanh(body * 1.7) * np.exp(-4.3*t/length)
+    m.put(pulse, gain, at, .0014, .014)
+
+
+def sparks(m, gain, count, span, start=0):
+    """Irregular electrical breaks, clustered at the leading edge."""
+    for k in range(count):
+        u = (k + m.r.rand()) / count
+        at = start + span * u**1.8
+        m.air(gain * (1 - .7*u), at, m.r.uniform(.018, .046),
+              m.r.uniform(600, 2400), 9100, .0003)
+
+
+def ring(m, gain, hz, length, at, rise=.002):
+    """Struck glass or metal. Closely spaced modes beat against each other."""
+    t = np.arange(round(length * RATE)) / RATE
+    x = np.zeros_like(t)
+    for partial, amp in [(1, .6), (1.021, .44), (2.68, .25), (4.11, .13), (5.46, .06)]:
+        freq = hz * partial * (1., .9, 1.073)[m.take]
+        x += amp*np.sin(2*np.pi*t*freq + m.r.uniform(-1, 1))*np.exp(-t*(2.9+partial)/length)
+    m.put(x, gain, at, rise, .024)
+
+
+def release(m, cue):
+    p = m.play
+    if cue == "bolt_fire":
+        # A compact, rounded pressure pop and an electric rim.
+        p(("bookClose", "woodmedium1", "chop"), .54, 1.16, hi=4700, length=.062)
+        weight(m, .94, 146, .113, bite=1.5)
+        m.rush(.74, .001, .132, 2480, 330, .105)
+        m.air(.83, .003, .128, 120, 650, .006)
+        sparks(m, .73, 6, .059)
+        ring(m, .32, 492, .113, .008)
+    elif cue == "laser_fire":
+        # Instant discharge, cracking arcs, lingering ionised metal.
+        p(("metalLatch", "chainmail2", "metalmedium0"), .61, .8)
+        m.air(1.36, 0, .156, 290, 7600, .0008)
+        weight(m, .95, 91, .21, .003)
+        m.rush(1.1, 0, .24, 5900, 403, .068)
+        sparks(m, 1.6, 32, .44)
+        ring(m, .49, 931, .54, .012)
+        m.bloom("sword-unsheathe2", .52, .69, .03, .68)
+        m.air(.51, .057, .65, 110, 1500, .031)
+    elif cue == "void_hum":
+        # Reversed suction cut short by an inward collapse.
+        p(("~cloth-heavy", "~cloth1", "~swish_3"), .52, .77, hi=1180, length=.138)
+        m.rush(.85, 0, .143, 143, 975, .8)
+        p("gravel", .47, .44, .101, hi=1420, offset=.142)
+        weight(m, 1.14, 58, .38, .111, .55)
+        m.bloom("shade2", .87, .36, .061, .428)
+        m.rush(.68, .106, .392, 631, 78, .08)
+    elif cue == "lance_release":
+        # A heavy recoil followed by the air tearing open.
+        p(("punchheavy0", "punchheavy1", "woodheavy0"), .8, .66, hi=1800)
+        p("chop", .76, .6, .003)
+        weight(m, 1.35, 75, .36, .002, 1.6)
+        m.air(1.04, .003, .215, 136, 1830, .003)
+        m.rush(1.22, .026, .43, 3200, 215, .105)
+        p("swish_2", .72, .62, .046)
+        m.bloom("chainmail2", .43, .48, .036, .58)
+        m.air(.82, .047, .55, 60, 312, .037)
+    elif cue == "rune_burst":
+        # A seal breaks, resonating like a struck stone bell.
+        p(("mining1", "mining2", "mining0"), .95, .76)
+        p("bellheavy1", .57, .44, .012, hi=2200)
+        ring(m, .67, 236, .76, .006)
+        weight(m, 1.16, 86, .367, .012)
+        m.air(1.12, .023, .545, 64, 460, .012)
+        m.debris(["stone01", "glassheavy0", "gravel"], .58, 14, .435, .036)
+        m.bloom("bellheavy1", .41, .56, .055, .71)
+    elif cue == "glaive_throw":
+        # The edge ticks past in a widening spiral.
+        p(("drawKnife3", "sword-unsheathe3", "knifeSlice"), .69, .86)
+        weight(m, .61, 128, .163)
+        ring(m, .4, 645, .36, .003)
+        for k, at in enumerate([0, .069, .151, .248, .358]):
+            m.rush(.94 - .125*k, at, .109, 3600, 510, .24)
+            p("swing2", .57 - .08*k, 1.48 - .13*k, at, length=.127)
+    elif cue == "seekers_fire":
+        # One rack opens per volley. The short stagger lives in this sample.
+        p(("Bow", "clothBelt", "woodlight1"), .53, 1.35, length=.08)
+        weight(m, .73, 139, .104)
+        for k, at in enumerate([0, .048, .084]):
+            p("chainmail2", .54, 1.29 + .22*k, at, 670, 7200, length=.042)
+            m.rush(.78, at, .061, 4220 - k*480, 1204, .11)
+            m.air(1.05, at, .041, 1430, 7700, .00045)
+        m.rush(.39, .094, .117, 1030, 3900, .34)
+    elif cue == "wave_fire":
+        # Two crests, a heavy front followed by a much wider wash.
+        weight(m, .92, 83, .235)
+        p(("swish_2", "swish_3", "swing3"), .63, .57)
+        m.rush(.79, .001, .316, 123, 1080, .18)
+        m.air(.82, 0, .47, 105, 640, .021)
+        m.rush(.62, .117, .56, 1550, 237, .4)
+        p("leaves01", .45, .55, .136, 810, 4100)
+        m.air(.67, .092, .56, 740, 4100, .077)
+        m.bloom("leaves01", .59, .48, .036, .58)
+    elif cue == "wisp_cast":
+        # A darker glass impulse at the hand under the orbiting satellites.
+        weight(m, .73, 148, .131, bite=.45)
+        m.rush(.57, 0, .13, 930, 360, .11)
+        m.air(.62, .002, .124, 340, 1440, .004)
+        m.bloom("shade5", .5, 1.15, .001, .139)
+    elif cue == "wisp_fire":
+        m.air(.47, 0, .153, 1110, 5220, .009)
+        m.rush(.46, 0, .159, 1100, 2280, .35)
+        ring(m, .27, 1050, .167, .007, .019)
+        m.bloom("shade3", .62, 1.41, 0, .174)
+    elif cue == "blade_wave":
+        p("sword-unsheathe3", .64, .72)
+        m.rush(.9, 0, .297, 2810, 188, .17)
+        m.air(.78, 0, .24, 113, 710, .014)
+        weight(m, .68, 96, .18, .016)
+    else:
+        contact(m, cue)
+
+
+def contact(m, cue):
+    """Ordinary targets only. Stone, armour and ice keep their material cues."""
+    p = m.play
+    if cue == "bolt_hit":
+        p(("punchmedium1", "punchmedium0", "punchheavy1"), .74, 1.24, hi=2460)
+        sparks(m, .84, 5, .052)
+        weight(m, .6, 178, .09)
+    elif cue == "laser_hit":
+        p(("mining1", "stone01", "glassheavy0"), .67, 1.14)
+        sparks(m, 1.51, 22, .165)
+        weight(m, .81, 115, .174)
+        m.rush(.62, .006, .207, 3440, 435, .11)
+    elif cue == "void_hit":
+        m.rush(.95, 0, .093, 270, 1200, .65)
+        p(("slime2", "mud02", "slime3"), .51, .65, .041, hi=1700)
+        weight(m, .96, 95, .18, .046)
+    elif cue == "lance_hit":
+        p(("punchheavy1", "punchheavy0", "bookClose"), .76, .61)
+        weight(m, 1., 89, .216)
+        p("chop", .56, .87, .004)
+        m.air(.94, .012, .226, 190, 2580, .005)
+    elif cue == "rune_hit":
+        p(("stone01", "mining1", "mining2"), .82, 1.1)
+        m.debris(["gravel", "glassheavy0", "stone01"], .75, 8, .164)
+        weight(m, .78, 118, .188)
+        ring(m, .4, 473, .226, .015)
+    elif cue == "glaive_hit":
+        p(("knifeSlice", "drawKnife3", "sword-unsheathe2"), .56, 1.34)
+        p("chop", .72, .87, .002)
+        m.rush(.85, 0, .124, 3100, 172, .13)
+        ring(m, .3, 780, .14, .005)
+    elif cue == "seekers_hit":
+        p(("chop", "woodmedium1", "woodlight1"), .62, 1.28)
+        weight(m, .77, 185, .108)
+        m.air(.88, 0, .056, 1860, 7700, .001)
+        p("clothBelt", .41, 1.7, .009)
+    elif cue == "wave_hit":
+        p(("cloth-heavy", "dropLeather", "punchheavy0"), .51, .7, hi=1610)
+        weight(m, .92, 95, .194, .005)
+        m.air(.85, .006, .216, 92, 510, .011)
+        m.air(.63, .007, .184, 590, 2770, .005)
+    elif cue == "wisp_hit":
+        p(("leaves01", "cloth1", "clothBelt"), .42, 1.23, hi=5210)
+        m.air(.55, 0, .095, 830, 3600, .002)
+        m.bloom("glassheavy0", .43, .83, 0, .099)
+    elif cue == "blade_hit":
+        p(("punchheavy0", "punchheavy1", "chop"), .73, .86, hi=2610)
+        p("knifeSlice", .61, .94, .003)
+        m.air(.57, 0, .087, 940, 4700, .002)
+        weight(m, .75, 105, .144, .005)
+    else:
+        raise KeyError(cue)
+
+
+def blade(m, cue):
+    """The first cut, backswing, thrust, heavy slash and spinning finish."""
+    if cue == "blade_thrust":
+        m.play("knifeSlice", .67, 1.05, .004)
+        m.rush(.98, 0, .145, 4190, 457, .076)
+        weight(m, .66, 156, .141, .012)
+    elif cue == "blade_spin":
+        for k, at in enumerate([0, .116, .227]):
+            m.rush(.92, at, .173, 2750, 220, .21)
+            m.play(("swing3", "swing2", "swish_3"), .69, 1.21 - k*.19, at)
+        weight(m, .88, 91, .21, .134)
+    else:
+        speed = {"blade_slash_1": 1., "blade_slash_2": 1.22, "blade_slash_3": .77}[cue]
+        at = .032 if cue == "blade_slash_2" else .013
+        m.rush(1.02, 0, .224/speed, 530*speed, 2540*speed, .265)
+        m.rush(.75, at, .163/speed, 4340*speed, 275*speed, .29)
+        weight(m, .68/speed, 125*speed, .17/speed, at)
+        ring(m, .23, 638*speed, .167, at)
