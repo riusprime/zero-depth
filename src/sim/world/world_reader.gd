@@ -1801,6 +1801,17 @@ func boss_door_progress() -> float:
 	return _w.boss_flow.door_progress(_w.tick) if _w.boss_flow != null else -1.0
 
 
+## A successful press starts the musical pause. This also covers a restored
+## run with the slab already down, until the player commits to the room.
+func awaiting_boss_entry() -> bool:
+	var flow := _w.boss_flow
+	return (
+		flow != null
+		and flow.state == BossFlow.State.WAITING
+		and (flow.door == BossFlow.Door.OPENING or flow.door == BossFlow.Door.OPEN)
+	)
+
+
 ## How long the boss door takes to open, in ticks (the impact cue leads the touchdown).
 func boss_door_open_ticks() -> int:
 	return BossFlow.DOOR_OPEN_TICKS

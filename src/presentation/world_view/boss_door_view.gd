@@ -28,9 +28,6 @@ const OPEN_RADIUS := 5.0
 ## Open/close speed (fraction of the slide per second).
 const SLIDE_RATE := 2.4
 const SEAL_RED := Color("#E2321F")
-## The boss door's impact plays this many dB above its cue's own, so entering the boss room lands as an event (the
-## timed door shares the file and stays at the cue's volume).
-const IMPACT_DB := 6.0
 const SEAL_ENERGY := 2.4
 const SEAL_ENERGY_SPENT := 0.15
 ## How far (m) each frame stands proud of its wall face; the lining's thickness (m, into the wall), how far

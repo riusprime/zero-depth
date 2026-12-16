@@ -4,11 +4,16 @@ extends RefCounted
 ## Adapted from Deathventory's GameSettings: language through TranslationServer, no key table (InputRemap owns
 ## bindings). Display changes are skipped when headless, so tests never resize a window.
 
-const BUSES: Array[String] = ["Master", "Music", "Effects", "Ambience", "SFX", "UI"]
+const BUSES: Array[String] = ["Master", "Music", "Effects", "Ambience", "SFX", "UI", "BossDoor"]
 ## Where each bus sends: world sounds (SFX, ducked under boss telegraphs) and menus/alerts (UI) both
 ## sit under Effects, so the Effects volume covers them; the biome loops have their own Ambience volume.
 const BUS_SENDS := {
-	"Music": "Master", "Effects": "Master", "Ambience": "Master", "SFX": "Effects", "UI": "Effects"
+	"Music": "Master",
+	"Effects": "Master",
+	"Ambience": "Master",
+	"SFX": "Effects",
+	"UI": "Effects",
+	"BossDoor": "Effects"
 }
 const FRAME_CAPS: Array[String] = ["30", "60", "120", "144", "off"]
 const LANGUAGES: Array[String] = ["en", "es"]
@@ -158,3 +163,18 @@ static func ensure_buses() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, name)
 			AudioServer.set_bus_send(i, BUS_SENDS.get(name, "Master"))
+			if name == "BossDoor":
+				_build_door_mix(i)
+
+
+## Both recordings carry most of their energy below 90 Hz. Bring out the
+## grinding stone and the strike on small speakers. Limit the overlap at landing.
+static func _build_door_mix(bus: int) -> void:
+	var eq := AudioEffectEQ6.new()
+	var gains := [-5.0, 2.0, 6.0, 5.0, 3.0, 0.0]
+	for band in gains.size():
+		eq.set_band_gain_db(band, gains[band])
+	AudioServer.add_bus_effect(bus, eq)
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.5
+	AudioServer.add_bus_effect(bus, limiter)

@@ -53,6 +53,7 @@ var _bank := AudioStreamBank.new()
 var _pool := AudioVoicePool.new()
 var _duck_until := 0.0
 var _duck_db := 0.0
+var _door_trim_db := 0.0
 var _ambience_id := &""
 var _amb_players: Array[AudioStreamPlayer] = []
 var _amb_target: Array[float] = [SILENT_DB, SILENT_DB]
@@ -184,7 +185,13 @@ func sync(reader: WorldReader = null) -> void:
 	if _reader == null or (reader != null and reader != _reader):
 		return
 	for req: Array in events.collect(_reader):
-		play(req[0], req[1], req[2], req[3] if req.size() > 3 else 0.0)
+		play(
+			req[0],
+			req[1],
+			req[2],
+			req[3] if req.size() > 3 else 0.0,
+			req[4] if req.size() > 4 else &""
+		)
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
 	proximity.update(_reader)
 	set_heat_hiss(HeatLooks.glow_share(_reader.heat_state()))
@@ -208,13 +215,17 @@ func advance(delta: float) -> void:
 	var duck_target := DUCK_DB if _now < _duck_until else 0.0
 	_duck_db = move_toward(_duck_db, duck_target, DUCK_RATE_DB * delta)
 	music.advance(delta, _reader, paused, _duck_db)
+	# Keep gameplay cues audible while the player decides when to cross.
+	var waiting := _reader != null and _reader.awaiting_boss_entry()
+	_door_trim_db = move_toward(_door_trim_db, -18.0 if waiting else 0.0, 90.0 * delta)
 	var sfx_bus := AudioServer.get_bus_index(BUS_NAMES[&"sfx"])
 	if sfx_bus >= 0:
-		AudioServer.set_bus_volume_db(sfx_bus, _duck_db)
+		AudioServer.set_bus_volume_db(sfx_bus, minf(_duck_db, _door_trim_db / 4.0))
 	var step := (0.0 - SILENT_DB) * delta / AMBIENCE_FADE_S
 	for k in _amb_players.size():
 		var p := _amb_players[k]
-		p.volume_db = move_toward(p.volume_db, _amb_target[k], step)
+		var target := maxf(SILENT_DB, _amb_target[k] + _door_trim_db)
+		p.volume_db = move_toward(p.volume_db, target, step)
 		if p.playing and _amb_target[k] <= SILENT_DB and p.volume_db <= SILENT_DB:
 			p.stop()
 	if caption_text != "" and _now >= _caption_until:
@@ -224,7 +235,9 @@ func advance(delta: float) -> void:
 
 ## Plays cue `id` (at sim-plane `pos` when given; null = not positional), unless its voice limit or cooldown
 ## refuses. Returns whether it was allowed. A cue whose file is missing still shows its caption.
-func play(id: StringName, pos: Variant = null, pitch: float = 1.0, gain_db := 0.0) -> bool:
+func play(
+	id: StringName, pos: Variant = null, pitch: float = 1.0, gain_db := 0.0, bus: StringName = &""
+) -> bool:
 	var cue: AudioCueDefinition = cues.get(id)
 	if cue == null:
 		return false
@@ -247,7 +260,14 @@ func play(id: StringName, pos: Variant = null, pitch: float = 1.0, gain_db := 0.
 		var panned := pos is Vector2 and cue.bus == &"sfx"
 		var at := SimPlane.to_3d(pos, 0.5) if panned else Vector3.ZERO
 		_pool.start(
-			stream, cue.volume_db + gain_db, ps, BUS_NAMES[cue.bus], panned, at, _now, seconds
+			stream,
+			cue.volume_db + gain_db,
+			ps,
+			BUS_NAMES[cue.bus] if bus == &"" else bus,
+			panned,
+			at,
+			_now,
+			seconds
 		)
 	return true
 

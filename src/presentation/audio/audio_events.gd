@@ -3,7 +3,7 @@ extends RefCounted
 ## Which sounds one tick asks for (PLAN v0.3.0 L27). It reads the sim only through WorldReader (EI-07): the event
 ## log for hits, kills, pickups and the run flow, and edges in read state for what has no event (a swing starting,
 ## a dash, a blink, a telegraph, a stagger, a reward opening, low HP). Nothing here changes an outcome.
-## Each request is [cue id, sim-plane position (or null = not positional), pitch factor].
+## Requests carry [cue id, position or null, pitch factor, optional gain in dB, optional bus].
 
 ## Below this share of max HP (per mille) the heartbeat plays (L24's 30 %).
 const LOW_HP_PERMILLE := 300
@@ -20,6 +20,9 @@ const CRIT_PITCH := 1.6
 ## `boss_door_impact.wav` peaks about 0.3 s in, so its cue starts this many ticks before
 ## the slab touches down (WorldReader.boss_door_open_ticks), and the boom lands with the slab.
 const DOOR_IMPACT_LEAD_TICKS := 18
+## Only the boss slab uses the full-width mix. Rune and timed doors keep their spatial cues.
+const DOOR_OPEN_DB := 7.0
+const DOOR_IMPACT_DB := 9.0
 ## A horde surge's cue is the ambush sound at this pitch (lower, so it reads as a different call).
 const SURGE_PITCH := 0.75
 
@@ -412,7 +415,7 @@ func _door_impact(reader: WorldReader, out: Array) -> void:
 	var progress := reader.boss_door_progress()
 	var at := door_impact_at(reader)
 	if progress >= at and _door_progress >= 0.0 and _door_progress < at:
-		out.append([&"boss_door_impact", reader.boss_door_center(), 1.0, BossDoorView.IMPACT_DB])
+		out.append([&"boss_door_impact", null, 1.0, DOOR_IMPACT_DB, &"BossDoor"])
 	_door_progress = progress
 
 
@@ -483,8 +486,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 				out.append([&"boss_door_seal", null, 1.0])
 			SimEvent.Kind.SURGE:  # The ambush horn, lower (no new file yet)
 				out.append([&"ambush_start", null, SURGE_PITCH])
-			SimEvent.Kind.BOSS_DOOR_OPENING:  # The owner's sounds, at the door
-				out.append([&"boss_door_opening", e.pos, 1.0])
+			SimEvent.Kind.BOSS_DOOR_OPENING:
+				out.append([&"boss_door_opening", null, 1.0, DOOR_OPEN_DB, &"BossDoor"])
 			SimEvent.Kind.PORTAL_OPENED:
 				out.append([&"portal_open", null, 1.0])
 				if e.amount == 1:  # The Deep gate opened beside it

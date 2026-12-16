@@ -9,6 +9,7 @@ const FIGHTS := {
 	&"frozen_shore": &"tempest",
 	&"starfall": &"eclipse",
 }
+const DOOR_FADE_S := 0.18
 const MENU := &"menu"
 const FINAL := &"final"
 
@@ -63,6 +64,8 @@ func _track(reader: WorldReader) -> StringName:
 		return MENU
 	if reader == null:
 		return _target  # Between floors, under the loading cover.
+	if reader.awaiting_boss_entry():
+		return &""
 	if reader.final_fight():
 		return _region if reader.final_won() else FINAL
 	return FIGHTS[_region] if reader.boss_alive() else _region
@@ -74,8 +77,17 @@ func advance(delta: float, reader: WorldReader, paused: bool, duck_db: float) ->
 	var desired := _track(reader)
 	if desired != _target:
 		_target = desired
-		_request(desired)  # Covers a final boss summoned in the Playground.
+		if desired != &"":
+			_request(desired)  # Covers a final boss summoned in the Playground.
 	_bank.poll()
+	if _target == &"":
+		current = &""
+		for i in 2:
+			if _keys[i] != &"":
+				var level := move_toward(sqrt(_power[i]), 0.0, delta / DOOR_FADE_S)
+				_power[i] = level * level
+				_set_level(i)
+		return
 	var changing := current != _target and _bank.ready_stream(_target) != null
 	var other := 1 - _active
 	# On a third request, briefly finish the previous fade before reusing its deck.
@@ -96,14 +108,18 @@ func advance(delta: float, reader: WorldReader, paused: bool, duck_db: float) ->
 	for i in 2:
 		if _keys[i] == &"":
 			continue
-		var p := _players[i]
 		_power[i] = move_toward(_power[i], 1.0 if i == _active else 0.0, delta / seconds)
-		var gain := db_to_linear(_trim - (4.0 if _keys[i] == MENU else 7.0))
-		var volume := gain * sqrt(_power[i])
-		if not is_equal_approx(p.volume_linear, volume):
-			p.volume_linear = volume
-		if _power[i] == 0.0 and i != _active:
-			if FIGHTS.has(_keys[i]):
-				_resume[_keys[i]] = p.get_playback_position()
-			p.stop()
-			_keys[i] = &""
+		_set_level(i)
+
+
+func _set_level(i: int) -> void:
+	var p := _players[i]
+	var gain := db_to_linear(_trim - (4.0 if _keys[i] == MENU else 7.0))
+	var volume := gain * sqrt(_power[i])
+	if not is_equal_approx(p.volume_linear, volume):
+		p.volume_linear = volume
+	if _power[i] == 0.0 and (i != _active or current == &""):
+		if FIGHTS.has(_keys[i]):
+			_resume[_keys[i]] = p.get_playback_position()
+		p.stop()
+		_keys[i] = &""

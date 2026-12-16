@@ -21,7 +21,9 @@ The battle charts use quarter-note BPM throughout. Each has a sustained low note
 
 `src/presentation/audio/music_director.gd` runs under AudioDirector. A separate AudioStreamBank loads the region and its battle music on background threads. At most two players run. The old player carries the music through loading covers and slow reads. A same-region floor change preserves the current player.
 
-Entering combat with a boss crossfades over 0.95 seconds. Exploration returns over 2.4 seconds from the position saved when its fade ended. Both Wardens must fall before the music changes. The final theme continues through shatters until victory. Pausing softens the score by 7 dB. A boss warning reduces it by up to 3.6 dB.
+A successful boss door press fades every playing music track to silence in 180 ms. The score stays off until room entry, including when a run loads with the door already open. While the hero waits, ambience drops by 18 dB and world sounds by 4.5 dB. The opening and impact play across both speakers through BossDoor on the Effects slider. Their separate EQ and limiter leave the same recordings on timed and rune doors unchanged. The boom still starts 18 ticks before the slab lands.
+
+The boss theme fades in over 0.95 seconds when the player enters the arena. Exploration returns over 2.4 seconds from the position saved when its fade ended. Both Wardens must fall before the music changes. The final theme continues through shatters until victory. Pausing softens the score by 7 dB. A boss warning reduces it by up to 3.6 dB.
 
 ## Rebuilding the music
 
