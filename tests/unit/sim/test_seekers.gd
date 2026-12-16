@@ -257,3 +257,18 @@ func test_it_is_deterministic() -> void:
 	for x: World in [a, b]:
 		W.run(x, 200, 0, W.S)
 	assert_eq(a.state_hash(), b.state_hash())
+
+
+func test_shared_steering_ranks_match_individual_searches() -> void:
+	for positions in [[], [Vector2.LEFT * 5, Vector2.RIGHT * 5], SPREAD]:
+		var w := _world([&"gun_twin", &"gun_rapid_fire"], positions)
+		W.run(w, 1, 0, W.S)
+		var darts := _darts(w)
+		assert_gt(darts.size(), 1)
+		var expected := PackedInt32Array()
+		for pi in darts:
+			expected.append(Seekers.target(w, pi))
+		w.seek_memo_on = true
+		for i in darts.size():
+			assert_eq(Seekers.target(w, darts[i]), expected[i])
+			assert_eq(w.seek_memo.size(), darts.size())

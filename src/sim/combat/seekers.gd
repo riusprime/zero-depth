@@ -57,17 +57,16 @@ static func target(w: World, pi: int) -> int:
 	var n := maxi(1, SeekerMods.count(w, spec, SeekerMods.mask(spec)))
 	var rank := w.projectiles.ids[pi] % n
 	if w.seek_memo_on:
-		if w.seek_memo.has(rank):
-			return w.seek_memo[rank]
-		var found := _ranked(w, rank)
-		w.seek_memo[rank] = found
-		return found
+		# All ordinary darts see the same actors until the steering pass ends.
+		if not w.seek_memo.has(rank):
+			_ranked(w, n - 1, true)
+		return w.seek_memo[rank]
 	return _ranked(w, rank)
 
 
 ## The enemy at `rank` among those within SEEK_M of the hero and in its sight (not invulnerable), nearest first (a
 ## tie: the lower index), the ranks wrapping round them; -1 when there is none.
-static func _ranked(w: World, rank: int) -> int:
+static func _ranked(w: World, rank: int, memoize: bool = false) -> int:
 	var hero := w.player_pos()
 	var a := w.actors
 	var ds := PackedFloat32Array()
@@ -86,6 +85,9 @@ static func _ranked(w: World, rank: int) -> int:
 		if ds.size() > rank + 1:
 			ds.resize(rank + 1)
 			ids.resize(rank + 1)
+	if memoize:
+		for r in rank + 1:
+			w.seek_memo[r] = -1 if ids.is_empty() else ids[r % ids.size()]
 	if ids.is_empty():
 		return -1
 	return ids[rank % ids.size()]

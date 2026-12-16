@@ -146,7 +146,14 @@ func test_the_ring_flies_from_the_hero_along_the_aim_growing_and_ends_with_its_f
 
 
 func test_the_ring_hits_what_it_passes_once_with_the_whole_hit() -> void:
-	var dummies := [[Vector2(3.0, 0.0), 5000], [Vector2(5.0, 0.9), 5000], [Vector2(5.0, 3.5), 5000]]
+	# Four in the same disc exercise both sparse checks and the pulse index.
+	var dummies := [
+		[Vector2(3.0, 0.0), 5000],
+		[Vector2(5.0, 0.9), 5000],
+		[Vector2(5.0, -0.9), 5000],
+		[Vector2(5.0, 0.0), 5000],
+		[Vector2(5.0, 3.5), 5000],
+	]
 	var w := W.world(&"gun", [RING], dummies)
 	W.run(w, 1, 0, W.S)
 	var spec := Modifiers.bolt(w)
@@ -155,7 +162,7 @@ func test_the_ring_hits_what_it_passes_once_with_the_whole_hit() -> void:
 	var by := {}
 	for e in hits:
 		by[e.target_id] = int(by.get(e.target_id, 0)) + 1
-	assert_eq(by.size(), 2, "it hits the two it passes over, not the one 3.5 m off its line")
+	assert_eq(by.size(), 4, "it hits the four it passes over, not the one 3.5 m off its line")
 	for id: int in by:
 		assert_eq(by[id], 1, "once each")
 	var whole := PlayerBuild.bolt_damage(w, Attacks.bolt_base_damage(spec))
@@ -266,3 +273,15 @@ func test_the_wand_read_marks_each_cards_order_kind() -> void:
 			ModifierTable.OrderKind.FREE
 		]
 	)
+
+
+func test_hit_history_lasts_until_the_last_travelling_ring_of_a_root() -> void:
+	var st := AbilityState.new()
+	st.ring_root = PackedInt32Array([7, 7, 8])
+	st.ring_pulse = PackedInt32Array([1, 1, 1])
+	st.ring_seen = PackedInt32Array([7, 0, 3, 8, 1, 3, 7, 1, 4, 8, 0, 2])
+	ModifierAbilities._forget(st, 0)
+	assert_eq(st.ring_seen.size(), 12)
+	st.ring_pulse[0] = 0
+	ModifierAbilities._forget(st, 1)
+	assert_eq(st.ring_seen, PackedInt32Array([8, 1, 3, 8, 0, 2]))
