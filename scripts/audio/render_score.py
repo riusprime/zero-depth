@@ -13,8 +13,9 @@ CACHE = Path("build/score")
 # MIDI ranges in the source recordings. The keys and harp use C4 for middle C,
 # while the rest of the library calls it C3.
 PAN = dict(keys=-.12, harp=.24, cello=.18, viola=-.14, strings=-.34,
-           horn=-.22, flute=.09, reed=-.04, short=.26, bow=-.32, pluck=.1, hit=0)
-SUSTAIN = {"cello", "viola", "strings", "horn", "flute", "reed"}
+           horn=-.22, flute=.09, reed=-.04, short=.26, bow=-.32, pluck=.1, hit=0,
+           shake=.22, glass=-.35, bass=.13, bite=.24, tuba=-.09, bone=-.3)
+SUSTAIN = {"cello", "viola", "strings", "horn", "flute", "reed", "shake", "glass", "bass", "tuba", "bone"}
 
 
 def midi(name):
@@ -58,14 +59,17 @@ class Session:
         self.mix = np.zeros((self.n, 2), "f")
         self.send = np.zeros(self.n, "f")
 
-    def voice(self, part, beat, pitch, length, level, pan=None):
+    def voice(self, part, beat, pitch, length, level, pan=None, *, transpose=0, swell=False):
         keys = BANK[part]
         root = min(keys, key=lambda p: abs(pitch-p))
         takes = keys[root]
         path = takes[int(self.rng.integers(len(takes)))]
         raw, sr = sample(path)
         # Vary timing and intonation subtly across desks.
-        step = sr / RATE * 2 ** ((pitch-root+self.rng.normal(0, .018))/12)
+        step = sr / RATE * 2 ** ((pitch-root+transpose+self.rng.normal(0, .018))/12)
+        # These drum takes have 70-80 ms of room tone before the mallet lands.
+        if part == 'hit' and root in (10, 11, 12, 13):
+            raw = raw[int(.064*sr):]
         count = min(int(length*self.beat), int((len(raw)-2)/step))
         idx = np.arange(count, dtype='f') * step
         whole = idx.astype('i')
@@ -77,12 +81,16 @@ class Session:
         b = min(count//2, round(release*RATE))
         x[:a] *= np.sin(np.linspace(0, np.pi/2, a))**2
         x[-b:] *= np.cos(np.linspace(0, np.pi/2, b))**2
+        if swell:
+            x *= np.linspace(.035, 1, len(x), dtype="f") ** 1.6
         x *= level * self.rng.uniform(.91, 1.06)
         place = (PAN[part] if pan is None else pan) + self.rng.normal(0, .045)
         gains = np.sqrt([1-place, 1+place])
-        time = beat*self.beat + RATE * (self.rng.normal(0, .012 if self.battle else .023) - attack*.3)
+        time = beat*self.beat + RATE * (self.rng.normal(0, .007 if self.battle else .023) - attack*.3)
         start = round(time) % self.n
         wet = .31 if part in ('hit', 'short', 'bow') else (.95 if long else .78)
+        if self.battle and part == "hit" and root >= 21:
+            wet = 1.25
         # Wrap every note, including releases and early pickups, at the loop boundary.
         for offset, fragment in ((start, x[:self.n-start]), (0, x[self.n-start:])):
             dest = slice(offset, offset+len(fragment))
@@ -98,7 +106,7 @@ class Session:
             ir = self.rng.normal(size=len(t))*np.exp(-6.9*t/self.hall)*np.clip((t-.03)*17, 0, 1)
             ir = filter_audio(ir, 4200, "lowpass")
             ir = filter_audio(ir, 150, "highpass")
-            ir *= (.44 if self.battle else .76)/np.linalg.norm(ir)
+            ir *= (.57 if self.battle else .76)/np.linalg.norm(ir)
             for i, delay in enumerate([.027, .048, .074, .131, .216]):
                 ir[int((delay+self.rng.uniform(-.005, .005))*RATE)] += .22/(1+i*.36)
             wet = signal.oaconvolve(self.send, ir)
@@ -137,7 +145,7 @@ CHORDS = {
     "r": (38, 45, 54, 57, 64), "m": (36, 43, 51, 55, 62),
 }
 
-# The answering phrase in the final arena quotes the opening piano line.
+# Opening piano phrase for the menu.
 HOME = "2:69:3 5:76:2 7:77:3 12:74:5 22:72:2 24:67:4 29:64:3"
 LANDSCAPES = {
     # key shift, bpm, beats/bar, reverb tail, chords, lead, three eight-bar lines
@@ -238,81 +246,197 @@ def landscape(title):
         melody(s, 8*i, line, lead, shift, gain)
     s.bounce()
 
-# Meter, orchestration, accented subdivisions and counter-rhythms change by region.
+# Each gate is eight bars. The fixed bass pedal lets the other desks grind
+# against it by a minor ninth or tritone without resolving into a cadence.
+# A gate selects a written bass phrase and how much of the orchestra enters.
+# Drum notation is in sixteenths. X = full section, K = bass and muted drum,
+# d = low timpani, t = higher answer, r = soft roll stroke, . = rest.
 FIGHTS = {
-    # bpm, meter, shift, ostinato accents, chart, themes
-    "iron": (107, 4, 0, (0, 3, 6),
-             "D D b g D C e A / g b d c g e s A / g b d f c B a x / D D b g D C e A",
-             ["0:50:5 6:57:2 8:62:6 16:58:3 20:53:3 24:55:7 32:57:4 38:53:3 42:55:6 48:51:6 56:52:7",
-              "2:62:4 8:65:7 16:64:3 20:65:2 22:67:7 32:62:6 40:63:7 49:62:5 56:61:6"]),
-    "tempest": (116, 5, -2, (0, 2, 5, 8),
-                "g e B A g e s D / b C D g b m s A / g b d f c B a x / g e B A g e s D",
-                ["0:55:6 8:58:5 14:55:2 16:53:5 24:57:7 32:55:7 40:51:5 48:52:6 56:50:7",
-                 "1:65:4 8:67:5 14:65:3 17:62:6 24:58:6 32:62:5 38:65:2 40:63:6 48:62:7 56:61:7"]),
-    "eclipse": (102, 3, 3, (0, 3, 4),
-                "E d E c g E s A / D b g a f c e A / g b d f c B a x / b c F d g B C A / E d E c g e s A",
-                ["0:52:5 8:53:4 12:57:3 16:59:7 24:55:6 32:58:4 38:55:2 40:59:7 48:57:6 56:61:6",
-                 "0:69:5 8:70:6 16:67:3 21:65:3 24:64:6 32:65:7 40:67:6 48:63:6 56:61:7"]),
-    "final": (119, 4, 0, (0, 2, 3, 6),
-              "D p b A g m e A / d b f c g D B s / g b d f c B a x / b c F d g B C A / D p b A g m e A",
-              ["0:50:6 8:51:6 16:53:4 21:50:2 24:49:7 32:55:5 39:58:4 44:55:3 48:51:6 56:52:6",
-               HOME+" 33:70:3 37:69:2 39:65:5 47:62:4 54:64:2 57:69:6"]),
+    "iron": (152, 32, [
+        "X..d ..K. d.t. K.dd", "X.K. d.t. .dK. t.rr",
+        "K.t. .dX. .rtd K..d", "X... K.dd t.K. dttd",
+    ], [
+        ([0, 0, 1, 0, 0, -1, -4, -1], .92),
+        ([0, 1, 0, 6, 5, 1, 0, -1], 1.08),
+        ([-4, -4, -3, -4, 0, 0, -1, -1], .62),
+        ([0, 0, 6, 5, 0, -1, 1, 0], 1.15),
+        ([1, 0, -1, -4, 1, 0, -1, -1], .86),
+        ([0, 1, 0, 6, 5, 1, 0, -1], 1.24),
+    ]),
+    "tempest": (166, 35, [
+        "X.dt .d K.t. d.K.", "K.t. dr X..d .ttd",
+        "X.d. K. dtt. .dK.", "K.dt d. X.dt rrrd",
+    ], [
+        ([0, -1, 0, 1, 0, -1, -2, -1], 1.0),
+        ([-5, -4, -5, -1, 0, 3, 1, 0], .84),
+        ([0, 1, 6, 3, 1, 0, -1, -1], 1.15),
+        ([-1, -1, -5, -5, -4, -5, -1, -1], .57),
+        ([0, -1, 0, -5, 0, -1, 3, 1], 1.05),
+        ([0, 3, 1, 0, 3, 1, 0, -1], .89),
+        ([-5, -4, -5, -1, 0, 3, 1, 0], 1.17),
+        ([0, 1, 0, -1, 0, -1, -2, -1], 1.26),
+    ]),
+    "eclipse": (150, 33, [
+        "X..d.t K.d.t.", "K.dtt. X..d.r",
+        "X.t.d. .dK.td", "K...dt K.drrd",
+    ], [
+        ([0, 0, -1, -1, 0, 0, 1, 1], .88),
+        ([0, 3, 0, 1, 0, -1, -4, -1], 1.02),
+        ([-4, -4, 2, 2, 1, 1, 0, -1], .76),
+        ([0, 0, 6, 6, 5, 1, 0, -1], 1.15),
+        ([-1, -1, 0, 0, -4, -4, -1, -1], .54),
+        ([0, 0, -1, -1, 1, 1, 0, -1], 1.0),
+        ([3, 3, 2, 2, 1, 1, 0, -1], 1.12),
+        ([0, 0, 6, 6, 5, 1, 0, -1], 1.21),
+    ]),
+    "final": (172, 31, [
+        "X.dt K.d. t.Kd .dKt", "X.dK .tdd K.t. dt.d",
+        "K.dt d.X. K.rr d.Kt", "X..K .dtt d.Kd trrd",
+    ], [
+        ([0, 1, 0, 0, 6, 3, 1, 0], 1.08),
+        ([0, 0, -1, 0, 1, 0, 3, 1], .89),
+        ([0, 6, 5, 3, 1, 0, -1, -1], 1.2),
+        ([1, 1, 0, 0, 1, 1, 0, -1], .58),
+        ([0, 0, 6, 3, 1, 0, 6, 3], 1.23),
+        ([5, 3, 1, 0, 5, 3, 1, -1], 1.05),
+        ([0, 1, 0, 0, 6, 3, 1, 0], .91),
+        ([0, 6, 5, 3, 1, 0, -1, -1], 1.31),
+    ]),
 }
 
 
-def battle(title):
-    tempo, beats, shift, accents, chart, lines = FIGHTS[title]
-    progression = chart.replace('/', '').split()
-    s = Session(title, tempo, beats, len(progression), 3.6, True)
-    for i, chord in enumerate(progression):
-        t = i*beats
-        bass, low, inner, upper, top = [n+shift for n in CHORDS[chord]]
-        section = i//8
-        bridge = section == 2 and i%8 < 4
-        last = i >= len(progression)-8
-        power = .58 if bridge else (1.13 if last else .92)
-        s.voice("cello", t, bass, beats*1.1, .6*power)
-        s.voice("viola", t, inner, beats*1.12, .31)
-        if section%2 or last or title == "tempest":
-            s.voice("strings", t-.1, upper+12, beats, .27)
-        if last or title == "final":
-            s.voice("horn", t+.1, low, beats, .48*power, .3)
-        if i%8 == 0:
-            s.voice("hit", t, 4, 7, .36*power, -.42)
-        if i%8 == 7:
-            s.voice("hit", t+beats*.38, 6, beats*.68, .69, .26)
-        for j in range(beats*2):
-            pos = t + j*.5
-            strong = j in accents
-            if strong and not bridge:
-                s.voice("hit", pos, (j+i)%2, 2, (1.24 if j == 0 else .7)*power)
-                if j or last:
-                    s.voice("hit", pos+.035, 2+(i+j)%2, 1.55, .52*power, .27)
-            if j == 0 or (strong and not bridge):
-                s.voice("short", pos, bass, .96, .91*power)
-                s.voice("bow", pos+.02, inner, .81, .61*power)
-            elif not bridge and (i%4 != 3 or j < beats):
-                s.voice("short", pos, low if j%2 else bass, .62, .43*power)
-            if (section%2 or last) and j%2:
-                s.voice("bow", pos, upper if j%4 == 1 else top, .73, .36)
-            if title == "eclipse" or bridge:
-                s.voice("harp", pos, [inner, upper, top, upper][j%4]+12, 2.45, .58)
-        if title in ("iron", "final") and i%4 == 0:
-            s.voice("hit", t+.025, 7, 2, .14, .44)
-        if title == "tempest" and i%2 == 1:
-            s.voice("keys", t+2.55, top+12, 3.2, .72)
-        if title == "final" and section%2:
-            s.voice("keys", t, inner, 4, .84)
-    for i in range(len(progression)//8):
-        if i%2 == 0:
-            theme = lines[0] if not i or i == len(progression)//8-1 else LANDSCAPES["ruins"][6][2]
-            melody(s, 8*i, theme, "horn", shift, .87)
-            if i:
-                melody(s, 8*i, theme, "strings", shift+12, .48)
+def drums(s, bar, pattern, intensity):
+    t = bar*s.meter
+    hand = bar % 2
+    # The low timpani sound a fifth above the pedal, the answer an
+    # octave above it. Keep the harder stroke on the accented drum.
+    tuning = FIGHTS[s.title][1] - 33
+    hard = s.title in ("iron", "final")
+    # Leave space for the low brass inhalation. Snap the full section back
+    # in after the break, with a different pickup at each eight-bar turn.
+    if intensity < .7 and bar % 8 < 6:
+        pattern = ("X." if bar % 2 == 0 else "..") + "."*(len(pattern)-6) + ".d.t"
+    elif bar % 8 == 7:
+        pattern = pattern[:-8] + ("d.td...." if bar % 16 == 7 else "K.trrdtd")
+    elif bar % 8 == 6:
+        pattern = pattern[:-6] + "tdd.K."
+    for j, hit in enumerate(pattern):
+        if hit == ".":
+            continue
+        pos = t + j/4
+        hand = 1-hand
+        v = intensity*(1.12 if j == 0 else .9)
+        detune = s.rng.uniform(-.6, .6)
+        if hit in "XK":
+            s.voice("hit", pos, (8 if hard else 0)+hand, 1.55, .91*v, transpose=detune+tuning-1)
+            s.voice("hit", pos+.034, 12+hand, .85, .58*v, .16, transpose=detune+1)
+            if hit == "X":
+                s.voice("hit", pos-.022, 10+hand, 3.2, 1.15*v, -.09, transpose=detune)
+                s.voice("hit", pos+.075, 14+hand, 1.5, .67*v, -.37, transpose=tuning-1.5)
         else:
-            theme = lines[1] if i == 1 or len(progression) == 32 else LANDSCAPES["menu"][6][1]
-            melody(s, 8*i, theme, "strings", shift, .64)
-            melody(s, 8*i, theme, "keys" if title == "final" else "flute", shift, .67)
+            drum = {"d": 14, "t": 16, "r": 18}[hit]
+            amp = {"d": .72, "t": .55, "r": .32}[hit]
+            pitch = {"d": -1.5, "t": -1.8, "r": 2.45}[hit]
+            s.voice("hit", pos, drum+hand, .77, v*amp, -.33 if hand else .31,
+                    transpose=tuning+pitch+detune*.34)
+            if hit == "d" and intensity > 1 and hard:
+                s.voice("hit", pos-.035, 12+hand, .68, v*.34, transpose=-1)
+    if bar % 8 == 7:
+        s.voice("hit", t+s.meter-2.3, 20, 2.45, .84, -.32)
+    if bar % 16 == 0:
+        s.voice("hit", t, 21, 8, .47, .32, transpose=tuning-5)
+
+# Eighth-note parts for the low strings, in semitones above the pedal.
+# The bass stays underneath as the cellos slip away from it and back.
+CELLOS = {
+    "iron": [(0, None, 12, 1, 0, None, 6, 1), (0, 0, None, 1, 0, 7, None, 6)],
+    "tempest": [(12, 13, 12, 6, 7, 6, 1), (0, 7, 6, 0, 1, 0, -1)],
+    "eclipse": [(0, None, 7, 6, None, 1), (12, 13, 12, 7, 6, None)],
+    "final": [(0, 12, 0, 13, 12, 0, 6, 1), (0, 6, 7, 6, 0, 1, 0, -1)],
+}
+
+
+def strings(s, bar, root, base, energy):
+    t, beats = bar*s.meter, s.meter
+    if bar % 2 == 0:
+        s.voice("bass", t-.14, base, 2*beats+.44, .54, .12)
+    s.voice("shake", t-.18, root+12, beats+.56, .39*energy)
+    if energy > .7:
+        figure = CELLOS[s.title][(bar//2 + bar//8) % 2]
+        for j, interval in enumerate(figure):
+            if interval is None or (bar % 8 == 7 and j >= len(figure)-2):
+                continue
+            gain = .87 if j == 0 else .54 if j%2 == 0 else .4
+            s.voice("bite", t+j*.5-.08, root+7+interval, .78, gain*energy)
+            if energy > 1.1 and j%2 == 0:
+                s.voice("bow", t+j*.5, root+19+interval, .65, .34, -.4)
+    if bar%2 == 0:
+        # A held high note remains while the bass moves underneath it.
+        edge = base + (31, 30, 25, 24, 31, 30, 37, 36)[bar//2 % 8]
+        s.voice("glass", t+.1, edge, 2*beats+.42, .27, -.43, swell=bar%4 == 2)
+        if energy > 1 or energy < .7:
+            s.voice("glass", t+beats*.6, edge+1, 1.48*beats, .22, .45, swell=True)
+    if bar%8 in (3, 7):
+        s.voice("glass", t-.8, base+42, beats+.84, .21, .53, swell=True)
+
+
+def brass(s, bar, root, base, energy):
+    t, beats = bar*s.meter, s.meter
+    # Short calls across the room, with silence between them.
+    if bar%4 == 0 or (bar%4 == 2 and energy > .8):
+        s.voice("tuba", t-.16, root, beats*1.14, .8)
+        s.voice("bone", t-.08, root+12, beats*.76, .51)
+        if energy > 1:
+            s.voice("bone", t+.18, root+18, beats*.72, .35, .39)
+    if bar%4 == 3:
+        s.voice("tuba", t-.45, base+1, beats+.4, .94, swell=True)
+        s.voice("bone", t, base+13, beats, .75, .32, swell=True)
+    if s.title == "iron":
+        if bar%4 == 1:
+            s.voice("hit", t+.5, 24, 2.4, .25, .48, transpose=-13)
+            s.voice("bone", t+1.25, base+6, 1.82, .68)
+        if bar%8 == 6:
+            s.voice("hit", t, 22, 6.5, .28, -.41, transpose=-9)
+    elif s.title == "tempest":
+        if bar%2 == 1:
+            for j, note in enumerate((25, 24, 18)):
+                s.voice("shake", t+j*.75, base+note, 1.14, .46, .42-j*.4)
+        if bar%8 == 4:
+            s.voice("hit", t-.4, 25, beats*3, .26, -.44, transpose=-10, swell=True)
+    elif s.title == "eclipse":
+        # A slow, falling lament heard against the triplet pulse.
+        if bar%2 == 0:
+            interval = (25, 24, 19, 18, 19, 18, 13, 12)[bar//2 % 8]
+            s.voice("reed", t, base+interval, 2*beats+.32, .33, -.29)
+            s.voice("strings", t-.25, base+interval+12, 2*beats+.51, .28, .31)
+            s.voice("horn", t+.18, base+interval-12, 2*beats, .35, .12, swell=True)
+        if bar%4 == 2:
+            s.voice("hit", t, 21, 7, .36, -.23, transpose=-12)
+        if bar%8 == 1:
+            s.voice("hit", t, 22, beats*3, .29, -.4, transpose=-6)
+    else:
+        if bar%4 in (1, 2):
+            for j, note in enumerate((13, 12, 6)):
+                s.voice("bone", t+j*1.21, root+note, 1.32, .57, .41-j*.37)
+        if bar%8 == 5:
+            s.voice("hit", t, 23, beats*3, .51, .27, transpose=-4)
+        if energy > 1.1:
+            s.voice("strings", t-.25, root+25, beats+.4, .25, .37, swell=True)
+
+
+def battle(title):
+    tempo, base, patterns, sections = FIGHTS[title]
+    patterns = [p.replace(" ", "") for p in patterns]
+    meter = len(patterns[0])/4
+    assert all(len(p) == meter*4 for p in patterns)
+    s = Session(title, tempo, meter, len(sections)*8, 4.85, True)
+    for k, (phrase, energy) in enumerate(sections):
+        for i, offset in enumerate(phrase):
+            bar = k*8+i
+            rhythm = patterns[(i + k + i//4) % 4]
+            drums(s, bar, rhythm, energy)
+            strings(s, bar, base+offset, base, energy)
+            brass(s, bar, base+offset, base, energy)
     s.bounce()
 
 

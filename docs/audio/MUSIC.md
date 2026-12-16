@@ -1,6 +1,6 @@
 # Zero Depth score
 
-The game ships ten stereo Vorbis loops in `assets/audio/music` (15 minutes 17 seconds, 13.3 MB). The five environmental loops still play through Ambience. Options → Audio → Music changes just the score. It defaults to 65%.
+The game ships ten stereo Vorbis loops in `assets/audio/music` (15 minutes 34 seconds, 13.5 MB). The five environmental loops still play through Ambience. Options → Audio → Music changes just the score. It defaults to 65%.
 
 | Location | File | Length | Arrangement |
 | --- | --- | --- | --- |
@@ -10,10 +10,12 @@ The game ships ten stereo Vorbis loops in `assets/audio/music` (15 minutes 17 se
 | Red Canyon | red_canyon.ogg | 1:47 | Cello, plucked strings and a five-beat drum pulse |
 | Frozen Shore | frozen_shore.ogg | 1:30 | High strings and widely spaced piano notes |
 | Starfall | starfall.ogg | 1:33 | Harp melody over rolling piano triplets |
-| Ruins and Red Canyon bosses | iron.ogg | 1:12 | Accented low strings, horn and percussion |
-| Night Rocks and Frozen Shore bosses | tempest.ogg | 1:23 | Five-beat string figures and timpani |
-| Starfall bosses | eclipse.ogg | 1:11 | Three-beat pulse with harp over the orchestra |
-| Final encounter | final.ogg | 1:21 | The opening piano phrase returns in the strings |
+| Ruins and Red Canyon bosses | iron.ogg | 1:16 | 152 BPM in 4/4, double drum strikes, chains and low brass |
+| Night Rocks and Frozen Shore bosses | tempest.ogg | 1:21 | 166 BPM in 7/8, staggered timpani and descending tremolo strings |
+| Starfall bosses | eclipse.ogg | 1:17 | 150 BPM in 6/8, falling clarinet and string lines against rapid drums |
+| Final encounter | final.ogg | 1:29 | 172 BPM in 4/4, split brass calls, low string runs and drum rolls |
+
+The battle charts use quarter-note BPM throughout. Each has a sustained low note under shifting dissonances. Breaks and surges follow the written score independently of boss health.
 
 ## Playback
 
@@ -32,4 +34,4 @@ python scripts/audio/render_score.py
 
 Pass track names to rerender selected pieces, for example `python scripts/audio/render_score.py menu final`. The renderer contains the chord charts, melodies, voicings, timing, dynamics, room reflections and mix. It folds releases and reverb across each boundary, then decodes each export to check sample count, peak and the transition between the last and first samples. Godot enables looping when it assigns the stream to a player.
 
-The compositions use recordings from [Versilian Studios Chamber Orchestra 2 Community Edition](https://versilian-studios.com/vsco-community/), released under [CC0 1.0](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e). The fetch script checks 107 recordings against the Git blob hashes in `scripts/audio/score_sources.json`. The local cache in `build/score` is excluded from version control.
+The compositions use recordings from [Versilian Studios Chamber Orchestra 2 Community Edition](https://versilian-studios.com/vsco-community/), released under [CC0 1.0](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e). The fetch script checks 165 recordings against the Git blob hashes in `scripts/audio/score_sources.json`. The local cache in `build/score` is excluded from version control.
