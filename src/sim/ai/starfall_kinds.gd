@@ -159,8 +159,11 @@ static func bend_projectile(w: World, pi: int, ns: PackedFloat32Array) -> void:
 
 ## The path a shot fired at `from` with velocity `v` (per tick) flies for `life` ticks under the nodes now (bend,
 ## tick by tick, as the sweep moves it), as lanes of half-width `r` every SEGMENT_TICKS, cut at the first wall.
-static func bent_lanes(w: World, from: Vector2, v: Vector2, life: int, r: float) -> Array[Obb]:
-	var ns := nodes(w)
+static func bent_lanes(
+	w: World, from: Vector2, v: Vector2, life: int, r: float, ns := PackedFloat32Array()
+) -> Array[Obb]:
+	if ns.is_empty():
+		ns = nodes(w)
 	var out: Array[Obb] = []
 	var at := from
 	var vel := v

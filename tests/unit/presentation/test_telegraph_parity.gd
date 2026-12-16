@@ -78,3 +78,30 @@ func _windup(w: World, i: int) -> void:
 			)
 		ActorStore.Kind.NEEDLE:
 			EnemyAi._aim(w, i)
+
+
+func test_body_cues_count_threats_without_replacing_the_full_forecast() -> void:
+	var w := CombatLab.world()
+	var reader := LatchedReader.new(WorldReader.new(w))
+	var view: TelegraphViews = add_child_autofree(TelegraphViews.new())
+	for kind in [
+		ActorStore.Kind.NEEDLE,
+		ActorStore.Kind.DIM_NEEDLE,
+		ActorStore.Kind.SNIPER,
+		ActorStore.Kind.SPLIT_SNIPER,
+	]:
+		var id := w.add_enemy(kind, Vector2(6, 0))
+		var i := w.actors.index_of(id)
+		_windup(w, i)
+		w.actors.state_t[i] = w.actors.windup[i] / 2
+		var cue := reader.telegraph_cue(i)
+		assert_false(cue.has("obbs") or cue.has("obb"))
+		var full := reader.telegraph(i)
+		assert_true(full.has("obbs") or full.has("obb"))
+		assert_eq(cue["progress"], full["progress"])
+		assert_eq(cue["shape"], full["shape"])
+		assert_eq(cue.get("style"), full.get("style"))
+		assert_eq(AvatarBase.windup_progress(reader, i), float(full["progress"]) / 1000.0)
+	view.sync(reader)
+	assert_eq(view.threats, 4)
+	assert_eq(view.count(), 0, "body-only cues leave the ground clear")

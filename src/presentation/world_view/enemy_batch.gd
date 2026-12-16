@@ -186,6 +186,10 @@ func has(id: int) -> bool:
 	return _slot_of.has(id)
 
 
+func has_anchor(id: int) -> bool:
+	return _anchors.has(id)
+
+
 ## The ids batched (tests, the probe's twin).
 func ids() -> PackedInt32Array:
 	return _ids

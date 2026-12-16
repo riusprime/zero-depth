@@ -163,3 +163,17 @@ func test_a_full_frame_thins_every_pool() -> void:
 	var before := layer.used(&"debris")
 	layer.burst(&"fire", Vector3.ZERO, 1.4, 0.1, 7)
 	assert_eq(layer.used(&"debris") - before, 2, "the frame's budget past PRESSURE thins too")
+
+
+func test_overlap_checks_cross_cells_and_reset_each_frame() -> void:
+	var layer := _layer()
+	var a := Vector3(-0.1, 0, -0.1)
+	var b := Vector3(0.1, 2, 0.1)
+	assert_true(layer._claim(&"flame", a, 1.0, 7))
+	assert_true(layer._claim(&"flame", b, 1.0, 7), "same patch")
+	assert_false(layer._claim(&"flame", b, 1.0, 8), "another patch overlaps")
+	assert_true(layer._claim(&"smoke", b, 1.0, 8), "independent effect")
+	layer.finish()
+	layer.begin(4.0)
+	assert_true(layer._claim(&"flame", b, 1.0, 8))
+	layer.finish()

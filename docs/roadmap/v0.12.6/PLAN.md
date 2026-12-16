@@ -13,3 +13,23 @@ Rius, 2026-12-16 — “let's go for these pendings before moving into sound ani
 Use the existing C++ extension and Godot renderer. No new mechanics, reduced counts, balance adjustments or quality cuts. Preserve existing benchmark evidence and goldens. Record misses and unresolved work in PROGRESS. Version and release files wait for release work.
 
 Rius subsequently requested a longer Seeker flight and testing a higher dart cap. Record these gameplay changes separately from the performance comparisons.
+
+## Astra checklist as of 2026-12-16
+
+The original phase numbers below match the [review](../v0.12.5/PERFORMANCE_REVIEW.md). See the [measurements and limitations](PROGRESS.md) before attributing a frame-rate change to any single optimization.
+
+| Phase | State | Implemented | Remaining decision or check |
+|---|---|---|---|
+| 0. Measurement | Core complete | Corrected frame accounting for zero to four ticks, settings and workload reporting, fixed-input runs, CPU spans and GPU pass timings | Repeat across biomes, bosses, long sessions and hardware |
+| 1. Projectile routing | Partial | Six views share ordered projectile indices | Measure residual scans and interpolation costs in specialized forms |
+| 2. Native preparation | Targeted | C++ prepares ordinary pulse instances and accelerates Seeker selection and turning | Mixed packs retain their fallback. Require a whole-frame gain before expanding native rendering |
+| 3. Attack forms | Partial | Skipped redundant submissions and reused VFX overlap lookup data | Compare bulk uploads with per-instance writes at real pool occupancy |
+| 4. Transparency | Partial | Skip zero-opacity coverage, select atlas regions in the vertex shader and measure particle emission separately | Isolate trails, impacts and glow. Check visual parity and frame tails before changing layers |
+| 5. Actors | Partial | Reused packed columns, skipped unused anchor work and removed hidden forecast construction from body cues | Profile residual animation and variant work. Preserve distinct silhouettes, tint and timing |
+| 6. Damage and modifiers | Targeted | Repeated ring queries use a transient index. Fire membership stayed packed after the lookup comparison | Profile nested damage in heavy fights before considering native processing |
+| 7. Events | Shared reads implemented | Consumers at the same cursor share a read-only slice until invalidated | Measure residual copying before any broader redesign |
+| 8. Inactive work | Partial | Added guards for unchanged and inactive views | Trace remaining callbacks through fades, room changes and wake-up |
+| 9. Timing | Partial | Retained the dimming fix and latched interpolation, with additional sync and placement guards | Check irregular cadence and catch-up on first and last frames of specialized shots |
+| 10. Duplication | Deferred | Identified identical imported boss textures | Check residency, clean import, references and exports before changing generated assets |
+
+The 60 FPS floor remains open. Prioritize scene processing and draw submission in the stacked Seeker fight. [Suppressing particle emission](PROGRESS.md#particle-emission-check) reduced GPU time without raising FPS on this PC.

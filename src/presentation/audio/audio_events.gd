@@ -722,14 +722,14 @@ func _enemy_cue(reader: WorldReader, i: int, kind: int, st: int, at: Vector2, ou
 		out.append(
 			[&"bomb_lob" if kind == WorldReader.KIND_BOMB_DRONE else &"enemy_windup", at, 1.0]
 		)
-		var tg := reader.telegraph(i)
+		var tg := reader.telegraph_cue(i)
 		if tg.has("center"):
 			_targets[reader.actor_id(i)] = tg["center"]
 	elif st == WorldReader.STATE_ACTIVE:
 		var target: Vector2 = _targets.get(reader.actor_id(i), at)
 		_targets.erase(reader.actor_id(i))
 		if kind == WorldReader.KIND_BOMB_DRONE:  # The fireball's throw, toward where it lands
-			out.append([&"bomb_blast", reader.telegraph(i).get("to", target), 1.0])
+			out.append([&"bomb_blast", reader.telegraph_cue(i).get("to", target), 1.0])
 		elif kind == WorldReader.KIND_ARC_CASTER:
 			var rune := reader.actor_spell(i) == WorldReader.SPELL_RUNE
 			out.append([&"rune_erupt" if rune else &"arc_bolt", target if rune else at, 1.0])

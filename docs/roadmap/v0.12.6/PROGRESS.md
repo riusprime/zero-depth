@@ -2,7 +2,7 @@
 
 ## Where we are
 
-Local performance work based on 86a17426. PR #14 covers the previous patch. See [PLAN](PLAN.md).
+Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16) and the [latest fixed fights](#body-cues-and-actor-updates).
 
 ## Measurement notes
 
@@ -122,3 +122,44 @@ The second run had effectively unlimited space in this fight. Its temporary pool
 In the policy experiment, protecting every previous dart at a flat 32 rejected 156 new main darts. The selected policy allowed all new main darts in this fight, with 602 prospective Split children removed before display. The extra hits are a significant buff. Review Split frequency and damage in play before release. The 60 fps target remains unmet.
 
 Both Windows native configurations built. Formatting and lint passed on 17 scripts. The final targeted run passed 122 of 122 tests across 16 scripts, including direction and targeting parity, the turn to a target 11.5 m behind the hero, Split admission, snapshot continuation, golden fixtures and both Seeker end-to-end scripts. The run logged 1,238 ObjectDB instances and three resources still in use at shutdown. These warnings remain unresolved.
+
+## Body cues and actor updates
+
+The largest spike came from building curved paths for every Needle windup near Gravity Nodes. The enemy animation, sound cue and threat counter only need the windup data. The ground view skips these paths. Needle and Sniper body cues now omit that geometry. Full forecasts and recaps still request it, with Gravity Node positions collected once per burst. Actor sync also reads packed columns and avoids grounding a previous position when there is no anchor. The VFX overlap check reuses its nine offsets and empty cell. This pass leaves gameplay, density and effects settings unchanged.
+
+Compared `b364cf06` with these changes on the same PC and reported window size as above. Each row is one pair of separate launches in Starfall, seed 4404, with one simulated tick per rendered frame. Each launch measured 600 wall-clock frame times after 180 warm-up frames. Both sides of each pair reached tick 790 with identical simulation hashes. This checks simulation parity. Visual parity still needs a separate review.
+
+| Fight | Mean ms | P95 ms | P99 ms | Avg FPS | Frames over 16.67 ms | Cue sync mean ms |
+|---|---:|---:|---:|---:|---:|---:|
+| 42, Needle and Gravity Node stress | 21.442 → 13.271 | 36.539 → 16.565 | 40.871 → 18.901 | 46.6 → 75.3 | 411 → 28 | 7.333 → 0.054 |
+| 42, mixed, Twin + Split + Rapid Fire | 16.506 → 15.462 | 20.284 → 19.198 | 22.157 → 20.503 | 60.6 → 64.7 | 277 → 191 | 0.553 → 0.221 |
+| 60, mixed, stacked Seekers | 25.882 → 24.948 | 30.261 → 28.866 | 34.098 → 33.241 | 38.6 → 40.1 | 600 → 600 | 0.587 → 0.277 |
+
+The stress fight deliberately amplifies the cost of the old path. Its cue P99 dropped from 29.962 to 0.127 ms with GPU mean about flat at 9.370 → 9.435 ms. The two mixed comparisons are directional. Actor sync means fell by 0.071–0.080 ms across the three pairs. No isolated whole-frame gain is claimed for the overlap lookup. The Seeker pair had the same mean of 35.02 and peak of 47 shots. It still missed 60 FPS on every frame.
+
+The two 42-enemy pairs used GPU profiling. The transparent pass went from 1.99 to 1.88 ms in the stress run and 1.16 to 1.10 ms in the mixed run. The corresponding opaque passes went from 3.38 to 3.42 and 3.13 to 3.05 ms. The small GPU differences need repeats. The Seeker pair used the earlier fixed-input command without GPU profiling.
+
+For the 42-enemy comparisons, run this command once as shown and once replacing `--kinds=needle,gravity_node,needle,needle` with `--cards=gun_twin:3,split_shot:3,gun_rapid_fire:1`.
+
+```sh
+godot --path . --gpu-profile --fixed-fps 60 --resolution 2560x1440 --windowed --position -10000,-10000 -s scripts/checks/frame_probe.gd -- --enemies=42 --fixed-run --secs=10 --warm=3 --size=2560x1440 --biome=starfall --kinds=needle,gravity_node,needle,needle --breakdown --perf-log
+```
+
+Tick 790 hashes in table order
+
+- `b0367ec93efc0b8169b6b2001a61b504801fa4beefc8bf7af6e081c0ec217c8f`
+- `bdf04d430e00a07486fe431b8b1fd7ef0024878a66bddf9ca4f32fb8d4a4ab4e`
+- `b17cd0987ac14b0d79687128cc0f87d9bb8d7d971e2fc691ed09277e0f20c141`
+
+GUT passed 227 tests across 27 scripts, including body cue and forecast parity, Gravity Node bends, VFX overlap, variants, native crowds, audio, replays, golden fixtures and architecture checks. All 13 changed scripts passed formatting and lint. GUT reported 261 ObjectDB instances and one resource at exit. The rendered probes also continue to report shutdown leaks.
+
+### Particle emission check
+
+Repeated the fixed 60-enemy Seeker fight with `--gpu-profile` before `-s` and `--perf-log` after `--` in both launches. Added `--ab=no_particles` in the second launch only. Both ended on the same tick, hash and shot counts as the Seeker pair above.
+
+| Probe | Mean frame ms | P95 ms | Avg FPS | GPU mean ms | Transparent pass ms | Opaque pass ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Normal | 25.221 | 28.943 | 39.6 | 11.048 | 3.34 | 3.32 |
+| Suppress particle emission | 25.237 | 28.880 | 39.6 | 8.830 | 1.47 | 3.28 |
+
+This diagnostic keeps the particle nodes and turns off emission each frame, which adds CPU work of its own. The GPU savings did not translate into a measurable frame-rate gain here. Keep the existing effects. Investigate scene processing and draw submission before reducing any visual detail. GPU-limited hardware may respond differently.

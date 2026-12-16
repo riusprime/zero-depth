@@ -256,6 +256,13 @@ func test_the_needles_telegraph_is_the_bent_path_its_bolts_fly() -> void:
 	CombatLab.until(
 		w, func(_x: World) -> bool: return w.actors.state_t[n] >= w.actors.windup[n] - 1, 300
 	)
+	var reader := WorldReader.new(w)
+	var cue := reader.telegraph_cue(n)
+	assert_false(cue.has("obbs"))
+	var forecast := reader.telegraph(n)
+	assert_true(forecast.has("obbs"))
+	forecast.erase("obbs")
+	assert_eq(cue, forecast, "the body cue has the full warning timing and shape")
 	var lanes := EnemyAi.burst_lines(w, n)
 	assert_gt(lanes.size(), 1, "a bent path is drawn as several lanes")
 	var seen := 0

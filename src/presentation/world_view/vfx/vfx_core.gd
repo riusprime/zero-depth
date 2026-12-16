@@ -90,6 +90,18 @@ const STATUS_LIGHTS_MAX := 4
 const PRESSURE := 0.7
 ## What a missing pool reads as (_put, _pressed).
 const NO_POOL := {}
+const EMPTY_CELL := []
+const NEIGHBORS := [
+	Vector2i(-1, -1),
+	Vector2i(-1, 0),
+	Vector2i(-1, 1),
+	Vector2i(0, -1),
+	Vector2i.ZERO,
+	Vector2i(0, 1),
+	Vector2i(1, -1),
+	Vector2i(1, 0),
+	Vector2i(1, 1),
+]
 
 const SHADER := """
 shader_type spatial;
@@ -675,20 +687,19 @@ func _pressed(pool: StringName) -> bool:
 ## stands within `spacing` m (on the floor plane). Overlapping patches then draw one layer of flames, not one per
 ## patch; one patch's own flames never thin each other.
 func _claim(kind: StringName, p: Vector3, spacing: float, owner: int = -1) -> bool:
-	var grid: Dictionary = _spots.get(kind, {})
-	if grid.is_empty():
-		_spots[kind] = grid
+	if not _spots.has(kind):
+		_spots[kind] = {}
+	var grid: Dictionary = _spots[kind]
 	var cell := Vector2i(floori(p.x / spacing), floori(p.z / spacing))
 	var flat := Vector2(p.x, p.z)
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			for q: Array in grid.get(cell + Vector2i(dx, dz), []):
-				var at: Vector3 = q[0]
-				if (
-					(owner < 0 or int(q[1]) != owner)
-					and Vector2(at.x, at.z).distance_to(flat) < spacing
-				):
-					return false
+	# Reuse the offsets and empty result for every miss in the nine-cell search.
+	for offset: Vector2i in NEIGHBORS:
+		for q: Array in grid.get(cell + offset, EMPTY_CELL):
+			if owner >= 0 and int(q[1]) == owner:
+				continue
+			var at: Vector3 = q[0]
+			if Vector2(at.x, at.z).distance_to(flat) < spacing:
+				return false
 	if not grid.has(cell):
 		grid[cell] = []
 	(grid[cell] as Array).append([p, owner])

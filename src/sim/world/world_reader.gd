@@ -873,6 +873,17 @@ func actor_spell(i: int) -> int:
 	return _w.actors.pick[i]
 
 
+## Animation, audio and ground markers never read the hidden lane geometry of a body cue.
+## Keep full telegraph() reads separate, even when both are requested on the same tick.
+func telegraph_cue(i: int) -> Dictionary:
+	var a := _w.actors
+	if a.state[i] == EnemyAi.State.WINDUP:
+		var kind := EnemyAi.behaviour_of(a.kinds[i])
+		if kind == ActorStore.Kind.NEEDLE or kind == ActorStore.Kind.SNIPER:
+			return EnemyAi.telegraph(_w, i, false)
+	return telegraph(i)
+
+
 ## The enemy's telegraph, from the same function that resolves the attack (EI-07). {} when none.
 func telegraph(i: int) -> Dictionary:
 	var a := _w.actors  # Every telegraph needs a windup, an active attack or a Mine Layer

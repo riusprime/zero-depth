@@ -137,20 +137,23 @@ func sync(reader: WorldReader) -> void:
 	var cols: Array = []  # The batched enemies' columns, read once (the first batched enemy's)
 	var batch_was := batch
 	_cart_id = int(reader.boss_siege().get("cart", {}).get("id", -1)) if reader.any_boss() else -1
-	for i in reader.actor_count():
-		var id := reader.actor_id(i)
+	# The same read-only columns the critter and enemy batches use.
+	var ids := reader.actor_ids_column()
+	var kinds := reader.actor_kinds_column()
+	var xs := reader.actor_pos_x_column()
+	var ys := reader.actor_pos_y_column()
+	for i in ids.size():
+		var id := ids[i]
 		alive[id] = true
-		if CritterCrowd.takes(reader.actor_kind(i)):  # The crowd draws it (below)
+		if CritterCrowd.takes(kinds[i]):  # The crowd draws it (below)
 			continue
 		var node: Node3D = _actors.get(id)
 		var fresh := node == null
-		var at := reader.actor_pos(i)
+		var at := Vector2(xs[i], ys[i])
 		var pos := _grounded(at)
 		if fresh:
 			var t_sp := PerfMarks.start()
-			node = _make_actor(
-				reader.actor_kind(i), reader.actor_team(i) == 0, reader.actor_radius(i), id
-			)
+			node = _make_actor(kinds[i], reader.actor_team(i) == 0, reader.actor_radius(i), id)
 			_actors[id] = node
 			if node.has_meta(&"batched"):  # No node of it in the tree: the batch draws it
 				var heights := Vector2(node.get_meta(&"bar_y"), node.get_meta(&"dazed_y", -1.0))
@@ -162,17 +165,22 @@ func sync(reader: WorldReader) -> void:
 			if node.has_meta(&"elite"):  # Its own framed bar with its name (EliteBar)
 				_add_elite_bar(node, tr(reader.elite_name_key(i)))
 			if reader.actor_team(i) != 0:
-				tint_greys(node, VariantLooks.cast(reader.actor_kind(i), enemy_tint))  # A variant's own
-				lift_model(node, WorldReader.body_kind(reader.actor_kind(i)))  # v0.11.0 F2
-				role_glow(node, WorldReader.body_kind(reader.actor_kind(i)), role_glow_energy)  # v0.8.0 N1
+				tint_greys(node, VariantLooks.cast(kinds[i], enemy_tint))  # A variant's own
+				lift_model(node, WorldReader.body_kind(kinds[i]))  # v0.11.0 F2
+				role_glow(node, WorldReader.body_kind(kinds[i]), role_glow_energy)  # v0.8.0 N1
 			PerfMarks.add(&"actors.spawn", t_sp)  # Building new actors' nodes (a horde's top-up)
 		var parts := _parts_of(node, id)
 		var t_up := PerfMarks.start()
 		if parts[9]:
 			if not fresh:  # (the tick before the latest moves its anchor, as a node is moved below)
-				var b: Variant = latched.actor_pos_before(i) if latched != null else null
+				var b: Variant = (
+					latched.actor_pos_before(i)
+					if latched != null and batch.has_anchor(id)
+					else null
+				)
 				batch.place(id, pos, null if b == null else _grounded(b))
-			node.position = pos
+			if node.position != pos:
+				node.position = pos
 			if cols.is_empty():
 				cols = [
 					reader.actor_facing_column(),
@@ -486,21 +494,21 @@ func _set_flash(node: Node3D, on: bool, id: int = -1) -> void:
 
 ## Actor `id`'s parts (_parts), read from its node's metas the first time.
 func _parts_of(node: Node3D, id: int) -> Array:
-	var parts: Array = _parts.get(id, [])
-	if parts.is_empty():
-		parts = [
-			node.get_meta(&"facing"),
-			_meta_or_null(node, &"bar"),
-			_meta_or_null(node, &"elite_bar"),
-			_meta_or_null(node, &"dazed"),
-			_meta_or_null(node, &"avatar"),
-			_meta_or_null(node, &"enemy_avatar"),
-			node.has_meta(&"boss"),
-			INF,
-			_meta_or_null(node, &"blob"),
-			node.has_meta(&"batched"),
-		]
-		_parts[id] = parts
+	if _parts.has(id):
+		return _parts[id]
+	var parts := [
+		node.get_meta(&"facing"),
+		_meta_or_null(node, &"bar"),
+		_meta_or_null(node, &"elite_bar"),
+		_meta_or_null(node, &"dazed"),
+		_meta_or_null(node, &"avatar"),
+		_meta_or_null(node, &"enemy_avatar"),
+		node.has_meta(&"boss"),
+		INF,
+		_meta_or_null(node, &"blob"),
+		node.has_meta(&"batched"),
+	]
+	_parts[id] = parts
 	return parts
 
 

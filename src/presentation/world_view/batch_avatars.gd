@@ -337,7 +337,7 @@ func note_sync(k: int, reader: WorldReader, i: int) -> void:
 		_in_more[o + 5] = ticks.z
 	elif c == ROCK_LURKER_CLASS:  # (its sync reads the windup in any state, and its disguise)
 		var o := k * MORE
-		_in_windup[k] = float(reader.telegraph(i).get("progress", 0)) / 1000.0
+		_in_windup[k] = float(reader.telegraph_cue(i).get("progress", 0)) / 1000.0
 		_in_more[o] = 1.0 if RockLurkerAvatar.disguised(reader, i) else 0.0
 		_in_more[o + 1] = 1.0 if reader.lurker_rumbling(i) else 0.0
 	elif c == WARDEN_CLASS:
@@ -349,7 +349,7 @@ func note_sync(k: int, reader: WorldReader, i: int) -> void:
 		_in_more[o + 2] = v[3]
 	else:
 		_in_windup[k] = (
-			float(reader.telegraph(i).get("progress", 0)) / 1000.0
+			float(reader.telegraph_cue(i).get("progress", 0)) / 1000.0
 			if state == WorldReader.STATE_WINDUP
 			else 0.0
 		)

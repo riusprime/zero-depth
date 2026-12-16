@@ -306,7 +306,7 @@ static func tell_glow(p: float, t: float, calm: bool) -> float:
 static func windup_progress(reader: WorldReader, i: int) -> float:
 	if reader.actor_state(i) != WorldReader.STATE_WINDUP:
 		return 0.0
-	return float(reader.telegraph(i).get("progress", 0)) / 1000.0
+	return float(reader.telegraph_cue(i).get("progress", 0)) / 1000.0
 
 
 ## The share of the way to a target an exponential ease covers in `dt` at `per_second`.
