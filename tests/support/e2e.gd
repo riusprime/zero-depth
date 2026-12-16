@@ -116,7 +116,7 @@ func mouse_button(button: MouseButton, pressed: bool) -> void:
 
 
 ## Moves the mouse so the game receives `pos` in viewport coordinates. Headless windows are 0x0, so Godot's
-## stretch transform rescales injected positions; the scale is measured once and divided out.
+## stretch transform is measured once. A real window uses its actual drawable size.
 func mouse_to(pos: Vector2) -> void:
 	var scale := await _mouse_scale()
 	var ev := InputEventMouseMotion.new()
@@ -127,6 +127,14 @@ func mouse_to(pos: Vector2) -> void:
 
 
 func _mouse_scale() -> Vector2:
+	# A desktop window can replace the synthetic motion with the physical
+	# cursor position before the next frame. Canvas-items + expand fills the
+	# drawable area, so map logical coordinates directly on every resize.
+	if DisplayServer.get_name() != "headless":
+		await frames(1)
+		var size := Vector2(main.get_window().size)
+		if size.x > 0.0 and size.y > 0.0:
+			return main.get_viewport().get_visible_rect().size / size
 	if _scale != Vector2.ZERO:
 		await frames(1)  # the probe's frame, kept so a test's frame counts stay as they were
 		return _scale
