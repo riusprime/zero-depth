@@ -101,7 +101,9 @@ func trail_count() -> int:
 
 
 func _process(delta: float) -> void:
+	var frame_start := PerfMarks.start()
 	advance(delta)
+	PerfMarks.add(&"process.bars", frame_start)
 
 
 ## Runs every moving trail `delta` seconds and lays out the strips (the views' frame; tests call it).

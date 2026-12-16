@@ -3,6 +3,8 @@
 v0.10.5 (owner: "play a normal game, log it and then you can measure what takes the most frames"). The game records
 every rendered frame to a CSV while you play; a script turns the CSV into a short report of what cost the frames.
 
+For fixed-input CPU and GPU comparisons, see [Combat profiling](COMBAT_TRACE.md). The benchmark and the play recorder each clear the same timing counters. Run them separately.
+
 ## 1. Launch with the flag
 
 Everything after `--` goes to the game. Two modes:

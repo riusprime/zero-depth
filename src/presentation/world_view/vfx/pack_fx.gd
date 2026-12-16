@@ -389,6 +389,7 @@ func advance(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var frame_start := PerfMarks.start()
 	advance(delta)
 	_park_rested()
 	var keep: Array[Dictionary] = []
@@ -399,6 +400,7 @@ func _process(delta: float) -> void:
 		else:
 			keep.append(w)
 	_warm_nodes = keep
+	PerfMarks.add(&"process.pack", frame_start)
 
 
 # --- Pools ------------------------------------------------------------------------------------------------------

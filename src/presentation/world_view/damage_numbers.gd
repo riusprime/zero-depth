@@ -213,6 +213,7 @@ func shown() -> Array:
 
 
 func _process(delta: float) -> void:
+	var frame_start := PerfMarks.start()
 	var active := false
 	if _batch != null:
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -248,6 +249,7 @@ func _process(delta: float) -> void:
 		_batch.finish()
 	if not active:
 		set_process(false)
+	PerfMarks.add(&"process.numbers", frame_start)
 
 
 ## Where a number is at t (0..1) through its life, from where it spawned: x along the screen's right, y up (m).

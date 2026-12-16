@@ -4,6 +4,8 @@
 
 Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16) and the [latest comparisons](#enemy-rendering-damage-numbers-and-statuses).
 
+See the [CPU and GPU profiles](FRAME_COSTS.md) for the five-fight comparison, resolution experiment, 100 FPS frame budget and recommended priorities. The [capture guide](../../process/COMBAT_TRACE.md) covers the raw logs and offline report.
+
 ## Measurement notes
 
 2026-12-16 on Windows, Godot 4.7.2, Forward+, RTX 3060, isolated APPDATA. Reports are under ignored `build/perf126/`. Windowed and borderless runs requested 2560×1440. Godot reported 2560×1421. All comparisons below use the reported size. No 1440p claim.

@@ -328,11 +328,14 @@ func _next_seed() -> int:
 
 # --- Drawing --------------------------------------------------------------------------------------------------
 func _process(_delta: float) -> void:
+	var frame_start := PerfMarks.start()
 	draw_at(float(_tick) + Engine.get_physics_interpolation_fraction())
+	PerfMarks.add(&"process.forms", frame_start)
 
 
 ## Lays every pool out for the frame at sim time `now` (ticks, fractional between ticks).
 func draw_at(now: float) -> void:
+	var part := PerfMarks.start()
 	for p in _active_pools:
 		p.begin()
 	_mesh_left = mesh_cap()
@@ -345,6 +348,8 @@ func draw_at(now: float) -> void:
 		vfx.begin(now)
 		vfx.hero_begin(budget)  # v0.10.5 O12
 	forms_pack.hold.begin()  # The held pack effects of this frame's forms
+	PerfMarks.add(&"forms.begin", part)
+	part = PerfMarks.start()
 	var bolts := 0
 	for b in _live:
 		# Past LIVE_BOLTS_MAX a bolt keeps only its dart (ActorViews); the charging orb (id -1) always draws
@@ -356,8 +361,12 @@ func draw_at(now: float) -> void:
 		if int(b["id"]) >= 0 and LiveBoltLook.off_screen(cull, b, look):
 			continue
 		LiveBoltLook.draw(self, b, look, now)
+	PerfMarks.add(&"forms.bolts", part)
+	part = PerfMarks.start()
 	for f in _live_forms:
 		_draw_live_form(f, now)
+	PerfMarks.add(&"forms.live", part)
+	part = PerfMarks.start()
 	_keep.clear()
 	for i in range(_effects.size() - 1, -1, -1):
 		var e := _effects[i]
@@ -386,9 +395,13 @@ func draw_at(now: float) -> void:
 	_effects = _keep
 	_keep = spent
 	forms_pack.hold.end()
+	PerfMarks.add(&"forms.effects", part)
+	part = PerfMarks.start()
 	if vfx != null:
 		vfx.hero_end()  # finish() draws the hero's drawers under the budget, then everyone else's
 		vfx.finish()
+	PerfMarks.add(&"forms.drawers", part)
+	part = PerfMarks.start()
 	_drawn_meshes = mesh_cap() - _mesh_left
 	_drawn_particles = particle_cap() - _part_left
 	# Finish last frame's pools once even if they fell to zero. A sleeping pool
@@ -403,6 +416,7 @@ func draw_at(now: float) -> void:
 			p.queued = false
 			p.begin()
 	_active_pools.resize(active)
+	PerfMarks.add(&"forms.upload", part)
 
 
 ## Whether a thing at `at` reaching `reach` m is wholly out of the picture (false: no camera).
