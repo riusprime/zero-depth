@@ -106,8 +106,9 @@ have 12 % less HP; the Aegis is a bubble; the Blade throws a slash wave; cards s
 ## 5. What is pending
 
 ### Next, in this order
-1. **Run the seams** on the current commit: `bash scripts/ci/seams.sh`, about 27 minutes, from a clean worktree with
-   the PATH above.
+1. **No seams run is needed now** (owner, 2026-12-16: "dont run them because they are already run"). They passed on
+   `65d1fd1a`; only step 45e came after, and its own e2e passes. The PR's full suite on GitHub will cover it. Run them
+   again after the next merge of code.
 2. **Write the owner's second playtest sheet.** [`roadmap/v0.12.5/PLAYTEST.md`](roadmap/v0.12.5/PLAYTEST.md) covers only
    the v0.12.0 feedback, not steps 31–47.
 3. **The owner plays.** Record what they say as a new feedback file and go round the loop in §2.

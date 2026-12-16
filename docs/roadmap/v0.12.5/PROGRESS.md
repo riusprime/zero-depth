@@ -9,8 +9,8 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - The owner's first playtest (P0–P27, `PLAYTEST1_FEEDBACK.md`) is built: steps 31–47 and their follow-ups. The only
   working copy is the owner's folder, branch `claude/v0125`, pushed to GitHub as a backup with no PR.
 - Seams on `65d1fd1a`: 765/766 passing, 1 pending NOT MET carried from step 29, exit 0. Step 45e came after: its e2e
-  passes; the seams are NOT YET RUN on it.
-- Next: seams, the second playtest's sheet, the owner's playtest, the release text for steps 31–47, then the PR when
+  passes; the seams are NOT YET RUN on it, by the owner's decision (2026-12-16): the PR's full suite covers it.
+- Next: the second playtest's sheet, the owner's playtest, the release text for steps 31–47, then the PR when
   the owner says so.
 
 ## Done
