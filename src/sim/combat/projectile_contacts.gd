@@ -60,9 +60,14 @@ static func apply(
 			# The forms' on-hit work is a proc too, so the profile counts it under proj.procs
 			if pp != null:
 				pp.end(&"proj.procs")
-			if Heat.pierce(w, i, best_actor, a):  # Heat: a Hot bolt goes on through one enemy.
+				pp.begin(&"proj.pierce")
+			var hot := Heat.pierce(w, i, best_actor, a)
+			var through := not hot and ProjectileMoves.pierce(w, i, best_actor, a)
+			if pp != null:
+				pp.end(&"proj.pierce")
+			if hot:
 				return false
-			if ProjectileMoves.pierce(w, i, best_actor, a):  # Edge Rounds, Boomerang
+			if through:  # Edge Rounds, Boomerang
 				if projectiles.life[i] <= 0:  # A finisher wave whose flight that body used up
 					range_end(w, i, Vector2(projectiles.pos_x[i], projectiles.pos_y[i]))
 					return true

@@ -94,8 +94,11 @@ var _phase_ticks := 0
 
 
 func _initialize() -> void:
+	ViewPrefs.apply_settings(ProfileStore.new(""))
 	for a in OS.get_cmdline_user_args():
-		if a == "--twin":
+		if a == "--ab=no_batch":
+			ActorViews.batch_enemies = false
+		elif a == "--twin":
 			_twin = true
 		elif a == "--sim-only":
 			_sim_only = true
@@ -160,6 +163,29 @@ func _initialize() -> void:
 	_horde_refill(_horde)
 	_frame_in = InputFrame.make(Vector2i.ZERO, 0, 600, _button(), _button())
 	if not _sim_only:
+		_line(
+			(
+				"vat=%s batch_enabled=%s native_crowd=%s effects=%s shadows=%s"
+				% [
+					ViewPrefs.enemy_vat,
+					ActorViews.batch_enemies,
+					ClassDB.class_exists(EnemyBatch.NATIVE_CLASS) and EnemyBatch.native,
+					ViewPrefs.effects_density,
+					ViewPrefs.enemy_shadows
+				]
+			)
+		)
+		_line(
+			(
+				"display=%s renderer=%s size=%s native_build=%s"
+				% [
+					DisplayServer.get_name(),
+					RenderingServer.get_current_rendering_method(),
+					root.size,
+					"debug" if OS.has_feature("debug") else "release"
+				]
+			)
+		)
 		_view = WorldViewRoot.new()
 		_view.name = "WorldView"
 		_view.stage.prop_style = biome.id
@@ -225,6 +251,7 @@ func _process(delta: float) -> bool:
 		_tally.reset(_reader)  # v0.8.0 BL: the damage counted over the measured ticks only
 	elif measured:
 		_tally.observe(_reader)
+	var latch_ms := 0.0
 	var sync_ms := 0.0
 	var frame_ms := 0.0
 	if _view != null:
@@ -236,6 +263,9 @@ func _process(delta: float) -> bool:
 				n.set_process(true)
 				live.append(n)
 		_adopted = live
+		var t_latch := Time.get_ticks_usec()
+		_view.note_tick()
+		latch_ms = (Time.get_ticks_usec() - t_latch) / 1000.0
 		var t_sync := Time.get_ticks_usec()
 		_view.sync()
 		sync_ms = (Time.get_ticks_usec() - t_sync) / 1000.0
@@ -255,9 +285,13 @@ func _process(delta: float) -> bool:
 				_node_ms[key] = float(_node_ms.get(key, 0.0)) + ms
 	if measured:
 		_add("sim_ms", (t1 - t0) / 1000.0)
+		_add("latch_ms", latch_ms)
+		if _view != null:
+			var batch := _view.actors.batch
+			_add("batched", batch.ids().size() if batch != null else 0)
 		_add("sync_ms", sync_ms)
 		_add("frame_ms", frame_ms)
-		_add("total_ms", (t1 - t0) / 1000.0 + sync_ms + frame_ms)
+		_add("total_ms", (t1 - t0) / 1000.0 + latch_ms + sync_ms + frame_ms)
 		_count_tick()
 		_phases_tick()
 	_tick_n += 1
@@ -590,40 +624,38 @@ func _hv_count() -> void:
 	_add("status_culled", _view.status_fx.get(&"statuses_culled"))
 
 
-## A model of Godot's catch-up (max_physics_steps_per_frame = 4) from this run's measured costs: a frame takes at
-## least 1/60 s (vsync), each frame runs the ticks the last frame's time owes (sim + the view sync each, as
-## SimDriver.ticked -> WorldViewRoot.sync), then one frame of _process. CPU only (no GPU here) and this machine's
-## timings: it ranks, it does not measure the owner's PC (the dev panel's ticks_last_frame does).
+## CPU estimate using the last sampled state for the single sync and render pass.
+static func frame_cost(rows: Dictionary, start: int, ticks: int) -> float:
+	var last := maxi(start + ticks - 1, 0)
+	var cost := float(rows["frame_ms"][last])
+	if ticks > 0:
+		cost += float(rows["sync_ms"][last])
+	for i in range(start, start + ticks):
+		cost += float(rows["sim_ms"][i]) + float(rows["latch_ms"][i])
+	return cost
+
+
 func _hv_catchup() -> void:
-	var sims: Array = _rows.get("sim_ms", [])
-	var syncs: Array = _rows.get("sync_ms", [])
-	var frames: Array = _rows.get("frame_ms", [])
-	var step := 1000.0 / 60.0
-	var hist := [0, 0, 0, 0, 0]
+	var sims: Array = _rows["sim_ms"]
+	var step := 1000.0 / SimTick.TICKS_PER_SECOND
+	var cap := Engine.max_physics_steps_per_frame
+	var hist := PackedInt32Array()
+	hist.resize(cap + 1)
 	var acc := 0.0
 	var last := step
 	var k := 0
+	var frames := 0
 	while k < sims.size():
 		acc += last
-		var n := mini(4, int(acc / step))
-		acc = 0.0 if n == 4 else acc - n * step  # past the cap the time is dropped (the game slows)
-		var cost := 0.0
-		for j in n:
-			if k >= sims.size():
-				break
-			cost += float(sims[k]) + float(syncs[k])
-			k += 1
-		cost += float(frames[maxi(k - 1, 0)])
+		var n := mini(mini(cap, int(acc / step)), sims.size() - k)
+		acc = fmod(acc, step)
+		last = maxf(frame_cost(_rows, k, n), step)
 		hist[n] += 1
-		last = maxf(cost, step)
-	var total := 0
-	var ticks := 0
-	for n in hist.size():
-		total += hist[n]
-		ticks += n * hist[n]
+		k += n
+		frames += 1
 	_line(
 		(
-			"catch-up model (CPU only, this machine, vsync 60): frames with 0/1/2/3/4 ticks %s; %.2f view syncs a frame"
-			% [str(hist), float(ticks) / maxf(total, 1)]
+			"estimated catch-up (CPU only, vsync 60): frames by tick count from 0 %s, %d syncs over %d frames"
+			% [hist, frames - hist[0], frames]
 		)
 	)
