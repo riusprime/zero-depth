@@ -387,6 +387,7 @@ func test_a_seekers_with_cards_is_deterministic_and_its_rows_round_trip_a_snapsh
 	var cards := [&"gun_twin", &"gun_echo", &"gun_ring", &"split_shot", &"gun_pierce"]
 	var a := _world(cards, at)
 	var b := _world(cards, at)
+	b.native_dart_search = false
 	W.run(a, 50, 0, W.S)
 	W.run(b, 50, 0, W.S)
 	assert_eq(a.state_hash(), b.state_hash(), "the same inputs, the same state")

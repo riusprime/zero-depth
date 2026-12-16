@@ -162,10 +162,10 @@ func prepare(biomes: Array, weapon: StringName) -> bool:
 
 
 func select_case(index: int) -> void:
+	_shots.clear()
+	_special.clear()
 	if matrix:
 		_case = index
-		_shots.clear()
-		_special.clear()
 		parse("cards=" + LOADOUTS[index])
 
 

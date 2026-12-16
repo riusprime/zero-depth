@@ -20,6 +20,7 @@
 
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
@@ -173,6 +174,9 @@ public:
 	// The projectile sweep (zd_shots.cpp, §3.5). Every projectile's segment this tick against the walls and the
 	// bodies; skip (a Mine disc holding) and modes (ShotsScratch::MODE_*: Void and Wave shots meet walls only, Big
 	// Shot's lance crosses the walls) are empty or one byte a projectile.
+	// SeekerMods.pick for a Split child or a piercing dart. -2 means fly straight, -1 rejects bad columns.
+	int seek_dart(godot::Object *actors, const godot::PackedInt32Array &nearby, godot::Vector2 at,
+			double reach, int skip, const godot::Dictionary &hit, int rank);
 	// Projectiles that meet nothing are advanced (pos_x, pos_y and life written back as new arrays). Returns the
 	// events, in ascending projectile order, at most one each: HOLD (skip), CONTACT (body or wall, t), END (advanced
 	// and out of life); -1 when a column is missing or of another length.

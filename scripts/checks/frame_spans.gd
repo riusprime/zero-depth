@@ -38,6 +38,7 @@ extends RefCounted
 
 ## The extra --ab switches handled here.
 const AB := [
+	"script_darts",
 	"no_fti",
 	"hide_actors",
 	"detach_actors",
@@ -78,10 +79,14 @@ var redraws := false  # --redraws
 var orphans := false  # --orphans
 var twin := false  # --twin
 var frame_clock := false  # --shot-at: the probe's scripted time runs on frames (1/60 s each), not the clock
+var fixed_run := false
 var frames := 0  # per_frame calls since the scenario began
 var size := Vector2i(1920, 1080)
 var vsync := ""
 var hud_hide: PackedStringArray = []  # --hud-hide
+var _fixed_input := [Vector2.ZERO, Vector2.ZERO, 0.0]
+var _last_refill := 0
+var _start_tick := 0
 var _ab: PackedStringArray = []
 var _twin: RefCounted
 var _shot_at := -1
@@ -114,8 +119,38 @@ class Stamp:
 
 
 ## True when `s` (an argument without its "--") is one of this file's options.
+## With Godot --fixed-fps 60, run exactly 60 rendered frames per simulated second.
+## Keep wall time for the measured cost of those frames.
+func valid_clock(delta: float) -> bool:
+	if not fixed_run or is_equal_approx(delta, 1.0 / 60.0):
+		return true
+	push_error("--fixed-run requires --fixed-fps 60 before the user arguments")
+	return false
+
+
+func start_clock(tick: int = 0) -> void:
+	_start_tick = tick
+	_last_refill = 0
+	if fixed_run:
+		frames = 0
+
+
+func elapsed(us: int, count: int, seconds: float) -> bool:
+	return count >= maxi(1, roundi(seconds * 60)) if fixed_run else us >= int(seconds * 1e6)
+
+
+func refill_due(t: float) -> bool:
+	if int(t) == _last_refill:
+		return false
+	_last_refill = int(t)
+	return _last_refill > 0
+
+
 func parse(s: String) -> bool:
-	if s.begins_with("shot-at="):  # --shot-at=N:path: the viewport at the Nth frame of the scenario
+	if s == "fixed-run":
+		fixed_run = true
+		frame_clock = true
+	elif s.begins_with("shot-at="):  # --shot-at=N:path: the viewport at the Nth frame of the scenario
 		var p := s.trim_prefix("shot-at=").split(":", true, 1)
 		_shot_at = int(p[0])
 		_shot_path = p[1]
@@ -611,3 +646,62 @@ func restore() -> void:
 	_tree.root.disable_3d = false
 	if _ab.has("no_viewport"):
 		RenderingServer.viewport_set_active(_tree.root.get_viewport_rid(), true)
+
+
+func describe_shot(main: Main) -> void:
+	var w: World = main.driver.world
+	for i in w.actors.ids.size():
+		if BossAi.is_boss_kind(w.actors.kinds[i]) and w.actors.dead[i] == 0:
+			var cam: Camera3D = main.view.rig.camera
+			print(
+				"shot: boss at sim ",
+				w.actors.pos(i),
+				" on screen ",
+				cam.unproject_position(SimPlane.to_3d(w.actors.pos(i))),
+				" hero ",
+				w.player_pos()
+			)
+
+
+## Bypass mouse delivery and camera smoothing, including the ten setup ticks.
+func attach_driver(main: Main, ab: PackedStringArray) -> void:
+	var driver := main.driver
+	driver.world.native_dart_search = not ab.has("script_darts")
+	if fixed_run:
+		_fixed_input = [Vector2.ZERO, Vector2.ZERO, 0.0]
+		main.set_process_unhandled_input(false)
+		main.playground.set_process_unhandled_input(false)
+		driver.set_process_input(false)
+		driver.input_source = func() -> Array: return _fixed_input
+
+
+func drive_fixed(t: float, leg: int, boss: bool) -> void:
+	var move: Vector2 = [Vector2.LEFT, Vector2(0, 1), Vector2.RIGHT, Vector2(0, -1)][leg]
+	var aim := Vector2.from_angle(-t * 1.2)
+	_fixed_input = [
+		Vector2.ZERO if boss else move,
+		InputLatch.screen_to_sim(Vector2.RIGHT if boss else aim),
+		8.0
+	]
+
+
+func fire(driver: SimDriver, on: bool) -> void:
+	if not fixed_run:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_RIGHT
+		ev.pressed = on
+		ev.position = Vector2(960, 540)
+		ev.global_position = ev.position
+		Input.parse_input_event(ev)
+		return
+	if on:
+		driver.latch.note_pressed(InputFrame.SHOOT)
+	else:
+		driver.latch.note_released(InputFrame.SHOOT)
+
+
+func tick_matches(tick: int) -> bool:
+	if not fixed_run or tick == _start_tick + frames:
+		return true
+	push_error("fixed-run expected tick %d, got %d. Discarding run." % [_start_tick + frames, tick])
+	return false

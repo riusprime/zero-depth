@@ -224,6 +224,8 @@ void ZdWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("nav_directions", "xy"), &ZdWorld::nav_directions);
 
 	// The projectile sweep (zd_shots.cpp)
+	ClassDB::bind_method(D_METHOD("seek_dart", "actors", "nearby", "at", "reach", "skip", "hit", "rank"),
+			&ZdWorld::seek_dart);
 	ClassDB::bind_method(D_METHOD("sweep_shots", "projectiles", "actors", "skip", "modes"),
 			&ZdWorld::sweep_shots);
 	ClassDB::bind_method(D_METHOD("shot_events"), &ZdWorld::shot_events);

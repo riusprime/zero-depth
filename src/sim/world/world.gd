@@ -581,6 +581,8 @@ var phase_probe: Object = null
 ## dart of one rank gets the same answer. A cache of a pure read: not hashed, not copied, empty outside the steering.
 var seek_memo := {}
 var seek_memo_on := false
+## Reference path for differential tests and the frame probe. No gameplay state.
+var native_dart_search := true
 ## The native side (NativeWorld.make: the C++ library's ZdWorld), where the hot loops of phases 3, 5 and 6 run; null
 ## only without the library, and then step() does nothing but count its tick (NativeWorld.MISSING is printed). Not
 ## hashed, not copied: it holds caches only, and a restored world makes its own.

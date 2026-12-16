@@ -212,3 +212,31 @@ func _phases(w: World, n: int) -> void:
 	for k in n:
 		w._actor_grid.build_circles(w.actors.pos_x, w.actors.pos_y, w.actors.radius)
 		w._projectile_hits()
+
+
+func test_split_and_pierce_targets_match_reference_at_ties_and_range_edges() -> void:
+	var w := _scene(
+		[
+			Vector2(3, 4),
+			Vector2(-3, 4),
+			Vector2(5, 0.0001),
+			Vector2(12.5, 0),
+			Vector2(12.5001, 0),
+			Vector2(1, 1),
+			Vector2(2, 1),
+			Vector2(1, 0)
+		],
+		[]
+	)
+	var a := w.actors
+	a.invuln[6] = 1
+	a.dead[7] = 1
+	var nearby := PackedInt32Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 999])
+	var hit := {}
+	for skip in [-1, a.ids[1]]:
+		for at in [Vector2.ZERO, Vector2(0.1, 0.1), Vector2(40, 40)]:
+			for rank in 9:
+				var want := SeekerMods.pick_reference(a, nearby, at, skip, hit, rank)
+				var got: int = w.native.seek_dart(a, nearby, at, Seekers.SEEK_M, skip, hit, rank)
+				assert_eq(got, want, "rank %d at %s" % [rank, at])
+		hit[a.ids[8]] = true

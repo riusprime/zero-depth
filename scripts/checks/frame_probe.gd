@@ -214,6 +214,9 @@ func _initialize() -> void:
 
 
 func _process(delta: float) -> bool:
+	if not _spans.valid_clock(delta):
+		quit(2)
+		return false
 	_frame += 1
 	var now := Time.get_ticks_usec()
 	match _phase:
@@ -227,7 +230,7 @@ func _process(delta: float) -> bool:
 			_drive(now)
 			if _proc:
 				_steal_and_time(delta)
-			if (now - _t0) >= int(_warm * 1e6):
+			if _spans.elapsed(now - _t0, _spans.frames, _warm):
 				_begin_measure(now)
 		&"measure":
 			_drive(now)
@@ -237,7 +240,7 @@ func _process(delta: float) -> bool:
 			if _bd or _spans.on or _spans.redraws:
 				_collect(now)
 			_frames.append(dt_ms)
-			if _build.matrix:
+			if _build.matrix or _spans.fixed_run:
 				_build.sample(_main.driver.reader)
 			if _fx:
 				_count_fx()
@@ -254,20 +257,9 @@ func _process(delta: float) -> bool:
 				var img := root.get_texture().get_image()
 				DirAccess.make_dir_recursive_absolute(_shot.get_base_dir())
 				img.save_png(_shot)
-				var w := _main.driver.world
-				for i in w.actors.ids.size():
-					if BossAi.is_boss_kind(w.actors.kinds[i]) and w.actors.dead[i] == 0:
-						var cam: Camera3D = _main.view.rig.camera
-						print(
-							"shot: boss at sim ",
-							w.actors.pos(i),
-							" on screen ",
-							cam.unproject_position(SimPlane.to_3d(w.actors.pos(i))),
-							" hero ",
-							w.player_pos()
-						)
+				_spans.describe_shot(_main)
 				_shot = ""
-			if (now - _t0) >= int(_secs * 1e6):
+			if _spans.elapsed(now - _t0, _frames.size(), _secs):
 				_finish_biome()
 	_last_us = now
 	return false
@@ -280,6 +272,7 @@ func _next_biome() -> void:
 		quit(0)
 		return
 	_main._start_playground(_weapon, StringName(_biomes[_bi]))
+	_spans.attach_driver(_main, _ab)
 	_phase = &"settle"
 	_frame = 0
 
@@ -288,6 +281,7 @@ func _next_biome() -> void:
 func _setup_scenario() -> void:
 	_api = _main.playground.api
 	_api.god = true
+	_spans.start_clock(_main.driver.world.tick)
 	_build.select_case(_bi)
 	var errors := _build.grant(_api)
 	if not errors.is_empty():
@@ -331,7 +325,7 @@ func _setup_scenario() -> void:
 	_rs_n = 0
 	var vp := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
-	_press_fire(true)
+	_spans.fire(_main.driver, true)
 
 
 func _begin_measure(now: int) -> void:
@@ -358,19 +352,22 @@ func _drive(now: int) -> void:
 	if _ab.has("low_hp"):  # W3-O6: the probe (not the sim) holds the hero's HP at 20 %
 		var a := _main.driver.world.actors
 		a.hp[0] = maxi(1, a.max_hp[0] / 5)
-	if _boss >= 0:  # PF4: the boss shot: stand still, the boss stays in view
-		_aim(Vector2(1400, 500))
-		return
-	var leg := STRAFE[int(t / STRAFE_S) % STRAFE.size()]
-	if String(leg) != _held:
-		if _held != "":
-			Input.action_release(StringName(_held))
-		_held = String(leg)
-		Input.action_press(leg)
-	var a := t * 1.2
-	var c := Vector2(960, 540) + Vector2(cos(a), sin(a)) * 320.0
-	_aim(c)
-	if int(t) != int(t - 0.016):
+	if _spans.fixed_run:
+		_spans.drive_fixed(t, int(t / STRAFE_S) % STRAFE.size(), _boss >= 0)
+	else:
+		if _boss >= 0:  # PF4: the boss shot: stand still, the boss stays in view
+			_aim(Vector2(1400, 500))
+			return
+		var leg := STRAFE[int(t / STRAFE_S) % STRAFE.size()]
+		if String(leg) != _held:
+			if _held != "":
+				Input.action_release(StringName(_held))
+			_held = String(leg)
+			Input.action_press(leg)
+		var a := t * 1.2
+		var c := Vector2(960, 540) + Vector2(cos(a), sin(a)) * 320.0
+		_aim(c)
+	if _spans.refill_due(t):
 		_top_up()
 		if _ab.has("no_anim"):
 			_stop_mixers()
@@ -390,15 +387,6 @@ func _aim(at: Vector2) -> void:
 	var ev := InputEventMouseMotion.new()
 	ev.position = at
 	ev.global_position = at
-	Input.parse_input_event(ev)
-
-
-func _press_fire(on: bool) -> void:
-	var ev := InputEventMouseButton.new()
-	ev.button_index = MOUSE_BUTTON_RIGHT
-	ev.pressed = on
-	ev.position = Vector2(960, 540)
-	ev.global_position = ev.position
 	Input.parse_input_event(ev)
 
 
@@ -512,7 +500,11 @@ func _triplanar_state() -> String:
 
 
 func _finish_biome() -> void:
-	_press_fire(false)
+	if not _spans.tick_matches(_main.driver.world.tick):
+		_restore()
+		quit(2)
+		return
+	_spans.fire(_main.driver, false)
 	if _held != "":
 		Input.action_release(StringName(_held))
 		_held = ""
@@ -564,8 +556,11 @@ func _finish_biome() -> void:
 		)
 	)
 	lines.append(_build.describe())
-	if _build.matrix:
+	if _build.matrix or _spans.fixed_run:
 		lines.append(_build.counts())
+	if _spans.fixed_run:
+		var w := _main.driver.world
+		lines.append("fixed-run tick=%d hash=%s" % [w.tick, w.state_hash()])
 	lines.append(
 		"floor: " + _floor_triplanar + " (no planar path exists: planar_floor NOT AVAILABLE)"
 	)
@@ -645,6 +640,8 @@ func _finish_biome() -> void:
 	var text := "\n".join(lines) + "\n"
 	print(text)
 	var tag := "" if _ab.is_empty() else "_ab-" + "-".join(_ab)
+	if _spans.fixed_run:
+		tag += "_fixed"
 	if _weapon != &"gun":
 		tag += "_" + String(_weapon)
 	tag += _build.tag(_enemies, ENEMIES)

@@ -375,14 +375,26 @@ static func pick(w: World, pi: int) -> int:
 	var at := Vector2(p.pos_x[pi], p.pos_y[pi])
 	var skip: int = s.sk_aux[k] - 1 if child else -1
 	var rank: int = s.sk_aux2[k] if child else 0
+	var g := Seekers.SEEK_M + 1.0
+	var nearby := w.actors_near(Rect2(at.x - g, at.y - g, g * 2.0, g * 2.0))
+	if nearby.is_empty():
+		return Seekers.STRAIGHT
+	if w.native_dart_search and w.native != null and w.native.has_method(&"seek_dart"):
+		var result: int = w.native.seek_dart(w.actors, nearby, at, Seekers.SEEK_M, skip, hit, rank)
+		if result != -1:
+			return result
+	return pick_reference(w.actors, nearby, at, skip, hit, rank)
+
+
+## Original selector for older native builds and comparison tests.
+static func pick_reference(
+	a: ActorStore, nearby: PackedInt32Array, at: Vector2, skip: int, hit: Dictionary, rank: int
+) -> int:
 	var keys := PackedFloat32Array()
 	var ds := PackedFloat64Array()
 	var ids := PackedInt32Array()
-	# World.enemies_near(at, SEEK_M) and the dart's own filter in one pass (the same grid query, order and distances)
-	var a := w.actors
 	var n := a.size()
-	var g := Seekers.SEEK_M + 1.0
-	for i in w.actors_near(Rect2(at.x - g, at.y - g, g * 2.0, g * 2.0)):
+	for i in nearby:
 		if i >= n or a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1:
 			continue
 		var v := Vector2(a.pos_x[i], a.pos_y[i]) - at

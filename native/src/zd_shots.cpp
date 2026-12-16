@@ -234,4 +234,62 @@ PackedFloat32Array ZdWorld::sweep_one(Object *projectiles, Object *actors, int r
 	return out;
 }
 
+// Keep the grid query and hit history in the sim. All columns are borrowed for this call only.
+int ZdWorld::seek_dart(Object *actors, const PackedInt32Array &nearby, Vector2 at,
+		double reach, int skip, const Dictionary &hit, int rank) {
+	if (!actors || rank < 0) {
+		return -1;
+	}
+	const PackedFloat32Array x = cols::f32(actors, names_.pos_x);
+	const PackedFloat32Array y = cols::f32(actors, names_.pos_y);
+	const PackedFloat32Array radius = cols::f32(actors, names_.radius);
+	const PackedInt32Array ids = cols::i32(actors, names_.ids);
+	const PackedInt32Array teams = cols::i32(actors, names_.teams);
+	const PackedInt32Array dead = cols::i32(actors, names_.dead);
+	const PackedInt32Array invuln = cols::i32(actors, names_.invuln);
+	const int64_t n = ids.size();
+	if (x.size() != n || y.size() != n || radius.size() != n || teams.size() != n ||
+			dead.size() != n || invuln.size() != n) {
+		return -1;
+	}
+	struct Candidate {
+		float distance;
+		int index;
+	};
+	std::vector<Candidate> best;
+	best.reserve(nearby.size());
+	int count = 0;
+	const bool check_hits = !hit.is_empty();
+	for (int64_t j = 0; j < nearby.size(); ++j) {
+		const int i = nearby[j];
+		if (i < 0 || i >= n || teams[i] == 0 || dead[i] == 1 || invuln[i] > 0 ||
+				ids[i] == skip || (check_hits && hit.has(ids[i]))) {
+			continue;
+		}
+		const float dx = x[i] - at.x, dy = y[i] - at.y;
+		const double d = std::sqrt(double(dx) * dx + double(dy) * dy);
+		if (d > reach + radius[i]) {
+			continue;
+		}
+		++count;
+		// Match the original insertion rule exactly: compare the incoming double
+		// against stored floats. Only the first rank+1 entries can be selected.
+		auto it = best.end();
+		while (it != best.begin()) {
+			const auto &prev = *(it - 1);
+			if (prev.distance < d || (prev.distance == d && prev.index <= i)) {
+				break;
+			}
+			--it;
+		}
+		if (it - best.begin() <= rank) {
+			best.insert(it, {float(d), i});
+			if (best.size() > size_t(rank) + 1) {
+				best.pop_back();
+			}
+		}
+	}
+	return count == 0 ? -2 : best[rank % count].index;
+}
+
 } // namespace zd
