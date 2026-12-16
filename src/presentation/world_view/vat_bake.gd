@@ -297,7 +297,7 @@ static func bake(avatar: Node3D) -> Dictionary:
 		"drives": n_drives,
 		"drive_texels": maxi(0, ceili((n_drives - 4) / 4.0)),
 		"scaled": bool(rig.get("scaled", false)),
-		"critter": avatar is HordeAvatar and CritterBodies.is_critter((avatar as HordeAvatar).kind),
+		"horde_kind": (avatar as HordeAvatar).kind if avatar is HordeAvatar else -1,
 		"key": rig.get("key", ""),
 	}
 	if rig.has("albedo_tex"):  # The owner's model's colour map (VatLooks' textured variant)
