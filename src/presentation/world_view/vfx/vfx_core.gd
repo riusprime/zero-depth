@@ -182,6 +182,8 @@ var _cam_basis := Basis()
 ## Light requests: [position, colour, energy, range, brightest member's energy].
 var _light_wants: Array = []
 var _by_color := {}
+var _light_queue := []
+var _queue_lights := false
 ## This frame's status light requests, laid in at finish (_flush_status_lights): [p, colour, energy, range].
 var _status_wants: Array = []
 ## Floor marks: [key, texture id, position, radius, start tick, turn, colour].
@@ -441,6 +443,9 @@ func begin(now: float) -> void:
 ## Ends the frame: lets the drawers add theirs, shows the used pieces, gives the lights to the brightest requests,
 ## lays out the floor marks.
 func finish() -> void:
+	# Keep direct calls observable before finish. Drawers only submit requests,
+	# so these can be merged together after the last callback.
+	_queue_lights = _streak_writer != null and _streak_writer.has_method(&"merge_lights")
 	hero_begin()
 	for d in hero_drawers:
 		if d.is_valid():
@@ -456,6 +461,9 @@ func finish() -> void:
 			if PerfMarks.on:
 				PerfMarks.add(_bucket("vfx.", d), t_d)
 	var t_end := PerfMarks.start()
+	_queue_lights = false
+	if not _light_queue.is_empty():
+		_merge_queued_lights()
 	_flush_status_lights()
 	# A pool's count and a light's settings are written only when they change (each write is a
 	# RenderingServer call, and a moved light a transform update)
@@ -616,8 +624,25 @@ func _light(p: Vector3, c: Color, energy: float, rng: float) -> void:
 func _light_merged(p: Vector3, c: Color, energy: float, rng: float, merge: float) -> void:
 	if energy <= 0.02 or _lights_off:
 		return
+	if _queue_lights:
+		_light_queue.append([p, c, energy, rng, merge])
+		return
 	if not _merge_into(p, c, energy, rng, merge):
 		_add_light([p, c, energy, rng, energy])
+
+
+func _merge_queued_lights() -> void:
+	var result: Array = _streak_writer.merge_lights(
+		_light_wants, _light_queue, LIGHT_MERGE_BOOST, LIGHT_MERGE_BOOST_MAX
+	)
+	if result.is_empty():
+		for w: Array in _light_queue:
+			_light_merged(w[0], w[1], w[2], w[3], w[4])
+	else:
+		lights_merged += _light_wants.size() + _light_queue.size() - result.size()
+		_light_wants = result
+		_by_color.clear()  # Status lights must search the replacement rows.
+	_light_queue.clear()
 
 
 ## Index the repeated colours of projectile volleys and status lights.

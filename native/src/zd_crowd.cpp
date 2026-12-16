@@ -285,6 +285,8 @@ PackedInt32Array ZdCrowd::shadow_indices(const PackedVector3Array &points,
 }
 
 void ZdCrowd::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("sync_rows", "actors", "slots", "pose", "windup", "spawn", "recover"), &ZdCrowd::sync_rows);
+	ClassDB::bind_method(D_METHOD("merge_lights", "initial", "requests", "boost", "ceiling"), &ZdCrowd::merge_lights);
 	ClassDB::bind_method(D_METHOD("shadow_indices", "points", "indices", "cell"), &ZdCrowd::shadow_indices);
 	ClassDB::bind_method(D_METHOD("write_streaks", "mesh", "start", "cam", "rays", "count", "origin",
 			"t0", "t1", "drop0", "drop1", "width", "color", "cell"), &ZdCrowd::write_streaks);

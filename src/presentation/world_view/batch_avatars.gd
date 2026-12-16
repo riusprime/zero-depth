@@ -319,6 +319,54 @@ func show_hit(avatar: AvatarBase, v: Vector4) -> void:
 	_rows.set_hit(k, v)
 
 
+## Resolve an existing batch against the current frame's actor columns once.
+## Only ordinary pose inputs are prepared. Negative rows need the full script
+## path (new IDs, attachments, windups, latched strikes and special poses).
+func prepare_rows(batch: EnemyBatch, actors: Array, tick: int) -> PackedInt32Array:
+	var slots := [
+		batch._slot_of,
+		batch._anchors,
+		_cls,
+		batch._dazed_y,
+		batch._x0,
+		batch._z0,
+		batch._x1,
+		batch._z1,
+		batch._bar_on,
+		batch._dazed_on,
+	]
+	var pose := [_pending, _in_heal, _in_state, _in_windup, _in_more, _in_x, _in_y, _fmode]
+	var result: Array = batch._crowd.call(
+		&"sync_rows",
+		actors,
+		slots,
+		pose,
+		WorldReader.STATE_WINDUP,
+		WorldReader.STATE_SPAWN,
+		WorldReader.STATE_RECOVER
+	)
+	if result.is_empty():
+		return PackedInt32Array()
+	batch._x0 = result[1]
+	batch._z0 = result[2]
+	batch._x1 = result[3]
+	batch._z1 = result[4]
+	batch._bar_on = result[5]
+	batch._dazed_on = result[6]
+	_pending = result[7]
+	_in_heal = result[8]
+	_in_state = result[9]
+	_in_windup = result[10]
+	_in_more = result[11]
+	_in_x = result[12]
+	_in_y = result[13]
+	_tick = tick
+	_any_pending = true
+	batch.synced_frame = Engine.get_process_frames()
+	batch._bo_fresh = false
+	return result[0]
+
+
 ## EnemyBatch.update: slot `k`'s sync from actor row `i` (the avatar's sync(), its inputs kept for flush).
 func note_sync(
 	k: int, reader: WorldReader, i: int, at: Vector2, hp: int, max_hp: int, tick: int

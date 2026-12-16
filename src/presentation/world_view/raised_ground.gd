@@ -8,3 +8,8 @@ extends Node3D
 ## The height (m) of the top under the floor point `at` (this node's parent's frame), 0 off it.
 func height_at(_at: Vector3) -> float:
 	return 0.0
+
+
+## False only when every height query this frame would return zero.
+func has_surface() -> bool:
+	return true

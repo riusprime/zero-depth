@@ -288,45 +288,65 @@ func set_interpolated(id: int, on: bool) -> void:
 	_interp[k] = 1 if on else 0
 
 
+func can_prepare_rows(multi: bool, leans: Dictionary, eggs: bool) -> bool:
+	return (
+		not multi
+		and leans.is_empty()
+		and not eggs
+		and _ids.size() >= 4
+		and _avatars_native()
+		and _crowd.has_method(&"sync_rows")
+	)
+
+
 ## A batched enemy's sync (ActorViews.sync calls it): _update_actor's rules for its kinds (the facing, the avatar's
 ## sync, the bar once hurt and not rising in, the dazed ring while it recovers, the blob with the body, an egg
 ## hidden), its numbers from the columns read once this sync (`cols`: facing, state, HP, max HP, eggs present, tick).
-func update(id: int, reader: WorldReader, i: int, parts: Array, cols: Array, at: Vector2) -> void:
+func update(
+	id: int, reader: WorldReader, i: int, parts: Array, cols: Array, at: Vector2, prepared: int = -1
+) -> void:
 	var facing: Node3D = parts[0]
 	var yaw := SimPlane.yaw_of((cols[0] as PackedInt32Array)[i])
 	var turned: bool = yaw != parts[7]
 	if turned:
 		facing.rotation = Vector3(0, yaw, 0)
 		parts[7] = yaw
-	var state: int = (cols[1] as PackedInt32Array)[i]
-	var hp: int = (cols[2] as PackedInt32Array)[i]
-	var max_hp: int = (cols[3] as PackedInt32Array)[i]
-	var bar := state != WorldReader.STATE_SPAWN and hp < max_hp
-	if bar:  # Its chunk and refill (the batch scales the bar to the trail's fill)
-		views.bar_chunks.feed(id, null, clampf(float(hp) / maxf(1.0, max_hp), 0.0, 1.0))
-	var shown: bool = not cols[4] or reader.actor_egg_permille(i) < 0  # Still an egg: BossSignatureViews draws it
-	if facing.visible != shown:
-		facing.visible = shown
 	var avatar: Node3D = parts[5]
-	var k: int = _slot_of[id]
-	var t_en := PerfMarks.start()
+	var k: int = prepared if prepared >= 0 else _slot_of[id]
 	if turned:
 		avatars.facing_moved(k, facing, false)
-	# Re-evaluate the backend at the first row and after a mid-sync spawn.
-	if _sync_size != _ids.size():
-		_sync_size = _ids.size()
-		_avatars_native()
-	if avatars.on:
-		avatars.note_sync(k, reader, i, at, hp, max_hp, cols[5])
-	else:
-		avatar.call(&"sync", reader, i)
-	PerfMarks.add(&"actors.enemy_sync", t_en)
-	_bo_fresh = false
+	var bar := _bar_on[k] != 0
+	var hp := 0
+	var max_hp := 0
+	if bar or prepared < 0:
+		hp = (cols[2] as PackedInt32Array)[i]
+		max_hp = (cols[3] as PackedInt32Array)[i]
+	var shown: bool = not cols[4] or reader.actor_egg_permille(i) < 0
+	if prepared < 0:
+		var t_en := PerfMarks.start()
+		var state: int = (cols[1] as PackedInt32Array)[i]
+		bar = state != WorldReader.STATE_SPAWN and hp < max_hp
+		# Re-evaluate the backend at the first row and after a mid-sync spawn.
+		if _sync_size != _ids.size():
+			_sync_size = _ids.size()
+			_avatars_native()
+		if avatars.on:
+			avatars.note_sync(k, reader, i, at, hp, max_hp, cols[5])
+		else:
+			avatar.call(&"sync", reader, i)
+		PerfMarks.add(&"actors.enemy_sync", t_en)
+		_bo_fresh = false
+		_bar_on[k] = 1 if bar and shown else 0
+		_dazed_on[k] = 1 if state == WorldReader.STATE_RECOVER and _dazed_y[k] >= 0.0 else 0
+	if bar:  # Its chunk and refill (the batch scales the bar to the trail's fill)
+		views.bar_chunks.feed(id, null, clampf(float(hp) / maxf(1.0, max_hp), 0.0, 1.0))
+	if facing.visible != shown:
+		facing.visible = shown
 	var body_on := shown and avatar.visible
-	_bar_on[k] = 1 if bar and shown else 0
-	_dazed_on[k] = 1 if state == WorldReader.STATE_RECOVER and _dazed_y[k] >= 0.0 else 0
 	_blob_on[k] = 1 if body_on and _blob_s[k] > 0.0 else 0
 	_shown[k] = 1 if body_on and (_roots[k] as Node3D).visible else 0
+	if prepared >= 0:
+		return
 	if _held.has(id):
 		BatchHeld.follow(_held[id])
 		VariantLooks.show_crust(_roots[k], reader, i)  # The Rubble Warden's (a node with none is left alone)

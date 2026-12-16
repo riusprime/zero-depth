@@ -362,3 +362,7 @@ func heat_read() -> Dictionary:
 ## Slag drops still falling.
 func drops_falling() -> int:
 	return _drops.size()
+
+
+func has_surface() -> bool:
+	return _visible_slabs > 0

@@ -29,6 +29,9 @@ class ZdCrowd : public godot::RefCounted {
 	GDCLASS(ZdCrowd, godot::RefCounted)
 
 public:
+	godot::Array sync_rows(const godot::Array &actors, const godot::Array &slots, const godot::Array &pose,
+			int windup, int spawn, int recover) const;
+	godot::Array merge_lights(const godot::Array &initial, const godot::Array &requests, double boost, double ceiling) const;
 	godot::PackedInt32Array shadow_indices(const godot::PackedVector3Array &points,
 			const godot::PackedInt32Array &indices, double cell) const;
 	bool write_streaks(const godot::Ref<godot::MultiMesh> &mesh, int start, const godot::Basis &cam,

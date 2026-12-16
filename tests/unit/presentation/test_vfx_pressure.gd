@@ -203,3 +203,24 @@ func test_overlap_checks_cross_cells_and_reset_each_frame() -> void:
 	layer.begin(4.0)
 	assert_true(layer._claim(&"flame", b, 1.0, 8))
 	layer.finish()
+
+
+func test_drawer_lights_preserve_first_match_range_and_status_merges() -> void:
+	var fast := _layer()
+	var slow := _layer()
+	slow._streak_writer = null
+	for layer in [fast, slow]:
+		layer._light(Vector3.ZERO, Color.RED, 4.0, 1.0)
+		layer.drawers.append(_draw_lights)
+		layer.finish()
+	assert_eq(fast._light_wants, slow._light_wants)
+	assert_eq(fast.lights_merged, slow.lights_merged)
+	assert_eq(fast.lights_merged, 3)
+
+
+func _draw_lights(layer: VfxLayer) -> void:
+	layer._light_merged(Vector3.RIGHT * 3, Color.RED, 2.0, 1.0, 3.0)
+	layer._light_merged(Vector3.RIGHT * 2, Color.RED, 5.0, 4.0, 3.0)
+	layer._light_merged(Vector3.RIGHT, Color.RED, 3.0, 1.0, 3.0)
+	layer._light(Vector3.ZERO, Color.BLUE, 4.0, 1.0)
+	layer._light_status(Vector3.RIGHT * 3, Color.RED, 1.0, 2.0)

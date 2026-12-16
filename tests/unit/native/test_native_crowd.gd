@@ -860,3 +860,39 @@ func test_the_native_wardens_draw_the_script_ones_bodies() -> void:
 	assert_gt(killed, 1, "kills compared")
 	assert_eq(spawned, 2, "spawns compared")
 	assert_gt(a.vat_crowd.drawn, 8, "a crowd drawn")
+
+
+func test_prepare_rows_maps_by_id_and_leaves_special_cues_to_script() -> void:
+	if not ClassDB.class_exists(EnemyBatch.NATIVE_CLASS):
+		pending("the native library is not loaded")
+		return
+	var w := CombatLab.world()
+	var ids := PackedInt32Array()
+	for k in 5:
+		ids.append(w.add_enemy(SW, Vector2(k + 3, 5)))
+	var b := _views(w).batch
+	assert_true(b.can_prepare_rows(false, {}, false))
+	assert_false(b.can_prepare_rows(true, {}, false))
+	assert_false(b.can_prepare_rows(false, {}, true))
+	var slot: int = b._slot_of[ids[4]]
+	var before := b._x1
+	var actors := [
+		PackedInt32Array([ids[4], ids[2], ids[1], -42, ids[0]]),
+		PackedFloat32Array([18, 19, 20, 21, 22]),
+		PackedFloat32Array([7, 7, 7, 7, 7]),
+		PackedInt32Array(
+			[WorldReader.STATE_RECOVER, WorldReader.STATE_WINDUP, 0, 0, WorldReader.STATE_SPAWN]
+		),
+		PackedInt32Array([1, 1, 1, 1, 1]),
+		PackedInt32Array([5, 5, 5, 5, 5]),
+		{ids[1]: true},
+	]
+	var rows := b.avatars.prepare_rows(b, actors, 7)
+	assert_eq(rows, PackedInt32Array([slot, -1, -1, -1, b._slot_of[ids[0]]]))
+	assert_eq(b._x0[slot], before[slot])
+	assert_eq(b._x1[slot], 18.0)
+	assert_eq(b._z1[slot], -7.0)
+	assert_eq(b._bar_on[slot], 1)
+	assert_eq(b._bar_on[b._slot_of[ids[0]]], 0)
+	assert_eq(b._x1[b._slot_of[ids[1]]], before[b._slot_of[ids[1]]])
+	assert_eq(b.avatars._in_state[slot], WorldReader.STATE_RECOVER)

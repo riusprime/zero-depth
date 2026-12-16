@@ -140,7 +140,8 @@ func sync(reader: WorldReader) -> void:
 	var latched := reader as LatchedReader  # v0.10.5 W3-Q8
 	var multi := latched != null and latched.has_previous_tick()
 	var crowd := _critters()
-	var cols: Array = []  # The batched enemies' columns, read once (the first batched enemy's)
+	var flat := not grounds.any(func(g: RaisedGround) -> bool: return g.has_surface())
+	var prepared := PackedInt32Array()
 	var batch_was := batch
 	_cart_id = int(reader.boss_siege().get("cart", {}).get("id", -1)) if reader.any_boss() else -1
 	# The same read-only columns the critter and enemy batches use.
@@ -148,6 +149,19 @@ func sync(reader: WorldReader) -> void:
 	var kinds := reader.actor_kinds_column()
 	var xs := reader.actor_pos_x_column()
 	var ys := reader.actor_pos_y_column()
+	var cols := [
+		reader.actor_facing_column(),
+		reader.actor_state_column(),
+		reader.actor_hp_column(),
+		reader.actor_max_hp_column(),
+		reader.any_egg(),
+		reader.tick(),
+	]
+	if batch != null and batch.can_prepare_rows(multi, leans, cols[4]):
+		var struck: Dictionary = latched._struck if latched != null else {}
+		prepared = batch.avatars.prepare_rows(
+			batch, [ids, xs, ys, cols[1], cols[2], cols[3], struck], cols[5]
+		)
 	for i in ids.size():
 		var id := ids[i]
 		alive[id] = true
@@ -156,7 +170,7 @@ func sync(reader: WorldReader) -> void:
 		var node: Node3D = _actors.get(id)
 		var fresh := node == null
 		var at := Vector2(xs[i], ys[i])
-		var pos := _grounded(at)
+		var pos := Vector3(at.x, 0, -at.y) if flat else _grounded(at)
 		if fresh:
 			var t_sp := PerfMarks.start()
 			node = _make_actor(kinds[i], reader.actor_team(i) == 0, reader.actor_radius(i), id)
@@ -180,23 +194,18 @@ func sync(reader: WorldReader) -> void:
 		var parts := _parts_of(node, id)
 		var t_up := PerfMarks.start()
 		if parts[9]:
-			if not fresh:  # (the tick before the latest moves its anchor, as a node is moved below)
+			var slot := -1 if prepared.is_empty() else prepared[i]
+			if slot >= 0:
+				batch._y0[slot] = batch._y1[slot]
+				batch._y1[slot] = pos.y
+			elif not fresh:
 				var b: Variant = (
 					latched.actor_pos_before(i) if multi and batch.has_anchor(id) else null
 				)
 				batch.place(id, pos, null if b == null else _grounded(b))
 			if node.position != pos:
 				node.position = pos
-			if cols.is_empty():
-				cols = [
-					reader.actor_facing_column(),
-					reader.actor_state_column(),
-					reader.actor_hp_column(),
-					reader.actor_max_hp_column(),
-					reader.any_egg(),
-					reader.tick(),
-				]
-			batch.update(id, reader, i, parts, cols, at)
+			batch.update(id, reader, i, parts, cols, at, slot)
 		else:
 			if multi and not fresh and node.is_physics_interpolated_and_enabled():
 				var t_tb := PerfMarks.start()
