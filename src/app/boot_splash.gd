@@ -243,9 +243,9 @@ func _lift() -> void:
 	if not warm_start:
 		var complete := _jobs_progress() >= 1.0
 		for id: int in _job_nodes:
-			var job: Object = _job_nodes[id]
-			if is_instance_valid(job) and job.has_method(&"boot_warm_finish"):
-				job.call(&"boot_warm_finish")
+			var held: Variant = _job_nodes[id]  # untyped: a job freed already must not be assigned to an Object
+			if is_instance_valid(held) and (held as Object).has_method(&"boot_warm_finish"):
+				(held as Object).call(&"boot_warm_finish")
 		if complete:
 			write_marker()
 		_job_nodes.clear()

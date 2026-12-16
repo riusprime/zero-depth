@@ -66,6 +66,8 @@ func test_a_marker_of_another_build_is_a_cold_start() -> void:
 
 func test_the_title_holds_until_the_warm_up_is_done_then_the_menu_answers() -> void:
 	var job := _job()
+	var leaver := _job()  # done, then freed before the title lifts: a job may leave on its own
+	leaver.progress = 1.0
 	var splash := await _boot()
 	assert_not_null(splash, "the first scene is the splash")
 	if splash == null or splash.main == null:
@@ -102,6 +104,7 @@ func test_the_title_holds_until_the_warm_up_is_done_then_the_menu_answers() -> v
 	assert_eq(
 		main.get_viewport().gui_get_focus_owner().name, &"Play", "the menu waits under the title"
 	)
+	leaver.free()  # the splash has seen it: the lift must step over a job that is gone
 	job.progress = 1.0
 	var from := Time.get_ticks_msec()
 	while is_instance_valid(splash) and Time.get_ticks_msec() - from < LOAD_MS:
