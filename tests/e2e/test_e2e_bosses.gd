@@ -7,6 +7,11 @@ func test_the_dev_panel_spawns_a_boss_with_its_bar() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
 	await e.start_from_menu()
+	main.view.profile_sync = true
+	main.view.sync_profile.clear()
+	await e.frames(3)
+	assert_true(main.view.sync_profile.has(&"actors"))
+	assert_false(main.view.sync_profile.has(&"forge_slag"), "boss effects sleep before the fight")
 	var n := ContentRepository.load_all().count(&"bosses")
 	assert_eq(
 		e.world().boss_tables.size(),
@@ -31,6 +36,8 @@ func test_the_dev_panel_spawns_a_boss_with_its_bar() -> void:
 		await e.frames(1)
 	await e.frames(4)
 	assert_true(e.world().boss_alive(), "a boss came")
+	assert_true(main.view.sync_profile.has(&"forge_slag"), "the boss effect group woke up")
+	main.view.profile_sync = false
 	var reader := main.driver.reader
 	var i := reader.boss_index()
 	var first := e.world().boss_tables[0]

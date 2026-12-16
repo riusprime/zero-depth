@@ -25,6 +25,9 @@ func _begin_fights() -> void:
 	_previous = w.player_pos()
 	_start_tick = w.tick
 	_plan(w.floor_layout)
+	# Only the scripted controller can change button state during the replay.
+	_main.driver.set_process_input(false)
+	_main.driver.latch = InputLatch.new()
 	_main.driver.input_source = _input_for_tick
 	_main.driver.latch.note_pressed(InputFrame.SHOOT)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -96,7 +99,7 @@ func _fight() -> void:
 		_visited[room] = true
 	_samples.append(
 		(
-			"%d,%d,%d,%d,%d,%d,%d,%.4f"
+			"%d,%d,%d,%d,%d,%d,%d,%.4f,%.5f,%.5f,%d"
 			% [
 				w.tick - _start_tick,
 				now - _last_us,
@@ -105,7 +108,10 @@ func _fight() -> void:
 				w.projectiles.size(),
 				w.actors.hp[0],
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-				RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+				RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()),
+				pos.x,
+				pos.y,
+				_main.driver.last_frame.held
 			]
 		)
 	)
@@ -128,7 +134,7 @@ func _fight() -> void:
 		push_error("Cannot write progression samples to " + dir)
 		quit(2)
 		return
-	out.store_line("tick,wall_us,room,actors,projectiles,hp,draw_calls,gpu_ms")
+	out.store_line("tick,wall_us,room,actors,projectiles,hp,draw_calls,gpu_ms,x,y,held")
 	out.store_line("\n".join(_samples))
 	out.close()
 	var summary := {
