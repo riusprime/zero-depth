@@ -68,24 +68,19 @@ mat4 zd_local(int slot, int grid, mat4 d, mat4 e) {
 			f[a] = g - float(k0);
 		}
 	}
-	// The lower corner is the only one read for a resting joint. Most
-	// moving joints interpolate along just one or two of the three axes.
-	int x = slot * 3;
-	ivec3 stride = ivec3(1, n.x, n.x * n.y);
-	int base = row0 + i0.x + i0.y * n.x + i0.z * stride.z;
-	ivec3 step_row = (i1 - i0) * stride;
 	vec4 r0 = vec4(0.0);
 	vec4 r1 = vec4(0.0);
 	vec4 r2 = vec4(0.0);
-	int last = (f.z > 0.0 ? 4 : 0) + (f.y > 0.0 ? 2 : 0) + (f.x > 0.0 ? 1 : 0);
-	for (int c = 0; c <= last; c++) {
-		if ((c & last) != c) {
-			continue;
-		}
+	int x = slot * 3;
+	for (int c = 0; c < 8; c++) {
 		ivec3 o = ivec3(c & 1, (c >> 1) & 1, (c >> 2) & 1);
 		vec3 wv = mix(vec3(1.0) - f, f, vec3(o));
 		float w = wv.x * wv.y * wv.z;
-		int row = base + o.x * step_row.x + o.y * step_row.y + o.z * step_row.z;
+		if (w == 0.0) {
+			continue;
+		}
+		ivec3 ix = ivec3(o.x == 1 ? i1.x : i0.x, o.y == 1 ? i1.y : i0.y, o.z == 1 ? i1.z : i0.z);
+		int row = row0 + ix.x + n.x * (ix.y + n.y * ix.z);
 		r0 += texelFetch(zd_pose, ivec2(x, row), 0) * w;
 		r1 += texelFetch(zd_pose, ivec2(x + 1, row), 0) * w;
 		r2 += texelFetch(zd_pose, ivec2(x + 2, row), 0) * w;
