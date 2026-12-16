@@ -850,8 +850,10 @@ func sync() -> void:
 	if occlusion_enabled:
 		var focus: Array[Vector2] = []
 		var hero := reader.player_pos()
-		for i in reader.actor_count():
-			var p := reader.actor_pos(i)
+		var xs := reader.actor_pos_x_column()
+		var ys := reader.actor_pos_y_column()
+		for i in xs.size():
+			var p := Vector2(xs[i], ys[i])
 			if i == 0 or (p - hero).length() <= OCCLUSION_RADIUS_M:
 				focus.append(p)
 				if focus.size() > OCCLUSION_FOCUS_MAX:

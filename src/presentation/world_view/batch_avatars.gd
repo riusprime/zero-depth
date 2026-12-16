@@ -322,10 +322,12 @@ func show_hit(avatar: AvatarBase, v: Vector4) -> void:
 ## Resolve an existing batch against the current frame's actor columns once.
 ## Only ordinary pose inputs are prepared. Negative rows need the full script
 ## path (new IDs, attachments, windups, latched strikes and special poses).
-func prepare_rows(batch: EnemyBatch, actors: Array, tick: int) -> PackedInt32Array:
+func prepare_rows(
+	batch: EnemyBatch, actors: Array, tick: int, leans: Dictionary
+) -> PackedInt32Array:
 	var slots := [
 		batch._slot_of,
-		batch._anchors,
+		leans,
 		_cls,
 		batch._dazed_y,
 		batch._x0,

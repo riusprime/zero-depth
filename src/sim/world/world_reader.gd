@@ -412,6 +412,11 @@ static var _boss_mask := PackedByteArray()
 static var _elite_mask := PackedByteArray()
 
 var _w: World
+## Keep a separate packed snapshot. The store can edit kinds in place,
+## even at the same tick with no change in actor count.
+var _indexed_kinds := PackedInt32Array()
+var _boss_rows := PackedInt32Array()
+var _elite_rows := PackedInt32Array()
 ## piece_key -> wall index of the floor's interior pieces (built on the first layout_prop ask).
 var _layout_wall_index := {}
 
@@ -1993,24 +1998,43 @@ static func _build_masks() -> void:
 		_elite_mask[k] = 1 if EliteAi.is_elite_kind(k) else 0
 
 
-## True when any actor (live or dying) is a boss kind: the boss views' loops start from this.
-func any_boss() -> bool:
+## Index by kind only. Health, death and phase can change without a roster change.
+func _index_roles() -> void:
+	var kinds := _w.actors.kinds
+	if kinds == _indexed_kinds:
+		return
 	if _boss_mask.is_empty():
 		_build_masks()
-	for k in _w.actors.kinds:
-		if _boss_mask[k] == 1:
-			return true
-	return false
+	_indexed_kinds = kinds.duplicate()
+	_boss_rows = PackedInt32Array()
+	_elite_rows = PackedInt32Array()
+	for i in kinds.size():
+		var kind := kinds[i]
+		if _boss_mask[kind]:
+			_boss_rows.append(i)
+		if _elite_mask[kind]:
+			_elite_rows.append(i)
 
 
-## True when any actor is an elite kind.
+## In actor order, including dying bodies. Each view filters its own states.
+func boss_indices() -> PackedInt32Array:
+	_index_roles()
+	return _boss_rows.duplicate()
+
+
+func elite_indices() -> PackedInt32Array:
+	_index_roles()
+	return _elite_rows.duplicate()
+
+
+func any_boss() -> bool:
+	_index_roles()
+	return not _boss_rows.is_empty()
+
+
 func any_elite() -> bool:
-	if _elite_mask.is_empty():
-		_build_masks()
-	for k in _w.actors.kinds:
-		if _elite_mask[k] == 1:
-			return true
-	return false
+	_index_roles()
+	return not _elite_rows.is_empty()
 
 
 ## True when any actor is of this kind (a native scan).
@@ -2161,10 +2185,8 @@ static func _append_indices(col: PackedInt32Array, value: int, out: PackedInt32A
 
 ## The actor index of the first live boss, or -1 (the boss bar shows it).
 func boss_index() -> int:
-	if not any_boss():
-		return -1
-	for i in range(1, _w.actors.size()):
-		if BossAi.is_boss_kind(_w.actors.kinds[i]) and _w.actors.dead[i] == 0:
+	for i in boss_indices():
+		if i > 0 and _w.actors.dead[i] == 0:
 			return i
 	return -1
 

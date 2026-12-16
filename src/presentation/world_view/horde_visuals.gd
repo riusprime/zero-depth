@@ -49,9 +49,9 @@ func sync(reader: WorldReader) -> void:
 		_hold.begin()
 	var beams := {}
 	# Only a Mender (its beam) or a Sniper (its tracer) is read here.
-	var any := reader.any_kind(WorldReader.KIND_MENDER) or reader.any_kind(WorldReader.KIND_SNIPER)
-	any = any or reader.any_kind(WorldReader.KIND_SPLIT_SNIPER)  # v0.11.0 O13a
-	for i in range(1, reader.actor_count() if any else 1):
+	for i in reader.indices_of_kinds(
+		[WorldReader.KIND_MENDER, WorldReader.KIND_SNIPER, WorldReader.KIND_SPLIT_SNIPER]
+	):
 		var id := reader.actor_id(i)
 		var kind := reader.actor_kind(i)
 		if kind == WorldReader.KIND_MENDER:

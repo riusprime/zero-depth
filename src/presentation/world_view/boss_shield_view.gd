@@ -105,9 +105,7 @@ func sync(reader: WorldReader) -> void:
 	var seen := {}
 	var lobs := {}
 	var boulders := {}
-	for i in range(reader.actor_count() if reader.any_boss() else 0):
-		if not WorldReader.is_boss_kind(reader.actor_kind(i)):
-			continue
+	for i in reader.boss_indices():
 		var id := reader.actor_id(i)
 		if reader.boss_shielded(i):
 			seen[id] = true

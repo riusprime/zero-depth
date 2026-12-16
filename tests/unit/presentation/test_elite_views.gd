@@ -271,3 +271,30 @@ func test_the_elites_sounds() -> void:
 	for c: Array in ae.collect(reader):
 		cues.append(c[0])
 	assert_has(cues, &"elite_arrive", "its arrival is heard")
+
+
+func test_role_rows_follow_replacements_and_deaths_without_waiting_for_a_tick() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	assert_false(r.any_boss())
+	assert_false(r.any_elite())
+	for i in 4:
+		w.add_enemy(K.SWARMER, Vector2(i + 2, 0))
+	w.actors.kinds[1] = K.CONDUIT
+	w.actors.kinds[2] = K.GATEKEEPER
+	w.actors.kinds[3] = K.BREAKER
+	w.actors.kinds[4] = K.FOUNDRY
+	assert_eq(r.elite_indices(), PackedInt32Array([1, 3]))
+	assert_eq(r.boss_indices(), PackedInt32Array([2, 4]))
+	assert_eq(r.boss_index(), 2)
+	w.actors.dead[2] = 1
+	assert_eq(r.boss_index(), 4)
+	assert_eq(r.boss_indices(), PackedInt32Array([2, 4]))
+	var old := r.elite_indices()
+	old.clear()
+	assert_eq(r.elite_indices(), PackedInt32Array([1, 3]))
+	w.actors.kinds[1] = K.SWARMER
+	w.actors.kinds[4] = K.RIFT_HUNTER
+	assert_eq(r.elite_indices(), PackedInt32Array([3, 4]))
+	assert_eq(r.boss_indices(), PackedInt32Array([2]))
+	assert_eq(r.boss_index(), -1)

@@ -157,10 +157,10 @@ func sync(reader: WorldReader) -> void:
 		reader.any_egg(),
 		reader.tick(),
 	]
-	if batch != null and batch.can_prepare_rows(multi, leans, cols[4]):
+	if batch != null and batch.can_prepare_rows(cols[4]):
 		var struck: Dictionary = latched._struck if latched != null else {}
 		prepared = batch.avatars.prepare_rows(
-			batch, [ids, xs, ys, cols[1], cols[2], cols[3], struck], cols[5]
+			batch, [ids, xs, ys, cols[1], cols[2], cols[3], struck], cols[5], leans
 		)
 	for i in ids.size():
 		var id := ids[i]
@@ -198,11 +198,11 @@ func sync(reader: WorldReader) -> void:
 			if slot >= 0:
 				batch._y0[slot] = batch._y1[slot]
 				batch._y1[slot] = pos.y
-			elif not fresh:
+			if not fresh and (slot < 0 or batch.has_anchor(id)):
 				var b: Variant = (
 					latched.actor_pos_before(i) if multi and batch.has_anchor(id) else null
 				)
-				batch.place(id, pos, null if b == null else _grounded(b))
+				batch.place(id, pos, null if b == null else _grounded(b), slot >= 0)
 			if node.position != pos:
 				node.position = pos
 			batch.update(id, reader, i, parts, cols, at, slot)

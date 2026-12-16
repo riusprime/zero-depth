@@ -264,16 +264,19 @@ func add(
 ## engine drew its node (the twin probe, scripts/checks/batch_twin.gd, measured it: setting a node to the tick before
 ## the latest and resetting its interpolation in the same frame, ActorViews._start_from_tick_before, leaves its previous
 ## place at the last sync's). `before` (a Vector3, or null) only moves its anchor the way a node is moved.
-func place(id: int, at: Vector3, before: Variant) -> void:
-	_bo_fresh = false
-	var k: int = _slot_of[id]
-	synced_frame = Engine.get_process_frames()
-	_x0[k] = _x1[k]
-	_y0[k] = _y1[k]
-	_z0[k] = _z1[k]
-	_x1[k] = at.x
-	_y1[k] = at.y
-	_z1[k] = at.z
+func place(id: int, at: Vector3, before: Variant, prepared := false) -> void:
+	# A prepared row already has both positions. Its status anchor still
+	# needs the previous simulation tick when a frame covered several.
+	if not prepared:
+		_bo_fresh = false
+		var k: int = _slot_of[id]
+		synced_frame = Engine.get_process_frames()
+		_x0[k] = _x1[k]
+		_y0[k] = _y1[k]
+		_z0[k] = _z1[k]
+		_x1[k] = at.x
+		_y1[k] = at.y
+		_z1[k] = at.z
 	if _anchors.has(id):
 		_place_anchor(_anchors[id], at, before)
 
@@ -288,15 +291,8 @@ func set_interpolated(id: int, on: bool) -> void:
 	_interp[k] = 1 if on else 0
 
 
-func can_prepare_rows(multi: bool, leans: Dictionary, eggs: bool) -> bool:
-	return (
-		not multi
-		and leans.is_empty()
-		and not eggs
-		and _ids.size() >= 4
-		and _avatars_native()
-		and _crowd.has_method(&"sync_rows")
-	)
+func can_prepare_rows(eggs: bool) -> bool:
+	return not eggs and _ids.size() >= 4 and _avatars_native() and _crowd.has_method(&"sync_rows")
 
 
 ## A batched enemy's sync (ActorViews.sync calls it): _update_actor's rules for its kinds (the facing, the avatar's
@@ -339,7 +335,7 @@ func update(
 		_bar_on[k] = 1 if bar and shown else 0
 		_dazed_on[k] = 1 if state == WorldReader.STATE_RECOVER and _dazed_y[k] >= 0.0 else 0
 	if bar:  # Its chunk and refill (the batch scales the bar to the trail's fill)
-		views.bar_chunks.feed(id, null, clampf(float(hp) / maxf(1.0, max_hp), 0.0, 1.0))
+		_fill[k] = views.bar_chunks.feed(id, null, clampf(float(hp) / maxf(1.0, max_hp), 0.0, 1.0))
 	if facing.visible != shown:
 		facing.visible = shown
 	var body_on := shown and avatar.visible

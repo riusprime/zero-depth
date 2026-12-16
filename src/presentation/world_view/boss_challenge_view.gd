@@ -105,9 +105,7 @@ func sync(reader: WorldReader) -> void:
 	_band = reader.boss_arena_band()
 	_vortices.clear()
 	_gate_p = -1.0
-	for i in range(reader.actor_count() if reader.any_boss() else 0):
-		if not WorldReader.is_boss_kind(reader.actor_kind(i)):
-			continue
+	for i in reader.boss_indices():
 		if reader.boss_in_gate(i):  # v0.5.5 DS
 			_gate_p = reader.boss_gate_permille(i) / 1000.0
 			_gate_at = SimPlane.to_3d(reader.actor_pos(i))

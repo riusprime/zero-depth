@@ -42,7 +42,7 @@ Array ZdCrowd::sync_rows(const Array &actors, const Array &slots, const Array &p
 	const PackedInt32Array ids = actors[0], state = actors[3], hp = actors[4], max_hp = actors[5];
 	const PackedFloat32Array xs = actors[1], ys = actors[2];
 	const Dictionary struck = actors[6];
-	const Dictionary slot_of = slots[0], anchors = slots[1];
+	const Dictionary slot_of = slots[0], leans = slots[1];
 	const PackedInt32Array cls = slots[2];
 	const PackedFloat32Array dazed_y = slots[3];
 	PackedFloat32Array x0 = slots[4], z0 = slots[5], x1 = slots[6], z1 = slots[7];
@@ -91,7 +91,7 @@ Array ZdCrowd::sync_rows(const Array &actors, const Array &slots, const Array &p
 		const int id = p_ids[i];
 		const int k = slot_of.get(id, -1);
 		if (k < 0 || k >= m || !simple_pose(p_cls[k]) || p_state[i] == windup ||
-				p_leaned[k] || anchors.has(id) || struck.has(id)) {
+				p_leaned[k] || leans.has(id) || struck.has(id)) {
 			continue;
 		}
 		any = true;

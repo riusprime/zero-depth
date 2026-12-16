@@ -651,9 +651,7 @@ func lob_count() -> int:
 func _sync_lobs(reader: WorldReader) -> void:
 	_lobs = {}
 	_lob_ids = {}
-	for i in range(reader.actor_count() if reader.any_kind(WorldReader.KIND_BOMB_DRONE) else 0):
-		if reader.actor_kind(i) != WorldReader.KIND_BOMB_DRONE:
-			continue
+	for i in reader.indices_of_kinds([WorldReader.KIND_BOMB_DRONE]):
 		var tg := reader.telegraph(i)
 		if tg.get("shape", &"") != &"lob":
 			continue
