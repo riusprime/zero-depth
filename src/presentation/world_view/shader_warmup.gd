@@ -79,7 +79,8 @@ static func build(
 	view_root: Node,
 	camera: Camera3D,
 	actors: ActorViews,
-	boss_kinds: PackedInt32Array = PackedInt32Array()
+	boss_kinds: PackedInt32Array = PackedInt32Array(),
+	queue: ViewBuildQueue = null
 ) -> ShaderWarmup:
 	if not RenderSwitches.SHADER_WARMUP or camera == null:
 		return null
@@ -88,22 +89,33 @@ static func build(
 	w.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	w._camera = camera
 	w._quad.size = Vector2.ONE
-	for c in view_root.get_children():  # the root itself is hidden while a load builds it
-		w._from_view(c, false, false)
-	w._first_use()
-	w._enemies(actors)
-	w._bosses(boss_kinds)
+	# The synchronous tools drain the same jobs. During a portal load each
+	# group can yield back to the cover before the next kind is built.
+	var q := queue if queue != null else ViewBuildQueue.new()
+	for c in view_root.get_children():
+		q.add_next("warm_view", w._from_view.bind(c, false, false))
+	q.add_next("warm_first", w._first_use)
+	w._queue_enemies(q, actors)
+	for kind in boss_kinds:
+		if WorldReader.is_boss_kind(kind):
+			q.add_next("warm_boss", w._boss.bind(kind))
+	q.add_next("warm_attach", w._attach.bind(view_root, camera))
+	if queue == null:
+		q.run_all()
+	return w
+
+
+func _attach(view_root: Node, camera: Camera3D) -> void:
 	var host := view_root.get_parent() if view_root.is_inside_tree() else null
 	if host != null and camera.is_inside_tree():
-		host.add_child(w)
-		w.global_transform = (
+		host.add_child(self)
+		global_transform = (
 			camera.global_transform * Transform3D(Basis.from_scale(Vector3.ONE * TINY), AT)
 		)
 	else:
-		w.position = AT
-		w.scale = Vector3.ONE * TINY
-		camera.add_child(w)
-	return w
+		position = AT
+		scale = Vector3.ONE * TINY
+		camera.add_child(self)
 
 
 func _process(_delta: float) -> void:
@@ -279,89 +291,119 @@ static func _bare(s: Shader) -> ShaderMaterial:
 
 ## One enemy of each horde kind as ActorViews would build it on this floor (its shared materials and meshes made
 ## now too), still (no frame-time animation).
-func _enemies(actors: ActorViews) -> void:
+func _queue_enemies(q: ViewBuildQueue, actors: ActorViews) -> void:
 	if actors == null:
 		return
-	actors.elites.prepare(actors.enemy_tint, ActorViews.role_glow_energy)
+	q.add_next(
+		"warm_elites", actors.elites.prepare.bind(actors.enemy_tint, ActorViews.role_glow_energy)
+	)
 	for kind in HORDE_KINDS:
-		var h := HordeAvatar.new()
-		h.enemy_tint = actors.enemy_tint
-		h.role_glow = ActorViews.role_glow_energy
-		h.setup(kind)
-		h.set_process(false)
-		add_child(h)
-		RigMerge.merge(h, kind)  # The merged body draws on a skinned variant of its shaders
-		enemies += 1
-		if ViewPrefs.enemy_vat and VatCrowd.supports(kind):  # Its VAT body (and bake) too
-			add_child(
-				VatCrowd.warm_proxy(
-					kind, actors.enemy_tint, ActorViews.role_glow_energy, actors.outline_color
-				)
-			)
-	for kind in [WorldReader.KIND_CHARGER, WorldReader.KIND_HATCHLING]:  # the Charger's shared look too
-		var c := HatchlingAvatar.avatar_of(kind)
-		c.enemy_tint = actors.enemy_tint
-		c.role_glow = ActorViews.role_glow_energy
-		c.setup(kind)
-		c.set_process(false)
-		add_child(c)
-		RigMerge.merge(c, kind)
-		enemies += 1
-		if ViewPrefs.enemy_vat and VatCrowd.supports(kind):  # Its VAT body (and bake) too
-			add_child(
-				VatCrowd.warm_proxy(
-					kind, actors.enemy_tint, ActorViews.role_glow_energy, actors.outline_color
-				)
-			)
-	if ViewPrefs.enemy_vat:  # The stand-alone kinds' VAT bodies (and bakes) too
+		q.add_next("warm_horde", _horde.bind(actors, kind))
+	for kind in [WorldReader.KIND_CHARGER, WorldReader.KIND_HATCHLING]:
+		q.add_next("warm_charger", _charger.bind(actors, kind))
+	if ViewPrefs.enemy_vat:
 		for kind in VatCrowd.VARIANT_KINDS:
 			if VatCrowd.supports(kind):
-				VatBake.mesh_for(
-					kind,
-					VariantLooks.cast(kind, actors.enemy_tint),
-					ActorViews.role_glow_energy,
-					actors.outline_color
-				)
+				q.add_next("warm_variant", _variant.bind(actors, kind))
 		for kind in SoloVat.KINDS:
-			add_child(
-				VatCrowd.warm_proxy(
-					kind, actors.enemy_tint, ActorViews.role_glow_energy, actors.outline_color
-				)
+			q.add_next("warm_solo", _solo.bind(actors, kind))
+	for job: Callable in [_needle, _elite, _warden, _caster, _drone, _lens]:
+		q.add_next("warm_rig", job)
+
+
+func _horde(actors: ActorViews, kind: int) -> void:
+	var h := HordeAvatar.new()
+	h.enemy_tint = actors.enemy_tint
+	h.role_glow = ActorViews.role_glow_energy
+	h.setup(kind)
+	h.set_process(false)
+	add_child(h)
+	RigMerge.merge(h, kind)  # The merged body draws on a skinned variant of its shaders
+	enemies += 1
+	if ViewPrefs.enemy_vat and VatCrowd.supports(kind):  # Its VAT body (and bake) too
+		add_child(
+			VatCrowd.warm_proxy(
+				kind, actors.enemy_tint, ActorViews.role_glow_energy, actors.outline_color
 			)
-	_merged_kinds()
+		)
 
 
-## Each of the floor's bosses, built and its shadow pieces trimmed as ActorViews does, still.
-func _bosses(kinds: PackedInt32Array) -> void:
-	for kind in kinds:
-		if not WorldReader.is_boss_kind(kind):
-			continue
-		var b := BossAvatars.of_kind(kind)
-		b.setup()
-		b.set_process(false)
-		add_child(b)
-		ShadowTrim.trim(b, ShadowTrim.BOSS_KEEP)
-		bosses += 1
+func _charger(actors: ActorViews, kind: int) -> void:
+	var c := HatchlingAvatar.avatar_of(kind)
+	c.enemy_tint = actors.enemy_tint
+	c.role_glow = ActorViews.role_glow_energy
+	c.setup(kind)
+	c.set_process(false)
+	add_child(c)
+	RigMerge.merge(c, kind)
+	enemies += 1
+	if ViewPrefs.enemy_vat and VatCrowd.supports(kind):  # Its VAT body (and bake) too
+		add_child(
+			VatCrowd.warm_proxy(
+				kind, actors.enemy_tint, ActorViews.role_glow_energy, actors.outline_color
+			)
+		)
+
+
+func _variant(actors: ActorViews, kind: int) -> void:
+	VatBake.mesh_for(
+		kind,
+		VariantLooks.cast(kind, actors.enemy_tint),
+		ActorViews.role_glow_energy,
+		actors.outline_color
+	)
+
+
+func _solo(actors: ActorViews, kind: int) -> void:
+	add_child(
+		VatCrowd.warm_proxy(
+			kind, actors.enemy_tint, ActorViews.role_glow_energy, actors.outline_color
+		)
+	)
+
+
+func _boss(kind: int) -> void:
+	var b := BossAvatars.of_kind(kind)
+	b.setup()
+	b.set_process(false)
+	add_child(b)
+	ShadowTrim.trim(b, ShadowTrim.BOSS_KEEP)
+	bosses += 1
 
 
 ## The other enemies' merged bodies (RigMerge) draw on the skinned variant of the standard material; one of
 ## each, built and merged as ActorViews does, so that variant is compiled behind the cover too.
-func _merged_kinds() -> void:
+func _needle() -> void:
 	var needle := NeedleAvatar.new()
 	needle.setup()
 	_warm_rig(needle, WorldReader.KIND_NEEDLE)
+
+
+func _elite() -> void:
 	var elite := EliteAvatar.new()
 	elite.setup(WorldReader.KIND_BREAKER)
 	_warm_rig(elite, WorldReader.KIND_BREAKER)
+
+
+func _warden() -> void:
 	var warden := WardenAvatar.new()
 	warden.setup()
 	_warm_rig(warden, WorldReader.KIND_WARDEN)
+
+
+func _caster() -> void:
 	var caster := ArcCasterAvatar.new()
 	caster.setup()
 	_warm_rig(caster, WorldReader.KIND_ARC_CASTER)
+
+
+func _drone() -> void:
 	var drone := BombDroneAvatar.new()
 	drone.setup()
 	_warm_rig(drone, WorldReader.KIND_BOMB_DRONE)
+
+
+func _lens() -> void:
 	var lens := LensDroneAvatar.new()
 	lens.setup()
 	_warm_rig(lens, WorldReader.KIND_LENS_DRONE)

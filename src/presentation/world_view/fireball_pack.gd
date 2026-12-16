@@ -28,8 +28,18 @@ static func ids() -> Array[StringName]:
 static func prefill(pack: PackFx, id: StringName) -> void:
 	if pack == null or not FireballViews.PACK_SHOTS or not pack.has_id(id):
 		return
-	for node in pack.prefill(id, PREFILL):
+	var made := pack.prefill(id, PREFILL)
+	for node in made:
 		own_particles(node)
+	# The first mesh-only shot would otherwise build its batch in combat.
+	if made.is_empty() or not PackFx.batch_projectiles:
+		return
+	for key: StringName in FireballViews.LOOKS:
+		if CandidateLooks.bolt_id(key) == id:
+			var colors := FireballViews._pack_colors(FireballViews.look_of(key))
+			var hide := CandidateLooks.bolt_hide(key, FireballViews.PACK_HIDE.get(key, []))
+			pack._prime_projectile(id, made.back(), colors, hide)
+			break
 
 
 ## FireballViews.prepare's sets wait

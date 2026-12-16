@@ -142,6 +142,9 @@ void fragment() {
 static var _has_tex := {}
 ## The floor marks' cut textures and the two sprite shaders, made once per run of the game
 ## and shared by every floor's layer (each floor made them again: ~30 ms of a load's frame).
+## Keep the worker's loaded sheets alive between floors. The pool materials
+## can be the last owners to disappear while the next floor is being built.
+static var _sheets := {}
 static var _mark_cache := {}
 static var _shader_cache := {}
 
@@ -294,9 +297,14 @@ static func warm() -> void:
 
 
 static func _tex(id: String) -> Texture2D:
+	if _sheets.has(id):
+		return _sheets[id]
 	var path := DIR + id + ".png"
 	if ResourceLoader.exists(path):
-		return load(path)
+		var sheet := load(path)
+		if sheet != null:
+			_sheets[id] = sheet
+		return sheet
 	return _code_tex(id) if id in CODE_TEX else null
 
 

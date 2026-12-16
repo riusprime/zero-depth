@@ -387,6 +387,9 @@ func _load_plan(plan: FloorPlan) -> String:
 	await loads.prebuild_view(get_tree())  # The view's parts a few a frame, so its frame holds none
 	var nodes := _floor_nodes(plan)
 	await loads.build_view(get_tree(), nodes["queue"])
+	# Submit the scene behind the iris one frame before HUD setup and input.
+	(nodes["view"] as WorldViewRoot).visible = true
+	await get_tree().process_frame
 	_floor_live(nodes)
 	return ""
 
@@ -552,6 +555,7 @@ func _next_floor() -> void:
 	var from := Time.get_ticks_usec()
 	_end_floor()
 	loads.phases["end_floor"] = (Time.get_ticks_usec() - from) / 1000.0
+	await get_tree().process_frame  # Flush retired HUD and driver before allocation.
 	# Built over frames, the cover moving.
 	await _load_plan(FloorPlan.next_floor(run, _run_biomes, {}, ViewPrefs.reduced_motion))
 
@@ -972,7 +976,6 @@ func _end_floor() -> void:
 	training = null
 	_hud = null
 	teach = null
-
 	_end = null
 	_dev = null
 	_devm = null

@@ -549,8 +549,12 @@ func _exit_tree() -> void:
 ## ShaderWarmup draws each once), so a look's first shot builds nothing. Hidden until drawn (0 instances shown).
 func prepare() -> void:
 	for key: StringName in LOOKS:
-		if not _sets.has(key):
-			_sets[key] = _make_set(key, false)
+		prepare_look(key)
+
+
+func prepare_look(key: StringName) -> void:
+	if not _sets.has(key):
+		_sets[key] = _make_set(key, false)
 
 
 ## The prepared sets of the looks

@@ -336,6 +336,7 @@ func idle_pool_nodes() -> int:
 	var pieces: Array[Node] = []
 	if pack_fx != null:
 		pieces.append_array(pack_fx.idle_detached())
+		pieces.append_array(pack_fx._parked_batches())
 	for pool: Node in [telegraphs, status_fx, elite_fx, fireballs]:
 		if pool != null:
 			pieces.append_array(pool.call(&"idle_pieces"))
@@ -396,10 +397,15 @@ func queue_setup(
 		q.add("shard_shapes_%d" % gems, ShardViews.warm_shapes.bind(gems))
 	q.add("shard_drops", shards.prepare)
 	q.add("effects", _setup_effects)
-	q.add("devices", _setup_devices.bind(palette))
+	q.add("effect_pools", _setup_pools)
+	for key: StringName in FireballViews.LOOKS:
+		q.add("fireball_look", fireballs.prepare_look.bind(key))
+	q.add("boss_effects", _setup_boss_effects)
+	FloorDevices.enqueue(q, self, palette)
+	q.add("devices", _setup_devices)
 	stage.queue_build(q, reader, palette, arena_half)
 	q.add("first_sync", _first_sync)
-	q.add("shader_warmup", _warm_shaders)  # v0.8.0 HR (O89; RenderSwitches.SHADER_WARMUP)
+	q.add("shader_warmup", _warm_shaders.bind(q))  # v0.8.0 HR (O89; RenderSwitches.SHADER_WARMUP)
 	q.add("pack_fx_warmup", _queue_pack_warmup.bind(q))  # v0.10.0 VX0
 
 
@@ -409,12 +415,13 @@ func _enter_tree() -> void:
 
 
 ## The floor's effect, attack and enemy shaders drawn once, tiny, behind the cover (ShaderWarmup).
-func _warm_shaders() -> void:
+func _warm_shaders(q: ViewBuildQueue) -> void:
 	ShaderWarmup.build(
 		self,
 		rig.camera,
 		actors,
-		reader.floor_boss_kinds() if reader != null else PackedInt32Array()
+		reader.floor_boss_kinds() if reader != null else PackedInt32Array(),
+		q
 	)
 
 
@@ -567,18 +574,23 @@ func _setup_effects() -> void:
 		for v: Node in [voids, scatter, runes, glaives, seekers, waves, wisps]:
 			layer.hero_drawers.append(Callable(v, &"draw_fx"))
 		seekers.vfx_on = true  # The trail motes become the element's own sprites
+
+
+func _setup_pools() -> void:
 	element_fx.forms_drawn = true  # MX3 draws the spec forms (rings, spec patches, bombs)
 	ability_fx.forms_drawn = true
 	add_child(modifier_marks)  # v0.6.0 MX4
 	add_child(blade_forms)  # v0.6.5 WN4
 	fireballs.draw_on_sync = false  # Drawn once a frame (draw_lights or _process), not in sync too
 	add_child(fireballs)  # v0.7.5 BF1
-	fireballs.prepare()  # Every look's MultiMeshes made now, not at its first shot
 	pulses.actors = actors
 	pulses.draw_on_sync = false  # each frame's _process draws the pulses
 	add_child(pulses)  # v0.8.0 GF1
 	add_child(cast_fx)
 	add_child(swing_fx)  # v0.8.0 GF3
+
+
+func _setup_boss_effects() -> void:
 	add_child(boss_shields)
 	add_child(spikes)  # v0.8.0 AV
 	add_child(signatures)  # v0.8.0 BS1
@@ -627,9 +639,7 @@ func _setup_effects() -> void:
 
 
 ## The floor's devices (FloorDevices), then the ink and hit feel.
-func _setup_devices(palette: Dictionary) -> void:
-	FloorDevices.build(self, palette)
-
+func _setup_devices() -> void:
 	rig.camera.add_child(ink)
 	ink.position = Vector3(0, 0, -1)
 	hit_feel = HitFeel.new(actors, rig)

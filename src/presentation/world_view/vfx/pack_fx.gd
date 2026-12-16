@@ -460,6 +460,14 @@ func _park(node: Node3D) -> void:
 		remove_child(node)
 
 
+func _parked_batches() -> Array[Node]:
+	var out: Array[Node] = []
+	for batch: Variant in _batches.values():
+		if is_instance_valid(batch) and (batch as Node).get_parent() == null:
+			out.append(batch)
+	return out
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:  # the idle instances outside the tree go with the pack
 		for id: StringName in _idle:
@@ -467,6 +475,9 @@ func _notification(what: int) -> void:
 				if is_instance_valid(node) and (node as Node).get_parent() == null:
 					(node as Node).free()
 		_idle.clear()
+		for batch in _parked_batches():
+			batch.free()
+		_batches.clear()
 
 
 ## An idle instance of `effect_id`, or a new one.
@@ -716,6 +727,28 @@ func is_live(node: Node3D) -> bool:
 	return node != null and _live_ids.has(node.get_instance_id())
 
 
+## Give the batch the exact pose and material it will see on first use.
+## Keep the prefilled instance parked and never evict a live shot to warm one.
+func _prime_projectile(id: StringName, sample: Node3D, colors: Dictionary, hide: Array) -> void:
+	if _batches.has(id) or not _info[sample].get("constant", false):
+		return
+	if not has_room(_def.families[_def.row(id)]):
+		return
+	var node := spawn(id, Vector3.ZERO, 1.0, colors, 0.0)
+	if node == null:
+		return
+	for part: String in hide:
+		var child := node.get_node_or_null(part) as Node3D
+		if child != null:
+			child.visible = false
+	group_projectile(node, colors)
+	release(node)
+	_resting.erase(node)
+	_park(node)
+	if _batches.has(id):
+		_park(_batches[id])
+
+
 ## Called once per projectile after its look and trail length are set.
 static func group_projectile(node: Node3D, colors: Dictionary) -> void:
 	if not batch_projectiles:
@@ -726,6 +759,8 @@ static func group_projectile(node: Node3D, colors: Dictionary) -> void:
 	var entry: Dictionary = pack._live_ids[node.get_instance_id()]
 	var id: StringName = entry["id"]
 	var batch: ProjectileMeshBatch = pack._batches.get(id)
+	if batch != null and batch.get_parent() == null:
+		pack.add_child(batch)
 	if batch != null and batch.members.is_empty() and not batch.matches(colors):
 		batch.queue_free()
 		batch = null

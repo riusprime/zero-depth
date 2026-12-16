@@ -7,7 +7,18 @@ extends RefCounted
 ## reads them); this holds the one place that decides what a floor gets and how it is wired.
 
 
-static func build(root: WorldViewRoot, palette: Dictionary) -> void:
+static func enqueue(q: ViewBuildQueue, root: WorldViewRoot, palette: Dictionary) -> void:
+	q.add("device_portals", _portals.bind(root))
+	q.add("device_doors", _doors.bind(root, palette))
+	q.add("device_puzzles", _puzzles.bind(root, palette))
+	q.add("device_shrines", _shrines.bind(root, palette))
+	q.add("device_breakables", _breakables.bind(root, palette))
+	q.add("device_relics", _relics.bind(root))
+	q.add("device_vendors", _vendors.bind(root))
+	q.add("device_arrival", _arrival.bind(root))
+
+
+static func _portals(root: WorldViewRoot) -> void:
 	if root.reader.has_floor() and root.reader.ascension_floor():  # Its own look, the gate's place
 		root.ascension = AscensionPortal.new()
 		root.add_child(root.ascension)
@@ -30,6 +41,9 @@ static func build(root: WorldViewRoot, palette: Dictionary) -> void:
 		root.add_child(root.deep_gate)
 		root.deep_gate.setup(root.reader.deep_portal_pos(), root.reader.deep_portal_angle())
 		root.deep_gate.set_deep()
+
+
+static func _doors(root: WorldViewRoot, palette: Dictionary) -> void:
 	if root.reader.has_boss_room():
 		root.boss_door = BossDoorView.new()
 		root.add_child(root.boss_door)
@@ -45,6 +59,9 @@ static func build(root: WorldViewRoot, palette: Dictionary) -> void:
 		root.timed_door = TimedDoorView.new()
 		root.add_child(root.timed_door)
 		root.timed_door.setup(root.reader, root.stage, palette["cover"])
+
+
+static func _puzzles(root: WorldViewRoot, palette: Dictionary) -> void:
 	if root.reader.has_rune_puzzle():
 		root.rune_view = RuneAlignmentView.new()
 		root.add_child(root.rune_view)
@@ -58,11 +75,17 @@ static func build(root: WorldViewRoot, palette: Dictionary) -> void:
 		root.lockdowns = LockdownView.new()
 		root.add_child(root.lockdowns)
 		root.lockdowns.setup(root.reader, root.stage.prop_style)
+
+
+static func _shrines(root: WorldViewRoot, palette: Dictionary) -> void:
 	if root.reader.has_shrines():
 		root.shrines = ShrinesView.new()
 		root.shrines.biome = root.stage.prop_style
 		root.add_child(root.shrines)
 		root.shrines.setup(root.reader, palette["cover"])
+
+
+static func _breakables(root: WorldViewRoot, palette: Dictionary) -> void:
 	if root.reader.has_cracked_wall() or root.reader.breakable_count() > 0:
 		root.breakables = BreakablesView.new()
 		root.add_child(root.breakables)
@@ -72,6 +95,9 @@ static func build(root: WorldViewRoot, palette: Dictionary) -> void:
 		root.heart_room.pack_fx = root.pack_fx
 		root.add_child(root.heart_room)
 		root.heart_room.setup(root.reader, root.heart_lines)
+
+
+static func _relics(root: WorldViewRoot) -> void:
 	root.relic_pulse = RelicPulseView.new()  # A held relic saves the hero on any floor
 	root.relic_pulse.pack_fx = root.pack_fx
 	root.add_child(root.relic_pulse)
@@ -93,6 +119,9 @@ static func build(root: WorldViewRoot, palette: Dictionary) -> void:
 		root.astral.setup(
 			root.reader, root.markings.spots if root.markings != null else PackedVector2Array()
 		)
+
+
+static func _vendors(root: WorldViewRoot) -> void:
 	if root.reader.has_gamble():
 		root.gamble_shrine = GambleShrineView.new()
 		root.gamble_shrine.kit_model = root.stage.mood != null  # the owner's shrine with the new look
@@ -106,6 +135,9 @@ static func build(root: WorldViewRoot, palette: Dictionary) -> void:
 		root.shop_stall.heal_glow.pack_fx = root.pack_fx  # (the heal's green glow on the hero)
 		root.add_child(root.shop_stall)
 		root.shop_stall.setup(root.reader, root.stage.prop_style)
+
+
+static func _arrival(root: WorldViewRoot) -> void:
 	# Every run floor (not the final arena or the Playground) has an arrival: floor 1 of a run lands on the altar;
 	# a later floor's hero steps out of the portal taken (the Deep gate's violet on a Deep floor).
 	var arrival_gate: PortalGate = null
