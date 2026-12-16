@@ -276,3 +276,30 @@ func test_the_hero_model_blinks_orange_above_ninety_percent_and_is_restored_belo
 	fx.sync(r)
 	assert_eq(avatar.heat_glow(), 0.0, "below 90 % the blink is gone")
 	assert_eq(avatar.hood_emission(), Color.BLACK, "the emission is restored exactly")
+
+
+func test_ember_bursts_share_one_mesh_and_drain_without_losing_a_newer_burst() -> void:
+	var fx: HeatVisuals = add_child_autofree(HeatVisuals.new(null, null))
+	assert_false(fx.is_processing())
+	var children := fx.get_child_count()
+	for k in 130:
+		fx._ember(Vector2(k, 0), 3.5)
+	assert_eq(fx.get_child_count(), children)
+	assert_eq(fx._ember_mesh.visible_instance_count, 130)
+	assert_eq(fx.fx_count_of(&"ember"), 130)
+	var e := fx._embers[0]
+	var before := e.at
+	var speed := e.velocity
+	fx._process(0.01)
+	assert_true(e.at.is_equal_approx(before + speed * 0.01))
+	assert_almost_eq(e.velocity.y, speed.y - 0.09, 0.0001)
+	assert_almost_eq(e.tint.a, 23.0 / 24.0, 0.0001)
+	fx._ember(Vector2.ZERO, 3.5)
+	for k in HeatVisuals.FX_FRAMES - 1:
+		fx._process(0.01)
+	assert_eq(fx._ember_mesh.visible_instance_count, 1)
+	assert_eq(fx.fx_count(), 1)
+	fx._process(0.01)
+	assert_eq(fx._ember_mesh.visible_instance_count, 0)
+	assert_eq(fx.fx_count(), 0)
+	assert_false(fx.is_processing())

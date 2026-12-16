@@ -2,7 +2,7 @@
 
 ## Where we are
 
-Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16) and the [latest comparisons](#scene-and-rendering-pass).
+Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16) and the [latest comparisons](#shared-rendering-and-animated-effects).
 
 ## Measurement notes
 
@@ -257,3 +257,51 @@ The four mixed rooms averaged slightly faster in this reversed comparison. Their
 For that last repeat, the probe also reset the scene timer at the beginning of each measurement. Previously the first CPU span of a subsequent room included the transition from the previous one. Disregard the earlier multi-room `frame.scene_process` means after the first room. The independent whole-frame timer was already reset. The corrected span covered 359 of 360 frames in each room and averaged 9.355 and 9.408 ms respectively.
 
 The largest remaining shortfall is the 60-enemy Seeker fight. Measure the engine's scene update, animated effects and render submission separately in a longer capture. The measured savings in the Seeker callback and native writer are too small to close that gap alone.
+
+## Shared rendering and animated effects
+
+The target is 16.67 ms per frame across builds. The stacked Seeker room is one stress case. Keep comparisons for the other attacks even when improving one form.
+
+### Changes
+
+- PackFx caches per-scene particle lists and switchable children, reuses local materials and looks up the live entry directly on release. Held effects with constant material tracks sample their pose once. Lights disabled by the pack can have animated intensity. Shader motion continues. Timed effects, moving tracks, fades and delayed starts retain normal playback.
+- Compatible hero bolts, orbiters, Seekers and hostile shots submit one MultiMesh per mesh layer and effect ID. Placement uses each original root's interpolated transform. Concurrent incompatible tints, differing geometry and particle scenes keep individual meshes. All existing projectile caps, lifetime rules, enemy budgets and effects density settings stay in place.
+- Overclock embers keep the same random draws, motion, fade and lifetime in a growing instance buffer. The heat callback sleeps between effects. Each elite bar draws its frame, track, trailing health and fill together. The name stays separate.
+- The probe reports the top visible geometry owners after measurement. This count precedes camera culling. The draw column below uses the mean of Godot's once-per-second total draw call samples across passes. Use `--ab=node_projectiles` to isolate the projectile submission change.
+
+### Combat measurements
+
+Godot 4.7.2 Forward+, RTX 3060, 2560 x 1421, fixed input, one process at a time. Starfall uses the code at `e5307a2e` as its baseline. The three other baselines already include the first pack optimizations and Seeker batching. They measure the added shared changes. Each row is a single pair. Launch-to-launch variation can explain small differences.
+
+| Fight | Draw calls | Mean ms | P95 ms | P99 ms | Avg FPS | Frames over 16.67 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Starfall, stacked Seekers, 60 enemies | 1049 → 875 | 24.364 → 22.137 | 28.993 → 25.869 | 31.968 → 29.434 | 41.0 → 45.2 | 600 → 600 |
+| Red Canyon, Wisps, 60 enemies | 650 → 589 | 17.351 → 16.512 | 21.327 → 20.502 | 24.319 → 27.868 | 57.6 → 60.6 | 196 → 134 |
+| Frozen Shore, Double Fire, 42 enemies | 492 → 460 | 13.487 → 13.027 | 16.397 → 16.153 | 18.296 → 16.861 | 74.1 → 76.8 | 16 → 7 |
+| Ruins, Laser, 42 enemies | 464 → 434 | 11.504 → 11.385 | 13.209 → 13.610 | 14.374 → 14.753 | 86.9 → 87.8 | 0 → 0 |
+
+The Red Canyon repeat measured 591 calls, 16.950 ms mean, 20.179 ms P95, 22.526 ms P99 and 59.0 FPS. Its hash and shot counts matched. The first run's P99 regression did not repeat, and neither run sustained 60 FPS. The repeat had 172 of 360 frames over budget.
+
+The simulation hashes, tick counts, player shot means and peaks, and PackFx spawn and reuse totals matched within each pair. Laser reported zero player projectiles. This makes its change a useful check on the shared renderer. Its average change is small and the slow frames were slightly slower.
+
+In Starfall the 1% low rose from 25.3 to 28.1 FPS. Time in node processing fell from 11.997 to 11.409 ms, the interval after processing from 2.654 to 2.099 ms, and the draw interval from 5.176 to 4.452 ms. The GPU timer fell from 11.795 to 11.064 ms. CPU and GPU intervals overlap. The original fight with all 3D drawing disabled still took 21.266 ms. The original with all animation mixers stopped took 23.063 ms. Those are diagnostic masks only.
+
+Starfall still needs about 5.47 ms per frame to average 60 FPS. Every measured frame exceeded 16.67 ms. Batching increases the area covered by a single culling bound. Sampled primitives rose from 2.10M to 2.24M even as submissions fell. Future tests should include groups crossing the edge of the camera. The last Starfall frame included 116 visible elite body meshes, 50 sniper meshes and 40 damage labels before culling. Profile those costs across builds and keep tracking P99.
+
+Reproduce with the fixed-input probe, using one argument row per process after the common flags.
+
+```sh
+godot --path . --fixed-fps 60 --resolution 2560x1440 --windowed --position -10000,-10000 -s scripts/checks/frame_probe.gd -- --fixed-run --size=2560x1440 --spans
+--biome=frozen_shore --enemies=42 --secs=6 --warm=2 --cards=gun_twin:3,split_shot:3,gun_rapid_fire:1
+--biome=red_canyon --enemies=60 --secs=6 --warm=2 --cards=gun_wisps:1,gun_twin:3,split_shot:3,gun_rapid_fire:1
+--biome=ruins --enemies=42 --secs=6 --warm=2 --cards=gun_laser:1,gun_twin:1,storm_core:3
+--biome=starfall --enemies=60 --secs=10 --warm=3 --cards=gun_seekers:1,gun_twin:3,split_shot:3,gun_rapid_fire:1,venom_core:3
+```
+
+### Visual and regression checks
+
+Separate rendered comparisons used identical, stationary arrangements. The 20 elite bars with names fell from 120 to 60 calls, with a maximum channel difference of 1 in 255. The 132 embers fell from 132 calls to one. Twelve colour samples differed in one column of the image. The 42 Seeker darts fell from 126 calls to three. The 42 Lens orbs fell from 168 calls to four. Seven of the projectiles were deliberately overlapped. To compare the orbs, the probe also froze the glow texture scroll, which runs on shader TIME independently of the controller. All orb pixel differences were confined to the overlap region, with a maximum channel difference of 90 in 255. The production shader is unchanged. Check alpha ordering in crowded combat and against other translucent effects in play.
+
+The targeted headless run passed 548 tests across 56 scripts with 56,028 assertions. Godot reported 283 ObjectDB instances and one resource at exit. GUT reported five UI orphans in the status tests. The rendered probes still report shutdown cleanup errors. An earlier Starfall sample taken while the new script was being renamed failed to load PackFx. It is excluded from all results.
+
+After moving the interpolation reset to follow projectile placement, a final run passed 73 tests in 11 scripts, including end-to-end heat, elite, attack and gun pool scenarios. This run overlaps the larger set. Godot reported 1,310 ObjectDB instances and three resources at shutdown. Formatting and lint passed on all 14 changed GDScript files.

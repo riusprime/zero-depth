@@ -248,6 +248,7 @@ static func _material_id(mi: MeshInstance3D) -> int:
 func _first_use() -> void:
 	var hero := ThemePalette.color(&"player_core")
 	var mats: Array[Material] = [
+		EliteBar.bar_material(),
 		HeroPulseViews.core_material(hero, 1.0),
 		HeroPulseViews.glow_material(hero),
 		HeroPulseViews.trail_material(hero),

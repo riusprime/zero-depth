@@ -91,6 +91,8 @@ var pack_fx: PackFx = null:
 	set(v):
 		pack_fx = v
 		hold.pack = v if PACK_BOLTS else null
+		hold.trail_share = PACK_TRAIL_SHARE
+		hold.batch_projectiles = true
 ## The shots the pack draws (by projectile id); AttackFormView skips its trail and rim for those.
 var hold := FormPackHold.new()
 ## Draw on every sync too (tests and tools that never run a frame); the game view turns it off, since each frame's
@@ -278,10 +280,7 @@ func _pack_draws(id: int, p: Vector2, d: Vector2, r: float) -> bool:
 	var xf := Transform3D(
 		PackLooks.facing(Vector3(d.x, 0.0, -d.y), r * float(pk[2])), Vector3(p.x, HEIGHT, -p.y)
 	)
-	var n := hold.put(id, pk[0], &"projectile", xf, pk[1])
-	if n != null:
-		FireballPack.shorten_trail(n, PACK_TRAIL_SHARE)
-	return n != null
+	return hold.put(id, pk[0], &"projectile", xf, pk[1]) != null
 
 
 ## The look a shot fired now takes: the bolt's colour and energy (ActorViews), and its stretch along the flight.

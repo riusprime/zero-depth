@@ -105,6 +105,10 @@ func test_a_held_shot_outlives_the_scenes_own_animation() -> void:
 		n += 1
 	fb.sync(r[3])
 	assert_eq(pack.live_count(&"enemy_shot"), 3)
+	assert_true(pack._batches.has(&"shot_lens_orb"))
+	if pack._batches.has(&"shot_lens_orb"):
+		assert_eq(pack._batches[&"shot_lens_orb"]._layers.size(), 4)
+	assert_false(pack._batches.has(&"shot_molten_drop"), "the live particles stay separate")
 	await wait_seconds(1.4)
 	assert_eq(pack.live_count(&"enemy_shot"), 3, "none of them ended by itself")
 	for key in [&"spear_ember", &"molten_drop", &"lens_orb"]:

@@ -142,6 +142,7 @@ func _ready() -> void:
 
 func _init() -> void:
 	name = "SeekersView"
+	hold.batch_projectiles = true
 	if ClassDB.class_exists(EnemyBatch.NATIVE_CLASS):
 		var writer: Object = ClassDB.instantiate(EnemyBatch.NATIVE_CLASS)
 		if writer.has_method(&"dart_transforms"):

@@ -42,6 +42,7 @@ const AB := [
 	"hide_pack_flight",
 	"hide_pack_hits",
 	"script_darts",
+	"node_projectiles",
 	"cap24",
 	"no_fti",
 	"hide_actors",
@@ -413,6 +414,28 @@ func actor_nodes_line() -> String:
 	)
 
 
+## One census after timing. Visibility here precedes camera and shadow culling.
+func _geometry_line() -> String:
+	var counts := {}
+	for item in _tree.root.find_children("*", "GeometryInstance3D", true, false):
+		var geo := item as GeometryInstance3D
+		if not geo.is_visible_in_tree():
+			continue
+		var key := _owner_key(geo)
+		if (
+			geo.get_parent().get_parent() is PackFx
+			and not geo.get_parent().scene_file_path.is_empty()
+		):
+			key = geo.get_class() + "<" + geo.get_parent().scene_file_path.get_file()
+		counts[key] = int(counts.get(key, 0)) + 1
+	var keys := counts.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return counts[a] > counts[b])
+	var parts := PackedStringArray()
+	for k: String in keys.slice(0, 25):
+		parts.append("%s=%d" % [k, counts[k]])
+	return "visible geometry by owner (last frame, before culling): " + ", ".join(parts)
+
+
 func begin_measure() -> void:
 	_events.clear()
 	_draws.clear()
@@ -528,6 +551,8 @@ func report_lines(bk: Dictionary) -> PackedStringArray:
 		for l in still.stats_lines():
 			out.append("hud_still: " + l)
 	out.append(actor_nodes_line())
+	if on:
+		out.append(_geometry_line())
 	if _twin != null:
 		out.append_array(_twin.call(&"report_lines"))
 	if on:
@@ -669,6 +694,7 @@ func _orphan_lines() -> PackedStringArray:
 
 ## Puts a detached branch back (the probe quits next, or starts the next biome).
 func restore() -> void:
+	PackFx.batch_projectiles = true
 	if _detached != null and _detached.get_parent() == null:
 		_detached_parent.add_child(_detached)
 	_detached = null
@@ -710,6 +736,7 @@ func describe_shot(main: Main) -> void:
 ## Bypass mouse delivery and camera smoothing, including the ten setup ticks.
 func attach_driver(main: Main, ab: PackedStringArray) -> void:
 	var driver := main.driver
+	PackFx.batch_projectiles = not ab.has("node_projectiles") and not ab.has("hide_pack_flight")
 	driver.world.native_dart_search = not ab.has("script_darts")
 	if ab.has("cap24") and driver.world.slot_table != null:
 		driver.world.slot_table.params[&"seekers"]["live_max"] = 24

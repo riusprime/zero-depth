@@ -840,12 +840,13 @@ func _pack_shot(
 	if not slot.is_empty() and not (slot["node"] as Node3D).visible:
 		_packed.erase(token)  # (PackFx took it back: its pool may hand it to another shot)
 		slot = {}
+	var fresh_colors: Variant
 	if slot.is_empty():
 		var pid := CandidateLooks.bolt_id(key)  # "shot_<key>", or a G2 candidate's
 		if not pack_fx.has_id(pid) or not pack_fx.has_room(PACK_FAMILY):
 			return false
-		var colors := _pack_colors(look)
-		var node := pack_fx.spawn(pid, at, scale_f, colors, 0.0)
+		fresh_colors = _pack_colors(look)
+		var node := pack_fx.spawn(pid, at, scale_f, fresh_colors, 0.0)
 		if node == null:
 			return false
 		FireballPack.keep_playing(node, node.scale.x, FireballPack.TRAIL_LIFE.get(key, 1.0))
@@ -864,6 +865,8 @@ func _pack_shot(
 	else:
 		n.transform = t
 	PackFx.settle(n, was, at)  # A jump starts its trail again
+	if fresh_colors != null:
+		PackFx.group_projectile(n, fresh_colors)
 	_packed_seen[token] = true
 	return true
 

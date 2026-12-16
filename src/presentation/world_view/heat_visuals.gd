@@ -38,6 +38,17 @@ var _last_tick := -1
 var _last_pos := Vector2.ZERO
 ## Live effects: [node, material, frames left, frames, kind, velocity, base alpha, grow to].
 var _fx: Array = []
+## Every build can shed a burst of five embers per tick plus vent and movement
+## trails. Keep the shader warm and reuse the instance buffer between bursts.
+var _ember_mesh := MultiMesh.new()
+var _embers: Array[Ember] = []
+
+
+class Ember:
+	var at: Vector3
+	var velocity: Vector3
+	var tint: Color
+	var frames := FX_FRAMES
 
 
 func _init(p_kit: KitView, p_actors: ActorViews) -> void:
@@ -54,6 +65,23 @@ func _init(p_kit: KitView, p_actors: ActorViews) -> void:
 	_disc.bottom_radius = 1.0
 	_disc.height = 0.02
 	_disc.radial_segments = 32
+	_ember_mesh.transform_format = MultiMesh.TRANSFORM_3D
+	_ember_mesh.use_colors = true
+	_ember_mesh.mesh = _box
+	_ember_mesh.instance_count = 128
+	_ember_mesh.visible_instance_count = 0
+	var sparks := MultiMeshInstance3D.new()
+	sparks.multimesh = _ember_mesh
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var material := _make_fx_template()
+	material.vertex_color_use_as_albedo = true
+	sparks.material_override = material
+	add_child(sparks)
+
+
+func _ready() -> void:
+	set_process(fx_count() > 0)
 
 
 func sync(reader: WorldReader) -> void:
@@ -116,11 +144,13 @@ func _avatar(reader: WorldReader) -> PlayerAvatar:
 
 
 func fx_count() -> int:
-	return _fx.size()
+	return _fx.size() + _embers.size()
 
 
 ## How many live effects of a kind (&"blast", &"ring", &"steam", &"ember").
 func fx_count_of(kind: StringName) -> int:
+	if kind == &"ember":
+		return _embers.size()
 	return _fx.filter(func(f: Array) -> bool: return f[4] == kind).size()
 
 
@@ -167,15 +197,45 @@ func _steam(at: Vector2, spread: float) -> void:
 
 
 func _ember(at: Vector2, speed: float) -> void:
-	var n := MeshInstance3D.new()
-	n.mesh = _box
-	n.position = SimPlane.to_3d(at, 0.5)
+	var e := Ember.new()
+	e.at = SimPlane.to_3d(at, 0.5)
 	var a := _rng.randf_range(0.0, TAU)
-	var vel := (
+	e.velocity = (
 		Vector3(cos(a), _rng.randf_range(0.6, 1.4), sin(a)) * speed * _rng.randf_range(0.4, 1.0)
 	)
 	var c := HeatLooks.OVERCLOCK.lerp(HeatLooks.WHITE_HOT, _rng.randf_range(0.0, 0.6))
-	_add(n, c, 1.0, &"ember", vel, 1.0)
+	# MultiMesh colors are linear, whereas StandardMaterial3D takes sRGB.
+	e.tint = c.srgb_to_linear()
+	_embers.append(e)
+	if _embers.size() > _ember_mesh.instance_count:
+		_ember_mesh.instance_count *= 2
+		for k in _embers.size() - 1:
+			_write_ember(k, _embers[k])
+	_write_ember(_embers.size() - 1, e)
+	_ember_mesh.visible_instance_count = _embers.size()
+	set_process(true)
+
+
+func _write_ember(k: int, e: Ember) -> void:
+	_ember_mesh.set_instance_transform(k, Transform3D(Basis.IDENTITY, e.at))
+	_ember_mesh.set_instance_color(k, e.tint)
+
+
+func _step_embers(dt: float) -> void:
+	var count := 0
+	for e in _embers:
+		e.frames -= 1
+		if e.frames <= 0:
+			continue
+		e.at += e.velocity * dt
+		e.velocity.y -= 9.0 * dt
+		e.tint.a = float(e.frames) / FX_FRAMES
+		_embers[count] = e
+		_write_ember(count, e)
+		count += 1
+	if count != _embers.size():
+		_embers.resize(count)
+		_ember_mesh.visible_instance_count = count
 
 
 func _add(
@@ -193,6 +253,7 @@ func _add(
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(n)
+	set_process(true)
 	_fx.append([n, m, FX_FRAMES, FX_FRAMES, kind, vel, alpha, grow])
 
 
@@ -210,6 +271,8 @@ func warm_looks() -> Array:
 
 func _process(delta: float) -> void:
 	var dt := clampf(delta, 0.0, 0.05)
+	if not _embers.is_empty():
+		_step_embers(dt)
 	for k in range(_fx.size() - 1, -1, -1):
 		var fx: Array = _fx[k]
 		fx[2] -= 1
@@ -223,12 +286,11 @@ func _process(delta: float) -> void:
 			&"steam":
 				n.position += fx[5] * dt
 				n.scale = Vector3.ONE * lerpf(fx[7], 0.6, t)
-			&"ember":
-				n.position += fx[5] * dt
-				fx[5] += Vector3(0, -9.0, 0) * dt
 		if fx[2] <= 0:
 			n.queue_free()
 			_fx.remove_at(k)
+	if _fx.is_empty() and _embers.is_empty():
+		set_process(false)
 
 
 static func _make_ring() -> TorusMesh:
