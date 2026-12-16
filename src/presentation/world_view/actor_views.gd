@@ -91,6 +91,7 @@ var shots := ShotViews.new(self)
 ## first sync). actor_node() is null for a critter; flash, hold_flash and set_tint reach it by id.
 var critters: CritterCrowd
 ## The disc, rings and bar every actor wears, shared per size and colour (a spawn builds none of them).
+var elites := preload("res://src/presentation/world_view/elite_reserve.gd").new()
 var shared_parts := ActorParts.new()
 var _actors := {}
 var _flash := {}
@@ -115,6 +116,10 @@ var _vat_on := ViewPrefs.enemy_vat
 var _batch_on := batch_enemies
 ## The Siege Engine's ammo cart's actor id (-1 none): a warden body in the sim, drawn as a cart by SiegeCartViews.
 var _cart_id := -1
+
+
+func _init() -> void:
+	add_child(elites)
 
 
 func sync(reader: WorldReader) -> void:
@@ -290,7 +295,10 @@ func _animate_if_seen(
 		batch.set_processing(id, on)
 		batch.set_interpolated(id, on)
 	else:  # Physics interpolation only where it could show
-		avatar.set_process(on)
+		if avatar is EliteAvatar:
+			elites.animate(avatar, on)
+		else:
+			avatar.set_process(on)
 		node.physics_interpolation_mode = (
 			Node.PHYSICS_INTERPOLATION_MODE_INHERIT if on else Node.PHYSICS_INTERPOLATION_MODE_OFF
 		)
@@ -402,6 +410,7 @@ func flash_held(id: int) -> bool:
 
 
 func _process(delta: float) -> void:
+	elites.advance(delta)
 	if _rise.advance(delta):
 		_refresh_rise()
 	for id in _flash.keys():
@@ -642,12 +651,13 @@ func _drop_missing(nodes: Dictionary, alive: Dictionary) -> void:
 				(boss as Node).set_process(true)
 				get_tree().create_timer(BossAvatar.DEATH_SECONDS).timeout.connect(node.queue_free)
 			elif boss is EliteAvatar and is_inside_tree() and (boss as EliteAvatar).die():
-				# An elite topples a moment, its bars gone.
-				(boss as Node).set_process(true)
+				elites.animate(boss, true)
 				for m: StringName in [&"bar", &"elite_bar"]:
 					if node.has_meta(m):
 						(node.get_meta(m) as Node3D).visible = false
-				get_tree().create_timer(EliteAvatar.DEATH_SECONDS).timeout.connect(node.queue_free)
+				get_tree().create_timer(EliteAvatar.DEATH_SECONDS).timeout.connect(
+					elites.retire.bind(node, boss)
+				)
 			elif boss is RockLurkerAvatar and is_inside_tree() and (boss as RockLurkerAvatar).die():
 				(boss as RockLurkerAvatar).fall(node)  # It collapses back into a rock
 			elif boss is AvatarBase and boss.has_method(&"die") and is_inside_tree() and boss.die():
@@ -754,7 +764,7 @@ func _piece(parent: Node3D, size: Vector3, at: Vector3, c: Color, _team_c: Color
 ## Actor `id`'s view (id >= 0 from the sync: a batched kind's is built for the batch, with no disc, ring, dazed ring,
 ## bar or blob node, its root never added to the tree).
 func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3D:
-	# A biome variant is drawn as its base's body (VariantLooks), never by the VAT crowd (p_kind).
+	# A biome variant is drawn with its base's rig and its own colours (VariantLooks).
 	var kind := WorldReader.body_kind(p_kind)
 	var batched := id >= 0 and _batches(p_kind, is_player)
 	var root := Node3D.new()
@@ -839,10 +849,7 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3
 			root.set_meta(&"mats", boss.body_materials.duplicate())
 		_ when EliteAvatar.is_elite_kind(kind):
 			# The owner's elite models, posed in code; their own bar (EliteBar, added by sync()).
-			var elite := EliteAvatar.new()
-			elite.enemy_tint = enemy_tint  # they pick its shared materials
-			elite.role_glow = role_glow_energy
-			elite.setup(kind)
+			var elite := elites.take(kind, enemy_tint, role_glow_energy)
 			facing.add_child(elite)
 			height = elite.height
 			root.set_meta(&"enemy_avatar", elite)
@@ -934,6 +941,7 @@ func _add_elite_bar(root: Node3D, name_text: String) -> void:
 	eb.setup(name_text)
 	root.add_child(eb)
 	root.set_meta(&"elite_bar", eb)
+	elites.track(root.get_meta(&"enemy_avatar"), eb)
 
 
 func _add_core_panels(root: Node3D, size: float) -> void:
@@ -973,7 +981,7 @@ func _solo_vat(root: Node3D, avatar: AvatarBase, kind: int) -> void:
 	root.set_meta(&"vat_kind", true)
 	avatar.set(&"vat", ViewPrefs.enemy_vat)
 	if ViewPrefs.enemy_vat:
-		avatar.enemy_tint = enemy_tint
+		avatar.enemy_tint = VariantLooks.cast(kind, enemy_tint)
 		avatar.role_glow = role_glow_energy
 		root.set_meta(&"hit_look", avatar)
 

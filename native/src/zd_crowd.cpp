@@ -200,7 +200,42 @@ Array ZdCrowd::write_furniture(const Array &slots, const PackedInt32Array &set_p
 	return out;
 }
 
+// The common part of an impact fan. Match VfxCore.streak, including
+// the camera-facing square when the endpoints are nearly coincident.
+bool ZdCrowd::write_streaks(const Ref<MultiMesh> &mesh, int start, const Basis &cam,
+		const PackedVector3Array &rays, int count, const Vector3 &origin,
+		double t0, double t1, const Vector3 &drop0, const Vector3 &drop1,
+		double width, Color color, int cell) const {
+	if (mesh.is_null() || start < 0 || count < 0 || count > rays.size() ||
+			start > mesh->get_instance_count() - count) {
+		return false;
+	}
+	const Vector3 up = cam.get_column(1) * width;
+	const Vector3 normal = cam.get_column(2);
+	for (int i = 0; i < count; ++i) {
+		const Vector3 a = origin + rays[i] * t0 + drop0;
+		const Vector3 b = origin + rays[i] * t1 + drop1;
+		const Vector3 d = b - a;
+		Transform3D xf;
+		if (d.length_squared() < 1e-6) {
+			xf = Transform3D(Basis(cam.get_column(0) * width, up, normal), a);
+		} else {
+			Vector3 side = d.cross(normal).normalized() * width;
+			if (side.length() < 0.0001) {
+				side = up;
+			}
+			xf = Transform3D(Basis(d, side, d.cross(side).normalized()), (a + b) * 0.5);
+		}
+		mesh->set_instance_transform(start + i, xf);
+		mesh->set_instance_color(start + i, color);
+		mesh->set_instance_custom_data(start + i, Color((i + cell) % 4, 0, 0, 0));
+	}
+	return true;
+}
+
 void ZdCrowd::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("write_streaks", "mesh", "start", "cam", "rays", "count", "origin",
+			"t0", "t1", "drop0", "drop1", "width", "color", "cell"), &ZdCrowd::write_streaks);
 	ClassDB::bind_method(D_METHOD("dart_transforms", "positions", "velocities", "height", "scale"),
 			&ZdCrowd::dart_transforms);
 	ClassDB::bind_method(D_METHOD("form_buffer", "transforms", "colors", "used"), &ZdCrowd::form_buffer);

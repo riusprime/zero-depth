@@ -234,6 +234,44 @@ PackedFloat32Array ZdWorld::sweep_one(Object *projectiles, Object *actors, int r
 	return out;
 }
 
+// The sim resolves targets in actor order. Negative rows retain their velocity
+// for the ordinary steering path. Commit only after validating the whole batch.
+bool ZdWorld::turn_darts(Object *p, Object *actors, const PackedInt32Array &targets) {
+	if (!p || !actors || !trig_.ready || targets.is_empty()) {
+		return false;
+	}
+	const auto x = cols::f32(p, names_.pos_x);
+	const auto y = cols::f32(p, names_.pos_y);
+	const auto ax = cols::f32(actors, names_.pos_x);
+	const auto ay = cols::f32(actors, names_.pos_y);
+	const auto step = cols::i32(p, StringName("home"));
+	const auto speed = cols::f32(p, StringName("speed"));
+	auto vx = cols::f32(p, names_.vel_x);
+	auto vy = cols::f32(p, names_.vel_y);
+	const int64_t n = targets.size();
+	if (x.size() != n || y.size() != n || vx.size() != n || vy.size() != n ||
+			speed.size() != n || step.size() != n || ax.size() != ay.size()) {
+		return false;
+	}
+	float *ox = vx.ptrw();
+	float *oy = vy.ptrw();
+	for (int64_t i = 0; i < n; ++i) {
+		const int k = targets[i];
+		if (k < 0) {
+			continue;
+		}
+		if (k >= ax.size() || step[i] <= 0) {
+			return false;
+		}
+		const Vector2 v = turn_dart(Vector2(ox[i], oy[i]), Vector2(ax[k] - x[i], ay[k] - y[i]), step[i], speed[i]);
+		ox[i] = v.x;
+		oy[i] = v.y;
+	}
+	p->set(names_.vel_x, vx);
+	p->set(names_.vel_y, vy);
+	return true;
+}
+
 Vector2 ZdWorld::turn_dart(Vector2 velocity, Vector2 toward, int step, double speed) {
 	if (!trig_.ready || step < 0) {
 		return velocity;

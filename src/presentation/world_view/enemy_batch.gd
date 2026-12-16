@@ -169,7 +169,7 @@ func _notification(what: int) -> void:
 
 
 static func takes(kind: int) -> bool:
-	return KINDS.has(kind)
+	return KINDS.has(kind) or VatCrowd.VARIANT_KINDS.has(kind)
 
 
 ## The roots of the enemies batched (live, or falling after their death): plain objects outside the tree, on purpose

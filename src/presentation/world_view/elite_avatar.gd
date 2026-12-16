@@ -91,6 +91,37 @@ func setup(p_kind: int) -> void:
 	_pose()
 
 
+## A retired model starts again with its original joints and materials.
+func reset_pose() -> void:
+	_die_t = -1.0
+	_last_at = Vector3.INF
+	_rise = 0.0
+	_raise = 0.0
+	_snap = 0.0
+	_slump = 0.0
+	_float = 1.0
+	_walk = 0.0
+	_walk_t = 0.0
+	_t = 0.0
+	_hold = 0.0
+	_flinch_t = FLINCH_SECONDS
+	_flinch_s = 0.0
+	_flinch_knock = 0.0
+	_last_tick = -1
+	_last_pos = Vector2.ZERO
+	_vel = Vector2.ZERO
+	_strike_s = -1.0
+	_strike_end_s = -1.0
+	transform = Transform3D.IDENTITY
+	body.scale = Vector3.ONE
+	show_hit(false)
+	_fresh = true
+	_apply(WorldReader.STATE_SPAWN, WorldReader.ELITE_BASIC, 0.0, false, false)
+	_fresh = true
+	if merged_rig != null:
+		merged_rig.update_bones()
+
+
 func die() -> bool:
 	if body == null:
 		return false

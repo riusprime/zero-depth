@@ -11,6 +11,8 @@
 // nothing between two calls.
 
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/classes/multi_mesh.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
@@ -27,6 +29,10 @@ class ZdCrowd : public godot::RefCounted {
 	GDCLASS(ZdCrowd, godot::RefCounted)
 
 public:
+	bool write_streaks(const godot::Ref<godot::MultiMesh> &mesh, int start, const godot::Basis &cam,
+			const godot::PackedVector3Array &rays, int count, const godot::Vector3 &origin,
+			double t0, double t1, const godot::Vector3 &drop0, const godot::Vector3 &drop1,
+			double width, godot::Color color, int cell) const;
 	godot::Array dart_transforms(const godot::PackedVector2Array &positions,
 			const godot::PackedVector2Array &velocities, double height, double scale) const;
 	godot::PackedFloat32Array form_buffer(const godot::Array &transforms,

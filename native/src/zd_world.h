@@ -172,6 +172,7 @@ public:
 	godot::PackedFloat32Array nav_directions(const godot::PackedFloat32Array &xy) const;
 
 	// Same direction tables and turn limit as ProjectileMoves._steer.
+	bool turn_darts(godot::Object *projectiles, godot::Object *actors, const godot::PackedInt32Array &targets);
 	godot::Vector2 turn_dart(godot::Vector2 velocity, godot::Vector2 toward, int step, double speed);
 	// SeekerMods.pick for a Split child or a piercing dart. -2 means fly straight, -1 rejects bad columns.
 	int seek_dart(godot::Object *actors, const godot::PackedInt32Array &nearby, godot::Vector2 at,

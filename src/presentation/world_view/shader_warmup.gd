@@ -282,6 +282,7 @@ static func _bare(s: Shader) -> ShaderMaterial:
 func _enemies(actors: ActorViews) -> void:
 	if actors == null:
 		return
+	actors.elites.prepare(actors.enemy_tint, ActorViews.role_glow_energy)
 	for kind in HORDE_KINDS:
 		var h := HordeAvatar.new()
 		h.enemy_tint = actors.enemy_tint
@@ -313,6 +314,14 @@ func _enemies(actors: ActorViews) -> void:
 				)
 			)
 	if ViewPrefs.enemy_vat:  # The stand-alone kinds' VAT bodies (and bakes) too
+		for kind in VatCrowd.VARIANT_KINDS:
+			if VatCrowd.supports(kind):
+				VatBake.mesh_for(
+					kind,
+					VariantLooks.cast(kind, actors.enemy_tint),
+					ActorViews.role_glow_energy,
+					actors.outline_color
+				)
 		for kind in SoloVat.KINDS:
 			add_child(
 				VatCrowd.warm_proxy(

@@ -39,8 +39,9 @@ static func sweep(w: World) -> void:
 	if p.moves or not pull.is_empty():
 		w.seek_memo.clear()
 		w.seek_memo_on = true  # The darts of one rank share their target while the shots steer
+		var turned := _turn_direct(w)
 		for i in n:
-			var held := ProjectileMoves.steer(w, i)  # Orbit first, homing, the way back
+			var held := (turned.is_empty() or turned[i] < 0) and ProjectileMoves.steer(w, i)  # Orbit first, homing, the way back
 			if not pull.is_empty() and not held:  # A Gravity Node bends it (after its form's steering)
 				StarfallKinds.bend_projectile(w, i, pull)
 		w.seek_memo_on = false
@@ -100,6 +101,73 @@ static func sweep(w: World) -> void:
 	p.remove_sorted(dead)
 	if pp != null:
 		pp.end(&"proj.remove")
+
+
+## Resolve the common homing rows once per volley specification. Special
+## movement, personal hit lists and Split children keep their own selectors.
+## Steering reads positions, never another projectile's new velocity.
+static func _turn_direct(w: World) -> PackedInt32Array:
+	var p := w.projectiles
+	var targets := PackedInt32Array()
+	var n := p.size()
+	if (
+		n < 4
+		or w.native == null
+		or not p.moves
+		or not w.native_dart_search
+		or not w.native.has_method(&"turn_darts")
+		or not w.mx.vm_kind.is_empty()
+		or not w.mx.lm_kind.is_empty()
+		or not w.mx.gm_kind.is_empty()
+		or not w.mx.sk_hit_row.is_empty()
+		or p.ret.size() != n
+		or p.spiral.size() != n
+		or p.mine_t.size() != n
+	):
+		return targets
+	var volleys := {}
+	for i in n:
+		if (
+			p.home[i] <= 0
+			or p.team[i] != ActorStore.TEAM_PLAYER
+			or p.ret[i] != 0
+			or p.orbit_n[i] != 0
+			or p.spiral[i] != 0
+			or p.mine_t[i] != 0
+		):
+			continue
+		var key := p.spec_key[i]
+		if key == "":
+			continue
+		if not volleys.has(key):
+			var spec := Attacks.projectile_spec(w, i)
+			var m := SeekerMods.mask(spec)
+			volleys[key] = (
+				SeekerMods.count(w, spec, m)
+				if (
+					Seekers.is_seekers(spec)
+					and not (m & (SeekerMods.MINE | SeekerMods.ORBIT | SeekerMods.HALO))
+				)
+				else 0
+			)
+		var count: int = volleys[key]
+		if count <= 0:
+			continue
+		var row := SeekerMods.row_of(w.mx, p.ids[i])
+		if row >= 0 and w.mx.sk_kind[row] & SeekerMods.F_CHILD:
+			continue
+		var rank := p.ids[i] % count
+		if not w.seek_memo.has(rank):
+			Seekers._ranked(w, count - 1, true)
+		var target: int = w.seek_memo[rank]
+		if target >= 0:
+			if targets.is_empty():
+				targets.resize(n)
+				targets.fill(-1)
+			targets[i] = target
+	if not targets.is_empty() and not w.native.turn_darts(p, w.actors, targets):
+		targets.clear()
+	return targets
 
 
 ## One mode byte a projectile, or empty when every shot is a plain one: MODE_WALLS_ONLY a Void or Wave shot (it

@@ -18,6 +18,32 @@ func _layer() -> VfxLayer:
 	return layer
 
 
+func test_impact_fan_matches_individual_streaks_at_the_budget_boundary() -> void:
+	var fast := _layer()
+	var slow := _layer()
+	slow._streak_writer = null
+	var rays := PackedVector3Array([Vector3.ZERO, Vector3.FORWARD, Vector3.RIGHT, Vector3.ONE])
+	for layer in [fast, slow]:
+		var budget := HeroFxBudget.new()
+		budget.soft = 5
+		budget.cap = 7
+		budget.alpha = 0.75
+		layer.hero_begin(budget)
+		for k in 2:
+			layer.impact_fan(
+				rays, 4, Vector3.UP, 0.1, 0.8, Vector3.ZERO, Vector3.ZERO, 0.1, Color.RED, 1
+			)
+		assert_eq(budget.used, 7)
+		assert_eq(budget.dimmed, 2)
+		assert_eq(budget.skipped, 1)
+	var a: MultiMesh = fast.pools[&"spark"]["mm"]
+	var b: MultiMesh = slow.pools[&"spark"]["mm"]
+	for k in 7:
+		assert_true(a.get_instance_transform(k).is_equal_approx(b.get_instance_transform(k)))
+		assert_eq(a.get_instance_color(k), b.get_instance_color(k))
+		assert_eq(a.get_instance_custom_data(k), b.get_instance_custom_data(k))
+
+
 func test_a_lone_blast_keeps_its_light() -> void:
 	var layer := _layer()
 	layer.burst(&"fire", Vector3.ZERO, 1.4, 0.1, 7)

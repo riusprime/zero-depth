@@ -267,6 +267,16 @@ func test_it_is_deterministic() -> void:
 	assert_eq(a.state_hash(), b.state_hash())
 
 
+func test_batched_turns_match_individual_searches_through_repeat_volleys() -> void:
+	var a := _world([&"gun_twin", &"gun_rapid_fire"], SPREAD)
+	var b := _world([&"gun_twin", &"gun_rapid_fire"], SPREAD)
+	b.native_dart_search = false
+	for i in 6:
+		W.run(a, 25, 0, W.S)
+		W.run(b, 25, 0, W.S)
+		assert_eq(a.state_hash(), b.state_hash(), "volley segment %d" % i)
+
+
 func test_shared_steering_ranks_match_individual_searches() -> void:
 	for positions in [[], [Vector2.LEFT * 5, Vector2.RIGHT * 5], SPREAD]:
 		var w := _world([&"gun_twin", &"gun_rapid_fire"], positions)

@@ -44,7 +44,7 @@ static func merge_actor(root: Node3D, kind: int) -> void:
 	if root.has_meta(&"boss") or not root.has_meta(&"enemy_avatar"):
 		return
 	var avatar := root.get_meta(&"enemy_avatar") as AvatarBase
-	if avatar != null and not merge(avatar, kind).is_empty():
+	if avatar != null and avatar.merged_rig == null and not merge(avatar, kind).is_empty():
 		root.set_meta(&"mats", avatar.body_materials.duplicate())
 
 

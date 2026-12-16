@@ -82,10 +82,14 @@ static func reference_avatar(kind: int, tint: Color, role_glow: float) -> HordeA
 ## A reference avatar of any VAT `kind` (reference_avatar's, or a ChargerAvatar for the Charger and
 ## the Hatchling).
 static func reference_of(kind: int, tint: Color, role_glow: float) -> AvatarBase:
+	var look := kind
+	if VatCrowd.VARIANT_KINDS.has(kind):
+		kind = WorldReader.body_kind(kind)
 	if SoloVat.is_solo(kind):  # The Needle, Warden, Arc Caster, Bomb Drone
-		return SoloVat.reference_of(kind, tint, role_glow)
+		return SoloVat.reference_of(kind, tint, role_glow, look)
 	if is_charger(kind):
 		var c := HatchlingAvatar.avatar_of(kind)
+		c.look_kind = look
 		c.enemy_tint = tint
 		c.role_glow = role_glow
 		c.setup(kind)

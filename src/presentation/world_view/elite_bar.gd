@@ -106,8 +106,12 @@ func name_text() -> String:
 
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam != null and global_basis != cam.global_basis:
-		global_basis = cam.global_basis
+	advance_bar(delta, cam != null, cam.global_basis if cam != null else Basis.IDENTITY)
+
+
+func advance_bar(delta: float, has_camera: bool, facing: Basis) -> void:
+	if has_camera and global_basis != facing:
+		global_basis = facing
 	if _shown <= _frac:
 		return
 	if _hold > 0.0:

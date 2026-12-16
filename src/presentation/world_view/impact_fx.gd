@@ -277,10 +277,7 @@ func _draw_one(layer: VfxCore, imp: Array, u: float, dn: float) -> int:
 	var drop := Vector3(0, -0.5 * u * u, 0)
 	var back := maxf(0.0, t - 0.18)
 	var spark_c := Color(hot, 1.0 - u)
-	for j in n_sparks:
-		var vr := sparks[j]
-		if layer.streak(&"spark", at + vr * back, at + vr * t + drop, 0.08 * s, spark_c, j % 4):
-			n += 1
+	n += layer.impact_fan(sparks, n_sparks, at, back, t, Vector3.ZERO, drop, 0.08 * s, spark_c, 0)
 	if kind == OTHER:
 		return n
 	# The spray out of the far side, along the hit (spray_at's sums, its flight read from the cache).
@@ -290,12 +287,7 @@ func _draw_one(layer: VfxCore, imp: Array, u: float, dn: float) -> int:
 	drop = Vector3(0, -0.7 * u * u, 0)
 	var w := 0.11 * s * (1.0 - 0.5 * u)
 	var spray_c := Color(hot, (1.0 - u) * (1.0 - u * 0.3))
-	for j in n_spray:
-		var vr := spray[j]
-		if layer.streak(
-			&"spark", far + vr * t0 + drop0, far + vr * t + drop, w, spray_c, (j + 1) % 4
-		):
-			n += 1
+	n += layer.impact_fan(spray, n_spray, far, t0, t, drop0, drop, w, spray_c, 1)
 	if kind != BOLT:
 		return n
 	# A bolt also knocks a couple of chunks out of the far side and leaves a puff where it hit.

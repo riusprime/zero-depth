@@ -181,6 +181,7 @@ var _pool_list: Array[Dictionary] = []
 var _cam_basis := Basis()
 ## Light requests: [position, colour, energy, range, brightest member's energy].
 var _light_wants: Array = []
+var _by_color := {}
 ## This frame's status light requests, laid in at finish (_flush_status_lights): [p, colour, energy, range].
 var _status_wants: Array = []
 ## Floor marks: [key, texture id, position, radius, start tick, turn, colour].
@@ -201,9 +202,14 @@ var _sprite_left := MAX_SPRITES
 var _lights_off := false
 ## True while the hero's effects draw (hero_begin / hero_end).
 var _hero_on := false
+var _streak_writer: Object
 
 
 func _init() -> void:
+	if ClassDB.class_exists(&"ZdCrowd"):
+		var writer := ClassDB.instantiate(&"ZdCrowd") as Object
+		if writer.has_method(&"write_streaks"):
+			_streak_writer = writer
 	name = "Vfx"
 	# every piece here (the pools' instances, the pooled lights, the floor marks) is laid out again each frame, and a
 	# pool slot holds a different effect from one frame to the next (a fire light hid, another effect's flames came
@@ -425,6 +431,7 @@ func begin(now: float) -> void:
 	pieces_thinned = 0
 	_lights_off = false
 	_light_wants.clear()
+	_by_color.clear()
 	_status_wants.clear()
 	_spots.clear()
 	if record:
@@ -610,13 +617,28 @@ func _light_merged(p: Vector3, c: Color, energy: float, rng: float, merge: float
 	if energy <= 0.02 or _lights_off:
 		return
 	if not _merge_into(p, c, energy, rng, merge):
-		_light_wants.append([p, c, energy, rng, energy])
+		_add_light([p, c, energy, rng, energy])
+
+
+## Index the repeated colours of projectile volleys and status lights.
+## Preserve first-match order even for two slightly different HDR colours.
+func _add_light(w: Array) -> void:
+	_light_wants.append(w)
+	for c: Color in _by_color:
+		if (w[1] as Color).is_equal_approx(c):
+			(_by_color[c] as Array).append(w)
 
 
 ## Folds a request into a light of colour `c` already asked for within `merge` m; false when there is none.
 func _merge_into(p: Vector3, c: Color, energy: float, rng: float, merge: float) -> bool:
-	for w: Array in _light_wants:
-		if (w[1] as Color).is_equal_approx(c) and (w[0] as Vector3).distance_to(p) < merge:
+	if not _by_color.has(c):
+		var matches := []
+		for want: Array in _light_wants:
+			if (want[1] as Color).is_equal_approx(c):
+				matches.append(want)
+		_by_color[c] = matches
+	for w: Array in _by_color[c]:
+		if (w[0] as Vector3).distance_to(p) < merge:
 			w[4] = maxf(float(w[4]), energy)
 			w[2] = minf(
 				maxf(float(w[2]), energy) * LIGHT_MERGE_BOOST, float(w[4]) * LIGHT_MERGE_BOOST_MAX
@@ -648,7 +670,7 @@ func _flush_status_lights() -> void:
 			status_lights_dropped += 1
 			continue
 		opened += 1
-		_light_wants.append([w[0], w[1], w[2], w[3], w[2]])
+		_add_light([w[0], w[1], w[2], w[3], w[2]])
 	_status_wants.clear()
 
 
@@ -828,6 +850,48 @@ func light_merged(p: Vector3, c: Color, energy: float, rng: float, merge: float)
 ## False when the pool or the frame's sprite budget is full.
 func sprite(pool: StringName, p: Vector3, s: float, c: Color, cell: int, roll: float) -> bool:
 	return _put(pool, _facing(p, s, s, true, roll), c, cell, 0.0, 0.0)
+
+
+## An impact fan inside the full-brightness budget can be admitted as a
+## group. At either limit the ordinary path still admits individual sparks.
+func impact_fan(
+	rays: PackedVector3Array,
+	count: int,
+	at: Vector3,
+	t0: float,
+	t1: float,
+	drop0: Vector3,
+	drop1: Vector3,
+	w: float,
+	c: Color,
+	cell: int
+) -> int:
+	var p: Dictionary = pools.get(&"spark", NO_POOL)
+	if _streak_writer != null and count >= 3 and not p.is_empty() and _sprite_left >= count:
+		var first: int = p["used"]
+		var full := (
+			not _hero_on
+			or (hero_budget.used + count <= hero_budget.soft and hero_budget.alpha > 0.0)
+		)
+		if full and first + count <= int(p["cap"]):
+			var tint := c
+			if _hero_on:
+				tint.a *= hero_budget.alpha
+			if _streak_writer.write_streaks(
+				p["mm"], first, _cam_basis, rays, count, at, t0, t1, drop0, drop1, w, tint, cell
+			):
+				if _hero_on:
+					hero_budget.used += count
+				sprites_asked += count
+				_sprite_left -= count
+				p["used"] = first + count
+				return count
+	var n := 0
+	for j in count:
+		var v := rays[j]
+		if streak(&"spark", at + v * t0 + drop0, at + v * t1 + drop1, w, c, (j + cell) % 4):
+			n += 1
+	return n
 
 
 ## A camera-facing streak of pool `pool` from `a` to `b`, `w` wide (a spark drawn along its path), atlas

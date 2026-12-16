@@ -92,6 +92,10 @@ const SEEN_TICKS := 180.0
 var layer: VfxLayer
 var zone_holds := PackHold.new()  # patches and rings, held while they are drawn
 var status_holds := PackHold.new()  # statuses and orbs, held while their enemy shows them
+# Immutable per-layer palettes. PackHold only reads them on spawn.
+var _ground := {}
+var _calm_frost := frost_ground_colors()
+var _frost_mist := kind_colors(&"frost", false)
 var _once := {}  # key -> [last tick drawn, ONCE_DONE or ONCE_OLD]
 
 
@@ -112,6 +116,12 @@ static func kind_colors(kind: StringName, ground: bool) -> Dictionary:
 		s = AttackFormLooks.ground_safe(s)
 		t = AttackFormLooks.ground_safe(t)
 	return {&"primary": p, &"secondary": s, &"tertiary": t}
+
+
+func _ground_colors(kind: StringName) -> Dictionary:
+	if not _ground.has(kind):
+		_ground[kind] = kind_colors(kind, true)
+	return _ground[kind]
 
 
 ## A held effect's key from its effect's seed, a slot and where it stands (copies of one patch stand apart).
@@ -234,7 +244,7 @@ func fire(c: Vector3, r: float, fade: float, age: float, sd: int, hostile: bool)
 ## fight rather than over it; a hostile patch (a Frost Charger's slick, a hazard) keeps its full look.
 func frost_field(c: Vector3, r: float, fade: float, sd: int, calm := false) -> bool:
 	var id: StringName = FROST_ZONES[absi(sd) % FROST_ZONES.size()]
-	var cols := frost_ground_colors() if calm else kind_colors(&"frost", true)
+	var cols := _calm_frost if calm else _ground_colors(&"frost")
 	var s := r * float(ZONE_PER_M[&"zone_frost"]) * (0.6 + 0.4 * fade)
 	var ice := zone_holds.touch(zkey(sd, 2, c), id, &"area", c, s, cols)
 	if ice == null:
@@ -266,7 +276,7 @@ static func frost_ground_colors() -> Dictionary:
 func liquid_field(c: Vector3, r: float, fade: float, sd: int, toxic: bool, calm := false) -> bool:
 	var id: StringName = VENOM_ZONES[absi(sd) % VENOM_ZONES.size()] if toxic else &"zone_bleed"
 	var per: float = ZONE_PER_M[&"zone_venom" if toxic else &"zone_bleed"]
-	var cols := kind_colors(&"venom" if toxic else &"bleed", true)
+	var cols := _ground_colors(&"venom" if toxic else &"bleed")
 	var s := r * per * (0.6 + 0.4 * fade) * (CALM_SCALE if calm else 1.0)
 	var node := zone_holds.touch(zkey(sd, 4 if toxic else 5, c), id, &"area", c, s, cols)
 	if node == null:
@@ -279,7 +289,7 @@ func liquid_field(c: Vector3, r: float, fade: float, sd: int, toxic: bool, calm 
 ## False: no room, the old ring draws.
 func ring(kind: StringName, c: Vector3, r: float, fade: float, sd: int) -> bool:
 	var id: StringName = RING_IDS[kind]
-	var cols := kind_colors(kind, true)
+	var cols := _ground_colors(kind)
 	var s := r * float(ZONE_PER_M[id])
 	if (
 		zone_holds.touch(layer.ring_key(sd, 6, c), id, &"area", c, s, cols, layer.ring_setup())
@@ -394,12 +404,7 @@ func frost(p: Vector3, r: float, sd: int) -> bool:
 	var s := maxf(r, 0.4) * MIST_PER_M
 	return (
 		status_holds.touch(
-			skey(sd, 3),
-			id,
-			&"status",
-			p + Vector3(0, 0.05 + s * MIST_LIFT, 0),
-			s,
-			kind_colors(&"frost", false)
+			skey(sd, 3), id, &"status", p + Vector3(0, 0.05 + s * MIST_LIFT, 0), s, _frost_mist
 		)
 		!= null
 	)

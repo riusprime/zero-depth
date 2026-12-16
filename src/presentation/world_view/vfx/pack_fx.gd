@@ -158,6 +158,9 @@ var _idle := {}
 ## child leaves and joins the renderer), so the last few of an id rest in the tree for REST_MS first.
 var _resting := {}
 var _rest_check_ms := 0
+## Held projectiles and persistent status effects have no countdown.
+var _timed: Array[Dictionary] = []
+var _short: Array[Dictionary] = []
 var _live: Array[Dictionary] = []  # oldest first: {node, id, family, left}
 var _info := {}  # Node3D -> {anim, colors, speed, life, lights}
 var _live_n := {}  # id -> its live instances
@@ -291,6 +294,10 @@ func spawn(
 	info["mul"] = speed
 	_restart(node, info, life == 0.0)
 	_live.append(entry)
+	if not is_inf(float(entry["left"])):
+		_timed.append(entry)
+	if entry.has("until"):
+		_short.append(entry)
 	entry["iid"] = node.get_instance_id()
 	_live_ids[entry["iid"]] = entry
 	_family_n[family] = int(_family_n.get(family, 0)) + 1
@@ -352,9 +359,9 @@ func follow(now: float) -> void:
 func _expire(now: float) -> void:
 	_now = now
 	var done: Array[Node3D] = []
-	for e in _live:
+	for e in _short:
 		# (a draw time far before it: a new floor's world, its ticks started again)
-		if e.has("until") and (now >= float(e["until"]) or now < float(e["until"]) - 120.0):
+		if now >= float(e["until"]) or now < float(e["until"]) - 120.0:
 			done.append(e["node"])
 	for n in done:
 		_release(n)
@@ -380,7 +387,7 @@ func advance(delta: float) -> void:
 	if _held:
 		return
 	var done: Array[Node3D] = []
-	for e in _live:
+	for e in _timed:
 		e["left"] = float(e["left"]) - delta
 		if float(e["left"]) <= 0.0:
 			done.append(e["node"])
@@ -753,6 +760,10 @@ func _release(node: Node3D, later := false) -> void:
 	var id: StringName = entry["id"]
 	var fam: StringName = entry["family"]
 	_live_ids.erase(iid)
+	if not is_inf(float(entry["left"])):
+		_timed.erase(entry)
+	if entry.has("until"):
+		_short.erase(entry)
 	_live.erase(entry)  # Native ordered removal preserves eviction order.
 	_family_n[fam] = int(_family_n.get(fam, 1)) - 1
 	_live_n[id] = int(_live_n.get(id, 1)) - 1
