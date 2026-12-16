@@ -65,8 +65,12 @@ func put(
 			return null
 		loop(n)
 		_nodes[key] = n
-	var was := n.global_position if n.is_inside_tree() else n.position
-	if n.is_inside_tree():
+	var in_tree := n.is_inside_tree()
+	var previous := n.global_transform if in_tree else n.transform
+	if previous == xf:
+		return n
+	var was := previous.origin
+	if in_tree:
 		n.global_transform = xf
 	else:
 		n.transform = xf

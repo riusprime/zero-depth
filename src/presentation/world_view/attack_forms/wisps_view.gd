@@ -216,25 +216,28 @@ func sync(reader: WorldReader) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	if wisps > 0:
-		_place()
+		_place(false)
 
 
 ## The orbs and their trails, round the hero's place of the last sync (the trail is never left in the world).
-func _place() -> void:
+func _place(changed: bool = true) -> void:
 	trail_shown = 0
 	for k in WISPS_MAX:
 		var on := k < wisps
-		_orbs[k].visible = on
+		if changed:
+			_orbs[k].visible = on
 		var bob := BOB_M * sin(_time * 4.0 + k * 2.1) if on else 0.0
 		if on:
 			var s := ORB_M * (1.0 + 0.3 * _charge[k])
 			var at := SimPlane.to_3d(places[k], HEIGHT + bob)
 			_orbs[k].transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), at)
-			_orbs[k].set_instance_shader_parameter(&"charge", _charge[k])
+			if changed:
+				_orbs[k].set_instance_shader_parameter(&"charge", _charge[k])
 		var trail := on and absf(_spin[k]) > 0.001 and absf(_spin[k]) < SPIN_MAX
 		for j in TRAIL_N:
 			var g := _trail[k * TRAIL_N + j]
-			g.visible = trail
+			if changed:
+				g.visible = trail
 			if not trail:
 				continue
 			var a := _around[k] - _spin[k] * TRAIL_STEP * float(j + 1)

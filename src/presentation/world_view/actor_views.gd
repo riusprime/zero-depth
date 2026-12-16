@@ -71,7 +71,7 @@ var grounds: Array[RaisedGround] = []
 ## GREY_SATURATION), rings and bars keep their colours, so identity never changes (PRESENTATION §3).
 var enemy_tint := Color(0, 0, 0, 0)
 ## The damage chunks on the bars over enemies and the hero (one MultiMesh for all).
-var bar_chunks := BarChunks.new(BAR_W)
+var bar_chunks: BarChunks
 ## The hero's robe and rune (a Wardrobe.look dictionary; {}: Cream, no rune), set before the hero shows.
 var hero_look := {}
 ## The camera's view (WorldViewRoot refreshes it each tick): an enemy model animates unless it
@@ -126,7 +126,8 @@ func sync(reader: WorldReader) -> void:
 		_vat_on = ViewPrefs.enemy_vat  # (those kinds are built again)
 		_batch_on = batch_now
 		_rebuild_vat_kinds()
-	if bar_chunks.get_parent() == null:
+	if bar_chunks == null:
+		bar_chunks = BarChunks.new(BAR_W)
 		add_child(bar_chunks)
 	var alive := {}
 	var hero := reader.player_pos()
@@ -273,6 +274,8 @@ func _animate_if_seen(
 	else:
 		on = (pos - hero).length() <= ANIMATE_RADIUS_M
 	var first := not _anim_on.has(id)
+	if batched and not first and was == on:
+		return
 	_anim_on[id] = on
 	if batched:  # (the batch steps it: its own switch and the native rows')
 		batch.set_processing(id, on)

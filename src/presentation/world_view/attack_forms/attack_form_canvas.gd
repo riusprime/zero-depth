@@ -357,9 +357,10 @@ func draw_at(now: float) -> void:
 			if bolts >= live_bolts_cap() or _mesh_left <= 0:
 				continue
 			bolts += 1  # An off-screen bolt still counts, so the same bolts get their rims
-			if LiveBoltLook.off_screen(cull, b, LiveBoltLook.of(b["look"], self)):
-				continue
-		LiveBoltLook.draw(self, b, LiveBoltLook.of(b["look"], self), now)  # Read once, typed
+		var look := LiveBoltLook.of(b["look"], self)
+		if int(b["id"]) >= 0 and LiveBoltLook.off_screen(cull, b, look):
+			continue
+		LiveBoltLook.draw(self, b, look, now)
 	for f in _live_forms:
 		_draw_live_form(f, now)
 	_keep.clear()

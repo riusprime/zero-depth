@@ -267,3 +267,20 @@ func test_freeing_the_view_frees_the_roots_outside_the_tree() -> void:
 	assert_false(root.is_inside_tree(), "batched: outside the tree")
 	views.free()
 	assert_false(is_instance_valid(root), "gone with its view (no orphan left behind)")
+
+
+func test_release_between_a_fall_expiring_and_advance() -> void:
+	var w := CombatLab.world()
+	var first := w.add_enemy(SW, Vector2.LEFT)
+	var middle := w.add_enemy(SW, Vector2.UP)
+	var last := w.add_enemy(SW, Vector2.RIGHT)
+	var views := _views(w)
+	views.batch.release(last, true)
+	views.actor_node(last).free()
+	views._actors.erase(last)
+	views.batch.release(first, false)
+	EnemyBatch.let_go(views.actor_node(first))
+	views._actors.erase(first)
+	views.batch.advance(DT)
+	assert_eq(views.batch.ids(), PackedInt32Array([middle]))
+	assert_true(views.batch.has(middle))

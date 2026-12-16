@@ -6,6 +6,7 @@ extends MultiMeshInstance3D
 
 var capacity := 0
 var used := 0
+var _written := 0
 ## What was added this frame, kept on the CPU side too (the headless renderer keeps no instance buffer to read back).
 var _xfs: Array[Transform3D] = []
 var _colors := PackedColorArray()
@@ -38,16 +39,19 @@ func begin() -> void:
 func add(xf: Transform3D, c: Color) -> bool:
 	if used >= capacity:
 		return false
-	multimesh.set_instance_transform(used, xf)
-	multimesh.set_instance_color(used, c)
-	_xfs[used] = xf
-	_colors[used] = c
+	if used >= _written or _xfs[used] != xf:
+		multimesh.set_instance_transform(used, xf)
+		_xfs[used] = xf
+	if used >= _written or _colors[used] != c:
+		multimesh.set_instance_color(used, c)
+		_colors[used] = c
 	used += 1
 	return true
 
 
 ## Each write is a RenderingServer call, so a pool that shows the same as last frame writes nothing.
 func finish() -> void:
+	_written = maxi(_written, used)
 	if multimesh.visible_instance_count != used:
 		multimesh.visible_instance_count = used
 	if visible != (used > 0):

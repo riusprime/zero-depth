@@ -209,6 +209,8 @@ func _drop_batch(mesh: Mesh, mat: Material, shadow: bool) -> MultiMeshInstance3D
 	mm.visible_instance_count = 0
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	# Drops already move at render frequency.
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mmi.material_override = mat
 	if shadow:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

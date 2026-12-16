@@ -532,6 +532,14 @@ static func _place_anchor(a: Node3D, at: Vector3, before: Variant) -> void:
 
 
 func _remove(k: int) -> void:
+	# A fall timer can free a detached root between advance and sync. Never swap
+	# that freed tail into a typed avatar column when another enemy leaves.
+	while _falls > 0 and _ids.size() - 1 > k and not is_instance_valid(_roots.back()):
+		_remove_slot(_ids.size() - 1)
+	_remove_slot(k)
+
+
+func _remove_slot(k: int) -> void:
 	_bo_fresh = false
 	removed += 1
 	avatars.remove(k)

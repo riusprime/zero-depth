@@ -100,10 +100,16 @@ uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec2 frames = vec2(2.0, 2.0);
 uniform float wobble = 0.0;
 
-varying vec4 custom;
+varying flat vec4 custom;
+varying flat vec2 cell_offset;
 
 void vertex() {
 	custom = INSTANCE_CUSTOM;
+	cell_offset = vec2(mod(custom.x, frames.x), floor(custom.x / frames.x));
+	// Zero-opacity instances still count against their pool but cover no fragments.
+	if (COLOR.a <= 0.0) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 void fragment() {
@@ -113,9 +119,7 @@ void fragment() {
 		vec2 n = texture(noise, vec2(UV.x * 0.7 + custom.z, UV.y * 0.6 + TIME * 0.9 + custom.z)).rg - 0.5;
 		uv += n * wobble * (1.0 - UV.y);
 	}
-	float cell = custom.x;
-	vec2 c = vec2(mod(cell, frames.x), floor(cell / frames.x));
-	vec4 t = texture(atlas, (clamp(uv, 0.002, 0.998) + c) / frames);
+	vec4 t = texture(atlas, (clamp(uv, 0.002, 0.998) + cell_offset) / frames);
 	float n2 = texture(noise, UV * 1.3 + vec2(custom.z)).r;
 	float keep = smoothstep(custom.y - 0.12, custom.y + 0.12, n2 * 0.9 + 0.05);
 	ALBEDO = t.rgb * COLOR.rgb;

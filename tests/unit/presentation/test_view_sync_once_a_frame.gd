@@ -64,12 +64,19 @@ func test_hits_between_two_syncs_still_flash_and_number() -> void:
 	var ia := w.actors.index_of(a)
 	var ib := w.actors.index_of(b)
 	# Three ticks with no sync between them (a frame that fell behind): a hit on the first, one on the third.
+	var cursor := reader.last_event_seq()
+	assert_true(reader.events_since(cursor).is_empty())
 	Damage.hit(w, ia, 7, hero, hero, hero, 0, Vector2.ZERO, w.actors.pos(ia))
+	var first := reader.events_since(cursor)
+	assert_false(first.is_empty(), "a same-tick hit invalidates an empty slice")
+	assert_true(is_same(first, reader.events_since(cursor)), "matching cursors share the slice")
+	var next := reader.last_event_seq()
 	w.step(InputFrame.new())
 	reader.note()
 	w.step(InputFrame.new())
 	reader.note()
 	Damage.hit(w, ib, 9, hero, hero, hero, 0, Vector2.ZERO, w.actors.pos(ib))
+	assert_eq(reader.events_since(next), w.events_since(next), "a later cursor skips the first hit")
 	w.step(InputFrame.new())
 	reader.note()
 	reader.settle()
@@ -154,7 +161,7 @@ func test_a_shot_is_drawn_between_the_last_two_ticks_when_a_frame_ran_several() 
 	pulses.set_process(false)
 	var places := []  # the shot's place at each tick
 	var id := -1
-	for k in 8:
+	for k in 13:
 		w.step(_shoot(k))
 		reader.note()
 		var r := WorldReader.new(w)
@@ -165,9 +172,11 @@ func test_a_shot_is_drawn_between_the_last_two_ticks_when_a_frame_ran_several() 
 			if r.projectile_id(j) == id:
 				i = j
 		places.append(r.projectile_pos(i) if i >= 0 else Vector2.INF)
-		if k == 2 or k == 3 or k == 5:  # syncs after ticks 2 and 3 (one tick apart), then after 5 (two ticks)
+		if k in [2, 3, 5, 8, 12]:
 			reader.settle()
 			pulses.sync(reader)
+			if k == 8 or k == 12:
+				assert_eq(pulses._before[id], places[k - 1], "the penultimate tick after catch-up")
 			if k == 3:
 				assert_eq(
 					pulses._before[id], places[2], "a one-tick frame: from the last sync's place"
@@ -180,7 +189,7 @@ func test_a_shot_is_drawn_between_the_last_two_ticks_when_a_frame_ran_several() 
 					"a two-tick frame: from the tick before the latest"
 				)
 	assert_gte(id, 0, "the Gun fired")
-	assert_eq(pulses._now[id], places[5], "to the latest")
+	assert_eq(pulses._now[id], places[12], "to the latest")
 
 
 ## v0.10.5 W3-Q8: what the actor node's physics interpolation starts from: a reset sets its previous place to where
