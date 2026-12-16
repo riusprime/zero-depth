@@ -2,7 +2,7 @@
 
 ## Where we are
 
-Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16), the [combined six-change comparison](SIX_UPGRADES.md) and the [scene, shadow and spawn benchmarks](SCENE_SPAWNS_SHADOWS.md).
+Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16), the [combined six-change comparison](SIX_UPGRADES.md), the [scene, shadow and spawn benchmarks](SCENE_SPAWNS_SHADOWS.md) and the [rendering and draw submission results](RENDER_SUBMISSION.md).
 
 See the [CPU and GPU profiles](FRAME_COSTS.md) for the five-fight comparison, resolution experiment, 100 FPS frame budget and recommended priorities. The [capture guide](../../process/COMBAT_TRACE.md) covers the raw logs and offline report.
 

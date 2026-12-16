@@ -76,6 +76,7 @@ func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
 	var views := ActorViews.new()
 	add_child_autofree(views)
 	views.elites.prepare(views.enemy_tint, ActorViews.role_glow_energy)
+	var retired: Array[Node3D] = []
 	for kind: int in EliteAvatar.HEIGHTS:
 		var prepared: EliteAvatar = views.elites._spares[kind]
 		var root := views._make_actor(kind, false, 0.8)
@@ -94,6 +95,7 @@ func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
 		views.elites.animate(avatar, true)
 		views._process(0.04)
 		assert_lt(avatar.body.scale.x, 1.0)
+		retired.append(root)
 		views.elites.retire(root, avatar)
 		var fresh := views._make_actor(kind, false, 0.8)
 		views.add_child(fresh)
@@ -102,6 +104,10 @@ func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
 		assert_true(avatar._fresh)
 		assert_eq(avatar._hit, EnemyLooks.HIT_OFF)
 		assert_true(avatar.body.scale.is_equal_approx(Vector3.ONE))
+	# Retirement queues the old actor and the skeleton's old physics helpers.
+	await get_tree().process_frame
+	for previous in retired:
+		assert_false(is_instance_valid(previous))
 
 
 func test_an_elite_gets_its_framed_bar_with_its_name() -> void:
