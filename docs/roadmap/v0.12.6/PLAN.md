@@ -20,16 +20,16 @@ The original phase numbers below match the [review](../v0.12.5/PERFORMANCE_REVIE
 
 | Phase | State | Implemented | Remaining decision or check |
 |---|---|---|---|
-| 0. Measurement | Core complete | Corrected frame accounting for zero to four ticks, settings and workload reporting, fixed-input runs, CPU spans and GPU pass timings | Repeat across biomes, bosses, long sessions and hardware |
+| 0. Measurement | Core complete | Corrected frame accounting for zero to four ticks, settings and workload reporting, fixed-input runs, CPU spans, GPU timings and boss presence checks | Repeat long sessions on other hardware and cover more boss phases |
 | 1. Projectile routing | Partial | Six views share ordered projectile indices | Measure residual scans and interpolation costs in specialized forms |
-| 2. Native preparation | Targeted | C++ prepares ordinary pulse instances and accelerates Seeker selection and turning | Mixed packs retain their fallback. Require a whole-frame gain before expanding native rendering |
-| 3. Attack forms | Partial | Skipped redundant submissions and reused VFX overlap lookup data | Compare bulk uploads with per-instance writes at real pool occupancy |
-| 4. Transparency | Partial | Skip zero-opacity coverage, select atlas regions in the vertex shader and measure particle emission separately | Isolate trails, impacts and glow. Check visual parity and frame tails before changing layers |
+| 2. Native preparation | Targeted | C++ prepares ordinary pulses, packed Seeker transforms and dense attack-form buffers. It also accelerates Seeker selection and turning | Mixed pulse packs retain their fallback. Measure the value of more native work in real fights |
+| 3. Attack forms | Targeted | Active pools manage their own visibility. Busy pools use one native upload, small pools update changed rows and unchanged pools skip writes | Verify break-even occupancy on other renderers |
+| 4. Transparency | Partial | Skip transparent coverage, select atlas regions in the vertex shader and profile particle emission, pack flight and impacts | The masks include multiple effects. Check individual materials, glow and layer overlap before changing density |
 | 5. Actors | Partial | Reused packed columns, skipped unused anchor work and removed hidden forecast construction from body cues | Profile residual animation and variant work. Preserve distinct silhouettes, tint and timing |
 | 6. Damage and modifiers | Targeted | Repeated ring queries use a transient index. Fire membership stayed packed after the lookup comparison | Profile nested damage in heavy fights before considering native processing |
 | 7. Events | Shared reads implemented | Consumers at the same cursor share a read-only slice until invalidated | Measure residual copying before any broader redesign |
-| 8. Inactive work | Partial | Added guards for unchanged and inactive views | Trace remaining callbacks through fades, room changes and wake-up |
-| 9. Timing | Partial | Retained the dimming fix and latched interpolation, with additional sync and placement guards | Check irregular cadence and catch-up on first and last frames of specialized shots |
+| 8. Inactive work | Partial | Seeker, Glaive and Scatter frame callbacks sleep when empty. The attack canvas stops visiting unused pools | Check remaining callbacks through fades and room changes |
+| 9. Timing | Partial | Seeker and Glaive interpolation uses the preceding tick after catch-up. Tests exercise one, two and four ticks and a return to one | Check irregular cadence with moving cameras, special trails and beam forms |
 | 10. Duplication | Deferred | Identified identical imported boss textures | Check residency, clean import, references and exports before changing generated assets |
 
-The 60 FPS floor remains open. Prioritize scene processing and draw submission in the stacked Seeker fight. [Suppressing particle emission](PROGRESS.md#particle-emission-check) reduced GPU time without raising FPS on this PC.
+The 60 FPS floor remains open. The [scene and rendering pass](PROGRESS.md#scene-and-rendering-pass) covers the four follow-up priorities. [Suppressing particle emission](PROGRESS.md#particle-emission-check) reduced GPU time without raising FPS on this PC.

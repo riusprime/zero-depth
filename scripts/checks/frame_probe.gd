@@ -336,6 +336,7 @@ func _setup_scenario() -> void:
 
 
 func _begin_measure(now: int) -> void:
+	_t_proc = 0  # The previous biome's last sample predates room setup and warm-up.
 	_phase = &"measure"
 	_t0 = now
 	_next_sample_us = now

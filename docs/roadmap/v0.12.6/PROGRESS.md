@@ -2,7 +2,7 @@
 
 ## Where we are
 
-Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16) and the [latest fixed fights](#body-cues-and-actor-updates).
+Local performance work based on 86a17426. PR #14 covers the previous patch. See the [Astra checklist](PLAN.md#astra-checklist-as-of-2026-12-16) and the [latest comparisons](#scene-and-rendering-pass).
 
 ## Measurement notes
 
@@ -163,3 +163,97 @@ Repeated the fixed 60-enemy Seeker fight with `--gpu-profile` before `-s` and `-
 | Suppress particle emission | 25.237 | 28.880 | 39.6 | 8.830 | 1.47 | 3.28 |
 
 This diagnostic keeps the particle nodes and turns off emission each frame, which adds CPU work of its own. The GPU savings did not translate into a measurable frame-rate gain here. Keep the existing effects. Investigate scene processing and draw submission before reducing any visual detail. GPU-limited hardware may respond differently.
+
+## Scene and rendering pass
+
+All gameplay comparisons below use the same local setup, fixed 60 Hz simulation and one rendered frame per tick. The game reports a 2560×1421 window. They compare the working tree against `3c42ed0f`. This pass changes presentation and probes only. No damage, spawn, cap, density or flight-time changes.
+
+### Submission and native preparation
+
+The `--process --proc-census --spans` diagnostic showed the attack-form view taking 2.229 ms per frame, including its shared VFX drawers. The profiler manually visits processing scripts and can call sleeping scripts too. Its timings help rank callbacks, and its overall frame time includes that overhead. The follow-up reduced the Seeker callback from 288 to 27 µs and its sync from 632 to 460 µs under this instrumentation. The attack-form callback stayed close to baseline at 2.205 ms. The second diagnostic captured frame 426 for inspection. Darts, impact effects and ground warnings were visible. That single frame cannot verify animation continuity. The ordinary frame comparison uses `--breakdown` without `--process`.
+
+- The canvas only visits pools that were drawn last frame or receive an instance now. It clears an expired pool once. These pools already manage their own visibility, so EmptyDrawCull skips them.
+- A pool with at least 64 instances in the preceding frame packs changed transforms and HDR colors in C++ and submits one full MultiMesh buffer. A smaller pool only writes changed rows. After a bulk upload, hidden rows must be rewritten before reuse.
+- C++ prepares held Seeker transforms as one ordered batch. GDScript retains effect admission and fallback, checks for reclaimed effects, skips hidden round motes and avoids repeating placement with an unchanged camera. The Seeker, Glaive and Scatter frame callbacks sleep while empty. Seeker and Glaive view slots now reset interpolation on reuse and use the preceding tick when catching up.
+- The extension remains optional for both presentation paths. The two Windows native builds compiled. The new tests cover the buffer layout including HDR, shrink and reuse, idle and wake transitions, zero velocity, effect reclamation and catch-up at two and four ticks.
+
+The headless `pulse_probe.gd` measured 60 changing frames per mode after six warm-up frames for each occupancy of a 384-instance pool. Times include begin, add and finish. These timings exclude GPU costs and the first switch to a dense pool.
+
+| Changing rows | Direct median / P95 µs | Bulk median / P95 µs |
+|---:|---:|---:|
+| 1 | 1 / 2 | 4 / 4 |
+| 8 | 6 / 7 | 7 / 7 |
+| 16 | 11 / 11 | 10 / 10 |
+| 32 | 22 / 22 | 16 / 24 |
+| 64 | 40 / 41 | 29 / 29 |
+| 128 | 79 / 80 | 54 / 55 |
+| 384 | 244 / 253 | 155 / 158 |
+
+### Effect isolation
+
+The fixed Starfall Seeker command with `--gpu-profile` and `--perf-log` was run normally and with two diagnostic flags, one launch each. All three reached the same tick 790 and state hash. These earlier captures predate the final interpolation and idle changes.
+
+| Flag | Pack roots affected | Sampled mean draw calls | Transparent pass ms | Opaque pass ms | Mean frame ms |
+|---|---:|---:|---:|---:|---:|
+| None | 0 | 1054 | 3.29 | 3.17 | 24.715 |
+| `--ab=hide_pack_flight` | 49 | 969 | 3.38 | 3.33 | 26.023 |
+| `--ab=hide_pack_hits` | 64 | 1020 | 3.61 | 3.58 | 26.152 |
+
+The first mask suppresses projectile, trail and bolt geometry. The second covers impact, hit and explosion geometry. Both keep pack animation, lights and admission. GPU cost varied even in the opaque pass. The masks also add CPU work and draw counts are sampled once per wall-clock second. The results do not support removing these effects. A prototype that changed geometry layers caused a renderer crash at shutdown and was discarded. The final masks use renderer visibility and both completed without that crash.
+
+### Transparent sprite experiment
+
+A shader prototype discarded pixels after texture sampling when the atlas alpha or dissolve multiplier was exactly zero. In a separate render-only check, 64 sparks, 64 smoke sprites and 64 blast sprites overlapped on a fixed grid. The six runs alternated baseline, prototype, prototype, baseline, baseline, prototype within one process. Each block measured 100 frames after 50 warm-up frames. All six 2560×1421 captures matched byte for byte. Baseline median GPU times were 1.930, 1.933 and 1.931 ms. The prototype took 1.937, 1.940 and 1.941 ms. The difference is tiny and showed no gain. The prototype was removed. Existing atlas selection and zero-alpha vertex culling remain.
+
+### Fixed fights across biomes
+
+The four mixed rooms use the same 42-enemy Playground roster and Twin L3, Split L3, Rapid Fire L1. Boss rooms use Twin L1 and one boss. All six-second captures follow two seconds of warm-up. The 60-enemy Starfall comparison uses the stacked Seeker command above with three seconds of warm-up and ten seconds measured. All numbers are wall-clock times.
+
+This first comparison included the experimental fragment discard on the candidate side. See the follow-up below for the retained version.
+
+| Fight | Mean ms before → after | P95 ms before → after | Avg FPS before → after | Updated frames over 16.67 ms |
+|---|---:|---:|---:|---:|
+| Starfall, Seekers | 24.948 → 25.174 | 28.866 → 29.177 | 40.1 → 39.7 | 600/600 |
+| Frozen Shore, mixed | 13.475 → 14.327 | 16.585 → 18.087 | 74.2 → 69.8 | 64/360 |
+| Red Canyon, mixed | 13.439 → 14.177 | 16.423 → 17.743 | 74.4 → 70.5 | 47/360 |
+| Night Rocks, mixed | 13.349 → 14.078 | 16.573 → 17.584 | 74.9 → 71.0 | 41/360 |
+| Ruins, mixed | 13.342 → 14.355 | 16.355 → 17.625 | 75.0 → 69.7 | 56/360 |
+| Frozen Shore, Brood Mother | 7.119 → 8.101 | 8.751 → 10.054 | 140.5 → 123.4 | 0/360 |
+| Red Canyon, Brood Mother | 8.125 → 7.446 | 10.449 → 9.112 | 123.1 → 134.3 | 0/360 |
+| Ruins, Gatekeeper | 7.168 → 7.665 | 7.859 → 8.698 | 139.5 → 130.5 | 0/360 |
+
+**Whole-frame target missed.** Mean Seeker sync fell from 661 to 457 µs with 35.02 mean and 47 peak shots. Seeker GPU time rose from 11.097 to 12.024 ms and frame P99 rose from 33.241 to 34.963 ms. All four mixed rooms also ran slower, including the first room with no repeated callbacks. Frozen Shore had higher measured CPU cost even in unchanged simulation code and GPU time rose from 7.258 to 7.949 ms. One pair of separate launches per fight cannot isolate a cause.
+
+The same simulation hash was verified on each side. The tick 490 hashes start with `aacd569b8910` for the four mixed fights, `a4ad45ae623d` for Brood Mother, and `c05d236ca55e` for Gatekeeper. Starfall matched the earlier tick 790 hash. Boss presence was 360/360 frames in each room. Biome comparisons change the Playground setting while retaining the same encounter. They do not measure campaign progression, full boss phases or a soak.
+
+The initial multi-biome probe attempted to register the same node listener again after its first room. Treat those subsequent baseline rows as diagnostic. The updated probe registers global hooks once, resets boss placement per room, includes the boss in filenames, counts presence, and rejects an empty boss capture. The updated runs had no duplicate signal errors.
+
+Reproduce with the same Godot flags as the 42-enemy command above, dropping `--gpu-profile` and `--perf-log`. Use `--secs=6 --warm=2` and replace the enemies, biome, kinds and cards with one row below.
+
+```sh
+--biome=frozen_shore,red_canyon,night_rocks,ruins --enemies=42 --cards=gun_twin:3,split_shot:3,gun_rapid_fire:1
+--biome=frozen_shore,red_canyon --boss=0 --cards=gun_twin:1
+--biome=ruins --boss=2 --cards=gun_twin:1
+```
+
+The focused GUT run passed 323 tests across 37 scripts with 37,488 assertions and no GUT orphans. Two orphaned nodes in the draw culling tests were fixed. Godot reported 261 ObjectDB instances and one resource at shutdown. The rendered probes still report cleanup errors at exit. Formatting and lint passed for the 16 changed GDScript files.
+
+### Retained code with the corrected probe
+
+The final comparison used the same probe from `e9f48e79`, the original sprite shader, and the same Windows extension on both sides. The previous presentation scripts from `3c42ed0f` ignore the two added C++ writers. The new presentation ran first and the previous code ran second, reversing the earlier order. All five pairs matched on the full simulation hash, mean and peak player shots and measured frame count.
+
+| Fight | Mean ms before → after | P95 ms before → after | P99 ms before → after | Avg FPS before → after | Frames over 16.67 ms before → after |
+|---|---:|---:|---:|---:|---:|
+| Starfall Seekers | 25.152 → 24.665 | 28.536 → 28.414 | 31.141 → 31.115 | 39.8 → 40.5 | 600 → 600 |
+| Frozen Shore | 14.093 → 13.791 | 17.574 → 17.135 | 18.570 → 18.239 | 71.0 → 72.5 | 37 → 33 |
+| Red Canyon | 14.157 → 14.115 | 17.428 → 18.385 | 18.627 → 22.490 | 70.6 → 70.8 | 38 → 49 |
+| Night Rocks | 14.459 → 14.123 | 17.636 → 17.796 | 20.150 → 20.479 | 69.2 → 70.8 | 48 → 43 |
+| Ruins | 14.014 → 13.954 | 17.293 → 16.964 | 18.692 → 18.182 | 71.4 → 71.7 | 34 → 32 |
+
+In Starfall, average scene processing fell from 15.771 to 15.229 ms and Seeker sync fell from 655 to 450 µs. GPU time also fell from 11.938 to 11.513 ms. Both runs had 35.02 mean and 47 peak player shots. The 1% low went from 25.6 to 26.3 FPS. The change to P99 was negligible. No frame met the 16.67 ms budget.
+
+The four mixed rooms averaged slightly faster in this reversed comparison. Their GPU times also fell. The gain is small relative to the variation between launches. Red Canyon and Night Rocks had worse P99 in this pair. A further repeat with the retained presentation measured 72.9 FPS and 18.554 ms P99 in Frozen Shore, then 71.8 FPS and 18.000 ms P99 in Red Canyon. Both hashes matched. The Red Canyon spike did not repeat. Do not infer a consistent frame-rate gain from these samples.
+
+For that last repeat, the probe also reset the scene timer at the beginning of each measurement. Previously the first CPU span of a subsequent room included the transition from the previous one. Disregard the earlier multi-room `frame.scene_process` means after the first room. The independent whole-frame timer was already reset. The corrected span covered 359 of 360 frames in each room and averaged 9.355 and 9.408 ms respectively.
+
+The largest remaining shortfall is the 60-enemy Seeker fight. Measure the engine's scene update, animated effects and render submission separately in a longer capture. The measured savings in the Seeker callback and native writer are too small to close that gap alone.
