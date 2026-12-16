@@ -25,8 +25,7 @@ extends SceneTree
 ##   low_hp           v0.10.5 W3-O6: the hero held at 20 % HP (god mode keeps them alive), so the low-HP screen-edge
 ##                    warning (LowHpVignette) and the HP bar's red pulse stay on: the border's cost against a run
 ##                    without the flag
-##   planar_floor     NOT AVAILABLE: every biome's ground is world-triplanar (StageView._ground_material) and there
-##                    is no planar path to switch to; the report says whether the floor is triplanar.
+##   planar_floor     NOT AVAILABLE: textured kit ground already uses world XZ projection.
 ## The scenario: PlaygroundScenario's fixed room (seed 4404), 20 live enemies topped up each second at 7-12 m round the
 ## hero (the hero can't die), Glaive + Ring + Split Shot + Ember Core + Storm Core at level 3, the right mouse held,
 ## the aim sweeping a circle, the hero strafing left/right/up/down in 2 s legs.
@@ -115,7 +114,7 @@ var _out: PackedStringArray = []
 var _saved_atlas := 4096
 var _saved_filter := 4
 var _saved_density := "high"
-var _floor_triplanar := "unknown"
+var _floor_projection := "unknown"
 var _sha := "nosha"
 var _api: PlaygroundApi
 var _bd := false  # --breakdown
@@ -327,7 +326,7 @@ func _setup_scenario() -> void:
 		_spans.setup(self, _main, _ab)
 	if _fx:
 		_lights.setup(self)
-	_floor_triplanar = _triplanar_state()
+	_floor_projection = _ground_projection()
 	_top_up()
 	_t0 = Time.get_ticks_usec()
 	_phase = &"warm"
@@ -483,14 +482,11 @@ func _apply_ab() -> void:
 				_main.view.attack_forms.vfx.pack_fx = null
 
 
-func _triplanar_state() -> String:
-	var m: StandardMaterial3D = _main.view.stage._ground_material()
+func _ground_projection() -> String:
+	var m := _main.view.stage._ground_material()
 	if m == null:
 		return "the stage builds no kit ground material"
-	return (
-		"kit ground uv1_triplanar=%s uv1_world_triplanar=%s"
-		% [m.uv1_triplanar, m.uv1_world_triplanar]
-	)
+	return "kit ground world XZ, %s repeats/m" % m.get_shader_parameter(&"repeats_per_metre")
 
 
 func _finish_biome() -> void:
@@ -563,9 +559,7 @@ func _finish_biome() -> void:
 	if _spans.fixed_run:
 		var w := _main.driver.world
 		lines.append("fixed-run tick=%d hash=%s" % [w.tick, w.state_hash()])
-	lines.append(
-		"floor: " + _floor_triplanar + " (no planar path exists: planar_floor NOT AVAILABLE)"
-	)
+	lines.append("floor: " + _floor_projection)
 	lines.append("flags: " + _ab_status())
 	lines.append("enemy_shadows: " + ViewPrefs.enemy_shadows)  # v0.10.5 PA
 	lines.append(_vat_line())  # v0.10.5 W3-V1
