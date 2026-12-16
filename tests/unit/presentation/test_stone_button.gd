@@ -50,3 +50,28 @@ func test_the_rows_and_where_the_focus_starts() -> void:
 	assert_eq(s.get_viewport().gui_get_focus_owner().name, &"Continue", "a save: Continue first")
 	assert_not_null(m.find_child("Logo", true, false), "the logo is over the column")
 	assert_not_null(m.backdrop.texture, "the owner's picture is behind")
+
+
+func test_title_motion_and_reduced_motion_cover_every_layer() -> void:
+	var previous := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = false
+	var menu := MainMenu.new("v")
+	add_child_autofree(menu)
+	menu.set_process(false)
+	var logo := menu.box.get_node("Logo") as TextureRect
+	var sparks := menu.backdrop.get_node("Sparks") as MultiMeshInstance2D
+	var layers := [menu.backdrop.material, logo.material, sparks.material]
+	menu._process(0.5)
+	for layer: ShaderMaterial in layers:
+		assert_eq(layer.get_shader_parameter("phase"), 0.5)
+	menu.focus_first()
+	menu._process(0.05)
+	assert_gt(float((logo.material as ShaderMaterial).get_shader_parameter("focus")), 0.0)
+	ViewPrefs.reduced_motion = true
+	menu._process(1.0)
+	(menu.box.get_node("Options") as Button).grab_focus()
+	menu._process(3.0)
+	for layer: ShaderMaterial in layers:
+		assert_eq(layer.get_shader_parameter("phase"), 0.0)
+	assert_eq((logo.material as ShaderMaterial).get_shader_parameter("focus"), 0.0)
+	ViewPrefs.reduced_motion = previous
