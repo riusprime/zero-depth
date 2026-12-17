@@ -200,7 +200,7 @@ static func read(w: World) -> Dictionary:
 	var gun := PlayerBuild.has_gun(w) and not PlayerBuild.has_blade(w)
 	var incoming := _card(w, w.swap_code, 1) if BuildSlots.swapping(w) else {}
 	return {
-		"weapon": &"gun" if gun else &"blade",
+		"weapon": w.get("hero_id") if w.get("hero_id") else (&"gun" if gun else &"blade"),
 		"slots": slots(w),
 		"cards": out,
 		"cuts": cuts,
@@ -223,6 +223,11 @@ static func _card(w: World, code: int, level: int) -> Dictionary:
 		"name_key": info["name_key"],
 		"type": info["type"],
 		"level": level,
+		"character": info.get("character", false),
+		"base_max": info.get("base_max", 1),
+		"over_step": info.get("over_step", 0),
+		"personal_payload": info.get("personal_payload", false),
+		"copyable": info.get("copyable", false),
 		"trigger": trigger_of(w, code),
 		"wand": bool(info.get("wand", false)),  # A wand card (it has a level, 1–5)
 		"max_level": int(info.get("max_level", 1)),  # v0.9.5 CLV
@@ -320,6 +325,8 @@ static func describe(wand: Dictionary) -> Array[Dictionary]:
 			(segments[segments.size() - 1] as Array).append({"key": c["name_key"], "args": []})
 	var lines: Array[Dictionary] = []
 	var base := &"WAND_READ_BOLT" if gun else &"WAND_READ_SLASH"
+	if wand.get("weapon") in [&"summoner", &"engineer"]:
+		base = StringName("BUILD_" + String(wand.weapon).to_upper())
 	lines.append({"key": &"WAND_READ_FIRE", "args": [_spell(base, segments[0])]})
 	var small := &"WAND_READ_SMALL_BOLT" if gun else &"WAND_READ_SMALL_SLASH"
 	for k in triggers.size():

@@ -472,6 +472,7 @@ func _setup_views(palette: Dictionary) -> void:
 	actors.grounds.append(forge_slag)  # The hero stands on a slab's plinth, not inside it
 	add_child(BossKeyLight.new())
 	add_child(kit)
+	utility.dash_trail.actors = actors
 	add_child(utility)
 	add_child(rig)
 	add_child(pickups)

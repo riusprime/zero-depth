@@ -48,7 +48,8 @@ static func build(
 	map: FloorParams = null,
 	overrun: OverrunTable = null,
 	lockdown_first: LockdownTable = null,
-	defer_nav: bool = false
+	defer_nav: bool = false,
+	world_script: GDScript = World
 ) -> World:
 	var params := map
 	var sized := FloorShape.sized(run)  # The run's floor size (none in the 3-floor shape)
@@ -70,7 +71,7 @@ static func build(
 		Routes.place_deep_gate(layout)
 	if run != null and run.is_last_floor():  # The Loop device beside the Ascension portal
 		Ascension.place_loop_device(layout)
-	var w := World.new(seed_value, player, layout.start_pos)
+	var w: World = world_script.new(seed_value, player, layout.start_pos)
 	if defer_nav:  # Built once the floor is laid out (World.build_nav)
 		w.defer_nav()
 	w.solids.on = Solids.rules_on(run)  # The props that look solid are solid

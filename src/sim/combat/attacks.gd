@@ -1029,24 +1029,59 @@ static func on_projectile_hit(w: World, i: int, pi: int, at: Vector2) -> void:
 	var spec := projectile_spec(w, pi)
 	if spec == null:
 		return
-	var hooks := spec.hooks_on(AttackSpec.Trigger.ON_HIT)
-	if w.actors.dead[i] == 1:
-		hooks.append_array(spec.hooks_on(AttackSpec.Trigger.ON_KILL))
-	if w.last_hit_crit:  # The wand's On Crit (Damage.hit set it for this projectile's hit)
-		hooks.append_array(spec.hooks_on(AttackSpec.Trigger.ON_CRIT))
+	var hooks := _landed_hooks(w, i, spec)
 	if hooks.is_empty():
 		return
 	var root := w.projectiles.root_id[pi]
-	for k in hooks:
-		if k.every > 0:
-			w.chain_count += 1  # once per landed bolt, however many counted hooks
-			break
 	var p := w.projectiles
 	var ang := Kin.angle_of(Vector2(p.vel_x[pi], p.vel_y[pi]))  # A hook's slash, split, way
 	var ctx := AttackContext.make(at, ang, p.damage[pi], root, p.tags[pi], &"")
 	ctx.depth = spec.depth
 	ctx.proc_pct = maxi(1, 100 >> spec.depth)
 	_second_of(w, pi, ctx)  # v0.8.0 MR
+	_run_contact_hooks(w, i, hooks, at, ctx)
+
+
+## A spirit or machine makes contact directly. Keep the bolt's status, slow,
+## crit, kill and every-N hooks without simulating a second projectile.
+static func weapon_contact(
+	w: World, i: int, origin: Vector2, damage: int, root: int, tags: int, secondary := false
+) -> int:
+	var spec := Modifiers.bolt(w)
+	var at := w.actors.pos(i)
+	var dir := Kin.angle_of(at - origin) if at != origin else w.aim_angle
+	var ctx := AttackContext.make(at, dir, damage, root, tags, &"")
+	if secondary:
+		ctx.secondary = true
+		ctx.proc_pct = 50
+		ctx.repeat = true
+	var previous := w.hit_spec
+	w.hit_spec = spec
+	var got := _hit(w, i, ctx, origin, at)
+	w.hit_spec = previous
+	if got > 0:
+		ItemProcs.apply_bolt_slow(w, i, spec, root)
+		_run_contact_hooks(w, i, _landed_hooks(w, i, spec), at, ctx)
+	return got
+
+
+static func _landed_hooks(w: World, i: int, spec: AttackSpec) -> Array[AttackHook]:
+	var hooks := spec.hooks_on(AttackSpec.Trigger.ON_HIT)
+	if w.actors.dead[i] == 1:
+		hooks.append_array(spec.hooks_on(AttackSpec.Trigger.ON_KILL))
+	if w.last_hit_crit:  # The wand's On Crit (Damage.hit set it for this projectile's hit)
+		hooks.append_array(spec.hooks_on(AttackSpec.Trigger.ON_CRIT))
+	return hooks
+
+
+static func _run_contact_hooks(
+	w: World, i: int, hooks: Array[AttackHook], at: Vector2, ctx: AttackContext
+) -> void:
+	var root := ctx.root
+	for k in hooks:
+		if k.every > 0:
+			w.chain_count += 1  # once per landed bolt, however many counted hooks
+			break
 	for k in hooks:
 		if k.every > 0 and (w.chain_count % k.every != 0 or w.chain_root == root):
 			continue

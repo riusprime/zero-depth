@@ -3641,7 +3641,22 @@ static func wand_swap_picks(leave: int, at: int) -> PackedInt32Array:
 ## their arguments, and "numbers" (shots, damage, period_ticks, per_second_x10, area_mm). It compiles the wand with the
 ## sim's own compiler and writes nothing (EI-07).
 func wand_forecast(wand_read: Dictionary = {}) -> Dictionary:
+	var hero := hero_status()
+	if not hero.is_empty():
+		var label: StringName = hero.label
+		for card: Dictionary in wand_read.get("cards", []):
+			if card.category == AttackSlots.FORM:
+				label = card.name_key
+		return {
+			"line": {"key": label, "args": []},
+			"numbers_line": {"key": StringName(String(label) + "_DESC"), "args": []},
+		}
 	return WandForecast.of_read(_w, wand_read if not wand_read.is_empty() else Wand.read(_w))
+
+
+## Only character runs have a status row. Practice supplies its own controls.
+func hero_status() -> Dictionary:
+	return _w.call("status") if _w.has_method("status") and _w.get("campaign") else {}
 
 
 ## A forecast's two lines in words (Wand.render; `translate` is the view's tr): [the spell, the numbers].

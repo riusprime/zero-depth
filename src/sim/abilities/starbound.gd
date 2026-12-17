@@ -283,19 +283,26 @@ static func _elite(w: World, i: int) -> bool:
 
 ## B3, Attacks.launch: root weapon attack `spec` launched with `ctx` (depth 0, not a repeat nor a back copy) repeats.
 static func echo_cast(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
+	var reps := echo_repeats(w, w.launch_count)
+	if reps > 0:
+		ModifierRuntime.queue_again(w, spec, ctx, reps, ECHO_DELAY_TICKS)
+
+
+## Direct-contact weapons record their own paths, but use the same roll,
+## stacking, Supernova multiplier and cap as the weapon launch queue.
+static func echo_repeats(w: World, sequence: int) -> int:
 	var n := stacks(w, ECHO_CAST)
 	var t := table(w, ECHO_CAST)
 	if n <= 0 or t == null:
-		return
+		return 0
 	var total := t.amount * n
 	var reps := mini(total / 1000, t.cap)
 	var rest := total % 1000
 	if reps < t.cap and rest > 0:
-		var stream := "%s:%d:%d" % [STREAM_ECHO, w.tick, w.launch_count]
+		var stream := "%s:%d:%d" % [STREAM_ECHO, w.tick, sequence]
 		if RngStream.derive(w.seed_value, stream).range_int(0, 999) < rest:
 			reps += 1
-	if reps > 0:
-		ModifierRuntime.queue_again(w, spec, ctx, reps, ECHO_DELAY_TICKS)
+	return reps
 
 
 ## W3-P10k (B3; the class doc of ShotCap: shots past it merge and keep the damage): an Echo Cast repeat with no shot
