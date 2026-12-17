@@ -2,16 +2,16 @@
   "generator": "scripts/audio/generate_sfx.py",
   "generator_version": 6,
   "format": "wav mono 44100 Hz 16-bit",
-  "licence": "Zero Depth mixes with CC0 sources by Kenney, artisticdude and TinyWorlds (scripts/audio/foley/README.md). Boss door opening and impact supplied by Rius.",
+  "licence": "Zero Depth mixes with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem and Assetsmith (scripts/audio/foley/README.md). Boss door opening and impact supplied by Rius.",
   "sounds": [
     {
       "id": "bolt_fire",
       "kind": "sfx",
       "path": "assets/audio/sfx/bolt_fire.wav",
-      "sha256": "f09be424399ed9fe7686df5801a164d69bbdfc6e39e4e05358bd468cc550e052",
+      "sha256": "748d33b00eff21c20202f2acdba4c96f81458e3763d97e3fc6b886aae882f56f",
       "seconds": 0.194,
-      "peak_dbfs": -3.47,
-      "rms_dbfs": -15.58,
+      "peak_dbfs": -1.94,
+      "rms_dbfs": -15.82,
       "loop": false
     },
     {
@@ -19,9 +19,9 @@
       "kind": "take",
       "cue_id": "bolt_fire",
       "path": "assets/audio/takes/bolt_fire_2.wav",
-      "sha256": "8af63ba2b32b74d2890d9ebfbb3a3bd39ff0278c26a1f29ee5f623b10c0013bf",
+      "sha256": "3d46e231d587a9740c3512b4b8476931e12dd60092d7e50943f7321b4421e598",
       "seconds": 0.194,
-      "peak_dbfs": -3.73,
+      "peak_dbfs": -1.11,
       "rms_dbfs": -15.52,
       "loop": false
     },
@@ -30,20 +30,20 @@
       "kind": "take",
       "cue_id": "bolt_fire",
       "path": "assets/audio/takes/bolt_fire_3.wav",
-      "sha256": "e62ea707dfbedc8a68ac38cd5696fe18eb03e0e8d28a0695daa30cde3e7c499a",
+      "sha256": "3db20cdb33dd27a18ccf083282fc2c0d30695c26a5b22c620d4d0acc7820d702",
       "seconds": 0.194,
-      "peak_dbfs": -4.15,
-      "rms_dbfs": -16.08,
+      "peak_dbfs": -1.47,
+      "rms_dbfs": -15.53,
       "loop": false
     },
     {
       "id": "bolt_hit",
       "kind": "sfx",
       "path": "assets/audio/sfx/bolt_hit.wav",
-      "sha256": "59a1526fcbcf5dc9ff14a4631d9a660a6ac73385e11acb41b94a558e151bad02",
-      "seconds": 0.115,
-      "peak_dbfs": -1.94,
-      "rms_dbfs": -15.03,
+      "sha256": "29f81cc38cddfc028ac5df79c040b3c25772891a0e6cdec8269d4efeb605d0a1",
+      "seconds": 0.142,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -15.57,
       "loop": false
     },
     {
@@ -51,10 +51,10 @@
       "kind": "take",
       "cue_id": "bolt_hit",
       "path": "assets/audio/takes/bolt_hit_2.wav",
-      "sha256": "fde1b2a1ab3b260bf3bea8325af3818e4c7acf969eeac3e4d4a07ad7677c89ff",
-      "seconds": 0.115,
-      "peak_dbfs": -4.8,
-      "rms_dbfs": -15.21,
+      "sha256": "ec870c3ff53ae9c5f39c1395c8129b84ade53e9ff88020799456042e1062a049",
+      "seconds": 0.142,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -15.54,
       "loop": false
     },
     {
@@ -62,10 +62,10 @@
       "kind": "take",
       "cue_id": "bolt_hit",
       "path": "assets/audio/takes/bolt_hit_3.wav",
-      "sha256": "877250ad291ec8b5efa64a42d8982f5e37e39a4740f3628f76edc4f69ac8bc83",
-      "seconds": 0.115,
-      "peak_dbfs": -5.21,
-      "rms_dbfs": -15.36,
+      "sha256": "07f767f30b885a63ef386f29a561e80a7f9677f88a752f079e2090658cea58e8",
+      "seconds": 0.142,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -15.59,
       "loop": false
     },
     {

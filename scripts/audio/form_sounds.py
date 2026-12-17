@@ -7,7 +7,7 @@ RATE = 44100
 # Lengths in seconds. A quick volley needs air between strokes, a heavy
 # release gets a longer tail. All of these have three distinct takes.
 DURATIONS = {
-    "bolt_fire": .194, "bolt_hit": .115, "laser_fire": .79, "laser_hit": .25,
+    "bolt_fire": .194, "bolt_hit": .142, "laser_fire": .79, "laser_hit": .25,
     "void_hum": .915, "void_hit": .276, "lance_release": .67, "lance_hit": .26,
     "rune_burst": .79, "rune_hit": .272, "glaive_throw": .49, "glaive_hit": .148,
     "seekers_fire": .213, "seekers_hit": .13, "wave_fire": .687, "wave_hit": .245,
@@ -104,34 +104,24 @@ def ray(m, gain, length, pitch=1., at=0):
 
 
 def orb(m, impact=False):
-    """A small pressure swell opens into a moving band of plasma.
-    At contact it diffuses into a much shorter puff of charged air."""
-    t = np.arange(len(m.x)) / RATE
-    u = t * (1., 1.058, .946)[m.take]
-    tau = 2*np.pi
+    """A passing missile trails a pitched, slowly dispersing resonance."""
+    t = np.arange(len(m.x))/RATE
     if impact:
-        # Spread the charge at contact without a second bass transient.
-        m.rush(1., 0, .107, 1140, 360, .14)
-        m.rush(.6, 0, .086, 440, 1480, .19)
-        m.air(.48, .002, .089, 500, 3000, .006)
-        phase = tau*np.cumsum(410 + 205*np.exp(-25*u))/RATE
-        fizz = np.sin(phase) + .58*np.sin(1.13*phase) + .31*np.sin(1.89*phase)
-        m.put(fizz*np.exp(-34*u), .21, 0, .009, .032)
+        m.bloom("spellMist", .34, 1.15, 0, .137)
+        m.rush(.61, 0, .132, 1250, 2470, .28)
+        m.air(.33, 0, .129, 800, 2840, .018)
+        m.x *= (1-np.exp(-(t/.01)**2))*np.exp(-13*t)
         return
-
-    # A high, airy leading edge flows into the lower, rotating core.
-    glide = .5 + .5*np.tanh((u-.054)/.035)
-    hz = 347 + 408*(1-glide) + 124*np.exp(-78*u)
-    phase = tau*np.cumsum(hz)/RATE * (1., 1.035, .96)[m.take]
-    env = np.exp(-14*np.maximum(0, u-.029))
-    arc = np.sin(phase + .36*np.sin(1.94*phase + 2.2*glide))
-    halo = np.sin(phase*1.042 + 2*glide) + .58*np.sin(phase*1.97)
-    m.put((arc + .45*halo)*env, .29, 0, .012, .057)
-    m.put(np.sin(.5*phase)*env, .35, .005, .026, .067)
-    m.rush(.56, 0, .065, 755, 2230, .26)
-    m.rush(1.24, .004, .173, 2060, 330, .14)
-    m.rush(.78, .008, .162, 690, 157, .30)
-    m.air(.49, .003, .127, 450, 3350, .007)
+    # Take the moving air from three different projectile passes. A
+    # rising glissando crosses the rush, then disperses above it.
+    start = (.282, .516, 1.102)[m.take]
+    m.play("magicMissiles", .74, 1.01, 0, 360, 5210, start, .202)
+    m.bloom("spellMist", .29, 1.18, 0, .19)
+    m.rush(.32, 0, .178, 990, 3940, .34)
+    m.x *= (1-np.exp(-(t/.019)**2))*np.exp(-14*np.maximum(t-.068, 0))
+    p = 2*np.pi*(1., 1.024, .97)[m.take]*(1220*t - 29*(1-np.exp(-23*t)))
+    halo = np.sin(p) + .43*np.sin(1.055*p) + .34*np.sin(1.97*p)
+    m.put(halo*np.exp(-10*t), .173, .003, .026, .089)
 
 
 def release(m, cue):

@@ -430,5 +430,21 @@
     "source": "https://kenney.nl/assets/rpg-audio",
     "original": "audio/rpg-audio/metalLatch.ogg",
     "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708"
+  },
+  "magicMissiles": {
+    "pack": "freesound-249817",
+    "source": "https://freesound.org/people/spookymodem/sounds/249817/",
+    "original": "https://cdn.freesound.org/previews/249/249817_3756348-lq.ogg",
+    "sha256": "aec9b9a6e9bfc545cb824d0ef19547ab23a4f76c71a596f8c99675c9c7662ed2",
+    "author": "spookymodem",
+    "licence": "CC0-1.0"
+  },
+  "spellMist": {
+    "pack": "freesound-876167",
+    "source": "https://freesound.org/people/Assetsmith/sounds/876167/",
+    "original": "https://cdn.freesound.org/previews/876/876167_19429311-lq.ogg",
+    "sha256": "87b2eb5ac911ce1cd01c4f487da8a025b31b6d63127d2012c297e67958f81d58",
+    "author": "Assetsmith",
+    "licence": "CC0-1.0"
   }
 }

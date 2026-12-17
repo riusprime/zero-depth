@@ -130,7 +130,7 @@ class Mix:
             self.play(name, gain * (1 - at) ** 1.5, self.r.uniform(.49, 1.38),
                       start + duration * at, 210, 6800, length=self.r.uniform(.03, .112))
 
-    def finish(self, wet):
+    def finish(self, wet, *, saturate=True):
         # Diffuse stone-room reflections. The entire result costs one runtime voice.
         dry = band(self.x, 44, 11800)
         n = frames(min(.68, len(dry) / RATE * .83))
@@ -141,7 +141,8 @@ class Mix:
         room = convolve(dry, ir)
         mix = level(dry + wet * room)
         # Soft shoulder for short transients. Fade all cut tails at the file edge.
-        mix = np.tanh(mix * 1.42)
+        if saturate:
+            mix = np.tanh(mix * 1.42)
         # Zero-phase filtering can smear a transient back to the first sample.
         # Taper after all filtering so a new voice always starts from silence.
         attack = frames(.00085)
@@ -437,6 +438,8 @@ def render(cue, rng, take=0):
     if cue in form_sounds.DURATIONS:
         m = Mix(rng, form_sounds.DURATIONS[cue], take)
         form_sounds.release(m, cue)
+        if cue in ("bolt_fire", "bolt_hit"):
+            return m.finish(.22, saturate=False)
         return m.finish(.27 if cue in ("laser_fire", "rune_burst", "lance_release") else .13)
     if cue in TELLS:
         m = Mix(rng, TELLS[cue], take)
