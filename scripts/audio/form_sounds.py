@@ -111,30 +111,30 @@ def orb(m, impact=False):
     tau = 2*np.pi
     # A fast pitch fall gives the front of the pulse a solid, rounded kick.
     root = 129 if impact else 91
-    phase = tau*(root*u + 1.66*(1-np.exp(-152*u)))
+    phase = tau*(root*u + 1.22*(1-np.exp(-126*u)))
     body = np.sin(phase) + .4*np.sin(2*phase) + .18*np.sin(3*phase)
-    m.put(body*np.exp(-25*u), 1.29, .002, .0013, .019)
+    m.put(body*np.exp(-25*u), 1.21, .002, .003, .019)
 
     if impact:
-        hz = 740 + 1220*np.exp(-74*u)
+        hz = 556 + 785*np.exp(-72*u)
     else:
-        hz = 305 + 1460*np.exp(-45*u) + 303*np.exp(-14*u)
+        hz = 265 + 860*np.exp(-44*u) + 230*np.exp(-14*u)
     p = tau*np.cumsum(hz)/RATE * (1., 1.074, .925)[m.take]
-    bend = .5 + 1.36*np.exp(-39*u)
+    bend = .23 + .77*np.exp(-39*u)
     core = np.sin(p + bend*np.sin(2.04*p))
     rim = np.sin(1.04*p + .42*np.sin(3.1*p))
-    arc = (core + .56*rim + .36*np.sin(.51*p))*np.exp((-43 if impact else -16)*u)
-    m.put(arc, .54 if impact else .81, 0, .001, .026)
+    arc = (core + .35*rim + .36*np.sin(.51*p))*np.exp((-43 if impact else -16)*u)
+    m.put(arc, .26 if impact else .48, 0, .003, .026)
     if impact:
         m.play(("punchheavy0", "punchheavy1", "punchmedium1"), .58, .92, .002, hi=1500)
-        sparks(m, 1.12, 8, .054)
-        m.air(.67, .004, .092, 480, 3900, .002)
-        m.rush(.53, .001, .096, 3800, 560, .08)
+        sparks(m, .43, 4, .037)
+        m.air(.41, .004, .092, 480, 2450, .002)
+        m.rush(.32, .001, .096, 2250, 560, .08)
     else:
-        sparks(m, .92, 7, .049)
+        sparks(m, .36, 4, .037)
         m.air(.79, .002, .108, 188, 1800, .003)
-        m.rush(.61, 0, .134, 3100, 386, .12)
-        m.put(rim*np.exp(-19*u), .46, .018, .006, .029)
+        m.rush(.47, 0, .128, 1910, 386, .12)
+        m.put(rim*np.exp(-19*u), .24, .018, .006, .029)
 
 
 def release(m, cue):

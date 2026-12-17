@@ -177,77 +177,36 @@ func test_a_glaive_disc_without_a_pack_is_as_before() -> void:
 	assert_eq(view.ring_hold.count(), 0)
 
 
-func test_a_wave_wears_the_pack_crest_and_a_held_ripple_wash() -> void:
+func test_a_wave_uses_one_pooled_surface_and_pack_spray() -> void:
 	var view: WaveView = add_child_autofree(WaveView.new())
 	view.pack_fx = _fx
 	var w := W.world(&"gun", [&"gun_wave"])
 	var r := WorldReader.new(w)
+	var sheet := view._crests[0]
+	var mesh := sheet.mesh
+	var mat := sheet.material_override as ShaderMaterial
 	W.run(w, 1, 0, W.S)
 	view.sync(r)
-	assert_true(view.crest_packed)
-	var crest := view.get(&"_crests")[0] as MeshInstance3D
-	var mat := crest.material_override as ShaderMaterial
-	assert_true(mat.shader.resource_path.ends_with("transparent.gdshader"), "the pack's shader")
-	assert_eq(mat.get_shader_parameter(&"primary_color"), view._form.edge.lightened(0.3))
-	var sheet: PackedVector3Array = (crest.mesh as ArrayMesh).surface_get_arrays(0)[
-		Mesh.ARRAY_VERTEX
-	]
-	var one: PackedVector3Array = WaveView.crest_mesh().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	assert_eq(
-		sheet.size(),
-		one.size() * 2,
-		"v0.10.5 W3-O8: the pack crest is two-sided (it culls back faces)"
-	)
-	assert_eq(_live(&"vx7_wave_wash").size(), 1, "the wash is the held ripple")
-	assert_false((view.get(&"_washes")[0] as MeshInstance3D).visible, "the flat wash hides")
-	W.run(w, 200, 0, 0)
-	view.sync(r)
-	assert_eq(view.waves, 0)
-	assert_eq(_live(&"vx7_wave_wash").size(), 0, "gone with the wave")
-
-
-func test_a_wave_without_a_pack_keeps_the_shader_crest_and_flat_wash() -> void:
-	var view: WaveView = add_child_autofree(WaveView.new())
-	var w := W.world(&"gun", [&"gun_wave"])
-	W.run(w, 1, 0, W.S)
-	view.sync(WorldReader.new(w))
-	assert_false(view.crest_packed)
-	assert_true((view.get(&"_washes")[0] as MeshInstance3D).visible)
-
-
-## The owner's pick for the Wave ("Pack wave + spray"): the pack's magic wave held as foam along the crest (more pieces
-## for a wider band, reaching both edges of the hit band), the crest sheet still spanning the band under it, a spray at
-## its foot and sparks at both ends; gone with the wave.
-func test_a_wave_holds_the_pack_wave_along_its_crest_with_spray_and_sparks() -> void:
-	var view: WaveView = add_child_autofree(WaveView.new())
-	view.pack_fx = _fx
-	var w := W.world(&"gun", [&"gun_wave"])
-	var r := WorldReader.new(w)
-	W.run(w, 1, 0, W.S)
+	var opening := sheet.transform.basis.z.length()
 	for k in 24:
-		view.sync(r)
 		W.run(w, 1, 0, 0)
-	var half: float = view.widths[0] * 0.5
-	var pieces := clampi(ceili(half / WavePackFx.SEG_HALF_M - 0.001), 1, WavePackFx.SEGS_MAX)
-	assert_eq(_live(&"vx7_wave_crest").size(), pieces, "the pack wave spans the crest")
-	var sheet := view.get(&"_crests")[0] as MeshInstance3D
-	assert_true(sheet.visible, "the sheet stays the body")
-	assert_almost_eq(
-		sheet.transform.basis.z.length(), half, 0.001, "edge to edge across the hit band"
-	)
-	var across_axis := sheet.transform.basis.z.normalized()
-	var edge := 0.0
-	for n: Node3D in _live(&"vx7_wave_crest"):
-		var reach := n.transform.basis.z.length() * WavePackFx.TUBE_R
-		edge = maxf(
-			edge, absf((n.transform.origin - sheet.transform.origin).dot(across_axis)) + reach
-		)
-	assert_almost_eq(edge, half, 0.05, "the foam reaches the band's edge")
-	assert_gt(view.pack_look.sprays, 0, "a spray at its foot")
-	assert_gt(view.pack_look.sparks, 1, "sparks at its ends")
+		view.sync(r)
+	assert_true(sheet.visible)
+	assert_same(sheet.mesh, mesh)
+	assert_same(view._crests[1].mesh, mesh)
+	assert_same(view._crests[1].material_override, mat)
+	assert_eq(mat.get_shader_parameter(&"edge"), view._form.edge)
+	var half := view.widths[0] * 0.5
+	assert_lt(opening, half)
+	assert_almost_eq(sheet.transform.basis.z.length(), half, 0.001)
+	assert_eq(_live(&"vx7_wave_crest").size(), 0, "no tiled scenes")
+	assert_eq(_live(&"vx7_wave_wash").size(), 0, "wake belongs to the same surface")
+	assert_gt(view.pack_look.sprays, 0)
+	assert_gt(view.pack_look.sparks, 1)
 	W.run(w, 200, 0, 0)
 	view.sync(r)
-	assert_eq(_live(&"vx7_wave_crest").size(), 0, "gone with the wave")
+	assert_false(sheet.visible)
+	assert_eq(view.waves, 0)
 
 
 func test_a_wave_at_low_effects_or_reduced_motion_holds_its_crest_without_spray_or_sparks() -> void:
@@ -263,9 +222,8 @@ func test_a_wave_at_low_effects_or_reduced_motion_holds_its_crest_without_spray_
 			view.sync(r)
 			W.run(w, 1, 0, 0)
 		ViewPrefs.reduced_motion = false
-		assert_gt(_live(&"vx7_wave_crest").size(), 0, "the crest still shows")
+		assert_true(view._crests[0].visible, "the crest still shows")
 		assert_eq(view.pack_look.sprays + view.pack_look.sparks, 0, "no bursts")
-		view.pack_look.clear()
 
 
 func test_the_waves_bursts_never_push_out_real_hits() -> void:

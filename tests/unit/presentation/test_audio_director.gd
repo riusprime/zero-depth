@@ -54,6 +54,12 @@ func _check_combat_dynamics() -> void:
 	m.note_play(shot, 0.0, 0.2)
 	assert_lt(m.combat_gain(shot, 0.11, 1.0), first - 2.0)
 	assert_eq(m.combat_gain(shot, 0.6, 1.0), first)
+	var orb := _cue(&"bolt_fire", 3, 0.05)
+	orb.takes = 3
+	assert_eq(m.combat_gain(orb, 0.0, 1.0), first)
+	m.note_play(orb, 0.0, 0.15)
+	assert_lt(m.combat_gain(orb, 0.09, 1.0), m.combat_gain(shot, 0.09, 1.0) - 2.0)
+	assert_eq(m.combat_gain(orb, 0.6, 1.0), first)
 	assert_eq(m.combat_gain(_cue(&"boss_telegraph", 1, 0.1), 0.0, 30.0), 0.0)
 
 

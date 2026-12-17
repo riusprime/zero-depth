@@ -43,7 +43,14 @@ func combat_gain(cue: AudioCueDefinition, now: float, distance_m: float) -> floa
 	var gain := far_db * smoothstep(2.5, 16.0, distance_m)
 	if cue.takes > 1 and cue.id != &"hit_taken":
 		var gap := now - float(_last.get(cue.id, -1.0))
-		gain += lerpf(-3.0, 2.5, smoothstep(0.055, 0.32, gap))
+		# Orbs can fire continuously. Keep the first pulse and tuck the
+		# later shots below enemy tells, especially with Rapid Fire.
+		var repeat_db := -3.0
+		if cue.id == &"bolt_fire":
+			repeat_db = -6.0
+		elif cue.id == &"bolt_hit":
+			repeat_db = -4.5
+		gain += lerpf(repeat_db, 2.5, smoothstep(0.055, 0.32, gap))
 	return gain
 
 
