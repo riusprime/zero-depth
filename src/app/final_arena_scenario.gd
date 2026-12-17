@@ -26,7 +26,8 @@ static func build(
 	bosses: Array[BossTable],
 	finals: Array[BossTable],
 	approach: bool = false,
-	heart: bool = false
+	heart: bool = false,
+	world_script: GDScript = World
 ) -> World:
 	var seed_value := final_seed(run)
 	var layout := (
@@ -36,7 +37,7 @@ static func build(
 	)
 	if approach and heart:  # The hidden room under the throne (FloorPlan sets up its pieces, HeartRoom)
 		FinalArena.add_heart_room(layout)
-	var w := World.new(seed_value, player, layout.start_pos)
+	var w: World = world_script.new(seed_value, player, layout.start_pos)
 	w.set_walls(layout.walls)
 	w.floor_layout = layout
 	w.set_enemy_tables(enemies)

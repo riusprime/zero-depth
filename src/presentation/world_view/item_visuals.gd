@@ -37,7 +37,8 @@ var _sig := ""
 var _last_echo := -1
 var _last_shock := -1
 var _fx: Array = []
-var _was_dashing := false
+var _dash_arc := DashTrail.slip_mesh()
+var _last_pos := Vector2.ZERO
 var _burning := {}
 
 
@@ -68,7 +69,7 @@ func sync(reader: WorldReader) -> void:
 	var dashing := reader.is_dashing()
 	if dashing and reader.has_item_kind(WorldReader.ITEM_KINETIC_DASH):
 		_afterimage(reader.player_pos(), ItemLooks.color(WorldReader.ITEM_KINETIC_DASH))
-	_was_dashing = dashing
+	_last_pos = reader.player_pos()
 	_sync_burns(reader)
 
 
@@ -175,12 +176,12 @@ func _ring(at: Vector2, radius: float, c: Color) -> void:
 
 func _afterimage(at: Vector2, c: Color) -> void:
 	var n := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.5, 0.9, 0.5)
-	n.mesh = box
-	n.position = SimPlane.to_3d(at, 0.45)
+	n.mesh = _dash_arc
+	n.position = SimPlane.to_3d(at)
+	n.rotation.y = (at - _last_pos).angle()
 	# Over the white dash trail every dash leaves (DashTrail draws at priority -1), so the cyan stays readable.
 	var m := _unshaded(c, 0.5)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.render_priority = 1
 	_add_fx(n, m, 0.0)
 

@@ -61,7 +61,7 @@ static var _asked := {}
 
 ## Card `id`'s icon, or the fallback icon_unknown when it has none.
 static func icon(id: StringName) -> Texture2D:
-	var key := id if id != &"" else UNKNOWN
+	var key: StringName = id if id != &"" else UNKNOWN
 	if _icons.has(key):
 		return _icons[key]
 	var path := ICON_DIR + "icon_%s.png" % key

@@ -60,6 +60,8 @@ const CUFF_COLOR := Color("#666A73")
 var blade: SummonedBlade
 ## Reads the Blade as drawn this frame (between two ticks). Tests step ticks faster than frames and turn it off.
 var interpolated := true
+## Open sleeves show relaxed hands at rest. The Wanderer's poncho hides them.
+var idle_hands: Array[Vector3] = []
 
 var _upper: Array[Node3D] = []
 var _fore: Array[Node3D] = []
@@ -143,9 +145,11 @@ func pose(dt: float, body: Transform3D, lean: Basis, armed: bool) -> void:
 		_out = 0.0 if calm or not armed else move_toward(_out, 0.0, dt * REST_RATE)
 		_settle = 1.0
 	_show_carried(carry)
-	visible = _out > 0.0
-	if not visible:
+	visible = _out > 0.0 or not idle_hands.is_empty()
+	if _out == 0.0:
 		_lift_dir = Vector3.ZERO
+		if visible:
+			_relax(body, 0.0)
 		return
 	var axis := _sword.basis.x
 	var span := axis.length() * blade.length_m()
@@ -173,6 +177,9 @@ func pose(dt: float, body: Transform3D, lean: Basis, armed: bool) -> void:
 	mid.y = 0.0
 	_lift_dir = mid.normalized() if mid.length() > 0.05 else Vector3.ZERO
 	var ease := smoothstep(0.0, 1.0, _out)
+	if not idle_hands.is_empty() and ease < 1.0:
+		_relax(body, ease)
+		return
 	for k in 2:
 		var side := 1.0 if k == 0 else -1.0
 		var shoulder := frame * SHOULDERS[k]
@@ -183,6 +190,23 @@ func pose(dt: float, body: Transform3D, lean: Basis, armed: bool) -> void:
 		_reached[k] = bones[1].distance_to(_grips[k]) < 0.005
 		_upper[k].transform = Transform3D(_along(shoulder, bones[0], pole), shoulder)
 		_fore[k].transform = Transform3D(_along(bones[0], bones[1], pole), bones[0])
+
+
+## Fold the long striking sleeves back under the mantle. At full extension the
+## normal grip solver takes over and restores the original bone transforms.
+func _relax(body: Transform3D, ease: float) -> void:
+	for k in 2:
+		var shoulder := body * SHOULDERS[k]
+		var target := (body * idle_hands[k]).lerp(_grips[k], ease)
+		var pole := body.basis * Vector3(-0.12, -0.1, -0.5 if k == 0 else 0.5)
+		var span := shoulder.distance_to(target)
+		var scale_y := clampf((span + 0.012) / (UPPER_M + FORE_M), 0.34, 1.0)
+		var bones := reach(shoulder, target, UPPER_M * scale_y, FORE_M * scale_y, pole)
+		var size := Basis.from_scale(Vector3(0.69 + 0.31 * ease, scale_y, 0.69 + 0.31 * ease))
+		_upper[k].transform = Transform3D(_along(shoulder, bones[0], pole) * size, shoulder)
+		_fore[k].transform = Transform3D(_along(bones[0], bones[1], pole) * size, bones[0])
+		_hands[k] = bones[1]
+		_reached[k] = false
 
 
 ## The two-bone reach from `from` toward `to` with bones `a` then `b` long, the joint bent toward `pole`:

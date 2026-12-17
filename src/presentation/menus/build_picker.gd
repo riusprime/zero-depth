@@ -1,6 +1,7 @@
 class_name BuildPicker
 extends Control
-## The start screen ("pick at start, have a two card screen with a cool animation of appearing that
+## The portal shows a lineup of live actors. The two-weapon sandbox retains its
+## original screen ("pick at start, have a two card screen with a cool animation of appearing that
 ## shows both"): one BuildCard per BuildDefinition (Blade, then Gun), staggered in (each rises and fades in), under
 ## the title. The last pick has focus.
 ## The title sits on a carved stone plaque with a glowing groove, the cards are
@@ -18,6 +19,7 @@ extends Control
 signal picked(id: StringName)
 signal back_pressed
 
+const Lineup := preload("character_lineup.gd")
 const STAGGER_S := 0.16
 const FIRST_DELAY_S := 0.12
 const TITLE_S := 0.45
@@ -40,7 +42,7 @@ var _backdrop := MenuBackdrop.new()  # From the main menu, so its own scene (W3-
 
 ## `locked`: {build id: condition tr key} for the builds shown padlocked (the Blade); a pick of one does
 ## nothing but flash its padlock. The Playground (a dev tool) passes none.
-func _init(builds: Array, last_id: StringName, locked: Dictionary = {}) -> void:
+func _init(builds: Array, last_id: StringName, locked: Dictionary = {}, outfit: Dictionary = {}) -> void:
 	name = "BuildPicker"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	AstralMenu.apply(self)
@@ -60,7 +62,7 @@ func _init(builds: Array, last_id: StringName, locked: Dictionary = {}) -> void:
 	_plaque.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	col.add_child(_plaque)
 	_title.name = "Title"
-	_title.text = "UI_CHOOSE_BUILD"
+	_title.text = "UI_CHOOSE_CHARACTER" if builds.size() > 2 else "UI_CHOOSE_BUILD"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	AstralUi.title(_title, TITLE_FONT)
@@ -77,17 +79,18 @@ func _init(builds: Array, last_id: StringName, locked: Dictionary = {}) -> void:
 	head.add_child(rule)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 64)
+	row.add_theme_constant_override("separation", 24 if builds.size() > 2 else 64)
 	col.add_child(row)
+	var lineup := Lineup.new(outfit) if builds.size() > 2 else null
 	var k := 0
 	for def: BuildDefinition in builds:
-		var c := BuildCard.new(
-			def.weapon,
-			def.name_key,
-			def.desc_key,
-			def.damage_permille,
-			FIRST_DELAY_S + STAGGER_S * k
-		)
+		var c: BuildCard
+		var lag := FIRST_DELAY_S + STAGGER_S * k
+		if lineup:
+			var kind := 2 if def.id == &"summoner" else (3 if def.id == &"engineer" else int(def.weapon))
+			c = lineup.stand(kind,def,lag,locked.get(def.id, &""))
+		else:
+			c = BuildCard.new(def.weapon, def.name_key, def.desc_key, def.damage_permille, lag)
 		c.name = String(def.id).capitalize()
 		c.taken_permille = def.damage_taken_permille  # v0.8.0 N1
 		var id := def.id
@@ -112,6 +115,8 @@ func _init(builds: Array, last_id: StringName, locked: Dictionary = {}) -> void:
 		c.focus_neighbor_left = c.get_path_to(cards[maxi(0, i - 1)])
 		c.focus_neighbor_right = c.get_path_to(cards[mini(cards.size() - 1, i + 1)])
 		c.focus_neighbor_top = c.get_path_to(c)
+	if lineup:
+		col.add_child(lineup)
 	_hint.text = "BUILD_HINT"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	AstralMenu.body(_hint, AstralMenu.NOTE_SIZE, AstralUi.HINT)
@@ -120,7 +125,15 @@ func _init(builds: Array, last_id: StringName, locked: Dictionary = {}) -> void:
 	_back.name = "Back"
 	_back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_back.pressed.connect(func() -> void: back_pressed.emit())
-	col.add_child(_back)
+	if lineup:
+		var actions := HBoxContainer.new()
+		actions.alignment = BoxContainer.ALIGNMENT_CENTER
+		actions.add_theme_constant_override("separation",24)
+		col.add_child(actions)
+		actions.add_child(_back)
+		actions.add_child(lineup.select)
+	else:
+		col.add_child(_back)
 
 
 func _ready() -> void:

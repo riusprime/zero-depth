@@ -104,7 +104,11 @@ static func time_text(ci: Object, ticks: int) -> String:
 static func lines(ci: Object, profile: ProfileStore) -> PackedStringArray:
 	var loops := PackedStringArray()
 	var times := PackedStringArray()
-	for wp in WEAPONS:
+	var visible_weapons := WEAPONS.duplicate()
+	for id: StringName in [&"summoner", &"engineer"]:
+		if profile.section(SECTION).has(String(id)):
+			visible_weapons.append(id)
+	for wp in visible_weapons:
 		var name: String = ci.tr("BUILD_%s" % String(wp).to_upper())
 		var l := best_loop(profile, wp)
 		loops.append("%s %s" % [name, str(l) if l > 1 else ci.tr("UI_RECORD_NONE")])

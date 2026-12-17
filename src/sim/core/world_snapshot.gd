@@ -156,6 +156,13 @@ const LOADOUT_CLASSES: Array[StringName] = [
 ]
 ## State objects: every script variable is copied.
 const STATE_CLASSES: Array[StringName] = [
+	&"SummonerPack",
+	&"BoundSpirit",
+	&"EngineerRig",
+	&"WorkshopDevice",
+	&"WorkshopParts",
+	&"HeroTactics",
+	&"InputFrame",
 	&"RngStream",
 	&"ActorStore",
 	&"ProjectileStore",
@@ -486,6 +493,8 @@ static func _decode(cur: Variant, v: Variant, where: String) -> Array:
 ## A fresh state object for a class the base didn't hold (an element of an array, such as a wall added in play).
 static func _make(cls: StringName) -> Object:
 	match cls:
+		&"WorkshopDevice":
+			return WorkshopDevice.new()
 		&"Obb":
 			return Obb.new()
 		&"TimedDoor":  # v0.9.0 TD, RA, DX: a base built without its floor's secrets (a lab)

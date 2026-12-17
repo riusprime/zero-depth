@@ -24,6 +24,8 @@ const TEXT_BOX := Rect2(70, 298, 260, 178)
 const WEAPON := {
 	0: {"icon": &"combo_sword", "accent": Color("#B5BDF0"), "frame": 1},
 	1: {"icon": &"pulse_gun", "accent": Color("#D6A878"), "frame": 3},
+	2: {"icon": &"summoner", "accent": Color("#72EFE0"), "frame": 2},
+	3: {"icon": &"engineer", "accent": Color("#FFB86A"), "frame": 4},
 }
 const APPEAR_S := 0.55
 const RISE_PX := 120.0

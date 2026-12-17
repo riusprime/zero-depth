@@ -76,15 +76,14 @@ static func on_bolt_hit(w: World, i: int, pi: int, got: int, at: Vector2) -> voi
 	if w.projectiles.team[pi] != ActorStore.TEAM_PLAYER or got <= 0:
 		return
 	var root := w.projectiles.root_id[pi]
-	_frost(w, i, pi, root)
+	apply_bolt_slow(w, i, Attacks.projectile_spec(w, pi), root)
 	Attacks.on_projectile_hit(w, i, pi, at)
 
 
 ## Frost Core: slow the enemy for slow_ticks (refreshed by each hit, never stacked), when the bolt spec slows.
-static func _frost(w: World, i: int, pi: int, root: int) -> void:
+static func apply_bolt_slow(w: World, i: int, spec: AttackSpec, root: int) -> void:
 	var m := w.item_mods
 	var a := w.actors
-	var spec := Attacks.projectile_spec(w, pi)  # The bolt's own spec
 	if m.slow_ticks <= 0 or a.dead[i] == 1 or spec == null or not spec.has_status(&"slow"):
 		return
 	a.slow_t[i] = m.slow_ticks

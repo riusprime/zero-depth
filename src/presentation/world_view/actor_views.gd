@@ -74,6 +74,7 @@ var enemy_tint := Color(0, 0, 0, 0)
 var bar_chunks: BarChunks
 ## The hero's robe and rune (a Wardrobe.look dictionary; {}: Cream, no rune), set before the hero shows.
 var hero_look := {}
+var hero_rig: GDScript = PlayerAvatar
 ## The camera's view (WorldViewRoot refreshes it each tick): an enemy model animates unless it
 ## is wholly out of the picture (ScreenCull.keeps, past its largest radius + the margin, with hysteresis).
 var cull: ScreenCull
@@ -173,7 +174,9 @@ func sync(reader: WorldReader) -> void:
 		var pos := Vector3(at.x, 0, -at.y) if flat else _grounded(at)
 		if fresh:
 			var t_sp := PerfMarks.start()
-			node = _make_actor(kinds[i], reader.actor_team(i) == 0, reader.actor_radius(i), id)
+			var is_hero := reader.actor_team(i) == 0
+			var duelist := is_hero and DuelistAvatar.wears(reader, hero_look)
+			node = _make_actor(kinds[i], is_hero, reader.actor_radius(i), id, duelist)
 			_actors[id] = node
 			if node.has_meta(&"batched"):  # No node of it in the tree: the batch draws it
 				var heights := Vector2(node.get_meta(&"bar_y"), node.get_meta(&"dazed_y", -1.0))
@@ -774,7 +777,7 @@ func _piece(parent: Node3D, size: Vector3, at: Vector3, c: Color, _team_c: Color
 
 ## Actor `id`'s view (id >= 0 from the sync: a batched kind's is built for the batch, with no disc, ring, dazed ring,
 ## bar or blob node, its root never added to the tree).
-func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3D:
+func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := false) -> Node3D:
 	# A biome variant is drawn with its base's rig and its own colours (VariantLooks).
 	var kind := WorldReader.body_kind(p_kind)
 	var batched := id >= 0 and _batches(p_kind, is_player)
@@ -887,9 +890,9 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3
 		_ when RuinsRocksAvatar.draws(kind):  # The Ruins and Night Rocks signatures, the posts
 			height = RuinsRocksAvatar.attach(root, facing, kind)
 		_ when kind == WorldReader.KIND_PLAYER and is_player:
-			# The hooded wanderer (owner, 2026-10-07): its own node, animated in frame time.
-			height = 1.0
-			var avatar := PlayerAvatar.new()
+			# The taller folded hat needs clearance under the health bar.
+			height = 1.38 if hero_rig != PlayerAvatar else (1.1 if reed else 1.0)
+			var avatar: PlayerAvatar = DuelistAvatar.new() if reed else hero_rig.new()
 			avatar.setup()
 			avatar.set_look(hero_look)  # The Wardrobe's robe and the run's rune
 			root.add_child(avatar)
