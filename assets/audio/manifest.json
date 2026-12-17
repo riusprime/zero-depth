@@ -136,10 +136,10 @@
       "id": "void_hum",
       "kind": "sfx",
       "path": "assets/audio/sfx/void_hum.wav",
-      "sha256": "99d92c501a589125a2852ae99d41bbf1b05f45d666882ddf36df3483716feaa9",
+      "sha256": "bed9f4ffeb264e9824ee8a1136f65afe652893728abdbb5a2daa8f2ca33c2e1a",
       "seconds": 0.915,
-      "peak_dbfs": -6.39,
-      "rms_dbfs": -15.87,
+      "peak_dbfs": -8.32,
+      "rms_dbfs": -16.86,
       "loop": false
     },
     {
@@ -147,10 +147,10 @@
       "kind": "take",
       "cue_id": "void_hum",
       "path": "assets/audio/takes/void_hum_2.wav",
-      "sha256": "0d141aa4206044f58282610fb5f8ba4ae4722857cdf380e9f0d86e8c9dcb9388",
+      "sha256": "6a32f11f43a2b7514f32e1f6550f176578e6bcda182aa15480afb54e209def01",
       "seconds": 0.915,
-      "peak_dbfs": -6.25,
-      "rms_dbfs": -15.64,
+      "peak_dbfs": -8.37,
+      "rms_dbfs": -16.76,
       "loop": false
     },
     {
@@ -158,20 +158,20 @@
       "kind": "take",
       "cue_id": "void_hum",
       "path": "assets/audio/takes/void_hum_3.wav",
-      "sha256": "f1da09248aec77eb3397bc7ab504d2f43a500bc485295605d24369c46c42a10e",
+      "sha256": "91247bad761c5a174068eaa78a7d58a21cfd54a03c38fc68825e454822baf093",
       "seconds": 0.915,
-      "peak_dbfs": -7.08,
-      "rms_dbfs": -15.49,
+      "peak_dbfs": -8.25,
+      "rms_dbfs": -17.02,
       "loop": false
     },
     {
       "id": "void_hit",
       "kind": "sfx",
       "path": "assets/audio/sfx/void_hit.wav",
-      "sha256": "61a59ce732aa7a1d1599a17f1d89d2f94f1c852655b2b32121deadca548ee1a8",
+      "sha256": "ef2f885b3b739c15f806fc94c08e994fe26ca2221f38454ba802efdd2c8c6bbe",
       "seconds": 0.276,
-      "peak_dbfs": -6.43,
-      "rms_dbfs": -17.53,
+      "peak_dbfs": -7.9,
+      "rms_dbfs": -17.2,
       "loop": false
     },
     {
@@ -179,10 +179,10 @@
       "kind": "take",
       "cue_id": "void_hit",
       "path": "assets/audio/takes/void_hit_2.wav",
-      "sha256": "711e78b46bb5caa9f89892810c0a3fdd16edec3f714326444434bdb4cbd491b8",
+      "sha256": "8d194175e416153df2e379e6c2250d068dc3e401712f4f08760c03e550130234",
       "seconds": 0.276,
-      "peak_dbfs": -5.85,
-      "rms_dbfs": -16.96,
+      "peak_dbfs": -7.89,
+      "rms_dbfs": -17.2,
       "loop": false
     },
     {
@@ -190,10 +190,10 @@
       "kind": "take",
       "cue_id": "void_hit",
       "path": "assets/audio/takes/void_hit_3.wav",
-      "sha256": "4577eb1c0b0c8031584789a36f99c840402d004cb225e92b1e9f13396630447b",
+      "sha256": "e3ca182995368d8083c67ec47211c61dd0578429a33d5d1e3cfa813df0c7e4a6",
       "seconds": 0.276,
-      "peak_dbfs": -6.95,
-      "rms_dbfs": -17.53,
+      "peak_dbfs": -7.94,
+      "rms_dbfs": -17.7,
       "loop": false
     },
     {

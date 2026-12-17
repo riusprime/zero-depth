@@ -47,23 +47,38 @@ def ring(m, gain, hz, length, at, rise=.002):
     m.put(x, gain, at, rise, .024)
 
 
-def gravity(m, gain, seconds, at=0):
-    """Two unstable bass tones drive the same saturating field. The higher
-    partials keep the movement audible when a speaker rolls off the sub."""
+def gravity(m, contact=False):
+    """One continuous pitch arc. The bright leading buzz closes down to a
+    rounded bass vowel, with a shorter version for the pull on a target."""
+    seconds = .269 if contact else .887
     t = np.arange(round(seconds * RATE)) / RATE
-    tau = 2*np.pi
-    root = (52, 48, 55)[m.take]
-    orbit = tau*(6.1*t - 2.45*t*t) + .27*np.sin(tau*2.7*t)
-    phase = tau*root*(t + .036*(1-np.exp(-19*t))) + .45*np.sin(orbit)
-    upper = 2*phase + .63*np.sin(.5*phase) + .36*np.sin(orbit)
-    field = np.sin(phase) + .58*np.sin(upper) + .31*np.sin(phase*3.03 + orbit)
-    grit = np.tanh(2.36*field + .19*np.sin(phase*5.87 + orbit)) + .29*np.sin(upper*2)
-    bed = np.sin(phase*.953) + .47*np.sin(phase*3.99 + .3)
-    # A moving band of upper harmonics makes the pull rougher at its peak.
-    rasp = np.sin(3*phase + (1.7 + .75*np.sin(orbit))*np.sin(2.07*phase))
-    rasp += .46*np.sin(phase*5.91 + 1.4*np.sin(orbit))
-    pulse = .8 + .17*np.sin(orbit) + .07*np.sin(2*orbit)
-    m.put((grit + .49*bed + .41*rasp)*pulse, gain, at, .034, seconds*.59)
+    # Keep the harmonics phase locked as the pitch settles. Vary the length
+    # of the bright opening a little without detuning the bass between casts.
+    u = t * (1., .94, 1.06)[m.take]
+    if contact:
+        hz = 61 + 56*np.exp(-25*u)
+        env = np.exp(-11*u)
+        phase = 2*np.pi*np.cumsum(hz)/RATE
+        body = np.sin(phase) + .41*np.sin(2*phase) + .15*np.sin(3*phase)
+        m.put(body*env, 1., 0, .009, .083)
+        return
+
+    glide = .5 + .5*np.tanh((u-.256)/.068)
+    hz = 58 + (26 + 2.8*np.sin(12*u))*(1-glide)
+    phase = 2*np.pi*np.cumsum(hz)/RATE
+    # A narrow group of upper harmonics imitates the voiced 'z'. Spread
+    # their phases to avoid a hard click once per cycle.
+    buzz = np.zeros_like(t)
+    for k in range(10, 52):
+        focus = np.exp(-.5*((k - (29 - 16*glide))/8)**2)
+        buzz += .053*focus*np.sin(k*phase + k*k*.71 + .42*np.sin(124*t+k))
+    body = np.sin(phase) + .41*np.sin(2*phase) + .21*np.sin(3*phase) + .085*np.sin(4*phase)
+    opening = (.47 + .42*np.sin(np.pi*np.minimum(1, u/.5))) * (1-glide)
+    swell = .22 + .85*glide
+    tail = np.exp(-4.6*np.maximum(0, u-.355))
+    m.rush(.32, 0, .345, 3700, 1350, .36)
+    m.rush(.13, .084, .47, 730, 127, .41)
+    m.put((opening*buzz + swell*body)*tail, 1., 0, .027, .28)
 
 
 def ray(m, gain, length, pitch=1., at=0):
@@ -102,13 +117,7 @@ def release(m, cue):
         sparks(m, .69, 13, .22)
         m.bloom("sword-unsheathe2", .23, .79, .062, .49)
     elif cue == "void_hum":
-        # Suction into a dense, slow-beating field. A short overlap at the
-        # default 600 ms cadence keeps the space between casts alive.
-        gravity(m, .8, .89)
-        m.rush(.53, 0, .166, 132, 715, .77)
-        weight(m, 1.05, 54, .37, .103, .53)
-        m.bloom("shade2", .58, .36, .061, .7)
-        m.rush(.54, .086, .603, 510, 82, .11)
+        gravity(m)
     elif cue == "lance_release":
         # A heavy recoil followed by the air tearing open.
         p(("punchheavy0", "punchheavy1", "woodheavy0"), .8, .66, hi=1800)
@@ -189,9 +198,7 @@ def contact(m, cue):
         weight(m, .91, 118, .145, .007)
         m.rush(.71, .006, .205, 4110, 687, .145)
     elif cue == "void_hit":
-        gravity(m, .61, .243)
-        m.rush(.74, 0, .117, 207, 781, .52)
-        weight(m, 1.2, 78, .222, .037)
+        gravity(m, contact=True)
     elif cue == "lance_hit":
         p(("punchheavy1", "punchheavy0", "bookClose"), .76, .61)
         weight(m, 1., 89, .216)
