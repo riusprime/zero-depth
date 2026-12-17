@@ -103,16 +103,44 @@ def ray(m, gain, length, pitch=1., at=0):
     m.put(beam*np.exp(-6.1*u), gain, at, .0011, .08)
 
 
+def orb(m, impact=False):
+    """The launch has a bass impulse and a short, pitched plasma arc.
+    At contact the arc breaks into a smaller, higher electrical snap."""
+    t = np.arange(len(m.x)) / RATE
+    u = t * (1., 1.064, .931)[m.take]
+    tau = 2*np.pi
+    # A fast pitch fall gives the front of the pulse a solid, rounded kick.
+    root = 129 if impact else 91
+    phase = tau*(root*u + 1.66*(1-np.exp(-152*u)))
+    body = np.sin(phase) + .4*np.sin(2*phase) + .18*np.sin(3*phase)
+    m.put(body*np.exp(-25*u), 1.29, .002, .0013, .019)
+
+    if impact:
+        hz = 740 + 1220*np.exp(-74*u)
+    else:
+        hz = 305 + 1460*np.exp(-45*u) + 303*np.exp(-14*u)
+    p = tau*np.cumsum(hz)/RATE * (1., 1.074, .925)[m.take]
+    bend = .5 + 1.36*np.exp(-39*u)
+    core = np.sin(p + bend*np.sin(2.04*p))
+    rim = np.sin(1.04*p + .42*np.sin(3.1*p))
+    arc = (core + .56*rim + .36*np.sin(.51*p))*np.exp((-43 if impact else -16)*u)
+    m.put(arc, .54 if impact else .81, 0, .001, .026)
+    if impact:
+        m.play(("punchheavy0", "punchheavy1", "punchmedium1"), .58, .92, .002, hi=1500)
+        sparks(m, 1.12, 8, .054)
+        m.air(.67, .004, .092, 480, 3900, .002)
+        m.rush(.53, .001, .096, 3800, 560, .08)
+    else:
+        sparks(m, .92, 7, .049)
+        m.air(.79, .002, .108, 188, 1800, .003)
+        m.rush(.61, 0, .134, 3100, 386, .12)
+        m.put(rim*np.exp(-19*u), .46, .018, .006, .029)
+
+
 def release(m, cue):
     p = m.play
     if cue == "bolt_fire":
-        # A compact, rounded pressure pop and an electric rim.
-        p(("bookClose", "woodmedium1", "chop"), .54, 1.16, hi=4700, length=.062)
-        weight(m, .94, 146, .113, bite=1.5)
-        m.rush(.74, .001, .132, 2480, 330, .105)
-        m.air(.83, .003, .128, 120, 650, .006)
-        sparks(m, .73, 6, .059)
-        ring(m, .32, 492, .113, .008)
+        orb(m)
     elif cue == "laser_fire":
         ray(m, 1.26, .62)
         ray(m, .42, .41, .96, .049)
@@ -192,9 +220,7 @@ def contact(m, cue):
     """Ordinary targets only. Stone, armour and ice keep their material cues."""
     p = m.play
     if cue == "bolt_hit":
-        p(("punchmedium1", "punchmedium0", "punchheavy1"), .74, 1.24, hi=2460)
-        sparks(m, .84, 5, .052)
-        weight(m, .6, 178, .09)
+        orb(m, impact=True)
     elif cue == "laser_hit":
         # Hits land on the discharge tick. Leave the glide clear in the centre.
         m.air(.85, .004, .149, 1760, 7400, .001)
