@@ -8,10 +8,10 @@
       "id": "bolt_fire",
       "kind": "sfx",
       "path": "assets/audio/sfx/bolt_fire.wav",
-      "sha256": "ffca32418fdb0562d8aa7ef647ead811ec36aedce5d6c3d39b9217f180984678",
-      "seconds": 0.151,
-      "peak_dbfs": -5.08,
-      "rms_dbfs": -16.02,
+      "sha256": "f09be424399ed9fe7686df5801a164d69bbdfc6e39e4e05358bd468cc550e052",
+      "seconds": 0.194,
+      "peak_dbfs": -3.47,
+      "rms_dbfs": -15.58,
       "loop": false
     },
     {
@@ -19,10 +19,10 @@
       "kind": "take",
       "cue_id": "bolt_fire",
       "path": "assets/audio/takes/bolt_fire_2.wav",
-      "sha256": "7150e2678a924445b94994700f9389a8d5e281a141e2de3f1dba3fb111ed7fe9",
-      "seconds": 0.151,
-      "peak_dbfs": -4.62,
-      "rms_dbfs": -16.24,
+      "sha256": "8af63ba2b32b74d2890d9ebfbb3a3bd39ff0278c26a1f29ee5f623b10c0013bf",
+      "seconds": 0.194,
+      "peak_dbfs": -3.73,
+      "rms_dbfs": -15.52,
       "loop": false
     },
     {
@@ -30,20 +30,20 @@
       "kind": "take",
       "cue_id": "bolt_fire",
       "path": "assets/audio/takes/bolt_fire_3.wav",
-      "sha256": "9246581532bb51e7d8b8d549e07b326a5f0fb7becbb3a56fef7a93760cb3616f",
-      "seconds": 0.151,
-      "peak_dbfs": -6.01,
-      "rms_dbfs": -15.83,
+      "sha256": "e62ea707dfbedc8a68ac38cd5696fe18eb03e0e8d28a0695daa30cde3e7c499a",
+      "seconds": 0.194,
+      "peak_dbfs": -4.15,
+      "rms_dbfs": -16.08,
       "loop": false
     },
     {
       "id": "bolt_hit",
       "kind": "sfx",
       "path": "assets/audio/sfx/bolt_hit.wav",
-      "sha256": "0f14eec261c83e8b37a6b2bc5e797ae40dd797239cb1384d107f88a2495fadec",
+      "sha256": "59a1526fcbcf5dc9ff14a4631d9a660a6ac73385e11acb41b94a558e151bad02",
       "seconds": 0.115,
-      "peak_dbfs": -4.66,
-      "rms_dbfs": -14.88,
+      "peak_dbfs": -1.94,
+      "rms_dbfs": -15.03,
       "loop": false
     },
     {
@@ -51,10 +51,10 @@
       "kind": "take",
       "cue_id": "bolt_hit",
       "path": "assets/audio/takes/bolt_hit_2.wav",
-      "sha256": "999b8b7797bb53545113b70da0cba39439e7657920328318608795e771563ae7",
+      "sha256": "fde1b2a1ab3b260bf3bea8325af3818e4c7acf969eeac3e4d4a07ad7677c89ff",
       "seconds": 0.115,
-      "peak_dbfs": -4.72,
-      "rms_dbfs": -15.49,
+      "peak_dbfs": -4.8,
+      "rms_dbfs": -15.21,
       "loop": false
     },
     {
@@ -62,10 +62,10 @@
       "kind": "take",
       "cue_id": "bolt_hit",
       "path": "assets/audio/takes/bolt_hit_3.wav",
-      "sha256": "80948c3fe25a41ba2920613af50789daf6a2a7363cb3a301d8c5d8468f77033a",
+      "sha256": "877250ad291ec8b5efa64a42d8982f5e37e39a4740f3628f76edc4f69ac8bc83",
       "seconds": 0.115,
-      "peak_dbfs": -5.49,
-      "rms_dbfs": -15.19,
+      "peak_dbfs": -5.21,
+      "rms_dbfs": -15.36,
       "loop": false
     },
     {
