@@ -570,7 +570,6 @@ func _setup_effects() -> void:
 		layer.drawers.append(canyon_shore_fx.draw_fx)
 		# The hero's own forms draw as hero_drawers, under the hero's effect budget
 		# (HeroFxBudget); the drawers above (enemy fireballs, spikes, boss strikes, props) never are.
-		laser.vfx = layer  # The beam's element accent, the impact's sparks and light
 		layer.hero_drawers.append(laser.draw_fx)
 		bombs.vfx = layer  # The blasts' element bursts
 		layer.hero_drawers.append(bombs.draw_fx)
