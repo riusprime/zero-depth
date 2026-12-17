@@ -15,6 +15,7 @@ const MAX_LIVE_PROJECTILES := 400
 ## ×2 trigger: 4 casts, 3 queued), so a Blade build of triggers queues more than the 64 before (68 measured).
 const MAX_QUEUED := 96
 
+var _required: Dictionary[StringName, StringName] = {}
 var _cards: Array[StringName] = []
 var _m_list: Array[StringName] = []
 
@@ -22,6 +23,10 @@ var _m_list: Array[StringName] = []
 func before_all() -> void:
 	var w := AttackScenario.world(&"blade", [], true, [])
 	for t in w.item_tables:
+		if t.requires_ability >= 0:
+			_required[t.id] = StringName(
+				String(AbilityTable.Kind.keys()[t.requires_ability]).to_lower()
+			)
 		if BuildSlots.is_slot_item(t) and not t.retired:
 			_cards.append(t.id)
 		if t.kind == ItemTable.Kind.MODIFIER and not t.retired and t.rarity != ItemTable.LEGENDARY:
@@ -30,20 +35,15 @@ func before_all() -> void:
 
 
 ## The scenario world holding `cards` (items; an ability merge's ability is granted too) on `weapon`.
-func _world(weapon: StringName, cards: Array, abilities: Array = []) -> World:
-	var need := abilities.duplicate()
-	var base := AttackScenario.world(weapon, [], true, [])
+func _world(weapon: StringName, cards: Array) -> World:
+	var need: Array[StringName] = []
 	for id: StringName in cards:
-		var t := base.item_tables[AttackScenario.item_index(base.item_tables, id)]
-		if t.requires_ability >= 0:
-			var kind := String(AbilityTable.Kind.keys()[t.requires_ability]).to_lower()
-			if not need.has(StringName(kind)):
-				need.append(StringName(kind))
-	var w := AttackScenario.world(weapon, cards, true, need)
-	return w
+		if _required.has(id) and not need.has(_required[id]):
+			need.append(_required[id])
+	return AttackScenario.world(weapon, cards, true, need)
 
 
-func _run(w: World, ticks: int) -> Dictionary:
+func _run(w: World, ticks: int, replay: bool = true) -> Dictionary:
 	var h := StateHasher.new()
 	var seen := 0
 	var max_launches := 0
@@ -55,6 +55,8 @@ func _run(w: World, ticks: int) -> Dictionary:
 			max_launches = maxi(max_launches, w.launch_count)
 		max_projectiles = maxi(max_projectiles, w.projectiles.size())
 		max_queued = maxi(max_queued, w.mx.q_key.size())
+		if not replay:
+			continue
 		for e in w.events_since(seen):
 			seen = e.seq
 			h.add_int(e.kind)
@@ -62,8 +64,8 @@ func _run(w: World, ticks: int) -> Dictionary:
 			h.add_int(e.amount_applied)
 			h.add_string(String(e.effect_id))
 	return {
-		"digest": h.finish_hex(),
-		"hash": w.state_hash(),
+		"digest": h.finish_hex() if replay else "",
+		"hash": w.state_hash() if replay else "",
 		"max_launches": max_launches,
 		"max_projectiles": max_projectiles,
 		"max_queued": max_queued,
@@ -79,7 +81,7 @@ func _check(label: String, r: Dictionary) -> void:
 
 
 func test_every_card_is_a_modifier_and_the_m_list_is_shipped() -> void:
-	assert_eq(_m_list.size(), 11, "v0.10.5 O1: the M-list cards left (was 30, M1–M30)")
+	assert_eq(_m_list.size(), 11, "v0.10.5 O1: the M-list cards left (was 30, M-list)")
 	for id: StringName in _m_list:
 		assert_has(_cards, id, "%s takes a slot" % id)
 
@@ -101,17 +103,17 @@ func test_every_pair_of_cards_runs() -> void:
 				var pair := [_cards[i], _cards[j]]
 				_check(
 					"%s + %s + %s" % [weapon, pair[0], pair[1]],
-					_run(_world(weapon, pair), PAIR_TICKS)
+					_run(_world(weapon, pair), PAIR_TICKS, false)
 				)
 
 
 func test_the_m_list_all_at_once_runs_and_replays() -> void:
 	for weapon: StringName in [&"blade", &"gun"]:
 		var a := _run(_world(weapon, _m_list), SOLO_TICKS)
-		_check("%s + M1–M30" % weapon, a)
+		_check("%s + M-list" % weapon, a)
 		var b := _run(_world(weapon, _m_list), SOLO_TICKS)
 		assert_eq(
-			[b["digest"], b["hash"]], [a["digest"], a["hash"]], "%s + M1–M30: replays" % weapon
+			[b["digest"], b["hash"]], [a["digest"], a["hash"]], "%s + M-list: replays" % weapon
 		)
 
 

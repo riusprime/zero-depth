@@ -218,7 +218,7 @@ func test_the_leap_chain_is_three_leaps_the_last_led_and_wider() -> void:
 	assert_eq(atk.last_lead_ticks, 21, "the last aims 0.35 s ahead")
 	assert_eq(atk.last_radius_bonus_permille, 200, "and lands +20 % wider")
 	assert_eq(atk.windup_ticks, 60, "each leap still winds up 1.0 s")
-	assert_eq(atk.damage, 50, "damage unchanged")
+	assert_eq(atk.damage, 36, "v0.12.5 reduced the chained leaps")
 	assert_eq(_atk(t, &"leap").chain, 1, "the single leap is as it was")
 	assert_eq(_atk(t, &"leap").last_radius_bonus_permille, 0)
 	assert_eq(

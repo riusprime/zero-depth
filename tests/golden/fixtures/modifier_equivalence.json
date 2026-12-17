@@ -1,15 +1,15 @@
 {
   "blade_plain": {
-    "damage": 3915,
-    "digest": "ff1fa3a464cd2d1ca5edd1f51806c637378bbe37dc50f7f1f51beb7980c6f87e",
-    "hits": 182,
-    "kills": 10
+    "damage": 4061,
+    "digest": "242d8e58c26bce12ab914db033a5c1663e5614f7d40a62923c7be8701a8d0523",
+    "hits": 198,
+    "kills": 11
   },
   "blade_wildfire_rider": {
-    "damage": 4132,
-    "digest": "bcd8839cb7d91da7153eefbdc485371c56d2d63d63562d8542abbbb7353e5e65",
-    "hits": 128,
-    "kills": 13
+    "damage": 4160,
+    "digest": "26c461c051f2aaaac384dfc13a27930f7b3880507e020375fb467c038e3248c1",
+    "hits": 140,
+    "kills": 14
   },
   "both_plain": {
     "damage": 3685,

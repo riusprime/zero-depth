@@ -13,7 +13,8 @@ extends GutTest
 ## generator; the ten Blade-only cases still match, unchanged. v0.8.0 RM: blade_all, gun_all and both_all re-recorded on
 ## purpose (they hold Fire + Frost, which now Thermal Break, and the reworked Fracture Bank; the share rounds half up);
 ## the other 19 cases unchanged. v0.10.5 O1 (owner L23): the 17 cases that held a deleted card were removed with their
-## fixture entries (not re-recorded); the five that remain match as before.
+## fixture entries (not re-recorded); the five that remained matched as before.
+## v0.12.5 adds a piercing wave to the Blade finisher. Only the two Blade runs changed.
 
 const FIXTURE := "res://tests/golden/fixtures/modifier_equivalence.json"
 
@@ -30,7 +31,7 @@ func test_the_fixture_has_every_case() -> void:
 		assert_true(_want.has(c[0]), c[0])
 
 
-func test_every_case_matches_the_v0_5_outcome() -> void:
+func test_every_case_matches_its_recorded_outcome() -> void:
 	for c: Array in AttackScenario.CASES:
 		var r := AttackScenario.run(AttackScenario.world(c[1], c[2], c[3], c[4]))
 		var want: Dictionary = _want.get(c[0], {})

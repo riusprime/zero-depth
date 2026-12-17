@@ -11,7 +11,6 @@ extends GutTest
 const LOAD_MS := 180000
 ## The tests' own marker (the game's stays as the test machine's launches left it).
 const MARKER := "user://test_boot_warm_marker.cfg"
-const SLOW_MODELS_MS := 1500
 
 var _marker_was := ""
 
@@ -151,20 +150,21 @@ func test_a_later_launch_lifts_early_and_the_warm_up_goes_on_behind_the_menu() -
 	# A run started while the model job still reads: its load waits behind the cover for it, then the floor goes live.
 	# (Headless, the real job is over in a moment; a slow stand-in takes its place.)
 	ViewWarmup.finish_common()
-	ViewWarmup._common_task = WorkerThreadPool.add_task(_slow_models, true, "test_models")
-	var e := E2e.new(self)
-	e.main = main
+	var release := Semaphore.new()
+	ViewWarmup._common_task = WorkerThreadPool.add_task(
+		_hold_models.bind(release), true, "test_models"
+	)
 	await _press(KEY_ENTER)  # Play: the build screen
 	await _press(KEY_ENTER)  # the Blade (raw frames: E2e.frames would wait the load out)
-	var waited := 0
-	var built_early := false
-	while not ViewWarmup.common_done():
-		built_early = built_early or main.driver != null
-		waited += 1
-		await get_tree().process_frame
-	assert_gt(waited, 0, "the load waited for the model job")
-	assert_false(built_early, "no floor is built while the model job reads")
-	assert_true(main.loads.busy(), "behind the cover")
+	# Pass the normal cover delay while the worker is still held, even on a busy runner.
+	await _frames(CoverLoads.COVER_FRAMES + 1)
+	var held := not ViewWarmup.common_done()
+	release.post()
+	ViewWarmup.finish_common()
+	assert_true(held, "the model job stayed pending until released")
+	assert_true(main.loads.waiting, "the load waited for the model job")
+	assert_null(main.driver, "no floor is built while the model job reads")
+	assert_true(main.loads.cover.shut(), "behind the cover")
 	var all := PackFx.shared_def().ids.size()
 	var under_cover := 0
 	var max_frame := 0
@@ -199,9 +199,11 @@ func _warmed() -> int:
 	return n
 
 
-## The model job's stand-in: reads nothing, takes a while.
-func _slow_models() -> void:
-	OS.delay_msec(SLOW_MODELS_MS)
+## A timeout lets teardown join the worker even if the test aborts before releasing it.
+static func _hold_models(release: Semaphore) -> void:
+	var deadline := Time.get_ticks_msec() + LOAD_MS
+	while not release.try_wait() and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(1)
 
 
 ## A warm-up job held at 0 until the test moves it.

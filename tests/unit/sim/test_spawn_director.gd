@@ -77,17 +77,17 @@ func _packs(spawns: Array) -> Array:
 func test_the_cap_follows_the_formula_per_floor_and_tier() -> void:
 	var t := _table()
 	assert_eq(t.tier_ticks, 1800, "30 s")
-	var base := {1: 14, 2: 22, 3: 30, 4: 40, 5: 50}  # v0.9.0 FV: five floors (was 14, 30, 50)
+	var base := {1: 12, 2: 22, 3: 30, 4: 40, 5: 50}
 	for f in [1, 2, 3, 4, 5]:
 		for tier in 30:
 			assert_eq(
 				t.cap(f, tier), mini(base[f] + 6 * tier, 120), "cap, floor %d tier %d" % [f, tier]
 			)
-	assert_eq(t.cap(1, 0), 14)
+	assert_eq(t.cap(1, 0), 12)
 	assert_eq(t.cap(2, 0), 22)
 	assert_eq(t.cap(3, 0), 30)
 	assert_eq(t.cap(5, 0), 50)
-	assert_eq(t.cap(1, 17), 116)
+	assert_eq(t.cap(1, 17), 114)
 	assert_eq(t.cap(1, 18), 120, "floor 1 reaches the hard cap at tier 18")
 	assert_eq(t.cap(5, 12), 120, "floor 5 at tier 12")
 	assert_eq(t.cap(6, 0), 50, "a floor past the table keeps the last entry")
@@ -156,7 +156,7 @@ func test_packs_follow_the_interval_and_never_exceed_the_cap() -> void:
 	assert_eq(packs[1][0][0], 300, "then one every 2.5 s")
 	assert_eq(packs[2][0][0], 450)
 	for p in packs:
-		assert_between(p.size(), 2, 3, "floor 1 packs are 2-3 strong")
+		assert_between(p.size(), 1, 3, "floor 1 packs are 1-3 strong")
 	# A longer run: the alive count stays under each tier's cap.
 	var w2 := _world(5)
 	var peak := 0
@@ -167,7 +167,7 @@ func test_packs_follow_the_interval_and_never_exceed_the_cap() -> void:
 		assert_lte(alive, t.cap(1, t.tier_at(w2.run_ticks)), "under the cap")
 		if n % 1500 == 0:
 			_kill_all(w2)
-	assert_gt(peak, 14, "the cap grew past tier 0's 14")
+	assert_gt(peak, 12, "the cap grew past tier 0's 12")
 
 
 func test_a_later_tier_spawns_faster() -> void:
@@ -197,11 +197,11 @@ func test_later_floors_send_bigger_packs_and_more_enemies() -> void:
 func test_a_fixed_pack_size_is_a_data_row() -> void:
 	var w := _world()
 	var sizes := w.spawner.packs.duplicate()
-	sizes.fill(6)
+	sizes.fill(5)
 	w.spawner.packs = sizes
 	var packs := _packs(_run(w, 150 * 3))
 	var sizes_seen := packs.map(func(p: Array) -> int: return p.size())
-	assert_eq(sizes_seen, [6, 6, 2], "packs of 6, the third cut to the 2 the cap of 14 leaves")
+	assert_eq(sizes_seen, [5, 5, 2], "the third pack is cut to fit the cap of 12")
 	assert_eq(_run(w, 150).size(), 0, "full: nothing more")
 
 
@@ -263,7 +263,7 @@ func test_hp_and_damage_scale_by_tier() -> void:
 	w.run_ticks = 1800 * 3
 	w.spawn_cd = 1
 	var spawns := _run(w, 5)
-	assert_gte(spawns.size(), 2)
+	assert_between(spawns.size(), 1, 3)
 	var base := w.enemy_table(spawns[0][1]).hp
 	assert_eq(spawns[0][3], (base * 1331 + 500) / 1000, "max HP × 1.331 at tier 3")
 	assert_eq(spawns[0][5], 1158, "damage × 1.158 at tier 3")
@@ -310,7 +310,7 @@ func test_kills_are_counted() -> void:
 	var r := WorldReader.new(w)
 	_run(w, 320)
 	var alive := WaveDirector.enemies_alive(w)
-	assert_between(alive, 4, 6, "two packs of 2-3")
+	assert_between(alive, 2, 6, "two packs of 1-3")
 	_kill_all(w)
 	CombatLab.idle(w, 20)
 	assert_eq(r.kills(), alive)

@@ -69,7 +69,7 @@ func _angle_diff(a: int, b: int) -> int:
 func test_the_brood_mothers_phase_script_and_hp() -> void:
 	var w := BossLab.world()
 	var t := w.boss_tables[BossLab.table_index(w, &"brood_mother")]
-	assert_eq(t.hp, 2000, "1600 in v0.7.0, x1.25")
+	assert_eq(t.hp, 1760, "v0.12.5 shorter fights")
 	assert_eq(_ids(t, 0), [&"egg_storm", &"web_spiral", &"leap", &"burrow", &"brood"])
 	assert_eq(_ids(t, 1), [&"egg_storm_5", &"web_spiral", &"leap_chain", &"burrow", &"brood_4"])
 	# v0.8.0 BS1 (owner O5, S3): the fast Web Spiral trimmed; phase 3 opens with five eggs that burst.
@@ -345,7 +345,7 @@ func test_the_burrows_eruption_tracks_you_locks_and_erupts_in_a_ring() -> void:
 func test_the_hive_lens_phase_script_and_hp() -> void:
 	var w := BossLab.world()
 	var t := w.boss_tables[BossLab.table_index(w, &"hive_lens")]
-	assert_eq(t.hp, 2063, "1650 in v0.7.0, x1.25 (2062.5 rounded up)")
+	assert_eq(t.hp, 1815, "v0.12.5 shorter fights")
 	var p0 := _ids(t, 0)
 	# v0.8.0 BS2 (owner O5, S4): the Gaze takes the Glare Ring's place (trimmed).
 	for id: StringName in [&"prism_spiral", &"petal_bloom", &"gaze", &"focus_beam"]:

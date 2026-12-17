@@ -97,14 +97,14 @@ static func world(weapon: StringName) -> World:
 ## The AttackScenario fight on `weapon` holding the cards `ids` (items or ability ids), the wand in exactly that
 ## order (anything else the build holds, an ability merge's parent, after them).
 static func fight(weapon: StringName, ids: Array, heat: bool = true) -> World:
-	var base := AttackScenario.world(weapon, [], heat, [])
+	var catalog := tables()
 	var items: Array = []
 	var abilities: Array = []
 	for id: StringName in ids:
-		var k := AttackScenario.item_index(base.item_tables, id)
+		var k := AttackScenario.item_index(catalog, id)
 		if k >= 0:
 			items.append(id)
-			var t := base.item_tables[k]
+			var t := catalog[k]
 			if t.requires_ability >= 0:
 				var kind := StringName(
 					String(AbilityTable.Kind.keys()[t.requires_ability]).to_lower()

@@ -150,7 +150,7 @@ static func start(w: World, i: int, kind: int, phase: int) -> int:
 	var body := body_of(w, i, k)
 	if body < 0:
 		return PASSED
-	if not idle(w, body):
+	if not idle(w, body) or BossLava.closes_escape(w, body, k):
 		return NOT_YET
 	BossAi.start_attack(w, body, k)
 	return STARTED

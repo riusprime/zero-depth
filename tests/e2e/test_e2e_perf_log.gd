@@ -19,7 +19,11 @@ func test_a_logged_run_with_an_f9_mark() -> void:
 	main.perf = PerfRecorder.attach(main, true, "user://perf_e2e_%d/" % Time.get_ticks_usec())
 	var r := main.perf
 	await e.start_from_menu()
-	await e.frames(180)  # three seconds of the run
+	# Fixed FPS advances sim time independently of the recorder's wall clock.
+	# Let any hub census finish, then request a fresh run sample.
+	await e.frames(60)
+	r._next_sample_us = 0
+	await e.frames(120)
 	await e.tap(KEY_F9)
 	await e.frames(30)
 	assert_eq(r.marks, 1, "F9 marked the moment")

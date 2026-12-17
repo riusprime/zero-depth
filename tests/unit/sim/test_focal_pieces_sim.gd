@@ -1,30 +1,26 @@
 extends GutTest
-## The hall's centrepieces in the sim. Starfall's great monolith stands on the blocker it always had: its seeded hall
-## floor has the same walls and plays to the same state as before the centrepieces came. The Ruins and Night Rocks
-## grand arch stands at its own size on two leg blockers (RoomPurposePiece.legs) in place of the one 3 x 1 m blocker:
-## their floors' walls and play are measured anew, and the opening between the legs is floor the hero walks through
-## and the enemies' path flood passes.
-
+## v0.12.5 removed obstructions from boss rooms. Pin the new whole-floor walls and play for
+## each hall biome, then check the arch geometry and traversal independently.
 const TICKS := 300
 ## Per biome: [run seed (its second floor lays a hall), sha256 of its walls' keys, state hash after TICKS of FightBot].
 const FLOORS := {
 	&"ruins":
 	[
 		5,
-		"4224f1193745fe1785980743d513505fa343f46c0a7ad9725456500d7b358353",
-		"ac50d672650c211009f21eabb442b54b0a3be3c0b80efda7d460e6337790cfd8"
+		"241138a5179c56c0dbb371c8680e68e9c57523c1cfd9633b193c0c4930f776be",
+		"33db5c5eebe12690c9a233d0d8e4f513e2141f2a4d4a89ee5366e1667aba37ed"
 	],
 	&"starfall":
 	[
 		1,
-		"368b8cc8d44871bc7301afcb63b635766341730b473b1c70054feeeb6f1b854e",
-		"67f9b366b6d818070570f7595fd7f26a5aeb73af0d93059b07519901eea077a3"
+		"c0d383c877a822c09ee45201690a60f5f28caa3d617b6da3a1ec179e054632b3",
+		"787f20f72e6edcc97a37f7a952a3650027c389938289556aaa350054c57c92a0"
 	],
 	&"night_rocks":
 	[
 		1,
-		"cbef6308c179832773e58e2dc49a21416c5a3f08912b1dc9ba711f7f53e8e153",
-		"a13a2f5774c5badbfab8dcd8fbdb7206ac84285461977cab7102e3538fe822fb"
+		"49c07b82e3b57f5f16e58adb54fe55a81c835f64de17f69448d85152ac2a923d",
+		"899ac54116d3c27a8b4fe959bf447979baaebaa20a67af8dd31140df8e337901"
 	],
 }
 ## The arch's legs as the hall's palette lays them (scripts/content/room_purposes.gd FOCAL_ARCH): each leg's

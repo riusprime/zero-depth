@@ -2,25 +2,27 @@
 # Steps and the step each goes live in: docs/roadmap/v0.0.1/PLAN.md Step 3.
 name: Verify
 
-# Owner, 2026-10-08: "why would be doing the same thing 3 times after it already turned green once". GitHub tests
-# only the PR into main (its merge result is what lands on main), plus a manual "Run workflow" button.
-# Owner, 2026-10-13 (the full run "takes a lot of time"): this is the one full suite of a version (CLAUDE.md "Testing
-# before a push"), run as parallel shards (scripts/ci/gut_shard.sh); the job named `verify` passes only when every
-# shard and every check passed and the shards' passing tests reach tests/MIN_TEST_COUNT.
+# Run every test file on the PR merge result. Manual runs exercise extended seed sweeps.
 on:
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
 
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   GODOT_VERSION: "4.7.2"
-  # v0.11.1 Step 4 (owner L8): the full suite runs every seed loop at its full 1,000 (tests/support/seeds.gd)
-  ZD_FULL_SEEDS: "1"
+  # Use the same seed budget as local verification. Manual Verify runs all 1,000.
+  ZD_FULL_SEEDS: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
 
 jobs:
   # v0.11.1 Step 9: lint runs first, so a format error stops the run before any shard starts. The assets are
-  # imported once here and cached; the checks job and the six shards restore them instead of importing cold.
+  # imported once here and cached; the checks job and the test shards restore them instead of importing cold.
   prepare:
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +31,10 @@ jobs:
         run: grep -q 'version="9.7.1"' addons/gut/plugin.cfg
 
       - name: Every test file is in exactly one shard
-        run: bash scripts/ci/gut_shard.sh --check
+        id: plan
+        run: |
+          bash scripts/ci/gut_shard.sh --check
+          echo "shards=$(bash scripts/ci/gut_shard.sh --matrix)" >> "$GITHUB_OUTPUT"
 
       - name: Lint and format
         run: |
@@ -84,7 +89,9 @@ jobs:
           pip install -r native/requirements.txt
           bash scripts/ci/native_lib.sh all
 
-      - name: Import (fails on import errors; twice, the first registers the library)
+      # A fresh native build already registered the library and checked both imports.
+      - name: Import with cached native library
+        if: steps.native-bin.outputs.cache-hit == 'true'
         run: |
           mkdir -p build
           godot --headless --path . --editor --import --quit > build/import_1.log 2>&1 || true
@@ -183,7 +190,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [ sim_a, sim_b, sim_c, e2e, presentation, rest ]
+        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
 

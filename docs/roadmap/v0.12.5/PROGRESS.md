@@ -4,14 +4,12 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 
 ## Where we are
 (The lead keeps this block current at every push. Updated 2026-12-16.)
-- **New session: read [`docs/HANDOVER.md`](../../HANDOVER.md) first.** It says how we work, what v0.12.5 changed and what
-  is pending.
-- The owner's first playtest (P0–P27, `PLAYTEST1_FEEDBACK.md`) is built: steps 31–47 and their follow-ups. The only
-  working copy is the owner's folder, branch `claude/v0125`, pushed to GitHub as a backup with no PR.
-- Seams on `65d1fd1a`: 765/766 passing, 1 pending NOT MET carried from step 29, exit 0. Step 45e came after: its e2e
-  passes; the seams are NOT YET RUN on it, by the owner's decision (2026-12-16): the PR's full suite covers it.
-- Next: the second playtest's sheet, the owner's playtest, the release text for steps 31–47, then the PR when
-  the owner says so.
+- [PR #14](https://github.com/riusprime/zero-depth/pull/14) brings the playable build into v0.12.5.
+  The performance and presentation work originally tracked under [v0.12.6](../v0.12.6/PROGRESS.md)
+  ships here, including floor transitions, boss rooms, music and attack audio through `8a84a387`.
+- [The first test cleanup](PERFORMANCE_REVIEW.md) is included. The CI audit below supersedes its
+  recommendation on shards and seeds. See the PR for the latest Linux results.
+- The second playtest sheet and release text for steps 31 to 47 remain separate follow-ups.
 
 ## Done
 | Step | Outcome | SHA |
@@ -262,3 +260,24 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
   old code (the title never lifts) and passes 4/4 on the new, three runs in a row; its later-launch test failed in two
   earlier runs (HANDOVER §5). `test_e2e_boss_hints`, never finished in step 35, passes 1/1. Both native libraries
   rebuilt. Every other worktree but the VFX lab's removed. Handover written.
+- 2026-12-16 (local changes on `86a17426`): [performance review and test cleanup](PERFORMANCE_REVIEW.md).
+  Godot 4.7.2 headless at fixed 60 fps, isolated profiles. Modifier smoke 11/11, all 15 wand helper consumers
+  161/161, boot splash 4/4 twice, exit 0 throughout. The original boot file also passed 4/4 but reported 732
+  leaked objects and one resource in use on exit. Both edited runs reported 729 and one. The shutdown issue
+  remains open. Format and lint passed on the five edited scripts. Full suite on these local changes NOT YET RUN.
+
+### PR verification and test cleanup, 2026-12-17
+
+- [Verify 49739174912](https://github.com/riusprime/zero-depth/actions/runs/49739174912)
+  reported 19 failures across 13 files. The longest test group took 6,965 s, including 3,188 s
+  for boss rhythms. PRs run all files across 13 groups with the same configurable seed limit
+  as local runs (200). Manual Verify keeps the extended 1,000-seed sweeps. The passing minimum,
+  missed-target reports, native fixtures and export checks remain in place.
+- Scheduled Foundry attacks now respect the same hazard separation as ordinary picks. Updated
+  assertions for floor 1, shorter boss fights, chained leaps and the piercing finisher wave.
+  Step 19 changed only the two Blade outcomes in modifier_equivalence.json. Steps 32 and 33
+  changed floor walls and simulation state. All six hall hashes and both Blade outcomes matched
+  between the earlier Linux run and the playable Windows build. The arch traversal tests remain.
+- The input tests walk around solid props, keep within Leap range and press Apply for language
+  changes. The performance test requests a run census without waiting for two wall-clock seconds.
+  All 126 targeted checks passed in two local batches. Godot still reports resources in use on exit.
