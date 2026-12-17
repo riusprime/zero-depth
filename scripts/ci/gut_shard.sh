@@ -8,7 +8,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 export LC_ALL=C
-SHARDS=(sim_a sim_b sim_c sim_d sim_e sim_f sim_g sim_h sim_i e2e_a e2e_b presentation rest)
+SHARDS=(sim_a sim_b sim_c sim_d sim_e sim_f sim_g sim_h sim_i sim_j e2e_a e2e_b presentation rest)
 
 # The workflow consumes this same list after --check proves exact coverage.
 if [[ "${1:-}" == "--matrix" ]]; then
@@ -25,15 +25,16 @@ sim_files() {
 
 files_of() {
 	case "$1" in
-	sim_a) sim_files '[ab]*' | grep -v '/test_boss_beats.gd$' ;;
+	sim_a) sim_files '[ab]*' | grep -v '/test_boss_beats.gd$'; sim_files 'core_theft' ;;
 	sim_b) sim_files 'boss_beats' ;;
-	sim_c) sim_files '[cd]*' ;;
+	sim_c) sim_files '[cd]*' | grep -Ev '/test_(curses|core_theft|collectibles)\.gd$' ;;
 	sim_d) sim_files 'e*' ;;
 	sim_e) sim_files '[f-k]*' ;;
-	sim_f) sim_files '[l-p]*' ;;
+	sim_f) sim_files '[l-p]*' | grep -v '/test_lockdowns.gd$' ;;
 	sim_g) sim_files '[q-s]*' | grep -Ev '/test_(special_room_rules|shrines)\.gd$' ;;
 	sim_h) sim_files 'special_room_rules'; sim_files 'shrines' ;;
-	sim_i) sim_files '[t-z]*' ;;
+	sim_i) sim_files '[t-z]*'; sim_files 'collectibles' ;;
+	sim_j) sim_files 'lockdowns'; sim_files 'curses' ;;
 	e2e_a) find tests/e2e -name 'test_e2e_[a-g]*.gd' ;;
 	e2e_b) find tests/e2e -name 'test_*.gd' ! -name 'test_e2e_[a-g]*.gd' ;;
 	presentation) find tests/unit/presentation -name 'test_*.gd' ;;

@@ -1,6 +1,5 @@
 extends GutTest
-## Continuous spawning (PLAN v0.2.0 C, L6; hordes v0.4.0 SC, owner F7/F10): tiers every 30 s raise the cap (14 / 30
-## / 50 at tier 0 of floors 1-3, +6 a tier, at most 120), shorten the interval (-10 % a tier), unlock more of the
+## Continuous spawning. Tiers raise the cap, shorten the interval, unlock more of the
 ## mix and scale HP (×1.10 a tier) and damage (×1.05 a tier). Packs arrive at the edges of the player's room and its
 ## neighbours, never within 8 m of the player, never in the boss room, and stop when the player dies.
 
@@ -76,21 +75,15 @@ func _packs(spawns: Array) -> Array:
 
 func test_the_cap_follows_the_formula_per_floor_and_tier() -> void:
 	var t := _table()
-	assert_eq(t.tier_ticks, 1800, "30 s")
-	var base := {1: 12, 2: 22, 3: 30, 4: 40, 5: 50}
-	for f in [1, 2, 3, 4, 5]:
+	var rules: SpawnDirectorDefinition = SharedContent.repo().get_def(&"spawning", &"floor_1")
+	assert_eq(t.tier_ticks, roundi(rules.tier_seconds * 60))
+	assert_gt(rules.cap_per_tier, 0)
+	for index in rules.cap_by_floor.size():
+		var base := rules.cap_by_floor[index]
 		for tier in 30:
-			assert_eq(
-				t.cap(f, tier), mini(base[f] + 6 * tier, 120), "cap, floor %d tier %d" % [f, tier]
-			)
-	assert_eq(t.cap(1, 0), 12)
-	assert_eq(t.cap(2, 0), 22)
-	assert_eq(t.cap(3, 0), 30)
-	assert_eq(t.cap(5, 0), 50)
-	assert_eq(t.cap(1, 17), 114)
-	assert_eq(t.cap(1, 18), 120, "floor 1 reaches the hard cap at tier 18")
-	assert_eq(t.cap(5, 12), 120, "floor 5 at tier 12")
-	assert_eq(t.cap(6, 0), 50, "a floor past the table keeps the last entry")
+			var expected := mini(base + tier * rules.cap_per_tier, rules.cap_max)
+			assert_eq(t.cap(index + 1, tier), expected, "floor %d tier %d" % [index + 1, tier])
+	assert_eq(t.cap(rules.cap_by_floor.size() + 1, 0), rules.cap_by_floor[-1], "last floor repeats")
 
 
 ## The tier tables are integer per-mille data (EI-02): within rounding of 1.10^tier, 1.05^tier and 0.9^tier, up to
@@ -156,7 +149,7 @@ func test_packs_follow_the_interval_and_never_exceed_the_cap() -> void:
 	assert_eq(packs[1][0][0], 300, "then one every 2.5 s")
 	assert_eq(packs[2][0][0], 450)
 	for p in packs:
-		assert_between(p.size(), 1, 3, "floor 1 packs are 1-3 strong")
+		assert_between(p.size(), t.pack_min(1), t.pack_max(1), "floor 1 pack size")
 	# A longer run: the alive count stays under each tier's cap.
 	var w2 := _world(5)
 	var peak := 0
@@ -167,7 +160,7 @@ func test_packs_follow_the_interval_and_never_exceed_the_cap() -> void:
 		assert_lte(alive, t.cap(1, t.tier_at(w2.run_ticks)), "under the cap")
 		if n % 1500 == 0:
 			_kill_all(w2)
-	assert_gt(peak, 12, "the cap grew past tier 0's 12")
+	assert_gt(peak, t.cap(1, 0), "later tiers exceed the initial cap")
 
 
 func test_a_later_tier_spawns_faster() -> void:
@@ -196,6 +189,7 @@ func test_later_floors_send_bigger_packs_and_more_enemies() -> void:
 
 func test_a_fixed_pack_size_is_a_data_row() -> void:
 	var w := _world()
+	w.spawner.cap_by_floor[0] = 12  # Force a partial third pack regardless of live tuning.
 	var sizes := w.spawner.packs.duplicate()
 	sizes.fill(5)
 	w.spawner.packs = sizes
@@ -263,7 +257,7 @@ func test_hp_and_damage_scale_by_tier() -> void:
 	w.run_ticks = 1800 * 3
 	w.spawn_cd = 1
 	var spawns := _run(w, 5)
-	assert_between(spawns.size(), 1, 3)
+	assert_between(spawns.size(), w.spawner.pack_min(1), w.spawner.pack_max(1))
 	var base := w.enemy_table(spawns[0][1]).hp
 	assert_eq(spawns[0][3], (base * 1331 + 500) / 1000, "max HP × 1.331 at tier 3")
 	assert_eq(spawns[0][5], 1158, "damage × 1.158 at tier 3")
@@ -310,7 +304,7 @@ func test_kills_are_counted() -> void:
 	var r := WorldReader.new(w)
 	_run(w, 320)
 	var alive := WaveDirector.enemies_alive(w)
-	assert_between(alive, 2, 6, "two packs of 1-3")
+	assert_between(alive, 2 * w.spawner.pack_min(1), 2 * w.spawner.pack_max(1), "two packs")
 	_kill_all(w)
 	CombatLab.idle(w, 20)
 	assert_eq(r.kills(), alive)

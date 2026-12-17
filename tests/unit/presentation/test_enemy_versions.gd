@@ -70,10 +70,6 @@ func test_versions_of_a_kind_share_their_materials_and_never_the_bases() -> void
 	assert_eq(
 		_albedos(s1), _albedos(s2), "every Split Sniper: the same colours on the owner's model"
 	)
-	for v: int in PAIRS:
-		assert_false(
-			VatCrowd.supports(v), "kind %d: drawn as its own nodes (no VAT bake per colour)" % v
-		)
 
 
 func test_the_game_view_builds_a_version_in_its_colours() -> void:

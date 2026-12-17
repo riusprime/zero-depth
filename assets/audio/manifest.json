@@ -2,7 +2,7 @@
   "generator": "scripts/audio/generate_sfx.py",
   "generator_version": 6,
   "format": "wav mono 44100 Hz 16-bit",
-  "licence": "Zero Depth mixes with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem and Assetsmith (scripts/audio/foley/README.md). Boss door opening and impact supplied by Rius.",
+  "licence": "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem and Assetsmith (scripts/audio/foley/README.md). Boss door opening and impact supplied by Rius. Music recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition.",
   "sounds": [
     {
       "id": "bolt_fire",

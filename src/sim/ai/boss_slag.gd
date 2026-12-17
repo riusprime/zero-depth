@@ -36,7 +36,8 @@ const OVER_EFFECT := &"boss_overpressure"
 ## A shattered slab's row stays this long for the view, then goes.
 const SHATTER_SHOW_TICKS := 30
 ## The rhythm holds the boss for its Overpressure from this long before a pool cools into a slab (over_may_begin).
-const SOON_TICKS := 120
+## A heavy attack can take 4.2 s, and only the first second of the slab can start the cast.
+const SOON_TICKS := 210
 
 
 ## BossForge.advance, tick phase 6: pools cool, slabs crumble or shatter, Overpressure runs.
@@ -302,12 +303,13 @@ static func begin_over(w: World, i: int, phase: int, waited_out: bool) -> int:
 
 
 ## True when boss i's Overpressure could begin now or very soon: a slab is safe for its whole length, or one of its
-## pools cools into a slab within SOON_TICKS on floor the meltdown leaves; and no meltdown step glows. A fresh slab
+## pools cools into a slab within SOON_TICKS on floor the meltdown leaves. A melt warning
+## blocks the cast in begin_over, but must not let a heavy attack occupy this window. A fresh slab
 ## is safe for only about a second, so the rhythm holds the boss from just before it cools: its attack in hand is
 ## over by then and the burn can begin on it.
 static func over_may_begin(w: World, i: int) -> bool:
 	var f := BossAi.table_of(w, i).forge
-	if f == null or w.boss_fight.fg_boss != w.actors.ids[i] or _melt_glows(w, i):
+	if f == null or w.boss_fight.fg_boss != w.actors.ids[i]:
 		return false
 	return not safe_slabs(w, f.over_cast_ticks + f.over_ticks).is_empty() or _slab_soon(w, i, f)
 
@@ -317,13 +319,13 @@ static func over_may_begin(w: World, i: int) -> bool:
 static func _slab_soon(w: World, i: int, f: BossForgeTable) -> bool:
 	var bs := w.bosses
 	var id := w.actors.ids[i]
-	var ahead := SOON_TICKS + f.over_cast_ticks + f.over_ticks
 	for k in bs.hz_x.size():
 		if bs.hz_boss[k] != id or bs.hz_kind[k] != HazardTable.Kind.DAMAGE:
 			continue
 		var age := w.tick - bs.hz_from[k]
 		if age < f.slab_cool_ticks - SOON_TICKS:
 			continue
+		var ahead := maxi(0, f.slab_cool_ticks - age) + f.over_cast_ticks + f.over_ticks
 		if not _melted_at(w, Vector2(bs.hz_x[k], bs.hz_y[k]), ahead, w.player.radius_m):
 			return true
 	return false

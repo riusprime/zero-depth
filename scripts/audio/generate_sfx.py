@@ -25,8 +25,9 @@ SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
 AMB_SECONDS = 10.0
 LICENCE = (
-    "Zero Depth mixes with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem and Assetsmith "
-    "(scripts/audio/foley/README.md). Boss door opening and impact supplied by Rius."
+    "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem and Assetsmith "
+    "(scripts/audio/foley/README.md). Boss door opening and impact supplied by Rius. "
+    "Music recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition."
 )
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))

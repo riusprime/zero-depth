@@ -270,7 +270,7 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 
 - [Verify 49739174912](https://github.com/riusprime/zero-depth/actions/runs/49739174912)
   reported 19 failures across 13 files. The longest test group took 6,965 s, including 3,188 s
-  for boss rhythms. PRs run all files across 13 groups with the same configurable seed limit
+  for boss rhythms. PRs run all files across 14 groups with the same configurable seed limit
   as local runs (200). Manual Verify keeps the extended 1,000-seed sweeps. The passing minimum,
   missed-target reports, native fixtures and export checks remain in place.
 - Scheduled Foundry attacks now respect the same hazard separation as ordinary picks. Updated
@@ -281,3 +281,14 @@ Plan: [`PLAN.md`](PLAN.md). The owner's lines: [`FEEDBACK.md`](FEEDBACK.md).
 - The input tests walk around solid props, keep within Leap range and press Apply for language
   changes. The performance test requests a run census without waiting for two wall-clock seconds.
   All 126 targeted checks passed in two local batches. Godot still reports resources in use on exit.
+
+- [The next run](https://github.com/riusprime/zero-depth/actions/runs/50038794295) exposed
+  outdated assumptions about enemy batching and process-wide resource counts. Variant rendering
+  remains covered by test_variant_views. The drone comparison now steps both animations manually
+  without changing the visibility flag. The dummy renderer warms card icons synchronously.
+  Regenerated audio credits include the CC0 effects and orchestral samples.
+- The Foundry now reserves a safe slab 3.5 s before it cools, including during a melt warning.
+  A heavy attack can last 4.2 s, leaving only 1 s of the slab's life for the 7 s cast and burn
+  to begin. The cast itself still waits for the warning to clear. In the unchanged 60 fights of
+  50 s, Overpressure appeared in 59 (previously 44 after separating lines and shots). All 112
+  casts had a safe slab. The 30 Foundry and hazard tests passed locally.
