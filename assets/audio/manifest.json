@@ -136,10 +136,10 @@
       "id": "void_hum",
       "kind": "sfx",
       "path": "assets/audio/sfx/void_hum.wav",
-      "sha256": "bed9f4ffeb264e9824ee8a1136f65afe652893728abdbb5a2daa8f2ca33c2e1a",
+      "sha256": "f2502e555e2dd367742561a11058123d3685edc5afa3ab85289d22a7fe2be492",
       "seconds": 0.915,
-      "peak_dbfs": -8.32,
-      "rms_dbfs": -16.86,
+      "peak_dbfs": -8.53,
+      "rms_dbfs": -16.92,
       "loop": false
     },
     {
@@ -147,10 +147,10 @@
       "kind": "take",
       "cue_id": "void_hum",
       "path": "assets/audio/takes/void_hum_2.wav",
-      "sha256": "6a32f11f43a2b7514f32e1f6550f176578e6bcda182aa15480afb54e209def01",
+      "sha256": "8415032064feceec9c756e448add2af7f85e37dbb8855a13bcefad1a4605305d",
       "seconds": 0.915,
-      "peak_dbfs": -8.37,
-      "rms_dbfs": -16.76,
+      "peak_dbfs": -8.14,
+      "rms_dbfs": -16.83,
       "loop": false
     },
     {
@@ -158,10 +158,10 @@
       "kind": "take",
       "cue_id": "void_hum",
       "path": "assets/audio/takes/void_hum_3.wav",
-      "sha256": "91247bad761c5a174068eaa78a7d58a21cfd54a03c38fc68825e454822baf093",
+      "sha256": "015e20419e258e09fcf3da1d7e11c6df2257da3c7e0574ba7db8fc5a0a4883fb",
       "seconds": 0.915,
-      "peak_dbfs": -8.25,
-      "rms_dbfs": -17.02,
+      "peak_dbfs": -8.28,
+      "rms_dbfs": -17.21,
       "loop": false
     },
     {

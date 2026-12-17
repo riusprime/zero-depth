@@ -66,19 +66,23 @@ def gravity(m, contact=False):
     glide = .5 + .5*np.tanh((u-.256)/.068)
     hz = 58 + (26 + 2.8*np.sin(12*u))*(1-glide)
     phase = 2*np.pi*np.cumsum(hz)/RATE
+    # Add two cycles across the opening (about 8 Hz higher) while
+    # bringing the bass back into phase with the original tail.
+    lift = np.cumsum(1-glide)
+    phase += 4*np.pi*lift/lift[-1]
     # A narrow group of upper harmonics imitates the voiced 'z'. Spread
     # their phases to avoid a hard click once per cycle.
     buzz = np.zeros_like(t)
-    for k in range(10, 52):
-        focus = np.exp(-.5*((k - (29 - 16*glide))/8)**2)
-        buzz += .053*focus*np.sin(k*phase + k*k*.71 + .42*np.sin(124*t+k))
+    for k in range(10, 49):
+        focus = np.exp(-.5*((k - (30 - 16*glide))/5.6)**2)
+        buzz += .065*focus*np.sin(k*phase + k*k*.36)
     body = np.sin(phase) + .41*np.sin(2*phase) + .21*np.sin(3*phase) + .085*np.sin(4*phase)
     opening = (.47 + .42*np.sin(np.pi*np.minimum(1, u/.5))) * (1-glide)
     swell = .22 + .85*glide
     tail = np.exp(-4.6*np.maximum(0, u-.355))
-    m.rush(.32, 0, .345, 3700, 1350, .36)
+    m.rush(.062, 0, .345, 3700, 1350, .36)
     m.rush(.13, .084, .47, 730, 127, .41)
-    m.put((opening*buzz + swell*body)*tail, 1., 0, .027, .28)
+    m.put((opening*buzz + swell*body)*tail, 1., 0, .014, .28)
 
 
 def ray(m, gain, length, pitch=1., at=0):
