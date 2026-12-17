@@ -557,7 +557,7 @@ func shooting() -> bool:
 ## lance, as the sim planned and hit them on its firing tick (LaserMods.record, EI-07), for LANCE_GLOW_TICKS after it;
 ## empty after that or when the Gun's shot is no Laser. Each {from, to, kind, lane, wmul, impact, end, wall, hits
 ## (empty: the shot's hits are its DAMAGE events), age (ticks since the shot), glow (LANCE_GLOW_TICKS), r (the
-## half-width it hit with, m: the view draws its glow no wider)}; a Ring also {circle}.
+## beam radius in metres before LaserMods adds the actor aim margin)}; a Ring also {circle}.
 func beams() -> Array[Dictionary]:
 	var s := _w.mx
 	var out: Array[Dictionary] = []
@@ -567,7 +567,7 @@ func beams() -> Array[Dictionary]:
 	if age >= LANCE_GLOW_TICKS:
 		return out
 	var ring := LaserMods.mm(LaserMods.param(_w, "ring_mm"))
-	var half := LaserMods.spec_radius(_w)  # The hit half-width before a card's width (wmul)
+	var half := LaserMods.spec_radius(_w)  # Base beam radius before the card width multiplier
 	for k in s.lz_shot_from.size():
 		var kind: StringName = LaserMods.KINDS[clampi(
 			s.lz_shot_row[k * 4], 0, LaserMods.KINDS.size() - 1

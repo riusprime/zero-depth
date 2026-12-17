@@ -161,7 +161,7 @@ func test_w3o8_the_beam_has_a_core_a_glow_a_pulse_and_a_start_flash() -> void:
 	assert_almost_eq(_view.flash_now, 1.0, 1e-4, "a firing starts with the flash")
 	var mat := _view.tubes[0].material
 	var shape: Vector4 = mat.get_shader_parameter(&"shape")
-	assert_almost_eq(shape.x, LaserView.hit_half_width(r.beams()[0]), 1e-4)
+	assert_almost_eq(shape.x, LaserView.beam_half_width(r.beams()[0]), 1e-4)
 	assert_almost_eq(shape.w, LaserWeight.glow("high"), 1e-4)
 	var big: float = mat.get_shader_parameter(&"flares").x
 	var widths: Array[float] = []

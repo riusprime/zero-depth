@@ -412,15 +412,22 @@ func test_every_enemy_in_a_line_is_fed_three_hits_of_status_whatever_the_falloff
 		assert_eq(w.actors.poison_stacks[i], want, "enemy %d: 3 hits' worth" % i)
 
 
-## Owner P27 ("sometimes it goes so near enemies it looks like it hits but it doesnt"): the lance is 0.18 m wide each
-## side of its line (was 0.15). An enemy whose edge is 0.165 m off the line is hit now; one 0.195 m off is not.
-func test_the_lance_hits_an_enemy_whose_edge_is_within_its_wider_half_width() -> void:
-	assert_almost_eq(Modifiers.bolt(_world()).radius_m, 0.18, 0.001, "0.18 m (P27: +20 %)")
+func test_laser_has_12_cm_of_aim_margin_on_both_sides_only() -> void:
 	var probe := _world()
 	var er := probe.actors.radius[1]
-	var near := W.world(&"gun", [&"gun_laser"], [[Vector2(4.0, er + 0.165), HP]])
-	W.run(near, 2, 0, W.S)
-	assert_eq(_dealt(near, 1)[0], 1, "an edge 0.165 m off the line is hit (missed at 0.15 m)")
-	var far := W.world(&"gun", [&"gun_laser"], [[Vector2(4.0, er + 0.195), HP]])
-	W.run(far, 2, 0, W.S)
-	assert_eq(_dealt(far, 1)[0], 0, "an edge 0.195 m off the line is not")
+	var radius := Modifiers.bolt(probe).radius_m
+	assert_almost_eq(radius, 0.18, 0.001)
+	for side in [-1.0, 1.0]:
+		var w := W.world(
+			&"gun",
+			[&"gun_laser", &"gun_echo"] if side > 0 else [&"gun_laser"],
+			[
+				[Vector2(3.0, side * (er + 0.295)), HP],
+				[Vector2(5.0, side * (er + 0.305)), HP],
+				[Vector2(9.0 + probe.player.radius_m + er + radius + 0.04, 0), HP]
+			]
+		)
+		W.run(w, 30, 0, W.S)
+		assert_eq(_dealt(w, 1)[0], 2 if side > 0 else 1, "an edge at 29.5 cm is hit")
+		assert_eq(_dealt(w, 2)[0], 0, "an edge at 30.5 cm is missed")
+		assert_eq(_dealt(w, 3)[0], 0, "the margin does not extend the tip")

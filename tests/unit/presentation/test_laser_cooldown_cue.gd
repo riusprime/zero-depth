@@ -81,14 +81,14 @@ func test_the_hand_flashes_once_when_the_laser_is_ready_and_shoot_is_let_go() ->
 	assert_eq(hfx.ready_flashes, 0, "held: the lance that leaves is the cue")
 
 
-func test_the_drawn_lance_is_as_wide_as_its_hit() -> void:
+func test_the_drawn_lance_keeps_the_base_width() -> void:
 	var w := _laser()
 	var r := WorldReader.new(w)
 	W.run(w, 1, 0, W.S)
 	var b: Dictionary = r.beams()[0]
-	assert_almost_eq(float(b["r"]), Modifiers.bolt(w).radius_m, 0.0001, "the hit's half-width")
+	assert_almost_eq(float(b["r"]), Modifiers.bolt(w).radius_m, 0.0001, "the beam radius")
 	assert_almost_eq(float(b["r"]), 0.18, 0.0001)
-	assert_almost_eq(LaserView.hit_half_width(b), 0.18, 0.0001)
+	assert_almost_eq(LaserView.beam_half_width(b), 0.18, 0.0001)
 	var view: LaserView = add_child_autofree(LaserView.new())
 	view.sync(r)
 	assert_eq(view.shown, 1)

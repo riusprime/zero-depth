@@ -4,8 +4,8 @@ extends GutTest
 ## beam. Holding the shoot button (right click) with the mouse on an enemy, the beam draws to it, hums, and the enemy
 ## takes damage; letting go, the beam is gone.
 
-## A dummy's edge this far off the lance's line: past the old half-width (0.15 m), inside the new one (0.18 m).
-const EDGE_M := 0.165
+## A dummy's edge this far off the lance's line: outside the beam but inside its aim margin.
+const EDGE_M := 0.27
 
 
 func after_each() -> void:
@@ -181,8 +181,8 @@ static func _edge_spot(w: World) -> Vector2:
 
 ## Owner P27: the Laser shows its cooldown and hits a little wider. The Laser taken at an altar with the keyboard;
 ## right click held with the mouse on a clear spot 4 m out. The HUD's attack square wears the Laser's icon and its
-## cooling cover shrinks over the 3 s between lances; the next lance hits a standing dummy whose edge is 0.165 m off
-## its line (missed at the old 0.15 m half-width, hit at 0.18 m).
+## cooling cover shrinks over the 3 s between lances; the next lance hits a standing dummy whose edge is 0.27 m off
+## its line (outside the 0.18 m beam, inside the 0.30 m hitbox).
 func test_the_laser_square_fills_over_its_cooldown_and_the_lance_hits_at_its_new_edge() -> void:
 	var profile := ProfileStore.new("")
 	GameSettings.set_value(profile, "aim_assist", "off")  # TEST SETUP (labelled): the raw aim, so the line is known
@@ -209,7 +209,7 @@ func test_the_laser_square_fills_over_its_cooldown_and_the_lance_hits_at_its_new
 	await e.frames(3)
 	assert_ne(w.mx.lz_shot_tick, first, "the first lance left at once")
 	var shot := w.mx.lz_shot_tick
-	# TEST HELPER (labelled): a standing dummy whose edge is 0.165 m off the aim's line, 4 m out, put back there each
+	# TEST HELPER (labelled): a standing dummy whose edge is 0.27 m off the aim's line, 4 m out, put back there each
 	# frame until the lance (the camera settling after the pick turns the mouse's aim by a hair).
 	w.dummy_speed = 0.0
 	var dummy := w.add_dummy(_edge_spot(w), 0.35, 50000)
@@ -242,7 +242,5 @@ func test_the_laser_square_fills_over_its_cooldown_and_the_lance_hits_at_its_new
 			% [off, off - 0.35, w.actors.hp[j], w.actors.max_hp[j]]
 		)
 	)
-	assert_between(
-		off - 0.35, 0.15, 0.18, "the dummy's edge sat between the old and the new half-width"
-	)
+	assert_between(off - 0.35, 0.18, 0.30, "the dummy was within the aim margin")
 	assert_lt(w.actors.hp[j], w.actors.max_hp[j], "the lance hit it")

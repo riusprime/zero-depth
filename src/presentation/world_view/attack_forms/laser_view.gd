@@ -205,7 +205,7 @@ func _place_ribbons() -> void:
 	var grow := 1.0 + 0.55 * flash_now
 	for k in shown:
 		var b := _beams[k]
-		var radius := hit_half_width(b)
+		var radius := beam_half_width(b)
 		if radius <= 0.0:
 			radius = BeamLooks.width(look) * 0.5 * float(b.get("wmul", 1000)) / 1000.0
 		var muzzle := 0.76 * grow if k == 0 else 0.0
@@ -232,8 +232,8 @@ static func _hit(b: Dictionary) -> bool:
 	return bool(b.get("impact", hits.size() > 0 or bool(b["wall"])))
 
 
-## The half-width beam `b` hit with (m; WorldReader.beams' r, 0 when not given).
-static func hit_half_width(b: Dictionary) -> float:
+## The visible half-width before the extra actor margin (m; WorldReader.beams' r, 0 when not given).
+static func beam_half_width(b: Dictionary) -> float:
 	return float(b.get("r", 0.0))
 
 
