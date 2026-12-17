@@ -330,6 +330,36 @@ func test_every_cue_is_loaded_before_a_floor_starts() -> void:
 			previous = take
 		assert_eq(takes.size(), cue.takes)
 		assert_has(takes, d.stream_for(cue.id))
+	_check_orb_repeats(d)
+
+
+func _check_orb_repeats(d: AudioDirector) -> void:
+	var m := SfxMixer.new()
+	for id: StringName in [&"bolt_fire", &"bolt_hit"]:
+		var cue: AudioCueDefinition = d.cues[id]
+		assert_gt(cue.repeat_takes, 1)
+		assert_false(m.is_repeat(cue, 0.0))
+		var opening := {}
+		for i in cue.takes - cue.repeat_takes:
+			opening[d._bank.next_take(id, cue)] = true
+		assert_eq(opening.size(), 3)
+		m.note_play(cue, 0.0, 0.194)
+		var prev: AudioStream
+		for cycle in 2:
+			var playing := {}
+			for i in cue.repeat_takes:
+				var now := (cycle * cue.repeat_takes + i + 1) * 0.15
+				assert_true(m.is_repeat(cue, now))
+				var clip := d._bank.next_take(id, cue, m.is_repeat(cue, now))
+				assert_not_null(clip)
+				assert_false(opening.has(clip))
+				assert_ne(clip, prev)
+				prev = clip
+				playing[clip] = true
+				m.note_play(cue, now, clip.get_length())
+			assert_eq(playing.size(), cue.repeat_takes)
+		assert_false(m.is_repeat(cue, 2.0))
+		assert_has(opening, d._bank.next_take(id, cue, m.is_repeat(cue, 2.0)))
 
 
 func test_200_sounds_play_on_the_pool_and_make_no_nodes() -> void:

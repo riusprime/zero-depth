@@ -16,6 +16,8 @@ const BUSES: Array[StringName] = [&"sfx", &"ui", &"ambience"]
 @export var pitch_jitter := 0.04
 ## Shipped recordings shuffled in sets under the same mixer budget.
 @export_range(1, 8) var takes := 1
+## Reserve the last N takes for sustained fire, keeping the opening attack separate.
+@export_range(0, 7) var repeat_takes := 0
 ## How many copies may sound at once; a play beyond that is dropped.
 @export var max_voices := 3
 ## Cues sharing a group share max_voices (every blade swing is in &"blade_swing", so at most two swing
@@ -73,6 +75,12 @@ func validate() -> Array[ValidationIssue]:
 						&"missing_file", resource_path, "%s is missing" % take_path(i)
 					)
 				)
+	if repeat_takes < 0 or repeat_takes >= takes:
+		issues.append(
+			ValidationIssue.new(
+				&"out_of_range", resource_path, "at least one opening take is required"
+			)
+		)
 	if max_voices < 1:
 		issues.append(
 			ValidationIssue.new(&"not_positive", resource_path, "max_voices must be >= 1")

@@ -36,6 +36,11 @@ func allows(cue: AudioCueDefinition, now: float) -> bool:
 	return active(cue.voice_key(), now) < cue.max_voices
 
 
+## Only an accepted play advances the burst. A pause restores the opening sound.
+func is_repeat(cue: AudioCueDefinition, now: float) -> bool:
+	return cue.repeat_takes > 0 and now - float(_last.get(cue.id, -1.0)) < 0.26
+
+
 ## Give the first stroke space. Successive notes in a sustained burst
 ## recede, recovering after a short break. Read before note_play().
 func combat_gain(cue: AudioCueDefinition, now: float, distance_m: float) -> float:

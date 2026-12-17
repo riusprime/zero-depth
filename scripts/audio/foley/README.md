@@ -20,8 +20,10 @@ The 74 source clips in this directory are released under [CC0 1.0](https://creat
 
 The recipes combine contacts, movement, debris and short room reflections offline. Longer magical sounds sustain the spectrum of an object using overlapping, randomized grains. The generator tapers each one-shot after filtering to avoid a hard edge.
 
-The bank gives 80 cues three takes each. New windups distinguish a charge, a needle shot, heavy armour, a spell and a general attack. The creaking hinge is retired from the mix. Long close-enemy sounds use a loop of two overlapping breaths.
+The bank gives 80 cues at least three takes each. New windups distinguish a charge, a needle shot, heavy armour, a spell and a general attack. The creaking hinge is retired from the mix. Long close-enemy sounds use a loop of two overlapping breaths.
 
 [form_sounds.py](../form_sounds.py) prints the nine equipped gun forms and the Blade. Each shot layers recorded textures, damped resonances and moving noise into one file. The mix keeps material hits for armour, stone and ice. Other targets use the attack's contact under the same shared limit. The Lance's draw is a seamless loop whose gain and pitch follow the charge. The Laser plays its discharge when the shot fires and a quieter loop while held.
+
+Orbs keep their three opening takes. When a cast or contact follows the same cue within 260 ms, the bank draws from a separate set of five softer casts or three quieter contacts. The generator mixes the air, glass and pitched tail offline. Keep `ORB_REPEATS` in sync with `repeat_takes` in the cue resource. The total `takes` includes both sets.
 
 The generator caps the loudest 40 ms of each alternate. Keep the resource's take count and the MULTI set in sync. The audio bank warms alternates alongside the main clip and shuffles them without an immediate repeat. Overrides suppress all alternates. Rejected plays do not advance the sequence.

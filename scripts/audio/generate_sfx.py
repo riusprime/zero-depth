@@ -17,6 +17,7 @@ import zlib
 import numpy as np
 
 import sound_layers
+from form_sounds import ORB_REPEATS
 
 GENERATOR_VERSION = 6
 RATE = 44100
@@ -290,7 +291,8 @@ def wav_bytes(pcm, loop=False):
 def render_all():
     out = []
     for sid in sound_layers.CUES:
-        for i in range(3 if sid in sound_layers.MULTI else 1):
+        count = 3 if sid in sound_layers.MULTI else 1
+        for i in range(count + ORB_REPEATS.get(sid, 0)):
             key = sid if i == 0 else f"{sid}_{i+1}"
             x = sound_layers.render(sid, rng_for("foley_" + key), i)
             # Match the loudest 40 ms of rapid repeats without amplifying
@@ -300,7 +302,9 @@ def render_all():
                 power = np.cumsum(np.r_[0., x * x])
                 width = n_of(.04)
                 hot = np.sqrt(np.max(power[width:] - power[:-width]) / width)
-                x *= min(1., 10 ** (-11.5 / 20) / hot)
+                # Sustained magic overlaps more densely than the attack.
+                ceiling = -11.5 if i < count else (-15.0 if sid == "bolt_fire" else -16.0)
+                x *= min(1., 10 ** (ceiling / 20) / hot)
             pcm = to_pcm16(x)
             if pcm[0] or pcm[-1] or not np.any(pcm):
                 raise ValueError(f"{key} must start and end at zero and contain sound")

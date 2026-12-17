@@ -272,7 +272,7 @@ func play(
 		return false
 	if not mixer.allows(cue, _now):
 		return false
-	var stream := _bank.next_take(id, cue)
+	var stream := _bank.next_take(id, cue, mixer.is_repeat(cue, _now))
 	var ps := pitch * (1.0 + _rng.randf_range(-cue.pitch_jitter, cue.pitch_jitter))
 	var seconds := (stream.get_length() / ps) if stream != null else 0.5
 	if cue.bus == &"sfx" and bus == &"" and pos is Vector2:

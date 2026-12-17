@@ -18,6 +18,8 @@ var _cues := {}
 ## Only populated for the shipped stream. A user or project override wins on every play.
 var _takes := {}
 var _cursor := {}
+var _repeats := {}
+var _repeat_cursor := {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -41,6 +43,10 @@ func warm(cues: Dictionary) -> void:
 				var key := StringName("%s_%d" % [id, i])
 				_request(key, cue.take_path(i))
 				keys.append(key)
+			if cue.repeat_takes > 0:
+				var split := keys.size() - cue.repeat_takes
+				_repeats[id] = keys.slice(split)
+				keys.resize(split)
 			_takes[id] = keys
 
 
@@ -65,18 +71,20 @@ func _request(id: StringName, path: String) -> void:
 
 ## Shuffle each set without repeating at its boundary. Only accepted plays
 ## advance the bag. This RNG is independent of the simulation and pitch jitter.
-func next_take(id: StringName, cue: AudioCueDefinition) -> AudioStream:
+func next_take(id: StringName, cue: AudioCueDefinition, repeated := false) -> AudioStream:
 	if not _takes.has(id):
 		return stream(id, cue)
-	var keys: Array[StringName] = _takes[id]
-	var k: int = _cursor.get(id, 0)
-	if k == 0:
-		var previous: StringName = keys.back() if _cursor.has(id) else &""
+	var sustain := repeated and _repeats.has(id)
+	var keys: Array[StringName] = _repeats[id] if sustain else _takes[id]
+	var cursor := _repeat_cursor if sustain else _cursor
+	var k: int = cursor.get(id, 0)
+	if k == 0 and keys.size() > 1:
+		var previous: StringName = keys.back() if cursor.has(id) else &""
 		for i in range(keys.size() - 1, 0, -1):
 			_swap(keys, i, _rng.randi_range(0, i))
 		if keys[0] == previous:
 			_swap(keys, 0, _rng.randi_range(1, keys.size() - 1))
-	_cursor[id] = (k + 1) % keys.size()
+	cursor[id] = (k + 1) % keys.size()
 	var take := stream(keys[k], cue)
 	return take if take != null else stream(id, cue)
 
