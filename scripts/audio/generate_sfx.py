@@ -46,15 +46,15 @@ def n_of(seconds):
 
 
 def s_laser_loop(r):
-    """Sustained beam. A circular air bed filtered with the texture of ringing metal."""
-    n = n_of(2.0)
-    air = loop_noise(r, n, 68, 285, .75)
-    edge = loop_noise(r, n, 740, 3300, .6)
-    ring = sound_layers.sample("metal-ringing")
-    tint = np.abs(np.fft.rfft(ring * np.hanning(len(ring)), n * 2))[:n // 2 + 1]
-    brushed = np.fft.irfft(np.fft.rfft(edge) * tint, n)
-    detail = sound_layers.level(brushed) * (.23 + .064 * loop_sine(n, 11))
-    return air * (.74 + .14 * loop_sine(n, 4)) + detail + edge * .29
+    """Quiet, phase-matched beam residue while held through the cooldown."""
+    n = n_of(2.)
+    t = 2*np.pi*np.arange(n)/n
+    phase = 326*t + .42*np.sin(14*t)
+    core = np.sin(phase + .32*np.sin(phase*3)) + .61*np.sin(phase*2 + 5*t)
+    fringe = np.sin(phase*4 + .44*np.sin(76*t)) + .6*np.sin(phase*4 - 9*t)
+    return (.21*core + .086*fringe + .44*loop_noise(r, n, 207, 960, .58)) * (
+        .86 + .1*np.sin(49*t) + .04*np.sin(7*t)
+    )
 
 
 def s_lance_draw(r):

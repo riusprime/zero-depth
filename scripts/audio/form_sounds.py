@@ -8,7 +8,7 @@ RATE = 44100
 # release gets a longer tail. All of these have three distinct takes.
 DURATIONS = {
     "bolt_fire": .151, "bolt_hit": .115, "laser_fire": .79, "laser_hit": .25,
-    "void_hum": .508, "void_hit": .234, "lance_release": .67, "lance_hit": .26,
+    "void_hum": .915, "void_hit": .276, "lance_release": .67, "lance_hit": .26,
     "rune_burst": .79, "rune_hit": .272, "glaive_throw": .49, "glaive_hit": .148,
     "seekers_fire": .213, "seekers_hit": .13, "wave_fire": .687, "wave_hit": .245,
     "wisp_cast": .145, "wisp_fire": .175, "wisp_hit": .103, "blade_wave": .315, "blade_hit": .157,
@@ -47,6 +47,43 @@ def ring(m, gain, hz, length, at, rise=.002):
     m.put(x, gain, at, rise, .024)
 
 
+def gravity(m, gain, seconds, at=0):
+    """Two unstable bass tones drive the same saturating field. The higher
+    partials keep the movement audible when a speaker rolls off the sub."""
+    t = np.arange(round(seconds * RATE)) / RATE
+    tau = 2*np.pi
+    root = (52, 48, 55)[m.take]
+    orbit = tau*(6.1*t - 2.45*t*t) + .27*np.sin(tau*2.7*t)
+    phase = tau*root*(t + .036*(1-np.exp(-19*t))) + .45*np.sin(orbit)
+    upper = 2*phase + .63*np.sin(.5*phase) + .36*np.sin(orbit)
+    field = np.sin(phase) + .58*np.sin(upper) + .31*np.sin(phase*3.03 + orbit)
+    grit = np.tanh(2.36*field + .19*np.sin(phase*5.87 + orbit)) + .29*np.sin(upper*2)
+    bed = np.sin(phase*.953) + .47*np.sin(phase*3.99 + .3)
+    # A moving band of upper harmonics makes the pull rougher at its peak.
+    rasp = np.sin(3*phase + (1.7 + .75*np.sin(orbit))*np.sin(2.07*phase))
+    rasp += .46*np.sin(phase*5.91 + 1.4*np.sin(orbit))
+    pulse = .8 + .17*np.sin(orbit) + .07*np.sin(2*orbit)
+    m.put((grit + .49*bed + .41*rasp)*pulse, gain, at, .034, seconds*.59)
+
+
+def ray(m, gain, length, pitch=1., at=0):
+    """A phase-continuous, falling beam with an octave below the bright edge.
+    The fast initial glide and slower, beating tail share a pitch contour."""
+    t = np.arange(round(length * RATE)) / RATE
+    tau = 2*np.pi
+    speed = (1., .94, 1.07)[m.take]
+    u = t * speed
+    hz = (2120*np.exp(-25*u) + 660*np.exp(-7*u) + 189) * pitch
+    phase = tau*np.cumsum(hz)/RATE
+    index = .16 + .87*np.exp(-15*u)
+    core = np.sin(phase + index*np.sin(2.04*phase))
+    edge = np.sin(phase*1.024 + .51*np.sin(phase*1.53))
+    body = np.sin(phase*.5 + .35*np.sin(phase))
+    tail = np.sin(phase*2.02 + .53*np.sin(tau*36*t)) * np.exp(-5*u)
+    beam = np.tanh(.94*core + .45*edge + .64*body + .32*tail)
+    m.put(beam*np.exp(-6.1*u), gain, at, .0011, .08)
+
+
 def release(m, cue):
     p = m.play
     if cue == "bolt_fire":
@@ -58,23 +95,20 @@ def release(m, cue):
         sparks(m, .73, 6, .059)
         ring(m, .32, 492, .113, .008)
     elif cue == "laser_fire":
-        # Instant discharge, cracking arcs, lingering ionised metal.
-        p(("metalLatch", "chainmail2", "metalmedium0"), .61, .8)
-        m.air(1.36, 0, .156, 290, 7600, .0008)
-        weight(m, .95, 91, .21, .003)
-        m.rush(1.1, 0, .24, 5900, 403, .068)
-        sparks(m, 1.6, 32, .44)
-        ring(m, .49, 931, .54, .012)
-        m.bloom("sword-unsheathe2", .52, .69, .03, .68)
-        m.air(.51, .057, .65, 110, 1500, .031)
+        ray(m, 1.26, .62)
+        ray(m, .42, .41, .96, .049)
+        weight(m, .88, 98, .186, .004)
+        m.rush(.7, 0, .28, 4770, 249, .055)
+        sparks(m, .69, 13, .22)
+        m.bloom("sword-unsheathe2", .23, .79, .062, .49)
     elif cue == "void_hum":
-        # Reversed suction cut short by an inward collapse.
-        p(("~cloth-heavy", "~cloth1", "~swish_3"), .52, .77, hi=1180, length=.138)
-        m.rush(.85, 0, .143, 143, 975, .8)
-        p("gravel", .47, .44, .101, hi=1420, offset=.142)
-        weight(m, 1.14, 58, .38, .111, .55)
-        m.bloom("shade2", .87, .36, .061, .428)
-        m.rush(.68, .106, .392, 631, 78, .08)
+        # Suction into a dense, slow-beating field. A short overlap at the
+        # default 600 ms cadence keeps the space between casts alive.
+        gravity(m, .8, .89)
+        m.rush(.53, 0, .166, 132, 715, .77)
+        weight(m, 1.05, 54, .37, .103, .53)
+        m.bloom("shade2", .58, .36, .061, .7)
+        m.rush(.54, .086, .603, 510, 82, .11)
     elif cue == "lance_release":
         # A heavy recoil followed by the air tearing open.
         p(("punchheavy0", "punchheavy1", "woodheavy0"), .8, .66, hi=1800)
@@ -149,14 +183,15 @@ def contact(m, cue):
         sparks(m, .84, 5, .052)
         weight(m, .6, 178, .09)
     elif cue == "laser_hit":
-        p(("mining1", "stone01", "glassheavy0"), .67, 1.14)
-        sparks(m, 1.51, 22, .165)
-        weight(m, .81, 115, .174)
-        m.rush(.62, .006, .207, 3440, 435, .11)
+        # Hits land on the discharge tick. Leave the glide clear in the centre.
+        m.air(.85, .004, .149, 1760, 7400, .001)
+        sparks(m, 1., 16, .174)
+        weight(m, .91, 118, .145, .007)
+        m.rush(.71, .006, .205, 4110, 687, .145)
     elif cue == "void_hit":
-        m.rush(.95, 0, .093, 270, 1200, .65)
-        p(("slime2", "mud02", "slime3"), .51, .65, .041, hi=1700)
-        weight(m, .96, 95, .18, .046)
+        gravity(m, .61, .243)
+        m.rush(.74, 0, .117, 207, 781, .52)
+        weight(m, 1.2, 78, .222, .037)
     elif cue == "lance_hit":
         p(("punchheavy1", "punchheavy0", "bookClose"), .76, .61)
         weight(m, 1., 89, .216)
