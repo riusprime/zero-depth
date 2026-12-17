@@ -115,8 +115,8 @@ def orb_repeat(m, impact):
     if impact:
         # Keep contact separate from the rising voice of the cast.
         m.bloom("spellMist", .19, (.78, .92, .85)[i], 0, .139)
-        m.air(.36, 0, .137, 890, 2150, .028)
-        m.x *= np.exp(-13*t) * (1-np.exp(-(t/.016)**2))
+        m.air(.26, 0, .137, 760, 1620, .036)
+        m.x *= np.exp(-11*t) * (1-np.exp(-(t/.026)**2))
         return
 
     # Change the point of departure and the balance of air and glass,
@@ -128,21 +128,22 @@ def orb_repeat(m, impact):
         (.325, .76, .27, 682, 131, .045),
         (1.17, .95, .41, 576, 167, .037),
     )[i]
-    m.play("magicMissiles", air, rate, 0, 405, 2750, start, .217)
+    m.play("magicMissiles", air, rate, 0, 405, 1850, start, .217)
     m.bloom("spellMist", .26, rate, 0, .19)
-    m.bloom("glasslight0", .105, .44*rate, 0, .19)
-    m.air(.29, .008, .173, 990, 2690, .037)
+    m.bloom("glasslight0", .04, .44*rate, 0, .19)
+    m.air(.24, .008, .173, 820, 1800, .048)
+    rise += .013
     m.x *= (1-np.exp(-(t/rise)**2))*np.exp(-9*np.maximum(t-.048, 0))
 
     # Related overtones drift against one another and decay at different
     # rates. Smooth the leading edge so stacked casts have no hard click.
     phase = 2*np.pi*(root*t + bend*(t - .062*(1-np.exp(-t/.062))))
     shimmer = np.zeros_like(t)
-    for partial, level in [(1, .72), (1.034, .48), (1.49, .28), (2.01, .17), (2.53, .13)]:
+    for partial, level in [(1, .72), (1.034, .48), (1.49, .16), (2.01, .06)]:
         offset = m.r.uniform(0, 2*np.pi)
         shimmer += level*np.sin(partial*phase + offset)*np.exp(-4.3*partial*t)
     env = np.sin(np.pi*t/(2*t[-1]))**.7
-    m.put(shimmer*env, .26, 0, rise, .097)
+    m.put(shimmer*env, .135, 0, rise, .097)
 
 
 def orb(m, impact=False):

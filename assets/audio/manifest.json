@@ -41,10 +41,10 @@
       "kind": "take",
       "cue_id": "bolt_fire",
       "path": "assets/audio/takes/bolt_fire_4.wav",
-      "sha256": "540aa1df05a1c0b4d3693535333e72558b2719c3f489e49a3ff9a79e21bbfd4e",
+      "sha256": "2b158fd17884ad0a5cb9a15ee9e25549ba6ee2cbb79e4146c8be52f4d5087d04",
       "seconds": 0.194,
-      "peak_dbfs": -6.25,
-      "rms_dbfs": -18.38,
+      "peak_dbfs": -8.56,
+      "rms_dbfs": -21.17,
       "loop": false
     },
     {
@@ -52,10 +52,10 @@
       "kind": "take",
       "cue_id": "bolt_fire",
       "path": "assets/audio/takes/bolt_fire_5.wav",
-      "sha256": "42f8c8b0c37399a926460fe5a10f49dba080671fcae0970ed8fd68f0660e2ec4",
+      "sha256": "c0c9f15c0106f6f9ef432a828c74450d1835512d529558c27dbd6073ebc7463a",
       "seconds": 0.194,
-      "peak_dbfs": -6.61,
-      "rms_dbfs": -19.05,
+      "peak_dbfs": -8.47,
+      "rms_dbfs": -21.57,
       "loop": false
     },
     {
@@ -63,10 +63,10 @@
       "kind": "take",
       "cue_id": "bolt_fire",
       "path": "assets/audio/takes/bolt_fire_6.wav",
-      "sha256": "5ef498e2bcf736fdf6a5522cc09737a553870d54915081e3187d604c09f81d09",
+      "sha256": "86c14a5a117609e87ef0ef19e262675f055765a92f1451c087562159c6f04a90",
       "seconds": 0.194,
-      "peak_dbfs": -2.74,
-      "rms_dbfs": -19.16,
+      "peak_dbfs": -5.55,
+      "rms_dbfs": -22.05,
       "loop": false
     },
     {
@@ -74,10 +74,10 @@
       "kind": "take",
       "cue_id": "bolt_fire",
       "path": "assets/audio/takes/bolt_fire_7.wav",
-      "sha256": "f1aaf44d56bf6f7e574199948fe710646c11c2cb77d742e4891e2427a4b8ae44",
+      "sha256": "fc1874ea121b207c1d0b6b4863395b0f31e18bc49897b22f0096656eae316486",
       "seconds": 0.194,
-      "peak_dbfs": -4.98,
-      "rms_dbfs": -19.2,
+      "peak_dbfs": -8.89,
+      "rms_dbfs": -21.66,
       "loop": false
     },
     {
@@ -85,10 +85,10 @@
       "kind": "take",
       "cue_id": "bolt_fire",
       "path": "assets/audio/takes/bolt_fire_8.wav",
-      "sha256": "65a98dbd27c0435dfcde9c5a46ad765411a518ce0e5830a756d92da5a4bae328",
+      "sha256": "a3a7de9d61a2c2f7a1778eba90e8b3d8692fe5c20cec8fa27c6c89974994bde4",
       "seconds": 0.194,
-      "peak_dbfs": -6.23,
-      "rms_dbfs": -18.6,
+      "peak_dbfs": -8.37,
+      "rms_dbfs": -21.3,
       "loop": false
     },
     {
@@ -128,10 +128,10 @@
       "kind": "take",
       "cue_id": "bolt_hit",
       "path": "assets/audio/takes/bolt_hit_4.wav",
-      "sha256": "7bfd4adbbc45a8a84cff934d9a76472016fc9a92ab152ef253d4377c106423f4",
+      "sha256": "9839e4ff7d0934cd1517a54cdb4ffaf54aaacdf001bc893315df63fe60ffe319",
       "seconds": 0.142,
-      "peak_dbfs": -5.75,
-      "rms_dbfs": -20.2,
+      "peak_dbfs": -9.9,
+      "rms_dbfs": -21.32,
       "loop": false
     },
     {
@@ -139,10 +139,10 @@
       "kind": "take",
       "cue_id": "bolt_hit",
       "path": "assets/audio/takes/bolt_hit_5.wav",
-      "sha256": "be4f89bee4de1226cfd2eadeb35a5b13c462e10729e2051f814cdb5b5c5c0b3f",
+      "sha256": "9c1fbbf752e17210db68f9b51d7592debd99145d4ddbb1435a0b72e143649c51",
       "seconds": 0.142,
-      "peak_dbfs": -7.04,
-      "rms_dbfs": -19.23,
+      "peak_dbfs": -7.63,
+      "rms_dbfs": -21.82,
       "loop": false
     },
     {
@@ -150,10 +150,10 @@
       "kind": "take",
       "cue_id": "bolt_hit",
       "path": "assets/audio/takes/bolt_hit_6.wav",
-      "sha256": "ff72f48f45564c011c6605677526551c92726cecba2c9b0e51867bbd6d036f40",
+      "sha256": "dff7ca63372461acc48dbdf0fb35b10008bedfa302dcbac2c0d8de354324eb37",
       "seconds": 0.142,
-      "peak_dbfs": -7.32,
-      "rms_dbfs": -19.8,
+      "peak_dbfs": -8.11,
+      "rms_dbfs": -22.49,
       "loop": false
     },
     {

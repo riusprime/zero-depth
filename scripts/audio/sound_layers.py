@@ -439,6 +439,9 @@ def render(cue, rng, take=0):
         m = Mix(rng, form_sounds.DURATIONS[cue], take)
         form_sounds.release(m, cue)
         if cue in ("bolt_fire", "bolt_hit"):
+            if take >= 3:
+                # Roll off the repeated hiss before printing the room tail.
+                m.x = band(m.x, 145, 1500)
             return m.finish(.22, saturate=False)
         return m.finish(.27 if cue in ("laser_fire", "rune_burst", "lance_release") else .13)
     if cue in TELLS:

@@ -303,7 +303,7 @@ def render_all():
                 width = n_of(.04)
                 hot = np.sqrt(np.max(power[width:] - power[:-width]) / width)
                 # Sustained magic overlaps more densely than the attack.
-                ceiling = -11.5 if i < count else (-15.0 if sid == "bolt_fire" else -16.0)
+                ceiling = -11.5 if i < count else (-17.5 if sid == "bolt_fire" else -18.5)
                 x *= min(1., 10 ** (ceiling / 20) / hot)
             pcm = to_pcm16(x)
             if pcm[0] or pcm[-1] or not np.any(pcm):

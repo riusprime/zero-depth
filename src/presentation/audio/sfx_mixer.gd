@@ -27,6 +27,8 @@ const DISTANT_DB := {
 var _voices := {}
 ## Cue id -> the time it last started.
 var _last := {}
+## Start time of each continuous run of a cue with dedicated repeat takes.
+var _burst_start := {}
 
 
 ## Whether `cue` may start at `now`.
@@ -56,11 +58,17 @@ func combat_gain(cue: AudioCueDefinition, now: float, distance_m: float) -> floa
 		elif cue.id == &"bolt_hit":
 			repeat_db = -4.5
 		gain += lerpf(repeat_db, 2.5, smoothstep(0.055, 0.32, gap))
+		if is_repeat(cue, now):
+			# Ease held fire down once, independently of the cadence of the shots.
+			var elapsed := now - float(_burst_start[cue.id])
+			gain -= 3.0 * smoothstep(0.15, 1.0, elapsed)
 	return gain
 
 
 ## Records that `cue` started at `now` and sounds for `seconds`.
 func note_play(cue: AudioCueDefinition, now: float, seconds: float) -> void:
+	if cue.repeat_takes > 0 and not is_repeat(cue, now):
+		_burst_start[cue.id] = now
 	_last[cue.id] = now
 	var ends: Array = _voices.get(cue.voice_key(), [])
 	ends.append(now + seconds)
@@ -79,3 +87,4 @@ func active(id: StringName, now: float) -> int:
 func reset() -> void:
 	_voices.clear()
 	_last.clear()
+	_burst_start.clear()

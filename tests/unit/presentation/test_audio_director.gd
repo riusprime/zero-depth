@@ -344,6 +344,7 @@ func _check_orb_repeats(d: AudioDirector) -> void:
 			opening[d._bank.next_take(id, cue)] = true
 		assert_eq(opening.size(), 3)
 		m.note_play(cue, 0.0, 0.194)
+		var first_repeat := m.combat_gain(cue, 0.15, 0.0)
 		var prev: AudioStream
 		for cycle in 2:
 			var playing := {}
@@ -358,8 +359,12 @@ func _check_orb_repeats(d: AudioDirector) -> void:
 				playing[clip] = true
 				m.note_play(cue, now, clip.get_length())
 			assert_eq(playing.size(), cue.repeat_takes)
+		var held := (2 * cue.repeat_takes + 1) * 0.15
+		assert_almost_eq(m.combat_gain(cue, held, 0.0), first_repeat - 3.0, 0.001)
 		assert_false(m.is_repeat(cue, 2.0))
 		assert_has(opening, d._bank.next_take(id, cue, m.is_repeat(cue, 2.0)))
+		m.note_play(cue, 2.0, 0.194)
+		assert_almost_eq(m.combat_gain(cue, 2.15, 0.0), first_repeat, 0.001)
 
 
 func test_200_sounds_play_on_the_pool_and_make_no_nodes() -> void:
