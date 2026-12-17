@@ -132,6 +132,8 @@ func _init() -> void:
 	mm.mesh = drop
 	mm.instance_count = BUBBLES
 	mm.visible_instance_count = 0
+	# Bubble transforms are already evaluated in frame time by advance().
+	_bubbles.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_bubbles.multimesh = mm
 	_bubbles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_bubbles)
