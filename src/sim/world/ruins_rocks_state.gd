@@ -23,6 +23,7 @@ const INT_FIELDS: Array[StringName] = [
 	&"rock_until",
 	&"rock_owner",
 	&"hide_id",
+	&"hide_alone",
 ]
 const FLOAT_FIELDS: Array[StringName] = [
 	&"cable_half", &"rock_x", &"rock_y", &"rock_half", &"hide_x", &"hide_y", &"hide_half"
@@ -42,6 +43,8 @@ var rock_half := PackedFloat32Array()
 var rock_until := PackedInt32Array()
 var rock_owner := PackedInt32Array()
 var hide_id := PackedInt32Array()
+## The tick each waiting Lurker became the last living enemy of a sealed room (-1: it is not).
+var hide_alone := PackedInt32Array()
 var hide_x := PackedFloat32Array()
 var hide_y := PackedFloat32Array()
 var hide_half := PackedFloat32Array()
@@ -130,6 +133,7 @@ func remove_rock(k: int) -> void:
 func add_hide(id: int, at: Vector2, half: float) -> void:
 	touched = true
 	hide_id.append(id)
+	hide_alone.append(-1)
 	hide_x.append(at.x)
 	hide_y.append(at.y)
 	hide_half.append(half)
@@ -137,6 +141,7 @@ func add_hide(id: int, at: Vector2, half: float) -> void:
 
 func remove_hide(k: int) -> void:
 	hide_id.remove_at(k)
+	hide_alone.remove_at(k)
 	hide_x.remove_at(k)
 	hide_y.remove_at(k)
 	hide_half.remove_at(k)

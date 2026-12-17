@@ -889,17 +889,21 @@ class_name BossDefinition extends ContentDef       # data/bosses/<id>.tres (v0.3
 - **v0.12.0 step 9 (brief rows SE1, SE2, SG-SE).** `BossDefinition.siege: Dictionary` (empty: none), the Siege
   Engine's siege, checked by `SiegeRules` (`SPEC`: key → [default, min, max]; an unknown key or a value out of range
   is an error) and compiled by `SiegeCompiler` into `BossTable.siege` (`BossSiegeTable`). Keys, with the Engine's
-  values: the Target Lock `lock_phase` 1, `lock_first_seconds` 6, `lock_every_seconds` 14, `lock_seconds` 4 (the
+  values: the rhythm `beat_first_seconds` 6, `beat_calm_seconds` 3 (at least 1), `beat_gap_seconds` 6,
+  `beat_late_gap_seconds` 2 (the gap of the boss's own attacks after each beat's calm; the late one from
+  `cover_phase`); the Target Lock `lock_phase` 1, `lock_seconds` 4 (the
   painted circle's whole life), `lock_hold_seconds` 0.6 (its still end), `lock_radius_m` 2.2,
   `lock_follow_permille` 800 (of the hero's run speed), `lock_permille` 350 (of the hero's max HP); its boulders
   `boulder_size_m` 3 (a square, side), `boulder_seconds` 30, `boulder_max` 4; the Shockwave's cover `cover_phase` 2,
-  `shockwave_cap_permille` 400; the Doom Shell `doom_phase` 1, `doom_first_seconds` 14, `doom_every_seconds` 35,
-  `doom_count` 1, `doom_late_phase` 2, `doom_late_count` 2, `cart_hp_permille` 60 (of the boss's max HP),
-  `cart_radius_m` 1, `cart_roll_seconds` 10, `doom_delay_seconds` 1, `doom_permille` 400, `cart_blast_m` 6,
-  `cart_blast_permille` 250, `strip_seconds` 8, `strip_taken_permille` 1500. Phases are indices from 0; one past the
-  boss's last phase means never. Every hit's share is at most 400 per mille. Also checked: the hold ends inside the
-  lock and the lock lasts the telegraph minimum; `lock_every_seconds` exceeds the lock and `doom_every_seconds` the
-  cart's roll plus the delay; a boss with a siege holds a `marks` attack (the death recap names its shells). The
+  `shockwave_cap_permille` 400; the ammo cart `doom_phase` 1, `doom_count` 1, `doom_late_phase` 2, `doom_late_count` 2, `cart_hp_permille` 60 (of the boss's max HP),
+  `cart_radius_m` 1, `cart_roll_seconds` 10 (the way at the cart's full speed), `cart_slow_seconds` 2 and
+  `cart_slow_permille` 350 (its slow start), `cart_ease_seconds` 0.5 (its ramp up to full speed),
+  `cart_break_permille` 300 (of the boss's max HP: what a broken cart costs him; the hero is
+  never hurt by it), `cart_blast_m` 6 (a boss this close to the broken cart is also stripped), `strip_seconds` 8,
+  `strip_taken_permille` 1500, `rage_seconds` 10 and `rage_haste_permille` 300 (a cart that arrives enrages the
+  boss: his wind-ups and cooldowns this much faster). Phases are indices from 0; one past the boss's last phase means
+  never. Every hit on the hero is at most 400 per mille. Also checked: the hold ends inside the lock and the lock
+  lasts the telegraph minimum; the cart's slow start and ramp end inside its roll; a boss with a siege holds a `marks` attack (the death recap names its shells). The
   Engine's `shockwave` telegraph is now 2.0 s. The cart's body is a `warden` (`SiegeCompiler.CART_ENEMY`); the
   turrets a shell destroys are the boss's first `deploy` attack's enemy.
 - **v0.12.0 step 10 (owner brief FO1, FO2, SG-FO).** `BossDefinition.forge: Dictionary` (empty: none), the
@@ -963,15 +967,13 @@ class_name BossDefinition extends ContentDef       # data/bosses/<id>.tres (v0.3
   (`BossLensTable`). Keys, with the Hive Lens's values: feeding `feed_phase` 1, `feed_cut_permille` 150 (a living
   drone), `feed_cap_permille` 450, `resend_seconds` 12; the glass `strip_phase` 2, `strip_length_m` 8,
   `strip_width_m` 1, `strip_seconds` 6, `strip_damage` 6 (HP, the boss's power applies), `strip_tick_seconds` 0.5,
-  `strip_max` 3; the Lattice `lattice_phase` 1, `lattice_first_seconds` 10, `lattice_every_seconds` 45,
-  `lattice_cast_seconds` 2, `lattice_seconds` 10, `lattice_min_drones` 2, `strand_width_m` 0.6,
-  `strand_hit_permille` 200, `strand_lockout_seconds` 0.5, `orbit_dps` 20, `orbit_min_m` 6, `orbit_max_m` 12,
-  `calm_seconds` 3 (round the Gaze); attack ids (required): `split_attack` "split" (a `deploy` or `brood` attack
-  with an `enemy_id`: its enemy is the drone that feeds), `strand_cause` "lens_flare", `strip_cause` "focus_beam";
-  lists of attack ids (required): `beam_attacks` ["focus_beam", "focus_beam_3"], `lattice_holds` (the Gaze, the
-  Focus Beams, the dive and the Prism Spirals, fast ones included). Also checked: the cast lasts the telegraph
-  minimum; `lattice_every_seconds` exceeds the cast, the web and the calm; `orbit_min_m` ≤ `orbit_max_m`; a strand
-  takes at most 400 per mille.
+  `strip_max` 3; the Lattice `lattice_phase` 1 (when it comes is the `beats` order's, named beat
+  `lattice`), `lattice_cast_seconds` 2, `lattice_seconds` 10, `lattice_min_drones` 2, `strand_width_m` 0.6,
+  `strand_hit_permille` 200, `strand_lockout_seconds` 0.5, `orbit_dps` 20, `orbit_min_m` 6, `orbit_max_m` 12; attack ids
+  (required): `split_attack` "split" (a `deploy` or `brood` attack with an `enemy_id`: its enemy is the drone that
+  feeds), `strand_cause` "lens_flare", `strip_cause` "focus_beam"; a list of attack ids (required): `beam_attacks`
+  ["focus_beam", "focus_beam_3"]. Also checked: the cast lasts the telegraph minimum; `orbit_min_m` ≤ `orbit_max_m`;
+  a strand takes at most 400 per mille.
 
 ### 4b. Bullet patterns (`data/bullet_patterns/*.tres`, v0.7.5 BF1)
 
@@ -1288,7 +1290,7 @@ F10) the tables live with the run and the spawner (there is no `data/threat/scal
   its anchor and never takes the alive count past the cap. A new enemy joins the hordes with one more entry.
 - **`RunDefinition`, v0.4.0 TU (owner D9, "Ease floor 1 only"):** `boss_ease_floor_permille` (`[800, 1000, 1000]`:
   a floor's boss HP and attack damage × this, on top of the per-floor factors and Deep) and
-  `boss_room_heal_floor_permille` (`[1000, 0, 0]`: the share of max HP restored when the boss room seals); both per
+  `boss_room_heal_floor_permille` (`[300, 300, 300]`: the share of max HP restored when the boss room seals, every floor and loop); both per
   floor, past the end the last entry, entries 1..1000 / 0..1000 (`range`).
 - **`RunDefinition`, v0.5.5 EC (owner Q-S4, "Keep half"):** `shard_carry` (0.5: the share of unspent shards a
   portal carries to the next floor, rounded down; the rest is shown as left behind on the arrival card; 0..1,

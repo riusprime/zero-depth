@@ -643,20 +643,20 @@ static func burst_lines(w: World, i: int) -> Array[Obb]:
 	var t := w.enemy_table(a.kinds[i])
 	var out: Array[Obb] = []
 	var seen := PackedInt32Array()
-	var bent := not StarfallKinds.nodes(w).is_empty()
+	var pull := StarfallKinds.nodes(w)
 	for k in t.burst_count:
 		var ang := burst_angle(t, a.lock_a[i], k)
 		if seen.has(ang):
 			continue
 		seen.append(ang)
-		if bent:  # A Gravity Node near: the path the bolt will fly (StarfallKinds.bend, as the sweep)
+		if not pull.is_empty():  # A Gravity Node near: the path the bolt will fly (StarfallKinds.bend, as the sweep)
 			var dir := Kin.dir(ang)
 			var muzzle := (
 				Vector2(a.lock_x[i], a.lock_y[i]) + dir * (a.radius[i] + t.bolt_radius_m + 0.05)
 			)
 			out.append_array(
 				StarfallKinds.bent_lanes(
-					w, muzzle, dir * t.bolt_speed, t.bolt_life_ticks, t.bolt_radius_m
+					w, muzzle, dir * t.bolt_speed, t.bolt_life_ticks, t.bolt_radius_m, pull
 				)
 			)
 			continue
@@ -726,7 +726,8 @@ static func snipe_lanes(w: World, i: int) -> Array[Obb]:
 ## false: the avatar's body shows the windup. Only the Arc Caster's rune and the Mine Layer's mines stay on the
 ## ground among normal enemies (elites too: the rule is by kind). Bosses are BossAi's and unchanged.
 ## And the Warden's slam disc ("ground": true), which its body also tells (the overhead slam).
-static func telegraph(w: World, i: int) -> Dictionary:
+## Body-only cues can skip lane construction. Forecasts and recaps still get the full geometry.
+static func telegraph(w: World, i: int, with_lanes := true) -> Dictionary:
 	var a := w.actors
 	if BossAi.is_boss_kind(a.kinds[i]):
 		return BossAi.telegraph(w, i)  # Bosses.
@@ -771,6 +772,9 @@ static func telegraph(w: World, i: int) -> Dictionary:
 				"style": &"bash"
 			}
 		ActorStore.Kind.SNIPER:
+			if not with_lanes:
+				var shape := &"lanes" if a.kinds[i] == ActorStore.Kind.SPLIT_SNIPER else &"lane"
+				return {"shape": shape, "ground": false, "progress": progress, "style": &"snipe"}
 			if a.kinds[i] == ActorStore.Kind.SPLIT_SNIPER:  # The line and its three branches
 				return {
 					"shape": &"lanes",
@@ -807,6 +811,8 @@ static func telegraph(w: World, i: int) -> Dictionary:
 				"star_r": w.enemy_table(a.kinds[i]).mark_radius_m
 			}
 		ActorStore.Kind.NEEDLE:
+			if not with_lanes:
+				return {"shape": &"lanes", "ground": false, "progress": progress}
 			return {
 				"shape": &"lanes", "ground": false, "obbs": burst_lines(w, i), "progress": progress
 			}

@@ -32,6 +32,8 @@ const DIM_ALPHA := 0.6
 ## How far the opacity moves a second (toward its target), so it never pops.
 const DIM_PER_S := 1.5
 const TICK_S := 1.0 / 60.0
+## The most ticks one sync may account for (half a second).
+const MAX_SYNC_TICKS := 30
 
 ## This frame's cap and soft limit (begin()), the hero sprites drawn, the drawn ones dimmed, the skipped ones.
 var cap: int = SPRITES["high"]
@@ -111,7 +113,16 @@ func tint(c: Color, over: bool) -> Color:
 	return c
 
 
-## Once a tick: `n` hostile threats on screen move the opacity toward its target, `dt` seconds' worth.
+## The seconds a sync covers: the ticks from the last synced tick to `now` (one tick on the first sync, `last` < 0),
+## at most half a second, so a long pause or a load does not swing the opacity in one step.
+static func seconds_since(last: int, now: int) -> float:
+	if last < 0:
+		return TICK_S
+	return clampi(now - last, 0, MAX_SYNC_TICKS) * TICK_S
+
+
+## Once a sync: `n` hostile threats on screen move the opacity toward its target, `dt` seconds' worth (the ticks that
+## passed since the last sync; one tick by default).
 func settle(n: int, dt: float = TICK_S) -> void:
 	threats = n
 	alpha = move_toward(alpha, target_alpha(n), DIM_PER_S * dt)

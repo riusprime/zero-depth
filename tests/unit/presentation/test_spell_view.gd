@@ -43,9 +43,8 @@ func test_the_squares_show_the_spell_its_sweep_and_the_flash_on_cast() -> void:
 	await wait_seconds(SpellSquares.FLASH_SECONDS + 0.05)
 	assert_false(sq.flashing(0), "the flash is short")
 	var r := sq.rect_of(0)
-	var ab := 1080.0 - AbilitySquares.MARGIN_BOTTOM - AbilitySquares.SIDE
-	assert_lt(r.end.y, ab, "above the ability squares")
-	assert_gt(r.position.y, 1080.0 - Hud.ITEMS_LIFT, "below the item row")
+	sq.set_bottom_lift(300.0)
+	assert_almost_eq(sq.rect_of(0).end.y, 1080.0 - 300.0, 0.01, "it sits where the stack puts it")
 	assert_false(SpellSquares.wedge(r, 0.5).is_empty(), "a sweep wedge to draw")
 
 

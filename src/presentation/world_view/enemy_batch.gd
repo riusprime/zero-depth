@@ -82,6 +82,7 @@ static var native := true
 
 ## This batch's own native switch (null: the shared `native`; the equality test runs a GDScript batch beside a native
 ## one on the same frames).
+var retirement := preload("res://src/presentation/world_view/batch_retirement.gd").new()
 var native_override: Variant = null
 ## How many slots have gone (VatCrowd drops its dead entries only when this moved).
 var removed := 0
@@ -137,6 +138,7 @@ var _born := PackedInt32Array()
 ## Each slot's facing node, and where VatCrowd draws its body this frame (body_at; INF: hidden).
 var _facings: Array[Node3D] = []
 var _bo := PackedVector3Array()
+var _sync_size := -1
 var _bo_fresh := false  # _bo written since the last change (a sync, a slot come or gone)
 var _phys_seen := -1
 ## The native writer's inputs kept as columns, written on events instead of read off each enemy every frame: its bar
@@ -169,7 +171,7 @@ func _notification(what: int) -> void:
 
 
 static func takes(kind: int) -> bool:
-	return KINDS.has(kind)
+	return KINDS.has(kind) or VatCrowd.VARIANT_KINDS.has(kind)
 
 
 ## The roots of the enemies batched (live, or falling after their death): plain objects outside the tree, on purpose
@@ -184,6 +186,10 @@ func roots() -> Array[Node3D]:
 
 func has(id: int) -> bool:
 	return _slot_of.has(id)
+
+
+func has_anchor(id: int) -> bool:
+	return _anchors.has(id)
 
 
 ## The ids batched (tests, the probe's twin).
@@ -259,16 +265,19 @@ func add(
 ## engine drew its node (the twin probe, scripts/checks/batch_twin.gd, measured it: setting a node to the tick before
 ## the latest and resetting its interpolation in the same frame, ActorViews._start_from_tick_before, leaves its previous
 ## place at the last sync's). `before` (a Vector3, or null) only moves its anchor the way a node is moved.
-func place(id: int, at: Vector3, before: Variant) -> void:
-	_bo_fresh = false
-	var k: int = _slot_of[id]
-	synced_frame = Engine.get_process_frames()
-	_x0[k] = _x1[k]
-	_y0[k] = _y1[k]
-	_z0[k] = _z1[k]
-	_x1[k] = at.x
-	_y1[k] = at.y
-	_z1[k] = at.z
+func place(id: int, at: Vector3, before: Variant, prepared := false) -> void:
+	# A prepared row already has both positions. Its status anchor still
+	# needs the previous simulation tick when a frame covered several.
+	if not prepared:
+		_bo_fresh = false
+		var k: int = _slot_of[id]
+		synced_frame = Engine.get_process_frames()
+		_x0[k] = _x1[k]
+		_y0[k] = _y1[k]
+		_z0[k] = _z1[k]
+		_x1[k] = at.x
+		_y1[k] = at.y
+		_z1[k] = at.z
 	if _anchors.has(id):
 		_place_anchor(_anchors[id], at, before)
 
@@ -283,44 +292,58 @@ func set_interpolated(id: int, on: bool) -> void:
 	_interp[k] = 1 if on else 0
 
 
-## Its bar, dazed ring and blob show (`bar`, `dazed`, `blob`) after this sync.
-func show_parts(id: int, bar: bool, dazed: bool, blob: bool) -> void:
-	_bo_fresh = false
-	var k: int = _slot_of[id]
-	_bar_on[k] = 1 if bar else 0
-	_dazed_on[k] = 1 if dazed and _dazed_y[k] >= 0.0 else 0
-	_blob_on[k] = 1 if blob and _blob_s[k] > 0.0 else 0
+func can_prepare_rows(eggs: bool) -> bool:
+	return not eggs and _ids.size() >= 4 and _avatars_native() and _crowd.has_method(&"sync_rows")
 
 
 ## A batched enemy's sync (ActorViews.sync calls it): _update_actor's rules for its kinds (the facing, the avatar's
 ## sync, the bar once hurt and not rising in, the dazed ring while it recovers, the blob with the body, an egg
-## hidden), its numbers from the columns read once this sync (`cols`: facing, state, HP, max HP).
-func update(id: int, reader: WorldReader, i: int, parts: Array, cols: Array) -> void:
+## hidden), its numbers from the columns read once this sync (`cols`: facing, state, HP, max HP, eggs present, tick).
+func update(
+	id: int, reader: WorldReader, i: int, parts: Array, cols: Array, at: Vector2, prepared: int = -1
+) -> void:
 	var facing: Node3D = parts[0]
 	var yaw := SimPlane.yaw_of((cols[0] as PackedInt32Array)[i])
-	if yaw != parts[7]:  # Write only what changed
+	var turned: bool = yaw != parts[7]
+	if turned:
 		facing.rotation = Vector3(0, yaw, 0)
 		parts[7] = yaw
-	var state: int = (cols[1] as PackedInt32Array)[i]
-	var hp: int = (cols[2] as PackedInt32Array)[i]
-	var max_hp: int = (cols[3] as PackedInt32Array)[i]
-	var bar := state != WorldReader.STATE_SPAWN and hp < max_hp
+	var avatar: Node3D = parts[5]
+	var k: int = prepared if prepared >= 0 else _slot_of[id]
+	if turned:
+		avatars.facing_moved(k, facing, false)
+	var bar := _bar_on[k] != 0
+	var hp := 0
+	var max_hp := 0
+	if bar or prepared < 0:
+		hp = (cols[2] as PackedInt32Array)[i]
+		max_hp = (cols[3] as PackedInt32Array)[i]
+	var shown: bool = not cols[4] or reader.actor_egg_permille(i) < 0
+	if prepared < 0:
+		var t_en := PerfMarks.start()
+		var state: int = (cols[1] as PackedInt32Array)[i]
+		bar = state != WorldReader.STATE_SPAWN and hp < max_hp
+		# Re-evaluate the backend at the first row and after a mid-sync spawn.
+		if _sync_size != _ids.size():
+			_sync_size = _ids.size()
+			_avatars_native()
+		if avatars.on:
+			avatars.note_sync(k, reader, i, at, hp, max_hp, cols[5])
+		else:
+			avatar.call(&"sync", reader, i)
+		PerfMarks.add(&"actors.enemy_sync", t_en)
+		_bo_fresh = false
+		_bar_on[k] = 1 if bar and shown else 0
+		_dazed_on[k] = 1 if state == WorldReader.STATE_RECOVER and _dazed_y[k] >= 0.0 else 0
 	if bar:  # Its chunk and refill (the batch scales the bar to the trail's fill)
-		views.bar_chunks.feed(id, null, clampf(float(hp) / maxf(1.0, max_hp), 0.0, 1.0))
-	var shown := reader.actor_egg_permille(i) < 0  # Still an egg: BossSignatureViews draws it
+		_fill[k] = views.bar_chunks.feed(id, null, clampf(float(hp) / maxf(1.0, max_hp), 0.0, 1.0))
 	if facing.visible != shown:
 		facing.visible = shown
-	var avatar: Node3D = parts[5]
-	var k: int = _slot_of[id]
-	var t_en := PerfMarks.start()
-	if _avatars_native():  # Its inputs, applied with every other batched enemy's in one call (flush_avatars)
-		avatars.facing_moved(k, facing, false)
-		avatars.note_sync(k, reader, i)
-	else:
-		avatar.call(&"sync", reader, i)
-	PerfMarks.add(&"actors.enemy_sync", t_en)
-	show_parts(id, bar and shown, state == WorldReader.STATE_RECOVER, shown and avatar.visible)
-	_shown[k] = 1 if shown and avatar.visible and (_roots[k] as Node3D).visible else 0
+	var body_on := shown and avatar.visible
+	_blob_on[k] = 1 if body_on and _blob_s[k] > 0.0 else 0
+	_shown[k] = 1 if body_on and (_roots[k] as Node3D).visible else 0
+	if prepared >= 0:
+		return
 	if _held.has(id):
 		BatchHeld.follow(_held[id])
 		VariantLooks.show_crust(_roots[k], reader, i)  # The Rubble Warden's (a node with none is left alone)
@@ -347,6 +370,7 @@ func show_rings(id: int, on: bool) -> void:
 
 ## The end of the views' sync: the batched avatars' syncs noted this sync, applied natively in one call.
 func flush_avatars() -> void:
+	_sync_size = -1
 	if _avatars_native():
 		avatars.flush(_crowd, avatars.frame_columns(_x1, _y1, _z1))
 		for id: int in _held:  # The parts as the sync left them (a batch made this sync steps next frame)
@@ -422,6 +446,8 @@ func set_fill(id: int, f: float) -> void:
 ## A batched enemy left the sim: its body falls a moment where its avatar has a death (its disc and ring stay with
 ## it, as its node's did; its bar and blob go), else its instances go now.
 func drop(id: int, node: Node3D) -> void:
+	if retirement.queued.has(id):
+		return
 	var av: Variant = node.get_meta(&"enemy_avatar")
 	if (av as Object).has_method(&"die") and is_inside_tree() and av.die():
 		set_processing(id, true)
@@ -532,6 +558,14 @@ static func _place_anchor(a: Node3D, at: Vector3, before: Variant) -> void:
 
 
 func _remove(k: int) -> void:
+	# A fall timer can free a detached root between advance and sync. Never swap
+	# that freed tail into a typed avatar column when another enemy leaves.
+	while _falls > 0 and _ids.size() - 1 > k and not is_instance_valid(_roots.back()):
+		_remove_slot(_ids.size() - 1)
+	_remove_slot(k)
+
+
+func _remove_slot(k: int) -> void:
 	_bo_fresh = false
 	removed += 1
 	avatars.remove(k)
@@ -609,6 +643,8 @@ func _process(delta: float) -> void:
 ## The frame: drops the slots whose fall ended, runs every avatar's frame step the camera could show (as the tree
 ## ran its _process), then writes the furniture.
 func advance(delta: float) -> void:
+	if not retirement.queued.is_empty():
+		retirement.drain(self)
 	var k := _ids.size() - 1
 	if _falls == 0 and _native_on():  # (only a falling body's root is freed while its slot stays)
 		k = -1

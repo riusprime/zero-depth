@@ -411,6 +411,7 @@ static func advance(w: World) -> void:
 	BossForge.advance(w)  # The Foundry's plate, its cooling slag, Overpressure and the scald gauge
 	BossLens.advance(w)  # The Hive Lens's drones, burnt glass and Lattice
 	BossRemembered.advance(w)  # The Fallen's remembered mechanics (after the orbs are taken and the pillars pulse)
+	BossBeats.tick(w)  # The rhythm of a boss whose own mechanic does not tick it
 
 
 ## World._remove_dead: boss `boss_id` is gone: its pillars sink and its javelins go (its eggs crumble on their own).
@@ -441,6 +442,7 @@ static func on_boss_gone(w: World, boss_id: int) -> void:
 	BossWarlord.on_boss_gone(w, boss_id)  # The Warlord's banner and duel
 	BossLens.on_boss_gone(w, boss_id)  # The Hive Lens's Lattice and its burnt glass
 	BossRemembered.on_boss_gone(w, boss_id)  # The Fallen's remembered mechanics
+	BossBeats.on_boss_gone(w, boss_id)  # Its rhythm
 
 
 ## The recap's death line for a cause past LATE_CAUSE (a late part): its attack's late_cause_key (its own cause_key

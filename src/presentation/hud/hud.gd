@@ -15,10 +15,7 @@ extends Control
 ## The HP plate's bar and type, 1.15 x the old 300 x 10 and 14 pt.
 const BAR := Vector2(345, 12)
 const HP_FONT := 16
-## The carried-item row sits this far above the bottom edge: clear of the ability squares and the
-## spell squares over them (px).
-const ITEMS_LIFT := AbilitySquares.MARGIN_BOTTOM + AbilitySquares.SIDE + 12.0 + SpellSquares.BAND
-## The plate bottom and the ability squares share one line this far above the screen bottom (owner, 2026-10-26).
+## The HP plate and the bottom-right stack (CornerStack) start this far above the screen bottom.
 const BOTTOM_LINE := AbilitySquares.MARGIN_BOTTOM
 ## The top plate's width (px).
 const TOP_W := 540.0
@@ -77,6 +74,7 @@ var shrine_hud := ShrineHud.new()
 ## The difficulty phase's name, and the line announcing a new phase or a new enemy kind.
 var phase_hud := PhaseHud.new()
 var starbound_hud := StarboundHud.new()  # The Starbound buff row, above the combo row
+var stat_row := StatCardRow.new()  # The stat cards taken, above the Starbound row
 ## The shop's prompt and panel.
 var shop := ShopHud.new()
 ## The boss door's interact prompt.
@@ -183,10 +181,10 @@ func _init() -> void:
 	_items.alignment = BoxContainer.ALIGNMENT_END
 	_items.add_theme_constant_override("separation", 6)
 	add_child(_items)
-	_items.offset_left = -28
-	_items.offset_right = -28
-	_items.offset_top = -ITEMS_LIFT
-	_items.offset_bottom = -ITEMS_LIFT
+	_items.offset_left = -CornerStack.MARGIN_RIGHT
+	_items.offset_right = -CornerStack.MARGIN_RIGHT
+	_items.offset_top = 0.0
+	_items.offset_bottom = 0.0
 	add_child(_card)
 	_card.place_bottom_centre(-196)
 	_combos.name = "ComboBadges"
@@ -198,9 +196,10 @@ func _init() -> void:
 	add_child(_combos)
 	_combos.offset_left = -28
 	_combos.offset_right = -28
-	_combos.offset_top = -ITEMS_LIFT - ROW_ICON - 12
-	_combos.offset_bottom = -ITEMS_LIFT - ROW_ICON - 12
-	add_child(starbound_hud)  # It places itself (StarboundHud.LIFT)
+	_combos.offset_top = 0.0
+	_combos.offset_bottom = 0.0
+	add_child(starbound_hud)
+	add_child(stat_row)
 	add_child(notices)  # The ticker under the top plate
 	_gate.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_gate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -264,11 +263,11 @@ func _ready() -> void:
 		_items,
 		_combos,
 		starbound_hud,
+		stat_row,
 		depths_tag,
 		boss_bar,
 		heat_meter,
 		minimap.corner,  # the map scrolls under the hero: still only while the hero stands
-		minimap.ticks,  # its frame never moves
 		spell_squares,
 		build_hud,
 	]:
@@ -315,6 +314,7 @@ func sync(reader: WorldReader) -> void:
 		_sync_items(reader)
 		_sync_combos(reader)
 		starbound_hud.sync(reader)  # v0.10.5 W3-P10b
+		stat_row.sync(reader)
 		PerfMarks.add(&"hud.pickups", t)
 	else:
 		var wave := [&"HUD_WAVE", maxi(reader.wave_number(), 1), reader.wave_count()]
@@ -351,6 +351,7 @@ func sync(reader: WorldReader) -> void:
 	kit_hud.sync(reader)  # v0.3.5 K
 	ability_squares.sync(reader)  # v0.9.5 HU
 	spell_squares.sync(reader)  # v0.11.0 O10
+	CornerStack.place(_corner_rows(), BOTTOM_LINE)
 	PerfMarks.add(&"hud.kit", t)
 	t = PerfMarks.start()
 	events.sync(reader)  # v0.5.0 EV
@@ -389,6 +390,7 @@ func _sync_hp(reader: WorldReader) -> void:
 	var low := HudStyle.low_hp(hp, mx)
 	_hp_bar.warn = low
 	_vignette.active = low
+	_vignette.watch_hits(reader)  # Every hit on you flashes the red edge
 	var hp_color := HudStyle.warn() if low else HudStyle.text_color()
 	if _changed(&"hp", [hp, mx, hp_color]):
 		_hp_text.text = tr("HUD_HP") % [hp, mx]
@@ -841,7 +843,11 @@ func _sync_items(reader: WorldReader) -> void:
 		c.queue_free()
 	for idx in owned:
 		var id := reader.item_id(idx)
-		var icon := ItemIconView.new(id, ItemLooks.color_of_id(id), true)
+		var icon := TextureRect.new()  # the card's own icon, as on its card and in the pause
+		icon.texture = AstralCardArt.icon(id)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.custom_minimum_size = Vector2(ROW_ICON, ROW_ICON)
 		_items.add_child(icon)
 
@@ -910,7 +916,7 @@ func _sync_combos(reader: WorldReader) -> void:
 	_sync_pair_badges(reader)
 
 
-## One badge per pair that is on (PairBadge<X>: its two element icons and "Lv N"), after the combo badges;
+## One badge per pair that is on (PairBadge<X>: its medallion, PairMedallion, and "Lv N"), after the combo badges;
 ## rebuilt when the mask or any level changes.
 func _sync_pair_badges(reader: WorldReader) -> void:
 	var sig := reader.pair_mask()
@@ -939,7 +945,7 @@ func _sync_pair_badges(reader: WorldReader) -> void:
 		var col_box := VBoxContainer.new()
 		col_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col_box.alignment = BoxContainer.ALIGNMENT_CENTER
-		var badge := ComboIconView.new(cards[0], cards[1], col, false)
+		var badge := PairMedallion.new(cards[0], cards[1])
 		badge.custom_minimum_size = Vector2(COMBO_BADGE, COMBO_BADGE)
 		badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col_box.add_child(badge)
@@ -976,3 +982,9 @@ func _stack_top_centre() -> void:
 		y = maxf(y, top + notices.stack_height() + STACK_GAP)
 	if phase_hud.offset_top != y:
 		phase_hud.offset_top = y
+
+
+## The bottom-right rows, bottom to top: the stat cards, the buffs, the combos, the carried items, then the
+## ability squares and the spell squares (the owner's order: the biggest at the bottom).
+func _corner_rows() -> Array:
+	return [stat_row, starbound_hud, _combos, _items, ability_squares, spell_squares]

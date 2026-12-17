@@ -1,6 +1,6 @@
 class_name RemnantViews
 extends Node3D
-## v0.8.0 RM (owner O91: Threadline, Faultline, Gravity Stitch, Stress Mark, Fracture Bank, Double Exposure, Grand
+## v0.8.0 RM (owner O91: Threadline, Gravity Stitch, Stress Mark, Fracture Bank, Double Exposure, Grand
 ## Finale, Dodge Imprint, Thermal Break): the remnants the sim keeps (WorldReader.remnants), drawn simply and cheaply:
 ## - a segment as a thin glowing bar between its two ends: a thread (ENEMY_CROSS) cyan, a crack (ATTACK_CROSS) ember
 ##   orange, a replay path (DELAY) pale, brightening as its delay runs out;

@@ -1,10 +1,7 @@
 extends GutTest
-## v0.8.0 RM (owner O91: "Threadline: consecutive projectiles connect briefly with damaging threads. Faultline: blade
-## contact/projectile impacts leave cracks; subsequent attacks crossing them cause eruptions. Gravity Stitch: hits leave
-## short-lived anchors that bend projectiles and pull enemies. Stress Mark: hits mark enemies; a later hit from a
-## different direction breaks the mark. Dodge Imprint … Double Exposure … Grand Finale … Rework Finisher+ into Fracture
-## Bank"): each remnant card's rule in play (Remnants), Grand Finale's reach (left of it, same trigger section), Dodge
-## Imprint's origin; determinism and a snapshot taken while remnants stand (the store's own rules: test_remnants.gd).
+## The remnant cards in play: Threadline's threads, Gravity Stitch's anchors, Stress Mark's marks, Fracture Bank, Grand
+## Finale's reach (left of it, same trigger section), Dodge Imprint's origin; determinism and a snapshot taken while
+## remnants stand (the store's own rules: test_remnants.gd).
 ## Mechanics only: no bot, no balance (owner P1).
 
 const W := preload("res://tests/support/mx4_world.gd")
@@ -37,34 +34,6 @@ func test_threadline_links_a_volley_and_consecutive_shots() -> void:
 	assert_gt(_ev(w, SimEvent.Kind.REMNANT_SPAWN, &"gun_threadline").size(), 0, "threads link")
 	assert_lte(most, 6, "6 threads at most")
 	assert_eq(W.events(w, SimEvent.Kind.LIMIT, Remnants.EFFECT_LIMIT).size(), 0)
-
-
-func test_faultline_cracks_then_a_later_slash_erupts_it() -> void:
-	var w := W.world(&"blade", [&"shared_faultline"], [[Vector2(1.2, 0.0), 100000]])
-	W.run(w, 1, W.P)
-	W.run(w, 20)
-	assert_eq(_ev(w, SimEvent.Kind.REMNANT_SPAWN, &"shared_faultline").size(), 1, "one crack")
-	assert_eq(W.damage(w, &"shared_faultline").size(), 0, "the slash that made it doesn't erupt it")
-	W.run(w, 1, W.P)
-	W.run(w, 20)
-	assert_gt(_ev(w, SimEvent.Kind.REMNANT_ACTIVATE, &"shared_faultline").size(), 0, "it erupts")
-	assert_gt(W.damage(w, &"shared_faultline").size(), 0, "hurting the enemy")
-	var spent := false
-	for e in _ev(w, SimEvent.Kind.REMNANT_END, &"shared_faultline"):
-		spent = spent or e.amount == Remnants.END_SPENT
-	assert_true(spent, "and is spent")
-
-
-func test_a_later_shot_across_a_crack_erupts_it() -> void:
-	var w := W.world(&"gun", [&"shared_faultline"], [[Vector2(3.0, 0.0), 100000]])
-	var k := _hook(Modifiers.bolt(w), &"shared_faultline")
-	Remnants.on_hook(w, k, _ctx(w, Vector2(2.0, 0.0), 1024, 10), Vector2(2.0, 0.0), 1)
-	assert_eq(w.mx.rem_uid.size(), 1)
-	for t in 30:
-		w.step(W.frame(0, W.S))
-	assert_gt(
-		_ev(w, SimEvent.Kind.REMNANT_ACTIVATE, &"shared_faultline").size(), 0, "a bolt crossed"
-	)
 
 
 func test_fracture_bank_extracts_every_lodged_fragment() -> void:
@@ -118,7 +87,7 @@ func test_dodge_imprint_casts_the_next_attack_where_the_dash_began() -> void:
 func _fight() -> World:
 	return W.world(
 		&"gun",
-		[&"gun_threadline", &"shared_faultline"],
+		[&"gun_threadline", &"shared_stress_mark"],
 		[[Vector2(3.0, 0.4), 1000000], [Vector2(5.0, -0.6), 1000000]]
 	)
 

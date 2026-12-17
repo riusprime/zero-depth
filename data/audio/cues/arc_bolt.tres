@@ -8,6 +8,7 @@ kind = &"sfx"
 bus = &"sfx"
 volume_db = -8.0
 pitch_jitter = 0.05
+takes = 3
 max_voices = 3
 cooldown_s = 0.06
 id = &"arc_bolt"

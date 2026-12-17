@@ -137,8 +137,6 @@ var freeze_ticks := 0
 var spread_radius_m := 0.0
 var chill_bonus_permille := 0
 var frozen_bonus_permille := 0
-var charge_max := 0
-var charge_bonus_permille := 0
 ## Overclock heat (v0.3.0 L18; see ItemDefinition): the item only works, and is only offered, when the run has heat.
 var requires_heat := false
 var vent_damage_bonus_permille := 0

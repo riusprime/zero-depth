@@ -7,7 +7,8 @@ extends Node3D
 ## - bolts (Splinter Shot small and green-tinged, Rapid Coil long, Ricochet Core white and brighter);
 ## - Twin Arc's echo flash, Overcharge's shockwave ring, Kinetic Dash's cyan afterimages (drawn over the white
 ##   trail every dash leaves, DashTrail);
-## - burning enemies glow orange, frozen ones icy white (v0.3.0 G; StatusVisuals draws the other status effects);
+## - burning enemies take a light orange tint, frozen ones a light icy one, capped so the model reads under it
+##   (StatusVisuals and the effects layer draw the flames, the ice and the other status effects);
 ## - v0.3.0 G: Glacial Edge, Serrated Edge and Conductor tint the blade; Cinder Shot and Barbed Bolts the bolts.
 ## The blade's and the bolts' looks come from the final attack specs (AttackView), not from the items
 ## held: the same looks, read from what the attacks are.
@@ -16,6 +17,14 @@ const FX_FRAMES := 14
 ## The most a status glow (burn, frozen) writes into a boss's emission: a faint rim so the owner's model keeps its own
 ## colours (a burning Foundry stays readable instead of orange all over).
 const BOSS_TINT_ENERGY := 0.12
+## A burning or frozen enemy's glow stays a light tint over its own colours, so its model still reads under it (the
+## owner: the fire "turns them red, and then you cannot see the model anymore"): the burn's grows a little a stack up
+## to BURN_TINT_MAX however many stacks it holds; the frozen one's is FROZEN_TINT. The flames and the ice on the body
+## (StatusVisuals, VfxLayer) carry the rest of the read. Starting values; a hit's flash is 1.6.
+const BURN_TINT_BASE := 0.15
+const BURN_TINT_PER_STACK := 0.03
+const BURN_TINT_MAX := 0.3
+const FROZEN_TINT := 0.35
 
 ## False hides the burn/frozen tint (frame_probe --ab=no_burn_fx measures its cost).
 static var burn_tint := true
@@ -104,17 +113,24 @@ func _sync_burns(reader: WorldReader) -> void:
 			now[reader.actor_id(i)] = reader.burn_stacks(i)
 	for id in now:
 		if frozen.has(id):
-			actors.set_tint(id, ItemLooks.status_color(&"frozen"), boss_tint(1.1, bosses.has(id)))
+			actors.set_tint(
+				id, ItemLooks.status_color(&"frozen"), boss_tint(FROZEN_TINT, bosses.has(id))
+			)
 		else:
 			actors.set_tint(
 				id,
 				ItemLooks.color(WorldReader.ITEM_EMBER_EDGE),
-				boss_tint(0.4 + 0.15 * now[id], bosses.has(id))
+				boss_tint(burn_tint_energy(now[id]), bosses.has(id))
 			)
 	for id in _burning:
 		if not now.has(id):
 			actors.set_tint(id, Color.BLACK, 0.0)
 	_burning = now
+
+
+## A burning enemy's glow at `stacks` burn stacks: a light tint, capped at BURN_TINT_MAX.
+static func burn_tint_energy(stacks: int) -> float:
+	return minf(BURN_TINT_BASE + BURN_TINT_PER_STACK * stacks, BURN_TINT_MAX)
 
 
 ## A status glow's energy: a boss's is held to BOSS_TINT_ENERGY.

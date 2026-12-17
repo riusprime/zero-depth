@@ -148,7 +148,7 @@ func test_the_wave_is_cast_on_its_cadence_and_takes_75_percent() -> void:
 	assert_eq(again.tick, cast.tick + WAVE_EVERY, "every 25 s, start to start")
 
 
-func test_the_wave_waits_for_the_echo_and_is_never_picked() -> void:
+func test_the_wave_comes_after_the_echo_as_its_beat_and_is_never_picked() -> void:
 	var s := JudgeLab.fight(Vector2(-6, 0), Vector2(6, 0))
 	var w: World = s[0]
 	var aid: int = s[1]
@@ -165,8 +165,9 @@ func test_the_wave_waits_for_the_echo_and_is_never_picked() -> void:
 		if now == wave and was != wave:
 			casts += 1
 			assert_ne(was, echo, "never out of the echo")
-			assert_gte(w.tick, WAVE_FIRST, "not before its first due tick")
-	assert_eq(casts, 2, "8 s, then 25 s later: two in 40 s, none by the weighted pick")
+			assert_gte(w.tick, 360, "not before the echo's beat (3 s in) and the calm after it")
+	# Its rhythm in phase 1: the echo, then the Time Wave, round and round; none by the weighted pick
+	assert_gte(casts, 2, "a wave every round: two or more in 40 s")
 
 
 func test_three_orbs_spread_apart_give_it_back() -> void:
@@ -587,7 +588,7 @@ func _drops(w: World) -> Array[SimEvent]:
 	return JudgeLab.effects(w, BossRewind.BELL_VERDICT)
 
 
-func test_the_bells_verdict_follows_the_copy_locks_at_the_toll_and_drops_once() -> void:
+func test_the_bells_verdict_stands_on_the_landing_locks_at_the_toll_and_drops_once() -> void:
 	for busy: bool in [false, true]:
 		var s := _cast(1)
 		var w: World = s[0]
@@ -598,13 +599,13 @@ func test_the_bells_verdict_follows_the_copy_locks_at_the_toll_and_drops_once() 
 		var sq := _squares(w)
 		assert_eq(sq.size(), 1, "the cast brings its square")
 		var first: Vector2 = sq[0]["center"]
-		assert_eq(first, reader.boss_time()["copy"], "on the copy")
+		assert_eq(first, reader.boss_time()["land"], "on the landing")
 		assert_eq([sq[0]["locked"], sq[0]["left"]], [false, 119 + 27])
 		assert_almost_eq(float(sq[0]["half"]), 1.5, 0.0001, "the Verdict's size")
 		_walk_line(w, 60)
 		sq = _squares(w)
-		assert_eq(sq[0]["center"], reader.boss_time()["copy"], "it follows the copy")
-		assert_gt((sq[0]["center"] as Vector2).distance_to(first), 0.5)
+		assert_eq(sq[0]["center"], first, "it stays on the landing while the copy walks to it")
+		assert_gt((reader.boss_time()["copy"] as Vector2).distance_to(first), 0.3)
 		_walk_line(w, 59)
 		assert_eq([w.tick, _squares(w)[0]["left"]], [cast + 120, 27])
 		if busy:  # The Judge is casting its Time Wave when the square drops
@@ -666,15 +667,15 @@ func test_phase_3_each_toll_brings_its_own_verdict() -> void:
 	var cast: int = s[2]
 	_walk_line(w, 121)
 	var sq := _squares(w)
-	assert_eq(sq.size(), 2, "the first locked, the second already on the copy")
+	assert_eq(sq.size(), 2, "the first locked, the second already on its landing")
 	assert_eq([sq[0]["locked"], sq[0]["left"]], [true, 26])
 	assert_eq([sq[1]["locked"], sq[1]["left"]], [false, 179 + 27])
-	assert_eq(sq[1]["center"], WorldReader.new(w).boss_time()["copy"])
+	assert_eq(sq[1]["center"], WorldReader.new(w).boss_time()["land"])
 	CombatLab.idle(w, 180 + 27 + 5)
 	var drops := _drops(w)
 	assert_eq(drops.map(func(e: SimEvent) -> int: return e.tick), [cast + 147, cast + 327])
 	assert_eq(drops.map(func(e: SimEvent) -> int: return e.amount), [30, 30], "one hit each")
-	assert_ne(drops[0].pos, drops[1].pos, "each where the copy stood at its toll")
+	assert_ne(drops[0].pos, drops[1].pos, "each where the hero landed at its toll")
 	assert_eq(w.actors.hp[0], 40)
 	assert_eq([_squares(w), w.boss_fight.time_bell_at, w.boss_fight.time_bv_at], [[], -1, -1])
 

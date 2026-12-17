@@ -97,6 +97,9 @@ static func _signature_due(w: World, i: int, b: int, t: BossTable, cd: int) -> i
 	if t.sig_every_ticks <= 0 or w.player_dead():
 		return -1
 	var bs := w.bosses
+	var sig := signature_of(t, bs.phase[b])
+	if sig >= 0 and BossBeatPieces.plays(t, BossBeatKinds.ATTACK + sig):
+		return -1  # Its rhythm starts it as a beat (the Clockwork Judge's echo): no cadence
 	var id := w.actors.ids[i]
 	var k := bs.sig_of(id)
 	if k < 0:
@@ -105,7 +108,6 @@ static func _signature_due(w: World, i: int, b: int, t: BossTable, cd: int) -> i
 		k = bs.sig_boss.size() - 1
 	if w.tick < bs.sig_due[k]:
 		return -1
-	var sig := signature_of(t, bs.phase[b])
 	return HOLD if sig >= 0 and cd > 0 else sig
 
 
@@ -159,11 +161,11 @@ static func drift_of(w: World, i: int) -> Vector2:
 
 
 ## The hero's own run speed now (metres a tick): what World's walk gives a full push of the stick (the build's
-## speed, the overheat stall, a curse, the beam, a hazard's drag, the guard).
+## speed, the overheat stall, a curse, the beam, a hazard's drag).
 static func run_speed(w: World) -> float:
 	var speed := ItemProcs.move_speed(w) * Heat.move_factor(w) * Curses.move_factor(w)
 	speed *= Laser.move_factor(w) * BossHazard.move_factor(w)
-	return speed * w.player.guard_move_permille / 1000.0 if w.guarding() else speed
+	return speed
 
 
 ## How fast boss i's tide attack moves the hero in part `ph` (metres a tick, before the body gap and the wall rule):

@@ -9,7 +9,7 @@ extends GutTest
 
 const S := EnemyAi.State
 ## The fence closes this much in a tick (and a read after a step describes the next tick), with a float's slack.
-const ONE_TICK_M := 4.0 / 720.0 + 0.001
+const ONE_TICK_M := 4.0 / 600.0 + 0.001
 
 
 func _i(w: World, aid: int) -> int:
@@ -51,16 +51,16 @@ func test_the_data_is_valid_and_compiles_to_the_brief() -> void:
 	var wt := t.warlord
 	assert_not_null(wt)
 	assert_eq(
-		[wt.banner_phase, wt.banner_first_ticks, wt.banner_gap_ticks, wt.banner_cast_ticks],
-		[1, 480, 720, 60],
-		"the banner's clock"
+		[wt.banner_phase, wt.banner_cast_ticks, t.beats.first_of(1), t.beats.calm_ticks],
+		[1, 60, 180, 180],
+		"the banner's clock: a beat 3 s into its phase, 3 s of calm after"
 	)
 	assert_eq([wt.banner_ticks, wt.banner_cooldown, wt.banner_damage], [1200, 700, 1400])
 	assert_almost_eq(wt.banner_radius_m, 6.0, 0.0001)
 	assert_almost_eq(wt.banner_pole_m, 0.8, 0.0001)
 	assert_eq(
-		[wt.duel_phase, wt.duel_first_ticks, wt.duel_gap_ticks, wt.duel_cast_ticks, wt.duel_ticks],
-		[2, 480, 1500, 72, 720],
+		[wt.duel_phase, wt.duel_cast_ticks, wt.duel_ticks, t.beats.gap_of(2)],
+		[2, 72, 600, 360],
 		"the duel's clock"
 	)
 	assert_almost_eq(wt.duel_radius_m, 9.0, 0.0001)
@@ -191,20 +191,21 @@ func test_the_banner_is_planted_on_its_clock_and_falls_after_its_time() -> void:
 	var t0 := w.tick
 	WarlordLab.idle(w, 1)
 	var wt := WarlordLab.wl(w, s[1])
-	assert_eq(w.boss_fight.wl_next, t0 + wt.banner_first_ticks, "8 s after the phase begins")
-	WarlordLab.idle(w, wt.banner_first_ticks + wt.banner_cast_ticks + wt.banner_ticks + 10)
+	var first := BossAi.table_of(w, _i(w, s[1])).beats.first_of(1)
+	assert_eq(w.boss_fight.beat_at, t0 + first, "3 s after the phase begins")
+	WarlordLab.idle(w, first + wt.banner_cast_ticks + wt.banner_ticks + 10)
 	var cast := _fx(w, BossWarlord.BANNER_CAST)
 	var planted := _fx(w, BossWarlord.BANNER_PLANTED)
 	var fell := _fx(w, BossWarlord.BANNER_FALLEN)
 	assert_eq([cast.size(), planted.size(), fell.size()], [1, 1, 1])
 	if fell.size() != 1:
 		return
-	assert_eq(cast[0].tick, t0 + wt.banner_first_ticks, "cast when due (the Warlord is free)")
+	assert_eq(cast[0].tick, t0 + first, "cast when due (the Warlord is free)")
 	assert_eq(planted[0].tick - cast[0].tick, wt.banner_cast_ticks, "a 1.0 s cast")
 	assert_true(planted[0].pos.is_equal_approx(w.actors.pos(_i(w, s[1]))), "where it stands")
 	assert_eq(fell[0].tick - planted[0].tick, wt.banner_ticks, "it stands 20 s")
 	assert_eq(fell[0].amount, BossWarlord.FELL_TIME)
-	assert_eq(w.boss_fight.wl_next, fell[0].tick + wt.banner_gap_ticks, "the next 12 s after")
+	assert_eq(w.boss_fight.beat_at, fell[0].tick + 180, "the next beat after the 3 s calm")
 
 
 func test_the_warlord_stands_and_starts_nothing_while_it_casts() -> void:
@@ -449,8 +450,11 @@ func test_in_the_cage_only_the_duels_attacks() -> void:
 	var t := WarlordLab.table(w, s[1])
 	var ids := [&"javelin_fan_fast", &"great_javelin", &"shield_wall_cross", &"spear_wall"]
 	ids.append_array([&"shield_bash", &"lunge_dash", &"spear_lines"])
+	w.boss_fight.beat_at = w.tick + 600  # The duel not due yet: the rhythm holds nothing
 	for id: StringName in ids:
-		assert_true(BossSiege.may_use(w, i, t.attacks[t.attack_index(id)]), "%s before" % id)
+		var pick := id != &"great_javelin"  # A beat of its own, never picked by weight
+		assert_eq(BossSiege.may_use(w, i, t.attacks[t.attack_index(id)]), pick, "%s before" % id)
+	w.boss_fight.beat_at = w.tick
 	assert_gt(WarlordLab.to_cage(w), 0)
 	for id: StringName in ids:
 		var ok := [&"shield_bash", &"lunge_dash", &"spear_lines"].has(id)
@@ -478,7 +482,7 @@ func test_the_recall_warns_then_hits_the_centre_for_forty_percent() -> void:
 		assert_eq(hit[0].tick - warn[0].tick, wt.recall_warn_ticks, "a 1.0 s warning")
 		assert_eq(hit[0].amount, 400 if at_centre else 0, "40 % in the centre, nothing outside it")
 		assert_eq(w.boss_fight.wl_du_stage, 0, "then the cage is gone")
-		assert_eq(w.boss_fight.wl_next, hit[0].tick + wt.duel_gap_ticks, "the next 25 s after")
+		assert_eq(w.boss_fight.beat_at, hit[0].tick + 180, "the next beat after the 3 s calm")
 
 
 func test_the_recall_names_the_javelins_flying_back() -> void:
@@ -533,15 +537,16 @@ func test_neither_begins_while_a_great_javelin_is_out_and_none_is_thrown_while_o
 		var t := WarlordLab.table(w, s[1])
 		var gj := t.attacks[t.attack_index(&"great_javelin")]
 		BossLab.start(w, i, &"great_javelin")
-		w.boss_fight.wl_next = w.tick + 2  # Due while it winds up
+		w.boss_fight.beat_at = w.tick + 2  # Due while it winds up
 		var waited := 0
 		while (BossGreatJavelin.is_out(w, s[1]) or w.actors.state[i] != S.MOVE) and waited < 900:
 			assert_false(BossWarlord.running(w), "phase %d: it waits for the javelin" % phase)
 			WarlordLab.idle(w, 1)
 			waited += 1
 		assert_gt(waited, gj.windup_ticks, "the javelin was out a while")
-		WarlordLab.idle(w, 1)
-		assert_true(BossWarlord.running(w), "phase %d: then it begins" % phase)
+		# The javelin was a beat too: its calm comes first.
+		WarlordLab.idle(w, 1 + BossAi.table_of(w, i).beats.calm_ticks)
+		assert_true(BossWarlord.running(w), "phase %d: then it begins, after the calm" % phase)
 		assert_false(BossSiege.may_use(w, i, gj), "and no great javelin while it runs")
 
 
@@ -550,7 +555,7 @@ func test_an_attack_in_progress_finishes_before_the_cast() -> void:
 	var w: World = s[0]
 	var i := _i(w, s[1])
 	BossLab.start(w, i, &"shield_bash")
-	w.boss_fight.wl_next = w.tick
+	w.boss_fight.beat_at = w.tick
 	while w.actors.state[i] != S.MOVE:
 		assert_false(BossWarlord.running(w), "not in the bash or its recovery")
 		WarlordLab.idle(w, 1)
@@ -603,7 +608,7 @@ func test_deterministic_hashed_and_a_save_mid_duel_restores() -> void:
 		var w: World = s[0]
 		WarlordLab.set_phase(w, s[1], WarlordLab.DUEL)
 		WarlordLab.idle(w, 1)
-		w.boss_fight.wl_next = w.tick + 30
+		w.boss_fight.beat_at = w.tick + 30
 		var k := 0
 		while k < 1800 and w.boss_fight.wl_du_stage != BossDuel.CAGE:  # It begins once it is free
 			w.step(InputFrame.make(Vector2i(40, 90), 0, 300, InputFrame.SHOOT, 0))

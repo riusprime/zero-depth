@@ -142,9 +142,9 @@ func sync(reader: WorldReader) -> void:
 			_arrival(d["arrive_pos"])
 		_arrive_tick = int(d["arrive_tick"])
 	var seen := {}
-	for i in range(reader.actor_count() if reader.any_elite() else 0):
+	for i in reader.elite_indices():
 		var kind := reader.actor_kind(i)
-		if not WorldReader.is_elite_kind(kind) or reader.actor_dead(i):
+		if reader.actor_dead(i):
 			continue
 		var id := reader.actor_id(i)
 		var tg := reader.telegraph(i)

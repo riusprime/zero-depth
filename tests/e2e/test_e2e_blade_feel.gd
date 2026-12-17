@@ -121,6 +121,7 @@ func test_the_hit_stop_option_in_accessibility_turns_it_off() -> void:
 	assert_true(await _key_to(main, KEY_DOWN, &"hit_stop"), "down to Hit-stop")
 	await _e.tap(KEY_ENTER)
 	await _e.frames(2)
+	await OptionsApply.press(_e)
 	assert_eq(GameSettings.get_value(main.profile, "hit_stop"), "off", "Enter flips it off")
 	assert_false(ViewPrefs.hit_stop, "the view takes it at once")
 	await _e.tap(KEY_ESCAPE)

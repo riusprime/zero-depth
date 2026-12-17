@@ -4,18 +4,26 @@ extends RefCounted
 ## Adapted from Deathventory's GameSettings: language through TranslationServer, no key table (InputRemap owns
 ## bindings). Display changes are skipped when headless, so tests never resize a window.
 
-const BUSES: Array[String] = ["Master", "Music", "Effects", "Ambience", "SFX", "UI"]
+const BUSES: Array[String] = ["Master", "Music", "Effects", "Ambience", "SFX", "UI", "BossDoor"]
 ## Where each bus sends: world sounds (SFX, ducked under boss telegraphs) and menus/alerts (UI) both
 ## sit under Effects, so the Effects volume covers them; the biome loops have their own Ambience volume.
 const BUS_SENDS := {
-	"Music": "Master", "Effects": "Master", "Ambience": "Master", "SFX": "Effects", "UI": "Effects"
+	"Music": "Master",
+	"Effects": "Master",
+	"Ambience": "Master",
+	"SFX": "Effects",
+	"UI": "Effects",
+	"BossDoor": "Effects"
 }
 const FRAME_CAPS: Array[String] = ["30", "60", "120", "144", "off"]
 const LANGUAGES: Array[String] = ["en", "es"]
-## v0.3.0 O + AU: the three volumes the Options screen shows (0-100), applied to these buses when they exist. Sound
+## v0.3.0 O + AU: the volumes the Options screen shows (0-100), applied to these buses when they exist. Sound
 ## effects move Effects, which carries both the world sounds (SFX) and the menu/alert sounds (UI).
 const VOLUME_BUSES := {
-	"audio/master": "Master", "audio/sfx": "Effects", "audio/ambience": "Ambience"
+	"audio/master": "Master",
+	"audio/music": "Music",
+	"audio/sfx": "Effects",
+	"audio/ambience": "Ambience"
 }
 const WINDOW_MODES: Array[String] = ["windowed", "fullscreen"]
 const RENDER_SCALES: Array[String] = ["50", "67", "75", "85", "100"]
@@ -26,9 +34,12 @@ const EFFECTS_DENSITIES: Array[String] = ["low", "medium", "high"]
 ## (the window's content scale; the 3D view is not scaled). Layouts are built for 1920×1080 at 100; 110 is the most the
 ## pick panel takes at 1280×720 (at 125 its column overflows the 864 px it is given: v0.7.5 evidence/SMALL_THINGS.md).
 const UI_SCALES: Array[String] = ["90", "100", "110"]
+## The keys whose change is the window or the 3D view: applied together, once, after the rest.
+const DISPLAY_KEYS: Array[String] = ["window_mode", "render_scale", "resolution", "upscaler"]
 ## Starting values; the shipped look stays the default.
 const DEFAULTS := {
 	"audio/master": 80,
+	"audio/music": 65,
 	"audio/sfx": 80,
 	"audio/ambience": 60,
 	"window_mode": "windowed",
@@ -47,7 +58,7 @@ const DEFAULTS := {
 	"shake": "on",
 	"show_fps": "off",  # FpsCounter
 	"aim_assist": "on",  # AimAssist: the aim bends a little toward an enemy
-	"outline": "ink",
+	"outline": "off",
 	"lighting": "high",
 	"effects_density": "high",
 	"frame_cap": "off",
@@ -77,16 +88,45 @@ static func apply_all(profile: ProfileStore) -> void:
 
 
 static func apply_one(profile: ProfileStore, key: String) -> void:
+	apply_many(profile, [key])
+
+
+## Applies `keys` as one change: the window mode first, then the size and the 3D view once however many of them
+## changed (a mode switch and a resize in the same frame is what upset the window), then everything else.
+static func apply_many(profile: ProfileStore, keys: Array) -> void:
+	var display := false
+	for key: String in keys:
+		if key == "window_mode":
+			_apply_window_mode(String(get_value(profile, key)))
+		if DISPLAY_KEYS.has(key):
+			display = true
+		else:
+			_apply_key(profile, key)
+	if display:
+		GraphicsSettings.apply_display(profile)
+
+
+static func _apply_window_mode(value: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_mode(
+		(
+			DisplayServer.WINDOW_MODE_FULLSCREEN
+			if value == "fullscreen"
+			else DisplayServer.WINDOW_MODE_WINDOWED
+		)
+	)
+
+
+static func _apply_key(profile: ProfileStore, key: String) -> void:
 	var v: Variant = get_value(profile, key)
 	match key:
-		"audio/master", "audio/sfx", "audio/ambience":
+		"audio/master", "audio/music", "audio/sfx", "audio/ambience":
 			var bus := AudioServer.get_bus_index(VOLUME_BUSES[key])
 			if bus >= 0:
 				AudioServer.set_bus_volume_db(
 					bus, linear_to_db(clampf(float(v) / 100.0, 0.0001, 1.0))
 				)
-		"render_scale", "resolution", "upscaler":
-			GraphicsSettings.apply_display(profile)
 		"shadows":
 			GraphicsSettings.apply_shadows(String(v))
 		"ambient_occlusion":
@@ -97,16 +137,6 @@ static func apply_one(profile: ProfileStore, key: String) -> void:
 			GraphicsSettings.set_anti_aliasing(String(v))
 		"texture_filtering":
 			GraphicsSettings.apply_texture_filtering(String(v))
-		"window_mode":
-			if DisplayServer.get_name() != "headless":
-				DisplayServer.window_set_mode(
-					(
-						DisplayServer.WINDOW_MODE_FULLSCREEN
-						if String(v) == "fullscreen"
-						else DisplayServer.WINDOW_MODE_WINDOWED
-					)
-				)
-			GraphicsSettings.apply_display(profile)
 		"language":
 			TranslationServer.set_locale(String(v))
 		"ui_scale":
@@ -133,3 +163,23 @@ static func ensure_buses() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, name)
 			AudioServer.set_bus_send(i, BUS_SENDS.get(name, "Master"))
+			if name == "Effects":
+				# Catch simultaneous hits and explosions without lifting the noise floor.
+				var limiter := AudioEffectHardLimiter.new()
+				limiter.ceiling_db = -1.5
+				AudioServer.add_bus_effect(i, limiter)
+			if name == "BossDoor":
+				_build_door_mix(i)
+
+
+## Both recordings carry most of their energy below 90 Hz. Bring out the
+## grinding stone and the strike on small speakers. Limit the overlap at landing.
+static func _build_door_mix(bus: int) -> void:
+	var eq := AudioEffectEQ6.new()
+	var gains := [-5.0, 2.0, 6.0, 5.0, 3.0, 0.0]
+	for band in gains.size():
+		eq.set_band_gain_db(band, gains[band])
+	AudioServer.add_bus_effect(bus, eq)
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.5
+	AudioServer.add_bus_effect(bus, limiter)

@@ -35,6 +35,7 @@ func test_the_counter_follows_the_switch_and_survives_a_restart() -> void:
 	await _to_switch(e, main)
 	await e.tap(KEY_RIGHT)  # Off -> On
 	await e.frames(2)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(profile, "show_fps"), "on")
 	assert_true(counter.visible, "on shows the counter, in the menu too")
 	var text := counter.get_node("Value") as Label
@@ -43,10 +44,12 @@ func test_the_counter_follows_the_switch_and_survives_a_restart() -> void:
 	assert_eq(text.mouse_filter, Control.MOUSE_FILTER_IGNORE, "it never eats a click")
 	await e.tap(KEY_RIGHT)  # On -> Off
 	await e.frames(2)
+	await OptionsApply.press(e)
 	assert_false(counter.visible, "off hides it")
 	assert_false(counter.is_processing(), "and stops it")
 	await e.tap(KEY_RIGHT)  # back On
 	await e.frames(2)
+	await OptionsApply.press(e)
 	assert_true(counter.visible)
 	# Restart the game over the same profile.
 	main.queue_free()

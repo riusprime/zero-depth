@@ -5,6 +5,7 @@ extends SceneTree
 
 var _main: Main
 var _frame := 0
+var _wait_ms := 0
 var _lang := "en"
 var _dir := ""
 var _script: Array = []
@@ -16,10 +17,14 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
 	var profile := ProfileStore.new("")
 	profile.section("settings")["language"] = _lang
+	SwordLock.grant(profile)
 	ProfileStore.use_shared(profile)
+	RunSaveStore.use_shared(RunSaveStore.new(""))
+	Main.fixed_seed = Main.STAGE_SEED
+	Main.quick_start = true  # Play opens the build picker directly.
 	_main = (load("res://src/app/main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
-	# [frame, action]: menu -> credits -> back -> play -> move -> pause -> main menu -> options.
+	# [frame, action]: menu -> credits -> back -> play -> move -> pause -> options.
 	_script = [
 		[10, _shot.bind("01_main_menu")],
 		[12, _key.bind(KEY_DOWN, true)],
@@ -29,8 +34,8 @@ func _initialize() -> void:
 		[16, _key.bind(KEY_ENTER, true)],
 		[17, _key.bind(KEY_ENTER, false)],
 		[24, _shot.bind("02_credits")],
-		[26, _key.bind(KEY_ENTER, true)],
-		[27, _key.bind(KEY_ENTER, false)],
+		[26, _key.bind(KEY_ESCAPE, true)],
+		[27, _key.bind(KEY_ESCAPE, false)],
 		[32, _key.bind(KEY_ENTER, true)],
 		[33, _key.bind(KEY_ENTER, false)],
 		[44, _shot.bind("03a_build_picker")],  # v0.3.0 L15: the build screen, Blade focused
@@ -50,10 +55,8 @@ func _initialize() -> void:
 		[345, _key.bind(KEY_DOWN, false)],
 		[346, _key.bind(KEY_DOWN, true)],  # v0.6.5 WN2: past Build
 		[347, _key.bind(KEY_DOWN, false)],
-		[348, _key.bind(KEY_ENTER, true)],
-		[349, _key.bind(KEY_ENTER, false)],
-		[354, _key.bind(KEY_DOWN, true)],
-		[355, _key.bind(KEY_DOWN, false)],
+		[348, _key.bind(KEY_DOWN, true)],  # Past Restart
+		[349, _key.bind(KEY_DOWN, false)],
 		[356, _key.bind(KEY_ENTER, true)],
 		[357, _key.bind(KEY_ENTER, false)],
 		[364, _shot.bind("06_options")],
@@ -62,6 +65,20 @@ func _initialize() -> void:
 
 
 func _process(_delta: float) -> bool:
+	# Wait for staged loading and the arrival animation before driving the hero.
+	if _frame == 50:
+		if _wait_ms == 0:
+			_wait_ms = Time.get_ticks_msec()
+		if Time.get_ticks_msec() - _wait_ms > 300000:
+			push_error("tour: timed out waiting for the first floor")
+			quit(1)
+			return false
+		if _main.loads.busy() or (_main.driver != null and _main.driver.reader.arriving()):
+			return false
+		if _main.driver == null:
+			push_error("tour: Play did not start a run")
+			quit(1)
+			return false
 	_frame += 1
 	for step: Array in _script.duplicate():
 		if step[0] == _frame:
@@ -87,5 +104,8 @@ func _shot_when_telegraph(name: String) -> void:
 
 func _shot(name: String) -> void:
 	var path := _dir + name + ".png"
-	root.get_texture().get_image().save_png(path)
+	if root.get_texture().get_image().save_png(path) != OK:
+		push_error("tour: could not write " + path)
+		quit(1)
+		return
 	print("tour: ", path)

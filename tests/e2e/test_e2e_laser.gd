@@ -4,6 +4,9 @@ extends GutTest
 ## beam. Holding the shoot button (right click) with the mouse on an enemy, the beam draws to it, hums, and the enemy
 ## takes damage; letting go, the beam is gone.
 
+## A dummy's edge this far off the lance's line: outside the beam but inside its aim margin.
+const EDGE_M := 0.27
+
 
 func after_each() -> void:
 	Input.action_release(&"shoot")
@@ -168,3 +171,76 @@ func test_the_held_laser_fires_a_lance_every_3_seconds() -> void:
 			"lance %d came 3 s (hit-stop aside) after the one before" % k
 		)
 	assert_eq(drawn, fired.size(), "every lance was drawn")
+
+
+## Where a dummy's centre goes so its edge is EDGE_M off the line the lance would take now, 4 m out.
+static func _edge_spot(w: World) -> Vector2:
+	var dir := Kin.dir(w.aim_angle)
+	return w.player_pos() + dir * 4.0 + Vector2(-dir.y, dir.x) * (0.35 + EDGE_M)
+
+
+## Owner P27: the Laser shows its cooldown and hits a little wider. The Laser taken at an altar with the keyboard;
+## right click held with the mouse on a clear spot 4 m out. The HUD's attack square wears the Laser's icon and its
+## cooling cover shrinks over the 3 s between lances; the next lance hits a standing dummy whose edge is 0.27 m off
+## its line (outside the 0.18 m beam, inside the 0.30 m hitbox).
+func test_the_laser_square_fills_over_its_cooldown_and_the_lance_hits_at_its_new_edge() -> void:
+	var profile := ProfileStore.new("")
+	GameSettings.set_value(profile, "aim_assist", "off")  # TEST SETUP (labelled): the raw aim, so the line is known
+	var e := E2e.new(self)
+	var main: Main = await e.boot(profile)
+	await e.start_from_menu(&"gun")
+	var w := e.world()
+	var hud: Hud = main.get_node("UI/Hud")
+	await e.tap(KEY_QUOTELEFT)
+	await e.click_dev("God")
+	await e.tap(KEY_QUOTELEFT)
+	await e.frames(2)
+	assert_true(
+		await take_at_altar(e, main, &"gun_laser", [&"gun_pierce", &"ember_core"]), "took the Laser"
+	)
+	var sq := hud.ability_squares
+	assert_eq(sq.slot_of(&"attack")["icon"], &"gun_laser", "the attack square wears the Laser")
+	var at := clear_spot(w, 4.0)
+	assert_ne(at, Vector2.INF, "a clear line from the hero")
+	var cam := main.view.rig.camera
+	var first := w.mx.lz_shot_tick
+	e.mouse_button(MOUSE_BUTTON_RIGHT, true)  # (its event moves the mouse too: the first lance goes astray)
+	await e.mouse_to(cam.unproject_position(SimPlane.to_3d(at, SimPlane.CORE_HEIGHT)))
+	await e.frames(3)
+	assert_ne(w.mx.lz_shot_tick, first, "the first lance left at once")
+	var shot := w.mx.lz_shot_tick
+	# TEST HELPER (labelled): a standing dummy whose edge is 0.27 m off the aim's line, 4 m out, put back there each
+	# frame until the lance (the camera settling after the pick turns the mouse's aim by a hair).
+	w.dummy_speed = 0.0
+	var dummy := w.add_dummy(_edge_spot(w), 0.35, 50000)
+	await e.frames(1)
+	assert_true(sq.slot_of(&"attack")["cooling"], "the square cools after the lance")
+	var c0 := sq.cover_height(&"attack")
+	await e.frames(60)
+	var c1 := sq.cover_height(&"attack")
+	assert_lt(c1, c0, "the cover shrinks: the square fills toward ready")
+	assert_gt(c1, 0.0, "not ready yet at 1 s")
+	for k in 200:
+		var i := w.actors.index_of(dummy)
+		if i >= 0:
+			w.actors.set_pos(i, _edge_spot(w))
+		await e.frames(1)
+		if w.mx.lz_shot_tick != shot:
+			break
+	e.mouse_button(MOUSE_BUTTON_RIGHT, false)
+	assert_ne(w.mx.lz_shot_tick, shot, "the next lance came after the cooldown")
+	var j := w.actors.index_of(dummy)
+	assert_gte(j, 0)
+	var b: Dictionary = WorldReader.new(w).beams()[0]
+	var centre := w.actors.pos(j) if j >= 0 else Vector2.INF
+	var off := Geometry2D.get_closest_point_to_segment(centre, b["from"], b["to"]).distance_to(
+		centre
+	)
+	gut.p(
+		(
+			"P27 e2e: dummy centre %.3f m off the lance (edge %.3f m), hp %d / %d"
+			% [off, off - 0.35, w.actors.hp[j], w.actors.max_hp[j]]
+		)
+	)
+	assert_between(off - 0.35, 0.18, 0.30, "the dummy was within the aim margin")
+	assert_lt(w.actors.hp[j], w.actors.max_hp[j], "the lance hit it")

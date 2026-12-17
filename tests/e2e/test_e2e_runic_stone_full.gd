@@ -45,6 +45,7 @@ func test_the_tenth_line_comes_from_switching_the_language_in_the_hub() -> void:
 	var lang := options.find_child("language", true, false) as OptionCycler
 	await e.click_at(lang.get_global_rect().position + Vector2(30, lang.size.y * 0.5))
 	await e.frames(2)
+	await OptionsApply.press(e, options)
 	assert_eq(TranslationServer.get_locale(), "es", "the language changed")
 	assert_true(hub.runic.stone.knows(&"r10"), "the stone heard it: the tenth line")
 	assert_true(hub.runic.stone.is_full())
@@ -72,6 +73,7 @@ func test_the_tenth_line_comes_from_switching_the_language_in_the_hub() -> void:
 			break
 		await e.tap(KEY_RIGHT)
 	assert_eq(wardrobe.robe_cycler.value(), "runic", "the Runic robe is in the list")
+	await e.tap(KEY_ENTER)
 	assert_false(wardrobe.lock_note.visible, "and not locked")
 	assert_eq(wardrobe.worn_robe, &"runic", "worn")
 	assert_eq(main.hub.view.avatar.cloak_color, robe.cloak, "the hub's hero wears it")

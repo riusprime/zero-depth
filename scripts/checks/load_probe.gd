@@ -352,9 +352,13 @@ func _run() -> void:
 		"continue",
 		func() -> void: main.loads.behind(self, main.ui, main._covered_continue, Main.FADE_SECONDS)
 	)
+	# A physical site alone no longer opens a Deep gate. Exercise the
+	# unlock before the kill so the probe can actually take the route.
+	if _world().floor_layout.has_deep_portal and not main.driver.reader.has_deep_portal():
+		PurpleRunes.earn(_world())
 	await _clear_boss()
 	f = _world().floor_layout
-	if f.has_deep_portal:
+	if main.driver.reader.has_deep_portal():
 		await _load("deep", _into_gate.bind(f.deep_portal_pos, f.deep_portal_angle))
 	else:
 		print("load_probe: floor %d has no Deep gate" % main.run.floor_index)
@@ -371,7 +375,8 @@ func _run() -> void:
 	await _clear_boss()
 	await _load("loop", func() -> void: _put(main.driver.reader.loop_device_pos()))
 	var out: Array = []
-	OS.execute("cat", ["/proc/loadavg"], out)
+	if OS.get_name() == "Linux":
+		OS.execute("cat", ["/proc/loadavg"], out)
 	print(
 		(
 			"load_probe: done; load average %s"

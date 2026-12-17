@@ -82,7 +82,7 @@ func test_the_curse_indices_stay() -> void:
 
 func test_every_migration_row_names_a_stub_or_a_live_card() -> void:
 	var m := WandCompiler.migration(_repo)
-	assert_eq(m.old_ids.size(), 60, "the record of what each old card becomes stays")
+	assert_eq(m.old_ids.size(), 61, "the record of what each old card becomes stays")
 	for id in m.old_ids:
 		assert_true(
 			CardOrder.RETIRED_ITEMS.has(id) or CardOrder.RETIRED_ABILITIES.has(id),

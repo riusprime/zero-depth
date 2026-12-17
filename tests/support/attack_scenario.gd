@@ -175,7 +175,7 @@ static func _digest_state(h: StateHasher, w: World) -> void:
 		w.chain_root,
 		w.chain_tick,
 		w.engine_bolt_hits,
-		w.guard_charges,
+		0,  # the removed guard charges' slot, so the recorded digests keep their layout
 		w.kills,
 	]:
 		h.add_int(v)

@@ -36,7 +36,7 @@ const LOOP_RULE_IDS: Array[StringName] = [
 ## the end, the last entry), on top of the per-floor scaling; and the share of max HP (per mille) restored when the
 ## boss room seals.
 @export var boss_ease_floor_permille := PackedInt32Array([800, 1000, 1000])
-@export var boss_room_heal_floor_permille := PackedInt32Array([1000, 0, 0])
+@export var boss_room_heal_floor_permille := PackedInt32Array([300, 300, 300])
 ## After the last floor's boss the Ascension portal ends the run or starts a
 ## new loop of `floors` floors with the build carried. Each loop past the first makes the run harder (starting values
 ## the owner tunes; integers, so the scaling stays deterministic, EI-02):

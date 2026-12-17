@@ -64,10 +64,14 @@ static func full(w: World, i: int) -> bool:
 
 
 ## Tick phase 3 (BossTwin.think), the violet Warden free: true when she starts the whole ward's cast now (its due
-## tick reached, the ward down, the set piece not holding her, her turn with the amber Warden not attacking).
+## tick reached, the ward down, the set piece not holding her, her turn with the amber Warden not attacking). A pair
+## whose rhythm plays the whole ward as a beat (BossBeatKinds.TWIN_WARD) casts it only as that beat.
 static func cast_think(w: World, i: int) -> bool:
 	var fs := w.boss_fight
-	var wt := BossAi.table_of(w, i).wardens
+	var t := BossAi.table_of(w, i)
+	var wt := t.wardens
+	if BossBeatPieces.plays(t, BossBeatKinds.TWIN_WARD):
+		return false
 	if _violet(w, i) < 0 or wt.ward_attack < 0 or fs.wd_full == 1 or fs.wd_ward_due < 0:
 		return false
 	if w.tick < fs.wd_ward_due or BossRift.holds(w):

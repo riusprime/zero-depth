@@ -4,8 +4,11 @@ extends Control
 ## Controls, Accessibility and Language. Opens from the main menu and from the pause menu. Every row works with the
 ## mouse, the keyboard and a pad: choices are OptionCyclers (left / right or press), volumes are sliders (left /
 ## right), and a binding cell waits for the next key or button (Esc or pad Back cancels). Esc, pad B or the pause
-## button goes back: from inside a section to its category, from a category out of Options. Settings save to the
-## profile on the way out (GameSettings, InputRebind).
+## button goes back: from inside a section to its category, from a category out of Options.
+## Display, graphics, audio, accessibility and language choices are staged and take effect together when Apply is
+## pressed (GameSettings.apply_many: one place, one pass); leaving with some staged asks to keep (apply) or discard
+## them. Key bindings and the hints reset apply at once.
+## The profile saves on the way out (GameSettings, InputRebind).
 ## Three layouts share the same sections: SIDEBAR (the default: categories on the left, one section at a time),
 ## TABS (categories across the top) and LIST (every section in one scrolling column).
 ## Ember stone: the blurred, ember-lit game (or the menu's own ember scene) behind, a carved
@@ -37,6 +40,7 @@ const SECTION_KEYS := {
 }
 const VOLUMES := {
 	"audio/master": "UI_AUDIO_MASTER",
+	"audio/music": "UI_VOLUME_MUSIC",
 	"audio/sfx": "UI_AUDIO_SFX",
 	"audio/ambience": "UI_AUDIO_AMBIENCE"
 }
@@ -52,12 +56,16 @@ var sections := {}
 var bind_buttons := {}
 ## The remap status line (waiting, swapped).
 var status := Label.new()
+## Changes waiting for Apply, by GameSettings key.
+var staged := {}
 
 var _profile: ProfileStore
 var _capture_action := &""
 var _capture_device := &""
 var _scroll := ScrollContainer.new()
 var _back: Button
+var _apply: Button
+var _confirm: Control
 
 
 func _init(profile: ProfileStore, p_layout: int = Layout.SIDEBAR, _over_game: bool = false) -> void:
@@ -102,6 +110,8 @@ func _build_frame() -> void:
 	for id in SECTIONS:
 		body.add_child(sections[id])
 	_back = _button("UI_BACK", _on_back)
+	_apply = _button("UI_APPLY", apply)
+	_apply.name = "Apply"
 	_link_tabs.call_deferred()
 	_back.name = "Back"
 	match layout:
@@ -121,6 +131,8 @@ func _build_frame() -> void:
 			gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			side.add_child(gap)
 			_back.alignment = HORIZONTAL_ALIGNMENT_LEFT  # Under the categories, left-aligned like them
+			_apply.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			side.add_child(_apply)
 			side.add_child(_back)
 			row.add_child(VSeparator.new())
 			row.add_child(_scroll)
@@ -137,6 +149,7 @@ func _build_frame() -> void:
 				bar.add_child(_tab(id))
 			col.add_child(HSeparator.new())
 			col.add_child(_scroll)
+			col.add_child(_apply)
 			col.add_child(_back)
 		Layout.LIST:
 			var col := VBoxContainer.new()
@@ -144,6 +157,7 @@ func _build_frame() -> void:
 			pad.add_child(col)
 			col.add_child(_title())
 			col.add_child(_scroll)
+			col.add_child(_apply)
 			col.add_child(_back)
 
 
@@ -369,8 +383,7 @@ func _slider(box: Control, label_key: String, key: String) -> StepSlider:
 	s.value_changed.connect(
 		func(v: float) -> void:
 			shown.text = "%d %%" % int(v)
-			GameSettings.set_value(_profile, key, int(v))
-			setting_changed.emit(key)
+			_stage(key, int(v))
 	)
 	row.add_child(s)
 	row.add_child(shown)
@@ -386,11 +399,7 @@ func _cycler(box: Control, label_key: String, key: String, values: Array) -> Opt
 	c.name = key
 	c.astral = true  # v0.10.5 W3-O18
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c.changed.connect(
-		func(v: String) -> void:
-			GameSettings.set_value(_profile, key, v)
-			setting_changed.emit(key)
-	)
+	c.changed.connect(func(v: String) -> void: _stage(key, v))
 	var row := _row(box, label_key)
 	row.add_child(c)
 	_light_label(row, c)
@@ -508,6 +517,35 @@ func _on_reset() -> void:
 	setting_changed.emit("bindings")
 
 
+# --- staging and apply ----------------------------------------------------------------------------------------
+
+
+## Holds a changed choice until Apply; a choice put back to what the profile holds is no change.
+func _stage(key: String, value: Variant) -> void:
+	if value == GameSettings.get_value(_profile, key):
+		staged.erase(key)
+	else:
+		staged[key] = value
+
+
+func has_staged() -> bool:
+	return not staged.is_empty()
+
+
+## Applies every staged choice together, once, and saves them.
+func apply() -> void:
+	if staged.is_empty():
+		return
+	var keys: Array = staged.keys()
+	for k: String in keys:
+		_profile.section("settings")[k] = staged[k]
+	staged.clear()
+	GameSettings.apply_many(_profile, keys)
+	_profile.save_file()
+	for k: String in keys:
+		setting_changed.emit(k)
+
+
 # --- back -----------------------------------------------------------------------------------------------------
 
 
@@ -523,6 +561,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	)
 	if back:
 		get_viewport().set_input_as_handled()
+		if _confirm != null:  # The question is answered by its buttons; back is "stay"
+			_close_confirm()
+			return
 		# Inside a section, back returns to its category first (a slider keeps left / right for itself).
 		var focus := get_viewport().gui_get_focus_owner()
 		if (
@@ -535,6 +576,84 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_back()
 
 
+## Back leaves; with choices still waiting it asks first: keep (apply) them, discard them, or stay.
 func _on_back() -> void:
+	if _confirm != null:
+		return
+	if has_staged():
+		_open_confirm()
+		return
+	_leave()
+
+
+func _leave() -> void:
 	_profile.save_file()
 	back_pressed.emit()
+
+
+func _open_confirm() -> void:
+	_confirm = Control.new()
+	_confirm.name = "ConfirmLeave"
+	_confirm.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_confirm.mouse_filter = Control.MOUSE_FILTER_STOP
+	var veil := ColorRect.new()
+	veil.color = Color(0.02, 0.03, 0.05, 0.72)
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_confirm.add_child(veil)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_confirm.add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	panel.add_child(col)
+	var q := Label.new()
+	q.text = "UI_OPTIONS_UNAPPLIED"
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	AstralMenu.body(q, AstralMenu.BODY_SIZE, AstralCardArt.TEXT)
+	col.add_child(q)
+	var keep := _button("UI_OPTIONS_KEEP", _on_keep)
+	keep.name = "Keep"
+	col.add_child(keep)
+	var discard := _button("UI_OPTIONS_DISCARD", _on_discard)
+	discard.name = "Discard"
+	col.add_child(discard)
+	var stay := _button("UI_OPTIONS_STAY", _close_confirm)
+	stay.name = "Stay"
+	col.add_child(stay)
+	add_child(_confirm)
+	# The question holds the focus: up and down walk its three buttons in a ring, left and right stay.
+	var ring: Array[Button] = [keep, discard, stay]
+	for i in ring.size():
+		var b := ring[i]
+		b.focus_neighbor_bottom = b.get_path_to(ring[(i + 1) % ring.size()])
+		b.focus_neighbor_top = b.get_path_to(ring[(i + ring.size() - 1) % ring.size()])
+		b.focus_neighbor_left = b.get_path_to(b)
+		b.focus_neighbor_right = b.get_path_to(b)
+		b.focus_next = b.focus_neighbor_bottom
+		b.focus_previous = b.focus_neighbor_top
+	keep.grab_focus()
+
+
+func _close_confirm() -> void:
+	if _confirm == null:
+		return
+	var c := _confirm
+	_confirm = null
+	remove_child(c)
+	c.queue_free()
+	_apply.grab_focus()
+
+
+func _on_keep() -> void:
+	apply()
+	_close_confirm()
+	_leave()
+
+
+func _on_discard() -> void:
+	staged.clear()
+	_close_confirm()
+	_leave()

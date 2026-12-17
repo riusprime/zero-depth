@@ -9,6 +9,7 @@ extends Control
 var _name := Label.new()
 var _prompt := InteractPrompt.new()
 var _hint := Label.new()
+var _shade := TextureRect.new()
 var _rule := AstralChrome.Rule.new(180.0)
 
 
@@ -16,6 +17,22 @@ func _init() -> void:
 	name = "HubHud"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt.bottom_margin = 53.0
+	# Keep both lines together on a shaded patch even over fire and lit rune sockets.
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color(0.01, 0.02, 0.06, 0.91), Color(0.01, 0.02, 0.06, 0)])
+	var wash := GradientTexture2D.new()
+	wash.gradient = gradient
+	wash.fill = GradientTexture2D.FILL_RADIAL
+	wash.fill_from = Vector2(0.5, 0.5)
+	wash.fill_to = Vector2(1.0, 0.5)
+	_shade.texture = wash
+	_shade.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_shade.position = Vector2(-490, -225)
+	_shade.size = Vector2(980, 240)
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.visible = false
+	add_child(_shade)
 	for l: Label in [_name]:
 		l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -41,7 +58,9 @@ func _init() -> void:
 	_hint.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_hint.position = Vector2(28, 22)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	AstralUi.body(_hint, AstralUi.HINT_SIZE + 1, AstralUi.HINT)  # v0.10.5 W3-O19
+	AstralUi.body(_hint, AstralUi.BODY_SIZE + 1, Color("#c8d6ed"))
+	_hint.add_theme_constant_override("outline_size", 4)
+	_hint.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.06, 0.88))
 	add_child(_hint)
 
 
@@ -49,6 +68,7 @@ func _init() -> void:
 func show_station(name_key: StringName, prompt_key: StringName, reader: WorldReader = null) -> void:
 	_name.visible = name_key != &""
 	_rule.visible = _name.visible
+	_shade.visible = _name.visible
 	if _name.visible:
 		_name.text = tr(name_key)
 	if prompt_key != &"":

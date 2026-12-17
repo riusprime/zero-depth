@@ -4,8 +4,8 @@ extends RefCounted
 ## Rubble Warden the Warden's rock golem, the Dim Needle the Needle's turret, the Ember and Frost Chargers the Charger's
 ## crawler, the Split Sniper the Sniper's) in its biome's colours over the whole body: its plates, frame and eye
 ## (EnemyPalettes.VERSIONS, worn through AvatarBase.look_kind), and its other grey parts (legs, fists, joints) cast in
-## its body colour (VERSION_CAST) in place of the floor's, so no part keeps its base's look; never drawn by the VAT
-## crowd (VatCrowd.supports is false for them). The Rubble Warden also wears its crust: three of the kit's small
+## its body colour (VERSION_CAST) in place of the floor's, with a separate baked mesh per look.
+## The Rubble Warden also wears its crust: three of the kit's small
 ## boulders (KitModels boulder_small) on its back and shoulders while WorldReader.crust_on (dress, show_crust). The
 ## new owner models replace these looks when they come (OWNER_TODO §3.2). Presentation only (EI-07).
 

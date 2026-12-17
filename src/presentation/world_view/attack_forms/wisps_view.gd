@@ -11,7 +11,7 @@ extends Node3D
 ## v0.10.5 W3-S19 (owner playtest 2026-11-05: "wisps orbiting VFX is very bad too it also leaves like a trail of
 ## replicas of the attack when you move"): each wisp is a small bright orb (ORB_M across, the element's colours, the
 ## Gun's moon blue with none) with a short soft trail along its orbit (TRAIL_N fading ghosts, TRAIL_STEP ticks of its
-## spin apart, about 0.13 s), placed from where the hero is each frame, so nothing lingers. The VX2 pack orb and its
+## spin apart, about 0.07 s), placed from where the hero is each frame, so nothing lingers. The VX2 pack orb and its
 ## firing flare are gone: the pack's billboard shader ignores the node's scale (each drew about 2 m across), and the
 ## flare (a timed pack effect, about 1 s) stayed where the wisp fired, a disc left behind per shot while the hero
 ## walked. The firing flash is the effects layer's again (FIRE_TICKS, on the wisp).
@@ -30,7 +30,7 @@ const BOB_M := 0.06
 const FIRE_TICKS := 6.0
 ## W3-S19: the trail: ghosts behind each wisp along its orbit, TRAIL_STEP ticks of its spin apart, each smaller and
 ## fainter (the last TRAIL_N * TRAIL_STEP ticks of the orbit, drawn round where the hero is now).
-const TRAIL_N := 4
+const TRAIL_N := 2
 const TRAIL_STEP := 2.0
 const TRAIL_FADE := 0.55
 ## A turn above this (radians a tick) is a jump (a new wisp, a resize), not an orbit: no trail that tick.
@@ -216,25 +216,28 @@ func sync(reader: WorldReader) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	if wisps > 0:
-		_place()
+		_place(false)
 
 
 ## The orbs and their trails, round the hero's place of the last sync (the trail is never left in the world).
-func _place() -> void:
+func _place(changed: bool = true) -> void:
 	trail_shown = 0
 	for k in WISPS_MAX:
 		var on := k < wisps
-		_orbs[k].visible = on
+		if changed:
+			_orbs[k].visible = on
 		var bob := BOB_M * sin(_time * 4.0 + k * 2.1) if on else 0.0
 		if on:
 			var s := ORB_M * (1.0 + 0.3 * _charge[k])
 			var at := SimPlane.to_3d(places[k], HEIGHT + bob)
 			_orbs[k].transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), at)
-			_orbs[k].set_instance_shader_parameter(&"charge", _charge[k])
+			if changed:
+				_orbs[k].set_instance_shader_parameter(&"charge", _charge[k])
 		var trail := on and absf(_spin[k]) > 0.001 and absf(_spin[k]) < SPIN_MAX
 		for j in TRAIL_N:
 			var g := _trail[k * TRAIL_N + j]
-			g.visible = trail
+			if changed:
+				g.visible = trail
 			if not trail:
 				continue
 			var a := _around[k] - _spin[k] * TRAIL_STEP * float(j + 1)

@@ -32,13 +32,14 @@ func sync(reader: WorldReader) -> void:
 	if pack_fx == null and is_inside_tree():
 		pack_fx = GapPack.pack_of(self)
 	_bosses = []
-	if not reader.any_boss():
+	var bosses := reader.boss_indices()
+	if bosses.is_empty():
 		return
 	var siege := reader.boss_siege()
 	var stripped := int(siege.get("boss", -1)) if int(siege.get("stripped", 0)) > 0 else -1
 	var exposed := exposed_foundry(reader)
-	for i in reader.actor_count():
-		if not WorldReader.is_boss_kind(reader.actor_kind(i)) or reader.actor_hp(i) <= 0:
+	for i in bosses:
+		if reader.actor_hp(i) <= 0:
 			continue
 		if i == stripped or i == exposed or reader.boss_stunned(i):
 			_bosses.append(

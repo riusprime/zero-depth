@@ -377,7 +377,7 @@ func test_nothing_stays_once_the_fight_ends_and_reduced_motion_builds() -> void:
 	_run(w, r, views, 5)
 	assert_true(banner.banner_shown() and banner.hero_warmed(), "drawn with reduced motion")
 	WarlordLab.set_phase(w, s[1], WarlordLab.DUEL)
-	w.boss_fight.wl_next = w.tick + 1
+	w.boss_fight.beat_at = w.tick + 1
 	assert_gt(WarlordLab.to_cage(w), 0)
 	_run(w, r, views, 5)
 	assert_eq(cage.shafts_shown(), DuelCageViews.SHAFTS)

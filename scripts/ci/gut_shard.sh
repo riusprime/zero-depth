@@ -2,33 +2,41 @@
 # Runs one shard of the GUT suite, so GitHub can run the suite as parallel jobs (owner, 2026-10-13: the full run
 # "takes a lot of time"; CLAUDE.md "Testing before a push"). Every test_*.gd under tests/ belongs to exactly one
 # shard; `--check` proves it.
-# Usage: bash scripts/ci/gut_shard.sh <sim_a|sim_b|sim_c|e2e|presentation|rest>   (writes build/gut_<shard>.log)
-#        bash scripts/ci/gut_shard.sh --check                                   (every test file in exactly one shard)
+# Usage: bash scripts/ci/gut_shard.sh <shard> | --check | --matrix
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
-SHARDS=(sim_a sim_b sim_c e2e presentation rest)
-# The slowest sim files get a shard of their own (the 2026-10-13 run: sim_b took 68 of its 71 minutes; local
-# JUnit times: these five 2,074 s, the rest of i-z 2,086 s, a-h 2,122 s). Rebalance from build/gut.xml when one
-# shard runs much longer than the others. v0.11.1 Step 2: test_five_floors_soak.gd joined (its two loops 1,594 s
-# on the 2026-11-10 seams run, owner's PC).
-HEAVY_SIM=(test_modifier_smoke_mx4.gd test_modifier_smoke.gd test_wand_smoke.gd
-	test_starglow_patches.gd test_five_floors_soak.gd)
+export LC_ALL=C
+SHARDS=(sim_a sim_b sim_c sim_d sim_e sim_f sim_g sim_h sim_i sim_j e2e_a e2e_b presentation rest)
 
-_not_heavy() {
-	local pat
-	pat="$(printf '/%s$|' "${HEAVY_SIM[@]}")"
-	grep -Ev "${pat%|}"
+# The workflow consumes this same list after --check proves exact coverage.
+if [[ "${1:-}" == "--matrix" ]]; then
+	printf '["%s"' "${SHARDS[0]}"
+	printf ',"%s"' "${SHARDS[@]:1}"
+	printf ']\n'
+	exit 0
+fi
+
+# Group by PR #14 timings. The boss rhythm soak by itself took 53 minutes at 1,000 seeds.
+sim_files() {
+	find tests/unit/sim -maxdepth 1 -name "test_$1.gd"
 }
 
-# The test scripts of one shard, one res:// path per line.
 files_of() {
 	case "$1" in
-	sim_a) find tests/unit/sim -maxdepth 1 -name 'test_[a-h]*.gd' | _not_heavy ;;
-	sim_b) find tests/unit/sim -maxdepth 1 -name 'test_*.gd' ! -name 'test_[a-h]*.gd' | _not_heavy ;;
-	sim_c) for f in "${HEAVY_SIM[@]}"; do echo "tests/unit/sim/$f"; done ;;
-	e2e) find tests/e2e -name 'test_*.gd' ;;
+	sim_a) sim_files '[ab]*' | grep -v '/test_boss_beats.gd$'; sim_files 'core_theft' ;;
+	sim_b) sim_files 'boss_beats' ;;
+	sim_c) sim_files '[cd]*' | grep -Ev '/test_(curses|core_theft|collectibles)\.gd$' ;;
+	sim_d) sim_files 'e*' ;;
+	sim_e) sim_files '[f-k]*' ;;
+	sim_f) sim_files '[l-p]*' | grep -v '/test_lockdowns.gd$' ;;
+	sim_g) sim_files '[q-s]*' | grep -Ev '/test_(special_room_rules|shrines)\.gd$' ;;
+	sim_h) sim_files 'special_room_rules'; sim_files 'shrines' ;;
+	sim_i) sim_files '[t-z]*'; sim_files 'collectibles' ;;
+	sim_j) sim_files 'lockdowns'; sim_files 'curses' ;;
+	e2e_a) find tests/e2e -name 'test_e2e_[a-g]*.gd' ;;
+	e2e_b) find tests/e2e -name 'test_*.gd' ! -name 'test_e2e_[a-g]*.gd' ;;
 	presentation) find tests/unit/presentation -name 'test_*.gd' ;;
 	rest)
 		find tests -name 'test_*.gd' ! -path 'tests/unit/sim/*' ! -path 'tests/e2e/*' \
@@ -61,7 +69,9 @@ LIST="$(files_of "$SHARD" | paste -sd, -)"
 }
 mkdir -p build
 # The sim runs only in the native library: built and registered first (CI restores it: ZD_NATIVE_PREBUILT=1)
-bash scripts/native/ensure.sh debug
+if [[ "${ZD_NATIVE_PREBUILT:-}" != 1 ]]; then
+	bash scripts/native/ensure.sh debug
+fi
 set +e
 godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest="$LIST" \
 	-gjunit_xml_file="build/gut_$SHARD.xml" -gexit 2>&1 | tee "build/gut_$SHARD.log"

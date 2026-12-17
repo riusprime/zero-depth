@@ -28,7 +28,8 @@ extends ContentDef
 @export var stagger_seconds := 2.5
 @export var attacks: Array[BossAttackDefinition] = []
 @export var phases: Array[BossPhaseDefinition] = []
-## The boss room: its size in cells and its interior template (BossSchemas.ARENA_TEMPLATES index).
+## The boss room: its size in cells and its interior template (BossSchemas.ARENA_TEMPLATES index), always open: a
+## boss room is empty (BossSchemas.ARENA_MECHANIC_PIECES).
 @export var arena_cells := Vector2i(2, 2)
 @export_enum("open", "scatter", "pillars", "centre", "cross", "lines", "bunkers")
 var arena_template := 0
@@ -126,6 +127,9 @@ var arena_template := 0
 ## The lattice this boss fights with (LatticeRules.SPEC; empty: none): the Hive Lens fed by its drones, its Focus Beam
 ## cutting them, the burnt glass and the Lattice of light.
 @export var lattice := {}
+## The fight's rhythm (BeatRules; empty: none, or its siege's or dance's own): per phase its big beats in order, one
+## at a time with calm between, and the attacks it may start meanwhile.
+@export var beats := {}
 
 
 func category() -> StringName:
@@ -167,6 +171,7 @@ func validate() -> Array[ValidationIssue]:
 	ForgeRules.validate(self, issues)  # The Foundry's forge
 	WarlordRules.validate(self, issues)  # The Warlord's banner and duel
 	LatticeRules.validate(self, issues)  # The Hive Lens's drones, burnt glass and Lattice
+	BeatRules.validate(self, issues)  # The fight's rhythm
 	if (
 		arena_cells.x < 1
 		or arena_cells.y < 1
@@ -181,6 +186,12 @@ func validate() -> Array[ValidationIssue]:
 	if arena_template < 0 or arena_template >= BossSchemas.ARENA_TEMPLATES.size():
 		issues.append(
 			ValidationIssue.new(&"arena", p, "unknown arena_template %d" % arena_template)
+		)
+	elif arena_template != BossSchemas.ARENA_TEMPLATE_EMPTY:
+		issues.append(
+			ValidationIssue.new(
+				&"arena", p, "a boss room is empty: arena_template must be open (BossSchemas)"
+			)
 		)
 	return issues
 

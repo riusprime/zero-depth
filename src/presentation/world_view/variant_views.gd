@@ -116,22 +116,29 @@ func _make_patch(at: Vector3, r: float, sd: int) -> Node3D:
 	var root := Node3D.new()
 	root.position = at
 	add_child(root)
+	var pieces := {ROCK_MODEL: [], CHIP_MODEL: []}
 	for j in PATCH_PIECES:
 		var ang := TAU * VfxCore.h(sd, j * 3)
 		var dist := r * PATCH_FILL * (0.3 + 0.7 * sqrt(VfxCore.h(sd, j * 3 + 1)))
 		var side := PIECE_SIDE_MIN + PIECE_SIDE_SPREAD * VfxCore.h(sd, j * 3 + 2)
-		var piece := KitModels.get_piece(ROCK_MODEL if j % 3 == 0 else CHIP_MODEL)
-		var mi := MeshInstance3D.new()
-		if piece.is_empty():
-			var box := BoxMesh.new()
-			box.size = Vector3.ONE
-			mi.mesh = box
-		else:
-			mi.mesh = piece["mesh"]
+		var group: Array = pieces[ROCK_MODEL if j % 3 == 0 else CHIP_MODEL]
+		var at_local := Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
+		var rot := Basis(Vector3.UP, TAU * VfxCore.h(sd, j * 3 + 7))
+		group.append(Transform3D(rot.scaled(Vector3(side, PIECE_HEIGHT, side)), at_local))
+	# Both groups sink with their parent. Their local transforms never change.
+	for key: StringName in pieces:
+		var piece := KitModels.get_piece(key)
+		var group: Array = pieces[key]
+		var mi := MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = BoxMesh.new() if piece.is_empty() else piece["mesh"]
+		mm.instance_count = group.size()
+		for i in group.size():
+			mm.set_instance_transform(i, group[i])
+		mi.multimesh = mm
+		if not piece.is_empty():
 			mi.material_override = piece["material"]
-		mi.position = Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
-		mi.scale = Vector3(side, PIECE_HEIGHT, side)
-		mi.rotation.y = TAU * VfxCore.h(sd, j * 3 + 7)
 		root.add_child(mi)
 	return root
 

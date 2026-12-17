@@ -13,8 +13,13 @@ extends Node3D
 ##   beam scene's glow strength is its own unless the caller asks for an `emission` (a float) in the same dictionary.
 ## - Pause: while the sim holds (follow() sees no tick for HOLD_S), every live instance's speed_scale is 0.
 ## - warm(id): the id once, in front of the camera, for WARM_FRAMES frames, so its shaders compile before the first
-##   fight. v0.10.0 VX-W: once a session, at the main menu (PackFxSessionWarm), never one spawn an id on every floor
-##   load; the effect scenes are kept for the session, so a later floor reuses the compiled pipelines.
+##   fight. v0.10.0 VX-W: once a session (PackFxSessionWarm under a first launch's title; on a later launch the
+##   first floor's load), never one spawn an id on every floor load; the effect scenes are kept for the session, so a
+##   later floor reuses the compiled pipelines.
+
+const ProjectileMeshBatch := preload(
+	"res://src/presentation/world_view/vfx/projectile_mesh_batch.gd"
+)
 
 ## Live instances per family at Effects density High (I5; starting values).
 const CAPS := {
@@ -77,6 +82,9 @@ const SHORT := {
 	# The meteor's landing burst and the star's hit sparkle
 	&"p10l_meteor_land": [0.4, 27.0],
 	&"p10l_star_hit": [0.2, 15.0],
+	# The Wave's spray at its foot and the sparks at its ends: quick pops, many a second
+	&"vx7_wave_spray": [0.3, 18.0],
+	&"vx7_wave_spark": [0.2, 12.0],
 }
 ## Families whose animated scenes play their particles once (left looping, an explosion's 0.5 s sparks fire again and
 ## again through its 1.2 s and it reads as two or three blasts).
@@ -100,6 +108,11 @@ const LOOK := {
 	&"bx_pulse_light": {"glow": 0.3, "dark": 0.6},
 }
 
+## The meta set_glow keeps its factor in.
+const GLOW_K := &"glow_k"
+
+const NO_PARTS := []
+
 ## The children spawn()'s `hide` may switch off (and back on for the next user of a pooled instance).
 ## Also an impact's white Core puff and its Ground_Impact disc (Blood Thorns' eruptions keep the sparks), and a beam's
 ## ball where it strikes (BeamEndPivot: a held beam's caller hides it, BossPackHold.no_end_ball).
@@ -109,14 +122,21 @@ const REST_MS := 1000
 const REST_PER_ID := 4
 ## The resting instances are looked over this often (msec), not every frame.
 const REST_CHECK_MS := 100
+## At most this many effect scenes are read at once (pump_requests): the loader's low-priority threads, 2 of the
+## pool's 4 (project.godot low_priority_thread_ratio 0.5; at 0.3 there was one, and the reads went one by one).
+const IN_FLIGHT := 2
+
+static var batch_projectiles := true
 
 static var _shared: PackFxDefinition
-## How floor loads warm the pack (VX-W): &"menu" (PackFxSessionWarm warms at the main menu; a load warms what is
-## left), &"session" (the first load warms everything, later loads nothing), &"load" (every load warms every id: VX0),
-## &"none". The probes set it (scripts/checks/load_probe.gd --warm=).
+## How floor loads warm the pack (VX-W): &"menu" (PackFxSessionWarm warms under a first launch's title, or only reads
+## the scenes behind a later launch's menu; a load warms what is left), &"session" (the first load warms everything,
+## later loads nothing), &"load" (every load warms every id: VX0), &"none". The probes set it
+## (scripts/checks/load_probe.gd --warm=).
 static var warm_mode := &"menu"
 static var _scenes := {}  # scene path -> PackedScene, kept for the session
 static var _requested := {}  # scene path -> true, once asked of the loader threads
+static var _queued := {}  # scene path -> true, waiting for pump_requests() to ask the loader threads
 static var _warmed := {}  # id -> true, once warm() ran it this session
 ## Id -> the most instances of it live at once this session (PackPrefill sizes a floor's pools by it).
 static var _peak := {}
@@ -138,12 +158,17 @@ var _idle := {}
 ## child leaves and joins the renderer), so the last few of an id rest in the tree for REST_MS first.
 var _resting := {}
 var _rest_check_ms := 0
+## Held projectiles and persistent status effects have no countdown.
+var _timed: Array[Dictionary] = []
+var _short: Array[Dictionary] = []
 var _live: Array[Dictionary] = []  # oldest first: {node, id, family, left}
 var _info := {}  # Node3D -> {anim, colors, speed, life, lights}
 var _live_n := {}  # id -> its live instances
+var _batches := {}  # effect id -> ProjectileMeshBatch
+
 ## The live instances by instance id, and how many each family has live, kept with _live, so is_live
 ## and has_room (every held effect asks them every frame) read one key instead of walking every live effect.
-var _live_ids := {}
+var _live_ids := {}  # instance id -> the same entry as in the ordered _live list
 var _family_n := {}
 var _held := false
 var _warm_nodes: Array[Dictionary] = []  # {node, left: frames}
@@ -214,7 +239,7 @@ func spawn(
 	colors := {},
 	life := -1.0,
 	speed := 1.0,
-	hide: Array = []
+	hide: Array = NO_PARTS
 ) -> Node3D:
 	var k := _def.row(effect_id) if _def != null else -1
 	if k < 0:
@@ -227,16 +252,17 @@ func spawn(
 	if node == null:
 		return null
 	var info: Dictionary = _info[node]
-	for hidden: String in HIDE.get(effect_id, []):
+	set_glow(node, 1.0)  # (a pooled instance a caller quietened comes back at its scene's strength)
+	for hidden: String in HIDE.get(effect_id, NO_PARTS):
 		var child := node.get_node_or_null(hidden) as Node3D
 		if child != null:
 			child.visible = false
 	# A spawn's own `hide` (the Mortar Grid's shell drops the explosion's Smoke); a pooled instance shows
 	# the children it is not hiding again, so one strike's choice never leaks into the next.
 	for part: String in HIDE_PER_SPAWN:
-		if HIDE.get(effect_id, []).has(part):
+		if HIDE.get(effect_id, NO_PARTS).has(part):
 			continue
-		var part_node := node.get_node_or_null(part) as Node3D
+		var part_node: Node3D = info["parts"].get(part)
 		if part_node != null:
 			part_node.visible = not hide.has(part)
 	node.scale = Vector3.ONE * scale * _def.scales[k]
@@ -252,8 +278,8 @@ func spawn(
 	_colour(node, info, colors, k, float(look.get("dark", 0.0)))
 	# v0.10.0 lead (VX2-VX5's findings): a held effect keeps emitting and looping until release(); a timed one runs
 	# its scene's one pass (an animation-less scene's particles fire once).
-	var short: Array = SHORT.get(effect_id, []) if life != 0.0 else []
-	for p in _particles(node):
+	var short: Array = SHORT.get(effect_id, NO_PARTS) if life != 0.0 else NO_PARTS
+	for p: GPUParticles3D in info["particles"]:
 		p.one_shot = (
 			life != 0.0 and (info["anim"] == null or not short.is_empty() or ONCE.has(family))
 		)
@@ -266,10 +292,14 @@ func spawn(
 		entry["left"] = minf(left, s + LIFE_MARGIN_S)
 		entry["until"] = _now + float(short[1])
 	info["mul"] = speed
-	_restart(node, info)
+	_restart(node, info, life == 0.0)
 	_live.append(entry)
+	if not is_inf(float(entry["left"])):
+		_timed.append(entry)
+	if entry.has("until"):
+		_short.append(entry)
 	entry["iid"] = node.get_instance_id()
-	_live_ids[entry["iid"]] = true
+	_live_ids[entry["iid"]] = entry
 	_family_n[family] = int(_family_n.get(family, 0)) + 1
 	var n_live := int(_live_n.get(effect_id, 0)) + 1
 	_live_n[effect_id] = n_live
@@ -329,9 +359,9 @@ func follow(now: float) -> void:
 func _expire(now: float) -> void:
 	_now = now
 	var done: Array[Node3D] = []
-	for e in _live:
+	for e in _short:
 		# (a draw time far before it: a new floor's world, its ticks started again)
-		if e.has("until") and (now >= float(e["until"]) or now < float(e["until"]) - 120.0):
+		if now >= float(e["until"]) or now < float(e["until"]) - 120.0:
 			done.append(e["node"])
 	for n in done:
 		_release(n)
@@ -342,6 +372,8 @@ func set_held(on: bool) -> void:
 	if on == _held:
 		return
 	_held = on
+	for batch: ProjectileMeshBatch in _batches.values():
+		batch.pause(on)
 	for e in _live:
 		_set_speed(e["node"], 0.0 if on else _speed_of(_info[e["node"]]))
 
@@ -355,7 +387,7 @@ func advance(delta: float) -> void:
 	if _held:
 		return
 	var done: Array[Node3D] = []
-	for e in _live:
+	for e in _timed:
 		e["left"] = float(e["left"]) - delta
 		if float(e["left"]) <= 0.0:
 			done.append(e["node"])
@@ -364,6 +396,7 @@ func advance(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var frame_start := PerfMarks.start()
 	advance(delta)
 	_park_rested()
 	var keep: Array[Dictionary] = []
@@ -374,6 +407,7 @@ func _process(delta: float) -> void:
 		else:
 			keep.append(w)
 	_warm_nodes = keep
+	PerfMarks.add(&"process.pack", frame_start)
 
 
 # --- Pools ------------------------------------------------------------------------------------------------------
@@ -426,6 +460,14 @@ func _park(node: Node3D) -> void:
 		remove_child(node)
 
 
+func _parked_batches() -> Array[Node]:
+	var out: Array[Node] = []
+	for batch: Variant in _batches.values():
+		if is_instance_valid(batch) and (batch as Node).get_parent() == null:
+			out.append(batch)
+	return out
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:  # the idle instances outside the tree go with the pack
 		for id: StringName in _idle:
@@ -433,6 +475,9 @@ func _notification(what: int) -> void:
 				if is_instance_valid(node) and (node as Node).get_parent() == null:
 					(node as Node).free()
 		_idle.clear()
+		for batch in _parked_batches():
+			batch.free()
+		_batches.clear()
 
 
 ## An idle instance of `effect_id`, or a new one.
@@ -468,10 +513,19 @@ func _make(scene_path: String) -> Node3D:
 		info["speed"] = float(node.get("speed_scale"))
 	node.visible = false
 	_own_materials(node)
+	node.set_meta(&"pack_local", true)  # PackHold.localize need not duplicate them again.
 	var anim := node.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if anim != null:
 		anim.autoplay = ""  # (before the tree: the scene's RESET would play on entering it)
 	add_child(node)
+	# The scene hierarchy stays fixed across every lease.
+	info["particles"] = _particles(node)
+	var parts := {}
+	for part in HIDE_PER_SPAWN:
+		var child := node.get_node_or_null(part) as Node3D
+		if child != null:
+			parts[part] = child
+	info["parts"] = parts
 	var longest := 0.0
 	if anim != null:
 		anim.stop()
@@ -480,7 +534,8 @@ func _make(scene_path: String) -> Node3D:
 		if anim.has_animation(ANIM):
 			longest = anim.get_animation(ANIM).length
 			info["later"] = _started_later(anim.get_animation(ANIM))
-	for p in _particles(node):
+			info["constant"] = _constant_pose(anim.get_animation(ANIM))
+	for p: GPUParticles3D in info["particles"]:
 		if anim == null:
 			p.one_shot = true
 			longest = maxf(longest, p.lifetime * 2.0)
@@ -500,6 +555,20 @@ func _unlight(node: Node3D, info: Dictionary) -> void:
 	for l in found:
 		(l as Light3D).visible = false
 	info["lights"] = found
+
+
+## Sets how strongly instance `node` glows (`k` times its scene's emission_strength; a caller that wants a held effect
+## quieter than it was made, as the hero's own lasting spells). Its materials are its own, so no other instance
+## changes, and the next spawn() of it from the pool starts at its scene's strength again. The factor is kept on the
+## node (meta GLOW_K).
+static func set_glow(node: Node3D, k: float) -> void:
+	if node == null or k <= 0.0:
+		return
+	var was := float(node.get_meta(GLOW_K, 1.0))
+	if is_equal_approx(was, k):
+		return
+	_quiet(node, k / was)
+	node.set_meta(GLOW_K, k)
 
 
 ## Scales the emission_strength of every material of `node`'s own (LOOK's "glow").
@@ -565,11 +634,29 @@ static func _started_later(a: Animation) -> Dictionary:
 	return out
 
 
-func _restart(node: Node3D, info: Dictionary) -> void:
+## _unlight always disables the scene light, including its animated
+## intensity. Keep the player for delayed emitters, moving geometry and fades.
+static func _constant_pose(a: Animation) -> bool:
+	if a.get_track_count() == 0:
+		return false
+	for i in a.get_track_count():
+		if a.track_get_type(i) != Animation.TYPE_VALUE:
+			return false
+		var path := String(a.track_get_path(i))
+		if path == "Light:light_multiplier":
+			continue
+		if not path.ends_with(":material_override:shader_parameter/alpha_multiplier"):
+			return false
+		if a.track_get_key_count(i) != 1 or a.track_get_key_time(i, 0) != 0.0:
+			return false
+	return true
+
+
+func _restart(node: Node3D, info: Dictionary, held: bool) -> void:
 	node.visible = true
 	_set_speed(node, 0.0 if _held else _speed_of(info))
 	var later: Dictionary = info.get("later", {})
-	for p in _particles(node):
+	for p: GPUParticles3D in info["particles"]:
 		if later.has(String(p.name)):  # its scene starts it later; restarting it now too fired it twice
 			p.emitting = false
 		else:
@@ -577,7 +664,12 @@ func _restart(node: Node3D, info: Dictionary) -> void:
 	var anim := info["anim"] as AnimationPlayer
 	if anim != null and anim.has_animation(ANIM):
 		anim.play(ANIM)
-		anim.seek(0.0)
+		if held and info["constant"]:
+			# Shaders still run on TIME. The controller would write the same values every frame.
+			anim.seek(0.0, true)
+			anim.pause()
+		else:
+			anim.seek(0.0)
 
 
 ## The scene's own speed times the spawn's.
@@ -601,10 +693,10 @@ func _particles(node: Node3D) -> Array[GPUParticles3D]:
 func _on_anim_done(anim_name: StringName, node: Node3D) -> void:
 	if anim_name != ANIM:
 		return
-	for e in _live:
-		if e["node"] == node and is_inf(float(e["left"])):  # held: play again until the caller's release()
-			(_info[node]["anim"] as AnimationPlayer).play(ANIM)
-			return
+	var entry: Dictionary = _live_ids.get(node.get_instance_id(), {})
+	if is_inf(float(entry.get("left", 0.0))):
+		(_info[node]["anim"] as AnimationPlayer).play(ANIM)
+		return
 	_release(node, true)  # (out of the tree after the player's signal, not inside it)
 
 
@@ -635,6 +727,52 @@ func is_live(node: Node3D) -> bool:
 	return node != null and _live_ids.has(node.get_instance_id())
 
 
+## Give the batch the exact pose and material it will see on first use.
+## Keep the prefilled instance parked and never evict a live shot to warm one.
+func _prime_projectile(id: StringName, sample: Node3D, colors: Dictionary, hide: Array) -> void:
+	if _batches.has(id) or not _info[sample].get("constant", false):
+		return
+	if not has_room(_def.families[_def.row(id)]):
+		return
+	var node := spawn(id, Vector3.ZERO, 1.0, colors, 0.0)
+	if node == null:
+		return
+	for part: String in hide:
+		var child := node.get_node_or_null(part) as Node3D
+		if child != null:
+			child.visible = false
+	group_projectile(node, colors)
+	release(node)
+	_resting.erase(node)
+	_park(node)
+	if _batches.has(id):
+		_park(_batches[id])
+
+
+## Called once per projectile after its look and trail length are set.
+static func group_projectile(node: Node3D, colors: Dictionary) -> void:
+	if not batch_projectiles:
+		return
+	var pack := node.get_parent() as PackFx
+	if pack == null or not pack._info[node].get("constant", false):
+		return
+	var entry: Dictionary = pack._live_ids[node.get_instance_id()]
+	var id: StringName = entry["id"]
+	var batch: ProjectileMeshBatch = pack._batches.get(id)
+	if batch != null and batch.get_parent() == null:
+		pack.add_child(batch)
+	if batch != null and batch.members.is_empty() and not batch.matches(colors):
+		batch.queue_free()
+		batch = null
+	if batch == null:
+		batch = ProjectileMeshBatch.new()
+		pack.add_child(batch)
+		pack._batches[id] = batch
+	var capacity: int = CAPS.get(entry["family"], 8)
+	if batch.attach(node, colors, capacity, _speed_of(pack._info[node])):
+		entry["batch"] = batch
+
+
 ## The family has a free slot (a caller with a fallback look draws that instead of reusing the oldest).
 func has_room(family: StringName) -> bool:
 	return live_count(family) < cap_for(family)
@@ -648,30 +786,37 @@ func release(node: Node3D) -> void:
 
 ## Back to the pool, hidden.
 func _release(node: Node3D, later := false) -> void:
-	for k in _live.size():
-		if _live[k]["node"] == node:
-			var id: StringName = _live[k]["id"]
-			var fam: StringName = _live[k]["family"]
-			_live_ids.erase(_live[k]["iid"])
-			_live.remove_at(k)
-			_family_n[fam] = int(_family_n.get(fam, 1)) - 1
-			_live_n[id] = int(_live_n.get(id, 1)) - 1
-			node.visible = false
-			var anim := (_info[node] as Dictionary)["anim"] as AnimationPlayer
-			if anim != null:
-				anim.stop()
-			for p in _particles(node):
-				p.emitting = false
-			if not _idle.has(id):
-				_idle[id] = []
-			(_idle[id] as Array).append(node)
-			if node.get_parent() == self and _resting_of(id) < REST_PER_ID:
-				_resting[node] = Time.get_ticks_msec()  # parked by _process once rested, unless spawned again
-			elif later:
-				_park_if_idle.call_deferred(node)
-			else:
-				_park(node)
-			return
+	var iid := node.get_instance_id()
+	if not _live_ids.has(iid):
+		return
+	var entry: Dictionary = _live_ids[iid]
+	if entry.has("batch"):
+		(entry["batch"] as ProjectileMeshBatch).detach(node)
+	var id: StringName = entry["id"]
+	var fam: StringName = entry["family"]
+	_live_ids.erase(iid)
+	if not is_inf(float(entry["left"])):
+		_timed.erase(entry)
+	if entry.has("until"):
+		_short.erase(entry)
+	_live.erase(entry)  # Native ordered removal preserves eviction order.
+	_family_n[fam] = int(_family_n.get(fam, 1)) - 1
+	_live_n[id] = int(_live_n.get(id, 1)) - 1
+	node.visible = false
+	var anim := (_info[node] as Dictionary)["anim"] as AnimationPlayer
+	if anim != null:
+		anim.stop()
+	for p: GPUParticles3D in _info[node]["particles"]:
+		p.emitting = false
+	if not _idle.has(id):
+		_idle[id] = []
+	(_idle[id] as Array).append(node)
+	if node.get_parent() == self and _resting_of(id) < REST_PER_ID:
+		_resting[node] = Time.get_ticks_msec()  # parked by _process once rested, unless spawned again
+	elif later:
+		_park_if_idle.call_deferred(node)
+	else:
+		_park(node)
 
 
 ## How many released instances of `id` rest in the tree.
@@ -734,15 +879,45 @@ static func is_warmed(effect_id: StringName) -> bool:
 	return _warmed.has(effect_id)
 
 
-## Asks the loader threads for every effect scene in the table (once; PackFxSessionWarm calls it at the menu).
+## Queues every effect scene in the table for the loader threads (once; PackFxSessionWarm calls it at the menu and
+## pump_requests() each frame). Asked all at once, the requests filled the worker pool's low-priority threads, and
+## any other low-priority task (a save's write) waited behind every one of them: a menu frame of 9 s with the pool
+## capped (evidence STARTUP_FREEZE).
 static func request_scenes() -> void:
 	var def := shared_def()
 	if def == null:
 		return
 	for path in def.scenes:
-		if not _scenes.has(path) and not _requested.has(path):
-			_requested[path] = true
-			ResourceLoader.load_threaded_request(path)
+		if not _scenes.has(path) and not _requested.has(path) and not _queued.has(path):
+			_queued[path] = true
+
+
+## Starts queued scene reads while fewer than IN_FLIGHT are being read.
+static func pump_requests() -> void:
+	var busy := 0
+	for path: String in _requested:
+		if (
+			not _scenes.has(path)
+			and (
+				ResourceLoader.load_threaded_get_status(path)
+				== ResourceLoader.THREAD_LOAD_IN_PROGRESS
+			)
+		):
+			busy += 1
+	for path: String in _queued.keys():
+		if busy >= IN_FLIGHT:
+			return
+		_queued.erase(path)
+		if _scenes.has(path) or _requested.has(path):
+			continue
+		_requested[path] = true
+		ResourceLoader.load_threaded_request(path)
+		busy += 1
+
+
+## True while scene reads wait in the queue.
+static func requests_queued() -> bool:
+	return not _queued.is_empty()
 
 
 ## True when the scene of `effect_id` is read (or its read failed, so nothing waits on it for ever).
@@ -752,6 +927,8 @@ static func scenes_ready(effect_id: StringName) -> bool:
 	if k < 0:
 		return true
 	var path: String = def.scenes[k]
+	if _queued.has(path):
+		return false
 	if _scenes.has(path) or not _requested.has(path):
 		return true
 	return ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
@@ -774,8 +951,11 @@ static func scene_at(scene_path: String) -> PackedScene:
 ## in the renderer, so a PackFx made by a later floor does not compile them again (VX-W).
 static func _scene(scene_path: String) -> PackedScene:
 	if not _scenes.has(scene_path):
-		if _requested.has(scene_path):
-			_scenes[scene_path] = ResourceLoader.load_threaded_get(scene_path) as PackedScene
-		else:
-			_scenes[scene_path] = load(scene_path) as PackedScene
+		_queued.erase(scene_path)  # needed now: read here, not queued
+		# Through the loader threads' own path even now (waited for): a plain load() beside their reads of the same
+		# textures gave an instance with a null texture (the headless e2e, a run started while they read).
+		if not _requested.has(scene_path):
+			_requested[scene_path] = true
+			ResourceLoader.load_threaded_request(scene_path)
+		_scenes[scene_path] = ResourceLoader.load_threaded_get(scene_path) as PackedScene
 	return _scenes[scene_path]

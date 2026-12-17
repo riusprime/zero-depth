@@ -194,3 +194,112 @@ func test_the_view_tiers_match_the_sim() -> void:
 		],
 		[Heat.TIER_COOL, Heat.TIER_HOT, Heat.TIER_OVERCLOCK, Heat.TIER_OVERHEAT]
 	)
+
+
+func test_the_glow_share_starts_above_ninety_percent_and_ends_at_overheat() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	assert_eq(HeatLooks.glow_share({}), 0.0, "no heat, no glow")
+	_set_heat(w, 90)
+	assert_eq(HeatLooks.glow_share(r.heat_state()), 0.0, "at 90 % it has not begun")
+	_set_heat(w, 95)
+	assert_almost_eq(HeatLooks.glow_share(r.heat_state()), 0.5, 0.01)
+	_set_heat(w, 99)
+	assert_gt(HeatLooks.glow_share(r.heat_state()), 0.85)
+	w.heat.stall = 1
+	w.heat.milli = 100 * HeatTable.MILLI
+	assert_eq(HeatLooks.glow_share(r.heat_state()), 0.0, "overheated: the steam takes over")
+
+
+func test_the_hero_blinks_for_a_quarter_second_every_1_2_seconds() -> void:
+	var lit := 0
+	for t in HeatVisuals.BLINK_EVERY_TICKS:
+		if HeatVisuals.glow_level(0.8, t, false) > 0.0:
+			lit += 1
+	assert_eq(HeatVisuals.BLINK_TICKS, 15, "0.25 s at 60 Hz")
+	assert_eq(HeatVisuals.BLINK_EVERY_TICKS, 72, "1.2 s at 60 Hz")
+	assert_between(
+		lit, HeatVisuals.BLINK_TICKS - 2, HeatVisuals.BLINK_TICKS - 1, "lit only during the blink"
+	)
+	assert_almost_eq(HeatVisuals.glow_level(0.8, 7, false), 1.0, 0.01, "the blink peaks mid-way")
+	assert_eq(HeatVisuals.glow_level(0.8, 40, false), 0.0, "dark between blinks")
+	assert_eq(
+		HeatVisuals.glow_level(0.8, 72 + 7, false),
+		HeatVisuals.glow_level(0.8, 7, false),
+		"it repeats"
+	)
+	assert_eq(
+		HeatVisuals.glow_level(0.8, 40, true),
+		HeatVisuals.BLINK_STEADY,
+		"reduced motion: steady, no blink"
+	)
+	assert_eq(HeatVisuals.glow_level(0.0, 5, false), 0.0, "no blink at or below 90 %")
+	assert_eq(HeatVisuals.glow_level(0.0, 5, true), 0.0)
+
+
+func test_the_hero_model_blinks_orange_above_ninety_percent_and_is_restored_below() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	var actors := ActorViews.new()
+	add_child_autofree(actors)
+	var kit := KitView.new()
+	add_child_autofree(kit)
+	var fx := HeatVisuals.new(kit, actors)
+	add_child_autofree(fx)
+	actors.sync(r)
+	fx.sync(r)
+	var node := actors.actor_node(w.actors.ids[0])
+	var avatar: PlayerAvatar = node.get_meta(&"avatar")
+	var before := DamageFlashKeys.of(node)
+	_set_heat(w, 85)
+	fx.sync(r)
+	assert_eq(avatar.heat_glow(), 0.0, "below 90 %: no glow")
+	var peak := 0.0
+	var dark := false
+	var max_emit := 0.0
+	for k in HeatVisuals.BLINK_EVERY_TICKS:
+		_set_heat(w, 98)
+		w.step(InputFrame.new())
+		_set_heat(w, 98)
+		fx.sync(r)
+		peak = maxf(peak, avatar.heat_glow())
+		dark = dark or avatar.heat_glow() == 0.0
+		max_emit = maxf(max_emit, avatar.hood_emission().r)
+	assert_gt(peak, 0.9, "above 90 %: the model lights in a blink")
+	assert_true(dark, "and goes dark between blinks")
+	assert_gt(
+		max_emit, 0.5, "the hood's own emission carries it (the avatar's materials, no circle)"
+	)
+	assert_eq(DamageFlashKeys.of(node), before, "the blink changed no shader")
+	assert_null(fx.find_child("*Glow*", true, false), "no glow circle node")
+	_set_heat(w, 85)
+	fx.sync(r)
+	assert_eq(avatar.heat_glow(), 0.0, "below 90 % the blink is gone")
+	assert_eq(avatar.hood_emission(), Color.BLACK, "the emission is restored exactly")
+
+
+func test_ember_bursts_share_one_mesh_and_drain_without_losing_a_newer_burst() -> void:
+	var fx: HeatVisuals = add_child_autofree(HeatVisuals.new(null, null))
+	assert_false(fx.is_processing())
+	var children := fx.get_child_count()
+	for k in 130:
+		fx._ember(Vector2(k, 0), 3.5)
+	assert_eq(fx.get_child_count(), children)
+	assert_eq(fx._ember_mesh.visible_instance_count, 130)
+	assert_eq(fx.fx_count_of(&"ember"), 130)
+	var e := fx._embers[0]
+	var before := e.at
+	var speed := e.velocity
+	fx._process(0.01)
+	assert_true(e.at.is_equal_approx(before + speed * 0.01))
+	assert_almost_eq(e.velocity.y, speed.y - 0.09, 0.0001)
+	assert_almost_eq(e.tint.a, 23.0 / 24.0, 0.0001)
+	fx._ember(Vector2.ZERO, 3.5)
+	for k in HeatVisuals.FX_FRAMES - 1:
+		fx._process(0.01)
+	assert_eq(fx._ember_mesh.visible_instance_count, 1)
+	assert_eq(fx.fx_count(), 1)
+	fx._process(0.01)
+	assert_eq(fx._ember_mesh.visible_instance_count, 0)
+	assert_eq(fx.fx_count(), 0)
+	assert_false(fx.is_processing())

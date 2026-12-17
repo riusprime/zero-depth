@@ -1,0 +1,450 @@
+{
+  "bellheavy1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactBell_heavy_001.ogg",
+    "sha256": "9df61e3ae9a83dc65e5a1fd3ed19d480876f3b22b963a1b9ef6fa293592dcec4"
+  },
+  "glassheavy0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactGlass_heavy_000.ogg",
+    "sha256": "b44b39a940e8948e74b9bd3776bff980df43cf220abdaf0d467dc4c43c0244a5"
+  },
+  "glasslight0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactGlass_light_000.ogg",
+    "sha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f"
+  },
+  "metalheavy0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactMetal_heavy_000.ogg",
+    "sha256": "e07045693e4a2b3d165c424e3dab4c781d9ff8880a386880ac89a51315d7f831"
+  },
+  "metalheavy1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactMetal_heavy_001.ogg",
+    "sha256": "83554049f81f4db9209379e103c30bfa63f65c42189a03f300b045c2c82e23ae"
+  },
+  "metallight1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactMetal_light_001.ogg",
+    "sha256": "fba69c467ddd85da7b1d82e259f936b876d9ba6a3d6f1b24bdd10468e46bfe08"
+  },
+  "metalmedium0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactMetal_medium_000.ogg",
+    "sha256": "a96f879fec0864a8938e0c745b6996a6c5679c16a234ce31a01cc995e8401003"
+  },
+  "metalmedium1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactMetal_medium_001.ogg",
+    "sha256": "e8a9eaba7c4d27422e4eeb3e6c7100d5d7dc0f83e005efc98c960adcc5265337"
+  },
+  "mining0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactMining_000.ogg",
+    "sha256": "36b4ea107222d073c67ca64dde26944975609202d5090b2f2021213c1a7e35cd"
+  },
+  "mining1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactMining_001.ogg",
+    "sha256": "61235a18de3f3d92118235398222dbf51d448f1be70b1c8bc962b10b86f2d9c6"
+  },
+  "mining2": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactMining_002.ogg",
+    "sha256": "059558ec751115ca6b1441e00f0adc837c1a3eeb0a066b109e0fd879fc5d0b0c"
+  },
+  "plankmedium1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactPlank_medium_001.ogg",
+    "sha256": "d7c304319f8beac616231b62041fa8da74045b62d7155965516efb9b19303df4"
+  },
+  "punchheavy0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactPunch_heavy_000.ogg",
+    "sha256": "b33a8f14068aec24ec69ba85e5e87fdc41228975f6a1a3e44a6e7d6fc3d9f8d8"
+  },
+  "punchheavy1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactPunch_heavy_001.ogg",
+    "sha256": "f92f5cb6ba4ff2766497292ffd90865654317eeca976f5652e0708dbdcdc0dd9"
+  },
+  "punchmedium0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactPunch_medium_000.ogg",
+    "sha256": "486988aa2d6440ffc4c62a0e8ccf3c23673ba84424bd4723378d451b7255eb5c"
+  },
+  "punchmedium1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactPunch_medium_001.ogg",
+    "sha256": "e71d23abcc3f10d9d6bc9615b2a431fff70b12333a5fcdd9964457564ace4349"
+  },
+  "softmedium0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactSoft_medium_000.ogg",
+    "sha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3"
+  },
+  "woodheavy0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactWood_heavy_000.ogg",
+    "sha256": "15ff82332f342c30e469215539e1cc57e11b221aa2cf7e11e811d313a9927f3d"
+  },
+  "woodheavy1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactWood_heavy_001.ogg",
+    "sha256": "f1b07a53ac10c615fff9ba470511fdeb722b5902e1a8520759fc20ad6f546015"
+  },
+  "woodlight0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactWood_light_000.ogg",
+    "sha256": "eb45e35b4bed784d3f120de4afec4b0d6ac09d9e143cce8cfcb7d739e1b1f3c3"
+  },
+  "woodlight1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactWood_light_001.ogg",
+    "sha256": "4b76bf3ccc8e60d19188f3165b778a7817786faa6887c55d9049bcbeef3b425f"
+  },
+  "woodmedium0": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactWood_medium_000.ogg",
+    "sha256": "1723a9fd25103ed41af06054814e84e65f4a772bac86ab2dc927da93d9592ff5"
+  },
+  "woodmedium1": {
+    "pack": "impact-sounds",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "original": "audio/impact-sounds/impactWood_medium_001.ogg",
+    "sha256": "15271dbe8e2872dbb0ff1aeb7b12b2d2b92b7c1951c88532b9ab9158c36dfc73"
+  },
+  "Bow": {
+    "pack": "oga-battle",
+    "source": "https://opengameart.org/content/battle-sound-effects",
+    "original": "audio/oga-battle/battle_sound_effects/Bow.wav",
+    "sha256": "0dc8cf132cf583563936ac3a4d776e196210d5f6703b4ebdd7c68e8f35b9f3e3"
+  },
+  "swish_2": {
+    "pack": "oga-battle",
+    "source": "https://opengameart.org/content/battle-sound-effects",
+    "original": "audio/oga-battle/battle_sound_effects/swish_2.wav",
+    "sha256": "690725fd44a99a4abd32d59c0efe8e28486afb564d3f5710cca75a2c786cf0f1"
+  },
+  "swish_3": {
+    "pack": "oga-battle",
+    "source": "https://opengameart.org/content/battle-sound-effects",
+    "original": "audio/oga-battle/battle_sound_effects/swish_3.wav",
+    "sha256": "7767c7b6ba063d8d5de6e05ba29c037af5c4a19d02b00b6b5ff398f72732e1c9"
+  },
+  "gravel": {
+    "pack": "oga-footsteps",
+    "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+    "original": "audio/oga-footsteps/gravel.ogg",
+    "sha256": "34e6057ec1581b5cb8802e4942952b00b1dac235bfcb0ed8cff0ceb15a3ebbbf"
+  },
+  "leaves01": {
+    "pack": "oga-footsteps",
+    "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+    "original": "audio/oga-footsteps/leaves01.ogg",
+    "sha256": "93b3bbcd06380eec54335d1869924db6ff2cc6c1cb103502133d78484c5ca836"
+  },
+  "mud02": {
+    "pack": "oga-footsteps",
+    "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+    "original": "audio/oga-footsteps/mud02.ogg",
+    "sha256": "354682c2cb340cd787d892d31beb87c45dda94ca6e8363b16828ab2f1d129b82"
+  },
+  "stone01": {
+    "pack": "oga-footsteps",
+    "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+    "original": "audio/oga-footsteps/stone01.ogg",
+    "sha256": "99b04d784eb6b531777a64fb0e319f104eb7cdd6b625c1fac68f511605930a2c"
+  },
+  "bite-small": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/beetle/bite-small.wav",
+    "sha256": "bc0e9d150aaf71aefa99111cfff90ca1deea5e72fb31c7371df75288d74ab2b5"
+  },
+  "bite-small2": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/beetle/bite-small2.wav",
+    "sha256": "58318528da572fc30eb50487aa733a6dc7f9c06d2ca5141dae8ab57aac022c96"
+  },
+  "giant1": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/giant/giant1.wav",
+    "sha256": "e9aeb6012c03fb426019f8d485d0da8a6aaf2e46499acd3636afe05966cd752e"
+  },
+  "giant3": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/giant/giant3.wav",
+    "sha256": "90ecb38bb1a454668e95f85453c782a6b779addc2fe35f588c002c589f46b30e"
+  },
+  "mnstr1": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/gutteral beast/mnstr1.wav",
+    "sha256": "4d4979bb409239dee5e7848c9931d2c28c165069db4cdab5a2e38be52d8fb10d"
+  },
+  "mnstr3": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/gutteral beast/mnstr3.wav",
+    "sha256": "c0876bdcff8443cd50389ca296cb79dab225091a690b47b8f28ba4c520b196d2"
+  },
+  "mnstr7": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/gutteral beast/mnstr7.wav",
+    "sha256": "16a9ed40187c22a16f8dac15eaba4ba0563e793ccbcc040a7d8968c2c4b47eeb"
+  },
+  "wolfman": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/misc/wolfman.wav",
+    "sha256": "32664036a8102ca6c733287d9e1483682daed3930304390d1d7adcfc2f8c38a6"
+  },
+  "ogre1": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/ogre/ogre1.wav",
+    "sha256": "acd9428134c6a7c02458983596a084702a9317466c86e586e008a59dc623ea8c"
+  },
+  "ogre2": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/ogre/ogre2.wav",
+    "sha256": "d2d27137448f24471cd401d8248920d8a2e9b903a097be7629b5c1927cd69daa"
+  },
+  "shade2": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/shade/shade2.wav",
+    "sha256": "f83ebcb33463c08a8b1845adaee0df836f047ad05c91ac6ad57f9acd6813a76e"
+  },
+  "shade3": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/shade/shade3.wav",
+    "sha256": "e3835f7d72240580a609e40159a70cd084a4d9a851c5f6c469db385ba9691a05"
+  },
+  "shade5": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/shade/shade5.wav",
+    "sha256": "7ab407c705e68e14b3c7c23aa2900b5e169241449b074e613864fdef81e71794"
+  },
+  "slime2": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/slime/slime2.wav",
+    "sha256": "decdb2ac4c3dcc8db1a1b24a12bf4af2f599f993ed6aff0b180efeb3f192a3c2"
+  },
+  "slime3": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/NPC/slime/slime3.wav",
+    "sha256": "ed8d37011ad1b575553b6b683ad0b8e6cfe93940b79aead709acd3ba30eabf5b"
+  },
+  "swing": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/battle/swing.wav",
+    "sha256": "c7d50b9cb20ccda5aee6c023f4450915594061e36f3f9e78af241ca9fde0f817"
+  },
+  "swing2": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/battle/swing2.wav",
+    "sha256": "2e4064e294d136e06c40cc562df969493907e6873f39895ca86b4a6b2e034c6e"
+  },
+  "swing3": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/battle/swing3.wav",
+    "sha256": "d725421956c9958de6d7a17c4fca299abe583a1800c59eaec358ec2e82d79bae"
+  },
+  "sword-unsheathe": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/battle/sword-unsheathe.wav",
+    "sha256": "2cc0518b65d3a11b4f7cf22a5be6700d36fa1e681491dfb71b87ae5bce2296f6"
+  },
+  "sword-unsheathe2": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/battle/sword-unsheathe2.wav",
+    "sha256": "1df8bdb5e4f852821a9b5b7cf27b2c1c516c3a6382cb14b2865005d786503b0a"
+  },
+  "sword-unsheathe3": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/battle/sword-unsheathe3.wav",
+    "sha256": "4a1a54402789bd08278c332086ed427805dc5d42c3e7c3fce0f30d1e19e20c91"
+  },
+  "armor-light": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/armor-light.wav",
+    "sha256": "1600329c7607eede7a441f66152f0626dd84e4b13f84ccd07887d020ba1c6b9e"
+  },
+  "beads": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/beads.wav",
+    "sha256": "dd8ae313bcb28b50725050780fe0d312d248e3aad15f33d7bea2ba58cbb2093b"
+  },
+  "bottle": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/bottle.wav",
+    "sha256": "b80e52ce602f0e8f75b3a80516771a759b815416f749888f72cadcd9448ecea0"
+  },
+  "bubble2": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/bubble2.wav",
+    "sha256": "fea5d8f0049a71b0a73b3086271fc18d0b5d733965b53fbfe550b6de26b1bef9"
+  },
+  "chainmail1": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/chainmail1.wav",
+    "sha256": "44d4d6b0cda8138c9d5545ba4f434f53b7817ba32d98ddfdf5bff6ae7acdefdf"
+  },
+  "chainmail2": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/chainmail2.wav",
+    "sha256": "74b5e34233ea69fd76b6f016bae74f3432d7ca1921fa403c32f6c45cab2fdfa8"
+  },
+  "cloth-heavy": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/cloth-heavy.wav",
+    "sha256": "73bbbd383b5bbc8b8313f6fee84040aecc1de09714afbe51ba4e5162cbac3528"
+  },
+  "coin2": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/coin2.wav",
+    "sha256": "4147e7fbe404d2cd97ba7b5af61e88ebe4f652626589c4ee9d570595262b8802"
+  },
+  "metal-ringing": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/metal-ringing.wav",
+    "sha256": "55b1ba32e57070ef150c3fe88e1e04f0a4dc382f47e0bfc77249d1ac62dba517"
+  },
+  "world_door": {
+    "pack": "oga-rpg-pack",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "original": "audio/oga-rpg-pack/RPG Sound Pack/world/door.wav",
+    "sha256": "a49cc72a835c1cbdb60877f8b926400e06d544a8d44f5eea2a7686a5f120a32d"
+  },
+  "bookClose": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/bookClose.ogg",
+    "sha256": "81e976532565f4372abd14e83d2684195fa548d0a28d345de221e56052454f32"
+  },
+  "chop": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/chop.ogg",
+    "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486"
+  },
+  "cloth1": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/cloth1.ogg",
+    "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d"
+  },
+  "clothBelt": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/clothBelt.ogg",
+    "sha256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253"
+  },
+  "creak1": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/creak1.ogg",
+    "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e"
+  },
+  "doorOpen_1": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/doorOpen_1.ogg",
+    "sha256": "4ab93bab96522d8eb109ff96dc57cb6765deb02448fe14c10472084be5bb2a0b"
+  },
+  "drawKnife3": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/drawKnife3.ogg",
+    "sha256": "a11ae62fb1a628425769d11a9de394980ad8909c31f4c9a4316f226963e21caf"
+  },
+  "dropLeather": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/dropLeather.ogg",
+    "sha256": "097e1d3b74949b0145fda0519d40b7e0773ab82ec4858727f95be830927e1a45"
+  },
+  "handleCoins": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/handleCoins.ogg",
+    "sha256": "8a91f969e932df709df80ee124d86a51389eed9b67f22e5e716bc2bbf60d8dab"
+  },
+  "knifeSlice": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/knifeSlice.ogg",
+    "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f"
+  },
+  "metalLatch": {
+    "pack": "rpg-audio",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "original": "audio/rpg-audio/metalLatch.ogg",
+    "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708"
+  },
+  "magicMissiles": {
+    "pack": "freesound-249817",
+    "source": "https://freesound.org/people/spookymodem/sounds/249817/",
+    "original": "https://cdn.freesound.org/previews/249/249817_3756348-lq.ogg",
+    "sha256": "aec9b9a6e9bfc545cb824d0ef19547ab23a4f76c71a596f8c99675c9c7662ed2",
+    "author": "spookymodem",
+    "licence": "CC0-1.0"
+  },
+  "spellMist": {
+    "pack": "freesound-876167",
+    "source": "https://freesound.org/people/Assetsmith/sounds/876167/",
+    "original": "https://cdn.freesound.org/previews/876/876167_19429311-lq.ogg",
+    "sha256": "87b2eb5ac911ce1cd01c4f487da8a025b31b6d63127d2012c297e67958f81d58",
+    "author": "Assetsmith",
+    "licence": "CC0-1.0"
+  }
+}

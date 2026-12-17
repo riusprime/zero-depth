@@ -22,9 +22,32 @@ const CHUNK := Color("#FFD9B0")
 const NAME_PX := 28
 const NAME_M := 0.18
 
-## Built in setup (two up-front ones, replaced there, were left orphaned).
-var _fill: MeshInstance3D
-var _chunk: MeshInstance3D
+## The gold frame, track, trailing health and fill used to draw on top of
+## one another. Evaluate their boundaries on one camera-facing quad.
+const BAR_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled;
+uniform vec4 gold : source_color;
+uniform vec4 track : source_color;
+uniform vec4 chunk : source_color;
+uniform vec4 fill : source_color;
+uniform vec2 border;
+uniform vec2 levels = vec2(1.0);
+void fragment() {
+	vec2 at = (UV - border) / (vec2(1.0) - 2.0 * border);
+	vec3 rgb = gold.rgb;
+	if (min(at.x, at.y) >= 0.0 && max(at.x, at.y) <= 1.0) {
+		rgb = mix(gold.rgb, track.rgb, track.a);
+		if (at.x <= levels.y) { rgb = chunk.rgb; }
+		if (at.x <= levels.x) { rgb = fill.rgb; }
+	}
+	ALBEDO = rgb;
+	ALPHA = 1.0;
+}
+"""
+
+static var _shader: Shader
+var _material: ShaderMaterial
 var _name := Label3D.new()
 var _frac := 1.0
 var _shown := 1.0
@@ -32,14 +55,14 @@ var _hold := 0.0
 
 
 func setup(name_text: String) -> void:
-	var frame := _quad(Vector2(WIDTH + FRAME * 2.0, HEIGHT + FRAME * 2.0), GOLD, 0)
-	add_child(frame)
-	var track := _quad(Vector2(WIDTH, HEIGHT), TRACK, 1)
-	add_child(track)
-	_chunk = _quad(Vector2(WIDTH, HEIGHT), CHUNK, 2)
-	add_child(_chunk)
-	_fill = _quad(Vector2(WIDTH, HEIGHT), ThemePalette.color(&"enemy_bar"), 3)
-	add_child(_fill)
+	var bar := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(WIDTH + FRAME * 2.0, HEIGHT + FRAME * 2.0)
+	bar.mesh = quad
+	_material = bar_material()
+	bar.material_override = _material
+	bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bar)
 	_name.text = name_text
 	_name.font_size = NAME_PX
 	_name.pixel_size = NAME_M / NAME_PX
@@ -83,8 +106,12 @@ func name_text() -> String:
 
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam != null:  # face the camera (its basis: the iso view never rolls), keeping the bar's own place
-		global_basis = cam.global_basis
+	advance_bar(delta, cam != null, cam.global_basis if cam != null else Basis.IDENTITY)
+
+
+func advance_bar(delta: float, has_camera: bool, facing: Basis) -> void:
+	if has_camera and global_basis != facing:
+		global_basis = facing
 	if _shown <= _frac:
 		return
 	if _hold > 0.0:
@@ -96,25 +123,21 @@ func _process(delta: float) -> void:
 
 ## The fill and the chunk grow from the bar's left end (in the billboard's own plane).
 func _layout() -> void:
-	for pair: Array in [[_fill, _frac], [_chunk, _shown]]:
-		var n: MeshInstance3D = pair[0]
-		var f: float = maxf(pair[1], 0.001)
-		n.scale = Vector3(f, 1, 1)
-		n.position = Vector3(-WIDTH * 0.5 * (1.0 - f), 0, n.position.z)
+	_material.set_shader_parameter(&"levels", Vector2(maxf(_frac, 0.001), maxf(_shown, 0.001)))
 
 
-func _quad(size: Vector2, c: Color, priority: int) -> MeshInstance3D:
-	var q := QuadMesh.new()
-	q.size = size
-	var mi := MeshInstance3D.new()
-	mi.mesh = q
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.no_depth_test = true
-	m.render_priority = priority
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA  # so render_priority orders the layers
-	mi.material_override = m
-	mi.position.z = priority * 0.002
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
+static func bar_material() -> ShaderMaterial:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = BAR_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = _shader
+	mat.render_priority = 3
+	mat.set_shader_parameter(&"gold", GOLD)
+	mat.set_shader_parameter(&"track", TRACK)
+	mat.set_shader_parameter(&"chunk", CHUNK)
+	mat.set_shader_parameter(&"fill", ThemePalette.color(&"enemy_bar"))
+	mat.set_shader_parameter(
+		&"border", Vector2(FRAME / (WIDTH + 2.0 * FRAME), FRAME / (HEIGHT + 2.0 * FRAME))
+	)
+	return mat

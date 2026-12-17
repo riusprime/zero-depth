@@ -11,7 +11,11 @@
 // nothing between two calls.
 
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/classes/multi_mesh.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
@@ -25,6 +29,22 @@ class ZdCrowd : public godot::RefCounted {
 	GDCLASS(ZdCrowd, godot::RefCounted)
 
 public:
+	godot::Array sync_rows(const godot::Array &actors, const godot::Array &slots, const godot::Array &pose,
+			int windup, int spawn, int recover) const;
+	godot::Array merge_lights(const godot::Array &initial, const godot::Array &requests, double boost, double ceiling) const;
+	godot::PackedInt32Array shadow_indices(const godot::PackedVector3Array &points,
+			const godot::PackedInt32Array &indices, double cell) const;
+	bool write_streaks(const godot::Ref<godot::MultiMesh> &mesh, int start, const godot::Basis &cam,
+			const godot::PackedVector3Array &rays, int count, const godot::Vector3 &origin,
+			double t0, double t1, const godot::Vector3 &drop0, const godot::Vector3 &drop1,
+			double width, godot::Color color, int cell) const;
+	godot::Array dart_transforms(const godot::PackedVector2Array &positions,
+			const godot::PackedVector2Array &velocities, double height, double scale) const;
+	godot::PackedFloat32Array form_buffer(const godot::Array &transforms,
+			const godot::PackedColorArray &colors, int used) const;
+	// One ordinary pulse group. Rows are previous/current XY, velocity XY and radius.
+	godot::Array write_pulses(const godot::PackedFloat32Array &shots, int capacity, double fraction,
+			double height, double tip, double core_scale, double glow_scale, double length, double width, bool thin);
 	// The slot columns' order in write_furniture's `slots` (EnemyBatch.NATIVE_COLUMNS).
 	enum Slot {
 		X0, Y0, Z0, X1, Y1, Z1, // f32: the place at the tick before the latest, and at the latest

@@ -97,6 +97,8 @@ var _tier := Label.new()
 ## The card's level badge top right ("Lv 1", "Lv 2 → 3"); hidden for a card with none.
 var _level := Label.new()
 var _level_box := StyleBoxFlat.new()
+## The role mark over the face (RoleMark): the corner gem and the rarity line with the role word in its colour.
+var _role: RoleMark
 ## The gain line (old → new) and its numbers (WorldReader.card_forecast), the count-up's progress (1: done).
 var _gain := Label.new()
 var _gain_data := {}
@@ -187,6 +189,8 @@ func _init(p_scale: float = 1.0, p_astral: bool = false) -> void:
 	_form.visible = false
 	_root.add_child(_form)
 	_root.add_child(ribbon)
+	_role = RoleMark.new(self)
+	_root.add_child(_role)
 	if astral:
 		_build_astral()
 	remove_child(_root)
@@ -249,6 +253,8 @@ func show_face(
 	_title.add_theme_color_override("font_color", c.lerp(Color.WHITE, 0.35))
 	_desc.text = sentence
 	_tier.text = tier_text
+	show_role("", Color(0, 0, 0, 0))  # a role is set after the face (show_role)
+	_role.show_pair([])
 	_tier.add_theme_color_override("font_color", tier_color.lightened(0.12))
 	_level.text = level_text  # v0.7.5 SM
 	_level.visible = level_text != ""
@@ -287,6 +293,19 @@ func show_face(
 		_shown = 0.0
 	_layout()
 	_apply()
+
+
+## The card's role: its gem on the top-left corner and its `word` (already in the rarity line) in `c`; "" or a colour
+## with no alpha shows none.
+func show_role(word: String, c: Color) -> void:
+	_role.show_role(word, c)
+	_tier.self_modulate.a = 0.0 if _role.visible else 1.0
+
+
+## The element pair this card would make ([its own element card id, its partner's]) as its corner mark, or [] for the
+## role's plain gem.
+func show_pair(ids: Array) -> void:
+	_role.show_pair(ids)
 
 
 func set_focused(on: bool) -> void:
@@ -348,6 +367,24 @@ func desc_text() -> String:
 
 func tier_text() -> String:
 	return _tier.text
+
+
+## The rarity line's font and colour (the role mark draws the line in two colours with them).
+func tier_font() -> Font:
+	return _tier.get_theme_font("font")
+
+
+func tier_color() -> Color:
+	return _tier.get_theme_color("font_color")
+
+
+## The role word shown ("" for none) and its colour.
+func role_word() -> String:
+	return _role.word if _role.visible else ""
+
+
+func role_color() -> Color:
+	return _role.color if _role.visible else Color(0, 0, 0, 0)
 
 
 ## The level badge's text ("" when the card shows none).
@@ -477,6 +514,7 @@ func _layout() -> void:
 	if not text_fits():
 		compact = true
 		_place(SOCKET_COMPACT, TITLE_TOP_COMPACT)
+	_role.queue_redraw()
 
 
 func _place(socket_px: float, title_top: float) -> void:

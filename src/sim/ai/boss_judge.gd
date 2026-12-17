@@ -5,7 +5,8 @@ extends RefCounted
 ## - The recording: while a Judge lives it keeps where the player stood, one point every echo_gap_ticks (on ticks that
 ##   are a multiple of it), the last echo_points of them (BossStore.echo_*): the last 3 s, a point per 0.25 s.
 ## - v0.10.5 O2a: the echo is shielded only while its path shows (shield_seconds 0); the ghosts strike open.
-## - The echo (move `echo`, shielded, on the boss's cadence: BossTide.due, every sig_every_ticks start to start): as it
+## - The echo (move `echo`, shielded, on the boss's cadence: BossTide.due, every sig_every_ticks start to start; or a
+##   beat of its rhythm when its order plays it, BossBeats): as it
 ##   starts the recording locks into the path (BossStore.path_*), the points within radius_m + the player's radius +
 ##   echo_safe_m of where the player stands then left out (it never strikes where you stand at its start); the whole
 ##   path shows through the windup (0.8 s); then a ghost strike lands on each point in the order walked, one every
@@ -156,6 +157,15 @@ static func on_boss_gone(w: World, boss_id: int) -> void:
 		w.bosses.clear_echo()
 
 
+## The tick the echo is due as the next beat of boss i's rhythm, or -1 (no rhythm, or another beat comes next).
+static func _echo_beat_due(w: World, i: int, t: BossTable) -> int:
+	var fs := w.boss_fight
+	if t.beats == null or fs.beat_at < 0 or BossBeats.owner_of(w, i) != i:
+		return -1
+	var k := BossBeatKinds.attack_of(BossBeats.next_of(w, i, fs.beat_phase))
+	return fs.beat_at if k >= 0 and t.attacks[k].move == M.ECHO else -1
+
+
 ## The view's read (WorldReader.boss_echo): {} for any other actor; else "recording" (0..1000: how far into the last
 ## record window before the next echo is due; 1000 while one runs), "trail" (the points recorded, oldest first),
 ## "phase" (NONE, SHOW, REPLAY), and while an echo runs "progress" (0..1000 of that part), "t" (ticks since its
@@ -175,8 +185,9 @@ static func state(w: World, i: int) -> Dictionary:
 	var span := maxi(1, t.echo_points * t.echo_gap_ticks)
 	var rec := 0
 	var s := bs.sig_of(id)
-	if s >= 0:
-		rec = clampi((w.tick - (bs.sig_due[s] - span)) * 1000 / span, 0, 1000)
+	var due := bs.sig_due[s] if s >= 0 else _echo_beat_due(w, i, t)
+	if due >= 0:
+		rec = clampi((w.tick - (due - span)) * 1000 / span, 0, 1000)
 	var out := {"recording": rec, "trail": trail, "phase": NONE}
 	var atk := BossAi.attack_of(w, i)
 	var st := a.state[i]

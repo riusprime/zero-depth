@@ -214,11 +214,13 @@ static func clock_charge(w: World, i: int, wt: BossWardensTable) -> int:
 ## Tick phase 3 (BossTwin.think), the amber Warden free: its clock charge; true when it starts one now. The wait is
 ## drawn (the ai stream) as the clock starts to run and at each start, so one charge comes every so often from one
 ## start to the next, at any distance; the clock stops while no clock charge runs. A due charge waits out his side
-## dash and, in phase 3, his turn (BossTwin.may_start: the two bodies alternate and never overlap).
+## dash and, in phase 3, his turn (BossTwin.may_start: the two bodies alternate and never overlap). A pair whose rhythm
+## plays the ward-breaking charge as a beat (BossBeatKinds.TWIN_CHARGE) charges to break the ward only as that beat.
 static func charge_think(w: World, i: int, wt: BossWardensTable) -> bool:
 	var fs := w.boss_fight
 	var k := clock_charge(w, i, wt)
-	if k < 0:
+	var beat := BossBeatPieces.plays(BossAi.table_of(w, i), BossBeatKinds.TWIN_CHARGE)
+	if k < 0 or (beat and k == wt.ward_charge_attack):
 		fs.wd_charge_due = -1
 		return false
 	if fs.wd_charge_due < 0:

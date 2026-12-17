@@ -15,14 +15,14 @@ const Y := 0.04
 const EDGE := 0.08
 const VORTEX_ARMS := 5
 const VORTEX_STEPS := 24
-## Motes per dissolving enemy and their life (frames).
+## Motes per dissolving enemy.
 const MOTES := 10
-const MOTE_FRAMES := 45
 const BAND_COLOR := Color("#FF5A2A")
 ## A pale gold, kept off the hero's cyan: the ring and motes read as the boss's summoning, not the player's.
 const DISSOLVE_COLOR := Color("#F2CF8A")
 const GATE_COLOR := Color("#B48CFF")
 
+var actors: ActorViews
 var band_mesh := MeshInstance3D.new()
 var warn_mesh := MeshInstance3D.new()
 var vortex_mesh := MeshInstance3D.new()
@@ -38,14 +38,16 @@ var _band_mat := StandardMaterial3D.new()
 var _warn_fill_mat := StandardMaterial3D.new()
 var _warn_edge_mat := StandardMaterial3D.new()
 var _vortex_mat := StandardMaterial3D.new()
-var _mote_mat := StandardMaterial3D.new()
-var _ring_mat := StandardMaterial3D.new()
-var _mote_mesh := BoxMesh.new()
+var _pending: Array[Vector3] = []
+var _sent := 0
+var _elapsed := 0.0
+var _last_birth := 0.0
+var _material := ShaderMaterial.new()
+var _motes: MultiMesh
+var _rings: MultiMesh
 var _last_seq := 0
 var _t := 0.0
 var _rng := RandomNumberGenerator.new()
-## Live dissolve pieces: [node, velocity, frames left, kind (0 mote, 1 ring)].
-var _fx: Array = []
 var _band := {}
 var _vortices: Array = []
 var _dissolved := 0
@@ -55,14 +57,7 @@ func _init() -> void:
 	name = "BossChallengeView"
 	_rng.seed = 7  # cosmetic only (EI-05)
 	for m: StandardMaterial3D in [
-		_band_mat,
-		_warn_fill_mat,
-		_warn_edge_mat,
-		_vortex_mat,
-		_mote_mat,
-		_ring_mat,
-		_gate_mat,
-		_gate_ring_mat
+		_band_mat, _warn_fill_mat, _warn_edge_mat, _vortex_mat, _gate_mat, _gate_ring_mat
 	]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -71,9 +66,7 @@ func _init() -> void:
 	_warn_fill_mat.albedo_color = Color(BAND_COLOR, 0.22)
 	_warn_edge_mat.albedo_color = Color(BAND_COLOR, 0.95)
 	_vortex_mat.albedo_color = Color(ThemePalette.color(&"telegraph_hostile"), 0.8)
-	_mote_mat.albedo_color = Color(DISSOLVE_COLOR, 0.9)
-	_ring_mat.albedo_color = Color(DISSOLVE_COLOR, 0.6)
-	_mote_mesh.size = Vector3.ONE * 0.12
+	_make_dissolve()
 	for mi: MeshInstance3D in [band_mesh, warn_mesh, vortex_mesh]:
 		mi.mesh = ImmediateMesh.new()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -105,9 +98,7 @@ func sync(reader: WorldReader) -> void:
 	_band = reader.boss_arena_band()
 	_vortices.clear()
 	_gate_p = -1.0
-	for i in range(reader.actor_count() if reader.any_boss() else 0):
-		if not WorldReader.is_boss_kind(reader.actor_kind(i)):
-			continue
+	for i in reader.boss_indices():
 		if reader.boss_in_gate(i):  # v0.5.5 DS
 			_gate_p = reader.boss_gate_permille(i) / 1000.0
 			_gate_at = SimPlane.to_3d(reader.actor_pos(i))
@@ -115,10 +106,13 @@ func sync(reader: WorldReader) -> void:
 		var tg := reader.telegraph(i)
 		if not tg.is_empty() and tg.get("move", -1) == WorldReader.MOVE_PULL:
 			_vortices.append([tg["center"], float(tg["pull_m"]), float(tg["progress"]) / 1000.0])
+	var wave: Array[SimEvent] = []
 	for e in reader.events_since(_last_seq):
 		_last_seq = e.seq
 		if e.kind == SimEvent.Kind.ENEMY_DISSOLVED:
-			_dissolve(e.pos)
+			wave.append(e)
+	if not wave.is_empty():
+		_begin_wave(wave, reader.player_pos())
 	_draw_band()
 
 
@@ -146,42 +140,118 @@ func _process(delta: float) -> void:
 	_t += delta
 	_draw_vortices()
 	_draw_gate()
-	for k in range(_fx.size() - 1, -1, -1):
-		var f: Array = _fx[k]
-		var node: Node3D = f[0]
-		f[2] -= 1
-		var life := float(f[2]) / MOTE_FRAMES
-		if f[3] == 0:
-			node.position += (f[1] as Vector3) * delta
-			node.scale = Vector3.ONE * maxf(life, 0.05)
-		else:
-			node.scale = Vector3(2.4 - life * 1.4, 1, 2.4 - life * 1.4)
-		if f[2] <= 0:
-			node.queue_free()
-			_fx.remove_at(k)
+	if _pending.is_empty():
+		return
+	_elapsed += delta
+	# Spread uploads over at most ten frames at normal speed. The shader
+	# animates every released particle from a single clock.
+	_emit_wave()
+	_material.set_shader_parameter("elapsed", _elapsed)
+	if _elapsed >= _last_birth + 0.75 and _sent == _pending.size():
+		_pending.clear()
+		_motes.visible_instance_count = 0
+		_rings.visible_instance_count = 0
 
 
-func _dissolve(at: Vector2) -> void:
-	_dissolved += 1
-	for k in MOTES:
-		var m := MeshInstance3D.new()
-		m.mesh = _mote_mesh
-		m.material_override = _mote_mat
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var off := Vector3(_rng.randf_range(-0.35, 0.35), 0, _rng.randf_range(-0.35, 0.35))
-		m.position = SimPlane.to_3d(at, _rng.randf_range(0.1, 1.0)) + off
-		add_child(m)
-		_fx.append([m, Vector3(0, _rng.randf_range(1.2, 2.6), 0), MOTE_FRAMES, 0])
-	var ring := MeshInstance3D.new()
+func _make_dissolve() -> void:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+uniform float elapsed;
+uniform vec3 gold : source_color;
+varying float strength;
+void vertex() {
+	float t = clamp((elapsed - INSTANCE_CUSTOM.y) / 0.75, 0.0, 1.0);
+	float life = 1.0 - t;
+	if (INSTANCE_CUSTOM.z > 0.5) {
+		VERTEX.xz *= 2.4 - 1.4 * life * life;
+		VERTEX.y *= life;
+		strength = 0.65 * life * life;
+	} else {
+		VERTEX *= life;
+		VERTEX.y += (0.9 + INSTANCE_CUSTOM.x * 1.05) * t;
+		strength = 1.35 * life;
+	}
+}
+void fragment() {
+	ALBEDO = gold;
+	ALPHA = strength;
+}
+"""
+	_material.shader = shader
+	_material.set_shader_parameter("gold", DISSOLVE_COLOR)
+	var mote := BoxMesh.new()
+	mote.size = Vector3.ONE * 0.12
+	_motes = _make_batch(mote)
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.45
 	torus.outer_radius = 0.55
-	ring.mesh = torus
-	ring.material_override = _ring_mat
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring.position = SimPlane.to_3d(at, Y)
-	add_child(ring)
-	_fx.append([ring, Vector3.ZERO, MOTE_FRAMES, 1])
+	torus.rings = 20
+	torus.ring_segments = 6
+	_rings = _make_batch(torus)
+
+
+func _make_batch(mesh: Mesh) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = mesh
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.material_override = _material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.extra_cull_margin = 3.0
+	add_child(node)
+	return mm
+
+
+func _begin_wave(events: Array[SimEvent], hero: Vector2) -> void:
+	_dissolved += events.size()
+	events.sort_custom(
+		func(a: SimEvent, b: SimEvent) -> bool:
+			return a.pos.distance_squared_to(hero) < b.pos.distance_squared_to(hero)
+	)
+	_pending.clear()
+	for e in events:
+		if actors != null and actors.batch != null:
+			actors.batch.retirement.hide(actors.batch, e.target_id)
+		var p := SimPlane.to_3d(e.pos)
+		if actors == null or actors.cull == null or actors.cull.shows(p, 4.0):
+			_pending.append(p)
+	_sent = 0
+	_elapsed = 0.0
+	_material.set_shader_parameter("elapsed", 0.0)
+	_motes.visible_instance_count = 0
+	_rings.visible_instance_count = 0
+	if _rings.instance_count < _pending.size():
+		_rings.instance_count = _pending.size()
+		_motes.instance_count = _pending.size() * MOTES
+	_emit_wave()
+
+
+func _emit_wave() -> void:
+	if _sent >= _pending.size():
+		return
+	var per_frame := maxi(8, ceili(_pending.size() * 0.1))
+	var stop := mini(_sent + per_frame, _pending.size())
+	_last_birth = _elapsed
+	for i in range(_sent, stop):
+		var pos := _pending[i]
+		_rings.set_instance_transform(i, Transform3D(Basis.IDENTITY, pos + Vector3.UP * Y))
+		_rings.set_instance_custom_data(i, Color(0, _elapsed, 1))
+		for k in MOTES:
+			var idx := i * MOTES + k
+			var offset := Vector3(
+				_rng.randf_range(-0.35, 0.35),
+				_rng.randf_range(0.1, 1.0),
+				_rng.randf_range(-0.35, 0.35)
+			)
+			_motes.set_instance_transform(idx, Transform3D(Basis.IDENTITY, pos + offset))
+			_motes.set_instance_custom_data(idx, Color(_rng.randf(), _elapsed, 0))
+	_sent = stop
+	_motes.visible_instance_count = stop * MOTES
+	_rings.visible_instance_count = stop
 
 
 ## The phase gate: the shell swells and pulses around the boss; the ring marks where the adds rise.

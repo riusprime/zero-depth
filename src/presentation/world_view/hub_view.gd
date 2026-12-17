@@ -6,11 +6,8 @@ extends Node3D
 ## the stations (HubStations: the Rune Archive, the Trophy Area, the Wardrobe, the Progression Station, the Credits
 ## stone), the sealed north gate and the alcove past it (set_gate). The evolving states (HubFlags) arrive as plain
 ## values; no toast.
-## v0.9.0 HB3 (owner: "a bit bigger … separate the runes a bit from the portal … use the top part of the hub to place
-## all the interactive things, looking into the middle … decoration, floor … different walls"): a 16 m plaza, the
-## runes on the centre medallion's sockets 7.8 m out, every station along the top half turned to the middle, and the
-## owner's floor, walls, pillar braziers, gate and props (HubDressing). The camera sees more (VIEW_SIZE) and leans a
-## little more toward the hero. 22.5 → 19.1 m.
+## The fittings and plinths share one mesh (hub_masonry.gd). Station footprints
+## come from the same plan as collision. Camera and lighting belong to the hub.
 ## v0.9.0 HB2 (owner: "click, choose weapon and then the character walks upstairs towards the portal and crosses
 ## it"): walk_into_portal() moves the hero up the machine's steps and through its ring (HubPortalWalk), the portal
 ## flaring and the camera easing in; `walk_finished` when the hero is through (HubSession starts the run's load).
@@ -19,17 +16,19 @@ extends Node3D
 
 signal walk_finished
 
+const Masonry := preload("res://src/presentation/world_view/hub_masonry.gd")
+
 ## How far the camera leans from the plaza's centre toward the hero (0: fixed on the centre, 1: on the hero).
-const CAMERA_LEAN := 0.25
+const CAMERA_LEAN := 0.48
 ## The point the camera leans from (plan m): with the hero at the spawn the view holds the machine, the stations
 ## along the top and the spawn.
-const CAMERA_BIAS := Vector2(0.0, 4.4)
+const CAMERA_BIAS := Vector2(0.0, 12.0)
 ## The hub's view height (m; the run's 17 m showed a 25 m plaza, this one is 32 m).
-const VIEW_SIZE := 19.1
+const VIEW_SIZE := 18.9
 ## During the walk the camera eases toward the machine's ring and closes in this much (1: none).
 const WALK_ZOOM := 1.18
 ## A soft fill from the camera's side (no shadows), so the stations' fronts read against the mood's back light.
-const FILL_ENERGY := 0.45
+const FILL_ENERGY := 0.235
 const RUNE_R := 0.38
 ## How long (s) the Runic Stone's pulse lasts.
 const PULSE_S := 1.2
@@ -49,11 +48,25 @@ void fragment() {
 }
 """
 
+## Only the occluded cloth and hood show through solid scenery. The
+## orthographic camera uses reversed depth. Ignore overlaps within the hero
+## and keep the depth test in the shader local to the avatar's small meshes.
+const SILHOUETTE := """
+shader_type spatial;
+render_mode unshaded, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+void fragment() {
+	float gap = texture(depth_tex, SCREEN_UV).r - FRAGCOORD.z;
+	if (gap < 0.012) discard;
+	ALBEDO = mix(vec3(1.0,0.21,0.04), vec3(1.5,1.0,0.38), smoothstep(0.2,0.8,NORMAL.y));
+	ALPHA = 0.76;
+}
+"""
+
 var reader: WorldReader
 var layout: HubLayout
 var stage := StageView.new()
 var rig := IsoRig.new()
-var ink := InkPass.new()
 ## The plan frame: plan (x, y) is local (x, 0, -y) (HubLayout: the plan's north is the screen's top).
 var plan := Node3D.new()
 ## The dark void and fog past the walls.
@@ -92,7 +105,7 @@ var _veins_on := false
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [avatar, machine, ink, stage, rig, plan, hero, void_view]:
+	for n: Variant in [avatar, machine, stage, rig, plan, hero, void_view]:
 		AvatarBase.free_if_loose(n)
 
 
@@ -111,7 +124,7 @@ func setup(
 	reader = p_reader
 	layout = p_layout
 	stage.name = "Light"
-	stage.mood = mood
+	stage.mood = _moonlight(mood)
 	stage.palette = palette
 	stage.lighting = lighting
 	add_child(ParticleShadowOff.new())  # The hub's particles cast no shadow
@@ -121,7 +134,7 @@ func setup(
 	fill.name = "Fill"
 	fill.rotation_degrees = Vector3(-35.0, IsoRig.YAW_DEG, 0.0)  # along the camera's view
 	fill.light_energy = FILL_ENERGY
-	fill.light_color = Color(1.0, 0.94, 0.86)
+	fill.light_color = Color("#a8bcff")
 	fill.shadow_enabled = false
 	add_child(fill)
 	plan.name = "Plan"
@@ -137,13 +150,14 @@ func setup(
 		tex,
 		HubProps.PLAZA_SEAM.darkened(0.5),
 		HubDressing.GROUND_TILE_M,
-		mood.void_color if mood != null else palette.get("edge", Color(0.05, 0.04, 0.035))
+		stage.mood.void_color if mood != null else palette.get("edge", Color(0.05, 0.04, 0.035))
 	)
 	plan.add_child(void_view)
 	HubDressing.training_door(plan, layout.hub)  # The Training Room's south door
 
 	fires = HubDressing.pillars(plan, layout.hub)
 	HubDressing.props(plan, layout.hub)
+	Masonry.new().build(plan, layout.hub)
 	_build_gate(bool(states.get(&"gate_open", false)))
 	plan.add_child(machine)
 	machine.set_looped(bool(states.get(&"machine_looped", false)))
@@ -162,15 +176,27 @@ func setup(
 	add_child(hero)
 	avatar.setup()
 	hero.add_child(avatar)
+	var trace := ShaderMaterial.new()
+	trace.shader = HubProps._shader(SILHOUETTE)
+	trace.render_priority = 6
+	_set_trace(trace)
 	var hl := StageKit.hero_light(mood)
 	if hl != null:
 		hero.add_child(hl)
+	rig.dead_zone_m = 0.38
 	rig.view_size = VIEW_SIZE
 	add_child(rig)
-	rig.camera.add_child(ink)
-	ink.position = Vector3(0, 0, -1)
 	sync()
 	rig.snap_to(rig.target)
+
+
+func _set_trace(trace: Material) -> void:
+	avatar.cloak.material_overlay = trace
+	if avatar.epic != null:
+		avatar.epic.cape.material_overlay = trace
+	for part: Node in avatar.hood.get_children():
+		if part is MeshInstance3D:
+			part.material_overlay = trace
 
 
 ## After every hub tick: the hero and the camera (not while the hero walks into the portal).
@@ -181,12 +207,17 @@ func sync() -> void:
 	hero.position = SimPlane.to_3d(pos)
 	avatar.sync(reader)
 	var look := HubLayout.to_sim(CAMERA_BIAS).lerp(pos, CAMERA_LEAN)
+	# Pan down sooner in the Training Room lane to clear the bottom caption.
+	var offset := minf(0.0, HubLayout.to_plan(pos).y - layout.hub.spawn.y)
+	look += HubLayout.to_sim(Vector2(0, offset * 1.35))
 	rig.target = SimPlane.to_3d(look)
 
 
 ## The hero walks from where it stands up the machine's steps and through its ring (HubPortalWalk);
 ## `walk_finished` once it is through. Its length (s).
 func walk_into_portal() -> float:
+	# Crossing the portal should swallow the hero completely.
+	_set_trace(null)
 	walk = HubPortalWalk.new(HubLayout.to_plan(reader.player_pos()), machine.walk_points())
 	_walk_tick = reader.tick()
 	_walk_cam = rig.target
@@ -235,7 +266,6 @@ func _advance_walk(delta: float) -> void:
 				"swing_ticks": 1,
 				"swing_angle": 0,
 				"combo": 0,
-				"guarding": false,
 				"dead": false,
 				"gun": false,
 			}
@@ -325,6 +355,8 @@ func set_look(look: Dictionary) -> void:
 	if look.is_empty():
 		return
 	avatar.set_look(look)
+	if avatar.epic != null:
+		avatar.epic.cape.material_overlay = avatar.cloak.material_overlay
 	set_robe(look["cloak"])
 
 
@@ -377,7 +409,7 @@ func _build_gate(open: bool) -> void:
 		Vector3(0, 1.7 if g["model"] else 1.15, front)
 	)
 	sigil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	HubProps.glow(
+	HubProps.fixture(
 		gate_seal,
 		"Glow",
 		HubProps.VIOLET,
@@ -404,7 +436,7 @@ func _build_gate(open: bool) -> void:
 	HubProps.cylinder(
 		alcove, "Pedestal", 0.35, 0.45, 0.9, HubProps.stone(HubProps.STONE), Vector3(0, 0.45, 0)
 	)
-	var ag := HubProps.glow(
+	var ag := HubProps.fixture(
 		alcove, "Glow", HubProps.VIOLET, HubProps.VIOLET_CORE, Vector3(0, 1.3, 0), 1.6
 	)
 	ag["root"].name = "Glow"
@@ -458,7 +490,7 @@ func _build_stations(trophies: Array[bool]) -> void:
 	for s: HubStationDefinition in layout.hub.stations:
 		var root := Node3D.new()
 		root.name = "Station_%s" % s.id
-		root.position = _p(s.at)
+		root.position = _p(s.at, Masonry.PLINTH_Y)
 		root.rotation.y = HubLayout.facing(s.at)  # Its front to the plaza's middle
 		plan.add_child(root)
 		var parts := build_station(root, s, trophies)
@@ -555,3 +587,29 @@ func _set_trophy_states(lit: bool, crown: bool) -> void:
 		return
 	HubProps.set_glow(t["fire"], 1.0 if lit else 0.0)
 	(t["crown"] as Node3D).visible = crown
+
+
+## A cold key through the battlements. Never tint the shared Ruins resource.
+static func _moonlight(base: BiomeMood) -> BiomeMood:
+	if base == null:
+		return null
+	var m := base.duplicate() as BiomeMood
+	m.ambient_color = Color("#8496fb")
+	m.ambient_energy = 0.31
+	m.sun_color = Color("#8abfff")
+	m.sun_energy = 1.28
+	m.sun_pitch_deg = -45.0
+	m.sun_yaw_deg = 250.0
+	m.void_color = Color("#060b1e")
+	m.fog_density = 0.0014
+	m.fog_height_density = 0.0
+	m.volumetric_enabled = false
+	m.fog_color = Color("#223676")
+	m.contrast = 1.09
+	m.saturation = 1.08
+	m.grade_shadows = Color("#66678c")
+	m.grade_highlights = Color("#ad976e")
+	m.grade_strength = 0.27
+	m.glow_intensity = 0.58
+	m.glow_spread = 0.45
+	return m

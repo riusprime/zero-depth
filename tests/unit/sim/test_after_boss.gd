@@ -94,12 +94,12 @@ func test_the_boss_dying_reopens_the_door_both_ways() -> void:
 	assert_eq(_walls(w), walls_open)
 
 
-func test_the_floor_one_heal_is_once() -> void:
+func test_the_boss_room_heal_is_once() -> void:
 	var w := _world(4102)
-	assert_eq(w.boss_room_heal_permille, 1000, "floor 1: the D9 heal")
+	assert_eq(w.boss_room_heal_permille, 300, "floor 1: the 30 % heal")
 	w.actors.hp[0] = 20
 	_beat_boss(w)
-	assert_eq(w.actors.hp[0], w.actors.max_hp[0], "the first entry healed")
+	assert_eq(w.actors.hp[0], 20 + w.actors.max_hp[0] * 300 / 1000, "the first entry healed 30 %")
 	var heals := 0
 	for e in _events_of(w, SimEvent.Kind.HEAL):
 		if e.effect_id == &"boss_room_heal":

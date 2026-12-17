@@ -167,7 +167,10 @@ func test_the_batched_shadows_stand_where_the_nodes_ones_do() -> void:
 	var drones: Array[LensDroneAvatar] = []
 	for id in a.batch.ids():
 		drones.append(nodes.actor_node(id).get_meta(&"enemy_avatar"))
-	var stepped := _hand_stepped(drones)
+	# Keep the visibility switch intact across syncs. ActorViews only updates it on a
+	# transition, so disable automatic processing independently of that switch.
+	for drone in drones:
+		drone.process_mode = Node.PROCESS_MODE_DISABLED
 	await get_tree().process_frame
 	var compared := 0
 	for f in 120:
@@ -175,7 +178,6 @@ func test_the_batched_shadows_stand_where_the_nodes_ones_do() -> void:
 		if f % 2 == 0:
 			a.sync(WorldReader.new(w))
 			nodes.sync(WorldReader.new(w))
-			stepped = _hand_stepped(drones)
 		if f % 5 == 2:  # A flinch on one drone in both
 			var id := a.batch.ids()[f % a.batch.ids().size()]
 			var away := Vector2(1.0, float(f % 3) - 1.0)
@@ -184,7 +186,7 @@ func test_the_batched_shadows_stand_where_the_nodes_ones_do() -> void:
 		await get_tree().process_frame
 		CrowdTwins.frame(a)
 		for d in drones:
-			if stepped.has(d):
+			if d.is_processing():
 				d._process(CrowdTwins.DT)
 		for id in a.batch.ids():
 			var sa := (a.actor_node(id).get_meta(&"enemy_avatar") as LensDroneAvatar).shadow
@@ -198,17 +200,6 @@ func test_the_batched_shadows_stand_where_the_nodes_ones_do() -> void:
 			compared += 1
 	gut.p("lens drone shadows compared: %d" % compared)
 	assert_gt(compared, 500, "shadows compared")
-
-
-## The drones ActorViews set processing (its on-screen test), each then stepped by hand rather than by the tree (the
-## batch steps its own by the same switch).
-func _hand_stepped(drones: Array[LensDroneAvatar]) -> Dictionary:
-	var out := {}
-	for d in drones:
-		if d.is_processing():
-			out[d] = true
-			d.set_process(false)
-	return out
 
 
 ## Two [transform, shown] looks alike, the transforms to float rounding.

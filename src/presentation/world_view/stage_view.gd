@@ -124,9 +124,7 @@ func build(reader: WorldReader, p_palette: Dictionary, arena_half: float) -> voi
 	q.run_all()
 
 
-## build()'s parts as jobs on `q` (ViewBuildQueue), in build()'s order; a load runs them over
-## frames behind the loading cover. A part that learns its own pieces as it goes adds them right after itself
-## (q.add_next: the crystal shards' placement on a worker, then one room's shards a job).
+## Run stage work behind the cover. Some jobs enqueue their own follow-ups.
 func queue_build(
 	q: ViewBuildQueue, reader: WorldReader, p_palette: Dictionary, arena_half: float
 ) -> void:
@@ -135,7 +133,7 @@ func queue_build(
 	deep = reader.floor_is_deep()
 	q.add("stage_light", _build_environment_and_light)
 	if reader.final_arena():  # The final arena draws itself
-		q.add("final_arena", _build_final_arena.bind(reader))
+		_queue_final_arena(q, reader)
 		return
 	q.add("ground", _build_floor_ground.bind(reader, arena_half))
 	q.add("walls", _build_structure.bind(reader))
@@ -187,13 +185,18 @@ func _build_dressing(reader: WorldReader, arena_half: float) -> void:
 		_build_props(reader.seed_value(), arena_half)
 
 
-## The final arena (FinalArenaStage): the walls' specs stay for the occlusion, its wall blocks are the
-## faded ones.
-func _build_final_arena(reader: WorldReader) -> void:
-	_build_walls(reader, false)
+func _queue_final_arena(q: ViewBuildQueue, reader: WorldReader) -> void:
+	q.add("arena_structure", _build_walls.bind(reader, false))
 	final_arena = FinalArenaStage.new()
 	add_child(final_arena)
-	final_arena.build(reader, palette, reader.final_arena_radius(), reader.seed_value())
+	final_arena.queue_build(q, reader, palette, reader.final_arena_radius(), reader.seed_value())
+	q.add("arena_finish", _finish_arena)
+
+
+func _finish_arena() -> void:
+	environment.ambient_light_color = Color("#BBA8EF")
+	environment.ambient_light_energy = 1.05
+	sun.light_energy = maxf(sun.light_energy, 1.35)
 	_wall_nodes = final_arena.wall_nodes
 	_wall_solid = final_arena.wall_material
 	_wall_faded = final_arena.wall_faded
@@ -482,7 +485,7 @@ static func room_ground_cells(rects: Array[Rect2]) -> Array:
 ## v0.8.0 Step FS (owner O86; perf review Part 2 item 4): the ground tiles of each material (cells[k] with mats[k]:
 ## each tile's transform, _tile_xform) drawn as one MultiMeshInstance3D of a unit plane, each instance scaled to its
 ## cell (was a PlaneMesh and a MeshInstance3D per tile). The same pixels: the checker is flat colour, the textured
-## ground maps in world space (triplanar on the world position), and a plane scaled in x and z keeps its up normal.
+## ground maps in world space (XZ projection), and a plane scaled in x and z keeps its up normal.
 ## No shadow cast.
 func _add_ground_tiles(cells: Array, mats: Array, prefix := "Ground") -> Array[Node3D]:
 	var made: Array[Node3D] = []
@@ -550,18 +553,17 @@ static func _tile_xform(at: Vector3, size: Vector2) -> Transform3D:
 
 
 ## The kit ground (Ruins: stone tiles; the other biomes: packed dirt), or null without a mood or the texture.
-func _ground_material() -> StandardMaterial3D:
+func _ground_material() -> ShaderMaterial:
 	if mood == null:
 		return null
 	var path := GROUND_TEXTURES.get(prop_style, GROUND_TEXTURES[&""]) as String
 	if not ResourceLoader.exists(path):
 		return null
-	var m := _mat(palette["ground"])
-	m.albedo_texture = load(path)
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE / GROUND_TEXTURE_M
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://src/presentation/world_view/stage_ground.gdshader")
+	m.set_shader_parameter(&"tint", palette["ground"])
+	m.set_shader_parameter(&"ground_texture", load(path))
+	m.set_shader_parameter(&"repeats_per_metre", 1.0 / GROUND_TEXTURE_M)
 	return m
 
 

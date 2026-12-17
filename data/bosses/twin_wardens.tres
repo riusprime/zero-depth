@@ -364,7 +364,7 @@ cooldown_permille = 600
 script = ExtResource("3_boss")
 name_key = &"BOSS_TWIN_WARDENS"
 desc_key = &"BOSS_TWIN_WARDENS_DESC"
-hp = 3000
+hp = 2640
 radius_m = 1.0
 move_speed_mps = 1.6
 turn_rate_dps = 90.0
@@ -408,6 +408,13 @@ anger_seconds = 3.0
 twin_attack_ids = PackedStringArray("crossfire", "crossfire_3", "orb_volley", "rune_ring", "blink", "mirror_ward", "shadow_swords", "whole_ward")
 twin_bolt_attack = &"warden_bolt"
 twin_bolt_seconds = 4.0
+beats = {
+"calm_seconds": 3.0,
+"first_seconds": 3.0,
+"gap_seconds": [0.0, 2.0, 6.0],
+"light": [[], ["orb_volley", "rune_ring", "blink"], ["sword_combo", "chain_sweep_fast", "overhead", "crossfire_3", "orb_volley", "rune_ring", "blink", "shadow_swords"]],
+"orders": [[], ["mirror_ward", "shadow_swords", "crossfire"], ["ward", "ward_charge"]]
+}
 hazard = {
 "attack_ids": ["shadow_swords"],
 "burn_seconds": 0.5,

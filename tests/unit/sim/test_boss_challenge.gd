@@ -133,7 +133,9 @@ func test_staying_far_starts_the_punish_move_after_four_seconds() -> void:
 		var aid: int = s[2]
 		var t := BossAi.table_of(w, s[1])
 		assert_eq(t.punish_ticks, 240, "4 s")
-		t.gap_attack = -1  # v0.3.5 AI: the gap-closer would come first (2 s); this test is the punish's
+		t.gap_attack = -1  # Isolate the punish clock from the 2 s gap closer.
+		if id == &"brood_mother":
+			t.beats = null  # Her new rhythm reserves the next attack even at long range.
 		var b := BossAi.entry_of(w, s[1])
 		var started := -1
 		for k in 400:

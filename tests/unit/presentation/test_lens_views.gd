@@ -39,7 +39,7 @@ func _lens(phase: int, hero_at := Vector2(-10, 10), no_lattice := false) -> Arra
 	var w: World = s[0]
 	LensLab.hush(w, s[1])
 	if no_lattice:
-		LensLab.lens(w, s[1]).lat_phase = 9
+		LensLab.no_lattice(w, s[1])
 	LensLab.set_phase(w, s[1], phase)
 	w.step(InputFrame.new())
 	return s

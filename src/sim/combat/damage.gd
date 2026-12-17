@@ -4,17 +4,14 @@ extends RefCounted
 ## never a flat cut), then HP, then DAMAGE, then at most one KILL. Every event carries its provenance.
 
 
-## Per-mille multiplier for a hit arriving from `from` (the player's guard, the Warden's armour). Returns
+## Per-mille multiplier for a hit arriving from `from` (a boss's armour by direction). Returns
 ## [mult, tags]. The Warden never blocks (owner, 2026-10-07): a hit from its front arc is ARMOURED (front mult), one
 ## from its rear arc lands on its WEAK_SPOT (rear mult), and the sides (or a hit from its own position) take 1000.
 ## The Shield Bearer BLOCKS everything from its front arc (multiplier 0); sides and back take 1000.
 static func target_mult(w: World, target: int, from: Vector2) -> Array[int]:
 	var a := w.actors
 	var to_attacker := Kin.angle_of(from - a.pos(target))
-	if target == 0 and w.guarding():
-		if Kin.angle_diff(to_attacker, a.facing[0]) <= w.player.guard_half_arc:
-			return [w.player.guard_mult_permille, SimEvent.TAG_GUARDED]
-	elif BossAi.is_boss_kind(a.kinds[target]) and from != a.pos(target):
+	if target != 0 and BossAi.is_boss_kind(a.kinds[target]) and from != a.pos(target):
 		# Bosses: armour by direction, as the Warden's.
 		var bt := BossAi.table_of(w, target)
 		var off := Kin.angle_diff(to_attacker, a.facing[target])
@@ -192,6 +189,11 @@ static func hit(
 		if w.affinity != null and owner_id != a.ids[0] and Affinities.ward_blocks(w):
 			h.tags |= SimEvent.TAG_BLOCKED  # A5 Guardian's ward takes the hit
 			return 0
+		var took := Aegis.absorb(w, scaled) if owner_id != a.ids[0] else 0
+		if took > 0:  # The bubble takes what it can
+			h.tags |= SimEvent.TAG_GUARDED
+			scaled -= took
+			ItemProcs.on_shield_absorb(w)  # Items: Phase Strike.
 	var got := 0
 	if scaled > 0:
 		if owner_id == a.ids[0] and target != 0:  # Landed on The Fallen's marked back: it counts, whatever the pace
@@ -201,10 +203,7 @@ static func hit(
 		)
 		if h.tags & SimEvent.TAG_CRIT and owner_id == a.ids[0] and target != 0 and not splash:
 			Starfall.on_crit(w, target, carried, root_id)  # Every 5th crit calls a star
-	if target == 0 and m[1] & SimEvent.TAG_GUARDED:
-		ItemProcs.on_guard_block(w)  # Items: Phase Strike.
-		Engines.on_guard_block(w, owner_id, root_id)  # Engines: Bulwark, Frozen Bastion.
-	elif got > 0 and target != 0 and owner_id == a.ids[0]:
+	if got > 0 and target != 0 and owner_id == a.ids[0]:
 		if w.pair_mask != 0 and was_hot and was_frozen and a.dead[target] == 0:
 			ElementPairs.thermal_shock(w, target, scaled, h.tags, effect_id)  # X1
 		Engines.on_hit(w, target, root_id, h.tags, effect_id)  # Engines: stacks.
@@ -267,6 +266,22 @@ static func tick_dot(
 	var root := w.take_root()
 	return _apply(
 		w, target, amount, source_id, owner_id, root, tags, a.pos(target), -1, 0, effect_id
+	)
+
+
+## A set share of a target's HP that a deed of `owner_id`'s costs it (the Siege Engine's ammo cart the hero broke):
+## exactly `amount`, through no multiplier of either side's, and DAMAGE alone, never a HIT, so nothing procs from it.
+## The rest is any hit's: a boss's HP stops at its next phase gate, the bar and the numbers read the DAMAGE, and the
+## last HP is a KILL. Skips invulnerable or dead targets. Returns the HP removed.
+static func share(
+	w: World, target: int, amount: int, owner_id: int, at: Vector2, effect_id: StringName
+) -> int:
+	var a := w.actors
+	if a.dead[target] == 1 or a.invuln[target] > 0 or amount <= 0:
+		return 0
+	var root := w.take_root()
+	return _apply(
+		w, target, amount, owner_id, owner_id, root, SimEvent.TAG_AREA, at, -1, 0, effect_id
 	)
 
 

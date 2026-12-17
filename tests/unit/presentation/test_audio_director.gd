@@ -42,26 +42,34 @@ func test_the_mixer_limits_voices_and_drops_quick_repeats() -> void:
 	assert_eq(m.active(&"x", 0.5), 2)
 	assert_true(m.allows(c, 1.05), "the first voice ended")
 	assert_eq(m.active(&"x", 1.05), 1)
+	_check_combat_dynamics()
 
 
-## v0.3.5 F17 (owner: "sounds from sword are too overwhelming"): the blade swings share one voice group of 2,
-## so alternating swing cues can't stack; they sit 8 dB under their v0.3.0 levels and their files are short.
-func test_blade_swings_share_a_two_voice_limit_and_are_quieter() -> void:
+func _check_combat_dynamics() -> void:
+	var m := SfxMixer.new()
+	var shot := _cue(&"enemy_fire", 3, 0.1)
+	shot.takes = 3
+	var first := m.combat_gain(shot, 0.0, 1.0)
+	assert_lt(m.combat_gain(shot, 0.0, 16.0), first - 12.0)
+	m.note_play(shot, 0.0, 0.2)
+	assert_lt(m.combat_gain(shot, 0.11, 1.0), first - 2.0)
+	assert_eq(m.combat_gain(shot, 0.6, 1.0), first)
+	var orb := _cue(&"bolt_fire", 3, 0.05)
+	orb.takes = 3
+	assert_eq(m.combat_gain(orb, 0.0, 1.0), first)
+	m.note_play(orb, 0.0, 0.15)
+	assert_lt(m.combat_gain(orb, 0.09, 1.0), m.combat_gain(shot, 0.09, 1.0) - 2.0)
+	assert_eq(m.combat_gain(orb, 0.6, 1.0), first)
+	assert_eq(m.combat_gain(_cue(&"boss_telegraph", 1, 0.1), 0.0, 30.0), 0.0)
+
+
+func test_blade_swings_share_two_voices_and_accent_the_finisher() -> void:
 	var d := _director()
 	var swings: Array[StringName] = [
 		&"blade_slash_1", &"blade_slash_2", &"blade_slash_3", &"blade_thrust", &"blade_spin"
 	]
-	var v030 := {
-		&"blade_slash_1": -4.0,
-		&"blade_slash_2": -4.0,
-		&"blade_slash_3": -4.0,
-		&"blade_thrust": -4.0,
-		&"blade_spin": -2.0,
-		&"enemy_hit": -10.0,
-	}
-	for id: StringName in v030:
-		var cue: AudioCueDefinition = d.cues[id]
-		assert_almost_eq(cue.volume_db, v030[id] - 8.0, 0.01, "%s is 8 dB quieter" % id)
+	assert_gt(d.cues[&"blade_slash_3"].volume_db, d.cues[&"blade_slash_1"].volume_db)
+	assert_lt(d.cues[&"enemy_hit"].volume_db, d.cues[&"hit_taken"].volume_db)
 	for id in swings:
 		var cue: AudioCueDefinition = d.cues[id]
 		assert_eq(cue.voice_group, &"blade_swing", "%s is in the swing group" % id)
@@ -87,6 +95,7 @@ func test_the_director_drops_a_play_over_the_voice_limit() -> void:
 		d.advance(0.031)  # past the cooldown, well inside the sound
 	assert_eq(allowed, limit)
 	assert_false(d.play(&"no_such_cue"))
+	_check_horde_budgets()
 
 
 func test_damage_kill_and_guard_events_pick_their_cues() -> void:
@@ -224,16 +233,21 @@ func test_ambience_loops_and_crossfades_on_a_floor_change() -> void:
 
 func test_an_override_file_replaces_the_shipped_sound() -> void:
 	DirAccess.make_dir_recursive_absolute(OVERRIDE_DIR)
-	var path := OVERRIDE_DIR + "/ui_back.wav"
+	var path := OVERRIDE_DIR + "/seekers_fire.wav"
+	if FileAccess.file_exists(path):
+		pending("A local Seekers override already exists")
+		return
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_buffer(_tiny_wav(4410))
 	f.close()
 	var d := _director()
-	var s := d.stream_for(&"ui_back")
+	var s := d.stream_for(&"seekers_fire")
 	assert_true(s is AudioStreamWAV)
 	assert_almost_eq(s.get_length(), 0.1, 0.01, "the override's length, not the shipped file's")
+	for k in 4:
+		assert_eq(d._bank.next_take(&"seekers_fire", d.cues[&"seekers_fire"]), s)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	assert_null(AudioStreamBank.override_stream(&"ui_back"), "gone again")
+	assert_null(AudioStreamBank.override_stream(&"seekers_fire"), "gone again")
 
 
 func _ids(reqs: Array) -> Array:
@@ -303,6 +317,54 @@ func test_every_cue_is_loaded_before_a_floor_starts() -> void:
 	for id: StringName in d.cues:
 		assert_true(d._bank._streams.has(id), "%s is in the bank before any play" % id)
 	assert_true(d._bank.all_loaded())
+	var cue: AudioCueDefinition = d.cues[&"seekers_fire"]
+	assert_eq(cue.takes, 3)
+	var previous: AudioStream
+	for cycle in 5:
+		var takes := {}
+		for k in cue.takes:
+			var take := d._bank.next_take(cue.id, cue)
+			assert_not_null(take)
+			assert_ne(take, previous, "no repeat across shuffle boundaries")
+			takes[take] = true
+			previous = take
+		assert_eq(takes.size(), cue.takes)
+		assert_has(takes, d.stream_for(cue.id))
+	_check_orb_repeats(d)
+
+
+func _check_orb_repeats(d: AudioDirector) -> void:
+	var m := SfxMixer.new()
+	for id: StringName in [&"bolt_fire", &"bolt_hit"]:
+		var cue: AudioCueDefinition = d.cues[id]
+		assert_gt(cue.repeat_takes, 1)
+		assert_false(m.is_repeat(cue, 0.0))
+		var opening := {}
+		for i in cue.takes - cue.repeat_takes:
+			opening[d._bank.next_take(id, cue)] = true
+		assert_eq(opening.size(), 3)
+		m.note_play(cue, 0.0, 0.194)
+		var first_repeat := m.combat_gain(cue, 0.15, 0.0)
+		var prev: AudioStream
+		for cycle in 2:
+			var playing := {}
+			for i in cue.repeat_takes:
+				var now := (cycle * cue.repeat_takes + i + 1) * 0.15
+				assert_true(m.is_repeat(cue, now))
+				var clip := d._bank.next_take(id, cue, m.is_repeat(cue, now))
+				assert_not_null(clip)
+				assert_false(opening.has(clip))
+				assert_ne(clip, prev)
+				prev = clip
+				playing[clip] = true
+				m.note_play(cue, now, clip.get_length())
+			assert_eq(playing.size(), cue.repeat_takes)
+		var held := (2 * cue.repeat_takes + 1) * 0.15
+		assert_almost_eq(m.combat_gain(cue, held, 0.0), first_repeat - 3.0, 0.001)
+		assert_false(m.is_repeat(cue, 2.0))
+		assert_has(opening, d._bank.next_take(id, cue, m.is_repeat(cue, 2.0)))
+		m.note_play(cue, 2.0, 0.194)
+		assert_almost_eq(m.combat_gain(cue, 2.15, 0.0), first_repeat, 0.001)
 
 
 func test_200_sounds_play_on_the_pool_and_make_no_nodes() -> void:
@@ -345,3 +407,66 @@ func test_a_full_pool_takes_the_voice_that_ends_soonest() -> void:
 	assert_true(pool.start(s, 0.0, 1.0, &"Master", false, Vector3.ZERO, 0.5, 2.0), "a third steals")
 	assert_eq(pool.busy(0.5), 2, "still two players: the one ending at 1 s was taken")
 	assert_eq(pool.busy(2.6), 1, "the 3 s sound plays on; the stolen slot ends at 2.55 s")
+
+
+func test_the_heat_hiss_rises_with_the_last_tenth_of_heat_and_stops_when_paused() -> void:
+	var d := _director()
+	assert_not_null(d.cues.get(&"heat_hiss"), "the cue exists")
+	assert_not_null(d.stream_for(&"heat_hiss"), "and its placeholder file")
+	d.set_heat_hiss(0.0)
+	assert_false(d.holding(&"heat_hiss"), "cool: silent")
+	d.set_heat_hiss(0.1)
+	assert_true(d.holding(&"heat_hiss"))
+	var p: AudioStreamPlayer = d._held[&"heat_hiss"]
+	var low_db := p.volume_db
+	var low_pitch := p.pitch_scale
+	d.set_heat_hiss(1.0)
+	assert_gt(p.volume_db, low_db, "louder")
+	assert_gt(p.pitch_scale, low_pitch, "and higher")
+	assert_lt(p.volume_db, -15.0, "but quiet under the mix")
+	d.paused_source = func() -> bool: return true
+	d.advance(0.1)
+	assert_false(d.holding(&"heat_hiss"), "paused: stopped")
+	d.set_heat_hiss(0.0)
+	assert_false(d.holding(&"heat_hiss"), "overheated or vented: stopped")
+
+
+func test_materials_and_biome_deaths_follow_the_enemy_that_was_hit() -> void:
+	var w := CombatLab.world()
+	var reader := WorldReader.new(w)
+	var events := AudioEvents.new()
+	var cases := {
+		WorldReader.KIND_RUBBLE_WARDEN: [&"rock_hit", &"enemy_death_rubble_warden"],
+		WorldReader.KIND_FROST_SPITTER: [&"ice_hit", &"enemy_death_frost_spitter"],
+		WorldReader.KIND_LENS_DRONE: [&"armor_hit", &"enemy_death_lens_drone"]
+	}
+	for kind: int in cases:
+		var i := w.actors.index_of(w.add_enemy(kind, Vector2(4, 0)))
+		events.prime(reader)
+		var id := w.actors.ids[i]
+		var at := w.actors.pos(i)
+		var d := w.emit_event(SimEvent.Kind.DAMAGE, 1, 1, id, at)
+		d.tags = SimEvent.TAG_PROJECTILE
+		w.emit_event(SimEvent.Kind.KILL, 1, 1, id, at)
+		var ids := _ids(events.collect(reader))
+		assert_has(ids, cases[kind][0])
+		assert_has(ids, cases[kind][1])
+		assert_false(_ids(events.collect(reader)).has(cases[kind][1]))
+
+
+func _check_horde_budgets() -> void:
+	var director := _director()
+	assert_true(director.play(&"rock_hit"))
+	assert_true(director.play(&"ice_hit"))
+	assert_false(director.play(&"armor_hit"))
+	for id: StringName in [
+		&"enemy_death_needle",
+		&"enemy_death_warden",
+		&"enemy_death_swarmer",
+		&"enemy_death_scrap_hound"
+	]:
+		assert_true(director.play(id))
+	assert_false(director.play(&"enemy_death_dust_mite"))
+	director.advance(0.75)
+	assert_true(director.play(&"armor_hit"))
+	assert_true(director.play(&"enemy_death_dust_mite"))

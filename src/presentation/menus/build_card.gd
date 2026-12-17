@@ -124,17 +124,21 @@ func deny() -> void:
 ## The padlock drawn over the medallion (centre `c`): a shackle, a body and a keyhole, in Astral's silver line work
 ## over ink.
 func _draw_padlock(c: Vector2) -> void:
-	var tint := AstralCardArt.METAL.lerp(HudStyle.A_WARN, _deny)
-	var ink := Color(AstralChrome.INK, 0.92)
 	draw_circle(c, SOCKET_R * 0.86, Color(AstralChrome.INK, 0.62))
-	var body := Rect2(c + Vector2(-28, -2), Vector2(56, 44))
-	draw_arc(c + Vector2(0, -2), 18.0, PI, TAU, 32, tint, 3.0, true)
-	draw_line(c + Vector2(-18, -2), c + Vector2(-18, 4), tint, 3.0)
-	draw_line(c + Vector2(18, -2), c + Vector2(18, 4), tint, 3.0)
-	draw_rect(body, ink)
-	draw_rect(body, tint, false, 1.4)
-	draw_rect(body.grow(-5), Color(tint, 0.3), false, 1.0)
-	AstralChrome.dia(self, c + Vector2(0.5, 18.5), 5.0, tint, tint)
+	padlock(self, c, AstralCardArt.METAL.lerp(HudStyle.A_WARN, _deny))
+
+
+## The padlock glyph at `c` on `ci` in `tint` (the build cards' and the Wardrobe's locked robes'), `s` its scale.
+static func padlock(ci: CanvasItem, c: Vector2, tint: Color, s := 1.0) -> void:
+	var ink := Color(AstralChrome.INK, 0.92)
+	var body := Rect2(c + Vector2(-28, -2) * s, Vector2(56, 44) * s)
+	ci.draw_arc(c + Vector2(0, -2) * s, 18.0 * s, PI, TAU, 32, tint, 3.0 * s, true)
+	ci.draw_line(c + Vector2(-18, -2) * s, c + Vector2(-18, 4) * s, tint, 3.0 * s)
+	ci.draw_line(c + Vector2(18, -2) * s, c + Vector2(18, 4) * s, tint, 3.0 * s)
+	ci.draw_rect(body, ink)
+	ci.draw_rect(body, tint, false, 1.4)
+	ci.draw_rect(body.grow(-5.0 * s), Color(tint, 0.3), false, 1.0)
+	AstralChrome.dia(ci, c + Vector2(0.5, 18.5) * s, 5.0 * s, tint, tint)
 
 
 ## The text box on the card (px): where the name, the description and the damage line go.

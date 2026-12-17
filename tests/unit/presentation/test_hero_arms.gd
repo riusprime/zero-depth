@@ -253,7 +253,6 @@ func test_the_gun_and_a_dead_hero_keep_the_arms_at_rest() -> void:
 		"swing_ticks": 14,
 		"swing_angle": 0,
 		"combo": 0,
-		"guarding": false,
 		"dead": false,
 		"gun": false,
 	}

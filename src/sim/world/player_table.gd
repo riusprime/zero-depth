@@ -4,7 +4,7 @@ extends RefCounted
 ## content compiler (v0.0.1 Step 6); starting_values() is the same data for tests and tools.
 
 ## The utility chosen before the run (PD-01).
-enum Utility { NONE, GUARD, BLINK }
+enum Utility { NONE, BUBBLE, BLINK }
 
 ## Weapon bits: a build enables one; WEAPONS_ALL is the pre-build default.
 const WEAPON_BLADE := 1
@@ -27,11 +27,15 @@ var dash_iframe_ticks := 9
 ## After taking a hit: invulnerable ticks and hit-stop ticks.
 var hurt_iframe_ticks := 30
 var hurt_freeze_ticks := 4
-## Guard: half arc (1/4096 turns) and the per-mille multiplier for hits from inside it.
-var guard_half_arc := 683
-var guard_mult_permille := 200
 var utility := Utility.NONE
-var guard_move_permille := 400
+## The bubble (the forced loadout's; an owned Aegis brings its own, Aegis): the damage it absorbs, how long it lasts
+## and its cooldown (ticks), and the pulse it ends in (damage, radius, push in metres).
+var bubble_absorb := 30
+var bubble_ticks := 90
+var bubble_cooldown_ticks := 600
+var bubble_pulse_damage := 20
+var bubble_pulse_radius_m := 2.5
+var bubble_push_m := 1.5
 ## Blink: range in metres, cooldown and invulnerable ticks.
 var blink_range_m := 5.0
 var blink_cooldown_ticks := 150
@@ -52,6 +56,11 @@ var bolt_life_ticks := 40
 ## The push a direct hit gives a normal enemy, in metres (the same as data/player/runner.tres).
 var hit_push_m := 0.15
 var finisher_push_m := 0.45
+## The finisher's slash wave (BladeWave): range and width in metres, speed in metres a tick, damage per mille.
+var finisher_wave_range_m := 6.0
+var finisher_wave_width_m := 1.2
+var finisher_wave_speed := 0.25
+var finisher_wave_permille := 600
 var bolt_push_m := 0.03
 var bolt_crit_push_m := 0.06
 ## Builds (v0.3.0 L15, L16; ContentCompiler.apply_build): the weapons this run may use (WEAPON_* bits; both outside

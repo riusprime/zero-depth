@@ -31,7 +31,7 @@ func test_seekers_idle_then_wake_on_a_volley() -> void:
 	assert_false(view.quiet, "a volley wakes it")
 	assert_eq(view.darts, 3)
 	assert_eq(_visible(view._needles), 3, "its needles show")
-	W.run(w, 80, 0, 0)
+	W.run(w, Modifiers.bolt(w).life_ticks, 0, 0)
 	view.sync(r)
 	assert_eq(view.darts, 0, "gone")
 	assert_eq(_visible(view._needles) + _visible(view._motes), 0, "and hidden")

@@ -1,91 +1,63 @@
 class_name BossDoom
 extends RefCounted
-## The Siege Engine's Doom Shell (BossSiegeTable.doom_*, cart_*; BossFightStore.sg_doom_*, sg_cart_*): an ammo cart
-## rolls across the room to the boss. Run by BossSiege, beside the boss's attacks.
-## - From doom_phase, carts_in(phase) carts a phase: the first doom_first_ticks into the phase, then one every
-##   doom_every_ticks; never while one is out, a Doom Shell is due, the boss kneels at a phase change or winds up a
-##   Shockwave under the cover rule (and that Shockwave waits for the cart: BossSiege.holds).
+## The Siege Engine's ammo cart (BossSiegeTable.doom_*, cart_*; BossFightStore.sg_doom_*, sg_cart_*): a cart rolls
+## across the room to the boss. Run by BossSiege, beside the boss's attacks.
+## - From doom_phase, carts_in(phase) carts a phase, each one a big beat sent by BossSiegeBeats
+##   (send), so never with a lock or a Shockwave.
 ## - The cart sets off from the room's wall farthest from the boss (the next farthest when a wall other than a
-##   boulder stands in its way; none: it tries again a second later) and rolls straight to the boss's edge in
-##   cart_ticks. It is an actor of cart_kind in the CART state (a script row; its HP cart_hp per mille of the boss's
-##   max HP, its radius cart_radius_m), hittable at once; it moves only along its line, and shatters every boulder it
-##   touches on the way, so it cannot be blocked.
-## - It arrives: it is gone (no kill) and doom_ticks later the Doom Shell fires: doom_hit per mille of max HP to a hero
-##   the boss can see; a hero in cover takes nothing and the boulders on the line shatter (BossSiege.take_cover).
-## - Destroyed first (a kill like any), it blasts where it was: cart_blast_hit per mille of max HP to a hero within
-##   cart_blast_m, and a boss within it takes strip_taken per mille for strip_ticks (BossSiege.taken_permille).
+##   boulder stands in its way; none: it tries again a second later) and rolls straight to the boss's edge. It starts
+##   slowly, so the hero sees that something is coming and has time to go for it: cart_slow per mille of its full
+##   speed for cart_slow_ticks, then a ramp up to its full speed (BossSiegeTable.cart_roll); it arrives
+##   cart_arrive_ticks after it set off. It is an actor of cart_kind in the CART state (a script row; its HP cart_hp
+##   per mille of the boss's max HP, its radius cart_radius_m), hittable at once; it moves only along its line, and
+##   shatters every boulder it touches on the way, so it cannot be blocked.
+## - It arrives: it is gone (no kill) and the boss rages (BossSiegeRage). The arrival itself hurts no one.
+## - Destroyed first (a kill like any), it is the hero's reward: its blast costs the boss cart_break per mille of his
+##   max HP wherever he stands (Damage.share, as the hero's: his bar, his phase gate and his death follow as from any
+##   hit) and never hurts the hero; a boss within cart_blast_m of it also takes strip_taken per mille for strip_ticks
+##   (BossSiege.taken_permille).
 ## Pure: no stream is drawn.
 
 ## The cart's own actor state (EnemyAi.State, BossAi's and the eggs' come first).
 const CART := 10
 ## STATUS_APPLY effects (source the boss). SENT: a cart sets off (pos = where, amount = its roll's ticks). CART_UP: the
 ## cart's body arrived in the world (target the cart). DESTROYED: it was destroyed and blew (pos = where, amount = the
-## HP it cost the hero, amount_applied = 1 when it stripped the boss's armour). ARRIVED: it reached the boss (amount =
-## ticks to the Doom Shell). DOOM: the Doom Shell fired (amount = the HP it cost, amount_applied = the boulders it
-## shattered, -1 when the hero stood in the open). STRIPPED: the boss's armour is off (amount = its ticks).
+## HP it cost the boss, amount_applied = 1 when it stripped the boss's armour). ARRIVED: it reached the boss.
+## STRIPPED: the boss's armour is off (amount = its ticks).
 const SENT := &"siege_cart"
 const CART_UP := &"siege_cart_up"
 const DESTROYED := &"siege_cart_destroyed"
 const ARRIVED := &"siege_cart_arrived"
-const DOOM := &"siege_doom_shell"
 const STRIPPED := &"siege_armour_stripped"
-## The damage's effect ids of the Doom Shell and the cart's blast.
-const DOOM_EFFECT := &"boss_doom_shell"
+## The damage's effect id of the cart's blast (on the boss).
 const BLAST_EFFECT := &"boss_cart_blast"
 ## The cart stops this far from the boss's edge, and sets off this far inside the wall.
 const ARRIVE_GAP_M := 0.1
 const EDGE_M := 0.5
-## A way blocked by a wall: the next try this many ticks later.
-const RETRY_TICKS := 60
-## The markers point at the boulders while a cart has this little of its roll left (and while the shell is due).
-const WARN_TICKS := 120
 
 
 ## BossSiege.advance: boss i's carts in `phase`.
 static func advance(w: World, i: int, st: BossSiegeTable, phase: int) -> void:
-	var bs := w.bosses
 	var fs := w.boss_fight
 	if phase >= st.doom_phase and fs.sg_doom_phase != phase:
 		fs.sg_doom_phase = phase
 		fs.sg_doom_n = 0
-		fs.sg_doom_due = w.tick + st.doom_first_ticks
-	if fs.sg_doom_at >= 0:
-		if w.tick >= fs.sg_doom_at:
-			_fire(w, i, st)
-		return
 	if fs.sg_cart_from >= 0:
 		_roll(w, i, st)
-		return
-	if fs.sg_doom_due < 0 or w.tick < fs.sg_doom_due or fs.sg_doom_n >= st.carts_in(phase):
-		return
-	var atk := BossAi.attack_of(w, i) if bs.attack[BossAi.entry_of(w, i)] >= 0 else null
-	if w.actors.state[i] == BossAi.GATE or BossSiege.covers(w, i, atk):
-		return
-	_send(w, i, st)
 
 
-## True while a cart is out or a Doom Shell is due.
+## True while a cart is out.
 static func busy(w: World) -> bool:
-	return w.boss_fight.sg_cart_from >= 0 or w.boss_fight.sg_doom_at >= 0
+	return w.boss_fight.sg_cart_from >= 0
 
 
-## True while a Doom Shell comes: its cart has WARN_TICKS of its roll left or less, or it is due.
-static func coming(w: World, st: BossSiegeTable) -> bool:
-	var bs := w.boss_fight
-	if bs.sg_doom_at >= 0:
-		return true
-	return bs.sg_cart_from >= 0 and w.tick - bs.sg_cart_from >= st.cart_ticks - WARN_TICKS
-
-
-## Sends a cart along the farthest open way, or tries again RETRY_TICKS later.
-static func _send(w: World, i: int, st: BossSiegeTable) -> void:
+## Sends a cart along the farthest open way. False when no way is open (BossSiegeBeats tries again later).
+static func send(w: World, i: int, st: BossSiegeTable) -> bool:
 	var bs := w.boss_fight
 	var way := way_of(w, i, st)
 	if way.is_empty() or w.enemy_table(st.cart_kind) == null:
-		bs.sg_doom_due = w.tick + RETRY_TICKS
-		return
+		return false
 	bs.sg_doom_n += 1
-	bs.sg_doom_due = w.tick + st.doom_every_ticks
 	bs.sg_cart = -1
 	bs.sg_cart_from = w.tick
 	bs.sg_cart_ax = way[0].x
@@ -94,7 +66,8 @@ static func _send(w: World, i: int, st: BossSiegeTable) -> void:
 	bs.sg_cart_by = way[1].y
 	w.queue_egg(st.cart_kind, way[0], [CART])
 	var e := _event(w, i, SENT, way[0])
-	e.amount = st.cart_ticks
+	e.amount = st.cart_arrive_ticks()
+	return true
 
 
 ## [where the cart sets off, where it arrives] for boss i: from the middle of the room's walls, farthest first, the
@@ -172,7 +145,7 @@ static func make_cart(w: World, i: int, egg: Array) -> bool:
 	bs.sg_cart = a.ids[i]
 	var e := _event(w, boss, CART_UP, a.pos(i))
 	e.target_id = a.ids[i]
-	e.amount = st.cart_ticks
+	e.amount = st.cart_arrive_ticks()
 	return true
 
 
@@ -183,12 +156,19 @@ static func leave(w: World, i: int) -> void:
 	EnemyAi.enter_state(w.actors, i, BossSignatures.EGG_GONE)
 
 
-## Where the cart stands `t` ticks into its roll.
+## Where the cart stands `t` ticks into its roll (its slow start, then its full speed).
 static func cart_at(w: World, st: BossSiegeTable, t: int) -> Vector2:
 	var bs := w.boss_fight
 	var a := Vector2(bs.sg_cart_ax, bs.sg_cart_ay)
 	var b := Vector2(bs.sg_cart_bx, bs.sg_cart_by)
-	return a + (b - a) * (clampi(t, 0, st.cart_ticks) / float(st.cart_ticks))
+	var whole := st.cart_ticks * 1000
+	return a + (b - a) * (mini(st.cart_roll(t), whole) / float(whole))
+
+
+## How far along its way the cart is `t` ticks into its roll, 0..1000.
+static func progress(st: BossSiegeTable, t: int) -> int:
+	var whole := st.cart_ticks * 1000
+	return mini(st.cart_roll(t), whole) * 1000 / whole
 
 
 static func _roll(w: World, i: int, st: BossSiegeTable) -> void:
@@ -205,14 +185,13 @@ static func _roll(w: World, i: int, st: BossSiegeTable) -> void:
 	var at := cart_at(w, st, t)
 	BossSiege.smash_at(w, at, st.cart_radius_m)
 	w.actors.set_pos(ci, at)
-	if t < st.cart_ticks:
+	if t < st.cart_arrive_ticks():
 		return
 	leave(w, ci)
 	bs.sg_cart = -1
 	bs.sg_cart_from = -1
-	bs.sg_doom_at = w.tick + st.doom_ticks
-	var e := _event(w, i, ARRIVED, at)
-	e.amount = st.doom_ticks
+	_event(w, i, ARRIVED, at)
+	BossSiegeRage.begin(w, i, st)
 
 
 ## The cart was destroyed at `at`: it blasts (the class comment's rule).
@@ -220,12 +199,9 @@ static func _blast(w: World, i: int, st: BossSiegeTable, at: Vector2) -> void:
 	var bs := w.boss_fight
 	bs.sg_cart = -1
 	bs.sg_cart_from = -1
-	var got := 0
-	var pr := w.player.radius_m
-	if not w.player_dead() and AttackShapes.disc_touches(at, st.cart_blast_m, w.player_pos(), pr):
-		got = SafeArea.hurt(
-			w, i, st.cart_blast_hit, SafeArea.Mode.ONCE, st.shell_cause, BLAST_EFFECT
-		)
+	var a := w.actors
+	var cost := a.max_hp[i] * st.cart_break / 1000
+	var got := Damage.share(w, i, cost, a.ids[0], a.pos(i), BLAST_EFFECT)
 	var strip := AttackShapes.disc_touches(at, st.cart_blast_m, w.actors.pos(i), w.actors.radius[i])
 	var e := _event(w, i, DESTROYED, at)
 	e.amount = got
@@ -236,22 +212,7 @@ static func _blast(w: World, i: int, st: BossSiegeTable, at: Vector2) -> void:
 		s.amount = st.strip_ticks
 
 
-## The Doom Shell fires (the class comment's rule).
-static func _fire(w: World, i: int, st: BossSiegeTable) -> void:
-	w.boss_fight.sg_doom_at = -1
-	var got := 0
-	var shattered := -1
-	if not w.player_dead():
-		shattered = BossSiege.take_cover(w, i)
-		if shattered < 0:
-			got = SafeArea.hurt(w, i, st.doom_hit, SafeArea.Mode.ONCE, st.shell_cause, DOOM_EFFECT)
-	var e := _event(w, i, DOOM, w.actors.pos(i))
-	e.target_id = w.actors.ids[0]
-	e.amount = got
-	e.amount_applied = shattered
-
-
-## The hero is dead or outside the room, or the boss is gone: the cart crumbles (no blast) and a Doom Shell due goes.
+## The hero is dead or outside the room, or the boss is gone: the cart crumbles (no blast).
 static func cancel(w: World) -> void:
 	var bs := w.boss_fight
 	var ci := w.actors.index_of(bs.sg_cart) if bs.sg_cart >= 0 else -1
@@ -259,7 +220,6 @@ static func cancel(w: World) -> void:
 		leave(w, ci)
 	bs.sg_cart = -1
 	bs.sg_cart_from = -1
-	bs.sg_doom_at = -1
 
 
 static func _event(w: World, i: int, effect: StringName, at: Vector2) -> SimEvent:
@@ -270,10 +230,9 @@ static func _event(w: World, i: int, effect: StringName, at: Vector2) -> SimEven
 
 
 ## BossSiege.state's cart part: "cart" ({} or "id" (its actor id, -1 until its body arrives), "position", "from",
-## "to", "hp", "max", "progress" (0..1000 along its way), "left" (ticks of its roll), "state" (&"rolling")), "doom"
-## (ticks until the Doom Shell fires, -1 none due), "doom_in" (ticks until the next cart may roll, -1 none yet).
-static func state(w: World, i: int, st: BossSiegeTable) -> Dictionary:
-	var bs := w.bosses
+## "to", "hp", "max", "progress" (0..1000 along its way), "left" (ticks of its roll), "state" (&"rolling")),
+## "cart_blast" (the radius round the cart a boss must stand in for its blast to strip his armour, m).
+static func state(w: World, st: BossSiegeTable) -> Dictionary:
 	var fs := w.boss_fight
 	var cart := {}
 	if fs.sg_cart_from >= 0:
@@ -286,14 +245,11 @@ static func state(w: World, i: int, st: BossSiegeTable) -> Dictionary:
 			"to": Vector2(fs.sg_cart_bx, fs.sg_cart_by),
 			"hp": w.actors.hp[ci] if ci >= 0 else 0,
 			"max": w.actors.max_hp[ci] if ci >= 0 else 0,
-			"progress": clampi(t * 1000 / st.cart_ticks, 0, 1000),
-			"left": maxi(0, st.cart_ticks - t),
+			"progress": progress(st, t),
+			"left": maxi(0, st.cart_arrive_ticks() - t),
 			"state": &"rolling",
 		}
-	var more := fs.sg_doom_n < st.carts_in(bs.phase[BossAi.entry_of(w, i)])
 	return {
 		"cart": cart,
 		"cart_blast": st.cart_blast_m,
-		"doom": maxi(0, fs.sg_doom_at - w.tick) if fs.sg_doom_at >= 0 else -1,
-		"doom_in": maxi(0, fs.sg_doom_due - w.tick) if fs.sg_doom_due >= 0 and more else -1,
 	}

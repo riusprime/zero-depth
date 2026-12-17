@@ -4,13 +4,8 @@ extends MenuPanel
 ## into the hub"): Continue, Play, Options, Credits, Exit and the version label. Continue resumes the saved run (focused
 ## first while a run save exists; greyed out and skipped by the focus when there is none: HUB_MOCKUPS "Shared"); Play
 ## goes to the hub. the Credits are an item here again; the galleries moved to the master dev panel.
-## black, the owner's logo over a column of cracked dark-stone plates on the left (StoneButton, the focused one lit
-## blue), and on the right the owner's picture (assets/ui/menu/backdrop.png: the ruined portal, its red beam and the
-## hero), drifting very slowly. Both pictures are cut by scripts/art/cut_menu_backdrop.py.
-## The list in Astral (MenuPanel):
-## the rows are AstralButtons (letter-spaced Cinzel capitals, the focused one lit with a star and a tapered streak; a
-## hover takes the focus), a fading hairline under the logo, the hint and the version in Atkinson. The owner's logo
-## and picture stay as sent.
+## The original portal and crest stay behind the Astral list. TitleArt lights the
+## painting independently of the controls and uses a still frame for Reduced Motion.
 signal continue_pressed
 signal play_pressed
 signal options_pressed
@@ -23,12 +18,10 @@ const LOGO := "res://assets/ui/menu/logo.png"
 const LOGO_W := 448.0  # owner, 2026-10-26: "make it 30% smaller and move it up a bit" (640 -> 448)
 const LOGO_LIFT := 56.0  # the space under the logo, so it sits higher over the plates
 const BACKDROP := "res://assets/ui/menu/backdrop.png"
-const DRIFT := 0.012
-const DRIFT_SECONDS := 20.0
+const TitleArt := preload("res://src/presentation/menus/title_art.gd")
 
 var version_label := Label.new()
-var backdrop: TextureRect
-var _t := 0.0
+var backdrop: TitleArt
 var _rows := 0
 
 
@@ -39,7 +32,8 @@ func _init(version: String, show_continue: bool = false, notice: String = "") ->
 	slab.offset_left = LEFT
 	box.custom_minimum_size = Vector2(LOGO_W, 0)
 	_column.custom_minimum_size = box.custom_minimum_size
-	box.add_child(_logo())
+	var logo := _logo()
+	box.add_child(logo)
 	var lift := AstralMenu.LeftRule.new(LOGO_LIFT, 0.5)  # W3-O18: a fading hairline under the logo
 	lift.name = "LogoLift"
 	box.add_child(lift)
@@ -55,7 +49,7 @@ func _init(version: String, show_continue: bool = false, notice: String = "") ->
 	add_button("UI_QUIT", func() -> void: quit_pressed.emit()).name = "Quit"
 	if notice != "":
 		box.add_child(_notice(notice))
-	backdrop = _make_backdrop()
+	backdrop = TitleArt.new(load(BACKDROP) as Texture2D, logo)
 	add_child(backdrop)
 	move_child(backdrop, 0)
 	add_hint("UI_MENU_HINT")
@@ -74,6 +68,7 @@ func add_button(key: String, on_press: Callable) -> Button:
 	b.text = key
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.pressed.connect(on_press)
+	b.focus_entered.connect(_light_focus)
 	box.add_child(b)
 	return b
 
@@ -83,6 +78,7 @@ func _logo() -> TextureRect:
 	var l := TextureRect.new()
 	l.name = "Logo"
 	l.texture = load(LOGO) as Texture2D
+	l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	l.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	l.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	l.custom_minimum_size = Vector2(LOGO_W, LOGO_W * 910.0 / 1728.0)
@@ -102,17 +98,9 @@ func _notice(key: String) -> Label:
 	return l
 
 
-## The owner's picture behind everything, covering the screen and anchored to the right (the portal and the hero stay
-## in view at other shapes of window), drifting very slowly (at most 1.2 % zoom over 20 s; still if reduced).
-func _make_backdrop() -> TextureRect:
-	var t := TextureRect.new()
-	t.name = "Backdrop"
-	t.texture = load(BACKDROP) as Texture2D
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	t.set_anchors_preset(Control.PRESET_FULL_RECT)
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return t
+func _light_focus() -> void:
+	if backdrop != null:
+		backdrop.light_focus()
 
 
 ## The first row that can take focus (Continue only while a save exists).
@@ -123,11 +111,6 @@ func focus_first() -> void:
 			return
 
 
-## No ember marker beside the rows (the lit plate says where the focus is); the backdrop drifts.
 func _process(delta: float) -> void:
-	if backdrop == null or ViewPrefs.reduced_motion:
-		return
-	_t += delta
-	var z := 1.0 + DRIFT * 0.5 * (1.0 - cos(_t * TAU / DRIFT_SECONDS))
-	backdrop.pivot_offset = Vector2(backdrop.size.x, backdrop.size.y * 0.5)
-	backdrop.scale = Vector2(z, z)
+	if is_visible_in_tree():
+		backdrop.advance(delta)

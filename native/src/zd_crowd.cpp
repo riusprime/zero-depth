@@ -6,6 +6,8 @@
 #include <vector>
 
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/templates/hash_map.hpp>
+#include <godot_cpp/variant/vector3i.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -200,7 +202,99 @@ Array ZdCrowd::write_furniture(const Array &slots, const PackedInt32Array &set_p
 	return out;
 }
 
+// The common part of an impact fan. Match VfxCore.streak, including
+// the camera-facing square when the endpoints are nearly coincident.
+bool ZdCrowd::write_streaks(const Ref<MultiMesh> &mesh, int start, const Basis &cam,
+		const PackedVector3Array &rays, int count, const Vector3 &origin,
+		double t0, double t1, const Vector3 &drop0, const Vector3 &drop1,
+		double width, Color color, int cell) const {
+	if (mesh.is_null() || start < 0 || count < 0 || count > rays.size() ||
+			start > mesh->get_instance_count() - count) {
+		return false;
+	}
+	const Vector3 up = cam.get_column(1) * width;
+	const Vector3 normal = cam.get_column(2);
+	for (int i = 0; i < count; ++i) {
+		const Vector3 a = origin + rays[i] * t0 + drop0;
+		const Vector3 b = origin + rays[i] * t1 + drop1;
+		const Vector3 d = b - a;
+		Transform3D xf;
+		if (d.length_squared() < 1e-6) {
+			xf = Transform3D(Basis(cam.get_column(0) * width, up, normal), a);
+		} else {
+			Vector3 side = d.cross(normal).normalized() * width;
+			if (side.length() < 0.0001) {
+				side = up;
+			}
+			xf = Transform3D(Basis(d, side, d.cross(side).normalized()), (a + b) * 0.5);
+		}
+		mesh->set_instance_transform(start + i, xf);
+		mesh->set_instance_color(start + i, color);
+		mesh->set_instance_custom_data(start + i, Color((i + cell) % 4, 0, 0, 0));
+	}
+	return true;
+}
+
+// Reuse existing vertices for the depth-only proxy. First occurrence wins,
+// including across material seams. Never touch the visible source geometry.
+PackedInt32Array ZdCrowd::shadow_indices(const PackedVector3Array &points,
+		const PackedInt32Array &indices, double cell) const {
+	if (!(cell > 0.0) || indices.size() % 3 != 0 || indices.size() < 3 || points.is_empty()) {
+		return indices;
+	}
+	HashMap<Vector3i, int32_t> first;
+	first.reserve(points.size());
+	std::vector<int32_t> remap(points.size());
+	for (int64_t i = 0; i < points.size(); ++i) {
+		const Vector3 v = points[i] / cell;
+		if (!v.is_finite() || v.length_squared() > 1e16) {
+			return indices;
+		}
+		const Vector3i key(v.round());
+		const int32_t *p = first.getptr(key);
+		if (!p) {
+			first.insert(key, int32_t(i));
+		}
+		remap[i] = p ? *p : int32_t(i);
+	}
+	PackedInt32Array out;
+	out.resize(indices.size());
+	int64_t n = 0;
+	int32_t *dst = out.ptrw();
+	const int32_t *src = indices.ptr();
+	for (int64_t i = 0; i < indices.size(); i += 3) {
+		int32_t tri[3];
+		for (int k = 0; k < 3; ++k) {
+			const int32_t j = src[i + k];
+			if (j < 0 || j >= points.size()) {
+				return indices;
+			}
+			tri[k] = remap[j];
+		}
+		if (tri[0] != tri[1] && tri[1] != tri[2] && tri[2] != tri[0]) {
+			for (int32_t j : tri) {
+				dst[n++] = j;
+			}
+		}
+	}
+	if (n == 0 || n == indices.size()) {
+		return indices;
+	}
+	out.resize(n);
+	return out;
+}
+
 void ZdCrowd::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("sync_rows", "actors", "slots", "pose", "windup", "spawn", "recover"), &ZdCrowd::sync_rows);
+	ClassDB::bind_method(D_METHOD("merge_lights", "initial", "requests", "boost", "ceiling"), &ZdCrowd::merge_lights);
+	ClassDB::bind_method(D_METHOD("shadow_indices", "points", "indices", "cell"), &ZdCrowd::shadow_indices);
+	ClassDB::bind_method(D_METHOD("write_streaks", "mesh", "start", "cam", "rays", "count", "origin",
+			"t0", "t1", "drop0", "drop1", "width", "color", "cell"), &ZdCrowd::write_streaks);
+	ClassDB::bind_method(D_METHOD("dart_transforms", "positions", "velocities", "height", "scale"),
+			&ZdCrowd::dart_transforms);
+	ClassDB::bind_method(D_METHOD("form_buffer", "transforms", "colors", "used"), &ZdCrowd::form_buffer);
+	ClassDB::bind_method(D_METHOD("write_pulses", "shots", "capacity", "fraction", "height", "tip", "core_scale",
+								 "glow_scale", "length", "width", "thin"), &ZdCrowd::write_pulses);
 	ClassDB::bind_method(D_METHOD("write_furniture", "slots", "set_parts", "set_caps", "fraction", "interp_on",
 								 "synced_now", "ticked", "heights"),
 			&ZdCrowd::write_furniture);

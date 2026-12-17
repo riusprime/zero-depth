@@ -91,6 +91,37 @@ func setup(p_kind: int) -> void:
 	_pose()
 
 
+## A retired model starts again with its original joints and materials.
+func reset_pose() -> void:
+	_die_t = -1.0
+	_last_at = Vector3.INF
+	_rise = 0.0
+	_raise = 0.0
+	_snap = 0.0
+	_slump = 0.0
+	_float = 1.0
+	_walk = 0.0
+	_walk_t = 0.0
+	_t = 0.0
+	_hold = 0.0
+	_flinch_t = FLINCH_SECONDS
+	_flinch_s = 0.0
+	_flinch_knock = 0.0
+	_last_tick = -1
+	_last_pos = Vector2.ZERO
+	_vel = Vector2.ZERO
+	_strike_s = -1.0
+	_strike_end_s = -1.0
+	transform = Transform3D.IDENTITY
+	body.scale = Vector3.ONE
+	show_hit(false)
+	_fresh = true
+	_apply(WorldReader.STATE_SPAWN, WorldReader.ELITE_BASIC, 0.0, false, false)
+	_fresh = true
+	if merged_rig != null:
+		merged_rig.update_bones()
+
+
 func die() -> bool:
 	if body == null:
 		return false
@@ -189,68 +220,78 @@ func _pose() -> void:
 		return
 	var calm := ViewPrefs.reduced_motion
 	var d := clampf(_die_t / DEATH_SECONDS, 0.0, 1.0) if _die_t >= 0.0 else 0.0
-	visible = not _vanished
-	body.position = Vector3(0, -(1.0 - _rise) * height * 0.6, 0)
-	body.rotation = Vector3.ZERO
+	if visible == _vanished:
+		visible = not _vanished
+	var lift := -(1.0 - _rise) * height * 0.6
+	var turn := Vector3.ZERO
 	var ability := _pick == WorldReader.ELITE_ABILITY
 	var energy := 1.5 + _raise * (3.0 if ability else 1.5) + _snap * 2.0
 	if _vulnerable:  # the punish window: the accent dims and pulses (steady with reduced motion)
 		energy = 0.6 + (0.0 if calm else 0.5 * absf(sin(_t * 6.0)))
 	if model != null:
-		_pose_model(ability, calm)
+		var pose := _pose_model(ability, calm)
+		lift += pose.y
+		turn = Vector3(pose.x, 0, pose.z)
 	else:
-		body.rotation.z = -_raise * 0.15 + _snap * 0.2 + _slump * 0.25
+		turn.z = -_raise * 0.15 + _snap * 0.2 + _slump * 0.25
 		if kind == WorldReader.KIND_CONDUIT:
-			body.position.y += FLOAT_M * _float
+			lift += FLOAT_M * _float
 	if d > 0.0:
-		body.rotation.z += d * 1.2
-		body.position.y += d * 0.05 * height
+		turn.z += d * 1.2
+		lift += d * 0.05 * height
 		body.scale = Vector3.ONE * (1.0 - 0.3 * d)
+	if body.position.y != lift:
+		body.position.y = lift
+	if body.rotation != turn:
+		body.rotation = turn
 	_set_glow(energy * lerpf(0.2, 1.0, _rise) * (1.0 - d))
 
 
-func _pose_model(ability: bool, calm: bool) -> void:
-	for pname: String in parts:
-		var n := parts[pname] as Node3D
-		n.position = _rest[pname]
-		n.rotation = Vector3.ZERO
+## Set only moving joints. Return the body's X and Z turns and vertical
+## offset together so rise, movement and the death pose cause one write.
+func _pose_model(ability: bool, calm: bool) -> Vector3:
+	var pose := Vector3.ZERO
 	var swing := sin(_walk_t) * WALK_SWING * _walk
 	if parts.has("leg_l"):
 		(parts["leg_l"] as Node3D).rotation.z = swing
 		(parts["leg_r"] as Node3D).rotation.z = -swing
-		body.position.y += absf(sin(_walk_t)) * 0.03 * _walk
+		pose.y += absf(sin(_walk_t)) * 0.03 * _walk
 	match kind:
 		WorldReader.KIND_BREAKER:
 			var arm := parts.get("arm_r") as Node3D
 			if ability:
 				# Up overhead through the windup (held), down into the ground at the hit, held there while stuck.
-				body.rotation.z = -_raise * 0.12 + _snap * 0.22 + _slump * 0.28
+				pose.z = -_raise * 0.12 + _snap * 0.22 + _slump * 0.28
 				if arm != null:
+					arm.position = _rest["arm_r"]
 					arm.rotation.z = _raise * 2.5 - _snap * 2.9 - _slump * 0.35
 			elif arm != null:
 				arm.rotation.z = -_raise * 0.6 + _snap * 1.3
-				arm.position.x += -_raise * 0.12 + _snap * 0.25
+				arm.position.x = (_rest["arm_r"] as Vector3).x - _raise * 0.12 + _snap * 0.25
 			if parts.has("arm_l"):
 				(parts["arm_l"] as Node3D).rotation.z = -swing * 0.5 + _raise * 0.3
 			if not calm and _walk > 0.0:
-				body.rotation.x = sin(_walk_t) * 0.04 * _walk
+				pose.x = sin(_walk_t) * 0.04 * _walk
 		WorldReader.KIND_RIFT_HUNTER:
 			var crouch := _raise if ability else 0.0
-			body.position.y -= crouch * 0.18
-			body.rotation.z = crouch * 0.2 - _snap * 0.25
-			for side: Array in [["blade_r", 1.0], ["blade_l", -1.0]]:
-				if parts.has(side[0]):
-					var b := parts[side[0]] as Node3D
-					b.rotation.z = crouch * 1.1 - _snap * 1.6
-					b.rotation.x = float(side[1]) * (crouch * 0.4 + _snap * 0.6)
+			pose.y -= crouch * 0.18
+			pose.z = crouch * 0.2 - _snap * 0.25
+			var blade := Vector3(crouch * 0.4 + _snap * 0.6, 0, crouch * 1.1 - _snap * 1.6)
+			if parts.has("blade_r"):
+				(parts["blade_r"] as Node3D).rotation = blade
+			if parts.has("blade_l"):
+				blade.x = -blade.x
+				(parts["blade_l"] as Node3D).rotation = blade
 			if parts.has("shards"):
 				(parts["shards"] as Node3D).rotation.y = _t * (0.8 if calm else 1.6)
-				(parts["shards"] as Node3D).position.y += 0.0 if calm else sin(_t * 2.0) * 0.03
+				(parts["shards"] as Node3D).position.y = (
+					(_rest["shards"] as Vector3).y + (0.0 if calm else sin(_t * 2.0) * 0.03)
+				)
 		WorldReader.KIND_CONDUIT:
 			var bob := 0.0 if calm else sin(_t * 1.8) * 0.06
-			body.position.y += (FLOAT_M + bob) * _float
-			body.rotation.z = _slump * 0.35 + _snap * -0.12
-			body.rotation.x = _slump * 0.15
+			pose.y += (FLOAT_M + bob) * _float
+			pose.z = _slump * 0.35 + _snap * -0.12
+			pose.x = _slump * 0.15
 			if parts.has("staff"):
 				(parts["staff"] as Node3D).rotation.z = (
 					-_raise * (1.0 if ability else 0.45) + _snap * 0.4
@@ -260,6 +301,7 @@ func _pose_model(ability: bool, calm: bool) -> void:
 				(parts["ring"] as Node3D).rotation.y = _t * spin
 			if parts.has("shards"):
 				(parts["shards"] as Node3D).rotation.y = -_t * 0.9
+	return pose
 
 
 ## The hit flash and the accent glow are each written to a list of pieces (RigMerge swaps merged

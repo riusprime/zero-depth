@@ -24,7 +24,6 @@ func _state(tick: int, pos: Vector2, extra: Dictionary = {}) -> Dictionary:
 		"swing_ticks": 14,
 		"swing_angle": 0,
 		"combo": 0,
-		"guarding": false,
 		"dead": false,
 	}
 	s.merge(extra, true)

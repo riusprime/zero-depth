@@ -72,18 +72,20 @@ static func wave_attack(t: BossTable, phase: int) -> int:
 
 ## Tick phase 3 (BossTide.due, boss i between two attacks and no signature due): the Time Wave's index when its
 ## cadence says it is due and the cooldown `cd` is over, BossTide.HOLD when due but the cooldown still runs, else
-## -1. The first call starts the clock.
+## -1. The first call starts the clock. A Judge whose rhythm plays the wave as a beat has no clock for it.
 static func wave_due(w: World, i: int, b: int, t: BossTable, cd: int) -> int:
 	var bs := w.bosses
 	var fs := w.boss_fight
 	var tt := t.time
 	if tt == null or fs.time_boss != w.actors.ids[i] or w.player_dead():
 		return -1
+	var k := wave_attack(t, bs.phase[b])
+	if k >= 0 and BossBeatPieces.plays(t, BossBeatKinds.ATTACK + k):
+		return -1
 	if fs.time_wave_due < 0:
 		fs.time_wave_due = w.tick + tt.wave_first_ticks
 	if w.tick < fs.time_wave_due or BossSlow.fight_over(w):
 		return -1
-	var k := wave_attack(t, bs.phase[b])
 	return BossTide.HOLD if k >= 0 and cd > 0 else k
 
 

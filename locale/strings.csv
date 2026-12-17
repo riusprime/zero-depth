@@ -32,8 +32,8 @@ UI_DEV_PAUSE,Pause / resume,Pausar / seguir
 UI_DEV_STEP,Step one tick,Avanzar un tick
 UI_DEV_HASH,Hash now,Hash ahora
 UI_DEV_RESEED,Reseed and restart,Nueva semilla y reiniciar
-UTIL_GUARD,Guard,Guardia
-UTIL_GUARD_DESC,Hold to block hits from the front.,Mantén para bloquear los golpes de frente.
+UTIL_BUBBLE,Bubble,Burbuja
+UTIL_BUBBLE_DESC,"A shield all round you absorbs damage, then bursts.","Un escudo a tu alrededor absorbe daño y luego estalla."
 UTIL_BLINK,Blink,Destello
 UTIL_BLINK_DESC,Teleport where you aim.,Teletranspórtate hacia donde apuntas.
 ENEMY_CHARGER,Charger,Embestidor
@@ -75,7 +75,7 @@ ITEM_EXECUTIONER_DESC,Deal more damage to weak enemies.,Haz más daño a los ene
 ITEM_SWIFT_FEET,Swift Feet,Pies Ligeros
 ITEM_SWIFT_FEET_DESC,Run faster and dash more often.,Corres más y esquivas más a menudo.
 ITEM_PHASE_STRIKE,Phase Strike,Golpe de Fase
-ITEM_PHASE_STRIKE_DESC,Blinking or blocking hurts enemies around you.,Teletransportarte o bloquear daña a tu alrededor.
+ITEM_PHASE_STRIKE_DESC,"Blinking, or your bubble taking a hit, hurts nearby foes.","Teletransportarte o parar con la burbuja daña cerca."
 HUD_TIME,%02d:%02d,%02d:%02d
 HUD_KILLS,Kills: %d,Bajas: %d
 HUD_PICKED_UP,Picked up,Recogido
@@ -114,8 +114,6 @@ ITEM_WILDFIRE,Wildfire,Incendio
 ITEM_WILDFIRE_DESC,Kills spread the fire.,Las bajas propagan el fuego.
 ITEM_COLD_SNAP,Cold Snap,Ola de Frío
 ITEM_COLD_SNAP_DESC,Dashing chills enemies. Frozen ones take more.,Al esquivar enfrías. Los congelados sufren más.
-ITEM_BULWARK,Bulwark,Baluarte
-ITEM_BULWARK_DESC,Blocking powers up your next swing.,Bloquear potencia tu siguiente tajo.
 ITEM_COMBO_SHATTER_DASH,Shatter Dash,Esprint Quebrador
 ITEM_COMBO_SHATTER_DASH_DESC,Dash through frozen enemies to shatter them.,Esquiva a través de un congelado y rómpelo.
 ITEM_COMBO_BLOOD_HARVEST,Blood Harvest,Cosecha de Sangre
@@ -189,6 +187,7 @@ UI_GAMBLE_BLOCKED,Spent,Agotado
 UI_GAMBLE_SPENT_TAG,Spent,Agotado
 UI_GAMBLE_STATS,Fortune Shrine stats,Estadísticas del Santuario de la Fortuna
 UI_GAMBLE_STATS_NONE,No Fortune Shrine stats yet,Aún no tienes estadísticas del Santuario de la Fortuna
+UI_STAT_CARDS,Stats taken,Estadísticas obtenidas
 UI_GAMBLE_MAX_HP,+%d max HP,+%d PV máximos
 UI_GAMBLE_MELEE_DAMAGE,+%s %% melee damage,+%s %% de daño cuerpo a cuerpo
 UI_GAMBLE_SHOT_DAMAGE,+%s %% shot damage,+%s %% de daño de disparo
@@ -287,16 +286,6 @@ UI_PAD_RS_DOWN,Right stick down,Stick derecho abajo
 UI_PAD_RS_LEFT,Right stick left,Stick derecho a la izquierda
 UI_PAD_RS_RIGHT,Right stick right,Stick derecho a la derecha
 UI_PAD_OTHER,Pad button,Botón del mando
-MAP_TITLE,MAP,MAPA
-MAP_LEGEND_YOU,You,Tú
-MAP_LEGEND_ROOM,Explored room,Sala explorada
-MAP_LEGEND_UNEXPLORED,Way to an unexplored room,Paso a una sala sin explorar
-MAP_LEGEND_ALTAR,Altar,Altar
-MAP_LEGEND_CHEST,Chest (dim: can't pay yet),Cofre (tenue: aún no te alcanza)
-MAP_LEGEND_BOSS,Boss door,Puerta del jefe
-MAP_LEGEND_PORTAL,Portal (blue: open),Portal (azul: abierto)
-MAP_ROOMS,Rooms found: %d / %d,Salas halladas: %d / %d
-MAP_LEGEND_SHRINE,Shrine,Santuario
 UI_ACTION_VENT,Vent,Purgar
 UI_ACTION_SKILL,Skill,Técnica
 HUD_KEY_HINT,[%s] %s,[%s] %s
@@ -318,7 +307,7 @@ ABILITY_PULSE_GUN_DESC,Increase the damage of your weapon and Scatter Blast.,Aum
 ABILITY_BLINK,Blink,Destello
 ABILITY_BLINK_DESC,Teleport forward.,Teletranspórtate hacia delante.
 ABILITY_AEGIS,Aegis,Égida
-ABILITY_AEGIS_DESC,Hold to guard against enemies. Next attack deals more damage based on your blocks.,Mantén para cubrirte de los enemigos. Potencia tu siguiente ataque al bloquear ataques enemigos.
+ABILITY_AEGIS_DESC,"Press to raise a bubble that absorbs 30 damage (+10 per level) for 1.5 s. When it ends, it bursts and knocks nearby enemies back.","Pulsa para crear una burbuja que absorbe 30 de daño (+10 por nivel) durante 1,5 s. Al terminar, estalla y empuja a los enemigos cercanos."
 STAT_MAX_HP,Vitality,Vitalidad
 STAT_MAX_HP_DESC,+%s%% max HP,+%s %% de vida máxima
 STAT_DAMAGE,Power,Poder
@@ -370,9 +359,8 @@ STAT_REFLEX_DESC,A kill while your dash recharges cuts %s%% of its cooldown,Una 
 STAT_SCAVENGER,Scavenger,Carroñero
 STAT_SCAVENGER_DESC,Critical kills pay +%s%% shards,Las bajas críticas dan +%s %% de fragmentos
 RARITY_EPIC,Epic,Épico
-UI_CARD_ABILITY_NEW,New ability,Habilidad nueva
+UI_CARD_ABILITY_NEW,New,Nueva
 UI_CARD_ABILITY_LEVEL,Level %d,Nivel %d
-UI_CARD_MOD,Mod,Modificador
 UI_DEV_NEXT_ABILITY,Next ability,Siguiente habilidad
 UI_DEV_GRANT_ABILITY,Grant / level ability,Dar / subir habilidad
 ENEMY_SWARMER,Swarmer,Enjambre
@@ -389,7 +377,6 @@ CAUSE_MINE_LAYER,A Mine Layer's mine blew you up.,Una mina de un Minador te hizo
 CAUSE_SNIPER,A Sniper's shot took you down.,El disparo de un Francotirador te abatió.
 HUD_OVERRUN,OVERRUN,ASEDIO
 HUD_OVERRUN_CLEARED,Overrun cleared,Asedio superado
-MAP_LEGEND_OVERRUN,"Overrun (optional, harder)","Asedio (opcional, más difícil)"
 UI_DEV_GO_OVERRUN,Go to the Overrun door,Ir a la puerta del asedio
 CAPTION_OVERRUN_ENTER,[Overrun alarm],[Alarma de asedio]
 CAPTION_OVERRUN_CLEAR,[Overrun cleared],[Asedio superado]
@@ -558,7 +545,6 @@ UI_CURSE_LIFTED,Curse lifted,Maldición eliminada
 UI_THREAT,Threat %d,Amenaza %d
 UI_THREAT_NONE,No curses,Sin maldiciones
 UI_RECAP_THREAT,Threat: %d (peak %d),Amenaza: %d (máximo %d)
-MAP_LEGEND_EVENT,Event,Evento
 CAPTION_CURSE,[curse],[maldición]
 CAPTION_AMBUSH,[ambush],[emboscada]
 CAPTION_GAMBLE_FAIL,[shrine fails],[el santuario falla]
@@ -588,7 +574,6 @@ SHOP_BUYS_LEFT,Buys left: %d,Compras restantes: %d
 SHOP_BUYS_DONE,No buys left (%d/%d),Sin compras (%d/%d)
 SHOP_REROLL_NONE,Nothing left to reroll,No queda nada que renovar
 SHOP_HINT,"Arrows or 1-4 to choose · Enter or A to buy · Esc or B to leave","Flechas o 1-4 para elegir · Intro o A para comprar · Esc o B para salir"
-MAP_LEGEND_SHOP,Shop,Tienda
 HUD_FLOOR_DEEP,Floor %d · Deep · %s,Piso %d · Profundo · %s
 HUD_FLOOR_CARD_DEEP,Floor %d · Deep,Piso %d · Profundo
 HUD_SHARDS_HALVED,-%d shards,-%d fragmentos
@@ -597,7 +582,6 @@ HUD_PORTALS_OPEN,Two portals are open.,Hay dos portales abiertos.
 REWARD_OPEN_EPIC_ALTAR,Open,Abrir
 REWARD_OPEN_DROP,Take,Tomar
 PICK_TITLE_EPIC_ALTAR,Epic altar · choose one,Altar épico · elige uno
-MAP_LEGEND_PORTAL_DEEP,Deep portal (violet in red),Portal profundo (violeta en rojo)
 UI_RECAP_ROUTE,Route: %s,Ruta: %s
 ROUTE_NORMAL,Normal,Normal
 ROUTE_DEEP,Deep,Profundo
@@ -614,17 +598,14 @@ UI_DEV_BLADE_HELD,Blade held,Espada en mano
 HUD_ARENA,ARENA,ARENA
 HUD_ARENA_WAVE,Wave %d / %d · %d left,Oleada %d / %d · quedan %d
 HUD_ARENA_CLEARED,Arena cleared,Arena superada
-MAP_LEGEND_ARENA,Arena,Arena
 UI_DEV_GO_ARENA,Go to an arena door,Ir a la puerta de una arena
 UI_DEV_CLEAR_WAVE,Clear the arena wave,Despejar la oleada de la arena
 RARITY_LEGENDARY,Legendary,Legendaria
-UI_CARD_MODIFIER,Modifier,Modificador
-UI_CARD_MODIFIER_NEW,New modifier,Modificador nuevo
-UI_SWAP_TITLE,Your %d modifier slots are full: swap one?,Tus %d huecos de modificador están llenos: ¿cambiar uno?
+UI_SWAP_TITLE,Your %d card slots are full: swap one?,Tus %d huecos de cartas están llenos: ¿cambiar uno?
 UI_SWAP_HINT,1–8 / ←→ choose · Enter swap · Esc skip,1–8 / ←→ elegir · Intro cambiar · Esc saltar
 UI_SWAP_SKIP,Skip,Saltar
 UI_SWAP_SKIP_KEY,Esc,Esc
-UI_DEV_GRANT_MOD,Grant attack mod,Dar mod de ataque
+UI_DEV_GRANT_MOD,Grant attack card,Dar carta de ataque
 UI_PAUSE_RUN,Floor %d · %02d:%02d · %d kills · %d shards,Piso %d · %02d:%02d · %d bajas · %d fragmentos
 UI_PAUSE_HINT,Enter / A to choose · Esc / B to resume,Intro / A para elegir · Esc / B para continuar
 UI_MENU_HINT,Enter / A to choose,Intro / A para elegir
@@ -681,7 +662,7 @@ ITEM_LONG_SHADOW,Dodge Imprint,Huella de Esquiva
 ITEM_LONG_SHADOW_DESC,"After a dash, your next attack comes from where it began.","Tras esquivar, tu siguiente ataque sale de donde empezó."
 ITEM_BLADE_ORBIT,Orbit Blades,Hojas en Órbita
 ITEM_BLADE_ORBIT_DESC,Your slashes throw blades that circle you.,Tus tajos sueltan espadas que te rodean.
-UI_DEV_NEXT_MOD,Next mod,Siguiente mod
+UI_DEV_NEXT_MOD,Next card,Siguiente carta
 ITEM_GUN_BIG_SHOT,Big Shot,Disparo Grande
 ITEM_GUN_BIG_SHOT_DESC,"Bigger, stronger, slower shots.","Disparos más grandes, fuertes y lentos."
 ITEM_GUN_RAPID_FIRE,Rapid Fire,Fuego Rápido
@@ -1003,7 +984,7 @@ UI_PG_DPS_RESET,Reset DPS meter,Reiniciar medidor de DPS
 UI_PG_DPS_SHOW,Show DPS meter,Mostrar medidor de DPS
 UI_PG_GROUP_WAND,Wand cards,Cartas de varita
 UI_PG_GROUP_ABILITY,Abilities,Habilidades
-UI_PG_GROUP_ABILITY_MOD,Ability mods,Mejoras de habilidad
+UI_PG_GROUP_ABILITY_MOD,Ability cards,Cartas de habilidad
 UI_PG_GROUP_PASSIVE,Passives,Pasivas
 UI_PG_GROUP_STAT,Stat cards,Cartas de estadística
 UI_PG_RARITY_0,Common,Común
@@ -1076,14 +1057,16 @@ UI_GAIN_HASTE_DAMAGE,+%s%% damage (attack speed past its top),+%s %% de daño (v
 UI_CURSE_ALTAR_OPEN,Touch,Tocar
 ITEM_GUN_THREADLINE,Threadline,Hilo Conector
 ITEM_GUN_THREADLINE_DESC,Shots fired close together are linked by a cutting thread.,Los disparos seguidos quedan unidos por un hilo cortante.
-ITEM_SHARED_FAULTLINE,Faultline,Falla
-ITEM_SHARED_FAULTLINE_DESC,Hits leave cracks; attacking across one makes it erupt.,Los golpes dejan grietas que estallan al cruzarlas.
 ITEM_SHARED_STRESS_MARK,Stress Mark,Marca de Tensión
 ITEM_SHARED_STRESS_MARK_DESC,Nearby enemies show a weak side. Hit it for double damage.,Enemigos cercanos con lado débil. Golpéalo: daño doble.
 UI_SLOT_FORM,Form,Forma
-UI_SLOT_PATTERN,Pattern,Patrón
-UI_SLOT_SECONDARY,Secondary,Secundaria
+UI_SLOT_PATTERN,Volley,Ráfaga
+UI_SLOT_SECONDARY,Trait,Rasgo
 UI_SLOT_ELEMENT,Element,Elemento
+UI_ROLE_PASSIVE,Passive,Pasiva
+UI_ROLE_ABILITY,Ability,Habilidad
+UI_ROLE_SPELL,Spell,Hechizo
+UI_ROLE_BOOST,Boost,Mejora
 UI_SLOT_REPLACES,Replaces %s,Reemplaza a %s
 UI_FORM_ORBS,Orbs,Orbes
 UI_BUILD_FORM,Form: %s,Forma: %s
@@ -1172,7 +1155,6 @@ AFFINITY_ASTRAL_COST,No combat effect at all.,Ningún efecto en combate.
 AFFINITY_GUARDIAN,Guardian,Guardián
 AFFINITY_GUARDIAN_DESC,A ward blocks the next hit that would damage you. It refills at the start of each floor.,Una guarda bloquea el siguiente golpe que te haría daño. Se recarga al empezar cada piso.
 AFFINITY_GUARDIAN_COST,You pick up 20% fewer run shards.,Recoges un 20 % menos de fragmentos en la partida.
-MAP_LEGEND_SECRET,Secret (Astral),Secreto (Astral)
 UI_RECAP_FRAGMENTS,Rune Fragments: +%d (now %d),Fragmentos de Runa: +%d (ahora %d)
 UI_UNLOCK_TOAST,FORM UNLOCKED,FORMA DESBLOQUEADA
 UNLOCK_VOID_NAME,The Void,El Vacío
@@ -1302,7 +1284,7 @@ FORMCARD_GLAIVE_SWIRL,The disc swirls at random on its way,El disco gira al azar
 FORMCARD_GLAIVE_HALO,4 discs fly out in a cross and come back (50 % each),4 discos salen en cruz y vuelven (50 % cada uno)
 FORMCARD_GLAIVE_RING,The disc carries a 1 m lightning ring around itself (40 %),El disco lleva un anillo de rayos de 1 m (40 %)
 FORMCARD_GLAIVE_BACKFIRE,A second disc is thrown behind you,Se lanza un segundo disco a tu espalda
-FORMCARD_GLAIVE_RICOCHET,The disc bounces off walls twice before it turns home,El disco rebota 2 veces en las paredes antes de volver
+FORMCARD_GLAIVE_RICOCHET,The disc bounces off walls two more times before it turns home,El disco rebota 2 veces más en las paredes antes de volver
 FORMCARD_GLAIVE_HOMING,"The disc curves to an enemy out, and another coming back",El disco se curva a un enemigo de ida y a otro de vuelta
 FORMCARD_GLAIVE_ECHO,A second disc follows the same path 0.3 s later (50 %),"Un segundo disco sigue el mismo camino 0,3 s después (50 %)"
 FORMCARD_GLAIVE_BIG_SHOT,"A bigger, slower disc, +60 % damage","Un disco mayor y más lento, +60 % de daño"
@@ -1758,3 +1740,11 @@ UI_OPT_1920X1200,1920 × 1200,1920 × 1200
 UI_OPT_2560X1440,2560 × 1440,2560 × 1440
 UI_OPT_2560X1600,2560 × 1600,2560 × 1600
 UI_OPT_3840X2160,3840 × 2160,3840 × 2160
+UI_APPLY,Apply,Aplicar
+UI_OPTIONS_UNAPPLIED,Some changes are not applied yet.,Hay cambios sin aplicar.
+UI_OPTIONS_KEEP,Keep (apply),Conservar (aplicar)
+UI_OPTIONS_DISCARD,Discard,Descartar
+UI_OPTIONS_STAY,Keep editing,Seguir editando
+CAPTION_TELEGRAPH_COLOSSUS,[Colossus winds up with a deep rumble],[El Coloso se prepara con un retumbo grave]
+CAPTION_TELEGRAPH_PRISM,[Prism charges with a rising chime],[El Prisma carga con un tintineo ascendente]
+CAPTION_TELEGRAPH_NEMESIS,[Nemesis prepares to strike],[Némesis se prepara para atacar]

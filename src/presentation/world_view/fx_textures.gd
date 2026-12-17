@@ -70,6 +70,7 @@ void fragment() {
 ## Where the textures are looked up (tests point it elsewhere to see the code looks).
 static var dir := DIR
 static var _shaders := {}
+static var _textures := {}
 static var _soft_dot: GradientTexture2D
 
 
@@ -92,8 +93,19 @@ static func soft_dot() -> GradientTexture2D:
 
 
 static func get_tex(id: String) -> Texture2D:
-	var path := dir + id + ".png"
-	return load(path) if ResourceLoader.exists(path) else null
+	return texture_at(dir + id + ".png")
+
+
+## Keep shared sheets between floors, keyed by full path to respect art overrides.
+static func texture_at(path: String) -> Texture2D:
+	if _textures.has(path):
+		return _textures[path]
+	if not ResourceLoader.exists(path):
+		return null
+	var tex := load(path) as Texture2D
+	if tex != null:
+		_textures[path] = tex
+	return tex
 
 
 static func shader(code: String) -> Shader:

@@ -8,6 +8,7 @@ kind = &"sfx"
 bus = &"sfx"
 volume_db = -9.0
 pitch_jitter = 0.05
+takes = 3
 max_voices = 2
 cooldown_s = 0.1
 id = &"bomb_lob"

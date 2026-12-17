@@ -80,7 +80,6 @@ func test_the_table_has_every_vx3_id_with_its_scene() -> void:
 		&"status_poison_bubble",
 		&"status_frost_a",
 		&"status_frost_b",
-		&"guard_orb",
 	]:
 		assert_true(_fx.has_id(id), "%s is in the table" % id)
 	var def := PackFx.shared_def()
@@ -167,6 +166,51 @@ func test_a_frost_field_is_an_ice_area_and_a_mist_in_the_frost_colours() -> void
 	assert_eq(_live(&"zone_frost_mist").size(), 1)
 	var node := _live_any_node(ice)
 	assert_eq(node.get("primary_color"), ElementLooks.core(&"frost"))
+	assert_eq(
+		float(node.get_meta(PackFx.GLOW_K, 1.0)),
+		1.0,
+		"a hostile or hazard patch keeps its full glow"
+	)
+
+
+func test_the_heros_blizzard_patch_is_calmer_than_a_hostile_one() -> void:
+	_frame(0.0, func() -> void: _layer.field(&"frost", Vector3.ZERO, 1.5, 1.0, 0.0, 1, false, true))
+	var ice: Array[StringName] = [
+		&"zone_frost_a", &"zone_frost_b", &"zone_frost_c", &"zone_frost_d"
+	]
+	var node := _live_any_node(ice)
+	var cool := AttackFormLooks.ground_safe(ElementLooks.FROST_GROUND)
+	assert_eq(node.get("secondary_color"), cool, "a cooler ice, not the near-white hot colour")
+	assert_eq(float(node.get_meta(PackFx.GLOW_K, 1.0)), VfxPackViews.CALM_GLOW)
+	var mist: Node3D = _live(&"zone_frost_mist")[0]
+	assert_eq(float(mist.get_meta(PackFx.GLOW_K, 1.0)), VfxPackViews.CALM_GLOW)
+
+
+func test_a_calmed_instance_comes_back_from_the_pool_at_full_glow() -> void:
+	_frame(0.0, func() -> void: _layer.field(&"venom", Vector3.ZERO, 1.5, 1.0, 0.0, 2, false, true))
+	var ids: Array[StringName] = [&"zone_venom_a", &"zone_venom_b"]
+	var node := _live_any_node(ids)
+	assert_eq(
+		float(node.get_meta(PackFx.GLOW_K, 1.0)),
+		VfxPackViews.CALM_GLOW,
+		"the hero's Venom Pool is calmer"
+	)
+	_frame(1.0, func() -> void: pass)  # untouched: released to the pool
+	_frame(2.0, func() -> void: _layer.field(&"venom", Vector3.ZERO, 1.5, 1.0, 0.0, 2))
+	assert_eq(
+		float(_live_any_node(ids).get_meta(PackFx.GLOW_K, 1.0)),
+		1.0,
+		"a hostile puddle from the same pool: full glow"
+	)
+
+
+func test_lasting_frost_and_venom_patches_stay_below_the_fight() -> void:
+	assert_lt(VfxLayer.FIELD_LIGHT, 0.5, "a small light")
+	assert_lt(VfxLayer.FROST_FIELD_MARK.a, VfxLayer.FROST_MARK.a)
+	assert_lt(VfxLayer.VENOM_FIELD_MARK.a, VfxLayer.VENOM_MARK.a)
+	assert_lt(ElementLooks.FROST_GROUND.get_luminance(), ElementLooks.hot(&"frost").get_luminance())
+	assert_lt(SpellFx.BLIZZARD_SNOW, 0.9)
+	assert_lt(SpellFx.BLIZZARD_STRIPS, 12)
 
 
 func _live_any_node(ids: Array[StringName]) -> Node3D:
@@ -308,7 +352,7 @@ func test_a_burst_with_no_room_draws_the_old_look_for_all_its_frames() -> void:
 	_layer.finish()
 
 
-# --- Statuses on an enemy (R28-R30) and the guard orbs (R41) ------------------------------------------------------
+# --- Statuses on an enemy (R28-R30) --------------------------------------------------------------------------------
 func test_burn_is_a_held_pack_flame_that_follows_the_enemy_and_ends_with_the_status() -> void:
 	var burns: Array[StringName] = [&"status_burn_a", &"status_burn_b", &"status_burn_c"]
 	var asked := 0
@@ -375,22 +419,8 @@ func test_a_full_status_family_draws_the_old_flames_for_the_rest() -> void:
 	assert_gt(_layer.sprites_asked, asked, "the old flame sprites")
 
 
-func test_the_guard_orbs_are_held_pack_orbs_and_go_with_the_charges() -> void:
-	for k in 3:
-		_frame(float(k), func() -> void: _layer.status(Vector3.ZERO, 0.4, {&"guard": 3}, 0, 0.9))
-	assert_eq(_layer.guard_orbs_packed, 3)
-	assert_eq(_live(&"guard_orb").size(), 3)
-	assert_eq(_fx.spawned, 3)
-	_frame(3.0, func() -> void: _layer.status(Vector3.ZERO, 0.4, {&"guard": 1}, 0, 0.9))
-	assert_eq(_live(&"guard_orb").size(), 1, "one charge left, one orb")
-	_frame(4.0, func() -> void: pass)
-	assert_eq(_layer.guard_orbs_packed, 0)
-	assert_eq(_live(&"guard_orb").size(), 0)
-
-
-func test_status_visuals_hide_their_own_orbs_the_pack_draws() -> void:
+func test_status_visuals_send_their_payoffs_to_the_pack() -> void:
 	var src := FileAccess.get_file_as_string("res://src/presentation/world_view/status_visuals.gd")
-	assert_true(src.contains("guard_orbs_packed"), "the boxes yield to the pack's orbs")
 	assert_true(src.contains('fx.burst(&"shatter"'), "the shatter payoff")
 	assert_true(src.contains('fx.burst(&"wildfire"'), "the wildfire payoff")
 

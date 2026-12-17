@@ -23,7 +23,9 @@ func _drawn(ids: Array, ticks: int = TICKS) -> Dictionary:
 
 
 func test_a_plain_blade_draws_nothing_extra() -> void:
-	assert_eq(_drawn([]), {}, "no card: the laser blade alone")
+	assert_eq(
+		_drawn([]), {&"crescent": 1}, "no card: the laser blade, and the finisher's one slash wave"
+	)
 
 
 func test_wave_and_split_wave_draw_crescents() -> void:
@@ -130,9 +132,54 @@ func test_crescents_and_ghosts_are_baked_instances() -> void:
 		)
 	assert_gt(most, 1, "crescents and ghosts laid out as instances")
 	assert_eq(most, counted, "each one counted is an instance")
-	var mesh: ArrayMesh = view._bake(Vector4(BladeFormView.SHAPE_CRESCENT, 0.6, 0.8, 0.0))
+	var mesh: ArrayMesh = view._bake(Vector4(BladeFormView.SHAPE_GHOST, 0.6, 0.8, 3.0))
 	var arrays := mesh.surface_get_arrays(0)
 	assert_eq(
 		(arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 84, "the band's 14 segments"
 	)
 	assert_eq((arrays[Mesh.ARRAY_COLOR] as PackedColorArray).size(), 84, "its colours baked in")
+
+
+## A flying slash is a crescent as wide as its bolt (the finisher's wave: 1.2 m), its smear behind it, its tips and
+## its smear's end clear, in its own material.
+func test_a_flying_slash_is_a_crescent_as_wide_as_its_bolt() -> void:
+	var view: BladeFormView = add_child_autofree(BladeFormView.new())
+	var mesh: ArrayMesh = view._bake_wave([BladeFormView.SHAPE_CRESCENT, 0.6, Color.RED])
+	var arrays := mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var cols: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	assert_eq(verts.size(), 2 * BladeWaveLook.SEGMENTS * 6, "the crescent's band and its smear")
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var clear := 0
+	for k in verts.size():
+		var p := SimPlane.to_sim(verts[k])
+		lo = lo.min(p)
+		hi = hi.max(p)
+		if cols[k].a == 0.0:
+			clear += 1
+	assert_almost_eq(hi.y - lo.y, 1.2, 0.01, "as wide as the 1.2 m wave")
+	assert_gt(hi.x, 0.0, "its front ahead of the bolt")
+	assert_lt(lo.x, -0.8, "its smear behind")
+	assert_gt(clear, 0, "its tips fade out")
+	var mat := mesh.surface_get_material(0) as ShaderMaterial
+	assert_not_null(mat, "the pack's shader")
+	assert_eq(Color(mat.get_shader_parameter(&"secondary_color")), Color.RED, "in its colour")
+
+
+## The pack shaders cull back faces: every triangle of a crescent and a ghost slash (both ways) faces the camera
+## above (clockwise seen from above), or the shape is never drawn.
+func test_crescents_and_ghosts_face_the_camera() -> void:
+	var view: BladeFormView = add_child_autofree(BladeFormView.new())
+	var meshes: Array[ArrayMesh] = [
+		view._bake_wave([BladeFormView.SHAPE_CRESCENT, 0.6, Color.WHITE]),
+		view._bake(Vector4(BladeFormView.SHAPE_GHOST, 0.8, 1.2, 3.0)),
+		view._bake(Vector4(BladeFormView.SHAPE_GHOST_MIRROR, 0.8, 1.2, 3.0)),
+	]
+	for m in meshes:
+		var v: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var away := 0
+		for k in range(0, v.size(), 3):
+			if (v[k + 1] - v[k]).cross(v[k + 2] - v[k]).y > 0.0001:  # a flat sliver at a tip draws nothing either way
+				away += 1
+		assert_eq(away, 0, "no triangle turned away from the camera")

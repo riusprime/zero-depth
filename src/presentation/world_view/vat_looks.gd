@@ -3,9 +3,9 @@ extends RefCounted
 ## The enemy VAT pilot: the material a VatCrowd draws a kind with. Its vertex stage poses each vertex
 ## from the baked joint transforms (VatBake: each joint on its grid, multilinear over the instance's drives, a loop
 ## wrapped; a joint after its parent, up its chain, as the scene tree composed the nodes); its fragment stage is
-## EnemyLooks' body and accent shading, unchanged (the same render modes, ALBEDO / METALLIC / SPECULAR / ROUGHNESS, a
+## EnemyLooks' body and accent shading (the same render modes, ALBEDO / METALLIC / SPECULAR / ROUGHNESS, a
 ## plate's emission mix(rest, hit, shown), an accent's colour x its glow), with the per-piece colours from the mesh's
-## CUSTOM0 / CUSTOM1 instead of one material per piece.
+## CUSTOM0 / CUSTOM1 instead of one material per piece. Only surge critters add an edge.
 ## Per instance (VatCrowd): INSTANCE_CUSTOM = the drives 0..3 (the Swarmer's: windup raise, strike, crouch, gait phase);
 ## A rig with more drives reads the rest from zd_drives, the instance's row (INSTANCE_ID), four a
 ## texel. COLOR = the hit value's rgb (EnemyLooks.hit_value) and in alpha the accent glow g, as g when the hit is off
@@ -169,6 +169,19 @@ const _BODY_FRAGMENT := """
 	EMISSION = zd_mode > 2.5 || (zd_mode > 0.5 && zd_mode < 1.5)
 		? zd_emit * zd_glow
 		: (zd_mode > 1.5 ? vec3(0.0) : mix(zd_emit, zd_hit, zd_shown));
+#ifdef ZD_CRITTER
+	// Catch grazing faces without washing out the centre.
+	// Keep the glowing eyes and the hit/status colours in charge when active.
+	if (zd_mode < 0.5 && zd_shown < 0.5) {
+		float rim = 1.0 - abs(dot(NORMAL, VIEW));
+#ifdef ZD_ICE_CRAB
+		// Dark shell against snow, a narrow cool glint through shadows.
+		EMISSION += vec3(0.24, 0.25, 0.34) * (0.02 + rim * rim * rim);
+#else
+		EMISSION += vec3(1.75, 0.70, 0.19) * (0.015 + rim * rim);
+#endif
+	}
+#endif
 	if (zd_unshaded > 0.5) {
 		ALBEDO = vec3(0.0);
 		EMISSION = zd_albedo;
@@ -199,12 +212,21 @@ static func _shader(id: String, code: String) -> Shader:
 ## set_drives).
 static func material(pose: Dictionary, two_sided := false) -> ShaderMaterial:
 	var head := _BODY_HEAD
+	var kind := int(pose.get("horde_kind", -1))
+	var critter := CritterBodies.is_critter(kind)
+	var ice := kind == WorldReader.KIND_ICE_CRAB
+	if critter:
+		head += "#define ZD_CRITTER\n"
+	if ice:
+		# Frozen Shore's blue fog lifts the shell to the same value as shaded snow.
+		head = head.replace("blend_mix", "fog_disabled, blend_mix")
+		head += "#define ZD_ICE_CRAB\n"
 	if two_sided:
 		head = head.replace("cull_back", "cull_disabled")
 	var m := ShaderMaterial.new()
 	var tex: Texture2D = pose.get("albedo_tex")
 	m.shader = _shader(
-		"body%d%d" % [int(two_sided), int(tex != null)],
+		"body%d%d%d%d" % [int(two_sided), int(tex != null), int(critter), int(ice)],
 		(
 			head
 			+ (_TEX if tex != null else "")

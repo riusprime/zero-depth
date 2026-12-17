@@ -51,18 +51,20 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 uniform vec4 color : source_color = vec4(1.0);
 uniform float strength = 1.0;
 uniform float ring = 0.7;
+uniform float diffuse = 0.0;
 void fragment() {
 	float d = length(UV - 0.5) * 2.0;
 	float pool = exp(-d * d * 3.0) * 0.55;
-	float band = exp(-pow((d - ring) * 9.0, 2.0)) * 0.45;
-	ALBEDO = color.rgb * (pool + band) * strength * smoothstep(1.0, 0.85, d);
+	float band = exp(-pow(abs(d - ring) * 9.0, 2.0)) * 0.45;
+	float light = mix(pool + band, 0.13 * exp(-d * d * 4.0), diffuse);
+	ALBEDO = color.rgb * light * strength * (1.0 - smoothstep(0.85, 1.0, d));
 }
 """
 
 ## The machine's portal: layered swirling noise in blue and white, a hot rim and a dark eye (a look only).
 const PORTAL_SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
 uniform vec4 color : source_color = vec4(0.17, 0.77, 0.89, 1.0);
 uniform vec4 core : source_color = vec4(0.87, 0.97, 1.0, 1.0);
 uniform vec4 accent : source_color = vec4(0.61, 0.3, 1.0, 1.0);
@@ -80,15 +82,17 @@ void fragment() {
 	if (r > 1.0) discard;
 	float a = atan(d.y, d.x);
 	float t = TIME * speed;
-	float swirl = a + r * 4.0 - t * 1.3;
-	float n1 = noise(vec2(cos(swirl), sin(swirl)) * 2.5 + vec2(r * 5.0 - t, t * 0.3));
-	float n2 = noise(vec2(swirl * 1.7, r * 9.0 + t * 1.7));
-	float bands = smoothstep(0.35, 0.95, n1 * 0.65 + n2 * 0.5);
-	float rim = exp(-pow((r - 0.93) * 14.0, 2.0));
-	float eye = smoothstep(0.0, 0.45, r);
+	float swirl = a + r * 5.2 - t * 1.1;
+	vec2 arc = vec2(cos(swirl),sin(swirl));
+	float n1 = noise(arc * 3.2 + vec2(r * 6.0 - t, t * 0.3));
+	float n2 = noise(arc.yx * 6.0 + vec2(r * 9.0, -t));
+	float bands = smoothstep(0.35, 0.91, n1 * 0.68 + n2 * 0.46);
+	float rim = exp(-pow(abs(r - 0.935) * 21.0, 2.0));
+	float eye = smoothstep(0.12, 0.72, r);
 	vec3 base = mix(color.rgb, accent.rgb, accent_mix * (0.5 + 0.5 * sin(a * 3.0 + t)));
-	vec3 col = base * (0.35 + bands * 1.2) * eye + core.rgb * (rim * 1.4 + bands * bands * 0.5);
-	ALBEDO = col * strength * smoothstep(1.0, 0.9, r);
+	vec3 col = vec3(0.002,0.008,0.064) + base * (0.08 + bands * 1.9) * eye;
+	col += core.rgb * (rim * 2.0 + bands * bands * eye * 0.6);
+	ALBEDO = col * strength;
 }
 """
 
@@ -167,6 +171,16 @@ static func ground_material(tint: Color) -> StandardMaterial3D:
 		m.uv1_triplanar = true
 		m.uv1_scale = Vector3.ONE / GROUND_TEX_M
 	return m
+
+
+## Soft spill for fixed furniture. Reserve bright rings for the sockets and spawn.
+static func fixture(
+	parent: Node3D, n: String, c: Color, core: Color, at: Vector3, size: float
+) -> Dictionary:
+	var g := glow(parent, n, c, core, at, size)
+	var pool := g["pool"] as MeshInstance3D
+	(pool.material_override as ShaderMaterial).set_shader_parameter(&"diffuse", 1.0)
+	return g
 
 
 ## One layered glow at `at` (parent-local): a soft camera-facing halo (with a white-hot centre), a glow pooled on the
@@ -279,7 +293,9 @@ static func motes(
 ## flicker()) and embers drifting up. Returns HubProps.glow's pieces plus {"flames", "embers"}.
 static func fire(parent: Node3D, n: String, at: Vector3, size: float) -> Dictionary:
 	var g := glow(parent, n, FIRE, GOLD_CORE, at + Vector3(0, size * 0.35, 0), size * 1.9)
-	(g["light"] as OmniLight3D).omni_range = size * 7.0
+	(g["light"] as OmniLight3D).omni_range = size * 8.0
+	(g["pool"] as MeshInstance3D).visible = false
+	(g["light"] as OmniLight3D).light_color = Color("#ff883e")
 	var p := CPUParticles3D.new()
 	p.name = n + "Flames"
 	p.position = at
@@ -341,7 +357,7 @@ static func flicker(g: Dictionary, t: float, seed_value: float) -> void:
 		+ 0.07 * sin(t * 15.7 + seed_value * 2.3)
 		+ 0.05 * sin(t * 23.3 + seed_value * 0.7)
 	)
-	(g["light"] as OmniLight3D).light_energy = 1.4 * k
+	(g["light"] as OmniLight3D).light_energy = 6.5 * k
 
 
 ## The portal disc's material (the machine's swirl).

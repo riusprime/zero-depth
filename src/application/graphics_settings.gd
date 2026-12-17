@@ -57,6 +57,10 @@ static var ambient_occlusion := true
 static var glow := true
 ## The anti-aliasing the root window carries; RenderSwitches.apply_viewport re-applies it when the world view builds.
 static var anti_aliasing := "off"
+## The upscaler the window last took: FSR 2 brings its own temporal anti-aliasing and cannot run with TAA or MSAA, so
+## those two draw as off under it (the engine disables TAA there with a warning and tears the FSR 2 buffers down and
+## up again on every flip between them).
+static var upscaler := "bilinear"
 ## False while the cheap-sun render switch owns the sun's shadow atlas and filter (RenderSwitches.apply_sun).
 static var sun_atlas_managed := true
 ## The resolution the window last took, so "native" resizes only after another size was chosen.
@@ -99,13 +103,20 @@ static func apply_display(profile: ProfileStore) -> void:
 	var res := String(GameSettings.get_value(profile, "resolution"))
 	var size := parse_resolution(res)
 	var scale := float(GameSettings.get_value(profile, "render_scale")) / 100.0
-	var upscaler := String(GameSettings.get_value(profile, "upscaler"))
+	var chosen := String(GameSettings.get_value(profile, "upscaler"))
 	var fullscreen := String(GameSettings.get_value(profile, "window_mode")) == "fullscreen"
 	var screen := screen_size()
 	if fullscreen and size != Vector2i.ZERO and screen.x > 0:
 		scale *= minf(1.0, minf(float(size.x) / screen.x, float(size.y) / screen.y))
 	tree.root.scaling_3d_scale = clampf(scale, 0.25, 1.0)
-	tree.root.scaling_3d_mode = _scaling_mode(upscaler)
+	# FSR 2 first drops TAA and MSAA, then takes over; leaving it, the mode goes first, then they return (the engine
+	# warns, and rebuilds its buffers, when both are on at once).
+	upscaler = chosen
+	if chosen == "fsr2":
+		apply_anti_aliasing(tree.root)
+	tree.root.scaling_3d_mode = _scaling_mode(chosen)
+	if chosen != "fsr2":
+		apply_anti_aliasing(tree.root)
 	if DisplayServer.get_name() == "headless" or fullscreen or res == _last_resolution:
 		return
 	_last_resolution = res
@@ -182,7 +193,10 @@ static func apply_anti_aliasing(vp: Viewport) -> void:
 	vp.msaa_3d = Viewport.MSAA_DISABLED
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.use_taa = false
-	match anti_aliasing:
+	var aa := anti_aliasing
+	if upscaler == "fsr2" and (aa == "taa" or aa.begins_with("msaa")):
+		aa = "off"
+	match aa:
 		"fxaa":
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 		"msaa2":

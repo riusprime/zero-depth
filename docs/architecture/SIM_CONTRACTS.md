@@ -2455,17 +2455,29 @@ draws a stream (`ai`). No native change.
     swept. `WardensRules` checks the walk to it (at the base 6 m/s, + 30 %) fits inside its wind-up.
   - **Hash.** `wd_charge_due` and `wd_ward_due` (`BossFightStore.WD_CLOCK_FIELDS`) are hashed in the `-15` block only
     while a pair runs (`wd_boss >= 0`), so a Warlord's pending burst hashes as before.
-## 10r. The Siege Engine's cover and Doom Shell (v0.12.0 step 9; brief rows SE1, SE2 and SG-SE, [`BOSS_BRIEF.md`](../roadmap/v0.12.0/BOSS_BRIEF.md))
+## 10r. The Siege Engine's cover and ammo cart (v0.12.0 step 9; brief rows SE1, SE2 and SG-SE, [`BOSS_BRIEF.md`](../roadmap/v0.12.0/BOSS_BRIEF.md))
 
 The Engine keeps its turrets, mortar grid, barrages, rails, deploys and falling rocks (§10d, §10f) and gains the pieces
 below. Its numbers are `BossTable.siege` (a `BossSiegeTable`, compiled from `BossDefinition.siege`; null for every
 other boss); its state is `BossFightStore.sg_*`. Code: `BossSiege` (Target Lock, boulders, the Shockwave's cover),
-`BossDoom` (the ammo cart, the Doom Shell). No stream is drawn; everything follows from the clock and the positions.
+`BossDoom` (the ammo cart), `BossSiegeBeats` (the rhythm). No stream is drawn; everything follows from the clock and the positions.
 No native change.
 
-- **The Target Lock** (from `lock_phase`; not an attack: the Engine goes on fighting). The first lock
-  `lock_first_ticks` into that phase, then one every `lock_every_ticks`, start to start; none begins while the
-  Engine kneels at a phase gate. Its circle (`lock_radius_m`) starts on the hero and each tick moves toward it by at
+- **The rhythm** (`BossSiegeBeats`; owner: every hit can be dodged when playing correctly). The big beats are the
+  Target Lock, the Shockwave under the cover rule and the ammo cart; one runs at a time. A phase plays
+  its beats round and round in that order (the Lock from `lock_phase`, the Shockwave from `cover_phase` when the phase
+  has a `slam_ring` attack, the cart while `carts_in(phase)` is not spent; a beat that cannot begin is passed; before
+  `cover_phase` the cart opens the order, Cart then Lock, so a phase cut short by a fast kill still meets it): the
+  first `beat_first_ticks` after the first tick the Engine stands in the phase, each next one `beat_calm_ticks` plus
+  `gap_ticks(phase)` (`beat_gap_ticks`, `beat_late_gap_ticks` from `cover_phase`) after the last ended. A beat begins
+  only with the Engine not kneeling, no attack of its under way but a light one (`pattern`, `lanes`: the turrets'
+  cross and the rail) and no falling rock still coming down; the Shockwave also needs the Engine between attacks and a
+  boulder standing (none: passed). From the tick a beat is due, through it and its calm, the Engine starts only its
+  light attacks (its pick, its punish and its gap-closer are held: no mortar, no barrage, so no falling rock); while
+  the Shockwave is due it starts nothing. State: `sg_beat_run`, `sg_beat_phase`, `sg_beat_k`, `sg_beat_at`,
+  `sg_beat_end` (hashed).
+- **The Target Lock** (from `lock_phase`, a big beat; not an attack: the Engine goes on fighting). Its circle
+ (`lock_radius_m`) starts on the hero and each tick moves toward it by at
   most `lock_follow` per mille of the hero's run speed now (`BossTide.run_speed`), so it lags; for its last
   `lock_hold_ticks` it holds still; `lock_ticks` after it began the shell lands (tick phase 6): `lock_hit` per mille
   of max HP to a hero touching the circle (`SafeArea` ONCE: armour and the dash's invulnerability apply). Every live
@@ -2483,37 +2495,56 @@ No native change.
   free spot found stays at that way out, for the collision pass). Where it does not fit the shell lands but leaves
   none. A 400-seed flood test checks that no boulder ever seals floor off.
 - **The Shockwave needs cover** (from `cover_phase`). A `slam_ring` attack of a boss with a siege hits the hero
-  wherever it stands unless `EnemyAi.sees_player` from the Engine's centre fails (a boulder, or any wall, on the
-  line): the attack's powered damage, at most `shock_cap` per mille of max HP, once, with the attack's own death
+  wherever it stands unless the hero has cover (`BossSiege.covered`): `EnemyAi.sees_player` from the Engine's centre
+  fails (any wall on the line), or a boulder crosses a thin line from the Engine's centre to the hero's centre or to a
+  point `COVER_SHARE` (0.75) of the hero's radius to either side of it, square to the line (a side point inside the
+  boulder does not count), so a hero with a quarter of its radius in a boulder's shadow is covered. While it winds up
+  no boulder crumbles of its time (`BossSiege.bracing`); a blast with no boulder left
+  standing strikes no one. Otherwise:
+ the attack's powered damage, at most `shock_cap` per mille of max HP, once, with the attack's own death
   recap. Each blast shatters the boulders on the line that saved the hero. Its ring reads an inner radius of 0
   (`BossSiege.ring`, which `BossAi.ring_of` returns). Before `cover_phase` the attack keeps its own ring (the punish
-  of the first phases). It is held (`BossSiege.may_use` in `BossAi._choose`, `unless_held` in
-  `BossChallenge.punish_due`) while a cart rolls or a Doom Shell is due, and while no boulder stands unless a shell
-  has landed since it was first held (`sg_held`, `sg_landed`). Its telegraph is 2.0 s (data).
-- **The Doom Shell** (from `doom_phase`; `carts_in(phase)`: `doom_count` a phase, `doom_late_count` from
-  `doom_late_phase`). The first cart `doom_first_ticks` into the phase, then one every `doom_every_ticks`; never
-  while one is out or a Doom Shell is due, at a phase gate, or while a Shockwave under the cover rule winds up. The
-  cart sets off from the middle of the room's wall farthest from the Engine (`BossDoom.way_of`; the next farthest
+  of the first phases), but cover still holds against it: a hero the ring touches is not hit while it has cover
+  (`BossSiege.covered`), and the boulders on the line that saved it shatter; `bracing` and the boulder markers apply
+  to it too (`BossSiege.shelters`). Under the cover rule it never starts as a pick or a punish
+  (`BossSiege.holds`), only as its beat. Its telegraph is 2.0 s (data).
+- **The ammo cart** (from `doom_phase`; `carts_in(phase)`: `doom_count` a phase, `doom_late_count` from
+  `doom_late_phase`). Each cart is a big beat (`BossDoom.send`); an objective marker follows it
+  while it rolls (`siege_cart`). The cart sets off from the middle of the room's wall farthest from the Engine (`BossDoom.way_of`; the next farthest
   when a wall that is not a boulder stands on the way; none: tried again 1 s later) and rolls straight to the
-  Engine's edge in `cart_ticks`. It is an actor of `cart_kind` (a `warden` body) queued as an egg
+  Engine's edge. It starts slowly, so the hero notices it (owner, v0.12.5 P18): `cart_slow` per mille of its full
+  speed for `cart_slow_ticks`, then a linear ramp to its full speed over `cart_ease_ticks`, then its full speed
+  (`BossSiegeTable.cart_roll`, integers: thousandths of a tick at full speed; the way is `cart_ticks` × 1000); it
+  arrives `cart_arrive_ticks()` after it set off (688 ticks, 11.5 s, with the data's values). It is an actor of
+  `cart_kind` (a `warden` body) queued as an egg
   (`World.queue_egg` with `[BossDoom.CART]`, made by `BossDoom.make_cart` from `BossSignatures.make_egg`) in the
   script state `BossDoom.CART` (10, past `BossSignatures.EGG`, so the native kernels skip it), with HP `cart_hp` per
   mille of the Engine's max HP and radius `cart_radius_m`, hittable at once; tick phase 6 sets it on its line
-  (nothing else moves it) and shatters every boulder it touches. **Arrived:** it goes without a kill and
-  `doom_ticks` later the shell fires: `doom_hit` per mille to a hero the Engine can see; a hero in cover takes
-  nothing and the boulders on the line shatter. **Destroyed first** (a kill like any; seen on the next tick's phase
-  6, where it stood): it blasts `cart_blast_m` round that point: `cart_blast_hit` per mille to a hero touching it;
-  an Engine touching it takes `strip_taken` per mille of every hit and damage tick (`BossChallenge.hit_mult`,
-  `Damage.tick_dot`) for `strip_ticks`.
+  (nothing else moves it) and shatters every boulder it touches. **Arrived:** it goes without a kill and the Engine
+  rages (below); the arrival itself hurts no one (owner D71, 2026-11-24: the rage replaces the Doom Shell the cart
+  used to fire 1 s after it arrived). **Destroyed first** (a kill like any; seen on the next
+  tick's phase 6, where it stood) it is the hero's reward (owner, v0.12.5 P19): it never hurts the hero, and it costs
+  the Engine `cart_break` per mille of its max HP wherever it stands, by `Damage.share` as the hero's (a DAMAGE with
+  `boss_cart_blast`, never a HIT, through no multiplier, so nothing procs from it; the phase gate stops it as any
+  hit, its last HP is a KILL); an Engine within `cart_blast_m` of it also takes `strip_taken` per mille of every hit
+  and damage tick (`BossChallenge.hit_mult`, `Damage.tick_dot`) for `strip_ticks`.
+- **The rage** (`BossSiegeRage`, tick phase 6 after the AI; owner, v0.12.5 P19 and Q19a: a haste, not movement). For
+  `rage_ticks` from the cart's arrival the Engine's wind-ups and cooldowns run `rage_haste` per mille faster (one
+  extra tick of each on that share of the ticks: `(n + 1) × haste / 1000 − n × haste / 1000` on the rage's tick `n`),
+  and in `MOVE` after a light attack (`BossSiegeBeats.LIGHT`) its cooldown is 0, so they chain with no gap. Its active
+  time, its recovery, its movement speed and the rhythm (`BossBeats`) are unchanged, so the big beats stay one at a
+  time, and a Shockwave under the cover rule (a beat's own attack) keeps its whole wind-up. It ends of its time, with
+  the fight (`BossSiege.cancel`) or with the Engine (`clear_siege`). `sg_rage_from` / `sg_rage_until` are siege
+  fields (hashed and saved with them).
 - **Markers.** `ObjectiveMarkers.SIEGE_BOULDER` points at every boulder standing while a Shockwave under the cover
-  rule winds up and while a Doom Shell comes (its cart's last 2 s and the wait after).
-- **Never a kill from full.** `SiegeRules.MAX_HIT` (400 per mille) bounds the shell, the Shockwave's cap, the Doom
-  Shell and the blast in content.
-- **The death recap.** The shell, the Doom Shell and the blast name the Engine's first `marks` attack (`shell_cause`:
+  rule winds up, and `SIEGE_CART` follows the cart while it rolls.
+- **Never a kill from full.** `SiegeRules.MAX_HIT` (400 per mille) bounds the shell and the Shockwave's cap in
+  content; the cart never hurts the hero.
+- **The death recap.** The shell names the Engine's first `marks` attack (`shell_cause`:
   the barrage, `CAUSE_SIEGE_BARRAGE`); the Shockwave keeps `CAUSE_SIEGE_SHOCKWAVE`. Damage effect ids:
-  `boss_siege_shell`, `boss_doom_shell`, `boss_cart_blast` (the Shockwave's hit has none, as before).
+  `boss_siege_shell`, `boss_cart_blast` (on the Engine; the Shockwave's hit has none, as before).
 - **Fight end.** With the hero dead or outside the room the lock running ends, every boulder crumbles, the cart
-  crumbles without a blast and a Doom Shell due goes (`BossSiege.cancel`); with the Engine gone, the same and the
+  crumbles without a blast (`BossSiege.cancel`); with the Engine gone, the same and the
   clocks (`on_boss_gone`).
 - **Events** (`STATUS_APPLY`, source the Engine; never read back): `siege_lock` (target the hero, pos = the circle,
   amount = ticks to the shell), `siege_shell` (pos, amount = the HP it cost, amount_applied = turrets destroyed),
@@ -2521,19 +2552,17 @@ No native change.
   id, amount_applied = `END_EXPIRED` 0, `END_CAP` 1, `END_SHATTERED` 2, `END_CLEARED` 3), `siege_turret_destroyed`
   (target the turret), `siege_shockwave` (a Shockwave under the cover rule; amount = the HP it cost, amount_applied =
   boulders shattered), `siege_cart` (sets off; pos, amount = its roll's ticks), `siege_cart_up` (its body arrived;
-  target the cart), `siege_cart_arrived` (amount = ticks to the Doom Shell), `siege_doom_shell` (target the hero,
-  amount = the HP it cost, amount_applied = boulders shattered, -1 in the open), `siege_cart_destroyed` (pos, amount
-  = the HP the blast cost, amount_applied = 1 when it stripped the armour), `siege_armour_stripped` (amount = its
-  ticks).
+  target the cart), `siege_cart_arrived` (the cart reached the Engine), `siege_cart_destroyed` (pos, amount
+  = the HP the blast cost the Engine, amount_applied = 1 when it stripped the armour), `siege_armour_stripped` (amount
+  = its ticks), `siege_rage` (the rage begins; amount = its ticks).
 - **Hash and save.** Hashed after a `-21` sentinel only while a boss runs a siege or a boulder stands
   (`sg_boss >= 0 or sg_b_x not empty`); every world without one hashes as before. `BossFightStore` is a snapshot state
   class, so the clocks, the lock and the boulders are saved; the restored boulders are walls again (a snapshot counts
   them among the walls added in play) and the cart is an actor like any.
 - **Reads.** `WorldReader.boss_siege()`: `boss`, `room`, `lock` ({} or `centre`, `radius`, `locked`, `left`),
   `lock_in`, `boulders` ([{id, centre, half, size, left, crumbling (its last 60 ticks)}]), `cover_rule`, `covered`,
-  `cart` ({} or `id`, `position`, `from`, `to`, `hp`, `max`, `progress` 0..1000, `left`, `state`), `doom` (ticks to
-  the Doom Shell, -1 none), `doom_in`, `cart_blast` (the cart's blast radius, m: `cart_blast_m`), `stripped` (ticks
-  left). A read after a step describes the tick about to run.
+  `cart` ({} or `id`, `position`, `from`, `to`, `hp`, `max`, `progress` 0..1000, `left`, `state`), `doom_in`, `cart_blast` (the cart's strip radius, m: `cart_blast_m`), `stripped` (ticks
+  left), `rage` (ticks of rage left, 0 none). A read after a step describes the tick about to run.
   The markers: `objectives()` (`siege_boulder`).
 ## 10s. The Foundry's forge (v0.12.0 step 10; owner brief rows FO1, FO2 and SG-FO, [`BOSS_BRIEF.md`](../roadmap/v0.12.0/BOSS_BRIEF.md))
 
@@ -2636,9 +2665,12 @@ pick and the pieces' own spots draw a stream (`ai`). No native change.
 - **The hold.** From the tick one may be cast until it ends, `BossRemembered.think` (BossAi.think, after
   `BossNemesis.think`) keeps the body's cooldown at least 1, so it starts no attack of its own; its dash between
   moves stays (the quake asks for it). `FinalPace.advance`: while a mechanic is cast or runs, or the next tick is less
-  than `calm_ticks` after one ended (`holds_window`), a window that would begin its warning on the next tick waits:
-  `fl_delay` += 1 (the window's clock subtracts `fl_delay` where it subtracted `ip_total`), so every later window moves
-  by as much. Never a mechanic during a window or its warning (a 4-minute scripted fight checks it every tick).
+  than `calm_ticks` after one ended (`holds_window`), a window whose warning would begin within the next
+  `FREEZE_CAP_TICKS + 1` ticks waits: `fl_delay` grows until it begins later than that (the window's clock subtracts
+  `fl_delay` where it subtracted `ip_total`), so every later window moves by as much. The margin is for hit-stop: a
+  frozen tick runs the clock on without this check, at most `FREEZE_CAP_TICKS` (8) of them in a row; with a one-tick
+  margin a warning crept in through them, mid-mechanic. Never a mechanic during a window or its warning (a 4-minute
+  scripted fight and 200 bot fights, `test_boss_beats.gd`, check it every tick).
 - **Time Wave** (`FallenTime`). As it begins the hero's weapon loses `time_cut` per mille (`BossSlow.apply`, owned by
   The Fallen; event `time_wave`) and `BossTime.place_orbs` places `time.orb_count` hour orbs (`BossPickups`, each
   `time.orb.amount`, radius `time.orb.radius_m`, life `time_ticks`) inside `inner_of`, `time.orb_gap_m` from the hero
@@ -2829,10 +2861,10 @@ as before.
   oldest first. A hero whose body touches one loses `strip_damage` HP (`BossAi.powered`) every `strip_step_ticks`, as
   a DoT step whose hurt invulnerability is neither needed nor given (SafeArea's STEP, a flat amount). The death recap
   names `strip_cause` (`focus_beam`, CAUSE_HIVE_FOCUS); effect `lens_glass`.
-- **The Lattice** (from `lat_phase`). Due `lat_first_ticks` (10 s) after the first tick the boss stands in a phase,
-  then `lat_every_ticks` (45 s) after each cast began. It is cast only while the boss is between attacks (MOVE: an
-  attack under way finishes first), not kneeling, not winding up or burning a Gaze, more than `calm_ticks` after the
-  Gaze's last such tick, and with `lat_min` drones alive. The cast (`lat_cast_ticks`, 2 s) draws its turn (+1 or -1)
+- **The Lattice** (from `lat_phase`). A beat of the boss's rhythm (`BossBeats`, kind `BossBeatKinds.LENS_LATTICE`;
+  `data/bosses/hive_lens.tres` `beats`: phase 2 Lattice then Gaze, phase 3 fast Gaze then Lattice, the first 3 s
+  into the phase, a 3 s calm after each, a 6 s gap after the first round). It is cast only while the boss is between
+  attacks (MOVE: an attack under way finishes first), not kneeling, and with `lat_min` drones alive. The cast (`lat_cast_ticks`, 2 s) draws its turn (+1 or -1)
   from the ai stream. At its end, with fewer than `lat_min` drones alive, no web rises (END amount 0); else the web
   stands `lat_ticks` (10 s): the drones alive, in the order of their angle round the boss (ties by id), go into
   `BossLattice.ORBIT` (11, a script row: the native kernels skip a row in that state or past it, and
@@ -2845,12 +2877,11 @@ as before.
   segment pays `strand_hit` per mille of max HP (SafeArea ONCE: armour and the dash's invulnerability apply) and no
   strand hurts it again for `strand_lock_ticks`. The death recap names `strand_cause` (`lens_flare`,
   CAUSE_HIVE_GLARE); effect `lens_strand`. A gate or the end of the fight ends the web; the drones go back to MOVE.
-- **One big mechanic at a time.** While a Lattice is cast or stands the boss starts none of `holds`
-  (`BossLens.may_use` in `BossAi._choose`, chained before the Siege Engine's; `BossLens.unless_held` on the punish and
-  the gap-closer): the Gaze, the Focus Beams, the dive and the Prism Spirals; the Petal Bloom, the Lens Flare and the
-  split stay. A Gaze starts only with no Lattice cast or standing, at least `calm_ticks` after the last one ended, and
-  when the next is not due before the Gaze's windup, its active time and `calm_ticks` have passed. So the two never
-  overlap and at least 3 s of calm separates them.
+- **One big mechanic at a time.** The shared rhythm holds: from the tick a beat is due to the end of the calm after it
+  the boss starts only Lens Flare (the light attack); while the Lattice is due, nothing (the split it needs comes
+  through `BossTide.due`). Beside it, from `strip_phase` no Focus Beam starts when the Lattice is the next beat and
+  due before the beam's windup, its active time and `strip_ticks` have passed (`BossLens.may_use` in
+  `BossAi._choose`; `BossLens.unless_held` on the punish and the gap-closer), so no burnt glass lies under the web.
 - **Fight end.** With the hero dead or outside the room (checked before and after the tick's lattice work) the web
   ends and the glass goes (`BossLens.cancel`; the feeding stays with the drones); with the boss gone everything goes
   (`on_boss_gone`, `BossFightStore.clear_lens`).
@@ -2864,7 +2895,8 @@ as before.
 - **Reads.** `WorldReader.boss_lens()`: `boss`, `drones` ([{`id`, `position`}], those that feed it), `taken`, `cut`,
   `cuts`, `resend_in` (-1 none counting), `lattice` ({} or `casting` 0..1000 or -1, `cast_left`, `running`, `left`,
   `spin`, `half_width`, `strands` ([{`from`, `to`, `a`, `b`}]: the actor ids at its ends, the boss's own at the boss),
-  `drones` (the web's, in order)), `lattice_in` (-1 not in its phase), `gazing`, `calm_left`, `glass` ([{`from`,
+  `drones` (the web's, in order)), `lattice_in` (-1 unless the Lattice is the rhythm's next beat), `gazing`,
+  `calm_left` (the rhythm's calm), `glass` ([{`from`,
   `to`, `half_width`, `left`, `progress`}]).
 
 ## 11. Scaling and threat

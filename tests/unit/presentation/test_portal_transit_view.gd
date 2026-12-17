@@ -181,3 +181,13 @@ func test_materials_are_built_once() -> void:
 	var mote := (transit.motes_out.mesh as QuadMesh).material
 	assert_same(mote, (transit.motes_in.mesh as QuadMesh).material, "one mote material")
 	assert_lte(transit.motes_out.amount, 40, "cheap bursts")
+
+
+func test_the_coloured_screen_tint_is_eighteen_percent_softer() -> void:
+	assert_eq(PortalTransitView.TINT_SCALE, 0.82)
+	var transit := PortalTransitView.new()
+	add_child_autofree(transit)
+	transit._set_tint(Color.WHITE, 0.5)
+	assert_almost_eq(transit.overlay.color.a, 0.41, 0.001, "0.5 * 0.82")
+	transit._set_overlay(Color.BLACK, 0.5)
+	assert_almost_eq(transit.overlay.color.a, 0.5, 0.001, "the black fade is not a tint")

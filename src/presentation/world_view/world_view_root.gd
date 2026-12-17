@@ -132,6 +132,8 @@ var altar: AltarStage
 var approach_view: FinalApproachView
 ## Run flow: the boss door (null without a boss room).
 var boss_door: BossDoorView
+## The doorway signposts (null on a floor with no floor layout).
+var door_runes: DoorRuneViews
 ## The timed door, its rune switches and the secret room's reveal (null on a floor without one).
 var timed_door: TimedDoorView
 ## The rune puzzle's pillars, its carved slab and its hidden room's reveal (null on a floor without one).
@@ -157,9 +159,7 @@ var collectibles: CollectibleView
 var astral: AstralSenseView
 ## The gamble shrine (v0.3.0 L19; null on a floor without one).
 var gamble_shrine: GambleShrineView
-## The shop terminal (v0.5.0 SH; null on a floor without one, or whose shop is a stall).
-var shop_terminal: ShopTerminalView
-## The shop's tent stall and its vendor (null on a floor without one: no shop, or a terminal).
+## The shop's tent stall and its vendor (null on a floor without a shop).
 var shop_stall: ShopStallView
 ## Boss challenge: the closing band, the pull's vortex, enemies dissolving on the summon.
 var challenge: BossChallengeView = _part(BossChallengeView)
@@ -292,7 +292,10 @@ var syncs := 0
 var empty_cull := EmptyDrawCull.new()
 ## The particles under the view cast no shadow (ParticleShadowOff).
 var particle_shadows := ParticleShadowOff.new()
+var _boss_views_live := false
 var _half_synced := {}
+## The sim tick of the last sync, so the hero-effects budget moves by the ticks that really passed (-1: none yet).
+var _budget_tick := -1
 ## The floor's walls for the occlusion test, indexed once (Occlusion.build_index).
 var _occlusion_index := {}
 var _occ_specs: Array = []
@@ -311,6 +314,10 @@ static func prebuild(budget_ms: float) -> bool:
 	for script: GDScript in parts:
 		if _made.has(script):
 			continue
+		if script == BossStrikeViews:
+			var deadline := from + maxi(1, roundi(budget_ms * 1000))
+			if not GroundSlamViews.warm_slots(BossStrikeViews.SLAM_SLOTS, deadline):
+				return false
 		_made[script] = script.new()
 		if (Time.get_ticks_usec() - from) / 1000.0 >= budget_ms:
 			return _made.size() == parts.size()
@@ -333,6 +340,7 @@ func idle_pool_nodes() -> int:
 	var pieces: Array[Node] = []
 	if pack_fx != null:
 		pieces.append_array(pack_fx.idle_detached())
+		pieces.append_array(pack_fx._parked_batches())
 	for pool: Node in [telegraphs, status_fx, elite_fx, fireballs]:
 		if pool != null:
 			pieces.append_array(pool.call(&"idle_pieces"))
@@ -393,10 +401,15 @@ func queue_setup(
 		q.add("shard_shapes_%d" % gems, ShardViews.warm_shapes.bind(gems))
 	q.add("shard_drops", shards.prepare)
 	q.add("effects", _setup_effects)
-	q.add("devices", _setup_devices.bind(palette))
+	q.add("effect_pools", _setup_pools)
+	for key: StringName in FireballViews.LOOKS:
+		q.add("fireball_look", fireballs.prepare_look.bind(key))
+	q.add("boss_effects", _setup_boss_effects)
+	FloorDevices.enqueue(q, self, palette)
+	q.add("devices", _setup_devices)
 	stage.queue_build(q, reader, palette, arena_half)
 	q.add("first_sync", _first_sync)
-	q.add("shader_warmup", _warm_shaders)  # v0.8.0 HR (O89; RenderSwitches.SHADER_WARMUP)
+	q.add("shader_warmup", _warm_shaders.bind(q))  # v0.8.0 HR (O89; RenderSwitches.SHADER_WARMUP)
 	q.add("pack_fx_warmup", _queue_pack_warmup.bind(q))  # v0.10.0 VX0
 
 
@@ -406,13 +419,20 @@ func _enter_tree() -> void:
 
 
 ## The floor's effect, attack and enemy shaders drawn once, tiny, behind the cover (ShaderWarmup).
-func _warm_shaders() -> void:
-	ShaderWarmup.build(self, rig.camera, actors)
+func _warm_shaders(q: ViewBuildQueue) -> void:
+	ShaderWarmup.build(
+		self,
+		rig.camera,
+		actors,
+		reader.floor_boss_kinds() if reader != null else PackedInt32Array(),
+		q
+	)
 
 
-## VFX_PACK I2: every pack effect spawned once in front of the camera behind the cover, so the shaders
-## compile before the first fight (PackFx returns them to their pools two frames later). One job an effect, so no one
-## frame carries every pipeline compile.
+## VFX_PACK I2: every pack effect not warmed yet this session spawned once in front of the camera behind the cover, so
+## its shaders compile before the first fight (PackFx returns them to their pools two frames later). After a launch
+## that read the scenes behind the menu without drawing them (PackFxSessionWarm), that is every id, on the first floor.
+## Paced jobs (ViewBuildQueue.add_next_paced): a frame draws at most a couple, and none after a slow frame.
 func _queue_pack_warmup(q: ViewBuildQueue) -> void:
 	if pack_fx == null:
 		return
@@ -421,7 +441,7 @@ func _queue_pack_warmup(q: ViewBuildQueue) -> void:
 	for id in PackPrefill.ids(pack_fx, PackPrefill.boss_floor(reader)):
 		q.add_next("pack_prefill_%s" % id, PackPrefill.fill.bind(pack_fx, id))
 	for id in pack_fx.pending_warm_ids():
-		q.add_next("pack_fx_warmup_%s" % id, pack_fx.warm.bind(id))
+		q.add_next_paced("pack_fx_warmup_%s" % id, pack_fx.warm.bind(id))
 	# The shots' and the elite beam's
 	# pools filled now, one job an id, so their first spawns of the floor instance nothing.
 	for id in FireballPack.ids():
@@ -446,6 +466,7 @@ func _setup_views(palette: Dictionary) -> void:
 	add_child(stage)
 	add_child(telegraphs)
 	telegraphs.prepare()  # Its shapes and look materials made now, not at the first windup
+	challenge.actors = actors
 	add_child(challenge)
 	add_child(actors)
 	actors.grounds.append(forge_slag)  # The hero stands on a slab's plinth, not inside it
@@ -474,6 +495,7 @@ func _setup_views(palette: Dictionary) -> void:
 	add_child(arenas)  # v0.5.5 AR
 	arenas.setup(reader)
 	add_child(damage_numbers)
+	damage_numbers.prepare()
 	add_child(horde_fx)  # v0.4.0 EN
 	add_child(variant_fx)  # v0.11.0 O13a
 	add_child(hazards)  # v0.11.0 F8
@@ -502,7 +524,7 @@ func _setup_views(palette: Dictionary) -> void:
 ## The hero's shot and form views draw their projectiles, beams, zones and rings as pack effects; the
 ## canvas also asks the pulses which bolts the pack already draws.
 func _hand_pack_to_hero_views() -> void:
-	for v: Object in [pulses, attack_forms, laser, lances, voids, runes, seekers]:  # (W3-S19: not the wisps)
+	for v: Object in [pulses, attack_forms, laser, lances, voids, runes, seekers, utility]:  # (not the wisps)
 		v.set("pack_fx", pack_fx)
 	attack_forms.pulse_hold = pulses.hold
 	pulses.forms = attack_forms
@@ -548,7 +570,6 @@ func _setup_effects() -> void:
 		layer.drawers.append(canyon_shore_fx.draw_fx)
 		# The hero's own forms draw as hero_drawers, under the hero's effect budget
 		# (HeroFxBudget); the drawers above (enemy fireballs, spikes, boss strikes, props) never are.
-		laser.vfx = layer  # The beam's element accent, the impact's sparks and light
 		layer.hero_drawers.append(laser.draw_fx)
 		bombs.vfx = layer  # The blasts' element bursts
 		layer.hero_drawers.append(bombs.draw_fx)
@@ -557,18 +578,23 @@ func _setup_effects() -> void:
 		for v: Node in [voids, scatter, runes, glaives, seekers, waves, wisps]:
 			layer.hero_drawers.append(Callable(v, &"draw_fx"))
 		seekers.vfx_on = true  # The trail motes become the element's own sprites
+
+
+func _setup_pools() -> void:
 	element_fx.forms_drawn = true  # MX3 draws the spec forms (rings, spec patches, bombs)
 	ability_fx.forms_drawn = true
 	add_child(modifier_marks)  # v0.6.0 MX4
 	add_child(blade_forms)  # v0.6.5 WN4
 	fireballs.draw_on_sync = false  # Drawn once a frame (draw_lights or _process), not in sync too
 	add_child(fireballs)  # v0.7.5 BF1
-	fireballs.prepare()  # Every look's MultiMeshes made now, not at its first shot
 	pulses.actors = actors
 	pulses.draw_on_sync = false  # each frame's _process draws the pulses
 	add_child(pulses)  # v0.8.0 GF1
 	add_child(cast_fx)
 	add_child(swing_fx)  # v0.8.0 GF3
+
+
+func _setup_boss_effects() -> void:
 	add_child(boss_shields)
 	add_child(spikes)  # v0.8.0 AV
 	add_child(signatures)  # v0.8.0 BS1
@@ -616,133 +642,8 @@ func _setup_effects() -> void:
 	add_child(stress_marks)  # v0.9.5 SM
 
 
-## The floor's portals and devices, the boss door, the shrine and the shop, the portal transit, the ink and hit feel.
-func _setup_devices(palette: Dictionary) -> void:
-	if reader.has_floor() and reader.ascension_floor():  # Its own look, the gate's place
-		ascension = AscensionPortal.new()
-		add_child(ascension)
-		ascension.setup(reader.portal_pos(), reader.portal_angle())
-		if reader.has_loop_device():  # The Loop device beside it
-			loop_device = LoopDevice.new()
-			add_child(loop_device)
-			loop_device.setup(
-				reader.loop_device_pos(), reader.loop_device_angle(), reader.loop_device_radius()
-			)
-	elif reader.has_gate():  # Not in the Playground's room (a floor without a gate)
-		gate = PortalGate.new()
-		add_child(gate)
-		gate.setup(reader.portal_pos(), reader.portal_angle())
-	if reader.deep_portal_site():  # Also where the purple runes may still earn it (sealed: unseen)
-		deep_gate = PortalGate.new()
-		deep_gate.name = "DeepGate"
-		add_child(deep_gate)
-		deep_gate.setup(reader.deep_portal_pos(), reader.deep_portal_angle())
-		deep_gate.set_deep()
-	if reader.has_boss_room():
-		boss_door = BossDoorView.new()
-		add_child(boss_door)
-		boss_door.setup(
-			reader.boss_door_center(),
-			reader.boss_door_angle(),
-			reader.boss_door_width(),
-			reader.boss_door_half_thickness(),
-			palette["cover"],
-			stage.prop_style  # The biome's own door
-		)
-	if reader.has_timed_door():  # v0.9.0 TD
-		timed_door = TimedDoorView.new()
-		add_child(timed_door)
-		timed_door.setup(reader, stage, palette["cover"])
-	if reader.has_rune_puzzle():  # v0.9.0 RA
-		rune_view = RuneAlignmentView.new()
-		add_child(rune_view)
-		rune_view.setup(reader, stage, palette["cover"])
-	if reader.has_purple_runes():  # v0.9.0 DP
-		purple = PurpleRuneView.new()
-		purple.biome = stage.prop_style  # The biome's look
-		add_child(purple)
-		purple.setup(reader, palette["cover"])
-	if reader.has_lockdowns() or reader.overrun()["active"]:  # The Overrun's bars too
-		lockdowns = LockdownView.new()
-		add_child(lockdowns)
-		lockdowns.setup(reader, stage.prop_style)
-	if reader.has_shrines():  # v0.9.0 SH, HF
-		shrines = ShrinesView.new()
-		shrines.biome = stage.prop_style  # v0.9.0 BV
-		add_child(shrines)
-		shrines.setup(reader, palette["cover"])
-	if reader.has_cracked_wall() or reader.breakable_count() > 0:  # v0.9.0 DX
-		breakables = BreakablesView.new()
-		add_child(breakables)
-		breakables.setup(reader, stage, palette["cover"])
-	if reader.heart_room():  # After the cracked wall (its view draws the wall)
-		heart_room = HeartRoomView.new()
-		heart_room.pack_fx = pack_fx
-		add_child(heart_room)
-		heart_room.setup(reader, heart_lines)
-	relic_pulse = RelicPulseView.new()  # A held relic saves the hero on any floor
-	relic_pulse.pack_fx = pack_fx
-	add_child(relic_pulse)
-	relic_pulse.setup(reader)
-	if not reader.secret_doors().is_empty():  # Hidden rune markings
-		markings = RuneMarkingsView.new()
-		markings.biome = stage.prop_style  # v0.9.0 BV
-		add_child(markings)
-		markings.setup(reader)
-	if reader.has_collectibles():  # The pickups, as their sources give them
-		collectibles = CollectibleView.new()
-		add_child(collectibles)
-		collectibles.setup(reader, CollectibleBook.colors())
-	if reader.affinity_sense_m() > 0.0 and not reader.secret_spots().is_empty():  # A4 Astral
-		astral = AstralSenseView.new()
-		add_child(astral)
-		astral.setup(reader, markings.spots if markings != null else PackedVector2Array())
-	if reader.has_gamble():
-		gamble_shrine = GambleShrineView.new()
-		gamble_shrine.kit_model = stage.mood != null  # v0.6.0 Step SR: the owner's shrine with the new look
-		gamble_shrine.biome = stage.prop_style  # v0.9.0 BV
-		add_child(gamble_shrine)
-		gamble_shrine.setup(reader.gamble_pos())
-		if attack_forms.vfx != null:  # Its smoke and gold ring ride the effects layer
-			attack_forms.vfx.drawers.append(Callable(gamble_shrine, &"draw_fx"))
-	if reader.shop_stall():  # The biome's tent stall and vendor
-		shop_stall = ShopStallView.new()
-		add_child(shop_stall)
-		shop_stall.setup(reader, stage.prop_style)
-	elif reader.has_shop():
-		shop_terminal = ShopTerminalView.new()
-		add_child(shop_terminal)
-		shop_terminal.setup(reader.shop_pos(), reader.shop_angle())
-	# Every run floor (not the final arena or the Playground) has an arrival. v0.9.0 SA/PT (owner Q16: "only
-	# floor 1 the rest of the floor spawn the same portal that you take at the end of the floor"): floor 1 of a run
-	# lands on the altar; a later floor's hero steps out of the portal taken (the Deep gate's violet on a Deep floor).
-	var arrival_gate: PortalGate = null
-	if reader.arrival_altar():  # Floor 1 of a run lands on the altar
-		altar = AltarStage.new(AltarStage.arrival())
-		add_child(altar)
-		altar.setup(reader.floor_start_pos())
-		actors.grounds.append(altar)  # The hero stands on it, not half inside it
-	elif reader.floor_receiver():
-		arrival_gate = PortalGate.new()
-		arrival_gate.name = "ArrivalGate"
-		if reader.floor_is_deep():
-			arrival_gate.set_deep()
-		arrival_gate.set_arrival()
-		add_child(arrival_gate)
-	add_child(transit)
-	transit.setup(actors, gate)
-	transit.receiver = receiver
-	transit.arrival_gate = arrival_gate
-	transit.altar = altar
-	transit.rig = rig
-	transit.deep_gate = deep_gate
-	transit.ascension = ascension  # v0.7.5 AP
-	transit.loop_device = loop_device  # v0.8.0 P2
-	if reader.final_approach():  # v0.9.0 FA
-		approach_view = FinalApproachView.new()
-		add_child(approach_view)
-		approach_view.setup(reader, rig)
-		actors.grounds.append(approach_view.altar)  # As floor 1's altar
+## The floor's devices (FloorDevices), then the ink and hit feel.
+func _setup_devices() -> void:
 	rig.camera.add_child(ink)
 	ink.position = Vector3(0, 0, -1)
 	hit_feel = HitFeel.new(actors, rig)
@@ -843,8 +744,12 @@ func sync() -> void:
 	_sync_view(&"elite_fx", elite_fx)  # v0.9.0 EL
 	if elite_fx.take_thud():  # The Breaker's slam near the hero (none with reduced motion)
 		rig.thud(EliteViews.THUD)
-	# The hostile threats on screen dim the hero's effects (HeroFxBudget), once a tick
-	attack_forms.budget.settle(HeroFxBudget.threats_of(telegraphs.threats, reader, cull))
+	# The hostile threats on screen dim the hero's effects (HeroFxBudget) by the ticks since the last sync: a sync runs
+	# once per rendered frame, so at 30 fps one sync covers two ticks and must move the opacity twice as far
+	var now := reader.tick()
+	var dt := HeroFxBudget.seconds_since(_budget_tick, now)
+	_budget_tick = now
+	attack_forms.budget.settle(HeroFxBudget.threats_of(telegraphs.threats, reader, cull), dt)
 	_sync_view(&"attack_forms", attack_forms)  # v0.6.0 MX3
 	_sync_view(&"laser", laser)  # v0.9.0 LZ
 	_sync_view(&"bombs", bombs)  # v0.9.0 BM
@@ -863,30 +768,35 @@ func sync() -> void:
 	_sync_view(&"boss_shields", boss_shields)
 	_sync_view(&"spikes", spikes)  # v0.8.0 AV
 	_sync_view(&"signatures", signatures)  # v0.8.0 BS1
-	_sync_view(&"great_javelin", great_javelin)  # v0.11.0 F9
-	_sync_view(&"tides", tides)  # v0.9.0 NB1
-	_sync_view(&"tide_waves", tide_waves)  # v0.9.5 BH4
-	_sync_view(&"tide_dance", tide_dance)
-	_sync_view(&"maelstrom", maelstrom)
-	_sync_view(&"fallen_remembered", fallen_remembered)
-	_sync_view(&"twins", twins)  # v0.9.0 NB2
-	_sync_view(&"warden_wards", warden_wards)
-	_sync_view(&"warden_blades", warden_blades)
-	_sync_view(&"charge_bursts", charge_bursts)
-	_sync_view(&"siege_field", siege_field)
-	_sync_view(&"siege_cart", siege_cart)
-	_sync_view(&"boss_vulnerable", boss_vulnerable)
-	_sync_view(&"forge_plate", forge_plate)
-	_sync_view(&"forge_slag", forge_slag)
-	_sync_view(&"forge_hero", forge_hero)
-	_sync_view(&"war_banner", war_banner)
-	_sync_view(&"duel_cage", duel_cage)
-	_sync_view(&"lens_feed", lens_feed)
-	_sync_view(&"lens_lattice", lens_lattice)
-	_sync_view(&"judges", judges)  # v0.9.0 NB3
-	_sync_view(&"judge_time", judge_time)
-	_sync_view(&"judge_rewind", judge_rewind)
-	_sync_view(&"shades", shades)  # v0.9.0 NB4
+	# Prime once, then wait for the first boss. Stay awake through despawn
+	# so delayed hits, hazards, fades and final-arena echoes can finish.
+	if not _boss_views_live:
+		_boss_views_live = reader.final_fight() or reader.any_boss()
+	if syncs == 1 or _boss_views_live:
+		_sync_view(&"great_javelin", great_javelin)  # v0.11.0 F9
+		_sync_view(&"tides", tides)  # v0.9.0 NB1
+		_sync_view(&"tide_waves", tide_waves)  # v0.9.5 BH4
+		_sync_view(&"tide_dance", tide_dance)
+		_sync_view(&"maelstrom", maelstrom)
+		_sync_view(&"fallen_remembered", fallen_remembered)
+		_sync_view(&"twins", twins)  # v0.9.0 NB2
+		_sync_view(&"warden_wards", warden_wards)
+		_sync_view(&"warden_blades", warden_blades)
+		_sync_view(&"charge_bursts", charge_bursts)
+		_sync_view(&"siege_field", siege_field)
+		_sync_view(&"siege_cart", siege_cart)
+		_sync_view(&"boss_vulnerable", boss_vulnerable)
+		_sync_view(&"forge_plate", forge_plate)
+		_sync_view(&"forge_slag", forge_slag)
+		_sync_view(&"forge_hero", forge_hero)
+		_sync_view(&"war_banner", war_banner)
+		_sync_view(&"duel_cage", duel_cage)
+		_sync_view(&"lens_feed", lens_feed)
+		_sync_view(&"lens_lattice", lens_lattice)
+		_sync_view(&"judges", judges)  # v0.9.0 NB3
+		_sync_view(&"judge_time", judge_time)
+		_sync_view(&"judge_rewind", judge_rewind)
+		_sync_view(&"shades", shades)  # v0.9.0 NB4
 
 	_sync_view(&"strikes", strikes)  # v0.8.0 AV part 2
 	_sync_view(&"final_views", final_views)  # v0.8.0 FB1
@@ -931,8 +841,6 @@ func sync() -> void:
 			rig.thud(DOOR_LAND_THUD)
 	if gamble_shrine != null:
 		gamble_shrine.sync(reader)
-	if shop_terminal != null:
-		shop_terminal.sync(reader)
 	if shop_stall != null:
 		shop_stall.sync(reader)
 	# Each gate closes when the other one is taken. nothing stands before the boss
@@ -956,8 +864,10 @@ func sync() -> void:
 	if occlusion_enabled:
 		var focus: Array[Vector2] = []
 		var hero := reader.player_pos()
-		for i in reader.actor_count():
-			var p := reader.actor_pos(i)
+		var xs := reader.actor_pos_x_column()
+		var ys := reader.actor_pos_y_column()
+		for i in xs.size():
+			var p := Vector2(xs[i], ys[i])
 			if i == 0 or (p - hero).length() <= OCCLUSION_RADIUS_M:
 				focus.append(p)
 				if focus.size() > OCCLUSION_FOCUS_MAX:

@@ -2,13 +2,13 @@ class_name MinimapView
 extends Control
 ## One picture of the minimap (PLAN v0.3.0 MM), drawn in a single _draw() and redrawn only when the map changes or
 ## the player moves a pixel or turns: no nodes per room. The corner map is a window that scrolls with you at a fixed
-## scale; the full map fits the whole floor in the middle of the screen, with a legend. Both turn with the iso camera
+## scale; the full map fits the whole floor in the middle of the screen. Both turn with the iso camera
 ## (up on the map is up on screen). Reads WorldReader and a MinimapState; writes neither.
 ## DRAW_GROWTH: ~470 drawn objects per room found, 85-88 % of a late floor's frame: the rooms, doors,
-## icons (and the full map's backdrop, panel and legend) are drawn once into a texture, a SubViewport rendered once
+## icons are drawn once into a texture, a SubViewport rendered once
 ## (UPDATE_ONCE) each time MinimapState.revision, the view's size, its screen scale or the language changes. Each
 ## frame draws that texture (one object; the corner moves it under the hero, snapped to whole screen pixels,
-## without drawing it again) and, live, the hero's arrow; the corner's frame is its own Control (CornerTicks). The
+## without drawing it again) and, live, the hero's arrow; the corner has no frame or panel. The
 ## texture is rendered at the screen's own pixel density, so it is never scaled; it holds premultiplied colour and is
 ## drawn with a premultiplied-alpha blend, which composites as the shapes drawn straight on the screen did.
 ## A floor too big for a texture falls back to the direct draw.
@@ -16,30 +16,32 @@ extends Control
 const C45 := 0.70710678118654752
 ## Door sides: direction from room .x to room .y for door angles 0, 1024, 2048, 3072.
 const SIDES: Array[Vector2] = [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]
-## Legend rows: [icon, locale key].
-const LEGEND: Array = [
-	[&"player", "MAP_LEGEND_YOU"],
-	[&"room", "MAP_LEGEND_ROOM"],
-	[&"unexplored", "MAP_LEGEND_UNEXPLORED"],
-	[&"altar", "MAP_LEGEND_ALTAR"],
-	[&"chest", "MAP_LEGEND_CHEST"],
-	[&"boss", "MAP_LEGEND_BOSS"],
-	[&"portal", "MAP_LEGEND_PORTAL"],
-	[&"portal_deep", "MAP_LEGEND_PORTAL_DEEP"],
-	[&"shrine", "MAP_LEGEND_SHRINE"],
-	[&"event", "MAP_LEGEND_EVENT"],
-	[&"overrun", "MAP_LEGEND_OVERRUN"],  # v0.4.0 AB
-	[&"arena", "MAP_LEGEND_ARENA"],  # v0.5.5 AR
-	[&"shop", "MAP_LEGEND_SHOP"],
-]
-## A4 Astral's secret mark (the void violet) and its legend row, shown only with Astral.
+## A4 Astral's secret mark (the void violet), shown only with Astral.
 const SECRET := Color("#A982FF")
-const LEGEND_SECRET: Array = [&"secret", "MAP_LEGEND_SECRET"]
 ## W3-V3: the corner layer's margin around the floor's rooms (px at the corner's scale): the stubs (34 px at most),
 ## their heads, the glow and the icons' halos all fit inside it.
 const LAYER_MARGIN := 48.0
 ## W3-V3: the largest texture side the layer uses; a bigger floor draws directly, as before.
 const LAYER_MAX_PX := 8192
+## How far past the boss door the skull stands (m).
+const BOSS_SKULL_M := 6.0
+
+## The corner image's edge fade: the distance of each pixel to the view's nearest edge, over EDGE_FADE.
+const EDGE_SHADER := """
+shader_type canvas_item;
+render_mode blend_premul_alpha;
+uniform vec2 image_pos = vec2(0.0);
+uniform vec2 view_size = vec2(380.0);
+uniform float fade = 24.0;
+varying vec2 view_xy;
+void vertex() {
+	view_xy = VERTEX + image_pos;
+}
+void fragment() {
+	vec2 d = min(view_xy, view_size - view_xy);
+	COLOR *= smoothstep(0.0, 1.0, clamp(min(d.x, d.y) / fade, 0.0, 1.0));
+}
+"""
 
 ## True for the full map.
 var full := false
@@ -75,27 +77,6 @@ var _layer_frame := Rect2()
 var _layer_px := 1.0
 ## The sub-pixel phase (screen px) the layer was rendered at.
 var _layer_sub := Vector2.ZERO
-var _locale_gen := 0
-
-
-## The corner window's frame (the ticks, the diamonds, the star), drawn by its own Control over the corner view, with
-## the same rect and the same clip: it never moves while the map under it scrolls, so the HUD keeps it in a texture
-## (HudStill) and redraws only the map.
-class CornerTicks:
-	extends Control
-
-	func _init(view: MinimapView) -> void:
-		name = "MinimapTicks"
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			set_anchor(side, view.get_anchor(side))
-			set_offset(side, view.get_offset(side))
-		custom_minimum_size = view.custom_minimum_size
-		clip_contents = view.clip_contents
-		visible = false
-
-	func _draw() -> void:
-		MinimapView.draw_astral_ticks(self, MinimapStyle.TICK_ARM)
 
 
 ## W3-V3: the Node2D inside the layer's SubViewport; its draw is the view's static part.
@@ -135,6 +116,7 @@ func _init(p_full: bool = false) -> void:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		visible = false
 	else:
+		_image.material = _edge_material()
 		clip_contents = true
 		set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		custom_minimum_size = MinimapStyle.CORNER_SIZE
@@ -199,17 +181,12 @@ func _screen_xf() -> Transform2D:
 	return get_viewport().get_final_transform() * get_global_transform_with_canvas()
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED:
-		_locale_gen += 1  # the full map's legend is in the layer
-
-
 ## W3-V3: renders the layer again when what it shows changed. True when it did.
 func _sync_layer() -> bool:
 	if not reader.has_floor():
 		return false
 	var s := absf(_screen_xf().get_scale().x)
-	var key := "%d|%s|%s|%d" % [state.revision, size, s, _locale_gen]
+	var key := "%d|%s|%s" % [state.revision, size, s]
 	if key == _layer_key:
 		return false
 	_layer_key = key
@@ -242,8 +219,6 @@ func _sync_layer() -> bool:
 	_layer_vp.canvas_transform = Transform2D(
 		0.0, Vector2(s, s), 0.0, _layer_sub - frame.position * s
 	)
-	if "oversampling_override" in _layer_vp:  # the legend's text rasterised at the screen's density
-		_layer_vp.set(&"oversampling_override", s)
 	_layer.queue_redraw()
 	_layer_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return true
@@ -271,6 +246,17 @@ func _draw_image() -> void:
 	)
 
 
+## The corner's image material: the same premultiplied blend, faded to nothing over the view's outer EDGE_FADE pixels
+## (image_pos places the image in the view, so the fade follows the view's edge as the map scrolls under it).
+func _edge_material() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = EDGE_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter(&"fade", MinimapStyle.EDGE_FADE)
+	return m
+
+
 ## Puts the image where the texture's top-left lands on a whole screen pixel this frame.
 func _place_image() -> void:
 	if not _cached or reader == null or not reader.has_floor():
@@ -280,6 +266,10 @@ func _place_image() -> void:
 	var at := xf.affine_inverse() * (_layer_screen_at() - _layer_sub).round()
 	if _image.position != at:
 		_image.position = at
+	var sm := _image.material as ShaderMaterial
+	if sm != null:
+		sm.set_shader_parameter(&"image_pos", _image.position)
+		sm.set_shader_parameter(&"view_size", size)
 
 
 ## W3-V3: the static part, drawn into the layer `ci` (MapLayer._draw): in the corner, at the corner's scale with the
@@ -290,12 +280,10 @@ func draw_layer(ci: CanvasItem) -> void:
 	_layer_draws += 1
 	_ci = ci
 	if full:
-		var map_rect := _place()
-		_draw_full_panel(map_rect)
+		_place()
 		_draw_rooms()
 		_draw_doors()
 		_draw_icons()
-		_draw_legend(Vector2(map_rect.end.x + 40, map_rect.position.y))
 	else:
 		_scale = MinimapStyle.CORNER_PX_PER_M
 		_centre = Vector2.ZERO
@@ -327,18 +315,14 @@ func _draw() -> void:
 	_draws += 1
 	if reader == null or state == null or not reader.has_floor():
 		return
-	var map_rect := _place()
+	_place()
 	if not _cached:  # W3-V3: else the layer (drawn behind this view by _image) holds all of this
-		if full:
-			_draw_full_panel(map_rect)
-		elif draws_backdrop():
+		if draws_backdrop():
 			draw_style_box(_panel(), Rect2(Vector2.ZERO, size))
 		_draw_rooms()
 		_draw_doors()
 		_draw_icons()
 	_draw_player()
-	if full and not _cached:
-		_draw_legend(Vector2(map_rect.end.x + 40, map_rect.position.y))
 
 
 func _panel() -> StyleBoxFlat:
@@ -350,56 +334,9 @@ func _panel() -> StyleBoxFlat:
 	return panel
 
 
-## The full map's dimmed backdrop and its panel around the floor and the legend.
-func _draw_full_panel(map_rect: Rect2) -> void:
-	_ci.draw_rect(Rect2(Vector2.ZERO, size), MinimapStyle.BACKDROP)
-	var whole := map_rect.grow(24)
-	whole.size.x += MinimapStyle.LEGEND_WIDTH
-	_ci.draw_style_box(_panel(), whole)
-
-
-## True when this view draws a dark panel behind the map: the full map only (the corner map floats).
+## True when this view draws a dark panel behind the map: neither does (the full map floats, only larger).
 func draws_backdrop() -> bool:
-	return full or MinimapStyle.CORNER_PANEL
-
-
-## Small L-ticks at the corner map's corners, over a dark halo, so its window reads without a
-## panel.
-## The corner window in Astral, on `ci` (CornerTicks, the corner's size): at each corner a 1 px silver L over a dark
-## halo, a fainter inner L 4 px in, and a small diamond on the corner; a four-point star under the window's foot and a
-## diamond over its head.
-static func draw_astral_ticks(ci: Control, arm: float) -> void:
-	var w := roundf(ci.size.x)
-	var h := roundf(ci.size.y)
-	var halo := Color(MinimapStyle.SHADOW, 0.6)
-	for c: Array in [
-		[0.0, 0.0, 1.0, 1.0],
-		[w - 1.0, 0.0, -1.0, 1.0],
-		[w - 1.0, h - 1.0, -1.0, -1.0],
-		[0.0, h - 1.0, 1.0, -1.0]
-	]:
-		var x: float = c[0]
-		var y: float = c[1]
-		var sx: float = c[2]
-		var sy: float = c[3]
-		for k: Array in [
-			[0.0, MinimapStyle.TICK, arm], [4.0, Color(MinimapStyle.TICK, 0.3), arm * 0.5]
-		]:
-			var d: float = k[0]
-			var col: Color = k[1]
-			var a: float = k[2]
-			var px := x + sx * d
-			var py := y + sy * d
-			if d == 0.0:
-				ci.draw_rect(Rect2(minf(px, px + sx * a) - 1.0, py - 1.0, a + 2.0, 3.0), halo)
-				ci.draw_rect(Rect2(px - 1.0, minf(py, py + sy * a) - 1.0, 3.0, a + 2.0), halo)
-			AstralChrome.hline(ci, px, px + sx * a, py, col)
-			AstralChrome.vline(ci, px, py, py + sy * a, col)
-		AstralChrome.dia(ci, Vector2(x + 0.5, y + 0.5), 3.0, MinimapStyle.TICK, HudStyle.A_INK)
-	AstralChrome.star4(ci, Vector2(roundf(w * 0.5) + 0.5, h + 8.5), 6.0, MinimapStyle.TICK, 0.18)
-	AstralChrome.dia(
-		ci, Vector2(roundf(w * 0.5) + 0.5, -5.5), 2.5, MinimapStyle.TICK, HudStyle.A_INK
-	)
+	return MinimapStyle.CORNER_PANEL
 
 
 ## Sets the centre, scale and origin; returns the rect the floor is drawn in.
@@ -409,7 +346,7 @@ func _place() -> Rect2:
 		_centre = reader.player_pos()
 		_origin = size * 0.5
 		return Rect2(Vector2.ZERO, size)
-	# The whole floor (every room, known or not, so the scale never jumps) fits the screen's share, legend beside.
+	# The whole floor (every room, known or not, so the scale never jumps) fits the screen's share, centred.
 	var lo := Vector2.INF
 	var hi := -Vector2.INF
 	for r in reader.floor_room_count():
@@ -419,11 +356,11 @@ func _place() -> Rect2:
 			var t := _turn(c)
 			lo = lo.min(t)
 			hi = hi.max(t)
-	var avail := size * MinimapStyle.FULL_SHARE - Vector2(MinimapStyle.LEGEND_WIDTH, 0)
+	var avail := size * MinimapStyle.FULL_SHARE
 	var extent := (hi - lo).max(Vector2.ONE)
 	_scale = minf(avail.x / extent.x, avail.y / extent.y)
 	var drawn := extent * _scale
-	var top_left := (size - drawn - Vector2(MinimapStyle.LEGEND_WIDTH, 0)) * 0.5
+	var top_left := (size - drawn) * 0.5
 	_centre = Vector2.ZERO
 	_origin = top_left - lo * _scale
 	return Rect2(top_left, drawn)
@@ -446,15 +383,9 @@ func _draw_rooms() -> void:
 	for r in reader.floor_room_count():
 		if not state.is_discovered(r) or r == state.current:
 			continue
-		if not draws_backdrop():
-			_ci.draw_colored_polygon(_poly(reader.floor_room(r)), MinimapStyle.ROOM_WASH)
 		_ci.draw_colored_polygon(_poly(reader.floor_room(r)), MinimapStyle.ROOM_FILL)
 		_outline(r, MinimapStyle.ROOM_EDGE, MinimapStyle.LINE)
 	if state.is_discovered(state.current):
-		if not draws_backdrop():
-			_ci.draw_colored_polygon(
-				_poly(reader.floor_room(state.current)), MinimapStyle.ROOM_WASH
-			)
 		_ci.draw_colored_polygon(_poly(reader.floor_room(state.current)), MinimapStyle.CURRENT_FILL)
 		_outline(state.current, MinimapStyle.CURRENT_EDGE, 2.0)
 
@@ -592,7 +523,10 @@ func _draw_icons() -> void:
 	for e in reader.event_count():  # Event pedestals in rooms you have seen
 		if state.is_discovered(reader.event_room(e)):
 			var spent := reader.event_state(e) == WorldReader.EVENT_DONE
-			draw_icon(&"event_spent" if spent else &"event", to_map(reader.event_pos(e)), k)
+			var kind := &"curse" if e == reader.event_curse_altar() else &"event"
+			if spent and kind == &"event":
+				kind = &"event_spent"
+			draw_icon(kind, to_map(reader.event_pos(e)), k)
 	var over := reader.overrun()  # The Overrun room, once seen (dim once cleared)
 	if over["active"] and state.is_discovered(over["room"]):
 		draw_icon(&"overrun_cleared" if over["cleared"] else &"overrun", to_map(over["center"]), k)
@@ -606,6 +540,7 @@ func _draw_icons() -> void:
 					to_map(reader.floor_room(room).get_center()),
 					k
 				)
+	_draw_boss_skull(k)
 	if reader.has_shop() and state.is_discovered(reader.shop_room()):
 		draw_icon(&"shop", to_map(reader.shop_pos()), k)  # The shop terminal
 	if state.is_discovered(reader.floor_portal_room()):
@@ -626,6 +561,18 @@ func _draw_icons() -> void:
 			if state.is_discovered(room) and not bool(s["found"]):
 				var at := to_map(reader.floor_room(room).get_center()) + Vector2(9, -9) * k
 				draw_icon(&"secret", at, k)
+
+
+## The boss skull, just past the boss door once the door is known.
+func _draw_boss_skull(k: float) -> void:
+	var bd := reader.floor_boss_door()
+	if bd < 0 or not state.door_known(reader, bd):
+		return
+	var d := reader.floor_door_rooms(bd)
+	var far := d.y if state.is_discovered(d.x) else d.x
+	var c := reader.floor_door_rect(bd).get_center()
+	var into := (reader.floor_room(far).get_center() - c).normalized()
+	draw_icon(&"boss", to_map(c + into * BOSS_SKULL_M), k)
 
 
 ## The arrow's direction in the sim plane. W3-S8 (owner): it follows where the player walks, not only the aim;
@@ -665,93 +612,13 @@ func _draw_player_arrow(p: Vector2, dir: Vector2, k: float) -> void:
 	_ci.draw_colored_polygon(tri, MinimapStyle.PLAYER)
 
 
-## One legend or map icon at p, `k` times the corner size.
+## One map icon at p, `k` times the corner size.
 func draw_icon(kind: StringName, p: Vector2, k: float = 1.0) -> void:
 	var s := MinimapStyle.ICON * k
+	if MapIcons.has(kind):
+		MapIcons.draw(_ci, kind, p, s)
+		return
 	match kind:
-		&"player":
-			_draw_player_arrow(p, Vector2(0, -1), k)
-		&"room":
-			var r := Rect2(p - Vector2(s * 1.6, s), Vector2(s * 3.2, s * 2))
-			_ci.draw_rect(r, MinimapStyle.ROOM_FILL)
-			_ci.draw_rect(r, MinimapStyle.ROOM_EDGE, false, MinimapStyle.LINE)
-		&"unexplored":
-			_arrow(p - Vector2(s * 1.6, 0), p + Vector2(s * 0.8, 0), MinimapStyle.UNEXPLORED, s)
-		&"altar":
-			var dia := PackedVector2Array(
-				[p + Vector2(0, -s), p + Vector2(s, 0), p + Vector2(0, s), p + Vector2(-s, 0)]
-			)
-			_ci.draw_circle(p, s * 1.5, Color(MinimapStyle.ALTAR, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_colored_polygon(dia, MinimapStyle.ALTAR)
-		&"chest":
-			_ci.draw_circle(p, s * 1.5, Color(MinimapStyle.CHEST, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_rect(
-				Rect2(p - Vector2(s, s * 0.75), Vector2(s * 2, s * 1.5)), MinimapStyle.CHEST
-			)
-		&"chest_poor":
-			_ci.draw_rect(
-				Rect2(p - Vector2(s, s * 0.75), Vector2(s * 2, s * 1.5)),
-				MinimapStyle.CHEST_POOR,
-				false,
-				1.5
-			)
-		&"boss":
-			MinimapStyle.glow_line(
-				_ci, p - Vector2(s * 1.6, 0), p + Vector2(s * 1.6, 0), MinimapStyle.BOSS, 3.0
-			)
-		&"portal":
-			_ci.draw_circle(p, s * 1.9, Color(MinimapStyle.PORTAL_OPEN, 0.25))
-			_ci.draw_arc(p, s * 1.1, 0.0, TAU, 20, MinimapStyle.PORTAL_OPEN, 2.0, true)
-			_ci.draw_circle(p, s * 0.55, MinimapStyle.PORTAL_OPEN)
-		&"shrine":
-			var tri := PackedVector2Array(
-				[p + Vector2(0, -s * 1.2), p + Vector2(s, s * 0.8), p + Vector2(-s, s * 0.8)]
-			)
-			_ci.draw_circle(p, s * 1.5, Color(MinimapStyle.SHRINE, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_colored_polygon(tri, MinimapStyle.SHRINE)
-		&"portal_deep":
-			_ci.draw_circle(p, s * 1.9, Color(MinimapStyle.PORTAL_DEEP, 0.25))
-			_ci.draw_arc(p, s * 1.1, 0.0, TAU, 20, MinimapStyle.PORTAL_DEEP_RIM, 2.0, true)
-			_ci.draw_circle(p, s * 0.55, MinimapStyle.PORTAL_DEEP)
-		&"event", &"event_spent":
-			var hexa := PackedVector2Array()
-			for j in 6:
-				hexa.append(p + Vector2(cos(TAU * j / 6.0), sin(TAU * j / 6.0)) * s * 1.1)
-			var col := MinimapStyle.EVENT if kind == &"event" else Color(MinimapStyle.EVENT, 0.35)
-			if kind == &"event":
-				_ci.draw_circle(p, s * 1.6, Color(MinimapStyle.EVENT, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_colored_polygon(hexa, col)
-			_ci.draw_circle(p, s * 0.35, Color(0.05, 0.05, 0.08, 0.9))
-		&"overrun", &"overrun_cleared":  # A red crossed-swords mark in a square
-			var col := MinimapStyle.OVERRUN if kind == &"overrun" else MinimapStyle.PORTAL_SEALED
-			if kind == &"overrun":
-				_ci.draw_circle(p, s * 1.6, Color(col, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_rect(Rect2(p - Vector2(s, s), Vector2(s * 2, s * 2)), col, false, 2.0)
-			_ci.draw_line(p - Vector2(s, s) * 0.7, p + Vector2(s, s) * 0.7, col, 2.0)
-			_ci.draw_line(p + Vector2(-s, s) * 0.7, p + Vector2(s, -s) * 0.7, col, 2.0)
-		&"arena", &"arena_cleared":  # An amber square with a bar across its doors' line
-			var col := MinimapStyle.ARENA if kind == &"arena" else MinimapStyle.PORTAL_SEALED
-			if kind == &"arena":
-				_ci.draw_circle(p, s * 1.6, Color(col, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_rect(Rect2(p - Vector2(s, s), Vector2(s * 2, s * 2)), col, false, 2.0)
-			_ci.draw_rect(Rect2(p - Vector2(s * 0.45, s * 0.45), Vector2(s * 0.9, s * 0.9)), col)
-		&"shop":  # A storefront (a box under a roof), in the shards' violet
-			var house := PackedVector2Array(
-				[
-					p + Vector2(0, -s * 1.3),
-					p + Vector2(s * 1.1, -s * 0.3),
-					p + Vector2(s * 0.9, s * 0.9),
-					p + Vector2(-s * 0.9, s * 0.9),
-					p + Vector2(-s * 1.1, -s * 0.3)
-				]
-			)
-			_ci.draw_circle(p, s * 1.6, Color(MinimapStyle.SHOP, MinimapStyle.GLOW_ALPHA))
-			_ci.draw_colored_polygon(house, MinimapStyle.SHOP)
-			_ci.draw_rect(
-				Rect2(p + Vector2(-s * 0.3, s * 0.1), Vector2(s * 0.6, s * 0.8)), MinimapStyle.PANEL
-			)
-		&"portal_sealed":
-			_ci.draw_arc(p, s * 1.1, 0.0, TAU, 20, MinimapStyle.PORTAL_SEALED, 1.5, true)
 		&"secret":  # A4 Astral's mark, a violet four-point star in a glow
 			var star := PackedVector2Array()
 			for j in 8:
@@ -759,41 +626,3 @@ func draw_icon(kind: StringName, p: Vector2, k: float = 1.0) -> void:
 				star.append(p + Vector2(cos(TAU * j / 8.0), sin(TAU * j / 8.0)) * rr)
 			_ci.draw_circle(p, s * 1.7, Color(SECRET, MinimapStyle.GLOW_ALPHA))
 			_ci.draw_colored_polygon(star, SECRET)
-
-
-func _draw_legend(at: Vector2) -> void:
-	var font := get_theme_default_font()
-	_ci.draw_string(
-		font,
-		at + Vector2(0, MinimapStyle.TITLE_SIZE),
-		tr("MAP_TITLE"),
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		MinimapStyle.TITLE_SIZE,
-		MinimapStyle.TEXT
-	)
-	var y := at.y + MinimapStyle.TITLE_SIZE + 30
-	var rows := LEGEND.duplicate()
-	if reader.affinity_maps_secrets():
-		rows.append(LEGEND_SECRET)
-	for row: Array in rows:
-		draw_icon(row[0], Vector2(at.x + 16, y), 1.4)
-		_ci.draw_string(
-			font,
-			Vector2(at.x + 44, y + MinimapStyle.FONT_SIZE * 0.35),
-			tr(row[1]),
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			MinimapStyle.FONT_SIZE,
-			MinimapStyle.TEXT_DIM
-		)
-		y += 38
-	_ci.draw_string(
-		font,
-		Vector2(at.x, y + 18),
-		tr("MAP_ROOMS") % [state.discovered_count(), reader.floor_room_count()],
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		MinimapStyle.FONT_SIZE,
-		MinimapStyle.TEXT
-	)

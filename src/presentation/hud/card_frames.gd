@@ -46,7 +46,6 @@ const TINT := {
 ## Every card in the game → its family. Mods (items), stat cards, abilities.
 const FAMILY_OF := {
 	# Mods
-	&"bulwark": &"damage",
 	&"cold_snap": &"projectile",
 	&"executioner": &"damage",
 	&"frost_core": &"projectile",
@@ -111,7 +110,6 @@ const FAMILY_OF := {
 	&"riposte_chain": &"damage",
 	# The remnant cards and the two mutations (Dodge Imprint and Fracture Bank keep theirs)
 	&"gun_threadline": &"projectile",
-	&"shared_faultline": &"area",
 	&"shared_stress_mark": &"damage",
 	# Stat cards
 	&"area": &"area",

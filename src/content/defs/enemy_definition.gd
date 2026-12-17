@@ -250,6 +250,7 @@ func _check_horde(issues: Array[ValidationIssue]) -> void:
 		"stagger_seconds",
 		"wake_m",
 		"rumble_m",
+		"hunt_seconds",
 		"flight_seconds",
 		"rock_seconds",
 		"rock_half_m",

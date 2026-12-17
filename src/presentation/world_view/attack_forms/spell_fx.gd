@@ -28,6 +28,13 @@ extends Node3D
 ## - Blood Thorns: crimson spikes rising in the ring; Hemorrhage: a turning crimson diamond over its mark, a burst;
 ##   Leech: a crimson triangle over you and drain lines from the enemies.
 
+## Blizzard and the Venom spells stay clearly visible without taking over the screen: the Blizzard's ground outline
+## and falling snow strips (how many, how opaque), the Venom Orb's ball and the Toxic Cloud's puff per metre.
+const BLIZZARD_OUTLINE := 0.45
+const BLIZZARD_STRIPS := 8
+const BLIZZARD_SNOW := 0.5
+const VENOM_ORB_SCALE := 0.64
+const VENOM_FUMES_PER_M := 0.4
 const NOVAS := 2
 const BURSTS := 4
 const BALLS := 6
@@ -385,14 +392,14 @@ func _draw_zones(z: Dictionary, tick: int) -> void:
 		var g := SimPlane.to_3d(z["pos"][k], 0.08)
 		var f := float(tick)
 		match kinds[k]:
-			WorldReader.SPELL_ZONE_BLIZZARD:
-				s.polygon(g, r, 6, 0.12, c, 0.8 * fade, 0.0)
-				for n in 12:
-					var a := TAU * n / 12.0 + f * 0.015
+			WorldReader.SPELL_ZONE_BLIZZARD:  # (BLIZZARD_* : seen, not the screen's main thing)
+				s.polygon(g, r, 6, 0.12, c, BLIZZARD_OUTLINE * fade, 0.0)
+				for n in BLIZZARD_STRIPS:
+					var a := TAU * n / float(BLIZZARD_STRIPS) + f * 0.015
 					var d := r * (0.25 + 0.65 * fmod(n * 0.37, 1.0))
 					var h := 3.0 - fmod(f * 0.06 + n * 0.41, 3.0)
 					var p := g + Vector3(cos(a) * d, h, sin(a) * d)
-					s.strip(p, p + Vector3(0.25, -0.6, 0.1), 0.07, c, 0.9 * fade)
+					s.strip(p, p + Vector3(0.25, -0.6, 0.1), 0.07, c, BLIZZARD_SNOW * fade)
 			WorldReader.SPELL_ZONE_FIRE:
 				s.polygon(g, r, 8, 0.12, c, 0.75 * fade, 0.2)
 				for n in 10:
@@ -486,7 +493,7 @@ func draw_fx(layer: VfxLayer) -> void:
 	for k in _ball_at.size():
 		var at := SimPlane.to_3d(_ball_at[k], BALL_M)
 		if k < _ball_spell.size() and _ball_spell[k] == WorldReader.SPELL_VENOM_ORB:
-			_hold.touch(900000 + k, &"vx2_big_venom", &"projectile", at, 0.8)
+			_hold.touch(900000 + k, &"vx2_big_venom", &"projectile", at, VENOM_ORB_SCALE)
 		else:  # VX: the Fireball's fire orb
 			_hold.touch(910000 + k, &"vx2_bolt_ember", &"projectile", at, FIREBALL_SCALE)
 	_hold.end()
@@ -614,7 +621,7 @@ func _pack_zones(layer: VfxLayer) -> void:
 		var fade := clampf(left * 4.0, 0.0, 1.0)
 		match kinds[k]:
 			WorldReader.SPELL_ZONE_BLIZZARD:
-				layer.field(&"frost", c, r, fade, age, sd)
+				layer.field(&"frost", c, r, fade, age, sd, false, true)  # (calm: the hero's own)
 			WorldReader.SPELL_ZONE_FIRE:
 				layer.field(&"fire", c, r, fade, age, sd)
 			WorldReader.SPELL_ZONE_METEOR_MARK:
@@ -631,9 +638,9 @@ func _pack_zones(layer: VfxLayer) -> void:
 			WorldReader.SPELL_ZONE_STATIC:
 				layer.ring(&"storm", c, r, fade, age, sd)
 			WorldReader.SPELL_ZONE_POOL:
-				layer.field(&"venom", c, r, fade, age, sd)
+				layer.field(&"venom", c, r, fade, age, sd, false, true)
 			WorldReader.SPELL_ZONE_PUFF:
-				_hold.touch(sd * 4, &"fumes_cloud", &"cloud", c, r * 0.5)
+				_hold.touch(sd * 4, &"fumes_cloud", &"cloud", c, r * VENOM_FUMES_PER_M)
 			WorldReader.SPELL_ZONE_VINE:
 				_hold.touch(sd * 4, &"status_poison_bubble", &"status", c + Vector3.UP * 0.4, 1.6)
 				if int(_zones["level"][k]) >= 3:

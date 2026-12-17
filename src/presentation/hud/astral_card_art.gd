@@ -80,6 +80,9 @@ static func icon(id: StringName) -> Texture2D:
 ## Asks a loader thread for every card icon not loaded yet, so a pick or the shop showing a card never reads its
 ## icon from disk in its frame (each first read held that frame about 2 ms).
 static func warm_icons() -> void:
+	# The dummy renderer can lose texture handles when icon uploads race the first HUD.
+	# Warm the same cache serially there. Rendered games still read in the background.
+	var headless := DisplayServer.get_name() == "headless"
 	for f in ResourceLoader.list_directory(ICON_DIR):
 		if not f.begins_with("icon_") or not f.ends_with(".png"):
 			continue
@@ -87,7 +90,9 @@ static func warm_icons() -> void:
 		var key := StringName(f.trim_prefix("icon_").trim_suffix(".png"))
 		if _icons.has(key) or _asked.has(path):
 			continue
-		if ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
+		if headless:
+			icon(key)
+		elif ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
 			_asked[path] = true
 
 

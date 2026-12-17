@@ -20,5 +20,11 @@ extends Resource
 ## Heavy card's knock ticks. A Blade hit, the Blade finisher, a Gun bolt and a Gun crit.
 @export var hit_push_m := 0.15  # starting value (O11, overnight pick)
 @export var finisher_push_m := 0.45  # starting value (O11, overnight pick)
+## The finisher (the spin) also throws a slash wave along the facing: its range from the hero, its width, its speed
+## and its damage, per mille of the spin's hit. Starting values.
+@export var finisher_wave_range_m := 6.0
+@export var finisher_wave_width_m := 1.2
+@export var finisher_wave_speed_mps := 15.0
+@export var finisher_wave_permille := 600
 @export var bolt_push_m := 0.03  # W3-S10 (owner): half of the O11 pick
 @export var bolt_crit_push_m := 0.06  # W3-S10 (owner): half of the O11 pick

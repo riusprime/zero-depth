@@ -18,6 +18,32 @@ func _layer() -> VfxLayer:
 	return layer
 
 
+func test_impact_fan_matches_individual_streaks_at_the_budget_boundary() -> void:
+	var fast := _layer()
+	var slow := _layer()
+	slow._streak_writer = null
+	var rays := PackedVector3Array([Vector3.ZERO, Vector3.FORWARD, Vector3.RIGHT, Vector3.ONE])
+	for layer in [fast, slow]:
+		var budget := HeroFxBudget.new()
+		budget.soft = 5
+		budget.cap = 7
+		budget.alpha = 0.75
+		layer.hero_begin(budget)
+		for k in 2:
+			layer.impact_fan(
+				rays, 4, Vector3.UP, 0.1, 0.8, Vector3.ZERO, Vector3.ZERO, 0.1, Color.RED, 1
+			)
+		assert_eq(budget.used, 7)
+		assert_eq(budget.dimmed, 2)
+		assert_eq(budget.skipped, 1)
+	var a: MultiMesh = fast.pools[&"spark"]["mm"]
+	var b: MultiMesh = slow.pools[&"spark"]["mm"]
+	for k in 7:
+		assert_true(a.get_instance_transform(k).is_equal_approx(b.get_instance_transform(k)))
+		assert_eq(a.get_instance_color(k), b.get_instance_color(k))
+		assert_eq(a.get_instance_custom_data(k), b.get_instance_custom_data(k))
+
+
 func test_a_lone_blast_keeps_its_light() -> void:
 	var layer := _layer()
 	layer.burst(&"fire", Vector3.ZERO, 1.4, 0.1, 7)
@@ -68,7 +94,12 @@ func test_a_lone_burning_enemy_keeps_its_light() -> void:
 	layer.finish()
 	assert_eq(layer.status_lights_asked, 1)
 	assert_eq(layer.lights_asked(), 1)
-	assert_almost_eq(layer.lights[0].light_energy, 1.1, 0.0001, "0.7 + 0.1 per stack, as before")
+	assert_almost_eq(
+		layer.lights[0].light_energy,
+		VfxLayer.BURN_LIGHT + VfxLayer.BURN_LIGHT_PER_STACK * VfxLayer.BURN_STACKS_SHOWN,
+		0.0001,
+		"its own light, its stacks counted up to the cap"
+	)
 
 
 func _burning_horde(layer: VfxLayer, n: int) -> void:
@@ -158,3 +189,38 @@ func test_a_full_frame_thins_every_pool() -> void:
 	var before := layer.used(&"debris")
 	layer.burst(&"fire", Vector3.ZERO, 1.4, 0.1, 7)
 	assert_eq(layer.used(&"debris") - before, 2, "the frame's budget past PRESSURE thins too")
+
+
+func test_overlap_checks_cross_cells_and_reset_each_frame() -> void:
+	var layer := _layer()
+	var a := Vector3(-0.1, 0, -0.1)
+	var b := Vector3(0.1, 2, 0.1)
+	assert_true(layer._claim(&"flame", a, 1.0, 7))
+	assert_true(layer._claim(&"flame", b, 1.0, 7), "same patch")
+	assert_false(layer._claim(&"flame", b, 1.0, 8), "another patch overlaps")
+	assert_true(layer._claim(&"smoke", b, 1.0, 8), "independent effect")
+	layer.finish()
+	layer.begin(4.0)
+	assert_true(layer._claim(&"flame", b, 1.0, 8))
+	layer.finish()
+
+
+func test_drawer_lights_preserve_first_match_range_and_status_merges() -> void:
+	var fast := _layer()
+	var slow := _layer()
+	slow._streak_writer = null
+	for layer in [fast, slow]:
+		layer._light(Vector3.ZERO, Color.RED, 4.0, 1.0)
+		layer.drawers.append(_draw_lights)
+		layer.finish()
+	assert_eq(fast._light_wants, slow._light_wants)
+	assert_eq(fast.lights_merged, slow.lights_merged)
+	assert_eq(fast.lights_merged, 3)
+
+
+func _draw_lights(layer: VfxLayer) -> void:
+	layer._light_merged(Vector3.RIGHT * 3, Color.RED, 2.0, 1.0, 3.0)
+	layer._light_merged(Vector3.RIGHT * 2, Color.RED, 5.0, 4.0, 3.0)
+	layer._light_merged(Vector3.RIGHT, Color.RED, 3.0, 1.0, 3.0)
+	layer._light(Vector3.ZERO, Color.BLUE, 4.0, 1.0)
+	layer._light_status(Vector3.RIGHT * 3, Color.RED, 1.0, 2.0)

@@ -36,6 +36,8 @@ func test_a_language_switch_words_the_live_banner_again() -> void:
 	await e.tap(KEY_RIGHT)
 	await e.tap(KEY_RIGHT)
 	await e.frames(2)
+	assert_eq(TranslationServer.get_locale(), "en", "language changes wait for Apply")
+	await OptionsApply.press(e)
 	assert_eq(TranslationServer.get_locale(), "es", "Spanish chosen in Options")
 	var es := TranslationServer.translate(entry[0])
 	if not entry[1].is_empty():

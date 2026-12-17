@@ -147,9 +147,57 @@ func test_seekers_are_javelins_held_on_the_darts() -> void:
 	view.sync(r)
 	assert_eq(view.hold.count(), 3)
 	assert_eq(_fx.pooled(&"vx2_jav_storm"), 3)
-	W.run(w, 80, 0, 0)
+	var batch: PackFx.ProjectileMeshBatch = _fx._batches.get(&"vx2_jav_storm")
+	assert_not_null(batch)
+	if batch == null:
+		return
+	batch._process(0.0)
+	assert_eq(batch.members.size(), 3)
+	assert_true(batch.visible)
+	for layer in batch._layers:
+		assert_eq(layer.visible_instance_count, 3)
+	var dart := batch.members[0]
+	assert_true(dart.visible)
+	assert_false(dart.get_node("Head").visible)
+	assert_false(dart.get_node("AnimationPlayer").is_playing())
+	_fx.set_held(true)
+	assert_eq(batch._materials[0].get_shader_parameter(&"time_scale"), 0.0)
+	_fx.set_held(false)
+	assert_eq(batch._materials[0].get_shader_parameter(&"time_scale"), 1.0)
+	W.run(w, Modifiers.bolt(w).life_ticks, 0, 0)
 	view.sync(r)
 	assert_eq(view.hold.count(), 0, "released with the darts")
+	assert_false(batch.visible)
+	assert_false(batch.is_processing())
+	assert_true(batch.members.is_empty())
+	var reused := _fx.spawn(&"vx2_jav_storm", Vector3.ZERO)
+	assert_eq(_fx.pooled(&"vx2_jav_storm"), 3)
+	assert_true(reused.get_node("AnimationPlayer").is_playing())
+	for part in batch._names:
+		assert_true(reused.get_node(NodePath(part)).visible)
+
+
+func test_overlapping_dart_looks_keep_their_own_materials() -> void:
+	var hold := FormPackHold.new()
+	hold.pack = _fx
+	hold.batch_projectiles = true
+	var id := &"vx2_jav_venom"
+	var red := {"primary": Color.RED}
+	var blue := {"primary": Color.BLUE}
+	hold.begin()
+	var first := hold.put(1, id, &"projectile", Transform3D.IDENTITY, red)
+	var second := hold.put(2, id, &"projectile", Transform3D.IDENTITY, blue)
+	hold.end()
+	assert_false(first.get_node("Head").visible)
+	assert_true(second.get_node("Head").visible)
+	assert_eq(_fx._batches[id].members.size(), 1)
+	hold.clear()
+	hold.begin()
+	var next := hold.put(3, id, &"projectile", Transform3D.IDENTITY, blue)
+	hold.end()
+	assert_false(next.get_node("Head").visible)
+	assert_true(_fx._batches[id].matches(blue))
+	hold.clear()
 
 
 ## v0.10.0 FX: the laser went back to its own ribbons (a bent beam was a pack scene per leg, each with a flare).
@@ -255,3 +303,17 @@ func test_the_trigger_sigil_is_a_magic_area_and_orbiters_are_pack_orbs() -> void
 	assert_eq(canvas.forms_pack.sigils, 1)
 	assert_true(canvas.forms_pack.orbiter(3, Vector3.ZERO, 0.1, {"elements": ["venom"]}))
 	assert_eq(_fx.pooled(&"vx2_small_venom"), 1)
+
+
+func test_constant_pose_excludes_fades_delays_and_movement() -> void:
+	var a := Animation.new()
+	var i := a.add_track(Animation.TYPE_VALUE)
+	a.track_set_path(i, ^"Head:material_override:shader_parameter/alpha_multiplier")
+	a.track_insert_key(i, 0.5, 1.0)
+	assert_false(PackFx._constant_pose(a))
+	a.track_insert_key(i, 0.0, 0.0)
+	assert_false(PackFx._constant_pose(a))
+	a.track_remove_key(i, 1)
+	assert_true(PackFx._constant_pose(a))
+	a.add_track(Animation.TYPE_POSITION_3D)
+	assert_false(PackFx._constant_pose(a))

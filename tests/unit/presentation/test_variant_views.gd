@@ -1,6 +1,6 @@
 extends GutTest
 ## v0.11.0 O13a (ENEMIES.md V1-V5): the variants' looks, read through WorldReader (EI-07): each is its base's body
-## (never the VAT crowd's), the Rubble Warden wears its crust until it falls and its rocks stand where the sim has them,
+## (shared rig, distinct colours), the Rubble Warden wears its crust until it falls and its rocks follow the sim,
 ## the trails are drawn while they last, a Dim Needle's shot draws dark beyond 4 m and lit within.
 
 const K := ActorStore.Kind
@@ -12,7 +12,7 @@ func _world() -> World:
 	return w
 
 
-func test_a_variant_is_its_bases_body_and_never_the_vat_crowds() -> void:
+func test_variants_share_the_base_rig_but_keep_their_own_baked_colours() -> void:
 	var pairs := {
 		WorldReader.KIND_RUBBLE_WARDEN: WorldReader.KIND_WARDEN,
 		WorldReader.KIND_DIM_NEEDLE: WorldReader.KIND_NEEDLE,
@@ -22,12 +22,43 @@ func test_a_variant_is_its_bases_body_and_never_the_vat_crowds() -> void:
 	}
 	for v: int in pairs:
 		assert_eq(WorldReader.body_kind(v), pairs[v])
-		assert_false(VatCrowd.supports(v), "kind %d: drawn as its own nodes, in its cast" % v)
+		if v != WorldReader.KIND_RUBBLE_WARDEN:
+			assert_true(VatCrowd.supports(v))
+			assert_true(EnemyBatch.takes(v))
+			var tint := VariantLooks.cast(v, Color.TRANSPARENT)
+			var mesh := VatBake.mesh_for(v, tint, 0.0, Color.BLACK)
+			var base := VatBake.mesh_for(pairs[v], Color.TRANSPARENT, 0.0, Color.BLACK)
+			var vs := mesh.surface_get_arrays(0)
+			var bs := base.surface_get_arrays(0)
+			assert_eq(vs[Mesh.ARRAY_VERTEX].size(), bs[Mesh.ARRAY_VERTEX].size())
+			assert_true(vs[Mesh.ARRAY_CUSTOM0] != bs[Mesh.ARRAY_CUSTOM0], "unique palette %d" % v)
+		else:
+			assert_false(VatCrowd.supports(v))
 		assert_true(VariantLooks.is_variant(v))
 		assert_ne(VariantLooks.cast(v, Color(0, 0, 0, 0)).a, 0.0, "kind %d: its biome's cast" % v)
 	assert_eq(
 		VariantLooks.cast(WorldReader.KIND_CHARGER, Color.RED), Color.RED, "others: the floor's"
 	)
+
+
+func test_variant_registration_and_node_fallback() -> void:
+	var w := _world()
+	for v in VatCrowd.VARIANT_KINDS:
+		w.add_enemy(v, Vector2(3, w.actors.size()))
+	var old := ViewPrefs.enemy_vat
+	var views := ActorViews.new()
+	views.batching = true
+	add_child_autofree(views)
+	for enabled in [true, false]:
+		ViewPrefs.enemy_vat = enabled
+		views.sync(WorldReader.new(w))
+		for i in range(1, w.actors.size()):
+			var root := views.actor_node(w.actors.ids[i])
+			var av: AvatarBase = root.get_meta(&"enemy_avatar")
+			assert_eq(av.look_kind, w.actors.kinds[i])
+			assert_eq(root.has_meta(&"batched"), enabled)
+			assert_eq(BatchAvatars.class_of(av) > 0, enabled)
+	ViewPrefs.enemy_vat = old
 
 
 func test_the_crust_shows_until_it_falls_and_its_rocks_stand() -> void:
@@ -54,7 +85,12 @@ func test_the_crust_shows_until_it_falls_and_its_rocks_stand() -> void:
 	fx.sync(reader)
 	assert_false(crust.visible, "the crust fell")
 	assert_eq(fx.rock_count(), 1, "a patch of rubble where it fell")
-	assert_gt(fx.rock_count(), 0)
+	var patch: Node3D = fx._patches.values()[0]
+	assert_eq(patch.get_child_count(), 2)
+	var drawn := 0
+	for group: MultiMeshInstance3D in patch.get_children():
+		drawn += group.multimesh.instance_count
+	assert_eq(drawn, VariantViews.PATCH_PIECES)
 	for _t in 400:
 		w.step(InputFrame.new())
 	fx.sync(reader)
@@ -94,4 +130,9 @@ func test_a_dim_needles_shot_draws_dark_far_and_lit_near() -> void:
 	fb.sync(reader)
 	assert_eq(fb.ball_count(WorldReader.DIM_LOOK), 1, "near: lit")
 	assert_eq(fb.ball_count(FireballViews.DIM_DARK_LOOK), 0)
-	assert_lt(FireballViews.look_of(FireballViews.DIM_DARK_LOOK)["core"].get_luminance(), 0.1)
+	var dark := FireballViews.look_of(FireballViews.DIM_DARK_LOOK)
+	var lit := FireballViews.look_of(WorldReader.DIM_LOOK)
+	assert_gt(dark["core"].get_luminance(), 0.3, "dark is a dim green, not black")
+	assert_lt(dark["core"].get_luminance(), lit["core"].get_luminance(), "dimmer than lit")
+	assert_lt(float(dark["energy"]), float(lit["energy"]))
+	assert_gt(float(dark["trail_m"]), 0.0, "a faint trail")

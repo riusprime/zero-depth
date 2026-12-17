@@ -198,7 +198,9 @@ func test_phase_three_both_alternate_and_never_overlap() -> void:
 	for id in r[1]:
 		assert_has(VIOLET, id)
 	assert_eq(r[2], 0, "never both winding up or striking at once")
-	assert_lte(absi(r[0].size() - r[1].size()), 1, "they take turns")
+	# The rhythm's beats (the whole ward, its breaking charge) start outside the turns, and either body's normal
+	# attacks may run during the other's beat, so the two counts drift apart by a start or two.
+	assert_lte(absi(r[0].size() - r[1].size()), 2, "they take turns")
 
 
 func test_phase_three_the_amber_takes_hits_and_the_violet_is_warded() -> void:

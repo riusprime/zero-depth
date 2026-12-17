@@ -166,7 +166,9 @@ func test_a_target_filter_needs_every_tag() -> void:
 	)
 	for id in b.order:
 		var s := b.spec(StringName(id))
-		if s.has_tag(&"moment"):  # v0.6.0 MX4: a moment needs its tag named
+		if s.id == BladeWave.ID:
+			assert_eq(s.pierce, BladeWave.PIERCE_ALL, "the finisher wave pierces the entire line")
+		elif s.has_tag(&"moment"):  # v0.6.0 MX4: a moment needs its tag named
 			assert_eq(s.pierce, 0, "%s: an empty target is every attack, not a moment" % id)
 		else:
 			assert_eq(s.pierce, 1, "%s: an empty target is every attack" % id)

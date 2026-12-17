@@ -161,12 +161,27 @@ static func _travel_step(w: World, k: int, spec: AttackSpec) -> Vector2:
 	)
 	ctx.depth = st.ring_depth[k]
 	ctx.proc_pct = st.ring_proc[k]
+	# Keep sparse checks cheap. For a crowd, index this pulse once. The ordered
+	# triples remain the sole persistent state for replay and snapshot restore.
+	var queries := 0
+	var hit := {}
 	for i in w.enemies_near(c, now + 0.01):
 		if a.invuln[i] != 0 or Kin.length(a.pos(i) - c) - a.radius[i] > now:
 			continue
-		if _seen(st, root, tag, a.ids[i]):
-			continue
-		st.ring_seen.append_array(PackedInt32Array([root, tag, a.ids[i]]))
+		queries += 1
+		var id := a.ids[i]
+		if queries < 3:
+			if _seen(st, root, tag, id):
+				continue
+		else:
+			if queries == 3:
+				for j in range(0, st.ring_seen.size(), 3):
+					if st.ring_seen[j] == root and st.ring_seen[j + 1] == tag:
+						hit[st.ring_seen[j + 2]] = true
+			if hit.has(id):
+				continue
+			hit[id] = true
+		st.ring_seen.append_array(PackedInt32Array([root, tag, id]))
 		Attacks.land(w, spec, ctx, i, c, a.pos(i))
 	return c
 
@@ -190,13 +205,15 @@ static func _forget(st: AbilityState, k: int) -> void:
 	for j in st.ring_root.size():
 		if j != k and st.ring_root[j] == root and st.ring_pulse[j] > 0:
 			return
-	var kept := PackedInt32Array()
-	var j := 0
-	while j < st.ring_seen.size():
-		if st.ring_seen[j] != root:
-			kept.append_array(st.ring_seen.slice(j, j + 3))
-		j += 3
-	st.ring_seen = kept
+	var kept := 0
+	for j in range(0, st.ring_seen.size(), 3):
+		if st.ring_seen[j] == root:
+			continue
+		if kept != j:
+			for offset in 3:
+				st.ring_seen[kept + offset] = st.ring_seen[j + offset]
+		kept += 3
+	st.ring_seen.resize(kept)
 
 
 static func _remove_ring(st: AbilityState, k: int) -> void:

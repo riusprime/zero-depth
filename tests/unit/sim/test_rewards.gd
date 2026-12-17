@@ -122,13 +122,12 @@ func test_the_shipped_data() -> void:
 			rare_cards.append(String(it.id))  # v0.6.0 MX4
 		elif it.rarity == ItemTable.RARE:
 			rare.append(String(it.id))
-		var need := PlayerTable.Utility.GUARD if it.id == &"bulwark" else -1
+		var need := -1  # (no card needs a utility since the hold guard and Bulwark went)
 		assert_eq(it.requires_utility, need, "%s: utility requirement" % it.id)
 	rare.sort()
 	assert_eq(
 		rare,
 		[
-			"bulwark",
 			"cold_snap",
 			"finisher_plus",  # v0.8.0 RM: Fracture Bank, rare
 			"gun_glaive",  # v0.9.0 AF2: the Glaive form, rare
@@ -143,7 +142,6 @@ func test_the_shipped_data() -> void:
 			"gun_wave",  # v0.9.0 AF3: the Wave form, rare
 			"gun_wisps",  # v0.9.0 AF3: the Wisps form, rare
 			"meltdown",
-			"shared_faultline",
 			"wildfire"
 		],
 		"the rare items (lead, 2026-10-07; Meltdown, v0.3.0 L18; the ability mods, v0.5.0 CP; v0.8.0 RR: Blade Storm is Epic)"
@@ -475,20 +473,6 @@ func test_owned_items_are_never_offered() -> void:
 		assert_has(keep, idx)
 	_pick(w, 2)
 	assert_eq(w.items_owned.size(), _items.size() - 1)
-
-
-func test_items_for_another_utility_are_never_offered() -> void:
-	var bulwark := _index(&"bulwark")
-	var w := _world()
-	w.player.utility = PlayerTable.Utility.BLINK
-	assert_false(bulwark in ItemPool.available(w), "Bulwark needs the guard")
-	for s in 40:
-		var v := _world(s + 1)
-		v.player.utility = PlayerTable.Utility.BLINK
-		assert_false(bulwark in ItemPool.draw_weighted(v, 3, 3), "seed %d" % (s + 1))
-	var g := _world()
-	g.player.utility = PlayerTable.Utility.GUARD
-	assert_true(bulwark in ItemPool.available(g), "with the guard it can be offered")
 
 
 func _index(id: StringName) -> int:

@@ -37,6 +37,12 @@ static func hush(w: World, aid: int, still := true) -> void:
 		t.speed = 0.0
 
 
+## The Hive Lens weaves no Lattice, and plays no rhythm of beats (the Lattice is one of them, the Gaze the other).
+static func no_lattice(w: World, aid: int) -> void:
+	lens(w, aid).lat_phase = 9
+	table(w, aid).beats = null
+
+
 ## Puts the Hive Lens in phase `phase` (an index) without its gate.
 static func set_phase(w: World, aid: int, phase: int) -> void:
 	JudgeLab.set_phase(w, aid, phase)

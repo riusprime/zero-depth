@@ -54,7 +54,7 @@ func _init(bar_width: float = 0.55) -> void:
 
 ## ActorViews.sync: bar `pivot` of actor `id` shows fraction `f` this tick (a bar first seen starts full, so the first
 ## hit's chunk shows; `snap` shows it as is).
-func feed(id: int, pivot: Node3D, f: float, snap: bool = false) -> void:
+func feed(id: int, pivot: Node3D, f: float, snap: bool = false) -> float:
 	var t: HealthBarTrail = _trails.get(id)
 	if t == null:
 		t = HealthBarTrail.new()
@@ -62,14 +62,16 @@ func feed(id: int, pivot: Node3D, f: float, snap: bool = false) -> void:
 		_pivots[id] = pivot
 		if snap:
 			t.snap(f)
-	t.set_target(f)
+	if t.target != f:
+		t.set_target(f)
 	if pivot == null:
-		if fill_to.is_valid():
-			fill_to.call(id, t.fill)
-		return
+		# The caller already knows the batch slot. advance() still forwards
+		# changing fills between syncs through fill_to.
+		return t.fill
 	var sx := maxf(t.fill, 0.001)
 	if pivot.scale.x != sx:  # A bar at rest is not written again every sync
 		pivot.scale = Vector3(sx, 1, 1)
+	return t.fill
 
 
 ## Actor `id`'s bar is gone (its actor, or hidden): its trail goes.
@@ -101,7 +103,9 @@ func trail_count() -> int:
 
 
 func _process(delta: float) -> void:
+	var frame_start := PerfMarks.start()
 	advance(delta)
+	PerfMarks.add(&"process.bars", frame_start)
 
 
 ## Runs every moving trail `delta` seconds and lays out the strips (the views' frame; tests call it).

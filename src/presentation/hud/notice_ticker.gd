@@ -84,10 +84,10 @@ func add_combo(id: StringName, a: StringName, b: StringName, title: String) -> v
 	_add(_make(ComboIconView.new(a, b, col), title, col, 0, HOLD))
 
 
-## An element pair that turned on: its two overlapped element icons, its name and level pips.
+## An element pair that turned on: its medallion (PairMedallion), its name and level pips.
 func add_pair(id: StringName, a: StringName, b: StringName, title: String, level: int) -> void:
 	var col := ItemLooks.combo_color(id)
-	_add(_make(ComboIconView.new(a, b, col), title, col, level, PAIR_HOLD))
+	_add(_make(PairMedallion.new(a, b), title, col, level, PAIR_HOLD))
 
 
 func _make(icon: Control, title: String, color: Color, pips: int, hold: float) -> Line:

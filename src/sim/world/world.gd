@@ -387,9 +387,6 @@ var combo_tables: Array[ComboTable] = []
 var combos_owned := PackedInt32Array()
 ## Bit (1 << ComboTable.Effect) per owned combo (derived from combos_owned, so not hashed).
 var combo_mask := 0
-## Bulwark: guard charges stored, and how many the current swing took.
-var guard_charges := 0
-var swing_charges := 0
 ## Landed player bolts counted by the bolt feeders (Cinder Shot, Static Chain, Barbed Bolts, Frost Core).
 var engine_bolt_hits := 0
 ## Which effects already fired in which root chain.
@@ -584,6 +581,8 @@ var phase_probe: Object = null
 ## dart of one rank gets the same answer. A cache of a pure read: not hashed, not copied, empty outside the steering.
 var seek_memo := {}
 var seek_memo_on := false
+## Reference path for differential tests and the frame probe. No gameplay state.
+var native_dart_search := true
 ## The native side (NativeWorld.make: the C++ library's ZdWorld), where the hot loops of phases 3, 5 and 6 run; null
 ## only without the library, and then step() does nothing but count its tick (NativeWorld.MISSING is printed). Not
 ## hashed, not copied: it holds caches only, and a restored world makes its own.
@@ -1045,16 +1044,6 @@ func player_dead() -> bool:
 	return actors.dead[0] == 1
 
 
-## The player's guard is up: guard chosen, the utility button held, not dashing, alive.
-func guarding() -> bool:
-	return (
-		Abilities.utility(self) == PlayerTable.Utility.GUARD  # the forced loadout's guard, or Aegis
-		and (held_buttons & InputFrame.UTILITY) != 0
-		and dash_ticks_left == 0
-		and not player_dead()
-	)
-
-
 ## Compiled numbers for an enemy kind; null for kinds without a table (the kernel's dummies).
 func enemy_table(kind: int) -> EnemyTable:
 	return enemy_tables.get(kind)
@@ -1367,6 +1356,19 @@ func drop_pending_hostile() -> void:
 	var keep: Array[Array] = []
 	for s in _pending_projectiles:
 		if s[1] == ActorStore.TEAM_PLAYER:
+			keep.append(s)
+	_pending_projectiles = keep
+
+
+## Drops the hostile shots queued this tick that would pass within `reach` of `spot` in their first `moves` moves
+## (BossRewind.crosses; the Bell's landing is cleared of them).
+func drop_pending_hostile_crossing(spot: Vector2, reach: float, moves: int) -> void:
+	var keep: Array[Array] = []
+	for s in _pending_projectiles:
+		if (
+			s[1] == ActorStore.TEAM_PLAYER
+			or not BossRewind.crosses(s[2], s[3], s[5], s[6], spot, reach, 0, moves)
+		):
 			keep.append(s)
 	_pending_projectiles = keep
 
@@ -1699,9 +1701,8 @@ func state_hash() -> String:
 ## stay at their defaults otherwise, and leaving them out keeps the item-free goldens' hashes.
 func _hash_engines(h: StateHasher) -> void:
 	h.add_ints(combos_owned)
-	for v in [
-		guard_charges, swing_charges, engine_bolt_hits, 1 if echo_overcharged else 0, echo_wave
-	]:
+	# The two zeros hold the place of the removed guard charges, so recorded hashes keep their layout.
+	for v in [0, 0, engine_bolt_hits, 1 if echo_overcharged else 0, echo_wave]:
 		h.add_int(v)
 	h.add_int(slipstream_next)
 	proc_ledger.hash_into(h)
@@ -1893,8 +1894,6 @@ func _move_and_collide() -> void:
 			speed *= Curses.move_factor(self)  # Brittle (the stun, + move speed)
 			speed *= Laser.move_factor(self)  # 75 % while the beam fires
 			speed *= BossHazard.move_factor(self)  # Venom and fallen rock drag at the hero
-			if guarding():
-				speed = speed * player.guard_move_permille / 1000.0
 			target = mv * speed
 		var on_patch := ice != null and ice.covers(p)
 		if on_patch and ice.speed_permille != 1000:  # Starfall's starglow speeds the hero's step

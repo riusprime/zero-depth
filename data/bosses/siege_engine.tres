@@ -267,7 +267,7 @@ cooldown_permille = 412
 script = ExtResource("3_boss")
 name_key = &"BOSS_SIEGE_ENGINE"
 desc_key = &"BOSS_SIEGE_ENGINE_DESC"
-hp = 2250
+hp = 1980
 radius_m = 2.81
 move_speed_mps = 1.43
 turn_rate_dps = 90.0
@@ -282,7 +282,7 @@ stagger_seconds = 2.5
 attacks = Array[ExtResource("1_atk")]([SubResource("A_turret_cross"), SubResource("A_turret_cross_fast"), SubResource("A_mortar_grid"), SubResource("A_mortar_grid_3"), SubResource("A_barrage"), SubResource("A_barrage_fast"), SubResource("A_rail"), SubResource("A_rail_3"), SubResource("A_deploy"), SubResource("A_shockwave")])
 phases = Array[ExtResource("2_ph")]([SubResource("P_0"), SubResource("P_1"), SubResource("P_2")])
 arena_cells = Vector2i(4, 4)
-arena_template = 5
+arena_template = 0
 ranged_full_m = 5.0
 ranged_far_m = 12.0
 ranged_far_permille = 400
@@ -322,31 +322,34 @@ hazard = {
 }
 hazard_cause_key = &"CAUSE_SIEGE_ROCK"
 siege = {
+"beat_calm_seconds": 3.0,
+"beat_first_seconds": 3.0,
+"beat_gap_seconds": 6.0,
+"beat_late_gap_seconds": 2.0,
 "boulder_max": 4,
 "boulder_seconds": 30.0,
 "boulder_size_m": 3.0,
 "cart_blast_m": 6.0,
-"cart_blast_permille": 250,
+"cart_break_permille": 300,
+"cart_ease_seconds": 0.5,
 "cart_hp_permille": 60,
 "cart_radius_m": 1.0,
 "cart_roll_seconds": 10.0,
+"cart_slow_permille": 350,
+"cart_slow_seconds": 2.0,
 "cover_phase": 2,
 "doom_count": 1,
-"doom_delay_seconds": 1.0,
-"doom_every_seconds": 35.0,
-"doom_first_seconds": 14.0,
 "doom_late_count": 2,
 "doom_late_phase": 2,
-"doom_permille": 400,
 "doom_phase": 1,
-"lock_every_seconds": 14.0,
-"lock_first_seconds": 6.0,
 "lock_follow_permille": 800,
 "lock_hold_seconds": 0.6,
 "lock_permille": 350,
 "lock_phase": 1,
 "lock_radius_m": 2.2,
 "lock_seconds": 4.0,
+"rage_haste_permille": 300,
+"rage_seconds": 10.0,
 "shockwave_cap_permille": 400,
 "strip_seconds": 8.0,
 "strip_taken_permille": 1500

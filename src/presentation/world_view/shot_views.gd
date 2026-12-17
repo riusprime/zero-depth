@@ -6,6 +6,11 @@ extends RefCounted
 
 ## Projectile nodes kept for reuse per look, at most this many idle (hordes fire hundreds a second).
 const POOL_MAX := 400
+## A hostile streak's core (m: length, height, width) and glow, and the dark rim around it.
+const HOSTILE_SIZE := Vector3(0.55, 0.09, 0.11)
+const HOSTILE_ENERGY := 3.5
+const RIM_SIZE := Vector3(0.65, 0.10, 0.14)
+const RIM_COLOR := Color("#2A1A00")
 
 ## The view the nodes hang under (its bolt look and colour).
 var views: ActorViews
@@ -21,6 +26,8 @@ var _pooled := 0
 ## an unchanged look doesn't format its key again (a horde fires hundreds a second).
 var _key: Array[String] = ["", ""]
 var _key_of: Array = [[], []]
+var _rim_mesh: BoxMesh
+var _rim_mat: StandardMaterial3D
 
 
 func _init(p_views: ActorViews) -> void:
@@ -29,6 +36,7 @@ func _init(p_views: ActorViews) -> void:
 
 func sync(reader: WorldReader) -> void:
 	var live := {}
+	var latched := reader as LatchedReader
 	for i in reader.projectile_count():
 		if reader.projectile_look(i) != "":
 			continue  # A fireball (FireballViews draws them)
@@ -45,6 +53,13 @@ func sync(reader: WorldReader) -> void:
 			if node.get_parent() == null:  # a pooled node is already here
 				views.add_child(node)
 		var last: Vector2 = _last.get(id, p - reader.projectile_vel(i))
+		if latched != null and not fresh:
+			var before: Variant = latched.projectile_pos_before(id)
+			if before != null:
+				last = before
+				if node.is_physics_interpolated_and_enabled():
+					node.position = SimPlane.to_3d(last, SimPlane.CORE_HEIGHT)
+					node.reset_physics_interpolation()
 		var dir := p - last
 		if dir.length() > 0.0001:
 			node.rotation = Vector3(0, atan2(dir.y, dir.x), 0)
@@ -98,7 +113,7 @@ func _make(is_player: bool = false) -> Node3D:
 	var c := ThemePalette.color(role)
 	if is_player:
 		c = views.bolt_color()
-	var energy: float = views.bolt_look.get("energy", 2.5) if is_player else 2.5
+	var energy: float = views.bolt_look.get("energy", 2.5) if is_player else HOSTILE_ENERGY
 	var side := 1 if is_player else 0
 	var of := [size, c, energy]
 	if of != _key_of[side]:
@@ -122,7 +137,27 @@ func _make(is_player: bool = false) -> Node3D:
 	var holder := Node3D.new()
 	holder.set_meta(&"look", key)
 	holder.add_child(n)
+	if not is_player:
+		holder.add_child(_rim())
 	return holder
+
+
+## The hostile streak's dark rim: a bigger box of RIM_COLOR showing only its far faces, so the core in front stays
+## bright and the rim shows around it. Mesh and material shared by every hostile shot.
+func _rim() -> MeshInstance3D:
+	if _rim_mesh == null:
+		_rim_mesh = BoxMesh.new()
+		_rim_mesh.size = RIM_SIZE
+		_rim_mat = StandardMaterial3D.new()
+		_rim_mat.albedo_color = RIM_COLOR
+		_rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_rim_mat.cull_mode = BaseMaterial3D.CULL_FRONT
+	var r := MeshInstance3D.new()
+	r.name = "Rim"
+	r.mesh = _rim_mesh
+	r.material_override = _rim_mat
+	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return r
 
 
 ## One shared material per bolt look, kept for the view's life. A fresh material per shot meant that whenever the

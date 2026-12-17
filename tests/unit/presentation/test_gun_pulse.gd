@@ -102,6 +102,7 @@ func test_hundreds_of_shots_stay_three_draws_a_look() -> void:
 		w.queue_projectile(0, ActorStore.TEAM_PLAYER, dir * 1.0, dir * 0.05, 0, 0.2, 30, 0)
 	w.step(InputFrame.new())
 	_sync(r, v)
+	assert_false(pulses._packed.is_empty(), "ordinary groups use the native writer")
 	assert_gt(pulses.count(), 290, "hundreds drawn")
 	assert_eq(pulses.get_child_count(), children, "no node per shot: the same MultiMeshes")
 	assert_eq(pulses.get_child_count(), 3 * pulses.looks().size())
@@ -344,7 +345,6 @@ func _avatar(shot: bool) -> PlayerAvatar:
 				"swing_ticks": 1,
 				"swing_angle": 0,
 				"combo": 0,
-				"guarding": false,
 				"dead": false,
 				"gun": true,
 				"shooting": true,
@@ -392,3 +392,33 @@ func test_the_game_view_draws_once_a_frame_and_clears_the_last_shots() -> void:
 	assert_eq(
 		pulses.part(key, &"core").multimesh.visible_instance_count, 0, "and so are their pulses"
 	)
+
+
+func test_native_pulse_buffers_match_the_reference() -> void:
+	var writer: Object = ClassDB.instantiate(&"ZdCrowd")
+	var data := PackedFloat32Array([1, 2, 3, 4, 3, 4, 0.25, 4, 5, 6, 7, 0, 0, 0.5])
+	for f in [0.0, 0.25, 1.0]:
+		for thin in [false, true]:
+			var result: Array = writer.call(
+				&"write_pulses", data, 4, f, HeroPulseViews.HEIGHT, 1.2, 0.8, 1.6, 0.3, 1.5, thin
+			)
+			assert_eq(result[3], 1 if thin else 2)
+			for layer in 3:
+				var expected := PackedFloat32Array()
+				expected.resize(48)
+				for k in 2:
+					if layer == 2 and thin and k == 1:
+						continue
+					var p := Vector2(1, 2).lerp(Vector2(3, 4), f) + Vector2(3, 3) * k
+					var d := Vector2(3, 4).normalized() if k == 0 else Vector2.RIGHT
+					var r := 0.8 * data[k * 7 + 6]
+					var side: float = [r, r * 2, r * 1.5][layer]
+					if layer == 2:
+						p -= d * (0.15 + r * 0.5)
+					HeroPulseViews._put(
+						expected, k, d, 0.3 if layer == 2 else side * 1.2, side, p.x, -p.y
+					)
+				var actual: PackedFloat32Array = result[layer]
+				assert_eq(actual.size(), expected.size())
+				for i in expected.size():
+					assert_almost_eq(actual[i], expected[i], 0.00001)

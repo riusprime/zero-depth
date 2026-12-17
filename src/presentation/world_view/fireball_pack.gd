@@ -6,6 +6,9 @@ extends RefCounted
 
 ## The least a pack flame's particle lifetime shrinks to for a small shot (its share of the scene's own).
 const FLAME_LIFE_MIN := 0.4
+## Looks whose pack flame trail is cut to this share of its particle lifetime (the trail is the distance flown in a
+## lifetime): the Siege Engine's cannon embers, whose long trails covered most of the field (owner). A starting value.
+const TRAIL_LIFE := {&"cannon_ember": 0.5}
 ## Idle pack shots made per look at the floor's load (prefill; a starting value: a first volley's size).
 ## Shots past it instance their scene as before.
 const PREFILL := 8
@@ -25,8 +28,18 @@ static func ids() -> Array[StringName]:
 static func prefill(pack: PackFx, id: StringName) -> void:
 	if pack == null or not FireballViews.PACK_SHOTS or not pack.has_id(id):
 		return
-	for node in pack.prefill(id, PREFILL):
+	var made := pack.prefill(id, PREFILL)
+	for node in made:
 		own_particles(node)
+	# The first mesh-only shot would otherwise build its batch in combat.
+	if made.is_empty() or not PackFx.batch_projectiles:
+		return
+	for key: StringName in FireballViews.LOOKS:
+		if CandidateLooks.bolt_id(key) == id:
+			var colors := FireballViews._pack_colors(FireballViews.look_of(key))
+			var hide := CandidateLooks.bolt_hide(key, FireballViews.PACK_HIDE.get(key, []))
+			pack._prime_projectile(id, made.back(), colors, hide)
+			break
 
 
 ## FireballViews.prepare's sets wait
@@ -62,9 +75,10 @@ static func own_particles(node: Node3D) -> void:
 
 ## A held effect must not end by itself: PackFx makes a scene with no animation one-shot, and an animation's end gives
 ## the effect back; here it loops until the shot ends. A flame or spark particle is not sized by its node's scale in
-## world space, so the node's own particle materials scale by `k` (the shot's size). (Colours: PackFx's; the pack's
-## shared ShaderMaterials are the lead's to make per-instance.)
-static func keep_playing(node: Node3D, k: float) -> void:
+## world space, so the node's own particle materials scale by `k` (the shot's size); `trail` is the share of their
+## lifetime kept (TRAIL_LIFE). (Colours: PackFx's; the pack's shared ShaderMaterials are the lead's to make
+## per-instance.)
+static func keep_playing(node: Node3D, k: float, trail := 1.0) -> void:
 	var anim := node.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if anim != null and anim.has_animation(PackFx.ANIM):
 		anim.get_animation(PackFx.ANIM).loop_mode = Animation.LOOP_LINEAR
@@ -75,7 +89,7 @@ static func keep_playing(node: Node3D, k: float) -> void:
 		for c in node.get_children():
 			var gp := c as GPUParticles3D
 			if gp != null:  # (a smaller shot leaves a shorter flame: the trail is the distance flown in a lifetime)
-				gp.lifetime *= clampf(k * 1.6, FLAME_LIFE_MIN, 1.0)
+				gp.lifetime *= clampf(k * 1.6, FLAME_LIFE_MIN, 1.0) * trail
 	var ratio := k / float(node.get_meta(&"vx4_k"))
 	if not is_equal_approx(ratio, 1.0):
 		node.set_meta(&"vx4_k", k)
@@ -90,3 +104,21 @@ static func keep_playing(node: Node3D, k: float) -> void:
 		if p.one_shot:
 			p.one_shot = false
 			p.restart()
+
+
+## A held pack shot's trail cut to `share` of its length, once a node (a pooled node keeps the cut): each particle
+## trail's lifetime (the trail is the distance flown in a lifetime), and a "Trail" mesh scaled along the flight (+x,
+## PackLooks.facing) about its front end, so it still starts at the head.
+static func shorten_trail(node: Node3D, share: float) -> void:
+	if node.has_meta(&"trail_cut"):
+		return
+	node.set_meta(&"trail_cut", share)
+	for c in node.get_children():
+		if c is GPUParticles3D:
+			(c as GPUParticles3D).lifetime *= share
+		elif c is MeshInstance3D and c.name == "Trail" and (c as MeshInstance3D).mesh != null:
+			var mi := c as MeshInstance3D
+			var front := (mi.transform * mi.mesh.get_aabb()).end.x
+			var cut := Transform3D(Basis.from_scale(Vector3(share, 1.0, 1.0)), Vector3.ZERO)
+			var about := Transform3D(Basis.IDENTITY, Vector3(front, 0.0, 0.0))
+			mi.transform = about * cut * about.affine_inverse() * mi.transform

@@ -264,6 +264,7 @@ static func _item_entry(def: ItemDefinition) -> Dictionary:
 		"desc_key": def.desc_key,
 		"type": Offers.MOD,
 		"rarity": ItemTable.tier_of(int(def.rarity)),  # The four tiers in order
+		"category": maxi(0, ItemDefinition.SLOT_CATEGORIES.find(def.slot_category)),  # Its role
 		"leveled": def.tags.has(WAND_TAG),
 	}
 
@@ -346,6 +347,15 @@ func size(page: StringName) -> int:
 ## The enemy id of actor kind `kind` (&"" when none).
 func enemy_of_kind(kind: int) -> StringName:
 	return _enemy_kinds.get(kind, &"")
+
+
+## The actor kinds (kind -> true) whose enemy entry `store` has unlocked.
+func known_kinds(store: CodexStore) -> Dictionary:
+	var out := {}
+	for kind: int in _enemy_kinds:
+		if store.is_unlocked(&"enemies", _enemy_kinds[kind]):
+			out[kind] = true
+	return out
 
 
 ## The boss id of actor kind `kind` (&"" when none).

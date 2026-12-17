@@ -68,7 +68,7 @@ static func archive(root: Node3D, half: Vector2, h: float) -> Dictionary:
 			HubProps.emissive(HubProps.BLUE, 2.0),
 			Vector3((k - 1) * 0.9, h - 0.25, d * 0.05)
 		)
-	var g := HubProps.glow(
+	var g := HubProps.fixture(
 		root, "Glow", HubProps.BLUE, HubProps.BLUE_CORE, Vector3(0, h - 0.25, 0.4), 2.2
 	)
 	return {"glow": g, "slots": slots, "model": model}
@@ -127,7 +127,7 @@ static func trophy(root: Node3D, half: Vector2, h: float, bosses: Array[bool]) -
 		0.0,
 		HubProps.STONE_DARK
 	)
-	var fire := HubProps.glow(
+	var fire := HubProps.fixture(
 		root, "Fire", HubProps.FIRE, HubProps.GOLD_CORE, Vector3(w * 0.5 - 0.2, 2.0, -0.1), 1.6
 	)
 	var crown := Node3D.new()
@@ -149,10 +149,10 @@ static func trophy(root: Node3D, half: Vector2, h: float, bosses: Array[bool]) -
 			HubProps.emissive(HubProps.GOLD, 3.0),
 			Vector3(cos(a) * 0.32, 0.12, sin(a) * 0.32)
 		)
-	var crown_glow := HubProps.glow(
+	var crown_glow := HubProps.fixture(
 		crown, "Glow", HubProps.GOLD, HubProps.GOLD_CORE, Vector3.ZERO, 1.4
 	)
-	var g := HubProps.glow(
+	var g := HubProps.fixture(
 		root, "Glow", HubProps.GOLD, HubProps.GOLD_CORE, Vector3(0, h * 0.45, 0.2), 2.0
 	)
 	return {
@@ -203,7 +203,10 @@ static func wardrobe(root: Node3D, half: Vector2, h: float) -> Dictionary:
 	)
 	robe.rotation.y = PI * 0.25  # the poncho's diamond
 	var model := HubProps.owner_model(root, &"hub_wardrobe", Vector3.ZERO, body)
-	var g := HubProps.glow(
+	if model != null:
+		model.rotation.y = deg_to_rad(-38.0)
+		model.scale = Vector3.ONE * 1.16
+	var g := HubProps.fixture(
 		root, "Glow", HubProps.BLUE, HubProps.BLUE_CORE, Vector3(0, 0.4, half.y * 0.6), 1.8
 	)
 	return {"glow": g, "robe": robe if model == null else null, "model": model}
@@ -248,7 +251,7 @@ static func progression(root: Node3D, half: Vector2, h: float) -> Dictionary:
 			root, "Ring%d" % k, t, HubProps.emissive(HubProps.BLUE, 2.2), Vector3(0, h + 0.2, 0)
 		)
 		ring.rotation = Vector3(0.5 + k * 0.6, 0, 0.3 - k * 0.5)
-	var g := HubProps.glow(
+	var g := HubProps.fixture(
 		root, "Glow", HubProps.VIOLET, HubProps.VIOLET_CORE, Vector3(0, h + 0.2, 0.2), 1.8
 	)
 	return {"glow": g, "crystal": crystal, "model": model}

@@ -168,7 +168,7 @@ static func utility(w: World) -> int:
 			AbilityTable.Kind.BLINK:
 				return PlayerTable.Utility.BLINK
 			AbilityTable.Kind.AEGIS:
-				return PlayerTable.Utility.GUARD
+				return PlayerTable.Utility.BUBBLE
 	return PlayerTable.Utility.NONE
 
 
@@ -228,19 +228,6 @@ static func on_blink(w: World) -> void:
 	w.ab.shock_pending = w.tick
 	AbilityMods.on_blink(w)  # Afterimage
 	ModifierRuntime.on_blink(w)  # The blink spec's other hooks
-
-
-## Aegis: the most guard charges the guard stores, and each one's bonus to the next swing (per mille); a Bulwark
-## item's numbers when they are higher.
-static func charge_max(w: World) -> int:
-	var t := owned_of_kind(w, AbilityTable.Kind.AEGIS)
-	var n := t.extra(level_of_kind(w, AbilityTable.Kind.AEGIS)) if t != null else 0
-	return maxi(w.item_mods.charge_max, n)
-
-
-static func charge_bonus(w: World) -> int:
-	var t := owned_of_kind(w, AbilityTable.Kind.AEGIS)
-	return maxi(w.item_mods.charge_bonus_permille, t.damage if t != null else 0)
 
 
 # --- The starting weapons (Combo Sword, Pulse Gun) -------------------------------------------------------------
@@ -337,6 +324,7 @@ static func advance(w: World) -> void:
 	if w.ab.shock_pending >= 0:
 		w.ab.shock_pending = -1
 		_blink_shock(w)
+	Aegis.advance(w)  # A bubble that ran out or broke ends in its pulse
 	_land_bombs(w)
 	AbilityMods.advance(w)  # Afterimage's echo
 	for s in w.ability_owned.size():

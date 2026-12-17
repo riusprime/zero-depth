@@ -94,6 +94,20 @@ static func shown_name(profile: ProfileStore, def: RobeDefinition) -> StringName
 	return def.name_key if def != null else HIDDEN_NAME
 
 
+## How the Wardrobe shows robe `def`, as a character select: every robe previews on the hero as the player moves to
+## it, but only an owned one can be equipped ("equip"). An epic robe not owned yet previews as a black silhouette
+## ("silhouette") under the hidden name, a locked character; owned, it previews like any other. "name" is the key
+## the Wardrobe lists it under.
+static func showcase(profile: ProfileStore, def: RobeDefinition) -> Dictionary:
+	var owned := robe_unlocked(profile, def)
+	var dark := def != null and def.epic and not owned
+	return {
+		"equip": owned,
+		"silhouette": dark,
+		"name": HIDDEN_NAME if dark else shown_name(profile, def),
+	}
+
+
 ## The robe the hero wears: the profile's, when it exists and is unlocked; else Cream.
 static func worn_robe(repo: ContentRepository, profile: ProfileStore) -> RobeDefinition:
 	var def: RobeDefinition = repo.get_def(&"robe", robe_of(profile))

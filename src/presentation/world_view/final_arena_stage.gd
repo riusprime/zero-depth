@@ -45,7 +45,7 @@ const PIECES := {
 	&"approach_stairs": Vector3(3.0, 0.5, 6.0),
 }
 ## The owner's stair flights sit this far down (m), so the flat sim's hero walks over their middle.
-const FLIGHT_SINK := 0.25
+const FLIGHT_SINK := 0.14
 const WALL_H := 1.5
 const SEAT_TIERS := 4
 const SEAT_DEPTH := 1.8
@@ -136,25 +136,33 @@ var _t := 0.0
 
 ## Builds the arena from `reader` (its walls before slab_first are the ring), the palette and the radius.
 func build(reader: WorldReader, palette: Dictionary, radius: float, seed_value: int) -> void:
+	var q := ViewBuildQueue.new()
+	queue_build(q, reader, palette, radius, seed_value)
+	q.run_all()
+
+
+func queue_build(
+	q: ViewBuildQueue, reader: WorldReader, palette: Dictionary, radius: float, seed_value: int
+) -> void:
 	name = "FinalArena"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 4409  # the cosmetic stream: presentation only
-	_build_ground(palette, radius)
-	_build_walls(reader)
+	q.add("arena_ground", _build_ground.bind(palette, radius))
+	q.add("arena_walls", _build_walls.bind(reader))
 	if reader.final_approach():  # v0.9.0 FA
 		var top := SimPlane.to_3d(reader.approach_causeway_top())
 		_gap_a = atan2(top.z, top.x)
-		_build_causeway(reader, rng)
+		q.add("arena_steps", _build_causeway.bind(reader, rng))
 	if reader.heart_room():  # No pillar or brazier stands before the heart room's cracked wall
 		var door := SimPlane.to_3d(reader.crack_door_center())
 		_heart_a = atan2(door.z, door.x)
 	var gate_at := reader.portal_pos()
 	var gate_dir := SimPlane.to_3d(gate_at).normalized()
-	_build_seating(radius, gate_dir, rng)
-	_build_pillars(radius, gate_dir, rng)
-	_build_braziers(radius)
-	_build_gate(gate_at, radius)
-	_build_void(radius, palette, rng)
+	q.add("arena_seating", _build_seating.bind(radius, gate_dir))
+	q.add("arena_pillars", _build_pillars.bind(radius, gate_dir, rng))
+	q.add("arena_braziers", _build_braziers.bind(radius))
+	q.add("arena_gate", _build_gate.bind(gate_at, radius))
+	q.add("arena_sky", _build_void.bind(radius, palette, rng))
 
 
 func _process(delta: float) -> void:
@@ -178,6 +186,15 @@ func _mat(c: Color, emission: Color = Color.BLACK, energy: float = 0.0) -> Stand
 		m.emission_enabled = true
 		m.emission = emission
 		m.emission_energy_multiplier = energy
+	return m
+
+
+func _masonry() -> StandardMaterial3D:
+	var m := _mat(Color("#766786"))
+	m.albedo_texture = preload("res://assets/textures/kit/tex_wall_night_rocks.png")
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE / 4.8
 	return m
 
 
@@ -225,15 +242,15 @@ func _build_ground(palette: Dictionary, radius: float) -> void:
 		ground.material_override = sm
 	add_child(ground)
 	var rock := CylinderMesh.new()
-	rock.top_radius = radius + 10.0
+	rock.top_radius = radius + 1.48
 	rock.bottom_radius = radius * 0.35
 	rock.height = 7.0
-	rock.radial_segments = 24
+	rock.radial_segments = 96
 	var under := MeshInstance3D.new()
 	under.name = "Underside"
 	under.mesh = rock
-	under.material_override = StarVoid.rock_material(palette["edge"])
-	under.position = Vector3(0, -3.71, 0)
+	under.material_override = _masonry()
+	under.position = Vector3(0, -3.68, 0)
 	under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(under)
 
@@ -324,33 +341,73 @@ static func _wall_mesh(seg: Dictionary, length: float, along_x: bool) -> ArrayMe
 	return mesh
 
 
-## The seating behind the far half: SEAT_TIERS steps rising away from the ring, broken in places.
-func _build_seating(radius: float, gate_dir: Vector3, rng: RandomNumberGenerator) -> void:
+## Continuous banks of carved seats. The profile includes a bevel at the lip
+## and returns below the arena, including at the two exposed ends.
+func _build_seating(radius: float, gate_dir: Vector3) -> void:
 	var seats := Node3D.new()
 	seats.name = "Seating"
 	add_child(seats)
-	var stone := _mat(STONE.darkened(0.15))
+	var stone := _masonry()
+	stone.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var gilt := _mat(Color("#C28348"), Color("#FB985A"), 0.46)
+	gilt.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var gate_a := atan2(gate_dir.z, gate_dir.x)
 	for tier in SEAT_TIERS:
-		var r := radius + 1.4 + SEAT_DEPTH * (tier + 0.5)
+		var r := radius + 1.32 + SEAT_DEPTH * tier
 		var h := WALL_H + SEAT_RISE * (tier + 1)
-		var n := int(TAU * r / 2.4)
-		for k in n:
-			var a := TAU * k / n
-			if absf(wrapf(a - gate_a, -PI, PI)) > SEAT_ARC:
-				continue
-			if rng.randf() < 0.08:
-				continue  # broken away
-			var len := TAU * r / n * 1.02
-			var at := Vector3(cos(a), 0, sin(a)) * r + Vector3(0, h * 0.5, 0)
-			var block := _box(seats, Vector3(SEAT_DEPTH, h, len), at, -a, stone)
-			block.name = "Seat%d_%d" % [tier, k]
-			seat_count += 1
+		var count := ceili(2 * SEAT_ARC * r / 1.5)
+		var bank := MeshInstance3D.new()
+		bank.name = "Bank%d" % tier
+		seats.add_child(bank)
+		var section: Array[Vector2] = [
+			Vector2(r, -0.5),
+			Vector2(r, h - 0.18),
+			Vector2(r + 0.12, h),
+			Vector2(r + SEAT_DEPTH + 0.04, h),
+			Vector2(r + SEAT_DEPTH + 0.04, -0.5)
+		]
+		bank.mesh = _sweep(section, gate_a, count, true)
+		bank.material_override = stone
+		var trim := MeshInstance3D.new()
+		trim.mesh = _sweep(
+			[Vector2(r + 0.18, h + 0.01), Vector2(r + 0.24, h + 0.01)], gate_a, count, false
+		)
+		trim.material_override = gilt
+		trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bank.add_child(trim)
+		seat_count += count
+
+
+func _sweep(profile: Array[Vector2], angle: float, count: int, closed: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var last: Array[Vector3] = []
+	for k in count + 1:
+		var a := angle + lerpf(-SEAT_ARC, SEAT_ARC, float(k) / count)
+		var radial := Vector3(cos(a), 0, sin(a))
+		var row: Array[Vector3] = []
+		for p in profile:
+			row.append(radial * p.x + Vector3.UP * p.y)
+		if k > 0:
+			for i in range(1, row.size()):
+				for point: Vector3 in [
+					last[i - 1], row[i - 1], row[i], last[i - 1], row[i], last[i]
+				]:
+					st.add_vertex(point)
+		if closed and (k == 0 or k == count):
+			for i in range(2, row.size()):
+				st.add_vertex(row[0])
+				st.add_vertex(row[i - 1])
+				st.add_vertex(row[i])
+		last = row
+	st.generate_normals()
+	return st.commit()
 
 
 ## Columns round the ring, tall on the far side and broken stumps on the near, each tall one with a floating shard.
 func _build_pillars(radius: float, gate_dir: Vector3, rng: RandomNumberGenerator) -> void:
-	var stone := _mat(STONE.lightened(0.05))
+	var stone := _masonry()
 	var crystal := _mat(Color("#8A1830"), SEAL, 2.0)
 	var model := _owner_piece(&"arena_pillar")
 	if model != null:
@@ -378,6 +435,9 @@ func _build_pillars(radius: float, gate_dir: Vector3, rng: RandomNumberGenerator
 		var h := PILLAR_H * (1.0 if far else rng.randf_range(0.18, 0.3))
 		_box(root, Vector3(1.1, h, 1.1), Vector3(0, h * 0.5, 0), a, stone)
 		_box(root, Vector3(1.4, 0.3, 1.4), Vector3(0, 0.15, 0), a, stone)
+		if not far:
+			_box(root, Vector3(1.19, 0.09, 1.19), Vector3(0, h - 0.1, 0), a, crystal)
+			_box(root, Vector3(1.28, 0.18, 1.28), Vector3(0, h + 0.03, 0), a, stone)
 		if far:
 			_box(root, Vector3(1.4, 0.25, 1.4), Vector3(0, h, 0), a, stone)
 			var shard := Node3D.new()
@@ -394,7 +454,7 @@ func _build_pillars(radius: float, gate_dir: Vector3, rng: RandomNumberGenerator
 
 ## Braziers on the wall's top with violet star-fire: a stone bowl, a flickering flame and a light.
 func _build_braziers(radius: float) -> void:
-	var stone := _mat(STONE_DARK)
+	var stone := _masonry()
 	var fire := StandardMaterial3D.new()
 	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fire.albedo_color = STAR_FIRE
@@ -485,7 +545,7 @@ func _build_causeway(reader: WorldReader, rng: RandomNumberGenerator) -> void:
 			f.rotation.y = yaw + PI
 			root.add_child(f)
 			var inst := _scaled(stairs, size)
-			inst.scale = Vector3(deep / size.x, 1.0, (width + 0.3) / size.z)
+			inst.scale = Vector3((deep + 0.40) / size.x, 0.56, (width + 0.3) / size.z)
 			f.add_child(inst)
 			flights.append(f)
 	var tread := length / CAUSEWAY_STEPS
@@ -496,7 +556,7 @@ func _build_causeway(reader: WorldReader, rng: RandomNumberGenerator) -> void:
 		var h := 0.3 + 0.05 * rng.randf()
 		var t := _box(
 			root,
-			Vector3(tread - 0.04, h, width + 0.3),
+			Vector3(tread + 0.02, h, width + 0.3),
 			at + Vector3(0, -h * 0.5, 0),
 			yaw,
 			light_stone if k % 2 == 0 else dark_stone
@@ -511,18 +571,34 @@ func _build_causeway(reader: WorldReader, rng: RandomNumberGenerator) -> void:
 			edge
 		)
 		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A solid landing runs under every flight. Narrow stringers cover the joints
+	# with the parapet models, whose bases are narrower than their crowns.
+	var center := top + axis * (length * 0.5 - 1.2)
+	var across := Vector3(-axis.z, 0, axis.x)
+	var masonry := _masonry()
+	var bed := _box(
+		root, Vector3(length + 0.38, 0.82, width + 0.64), center - Vector3.UP * 0.57, yaw, masonry
+	)
+	bed.name = "Landing"
+	var bronze := _mat(Color("#CA8E61"), Color("#FEAE64"), 0.52)
+	# Join the curved rim to the first rectangular flight with a raised sill.
+	var sill := top + axis * 1.24
+	_box(root, Vector3(0.84, 0.42, width + 0.3), sill - Vector3.UP * 0.15, yaw, masonry)
+	_box(root, Vector3(0.05, 0.025, width + 0.24), sill + Vector3.UP * 0.067, yaw, bronze)
+	for sign_side: int in [-1, 1]:
+		var place := center + across * (width * 0.5 - 0.15) * sign_side
+		_box(root, Vector3(length, 0.43, 0.43), place - Vector3.UP * 0.075, yaw, masonry)
+		_box(root, Vector3(length, 0.04, 0.055), place + Vector3.UP * 0.15, yaw, bronze)
+	var end := center + axis * (length * 0.5)
+	_box(root, Vector3(0.42, 0.36, width + 0.66), end - Vector3.UP * 0.07, yaw, masonry)
+	_box(root, Vector3(0.06, 0.025, width + 0.1), end + Vector3.UP * 0.12, yaw, bronze)
 	var spine := _box(
-		root,
-		Vector3(length, 5.0, width * 0.7),
-		top + axis * (length * 0.5 - 1.2) + Vector3(0, -2.9, 0),
-		yaw,
-		StarVoid.rock_material(Color("#1A1426"))
+		root, Vector3(length - 0.8, 1.3, width * 0.88), center - Vector3.UP * 1.52, yaw, masonry
 	)
 	spine.name = "Spine"
 	spine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## The sealed great gate in the ring: two columns, an arch and a glowing crystal portcullis, facing the centre.
 func _build_gate(at: Vector2, radius: float) -> void:
 	gate = Node3D.new()
 	gate.name = "Gate"
@@ -535,7 +611,7 @@ func _build_gate(at: Vector2, radius: float) -> void:
 		models_used.append(&"arena_gate")
 		gate.add_child(_scaled(model, PIECES[&"arena_gate"]))
 		return
-	var stone := _mat(STONE.lightened(0.04))
+	var stone := _masonry()
 	var seal := _mat(Color("#5A0E1E"), SEAL, 2.6)
 	for side in [-1.0, 1.0]:
 		_box(gate, Vector3(1.6, 6.0, 1.6), Vector3(0, 3.0, side * 3.0), 0.0, stone)
@@ -556,19 +632,14 @@ func _build_void(radius: float, palette: Dictionary, rng: RandomNumberGenerator)
 	var bounds := Rect2(-reach - 30.0, -reach - 30.0, (reach + 30.0) * 2.0, (reach + 30.0) * 2.0)
 	var sky := StarVoid.star_xforms(keep, bounds, rng)
 	_multi("Stars", StarVoid.star_mesh(), sky[0], StarVoid.star_material(), sky[1])
-	var nebula := Node3D.new()
-	nebula.name = "Nebula"
-	add_child(nebula)
-	for cloud: Dictionary in StarVoid.nebula_clouds(bounds, rng):
-		var mi := MeshInstance3D.new()
-		var q := PlaneMesh.new()
-		q.size = Vector2.ONE * float(cloud["size"])
-		mi.mesh = q
-		mi.position = cloud["at"]
-		mi.material_override = StarVoid.nebula_material(cloud["color"], cloud["seed"])
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		nebula.add_child(mi)
+	var skybox := BiomeBackdrop.new()
+	add_child(skybox)
+	skybox.build(&"starfall", palette["edge"])
 	var isles := StarVoid.island_xforms(keep, bounds, rng)
+	var model := StarVoid.model_piece(&"floating_island_starfall", true)
+	if not model.is_empty():
+		_multi("Islands", model["mesh"], isles[0], model["material"])
+		return
 	_multi(
 		"Islands", StarVoid.island_mesh(), isles[0], StarVoid.drift_material(palette["edge"], false)
 	)

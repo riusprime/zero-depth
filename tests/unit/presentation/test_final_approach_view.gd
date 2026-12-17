@@ -118,6 +118,15 @@ func test_the_stage_draws_the_causeway_with_its_gap_clear() -> void:
 	assert_gt(stage.flights.size(), 0, "the owner's stair flights")
 	assert_eq(stage.treads.size(), 0, "no code treads under them")
 	assert_has(stage.models_used, &"approach_stairs")
+	var sky := stage.get_node("Backdrop") as BiomeBackdrop
+	assert_eq(sky.layers.size(), 2)
+	assert_eq(sky.biome, &"starfall")
+	var bed := stage.get_node("Causeway/Landing") as MeshInstance3D
+	assert_not_null((bed.material_override as StandardMaterial3D).albedo_texture)
+	assert_gt(
+		bed.mesh.get_aabb().size.x,
+		reader.approach_causeway_top().distance_to(reader.approach_causeway_foot())
+	)
 	var head := SimPlane.to_3d(reader.approach_causeway_top())
 	var axis := (SimPlane.to_3d(reader.approach_causeway_foot()) - head).normalized()
 	for f in stage.flights:

@@ -29,7 +29,10 @@ const GLOW_SCALE := 1.6
 ## The core is a little longer than wide along the flight (a pulse, not a bead).
 const TIP := 1.2
 ## The trail behind (metres at the plain dart's look) and its strip's width over the core's.
-const TRAIL_M := 0.55
+const TRAIL_M := 0.3
+## The share of a pack shot's own trail kept (FireballPack.shorten_trail): the Gun's and the Wisps' shots trailed far
+## enough to hide the enemies in a crowded fight (owner). Starting values: both about half what they were.
+const PACK_TRAIL_SHARE := 0.5
 const TRAIL_WIDTH_SCALE := 1.5
 const HEIGHT := SimPlane.CORE_HEIGHT
 ## How far the look's core is pulled toward white (the pale centre), and the glow's strength.
@@ -88,12 +91,15 @@ var pack_fx: PackFx = null:
 	set(v):
 		pack_fx = v
 		hold.pack = v if PACK_BOLTS else null
+		hold.trail_share = PACK_TRAIL_SHARE
+		hold.batch_projectiles = true
 ## The shots the pack draws (by projectile id); AttackFormView skips its trail and rim for those.
 var hold := FormPackHold.new()
 ## Draw on every sync too (tests and tools that never run a frame); the game view turns it off, since each frame's
 ## _process draws (blended between ticks) and drawing at the sync as well doubled the cost (the PF probe).
 var draw_on_sync := true
 ## Per look key: {"core", "glow", "trail": MultiMeshInstance3D}.
+var native_min := 8
 var _sets := {}
 ## Per look key: [colour, energy, stretch] it was built from.
 var _look_of := {}
@@ -107,6 +113,8 @@ var _key := {}
 var _pk := {}
 ## The ids drawn per look this tick.
 var _drawn := {}
+var _packed := {}
+var _writer: Object
 ## Shots and trails drawn per look in the last draw (a headless renderer keeps no MultiMesh state).
 var _balls := {}
 var _trails := {}
@@ -124,19 +132,10 @@ func sync(reader: WorldReader) -> void:
 	var latched := reader as LatchedReader  # The places a tick before (a frame of several ticks)
 	_now = {}
 	_drawn = {}
+	_packed.clear()
 	var lance := hold.active() and reader.lance_active()
-	for i in reader.projectile_count():
-		if (
-			reader.projectile_team(i) != 0
-			or reader.projectile_is_wave(i)  # WaveView draws the Wave shots
-			or reader.projectile_look(i) != ""
-			or reader.projectile_is_shard(i)
-			or reader.projectile_is_bomb(i)
-			or reader.projectile_is_void(i)
-			or reader.projectile_is_pellet(i)
-			or reader.projectile_is_disc(i)  # GlaiveView the discs, SeekersView the darts
-			or reader.projectile_is_dart(i)
-		):  # BombView draws the bombs; VoidView the Void shots; AF1: ScatterView the pellets
+	for i in LatchedReader.shots(reader, 0):
+		if reader.projectile_look(i) != "":
 			continue
 		var id := reader.projectile_id(i)
 		var p := reader.projectile_pos(i)
@@ -153,9 +152,9 @@ func sync(reader: WorldReader) -> void:
 			if hold.active():
 				_pk[id] = _pack_of(reader, i, lance)
 		var key: String = _key[id]
-		var list: PackedInt32Array = _drawn.get(key, PackedInt32Array())
-		list.append(id)
-		_drawn[key] = list
+		if not _drawn.has(key):
+			_drawn[key] = PackedInt32Array()
+		_drawn[key].append(id)
 	for d: Dictionary in [_vel, _radius, _key, _pk]:
 		for id in d.keys():
 			if not _now.has(id):
@@ -166,8 +165,38 @@ func sync(reader: WorldReader) -> void:
 	for key in _drawn:
 		if not _sets.has(key):
 			_sets[key] = _make_set(key)
+		var group: PackedInt32Array = _drawn[key]
+		if group.size() >= native_min:
+			_pack_group(key, group)
 	if draw_on_sync:
 		_draw(1.0)
+
+
+## Pack once per sync. A mixed group stays on the reference path so pack admission
+## and fallback keep the same order as the shots.
+func _pack_group(key: String, ids: PackedInt32Array) -> void:
+	if _writer == null and ClassDB.class_exists(EnemyBatch.NATIVE_CLASS):
+		_writer = ClassDB.instantiate(EnemyBatch.NATIVE_CLASS)
+	if _writer == null or not _writer.has_method(&"write_pulses"):
+		return
+	var data := PackedFloat32Array()
+	data.resize(ids.size() * 7)
+	var o := 0
+	for id in ids:
+		if hold.active() and _pk.has(id) and not (_pk[id] as Array).is_empty():
+			return
+		var prev: Vector2 = _before[id]
+		var pos: Vector2 = _now[id]
+		var vel: Vector2 = _vel[id]
+		data[o] = prev.x
+		data[o + 1] = prev.y
+		data[o + 2] = pos.x
+		data[o + 3] = pos.y
+		data[o + 4] = vel.x
+		data[o + 5] = vel.y
+		data[o + 6] = _radius[id]
+		o += 7
+	_packed[key] = data
 
 
 func _process(_delta: float) -> void:
@@ -294,6 +323,31 @@ func _draw(f: float) -> void:
 		var tip := TIP * (1.0 + 0.35 * (stretch - 1.0))
 		var len := TRAIL_M * stretch * trail_scale
 		var parts: Dictionary = _sets[key]
+		if _packed.has(key):
+			var cap := _capacity(parts["core"], n)
+			_capacity(parts["glow"], n)
+			_capacity(parts["trail"], n)
+			var buffers: Array = _writer.call(
+				&"write_pulses",
+				_packed[key],
+				cap,
+				f,
+				HEIGHT,
+				tip,
+				CORE_SCALE,
+				GLOW_SCALE,
+				len,
+				TRAIL_WIDTH_SCALE * width,
+				thin
+			)
+			if not buffers.is_empty():
+				_show(parts["core"], buffers[0], n)
+				_show(parts["glow"], buffers[1], n)
+				_show(parts["trail"], buffers[2], buffers[3])
+				_balls[key] = n
+				_trails[key] = buffers[3]
+				shown += n
+				continue
 		var cores := _buffer(parts["core"], n)
 		var glows := _buffer(parts["glow"], n)
 		var trails := _buffer(parts["trail"], n)
@@ -328,12 +382,16 @@ func _draw(f: float) -> void:
 
 
 ## A buffer for `n` rows of `mi`'s MultiMesh (grown, doubling, when it holds fewer; the hidden tail is zeros).
-static func _buffer(mi: MultiMeshInstance3D, n: int) -> PackedFloat32Array:
+static func _capacity(mi: MultiMeshInstance3D, n: int) -> int:
 	var mm := mi.multimesh
 	if mm.instance_count < n:
 		mm.instance_count = maxi(n, mm.instance_count * 2)
+	return mm.instance_count
+
+
+static func _buffer(mi: MultiMeshInstance3D, n: int) -> PackedFloat32Array:
 	var buf := PackedFloat32Array()
-	buf.resize(mm.instance_count * 12)
+	buf.resize(_capacity(mi, n) * 12)
 	return buf
 
 

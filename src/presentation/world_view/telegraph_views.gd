@@ -268,7 +268,7 @@ func sync(reader: WorldReader) -> void:
 	_looks_live = {}
 	threats = 0
 	for i in asked:
-		var tg := reader.telegraph(i)
+		var tg := reader.telegraph_cue(i)
 		if tg.is_empty():
 			continue
 		threats += 1  # Every windup counts, on the ground or told by its avatar

@@ -4,32 +4,27 @@ extends GutTest
 ## (the siege's costs are shares of it) and is refilled each tick, so a fight always runs to the Engine's death and
 ## the HP it would have lost is counted.
 ## - "plays": while a Target Lock follows it, it stands where it wants its cover (between the Engine and its fighting
-##   spot) and steps out of the circle once it locks; it destroys a cart close to the Engine (the Gun once the cart is
-##   8 m from the Engine's edge, from out of its blast; the Blade within 4 m, beside it, blast and all); while a
+##   spot) and steps out of the circle once it locks; it goes for a cart as soon as it rolls (breaking it costs the
+##   Engine 30 % and the hero nothing: the Blade walks to it, the Gun shoots it from within CART_GUN_M); while a
 ##   Shockwave under the cover rule winds up, or a Doom Shell it did not stop comes (its cart's last 2.5 s and the
 ##   second after), it hides behind the nearest boulder. Otherwise it holds its weapon's distance and attacks.
 ## - "ignores": holds its weapon's distance and attacks the Engine, whatever comes.
 ## Neither dodges anything else (the turrets, the mortars, the barrages and the rails hit both), so the difference
-## between them is the siege. Prints every fight's numbers (raw) for docs/roadmap/v0.12.0/evidence/SIEGE_BOTS.md.
+## between them is the siege. Prints every fight's numbers (raw) for docs/roadmap/v0.12.0/evidence/SIEGE_BOTS.md
+## (and v0.12.5's SIEGE_CART.md).
 
 const CAP := 60 * 900
 const SEEDS: Array[int] = [5, 6, 7]
-## A cart this close to the Engine's edge (m) is worth blowing up against it: the Blade's reach; the Gun starts
-## shooting it sooner, as it takes a few seconds to break it.
-const CART_NEAR_M := 4.0
+## The Gun walks to within this of the cart (m) to shoot it.
 const CART_GUN_M := 8.0
-## The Gun shoots the cart from at least this far from it (out of its 6 m blast).
-const GUN_CLEAR_M := 6.8
-## The plays bot hides once a cart has this little of its roll left.
-const HIDE_CART_TICKS := 150
 
 
 ## Plays the fight. Returns its numbers: "ticks", "dead" (the Engine died), "max_hp", "hp_lost" (all the damage the hero
-## took), "biggest" (the most in one tick), "shell", "shock", "doom", "blast", "other" (the HP lost to the Target
-## Lock's shells, the Shockwaves under the cover rule, the Doom Shells, the cart's blasts and everything else), "locks",
-## "boulders" (raised), "shock_hits" / "shock_covered", "doom_taken" / "doom_covered", "carts" (sent), "carts_broken",
-## "strips", the most one shell, Shockwave, Doom Shell and blast cost ("shell_cost", "shock_cost", "doom_cost",
-## "blast_cost"), "hash".
+## took), "biggest" (the most in one tick), "shell", "shock", "other" (the HP lost to the Target Lock's
+## shells, the Shockwaves under the cover rule and everything else), "locks", "boulders" (raised),
+## "shock_hits" / "shock_covered", "carts" (sent), "carts_broken", "break_hp" (the
+## Engine's HP the broken carts cost it), "rages" (carts that arrived), "strips", the most one shell and Shockwave
+## cost ("shell_cost", "shock_cost"), "hash".
 func _fight(weapon: StringName, plays: bool, seed_value: int) -> Dictionary:
 	var w := JudgeLab.world(seed_value)
 	ContentCompiler.apply_build(w.player, SharedContent.repo().get_def(&"build", weapon))
@@ -40,22 +35,18 @@ func _fight(weapon: StringName, plays: bool, seed_value: int) -> Dictionary:
 	for k: String in [
 		"shell",
 		"shock",
-		"doom",
-		"blast",
 		"other",
 		"locks",
 		"boulders",
 		"shock_hits",
 		"shock_covered",
-		"doom_taken",
-		"doom_covered",
 		"carts",
 		"carts_broken",
+		"break_hp",
+		"rages",
 		"strips",
 		"shell_cost",
-		"shock_cost",
-		"doom_cost",
-		"blast_cost"
+		"shock_cost"
 	]:
 		out[k] = 0
 	var seq := 0
@@ -93,12 +84,11 @@ func _fight(weapon: StringName, plays: bool, seed_value: int) -> Dictionary:
 			elif fx == BossSiege.SHOCKWAVE:
 				part = "shock"
 				out["shock_hits" if e.amount > 0 else "shock_covered"] += 1
-			elif fx == BossDoom.DOOM:
-				part = "doom"
-				out["doom_taken" if e.amount > 0 else "doom_covered"] += 1
 			elif fx == BossDoom.DESTROYED:
-				part = "blast"
 				out["carts_broken"] += 1
+				out["break_hp"] += e.amount
+			elif fx == BossSiegeRage.RAGE:
+				out["rages"] += 1
 			if part != "":
 				_take(out, part, e.amount)
 				siege_hp += e.amount
@@ -164,10 +154,9 @@ func _plays(w: World, i: int, blade: bool, hero: Vector2, band: Vector2) -> Arra
 		and w.actors.state[i] == EnemyAi.State.WINDUP
 		and sg["cover_rule"]
 	)
-	var at_cart := _cart_goal(w, i, blade, hero, cart)
-	var doom := int(sg["doom"]) >= 0 or (at_cart.is_empty() and _cart_close(cart))
+	var at_cart := _cart_goal(blade, hero, cart)
 	var rocks: Array = sg["boulders"]
-	if (shock or doom) and not rocks.is_empty():
+	if shock and not rocks.is_empty():
 		return [_hide(w, e, hero, rocks), e]
 	var lock: Dictionary = sg["lock"]
 	if not lock.is_empty() and lock["locked"]:
@@ -184,23 +173,20 @@ func _plays(w: World, i: int, blade: bool, hero: Vector2, band: Vector2) -> Arra
 	return [band, e]
 
 
-## [goal, aim] to break a cart close to the Engine: the Blade walks to it, the Gun keeps out of its blast; [] when
-## there is none.
-func _cart_goal(w: World, i: int, blade: bool, hero: Vector2, cart: Dictionary) -> Array:
-	if cart.is_empty() or int(cart["id"]) < 0:
+## [goal, aim] to break a rolling cart: the Blade walks to it, the Gun walks to within CART_GUN_M of it; [] when there
+## is none, or too little of its roll is left.
+func _cart_goal(blade: bool, hero: Vector2, cart: Dictionary) -> Array:
+	if cart.is_empty() or int(cart["id"]) < 0 or _cart_close(cart, 20):
 		return []
 	var cp: Vector2 = cart["position"]
-	var near := CART_NEAR_M if blade else CART_GUN_M
-	if Kin.length(cp - w.actors.pos(i)) - w.actors.radius[i] > near or _cart_close(cart, 20):
-		return []
 	if blade:
 		return [cp, cp]
-	var away := hero - cp
-	return [hero if Kin.length(away) >= GUN_CLEAR_M else hero + away.normalized(), cp]
+	var to := cp - hero
+	return [hero if Kin.length(to) <= CART_GUN_M else hero + to.normalized(), cp]
 
 
-## True once the cart has `ticks` of its roll left or less (too late to break it: hide).
-func _cart_close(cart: Dictionary, ticks: int = HIDE_CART_TICKS) -> bool:
+## True once the cart has `ticks` of its roll left or less (too late to break it).
+func _cart_close(cart: Dictionary, ticks: int) -> bool:
 	return not cart.is_empty() and int(cart["left"]) <= ticks
 
 
@@ -237,9 +223,9 @@ func _report(weapon: StringName, plays: bool, seed_value: int, r: Dictionary) ->
 		(
 			(
 				"SIEGEBOT| weapon=%s bot=%s seed=%d dead=%s ticks=%d seconds=%.1f max_hp=%d hp_lost=%d"
-				+ " biggest=%d shell=%d shock=%d doom=%d blast=%d other=%d locks=%d boulders=%d"
-				+ " shock_hits=%d shock_covered=%d doom_taken=%d doom_covered=%d carts=%d"
-				+ " carts_broken=%d strips=%d shell_cost=%d shock_cost=%d doom_cost=%d blast_cost=%d"
+				+ " biggest=%d shell=%d shock=%d other=%d locks=%d boulders=%d"
+				+ " shock_hits=%d shock_covered=%d carts=%d"
+				+ " carts_broken=%d break_hp=%d rages=%d strips=%d shell_cost=%d shock_cost=%d"
 			)
 			% [
 				weapon,
@@ -253,22 +239,18 @@ func _report(weapon: StringName, plays: bool, seed_value: int, r: Dictionary) ->
 				r["biggest"],
 				r["shell"],
 				r["shock"],
-				r["doom"],
-				r["blast"],
 				r["other"],
 				r["locks"],
 				r["boulders"],
 				r["shock_hits"],
 				r["shock_covered"],
-				r["doom_taken"],
-				r["doom_covered"],
 				r["carts"],
 				r["carts_broken"],
+				r["break_hp"],
+				r["rages"],
 				r["strips"],
 				r["shell_cost"],
 				r["shock_cost"],
-				r["doom_cost"],
-				r["blast_cost"],
 			]
 		)
 	)
@@ -278,7 +260,7 @@ func test_ignoring_the_siege_costs_clearly_more() -> void:
 	var unmet := PackedStringArray()
 	for weapon: StringName in [&"gun", &"blade"]:
 		var keys := [
-			"ticks", "hp_lost", "shell", "shock", "doom", "blast", "other", "shock_hits", "strips"
+			"ticks", "hp_lost", "shell", "shock", "other", "shock_hits", "break_hp", "rages"
 		]
 		var sum := {true: {}, false: {}}
 		for plays: bool in [true, false]:
@@ -295,7 +277,7 @@ func test_ignoring_the_siege_costs_clearly_more() -> void:
 				assert_gt(int(r["locks"]), 0, "a Target Lock came")
 				assert_gt(int(r["carts"]), 0, "and a cart")
 				var most := int(r["max_hp"]) * 40 / 100
-				for key: String in ["shell_cost", "shock_cost", "doom_cost", "blast_cost"]:
+				for key: String in ["shell_cost", "shock_cost"]:
 					assert_lte(
 						int(r[key]),
 						most,
@@ -308,8 +290,8 @@ func test_ignoring_the_siege_costs_clearly_more() -> void:
 		print(
 			"SIEGEBOT| weapon=%s over %d seeds: plays %s, ignores %s" % [weapon, SEEDS.size(), a, b]
 		)
-		var siege_a := int(a["shell"]) + int(a["shock"]) + int(a["doom"]) + int(a["blast"])
-		var siege_b := int(b["shell"]) + int(b["shock"]) + int(b["doom"]) + int(b["blast"])
+		var siege_a := int(a["shell"]) + int(a["shock"])
+		var siege_b := int(b["shell"]) + int(b["shock"])
 		if siege_b * 10 < siege_a * 13:
 			unmet.append(
 				(

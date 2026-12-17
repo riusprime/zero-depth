@@ -18,7 +18,6 @@ const ONE_LEVEL: Array[StringName] = [
 	&"gun_backfire",
 	&"gun_ring",
 	&"gun_threadline",
-	&"shared_faultline",
 	&"gun_laser",
 	&"gun_void",
 	&"gun_lance",

@@ -90,6 +90,18 @@ const STATUS_LIGHTS_MAX := 4
 const PRESSURE := 0.7
 ## What a missing pool reads as (_put, _pressed).
 const NO_POOL := {}
+const EMPTY_CELL := []
+const NEIGHBORS := [
+	Vector2i(-1, -1),
+	Vector2i(-1, 0),
+	Vector2i(-1, 1),
+	Vector2i(0, -1),
+	Vector2i.ZERO,
+	Vector2i(0, 1),
+	Vector2i(1, -1),
+	Vector2i(1, 0),
+	Vector2i(1, 1),
+]
 
 const SHADER := """
 shader_type spatial;
@@ -100,10 +112,16 @@ uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec2 frames = vec2(2.0, 2.0);
 uniform float wobble = 0.0;
 
-varying vec4 custom;
+varying flat vec4 custom;
+varying flat vec2 cell_offset;
 
 void vertex() {
 	custom = INSTANCE_CUSTOM;
+	cell_offset = vec2(mod(custom.x, frames.x), floor(custom.x / frames.x));
+	// Zero-opacity instances still count against their pool but cover no fragments.
+	if (COLOR.a <= 0.0) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 void fragment() {
@@ -113,9 +131,7 @@ void fragment() {
 		vec2 n = texture(noise, vec2(UV.x * 0.7 + custom.z, UV.y * 0.6 + TIME * 0.9 + custom.z)).rg - 0.5;
 		uv += n * wobble * (1.0 - UV.y);
 	}
-	float cell = custom.x;
-	vec2 c = vec2(mod(cell, frames.x), floor(cell / frames.x));
-	vec4 t = texture(atlas, (clamp(uv, 0.002, 0.998) + c) / frames);
+	vec4 t = texture(atlas, (clamp(uv, 0.002, 0.998) + cell_offset) / frames);
 	float n2 = texture(noise, UV * 1.3 + vec2(custom.z)).r;
 	float keep = smoothstep(custom.y - 0.12, custom.y + 0.12, n2 * 0.9 + 0.05);
 	ALBEDO = t.rgb * COLOR.rgb;
@@ -126,6 +142,9 @@ void fragment() {
 static var _has_tex := {}
 ## The floor marks' cut textures and the two sprite shaders, made once per run of the game
 ## and shared by every floor's layer (each floor made them again: ~30 ms of a load's frame).
+## Keep the worker's loaded sheets alive between floors. The pool materials
+## can be the last owners to disappear while the next floor is being built.
+static var _sheets := {}
 static var _mark_cache := {}
 static var _shader_cache := {}
 
@@ -165,6 +184,9 @@ var _pool_list: Array[Dictionary] = []
 var _cam_basis := Basis()
 ## Light requests: [position, colour, energy, range, brightest member's energy].
 var _light_wants: Array = []
+var _by_color := {}
+var _light_queue := []
+var _queue_lights := false
 ## This frame's status light requests, laid in at finish (_flush_status_lights): [p, colour, energy, range].
 var _status_wants: Array = []
 ## Floor marks: [key, texture id, position, radius, start tick, turn, colour].
@@ -185,9 +207,14 @@ var _sprite_left := MAX_SPRITES
 var _lights_off := false
 ## True while the hero's effects draw (hero_begin / hero_end).
 var _hero_on := false
+var _streak_writer: Object
 
 
 func _init() -> void:
+	if ClassDB.class_exists(&"ZdCrowd"):
+		var writer := ClassDB.instantiate(&"ZdCrowd") as Object
+		if writer.has_method(&"write_streaks"):
+			_streak_writer = writer
 	name = "Vfx"
 	# every piece here (the pools' instances, the pooled lights, the floor marks) is laid out again each frame, and a
 	# pool slot holds a different effect from one frame to the next (a fire light hid, another effect's flames came
@@ -270,9 +297,14 @@ static func warm() -> void:
 
 
 static func _tex(id: String) -> Texture2D:
+	if _sheets.has(id):
+		return _sheets[id]
 	var path := DIR + id + ".png"
 	if ResourceLoader.exists(path):
-		return load(path)
+		var sheet := load(path)
+		if sheet != null:
+			_sheets[id] = sheet
+		return sheet
 	return _code_tex(id) if id in CODE_TEX else null
 
 
@@ -409,6 +441,7 @@ func begin(now: float) -> void:
 	pieces_thinned = 0
 	_lights_off = false
 	_light_wants.clear()
+	_by_color.clear()
 	_status_wants.clear()
 	_spots.clear()
 	if record:
@@ -418,6 +451,9 @@ func begin(now: float) -> void:
 ## Ends the frame: lets the drawers add theirs, shows the used pieces, gives the lights to the brightest requests,
 ## lays out the floor marks.
 func finish() -> void:
+	# Keep direct calls observable before finish. Drawers only submit requests,
+	# so these can be merged together after the last callback.
+	_queue_lights = _streak_writer != null and _streak_writer.has_method(&"merge_lights")
 	hero_begin()
 	for d in hero_drawers:
 		if d.is_valid():
@@ -433,6 +469,9 @@ func finish() -> void:
 			if PerfMarks.on:
 				PerfMarks.add(_bucket("vfx.", d), t_d)
 	var t_end := PerfMarks.start()
+	_queue_lights = false
+	if not _light_queue.is_empty():
+		_merge_queued_lights()
 	_flush_status_lights()
 	# A pool's count and a light's settings are written only when they change (each write is a
 	# RenderingServer call, and a moved light a transform update)
@@ -593,14 +632,46 @@ func _light(p: Vector3, c: Color, energy: float, rng: float) -> void:
 func _light_merged(p: Vector3, c: Color, energy: float, rng: float, merge: float) -> void:
 	if energy <= 0.02 or _lights_off:
 		return
+	if _queue_lights:
+		_light_queue.append([p, c, energy, rng, merge])
+		return
 	if not _merge_into(p, c, energy, rng, merge):
-		_light_wants.append([p, c, energy, rng, energy])
+		_add_light([p, c, energy, rng, energy])
+
+
+func _merge_queued_lights() -> void:
+	var result: Array = _streak_writer.merge_lights(
+		_light_wants, _light_queue, LIGHT_MERGE_BOOST, LIGHT_MERGE_BOOST_MAX
+	)
+	if result.is_empty():
+		for w: Array in _light_queue:
+			_light_merged(w[0], w[1], w[2], w[3], w[4])
+	else:
+		lights_merged += _light_wants.size() + _light_queue.size() - result.size()
+		_light_wants = result
+		_by_color.clear()  # Status lights must search the replacement rows.
+	_light_queue.clear()
+
+
+## Index the repeated colours of projectile volleys and status lights.
+## Preserve first-match order even for two slightly different HDR colours.
+func _add_light(w: Array) -> void:
+	_light_wants.append(w)
+	for c: Color in _by_color:
+		if (w[1] as Color).is_equal_approx(c):
+			(_by_color[c] as Array).append(w)
 
 
 ## Folds a request into a light of colour `c` already asked for within `merge` m; false when there is none.
 func _merge_into(p: Vector3, c: Color, energy: float, rng: float, merge: float) -> bool:
-	for w: Array in _light_wants:
-		if (w[1] as Color).is_equal_approx(c) and (w[0] as Vector3).distance_to(p) < merge:
+	if not _by_color.has(c):
+		var matches := []
+		for want: Array in _light_wants:
+			if (want[1] as Color).is_equal_approx(c):
+				matches.append(want)
+		_by_color[c] = matches
+	for w: Array in _by_color[c]:
+		if (w[0] as Vector3).distance_to(p) < merge:
 			w[4] = maxf(float(w[4]), energy)
 			w[2] = minf(
 				maxf(float(w[2]), energy) * LIGHT_MERGE_BOOST, float(w[4]) * LIGHT_MERGE_BOOST_MAX
@@ -632,7 +703,7 @@ func _flush_status_lights() -> void:
 			status_lights_dropped += 1
 			continue
 		opened += 1
-		_light_wants.append([w[0], w[1], w[2], w[3], w[2]])
+		_add_light([w[0], w[1], w[2], w[3], w[2]])
 	_status_wants.clear()
 
 
@@ -671,20 +742,19 @@ func _pressed(pool: StringName) -> bool:
 ## stands within `spacing` m (on the floor plane). Overlapping patches then draw one layer of flames, not one per
 ## patch; one patch's own flames never thin each other.
 func _claim(kind: StringName, p: Vector3, spacing: float, owner: int = -1) -> bool:
-	var grid: Dictionary = _spots.get(kind, {})
-	if grid.is_empty():
-		_spots[kind] = grid
+	if not _spots.has(kind):
+		_spots[kind] = {}
+	var grid: Dictionary = _spots[kind]
 	var cell := Vector2i(floori(p.x / spacing), floori(p.z / spacing))
 	var flat := Vector2(p.x, p.z)
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			for q: Array in grid.get(cell + Vector2i(dx, dz), []):
-				var at: Vector3 = q[0]
-				if (
-					(owner < 0 or int(q[1]) != owner)
-					and Vector2(at.x, at.z).distance_to(flat) < spacing
-				):
-					return false
+	# Reuse the offsets and empty result for every miss in the nine-cell search.
+	for offset: Vector2i in NEIGHBORS:
+		for q: Array in grid.get(cell + offset, EMPTY_CELL):
+			if owner >= 0 and int(q[1]) == owner:
+				continue
+			var at: Vector3 = q[0]
+			if Vector2(at.x, at.z).distance_to(flat) < spacing:
+				return false
 	if not grid.has(cell):
 		grid[cell] = []
 	(grid[cell] as Array).append([p, owner])
@@ -813,6 +883,48 @@ func light_merged(p: Vector3, c: Color, energy: float, rng: float, merge: float)
 ## False when the pool or the frame's sprite budget is full.
 func sprite(pool: StringName, p: Vector3, s: float, c: Color, cell: int, roll: float) -> bool:
 	return _put(pool, _facing(p, s, s, true, roll), c, cell, 0.0, 0.0)
+
+
+## An impact fan inside the full-brightness budget can be admitted as a
+## group. At either limit the ordinary path still admits individual sparks.
+func impact_fan(
+	rays: PackedVector3Array,
+	count: int,
+	at: Vector3,
+	t0: float,
+	t1: float,
+	drop0: Vector3,
+	drop1: Vector3,
+	w: float,
+	c: Color,
+	cell: int
+) -> int:
+	var p: Dictionary = pools.get(&"spark", NO_POOL)
+	if _streak_writer != null and count >= 3 and not p.is_empty() and _sprite_left >= count:
+		var first: int = p["used"]
+		var full := (
+			not _hero_on
+			or (hero_budget.used + count <= hero_budget.soft and hero_budget.alpha > 0.0)
+		)
+		if full and first + count <= int(p["cap"]):
+			var tint := c
+			if _hero_on:
+				tint.a *= hero_budget.alpha
+			if _streak_writer.write_streaks(
+				p["mm"], first, _cam_basis, rays, count, at, t0, t1, drop0, drop1, w, tint, cell
+			):
+				if _hero_on:
+					hero_budget.used += count
+				sprites_asked += count
+				_sprite_left -= count
+				p["used"] = first + count
+				return count
+	var n := 0
+	for j in count:
+		var v := rays[j]
+		if streak(&"spark", at + v * t0 + drop0, at + v * t1 + drop1, w, c, (j + cell) % 4):
+			n += 1
+	return n
 
 
 ## A camera-facing streak of pool `pool` from `a` to `b`, `w` wide (a spark drawn along its path), atlas

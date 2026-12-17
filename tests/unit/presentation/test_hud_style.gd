@@ -226,7 +226,7 @@ func test_the_corner_minimap_has_no_black_background() -> void:
 	var m := Minimap.new()
 	add_child_autofree(m)
 	assert_false(m.corner.draws_backdrop(), "the corner map floats over the game")
-	assert_true(m.full_map.draws_backdrop(), "the held full map keeps its dimmed panel")
+	assert_false(m.full_map.draws_backdrop(), "the held full map has none either, only larger")
 	assert_gt(MinimapStyle.SHADOW.a, 0.0, "a dark halo under the lines")
 
 
@@ -309,3 +309,58 @@ func test_the_hp_plate_is_15_percent_bigger_and_shares_the_squares_bottom_line()
 	assert_almost_eq(
 		squares.rect_of(&"attack").end.y, bottom, 1.0, "the squares' bottom is the plate's bottom"
 	)
+
+
+func test_the_danger_bar_has_a_skull_and_pulses_at_a_tier_rise() -> void:
+	var m := DangerMeter.new()
+	add_child_autofree(m)
+	assert_gt(
+		m.custom_minimum_size.x,
+		DangerMeter.SIZE.x + DangerMeter.NUMBER_W,
+		"room for the skull at its left end"
+	)
+	m.set_danger(2, 0.0)
+	assert_false(m.rising(), "the first reading is no rise")
+	m.set_danger(3, 0.0)
+	assert_true(m.rising(), "a tier rise pulses")
+	assert_true(m.pulsing())
+	m.set_danger(3, 0.5)
+	assert_true(m.rising(), "progress inside a tier does not end it")
+	m._process(DangerMeter.RISE_S + 0.01)
+	assert_false(m.rising(), "it ends")
+	HudStyle.reduced_motion = true
+	m.set_danger(4, 0.0)
+	var steady := m.look_key()
+	m._process(DangerMeter.RISE_S * 0.4)
+	assert_eq(
+		m.look_key(), steady, "reduced motion: a steady brighten, nothing moves while it lasts"
+	)
+	assert_eq(m.lean(), DangerMeter.RISE_STEADY)
+	m._process(DangerMeter.RISE_S)
+	assert_eq(m.lean(), 0.0, "and it ends")
+	HudStyle.reduced_motion = false
+
+
+func test_every_hit_on_you_flashes_the_red_edge_scaled_by_its_share_of_max_hp() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	var hud := Hud.new()
+	add_child_autofree(hud)
+	hud.sync(r)
+	var v := hud.vignette()
+	assert_false(v.visible, "full HP, no hit: no edge")
+	Damage.hit(w, 0, 1, 9, 9, 9, 0, Vector2(3, 0), Vector2.ZERO)
+	hud.sync(r)
+	assert_true(v.flashing(), "even a 1 HP hit flashes")
+	assert_true(v.visible)
+	assert_gte(v.shown_alpha(), LowHpVignette.FLASH_MIN, "a small hit is still clearly seen")
+	v._process(LowHpVignette.FLASH_S + 0.01)
+	assert_false(v.flashing(), "it fades in a quarter second")
+	assert_false(v.visible, "above 30 %: gone again")
+	var mx := r.player_max_hp()
+	assert_lt(LowHpVignette.hit_strength(1, mx), LowHpVignette.hit_strength(mx / 5, mx))
+	assert_eq(LowHpVignette.hit_strength(mx / 2, mx), 1.0, "a big hit: full")
+	w.step(InputFrame.new())
+	Damage.hit(w, 0, 1, 9, 9, 9, SimEvent.TAG_DOT, Vector2(3, 0), Vector2.ZERO)
+	hud.sync(r)
+	assert_false(v.flashing(), "a damage-over-time tick does not flash")

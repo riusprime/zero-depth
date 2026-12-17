@@ -23,5 +23,6 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	qt.gap_m = QuakeRules.value(q, "gap_m")
 	qt.wall_m = QuakeRules.value(q, "wall_m")
 	qt.boss_m = QuakeRules.value(q, "boss_m")
+	qt.max_boss_m = QuakeRules.value(q, "max_boss_m")
 	qt.cause_key = def.quake_cause_key
 	t.quake = qt

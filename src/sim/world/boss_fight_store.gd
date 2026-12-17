@@ -24,7 +24,7 @@ const TIME_FIELDS: Array[StringName] = [
 	&"time_back",
 	&"time_bv_at"
 ]
-## The dance's clocks (BossDance, BossMaelstrom, BossTideBeats).
+## The dance's clocks (BossDance, BossMaelstrom).
 const DANCE_FIELDS: Array[StringName] = [
 	&"dance_boss",
 	&"dance_rip_from",
@@ -35,12 +35,7 @@ const DANCE_FIELDS: Array[StringName] = [
 	&"dance_ht_from",
 	&"dance_spin",
 	&"dance_grace",
-	&"dance_throw",
-	&"dance_beat_phase",
-	&"dance_beat_k",
-	&"dance_beat_at",
-	&"dance_beat_run",
-	&"dance_beat_end"
+	&"dance_throw"
 ]
 ## The charge bursts pending (BossChargeBurst), by type.
 const CB_INT_FIELDS: Array[StringName] = [&"cb_boss", &"cb_attack", &"cb_at"]
@@ -66,21 +61,28 @@ const WD_FIELDS: Array[StringName] = [
 ## The Wardens' own attack clocks, hashed only while a pair runs them (not with another boss's pending burst).
 const WD_CLOCK_FIELDS: Array[StringName] = [&"wd_charge_due", &"wd_ward_due"]
 const WD_FLOAT_FIELDS: Array[StringName] = [&"wd_dash_vx", &"wd_dash_vy", &"wd_aim_x", &"wd_aim_y"]
+## The rhythm's clocks (BossBeats), with the value each takes when it is forgotten.
+const BEAT_FIELDS := {
+	&"beat_boss": -1,
+	&"beat_phase": -1,
+	&"beat_k": 0,
+	&"beat_at": -1,
+	&"beat_run": 0,
+	&"beat_from": -1,
+	&"beat_end": -1,
+}
 ## The siege mechanics' clocks (BossSiege, BossDoom).
 const SIEGE_FIELDS: Array[StringName] = [
 	&"sg_boss",
-	&"sg_lock_due",
 	&"sg_lock_from",
-	&"sg_landed",
-	&"sg_held",
 	&"sg_doom_phase",
 	&"sg_doom_n",
-	&"sg_doom_due",
 	&"sg_cart",
 	&"sg_cart_from",
-	&"sg_doom_at",
 	&"sg_strip_until",
-	&"sg_next"
+	&"sg_next",
+	&"sg_rage_from",
+	&"sg_rage_until"
 ]
 const SIEGE_FLOAT_FIELDS: Array[StringName] = [
 	&"sg_lock_x", &"sg_lock_y", &"sg_cart_ax", &"sg_cart_ay", &"sg_cart_bx", &"sg_cart_by"
@@ -151,8 +153,6 @@ const FALLEN_FLOAT_FIELDS: Array[StringName] = [
 ## The Warlord's banner and duel (BossWarlord, BossDuel), with the value each takes when they are forgotten.
 const WARLORD_FIELDS := {
 	&"wl_boss": -1,
-	&"wl_phase": -1,
-	&"wl_next": -1,
 	&"wl_bn_stage": 0,
 	&"wl_bn_from": -1,
 	&"wl_du_stage": 0,
@@ -169,14 +169,10 @@ const RIP_FIELDS: Array[StringName] = [
 ## The Hive Lens's lattice clocks (BossLens, BossLattice, BossGlass), with the value each takes when it is forgotten.
 const LENS_FIELDS := {
 	&"hl_boss": -1,
-	&"hl_phase": -1,
-	&"hl_due": -1,
 	&"hl_cast_from": -1,
 	&"hl_run_from": -1,
-	&"hl_end": -1,
 	&"hl_spin": 0,
 	&"hl_hit_at": 0,
-	&"hl_gaze_end": -1,
 	&"hl_empty_at": -1,
 	&"hl_strip_at": 0,
 	&"hl_cuts": 0,
@@ -192,6 +188,9 @@ const GLASS_FLOAT_FIELDS: Array[StringName] = [&"hl_s_x", &"hl_s_y", &"hl_s_len"
 ## time_bell_from the tick the wait for the toll pending began and time_bell_at the tick it tolls (-1 = none
 ## pending), time_tolls the tolls that follow it. time_back is 1 once the Judge has returned to its own past.
 ## The Bell's Verdict locked at a toll: time_bv_at the tick it drops (-1 = none), time_bv_x/time_bv_y its centre.
+## The landing, fixed as the wait for a toll begins (BossRewind.fix_landing): time_land 1 with the spot at
+## time_land_x/time_land_y, 0 when no spot is free (the hero stays where it is), -1 with no toll awaited; hashed only
+## while a toll is awaited.
 ## time_px/time_py: where the hero stood, oldest first, one point every BossTimeTable.step_ticks (the pale copy's
 ## trail); time_bx/time_by the Judge's own. Hashed only while a Judge runs them or a gear stands.
 var time_boss := -1
@@ -205,6 +204,9 @@ var time_back := 0
 var time_bv_at := -1
 var time_bv_x := 0.0
 var time_bv_y := 0.0
+var time_land := -1
+var time_land_x := 0.0
+var time_land_y := 0.0
 var time_px := PackedFloat32Array()
 var time_py := PackedFloat32Array()
 var time_bx := PackedFloat32Array()
@@ -226,10 +228,7 @@ var gear_boss := PackedInt32Array()
 ## wave has hit, dance_rip_warn this cast's warning (ticks). High Tide: dance_ht_from the tick the one running began
 ## its cast (-1 = none) and dance_ht_x/dance_ht_y its dry circle's centre. The Maelstrom: dance_spin the way it turns
 ## (1 or -1; 0 = not begun), dance_grace the tick its eye may hurt again and dance_throw the ticks left of a throw out
-## of the eye. The rhythm (BossTideBeats): dance_beat_phase the phase its order is for (-1 = none yet),
-## dance_beat_k the beats begun in it, dance_beat_at the tick the next may begin (-1 = after the one running),
-## dance_beat_run the big mechanic running (BossTideBeats.NONE, PULL, RIPTIDE, HIGH_TIDE) and dance_beat_end the tick
-## the last one ended (-1 = none yet). Hashed only while a boss runs it.
+## of the eye. Hashed only while a boss runs it.
 var dance_boss := -1
 var dance_rip_from := -1
 var dance_rip_n := 0
@@ -240,11 +239,6 @@ var dance_ht_from := -1
 var dance_spin := 0
 var dance_grace := 0
 var dance_throw := 0
-var dance_beat_phase := -1
-var dance_beat_k := 0
-var dance_beat_at := -1
-var dance_beat_run := 0
-var dance_beat_end := -1
 var dance_ht_x := 0.0
 var dance_ht_y := 0.0
 ## The bursts a charge leaves where it ends (BossChargeBurst), oldest first: [the boss that charged, its attack (the
@@ -288,28 +282,35 @@ var wd_aim_x := 0.0
 var wd_aim_y := 0.0
 var wd_rift_x := PackedFloat32Array()
 var wd_rift_y := PackedFloat32Array()
+## The rhythm (BossBeats): beat_boss the boss that runs it (-1 = none), beat_phase the phase its order runs for (-1 =
+## none yet), beat_k how many beats of that order began, beat_at the tick the next may begin (-1 = one runs, or none
+## planned), beat_run the beat running (BossBeatKinds; 0 = none), beat_from the tick it began and beat_end the tick
+## the last one ended (-1 = none yet). Hashed only while a boss runs it.
+var beat_boss := -1
+var beat_phase := -1
+var beat_k := 0
+var beat_at := -1
+var beat_run := 0
+var beat_from := -1
+var beat_end := -1
 ## The Siege Engine's siege (BossSiege, BossDoom). sg_boss is the boss that runs it (-1 = none). The Target Lock:
-## sg_lock_due the tick the next may begin (-1 = not in its phase yet), sg_lock_from the tick the one running began
-## (-1 = none) and sg_lock_x/sg_lock_y its circle's centre now; sg_landed the tick a shell last landed (-1 = none yet).
-## sg_held the tick a Shockwave was first held for want of cover (-1 = none held). The Doom Shell: sg_doom_phase the
-## phase its carts are counted in (-1 = none yet), sg_doom_n the carts sent in it, sg_doom_due the tick the next may
-## roll; sg_cart the cart's actor id (-1 = none, or queued this tick), sg_cart_from the tick it set off (-1 = no cart
-## out), sg_cart_ax/ay where it set off and sg_cart_bx/by where it arrives; sg_doom_at the tick the Doom Shell fires
-## (-1 = none pending); sg_strip_until the tick the boss's armour comes back (0 = never stripped). sg_next: the next
-## boulder id. Hashed only while a boss runs it or a boulder stands.
+## sg_lock_from the tick the one running began (-1 = none) and sg_lock_x/sg_lock_y its circle's centre now. The ammo
+## cart: sg_doom_phase the phase its carts are counted in (-1 = none yet), sg_doom_n the carts sent in it; sg_cart the
+## cart's actor id (-1 = none, or queued this tick), sg_cart_from the tick it set off (-1 = no cart out), sg_cart_ax/ay
+## where it set off and sg_cart_bx/by where it arrives; sg_strip_until the tick the boss's armour comes back (0 = never
+## stripped); sg_rage_from the tick the boss's rage began (-1 = never) and sg_rage_until the tick it ends (0 = never
+## raged; BossSiegeRage).
+## sg_next: the next boulder id. Hashed only while a boss runs it or a boulder stands.
 var sg_boss := -1
-var sg_lock_due := -1
 var sg_lock_from := -1
-var sg_landed := -1
-var sg_held := -1
 var sg_doom_phase := -1
 var sg_doom_n := 0
-var sg_doom_due := -1
 var sg_cart := -1
 var sg_cart_from := -1
-var sg_doom_at := -1
 var sg_strip_until := 0
 var sg_next := 0
+var sg_rage_from := -1
+var sg_rage_until := 0
 var sg_lock_x := 0.0
 var sg_lock_y := 0.0
 var sg_cart_ax := 0.0
@@ -403,16 +404,13 @@ var fl_sh_len := 0.0
 var fl_bu_x := 0.0
 var fl_bu_y := 0.0
 var fl_beaten := PackedStringArray()
-## The Warlord's banner and duel (BossWarlord, BossDuel). wl_boss is the Warlord that runs them (-1 = none). The
-## rhythm: wl_phase the phase its clock is for (-1 = none yet), wl_next the tick the next big mechanic of that phase
-## may begin (-1 = after the one running). The banner: wl_bn_stage 0 none, 1 its cast, 2 it stands, since wl_bn_from;
+## The Warlord's banner and duel (BossWarlord, BossDuel). wl_boss is the Warlord that runs them (-1 = none); when each
+## begins is the rhythm's (BossBeats). The banner: wl_bn_stage 0 none, 1 its cast, 2 it stands, since wl_bn_from;
 ## its pole at wl_bn_x/wl_bn_y. The duel: wl_du_stage 0 none, 1 its cast, 2 the cage closes, 3 the recall's warning,
 ## since wl_du_from; the cage's centre wl_du_x/wl_du_y, its fence from wl_du_r0 to wl_du_r1 (m); wl_fence_at the
 ## first tick the fence may hurt again. wl_cd_acc: the per mille of a cooldown tick the banner has run ahead.
 ## Hashed only while a Warlord runs them.
 var wl_boss := -1
-var wl_phase := -1
-var wl_next := -1
 var wl_bn_stage := 0
 var wl_bn_from := -1
 var wl_du_stage := 0
@@ -426,21 +424,15 @@ var wl_du_y := 0.0
 var wl_du_r0 := 0.0
 var wl_du_r1 := 0.0
 ## The Hive Lens's lattice (BossLens, BossLattice, BossGlass). hl_boss is the boss that runs it (-1 = none). The
-## Lattice: hl_phase the phase its clock was set for (-1 = none yet), hl_due the tick the next is due (-1 = not in its
-## phase yet), hl_cast_from the tick the cast running began and hl_run_from the tick its strands rose (-1 = none),
-## hl_end the tick the last one ended (-1 = none yet), hl_spin its turn (+1 or -1, 0 before the first), hl_hit_at the
-## first tick a strand may hurt again. hl_gaze_end the last tick the Gaze winded up or burned (-1 = never). hl_empty_at
-## the tick since which no drone lives, arrives or is being split off (-1 = some do). hl_strip_at the first tick the
-## burnt glass may hurt again. hl_cuts the drones its own Focus Beam has cut down.
+## Lattice (when it comes is the rhythm's, beat_*): hl_cast_from the tick the cast running began and hl_run_from the
+## tick its strands rose (-1 = none), hl_spin its turn (+1 or -1, 0 before the first), hl_hit_at the first tick a
+## strand may hurt again. hl_empty_at the tick since which no drone lives, arrives or is being split off (-1 = some
+## do). hl_strip_at the first tick the burnt glass may hurt again. hl_cuts the drones its own Focus Beam has cut down.
 var hl_boss := -1
-var hl_phase := -1
-var hl_due := -1
 var hl_cast_from := -1
 var hl_run_from := -1
-var hl_end := -1
 var hl_spin := 0
 var hl_hit_at := 0
-var hl_gaze_end := -1
 var hl_empty_at := -1
 var hl_strip_at := 0
 var hl_cuts := 0
@@ -478,6 +470,9 @@ func hash_into(h: StateHasher) -> void:
 		for f: StringName in GEAR_FLOAT_FIELDS + [&"time_px", &"time_py", &"time_bx", &"time_by"]:
 			h.add_f32s(get(f))
 		h.add_f32s(PackedFloat32Array([time_bv_x, time_bv_y]))
+		if time_bell_at >= 0:
+			h.add_int(time_land)
+			h.add_f32s(PackedFloat32Array([time_land_x, time_land_y]))
 	if dance_boss >= 0:  # Only while a boss runs its dance
 		h.add_int(-14)
 		for f: StringName in DANCE_FIELDS:
@@ -496,6 +491,10 @@ func hash_into(h: StateHasher) -> void:
 		if wd_boss >= 0:
 			for f: StringName in WD_CLOCK_FIELDS:
 				h.add_int(get(f))
+	if beat_boss >= 0:  # Only while a boss runs its rhythm
+		h.add_int(-27)
+		for f: StringName in BEAT_FIELDS:
+			h.add_int(get(f))
 	if sg_boss >= 0 or not sg_b_x.is_empty():  # Only while a boss runs its siege or a boulder stands
 		h.add_int(-21)
 		for f: StringName in SIEGE_FIELDS:
@@ -559,6 +558,9 @@ func clear_time() -> void:
 	time_back = 0
 	time_bv_x = 0.0
 	time_bv_y = 0.0
+	time_land = -1
+	time_land_x = 0.0
+	time_land_y = 0.0
 	for f: StringName in [&"time_px", &"time_py", &"time_bx", &"time_by"]:
 		set(f, PackedFloat32Array())
 
@@ -593,14 +595,7 @@ func clear_wardens() -> void:
 func clear_dance() -> void:
 	for f: StringName in DANCE_FIELDS:
 		set(f, 0)
-	for f: StringName in [
-		&"dance_boss",
-		&"dance_rip_from",
-		&"dance_ht_from",
-		&"dance_beat_phase",
-		&"dance_beat_at",
-		&"dance_beat_end"
-	]:
+	for f: StringName in [&"dance_boss", &"dance_rip_from", &"dance_ht_from"]:
 		set(f, -1)
 	dance_ht_x = 0.0
 	dance_ht_y = 0.0
@@ -618,8 +613,15 @@ func clear_siege() -> void:
 	sg_doom_n = 0
 	sg_strip_until = 0
 	sg_next = 0
+	sg_rage_until = 0
 	for f: StringName in SIEGE_FLOAT_FIELDS:
 		set(f, 0.0)
+
+
+## Forgets the rhythm's clocks (its boss gone).
+func clear_beats() -> void:
+	for f: StringName in BEAT_FIELDS:
+		set(f, BEAT_FIELDS[f])
 
 
 ## Removes slab k (the arrays stay oldest first).

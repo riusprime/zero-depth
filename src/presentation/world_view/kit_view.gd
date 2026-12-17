@@ -10,7 +10,8 @@ extends Node3D
 ## - THRUST: held on the aim, it stabs out from pulled back to full length, leaving a narrow streak over the arc
 ##   (bright along the aim, clear at the arc's edges);
 ## - SPIN: one full turn from the aim, keeping the whole turn as a circular trail; the finisher's blade is thicker
-##   and flares brighter for a few ticks when it hits.
+##   and flares brighter for a few ticks when it hits. Its turn is posed every drawn frame on the circle (the
+##   engine's interpolation between tick poses would cut chords), the summoned blade with it.
 ##
 ## What you see is what hits: the blade's tip sits at own_radius + reach from the cube's centre (at full stab for
 ## the thrust) and it crosses +-half_arc around the swing angle, the step's own numbers that PlayerKit hits with
@@ -79,6 +80,9 @@ var trail_count := 6
 ## trail take the heat meter's tier colour (HeatLooks.attack_color): their own below Hot, orange at Hot, red at
 ## Overclock.
 var heat_tier := HeatLooks.TIER_COOL
+## Tests and shots: the frame's place between two ticks the spin is posed at, instead of the engine's (negative: the
+## engine's).
+var frame_fraction := -1.0
 ## The owner's Blade, summoned for each swing and the Lunge Cleave (synced at the end of every sync).
 var summoned: SummonedBlade
 
@@ -121,6 +125,17 @@ var _ribbon_mat: ShaderMaterial
 var _ribbon_on := false
 var _phase := 0.0
 var _ribbon_tint := Color(0, 0, 0, 0)
+## The spin as drawn: posed every frame from the interpolation fraction (_pose_spin), its angle on the circle, since
+## the engine's interpolation between two tick poses a turn's eighth apart cuts a chord (the spin drew an octagon).
+## On while a spin swing shows: the aim, the swing tick and sweep ticks, the hero's centre at the tick before and
+## at this one, and the yaw drawn last.
+var _spin := false
+var _spin_aim := 0.0
+var _spin_t := 0
+var _spin_sweep := 1
+var _spin_from := Vector3.ZERO
+var _spin_to := Vector3.ZERO
+var _spin_yaw := 0.0
 
 
 func _init() -> void:
@@ -320,6 +335,7 @@ func _sync_blade(reader: WorldReader) -> void:
 			_edge_mesh.clear_surfaces()
 		_edge_drawn = 0
 		_release_ribbon()
+		_set_spin(false)
 		return
 	_read_edge_element(reader)
 	var finisher := reader.is_finisher()
@@ -348,6 +364,7 @@ func _sync_blade(reader: WorldReader) -> void:
 			yaw = aim + TAU * p
 	var at := SimPlane.to_3d(reader.player_pos(), BLADE_HEIGHT)
 	_pivot_base = at
+	_follow_spin(_motion == WorldReader.MOTION_SPIN, t, was, [aim, yaw, sweep], at)
 	_pivot.position = at - Vector3(cos(yaw), 0, -sin(yaw)) * pull
 	_pivot.rotation = Vector3(0, yaw, 0)
 	var thick := (FINISHER_WIDTH if finisher else 1.0) * lerpf(0.4, 1.0, fade) * _form_weight
@@ -380,6 +397,58 @@ func _sync_blade(reader: WorldReader) -> void:
 	_build_trail(_head())
 
 
+## The spin's state at a sync (`spin`: this swing is one; `pose`: [aim, the tick's yaw, sweep ticks]; `at`: the
+## hero's centre). The pivot and the summoned blade leave the engine's interpolation while it shows.
+func _follow_spin(spin: bool, t: int, was: bool, pose: Array, at: Vector3) -> void:
+	var fresh := t < _last_t or not was or not _spin
+	_set_spin(spin)
+	if not spin:
+		return
+	if fresh:
+		_spin_to = at
+	if fresh or t != _spin_t:  # a hit-stop syncing the same tick again keeps the step it draws
+		_spin_from = _spin_to
+	_spin_to = at
+	_spin_aim = pose[0]
+	_spin_yaw = pose[1]
+	_spin_sweep = maxi(int(pose[2]), 1)
+	_spin_t = t
+
+
+func _set_spin(on: bool) -> void:
+	if on == _spin:
+		return
+	_spin = on
+	_pivot.physics_interpolation_mode = (
+		Node.PHYSICS_INTERPOLATION_MODE_OFF if on else Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	)
+	if not on:
+		_pivot.reset_physics_interpolation()
+	summoned.set_spin(on)
+
+
+## Where the frame lies between the last two ticks (1 without physics interpolation: the tick's own pose).
+func _fraction() -> float:
+	if frame_fraction >= 0.0:
+		return frame_fraction
+	if is_inside_tree() and get_tree().physics_interpolation:
+		return Engine.get_physics_interpolation_fraction()
+	return 1.0
+
+
+## Poses the spin for a frame `f` of the way from the last tick to this one: the same eased turn the sync uses
+## ((tick - 1) / sweep), taken at the frame's time, so the blade's tip runs on the circle between the ticks; the
+## summoned blade follows the pivot.
+func _pose_spin(f: float) -> void:
+	var p := clampf((float(_spin_t - 2) + f) / float(_spin_sweep), 0.0, 1.0)
+	p = 1.0 - (1.0 - p) * (1.0 - p)
+	_spin_yaw = _spin_aim + TAU * p
+	var at := _spin_from.lerp(_spin_to, f)
+	_pivot.position = at
+	_pivot.rotation = Vector3(0, _spin_yaw, 0)
+	summoned.pose_spin(at)
+
+
 ## Rebuilds the trail every drawn frame so its head sits on the blade as drawn (interpolated between ticks);
 ## built from the tick samples alone, the trail would run up to a tick ahead of the blade.
 func _process(delta: float) -> void:
@@ -395,6 +464,8 @@ func _process(delta: float) -> void:
 	if _ribbon_on:  # the noise runs along the swing, and (above) holds with the hit-stop
 		_phase += delta * BladePack.SCROLL_PER_S
 		_ribbon_mat.set_shader_parameter(&"phase", _phase)
+	if _spin and _pivot.visible:
+		_pose_spin(_fraction())
 	if _pivot.visible and _history.size() >= 2 and _motion != WorldReader.MOTION_THRUST:
 		_build_trail(_head())
 
@@ -404,6 +475,10 @@ func _head() -> Array:
 	if _history.is_empty():
 		return []
 	var newest: Array = _history[_history.size() - 1]
+	if _spin:  # posed on the circle this frame (or the tick's pose, at a sync)
+		return [
+			_pivot.global_position if is_inside_tree() else _pivot.position, _spin_yaw, newest[2]
+		]
 	var xf := _pivot.get_global_transform_interpolated() if is_inside_tree() else _pivot.transform
 	var yaw := atan2(-xf.basis.x.z, xf.basis.x.x)
 	yaw = newest[1] + wrapf(yaw - newest[1], -PI, PI)

@@ -22,28 +22,44 @@ const UI_MOVE_QUIET_S := 0.12
 ## How long a caption stays up (seconds).
 const CAPTION_S := 2.5
 const LOG_MAX := 256
-## The held sounds the game turns on and off in a fight (the Laser's hum): their players are made at boot.
-const HELD_CUES: Array[StringName] = [&"laser_loop"]
+const LISTENER_HEIGHT := 8.0
+## The held sounds the game turns on and off in a fight (the Laser's hum, the heat hiss, the ammo cart's fuse):
+## their players are made at boot.
+const HELD_CUES: Array[StringName] = [
+	&"laser_loop", &"lance_draw", &"heat_hiss", SiegeCues.ROLL_CUE
+]
+## The heat hiss's volume (dB under the cue's own) and pitch at the start and at the end of the last tenth of heat.
+const HISS_DB_RANGE := Vector2(-14.0, 0.0)
+const HISS_PITCH_RANGE := Vector2(0.85, 1.35)
 
 ## Cue id -> AudioCueDefinition.
 var cues := {}
 ## Every cue that was allowed to play, newest last (tests read it; trimmed to LOG_MAX).
 var played_log: Array[StringName] = []
+var music := preload("res://src/presentation/audio/music_director.gd").new()
 var mixer := SfxMixer.new()
 var events := AudioEvents.new()
+## The sounds of things near the hero: items, chests, a cracked wall, enemies.
+var proximity := ProximityLoops.new()
 var profile: ProfileStore
 ## The caption line's text while one is up ("" when none).
 var caption_text := ""
 ## Captions follow the profile's "captions" setting; tests may force them.
 var captions_forced := -1
+## Returns whether the game is paused (Main sets it); the proximity loops go quiet while it does.
+var paused_source := Callable()
 
 var _reader: WorldReader
 var _now := 0.0
 var _rng := RandomNumberGenerator.new()
 var _bank := AudioStreamBank.new()
 var _pool := AudioVoicePool.new()
+## The camera sits 60 m back. Listen just above the hero so the stereo image
+## follows screen left/right and the hero's own releases stay centred.
+var _listener: AudioListener3D
 var _duck_until := 0.0
 var _duck_db := 0.0
+var _door_trim_db := 0.0
 var _ambience_id := &""
 var _amb_players: Array[AudioStreamPlayer] = []
 var _amb_target: Array[float] = [SILENT_DB, SILENT_DB]
@@ -69,6 +85,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	GameSettings.ensure_buses()
+	music.build(self)
 	for k in 2:
 		var p := AudioStreamPlayer.new()
 		p.name = "Ambience%d" % k
@@ -79,6 +96,10 @@ func _ready() -> void:
 	_build_caption()
 	_bank.warm(cues)
 	_pool.build(self, cues)
+	_listener = AudioListener3D.new()
+	_listener.rotation_degrees = Vector3(-90.0, IsoRig.YAW_DEG, 0)
+	add_child(_listener)
+	proximity.build(self, cues, _bank)
 	for id in HELD_CUES:
 		if cues.has(id):
 			_held_player(id)
@@ -94,7 +115,11 @@ func setup(p_profile: ProfileStore) -> void:
 func attach(reader: WorldReader, biome: StringName) -> void:
 	finish_warm()
 	_reader = reader
+	if _listener != null:
+		_listener.position = SimPlane.to_3d(reader.player_pos(), LISTENER_HEIGHT)
+		_listener.make_current()
 	events.prime(reader)
+	music.floor_music(biome, reader)
 	set_ambience(biome)
 	play(&"floor_enter")
 
@@ -102,17 +127,22 @@ func attach(reader: WorldReader, biome: StringName) -> void:
 ## Waits for every cue's sound still loading (a floor's build, behind its cover).
 func finish_warm() -> void:
 	_bank.finish()
+	music.finish_warm()
 
 
 func detach() -> void:
 	_reader = null
+	if _listener != null and _listener.is_current():
+		_listener.clear_current()
+	proximity.silence()
 	for id: StringName in _held.keys():
 		hold(id, false)
 
 
-## The Laser's `laser_loop`: a held sound, one looping voice of cue `id` while `on`; it starts once (logged
-## in played_log) and stops when `on` goes false. A missing file plays nothing.
-func hold(id: StringName, on: bool) -> void:
+## A held sound (the Laser's `laser_loop`): one looping voice of cue `id` while `on`, `gain_db` over the cue's own
+## volume at `pitch`; it starts once (logged in played_log) and stops when `on` goes false. A missing file plays
+## nothing.
+func hold(id: StringName, on: bool, gain_db := 0.0, pitch := 1.0) -> void:
 	var p: AudioStreamPlayer = _held.get(id)
 	if not on:
 		if p != null:
@@ -126,12 +156,27 @@ func hold(id: StringName, on: bool) -> void:
 		return
 	p = _held_player(id)
 	p.stream = _bank.looped_stream(id, cue)
-	p.volume_db = cue.volume_db
+	p.volume_db = cue.volume_db + gain_db
+	p.pitch_scale = pitch
 	p.bus = BUS_NAMES[cue.bus]
 	_held[id] = p
 	_log(id)
 	if is_inside_tree() and p.stream != null:
 		p.play()
+
+
+## The hiss of a hero near the overheat point: off at 0, else louder and higher the nearer `share` (0 to 1) is to 1.
+func set_heat_hiss(share: float) -> void:
+	if share <= 0.0:
+		hold(&"heat_hiss", false)
+		return
+	hold(&"heat_hiss", true)
+	var p: AudioStreamPlayer = _held.get(&"heat_hiss")
+	var cue: AudioCueDefinition = cues.get(&"heat_hiss")
+	if p == null or cue == null:
+		return
+	p.volume_db = cue.volume_db + lerpf(HISS_DB_RANGE.x, HISS_DB_RANGE.y, share)
+	p.pitch_scale = lerpf(HISS_PITCH_RANGE.x, HISS_PITCH_RANGE.y, share)
 
 
 func _held_player(id: StringName) -> AudioStreamPlayer:
@@ -153,9 +198,32 @@ func holding(id: StringName) -> bool:
 func sync(reader: WorldReader = null) -> void:
 	if _reader == null or (reader != null and reader != _reader):
 		return
+	if _listener != null:
+		_listener.position = SimPlane.to_3d(_reader.player_pos(), LISTENER_HEIGHT)
 	for req: Array in events.collect(_reader):
-		play(req[0], req[1], req[2])
+		play(
+			req[0],
+			req[1],
+			req[2],
+			req[3] if req.size() > 3 else 0.0,
+			req[4] if req.size() > 4 else &""
+		)
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
+	_set_lance_draw(_reader.lance_charge())
+	proximity.update(_reader)
+	set_heat_hiss(HeatLooks.glow_share(_reader.heat_state()))
+	var rolling := SiegeCues.rolling(_reader)  # The ammo cart's fuse, louder, while it rolls
+	hold(SiegeCues.ROLL_CUE, rolling, SiegeCues.ROLL_GAIN_DB, SiegeCues.ROLL_PITCH)
+
+
+## Stay silent on a tap. Release, dash and interruption all drop the field.
+func _set_lance_draw(charge: float) -> void:
+	hold(&"lance_draw", charge >= 0.1)
+	var p: AudioStreamPlayer = _held.get(&"lance_draw")
+	if p != null:
+		var cue: AudioCueDefinition = cues[&"lance_draw"]
+		p.volume_db = cue.volume_db + lerpf(-15.0, 0.0, charge)
+		p.pitch_scale = lerpf(0.7, 1.53, charge)
 
 
 func _process(delta: float) -> void:
@@ -166,15 +234,25 @@ func _process(delta: float) -> void:
 func advance(delta: float) -> void:
 	_now += delta
 	_bank.poll()
+	var paused: bool = paused_source.is_valid() and paused_source.call()
+	proximity.quiet = paused
+	if paused and holding(&"heat_hiss"):
+		hold(&"heat_hiss", false)  # the sim sends no new share while paused; the next tick brings it back
+	proximity.advance(delta)
 	var duck_target := DUCK_DB if _now < _duck_until else 0.0
 	_duck_db = move_toward(_duck_db, duck_target, DUCK_RATE_DB * delta)
+	music.advance(delta, _reader, paused, _duck_db)
+	# Keep gameplay cues audible while the player decides when to cross.
+	var waiting := _reader != null and _reader.awaiting_boss_entry()
+	_door_trim_db = move_toward(_door_trim_db, -18.0 if waiting else 0.0, 90.0 * delta)
 	var sfx_bus := AudioServer.get_bus_index(BUS_NAMES[&"sfx"])
 	if sfx_bus >= 0:
-		AudioServer.set_bus_volume_db(sfx_bus, _duck_db)
+		AudioServer.set_bus_volume_db(sfx_bus, minf(_duck_db, _door_trim_db / 4.0))
 	var step := (0.0 - SILENT_DB) * delta / AMBIENCE_FADE_S
 	for k in _amb_players.size():
 		var p := _amb_players[k]
-		p.volume_db = move_toward(p.volume_db, _amb_target[k], step)
+		var target := maxf(SILENT_DB, _amb_target[k] + _door_trim_db)
+		p.volume_db = move_toward(p.volume_db, target, step)
 		if p.playing and _amb_target[k] <= SILENT_DB and p.volume_db <= SILENT_DB:
 			p.stop()
 	if caption_text != "" and _now >= _caption_until:
@@ -184,7 +262,9 @@ func advance(delta: float) -> void:
 
 ## Plays cue `id` (at sim-plane `pos` when given; null = not positional), unless its voice limit or cooldown
 ## refuses. Returns whether it was allowed. A cue whose file is missing still shows its caption.
-func play(id: StringName, pos: Variant = null, pitch: float = 1.0) -> bool:
+func play(
+	id: StringName, pos: Variant = null, pitch: float = 1.0, gain_db := 0.0, bus: StringName = &""
+) -> bool:
 	var cue: AudioCueDefinition = cues.get(id)
 	if cue == null:
 		return false
@@ -192,9 +272,14 @@ func play(id: StringName, pos: Variant = null, pitch: float = 1.0) -> bool:
 		return false
 	if not mixer.allows(cue, _now):
 		return false
-	var stream := stream_for(id)
+	var stream := _bank.next_take(id, cue, mixer.is_repeat(cue, _now))
 	var ps := pitch * (1.0 + _rng.randf_range(-cue.pitch_jitter, cue.pitch_jitter))
 	var seconds := (stream.get_length() / ps) if stream != null else 0.5
+	if cue.bus == &"sfx" and bus == &"" and pos is Vector2:
+		var distance := _reader.player_pos().distance_to(pos) if _reader != null else 0.0
+		gain_db += mixer.combat_gain(cue, _now, distance)
+		if cue.takes > 1:
+			gain_db += _rng.randf_range(-1.25, 0.85)
 	mixer.note_play(cue, _now, seconds)
 	if cue.duck:
 		_duck_until = maxf(_duck_until, _now + seconds)
@@ -206,7 +291,16 @@ func play(id: StringName, pos: Variant = null, pitch: float = 1.0) -> bool:
 	if stream != null and is_inside_tree():
 		var panned := pos is Vector2 and cue.bus == &"sfx"
 		var at := SimPlane.to_3d(pos, 0.5) if panned else Vector3.ZERO
-		_pool.start(stream, cue.volume_db, ps, BUS_NAMES[cue.bus], panned, at, _now, seconds)
+		_pool.start(
+			stream,
+			cue.volume_db + gain_db,
+			ps,
+			BUS_NAMES[cue.bus] if bus == &"" else bus,
+			panned,
+			at,
+			_now,
+			seconds
+		)
 	return true
 
 

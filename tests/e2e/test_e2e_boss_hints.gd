@@ -54,6 +54,7 @@ func test_the_hint_shows_counts_and_options_turn_it_off() -> void:
 	assert_true(await _key_to(e, main, KEY_DOWN, &"boss_hints"), "down to Boss hints")
 	await e.tap(KEY_RIGHT)
 	await e.frames(2)
+	await OptionsApply.press(e)
 	assert_eq(GameSettings.get_value(main.profile, MechanicHints.SETTING), "off", "Boss hints: Off")
 	await e.tap(KEY_ESCAPE)  # to the category
 	await e.tap(KEY_ESCAPE)  # out of Options, on the pause menu

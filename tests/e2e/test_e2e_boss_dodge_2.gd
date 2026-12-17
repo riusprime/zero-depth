@@ -74,7 +74,13 @@ func test_the_brood_mother_fight_and_walking_out_of_a_locked_leap() -> void:
 			continue
 		var tg := reader.telegraph(i)
 		if tg.is_empty() or tg.get("move", -1) != WorldReader.MOVE_LEAP:
+			# Stay in Leap range between beats. Her adds can push a stationary player into melee.
+			var p := reader.player_pos()
+			var boss := reader.actor_pos(i)
+			if k % 10 == 0:
+				e.stick_toward(_way_out(w, p, boss) if p.distance_to(boss) < 7.0 else Vector2.ZERO)
 			continue
+		e.stick_toward(Vector2.ZERO)
 		if not tg.get("locked", false) or reader.actor_state(i) != WorldReader.STATE_WINDUP:
 			continue
 		# A Leap just locked: walk out of its circle with the stick until she has landed.

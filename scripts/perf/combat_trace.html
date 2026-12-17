@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero Depth · Combat profile</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e151d;color:#eef6fa;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1280px,95vw);margin:32px auto} h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;margin:4px 0}
+h2{font-size:19px;margin:6px 0} p,small{color:#afc2d2}small,b{font-variant-numeric:tabular-nums}
+nav,.grid{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}section,button{background:#172331;border:1px solid #2b3c4c;border-radius:10px;padding:16px;min-width:0}
+button{color:#eaf1f7;cursor:pointer;text-align:left;flex:1 0 145px;font:inherit}button[aria-pressed=true]{border-color:#6bf2cf;background:#1a3b40}
+b{color:#83f4d0}button b{display:block;font-size:23px}section{flex:1 1 490px;overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{text-align:right;border-top:1px solid #2b3c4c;padding:7px 4px;white-space:nowrap}th{color:#a7bacb;background:#172331;position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}td:first-child{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+td:nth-child(2){font-weight:650;color:#9be7fe}.scroll{max-height:430px;overflow:auto}svg{width:100%;display:block}
+label{display:block;color:#9ce3ff;font-size:13px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+details{padding:10px 0}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b1c7d7}
+</style>
+<main><label>Zero Depth &nbsp; / &nbsp; Performance</label><h1>Combat frame time</h1>
+<small id="machine"></small><nav></nav><section><h2 id="build"></h2><p id="pace"></p>
+<svg id="plot" viewBox="0 0 1000 185" role="img" aria-label="Frame duration over time, with 10 and 16.67 millisecond lines"></svg>
+<small id="note"></small><p id="realtime"></p><p id="half"></p></section>
+<p>Timings below are in milliseconds from the instrumented run. Slow shows the mean on the slowest 5% of its frames. CPU and GPU overlap. Avoid adding them.</p>
+<div class="grid"><section><h2>Main thread in order of cost</h2><p>Separate elapsed intervals, including waits.</p><div id="parts"></div></section>
+<section><h2>GPU passes</h2><p id="gpu"></p><div id="passes"></div></section></div>
+<div class="grid"><section><h2>CPU detail</h2><p>Nested timers. For example, actors are included in scene sync.</p><div id="detail"></div></section>
+<section><h2>CPU time recording render passes</h2><p>Renderer timestamps, including time between markers.</p><div id="render"></div></section></div>
+<section><h2>Slow frames in the instrumented run</h2><div id="slow"></div></section>
+<details><summary>Capture settings and scene counts</summary><pre></pre></details>
+</main><script>
+const data=/*DATA*/;
+const $=q=>document.querySelector(q);
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const labels=['Region','Mean','P95','P99','Max','Slow'];
+function table(id,rs,h=labels){
+ const max=Math.max(...rs.map(r=>Number(r[1])),.001);
+ const body=rs.map(r=>'<tr>'+r.map((v,i)=>{
+ const pct=i===0&&h===labels?100*r[1]/max:0;
+ return '<td style="background:linear-gradient(90deg,#234052 '+pct+'%,transparent '+pct+'%)">'+esc(v??'–')+'</td>';
+ }).join('')+'</tr>').join('');
+ $(id).innerHTML='<div class="scroll"><table><thead><tr>'+h.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
+}
+function chart(arr){
+ const max=Math.max(20,...arr)*1.03,y=v=>169-160*v/max;
+ let html=[0,10,16.67,max*.98].map((t,i)=>'<path d="M56 '+y(t)+'H990" stroke="'+(i===1?'#83f4d0':'#445b71')+'" stroke-dasharray="5 4"/><text x="0" y="'+(y(t)+4)+'" fill="#acc1d3" font-size="12">'+Number(t.toFixed(2))+'</text>').join('');
+ html+='<polyline stroke="#84c9ff" stroke-width="1.6" fill="none" points="'+arr.map((v,i)=>(56+934*i/Math.max(1,arr.length-1))+','+y(v)).join(' ')+'"/>';
+ $('#plot').innerHTML=html;
+}
+const name=m=>m.biome.replaceAll('_',' ').replace(/\b\w/g,x=>x.toUpperCase());
+function show(index){
+ const c=data[index],m=c.meta,b=c.control||c.measured,p=c.passes;
+ document.querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
+ $('#machine').textContent=[m.cpu,m.gpu,'Godot '+m.engine,m.debug?'Debug':'Release',m.hash?'Fixed input':'Real time'].join('   ·   ');
+ $('#build').textContent=name(m)+'   /   '+m.enemy_target+' enemies   /   '+m.build.replace('build: ','').replace(/ \(.*/,'').replace(/\s*\+\s*$/,'');
+ $('#pace').textContent=b.ms[0]+' ms mean   ·   '+b.ms[2]+' ms P99   ·   '+b.low+' FPS 1% low   ·   '+b.misses+' of '+b.n+' frames over 10 ms';
+ $('#note').textContent=(c.control?'Matched control':'Instrumented run')+' in milliseconds per frame. Green line at 100 FPS. Instrumented mean '+c.measured.ms[0]+' ms. '+m.mean_calls.toFixed(1)+' draws and '+Math.round(m.mean_primitives).toLocaleString()+' primitives per frame.';
+ $('#realtime').textContent=c.live?'Real-time control with natural tick pacing and different inputs. '+c.live.fps+' FPS mean, '+c.live.low+' FPS 1% low, '+c.live.misses+' of '+c.live.n+' frames over 10 ms.':'';
+ $('#half').textContent=c.half&&c.control?'Half-resolution check at the same tick cadence. GPU '+c.control.gpu+' → '+c.half.gpu+' ms, whole frame '+c.control.ms[0]+' → '+c.half.ms[0]+' ms.':'';
+ chart(b.timeline);
+ table('#parts',c.parts); table('#detail',c.detail.filter(r=>r[4]>0));
+ $('#gpu').textContent=m.gpu_ms.toFixed(2)+' ms mean viewport. '+(m.gpu_passes&&p.frames?p.frames+' matched GPU results, '+p.slow+' on slow frames.':'Detailed GPU timestamps unavailable.');
+ table('#passes',m.gpu_passes?p.gpu||[]:[]);table('#render',m.gpu_passes?p.cpu||[]:[]);
+ table('#slow',c.slow.map(r=>Object.values(r).map((v,i)=>[2,10,11,12,13,15].includes(i)?(v/1000).toFixed(2):v)),
+ ['Frame','Tick','ms','Draws','Primitives','Actors','Shots','FX','Status','Numbers','Nodes ms','Draw ms','Probe ms','Sim ms','Spawns','Spawn ms']);
+ $('pre').textContent=JSON.stringify(m,null,2);
+}
+data.forEach((c,i)=>{
+ const b=document.createElement('button');
+ b.innerHTML=esc(name(c.meta))+'<b>'+(c.control||c.measured).fps+' FPS</b>';
+ b.onclick=()=>show(i); $('nav').append(b);
+});
+show(data.length-1)
+</script></html>

@@ -295,7 +295,7 @@ func advance(w: World) -> void:
 				if door != Door.PASSAGE:
 					door = Door.OPEN
 				w.emit_event(SimEvent.Kind.BOSS_ROOM_SEALED, 0, 0, 0, f.boss_door_center)
-				_entry_heal(w)  # Floor 1's boss room restores your HP
+				_entry_heal(w)  # The boss room restores a share of your HP
 				BossChallenge.dissolve_floor(w)  # BX: the floor's enemies dissolve.
 				w.bosses.arena = f.rooms[f.boss_room]  # BX: the band closes in from these walls.
 				w.spawn_boss(boss_index, f.boss_spawn)

@@ -41,6 +41,8 @@ var toast := AchievementToast.new()
 ## The first-run hints (seen ones in the profile's hints section), on the UI layer like the toast.
 var hint_store: HintStore
 var hints := OnboardingHints.new()
+## The wordless vent and dash cues of the floor playing (child of the HUD; null between floors).
+var teach: TeachCues
 ## Every floor load runs behind the loading cover (CoverLoads; it took over the fade-in).
 var loads := CoverLoads.new()
 ## The Playground while it runs (null otherwise).
@@ -115,7 +117,8 @@ func _ready() -> void:
 	add_child(GameCursor.new())  # The cursor
 	add_child(fps_counter)
 	fps_counter.apply(profile)
-	PackFxSessionWarm.start(self)  # v0.10.0 VX-W: the VFX pack warms up behind the menu
+	# The VFX pack's scenes read from now; drawn behind the title only on a first launch (later, the first floor's cover)
+	PackFxSessionWarm.start(self, not BootSplash.is_warm_start())
 	show_main_menu()
 	var perf_mode := PerfRecorder.mode_of(OS.get_cmdline_user_args())
 	if perf_mode != "":
@@ -182,6 +185,7 @@ func show_main_menu() -> void:
 	_end_hub()
 	loads.cover.unveil(FADE_SECONDS)  # A cover left up by a run that was left (none: nothing)
 	audio.set_ambience(&"")
+	audio.music.menu()
 	var m := MainMenu.new(GameVersion.label(), not saves.usable().is_empty(), saves.take_refused())
 	m.continue_pressed.connect(
 		func() -> void: loads.behind(get_tree(), ui, _covered_continue, FADE_SECONDS)  # v0.8.0 N3
@@ -197,7 +201,10 @@ func show_main_menu() -> void:
 
 ## The hub, from Play, the end panel or the pause menu (HubFlow.open).
 func _show_hub() -> void:
-	HubFlow.open(self)
+	if ViewWarmup.common_done() or loads.busy():  # busy: a load runs it, after the same wait
+		HubFlow.open(self)
+	else:  # The hub reads the start's model caches: behind the cover until their job is done
+		loads.behind(get_tree(), ui, HubFlow.open.bind(self), FADE_SECONDS)
 
 
 func _close_station() -> void:
@@ -381,6 +388,9 @@ func _load_plan(plan: FloorPlan) -> String:
 	await loads.prebuild_view(get_tree())  # The view's parts a few a frame, so its frame holds none
 	var nodes := _floor_nodes(plan)
 	await loads.build_view(get_tree(), nodes["queue"])
+	# Submit the scene behind the iris one frame before HUD setup and input.
+	(nodes["view"] as WorldViewRoot).visible = true
+	await get_tree().process_frame
 	_floor_live(nodes)
 	return ""
 
@@ -479,16 +489,8 @@ func _floor_live(nodes: Dictionary) -> void:
 	achievement_tracker.attach(driver.reader)  # And the achievements
 	audio.attach(driver.reader, biome.id)
 	driver.ticked.connect(audio.sync.bind(driver.reader))
-	_hud = Hud.new()
-	_hud.minimap.state.preset = saves.rooms.duplicate()  # The rooms already entered
-	ui.add_child(_hud)
-	ui.move_child(_hud, 0)
-	hints.stack_under = _hud.phase_hud  # A top hint sits under the phase lines
-	# Rewards: a pick is input; so is a shop action, a swap answer, a Constellation (W3-P10c)
-	for p: ModalPanel in [_hud.pick_panel(), _hud.shop.panel, _hud.swap, _hud.constellation]:
-		p.picked.connect(driver.latch.note_pick)
-	_hud.swap.moved.connect(driver.latch.queue_wand_move)  # And its reorders and inserts.
-	_hud.sync(driver.reader)
+	audio.paused_source = _sim_paused
+	_hud = FloorHud.build(self)
 	_hud.show_floor(
 		run.floor_index,
 		String(biome.name_key),
@@ -517,6 +519,8 @@ func _on_frame(from: SimDriver) -> void:
 	if from != driver or _hud == null:
 		return
 	_hud.sync(driver.reader)
+	if teach != null:
+		teach.observe(driver.reader)
 
 
 func _on_tick(from: SimDriver) -> void:
@@ -552,6 +556,7 @@ func _next_floor() -> void:
 	var from := Time.get_ticks_usec()
 	_end_floor()
 	loads.phases["end_floor"] = (Time.get_ticks_usec() - from) / 1000.0
+	await get_tree().process_frame  # Flush retired HUD and driver before allocation.
 	# Built over frames, the cover moving.
 	await _load_plan(FloorPlan.next_floor(run, _run_biomes, {}, ViewPrefs.reduced_motion))
 
@@ -740,16 +745,7 @@ func open_pause() -> void:
 	_pause.hub_pressed.connect(_show_hub)  # The run stays saved; Continue resumes it
 	var recap := run_recap()  # The run's line under the pause list; the loop rules
 	_pause.show_recap(recap, driver.reader)  # And the depths' answer, in one sentence (above ×1)
-	if driver.reader.has_gamble():  # The stats won at the gamble shrine.
-		var stats := GambleStatsPanel.new()
-		_pause.add_child(stats)
-		stats.place_top_right(84)
-		stats.sync(driver.reader)
-	if driver.reader.threat_peak() > 0:  # Threat T and the curses held
-		var threat := ThreatPanel.new()
-		_pause.add_child(threat)
-		threat.place_top_left(84)
-		threat.sync(driver.reader)
+	PausePanels.add_to(_pause, driver.reader)  # Shrine stats, Threat, the stat cards taken
 	ui.add_child(_pause)
 	_pause.focus_first()
 
@@ -870,6 +866,7 @@ func _show_playground_picker() -> void:
 
 ## The Playground's room with weapon `build_id` in biome `biome_id`: no run, save, Codex, achievements or hints.
 func _start_playground(build_id: StringName, biome_id: StringName) -> void:
+	ViewWarmup.finish_common()  # It builds its view at once, from the caches the start's model job fills
 	_end_hub()
 	_set_menu(null)
 	_end_stage()
@@ -925,6 +922,11 @@ func _playground_view(biome: BiomeDefinition) -> void:
 	playground.set_biome(biome.id, player_input.mouse_world)
 
 
+## Whether the floor's sim is paused; false once the floor is gone (a restart frees the driver).
+func _sim_paused() -> bool:
+	return is_instance_valid(driver) and driver.paused
+
+
 func _on_playground_tick() -> void:
 	if _hud != null and driver != null:
 		_hud.sync(driver.reader)
@@ -974,7 +976,7 @@ func _end_floor() -> void:
 	playground = null
 	training = null
 	_hud = null
-
+	teach = null
 	_end = null
 	_dev = null
 	_devm = null

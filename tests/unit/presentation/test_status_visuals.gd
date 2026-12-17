@@ -1,6 +1,6 @@
 extends GutTest
 ## v0.3.0 G presentation: status effects on enemies (embers, shock pips, drips, frost crystals, the frozen shell),
-## guard-charge orbs, payoff effects, the combo card and the HUD's combo badges. Materials are kept, never switched
+## payoff effects, the combo card and the HUD's combo badges. Materials are kept, never switched
 ## to another shader (the v0.2.0 DAMAGE_LAG rule).
 
 
@@ -44,7 +44,6 @@ func test_each_status_shows_its_pieces_and_they_go_when_it_ends() -> void:
 	a.shock_stacks[1] = 3
 	a.bleed_stacks[1] = 7
 	a.frost_stacks[1] = 2
-	w.guard_charges = 2
 	fx.sync(s[0])
 	assert_eq(fx.shown(id, &"embers"), StatusVisuals.EMBERS, "a full burn: every ember")
 	assert_eq(fx.badge(id, &"shock"), 3, "v0.10.0 FX: the shock badge reads x3")
@@ -52,7 +51,6 @@ func test_each_status_shows_its_pieces_and_they_go_when_it_ends() -> void:
 	assert_eq(fx.shown(id, &"drips"), 3)
 	assert_eq(fx.shown(id, &"crystals"), 2, "one crystal per frost stack")
 	assert_eq(fx.shown(id, &"shell"), 0)
-	assert_eq(fx.shown(w.actors.ids[0], &"orbs"), 2, "guard charges circle the player")
 	var keys := _keys(actors.actor_node(id))
 	assert_gt(keys.size(), 10)
 	a.frost_stacks[1] = 0
@@ -65,15 +63,45 @@ func test_each_status_shows_its_pieces_and_they_go_when_it_ends() -> void:
 		var arr: PackedInt32Array = a.get(m)
 		arr[1] = 0
 		a.set(m, arr)
-	w.guard_charges = 0
 	fx.sync(s[0])
 	assert_eq(fx.view_count(), 0, "statuses over: the pieces go")
+
+
+func test_held_badges_follow_stack_changes_and_actor_rotation_independently() -> void:
+	var w := _world()
+	var s := _views(w)
+	var fx: StatusVisuals = s[2]
+	var actors: ActorViews = s[1]
+	var layer: VfxLayer = add_child_autofree(VfxLayer.new())
+	fx.use_vfx(layer)
+	var a := w.actors
+	a.burn_stacks[1] = 3
+	a.shock_stacks[2] = 2
+	var id := a.ids[1]
+	fx.sync(s[0])
+	var icons: StatusBadges = fx._views[id]["badges"]
+	var icon: Sprite3D = icons.badges[&"burn"]["icon"]
+	var at := icon.global_position
+	fx.sync(s[0])
+	assert_eq(fx.badge(id, &"burn"), 3)
+	actors.actor_node(id).rotation.y = PI / 2
+	fx.sync(s[0])
+	assert_true(icon.global_position.is_equal_approx(at), "row still follows screen right")
+	a.burn_stacks[1] = 6
+	fx.sync(s[0])
+	assert_eq(fx.badge(id, &"burn"), 6)
+	assert_eq(fx.badge(a.ids[2], &"shock"), 2)
+	a.shock_stacks[2] = 0
+	fx.sync(s[0])
+	assert_eq(fx.view_count(), 1)
+	assert_eq(fx.badge(id, &"burn"), 6)
 
 
 func test_payoffs_draw_once_each() -> void:
 	var w := _world()
 	var s := _views(w)
 	var fx: StatusVisuals = s[2]
+	assert_false(fx.is_processing())
 	w.discharge_tick = 5
 	w.discharge_from = Vector2(1, 0)
 	w.discharge_to = PackedVector2Array([Vector2(3, 1), Vector2(2, -2)])
@@ -83,10 +111,12 @@ func test_payoffs_draw_once_each() -> void:
 		fx.fx_count(), 4 * 2 + 1 + 1, "two lightning lines, the discharge ring, the shatter ring"
 	)
 	fx.sync(s[0])
+	assert_true(fx.is_processing())
 	assert_eq(fx.fx_count(), 10, "the same payoff doesn't draw twice")
 	for k in StatusVisuals.FX_FRAMES:
 		fx._process(1.0 / 60.0)
 	assert_eq(fx.fx_count(), 0, "they fade")
+	assert_false(fx.is_processing())
 
 
 func test_combo_card_shows_both_icons_in_a_special_frame() -> void:

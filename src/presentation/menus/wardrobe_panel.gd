@@ -1,56 +1,72 @@
 class_name WardrobePanel
 extends MenuPanel
-## The hub Wardrobe's panel. Two
-## choices, picked apart: the robe's colour and the rune affinity, each a cycler (left / right, or press to step;
-## keyboard, mouse and pad through the focus, as every menu), a line on the affinity's gain and its trade-off, and Back.
-## The hero in the hub wears the choice at once (HubSession). A robe not yet bought (Rune Fragments, MP) is shown with
-## "locked" and isn't worn: the hero keeps the last robe that is. MP2: the epic robes are picked like the others once
-## owned; a hidden one not bought yet is listed as "???" (Wardrobe.HIDDEN_NAME), locked. The affinity is free and
-## changes any time here; the run locks it when it starts.
-## v0.11.1 Step 13 (owner: Astral the only style): in Astral (MenuPanel), each choice an Options-style field row.
+## The hub Wardrobe's panel, a character select. Two choices, picked apart: the robe and the rune affinity, each a
+## cycler (left / right; keyboard, mouse and pad through the focus, as every menu), a line on the affinity's gain and
+## its trade-off, and Back. Beside the list the hero stands large (RobePreview), wearing the robe the player has moved
+## to: moving through the robes only previews them; pressing the robe (Enter, pad A, a click on its middle) equips the
+## one shown, and the hub's hero wears it at once (HubSession). Every robe previews; only an owned one equips (the
+## application decides: Wardrobe.showcase). A robe not owned shows a padlock under the hero and its shop note; an epic
+## one not owned yet is listed as "???" (Wardrobe.HIDDEN_NAME) and previews as a black silhouette. The affinity is
+## free, changes any time here and is worn at once; the run locks it when it starts.
 
 signal picked(robe: StringName, affinity: StringName)
 signal back_pressed
 
+## Where the stage sits: right of the list, centred on the screen's height.
+const STAGE := Rect2(-20, -430, 600, 800)
+
 var robe_cycler: LockCycler
 var affinity_cycler: OptionCycler
+var preview: RobePreview
 var desc: Label
 var lock_note: Label
-## The robe worn (an unlocked one) and the affinity picked.
+## The robe worn (an owned one) and the affinity picked.
 var worn_robe := &""
 var affinity := &""
+## The hero's look for a robe id and an affinity id (a Wardrobe.look; HubSession sets it). Unset: the preview keeps
+## Cream.
+var look_of: Callable
 var _robes: Array = []
+var _shows: Array = []
 var _affinities: Array = []
 
 
+## `shows` holds a Wardrobe.showcase for each robe of `robes` (same order).
 func _init(
-	robes: Array,
-	unlocked: Array[bool],
-	current_robe: StringName,
-	affinities: Array,
-	current_aff: StringName
+	robes: Array, shows: Array, current_robe: StringName, affinities: Array, current_aff: StringName
 ) -> void:
 	super()
 	name = "WardrobePanel"
 	_robes = robes
+	_shows = shows
 	_affinities = affinities
 	worn_robe = current_robe
 	affinity = current_aff
 	add_backdrop()
+	preview = RobePreview.new()
+	preview.set_anchors_preset(Control.PRESET_CENTER)
+	preview.offset_left = STAGE.position.x
+	preview.offset_top = STAGE.position.y
+	preview.offset_right = STAGE.end.x
+	preview.offset_bottom = STAGE.end.y
+	add_child(preview)
 	add_title("HUB_WARDROBE").name = "Title"
 	var ids: Array = []
 	var keys: Array = []
+	var equip: Array[bool] = []
 	for i in robes.size():
 		var r: RobeDefinition = robes[i]
+		var s: Dictionary = _show_of(i)
 		ids.append(String(r.id))
-		var masked: bool = r.hidden and not (i < unlocked.size() and unlocked[i])
-		keys.append(String(Wardrobe.HIDDEN_NAME if masked else r.name_key))
-	robe_cycler = LockCycler.new(ids, keys, String(current_robe), unlocked)
+		keys.append(String(s["name"]))
+		equip.append(bool(s["equip"]))
+	robe_cycler = LockCycler.new(ids, keys, String(current_robe), equip)
 	robe_cycler.name = "Robe"
 	robe_cycler.astral = true  # Astral's chevrons and hairline (OptionCycler)
 	robe_cycler.custom_minimum_size = Vector2(300, 40)
 	robe_cycler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	robe_cycler.changed.connect(_on_robe)
+	robe_cycler.confirmed.connect(equip_focused)
 	_row("WARDROBE_ROBE", robe_cycler)
 	lock_note = Label.new()
 	lock_note.name = "LockNote"
@@ -82,6 +98,10 @@ func _init(
 	_show_desc()
 
 
+func _ready() -> void:
+	refresh_preview()
+
+
 func _row(label_key: String, c: Control) -> void:
 	var row := AstralMenu.field_row(box, label_key, 170.0)
 	row.add_child(c)
@@ -92,13 +112,47 @@ func focus_first() -> void:
 	robe_cycler.grab_focus()
 
 
+## The focused robe's showcase (Wardrobe.showcase).
+func focused_show() -> Dictionary:
+	return _show_of(robe_cycler.index)
+
+
+func _show_of(i: int) -> Dictionary:
+	if i >= 0 and i < _shows.size():
+		return _shows[i]
+	return {"equip": true, "silhouette": false, "name": _robes[i].name_key}
+
+
+## Moving through the robes previews the focused one; nothing is worn until it is confirmed.
 func _on_robe(id: String) -> void:
-	var open := robe_cycler.is_unlocked()
-	lock_note.visible = not open
+	lock_note.visible = not robe_cycler.is_unlocked()
 	lock_note.text = _note_for(id)
-	if open:
-		worn_robe = StringName(id)
-		picked.emit(worn_robe, affinity)
+	refresh_preview()
+
+
+## Equips the focused robe when it is owned; a robe not owned is only previewed (its padlock flashes).
+func equip_focused() -> void:
+	if not robe_cycler.is_unlocked():
+		preview.deny()
+		return
+	worn_robe = StringName(robe_cycler.value())
+	picked.emit(worn_robe, affinity)
+	refresh_preview()
+
+
+## The stage shows the focused robe with the picked affinity, dark for a locked epic robe, and its equip slot.
+func refresh_preview() -> void:
+	if preview == null or robe_cycler == null:
+		return
+	var id := StringName(robe_cycler.value())
+	var look: Dictionary = look_of.call(id, affinity) if look_of.is_valid() else {}
+	var s := focused_show()
+	var slot := RobePreview.Slot.WORN
+	if not bool(s["equip"]):
+		slot = RobePreview.Slot.LOCKED
+	elif id != worn_robe:
+		slot = RobePreview.Slot.OPEN
+	preview.show_robe(look, bool(s["silhouette"]), slot)
 
 
 ## The note under a locked robe: its own hint (the Runic robe is earned, not bought) or the shop's.
@@ -113,6 +167,7 @@ func _on_affinity(id: String) -> void:
 	affinity = StringName(id)
 	_show_desc()
 	picked.emit(worn_robe, affinity)
+	refresh_preview()
 
 
 func _show_desc() -> void:
@@ -134,9 +189,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		back_pressed.emit()
 
 
-## The robe cycler: an OptionCycler that marks the robes not bought yet.
+## The robe cycler: an OptionCycler whose left / right only move the focus through the robes and whose press
+## (Enter, pad A, a click on its middle; a click on either chevron's side steps) asks to equip the one shown. A robe
+## not owned is drawn dimmed.
 class LockCycler:
 	extends OptionCycler
+
+	signal confirmed
+
 	var unlocked: Array[bool] = []
 
 	func _init(p_values: Array, p_keys: Array, current: String, p_unlocked: Array[bool]) -> void:
@@ -146,12 +206,24 @@ class LockCycler:
 	func is_unlocked() -> bool:
 		return index >= unlocked.size() or unlocked[index]
 
-	func shown_word() -> String:
-		var t := tr(label_keys[index])
-		if not is_unlocked():
-			t = "%s  ·  %s" % [t, tr("WARDROBE_LOCKED")]
-		return t
+	func _gui_input(event: InputEvent) -> void:
+		if event.is_action_pressed(&"ui_accept"):
+			confirmed.emit()
+			accept_event()
+			return
+		var mb := event as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			var third := (size.x - VALUE_W) / 3.0
+			if mb.position.x < third:
+				step(-1)
+			elif mb.position.x > third * 2.0:
+				step(1)
+			else:
+				confirmed.emit()
+			accept_event()
+			return
+		super(event)
 
 	func _show() -> void:
-		text = "‹  %s  ›" % shown_word()
-		queue_redraw()
+		super()
+		self_modulate.a = 1.0 if is_unlocked() else 0.55

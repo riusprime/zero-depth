@@ -34,6 +34,10 @@ uniform sampler2D top_tex : source_color, filter_linear_mipmap_anisotropic, repe
 uniform float detail = 1.0;
 uniform float face_contrast = 1.0;
 uniform float top_contrast = 1.0;
+varying flat float is_top;
+void vertex() {
+	is_top = COLOR.a;
+}
 vec3 calm(sampler2D s, vec2 uv, float contrast) {
 	vec3 sharp = texture(s, uv).rgb;
 	vec3 soft = texture(s, uv, //BIAS).rgb;
@@ -41,10 +45,12 @@ vec3 calm(sampler2D s, vec2 uv, float contrast) {
 	return mean + (mix(soft, sharp, detail) - mean) * contrast;
 }
 void fragment() {
-	vec3 top = calm(top_tex, UV, top_contrast);
-	vec3 face = calm(face_tex, UV, face_contrast);
-	vec3 t = COLOR.a > 0.5 ? top : face;
-	ALBEDO = t * COLOR.rgb;
+	// All three vertices of a procedural wall triangle select the same map.
+	if (is_top > 0.5) {
+		ALBEDO = calm(top_tex, UV, top_contrast) * COLOR.rgb;
+	} else {
+		ALBEDO = calm(face_tex, UV, face_contrast) * COLOR.rgb;
+	}
 	ROUGHNESS = 1.0;
 	//FADE
 }

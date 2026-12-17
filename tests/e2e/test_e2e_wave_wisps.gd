@@ -164,4 +164,4 @@ func test_the_wisps_fire_on_their_own_and_the_hero_fires_too() -> void:
 	assert_gt(alone, 0, "the wisps hurt it on their own")
 	assert_gt(both, alone, "holding shoot adds the hero's own orbs")
 	assert_true(main.audio.played_log.has(&"wisp_fire"), "their chirp is heard")
-	assert_true(main.audio.played_log.has(&"bolt_fire"), "and the Gun's own shot")
+	assert_true(main.audio.played_log.has(&"wisp_cast"), "the hero fires the Wisps primary")

@@ -3,8 +3,8 @@ extends GutTest
 ## events—not hardcoded modifier-pair scripts. Define inheritance, lifetimes, hit intervals and activation limits";
 ## docs/roadmap/v0.8.0/BALANCE_PASS.md "RM"): the remnant store (Remnants) and each card's rule. The store's caps (each
 ## card's, per kind, in all; the oldest replaced), lifetimes, hit gaps, charges, the activation cap and its one LIMIT
-## event, the lineage and depth guards; Threadline, Faultline, Gravity Stitch, Stress Mark, Fracture Bank, Double
-## Exposure, Grand Finale (left of it, same trigger section), Dodge Imprint; determinism and a snapshot taken while
+## event, the lineage and depth guards; Threadline, Fracture Bank, Double Exposure, Grand Finale (left of it, same
+## trigger section), Dodge Imprint; determinism and a snapshot taken while
 ## remnants stand. Mechanics only: no bot, no balance (owner P1).
 
 const W := preload("res://tests/support/mx4_world.gd")
@@ -30,7 +30,7 @@ func _ev(w: World, kind: int, card: StringName) -> Array[SimEvent]:
 
 # --- The cards compile into remnant hooks ---------------------------------------------------------------------------
 func test_each_card_compiles_a_remnant_hook_with_its_rule() -> void:
-	var gun := W.world(&"gun", [&"gun_threadline", &"shared_faultline"])
+	var gun := W.world(&"gun", [&"gun_threadline"])
 	var bolt := Modifiers.bolt(gun)
 	var thread := _hook(bolt, &"gun_threadline")
 	assert_not_null(thread, "Threadline rides the bolt")
@@ -42,24 +42,16 @@ func test_each_card_compiles_a_remnant_hook_with_its_rule() -> void:
 		[thread.remnant.life_ticks, thread.remnant.max_alive, thread.remnant.gap_ticks], [30, 6, 15]
 	)
 	assert_eq(thread.damage_permille, 250, "25 % of a bolt")
-	var crack := _hook(bolt, &"shared_faultline")
-	assert_eq([crack.trigger, crack.remnant.kind], [AttackSpec.Trigger.ON_HIT, K.SEGMENT])
-	assert_eq([crack.remnant.life_ticks, crack.remnant.charges], [180, 1])
-	assert_almost_eq(crack.child.radius_m, 1.2, 0.001, "a 1.2 m eruption")
-	assert_eq([thread.slot, crack.slot], [0, 1], "their wand slots")
-	assert_eq([thread.section, crack.section], [0, 0], "no trigger: one section")
 
 
 func test_levels_grow_caps_lives_and_shares() -> void:
-	var w := W.world(&"gun", [&"gun_threadline", &"shared_faultline"])
-	for id: StringName in [&"gun_threadline", &"shared_faultline"]:
-		Offers.apply(w, W.item(w, id))
-		Offers.apply(w, W.item(w, id))
+	var w := W.world(&"gun", [&"gun_threadline"])
+	Offers.apply(w, W.item(w, &"gun_threadline"))
+	Offers.apply(w, W.item(w, &"gun_threadline"))
 	var bolt := Modifiers.bolt(w)
-	# v0.9.5 CLV: Threadline and Faultline have one level: fixed 6 threads / 8 cracks at 100 %, no growth
+	# Threadline has one level: a fixed 6 threads, no growth
 	assert_eq(_hook(bolt, &"gun_threadline").remnant.max_alive, 6, "one level: 6 threads")
-	assert_eq(_hook(bolt, &"shared_faultline").remnant.max_alive, 8, "one level: 8 cracks")
-	assert_eq(_hook(bolt, &"shared_faultline").damage_permille, 1000, "100 %")
+	assert_eq(_hook(bolt, &"gun_threadline").damage_permille, 250, "25 %")
 
 
 func test_fracture_bank_lodges_on_combo_steps_and_extracts_on_the_finisher() -> void:
@@ -74,40 +66,28 @@ func test_fracture_bank_lodges_on_combo_steps_and_extracts_on_the_finisher() -> 
 	assert_eq(_hook(Modifiers.step(w, 0), &"finisher_plus").remnant.stack_max, 4)
 
 
-func test_the_cards_to_the_right_shape_the_cast() -> void:
-	var w := W.world(&"blade", [&"shared_faultline"])
-	var mods: Array[ModifierTable] = [WandLab.card(&"shared_faultline"), WandLab.big()]
-	var b := Modifiers.compile_for(w, mods)
-	var k := _hook(b.spec(Modifiers.step_id(0)), &"shared_faultline")
-	assert_almost_eq(k.child.radius_m, 2.4, 0.001, "Big right of it doubles the eruption")
-	var left: Array[ModifierTable] = [WandLab.big(), WandLab.card(&"shared_faultline")]
-	var k2 := _hook(Modifiers.compile_for(w, left).spec(Modifiers.step_id(0)), &"shared_faultline")
-	assert_almost_eq(k2.child.radius_m, 1.2, 0.001, "left of it, Big doesn't reach the cast")
-	assert_null(_hook(k.child, &"shared_faultline"), "lineage: its cast never leaves a crack")
-
-
 # --- The store --------------------------------------------------------------------------------------------------------
 func test_each_card_cap_replaces_the_oldest() -> void:
-	var w := W.world(&"blade", [&"shared_faultline"], [[Vector2(2.0, 0.0), 100000]])
-	var k := _hook(Modifiers.step(w, 0), &"shared_faultline")
+	var w := W.world(&"gun", [&"gun_threadline"], [[Vector2(2.0, 0.0), 100000]])
+	var k := _hook(Modifiers.bolt(w), &"gun_threadline")
 	var first := -1
-	for n in 9:  # v0.9.5 CLV: Faultline's cap is a fixed 8
+	for n in 7:  # Threadline's cap is a fixed 6
 		Remnants.on_hook(w, k, _ctx(w, Vector2.ZERO, 0, 10), Vector2(2.0, 0.1 * n), 1)
 		if n == 0:
 			first = w.mx.rem_uid[0]
-	assert_eq(w.mx.rem_uid.size(), 8, "8 cracks at most")
+	assert_eq(w.mx.rem_uid.size(), 6, "6 threads at most")
 	assert_false(w.mx.rem_uid.has(first), "the oldest was replaced")
-	var ends := _ev(w, SimEvent.Kind.REMNANT_END, &"shared_faultline")
+	var ends := _ev(w, SimEvent.Kind.REMNANT_END, &"gun_threadline")
 	assert_eq(ends.size(), 1)
 	assert_eq(ends[0].amount, Remnants.END_REPLACED)
-	assert_eq(_ev(w, SimEvent.Kind.REMNANT_SPAWN, &"shared_faultline").size(), 9)
+	assert_eq(_ev(w, SimEvent.Kind.REMNANT_SPAWN, &"gun_threadline").size(), 7)
 
 
 func test_the_kind_cap_and_the_total_cap_hold() -> void:
-	var w := W.world(&"blade", [&"shared_faultline"], [[Vector2(2.0, 0.0), 100000]])
+	var w := W.world(&"gun", [&"gun_threadline"], [[Vector2(2.0, 0.0), 100000]])
 	w.wand_table = WandTable.new()
 	w.wand_table.remnant_kind_max = PackedInt32Array([3, 16, 48, 48])
-	var k := _hook(Modifiers.step(w, 0), &"shared_faultline")
+	var k := _hook(Modifiers.bolt(w), &"gun_threadline")
 	for n in 5:
 		Remnants.on_hook(w, k, _ctx(w, Vector2.ZERO, 0, 10), Vector2(2.0, 0.1 * n), 1)
 	assert_eq(w.mx.rem_uid.size(), 3, "3 segments at most")
@@ -118,14 +98,14 @@ func test_the_kind_cap_and_the_total_cap_hold() -> void:
 
 
 func test_a_remnant_lasts_its_life() -> void:
-	var w := W.world(&"blade", [&"shared_faultline"], [[Vector2(2.0, 0.0), 100000]])
-	var k := _hook(Modifiers.step(w, 0), &"shared_faultline")
+	var w := W.world(&"gun", [&"gun_threadline"], [[Vector2(2.0, 0.0), 100000]])
+	var k := _hook(Modifiers.bolt(w), &"gun_threadline")
 	Remnants.on_hook(w, k, _ctx(w, Vector2.ZERO, 0, 10), Vector2(2.0, 0.0), 1)
-	W.run(w, 180)
-	assert_eq(w.mx.rem_uid.size(), 1, "3 s: 180 ticks")
+	W.run(w, 30)
+	assert_eq(w.mx.rem_uid.size(), 1, "0.5 s: 30 ticks")
 	W.run(w, 1)
 	assert_eq(w.mx.rem_uid.size(), 0)
-	var ends := _ev(w, SimEvent.Kind.REMNANT_END, &"shared_faultline")
+	var ends := _ev(w, SimEvent.Kind.REMNANT_END, &"gun_threadline")
 	assert_eq(ends[ends.size() - 1].amount, Remnants.END_EXPIRED)
 
 
@@ -158,11 +138,11 @@ func test_the_activation_cap_leaves_one_limit_event() -> void:
 
 
 func test_the_lineage_and_depth_guards() -> void:
-	var w := W.world(&"blade", [&"shared_faultline"], [[Vector2(2.0, 0.0), 100000]])
-	var k := _hook(Modifiers.step(w, 0), &"shared_faultline")
+	var w := W.world(&"gun", [&"gun_threadline"], [[Vector2(2.0, 0.0), 100000]])
+	var k := _hook(Modifiers.bolt(w), &"gun_threadline")
 	Remnants.on_hook(w, k, _ctx(w, Vector2.ZERO, 0, 10, 2), Vector2(2.0, 0.0), 1)
 	assert_eq(w.mx.rem_uid.size(), 0, "an attack at the deepest level leaves none")
-	w.hook_chain.append("shared_faultline")
+	w.hook_chain.append("gun_threadline")
 	Remnants.on_hook(w, k, _ctx(w, Vector2.ZERO, 0, 10), Vector2(2.0, 0.0), 1)
 	w.hook_chain.clear()
 	assert_eq(w.mx.rem_uid.size(), 0, "its own cast never leaves the same remnant")

@@ -4,7 +4,8 @@ extends GutTest
 ## tracks and locked at the end, the shell's fall and its slam into the stone; each boulder the rock of its exact
 ## square, rising, cracking near its end and gone with it; the cover's shadow behind each boulder and the hero's ring,
 ## teal when covered and red when seen, only while a blast that needs cover comes), SiegeCartViews (the cart drawn as a
-## wagon on its place with its HP, its track, its blast circle, the Engine's countdown ring and the Doom Shell's cast),
+## wagon on its place with its HP, its track, its blast circle near the Engine, the Engine's countdown ring, the Doom
+## Shell's cast and the rage's fire),
 ## the armour stripped (BossVulnerableViews' pulse and stars on the Engine, the bar's gold shimmer, no words), the hint
 ## arrow on the boulders, the borrowed sounds and the reduced-motion path. Nothing stays once the fight ends.
 
@@ -157,7 +158,7 @@ func test_the_cover_reads_only_while_a_blast_comes_and_follows_covered() -> void
 	assert_eq(float(tg["inner"]), 0.0, "its ring shows no safe ring round the Engine")
 
 
-func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast() -> void:
+func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_rage() -> void:
 	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom"])
 	var w: World = s[0]
 	var r := WorldReader.new(w)
@@ -174,15 +175,14 @@ func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast()
 	assert_eq(view.cart_wheels(), 4, "a wagon on four wheels")
 	assert_false(BossPieceModels.get_piece(&"siege_cart").is_empty(), "the owner's cart")
 	assert_true(view.track_shown(), "its track")
+	assert_true(view.cart_glowing(), "it glows: the thing to break")
+	assert_true(SiegeCues.rolling(r), "its fuse loops while it rolls")
 	assert_almost_eq(
 		view.cast_share(), float(cart["progress"]) / 1000.0, 0.001, "the Engine's ring fills"
 	)
-	var blast := view.blast_circle()
-	var boss_id := w.actors.ids[int(r.boss_siege()["boss"])]
-	assert_almost_eq(
-		blast[1], SiegeLab.siege(w, boss_id).cart_blast_m, 0.0001, "the reader's radius"
+	assert_eq(
+		view.blast_circle(), [], "far from the Engine no circle: its blast never hurts the hero"
 	)
-	assert_false(blast[2], "far from the Engine: red")
 	assert_eq(field.hero_read(), &"", "no cover read yet")
 	var ci := SiegeLab.cart(w)
 	w.actors.hp[ci] = w.actors.max_hp[ci] / 2
@@ -193,18 +193,27 @@ func test_the_cart_is_a_wagon_on_its_place_with_its_hp_track_and_the_doom_cast()
 	assert_ne(view.wheel_turn(), turned, "its wheels turn as it rolls")
 	var near := func() -> bool: return int(r.boss_siege().get("cart", {}).get("left", 999)) <= 100
 	assert_true(_until(w, r, [view, field], near, 700))
-	assert_true(view.blast_circle()[2], "near the Engine: gold")
-	assert_ne(field.hero_read(), &"", "its last 2 s: the cover reads")
-	var doom := func() -> bool: return int(r.boss_siege()["doom"]) >= 0
-	assert_true(_until(w, r, [view, field], doom, 200), "it arrives")
+	var blast := view.blast_circle()
+	var boss_id := w.actors.ids[int(r.boss_siege()["boss"])]
+	assert_almost_eq(
+		blast[1], SiegeLab.siege(w, boss_id).cart_blast_m, 0.0001, "the reader's radius"
+	)
+	assert_true(blast[2], "near the Engine: gold")
+	assert_eq(field.hero_read(), &"", "no cover read: the cart never hurts the hero")
+	var rages := func() -> bool: return int(r.boss_siege()["rage"]) > 0
+	assert_true(_until(w, r, [view, field], rages, 200), "it arrives")
 	_run(w, r, [view, field], 1)
 	assert_false(view.cart_shown(), "the cart is gone")
-	assert_true(view.doom_shown(), "the Doom Shell's cast on the Engine")
-	var fired := func() -> bool: return int(r.boss_siege()["doom"]) < 0
-	assert_true(_until(w, r, [view, field], fired, 120))
+	assert_false(view.cart_glowing(), "and its glow")
+	assert_false(SiegeCues.rolling(r), "and its fuse")
+	assert_true(view.rage_shown(), "the Engine rages: its fire ring")
+	_run(w, r, [view, field], 120)
+	assert_eq(fx.live_count(&"explosion"), 0, "no blast: the arrival hurts no one")
+	assert_true(view.rage_shown(), "still raging")
+	var calm := func() -> bool: return int(r.boss_siege()["rage"]) == 0
+	assert_true(_until(w, r, [view, field], calm, 600), "the rage ends")
 	_run(w, r, [view, field], 1)
-	assert_gt(fx.live_count(&"explosion"), 0, "the Doom Shell's blast")
-	assert_false(view.doom_shown())
+	assert_false(view.rage_shown(), "and its fire with it")
 
 
 func test_the_cart_body_is_not_drawn_as_a_warden() -> void:
@@ -271,6 +280,23 @@ func test_the_boulders_carry_hint_arrows_without_text() -> void:
 	assert_false(MechanicHints.SIEGE_BOULDER in MechanicHints.ALWAYS, "the first two runs only")
 
 
+func test_the_rolling_cart_carries_a_hint_arrow_without_text() -> void:
+	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom"])
+	var w: World = s[0]
+	var r := WorldReader.new(w)
+	var rolling := func(x: World) -> bool: return SiegeLab.cart(x) > 0
+	assert_gte(CombatLab.until(w, rolling, 900), 0, "a cart rolls")
+	w.step(InputFrame.new())
+	var hints := ObjectiveHints.new()
+	add_child_autofree(hints)
+	var centre := hints.get_viewport().get_visible_rect().size * 0.5
+	hints.project = func(sim: Vector2) -> Vector2: return centre + sim * 10.0
+	hints.gate = func(_reason: StringName) -> bool: return true
+	hints.sync(r)
+	assert_true(hints.showing(MechanicHints.SIEGE_CART, ObjectiveHints.PING), "over the cart")
+	assert_true(ObjectiveHints.DOWN_GAPS.has(MechanicHints.SIEGE_CART), "above the wagon")
+
+
 func test_nothing_stays_once_the_fight_ends_and_reduced_motion_builds() -> void:
 	ViewPrefs.reduced_motion = true
 	var s := SiegeLab.only(Vector2(-6, 6), Vector2(6, 0), 1, ["doom", "lock"])
@@ -281,7 +307,7 @@ func test_nothing_stays_once_the_fight_ends_and_reduced_motion_builds() -> void:
 	var cart: SiegeCartViews = _view(SiegeCartViews, fx)
 	SiegeLab.boulder(w, s[1], Vector2(-2, 6))
 	var rolling := func() -> bool: return cart.cart_shown()
-	assert_true(_until(w, r, [field, cart], rolling, 900))
+	assert_true(_until(w, r, [field, cart], rolling, 1400))  # After the Lock, its calm and the gap
 	assert_gt(field.boulders_shown(), 0)
 	var i := _i(w, s[1])
 	w.actors.dead[i] = 1

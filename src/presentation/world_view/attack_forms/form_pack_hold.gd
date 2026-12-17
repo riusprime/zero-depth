@@ -10,6 +10,8 @@ extends RefCounted
 ##   bolt still flying; held effects therefore have it loop (Animation.loop_mode, once per scene resource).
 
 var pack: PackFx = null
+var batch_projectiles := false
+var trail_share := 1.0
 var _nodes := {}
 var _seen := {}
 var _refused := {}
@@ -38,6 +40,15 @@ func refused(key: Variant) -> bool:
 	return _refused.has(key)
 
 
+## A held effect can be reclaimed between syncs. Refresh its fallback on that frame.
+func intact() -> bool:
+	for key in _nodes:
+		var n: Variant = _nodes[key]
+		if not is_instance_valid(n) or not n.visible:
+			return false
+	return true
+
+
 func begin() -> void:
 	_seen.clear()
 
@@ -50,12 +61,13 @@ func put(
 	if pack == null:
 		return null
 	_seen[key] = true
-	var n: Node3D = _nodes.get(key)
+	var n: Variant = _nodes.get(key)
 	if n != null and (not is_instance_valid(n) or not n.visible):
 		_nodes.erase(key)  # PackFx gave it up (its family overflowed): this key now draws the old look
 		_refused[key] = true
 		return null
-	if n == null:
+	var fresh: bool = n == null
+	if fresh:
 		if _refused.has(key) or not pack.has_id(effect_id) or not pack.has_room(family):
 			_refused[key] = true
 			return null
@@ -64,13 +76,21 @@ func put(
 			_refused[key] = true
 			return null
 		loop(n)
+		if trail_share != 1.0:
+			FireballPack.shorten_trail(n, trail_share)
 		_nodes[key] = n
-	var was := n.global_position if n.is_inside_tree() else n.position
-	if n.is_inside_tree():
+	var in_tree: bool = n.is_inside_tree()
+	var previous: Transform3D = n.global_transform if in_tree else n.transform
+	if not fresh and previous == xf:
+		return n
+	var was := previous.origin
+	if in_tree:
 		n.global_transform = xf
 	else:
 		n.transform = xf
 	PackFx.settle(n, was, xf.origin)
+	if fresh and batch_projectiles and family == &"projectile":
+		PackFx.group_projectile(n, colors)
 	return n
 
 

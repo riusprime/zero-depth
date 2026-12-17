@@ -20,6 +20,8 @@ extends RefCounted
 ##   kit solids join f.walls (drawn by the dresser, restyled by the biome), its shop_* solids and the stall go to
 ##   f.shop_solids (the world adds them as walls; ShopStallView draws them); shop_pos is the counter's centre and
 ##   shop_angle its facing; the room's spawn points keep only those clear of the new pieces and the approach.
+## - A room whose item spots leave the stall no spot is furnished anyway: the stall goes at the first spot that fits
+##   once the item spots in its way are dropped from the floor (the room keeps the others).
 ## furnish() returns false and changes nothing when no spot fits (the room keeps its interior and the terminal).
 ## Pure sim code: centimetres, quarter turns, no trig.
 
@@ -79,9 +81,14 @@ static func furnish(f: FloorLayout, p: FloorParams, room: int, t: ShopRoomTable)
 		"items": _items_in(f, room),
 		"approaches": f.door_approaches(room, _DOOR_APPROACH),
 	}
-	var stall := _place_stall(ctx, t, base)
+	var stall := _place_stall(ctx, t, base, false)
 	if stall.is_empty():
-		return false
+		# No spot clears every item spot: the stall takes the first spot that fits once the item spots in its way go.
+		stall = _place_stall(ctx, t, base, true)
+		if stall.is_empty():
+			return false
+		ctx["items"] = stall["kept"]
+		_drop_items(f, room, stall["dropped"])
 	var walls: Array[Obb] = base.duplicate()
 	var stall_solids: Array[Obb] = stall["solids"]
 	walls.append_array(stall_solids)
@@ -109,9 +116,12 @@ static func _items_in(f: FloorLayout, room: int) -> PackedVector2Array:
 	return out
 
 
-## The stall at its first spot that fits: {"solids": Array[Obb], "placed": the placed group, "counter": the counter's
-## centre, "approach": the approach box (Rect2, the room's axes), "front": where you stand}, or {}.
-static func _place_stall(ctx: Dictionary, t: ShopRoomTable, base: Array[Obb]) -> Dictionary:
+## The stall at its first spot that fits (`relaxed`: once the item spots in its way are set aside): {"kept": the room's
+## item spots left, "dropped": those set aside, "solids": Array[Obb], "placed": the placed group, "counter": the
+## counter's centre, "approach": the approach box (Rect2, the room's axes), "front": where you stand}, or {}.
+static func _place_stall(
+	ctx: Dictionary, t: ShopRoomTable, base: Array[Obb], relaxed: bool
+) -> Dictionary:
 	var f: FloorLayout = ctx["f"]
 	var p: FloorParams = ctx["p"]
 	var room: int = ctx["room"]
@@ -145,9 +155,22 @@ static func _place_stall(ctx: Dictionary, t: ShopRoomTable, base: Array[Obb]) ->
 				approach.position.x, counter_box.position.y, approach.size.x, counter_box.size.y
 			)
 		)
-		if not _group_ok(ctx, base, solids, lane, front, false):
+		var spot_ctx := ctx
+		var dropped := PackedVector2Array()
+		if relaxed:
+			var kept := PackedVector2Array()
+			for q: Vector2 in ctx["items"]:
+				if lane.has_point(q) or _crowds(q, p.item_clearance, solids):
+					dropped.append(q)
+				else:
+					kept.append(q)
+			spot_ctx = ctx.duplicate()
+			spot_ctx["items"] = kept
+		if not _group_ok(spot_ctx, base, solids, lane, front, false):
 			continue
 		return {
+			"kept": spot_ctx["items"],
+			"dropped": dropped,
 			"solids": solids,
 			"placed": placed,
 			"counter": counter,
@@ -155,6 +178,27 @@ static func _place_stall(ctx: Dictionary, t: ShopRoomTable, base: Array[Obb]) ->
 			"front": front
 		}
 	return {}
+
+
+## True when an item spot's clearance circle at q touches one of `solids`.
+static func _crowds(q: Vector2, clearance: float, solids: Array[Obb]) -> bool:
+	for o in solids:
+		if Collide.circle_vs_obb(q, clearance, o) != Vector2.ZERO:
+			return true
+	return false
+
+
+## Item spots `dropped` of room `room` leave the floor.
+static func _drop_items(f: FloorLayout, room: int, dropped: PackedVector2Array) -> void:
+	var spots := PackedVector2Array()
+	var rooms := PackedInt32Array()
+	for i in f.item_spots.size():
+		if f.item_rooms[i] == room and dropped.has(f.item_spots[i]):
+			continue
+		spots.append(f.item_spots[i])
+		rooms.append(f.item_rooms[i])
+	f.item_spots = spots
+	f.item_rooms = rooms
 
 
 ## A dressing group, kept whole or dropped whole.

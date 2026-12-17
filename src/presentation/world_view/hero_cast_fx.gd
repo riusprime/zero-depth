@@ -10,6 +10,8 @@ extends Node3D
 ## - Cheap at high fire rates: a shot within MERGE_TICKS of the live flourish's start re-lights its spark where the new
 ##   shot leaves and keeps its swirl turning (one flourish, not one per shot).
 ## - Reduced motion keeps only the spark (no swirl; PlayerAvatar drops the accent).
+## - The Laser: the spark alone flashes at the hand the tick its cooldown ends (WorldReader.laser_cooldown), so the
+##   hero shows the lance is ready again; the HUD's attack square fills over the cooldown.
 ## Presentation only (EI-07): it reads WorldReader; its timing is frame time and decides nothing.
 
 ## The spark at the hand is the pack's short flash on every shot (HitPack.muzzle_at: the swirl and
@@ -81,6 +83,9 @@ var pack_fx: PackFx = null
 ## Flourishes started and shots merged into a live one (tests).
 var started := 0
 var merged := 0
+## The Laser's ready flashes shown (tests), and whether it was cooling at the last sync.
+var ready_flashes := 0
+var _laser_cooling := false
 ## Each slot: {root, spark, swirl, spark_mat, swirl_mat, age, live, tick, turn}.
 var _slots: Array[Dictionary] = []
 var _next := 0
@@ -151,6 +156,7 @@ func _build() -> void:
 
 func sync(reader: WorldReader) -> void:
 	_build()
+	_laser_ready(reader)
 	if not reader.shot_fired() or reader.player_dead():
 		return
 	var tick := reader.tick()
@@ -181,6 +187,33 @@ func sync(reader: WorldReader) -> void:
 	root.rotation = Vector3(0, yaw, 0)
 	root.visible = true
 	started += 1
+	_apply(slot)
+
+
+## The Laser can fire again: a spark at the casting hand, as a shot's (the pack's short flash; the old spark without
+## the pack), so the hero shows it is ready. Not while SHOOT is held: the lance that leaves the next tick shows it.
+func _laser_ready(reader: WorldReader) -> void:
+	var lz := reader.laser_cooldown()
+	var cooling := not lz.is_empty() and lz[0] > 0
+	var ready := _laser_cooling and not cooling and not lz.is_empty()
+	_laser_cooling = cooling
+	if not ready or reader.shooting() or reader.player_dead():
+		return
+	ready_flashes += 1
+	var dir := Kin.dir(reader.aim_angle())
+	var right := Vector2(dir.y, -dir.x)
+	var at := SimPlane.to_3d(reader.player_pos() + dir * MUZZLE_M + right * HAND_M, HEIGHT)
+	var slot := _slots[_next]
+	_next = (_next + 1) % POOL
+	slot["age"] = SWIRL_SECONDS  # the spark alone: no swirl, nothing left the hand
+	slot["spark_age"] = 0.0
+	slot["live"] = true
+	slot["tick"] = -1000000  # a shot never merges into it
+	slot["packed"] = _pack_spark(at, dir)
+	var root: Node3D = slot["root"]
+	root.position = at
+	root.rotation = Vector3(0, SimPlane.yaw_of(reader.aim_angle()), 0)
+	root.visible = true
 	_apply(slot)
 
 

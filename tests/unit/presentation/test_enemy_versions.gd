@@ -70,10 +70,6 @@ func test_versions_of_a_kind_share_their_materials_and_never_the_bases() -> void
 	assert_eq(
 		_albedos(s1), _albedos(s2), "every Split Sniper: the same colours on the owner's model"
 	)
-	for v: int in PAIRS:
-		assert_false(
-			VatCrowd.supports(v), "kind %d: drawn as its own nodes (no VAT bake per colour)" % v
-		)
 
 
 func test_the_game_view_builds_a_version_in_its_colours() -> void:
@@ -130,3 +126,22 @@ static func _albedos(a: AvatarBase) -> Array[String]:
 static func _hue_gap(a: Color, b: Color) -> float:
 	var d := absf(a.h - b.h)
 	return minf(d, 1.0 - d) * minf(a.s, b.s) * 2.0
+
+
+func test_a_versions_textured_base_takes_its_cast_but_never_the_role_glow() -> void:
+	var a := NeedleAvatar.new()
+	a.look_kind = WorldReader.KIND_DIM_NEEDLE
+	a.setup()
+	add_child_autofree(a)
+	a.set_meta(&"mats", a.body_materials)
+	var cast := VariantLooks.cast(WorldReader.KIND_DIM_NEEDLE, Color(0, 0, 0, 0))
+	ActorViews.tint_greys(a, cast)
+	ActorViews.role_glow(a, WorldReader.KIND_NEEDLE, ActorViews.ROLE_GLOW)
+	var bases := 0
+	for m: StandardMaterial3D in a.body_materials:
+		if not m.has_meta(ActorViews.CAST_GREY):
+			continue
+		bases += 1
+		assert_ne(m.albedo_color, Color.WHITE, "the base takes the version's cast")
+		assert_eq(m.emission_energy_multiplier, 0.0, "a cast grey never glows flat all over")
+	assert_gt(bases, 0, "the model's base plates were cast")

@@ -25,6 +25,7 @@ static func open(main: Main) -> void:
 	hub.training_requested.connect(TrainingFlow.enter.bind(main))  # The south door
 	main.loads.cover.unveil(Main.FADE_SECONDS)
 	main.audio.set_ambience(HubSession.BIOME)
+	main.audio.music.menu()
 
 
 ## A station was used: the Portal Machine's build pick, or the Rune Archive's Codex (on its collectibles).

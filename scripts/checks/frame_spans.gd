@@ -37,7 +37,13 @@ extends RefCounted
 ## --twin draws the scene a second time the old way and compares every batched enemy with its node (batch_twin.gd).
 
 ## The extra --ab switches handled here.
+## Probe-only geometry masks leave the pack, its timing, lights and admission in place.
 const AB := [
+	"hide_pack_flight",
+	"hide_pack_hits",
+	"script_darts",
+	"node_projectiles",
+	"cap24",
 	"no_fti",
 	"hide_actors",
 	"detach_actors",
@@ -78,11 +84,18 @@ var redraws := false  # --redraws
 var orphans := false  # --orphans
 var twin := false  # --twin
 var frame_clock := false  # --shot-at: the probe's scripted time runs on frames (1/60 s each), not the clock
+var fixed_run := false
 var frames := 0  # per_frame calls since the scenario began
 var size := Vector2i(1920, 1080)
 var vsync := ""
 var hud_hide: PackedStringArray = []  # --hud-hide
+var _fixed_input := [Vector2.ZERO, Vector2.ZERO, 0.0]
+var _last_refill := 0
+var _start_tick := 0
 var _ab: PackedStringArray = []
+var _masked_families := {}
+var _masked_nodes := {}
+var _masked_geometry: Array[GeometryInstance3D] = []
 var _twin: RefCounted
 var _shot_at := -1
 var _shot_path := ""
@@ -114,8 +127,38 @@ class Stamp:
 
 
 ## True when `s` (an argument without its "--") is one of this file's options.
+## With Godot --fixed-fps 60, run exactly 60 rendered frames per simulated second.
+## Keep wall time for the measured cost of those frames.
+func valid_clock(delta: float) -> bool:
+	if not fixed_run or is_equal_approx(delta, 1.0 / 60.0):
+		return true
+	push_error("--fixed-run requires --fixed-fps 60 before the user arguments")
+	return false
+
+
+func start_clock(tick: int = 0) -> void:
+	_start_tick = tick
+	_last_refill = 0
+	if fixed_run:
+		frames = 0
+
+
+func elapsed(us: int, count: int, seconds: float) -> bool:
+	return count >= maxi(1, roundi(seconds * 60)) if fixed_run else us >= int(seconds * 1e6)
+
+
+func refill_due(t: float) -> bool:
+	if int(t) == _last_refill:
+		return false
+	_last_refill = int(t)
+	return _last_refill > 0
+
+
 func parse(s: String) -> bool:
-	if s.begins_with("shot-at="):  # --shot-at=N:path: the viewport at the Nth frame of the scenario
+	if s == "fixed-run":
+		fixed_run = true
+		frame_clock = true
+	elif s.begins_with("shot-at="):  # --shot-at=N:path: the viewport at the Nth frame of the scenario
 		var p := s.trim_prefix("shot-at=").split(":", true, 1)
 		_shot_at = int(p[0])
 		_shot_path = p[1]
@@ -146,12 +189,20 @@ func mark(key: StringName) -> void:
 
 ## Called once the scenario is set up (after the probe's own vsync-off and A/B switches).
 func setup(tree: SceneTree, main: Node, ab: PackedStringArray) -> void:
+	var first := _tree == null
 	_tree = tree
 	_main = main
 	_ab = ab
+	_masked_nodes.clear()
+	_masked_geometry.clear()
+	_masked_families.clear()
+	if ab.has("hide_pack_flight"):
+		_masked_families.merge({&"projectile": true, &"trail": true, &"bolt": true})
+	if ab.has("hide_pack_hits"):
+		_masked_families.merge({&"impact": true, &"hit": true, &"explosion": true})
 	if VSYNC.has(vsync):
 		DisplayServer.window_set_vsync_mode(VSYNC[vsync])
-	if on:
+	if on and first:
 		_add_stamp(&"proc_first", -2000000000, false)
 		_add_stamp(&"proc_last", 2000000000, false)
 		_add_stamp(&"phys_first", -2000000000, true)
@@ -162,12 +213,15 @@ func setup(tree: SceneTree, main: Node, ab: PackedStringArray) -> void:
 	if twin:  # --twin: the batched enemies against a twin view of nodes (batch_twin.gd)
 		_twin = (load("res://scripts/checks/batch_twin.gd") as GDScript).new()
 		_twin.call(&"setup", main)
-	_hook(tree.node_added, _on_node_added)
-	var stack: Array[Node] = [tree.root]
-	while not stack.is_empty():
-		var n: Node = stack.pop_back()
-		stack.append_array(n.get_children())
-		_on_node_added(n)
+	if first:
+		if not _masked_families.is_empty():
+			_hook(RenderingServer.frame_pre_draw, _hide_geometry)
+		_hook(tree.node_added, _on_node_added)
+		var stack: Array[Node] = [tree.root]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			stack.append_array(n.get_children())
+			_on_node_added(n)
 	var v: Node = main.get(&"view")
 	_hide_hud_parts(main)
 	_actors_view = v.get(&"actors")
@@ -265,8 +319,32 @@ static func _owner_key(n: Node) -> String:
 
 
 ## Re-applied every frame: pooled effects and lights turn themselves back on.
+func _mask_pack(pack: PackFx) -> void:
+	if pack == null:
+		return
+	for row in pack._live:
+		if not _masked_families.has(row["family"]) or _masked_nodes.has(row["iid"]):
+			continue
+		var root: Node3D = row["node"]
+		_masked_nodes[row["iid"]] = true
+		if root is GeometryInstance3D:
+			_masked_geometry.append(root)
+		for part: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+			_masked_geometry.append(part)
+
+
+## The same visibility override as EmptyDrawCull. Never change scene layers or
+## Node3D.visible, which also participates in pack admission and fallback.
+func _hide_geometry() -> void:
+	for n in _masked_geometry:
+		if is_instance_valid(n) and n.is_inside_tree() and n.is_visible_in_tree():
+			RenderingServer.instance_set_visible(n.get_instance(), false)
+
+
 func per_frame() -> void:
 	frames += 1
+	if not _masked_families.is_empty():
+		_mask_pack((_main as Main).view.pack_fx)
 	if frames == _shot_at:
 		var img := _tree.root.get_texture().get_image()
 		DirAccess.make_dir_recursive_absolute(_shot_path.get_base_dir())
@@ -334,6 +412,28 @@ func actor_nodes_line() -> String:
 		"actor view nodes (last frame): total=%d direct_children=%d batched_enemies=%d  %s"
 		% [total, _actors_view.get_child_count(), batched, ", ".join(parts)]
 	)
+
+
+## One census after timing. Visibility here precedes camera and shadow culling.
+func _geometry_line() -> String:
+	var counts := {}
+	for item in _tree.root.find_children("*", "GeometryInstance3D", true, false):
+		var geo := item as GeometryInstance3D
+		if not geo.is_visible_in_tree():
+			continue
+		var key := _owner_key(geo)
+		if (
+			geo.get_parent().get_parent() is PackFx
+			and not geo.get_parent().scene_file_path.is_empty()
+		):
+			key = geo.get_class() + "<" + geo.get_parent().scene_file_path.get_file()
+		counts[key] = int(counts.get(key, 0)) + 1
+	var keys := counts.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return counts[a] > counts[b])
+	var parts := PackedStringArray()
+	for k: String in keys.slice(0, 25):
+		parts.append("%s=%d" % [k, counts[k]])
+	return "visible geometry by owner (last frame, before culling): " + ", ".join(parts)
 
 
 func begin_measure() -> void:
@@ -411,6 +511,8 @@ func gather(start: int, now: int, into: Dictionary) -> void:
 ## and the orphans. `bk` is the probe's per-frame series (bucket -> PackedFloat64Array).
 func report_lines(bk: Dictionary) -> PackedStringArray:
 	var out: PackedStringArray = []
+	if not _masked_families.is_empty():
+		out.append("masked pack roots: %d" % _masked_nodes.size())
 	(
 		out
 		. append(
@@ -449,6 +551,8 @@ func report_lines(bk: Dictionary) -> PackedStringArray:
 		for l in still.stats_lines():
 			out.append("hud_still: " + l)
 	out.append(actor_nodes_line())
+	if on:
+		out.append(_geometry_line())
 	if _twin != null:
 		out.append_array(_twin.call(&"report_lines"))
 	if on:
@@ -590,6 +694,7 @@ func _orphan_lines() -> PackedStringArray:
 
 ## Puts a detached branch back (the probe quits next, or starts the next biome).
 func restore() -> void:
+	PackFx.batch_projectiles = true
 	if _detached != null and _detached.get_parent() == null:
 		_detached_parent.add_child(_detached)
 	_detached = null
@@ -611,3 +716,69 @@ func restore() -> void:
 	_tree.root.disable_3d = false
 	if _ab.has("no_viewport"):
 		RenderingServer.viewport_set_active(_tree.root.get_viewport_rid(), true)
+
+
+func describe_shot(main: Main) -> void:
+	var w: World = main.driver.world
+	for i in w.actors.ids.size():
+		if BossAi.is_boss_kind(w.actors.kinds[i]) and w.actors.dead[i] == 0:
+			var cam: Camera3D = main.view.rig.camera
+			print(
+				"shot: boss at sim ",
+				w.actors.pos(i),
+				" on screen ",
+				cam.unproject_position(SimPlane.to_3d(w.actors.pos(i))),
+				" hero ",
+				w.player_pos()
+			)
+
+
+## Bypass mouse delivery and camera smoothing, including the ten setup ticks.
+func attach_driver(main: Main, ab: PackedStringArray) -> void:
+	var driver := main.driver
+	PackFx.batch_projectiles = not ab.has("node_projectiles") and not ab.has("hide_pack_flight")
+	driver.world.native_dart_search = not ab.has("script_darts")
+	if ab.has("cap24") and driver.world.slot_table != null:
+		driver.world.slot_table.params[&"seekers"]["live_max"] = 24
+	if fixed_run:
+		main.set_process_unhandled_input(false)
+		main.playground.set_process_unhandled_input(false)
+		bind_input(driver)
+
+
+func bind_input(driver: SimDriver) -> void:
+	_fixed_input = [Vector2.ZERO, Vector2.ZERO, 0.0]
+	driver.set_process_input(false)
+	driver.input_source = func() -> Array: return _fixed_input
+
+
+func drive_fixed(t: float, leg: int, boss: bool) -> void:
+	var move: Vector2 = [Vector2.LEFT, Vector2(0, 1), Vector2.RIGHT, Vector2(0, -1)][leg]
+	var aim := Vector2.from_angle(-t * 1.2)
+	_fixed_input = [
+		Vector2.ZERO if boss else move,
+		InputLatch.screen_to_sim(Vector2.RIGHT if boss else aim),
+		8.0
+	]
+
+
+func fire(driver: SimDriver, on: bool) -> void:
+	if not fixed_run:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_RIGHT
+		ev.pressed = on
+		ev.position = Vector2(960, 540)
+		ev.global_position = ev.position
+		Input.parse_input_event(ev)
+		return
+	if on:
+		driver.latch.note_pressed(InputFrame.SHOOT)
+	else:
+		driver.latch.note_released(InputFrame.SHOOT)
+
+
+func tick_matches(tick: int) -> bool:
+	if not fixed_run or tick == _start_tick + frames:
+		return true
+	push_error("fixed-run expected tick %d, got %d. Discarding run." % [_start_tick + frames, tick])
+	return false

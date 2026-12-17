@@ -7,7 +7,7 @@ extends RefCounted
 ## (Attacks._bolts) with the card's numbers and the homing rule (AttackSpec.homing, ProjectileMoves):
 ## - The volley: count 3 small darts fanned over spread around the aim every period_ticks (0.3 s; attack speed at half
 ##   its bonus, AttackRate.form_rate), each share_permille of the shot's damage (450: 45 % an orb hit, +5 % a level).
-##   They fly 10 m/s for 1 s (10 m): at the orbs' 16.2 m/s a 360 °/s turn is a 2.6 m circle, and an enemy close beside
+##   They fly 10 m/s for 1.8 s (18 m): at the orbs' 16.2 m/s a 360 °/s turn is a 2.6 m circle, and an enemy close beside
 ##   the hero sat inside it (the dart circled it and never hit); at 10 m/s the circle is 1.6 m.
 ## - The curve: each tick a dart turns at most `homing` (360 °/s) toward its own target (target()): the darts of one
 ##   volley spread over the nearest enemies, so three enemies near the hero take one dart each, and fewer share them.
@@ -16,10 +16,8 @@ extends RefCounted
 ## - Caps: 3 an attack, about 10 a second at most, under ShotCap's 12 and 40.
 ## Pure: no randomness, no trig, one clock; a dart's target is read from the world each tick (no state of its own).
 
-## How far from the hero the darts look for targets (m). Starting value. v0.10.0 FX (owner, 2026-10-31: "Seekers have
-## difficulty reaching enemies ... moderately increase their range"): 10.8 -> 12 m, the dart's life 1 -> 1.3 s
-## (gun_seekers.tres: 13 m of flight, so a dart can curve onto a target at the edge), and a target must be in sight of
-## the hero (no wall between: a longer search would otherwise pick more enemies behind walls).
+## Look for visible enemies within 12 m of the hero. The 18 m flight budget
+## leaves room to turn toward a target near the edge without extending acquisition.
 const SEEK_M := 12.0
 ## target() answers STRAIGHT when a Pierce dart or a Split child has no enemy left to seek (no homing).
 const STRAIGHT := -2
@@ -57,17 +55,16 @@ static func target(w: World, pi: int) -> int:
 	var n := maxi(1, SeekerMods.count(w, spec, SeekerMods.mask(spec)))
 	var rank := w.projectiles.ids[pi] % n
 	if w.seek_memo_on:
-		if w.seek_memo.has(rank):
-			return w.seek_memo[rank]
-		var found := _ranked(w, rank)
-		w.seek_memo[rank] = found
-		return found
+		# All ordinary darts see the same actors until the steering pass ends.
+		if not w.seek_memo.has(rank):
+			_ranked(w, n - 1, true)
+		return w.seek_memo[rank]
 	return _ranked(w, rank)
 
 
 ## The enemy at `rank` among those within SEEK_M of the hero and in its sight (not invulnerable), nearest first (a
 ## tie: the lower index), the ranks wrapping round them; -1 when there is none.
-static func _ranked(w: World, rank: int) -> int:
+static func _ranked(w: World, rank: int, memoize: bool = false) -> int:
 	var hero := w.player_pos()
 	var a := w.actors
 	var ds := PackedFloat32Array()
@@ -86,6 +83,9 @@ static func _ranked(w: World, rank: int) -> int:
 		if ds.size() > rank + 1:
 			ds.resize(rank + 1)
 			ids.resize(rank + 1)
+	if memoize:
+		for r in rank + 1:
+			w.seek_memo[r] = -1 if ids.is_empty() else ids[r % ids.size()]
 	if ids.is_empty():
 		return -1
 	return ids[rank % ids.size()]

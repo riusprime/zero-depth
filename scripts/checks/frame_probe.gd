@@ -9,6 +9,7 @@ extends SceneTree
 ## (the probe uses an in-memory profile anyway, and restores vsync / fps cap / shadow settings before it quits):
 ##   APPDATA=$TEMP/zd-frame godot --path . --resolution 1920x1080 --windowed -s scripts/checks/frame_probe.gd
 ##   ... -s scripts/checks/frame_probe.gd -- --biome=frozen_shore [--secs=30] [--warm=3] [--ab=shadows_low,no_ssil]
+## --fixed-run        pair with --fixed-fps 60. Drive the same inputs and report the final simulation hash.
 ## --biome=<id[,id]>  default frozen_shore,red_canyon (any id of data/biomes).
 ## --ab=<flags>       toggles a suspected cost off for an A/B run, no code edits:
 ##   shadows_low      directional shadow atlas 2048, soft-shadow filter quality 1 (the project: 4096, quality 4)
@@ -24,8 +25,7 @@ extends SceneTree
 ##   low_hp           v0.10.5 W3-O6: the hero held at 20 % HP (god mode keeps them alive), so the low-HP screen-edge
 ##                    warning (LowHpVignette) and the HP bar's red pulse stay on: the border's cost against a run
 ##                    without the flag
-##   planar_floor     NOT AVAILABLE: every biome's ground is world-triplanar (StageView._ground_material) and there
-##                    is no planar path to switch to; the report says whether the floor is triplanar.
+##   planar_floor     NOT AVAILABLE: textured kit ground already uses world XZ projection.
 ## The scenario: PlaygroundScenario's fixed room (seed 4404), 20 live enemies topped up each second at 7-12 m round the
 ## hero (the hero can't die), Glaive + Ring + Split Shot + Ember Core + Storm Core at level 3, the right mouse held,
 ## the aim sweeping a circle, the hero strafing left/right/up/down in 2 s legs.
@@ -35,6 +35,7 @@ extends SceneTree
 ## v0.10.5 W3-V1 (the enemy VAT pilot): --only=<kind> (an ActorStore.Kind name, e.g. swarmer) makes every live enemy
 ## that kind; --enemy-vat=on|off sets ViewPrefs.enemy_vat (VatCrowd draws the VatCrowd.KINDS enemies):
 ##   ... -s scripts/checks/frame_probe.gd -- --biome=red_canyon --enemies=60 --only=swarmer --enemy-vat=on
+## --projectiles runs Twin, Wisps and Seekers separately in one biome and reports player shot counts.
 ## --kinds=<kind,...> cycles the live enemies through those kinds only (a biome's roster: core, signatures, variant);
 ## --hp=<permille> scales every placed enemy's hit points (a later floor's toughness).
 ## --fx counts, per measured frame, the hero's effect instances (the forms' meshes and particles, the effects layer's
@@ -105,13 +106,15 @@ var _frames := PackedFloat64Array()
 var _cpu := 0.0
 var _gpu := 0.0
 var _rs_n := 0
+var _draw_sum := 0.0
+var _primitive_sum := 0.0
 var _samples: Array = []
 var _held := ""
 var _out: PackedStringArray = []
 var _saved_atlas := 4096
 var _saved_filter := 4
 var _saved_density := "high"
-var _floor_triplanar := "unknown"
+var _floor_projection := "unknown"
 var _sha := "nosha"
 var _api: PlaygroundApi
 var _bd := false  # --breakdown
@@ -119,6 +122,7 @@ var _census := false  # --census
 var _shot := ""  # --shot=<png path>: the viewport 0.5 s before the end (PF4)
 var _boss := -1  # --boss=<table index>: one boss instead of the 20 enemies (PF4)
 var _boss_placed := false
+var _boss_frames := 0
 var _timers: Array = []
 var _t_proc := 0
 var _t_pre := 0
@@ -135,8 +139,7 @@ var _lights := LightCensus.new()  # --fx: the rings and lights a frame
 var _fx := false  # --fx (O12)
 var _fx_rows := {}  # counter name -> PackedFloat64Array, one value per measured frame
 var _spans := FrameSpans.new()
-## --weapon=<build id>: the Playground build the hero holds (gun, blade); the Blade takes --cards (the default
-## build is the Gun's).
+## --weapon=<build id>: gun or blade. Use --cards with Blade.
 var _weapon := &"gun"
 ## --proc-census: what the engine processes each frame, counted once halfway through the measure (process_census.gd).
 var _pcensus := false
@@ -190,6 +193,9 @@ func _initialize() -> void:
 		else:
 			_spans.parse(s)
 	_biomes = Array(biome_arg.split(",", false))
+	if _build.matrix and not _build.prepare(_biomes, _weapon):
+		quit(2)
+		return
 	var git: Array = []
 	if OS.execute("git", ["rev-parse", "--short", "HEAD"], git) == 0 and git.size() > 0:
 		_sha = String(git[0]).strip_edges()
@@ -211,6 +217,9 @@ func _initialize() -> void:
 
 
 func _process(delta: float) -> bool:
+	if not _spans.valid_clock(delta):
+		quit(2)
+		return false
 	_frame += 1
 	var now := Time.get_ticks_usec()
 	match _phase:
@@ -224,7 +233,7 @@ func _process(delta: float) -> bool:
 			_drive(now)
 			if _proc:
 				_steal_and_time(delta)
-			if (now - _t0) >= int(_warm * 1e6):
+			if _spans.elapsed(now - _t0, _spans.frames, _warm):
 				_begin_measure(now)
 		&"measure":
 			_drive(now)
@@ -234,6 +243,10 @@ func _process(delta: float) -> bool:
 			if _bd or _spans.on or _spans.redraws:
 				_collect(now)
 			_frames.append(dt_ms)
+			if _boss >= 0 and _main.driver.reader.any_boss():
+				_boss_frames += 1
+			if _build.matrix or _spans.fixed_run:
+				_build.sample(_main.driver.reader)
 			if _fx:
 				_count_fx()
 			if _pcensus and _pcensus_lines.is_empty() and (now - _t0) >= int(_secs * 0.5e6):
@@ -242,6 +255,10 @@ func _process(delta: float) -> bool:
 			_cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp)
 			_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 			_rs_n += 1
+			# Wall-clock samples can land on different volleys in fixed runs.
+			# Average the two cheap counters over exactly the measured frames.
+			_draw_sum += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			_primitive_sum += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 			if now >= _next_sample_us:
 				_next_sample_us = now + 1000000
 				_samples.append(_sample())
@@ -249,32 +266,24 @@ func _process(delta: float) -> bool:
 				var img := root.get_texture().get_image()
 				DirAccess.make_dir_recursive_absolute(_shot.get_base_dir())
 				img.save_png(_shot)
-				var w := _main.driver.world
-				for i in w.actors.ids.size():
-					if BossAi.is_boss_kind(w.actors.kinds[i]) and w.actors.dead[i] == 0:
-						var cam: Camera3D = _main.view.rig.camera
-						print(
-							"shot: boss at sim ",
-							w.actors.pos(i),
-							" on screen ",
-							cam.unproject_position(SimPlane.to_3d(w.actors.pos(i))),
-							" hero ",
-							w.player_pos()
-						)
+				_spans.describe_shot(_main)
 				_shot = ""
-			if (now - _t0) >= int(_secs * 1e6):
+			if _spans.elapsed(now - _t0, _frames.size(), _secs):
 				_finish_biome()
 	_last_us = now
 	return false
 
 
 func _next_biome() -> void:
+	_boss_placed = false
+	_boss_frames = 0
 	_bi += 1
 	if _bi >= _biomes.size():
 		_restore()
 		quit(0)
 		return
 	_main._start_playground(_weapon, StringName(_biomes[_bi]))
+	_spans.attach_driver(_main, _ab)
 	_phase = &"settle"
 	_frame = 0
 
@@ -283,6 +292,8 @@ func _next_biome() -> void:
 func _setup_scenario() -> void:
 	_api = _main.playground.api
 	_api.god = true
+	_spans.start_clock(_main.driver.world.tick)
+	_build.select_case(_bi)
 	var errors := _build.grant(_api)
 	if not errors.is_empty():
 		for e in errors:
@@ -302,18 +313,20 @@ func _setup_scenario() -> void:
 	)
 	if _bd:
 		PerfMarks.on = true
-		RenderingServer.frame_pre_draw.connect(func() -> void: _t_pre = Time.get_ticks_usec())
-		RenderingServer.frame_post_draw.connect(func() -> void: _t_post = Time.get_ticks_usec())
+		if _bi == 0:
+			RenderingServer.frame_pre_draw.connect(func() -> void: _t_pre = Time.get_ticks_usec())
+			RenderingServer.frame_post_draw.connect(func() -> void: _t_post = Time.get_ticks_usec())
 		_main.view.profile_sync = true
 		_main.driver.world.phase_probe = _phase_timer
 		_time_listeners()
 	_apply_ab()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
-	_spans.setup(self, _main, _ab)
+	if _bi == 0 or not _build.matrix:
+		_spans.setup(self, _main, _ab)
 	if _fx:
 		_lights.setup(self)
-	_floor_triplanar = _triplanar_state()
+	_floor_projection = _ground_projection()
 	_top_up()
 	_t0 = Time.get_ticks_usec()
 	_phase = &"warm"
@@ -324,10 +337,11 @@ func _setup_scenario() -> void:
 	_rs_n = 0
 	var vp := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
-	_press_fire(true)
+	_spans.fire(_main.driver, true)
 
 
 func _begin_measure(now: int) -> void:
+	_t_proc = 0  # The previous biome's last sample predates room setup and warm-up.
 	_phase = &"measure"
 	_t0 = now
 	_next_sample_us = now
@@ -336,6 +350,8 @@ func _begin_measure(now: int) -> void:
 	_cpu = 0.0
 	_gpu = 0.0
 	_rs_n = 0
+	_draw_sum = 0.0
+	_primitive_sum = 0.0
 	_bk.clear()
 	_fx_rows.clear()
 	PerfMarks.clear()
@@ -351,19 +367,22 @@ func _drive(now: int) -> void:
 	if _ab.has("low_hp"):  # W3-O6: the probe (not the sim) holds the hero's HP at 20 %
 		var a := _main.driver.world.actors
 		a.hp[0] = maxi(1, a.max_hp[0] / 5)
-	if _boss >= 0:  # PF4: the boss shot: stand still, the boss stays in view
-		_aim(Vector2(1400, 500))
-		return
-	var leg := STRAFE[int(t / STRAFE_S) % STRAFE.size()]
-	if String(leg) != _held:
-		if _held != "":
-			Input.action_release(StringName(_held))
-		_held = String(leg)
-		Input.action_press(leg)
-	var a := t * 1.2
-	var c := Vector2(960, 540) + Vector2(cos(a), sin(a)) * 320.0
-	_aim(c)
-	if int(t) != int(t - 0.016):
+	if _spans.fixed_run:
+		_spans.drive_fixed(t, int(t / STRAFE_S) % STRAFE.size(), _boss >= 0)
+	else:
+		if _boss >= 0:  # PF4: the boss shot: stand still, the boss stays in view
+			_aim(Vector2(1400, 500))
+			return
+		var leg := STRAFE[int(t / STRAFE_S) % STRAFE.size()]
+		if String(leg) != _held:
+			if _held != "":
+				Input.action_release(StringName(_held))
+			_held = String(leg)
+			Input.action_press(leg)
+		var a := t * 1.2
+		var c := Vector2(960, 540) + Vector2(cos(a), sin(a)) * 320.0
+		_aim(c)
+	if _spans.refill_due(t):
 		_top_up()
 		if _ab.has("no_anim"):
 			_stop_mixers()
@@ -386,45 +405,13 @@ func _aim(at: Vector2) -> void:
 	Input.parse_input_event(ev)
 
 
-func _press_fire(on: bool) -> void:
-	var ev := InputEventMouseButton.new()
-	ev.button_index = MOUSE_BUTTON_RIGHT
-	ev.pressed = on
-	ev.position = Vector2(960, 540)
-	ev.global_position = ev.position
-	Input.parse_input_event(ev)
-
-
 ## Keeps ENEMIES live enemies round the hero, 7-12 m out, kinds cycling through the Playground's list.
 func _top_up() -> void:
-	var w := _main.driver.world
-	var alive := 0
-	var a := w.actors
-	for i in a.ids.size():
-		if a.teams[i] == ActorStore.TEAM_ENEMY and a.dead[i] == 0 and a.hp[i] > 0:
-			alive += 1
-	var p := w.player_pos()
 	if _boss >= 0:
 		if not _boss_placed:
-			_boss_placed = _api.place_boss_now(_boss, p + Vector2(5.0, -2.0))
+			_boss_placed = _api.place_boss_now(_boss, _api.world.player_pos() + Vector2(5.0, -2.0))
 		return
-	var kinds := _api.enemy_choices()
-	if kinds.is_empty():
-		return
-	var tries := 0
-	while alive < _enemies and tries < maxi(80, _enemies * 3):
-		tries += 1
-		var ang := float(tries * 137) * 0.0174533 + float(w.tick) * 0.01
-		var dist := 7.0 + float((tries * 53) % 6)
-		var kind: int = kinds[(tries + alive) % kinds.size()]["kind"] if _only < 0 else _only
-		if not _kinds.is_empty():
-			kind = _kinds[(tries + alive) % _kinds.size()]
-		if _api.place_enemy_now(kind, p + Vector2(cos(ang), sin(ang)) * dist):
-			alive += 1
-			if _hp_permille != 1000:  # a later floor's toughness: statuses stack as they do there
-				var last := a.ids.size() - 1
-				a.max_hp[last] = a.max_hp[last] * _hp_permille / 1000
-				a.hp[last] = a.max_hp[last]
+	ProbeBuild.top_up(_api, _enemies, _only, _kinds, _hp_permille)
 
 
 func _sample() -> Array:
@@ -479,6 +466,7 @@ func _apply_ab() -> void:
 				ItemVisuals.burn_tint = false
 				StatusVisuals.burn_embers = false
 			"no_rig_merge":  # v0.9.5 PF5: enemy rigs as built, one node per piece (enemies spawned after this)
+				RigMerge.elite_models = false
 				RigMerge.enabled = false
 			"no_interp":
 				root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -494,21 +482,27 @@ func _apply_ab() -> void:
 				_main.view.attack_forms.vfx.pack_fx = null
 
 
-func _triplanar_state() -> String:
-	var m: StandardMaterial3D = _main.view.stage._ground_material()
+func _ground_projection() -> String:
+	var m := _main.view.stage._ground_material()
 	if m == null:
 		return "the stage builds no kit ground material"
-	return (
-		"kit ground uv1_triplanar=%s uv1_world_triplanar=%s"
-		% [m.uv1_triplanar, m.uv1_world_triplanar]
-	)
+	return "kit ground world XZ, %s repeats/m" % m.get_shader_parameter(&"repeats_per_metre")
 
 
 func _finish_biome() -> void:
-	_press_fire(false)
+	if not _spans.tick_matches(_main.driver.world.tick):
+		_restore()
+		quit(2)
+		return
+	_spans.fire(_main.driver, false)
 	if _held != "":
 		Input.action_release(StringName(_held))
 		_held = ""
+	if _boss >= 0 and _boss_frames == 0:
+		push_error("No boss present during measurement. Discarding run.")
+		_restore()
+		quit(2)
+		return
 	var biome := String(_biomes[_bi])
 	var sorted := _frames.duplicate()
 	sorted.sort()
@@ -547,19 +541,25 @@ func _finish_biome() -> void:
 			)
 		)
 	)
-	(
-		lines
-		. append(
-			(
-				"scenario: Playground room seed 4404, %s, %d live enemies, warm-up %.1f s, measured %.1f s"
-				% [_weapon, _enemies, _warm, _secs]
-			)
+	var roster := "%d live enemies" % _enemies
+	if _boss >= 0:
+		roster = (
+			"boss %d %s present %d/%d frames"
+			% [_boss, _api.world.boss_tables[_boss].name_key, _boss_frames, n]
+		)
+	lines.append(
+		(
+			"scenario: Playground room seed 4404, %s, %s, warm-up %.1f s, measured %.1f s"
+			% [_weapon, roster, _warm, _secs]
 		)
 	)
 	lines.append(_build.describe())
-	lines.append(
-		"floor: " + _floor_triplanar + " (no planar path exists: planar_floor NOT AVAILABLE)"
-	)
+	if _build.matrix or _spans.fixed_run:
+		lines.append(_build.counts())
+	if _spans.fixed_run:
+		var w := _main.driver.world
+		lines.append("fixed-run tick=%d hash=%s" % [w.tick, w.state_hash()])
+	lines.append("floor: " + _floor_projection)
 	lines.append("flags: " + _ab_status())
 	lines.append("enemy_shadows: " + ViewPrefs.enemy_shadows)  # v0.10.5 PA
 	lines.append(_vat_line())  # v0.10.5 W3-V1
@@ -586,15 +586,14 @@ func _finish_biome() -> void:
 			)
 		)
 	)
-	(
-		lines
-		. append(
-			(
-				"render_cpu_ms_avg=%.3f  render_gpu_ms_avg=%.3f  (RenderingServer viewport measured time)"
-				% [_cpu / maxf(_rs_n, 1), _gpu / maxf(_rs_n, 1)]
-			)
-		)
-	)
+	for budget: float in [8.33, 11.11, 16.67, 33.33]:
+		var misses := n - sorted.bsearch(budget, false)
+		lines.append("over_%.2fms=%d (%.2f %%)" % [budget, misses, 100.0 * misses / maxf(n, 1)])
+	var samples := maxf(_rs_n, 1)
+	var timing := "render_cpu_ms_avg=%.3f  render_gpu_ms_avg=%.3f  (RenderingServer viewport measured time)"
+	var geometry := "draw_calls_avg=%.2f  primitives_avg=%.0f  (all measured frames, all passes)"
+	lines.append(timing % [_cpu / samples, _gpu / samples])
+	lines.append(geometry % [_draw_sum / samples, _primitive_sum / samples])
 	var pack: PackFx = _main.view.pack_fx  # v0.10.0 VX0
 	if pack != null:
 		lines.append(
@@ -633,15 +632,13 @@ func _finish_biome() -> void:
 	var text := "\n".join(lines) + "\n"
 	print(text)
 	var tag := "" if _ab.is_empty() else "_ab-" + "-".join(_ab)
+	if _spans.fixed_run:
+		tag += "_fixed"
+	if _boss >= 0:
+		tag += "_boss%d" % _boss
 	if _weapon != &"gun":
 		tag += "_" + String(_weapon)
-	if _build.heavy or _enemies != ENEMIES:
-		tag += "_heavy%d" % _enemies
-	if _build.exact:
-		tag += (
-			"_cards-"
-			+ ("-".join(_build.cards).replace(":", "L") if not _build.cards.is_empty() else "none")
-		)
+	tag += _build.tag(_enemies, ENEMIES)
 	if _only >= 0:  # v0.10.5 W3-V1
 		tag += "_only-" + String(ActorStore.Kind.keys()[_only]).to_lower()
 	if not _kinds.is_empty():
@@ -709,9 +706,9 @@ func _count_fx() -> void:
 
 
 func _fx_add(key: String, value: float) -> void:
-	var rows: PackedFloat64Array = _fx_rows.get(key, PackedFloat64Array())
-	rows.append(value)
-	_fx_rows[key] = rows  # a packed array is a value: store it back
+	if not _fx_rows.has(key):
+		_fx_rows[key] = PackedFloat64Array()
+	_fx_rows[key].append(value)
 
 
 func _fx_lines() -> PackedStringArray:
@@ -776,14 +773,10 @@ func _collect(now: int) -> void:
 			var z := PackedFloat64Array()
 			z.resize(n)
 			_bk[k] = z
-		var a: PackedFloat64Array = _bk[k]
-		a.append(this[k])
-		_bk[k] = a
+		_bk[k].append(this[k])
 	for k: String in _bk:
 		if not this.has(k):
-			var b: PackedFloat64Array = _bk[k]
-			b.append(0.0)
-			_bk[k] = b
+			_bk[k].append(0.0)
 	PerfBreakdown.clear(_main.view, _phase_timer)
 
 

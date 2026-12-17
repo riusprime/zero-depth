@@ -325,7 +325,9 @@ func _siege_hit(w: World, e: SimEvent) -> void:
 	var problems := PackedStringArray()
 	var warned := 0
 	if st != null:
-		warned = st.lock_ticks if e.effect_id == BossSiege.SHELL_EFFECT else st.cart_ticks
+		warned = (
+			st.lock_ticks if e.effect_id == BossSiege.SHELL_EFFECT else st.cart_arrive_ticks()
+		)
 	if warned < SimTick.MIN_TELEGRAPH_TICKS:
 		problems.append("a siege shell warns shorter than the telegraph minimum")
 	if (
@@ -485,7 +487,7 @@ func _no_actor_hit(w: World, e: SimEvent) -> bool:
 			_cable_hit(w, e)
 		CanyonShore.BURST_EFFECT, CanyonShore.VENT_EFFECT, CanyonShore.CHUNK_EFFECT:  # v0.11.0 O13c
 			_canyon_shore_hit(w, e)
-		BossSiege.SHELL_EFFECT, BossDoom.DOOM_EFFECT, BossDoom.BLAST_EFFECT:  # The Siege Engine's shells
+		BossSiege.SHELL_EFFECT:  # The Siege Engine's shells
 			_siege_hit(w, e)
 		BossLattice.EFFECT, BossGlass.EFFECT:  # The Hive Lens's strands and burnt glass
 			_lens_hit(w, e)

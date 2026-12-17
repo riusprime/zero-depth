@@ -1,9 +1,7 @@
 class_name Seeds
 extends RefCounted
-## v0.11.1 Step 4 (owner L8, 2026-11-10, asked "200 seeds per PR and 1,000 at release, or 1,000 always?": "if 200 is
-## enough go for it"): how many seeds a seed loop runs. On a developer machine and in seams.sh a loop runs at most
-## 200; the GitHub full suite sets ZD_FULL_SEEDS=1 (.github/workflows/verify.yml) and runs the full count, so each
-## version still gets its 1,000. Test-side only: tests may read the environment, the sim never does.
+## Local and PR runs sample at most 200 seeds per configurable loop. Manual Verify runs
+## set ZD_FULL_SEEDS=1 for the full sweep. Only tests read this flag.
 ##
 ## A threshold over the seed set is written as a share of the loop's own count (`seeds * 8 / 10`), so it scales
 ## exactly and is unchanged at the full count.

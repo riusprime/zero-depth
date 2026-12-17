@@ -35,7 +35,6 @@ const ID_COLORS := {
 	&"phase_strike": Color("#C77DFF"),
 	&"wildfire": Color("#FF4A2A"),
 	&"cold_snap": Color("#E4FAFF"),
-	&"bulwark": Color("#F2C14E"),
 	&"heat_sink": Color("#FF9A3C"),
 	&"thermal_edge": Color("#FFD27A"),
 	&"meltdown": Color("#FF3D1F"),

@@ -181,6 +181,7 @@ static func compile_for(w: World, mods: Array[ModifierTable]) -> AttackBook:
 	var wand := WandCompile.for_world(w, mods)  # Slot order, triggers cut the wand
 	for k in w.player.combo.size():
 		b.add(BladeForms.settle(wand.spec(base_step(w, k)), wand.max_depth))  # Finisher+'s carry
+	BladeWave.compile(w, b, wand.max_depth)  # The finisher's slash wave, carrying its payload
 	b.add(wand.spec(base_bolt(w)))
 	var sk := _base_skill(w)
 	if sk != null:

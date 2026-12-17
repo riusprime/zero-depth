@@ -4,9 +4,9 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s scripts/checks/hit_soak.gd -- frames=30000
 ##   godot --path . --audio-driver Dummy -s scripts/checks/hit_soak.gd -- frames=6000      (needs a renderer)
 ## A pad bot drives the game through Input.parse_input_event: the left stick walks a flow field to the nearest enemy
-## (or the boss), the triggers swing and shoot along the right stick, the bumpers dash and guard; on death Enter on
-## the end panel restarts. Lives take plans in PLAN_ORDER (a life past LIFE_CAP restarts from the pause menu; a
-## non-run life stops fighting back after PASSIVE_AFTER frames, so it ends in a death):
+## (or the boss), the triggers swing and shoot along the right stick, the bumpers dash and raise the bubble; on death
+## Enter on the end panel restarts. Lives take plans in PLAN_ORDER (a life past LIFE_CAP restarts from the pause
+## menu; a non-run life stops fighting back after PASSIVE_AFTER frames, so it ends in a death):
 ##   0 brawl: no items; every enemy kind is queued near the player now and then;
 ##   1 brawl with every item (statuses, engines, combos on);
 ##   2 boss: every item, the next of the three bosses spawned 6 m away (World.spawn_boss, what the dev panel calls),
@@ -25,7 +25,7 @@ const PLAN_ORDER := [0, 2, 1, 2, 3, 2]
 const REPORT_EVERY := 1200
 ## A life that hasn't ended by then restarts from the pause menu.
 const LIFE_CAP := 6000
-## Non-run lives stop swinging, guarding and dashing after this many frames.
+## Non-run lives stop swinging, raising the bubble and dashing after this many frames.
 const PASSIVE_AFTER := 2500
 
 
@@ -100,7 +100,7 @@ func _initialize() -> void:
 func _physics_process(_delta: float) -> bool:
 	_frame += 1
 	if _frame == 6 or _frame == 12:
-		_tap_key(KEY_ENTER)  # Play, then the utility picker's Guard
+		_tap_key(KEY_ENTER)  # Play, then the utility picker's first entry
 	if _frame >= _frames:
 		_finish()
 		return true
@@ -318,7 +318,7 @@ func _fight(w: World, target: Vector2) -> void:
 	_axis(JOY_AXIS_TRIGGER_LEFT, 1.0 if t % 30 < 2 else 0.0)
 	_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0 if t % 120 > 80 else 0.0)  # bursts of shots
 	_button(JOY_BUTTON_RIGHT_SHOULDER, t % 97 == 0)  # a dash now and then
-	_button(JOY_BUTTON_LEFT_SHOULDER, t % 200 > 170)  # guard now and then
+	_button(JOY_BUTTON_LEFT_SHOULDER, t % 200 > 170)  # the bubble now and then
 
 
 func _walk(w: World, target: Vector2, push_in: bool) -> void:

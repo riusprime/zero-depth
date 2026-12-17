@@ -23,7 +23,7 @@ const PORTAL_COVER_FROM := 0.55
 ## The view's build takes about this much of each frame (a job is never cut; the longest are ~30-45 ms).
 const VIEW_BUDGET_MS := 6.0
 ## An old floor's view (thousands of nodes; ~100 ms to free in one frame) is freed this long a frame.
-const FREE_BUDGET_MS := 4.0
+const FREE_BUDGET_MS := 2.5
 
 ## The load probe's frame breakdown: the frame free_slowly() last ran a slice on, the slice's time and the
 ## nodes it freed (a tool reads them; nothing in the game does). kept only while `probe` is on (the probe
@@ -40,6 +40,7 @@ var waiting := false
 var phases := {}
 var frames := 0
 var _running := false
+var _freed_frame := -1
 
 
 ## A load waits for its cover or is running.
@@ -56,6 +57,8 @@ func behind(tree: SceneTree, ui: Node, work: Callable, fade_s: float) -> void:
 	cover.cover_now(LoadingCover.Style.BLACK)
 	ui.move_child(cover, ui.get_child_count() - 1)
 	for k in COVER_FRAMES:
+		await tree.process_frame
+	while not ViewWarmup.common_done():  # The start's model job, when the menu came before it was done
 		await tree.process_frame
 	waiting = false
 	await _run(work)
@@ -114,7 +117,10 @@ func prebuild_view(tree: SceneTree) -> void:
 ## the floor goes live (the HUD and the input are made in a frame of their own).
 func build_view(tree: SceneTree, q: ViewBuildQueue) -> void:
 	var from := Time.get_ticks_usec()
-	while not q.step(VIEW_BUDGET_MS):
+	while true:
+		var spent := FREE_BUDGET_MS if _freed_frame == Engine.get_process_frames() else 0.0
+		if q.step(VIEW_BUDGET_MS - spent):
+			break
 		await tree.process_frame
 	await tree.process_frame
 	for k: String in q.ms:
@@ -128,7 +134,10 @@ func build_view(tree: SceneTree, q: ViewBuildQueue) -> void:
 ## Frees `root` (out of the tree already) FREE_BUDGET_MS a frame, its deepest nodes first.
 func free_slowly(tree: SceneTree, root: Node) -> void:
 	var stack: Array[Node] = [root]
+	# Detaching the old scene already costs a frame. Start freeing on the next.
+	await tree.process_frame
 	while not stack.is_empty():
+		_freed_frame = Engine.get_process_frames()
 		var from := Time.get_ticks_usec()
 		probe_freed = 0
 		while not stack.is_empty() and (Time.get_ticks_usec() - from) / 1000.0 < FREE_BUDGET_MS:

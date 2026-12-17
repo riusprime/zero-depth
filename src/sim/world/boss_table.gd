@@ -230,6 +230,8 @@ var forge: BossForgeTable = null
 var warlord: BossWarlordTable = null
 ## The Hive Lens's drones, burnt glass and Lattice (null: none).
 var lens: BossLensTable = null
+## The fight's rhythm: its big beats, one at a time (BossBeats; null: none).
+var beats: BossBeatTable = null
 
 
 ## The attack index with this id, or -1.

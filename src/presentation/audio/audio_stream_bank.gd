@@ -15,6 +15,12 @@ var _pending := {}
 ## Cue id -> its looped stream for hold().
 var _loops := {}
 var _cues := {}
+## Only populated for the shipped stream. A user or project override wins on every play.
+var _takes := {}
+var _cursor := {}
+var _repeats := {}
+var _repeat_cursor := {}
+var _rng := RandomNumberGenerator.new()
 
 
 ## Starts loading the sound of every cue in `cues` (cue id -> AudioCueDefinition): user:// overrides are read now,
@@ -29,12 +35,64 @@ func warm(cues: Dictionary) -> void:
 			_finish(id, user)
 			continue
 		var path := res_path(id, cues[id])
-		if path == "":
-			_streams[id] = null
-		elif ResourceLoader.load_threaded_request(path, "AudioStream") == OK:
-			_pending[id] = path
-		else:
-			_finish(id, load(path))
+		_request(id, path)
+		var cue: AudioCueDefinition = cues[id]
+		if cue.takes > 1 and path == cue.default_path():
+			var keys: Array[StringName] = [id]
+			for i in range(2, cue.takes + 1):
+				var key := StringName("%s_%d" % [id, i])
+				_request(key, cue.take_path(i))
+				keys.append(key)
+			if cue.repeat_takes > 0:
+				var split := keys.size() - cue.repeat_takes
+				_repeats[id] = keys.slice(split)
+				keys.resize(split)
+			_takes[id] = keys
+
+
+## A separately keyed file (the score uses its own bank), with no cue overrides.
+func warm_file(id: StringName, path: String) -> void:
+	if not _pending.has(id) and not _streams.has(id):
+		_request(id, path)
+
+
+func ready_stream(id: StringName) -> AudioStream:
+	return _streams.get(id)
+
+
+func _request(id: StringName, path: String) -> void:
+	if path == "":
+		_streams[id] = null
+	elif ResourceLoader.load_threaded_request(path, "AudioStream") == OK:
+		_pending[id] = path
+	else:
+		_finish(id, load(path))
+
+
+## Shuffle each set without repeating at its boundary. Only accepted plays
+## advance the bag. This RNG is independent of the simulation and pitch jitter.
+func next_take(id: StringName, cue: AudioCueDefinition, repeated := false) -> AudioStream:
+	if not _takes.has(id):
+		return stream(id, cue)
+	var sustain := repeated and _repeats.has(id)
+	var keys: Array[StringName] = _repeats[id] if sustain else _takes[id]
+	var cursor := _repeat_cursor if sustain else _cursor
+	var k: int = cursor.get(id, 0)
+	if k == 0 and keys.size() > 1:
+		var previous: StringName = keys.back() if cursor.has(id) else &""
+		for i in range(keys.size() - 1, 0, -1):
+			_swap(keys, i, _rng.randi_range(0, i))
+		if keys[0] == previous:
+			_swap(keys, 0, _rng.randi_range(1, keys.size() - 1))
+	cursor[id] = (k + 1) % keys.size()
+	var take := stream(keys[k], cue)
+	return take if take != null else stream(id, cue)
+
+
+static func _swap(keys: Array[StringName], i: int, j: int) -> void:
+	var tmp := keys[i]
+	keys[i] = keys[j]
+	keys[j] = tmp
 
 
 ## Collects the loads that have finished (a frame's cheap check while the menu shows).

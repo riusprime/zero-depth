@@ -1,6 +1,7 @@
 extends GutTest
 ## v0.9.0 RB (owner, PLAN "Owner decisions" RB) through main.tscn with real input only: Play -> the hub, the hero
-## walks to the Wardrobe and E opens it; Right picks the Ash robe, Down then Right x5 picks Guardian; the hub's hero
+## walks to the Wardrobe and E opens it; Right previews the Ash robe and Enter wears it, Down then Right x5 picks
+## Guardian; the hub's hero
 ## wears both at once; Esc closes it and the profile keeps them; the Portal Machine starts a run that has Guardian
 ## locked in (its ward up, the gold rune under the hero's feet and on the robe's back, the robe Ash); the run's pause
 ## leaves to the main menu, Play goes back to the hub, and the hero there still wears Ash and the Guardian rune; the
@@ -43,7 +44,10 @@ func test_pick_a_robe_and_an_affinity_then_run_with_them() -> void:
 		return
 	assert_eq(_focused(main), panel.robe_cycler, "the robe has focus")
 	await e.tap(KEY_RIGHT)
-	assert_eq(panel.worn_robe, &"ash", "Right: Ash")
+	assert_eq(panel.worn_robe, &"cream", "Right: Ash previews, not worn yet")
+	assert_eq(panel.preview.avatar.cloak_color, ash.cloak, "the stage wears it")
+	await e.tap(KEY_ENTER)
+	assert_eq(panel.worn_robe, &"ash", "Enter: Ash worn")
 	assert_eq(main.hub.view.avatar.cloak_color, ash.cloak, "the hub's hero wears it at once")
 	await e.tap(KEY_DOWN)
 	assert_eq(_focused(main), panel.affinity_cycler, "Down: the affinity")
@@ -124,6 +128,9 @@ func test_buy_the_hidden_robe_and_run_in_it() -> void:
 	for k in 6:
 		await e.tap(KEY_RIGHT)
 	assert_eq(panel.robe_cycler.value(), "fallen", "Right x6: The Fallen's Regalia")
+	assert_false(panel.preview.silhouette, "owned: previewed in full")
+	assert_eq(panel.robe_cycler.shown_word(), tr("ROBE_FALLEN"), "by its name")
+	await e.tap(KEY_ENTER)
 	assert_false(panel.lock_note.visible, "owned: not locked")
 	assert_eq(panel.worn_robe, &"fallen", "worn")
 	var hub_hero := main.hub.view.avatar
@@ -147,4 +154,68 @@ func test_buy_the_hidden_robe_and_run_in_it() -> void:
 	assert_false(hero.visor.visible, "the eyes are its face")
 	assert_eq(ElementLooks.player_energy(), ElementLooks.FALLEN_CORE, "the plain shots are violet")
 	assert_eq(AttackView.bolt_look_of(main.driver.reader)["color"], ElementLooks.FALLEN_CORE)
+	assert_eq(get_errors().size(), 0, "no engine or script error")
+
+
+## The Wardrobe as a character select (owner: "previsualize them before equiping them like a character selection
+## screen"): a fresh profile; Right previews Ash on the stage while the hub's hero keeps Cream; Night previews but
+## is padlocked, and Enter wears nothing; the two epic robes are black silhouettes named "???" and can't be worn;
+## Left back to Ash and Enter wears it, and the hub's hero with it.
+func test_the_wardrobe_previews_every_robe_and_equips_only_owned_ones() -> void:
+	var profile := ProfileStore.new("")
+	var e := E2e.new(self)
+	e.real_start = true  # the hub and its Wardrobe
+	var main: Main = await e.boot(profile)
+	var repo := ContentRepository.load_all()
+	var cream: RobeDefinition = repo.get_def(&"robe", &"cream")
+	var ash: RobeDefinition = repo.get_def(&"robe", &"ash")
+	var night: RobeDefinition = repo.get_def(&"robe", &"night")
+	var walk := HubWalk.new(e)
+	assert_true(await walk.enter(), "Play goes to the hub")
+	await walk.use(&"wardrobe")
+	var panel := main.get_node_or_null("UI/WardrobePanel") as WardrobePanel
+	assert_not_null(panel, "E at the Wardrobe opens its panel")
+	if panel == null:
+		return
+	var stage := panel.preview
+	assert_true(stage.is_visible_in_tree(), "the stage stands beside the list")
+	assert_eq(stage.avatar.cloak_color, cream.cloak, "it opens on the robe worn")
+	assert_eq(stage.slot, RobePreview.Slot.WORN)
+	await e.tap(KEY_RIGHT)
+	assert_eq(stage.avatar.cloak_color, ash.cloak, "Right: the stage wears Ash")
+	assert_eq(stage.slot, RobePreview.Slot.OPEN, "owned: an open slot")
+	assert_eq(main.hub.view.avatar.cloak_color, cream.cloak, "the hub's hero keeps Cream")
+	await e.tap(KEY_RIGHT)
+	assert_eq(stage.avatar.cloak_color, night.cloak, "Night previews though it isn't owned")
+	assert_eq(stage.slot, RobePreview.Slot.LOCKED, "a padlock under it")
+	await e.tap(KEY_ENTER)
+	assert_eq(panel.worn_robe, &"cream", "Enter on Night wears nothing")
+	for k in 4:
+		await e.tap(KEY_RIGHT)
+	for id: String in ["fallen", "divine"]:
+		assert_eq(panel.robe_cycler.value(), id)
+		assert_eq(panel.robe_cycler.shown_word(), tr("ROBE_HIDDEN"), "%s: named ???" % id)
+		assert_true(stage.silhouette, "%s: a black silhouette" % id)
+		assert_eq(stage.slot, RobePreview.Slot.LOCKED, "%s: padlocked" % id)
+		await e.frames(2)
+		var hood := stage.avatar.hood.get_child(0) as GeometryInstance3D
+		assert_eq(
+			(hood.material_override as StandardMaterial3D).albedo_color,
+			Color.BLACK,
+			"%s: dark" % id
+		)
+		await e.tap(KEY_ENTER)
+		assert_eq(panel.worn_robe, &"cream", "%s: Enter wears nothing" % id)
+		await e.tap(KEY_RIGHT)
+	assert_false(stage.silhouette, "the Runic robe after them is lit")
+	for k in 7:
+		await e.tap(KEY_LEFT)
+	assert_eq(panel.robe_cycler.value(), "ash", "Left x7: back to Ash")
+	await e.tap(KEY_ENTER)
+	assert_eq(panel.worn_robe, &"ash", "Enter wears Ash")
+	assert_eq(stage.slot, RobePreview.Slot.WORN, "the slot fills")
+	assert_eq(main.hub.view.avatar.cloak_color, ash.cloak, "and the hub's hero wears it")
+	await e.tap(KEY_ESCAPE)
+	await e.frames(2)
+	assert_eq(Wardrobe.robe_of(profile), &"ash", "the profile keeps it")
 	assert_eq(get_errors().size(), 0, "no engine or script error")

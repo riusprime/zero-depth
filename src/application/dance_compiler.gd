@@ -57,6 +57,7 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	dt.mael_throw_ticks = _ticks(d, "maelstrom_throw_seconds")
 	dt.mael_grace_ticks = _ticks(d, "maelstrom_grace_seconds")
 	t.dance = dt
+	t.beats = BossBeatTable.of(BossBeatTable.TIDE)
 
 
 ## The index of the boss's first attack with `move` (the table's attacks keep the definition's order), or -1.

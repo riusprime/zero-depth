@@ -20,6 +20,7 @@
 
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
@@ -170,19 +171,27 @@ public:
 	// Probe: NavField.direction at each (x, y) pair, on the cache's grid and distances.
 	godot::PackedFloat32Array nav_directions(const godot::PackedFloat32Array &xy) const;
 
+	// Same direction tables and turn limit as ProjectileMoves._steer.
+	bool turn_darts(godot::Object *projectiles, godot::Object *actors, const godot::PackedInt32Array &targets);
+	godot::Vector2 turn_dart(godot::Vector2 velocity, godot::Vector2 toward, int step, double speed);
+	// SeekerMods.pick for a Split child or a piercing dart. -2 means fly straight, -1 rejects bad columns.
+	int seek_dart(godot::Object *actors, const godot::PackedInt32Array &nearby, godot::Vector2 at,
+			double reach, int skip, const godot::Dictionary &hit, int rank);
+
 	// The projectile sweep (zd_shots.cpp, §3.5). Every projectile's segment this tick against the walls and the
-	// bodies; skip (a Mine disc holding) and walls_only (Void and Wave shots) are empty or one byte a projectile.
+	// bodies; skip (a Mine disc holding) and modes (ShotsScratch::MODE_*: Void and Wave shots meet walls only, Big
+	// Shot's lance crosses the walls) are empty or one byte a projectile.
 	// Projectiles that meet nothing are advanced (pos_x, pos_y and life written back as new arrays). Returns the
 	// events, in ascending projectile order, at most one each: HOLD (skip), CONTACT (body or wall, t), END (advanced
 	// and out of life); -1 when a column is missing or of another length.
 	int sweep_shots(godot::Object *projectiles, godot::Object *actors, const godot::PackedByteArray &skip,
-			const godot::PackedByteArray &walls_only);
+			const godot::PackedByteArray &modes);
 	// The last sweep_shots' events: four ints each (code, projectile, body or -1, wall or -1), and each one's t.
 	godot::PackedInt32Array shot_events() const;
 	godot::PackedFloat32Array shot_t() const;
 	// One projectile's contact again, against the bodies as they stand now (one killed since the sweep is passed):
-	// [t (2 when none), body or -1, wall or -1].
-	godot::PackedFloat32Array sweep_one(godot::Object *projectiles, godot::Object *actors, int row, bool walls_only);
+	// [t (2 when none), body or -1, wall or -1], by its `mode`.
+	godot::PackedFloat32Array sweep_one(godot::Object *projectiles, godot::Object *actors, int row, int mode);
 
 	// Enemy strike (zd_strike.cpp, NATIVE_CORE.md §3.4), for the rows of NATIVE and HOOKED kinds: phase 6's hit
 	// shapes, sight tests and fire timers against the hero (NativeAi.hero_of). Reads the store, writes nothing; returns

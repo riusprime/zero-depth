@@ -77,9 +77,7 @@ func _init() -> void:
 
 func sync(reader: WorldReader) -> void:
 	_circles = []
-	for i in range(reader.actor_count() if reader.any_boss() else 0):
-		if not WorldReader.is_boss_kind(reader.actor_kind(i)):
-			continue
+	for i in reader.boss_indices():
 		var tg := reader.telegraph(i)
 		var b: Dictionary = tg.get("burst", {})
 		if tg.get("shape", &"") != &"lane" or b.is_empty() or float(b["radius"]) <= 0.0:

@@ -317,7 +317,8 @@ static func _roles(w: World, i: int, k: int) -> void:
 
 
 ## The body standing back (free, facing the player) casts its bolt every twin_bolt_ticks of the phase: the table's
-## twin_bolt attack's pattern, aimed at the player, its shots carrying that attack (the recap's line).
+## twin_bolt attack's pattern, aimed at the player, its shots carrying that attack (the recap's line), whatever the
+## leader does: both Wardens attacking at once is the fight.
 static func _bolt(w: World, i: int, k: int, t: BossTable, aim: int) -> void:
 	var c := w.bosses.twin_clock[k]
 	if t.twin_bolt < 0 or w.player_dead() or c <= 0 or c % t.twin_bolt_ticks != 0:

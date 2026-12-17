@@ -4,9 +4,7 @@ extends GutTest
 ## run (heat on, both Skills in play), runs the AttackScenario script: no watchdog LIMIT, the launches per tick under
 ## the cap, a bounded number of live projectiles, and (alone, and all together) the same digest and state hash when
 ## replayed. Mechanics only: no bot, no balance (owner P1: "From now on not run bot tests").
-## v0.6.0 MX2: every shipped modifier with the six ability modifiers held (their bombs, drone copies, orbiters,
-## fields, rings and fire carry it), and every form as a hook's child and as a layer (LOB, ZONE, RING, ORBITER and
-## the MX1 forms) on every attack, the abilities' included: no crash, bounded, the same replay.
+## Synthetic hooks and layers also exercise each attack form.
 
 const SOLO_TICKS := 300
 const PAIR_TICKS := 120
@@ -14,15 +12,12 @@ const MAX_LIVE_PROJECTILES := 400
 ## v0.9.5 CLV: how far launch attempts may pass the cap in the tick it holds (one attack's fan-out: the Gun's
 ## shots_per_attack_max is 12; measured 261 = cap + 5 with every card at once).
 const FAN_OUT_SLACK := 16
-## v0.6.0 MX2: the six ability modifiers (each a slot), held at level 3 in the runs that use them. v0.10.5 O1: they
-## are gone, so the runs hold none.
-const ABILITY_MODS: Array = []
 const FORM := AttackSpec.Form
 const OP := ModifierOp.Op
 const STAGE := ModifierTable.Stage
 
 var _mods: Array[ModifierTable] = []
-## v0.6.0 MX4: the MX1 / MX2 modifiers (the pairs and the ability runs here stay over them; every card's pairs, with
+## v0.6.0 MX4: the MX1 / MX2 modifiers (the pairs here stay over them; every card's pairs, with
 ## its engine numbers, are test_modifier_smoke_mx4.gd's).
 var _first: Array[ModifierTable] = []
 
@@ -39,9 +34,9 @@ func before_all() -> void:
 ## Runs the script for `ticks` on a `weapon` run with `mods` compiled onto its attacks. Returns {digest, hash,
 ## limits, max_launches, max_projectiles}.
 func _run(
-	weapon: StringName, mods: Array[ModifierTable], ticks: int, abilities: Array = []
+	weapon: StringName, mods: Array[ModifierTable], ticks: int, replay: bool = true
 ) -> Dictionary:
-	var w := AttackScenario.world(weapon, [], true, abilities)
+	var w := AttackScenario.world(weapon, [], true, [])
 	for k in w.ability_owned.size():  # v0.6.0 MX2: the ability modifiers at level 3
 		if w.ability_tables[w.ability_owned[k]].is_modifier():
 			w.ability_levels[k] = 3
@@ -60,10 +55,11 @@ func _run(
 		max_projectiles = maxi(max_projectiles, w.projectiles.size())
 		for e in w.events_since(seen):
 			seen = e.seq
-			h.add_int(e.kind)
-			h.add_int(e.target_id)
-			h.add_int(e.amount_applied)
-			h.add_string(String(e.effect_id))
+			if replay:
+				h.add_int(e.kind)
+				h.add_int(e.target_id)
+				h.add_int(e.amount_applied)
+				h.add_string(String(e.effect_id))
 			if e.kind == SimEvent.Kind.LIMIT:
 				limits += 1
 				if (
@@ -78,8 +74,8 @@ func _run(
 					# no second form layered, every card at once also fills the player-shot cap (256), which holds
 					capped += 1
 	return {
-		"digest": h.finish_hex(),
-		"hash": w.state_hash(),
+		"digest": h.finish_hex() if replay else "",
+		"hash": w.state_hash() if replay else "",
 		"limits": limits,
 		"capped_ticks": capped,
 		"max_launches": max_launches,
@@ -104,7 +100,7 @@ func _check(label: String, r: Dictionary, cap_ok: bool = false) -> void:
 
 
 func test_every_modifier_is_shipped_and_compiled() -> void:
-	assert_eq(_mods.size(), 50, "v0.10.5 O1: the modifiers left in data/modifiers (was 105)")
+	assert_eq(_mods.size(), 49, "the modifiers left in data/modifiers")
 
 
 func test_every_modifier_alone_on_each_weapon_runs_and_replays() -> void:
@@ -125,7 +121,7 @@ func test_every_pair_of_modifiers_runs() -> void:
 				var pair: Array[ModifierTable] = [_first[i], _first[j]]
 				_check(
 					"%s + %s + %s" % [weapon, _first[i].id, _first[j].id],
-					_run(weapon, pair, PAIR_TICKS)
+					_run(weapon, pair, PAIR_TICKS, false)
 				)
 
 
@@ -172,9 +168,9 @@ func test_every_form_as_a_hook_runs_on_every_attack_and_replays() -> void:
 			var one: Array[ModifierTable] = [_synthetic("hook_%d_%d" % [form, trigger], ops)]
 			for weapon: StringName in [&"blade", &"gun"]:
 				var label := "%s + hook form %d trigger %d" % [weapon, form, trigger]
-				var a := _run(weapon, one, PAIR_TICKS * 2, ABILITY_MODS)
+				var a := _run(weapon, one, PAIR_TICKS * 2)
 				_check(label, a)
-				var b := _run(weapon, one, PAIR_TICKS * 2, ABILITY_MODS)
+				var b := _run(weapon, one, PAIR_TICKS * 2)
 				assert_eq([b["digest"], b["hash"]], [a["digest"], a["hash"]], "%s: replays" % label)
 
 
@@ -188,6 +184,5 @@ func test_every_form_as_a_layer_runs_on_every_attack() -> void:
 			var one: Array[ModifierTable] = [_synthetic("layer_%d_%d" % [a, b], ops)]
 			for weapon: StringName in [&"blade", &"gun"]:
 				_check(
-					"%s + form %d then %d" % [weapon, a, b],
-					_run(weapon, one, PAIR_TICKS, ABILITY_MODS)
+					"%s + form %d then %d" % [weapon, a, b], _run(weapon, one, PAIR_TICKS, false)
 				)

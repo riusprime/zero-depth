@@ -32,8 +32,8 @@ const FOG_LAYERS: Array[Dictionary] = [
 const FOG_SOFT := 4.0
 const FOG_OUTER := 34.0
 const FOG_OUTER_SOFT := 16.0
-## The fog's colour: a warm grey a step over the void, in the hub's (Ruins') palette.
-const FOG_TINT := Color(0.31, 0.27, 0.25)
+## The fog's colour: moonlit blue above the void.
+const FOG_TINT := Color(0.18, 0.32, 0.59)
 ## The fog's noise: one seamless tile (px), its features per tile; a layer's `scale` is tiles per metre.
 const NOISE_PX := 256
 const NOISE_FREQ := 0.012
@@ -60,6 +60,19 @@ void vertex() {
 	lxz = VERTEX.xz;
 }
 
+// An occasional point of starlight under the moving mist. Domain in plan
+// metres so the pinpoints stay fixed when the camera tracks the hero.
+vec3 stars(vec2 p) {
+	vec2 cell = floor(p);
+	vec3 seed = fract(vec3(cell.xyx) * vec3(0.1031,0.11369,0.13787));
+	seed += dot(seed, seed.yzx + 19.19);
+	vec3 h = fract((seed.xxy + seed.yxx) * seed.zyx);
+	vec2 d = abs(fract(p) - 0.18 - h.xy * 0.64);
+	float light = exp(-dot(d,d)*4900.0);
+	float halo = exp(-dot(d,d)*145.0);
+	vec3 hue = mix(vec3(0.26,0.6,1.0), vec3(1.0,0.69,0.37), step(0.84,h.x));
+	return hue * (light * 2.4 + halo * 0.16) * smoothstep(0.6,0.96,h.z);
+}
 void fragment() {
 	float d = length(lxz);
 	vec3 base = tint.rgb;
@@ -70,6 +83,9 @@ void fragment() {
 	ALBEDO = base * (1.0 - smoothstep(dark_from, dark_to, d)) * (1.0 - f);
 	ROUGHNESS = 0.95;
 	EMISSION = void_color.rgb * f;
+	if (d > dark_from) {
+		EMISSION += stars(lxz * 0.82) * smoothstep(dark_from,dark_to,d);
+	}
 }
 """
 
@@ -97,12 +113,15 @@ void vertex() {
 void fragment() {
 	float d = length(lxz);
 	float mask = smoothstep(inner, inner + inner_soft, d) * (1.0 - smoothstep(outer - outer_soft, outer, d));
-	float t = TIME * speed;
-	vec2 p = lxz * scale;
-	float n = texture(noise, p + drift * t).r * 0.6;
-	n += texture(noise, p * 1.7 - drift.yx * t * 1.3 + vec2(0.37, 0.61)).r * 0.4;
 	ALBEDO = tint.rgb;
-	ALPHA = strength * mask * smoothstep(0.38, 0.8, n);
+	ALPHA = 0.0;
+	if (mask > 0.0) {
+		float t = TIME * speed;
+		vec2 p = lxz * scale;
+		float n = texture(noise, p + drift * t).r * 0.6;
+		n += texture(noise, p * 1.7 - drift.yx * t * 1.3 + vec2(0.37, 0.61)).r * 0.4;
+		ALPHA = strength * mask * smoothstep(0.38, 0.8, n);
+	}
 }
 """
 

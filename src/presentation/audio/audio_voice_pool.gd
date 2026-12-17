@@ -34,7 +34,7 @@ func build(parent: Node, cues: Dictionary) -> void:
 		p3.name = "Voice3D%d" % k
 		p3.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 		p3.attenuation_filter_cutoff_hz = 20500.0
-		p3.panning_strength = 0.7
+		p3.panning_strength = 1.15
 		parent.add_child(p3)
 		_panned.append(p3)
 	_flat_end.resize(_flat.size())
@@ -50,7 +50,7 @@ static func capacity(cues: Dictionary) -> Vector2i:
 	var panned := {}
 	for id: StringName in cues:
 		var c: AudioCueDefinition = cues[id]
-		if c.kind == &"ambience":
+		if c.kind == &"ambience" or c.loop:
 			continue
 		var key := c.voice_key()
 		flat[key] = maxi(int(flat.get(key, 0)), c.max_voices)

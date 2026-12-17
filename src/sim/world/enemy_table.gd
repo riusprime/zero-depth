@@ -128,6 +128,8 @@ var circle_m := 0.0
 var stagger_ticks := 0
 var wake_m := 0.0
 var rumble_m := 0.0
+## The Lurker left as its sealed room's last enemy walks out after this many ticks.
+var hunt_ticks := 1
 var hide_half_m := 0.0
 var flight_ticks := 1
 var rock_ticks := 0

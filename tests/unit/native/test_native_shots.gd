@@ -1,9 +1,9 @@
 extends GutTest
 ## The projectile sweep run by the native side (NativeShots, native/src/zd_shots.*), with the contacts' rules in
 ## GDScript (ProjectileContacts). A tie goes to the wall, then to the lower body; a Void or Wave shot meets walls
-## only; a body killed earlier in the same phase is not hit, the shot behind it is; a piercing shot goes on through
-## and a bouncing one comes off the wall; a shot out of life ends. The kernel gives the same result from the same
-## start, and a snapshot restored mid-run goes on as the run did.
+## only, a Big Shot lance bodies only; a body killed earlier in the same phase is not hit, the shot behind it is; a
+## piercing shot goes on through and a bouncing one comes off the wall; a shot out of life ends. The kernel gives the
+## same result from the same start, and a snapshot restored mid-run goes on as the run did.
 
 
 func test_a_tie_goes_to_the_wall_then_to_the_lower_body() -> void:
@@ -38,6 +38,26 @@ func test_a_void_shot_meets_walls_only() -> void:
 	)
 	var t: float = w.native.shot_t()[0]
 	assert_almost_eq(t, (2.5 - 0.1) / 4.0, 0.0001)
+
+
+func test_a_wall_crossing_shot_meets_bodies_only() -> void:
+	var wall := Obb.make(Vector2(1.0, 0.0), Vector2(0.3, 3.0), 0)
+	var w := _scene([Vector2(3.0, 0.0)], [wall])
+	_shoot(w, Vector2(0.0, 0.0), Vector2(4.0, 0.0), 0.1, 30)
+	var ev := _sweep(w)
+	assert_eq([ev[0], ev[2], ev[3]], [NativeShots.CONTACT, -1, 0], "a plain shot meets the wall")
+	var modes := PackedByteArray([NativeShots.MODE_CROSS_WALLS])
+	assert_eq(w.native.sweep_shots(w.projectiles, w.actors, PackedByteArray(), modes), 1)
+	ev = w.native.shot_events()
+	assert_eq(
+		[ev[0], ev[2], ev[3]],
+		[NativeShots.CONTACT, 1, -1],
+		"a wall-crossing shot passes it to the body"
+	)
+	var again: PackedFloat32Array = w.native.sweep_one(
+		w.projectiles, w.actors, 0, NativeShots.MODE_CROSS_WALLS
+	)
+	assert_eq([int(again[1]), int(again[2])], [1, -1], "and so does sweep_one")
 
 
 func test_a_shot_that_meets_nothing_is_advanced_and_ends_with_its_life() -> void:
@@ -192,3 +212,42 @@ func _phases(w: World, n: int) -> void:
 	for k in n:
 		w._actor_grid.build_circles(w.actors.pos_x, w.actors.pos_y, w.actors.radius)
 		w._projectile_hits()
+
+
+func test_split_and_pierce_targets_match_reference_at_ties_and_range_edges() -> void:
+	var w := _scene(
+		[
+			Vector2(3, 4),
+			Vector2(-3, 4),
+			Vector2(5, 0.0001),
+			Vector2(12.5, 0),
+			Vector2(12.5001, 0),
+			Vector2(1, 1),
+			Vector2(2, 1),
+			Vector2(1, 0)
+		],
+		[]
+	)
+	var a := w.actors
+	a.invuln[6] = 1
+	a.dead[7] = 1
+	var nearby := PackedInt32Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 999])
+	var hit := {}
+	for skip in [-1, a.ids[1]]:
+		for at in [Vector2.ZERO, Vector2(0.1, 0.1), Vector2(40, 40)]:
+			for rank in 9:
+				var want := SeekerMods.pick_reference(a, nearby, at, skip, hit, rank)
+				var got: int = w.native.seek_dart(a, nearby, at, Seekers.SEEK_M, skip, hit, rank)
+				assert_eq(got, want, "rank %d at %s" % [rank, at])
+		hit[a.ids[8]] = true
+
+
+func test_native_turn_matches_kin_on_axes_diagonals_and_wraparound() -> void:
+	var w := _scene([], [])
+	for angle in [0, 1, 511, 512, 1024, 2048, 3072, 4095]:
+		var velocity := Kin.dir(angle) * 0.16666667
+		for delta in [-70, -68, -1, 0, 68, 71, 2048]:
+			var toward := Kin.dir(angle + delta) * 11.5
+			var turn := Kin.turn_toward(Kin.angle_of(velocity), Kin.angle_of(toward), 68)
+			var got: Vector2 = w.native.turn_dart(velocity, toward, 68, 0.16666667)
+			assert_eq(got, Kin.dir(turn) * 0.16666667)

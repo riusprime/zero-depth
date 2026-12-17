@@ -71,10 +71,7 @@ func test_the_card_makes_the_shot_three_homing_darts() -> void:
 	assert_eq(s.homing, roundi(360.0 * 4096.0 / 360.0 / 60.0), "homing 360 °/s")
 	assert_eq(s.share_permille, 900, "v0.10.5 W3-P5: 90 % an orb hit each (was 50 %)")
 	assert_almost_eq(
-		s.speed * s.life_ticks,
-		13.0,
-		0.01,
-		"v0.10.0 FX: 10 m/s for 1.3 s (it was 1 s): 13 m of flight"
+		s.speed * s.life_ticks, 18.0, 0.01, "10 m/s for 1.8 s leaves 18 m for the curve"
 	)
 	var def: ItemDefinition = W.repo().get_def(&"items", &"gun_seekers")
 	assert_eq([def.rarity, def.requires_weapon], [ItemDefinition.Rarity.RARE, &"gun"])
@@ -117,6 +114,17 @@ func test_they_reach_an_enemy_eleven_metres_out_but_not_behind_a_wall() -> void:
 		assert_ne(Seekers.target(walled, pi), 1, "the enemy behind the wall is no target")
 	W.run(walled, 60, 0, 0)
 	assert_eq(_dealt(walled, 2)[0], 3, "the three darts take the one in sight")
+
+
+func test_a_volley_can_turn_back_to_an_enemy_at_the_edge_of_sight() -> void:
+	var w := _world([], [Vector2(-11.5, 0)])
+	W.run(w, 1, 0, W.S)
+	W.run(w, 78)
+	assert_eq(_dealt(w, 1)[0], 0, "still turning back at the former expiry")
+	assert_eq(_darts(w).size(), 3)
+	W.run(w, 30)
+	assert_eq(_dealt(w, 1)[0], 3, "the extra half second lets the volley arrive")
+	assert_eq(_darts(w).size(), 0)
 
 
 func test_three_darts_spread_over_three_enemies() -> void:
@@ -257,3 +265,28 @@ func test_it_is_deterministic() -> void:
 	for x: World in [a, b]:
 		W.run(x, 200, 0, W.S)
 	assert_eq(a.state_hash(), b.state_hash())
+
+
+func test_batched_turns_match_individual_searches_through_repeat_volleys() -> void:
+	var a := _world([&"gun_twin", &"gun_rapid_fire"], SPREAD)
+	var b := _world([&"gun_twin", &"gun_rapid_fire"], SPREAD)
+	b.native_dart_search = false
+	for i in 6:
+		W.run(a, 25, 0, W.S)
+		W.run(b, 25, 0, W.S)
+		assert_eq(a.state_hash(), b.state_hash(), "volley segment %d" % i)
+
+
+func test_shared_steering_ranks_match_individual_searches() -> void:
+	for positions in [[], [Vector2.LEFT * 5, Vector2.RIGHT * 5], SPREAD]:
+		var w := _world([&"gun_twin", &"gun_rapid_fire"], positions)
+		W.run(w, 1, 0, W.S)
+		var darts := _darts(w)
+		assert_gt(darts.size(), 1)
+		var expected := PackedInt32Array()
+		for pi in darts:
+			expected.append(Seekers.target(w, pi))
+		w.seek_memo_on = true
+		for i in darts.size():
+			assert_eq(Seekers.target(w, darts[i]), expected[i])
+			assert_eq(w.seek_memo.size(), darts.size())

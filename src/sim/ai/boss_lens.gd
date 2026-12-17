@@ -9,9 +9,9 @@ extends RefCounted
 ##   beam takes. The kill is the boss's (DRONE_CUT names it).
 ## - Sent again: resend_ticks after no drone is alive, arriving or being split off, the boss casts split_attack again
 ##   (BossTide.due, through due()), and a Lattice due with fewer than lat_min drones casts the split first.
-## - The rhythm: while a Lattice is cast or runs the boss starts none of `holds` (may_use, unless_held); the Gaze and
-##   the Lattice never overlap, neither starts during the other and calm_ticks of calm part them: a Gaze does not
-##   start when a Lattice is due before the Gaze and its calm would be over.
+## - The rhythm is the shared one (BossBeats; the Lattice and the Gaze are beats of its order, BossBeatKinds). Beside
+##   it one rule of its own: from strip_phase no Focus Beam (beams) starts when the Lattice is the next beat and due
+##   before the beam and its glass would be over (may_use, unless_held), so no burnt glass lies under the web.
 ## - Nothing begins while the boss kneels at a phase change; with the hero dead or outside the room the Lattice ends
 ##   and the glass goes (cancel); with the boss gone everything goes (on_boss_gone).
 ## Pure: the Lattice's turn is the only draw (ai stream); everything else follows from the clock and the positions.
@@ -35,7 +35,6 @@ static func advance(w: World) -> void:
 		return
 	var f := BossAi.table_of(w, i).lens
 	var phase := w.bosses.phase[BossAi.entry_of(w, i)]
-	_watch_gaze(w, i)
 	_cut(w, i, f)
 	BossGlass.lay(w, i, f, phase)
 	_resend_clock(w, i, f, phase)
@@ -200,14 +199,6 @@ static func due(w: World, i: int, b: int, _t: BossTable, cd: int) -> int:
 # --- the rhythm ---------------------------------------------------------------------------------------------------
 
 
-## Notes the last tick the Gaze winds up or burns.
-static func _watch_gaze(w: World, i: int) -> void:
-	var atk := BossAi.attack_of(w, i)
-	var s := w.actors.state[i]
-	if atk != null and atk.move == M.GAZE and (s == S.WINDUP or s == S.ACTIVE):
-		w.boss_fight.hl_gaze_end = w.tick
-
-
 ## True while a Gaze of boss i winds up or burns.
 static func gazing(w: World, i: int) -> bool:
 	var atk := BossAi.attack_of(w, i)
@@ -215,17 +206,13 @@ static func gazing(w: World, i: int) -> bool:
 	return atk != null and atk.move == M.GAZE and (s == S.WINDUP or s == S.ACTIVE)
 
 
-## BossAi._choose: false for an attack boss i may not start now (the Siege Engine's cover rule first): one of `holds`
-## while a Lattice is cast or runs, and a Gaze that would meet a Lattice or its calm.
+## BossAi._choose: false for an attack boss i may not start now (the Siege Engine's cover rule and the rhythm's hold
+## first): a Focus Beam whose glass would still lie when the Lattice is due.
 static func may_use(w: World, i: int, atk: BossAttackTable) -> bool:
 	if not BossSiege.may_use(w, i, atk):
 		return false
 	var f := lens_of(w, i)
-	if f == null:
-		return true
-	if BossLattice.busy(w) and _held(w, i, f, atk):
-		return false
-	return atk.move != M.GAZE or _gaze_may_start(w, f, atk)
+	return f == null or not _glass_under_web(w, i, f, atk)
 
 
 ## BossChallenge's punish and gap-closer: attack k of boss entry b, or -1 while may_use holds it back.
@@ -238,25 +225,16 @@ static func unless_held(w: World, b: int, k: int) -> int:
 	return k if may_use(w, i, BossAi.table_of(w, i).attacks[k]) else -1
 
 
-static func _held(w: World, i: int, f: BossLensTable, atk: BossAttackTable) -> bool:
-	var t := BossAi.table_of(w, i)
-	for k in f.holds:
-		if t.attacks[k] == atk:
-			return true
-	return false
-
-
-## A Gaze may start when no Lattice is cast or runs, the calm after the last is over, and the next is not due before
-## this Gaze and its calm would be over.
-static func _gaze_may_start(w: World, f: BossLensTable, atk: BossAttackTable) -> bool:
-	var fs := w.boss_fight
-	if BossLattice.busy(w):
+## True when atk is one of the Focus Beams, boss i is past strip_phase and the Lattice is the next beat, due before the
+## beam would burn and its glass go.
+static func _glass_under_web(w: World, i: int, f: BossLensTable, atk: BossAttackTable) -> bool:
+	if w.bosses.phase[BossAi.entry_of(w, i)] < f.strip_phase:
 		return false
-	if fs.hl_end >= 0 and w.tick - fs.hl_end < f.calm_ticks:
+	var k := BossAi.table_of(w, i).attacks.find(atk)
+	if not f.beams.has(k):
 		return false
-	if fs.hl_due < 0:
-		return true
-	return fs.hl_due - w.tick >= atk.windup_ticks + atk.active_ticks + f.calm_ticks
+	var due_in := BossLattice.due_in(w)
+	return due_in >= 0 and due_in < atk.windup_ticks + atk.active_ticks + f.strip_ticks
 
 
 # --- the end of a fight -------------------------------------------------------------------------------------------
@@ -293,8 +271,8 @@ static func event(w: World, i: int, effect: StringName, at: Vector2) -> SimEvent
 ## {} with no boss running a lattice; else "boss" (its actor index), "drones" ([{"id", "position"}]: the drones that
 ## feed it), "taken" (the share of the hero's damage it takes now, per mille), "cut" (1000 - taken), "cuts" (drones
 ## its beam has cut down), "resend_in" (ticks until its split is due again, -1 none counting), "lattice"
-## (BossLattice.state), "lattice_in" (ticks until the next is due, 0 when due, -1 not in its phase yet), "gazing",
-## "calm_left" (ticks of calm left after the last Lattice, 0 none), "glass" (BossGlass.rows).
+## (BossLattice.state), "lattice_in" (ticks until the Lattice is due when it is the rhythm's next beat, 0 when due, else
+## -1), "gazing", "calm_left" (ticks of the rhythm's calm left after the last beat, 0 none), "glass" (BossGlass.rows).
 static func state(w: World) -> Dictionary:
 	var fs := w.boss_fight
 	var i := w.actors.index_of(fs.hl_boss) if fs.hl_boss >= 0 else -1
@@ -311,8 +289,8 @@ static func state(w: World) -> Dictionary:
 	if fs.hl_empty_at >= 0:
 		resend = maxi(0, fs.hl_empty_at + f.resend_ticks - w.tick)
 	var calm := 0
-	if fs.hl_end >= 0:
-		calm = maxi(0, fs.hl_end + f.calm_ticks - w.tick)
+	if fs.beat_boss == fs.hl_boss and fs.beat_end >= 0 and fs.beat_run == BossBeatKinds.NONE:
+		calm = maxi(0, fs.beat_end + BossBeatKinds.calm_of(BossAi.table_of(w, i)) - w.tick)
 	return {
 		"boss": i,
 		"drones": feeders,
@@ -321,7 +299,7 @@ static func state(w: World) -> Dictionary:
 		"cuts": fs.hl_cuts,
 		"resend_in": resend,
 		"lattice": BossLattice.state(w, i, f),
-		"lattice_in": maxi(0, fs.hl_due - w.tick) if fs.hl_due >= 0 else -1,
+		"lattice_in": BossLattice.due_in(w),
 		"gazing": gazing(w, i),
 		"calm_left": calm,
 		"glass": BossGlass.rows(w, f),

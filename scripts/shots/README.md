@@ -30,7 +30,9 @@ in the tag `archive/scripts-2026-11`.
 | `o10_spells.gd` | The auto-spells |
 | `o15_purpose_floor.gd`, `o15_purpose_rooms.gd`, `room_layouts.gd` | Rooms with a purpose and the designed layouts |
 | `starfall.gd`, `mock_look.gd` | Biome looks |
+| `status_fx_fight.gd` | A crowded Gun + Wisps + Fire + Frost fight (burning and frozen enemies, the shots' trails), or `scene=siege` the Siege Engine's Turret Cross embers; run with `--fixed-fps 60` so particle trails age as in play |
 | `hud_style.gd`, `card_pool.gd`, `shop.gd`, `rewards.gd`, `gamble.gd` | HUD, cards, shop, rewards and the shrine |
+| `pair_cards.gd` | The element pairs' medallion on an altar pick's pair cards and on the HUD's pair badge, with close-ups |
 | `menus_astral.gd` | The station panels, the Training terminal and the Constellation pick in Astral (v0.11.1 Step 13) |
 | `loading_cover.gd`, `portal_transit.gd` | The loading cover and the portal |
 | `vfx_gallery.gd`, `mock_vfx.gd` | Effect contact sheets |

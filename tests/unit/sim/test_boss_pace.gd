@@ -138,10 +138,11 @@ func test_a_big_attack_is_followed_by_a_still_punish_window() -> void:
 				bigs[[def.id, a.id]] = true
 	assert_eq(
 		bigs.size(),
-		17,
+		14,
 		(
 			"v0.9.0 NB1: the Tidecaller's Shell Slam; NB2: the Wardens' Shield Bash; NB3: the Gavel;"
-			+ " NB4: the Lantern Sweep; v0.11.0 O5: the Wardens' Charge and Ground Slam"
+			+ " NB4: the Lantern Sweep; v0.11.0 O5: the Wardens' Charge and Ground Slam; the Brood Mother's"
+			+ " Leap Chain, Burrow and Burrow 2 are medium, their hits kept under 40 % of max HP"
 		)
 	)
 	for key: Array in bigs:

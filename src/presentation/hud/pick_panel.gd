@@ -181,8 +181,8 @@ func sync(reader: WorldReader) -> void:
 
 
 ## A card code's face (v0.4.0 BS; WorldReader.card_info), translated through `ci`: id, title, sentence, color,
-## tier (PickSlot.TIERS: 0 common, 1 rare, 2 epic, 3 ability) and tier_text (the rarity, or "New ability" /
-## "Level N", with "Mod" before a mod's rarity once the run has other card types).
+## tier (PickSlot.TIERS: 0 common, 1 rare, 2 epic, 3 ability) and tier_text (the rarity line: the card's role word
+## first, CardRoles, then "New" / "Level N" for an ability and the rarity).
 static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 	var info := reader.card_info(code)
 	var id: StringName = info["id"]
@@ -205,11 +205,8 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 			var lvl := int(info["level"])
 			face["held_level"] = lvl - 1 if lvl > 1 else 0
 			face["level_text"] = level_text(ci, face["held_level"], lvl)
-			var new_key := (
-				"UI_CARD_MODIFIER_NEW" if info.get("modifier", false) else "UI_CARD_ABILITY_NEW"
-			)
 			face["tier_text"] = (
-				ci.tr(new_key) if lvl <= 1 else ci.tr("UI_CARD_ABILITY_LEVEL") % lvl
+				ci.tr("UI_CARD_ABILITY_NEW") if lvl <= 1 else ci.tr("UI_CARD_ABILITY_LEVEL") % lvl
 			)
 			# O62, "write the rarity out": an ability card names its rarity too
 			face["tier_text"] += " · " + ci.tr(RARITY_KEYS[clampi(int(info["rarity"]), 0, 3)])
@@ -243,9 +240,7 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 			var rarity: String = ci.tr(RARITY_KEYS[clampi(face["tier"], 0, 3)])
 			if face["tier"] == WorldReader.RARITY_LEGENDARY:
 				face["tier"] = CardFrames.LEGENDARY_TIER
-			var run := not reader.abilities().is_empty()  # a run with abilities: say it's a mod
-			var kind_key := "UI_CARD_MODIFIER" if info.get("modifier", false) else "UI_CARD_MOD"  # v0.6.0 MX2
-			face["tier_text"] = "%s · %s" % [ci.tr(kind_key), rarity] if run else rarity
+			face["tier_text"] = rarity
 			if face["wand"]:  # A wand card's level, and the level taking it gives
 				face["held_level"] = held_level(reader, code)
 				face["level_text"] = level_text(
@@ -258,6 +253,7 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 			slot_face(ci, reader, info, face)  # v0.9.0 AS
 			form_face(reader, info, face)  # v0.9.5 TX
 			pair_face(ci, reader, code, face)  # v0.9.5 EP4
+	CardRoles.lead(ci, info, face)  # Its role: the gem and the word that leads the rarity line
 	return face
 
 
@@ -281,7 +277,7 @@ static func spell_face(ci: Object, info: Dictionary, face: Dictionary) -> void:
 		face["replaces_text"] = ci.tr("UI_SLOT_REPLACES") % ci.tr(info.get("replaces_name", &""))
 
 
-## A Pattern or Secondary Gun card says what it does on the form held now (FormCardText): face["form_line"]
+## A Volley or Trait Gun card says what it does on the form held now (FormCardText): face["form_line"]
 ## under the generic sentence, in the form's colour (face["form_color"]). Orbs, the Blade and every other card: none.
 static func form_face(reader: WorldReader, info: Dictionary, face: Dictionary) -> void:
 	var slot := int(info.get("slot", WorldReader.SLOT_NONE))
@@ -297,14 +293,18 @@ static func form_face(reader: WorldReader, info: Dictionary, face: Dictionary) -
 
 ## An
 ## element card that would turn on or raise a pair says so under the sentence ("Pair: Thermal Shock", "Thermal Shock
-## -> Lv 2") in the pair's colour, unless the card already has a form line. `code` is the item's index.
+## -> Lv 2") in the pair's colour, unless the card already has a form line, and wears the pair's medallion in its corner
+## (face["pair_ids"]: its own element card id, then its partner's). `code` is the item's index.
 static func pair_face(ci: Object, reader: WorldReader, code: int, face: Dictionary) -> void:
-	if face.has("form_line"):
-		return
 	var pv := reader.pair_preview(code)
 	if pv.size() < 2:
 		return
 	var x := pv[0]
+	var ids := reader.pair_card_ids(x)
+	var own: StringName = face["id"]
+	face["pair_ids"] = [own, ids[1] if ids[0] == own else ids[0]]
+	if face.has("form_line"):
+		return
 	var lv := pv[1]
 	var pname: String = ci.tr(reader.pair_name_key(x))
 	if lv <= 1:
@@ -314,17 +314,16 @@ static func pair_face(ci: Object, reader: WorldReader, code: int, face: Dictiona
 	face["form_color"] = ItemLooks.combo_color(reader.pair_id(x))
 
 
-## A Form, Pattern, Secondary or Element card's slot tag
-## ("Pattern"), and when its slot is full the card taking it replaces ("Replaces Twin", that card's id and colour).
-## AS2 (G2 AS = B): the tag leads the rarity line ("Pattern · Modifier · Rare") and the pick card's ribbon (PickSlot)
-## says "Replaces Twin", or "Choose one to replace" for a full Secondary or Element slot (the Swap panel asks).
+## A Form, Volley, Trait or Element card whose slot is limited on this run: its slot tag ("Volley"; the role word that
+## leads the rarity line says the same, CardRoles), and when its slot is full the card taking it replaces ("Replaces
+## Twin", that card.s id). The pick card.s ribbon (PickSlot) says "Replaces Twin", or "Choose one to replace" for a full
+## Trait or Element slot (the Swap panel asks).
 static func slot_face(ci: Object, reader: WorldReader, info: Dictionary, face: Dictionary) -> void:
 	var slot := int(info.get("slot", WorldReader.SLOT_NONE))
 	if slot == WorldReader.SLOT_NONE:
 		return
 	face["slot"] = slot
 	face["slot_text"] = ci.tr(WorldReader.SLOT_TAG_KEYS[slot])
-	face["tier_text"] = "%s · %s" % [face["slot_text"], face.get("tier_text", "")]
 	if info.get("chooses", false):
 		face["replaces_text"] = ci.tr("UI_SLOT_CHOOSE")
 		return

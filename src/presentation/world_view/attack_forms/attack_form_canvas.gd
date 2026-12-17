@@ -148,9 +148,8 @@ var _last_blast := -1
 ## AttackFormView._sync_casts: the newest cast mark drawn (its tick, and how many of that tick).
 var _cast_tick := -1
 var _cast_n := 0
-## Pools as lists, the live bolt's pools, the kept effects (swapped, not rebuilt), a live bolt's points.
-var _pool_list: Array[AttackFormPool] = []
-var _particle_list: Array[AttackFormPool] = []
+## Currently drawn pools, the live bolt's pools, the kept effects (swapped, not rebuilt), a live bolt's points.
+var _active_pools: Array[AttackFormPool] = []
 var _bolt_edge: AttackFormPool
 var _bolt_core: AttackFormPool
 var _keep: Array[Dictionary] = []
@@ -164,7 +163,6 @@ func _init() -> void:
 		var mat: Material = AttackFormMeshes.lit() if l[1] else AttackFormMeshes.glow()
 		var p := AttackFormPool.new(id, AttackFormMeshes.mesh(l[0]), mat, POOL_CAP)
 		pools[id] = p
-		_pool_list.append(p)
 		add_child(p)
 	for kind in PARTICLE_KINDS:
 		var p := AttackFormPool.new(
@@ -174,7 +172,6 @@ func _init() -> void:
 			PARTICLE_POOL_CAP
 		)
 		particle_pools[kind] = p
-		_particle_list.append(p)
 		add_child(p)
 	_bolt_edge = pools[&"bolt_edge"]
 	_bolt_core = pools[&"bolt_core"]
@@ -331,14 +328,15 @@ func _next_seed() -> int:
 
 # --- Drawing --------------------------------------------------------------------------------------------------
 func _process(_delta: float) -> void:
+	var frame_start := PerfMarks.start()
 	draw_at(float(_tick) + Engine.get_physics_interpolation_fraction())
+	PerfMarks.add(&"process.forms", frame_start)
 
 
 ## Lays every pool out for the frame at sim time `now` (ticks, fractional between ticks).
 func draw_at(now: float) -> void:
-	for p in _pool_list:
-		p.begin()
-	for p in _particle_list:
+	var part := PerfMarks.start()
+	for p in _active_pools:
 		p.begin()
 	_mesh_left = mesh_cap()
 	_part_left = particle_cap()
@@ -350,6 +348,8 @@ func draw_at(now: float) -> void:
 		vfx.begin(now)
 		vfx.hero_begin(budget)  # v0.10.5 O12
 	forms_pack.hold.begin()  # The held pack effects of this frame's forms
+	PerfMarks.add(&"forms.begin", part)
+	part = PerfMarks.start()
 	var bolts := 0
 	for b in _live:
 		# Past LIVE_BOLTS_MAX a bolt keeps only its dart (ActorViews); the charging orb (id -1) always draws
@@ -357,11 +357,16 @@ func draw_at(now: float) -> void:
 			if bolts >= live_bolts_cap() or _mesh_left <= 0:
 				continue
 			bolts += 1  # An off-screen bolt still counts, so the same bolts get their rims
-			if LiveBoltLook.off_screen(cull, b, LiveBoltLook.of(b["look"], self)):
-				continue
-		LiveBoltLook.draw(self, b, LiveBoltLook.of(b["look"], self), now)  # Read once, typed
+		var look := LiveBoltLook.of(b["look"], self)
+		if int(b["id"]) >= 0 and LiveBoltLook.off_screen(cull, b, look):
+			continue
+		LiveBoltLook.draw(self, b, look, now)
+	PerfMarks.add(&"forms.bolts", part)
+	part = PerfMarks.start()
 	for f in _live_forms:
 		_draw_live_form(f, now)
+	PerfMarks.add(&"forms.live", part)
+	part = PerfMarks.start()
 	_keep.clear()
 	for i in range(_effects.size() - 1, -1, -1):
 		var e := _effects[i]
@@ -390,15 +395,28 @@ func draw_at(now: float) -> void:
 	_effects = _keep
 	_keep = spent
 	forms_pack.hold.end()
+	PerfMarks.add(&"forms.effects", part)
+	part = PerfMarks.start()
 	if vfx != null:
 		vfx.hero_end()  # finish() draws the hero's drawers under the budget, then everyone else's
 		vfx.finish()
+	PerfMarks.add(&"forms.drawers", part)
+	part = PerfMarks.start()
 	_drawn_meshes = mesh_cap() - _mesh_left
 	_drawn_particles = particle_cap() - _part_left
-	for p in _pool_list:
+	# Finish last frame's pools once even if they fell to zero. A sleeping pool
+	# wakes on its first accepted piece, without scanning every possible layer.
+	var active := 0
+	for p in _active_pools:
 		p.finish()
-	for p in _particle_list:
-		p.finish()
+		if p.used > 0:
+			_active_pools[active] = p
+			active += 1
+		else:
+			p.queued = false
+			p.begin()
+	_active_pools.resize(active)
+	PerfMarks.add(&"forms.upload", part)
 
 
 ## Whether a thing at `at` reaching `reach` m is wholly out of the picture (false: no camera).
@@ -415,6 +433,9 @@ func _put_in(p: AttackFormPool, xf: Transform3D, c: Color) -> bool:
 		return false
 	if not p.add(xf, budget.tint(c, _mesh_left <= _mesh_soft)):
 		return false
+	if not p.queued:
+		p.queued = true
+		_active_pools.append(p)
 	_mesh_left -= 1
 	return true
 
@@ -425,6 +446,9 @@ func _put_particle(kind: StringName, xf: Transform3D, c: Color) -> bool:
 	var p: AttackFormPool = particle_pools[kind]
 	if not p.add(xf, budget.tint(c, _part_left <= _part_soft)):
 		return false
+	if not p.queued:
+		p.queued = true
+		_active_pools.append(p)
 	_part_left -= 1
 	return true
 

@@ -24,7 +24,8 @@ behaviour_params = {
 "attack_range_m": 1.6,
 "cooldown_seconds": 2.0,
 "wake_m": 2.0,
-"rumble_m": 4.0
+"rumble_m": 4.0,
+"hunt_seconds": 7.0
 }
 hp = 70
 radius_m = 0.65

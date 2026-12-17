@@ -2,13 +2,12 @@ class_name BossWarlord
 extends RefCounted
 ## The Warlord's own mechanics (BossTable.warlord, a BossWarlordTable; BossFightStore.wl_*): a War Banner in one
 ## phase and the Duel's javelin cage in another (BossDuel), one big mechanic at a time.
-## - The rhythm: each of those phases has one big mechanic. Its first is due banner_first_ticks / duel_first_ticks
-##   after the phase's gate (the first tick the boss stands in it), each next one banner_gap_ticks / duel_gap_ticks
-##   after the last one ended. Once due it begins when the boss is between attacks (an attack in progress, its
-##   follow-up and its recovery finish first) and no great javelin of its is out (thrown, embedded or flying back);
-##   it waits otherwise. While its cast runs the boss stands and starts nothing (BossTide.due answers HOLD, the
-##   cooldown kept up a tick so the pick waits too); while a banner or a duel stands it throws no great javelin
-##   (may_use). A banner standing as its phase ends falls.
+## - The rhythm is the shared one (BossBeats; the boss's data orders its great javelin, its banner and its duel as
+##   beats, BossBeatKinds): a banner or a duel begins as its beat when the boss is between attacks (an attack in
+##   progress, its follow-up and its recovery finish first) and no great javelin of its is out (thrown, embedded or
+##   flying back). While its cast runs, and on the tick it may begin, the boss stands and starts nothing
+##   (BossTide.due answers HOLD, the cooldown kept up a tick so the pick waits too); while a banner or a duel stands
+##   it throws no great javelin (may_use). A banner standing as its phase ends falls.
 ## - The War Banner: after its cast a circle of banner_radius_m stands where the boss stood, banner_ticks, or until
 ##   the lane a charge of the boss's sweeps (its body plus the contact slop) passes within banner_pole_m of its pole.
 ##   While the boss's centre is inside it its attack cooldowns run at banner_cooldown per mille of their length (a
@@ -54,8 +53,6 @@ static func advance(w: World) -> void:
 	_clock(w, i, wt, phase)
 	_banner(w, i, wt)
 	BossDuel.advance(w, i, wt)
-	if may_begin(w, i):
-		_begin(w, i, wt, phase)
 	_cooldown(w, i, wt)
 
 
@@ -100,47 +97,47 @@ static func running(w: World) -> bool:
 	return w.boss_fight.wl_bn_stage != 0 or w.boss_fight.wl_du_stage != 0
 
 
-## The phase's clock: a new phase (once its gate is over) starts its first beat's wait; a banner of another phase
-## falls at once (at the gate).
+## A banner of another phase falls at once (at the gate).
 static func _clock(w: World, i: int, wt: BossWarlordTable, phase: int) -> void:
-	var fs := w.boss_fight
-	if fs.wl_bn_stage != 0 and phase != wt.banner_phase:
+	if w.boss_fight.wl_bn_stage != 0 and phase != wt.banner_phase:
 		_fall(w, i, wt, FELL_CLEARED)
-	if w.actors.state[i] == BossAi.GATE or phase == fs.wl_phase:
-		return
-	fs.wl_phase = phase
-	match kind_of(wt, phase):
-		BANNER:
-			fs.wl_next = w.tick + wt.banner_first_ticks
-		DUEL:
-			fs.wl_next = w.tick + wt.duel_first_ticks
-		_:
-			fs.wl_next = -1
 
 
-## True when boss i may begin its phase's big mechanic now: it is due, none runs, the boss is between attacks and no
-## great javelin of its is out.
-static func may_begin(w: World, i: int) -> bool:
-	var wt := table_of(w, i)
-	var fs := w.boss_fight
-	if wt == null or running(w) or fs.wl_next < 0 or w.tick < fs.wl_next or w.player_dead():
-		return false
-	if fs.wl_phase != w.bosses.phase[BossAi.entry_of(w, i)]:
-		return false
+## The rhythm's beat of boss i (BossBeatKinds.WARLORD_BANNER, WARLORD_DUEL) that it may begin now: it is due, the
+## boss is between attacks and no great javelin of its is out; else NONE.
+static func beat_now(w: World, i: int) -> int:
+	if table_of(w, i) == null or running(w) or w.player_dead():
+		return BossBeatKinds.NONE
 	if w.actors.state[i] != S.MOVE or BossGreatJavelin.is_out(w, w.actors.ids[i]):
+		return BossBeatKinds.NONE
+	var phase := w.bosses.phase[BossAi.entry_of(w, i)]
+	var next := BossBeats.next_of(w, i, phase)
+	if next != BossBeatKinds.WARLORD_BANNER and next != BossBeatKinds.WARLORD_DUEL:
+		return BossBeatKinds.NONE
+	return next if BossBeats.may_begin(w, i, phase, next) else BossBeatKinds.NONE
+
+
+## True when boss i may begin its banner or its duel now (beat_now).
+static func may_begin(w: World, i: int) -> bool:
+	return beat_now(w, i) != BossBeatKinds.NONE
+
+
+## BossBeatKinds.start: beat `kind` (the banner or the duel) of boss i begins now; false when the phase has none of it.
+static func begin_beat(w: World, i: int, kind: int) -> bool:
+	var wt := table_of(w, i)
+	if wt == null:
 		return false
-	return kind_of(wt, fs.wl_phase) != NONE
-
-
-static func _begin(w: World, i: int, wt: BossWarlordTable, phase: int) -> void:
-	var fs := w.boss_fight
-	fs.wl_next = -1
-	if kind_of(wt, phase) == DUEL:
+	var phase := w.bosses.phase[BossAi.entry_of(w, i)]
+	if kind == BossBeatKinds.WARLORD_DUEL and phase == wt.duel_phase:
 		BossDuel.begin(w, i, wt)
-		return
+		return true
+	if kind != BossBeatKinds.WARLORD_BANNER or phase != wt.banner_phase:
+		return false
+	var fs := w.boss_fight
 	fs.wl_bn_stage = CAST
 	fs.wl_bn_from = w.tick
 	event(w, i, BANNER_CAST, w.actors.pos(i)).amount = wt.banner_cast_ticks
+	return true
 
 
 ## True while boss i casts its banner or its duel: it stands and starts nothing.
@@ -222,7 +219,7 @@ static func charge_through(w: World, i: int, p: Vector2, reach: float) -> bool:
 	return Collide.circle_vs_obb(p, maxf(reach, 0.01), lane) != Vector2.ZERO
 
 
-static func _fall(w: World, i: int, wt: BossWarlordTable, why: int) -> void:
+static func _fall(w: World, i: int, _wt: BossWarlordTable, why: int) -> void:
 	var fs := w.boss_fight
 	if fs.wl_bn_stage == 0:
 		return
@@ -230,7 +227,6 @@ static func _fall(w: World, i: int, wt: BossWarlordTable, why: int) -> void:
 	fs.wl_bn_stage = 0
 	fs.wl_bn_from = -1
 	fs.wl_cd_acc = 0
-	fs.wl_next = w.tick + wt.banner_gap_ticks
 	if planted or why == FELL_CLEARED:
 		event(w, i, BANNER_FALLEN, pole(w) if planted else w.actors.pos(i)).amount = why
 
@@ -296,12 +292,12 @@ static func event(w: World, i: int, effect: StringName, at: Vector2) -> SimEvent
 # --- the view's read (WorldReader.boss_warlord) -------------------------------------------------------------------
 
 
-## {} with no Warlord running them; else "boss" (its actor index), "running" (NONE, BANNER, DUEL), "next" (the big
-## mechanic of this phase), "next_in" (ticks until it is due, 0 when due and waiting, -1 while one runs or the phase
-## has none), "held" (it casts: it stands and starts nothing), "banner" ({} or "cast" (0..1000 through the cast, -1
-## once it stands), "centre" (the pole; during the cast where the boss stands), "radius", "left" (ticks it still
-## stands, -1 during the cast), "boss_inside", "hero_inside", "cooldown" and "damage" (per mille inside)) and "duel"
-## (BossDuel.state: {} or the cage).
+## {} with no Warlord running them; else "boss" (its actor index), "running" (NONE, BANNER, DUEL), "next" (the
+## rhythm's next beat when it is a banner or a duel, else NONE), "next_in" (ticks until it is due, 0 when due and
+## waiting, -1 while one runs or it is not next), "held" (it casts: it stands and starts nothing), "banner" ({} or
+## "cast" (0..1000 through the cast, -1 once it stands), "centre" (the pole; during the cast where the boss stands),
+## "radius", "left" (ticks it still stands, -1 during the cast), "boss_inside", "hero_inside", "cooldown" and "damage"
+## (per mille inside)) and "duel" (BossDuel.state: {} or the cage).
 static func state(w: World) -> Dictionary:
 	var fs := w.boss_fight
 	var i := w.actors.index_of(fs.wl_boss) if fs.wl_boss >= 0 else -1
@@ -332,11 +328,18 @@ static func state(w: World) -> Dictionary:
 			"cooldown": wt.banner_cooldown,
 			"damage": wt.banner_damage,
 		}
+	var beats := BossBeats.state(w, i, w.bosses.phase[BossAi.entry_of(w, i)])
+	var next := NONE
+	match int(beats["next"]):
+		BossBeatKinds.WARLORD_BANNER:
+			next = BANNER
+		BossBeatKinds.WARLORD_DUEL:
+			next = DUEL
 	return {
 		"boss": i,
 		"running": run,
-		"next": kind_of(wt, fs.wl_phase),
-		"next_in": maxi(0, fs.wl_next - w.tick) if fs.wl_next >= 0 else -1,
+		"next": next,
+		"next_in": int(beats["in"]) if next != NONE and run == NONE else -1,
 		"held": casting(w, i),
 		"banner": banner,
 		"duel": BossDuel.state(w, i, wt),

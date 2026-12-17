@@ -3,21 +3,17 @@ extends RefCounted
 ## The minimap's look in one place (PLAN v0.3.0 MM), so a HUD restyle touches only this file. Thin lines with a
 ## soft glow: cyan for you, dim grey rooms, amber stubs where a doorway leads somewhere you haven't been, red for
 ## the boss door, blue for the open portal. Every number here is a starting value.
-## v0.5.5 A5 (owner: "minimap from B (we should remove the black background tho)"): the corner map has no panel; it
-## floats over the game. Every line draws over a soft dark halo (SHADOW) and every room over a faint dark wash, so
-## the map reads over light and dark floors alike; four small ember corner ticks mark the window's extent. The
-## full map (held) keeps its dimmed backdrop and panel.
-## UI style Astral; owner: "and what about the rest of the UI? it should match the new style": the
-## colours and the frame only (the map's content is unchanged): lilac-tinted silver rooms, the current room in the
-## moon-blue accent, the hero near-white, the unexplored stubs moon-blue, the chest pale gold (no orange or brown); the
-## full map's panel is Astral's ink with a contour line; the corner window's ticks are 1 px silver L's with an inner
-## tick, a small diamond at each corner and a four-point star under its foot (MinimapView.draw_astral_ticks).
+## The corner map has no panel, frame or room wash: it floats over the game. Every line draws over a soft dark halo
+## (SHADOW), so the map reads over light and dark floors alike. The full map (held) is the same, only larger: no
+## backdrop or panel.
+## Astral colours: lilac-tinted silver rooms, the current room in the moon-blue accent, the hero near-white, the
+## unexplored stubs moon-blue, the chest pale gold (no orange or brown); the full map's panel is Astral's ink with a
+## contour line.
 
 const PANEL := Color("#0D1120", 0.93)
 const PANEL_EDGE := Color("#6E76A0", 0.7)
-const BACKDROP := Color("#070913", 0.62)
-const ROOM_FILL := Color("#C9CCE6", 0.08)
-const ROOM_EDGE := Color("#C9CCE6", 0.62)
+const ROOM_FILL := Color("#C9CCE6", 0.05)
+const ROOM_EDGE := Color("#C9CCE6", 0.45)
 const CURRENT_FILL := Color("#B5BDF0", 0.14)
 const CURRENT_EDGE := Color("#E4E6FF", 1.0)
 const UNEXPLORED := Color("#B5BDF0")
@@ -43,18 +39,12 @@ const PORTAL_SEALED := Color(0.55, 0.60, 0.70, 0.8)
 ## The Deep portal, violet in a red ring (the gate's own colours).
 const PORTAL_DEEP := Color("#8B3DFF")
 const PORTAL_DEEP_RIM := Color("#FF2A3D")
-const TEXT := Color("#ECEEFA", 0.95)
-const TEXT_DIM := Color("#9095B4", 0.9)
 
 ## The corner map draws a panel behind itself (false since v0.5.5 A5: no black background).
 const CORNER_PANEL := false
-## The halo under every map line and icon, and the wash under every room (corner map).
+## The halo under every map line and icon (corner map): the only thing between the map and the game.
 const SHADOW := Color(0.0, 0.0, 0.0, 0.5)
 const SHADOW_WIDTH := 3.0
-const ROOM_WASH := Color(0.02, 0.02, 0.03, 0.3)
-## The corner ticks (B's ember accent): their arm length and colour.
-const TICK_ARM := 16.0
-const TICK := Color("#C9CCE6", 0.85)
 
 ## Line widths in pixels; the glow is the same line drawn this much wider and this transparent beneath it.
 const LINE := 1.5
@@ -63,15 +53,12 @@ const GLOW_ALPHA := 0.12
 const CORNER_RADIUS := 0
 
 ## The corner map: its size and gap from the screen's top-right corner (under the shard counter), and its scale.
-const CORNER_SIZE := Vector2(300, 300)
+const CORNER_SIZE := Vector2(380, 380)
 const CORNER_TOP := 84.0
 const CORNER_RIGHT := 28.0
-const CORNER_PX_PER_M := 5.0
-## The full map: the share of the screen it may use, and the legend's width beside it.
+const CORNER_PX_PER_M := 4.5
+## The full map: the share of the screen it may use.
 const FULL_SHARE := 0.86
-const LEGEND_WIDTH := 400.0
-const FONT_SIZE := 20
-const TITLE_SIZE := 30
 
 ## The map turns with the iso camera, so up on the map is up on screen (the camera looks along sim (-X, +Y), 45 degrees
 ## off the sim's axes; MinimapView.turn), and squashes the vertical a little toward the camera's tilt so rooms look as
@@ -84,8 +71,14 @@ const STUB_HEAD_M := 2.0
 const STUB_MIN_PX := 14.0
 const STUB_MAX_PX := 34.0
 ## Icon sizes in pixels at the corner map's scale (the full map grows them a little).
-const ICON := 6.0
+const ICON := 10.0
 const PLAYER_ICON := 11.0
+## The corner map's outer edge fades over this many pixels, so room lines don't stop mid-air.
+const EDGE_FADE := 24.0
+## The whole corner map's opacity while a fight is on, and the seconds it takes to get there (a steady switch under
+## reduced motion).
+const FIGHT_ALPHA := 0.4
+const FIGHT_FADE_S := 0.3
 
 
 ## Draws a line three times: a dark halo, a wide faint glow, then the line.

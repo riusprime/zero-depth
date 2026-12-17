@@ -92,11 +92,16 @@ func test_without_the_load_the_first_fireballs_build_their_sets() -> void:
 	var r := _fireballs(false)
 	var w: World = r[0]
 	var fb: FireballViews = r[1]
-	var res := _resources()
+	# Inspect this view directly. Godot's process-wide resource counter can stay flat
+	# when other tests release resources or shared meshes are already cached.
+	assert_true(fb._sets.is_empty())
 	_volley(w)
 	fb.sync(r[3])
-	assert_eq(fb.get_child_count(), 6, "the old lazy build: two looks' sets on their first shot")
-	assert_gt(_resources() - res, 0, "(what the load now does ahead)")
+	assert_eq(fb._sets.size(), 2, "one set for each look in the volley")
+	assert_eq(fb.get_child_count(), 6, "each lazy set creates three MultiMeshes")
+	for child: MultiMeshInstance3D in fb.get_children():
+		assert_not_null(child.multimesh.mesh)
+		assert_not_null(child.material_override)
 
 
 func _elites() -> Array:

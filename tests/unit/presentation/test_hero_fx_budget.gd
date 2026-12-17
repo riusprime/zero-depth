@@ -158,3 +158,26 @@ func test_telegraphs_count_one_each_and_enemy_shots_one_per_four() -> void:
 		HeroFxBudget.DIM_FULL + 5,
 		"the telegraphs are never cut short"
 	)
+
+
+## A sync runs once a rendered frame: at 30 fps one sync covers two ticks, so the opacity must move as far in 16
+## ticks whatever the frame rate.
+func test_the_dimming_keeps_its_pace_at_any_frame_rate() -> void:
+	var at_60 := HeroFxBudget.new()
+	var at_30 := HeroFxBudget.new()
+	var n := HeroFxBudget.DIM_FULL + 4
+	var last := -1
+	for t in range(0, 17):
+		at_60.settle(n, HeroFxBudget.seconds_since(last, t))
+		last = t
+	last = -1
+	for t in range(0, 17, 2):
+		at_30.settle(n, HeroFxBudget.seconds_since(last, t))
+		last = t
+	assert_almost_eq(at_30.alpha, at_60.alpha, 0.0001, "16 ticks dim as far at 30 fps as at 60")
+	assert_lt(at_60.alpha, 1.0, "and they did dim")
+	assert_eq(HeroFxBudget.seconds_since(-1, 50), HeroFxBudget.TICK_S, "the first sync: one tick")
+	assert_eq(HeroFxBudget.seconds_since(10, 10), 0.0, "an edit with no tick: no move")
+	assert_almost_eq(
+		HeroFxBudget.seconds_since(0, 600), 0.5, 0.0001, "a long gap counts half a second at most"
+	)

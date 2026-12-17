@@ -42,40 +42,66 @@ uniform float calm = 0.0;
 uniform float aspect = 1.7778;
 uniform float spin = 0.0;
 
+// A pinprick sky behind the iris. The flecks sit on separate, slowly turning shells.
+float dust(vec2 uv, float t) {
+	vec2 cell = floor(uv);
+	vec3 h = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	h += dot(h, h.yxz + 33.33);
+	vec3 seed = fract((h.xxy + h.yzz) * h.zyx);
+	vec2 d = fract(uv) - 0.1 - seed.xy * 0.8;
+	float a = smoothstep(0.84, 1.0, seed.z);
+	return a * exp(-dot(d,d)*620.0) * (0.66 + 0.34*sin(t + seed.y*27.0));
+}
+
+float line(float d, float k) {
+	return 1.0 / (1.0 + d*d*k*k);
+}
+
 void fragment() {
-	if (style == 0 || calm > 0.5) {
+	if (calm > 0.5) {
 		COLOR = vec4(c_dark.rgb, cover);
 	} else {
 		vec2 p = (UV - 0.5) * vec2(aspect, 1.0);
 		float r = length(p);
-		float a = atan(p.y, p.x);
-		float reach = length(vec2(aspect, 1.0)) * 0.5 + 0.3;
-		float hole = (1.0 - cover) * reach;
-		float wob = 0.0;
-		float bands = 0.0;
-		if (style == 1) {  // the gate: a blue vortex
-			wob = 0.07 * sin(a * 5.0 + r * 14.0 - spin * 3.0);
-			bands = 0.5 + 0.5 * sin(a * 3.0 + r * 18.0 - spin * 4.0);
-		} else if (style == 2) {  // the Deep gate: violet, torn jagged, a red rim
-			wob = 0.05 * sin(a * 11.0 + spin * 2.0) + 0.04 * sin(a * 23.0 - spin * 5.0);
-			bands = 0.5 + 0.5 * sin(a * 7.0 - r * 9.0 + spin * 2.5);
-		} else if (style == 3) {  // the gold portal of the last floor: rays on lavender
-			wob = 0.08 * pow(abs(sin(a * 8.0 + spin * 0.8)), 6.0);
-			bands = pow(abs(sin(a * 12.0 - spin * 0.6)), 4.0);
-		} else {  // the Loop device: green ripples
-			wob = 0.03 * sin(r * 30.0 - spin * 5.0);
-			bands = 0.5 + 0.5 * sin(r * 26.0 - spin * 4.0);
+		float a = atan(p.y,p.x+0.000001);
+		float t = spin;
+		float f = smoothstep(0.0,1.0,cover);
+		float hole = mix(length(vec2(aspect,1.0))*0.5 + 0.10, -0.10, f);
+		float fold = a*4.0 + r*13.0 - t*1.6;
+		float strand = sin(fold + 0.6*sin(a*7.0 - r*10.0 + t));
+		float edge = 0.018*strand + 0.007*sin(a*9.0 + r*18.0 - t*2.7);
+		if (style == 2) {
+			edge += 0.023*sin(13.0*a+t) + 0.007*sin(39.0*a-t*1.5);
+		} else if (style == 3) {
+			edge += 0.038*pow(abs(sin(6.0*a+t*0.4)), 8.0);
+		} else if (style == 4) {
+			edge = 0.02*sin(6.0*a+t) + 0.018*sin(r*34.0-t*2.5);
 		}
-		float edge = r + wob - hole;
-		float inside = smoothstep(-0.004, 0.012, edge);
-		float rim = exp(-abs(edge) * 38.0) * step(0.001, cover);
-		vec3 fill = mix(c_dark.rgb, c_main.rgb, 0.42 * bands);
-		vec3 col = mix(fill, c_light.rgb, clamp(rim, 0.0, 1.0) * 0.85);
-		float alpha = max(inside, clamp(rim, 0.0, 1.0) * 0.9);
-		if (cover >= 0.999) {
-			alpha = 1.0;
+		float d = r - hole + edge;
+		vec3 hue = style == 0 ? vec3(0.19,0.28,0.65) : c_main.rgb;
+		vec3 pearl = mix(c_light.rgb, vec3(1.0,0.92,0.78),0.48);
+		vec3 sky = vec3(0.014,0.019,0.052) + c_dark.rgb*0.23;
+		float cloud = 0.5 + 0.5*strand;
+		float hair = sin(fold*3.0 - strand*2.0 + r*39.0 + t);
+		float sheet = line(r-0.31+0.14*strand + 0.027*hair, 12.0);
+		float ray = pow(abs(sin(a*11.0+sin(fold)*0.4 + t*0.2)), 18.0);
+		sky += hue*(0.16*cloud*cloud + 0.16*sheet + 0.055*ray)*smoothstep(0.06,0.34,r);
+		sky += hue*(line(r-0.146,26.0)*0.14 + line(r,8.0)*0.26);
+		sky += mix(hue,pearl,0.35)*line(r-0.23+strand*0.085 + 0.013*hair,180.0)*0.08;
+		sky *= 1.0 - 0.79*smoothstep(0.35,1.1,r);
+		float c = cos(t*0.028);
+		float s = sin(t*0.028);
+		vec2 q = mat2(vec2(c,s),vec2(-s,c))*p;
+		sky += (vec3(0.74,0.81,1.0)*dust(q*24.0,t*1.2) + pearl*dust(p*48.0,-t)*0.64)*smoothstep(0.1,0.24,r);
+		float glow = line(d,35.0);
+		float ring = line(d,390.0) + 0.4*line(d-0.014-0.004*strand,600.0);
+		float alpha = clamp(smoothstep(-0.006,0.003,d) + 0.85*glow,0.0,1.0);
+		vec3 col = sky + hue*glow*0.85 + pearl*ring;
+		if (style == 0) {
+			col = sky;
+			alpha = cover;
 		}
-		COLOR = vec4(col, alpha);
+		COLOR = vec4(col,alpha);
 	}
 }
 """
@@ -90,6 +116,7 @@ var calm := false
 var frames_covered := 0
 var fill := ColorRect.new()
 var mark := Control.new()
+var mark_seal := Control.new()
 var _mat := ShaderMaterial.new()
 var _spin := 0.0
 var _unveil_s := 0.45
@@ -110,6 +137,11 @@ func _init() -> void:
 	fill.color = Color.WHITE
 	fill.material = _mat
 	add_child(fill)
+	mark_seal.name = "Astrolabe"
+	mark_seal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mark_seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark_seal.draw.connect(_draw_seal)
+	add_child(mark_seal)
 	mark.name = "Mark"
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -226,6 +258,7 @@ func _apply() -> void:
 	_mat.set_shader_parameter("aspect", vp.x / maxf(1.0, vp.y))
 	mark.visible = phase == Phase.COVERED
 	mark.queue_redraw()
+	mark_seal.queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -258,3 +291,76 @@ func _draw_mark() -> void:
 	mark.draw_arc(centre, MARK_R, 0.0, TAU, 48, Color(c, 0.3), 1.0, true)
 	mark.draw_arc(centre, MARK_R, start, start + TAU * 0.3, 24, Color(c, 0.95), 2.0, true)
 	AstralChrome.star4(mark, centre, 6.0, Color(c, 0.9), 0.2)
+
+
+## The four-point Astral star sits inside a turning instrument. All sizes
+## follow the short edge of the viewport, including the fine engraved ticks.
+func _draw_seal() -> void:
+	if calm or not visible:
+		return
+	var alpha := smoothstep(0.82, 0.995, amount)
+	if alpha <= 0.0:
+		return
+	var unit := minf(size.x, size.y)
+	var origin := size * 0.5
+	var radius := unit * (0.134 + 0.015 * (1.0 - alpha))
+	var glint := 0.5 + 0.5 * sin(_spin * 2.4)
+	var metal := Color("#ebc892") if style != Style.BLACK else AstralCardArt.METAL
+	var tone := palette(style)[2].lerp(Color.WHITE, 0.35)
+	var edge := maxf(1.25, unit / 800.0)
+	var gold := Color(metal, alpha * 0.86)
+	var dim := Color(metal, alpha * 0.38)
+	var light := Color(tone, alpha * 0.95)
+	for scale_r: float in [0.61, 0.94, 1.0, 1.32]:
+		mark_seal.draw_arc(origin, radius * scale_r, 0, TAU, 144, dim, edge, true)
+	for i in 72:
+		var angle := TAU * i / 72.0 + _spin * 0.085
+		var axis := Vector2.from_angle(angle)
+		var long := i % 6 == 0
+		var start := origin + axis * radius * 1.04
+		var reach := 1.20 if long else (1.12 if i % 3 == 0 else 1.085)
+		mark_seal.draw_line(
+			start, origin + axis * radius * reach, gold if long else dim, edge, true
+		)
+	for i in 8:
+		var a := i * TAU / 8.0 - _spin * 0.19
+		var axis := Vector2.from_angle(a)
+		var tangent := axis.orthogonal()
+		var p := origin + axis * radius * 0.79
+		var half := radius * 0.076
+		var loop := PackedVector2Array(
+			[
+				p - axis * half * 1.6,
+				p + tangent * half,
+				p + axis * half * 1.6,
+				p - tangent * half,
+				p - axis * half * 1.6
+			]
+		)
+		mark_seal.draw_polyline(loop, gold, edge, true)
+		mark_seal.draw_arc(
+			origin, radius * 0.79, a + 0.16, a + PI / 4.0 - 0.16, 20, dim, edge, true
+		)
+		if i % 2 == 0:
+			mark_seal.draw_circle(p, edge * 1.65, light, true, -1.0, true)
+	for i in 4:
+		var a := PI * 0.5 * i
+		var axis := Vector2.from_angle(a)
+		var p := origin + axis * radius * 1.32
+		mark_seal.draw_line(
+			origin + axis * radius * 1.18, origin + axis * radius * 1.56, dim, edge, true
+		)
+		AstralChrome.star4(mark_seal, p, radius * 0.095, gold, 0.27)
+		var trail := a + _spin * 0.62
+		mark_seal.draw_arc(origin, radius, trail, trail + 0.58, 32, light, edge * 1.4, true)
+		var spark := origin + Vector2.from_angle(trail + 0.58) * radius
+		AstralChrome.star4(mark_seal, spark, radius * 0.047, light, 0.25)
+		var tip := origin + axis * radius * (0.5 + 0.05 * glint)
+		var shoulder := radius * 0.103
+		for side: int in [-1, 1]:
+			var corner := origin + (axis + axis.orthogonal() * side) * shoulder
+			var facet := PackedVector2Array([origin, tip, corner])
+			mark_seal.draw_colored_polygon(facet, gold if side > 0 else Color(tone, alpha * 0.53))
+	AstralChrome.star4(
+		mark_seal, origin, radius * (0.25 + glint * 0.1), Color(Color.WHITE, alpha), 0.18
+	)

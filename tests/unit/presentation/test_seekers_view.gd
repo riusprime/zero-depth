@@ -20,19 +20,24 @@ func _world(items: Array = []) -> World:
 
 func test_a_volley_shows_three_needles_whose_trails_grow_then_go() -> void:
 	var w := _world()
+	w.slot_table = WandCompiler.slots(W.repo(), w.item_tables)
+	assert_eq(SeekersView.DARTS_MAX, SeekerMods.param(w, "live_max"), "every live dart has a slot")
 	var r := WorldReader.new(w)
 	_view.sync(r)
 	assert_eq([_view.darts, _view.motes], [0, 0])
+	assert_false(_view.is_processing())
 	W.run(w, 1, 0, W.S)
 	_view.sync(r)
+	assert_true(_view.is_processing())
 	assert_eq([_view.darts, _view.motes], [3, 0], "three darts, no trail yet")
 	for k in 6:
 		W.run(w, 1, 0, 0)
 		_view.sync(r)
 	assert_eq([_view.darts, _view.motes], [3, 3 * SeekersView.TRAIL], "each trails its motes")
-	W.run(w, 80, 0, 0)  # v0.10.0 FX: Seekers live 1.3 s (78 ticks)
+	W.run(w, Modifiers.bolt(w).life_ticks, 0, 0)
 	_view.sync(r)
 	assert_eq([_view.darts, _view.motes], [0, 0], "gone")
+	assert_false(_view.is_processing())
 
 
 func test_darts_are_not_drawn_as_pulses_or_bolt_layers() -> void:
@@ -88,3 +93,33 @@ func test_the_ring_card_draws_a_lightning_ring_where_a_dart_hit() -> void:
 	W.run(plain, 40, 0, W.S)
 	_view.sync(WorldReader.new(plain))
 	assert_eq(_view.arcs, 0, "a plain dart makes none")
+
+
+func test_native_pack_rows_match_the_game_plane_and_zero_speed_fallback() -> void:
+	var positions := PackedVector2Array([Vector2(1, 2), Vector2(3, -4), Vector2(-1, 5)])
+	var speeds := PackedVector2Array([Vector2.ZERO, Vector2(-2, 3), Vector2(5, -2)])
+	var writer: Object = ClassDB.instantiate(&"ZdCrowd")
+	var rows: Array = writer.call(
+		&"dart_transforms", positions, speeds, SeekersView.HEIGHT, SeekersView.JAVELIN_SCALE
+	)
+	assert_eq(rows.size(), positions.size())
+	for k in positions.size():
+		var dir := speeds[k].normalized() if k != 0 else Vector2.RIGHT
+		var x := SimPlane.to_3d(dir, 0.0).normalized()
+		var expected := Transform3D(
+			PackLooks.facing(x, SeekersView.JAVELIN_SCALE),
+			SimPlane.to_3d(positions[k], SeekersView.HEIGHT)
+		)
+		assert_true(expected.is_equal_approx(rows[k]))
+	assert_true(
+		writer.call(&"dart_transforms", positions, PackedVector2Array(), 1.0, 1.0).is_empty()
+	)
+
+
+func test_a_reclaimed_effect_invalidates_the_placement_skip() -> void:
+	var held := Node3D.new()
+	_view.add_child(held)
+	_view.hold._nodes[7] = held
+	assert_true(_view.hold.intact())
+	held.visible = false
+	assert_false(_view.hold.intact())

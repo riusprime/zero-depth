@@ -412,6 +412,11 @@ static var _boss_mask := PackedByteArray()
 static var _elite_mask := PackedByteArray()
 
 var _w: World
+## Keep a separate packed snapshot. The store can edit kinds in place,
+## even at the same tick with no change in actor count.
+var _indexed_kinds := PackedInt32Array()
+var _boss_rows := PackedInt32Array()
+var _elite_rows := PackedInt32Array()
 ## piece_key -> wall index of the floor's interior pieces (built on the first layout_prop ask).
 var _layout_wall_index := {}
 
@@ -551,8 +556,8 @@ func shooting() -> bool:
 ## The Laser's paths. Q7: instant, drawn fast, a glow fading: the paths of the last
 ## lance, as the sim planned and hit them on its firing tick (LaserMods.record, EI-07), for LANCE_GLOW_TICKS after it;
 ## empty after that or when the Gun's shot is no Laser. Each {from, to, kind, lane, wmul, impact, end, wall, hits
-## (empty: the shot's hits are its DAMAGE events), age (ticks since the shot), glow (LANCE_GLOW_TICKS)}; a Ring also
-## {circle}.
+## (empty: the shot's hits are its DAMAGE events), age (ticks since the shot), glow (LANCE_GLOW_TICKS), r (the
+## beam radius in metres before LaserMods adds the actor aim margin)}; a Ring also {circle}.
 func beams() -> Array[Dictionary]:
 	var s := _w.mx
 	var out: Array[Dictionary] = []
@@ -562,6 +567,7 @@ func beams() -> Array[Dictionary]:
 	if age >= LANCE_GLOW_TICKS:
 		return out
 	var ring := LaserMods.mm(LaserMods.param(_w, "ring_mm"))
+	var half := LaserMods.spec_radius(_w)  # Base beam radius before the card width multiplier
 	for k in s.lz_shot_from.size():
 		var kind: StringName = LaserMods.KINDS[clampi(
 			s.lz_shot_row[k * 4], 0, LaserMods.KINDS.size() - 1
@@ -579,6 +585,7 @@ func beams() -> Array[Dictionary]:
 			"hits": PackedInt32Array(),
 			"age": age,
 			"glow": LANCE_GLOW_TICKS,
+			"r": half * s.lz_shot_row[k * 4 + 2] / 1000.0,
 		}
 		if kind == LaserMods.K_RING:
 			b["circle"] = ring
@@ -732,11 +739,12 @@ func void_active() -> bool:
 	return VoidShots.active(_w)
 
 
-## Player projectile `i` is a Wave shot (WaveView draws it, not the pulses); the Wave
+## Player projectile `i` is a Wave shot (WaveView draws it, not the pulses) or the Blade finisher's slash wave
+## (BladeFormView draws its crescent); the Wave
 ## shots in flight (WaveShots.read: id, pos, dir, half width, depth); the run's Gun shot is the Wave; the wisps round
 ## the hero (Wisps.read: pos, angle, wait, period; empty without the Wisps card).
 func projectile_is_wave(i: int) -> bool:
-	return WaveShots.is_wave_projectile(_w, i)
+	return WaveShots.is_wave_projectile(_w, i) or BladeWave.is_wave(_w, i)
 
 
 func wave_shots() -> Array[Dictionary]:
@@ -792,6 +800,14 @@ func shot_fired() -> bool:
 	return _w.shot_cd > 0 and _w.shot_cd == ItemEffects.last_shot_cd(_w)  # v0.10.5 W3-P9
 
 
+## The Laser's cooldown, [left, total]: the ticks until it can fire again (the Gun's shot_cd) and the cooldown its
+## last shot set; empty when the Gun's shot is no Laser. The HUD's attack square and the hero's ready flash read it.
+func laser_cooldown() -> Array[int]:
+	if not Laser.active(_w):
+		return []
+	return [_w.shot_cd, maxi(1, ItemEffects.last_shot_cd(_w))]
+
+
 func projectile_team(i: int) -> int:
 	return _w.projectiles.team[i]
 
@@ -801,21 +817,18 @@ func utility() -> int:
 	return Abilities.utility(_w)
 
 
-func has_guard() -> bool:
-	return Abilities.utility(_w) == PlayerTable.Utility.GUARD
+func has_bubble() -> bool:
+	return Abilities.utility(_w) == PlayerTable.Utility.BUBBLE
 
 
 func has_blink() -> bool:
 	return Abilities.utility(_w) == PlayerTable.Utility.BLINK
 
 
-func guarding() -> bool:
-	return _w.guarding()
-
-
-## The guard's half arc, the same number Damage checks.
-func guard_half_arc() -> int:
-	return _w.player.guard_half_arc
+## Aegis, the bubble: up, what it still absorbs and held when raised, its start and end ticks, the last absorbed
+## hit's tick, the last pulse (tick, pos, radius) and the cooldown left and total (Aegis.read).
+func bubble() -> Dictionary:
+	return Aegis.read(_w)
 
 
 func blink_cooldown() -> int:
@@ -863,6 +876,17 @@ func actor_recovering(i: int) -> bool:
 ## The spell an Arc Caster is casting: EnemyAi.Spell (BOLT, SPREAD, or SPELL_RUNE; 0 for other kinds).
 func actor_spell(i: int) -> int:
 	return _w.actors.pick[i]
+
+
+## Animation, audio and ground markers never read the hidden lane geometry of a body cue.
+## Keep full telegraph() reads separate, even when both are requested on the same tick.
+func telegraph_cue(i: int) -> Dictionary:
+	var a := _w.actors
+	if a.state[i] == EnemyAi.State.WINDUP:
+		var kind := EnemyAi.behaviour_of(a.kinds[i])
+		if kind == ActorStore.Kind.NEEDLE or kind == ActorStore.Kind.SNIPER:
+			return EnemyAi.telegraph(_w, i, false)
+	return telegraph(i)
 
 
 ## The enemy's telegraph, from the same function that resolves the attack (EI-07). {} when none.
@@ -1165,6 +1189,14 @@ func pairing_names() -> Array[StringName]:
 	for r in _w.pairs_seen:
 		out.append(_w.spawner.pairings.name_keys[r])
 	return out
+
+
+## The enemy kinds (lead and partner) of the `i`-th duo of pairing_names().
+func pairing_kinds(i: int) -> PackedInt32Array:
+	if _w.spawner == null or _w.spawner.pairings == null or i >= _w.pairs_seen.size():
+		return PackedInt32Array()
+	var r := _w.pairs_seen[i]
+	return PackedInt32Array([_w.spawner.pairings.lead[r], _w.spawner.pairings.partner[r]])
 
 
 ## The locale key of enemy kind `kind`'s name (empty when it has no table).
@@ -1769,6 +1801,17 @@ func boss_door_progress() -> float:
 	return _w.boss_flow.door_progress(_w.tick) if _w.boss_flow != null else -1.0
 
 
+## A successful press starts the musical pause. This also covers a restored
+## run with the slab already down, until the player commits to the room.
+func awaiting_boss_entry() -> bool:
+	var flow := _w.boss_flow
+	return (
+		flow != null
+		and flow.state == BossFlow.State.WAITING
+		and (flow.door == BossFlow.Door.OPENING or flow.door == BossFlow.Door.OPEN)
+	)
+
+
 ## How long the boss door takes to open, in ticks (the impact cue leads the touchdown).
 func boss_door_open_ticks() -> int:
 	return BossFlow.DOOR_OPEN_TICKS
@@ -1966,24 +2009,43 @@ static func _build_masks() -> void:
 		_elite_mask[k] = 1 if EliteAi.is_elite_kind(k) else 0
 
 
-## True when any actor (live or dying) is a boss kind: the boss views' loops start from this.
-func any_boss() -> bool:
+## Index by kind only. Health, death and phase can change without a roster change.
+func _index_roles() -> void:
+	var kinds := _w.actors.kinds
+	if kinds == _indexed_kinds:
+		return
 	if _boss_mask.is_empty():
 		_build_masks()
-	for k in _w.actors.kinds:
-		if _boss_mask[k] == 1:
-			return true
-	return false
+	_indexed_kinds = kinds.duplicate()
+	_boss_rows = PackedInt32Array()
+	_elite_rows = PackedInt32Array()
+	for i in kinds.size():
+		var kind := kinds[i]
+		if _boss_mask[kind]:
+			_boss_rows.append(i)
+		if _elite_mask[kind]:
+			_elite_rows.append(i)
 
 
-## True when any actor is an elite kind.
+## In actor order, including dying bodies. Each view filters its own states.
+func boss_indices() -> PackedInt32Array:
+	_index_roles()
+	return _boss_rows.duplicate()
+
+
+func elite_indices() -> PackedInt32Array:
+	_index_roles()
+	return _elite_rows.duplicate()
+
+
+func any_boss() -> bool:
+	_index_roles()
+	return not _boss_rows.is_empty()
+
+
 func any_elite() -> bool:
-	if _elite_mask.is_empty():
-		_build_masks()
-	for k in _w.actors.kinds:
-		if _elite_mask[k] == 1:
-			return true
-	return false
+	_index_roles()
+	return not _elite_rows.is_empty()
 
 
 ## True when any actor is of this kind (a native scan).
@@ -2134,12 +2196,30 @@ static func _append_indices(col: PackedInt32Array, value: int, out: PackedInt32A
 
 ## The actor index of the first live boss, or -1 (the boss bar shows it).
 func boss_index() -> int:
-	if not any_boss():
-		return -1
-	for i in range(1, _w.actors.size()):
-		if BossAi.is_boss_kind(_w.actors.kinds[i]) and _w.actors.dead[i] == 0:
+	for i in boss_indices():
+		if i > 0 and _w.actors.dead[i] == 0:
 			return i
 	return -1
+
+
+## The boss kinds this floor's fights can bring in: the boss room's boss, the final fight's bodies (its approach's
+## too) and the Twin Wardens' second body. The view draws each once behind the loading cover, so a boss's first
+## frame compiles nothing.
+func floor_boss_kinds() -> PackedInt32Array:
+	var tables := PackedInt32Array()
+	if _w.boss_flow != null:
+		tables.append(_w.boss_flow.boss_index)
+	if _w.final_fight != null:
+		tables.append_array(_w.final_fight.tables)
+	if _w.approach != null:
+		tables.append_array(_w.approach.tables)
+	var kinds := PackedInt32Array()
+	for t in tables:
+		if t >= 0 and t < _w.boss_tables.size() and not kinds.has(_w.boss_tables[t].kind):
+			kinds.append(_w.boss_tables[t].kind)
+	if kinds.has(KIND_TWIN_WARDEN) and not kinds.has(KIND_TWIN_WARDEN_VIOLET):
+		kinds.append(KIND_TWIN_WARDEN_VIOLET)
+	return kinds
 
 
 ## Locale key of boss i's name (tr() it in the view).
@@ -2522,13 +2602,19 @@ func boss_dance() -> Dictionary:
 
 ## The Siege Engine's siege: {} with no boss running one; else "boss", "room", "lock" ({} or "centre", "radius",
 ## "locked", "left" (ticks to the shell)), "lock_in", "boulders" ([{id, centre, half, size, left, crumbling}]),
-## "cover_rule" (a Shockwave needs cover now), "covered" (the boss cannot see the hero now), "cart" ({} or "id",
-## "position", "from", "to", "hp", "max", "progress" (0..1000), "left", "state"), "cart_blast" (the cart's blast
-## radius, m), "doom" (ticks to the Doom Shell, -1 none due), "doom_in", "stripped" (ticks of armour stripped left).
-## The markers: objectives() (`siege_boulder`).
+## "cover_rule" (a Shockwave needs cover now), "covered" (the hero has cover now: BossSiege.covered),
+## "cart" ({} or "id", "position", "from", "to", "hp", "max", "progress" (0..1000), "left", "state"),
+## "cart_blast" (the cart's blast radius, m), "doom_in", "stripped"
+## (ticks of armour stripped left), "beats" (the rhythm: BossSiegeBeats.state). The markers: objectives()
+## (`siege_boulder`, `siege_cart`).
 ## (BossSiege.state)
 func boss_siege() -> Dictionary:
 	return BossSiege.state(_w)
+
+
+## True while the Siege Engine's ammo cart rolls (a cheap read for the sounds).
+func siege_cart_rolling() -> bool:
+	return _w.boss_fight.sg_cart_from >= 0
 
 
 ## The Foundry's forge: {} with no boss running one; else "boss", "plate" ({"forging" (0..1000 through the forging
@@ -3152,11 +3238,6 @@ func frost_threshold() -> int:
 	return _w.item_mods.frost_threshold
 
 
-## Bulwark: guard charges stored now.
-func guard_charges() -> int:
-	return _w.guard_charges
-
-
 ## Owned combos in unlock order, as indices into the combo tables.
 func combos_owned() -> PackedInt32Array:
 	return _w.combos_owned
@@ -3275,6 +3356,16 @@ func heat_tier() -> int:  # heat_state()["tier"] (TIER_COOL without heat) withou
 
 func heat_state() -> Dictionary:
 	return Heat.read(_w)  # Overclock heat: the meter's values (Heat.read); {} without heat.
+
+
+## The vent blast's radius now (m), before any vent: the Vent's spec with the build's bonuses; 0 without heat.
+func vent_radius() -> float:
+	return 0.0 if _w.heat == null else Heat.vent_radius_m(_w)
+
+
+## A dash's invulnerable ticks are running: a hit on the hero now is let through (Damage).
+func dash_iframes_active() -> bool:
+	return _w.dash_iframes_active()
 
 
 # --- Gamble shrine -----------------------------------------------------------------------------
@@ -3615,6 +3706,41 @@ func card_info(code: int) -> Dictionary:
 	return Offers.info(_w, code)
 
 
+## The stat cards taken this run, one entry per stat in the order first taken: {"id", "kind" (Stats.Stat), "name_key",
+## "desc_key", "count" (cards of it), "amount" (their amounts added up, per mille) and "side" (a rule card's second
+## number added up)}. Derived from the cards list and the stat tables, so it adds no sim state.
+func stat_cards_taken() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var at := {}
+	for code in _w.stat_cards:
+		var s := Offers.stat_of(code)
+		if s >= _w.stat_tables.size():
+			continue
+		var t := _w.stat_tables[s]
+		var r := clampi(Offers.rarity_of(code), 0, t.amounts.size() - 1)
+		if not at.has(s):
+			at[s] = out.size()
+			(
+				out
+				. append(
+					{
+						"id": t.id,
+						"kind": t.stat,
+						"name_key": t.name_key,
+						"desc_key": t.desc_key,
+						"count": 0,
+						"amount": 0,
+						"side": 0,
+					}
+				)
+			)
+		var e: Dictionary = out[at[s]]
+		e["count"] = int(e["count"]) + 1
+		e["amount"] = int(e["amount"]) + t.amounts[r]
+		e["side"] = int(e["side"]) + (t.side[r] if r < t.side.size() else 0)
+	return out
+
+
 ## The Starbound cards held (Starbound.read: each card's id, picks and stacks; the room's crits and
 ## kills, and the crit-damage and haste bonuses they give now).
 func starbound() -> Dictionary:
@@ -3933,6 +4059,10 @@ func threat_peak() -> int:
 ## The curses held, in the order taken (curse indices).
 func curses_owned() -> PackedInt32Array:
 	return _w.curses_owned
+
+
+func curse_id(c: int) -> StringName:
+	return _w.ev.curses[c].id if c < _w.ev.curses.size() else &""
 
 
 func curse_name_key(c: int) -> StringName:

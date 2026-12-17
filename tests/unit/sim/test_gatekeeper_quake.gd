@@ -137,11 +137,11 @@ func test_a_pillar_pulses_every_three_seconds_for_three_percent_inside_its_ring(
 	_hold(w, aid)
 	var k := BossQuake.pillars_of(w, aid)[0]
 	var c := BossQuake.center(w.bosses, k)
-	var rose := w.bosses.pillar_from[k]
 	var q := BossAi.table_of(w, w.actors.index_of(aid)).quake
 	assert_eq(q.pulse_ticks, 180, "every 3 s (a starting value)")
 	var inside := c + Vector2(q.half_m + w.player.radius_m + 0.4, 0)
 	var seq := w.last_event_seq()
+	var rose := _to_quake_beat(w, inside)  # The pillars pulse inside their beat only
 	var hits := []
 	for t in 400:
 		w.actors.set_pos(0, inside)
@@ -152,7 +152,7 @@ func test_a_pillar_pulses_every_three_seconds_for_three_percent_inside_its_ring(
 				hits.append([e.tick, e.amount_applied])
 	assert_eq(hits.size(), 2, "two pulses in 400 ticks: %s" % [hits])
 	if hits.size() == 2:
-		assert_eq(int(hits[0][0]), rose + 180, "the first 3 s after it rose")
+		assert_eq(int(hits[0][0]), rose + 180, "the first 3 s after the beat began")
 		assert_eq(int(hits[1][0]), rose + 360, "then every 3 s")
 		assert_eq(int(hits[0][1]), 6000, "6 % of the max HP (F5: 60 per mille)")
 	# outside the ring: no pulse
@@ -168,6 +168,17 @@ func test_a_pillar_pulses_every_three_seconds_for_three_percent_inside_its_ring(
 	assert_eq(n, 0, "nothing beyond the ring")
 
 
+## Steps until the boss's quake beat runs, the hero kept at `at`. Returns the tick the beat began.
+func _to_quake_beat(w: World, at: Vector2) -> int:
+	for t in 600:
+		if w.boss_fight.beat_run == BossBeatKinds.QUAKE:
+			break
+		w.actors.set_pos(0, at)
+		w.step(InputFrame.new())
+	assert_eq(w.boss_fight.beat_run, BossBeatKinds.QUAKE, "the quake beat runs")
+	return w.boss_fight.beat_from
+
+
 func test_the_ring_telegraph_grows_over_its_warning_before_the_pulse() -> void:
 	var s := _fight(Vector2(7, 2))
 	var w: World = s[0]
@@ -179,7 +190,7 @@ func test_the_ring_telegraph_grows_over_its_warning_before_the_pulse() -> void:
 	assert_gte(
 		q.warn_ticks, SimTick.MIN_TELEGRAPH_TICKS, "the ring warns at least the telegraph minimum"
 	)
-	var rose := w.bosses.pillar_from[k]
+	var rose := _to_quake_beat(w, w.player_pos())
 	CombatLab.idle(w, rose + q.pulse_ticks - q.warn_ticks - w.tick - 1)
 	assert_eq(int(BossQuake.ring_state(w, q, k)["warn"]), -1, "quiet before the warning")
 	w.step(InputFrame.new())

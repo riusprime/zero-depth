@@ -242,9 +242,16 @@ cooldown_permille = 487
 
 [resource]
 script = ExtResource("3_boss")
+beats = {
+"calm_seconds": 3.0,
+"first_seconds": 3.0,
+"gap_seconds": [6.0, 2.0, 6.0],
+"light": [["shield_bash", "lunge_dash"], ["shield_wall", "javelin_fan", "lunge_dash", "shield_bash"], ["shield_bash", "lunge_dash", "spear_lines"]],
+"orders": [["great_javelin"], ["banner", "great_javelin"], ["duel", "great_javelin"]]
+}
 name_key = &"BOSS_WARLORD"
 desc_key = &"BOSS_WARLORD_DESC"
-hp = 1750
+hp = 1540
 radius_m = 1.45
 move_speed_mps = 2.1
 turn_rate_dps = 90.0
@@ -290,8 +297,6 @@ warlord = {
 "banner_cast_seconds": 1.0,
 "banner_cooldown_permille": 700,
 "banner_damage_permille": 1400,
-"banner_first_seconds": 8.0,
-"banner_gap_seconds": 12.0,
 "banner_phase": 1,
 "banner_pole_m": 0.8,
 "banner_radius_m": 6.0,
@@ -299,11 +304,9 @@ warlord = {
 "duel_attacks": ["shield_bash", "lunge_dash", "spear_lines"],
 "duel_cast_seconds": 1.2,
 "duel_end_radius_m": 5.0,
-"duel_first_seconds": 8.0,
-"duel_gap_seconds": 25.0,
 "duel_phase": 2,
 "duel_radius_m": 9.0,
-"duel_seconds": 12.0,
+"duel_seconds": 10.0,
 "fence_cause": "javelin_fan",
 "fence_every_seconds": 0.6,
 "fence_permille": 100,

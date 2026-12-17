@@ -152,7 +152,7 @@ unchanged at the clear. The minimap keeps showing the whole layout and marks eac
   stunned. Hint arrow: `ObjectiveMarkers.TWINS_WARD`, drawn as the pillars' arrow, no text. Clips: the sword combo
   and the overhead play the files' swipe, the Mirror Ward and the Shadow Swords their cast (`OWNER_PLAYS`). Sounds:
   `WardenCues`. The pack rows are `data/vfx/pack_fx_tw.tres`.
-- **The Siege Engine's cover and Doom Shell** (v0.12.0; the sim: [`SIM_CONTRACTS.md`](SIM_CONTRACTS.md) §10r). Read
+- **The Siege Engine's cover and ammo cart** (v0.12.0; the sim: [`SIM_CONTRACTS.md`](SIM_CONTRACTS.md) §10r). Read
   from `WorldReader.boss_siege`, `telegraph`, `objectives` and the `STATUS_APPLY` events only; shared looks in
   `SiegeLooks`. `SiegeFieldViews`: the Target Lock a red-orange reticle of `lock.radius` on `lock.centre` (ring,
   four turning ticks, a cross, a countdown arc to `left`) with the pack's `se_lock_rim`, still and white-hot once
@@ -160,7 +160,7 @@ unchanged at the clear. The minimap keeps showing the whole layout and marks eac
   pack's `se_blast`. Each boulder the kit's `rock_large` stretched to `size` × 1.1 m × `size` on `centre` (its own
   material copy), rising in the pack's rock dust (`vx1_impact_other`) on `siege_boulder`, its cracks glowing over its
   last 5 s, shaking and sinking while `crumbling`, dust on a `siege_boulder_down` that is not `END_EXPIRED`. The
-  cover only while a blast that needs cover comes (`doom` ≥ 0, the cart's last 120 ticks, or `cover_rule` with the
+  cover only while a blast that needs cover comes (`cover_rule` with the
   Engine's ring telegraph up): a teal shadow behind each boulder away from the Engine's centre, clipped to `room`
   (`SiegeLooks.shadow_of`), and a ring on the hero drawn over the rocks (no depth test): teal with the pack's
   `se_cover` while `covered`, red and pulsing otherwise. The Shockwave's ring telegraph reads `inner` 0 under the cover
@@ -169,8 +169,7 @@ unchanged at the clear. The minimap keeps showing the whole layout and marks eac
   own billboard HP bar from full (`ActorViews` hides the sim's warden body: the actor whose id is `cart.id`); a rail
   from `from` to `to`, dim ahead and lit behind; a faint red circle of the blast's radius (the reader's
   `cart_blast`) stronger as its HP falls and gold while the Engine stands in it; a countdown ring under
-  the Engine filling with `progress`, flashing once `doom` ≥ 0 with the pack's `se_cast` and `se_doom` on it;
-  `siege_doom_shell` the pack's `se_blast` on the Engine (and on the hero when `amount_applied` is -1),
+  the Engine filling with `progress`;
   `siege_cart_destroyed` one of the blast's size. `BossVulnerableViews` (any boss): the pack's gold `se_strip` pulse
   round the body and the stun stars (`o13d_star_ring`) over it while `boss_stunned` or the siege's `stripped` runs.
   Hint arrows: `ObjectiveMarkers.SIEGE_BOULDER` (`MechanicHints.SIEGE_BOULDER`). Sounds: `SiegeCues`. The pack rows

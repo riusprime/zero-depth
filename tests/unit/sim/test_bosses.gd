@@ -35,14 +35,14 @@ func test_arena_accessors() -> void:
 	var w := BossLab.world()
 	var g := w.boss_tables[BossLab.table_index(w, &"gatekeeper")]
 	assert_eq(g.arena_cells, Vector2i(4, 4), "v0.7.5 N18: every boss in the big room")
-	assert_eq(g.arena_template, FloorLayout.Template.PILLARS)
+	assert_eq(g.arena_template, FloorLayout.Template.OPEN, "a boss room is empty")
 	var s := w.boss_tables[BossLab.table_index(w, &"siege_engine")]
 	assert_eq(
 		s.arena_cells,
 		Vector2i(4, 4),
 		'v0.7.5 N18 (owner: "always put them in the big rooms"; was 3 x 3, W2)'
 	)
-	assert_eq(s.arena_template, FloorLayout.Template.LINES)
+	assert_eq(s.arena_template, FloorLayout.Template.OPEN, "a boss room is empty")
 	var b := w.boss_tables[BossLab.table_index(w, &"brood_mother")]
 	assert_eq(b.arena_cells, Vector2i(4, 4))
 

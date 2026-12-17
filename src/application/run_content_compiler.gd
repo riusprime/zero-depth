@@ -248,6 +248,8 @@ static func compile_shop_rooms(repo: ContentRepository) -> Dictionary:
 		for g in def.groups:
 			t.layout.groups.append(_layout_group(g))
 		out[def.biome] = t
+	for b: BiomeDefinition in repo.all_of(&"biomes"):
+		assert(out.has(b.id), "biome %s has no shop room (data/shop_rooms)" % b.id)
 	return out
 
 

@@ -1,0 +1,107 @@
+extends GutTest
+## The bottom-right HUD column: the stat cards at the bottom, the buffs, combos and carried items over them, then the
+## ability squares and the spell squares on top, each above the one under it by its real height, so a full build's rows
+## never overlap each other or the HP plate, at the base window and at a small one.
+
+const W := preload("res://tests/support/mx4_world.gd")
+const SIZES: Array[Vector2] = [Vector2(1920, 1080), Vector2(1280, 720)]
+
+
+func _full_build() -> World:
+	var items: Array = []
+	for f in DirAccess.get_files_at("res://data/items"):
+		items.append(StringName(f.get_basename()))
+	items = (
+		items
+		. filter(func(i: StringName) -> bool: return not String(i).begins_with("shared_"))
+		. slice(0, 14)
+	)
+	var w := W.world(&"gun", items, [], [&"blink"])
+	w.floor_layout = _layout()
+	w.reward_table = ContentCompiler.compile_rewards(W.repo().get_def(&"rewards", &"floor"))
+	w.spell_tables = SpellCompiler.compile(W.repo(), w.item_tables)
+	w.spell_rules = SpellCompiler.compile_rules(W.repo())
+	for s in 12:
+		Stats.add_card(w, s, s % 3)
+	Stats.add_card(w, Stats.Stat.DAMAGE, 0)
+	Offers.apply(w, Offers.spell_code(Spells.FROST_NOVA))
+	return w
+
+
+func _rects(hud: Hud) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for row: Control in hud.call("_corner_rows"):
+		if row == hud.ability_squares:
+			out.append(hud.ability_squares.drawn_rect())
+		elif row == hud.spell_squares:
+			var r := hud.spell_squares.rect_of(0)
+			for k in hud.spell_squares.slot_count():
+				r = r.merge(hud.spell_squares.rect_of(k))
+			out.append(Rect2(r.position + hud.spell_squares.global_position, r.size))
+		else:
+			out.append(row.get_global_rect())
+	return out
+
+
+func test_a_full_build_stacks_in_order_without_overlap_at_both_sizes() -> void:
+	for size in SIZES:
+		var host: Control = add_child_autofree(Control.new())
+		host.size = size
+		var hud := Hud.new()
+		host.add_child(hud)
+		var w := _full_build()
+		hud.sync(WorldReader.new(w))
+		await wait_process_frames(3)
+		hud.sync(WorldReader.new(w))
+		await wait_process_frames(3)
+		var rows := _rects(hud)
+		assert_gt(hud.stat_row.get_child_count(), 6, "many stat cards")
+		assert_gt(hud.item_icon_count(), 10, "many items")
+		assert_gt(hud.ability_squares.shown().size(), 2, "the abilities")
+		assert_true(hud.spell_squares.visible, "a spell")
+		var floor_y := size.y - Hud.BOTTOM_LINE
+		var prev_top := floor_y + 1.0
+		for k in rows.size():
+			var r := rows[k]
+			if r.size.y <= 0.0:
+				continue  # an empty row takes no room
+			assert_lte(r.end.y, prev_top, "row %d sits above the one under it at %s" % [k, size])
+			assert_gte(r.position.x, 0.0, "row %d inside the screen" % k)
+			assert_lte(r.end.x, size.x, "row %d inside the screen" % k)
+			prev_top = r.position.y
+		assert_gt(prev_top, 150.0, "the stack stays under the top plates at %s" % size)
+		var plate := (hud.get("_hp_frame") as Control).get_global_rect()
+		for r in rows:
+			assert_false(r.intersects(plate), "no row crosses the HP plate at %s" % size)
+
+
+func test_a_row_that_empties_closes_the_gap() -> void:
+	var host: Control = add_child_autofree(Control.new())
+	host.size = SIZES[0]
+	var hud := Hud.new()
+	host.add_child(hud)
+	var w := _full_build()
+	hud.sync(WorldReader.new(w))
+	await wait_process_frames(3)
+	var with_stats := hud.ability_squares.drawn_rect().position.y
+	var bare := W.world(&"gun", [], [], [&"blink"])
+	bare.floor_layout = _layout()
+	hud.sync(WorldReader.new(bare))
+	await wait_process_frames(3)
+	assert_gt(hud.ability_squares.drawn_rect().position.y, with_stats, "the squares come down")
+
+
+func test_the_cooldown_squares_use_the_new_icon_set() -> void:
+	assert_eq(AbilitySquares.card_icon(&"dash"), &"kinetic_dash")
+	assert_eq(AbilitySquares.card_icon(&"lunge_cleave"), &"lunge_step")
+	assert_eq(AbilitySquares.card_icon(&"blink"), &"blink")
+	for id: StringName in [
+		&"combo_sword", &"pulse_gun", &"blink", &"aegis", &"dash", &"lunge_cleave"
+	]:
+		var tex := AstralCardArt.icon(AbilitySquares.card_icon(id))
+		assert_ne(tex, AstralCardArt.icon(&"unknown"), "%s has its own icon" % id)
+
+
+func _layout() -> FloorLayout:
+	var map := RunContentCompiler.compile_map(W.repo().get_def(&"map", &"floor"))
+	return FloorGenerator.one_room(9, PlaygroundScenario.CELLS, map)

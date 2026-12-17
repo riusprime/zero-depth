@@ -455,6 +455,8 @@ static func info(w: World, code: int) -> Dictionary:
 		"base_max": CardLevels.max_level(w, code) if CardLevels.is_card(w, code) else 1,
 		# Its slot tag on this run (AttackSlots: 0 none) and, when its slot is full, the
 		# card taking it replaces (its code, -1 for none; AttackSlots.replaces)
+		# Its slot category whether or not that category is limited on this run (the card's role)
+		"category": AttackSlots.category(w, code),
 		"slot": AttackSlots.tag(w, code),
 		"replaces": AttackSlots.replaced_code(w, code),
 		# Its Secondary or Element slot is full: taking it asks which card goes

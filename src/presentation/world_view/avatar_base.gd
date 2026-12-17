@@ -91,12 +91,14 @@ var _strike_end_s := -1.0
 
 ## The frame step: the pose, the flinch, the merged rig (EnemyBatch calls it for an avatar outside the tree).
 func _process(delta: float) -> void:
+	var frame_start := PerfMarks.start()
 	var dt := consume_hold(delta)
 	if dt > 0.0:
 		advance(dt)
 		advance_flinch(dt)
 	if merged_rig != null:  # The merged mesh follows the nodes just posed (sync may have moved them too)
 		merged_rig.update_bones()
+	PerfMarks.add(&"process.avatar", frame_start)
 
 
 ## Where this node stands in the actors' view: its global position in the tree, else its parents' transforms
@@ -306,7 +308,7 @@ static func tell_glow(p: float, t: float, calm: bool) -> float:
 static func windup_progress(reader: WorldReader, i: int) -> float:
 	if reader.actor_state(i) != WorldReader.STATE_WINDUP:
 		return 0.0
-	return float(reader.telegraph(i).get("progress", 0)) / 1000.0
+	return float(reader.telegraph_cue(i).get("progress", 0)) / 1000.0
 
 
 ## The share of the way to a target an exponential ease covers in `dt` at `per_second`.

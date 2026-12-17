@@ -148,6 +148,7 @@ func test_the_ring_pulses_at_its_rate_and_range() -> void:
 	assert_eq(atk.great_pulse_ticks, 75, "1.25 s")
 	assert_eq(atk.great_warn_ticks, 30, "0.5 s")
 	var landed := _throw_and_land(w, aid, at)
+	_hold_still(w, aid)  # Its light attacks while the javelin is out must not hit the hero in its ring
 	var c := Vector2(w.bosses.gj_x[0], w.bosses.gj_y[0])
 	var edge := atk.great_ring_m + w.player.radius_m
 	for t in atk.great_embed_ticks:
@@ -175,7 +176,15 @@ func test_the_ring_pulses_at_its_rate_and_range() -> void:
 
 func _to_return(w: World, aid: int, throw_at: Vector2, stand: Vector2) -> void:
 	_throw_and_land(w, aid, throw_at)
+	_hold_still(w, aid)
 	_at_phase(w, stand, BossGreatJavelin.RECALL_WARN)
+
+
+## The Warlord stands still and starts nothing (held in its old reel) while its javelin is out.
+func _hold_still(w: World, aid: int) -> void:
+	var i := w.actors.index_of(aid)
+	w.actors.state[i] = BossAi.STAGGERED
+	w.bosses.stagger_t[BossAi.entry_of(w, i)] = 1 << 20
 
 
 func test_the_recall_hits_a_hero_on_its_line_and_misses_one_off_it() -> void:

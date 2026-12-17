@@ -4,26 +4,35 @@ extends Control
 ## World.objectives) whose reason the gate lets show (Main: MechanicHints, the first 2 runs that meet it, and Options
 ## "Boss hints"), it draws, in the HUD's accent, an arrow and never a word (the owner: the player discovers a fight's
 ## mechanics while playing, from arrows and glows; text would give the discovery away):
-## - off screen: an arrow at the screen's edge, on the line from the screen's centre to the target, pointing at it;
+## - off screen: an arrow on a ring (an ellipse) round the screen's centre, on the line from the centre to the
+##   target, pointing at it: never at the edge, so no HUD panel covers it;
 ## - on screen: a small arrow bobbing above the target, pointing down at it.
-## Reduced motion: the arrows don't bob. Never takes the mouse or an input; reads only (EI-07); its clock is the
-## screen's, a look only (EI-03). Hud owns it (synced each frame with the HUD).
+## Both arrows are large and pulse (size and opacity); reduced motion: no bob or pulse. Never takes the mouse or an
+## input; reads only (EI-07); its clock is the screen's, a look only (EI-03). Hud owns it (synced each frame with the
+## HUD).
 
 ## A target this close to the screen's edge (px at 1080p) counts as off screen: the arrow sits this far in.
 const EDGE_PX := 64.0
 const REF_H := 1080.0
 const ARROW_PX := 22.0
+## The arrows' size factor (the owner: "a little bit more visual").
+const ARROW_SCALE := 1.6
+## The ring's semi-axes as a fraction of the screen's half-width and half-height.
+const RING_FRAC := 0.32
+const PULSE_SIZE := 0.12
+const PULSE_ALPHA := 0.25
 const BOB_PX := 6.0
 const ARROW := &"arrow"
 ## On screen (the arrow above the target).
 const PING := &"ping"
 const DOWN_GAP_PX := 54.0
 ## A reason whose target carries something above it has its arrow that much higher
-## (an hour orb's clock; the violet Warden's 2.2 m and her ward's dome; a boulder's 1.1 m).
+## (an hour orb's clock; the violet Warden's 2.2 m and her ward's dome; a boulder's 1.1 m; the cart).
 const DOWN_GAPS := {
 	MechanicHints.JUDGE_ORB: 132.0,
 	MechanicHints.TWINS_WARD: 150.0,
 	MechanicHints.SIEGE_BOULDER: 84.0,
+	MechanicHints.SIEGE_CART: 96.0,
 }
 
 ## reason -> bool: whether that reason's hint shows (unset: none shows).
@@ -54,7 +63,7 @@ func sync(reader: WorldReader) -> void:
 			var at := _to_screen(m["pos"], screen)
 			var on := inner.has_point(at)
 			var mark := {"reason": m["reason"], "mode": PING if on else ARROW, "target": at}
-			mark["at"] = at if on else edge_point(inner, at)
+			mark["at"] = at if on else ring_point(screen, at)
 			mark["dir"] = (at - inner.get_center()).normalized()
 			_marks.append(mark)
 	visible = not _marks.is_empty()
@@ -74,16 +83,16 @@ func showing(reason: StringName, mode: StringName = &"") -> bool:
 	return false
 
 
-## Where the ray from `inner`'s centre to `target` leaves `inner` (the arrow's place).
-static func edge_point(inner: Rect2, target: Vector2) -> Vector2:
-	var c := inner.get_center()
+## Where the ray from `screen`'s centre to `target` meets the ring (an ellipse RING_FRAC of the half-size): the place
+## of every off-screen arrow. A target inside the ring keeps its own place.
+static func ring_point(screen: Rect2, target: Vector2) -> Vector2:
+	var c := screen.get_center()
 	var d := target - c
 	if d == Vector2.ZERO:
 		return c
-	var half := inner.size * 0.5
-	var sx := INF if d.x == 0.0 else half.x / absf(d.x)
-	var sy := INF if d.y == 0.0 else half.y / absf(d.y)
-	return c + d * minf(minf(sx, sy), 1.0)
+	var half := screen.size * 0.5 * RING_FRAC
+	var s := 1.0 / sqrt((d.x * d.x) / (half.x * half.x) + (d.y * d.y) / (half.y * half.y))
+	return c + d * minf(s, 1.0)
 
 
 func _process(delta: float) -> void:
@@ -117,6 +126,9 @@ func _to_screen(sim: Vector2, screen: Rect2) -> Vector2:
 func _draw() -> void:
 	var k := _k(_screen())
 	var c := HudStyle.accent()
+	var pulse := 0.0 if HudStyle.reduced_motion else sin(_t * TAU * 1.5)
+	var size_px := ARROW_PX * ARROW_SCALE * k * (1.0 + PULSE_SIZE * pulse)
+	var alpha := 0.92 - PULSE_ALPHA * (0.5 - 0.5 * pulse)
 	var bob := 0.0 if HudStyle.reduced_motion else BOB_PX * k * (0.5 + 0.5 * sin(_t * TAU))
 	for m in _marks:
 		var at: Vector2 = m["at"]
@@ -126,9 +138,9 @@ func _draw() -> void:
 			var gap: float = DOWN_GAPS.get(m["reason"], DOWN_GAP_PX)
 			dir = Vector2.DOWN
 			tip = at + Vector2(0, -gap * k + bob)
-		var side := dir.orthogonal() * ARROW_PX * k * 0.6
-		var back := tip - dir * ARROW_PX * k
+		var side := dir.orthogonal() * size_px * 0.6
+		var back := tip - dir * size_px
 		draw_colored_polygon(
-			PackedVector2Array([tip, back + side, back + dir * ARROW_PX * k * 0.3, back - side]),
-			Color(c, 0.92)
+			PackedVector2Array([tip, back + side, back + dir * size_px * 0.3, back - side]),
+			Color(c, alpha)
 		)

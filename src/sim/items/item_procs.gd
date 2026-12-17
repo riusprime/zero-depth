@@ -226,8 +226,8 @@ static func on_blink(w: World) -> void:
 		discharge(w)
 
 
-## The guard reduced a hit: the first one in each window discharges.
-static func on_guard_block(w: World) -> void:
+## The bubble (Aegis) absorbed a hit: the first one in each window discharges.
+static func on_shield_absorb(w: World) -> void:
 	var m := w.item_mods
 	if m.phase_damage <= 0 or w.player_dead() or w.tick < w.phase_guard_next:
 		return

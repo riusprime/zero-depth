@@ -27,6 +27,9 @@ func _click(e: E2e, c: Control) -> void:
 func test_menus_floor_and_blade_have_their_sounds() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
+	main.audio.music.finish_warm()
+	await e.frames(2)
+	assert_eq(main.audio.music.current, &"menu")
 	await e.start_from_menu()
 	var log := main.audio.played_log
 	assert_has(log, &"ui_confirm", "the menu confirm")
@@ -34,6 +37,7 @@ func test_menus_floor_and_blade_have_their_sounds() -> void:
 	assert_eq(main.audio.ambience_id(), main.run_biome_id(), "the biome's loop")
 	assert_not_null(main.audio.ambience_player().stream)
 	await e.frames(30)
+	assert_eq(main.audio.music.current, main.run_biome_id())
 	var before := log.size()
 	for k in 3:
 		e.joy_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
@@ -67,6 +71,7 @@ func test_captions_on_show_the_boss_telegraph() -> void:
 		if main.audio.played_log.has(&"boss_telegraph") and main.audio.caption_text != "":
 			shown = main.audio.caption_text
 			break
+	assert_eq(main.audio.music.current, main.audio.music.FIGHTS[main.run_biome_id()])
 	assert_has(main.audio.played_log, &"boss_telegraph", "the boss's windup is heard")
 	var telegraphs := ["GATEKEEPER", "BROOD_MOTHER", "SIEGE_ENGINE"].map(
 		func(b: String) -> String: return tr("CAPTION_TELEGRAPH_" + b)

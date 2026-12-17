@@ -54,6 +54,12 @@ func test_walking_into_a_room_reveals_it_and_tab_shows_the_full_map() -> void:
 	assert_gt(
 		on_screen.normalized().dot(on_map.normalized()), 0.9, "the map points where the screen does"
 	)
+	var fv := map.full_map
+	var rect: Rect2 = fv._place()
+	assert_true(Rect2(Vector2.ZERO, fv.size).encloses(rect), "the whole floor fits the screen")
+	assert_almost_eq(
+		rect.get_center().x, fv.size.x * 0.5, 0.5, "centred, no legend strip beside it"
+	)
 	e.key(KEY_TAB, false)
 	await e.frames(2)
 	assert_false(map.full_map_showing(), "letting go hides it")
@@ -61,6 +67,11 @@ func test_walking_into_a_room_reveals_it_and_tab_shows_the_full_map() -> void:
 	e.joy_button(JOY_BUTTON_BACK, true)
 	await e.frames(2)
 	assert_true(map.full_map_showing(), "pad Select shows it too")
+	assert_false(map.full_map.draws_backdrop(), "the big map has no window behind it")
+	for c in map.full_map.get_children():
+		assert_false(
+			c is Panel or c is PanelContainer or c is ColorRect, "no panel node: %s" % c.name
+		)
 	e.joy_button(JOY_BUTTON_BACK, false)
 	await e.frames(2)
 	assert_false(map.full_map_showing())
@@ -104,6 +115,8 @@ func test_the_corner_map_draws_the_rooms_after_walking_into_the_next_one() -> vo
 	var r := main.driver.reader
 	var start := r.floor_start_room()
 	assert_true(map.corner.layer_cached(), "the corner map uses its layer")
+	assert_eq(map.corner.size, Vector2(380, 380), "the corner map is 380 px")
+	assert_eq(map.corner_alpha(), 1.0, "calm: the map is at full strength")
 	var window := Rect2(Vector2.ZERO, map.corner.size)
 	assert_true(map.corner.layer_image_rect().size.x > 0.0, "its picture has a size")
 	var exits := map.state.unknown_doors(r)

@@ -231,7 +231,7 @@ static func training_door(plan: Node3D, hub: HubDefinition) -> Node3D:
 	HubProps.box(
 		root, "LaneEnd", Vector3(half * 2.0 + 1.2, 1.0, 0.6), dark, Vector3(0, 0.5, y1 + 0.3)
 	)
-	HubProps.glow(root, "Way", HubProps.BLUE, HubProps.BLUE_CORE, Vector3(0, 0.8, y1 - 0.6), 1.6)
+	HubProps.fixture(root, "Way", HubProps.BLUE, HubProps.BLUE_CORE, Vector3(0, 0.8, y1 - 0.6), 1.6)
 	return root
 
 

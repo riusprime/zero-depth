@@ -117,6 +117,23 @@ func test_a_cursed_chest_card_is_marked_and_the_others_are_clean() -> void:
 		assert_eq(panel.slot(k).curse_text(), "", "card %d is clean" % k)
 
 
+func test_the_threat_line_has_no_window_a_red_tier_and_one_icon_per_curse() -> void:
+	var w := EventLab.world(5, 1, &"blade", [&"rooted", &"tunnel_vision"])
+	var reader := WorldReader.new(w)
+	var line := ThreatLine.new()
+	add_child_autofree(line)
+	line.sync(reader)
+	assert_false(line.is_class("PanelContainer"), "no window")
+	assert_eq(line.title_text(), tr("UI_THREAT") % 2)
+	assert_eq(line.icon_count(), 2)
+	assert_eq(line.icon_texture(0), AstralCardArt.icon(&"rooted"))
+	assert_eq(line.icon_texture(1), AstralCardArt.icon(&"tunnel_vision"))
+	assert_eq(line.get_child(0).get_theme_color("font_color"), ThreatLine.COLOR, "the word is red")
+	Curses.add(w, EventLab.curse_index(w, &"heavy_hands"))
+	line.sync(reader)
+	assert_eq(line.icon_count(), 3)
+
+
 func test_the_threat_panel_lists_curses_and_the_recap_counts_t() -> void:
 	var w := EventLab.world(5, 1, &"blade", [&"rooted", &"tunnel_vision"])
 	var reader := WorldReader.new(w)

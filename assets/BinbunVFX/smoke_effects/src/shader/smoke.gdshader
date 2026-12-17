@@ -122,12 +122,12 @@ float mask(vec2 uv, float offset){
 	vec2 m1_uv = uv * mask1_scale + vec2(offset) + (vec2(TIME) * mask1_scroll);
 	float m1 = texture(mask1_texture, m1_uv).r;
 	float m = m1;
-	if(use_mask2){
+	if(use_mask2 && mask2_strength != 0.0){
 		vec2 m2_uv = uv * mask2_scale + vec2(offset) + (vec2(TIME) * mask2_scroll);
 		float m2 = texture(mask2_texture, m2_uv).r;
 		m = mix(m, blendf(m, m2, mask2_blend_mode), mask2_strength);
 	}
-	if(use_mask3){
+	if(use_mask3 && mask3_strength != 0.0){
 		vec2 m3_uv = uv * mask3_scale  + (vec2(TIME) * mask3_scroll);
 		float m3 = texture(mask3_texture, m3_uv).r;
 		m = mix(m, blendf(m, m3, mask3_blend_mode), mask3_strength);
@@ -136,6 +136,10 @@ float mask(vec2 uv, float offset){
 }
 
 void vertex(){
+	// A fully faded blended layer has no depth or colour contribution.
+	if (alpha_mode == 0 && alpha_multiplier == 0.0) {
+		VERTEX = vec3(0.0);
+	}
 	if(billboard){
 		// Billboard Mode: Enabled
 		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
@@ -156,28 +160,6 @@ void vertex(){
 void fragment() {
 	float mask_value = mask(UV, COLOR.r);
 
-	float color_mask = smoothstep(0.5 - (color_smoothness * .5), 0.5 + (color_smoothness * .5), mask_value);
-	
-	ALBEDO = mix(mix(secondary_color, primary_color, pow(color_mask, 2.0)).rgb, tertiary_color.rgb, COLOR.b);
-
-	EMISSION = ALBEDO * emission_strength;
-	
-	
-	if(normal_strength != 0.0){
-		vec2 centered = UV * 2.0 - 1.0;
-		float dist = length(centered);
-		vec3 normal;
-		normal.xy = vec2(centered.x, -centered.y*0.1)  * 1.5 * normal_strength;
-		normal.z = sqrt(1.0 - clamp(dot(normal.xy, normal.xy), 0.0, 1.0));
-		NORMAL = normalize(normal);
-		
-		vec2 normal_uv = UV * mask2_scale + vec2(COLOR.r) + (vec2(TIME) * mask2_scroll);
-		vec3 normal_map = textureLod(normal_texture, normal_uv, 4.0).rgb;
-		NORMAL_MAP = mix(vec3(0.5), normal_map, normal_strength);
-	}
-	
-	ROUGHNESS = roughness;
-
 	float alpha_mask = clamp(0.5 - (alpha_smoothness * .5), 0.5 + (alpha_smoothness * .5), mask_value);
 	float alpha = clamp((pow(alpha_mask, 3.0) * alpha_multiplier) * (COLOR.a), 0.0, 1.0);
 	if(edge_cutoff != vec4(0.0)){
@@ -196,6 +178,7 @@ void fragment() {
 	}
 
 	if(alpha_mode == 0){
+		if (alpha == 0.0) { discard; }
 		ALPHA = alpha;
 	} else {
 		if(alpha_discard(alpha, FRAGCOORD, alpha_mode, dither_cutoff, alpha_cutoff)){
@@ -203,6 +186,28 @@ void fragment() {
 		}
 	}
 	
+
+	float color_mask = smoothstep(0.5 - (color_smoothness * .5), 0.5 + (color_smoothness * .5), mask_value);
+
+	ALBEDO = mix(mix(secondary_color, primary_color, pow(color_mask, 2.0)).rgb, tertiary_color.rgb, COLOR.b);
+
+	EMISSION = ALBEDO * emission_strength;
+
+
+	if(normal_strength != 0.0){
+		vec2 centered = UV * 2.0 - 1.0;
+		float dist = length(centered);
+		vec3 normal;
+		normal.xy = vec2(centered.x, -centered.y*0.1)  * 1.5 * normal_strength;
+		normal.z = sqrt(1.0 - clamp(dot(normal.xy, normal.xy), 0.0, 1.0));
+		NORMAL = normalize(normal);
+
+		vec2 normal_uv = UV * mask2_scale + vec2(COLOR.r) + (vec2(TIME) * mask2_scroll);
+		vec3 normal_map = textureLod(normal_texture, normal_uv, 4.0).rgb;
+		NORMAL_MAP = mix(vec3(0.5), normal_map, normal_strength);
+	}
+
+	ROUGHNESS = roughness;
 }
 
 //void light() {

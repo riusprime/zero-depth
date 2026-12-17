@@ -108,8 +108,9 @@ static func _new(kind: int) -> AvatarBase:
 ## A reference avatar of `kind` with its pieces (not in the tree; the caller frees it), its body plates in the look
 ## ActorViews gives a fresh enemy (tint_greys under the biome's cast `tint`, role_glow at `role_glow`), each piece
 ## material marked with its role (LOOK).
-static func reference_of(kind: int, tint: Color, role_glow: float) -> AvatarBase:
+static func reference_of(kind: int, tint: Color, role_glow: float, look_kind := -1) -> AvatarBase:
 	var a := _new(kind)
+	a.look_kind = look_kind
 	a.setup()
 	a.set_process(false)
 	a.set_meta(&"mats", a.body_materials)

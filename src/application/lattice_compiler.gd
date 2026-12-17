@@ -30,8 +30,6 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	lt.strip_max = _int(f, "strip_max")
 	lt.strip_cause = t.attack_index(StringName(str(f.get("strip_cause", ""))))
 	lt.lat_phase = _int(f, "lattice_phase")
-	lt.lat_first_ticks = SimTick.seconds_to_ticks(LatticeRules.value(f, "lattice_first_seconds"))
-	lt.lat_every_ticks = _ticks(f, "lattice_every_seconds")
 	lt.lat_cast_ticks = _ticks(f, "lattice_cast_seconds")
 	lt.lat_ticks = _ticks(f, "lattice_seconds")
 	lt.lat_min = _int(f, "lattice_min_drones")
@@ -42,8 +40,6 @@ static func compile_boss(def: BossDefinition, t: BossTable) -> void:
 	lt.orbit_step = roundi(LatticeRules.value(f, "orbit_dps") * MILLI_TURN_PER_DPS_TICK)
 	lt.orbit_min_m = LatticeRules.value(f, "orbit_min_m")
 	lt.orbit_max_m = LatticeRules.value(f, "orbit_max_m")
-	lt.calm_ticks = SimTick.seconds_to_ticks(LatticeRules.value(f, "calm_seconds"))
-	lt.holds = _indices(t, f.get("lattice_holds", []))
 	t.lens = lt
 
 

@@ -72,6 +72,44 @@ func test_the_rift_hunter_is_gone_while_it_has_vanished() -> void:
 	assert_true(a.visible, "back on its mark")
 
 
+func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
+	var views := ActorViews.new()
+	add_child_autofree(views)
+	views.elites.prepare(views.enemy_tint, ActorViews.role_glow_energy)
+	var retired: Array[Node3D] = []
+	for kind: int in EliteAvatar.HEIGHTS:
+		var prepared: EliteAvatar = views.elites._spares[kind]
+		var root := views._make_actor(kind, false, 0.8)
+		views.add_child(root)
+		views.elites.add_bar(root, "Elite")
+		var avatar: EliteAvatar = root.get_meta(&"enemy_avatar")
+		assert_same(avatar, prepared)
+		if avatar.has_model():
+			assert_not_null(avatar.merged_rig)
+			assert_eq(avatar.merged_rig.get_meta(&"stats")["surfaces"], 1)
+			assert_eq(avatar._hit_pieces.size(), 1)
+		assert_false(avatar.is_processing())
+		assert_false(root.get_meta(&"elite_bar").is_processing())
+		avatar.show_hit(true)
+		avatar.die()
+		views.elites.animate(avatar, true)
+		views._process(0.04)
+		assert_lt(avatar.body.scale.x, 1.0)
+		retired.append(root)
+		views.elites.retire(root, avatar)
+		var fresh := views._make_actor(kind, false, 0.8)
+		views.add_child(fresh)
+		assert_same(avatar, fresh.get_meta(&"enemy_avatar"))
+		assert_false(avatar.dying())
+		assert_true(avatar._fresh)
+		assert_eq(avatar._hit, EnemyLooks.HIT_OFF)
+		assert_true(avatar.body.scale.is_equal_approx(Vector3.ONE))
+	# Retirement queues the old actor and the skeleton's old physics helpers.
+	await get_tree().process_frame
+	for previous in retired:
+		assert_false(is_instance_valid(previous))
+
+
 func test_an_elite_gets_its_framed_bar_with_its_name() -> void:
 	var locale := TranslationServer.get_locale()
 	TranslationServer.set_locale("en")
@@ -93,12 +131,15 @@ func test_an_elite_gets_its_framed_bar_with_its_name() -> void:
 	views.sync(reader)
 	assert_true(bar.visible, "shown once it is out, before any hit")
 	assert_false((node.get_meta(&"bar") as Node3D).visible, "the small bar never shows for it")
+	var ordinary := node.get_meta(&"bar") as Node3D
+	watch_signals(ordinary)
 	var i := w.actors.index_of(id)
 	var p := w.actors.pos(i)
 	Damage.hit(
 		w, i, w.actors.max_hp[i] / 2, w.actors.ids[0], w.actors.ids[0], w.take_root(), 0, p, p
 	)
 	views.sync(reader)
+	assert_signal_not_emitted(ordinary, "visibility_changed")
 	assert_almost_eq(bar.fraction(), 0.5, 0.01, "half its HP")
 	assert_almost_eq(bar.chunk_fraction(), 1.0, 0.01, "the chunk holds where the hit took it")
 	bar._process(1.0)
@@ -230,3 +271,30 @@ func test_the_elites_sounds() -> void:
 	for c: Array in ae.collect(reader):
 		cues.append(c[0])
 	assert_has(cues, &"elite_arrive", "its arrival is heard")
+
+
+func test_role_rows_follow_replacements_and_deaths_without_waiting_for_a_tick() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	assert_false(r.any_boss())
+	assert_false(r.any_elite())
+	for i in 4:
+		w.add_enemy(K.SWARMER, Vector2(i + 2, 0))
+	w.actors.kinds[1] = K.CONDUIT
+	w.actors.kinds[2] = K.GATEKEEPER
+	w.actors.kinds[3] = K.BREAKER
+	w.actors.kinds[4] = K.FOUNDRY
+	assert_eq(r.elite_indices(), PackedInt32Array([1, 3]))
+	assert_eq(r.boss_indices(), PackedInt32Array([2, 4]))
+	assert_eq(r.boss_index(), 2)
+	w.actors.dead[2] = 1
+	assert_eq(r.boss_index(), 4)
+	assert_eq(r.boss_indices(), PackedInt32Array([2, 4]))
+	var old := r.elite_indices()
+	old.clear()
+	assert_eq(r.elite_indices(), PackedInt32Array([1, 3]))
+	w.actors.kinds[1] = K.SWARMER
+	w.actors.kinds[4] = K.RIFT_HUNTER
+	assert_eq(r.elite_indices(), PackedInt32Array([3, 4]))
+	assert_eq(r.boss_indices(), PackedInt32Array([2]))
+	assert_eq(r.boss_index(), -1)

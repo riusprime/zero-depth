@@ -65,7 +65,9 @@ only adds numbers, menus or breadth fails the filter.
 
   The exact pools and weights are from GA: rewards.
 - **Threat T** (PD-05). T rises only when the player chooses it: an optional branch, a cursed reward, a threat
-  door. There is no global clock and no enrage timer. What T changes is in §H.
+  door. There is no global clock and no enrage timer. What T changes is in §H. (A boss's short rage that answers a
+  mechanic the player let through is no timer: the Siege Engine rages 10 s when its ammo cart reaches it, and a cart
+  the player breaks costs it 30 % of its HP and the player nothing; LOCKED_DECISIONS, 2026-11-24.)
 - **Optional routes** (v0.5.0 R5, step RT). After the bosses of floors 1 and 2 the boss room opens **two
   portals**: the normal one (the visor's light blue) and a **Deep** portal (violet with a red rim and frame). Walking
   into one chooses; the other closes. A Deep floor scales enemies and bosses ×1.25 on top of the floor and has one
@@ -79,7 +81,7 @@ only adds numbers, menus or breadth fails the filter.
   back out, open the altars, chests, shop and events you left, take on the Overrun room and keep fighting: normal
   spawns resume whenever you are outside the boss room, at the difficulty curve's level for the floor time (the
   clock runs through the fight, so staying longer still pays more, D7), and none arrive inside it (a safe spot by
-  the portal). Entering again never re-seals the door, so floor 1's heal on entry (D9) happens once. When you take
+  the portal). Entering again never re-seals the door, so a boss room's heal on entry (D9) happens once. When you take
   the portal is the player's choice.
   door. There is no global clock and no enrage timer. What T changes is in §H. Since v0.5.0 (EV) T counts the
   **curses** held: each one came with a reward the player took knowing it and adds 1 to T; a cleanse lifts one.
@@ -359,8 +361,9 @@ scorecard's rules are in [`../balance/SCORECARD.md`](../balance/SCORECARD.md) §
   the floor. Walking over it (pickup range counts, only when hurt) heals 20 % of max HP and starts a 30 s cooldown,
   during which no orb appears and kills earn nothing: at most 40 % of max HP a minute. Starting values. Lifesprout is
   disabled for now. The limit covers the orbs only (owner, RQ4): healing cards keep their own limits.
-- **Floor 1's boss (D9: "Ease floor 1 only").** Floor-1 bosses have −20 % HP and damage, and entering the floor-1
-  boss room restores your HP to full; floors 2–3 are unchanged.
+- **Floor 1's boss (D9: "Ease floor 1 only").** Floor-1 bosses have −20 % HP and damage. **Every boss room heals 30 %**
+  of max HP when its door seals, on every floor and loop, shown by a green glow and a sound (owner, 2026-11-23,
+  v0.12.5 DQ4: "Every boss heals a share"; it replaces the full heal on floor 1 only, which read as inconsistent).
 - **Early growth (D4).** One free altar always stands in a room next to the start hall (its first card is a new
   ability while a slot is free).
 - **Enemies that join mid-fight** (Splitlings, boss summons) get the same tier scaling as the spawner's (TU).

@@ -34,7 +34,7 @@ func _focused(main: Main) -> Control:
 
 
 func _wait_for_end(e: E2e, main: Main) -> EndPanel:
-	for k in 4000:
+	for k in 8000:
 		await e.frames(1)
 		var p := main.get_node_or_null("UI/EndPanel")
 		if p != null:

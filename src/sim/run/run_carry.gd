@@ -8,7 +8,6 @@ extends RefCounted
 const FIELDS: Array[StringName] = [
 	&"items_owned",
 	&"combos_owned",
-	&"guard_charges",
 	&"shards",
 	&"gamble_stacks",
 	&"regen_bonus_permille",

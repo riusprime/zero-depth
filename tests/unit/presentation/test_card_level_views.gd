@@ -136,7 +136,7 @@ func test_the_hud_pips_and_the_build_row_show_a_wand_cards_level() -> void:
 	var row := WandRow.new()
 	add_child_autofree(row)
 	row.show_wand(r.wand(), 8)
-	assert_eq(row.level_text(k), "Lv 4", "and its tile on the Build page")
+	assert_eq(row.level_text(k), "Lv 4 · Volley", "and its tile on the Build page")
 
 
 ## v0.9.5 CLV: a card of one level wears no level badge (its pick card never says "level up"); a card of three levels

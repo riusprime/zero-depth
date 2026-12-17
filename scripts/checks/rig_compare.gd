@@ -80,6 +80,7 @@ func _run() -> void:
 	var worst_ok := true
 	var report := []
 	for k: Array in _kinds():
+		RigMerge.elite_models = false
 		RigMerge.enabled = false
 		var old_info := {}
 		var old_frames := await _play(k, old_info)

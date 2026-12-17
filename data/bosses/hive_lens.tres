@@ -282,9 +282,16 @@ cooldown_permille = 487
 
 [resource]
 script = ExtResource("3_boss")
+beats = {
+"calm_seconds": 3.0,
+"first_seconds": 3.0,
+"gap_seconds": [0.0, 6.0, 6.0],
+"light": [[], ["lens_flare"], ["lens_flare"]],
+"orders": [[], ["lattice", "gaze"], ["gaze_fast", "lattice"]]
+}
 name_key = &"BOSS_HIVE_LENS"
 desc_key = &"BOSS_HIVE_LENS_DESC"
-hp = 2063
+hp = 1815
 radius_m = 1.3
 move_speed_mps = 2.6
 turn_rate_dps = 0.0
@@ -299,7 +306,7 @@ stagger_seconds = 2.5
 attacks = Array[ExtResource("1_atk")]([SubResource("A_prism_spiral"), SubResource("A_prism_spiral_fast"), SubResource("A_petal_bloom"), SubResource("A_petal_bloom_fast"), SubResource("A_gaze"), SubResource("A_gaze_fast"), SubResource("A_focus_beam"), SubResource("A_focus_beam_3"), SubResource("A_lens_flare"), SubResource("A_dive"), SubResource("A_split")])
 phases = Array[ExtResource("2_ph")]([SubResource("P_0"), SubResource("P_1"), SubResource("P_2")])
 arena_cells = Vector2i(4, 4)
-arena_template = 3
+arena_template = 0
 ranged_full_m = 5.0
 ranged_far_m = 12.0
 ranged_far_permille = 400
@@ -327,14 +334,10 @@ gap_close_distance_m = 5.0
 gap_close_seconds = 2.0
 lattice = {
 "beam_attacks": ["focus_beam", "focus_beam_3"],
-"calm_seconds": 3.0,
 "feed_cap_permille": 450,
 "feed_cut_permille": 150,
 "feed_phase": 1,
 "lattice_cast_seconds": 2.0,
-"lattice_every_seconds": 45.0,
-"lattice_first_seconds": 10.0,
-"lattice_holds": ["gaze", "gaze_fast", "focus_beam", "focus_beam_3", "dive", "prism_spiral", "prism_spiral_fast"],
 "lattice_min_drones": 2,
 "lattice_phase": 1,
 "lattice_seconds": 10.0,

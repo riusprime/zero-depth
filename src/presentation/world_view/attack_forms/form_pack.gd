@@ -31,6 +31,7 @@ var _canvas: Node3D
 
 
 func _init(canvas: Node3D) -> void:
+	hold.batch_projectiles = true
 	_canvas = canvas
 
 

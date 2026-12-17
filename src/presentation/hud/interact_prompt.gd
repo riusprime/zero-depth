@@ -36,6 +36,8 @@ const PLAYSTATION := {
 
 ## True while the last device used was a gamepad (tests set it).
 var pad_active := false
+## Bottom margin for a fixed station caption in the hub. Zero follows the hero.
+var bottom_margin := 0.0
 ## The pad's name (Input.get_joy_name(0)); tests set it.
 var joy_name := ""
 
@@ -200,7 +202,10 @@ func _place(reader: WorldReader) -> void:
 		feet = cam.unproject_position(SimPlane.to_3d(_hero_sim))
 	_row.size = _row.get_combined_minimum_size()
 	size = _row.size
-	position = top_left_for(feet, size, rect.size.y)
+	if bottom_margin > 0.0:
+		position = Vector2((rect.size.x - size.x) * 0.5, rect.size.y - bottom_margin - size.y)
+	else:
+		position = top_left_for(feet, size, rect.size.y)
 
 
 ## The button, drawn in code: a key cap, an Xbox colour disc with its letter, or a PlayStation shape.

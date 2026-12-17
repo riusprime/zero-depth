@@ -2,10 +2,19 @@ class_name AttackFormPool
 extends MultiMeshInstance3D
 ## One MultiMesh pool of an attack form's layer (or a particle kind): a fixed number of instances,
 ## refilled every drawn frame (begin → add → finish) and shown up to the count added. One draw call per pool however
-## many attacks are on screen; a pool never grows, so a crowd of attacks costs no allocation (PRESENTATION §7).
+## many attacks are on screen; a pool never grows, with one upload for a busy layer (PRESENTATION §7).
+
+static var _writer: Object
+static var _checked := false
 
 var capacity := 0
 var used := 0
+## Choose once per frame from the last occupancy. Small or unchanged pools avoid full uploads.
+var bulk_min := 64
+var queued := false
+var _written := 0
+var _bulk := false
+var _dirty := false
 ## What was added this frame, kept on the CPU side too (the headless renderer keeps no instance buffer to read back).
 var _xfs: Array[Transform3D] = []
 var _colors := PackedColorArray()
@@ -21,6 +30,7 @@ func _init(p_name: StringName, p_mesh: Mesh, material: Material, p_capacity: int
 	mm.instance_count = capacity
 	mm.visible_instance_count = 0
 	multimesh = mm
+	visible = false
 	_xfs.resize(capacity)
 	_colors.resize(capacity)
 	material_override = material
@@ -31,6 +41,14 @@ func _init(p_name: StringName, p_mesh: Mesh, material: Material, p_capacity: int
 
 
 func begin() -> void:
+	if used >= bulk_min and not _checked:
+		_checked = true
+		if ClassDB.class_exists(EnemyBatch.NATIVE_CLASS):
+			var writer: Object = ClassDB.instantiate(EnemyBatch.NATIVE_CLASS)
+			if writer.has_method(&"form_buffer"):
+				_writer = writer
+	_bulk = used >= bulk_min and _writer != null
+	_dirty = false
 	used = 0
 
 
@@ -38,16 +56,35 @@ func begin() -> void:
 func add(xf: Transform3D, c: Color) -> bool:
 	if used >= capacity:
 		return false
-	multimesh.set_instance_transform(used, xf)
-	multimesh.set_instance_color(used, c)
-	_xfs[used] = xf
-	_colors[used] = c
+	if used >= _written or _xfs[used] != xf:
+		if _bulk:
+			_dirty = true
+		else:
+			multimesh.set_instance_transform(used, xf)
+		_xfs[used] = xf
+	if used >= _written or _colors[used] != c:
+		if _bulk:
+			_dirty = true
+		else:
+			multimesh.set_instance_color(used, c)
+		_colors[used] = c
 	used += 1
 	return true
 
 
 ## Each write is a RenderingServer call, so a pool that shows the same as last frame writes nothing.
 func finish() -> void:
+	if _dirty:
+		var buffer: PackedFloat32Array = _writer.call(&"form_buffer", _xfs, _colors, used)
+		if buffer.size() == capacity * 16:
+			multimesh.buffer = buffer
+		else:
+			for i in used:
+				multimesh.set_instance_transform(i, _xfs[i])
+				multimesh.set_instance_color(i, _colors[i])
+		_written = used  # A full upload replaces the hidden tail too.
+	else:
+		_written = maxi(_written, used)
 	if multimesh.visible_instance_count != used:
 		multimesh.visible_instance_count = used
 	if visible != (used > 0):

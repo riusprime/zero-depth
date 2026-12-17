@@ -88,6 +88,9 @@ const MAX_LEGS := 256
 ## A path's enemies are searched this many legs at a time (_near_span(): the long curve never scans the
 ## room per leg).
 const SPAN_LEGS := 8
+## Extra lateral reach against actors only. Wall sweeps, the drawn beam,
+## lane spacing and the endpoints of the lance keep the card's radius.
+const AIM_MARGIN_M := 0.12
 ## Homing's straight tail runs on to the first wall, at most this long (m) so it always ends.
 const TAIL_MAX_M := 40.0
 const ECHO_TICKS_MAX := 8
@@ -220,6 +223,16 @@ static func ray(
 	return _sweep(w, from, dir, length, r, most, seen, PackedInt32Array(), true)
 
 
+## Sweep a strip wider on the sides only. Offset the target towards the
+## centreline by at most the margin so a head-on hit, even at a wall or
+## the very end of a shot, keeps its original contact distance.
+static func _actor_contact(
+	from: Vector2, to: Vector2, side: Vector2, r: float, pos: Vector2, radius: float
+) -> float:
+	var offset := clampf((pos - from).dot(side), -AIM_MARGIN_M, AIM_MARGIN_M)
+	return Collide.sweep_vs_circle(from, to, r, pos - side * offset, radius)
+
+
 ## ray(), over the actors in `scan` (unless `all`, every actor).
 static func _sweep(
 	w: World,
@@ -244,11 +257,12 @@ static func _sweep(
 	var ids := PackedInt32Array()
 	var a := w.actors
 	var last := a.size() if all else scan.size()
+	var side := dir.orthogonal()
 	for j in range(1 if all else 0, last):  # every actor (phase 4 runs before the tick's grid)
 		var i := j if all else scan[j]
 		if a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1 or seen.has(i):
 			continue
-		var s := Collide.sweep_vs_circle(from, to, r, a.pos(i), a.radius[i])
+		var s := _actor_contact(from, to, side, r, a.pos(i), a.radius[i])
 		if s < 0.0 or s >= wall:
 			continue
 		var at := ts.size()  # nearest first; a tie keeps the lower index
@@ -414,7 +428,7 @@ static func _near_span(
 		if a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1:
 			continue
 		var p := a.pos(i)
-		var pad := r + a.radius[i]
+		var pad := r + AIM_MARGIN_M + a.radius[i]
 		if p.x >= lo.x - pad and p.x <= hi.x + pad and p.y >= lo.y - pad and p.y <= hi.y + pad:
 			out.append(i)
 	return out
@@ -637,6 +651,7 @@ static func _echo_strikes(w: World, spec: AttackSpec) -> void:
 		var due: int = s.lz_echo_due[k]
 		var from: Vector2 = s.lz_echo_from[k]
 		var to: Vector2 = s.lz_echo_to[k]
+		var side := (to - from).orthogonal() / maxf(Kin.length(to - from), 0.000001)
 		var c := AttackContext.make(
 			from, 0, s.lz_echo_dmg[k], root, SimEvent.TAG_AREA, spec.effect_id
 		)
@@ -647,7 +662,7 @@ static func _echo_strikes(w: World, spec: AttackSpec) -> void:
 		for i in range(1, a.size()):
 			if a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1 or seen.has(due * 100000 + i):
 				continue
-			var t := Collide.sweep_vs_circle(from, to, s.lz_echo_r[k], a.pos(i), a.radius[i])
+			var t := _actor_contact(from, to, side, s.lz_echo_r[k], a.pos(i), a.radius[i])
 			if t < 0.0:
 				continue
 			seen[due * 100000 + i] = true

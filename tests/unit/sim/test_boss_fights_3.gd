@@ -49,7 +49,8 @@ func _step_at(w: World, at: Vector2) -> bool:
 func test_the_siege_engines_phase_script() -> void:
 	var w := BossLab.world()
 	var t := w.boss_tables[BossLab.table_index(w, &"siege_engine")]
-	assert_eq(t.hp, 2250, "1800 x 1.25")
+	var authored: BossDefinition = SharedContent.repo().get_def(&"bosses", t.id)
+	assert_eq(t.hp, authored.hp, "compiled health matches the boss definition")
 	assert_eq(_ids(t, 0), [&"turret_cross", &"mortar_grid", &"barrage", &"rail"])
 	assert_eq(_ids(t, 1), [&"turret_cross_fast", &"mortar_grid", &"barrage", &"rail"])
 	# v0.8.0 BS2 (owner O5, S5): the ricochet replaces the reversal (Turret Cross Reversing trimmed); phase 3 opens
@@ -94,7 +95,8 @@ func test_the_siege_engines_phase_script() -> void:
 func test_the_foundrys_phase_script() -> void:
 	var w := BossLab.world()
 	var t := w.boss_tables[BossLab.table_index(w, &"foundry")]
-	assert_eq(t.hp, 2375, "1900 x 1.25")
+	var authored: BossDefinition = SharedContent.repo().get_def(&"bosses", t.id)
+	assert_eq(t.hp, authored.hp, "compiled health matches the boss definition")
 	assert_eq(
 		_ids(t, 0),
 		[&"slag_fountain", &"furnace_waves", &"molten_flood", &"vent_blast", &"bomb_launch"]

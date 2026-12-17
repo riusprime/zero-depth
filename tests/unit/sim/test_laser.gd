@@ -410,3 +410,24 @@ func test_every_enemy_in_a_line_is_fed_three_hits_of_status_whatever_the_falloff
 	var want := mini(3 * per_hit, ElementLevels.poison_cap(w))
 	for i in range(1, 7):
 		assert_eq(w.actors.poison_stacks[i], want, "enemy %d: 3 hits' worth" % i)
+
+
+func test_laser_has_12_cm_of_aim_margin_on_both_sides_only() -> void:
+	var probe := _world()
+	var er := probe.actors.radius[1]
+	var radius := Modifiers.bolt(probe).radius_m
+	assert_almost_eq(radius, 0.18, 0.001)
+	for side in [-1.0, 1.0]:
+		var w := W.world(
+			&"gun",
+			[&"gun_laser", &"gun_echo"] if side > 0 else [&"gun_laser"],
+			[
+				[Vector2(3.0, side * (er + 0.295)), HP],
+				[Vector2(5.0, side * (er + 0.305)), HP],
+				[Vector2(9.0 + probe.player.radius_m + er + radius + 0.04, 0), HP]
+			]
+		)
+		W.run(w, 30, 0, W.S)
+		assert_eq(_dealt(w, 1)[0], 2 if side > 0 else 1, "an edge at 29.5 cm is hit")
+		assert_eq(_dealt(w, 2)[0], 0, "an edge at 30.5 cm is missed")
+		assert_eq(_dealt(w, 3)[0], 0, "the margin does not extend the tip")

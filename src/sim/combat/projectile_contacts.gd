@@ -53,15 +53,24 @@ static func apply(
 			# Items: Frost Core and Static Chain react to the player's landed bolts.
 			ItemProcs.on_bolt_hit(w, best_actor, i, got, a + v * best_t)
 			BladeForms.hit_push_bolt(w, best_actor, i, got, a, crit_now)
-			if pp != null:
-				pp.end(&"proj.procs")
 			LanceMods.on_hit(w, i, best_actor)  # Split spits its shards
 			GlaiveMods.on_hit(w, i, best_actor)  # Split sheds its small discs
 			SeekerMods.on_hit(w, i, best_actor)  # Pierce notes it, Ring, Split
 			WispMods.on_hit(w, i, best_actor, a + v * best_t)  # A wisp's shot rings
-			if Heat.pierce(w, i, best_actor, a):  # Heat: a Hot bolt goes on through one enemy.
+			# The forms' on-hit work is a proc too, so the profile counts it under proj.procs
+			if pp != null:
+				pp.end(&"proj.procs")
+				pp.begin(&"proj.pierce")
+			var hot := Heat.pierce(w, i, best_actor, a)
+			var through := not hot and ProjectileMoves.pierce(w, i, best_actor, a)
+			if pp != null:
+				pp.end(&"proj.pierce")
+			if hot:
 				return false
-			if ProjectileMoves.pierce(w, i, best_actor, a):  # Edge Rounds, Boomerang
+			if through:  # Edge Rounds, Boomerang
+				if projectiles.life[i] <= 0:  # A finisher wave whose flight that body used up
+					range_end(w, i, Vector2(projectiles.pos_x[i], projectiles.pos_y[i]))
+					return true
 				return false
 		elif (
 			best_wall >= 0

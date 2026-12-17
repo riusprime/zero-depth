@@ -22,7 +22,7 @@ func test_a_counted_multimesh_is_a_pool_and_a_whole_one_is_not() -> void:
 	assert_false(
 		EmptyDrawCull.is_pool(decor), "the kit's decoration: all its instances, never watched"
 	)
-	assert_false(EmptyDrawCull.is_pool(Node3D.new()))
+	assert_false(EmptyDrawCull.is_pool(autofree(Node3D.new())))
 	pool.free()
 	decor.free()
 
@@ -54,7 +54,7 @@ func test_it_watches_the_pools_under_its_parent_added_before_and_after_it() -> v
 	root.add_child(decor)
 	var elsewhere := _pool(4, 0)
 	add_child_autofree(elsewhere)
-	await wait_frames(2)
+	await wait_process_frames(2)
 	var watched := cull.pools()
 	assert_true(watched.has(early), "added before the cull: found by its first scan")
 	assert_true(watched.has(late), "added after: heard as it joins")
@@ -71,15 +71,15 @@ func test_it_never_changes_a_nodes_visible() -> void:
 	hidden.visible = false
 	root.add_child(empty)
 	root.add_child(hidden)
-	await wait_frames(3)
+	await wait_process_frames(3)
 	assert_true(
 		empty.visible, "an empty pool leaves the renderer, its node stays shown for the views"
 	)
 	assert_false(hidden.visible, "a node the view hid stays hidden")
 	empty.multimesh.visible_instance_count = 2
-	await wait_frames(2)
+	await wait_process_frames(2)
 	assert_true(empty.visible)
 
 
 func test_it_runs_after_the_views() -> void:
-	assert_eq(EmptyDrawCull.new().process_priority, EmptyDrawCull.PROCESS_LAST)
+	assert_eq(autofree(EmptyDrawCull.new()).process_priority, EmptyDrawCull.PROCESS_LAST)

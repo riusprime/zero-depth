@@ -200,10 +200,8 @@ func sync(reader: WorldReader) -> void:
 	_tick = reader.tick()
 	_incoming.clear()
 	var alive := {}
-	for i in range(reader.actor_count() if reader.any_boss() else 0):
+	for i in reader.boss_indices():
 		var kind := reader.actor_kind(i)
-		if not WorldReader.is_boss_kind(kind):
-			continue
 		var aid := reader.actor_id(i)
 		alive[aid] = true
 		var tg := reader.telegraph(i)

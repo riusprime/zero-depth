@@ -366,7 +366,6 @@ func test_the_split_sniper_wears_its_own_colours_on_the_same_model() -> void:
 	assert_true(a.has_model)
 	var c := EnemyPalettes.color(WorldReader.KIND_SPLIT_SNIPER, &"body")
 	assert_eq(a.body_materials[1].albedo_color, c, "its plates in its biome's colour")
-	assert_false(VatCrowd.supports(WorldReader.KIND_SPLIT_SNIPER), "drawn as its own nodes")
 
 
 func test_the_vat_bake_matches_the_live_pose() -> void:
@@ -374,7 +373,6 @@ func test_the_vat_bake_matches_the_live_pose() -> void:
 	assert_true(SoloVat.is_solo(KIND))
 	assert_false(HordeAvatar.is_horde_kind(KIND), "no horde body left")
 	assert_true(EnemyBatch.KINDS.has(KIND), "batched (no node in the tree)")
-	assert_false(EnemyBatch.KINDS.has(WorldReader.KIND_SPLIT_SNIPER), "its variant keeps its nodes")
 	for calm: bool in [false, true]:
 		ViewPrefs.reduced_motion = calm
 		var pose := VatBake.pose_for(KIND)

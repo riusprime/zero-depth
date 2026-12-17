@@ -158,6 +158,7 @@ func test_the_ward_breaking_charge_runs_on_its_clock_while_the_ward_stands() -> 
 	t.punish_ticks = 0
 	t.gap_ticks = 0
 	t.twin_bolt = -1
+	t.beats = null  # Its own clock (a pair on the rhythm charges as a beat: test_boss_beats)
 	var wt := t.wardens
 	w.actors.set_pos(_i(w, s[2]), Vector2(0, 9))  # Off his lanes: the ward holds
 	TwinsLab.raise_ward(w, s[1])

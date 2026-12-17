@@ -12,7 +12,7 @@ extends RefCounted
 ##   Split child's own enemy; on_hit() (World._projectile_hits) records Pierce's hit, sheds Split's two children and
 ##   makes Ring's ring.
 ## - Each tick (advance()): the darts to open (Echo's volley, Split's children), the rings, the rows of darts that are
-##   gone, and the bound: at most live_max live darts a hero (cull(): the oldest end first).
+##   gone, and the bound: at most live_max live darts a hero (cull(): new Split children yield first).
 ## - Rows (World.mx sk_*), at most ROWS_MAX; hashed only while any is set (older digests unchanged).
 ## - Numbers: data/wand/attack_slots.tres, the seekers row's `params` (SlotTable.params); DEFAULTS are the same values,
 ##   read by a world without the table (a lab) and checked against the data by the content test.
@@ -84,7 +84,8 @@ const DEFAULTS := {
 	"mine_hold_ticks": 36,
 	"orbit_mm": 2500,
 	"orbit_ticks": 60,
-	"live_max": 24,
+	"split_live_max": 32,
+	"live_max": 48,
 }
 
 
@@ -237,10 +238,9 @@ static func add_echo(w: World, at: Vector2, ang: int, milli: int, r: float, boun
 # --- Rows -----------------------------------------------------------------------------------------------------------
 ## The row of dart projectile `pid` (a K_BALL), or -1.
 static func row_of(s: ModifierState, pid: int) -> int:
-	for k in s.sk_kind.size():
-		if s.sk_kind[k] & KIND_MASK == K_BALL and s.sk_pid[k] == pid:
-			return k
-	return -1
+	# Only K_BALL has a projectile id. Queued launches and rings store zero.
+	# PackedInt32Array.find scans in native code, twice per dart during steering.
+	return s.sk_pid.find(pid) if pid > 0 else -1
 
 
 static func _add(
@@ -375,14 +375,26 @@ static func pick(w: World, pi: int) -> int:
 	var at := Vector2(p.pos_x[pi], p.pos_y[pi])
 	var skip: int = s.sk_aux[k] - 1 if child else -1
 	var rank: int = s.sk_aux2[k] if child else 0
+	var g := Seekers.SEEK_M + 1.0
+	var nearby := w.actors_near(Rect2(at.x - g, at.y - g, g * 2.0, g * 2.0))
+	if nearby.is_empty():
+		return Seekers.STRAIGHT
+	if w.native_dart_search and w.native != null and w.native.has_method(&"seek_dart"):
+		var result: int = w.native.seek_dart(w.actors, nearby, at, Seekers.SEEK_M, skip, hit, rank)
+		if result != -1:
+			return result
+	return pick_reference(w.actors, nearby, at, skip, hit, rank)
+
+
+## Original selector for older native builds and comparison tests.
+static func pick_reference(
+	a: ActorStore, nearby: PackedInt32Array, at: Vector2, skip: int, hit: Dictionary, rank: int
+) -> int:
 	var keys := PackedFloat32Array()
 	var ds := PackedFloat64Array()
 	var ids := PackedInt32Array()
-	# World.enemies_near(at, SEEK_M) and the dart's own filter in one pass (the same grid query, order and distances)
-	var a := w.actors
 	var n := a.size()
-	var g := Seekers.SEEK_M + 1.0
-	for i in w.actors_near(Rect2(at.x - g, at.y - g, g * 2.0, g * 2.0)):
+	for i in nearby:
 		if i >= n or a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1:
 			continue
 		var v := Vector2(a.pos_x[i], a.pos_y[i]) - at
@@ -593,20 +605,52 @@ static func _live(w: World) -> PackedInt32Array:
 	return out
 
 
-## At most live_max darts a hero while the cards are on: the oldest end first.
+## Give main volleys room to launch without cutting short darts already on screen.
+## At the soft limit only new Split children yield. At the hard limit remove older
+## children before resorting to the oldest main dart. Keep removal order stable.
 static func cull(w: World) -> void:
+	var s := w.mx
+	if s.sk_kind.is_empty() or not PlayerBuild.has_gun(w):
+		return
 	var cap := param(w, "live_max")
-	if w.mx.sk_kind.is_empty() or w.projectiles.size() <= cap or not PlayerBuild.has_gun(w):
+	var limit := mini(cap, param(w, "split_live_max"))
+	var p := w.projectiles
+	if p.size() <= limit:
 		return
 	var live := _live(w)
-	var over := live.size() - cap
-	if over <= 0:
+	if live.size() <= limit:
 		return
-	var p := w.projectiles
 	var gone := PackedInt32Array()
-	for q in over:
-		var pi := live[q]
-		gone.append(pi)
+	if limit < cap:
+		# Last spawned first, so a partially admitted fan keeps its lowest ranks.
+		for q in range(live.size() - 1, -1, -1):
+			var k := row_of(s, p.ids[live[q]])
+			if k < 0 or s.sk_born[k] != w.tick:
+				continue
+			if s.sk_kind[k] & F_CHILD:
+				gone.append(live[q])
+				if live.size() - gone.size() <= limit:
+					break
+	var more := live.size() - gone.size() - cap
+	if more > 0 and limit < cap:
+		for pi in live:
+			var k := row_of(s, p.ids[pi])
+			if k >= 0 and s.sk_kind[k] & F_CHILD and not gone.has(pi):
+				gone.append(pi)
+				more -= 1
+				if more == 0:
+					break
+	if more > 0:
+		for pi in live:
+			if not gone.has(pi):
+				gone.append(pi)
+				more -= 1
+				if more == 0:
+					break
+	if gone.is_empty():
+		return
+	gone.sort()
+	for pi in gone:
 		Attacks.on_projectile_end(w, pi, Vector2(p.pos_x[pi], p.pos_y[pi]))
 	p.remove_sorted(gone)
 

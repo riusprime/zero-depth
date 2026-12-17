@@ -18,7 +18,9 @@ const CULL_GROW := 1.2
 
 ## The merged meshes and skins already built, by avatar script and kind (see _meshes_for).
 static var _cache: Dictionary = {}
-## false: nothing is merged (the pre-PF5 rigs); tools flip it to compare.
+## The general skeleton path stays opt-in. The three textured elites each use
+## a single shared plate material, so all of their joints fit in one surface.
+static var elite_models := true
 static var enabled := false  # Off by default: slower on the owner's PC (evidence/PF.md)
 ## Kinds (WorldReader.KIND_*) whose rig is left as built (a rig that could not be merged without a visible change).
 static var skip_kinds: Dictionary = {}
@@ -44,14 +46,18 @@ static func merge_actor(root: Node3D, kind: int) -> void:
 	if root.has_meta(&"boss") or not root.has_meta(&"enemy_avatar"):
 		return
 	var avatar := root.get_meta(&"enemy_avatar") as AvatarBase
-	if avatar != null and not merge(avatar, kind).is_empty():
+	if avatar != null and avatar.merged_rig == null and not merge(avatar, kind).is_empty():
 		root.set_meta(&"mats", avatar.body_materials.duplicate())
 
 
 ## Merges `avatar`'s rig. Returns {} when nothing was merged, else {pieces, bones, surfaces, instances}.
 static func merge(avatar: AvatarBase, kind: int) -> Dictionary:
-	if not enabled or skip_kinds.has(kind):
+	var elite := elite_models and avatar is EliteAvatar and (avatar as EliteAvatar).has_model()
+	if (not enabled and not elite) or skip_kinds.has(kind) or avatar.merged_rig != null:
 		return {}
+	# Bake the proxy from the standing originals before hiding their meshes.
+	if elite and ViewPrefs.enemy_shadows == "proxy":
+		EnemyShadows.proxy_mesh(kind, avatar)
 	var spec := avatar.rig_spec()
 	var keep := {}
 	for k in spec["keep"]:
@@ -127,6 +133,11 @@ static func merge(avatar: AvatarBase, kind: int) -> Dictionary:
 		mi.skin = skin
 		mi.skeleton = NodePath("..")
 		mi.custom_aabb = mesh.get_aabb().grow(CULL_GROW)
+		if elite:  # The rest pose starts below ground during the rise.
+			var rise := Vector3.UP * (avatar as EliteAvatar).height * 0.6
+			mi.custom_aabb = mi.custom_aabb.merge(
+				AABB(mi.custom_aabb.position + rise, mi.custom_aabb.size)
+			)
 		surfaces += mats.size()
 		var first: MeshInstance3D = firsts[gkey]
 		for pname in [EnemyLooks.HIT, EnemyLooks.GLOW]:

@@ -332,7 +332,6 @@ func test_the_dim_needle_wears_its_own_colours_on_the_same_model() -> void:
 	assert_true(a.has_model)
 	var c := EnemyPalettes.color(WorldReader.KIND_DIM_NEEDLE, &"body")
 	assert_eq(a.body_materials[1].albedo_color, c, "its plates in its biome's colour")
-	assert_false(VatCrowd.supports(WorldReader.KIND_DIM_NEEDLE), "drawn as its own nodes")
 
 
 func test_the_vat_bake_matches_the_live_pose() -> void:

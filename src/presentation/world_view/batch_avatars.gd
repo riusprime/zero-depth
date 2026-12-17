@@ -319,10 +319,62 @@ func show_hit(avatar: AvatarBase, v: Vector4) -> void:
 	_rows.set_hit(k, v)
 
 
+## Resolve an existing batch against the current frame's actor columns once.
+## Only ordinary pose inputs are prepared. Negative rows need the full script
+## path (new IDs, attachments, windups, latched strikes and special poses).
+func prepare_rows(
+	batch: EnemyBatch, actors: Array, tick: int, leans: Dictionary
+) -> PackedInt32Array:
+	var slots := [
+		batch._slot_of,
+		leans,
+		_cls,
+		batch._dazed_y,
+		batch._x0,
+		batch._z0,
+		batch._x1,
+		batch._z1,
+		batch._bar_on,
+		batch._dazed_on,
+	]
+	var pose := [_pending, _in_heal, _in_state, _in_windup, _in_more, _in_x, _in_y, _fmode]
+	var result: Array = batch._crowd.call(
+		&"sync_rows",
+		actors,
+		slots,
+		pose,
+		WorldReader.STATE_WINDUP,
+		WorldReader.STATE_SPAWN,
+		WorldReader.STATE_RECOVER
+	)
+	if result.is_empty():
+		return PackedInt32Array()
+	batch._x0 = result[1]
+	batch._z0 = result[2]
+	batch._x1 = result[3]
+	batch._z1 = result[4]
+	batch._bar_on = result[5]
+	batch._dazed_on = result[6]
+	_pending = result[7]
+	_in_heal = result[8]
+	_in_state = result[9]
+	_in_windup = result[10]
+	_in_more = result[11]
+	_in_x = result[12]
+	_in_y = result[13]
+	_tick = tick
+	_any_pending = true
+	batch.synced_frame = Engine.get_process_frames()
+	batch._bo_fresh = false
+	return result[0]
+
+
 ## EnemyBatch.update: slot `k`'s sync from actor row `i` (the avatar's sync(), its inputs kept for flush).
-func note_sync(k: int, reader: WorldReader, i: int) -> void:
+func note_sync(
+	k: int, reader: WorldReader, i: int, at: Vector2, hp: int, max_hp: int, tick: int
+) -> void:
 	var state := reader.actor_state(i)
-	_tick = reader.tick()
+	_tick = tick
 	_in_state[k] = state
 	var c := _cls[k]
 	if c == STONE_THROWER_CLASS:  # (its sync reads no windup: its own ticks into the state, its facing, the ticks)
@@ -337,7 +389,7 @@ func note_sync(k: int, reader: WorldReader, i: int) -> void:
 		_in_more[o + 5] = ticks.z
 	elif c == ROCK_LURKER_CLASS:  # (its sync reads the windup in any state, and its disguise)
 		var o := k * MORE
-		_in_windup[k] = float(reader.telegraph(i).get("progress", 0)) / 1000.0
+		_in_windup[k] = float(reader.telegraph_cue(i).get("progress", 0)) / 1000.0
 		_in_more[o] = 1.0 if RockLurkerAvatar.disguised(reader, i) else 0.0
 		_in_more[o + 1] = 1.0 if reader.lurker_rumbling(i) else 0.0
 	elif c == WARDEN_CLASS:
@@ -349,34 +401,33 @@ func note_sync(k: int, reader: WorldReader, i: int) -> void:
 		_in_more[o + 2] = v[3]
 	else:
 		_in_windup[k] = (
-			float(reader.telegraph(i).get("progress", 0)) / 1000.0
+			float(reader.telegraph_cue(i).get("progress", 0)) / 1000.0
 			if state == WorldReader.STATE_WINDUP
 			else 0.0
 		)
 		if c == NEEDLE_CLASS or c == SNIPER_CLASS or c == BOMB_DRONE_CLASS:  # (its HP: a hit's flinch)
-			_in_more[k * MORE] = reader.actor_hp(i)
+			_in_more[k * MORE] = hp
 		elif c == SCRAP_HOUND_CLASS:  # (and whether a hit stopped it: the yelp)
 			BatchScrapHound.note(reader, i, _in_more, k * MORE)
 		elif c == KILN_BEETLE_CLASS:  # (its HP and full HP: a hit's scrabble, the heat)
-			_in_more[k * MORE] = reader.actor_hp(i)
-			_in_more[k * MORE + 1] = reader.actor_max_hp(i)
+			_in_more[k * MORE] = hp
+			_in_more[k * MORE + 1] = max_hp
 		elif c == CINDER_PRIEST_CLASS:  # (its vent's pulse, eruption and place, and its facing)
 			BatchCinderPriest.note(reader, i, _in_more, k * MORE)
 		elif c == FROST_SPITTER_CLASS:  # (its HP: a hit's flinch)
-			_in_more[k * MORE] = reader.actor_hp(i)
+			_in_more[k * MORE] = hp
 		elif c == GLACIER_TURTLE_CLASS:  # (its HP and its shield's: a hit's flinch, the brace, the break)
-			_in_more[k * MORE] = reader.actor_hp(i)
+			_in_more[k * MORE] = hp
 			_in_more[k * MORE + 1] = reader.shell_hp(i)
 		elif c == WIRE_WEAVER_CLASS:  # (its HP: a hit's flinch)
-			_in_more[k * MORE] = reader.actor_hp(i)
+			_in_more[k * MORE] = hp
 		elif c == GRAVITY_NODE_CLASS:  # (its HP: a hit's wobble; its draw on the hero)
 			BatchGravityNode.note(reader, i, _in_more, k * MORE)
 		elif c == STAR_WARPER_CLASS:  # (its HP and its stun: a hit's sag, the reel)
 			BatchStarWarper.note(reader, i, _in_more, k * MORE)
 	if c >= CHARGER_CLASS:
-		var p := reader.actor_pos(i)
-		_in_x[k] = p.x
-		_in_y[k] = p.y
+		_in_x[k] = at.x
+		_in_y[k] = at.y
 	else:
 		_in_heal[k] = 1 if c == 5 and reader.actor_heal_target(i) >= 0 else 0
 	_pending[k] = 1

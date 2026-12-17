@@ -94,12 +94,17 @@ float normal_edge(vec2 uv, vec2 o) {
 ## The Compatibility renderer has no normal buffer: silhouettes from depth only.
 const DEPTH_ONLY_FN := "float normal_edge(vec2 uv, vec2 o) { return 0.0; }"
 
-var style := Style.INK
-var _mat := ShaderMaterial.new()
+var style := Style.OFF
+var _mat: ShaderMaterial
 
 
 func _init() -> void:
 	name = "InkPass"
+	visible = false
+
+
+func _build_pass() -> void:
+	_mat = ShaderMaterial.new()
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2, 2)
 	quad.flip_faces = true
@@ -115,14 +120,17 @@ func _init() -> void:
 	_mat.shader = shader
 	_mat.render_priority = 100
 	material_override = _mat
-	set_style(style)
 
 
 func set_style(s: int) -> void:
 	style = s
 	visible = s != Style.OFF
+	if not visible:
+		return
+	if _mat == null:
+		_build_pass()
 	_mat.set_shader_parameter("style", s)
 
 
 static func style_from_setting(value: String) -> int:
-	return STYLE_NAMES.get(value, Style.INK)
+	return STYLE_NAMES.get(value, Style.OFF)

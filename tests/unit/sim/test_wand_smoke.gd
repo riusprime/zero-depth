@@ -79,17 +79,25 @@ func test_the_cards_are_the_live_wand_cards() -> void:
 
 
 func test_every_card_in_every_slot_on_both_weapons_runs_and_replays() -> void:
+	var cases := 0
 	var runs := 0
 	var bad := []
 	for weapon: StringName in [&"blade", &"gun"]:
+		# Different filler cards can produce the same order. Check all slots on its first run.
+		var tested := {}
 		for card: StringName in _cards:
 			for at in POSITIONS:
 				var order := _wand(card, at)
-				var w := WandLab.fight(weapon, order)
-				var label := "%s, %s in slot %d" % [weapon, card, at]
-				if w.mod_slots.size() <= at or w.mod_slots[at] != WandLab.code(w, card):
-					bad.append("%s: not in its slot" % label)
+				cases += 1
+				if tested.has(order):
 					continue
+				tested[order] = true
+				var w := WandLab.fight(weapon, order)
+				var label := "%s, %s" % [weapon, order]
+				for slot in POSITIONS:
+					var expected := WandLab.code(w, order[slot])
+					if w.mod_slots.size() <= slot or w.mod_slots[slot] != expected:
+						bad.append("%s: wrong card in slot %d" % [label, slot])
 				var a := _run(w)
 				var b := _run(WandLab.fight(weapon, order))
 				runs += 1
@@ -103,8 +111,7 @@ func test_every_card_in_every_slot_on_both_weapons_runs_and_replays() -> void:
 					bad.append("%s: remnants %d" % [label, a["max_remnants"]])
 				if [b["digest"], b["hash"]] != [a["digest"], a["hash"]]:
 					bad.append("%s: the replay differs" % label)
-	gut.p(
-		"wand smoke: %d runs (%d cards × %d slots × 2 weapons)" % [runs, _cards.size(), POSITIONS]
-	)
+	gut.p("wand smoke: %d card-slot cases, %d distinct fights plus replays" % [cases, runs])
 	assert_eq(bad, [], "every card in every slot")
-	assert_eq(runs, _cards.size() * POSITIONS * 2)
+	assert_eq(cases, _cards.size() * POSITIONS * 2)
+	assert_gte(runs, _cards.size() * 2, "each weapon sees every card")

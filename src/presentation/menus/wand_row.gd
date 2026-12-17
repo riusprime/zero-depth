@@ -569,9 +569,8 @@ func _refresh(before: Array = []) -> void:
 				_levels[k].text = tr("UI_WAND_LEVEL_OF") % [int(c["level"]), cap]
 			else:
 				_levels[k].text = tr("UI_WAND_LEVEL") % int(c["level"]) if levels else ""
-			var slot := int(c.get("slot", WorldReader.SLOT_NONE))  # The slot tag
-			if slot != WorldReader.SLOT_NONE:
-				var tag := tr(WorldReader.SLOT_TAG_KEYS[slot])
+			var tag := CardRoles.word(self, CardRoles.of_info(c))  # The card's role
+			if tag != "":
 				_levels[k].text = (
 					tag if _levels[k].text == "" else "%s · %s" % [_levels[k].text, tag]
 				)

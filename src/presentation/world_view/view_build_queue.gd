@@ -10,10 +10,19 @@ extends RefCounted
 ## - step(budget_ms): runs main-thread jobs until the budget is spent (a job is never cut: one longer than the budget
 ##   runs alone in its frame), or starts / waits on a worker job; true when the queue is done. CoverLoads calls it
 ##   once a frame behind the cover.
+## - add_next_paced(): a job whose cost lands on the frame after it (an effect's first draw compiles its pipelines):
+##   after a frame under PACED_SLOW_MS up to a batch of them start (the batch doubling after each quick frame, up to
+##   PACED_MAX); after a slower frame none starts and the batch halves (PACED_HOLD_MAX slow frames in a row at most),
+##   so those draws are spread over the frames and the cover keeps moving.
 ## - run_all(): every job now, in order, on the calling thread (a worker job too): the one-call build the tools, the
 ##   tests and WorldViewRoot.setup() use. The jobs and their order are the same either way, so a view built in slices
 ##   is the view built in one call.
 ## Any view builder can join the queue (StageView's parts, a wall-mesh builder): it only adds jobs.
+
+## add_next_paced()'s pacing: a frame over PACED_SLOW_MS starts none; a batch is PACED_MAX at most.
+const PACED_SLOW_MS := 25.0
+const PACED_MAX := 2
+const PACED_HOLD_MAX := 30
 
 ## The load probe's frame breakdown: the frame the last step() ran on, how long it took and which jobs
 ## ran in it (a tool reads them; nothing in the game does). kept only while `probe` is on (the load probe
@@ -38,6 +47,10 @@ var _insert_at := -1
 var _task := -1
 var _task_from := 0
 var _task_name := ""
+var _paced_batch := 1
+var _paced_left := 0
+var _paced_held := 0
+var _last_step_us := 0
 
 
 func add(job_name: String, job: Callable) -> void:
@@ -57,6 +70,10 @@ func add_next_worker(job_name: String, job: Callable) -> void:
 	_insert(job_name, job, true)
 
 
+func add_next_paced(job_name: String, job: Callable) -> void:
+	_insert(job_name, job, false, true)
+
+
 func done() -> bool:
 	return _next >= _jobs.size() and _task < 0
 
@@ -71,6 +88,7 @@ func step(budget_ms: float) -> bool:
 	var from := Time.get_ticks_usec()
 	if probe:
 		probe_jobs = PackedStringArray()
+	_pace(from)
 	var out := _step(budget_ms, from)
 	var took := (Time.get_ticks_usec() - from) / 1000.0
 	longest_step_ms = maxf(longest_step_ms, took)
@@ -96,6 +114,10 @@ func _step(budget_ms: float, from: int) -> bool:
 		if _next >= _jobs.size():
 			break
 		var j := _jobs[_next]
+		if j.get("paced", false):
+			if _paced_left <= 0:
+				return false  # the next frame
+			_paced_left -= 1
 		if j["worker"]:
 			_task_from = Time.get_ticks_usec()
 			_task_name = j["name"]
@@ -108,6 +130,20 @@ func _step(budget_ms: float, from: int) -> bool:
 	if done():
 		_release()
 	return done()
+
+
+## How many paced jobs this step may start, from the time since the last step (the last frame, its draw included).
+func _pace(now_us: int) -> void:
+	var frame_ms := (now_us - _last_step_us) / 1000.0 if _last_step_us > 0 else 0.0
+	_last_step_us = now_us
+	if frame_ms > PACED_SLOW_MS and _paced_held < PACED_HOLD_MAX:
+		_paced_held += 1
+		_paced_batch = maxi(1, int(_paced_batch / 2.0))
+		_paced_left = 0
+		return
+	_paced_held = 0
+	_paced_left = _paced_batch
+	_paced_batch = mini(PACED_MAX, _paced_batch * 2)
 
 
 ## Every job left, now and on this thread.
@@ -141,11 +177,12 @@ func _push(j: Dictionary) -> void:
 	_jobs.append(j)
 
 
-func _insert(job_name: String, job: Callable, worker: bool) -> void:
+func _insert(job_name: String, job: Callable, worker: bool, paced: bool = false) -> void:
+	var j := {"name": job_name, "job": job, "worker": worker, "paced": paced}
 	if _insert_at < 0:  # not inside a job: at the end
-		_push({"name": job_name, "job": job, "worker": worker})
+		_push(j)
 		return
-	_jobs.insert(_insert_at, {"name": job_name, "job": job, "worker": worker})
+	_jobs.insert(_insert_at, j)
 	_insert_at += 1
 
 

@@ -26,15 +26,19 @@ func test_the_boss_bar_fills_over_exactly_the_rise() -> void:
 	assert_almost_eq(hud.boss_bar.hp_fraction(), 1.0, 0.001, "full the tick it acts")
 	assert_ne(w.actors.state[w.actors.index_of(id)], EnemyAi.State.SPAWN)
 	var i := w.actors.index_of(id)
-	Damage.hit(w, i, 350, 1, 1, 1, 0, Vector2(6, 5), w.actors.pos(i))  # v0.7.5 BF1: 20 % of 1750
+	# A hit of 350 stays inside the first phase (its gate is at 66 % of the max HP); the max is read from the boss, so
+	# a change of boss HP moves no number here.
+	var mx := float(w.actors.max_hp[i])
+	Damage.hit(w, i, 350, 1, 1, 1, 0, Vector2(6, 5), w.actors.pos(i))
 	hud.sync(reader)
 	assert_almost_eq(
 		hud.boss_bar.hp_fraction(),
 		reader.boss_phase_permille(i) / 1000.0,
 		0.001,
-		"then its real HP (v0.8.0 N4: within its first phase, 1750 .. 66 %)"
+		"then its real HP, within its first phase (max .. 66 %)"
 	)
-	assert_almost_eq(hud.boss_bar.hp_fraction(), (1400.0 - 1155.0) / (1750.0 - 1155.0), 0.002)
+	var gate := mx * 0.66
+	assert_almost_eq(hud.boss_bar.hp_fraction(), (mx - 350.0 - gate) / (mx - gate), 0.002)
 
 
 func test_the_weak_point_glows_on_the_model_by_energy_only() -> void:
@@ -131,3 +135,36 @@ func test_the_band_the_vortex_and_the_dissolve_are_drawn() -> void:
 	assert_eq(view.vortex_count(), 1, "the vortex turns while the pull winds up")
 	view._process(0.05)
 	assert_gt((view.vortex_mesh.mesh as ImmediateMesh).get_surface_count(), 0)
+
+
+func test_summon_hides_the_horde_and_recycles_nearest_first() -> void:
+	var w := BossLab.world()
+	var reader := WorldReader.new(w)
+	var actors := ActorViews.new()
+	var view := BossChallengeView.new()
+	add_child_autofree(actors)
+	add_child_autofree(view)
+	view.actors = actors
+	for i in range(39, 0, -1):
+		w.add_enemy(ActorStore.Kind.SWARMER, w.player_pos() + Vector2(i, 0))
+	actors.sync(reader)
+	var before := view.get_child_count()
+	assert_eq(BossChallenge.dissolve_floor(w), 39)
+	view.sync(reader)
+	actors.sync(reader)
+	assert_eq(view.dissolved_count(), 39)
+	assert_eq(view.get_child_count(), before)
+	assert_eq(view._pending.front(), SimPlane.to_3d(w.player_pos() + Vector2.RIGHT))
+	assert_lt(view._sent, 39)
+	if actors.batch != null:
+		for root in actors.batch.roots():
+			assert_false(root.visible)
+		actors.batch.advance(0.016)
+		assert_gt(actors.batched_count(), 0)
+		for frame in 40:
+			actors.batch.advance(0.016)
+		assert_eq(actors.batched_count(), 0)
+	for frame in 60:
+		view._process(1.0 / 60)
+	assert_eq(view._rings.visible_instance_count, 0)
+	assert_eq(view._motes.visible_instance_count, 0)

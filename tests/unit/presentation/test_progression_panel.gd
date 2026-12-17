@@ -80,7 +80,7 @@ func test_prices_the_epic_tag_and_the_hidden_robe() -> void:
 	assert_true(hidden.get_meta(&"masked"), "masked")
 	assert_true(hidden.text.begins_with("???"), "listed as ???")
 	assert_eq(hidden.icon.get_image().get_pixel(0, 0).a, 0.0, "a silhouette, not a swatch")
-	assert_true(p.rows[5].text.begins_with(tr("ROBE_DIVINE")), "the divine one shows its name")
+	assert_true(p.rows[5].text.begins_with("???"), "the divine one is ??? too")
 	owned[4] = true
 	p.show_state(owned, 50, false, prices)
 	assert_true(p.rows[4].text.begins_with(tr("ROBE_FALLEN")), "revealed once bought")

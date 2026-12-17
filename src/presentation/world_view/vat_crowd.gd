@@ -27,6 +27,13 @@ extends Node3D
 ## The other horde kinds (HordeVat).
 ## The Needle, Warden, Arc Caster and Bomb Drone (SoloVat.KINDS).
 ## The Hive Lens's Lens Drone.
+## Variants with the same joints and pose rows as their base, but a separate coloured mesh.
+const VARIANT_KINDS: Array[int] = [
+	WorldReader.KIND_DIM_NEEDLE,
+	WorldReader.KIND_EMBER_CHARGER,
+	WorldReader.KIND_FROST_CHARGER,
+	WorldReader.KIND_SPLIT_SNIPER,
+]
 const KINDS: Array[int] = [
 	WorldReader.KIND_SWARMER,
 	WorldReader.KIND_CHARGER,
@@ -82,6 +89,8 @@ var _next_index := 0
 ## A horde kind drawn by the owner's model is baked from that model; without its file (EnemyModels)
 ## the code-built stand-in stays on the old path.
 static func supports(kind: int) -> bool:
+	if VARIANT_KINDS.has(kind):
+		kind = WorldReader.body_kind(kind)
 	if not KINDS.has(kind):
 		return false
 	var model := HordeAvatar.model_id(kind)
@@ -105,9 +114,10 @@ func add(
 	root: Node3D, facing: Node3D, avatar: AvatarBase, outline: Color, shadow: bool, id := -1
 ) -> void:
 	var kind: int = avatar.get(&"kind")
-	var key := VatBake.look_key(kind, avatar.enemy_tint, avatar.role_glow, outline)
+	var look := avatar.look_kind if VARIANT_KINDS.has(avatar.look_kind) else kind
+	var key := VatBake.look_key(look, avatar.enemy_tint, avatar.role_glow, outline)
 	if not _looks.has(key):
-		var mesh := VatBake.mesh_for(kind, avatar.enemy_tint, avatar.role_glow, outline)
+		var mesh := VatBake.mesh_for(look, avatar.enemy_tint, avatar.role_glow, outline)
 		var pose := VatBake.pose_for(kind)
 		var mat := VatLooks.material(pose, bool(mesh.get_meta(&"two_sided", false)))
 		_looks[key] = _new_set(mesh, mat, true, pose)

@@ -280,7 +280,7 @@ static func _floor_world(repo: ContentRepository, run_seed: int, floor_index: in
 	run.floor_index = floor_index
 	var table := ContentCompiler.apply_utility(
 		ContentCompiler.compile_player(repo.get_def(&"player", &"runner")),
-		repo.get_def(&"utility", &"guard")
+		repo.get_def(&"utility", &"bubble")
 	)
 	var enemies := ContentCompiler.compile_enemies(repo)
 	run.scale_enemies(enemies)

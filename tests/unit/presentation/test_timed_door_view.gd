@@ -215,3 +215,21 @@ func test_the_lever_inside_swings_down_while_the_door_stands_open() -> void:
 		true,
 		"the lever has its own prompt: a short verb"
 	)
+
+
+func test_the_timed_doors_impact_keeps_the_cues_own_volume() -> void:
+	var w := TimedLab.world()
+	if w == null:
+		return
+	var reader := WorldReader.new(w)
+	w.step(InputFrame.new())
+	TimedLab.switch(w, 0)
+	TimedLab.switch(w, 1)
+	var cues := AudioEvents.new()
+	cues.prime(reader)
+	w.actors.set_pos(0, w.floor_layout.timed_switches[0])
+	for k in 1200:
+		w.step(InputFrame.new())
+		for c: Array in cues.collect(reader):
+			if c[0] == &"boss_door_impact":
+				assert_eq(c.size(), 3, "no boost: only the boss door is raised")

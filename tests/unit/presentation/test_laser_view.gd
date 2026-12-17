@@ -1,9 +1,5 @@
 extends GutTest
-## v0.9.0 LZ (owner C §6.2; PLAN C49): the Laser's view. While the beam fires, one ribbon per beam ends where the sim's
-## trace ends (on the enemy, at a wall), with an impact there; each element has its own look (colours, its own strip
-## texture through the beam_core_<look> manifest id with a code fallback, its impact's shape); Twin shows two ribbons;
-## nothing shows when the trigger is let go; the hum loops while the beam fires. v0.11.0 O1 (Q7): the lance shows for
-## half a second after each shot (drawn out fast, its glow fading), not while held.
+## Trace fidelity, elemental colours and presentation cost for the Laser.
 
 const W := preload("res://tests/support/mx4_world.gd")
 
@@ -43,9 +39,7 @@ func test_a_shot_shows_one_lance_through_the_enemy_drawn_fast_and_fading() -> vo
 	W.run(w, WorldReader.LANCE_GLOW_TICKS - 21, 0, W.S)
 	_view.sync(r)
 	assert_eq(_view.shown, 0, "gone after 0.5 s, though still held")
-	assert_eq(
-		LaserView.cut(PackedVector2Array([Vector2.ZERO, Vector2(4, 0)]), 0.5)[1], Vector2(2, 0)
-	)
+	assert_false(_view.tubes[0].visible)
 
 
 func test_twin_shows_two_beams() -> void:
@@ -165,16 +159,11 @@ func test_w3o8_the_beam_has_a_core_a_glow_a_pulse_and_a_start_flash() -> void:
 	_view.sync(r)
 	assert_eq(_view.shown, 1)
 	assert_almost_eq(_view.flash_now, 1.0, 1e-4, "a firing starts with the flash")
-	var mat: ShaderMaterial = _view.get("_beam_mat")[0]
-	assert_almost_eq(
-		float(mat.get_shader_parameter(&"core_frac")),
-		1.0 / LaserWeight.GLOW_WIDTH,
-		1e-4,
-		"the core"
-	)
-	assert_eq(float(mat.get_shader_parameter(&"glow")), LaserWeight.glow("high"), "the halo")
-	var muzzle: MeshInstance3D = _view.get("_muzzle")
-	var big := muzzle.scale.x
+	var mat := _view.tubes[0].material
+	var shape: Vector4 = mat.get_shader_parameter(&"shape")
+	assert_almost_eq(shape.x, LaserView.beam_half_width(r.beams()[0]), 1e-4)
+	assert_almost_eq(shape.w, LaserWeight.glow("high"), 1e-4)
+	var big: float = mat.get_shader_parameter(&"flares").x
 	var widths: Array[float] = []
 	for k in 22:  # v0.11.0 O1: within the lance's half second of glow
 		W.run(w, 1, 0, W.S)
@@ -182,12 +171,12 @@ func test_w3o8_the_beam_has_a_core_a_glow_a_pulse_and_a_start_flash() -> void:
 		if _view.flash_now == 0.0:
 			widths.append(_view.width_now)
 	assert_eq(_view.flash_now, 0.0, "the flash is over")
-	assert_lt(muzzle.scale.x, big, "the muzzle settles")
+	assert_lt(float(mat.get_shader_parameter(&"flares").x), big, "the muzzle settles")
 	assert_gt(widths.max() - widths.min(), LaserWeight.PULSE, "the width pulses")
 	assert_lt(widths.max(), 1.0 + LaserWeight.PULSE + 0.001, "slightly")
 	ViewPrefs.effects_density = "low"
 	_view.sync(r)
-	assert_eq(float(mat.get_shader_parameter(&"glow")), LaserWeight.glow("low"))
+	assert_almost_eq(float(mat.get_shader_parameter(&"shape").w), LaserWeight.glow("low"), 1e-4)
 	W.run(w, 170, 0, 0)  # v0.11.0 O1: past the 3 s cooldown
 	_view.sync(r)
 	W.run(w, 1, 0, W.S)
@@ -202,10 +191,7 @@ func test_w3o8_laser_weight_numbers() -> void:
 	assert_lt(LaserWeight.flash(4.0), LaserWeight.flash(2.0), "fading")
 
 
-## v0.11.0 VX (owner PD-13: new effects use the premade packs): with the pack, the lance is the pack's laser of its
-## element (the scene's own core, outer and ball materials) laid on one tube through the sim's points, drawn out and
-## fading as the ribbon did; the ribbon and the plain impact quad hide. v0.11.0 O1d: the element is the colour only.
-func test_vx_the_lance_is_the_packs_laser_on_one_tube() -> void:
+func test_one_surface_contains_the_beam_and_flares_and_stops_at_the_wall() -> void:
 	var was := ViewPrefs.effects_density
 	ViewPrefs.effects_density = "high"
 	_view.pack_fx = add_child_autofree(PackFx.new())
@@ -217,16 +203,13 @@ func test_vx_the_lance_is_the_packs_laser_on_one_tube() -> void:
 	assert_eq(_view.shown, 1)
 	assert_eq(_view.tubes_shown, 1, "one tube for the lance")
 	var t: LaserPackTube = _view.tubes[0]
-	assert_true(t.ok, "the pack scene's parts were found")
-	assert_eq(
-		t.scene_path, PackFx.scene_path_of(PackLooks.laser_id(&"")), "the plain laser's scene"
-	)
 	assert_true(t.visible)
-	var ribbons: Array = _view.get("_ribbons")
-	assert_false((ribbons[0] as MeshInstance3D).visible, "the ribbon hides")
-	assert_false(
-		(_view.get("_impacts")[0] as MeshInstance3D).visible, "the plain impact quad hides"
-	)
+	assert_eq(t.mesh.get_surface_count(), 1)
+	assert_eq(t.get_child_count(), 0)
+	var tip: Vector4 = t.material.get_shader_parameter(&"tip")
+	var at := SimPlane.to_3d(r.beams()[0]["to"], SimPlane.CORE_HEIGHT)
+	assert_almost_eq(Vector3(tip.x, tip.y, tip.z), at, Vector3.ONE * 0.001)
+	assert_gt(float(t.material.get_shader_parameter(&"flares").y), 0.5)
 	W.run(w, WorldReader.LANCE_GLOW_TICKS, 0, W.S)
 	_view.sync(r)
 	assert_eq(_view.shown, 0)
@@ -252,24 +235,33 @@ func test_o1d_an_element_is_the_colour_only() -> void:
 		assert_eq(layer.used(pool), 0, "%s: nothing along the ray or at the hit" % pool)
 
 
-## v0.11.0 O1d: the lance's tube only rebuilds when its points change or its radius has moved enough.
-func test_o1d_the_tube_rebuilds_only_when_it_changes() -> void:
+func test_a_bent_trace_reuses_the_mesh_until_even_an_interior_point_moves() -> void:
 	var t: LaserPackTube = add_child_autofree(LaserPackTube.new())
-	t.ok = true
-	for m in [t.get("_core"), t.get("_outer"), t.get("_start"), t.get("_end")]:
-		(m as MeshInstance3D).material_override = ShaderMaterial.new()
-	var pts: Array[Vector3] = [Vector3.ZERO, Vector3(1, 0, 0), Vector3(2, 0, 0.2)]
-	t.lay(pts, 0.1, 0.25, 1.0, 1.0, 1.0)
-	assert_eq(t.rebuilds, 1, "built")
-	assert_gt((t.get("_core").mesh as ArrayMesh).get_surface_count(), 0, "a surface")
-	t.lay(pts, 0.1, 0.25, 0.9, 1.0, 1.0)
-	assert_eq(t.rebuilds, 1, "the glow alone doesn't rebuild it")
-	t.lay(pts, 0.102, 0.255, 0.8, 1.0, 1.0)
-	assert_eq(t.rebuilds, 1, "nor a small change of radius")
-	t.lay(pts, 0.05, 0.12, 0.5, 1.0, 1.0)
-	assert_eq(t.rebuilds, 2, "a real thinning does")
-	var more: Array[Vector3] = [
-		Vector3.ZERO, Vector3(1, 0, 0), Vector3(2, 0, 0.2), Vector3(3, 0, 0.4)
-	]
-	t.lay(more, 0.05, 0.12, 0.5, 1.0, 1.0)
-	assert_eq(t.rebuilds, 3, "as the lance draws out")
+	var pts := PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2(1, 3)])
+	t.trace(pts)
+	t.lay(0.5, 1, 3, 0.18, 1, 1, 1)
+	assert_eq(t.rebuilds, 1)
+	var tip: Vector4 = t.material.get_shader_parameter(&"tip")
+	var at := SimPlane.to_3d(Vector2(1, 1), SimPlane.CORE_HEIGHT)
+	assert_almost_eq(Vector3(tip.x, tip.y, tip.z), at, Vector3.ONE * 0.001)
+	assert_eq(t.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size(), pts.size() * 2 + 8)
+	t.trace(pts)
+	t.lay(1, 0.2, 20, 0.1, 0.5, 0.5, 0.5)
+	assert_eq(t.rebuilds, 1, "extension, width and glow are uniforms")
+	pts[1] = Vector2(2, 1)
+	t.trace(pts)
+	assert_eq(t.rebuilds, 2)
+	t.trace(PackedVector2Array([Vector2.ZERO, Vector2.ZERO]))
+	t.lay(1, 1, 1, 0.1, 1, 1, 1)
+	assert_false(t.visible)
+
+
+func test_two_elements_share_a_continuous_beam_with_a_separate_halo() -> void:
+	var w := _world([&"ember_core", &"frost_core"])
+	W.run(w, 6, 0, W.S)
+	_view.sync(WorldReader.new(w))
+	var mat := _view.tubes[0].material
+	# Paired elements retain the saturated primary at the centre.
+	assert_eq(mat.get_shader_parameter(&"hot"), ElementLooks.core(&"ember"))
+	assert_eq(mat.get_shader_parameter(&"body"), ElementLooks.core(&"ember"))
+	assert_eq(mat.get_shader_parameter(&"edge"), ElementLooks.core(&"frost"))

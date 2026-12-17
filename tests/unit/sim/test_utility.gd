@@ -1,5 +1,5 @@
 extends GutTest
-## Guard and blink (PLAN v0.1.0 Step 3). Aim angle 0 = +x.
+## Blink (PLAN v0.1.0 Step 3); the bubble is tests/unit/sim/test_aegis.gd. Aim angle 0 = +x.
 
 const U := InputFrame.UTILITY
 const BLINK_STEP := PlayerKit.BLINK_STEP_M
@@ -13,25 +13,6 @@ func _world(kind: int) -> World:
 
 func _f(held: int = 0, pressed: int = 0, dist_cm: int = 1000, move := Vector2i.ZERO) -> InputFrame:
 	return InputFrame.make(move, 0, dist_cm, held, pressed)
-
-
-func test_guard_cuts_hits_from_the_front_only() -> void:
-	var w := _world(PlayerTable.Utility.GUARD)
-	w.step(_f(U, U))
-	assert_true(w.guarding())
-	assert_eq(Damage.hit(w, 0, 50, 9, 9, 9, 0, Vector2(3, 0), Vector2.ZERO), 10, "front: a fifth")
-	w.actors.invuln[0] = 0
-	assert_eq(Damage.hit(w, 0, 50, 9, 9, 9, 0, Vector2(-3, 0), Vector2.ZERO), 50, "behind: full")
-
-
-func test_guard_slows_and_stops_attacks() -> void:
-	var w := _world(PlayerTable.Utility.GUARD)
-	var free := _world(PlayerTable.Utility.GUARD)
-	for i in 30:
-		w.step(_f(U, InputFrame.PRIMARY if i == 5 else 0, 1000, Vector2i(127, 0)))
-		free.step(_f(0, 0, 1000, Vector2i(127, 0)))
-	assert_almost_eq(w.player_pos().x, free.player_pos().x * 0.4, 0.05)
-	assert_eq(w.swing_t, 0, "no swing while guarding")
 
 
 func test_blink_follows_movement_not_the_aim() -> void:
@@ -274,7 +255,7 @@ func test_blink_is_deterministic() -> void:
 	assert_eq(hashes[0], hashes[1], "same floor, same input: same blinks")
 
 
-func test_a_guard_player_cannot_blink() -> void:
-	var w := _world(PlayerTable.Utility.GUARD)
+func test_a_bubble_player_cannot_blink() -> void:
+	var w := _world(PlayerTable.Utility.BUBBLE)
 	w.step(_f(0, U, 300))
 	assert_eq(w.player_pos(), Vector2.ZERO)

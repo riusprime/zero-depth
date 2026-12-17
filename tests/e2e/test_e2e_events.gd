@@ -100,7 +100,7 @@ func test_take_an_event_choice_and_a_cursed_chest_card() -> void:
 	assert_eq(w.curses_owned, PackedInt32Array([curse]), "the curse is held")
 	assert_true(hud.events.threat.visible, "threat shows on the HUD")
 	assert_eq(hud.events.threat.title_text(), tr("UI_THREAT") % 1)
-	assert_eq(hud.events.threat.row_count(), 1, "one curse listed")
+	assert_eq(hud.events.threat.icon_count(), 1, "one curse icon on the threat line")
 	await e.tap(KEY_ESCAPE)
 	await e.frames(2)
 	var pause := main.get_node_or_null("UI/PauseMenu")

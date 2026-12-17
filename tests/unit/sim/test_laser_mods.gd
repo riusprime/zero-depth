@@ -122,7 +122,7 @@ func test_the_eleven_cards_compile_into_the_masks_and_leave_the_generic_ops_off(
 		LaserMods.HALO | LaserMods.RING | LaserMods.BACKFIRE | LaserMods.HOMING | LaserMods.RICOCHET
 	)
 	assert_eq(s.form, AttackSpec.Form.BEAM, "Ring's form op didn't turn the lance into a ring")
-	assert_almost_eq(s.radius_m, 0.15, 0.001, "Ring's 2 m radius didn't widen the lance")
+	assert_almost_eq(s.radius_m, 0.18, 0.001, "Ring's 2 m radius didn't widen the lance")
 	assert_eq([s.directions, s.back_permille, s.bounces, s.homing], [0, 0, 0, 0], "no generic ops")
 	assert_eq(LaserMods.mask(Modifiers.bolt(_world([], []))), 0, "a plain Laser has no mask")
 

@@ -177,7 +177,7 @@ shape_params = {
 "count": 3,
 "distance_m": 3.0,
 "enemy_id": "bomb_drone",
-"max_alive": 4,
+"max_alive": 3,
 "radius_m": 1.0
 }
 telegraph_seconds = 0.7
@@ -270,7 +270,7 @@ cooldown_permille = 487
 script = ExtResource("3_boss")
 name_key = &"BOSS_FOUNDRY"
 desc_key = &"BOSS_FOUNDRY_DESC"
-hp = 2375
+hp = 2090
 radius_m = 1.95
 move_speed_mps = 1.5
 turn_rate_dps = 60.0
@@ -285,7 +285,7 @@ stagger_seconds = 2.5
 attacks = Array[ExtResource("1_atk")]([SubResource("A_slag_fountain"), SubResource("A_slag_fountain_2"), SubResource("A_furnace_waves"), SubResource("A_molten_flood"), SubResource("A_molten_flood_5"), SubResource("A_vent_blast"), SubResource("A_bomb_launch"), SubResource("A_bomb_launch_3"), SubResource("A_firestorm"), SubResource("A_meltdown")])
 phases = Array[ExtResource("2_ph")]([SubResource("P_0"), SubResource("P_1"), SubResource("P_2")])
 arena_cells = Vector2i(4, 4)
-arena_template = 6
+arena_template = 0
 ranged_full_m = 5.0
 ranged_far_m = 12.0
 ranged_far_permille = 400
@@ -311,6 +311,14 @@ dash_read_seconds = 0.5
 gap_close_attack = &"molten_flood"
 gap_close_distance_m = 10.0
 gap_close_seconds = 2.0
+beats = {
+"calm_seconds": 3.0,
+"first_seconds": 3.0,
+"gap_seconds": [0.0, 17.0, 6.0],
+"light": [[], ["furnace_waves"], ["bomb_launch_3"]],
+"orders": [[], ["plate"], ["overpressure", "molten_flood_5"]],
+"wait_seconds": 20.0
+}
 lines_clear_shots = true
 hazard = {
 "attack_ids": ["molten_flood", "molten_flood_5"],
