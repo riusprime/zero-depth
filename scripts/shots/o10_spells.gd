@@ -1,12 +1,8 @@
 extends SceneTree
-## v0.11.0 O10: pictures of the first spells for the owner, in English, in the real game (main.tscn, the dev stage run)
-## with the world's fields posed for the shot: the Fire, Frost and Storm cards and their three spells held (Frost Nova,
-## Fireball, Sky Strike), a standing pack in reach. cast.png: the tick after they cast (the nova's snowflake, the three
-## bolts, the Fireball in flight, the HUD squares flashing); burst.png: the Fireball's burst on the pack, a sweep
-## running. A tool, not a test; it quits on every path. Needs a renderer (not --headless):
+## Campaign camera check. Pose the real stage with the original Fire, Frost
+## and Storm trio, then a group of level-five spells. Requires a renderer.
 ##   godot --path . --position -10000,-10000 --resolution 1920x1080 -s scripts/shots/o10_spells.gd
-## Writes build/shots/v0.11.0/o10/{cast,burst}.png; v0.11.0 O11 adds roster.png: four more spells at Lv 5 casting at
-## once (Meteor's mark on the pack, Static Field's ring round the hero, Spitter Vine spitting, Blood Thorns' ring).
+## Writes build/shots/v0.11.0/o10/{cast,burst,roster}.png.
 
 const OUT := "res://build/shots/v0.11.0/o10/"
 const MAX_FRAMES := 4000
@@ -41,13 +37,23 @@ func _process(_delta: float) -> bool:
 	if _wait > 0:
 		_wait -= 1
 		return false
-	if not _advance():
-		return false
-	if _stage == 10:
-		print("o10: done")
-		quit(0)
-		return true
+	if _stage < 10 and _advance() and _stage == 10:
+		_finish()
 	return false
+
+
+func _finish() -> void:
+	_main._end_stage()
+	await _main.loads.stop(self)
+	_main.saves.close()
+	_main.queue_free()
+	_main = null
+	await process_frame
+	await process_frame
+	WorldViewRoot.drop_prebuilt()
+	BossPieceModels.clear_cache()
+	print("o10: done")
+	quit(0)
 
 
 ## One stage's work; false while it must run again next frame, true when the next stage is due (and taken).
@@ -111,8 +117,12 @@ func _shot(shot_name: String) -> void:
 	var img := root.get_viewport().get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)
 	var path := ProjectSettings.globalize_path(OUT + shot_name + ".png")
-	img.save_png(path)
-	print("o10: shot ", path)
+	var error := img.save_png(path)
+	if error != OK:
+		push_error("Could not save campaign spell capture at %s" % path)
+		quit(1)
+	else:
+		print("o10: shot ", path)
 
 
 ## v0.11.0 O11 shot setup: the Venom and Bleed cards too, the slots emptied and four spells held at Lv 5 (loop 2).

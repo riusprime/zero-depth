@@ -212,7 +212,9 @@ func test_the_table_numbers_are_the_enemy_tables() -> void:
 		assert_eq(ints[r + T.K_RECOVER], t.recover_ticks, name)
 		assert_eq(ints[r + T.K_TOLL_HALF_ARC], t.toll_half_arc, name)
 		assert_eq(ints[r + T.K_TOLL_TURN], t.toll_turn, name)
-		assert_eq(ints[r + T.K_WALL_STAGGER], t.stagger_ticks if kind == K.BRIAR_CHARGER else 0, name)
+		assert_eq(
+			ints[r + T.K_WALL_STAGGER], t.stagger_ticks if kind == K.BRIAR_CHARGER else 0, name
+		)
 		assert_almost_eq(floats[f + T.KF_ROOT_SPREAD], t.root_spread_m, 0.00001, name)
 		assert_almost_eq(floats[f + T.KF_ECHO_OUTER], t.echo_outer_m, 0.00001, name)
 		assert_almost_eq(floats[f + T.KF_HERO_PULL], t.hero_pull, 0.00001, name)

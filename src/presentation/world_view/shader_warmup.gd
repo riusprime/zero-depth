@@ -31,6 +31,9 @@ extends Node3D
 ## camera. It frees itself after FRAMES frames with its camera current (MAX_WAIT frames at most). Presentation only
 ## (EI-07); same pixels.
 
+## Owners may reclaim staged actors after the last hidden draw.
+signal finished
+
 const AT := Vector3(0, 0, -1.5)
 const TINY := 0.001
 const FRAMES := 3
@@ -150,6 +153,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_camera) and get_viewport().get_camera_3d() == _camera:
 		_frames += 1
 	if _frames > FRAMES or _waited > MAX_WAIT or not is_instance_valid(_camera):
+		finished.emit()
 		queue_free()
 
 

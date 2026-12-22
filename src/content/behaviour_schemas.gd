@@ -178,7 +178,8 @@ const SCHEMAS := {
 	{
 		"params": ["attack_range_m", "cooldown_seconds", "flee_distance_m", "keep_distance_m"],
 		"shape": 4,
-		"shape_params": ["count", "gap_seconds", "speed_mps", "radius_m", "range_m", "spread_degrees"],
+		"shape_params":
+		["count", "gap_seconds", "speed_mps", "radius_m", "range_m", "spread_degrees"],
 	},
 	&"rootbinder":
 	{

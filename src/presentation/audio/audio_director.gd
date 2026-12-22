@@ -116,6 +116,12 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 
 
+func _exit_tree() -> void:
+	# A menu or a short session can close before attach() collects the
+	# threaded requests. Pair each queued stream with a completed read.
+	finish_warm()
+
+
 func setup(p_profile: ProfileStore) -> void:
 	profile = p_profile
 

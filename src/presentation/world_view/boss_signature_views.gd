@@ -217,8 +217,12 @@ func sync(reader: WorldReader) -> void:
 		var region := reader.regional_boss()
 		var cargo: bool = region.get("attack", &"") == &"cargo_rain"
 		if region.get("attack", &"") == &"mooring":
-			region.wing = Vector3.BACK.rotated(Vector3.UP, SimPlane.yaw_of(reader.actor_facing(boss)))
-		_regional.show_state(region, reader.player_pos(), _tick, reader.telegraph(boss) if cargo else {})
+			region.wing = Vector3.BACK.rotated(
+				Vector3.UP, SimPlane.yaw_of(reader.actor_facing(boss))
+			)
+		_regional.show_state(
+			region, reader.player_pos(), _tick, reader.telegraph(boss) if cargo else {}
+		)
 		_jav = reader.boss_javelins(boss)
 	else:
 		_regional.visible = false

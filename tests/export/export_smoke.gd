@@ -40,7 +40,12 @@ func _initialize() -> void:
 	_check_boss_models()
 	_check_regions()
 	_check_audio()
+	_check_art_and_trials()
 	if packed:
+		_check(
+			not DirAccess.dir_exists_absolute("res://docs/art/hall"),
+			"gallery stays outside the pack"
+		)
 		_check(
 			not FileAccess.file_exists("res://addons/gut/plugin.cfg"),
 			"the test framework is not shipped"
@@ -168,3 +173,27 @@ func _check_spanish() -> void:
 	TranslationServer.set_locale("en")
 	var en := TranslationServer.translate("UI_PLAY")
 	_check(es != en and es == "Jugar", "UI_PLAY is %s / %s" % [en, es])
+
+
+## Load resources through their original paths to exercise export remaps. The
+## menu, arena and spell profiles live in different parts of the scene tree.
+func _check_art_and_trials() -> void:
+	var room := load("res://src/app/the_trials/the_trials.tscn") as PackedScene
+	_check(room != null and room.can_instantiate(), "The Trials scene is available")
+	var session := load("res://src/app/the_trials/trial_session.gd") as Script
+	_check(session != null and session.can_instantiate(), "The Trials session compiles")
+	var wreck := load("res://assets/models/kit/car_wreck.glb") as PackedScene
+	_check(wreck != null and wreck.can_instantiate(), "Ruins wreck loads")
+	for id in ["spells", "first", "second"]:
+		var atlas := load("res://assets/ui/card_icons/icon_trial_%s.png" % id)
+		_check(atlas is Texture2D, "Trials %s atlas loads" % id)
+	var title := load("res://assets/ui/menu/backdrop.png") as Texture2D
+	_check(title != null and title.get_width() > 0, "title artwork loads")
+	for key in [
+		"menus/title_portal",
+		"menus/title_sparks",
+		"world_view/stage_ground",
+		"world_view/attack_forms/spell_facets",
+		"world_view/attack_forms/astral_fragments",
+	]:
+		_check(load("res://src/presentation/%s.gdshader" % key) is Shader, "%s loads" % key)

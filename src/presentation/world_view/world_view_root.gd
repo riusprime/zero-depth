@@ -93,6 +93,9 @@ static var parts: Array[GDScript] = [
 static var _made := {}
 
 var reader: WorldReader
+## A custom stage can supply its champions before building the pools.
+## Otherwise use the floor's boss rooms or the Playground's open roster.
+var encounter_bosses := PackedInt32Array()
 var stage: StageView = _part(StageView)
 var actors: ActorViews = _part(ActorViews)
 var kit: KitView = _part(KitView)
@@ -398,7 +401,7 @@ func queue_pools(
 	q.add_render(
 		"models",
 		ViewWarmup.warm.bind(
-			not reader.has_gate() and not reader.final_arena(),
+			encounter_bosses.is_empty() and not reader.has_gate() and not reader.final_arena(),
 			build_floor and stage.mood != null,
 			stage.prop_style,
 			reader.shop_stall()
@@ -407,7 +410,7 @@ func queue_pools(
 	# A custom court still needs the combat sheets, but no dungeon meshes,
 	# wall textures or floor shaders. Keep the hero's mood and effects intact.
 	if not build_floor and stage.mood != null:
-		q.add_render("combat_fx", VfxCore.warm)
+		q.add_render("combat_fx", _warm_arena_effects)
 	q.add("views", _setup_views.bind(palette))
 	# The shard drops' shapes, a size a job (built once a session: later loads find them built), then their batches,
 	# so a fight's first drops build nothing.
@@ -425,6 +428,14 @@ func queue_pools(
 	q.add("devices", _setup_devices)
 
 
+## A Warden can scatter these even without a dungeon floor. Read both on
+## the model worker before the first hit that sheds rubble.
+static func _warm_arena_effects() -> void:
+	VfxCore.warm()
+	KitModels.get_piece(VariantViews.ROCK_MODEL)
+	KitModels.get_piece(VariantViews.CHIP_MODEL)
+
+
 ## Everything below needs a viewport, a live camera or the stage's draw jobs.
 func queue_stage(
 	q: ViewBuildQueue, palette: Dictionary, arena_half: float, build_floor := true
@@ -436,7 +447,7 @@ func queue_stage(
 	# Privately build the actual boss bodies before the first sync so even a
 	# resumed boss-room save cannot trigger a model read on the main thread.
 	var bosses: Array[BossAvatar] = []
-	var kinds := reader.floor_boss_kinds()
+	var kinds := reader.floor_boss_kinds() if encounter_bosses.is_empty() else encounter_bosses
 	if not kinds.is_empty():
 		q.add_render("boss_bodies", ShaderWarmup.prepare_bosses.bind(kinds, bosses))
 	q.add("first_sync", _first_sync)
@@ -451,9 +462,25 @@ func _enter_tree() -> void:
 
 ## The floor's effect, attack and enemy shaders drawn once, tiny, behind the cover (ShaderWarmup).
 func _warm_shaders(q: ViewBuildQueue, bosses: Array[BossAvatar]) -> void:
-	if ShaderWarmup.build(self, rig.camera, actors, PackedInt32Array(), q, bosses) == null:
+	var warm := ShaderWarmup.build(self, rig.camera, actors, PackedInt32Array(), q, bosses)
+	if not encounter_bosses.is_empty():
+		# The attach job clears the staging array. Keep the references until
+		# the final hidden draw, then move the unused bodies into this view.
+		if warm != null:
+			warm.finished.connect(_keep_champions.bind(bosses.duplicate()), CONNECT_ONE_SHOT)
+		else:
+			_keep_champions(bosses)
+	elif warm == null:
 		for boss in bosses:
 			boss.free()
+
+
+func _keep_champions(bodies: Array[BossAvatar]) -> void:
+	var index := 0
+	for kind in encounter_bosses:
+		if WorldReader.is_boss_kind(kind):
+			actors.bosses.keep(actors, kind, bodies[index])
+			index += 1
 
 
 ## VFX_PACK I2: every pack effect not warmed yet this session spawned once in front of the camera behind the cover, so

@@ -297,9 +297,15 @@ static func ranges(a: Node3D, _rng: RandomNumberGenerator) -> Dictionary:
 	]
 	if a is SoloVat.BiomeFoes:
 		return {
-			"_state": states4, "_t": [0.0, 40.0], "_rise": [0.0, 1.0], "_walk": [0.0, 1.0],
-			"_wind": [0.0, 1.0], "_raised": [0.0, 1.0], "_stride": [0.0, TAU],
-			"_strike_s": [-1.0, 0.0, 0.05, 0.23], "_beat": [0, 1],
+			"_state": states4,
+			"_t": [0.0, 40.0],
+			"_rise": [0.0, 1.0],
+			"_walk": [0.0, 1.0],
+			"_wind": [0.0, 1.0],
+			"_raised": [0.0, 1.0],
+			"_stride": [0.0, TAU],
+			"_strike_s": [-1.0, 0.0, 0.05, 0.23],
+			"_beat": [0, 1],
 		}
 	if a is BombDroneAvatar:
 		return {

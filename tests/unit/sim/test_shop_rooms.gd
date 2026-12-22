@@ -9,8 +9,14 @@ extends GutTest
 const SEEDS := 120
 const PLAYER_RADIUS := 0.35
 const BIOMES: Array[StringName] = [
-	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall",
-	&"wispwood", &"belfry", &"hanging_market"
+	&"ruins",
+	&"night_rocks",
+	&"red_canyon",
+	&"frozen_shore",
+	&"starfall",
+	&"wispwood",
+	&"belfry",
+	&"hanging_market"
 ]
 
 var _map: FloorParams

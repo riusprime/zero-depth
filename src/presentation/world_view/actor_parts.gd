@@ -12,8 +12,9 @@ const BAR_SIZE := Vector2(ActorViews.BAR_W, 0.07)
 ## The contact disc's alpha (over the outline colour).
 const DISC_ALPHA := 0.55
 
-## All actors use the same falloff on the existing contact disc. The team
-## ring keeps its hard edge, and the proxy shadow still follows the sun.
+## The Trials uses a softer pool of team colour beneath each body.
+## Set once before the view builds the shared meshes and materials.
+var footlight := false
 var _contact: ImageTexture
 
 var _meshes := {}
@@ -30,9 +31,9 @@ func add_rings(root: Node3D, radius: float, team_color: Color, outline: Color) -
 	contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(contact)
 	var ring := MeshInstance3D.new()
-	ring.mesh = _torus(radius + 0.16, radius + 0.24)
+	ring.mesh = ring_mesh(radius)
 	ring.scale = Vector3(1, 0.08, 1)
-	ring.material_override = _material(team_color, false, false)
+	ring.material_override = ring_material(team_color)
 	ring.position.y = 0.02
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ring)
@@ -79,7 +80,14 @@ func disc_mesh(radius: float) -> Mesh:
 
 
 func ring_mesh(radius: float) -> Mesh:
-	return _torus(radius + 0.16, radius + 0.24)
+	if not footlight:
+		return _torus(radius + 0.16, radius + 0.24)
+	var key := [&"light", radius]
+	if not _meshes.has(key):
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE * (radius + 0.36) * 2.36
+		_meshes[key] = plane
+	return _meshes[key]
 
 
 func dazed_mesh() -> Mesh:
@@ -95,7 +103,16 @@ func disc_material(outline: Color) -> Material:
 
 
 func ring_material(team_color: Color) -> Material:
-	return _material(team_color, false, false)
+	if not footlight:
+		return _material(team_color, false, false)
+	var key := [&"light", team_color]
+	if not _mats.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = preload("footlight.gdshader")
+		material.set_shader_parameter(&"team", team_color)
+		material.render_priority = -4
+		_mats[key] = material
+	return _mats[key]
 
 
 func dazed_material() -> Material:
@@ -104,6 +121,22 @@ func dazed_material() -> Material:
 
 func bar_material(color: Color) -> Material:
 	return _material(color, false, true)
+
+
+## Light the existing coat through large enemies. The live hood and poncho
+## keep their animation, wardrobe material and the player's facing.
+func light_keeper(avatar: PlayerAvatar) -> void:
+	if not footlight:
+		return
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("keeper_silhouette.gdshader")
+	mat.render_priority = 6
+	if is_instance_valid(avatar.cloak):
+		avatar.cloak.material_overlay = mat
+	if is_instance_valid(avatar.hood):
+		for child in avatar.hood.get_children():
+			if child is MeshInstance3D and child != avatar.visor:
+				child.material_overlay = mat
 
 
 func _disc(r: float) -> CylinderMesh:

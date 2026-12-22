@@ -151,6 +151,14 @@ static func hit(
 	if w.pair_table != null and owner_id == a.ids[0]:  # A landed Lightning hit charges
 		ElementStack.on_hit(w, target, ElementStack.of_id(effect_id))
 	var m := target_mult(w, target, from)
+	# Acid Bite strips directional armour. An outright block still holds.
+	if (
+		w.trial_spells != null
+		and owner_id == a.ids[0]
+		and m[1] & SimEvent.TAG_ARMOURED
+		and w.trial_spells.ports.stripped(target_id, w.tick)
+	):
+		m = [1000, 0]
 	if owner_id == a.ids[0] and BossAi.is_boss_kind(a.kinds[target]):
 		var c := BossChallenge.hit_mult(w, target)  # BX: ranged armour, the weak point.
 		m = [m[0] * c[0] / 1000, m[1] | c[1]]
@@ -190,6 +198,8 @@ static func hit(
 			h.tags |= SimEvent.TAG_BLOCKED  # A5 Guardian's ward takes the hit
 			return 0
 		var took := Aegis.absorb(w, scaled) if owner_id != a.ids[0] else 0
+		if w.trial_spells != null and owner_id != a.ids[0]:
+			took += w.trial_spells.ports.absorb(w.tick, scaled - took)
 		if took > 0:  # The bubble takes what it can
 			h.tags |= SimEvent.TAG_GUARDED
 			scaled -= took

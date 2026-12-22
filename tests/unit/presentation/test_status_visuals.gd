@@ -97,6 +97,27 @@ func test_held_badges_follow_stack_changes_and_actor_rotation_independently() ->
 	assert_eq(fx.badge(id, &"burn"), 6)
 
 
+func test_dense_rows_defer_labels_and_restore_the_latest_count() -> void:
+	var holder := Node3D.new()
+	add_child_autofree(holder)
+	var badges := StatusBadges.new(holder, 1.3)
+	badges.update({&"burn": 1}, Vector3.RIGHT, true)
+	var entry: Dictionary = badges.badges[&"burn"]
+	assert_null(entry["label"])
+	badges.update({}, Vector3.RIGHT, true)
+	assert_false(entry["icon"].visible)
+	badges.update({&"burn": 3}, Vector3.RIGHT, false)
+	var label: Label3D = entry["label"]
+	assert_true(label.visible)
+	badges.update({&"burn": 5}, Vector3.RIGHT, true)
+	assert_false(label.visible)
+	assert_eq(badges.shown(&"burn"), 5)
+	badges.update({&"burn": 5}, Vector3.RIGHT, false)
+	assert_same(entry["label"], label)
+	assert_true(label.visible)
+	assert_eq(label.text, TranslationServer.translate(&"STATUS_STACK_COUNT") % 5)
+
+
 func test_payoffs_draw_once_each() -> void:
 	var w := _world()
 	var s := _views(w)
@@ -171,6 +192,8 @@ func test_hud_shows_the_combo_ticker_line_and_a_badge_when_a_combo_unlocks() -> 
 	hud.notices.advance(NoticeTicker.HOLD + NoticeTicker.FADE_OUT + 0.1)
 	assert_true(hud.notices.is_empty(), "it goes after its time")
 	assert_eq(hud.combo_badge_count(), 1, "the badge stays")
+	# The expired ticker detaches its children and queues them for end-of-frame cleanup.
+	await wait_process_frames(1)
 
 
 ## Audit P-14: a rebuilt icon row holds only the new icons in the same frame (the old ones leave the row before they
@@ -195,6 +218,8 @@ func test_rebuilt_rows_drop_the_old_children_at_once() -> void:
 	assert_eq(hud.item_icon_count(), 2)
 	for c in hud._items.get_children():
 		assert_false(c.is_queued_for_deletion(), "no freed icon left in the row")
+	# Wait only after checking the row in the same frame.
+	await wait_process_frames(1)
 
 
 ## v0.9.5 EE1: the stack count shows (v0.10.0 FX: as an icon and "xN", not a dot a stack), a Contagion jump draws

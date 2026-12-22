@@ -143,6 +143,8 @@ static func _move(w: World, k: int, t: SpellTable) -> void:
 			var i := a.index_of(w.spell_zone_aux[k])
 			if i > 0 and a.dead[i] == 0:
 				w.spell_zone_pos[k] = a.pos(i)
+	if w.trial_spells != null:
+		w.trial_spells.zone_step(w, k, t)
 
 
 static func _pulse(w: World, k: int, t: SpellTable, puffed: Dictionary) -> void:
@@ -151,7 +153,7 @@ static func _pulse(w: World, k: int, t: SpellTable, puffed: Dictionary) -> void:
 	var dmg := w.spell_zone_dmg[k]
 	match w.spell_zone_kind[k]:
 		BLIZZARD, FIRE, STATIC, POOL:
-			_area(w, t, at, r, dmg, w.take_root())
+			_area(w, t, at, r, dmg, w.take_root(), w.spell_zone_root[k])
 		PUFF:
 			var root := w.take_root()
 			var slow := w.spell_zone_level[k] >= Spells.LEVELS
@@ -162,14 +164,19 @@ static func _pulse(w: World, k: int, t: SpellTable, puffed: Dictionary) -> void:
 				var i := w.actors.index_of(id)
 				if i < 0 or w.actors.dead[i] == 1:
 					continue
-				Spells.hit(w, i, dmg, root, at, t)
+				Spells.hit(w, i, dmg, root, at, t, &"", w.spell_zone_root[k])
 				Spells.status(w, i, t, root)
 				if slow and w.actors.dead[i] == 0:
 					Spells.hold(w, i, SLOW_TICKS, t.slow_permille)
 		CLOUD:
-			add(w, PUFF, t, w.spell_zone_level[k], at, r, t.bonus_ticks, dmg)
+			var puff := add(w, PUFF, t, w.spell_zone_level[k], at, r, t.bonus_ticks, dmg)
+			if w.trial_spells != null and puff >= 0:
+				w.trial_spells.inherit_root(w.spell_zone_root[k], w.spell_zone_root[puff])
 		VINE:
-			_spit(w, k, t)
+			if w.trial_spells != null:
+				w.trial_spells.ports.vine(w, k, t)
+			else:
+				_spit(w, k, t)
 		ORB:
 			var root := w.take_root()
 			var hit := Spells.nearest_n(
@@ -180,27 +187,39 @@ static func _pulse(w: World, k: int, t: SpellTable, puffed: Dictionary) -> void:
 				if i < 0 or w.actors.dead[i] == 1:
 					continue
 				Spells.fx(w, Spells.FX_ZAP, at, w.actors.pos(i), 0.0, t.spell)
-				Spells.hit(w, i, dmg, root, at, t)
+				Spells.hit(w, i, dmg, root, at, t, &"", w.spell_zone_root[k])
 				Spells.status(w, i, t, root)
 		THORN_WALL:
-			ring(w, t, at, t.inner_m, r, dmg, w.take_root())
+			ring(w, t, at, t.inner_m, r, dmg, w.take_root(), w.spell_zone_root[k])
 		LEECH:
-			_drain(w, k, t)
+			if w.trial_spells != null:
+				w.trial_spells.ports.drain(w, k, t)
+			else:
+				_drain(w, k, t)
 
 
 ## Every living enemy within r of `at`: the hit and the element's status.
-static func _area(w: World, t: SpellTable, at: Vector2, r: float, dmg: int, root: int) -> void:
+static func _area(
+	w: World, t: SpellTable, at: Vector2, r: float, dmg: int, root: int, source := -1
+) -> void:
 	for id in _ids(w, Spells.enemies_within(w, at, r)):
 		var i := w.actors.index_of(id)
 		if i < 0 or w.actors.dead[i] == 1:
 			continue
-		Spells.hit(w, i, dmg, root, at, t)
+		Spells.hit(w, i, dmg, root, at, t, &"", source)
 		Spells.status(w, i, t, root)
 
 
 ## Blood Thorns' ring: every living enemy whose body reaches between `inner` and `outer` of `at`.
 static func ring(
-	w: World, t: SpellTable, at: Vector2, inner: float, outer: float, dmg: int, root: int
+	w: World,
+	t: SpellTable,
+	at: Vector2,
+	inner: float,
+	outer: float,
+	dmg: int,
+	root: int,
+	source := -1
 ) -> int:
 	var a := w.actors
 	var n := 0
@@ -211,7 +230,7 @@ static func ring(
 		var d := Kin.length(a.pos(i) - at)
 		if d + a.radius[i] < inner or d - a.radius[i] > outer:
 			continue
-		Spells.hit(w, i, dmg, root, at, t)
+		Spells.hit(w, i, dmg, root, at, t, &"", source)
 		Spells.status(w, i, t, root)
 		n += 1
 	return n
@@ -305,6 +324,8 @@ static func _finish(w: World, k: int, t: SpellTable) -> void:
 						Spells.freeze(w, i, t.bonus_ticks, root, t)
 		METEOR_MARK:
 			var root := w.spell_zone_root[k]
+			if w.trial_spells != null:
+				w.trial_spells.repeat_meteor(w, k, t)
 			Spells.fx(w, Spells.FX_STRIKE, at, at, r, t.spell)
 			for id in _ids(w, Spells.enemies_within(w, at, r)):
 				var i := a.index_of(id)
@@ -324,7 +345,10 @@ static func _finish(w: World, k: int, t: SpellTable) -> void:
 			Spells.fx(w, Spells.FX_THORNS, at, at, r, t.spell)
 			ring(w, t, at, t.inner_m, r, w.spell_zone_dmg[k], w.spell_zone_root[k])
 		HEMO:
-			_hemorrhage(w, k, t)
+			if w.trial_spells != null:
+				w.trial_spells.ports.hemorrhage(w, k, t)
+			else:
+				_hemorrhage(w, k, t)
 
 
 ## X2's end: the hit on its mark, then all its bleed at once, which spreads.
@@ -423,7 +447,7 @@ static func read(w: World) -> Dictionary:
 		var t := Spells.table(w, w.spell_zone_spell[k])
 		var life := _life(w, k, t)
 		left.append(clampi((w.spell_zone_end[k] - w.tick) * 1000 / maxi(1, life), 0, 1000))
-	return {
+	var out := {
 		"kind": w.spell_zone_kind.duplicate(),
 		"spell": w.spell_zone_spell.duplicate(),
 		"level": w.spell_zone_level.duplicate(),
@@ -433,6 +457,9 @@ static func read(w: World) -> Dictionary:
 		"root": w.spell_zone_root.duplicate(),  # a stable key for the view's held effects
 		"aux": w.spell_zone_aux.duplicate(),
 	}
+	if w.trial_spells != null:
+		out["trial"] = w.trial_spells.read(w)
+	return out
 
 
 ## A zone's full life (ticks; the view's fade).
@@ -443,7 +470,9 @@ static func _life(w: World, k: int, t: SpellTable) -> int:
 	match w.spell_zone_kind[k]:
 		METEOR_MARK, HEMO, RING_LATER:
 			return maxi(1, t.delay_ticks)
-		PUFF, THORN_WALL:
+		THORN_WALL:
+			return TrialSpells.FENCE_LIFE if w.trial_spells != null else maxi(1, t.bonus_ticks)
+		PUFF:
 			return maxi(1, t.bonus_ticks)
 		FIRE:
 			if t.spell != Spells.BURNING_GROUND:

@@ -254,7 +254,9 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 			form_face(reader, info, face)  # v0.9.5 TX
 			if face["held_level"] > 0 and bool(info.get("character", false)):
 				if face["held_level"] >= int(info["base_max"]):
-					var key := "HERO_PAYLOAD" if info.get("personal_payload", false) else "HERO_OVER"
+					var key := (
+						"HERO_PAYLOAD" if info.get("personal_payload", false) else "HERO_OVER"
+					)
 					face["form_line"] = ci.tr(key) % (int(info["over_step"]) / 10)
 				else:
 					face["form_line"] = ci.tr("%s_L%d" % [info["name_key"], face["held_level"] + 1])

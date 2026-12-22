@@ -459,7 +459,8 @@ static func info(w: World, code: int) -> Dictionary:
 		"category": AttackSlots.category(w, code),
 		"character": it.tags.has("character"),
 		"copyable": it.tags.has("copyable"),
-		"over_step": CardLevels.overlevel_permille(w, code, 1) - 1000 if it.tags.has("character") else 0,
+		"over_step":
+		CardLevels.overlevel_permille(w, code, 1) - 1000 if it.tags.has("character") else 0,
 		"personal_payload": it.tags.has("personal_payload"),
 		"slot": AttackSlots.tag(w, code),
 		"replaces": AttackSlots.replaced_code(w, code),

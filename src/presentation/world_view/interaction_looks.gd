@@ -20,8 +20,14 @@ extends RefCounted
 ## An unknown biome ("": a test's bare stage) draws Ruins' colours with no accent: the look before BV.
 
 const BIOMES: Array[StringName] = [
-	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall",
-	&"wispwood", &"belfry", &"hanging_market"
+	&"ruins",
+	&"night_rocks",
+	&"red_canyon",
+	&"frozen_shore",
+	&"starfall",
+	&"wispwood",
+	&"belfry",
+	&"hanging_market"
 ]
 const REGIONS := [&"wispwood", &"belfry", &"hanging_market"]
 const FALLBACK := &"ruins"

@@ -3,8 +3,14 @@ extends GutTest
 ## in every biome and on every floor that has a shop, over the seed loop. A shop present means a stall present.
 
 const BIOMES: Array[StringName] = [
-	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall",
-	&"wispwood", &"belfry", &"hanging_market"
+	&"ruins",
+	&"night_rocks",
+	&"red_canyon",
+	&"frozen_shore",
+	&"starfall",
+	&"wispwood",
+	&"belfry",
+	&"hanging_market"
 ]
 const FLOORS: Array[int] = [1, 3, 5]
 

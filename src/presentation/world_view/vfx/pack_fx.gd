@@ -93,6 +93,11 @@ const ONCE: Array[StringName] = [&"explosion", &"impact"]
 ## The pack scene's child nodes an id never shows (the meteor's landing drops vfx_impact_01's white-hot Core sphere,
 ## its smoke and its tall streaks; the pack's files stay as they are).
 const HIDE := {
+	# The stock shockwaves are two billboard hoops. Retain the blast itself,
+	# flying cinders and dust, leaving the full silhouette to the impact.
+	&"explosion_fire_a": ["Rings"],
+	&"se_blast": ["Rings"],
+	&"tw_burst": ["Rings"],
 	&"p10l_meteor_land": ["Core", "Smoke", "Impact_Streaks2"],
 	# The Siege Engine's rail keeps the blast's core; its outer sheath's crackling noise does not fit the flat floor.
 	&"bx_rail": ["BeamPivot/BeamScalor/BeamOuter"],
@@ -928,6 +933,15 @@ static func pump_requests() -> void:
 			_requested[path] = true
 			ResourceLoader.load_threaded_request(path)
 		busy += 1
+
+
+## Before the process exits, join only the reads already submitted. Queued
+## paths have no loader jobs. Starting those now would delay a quick Exit.
+static func finish_reads() -> void:
+	_queued.clear()
+	_background_reads = false
+	for path: String in _requested.keys():
+		_scene(path)
 
 
 ## Later launches read effect scenes on the two low-priority threads

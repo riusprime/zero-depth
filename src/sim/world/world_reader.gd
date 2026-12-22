@@ -326,6 +326,8 @@ const SPELL_STATIC_FIELD := Spells.STATIC_FIELD
 const SPELL_VENOM_ORB := Spells.VENOM_ORB
 const SPELL_TOXIC_CLOUD := Spells.TOXIC_CLOUD
 const SPELL_SPITTER_VINE := Spells.SPITTER_VINE
+## These bonus detonations share FX_DISCHARGE with lightning.
+const VENOM_DISCHARGES := [Spells.VENOM_ORB, TrialSpellBook.ACID_FAN, TrialSpellBook.BLIGHT_BLOOM]
 const SPELL_BLOOD_THORNS := Spells.BLOOD_THORNS
 const SPELL_HEMORRHAGE := Spells.HEMORRHAGE
 const SPELL_LEECH := Spells.LEECH
@@ -3894,6 +3896,8 @@ func spell_fx() -> Dictionary:
 		"to": _w.spell_fx_to.duplicate(),
 		"size": _w.spell_fx_size.duplicate(),
 		"balls": _w.spell_ball_pos.duplicate(),
+		"ball_to": _w.spell_ball_to.duplicate(),
+		"ball_root": _w.spell_ball_root.duplicate(),
 		"ball_spell": _w.spell_ball_spell.duplicate(),
 		"spell": _w.spell_fx_spell.duplicate(),  # The spell each cast is (-1: none)
 	}

@@ -103,6 +103,23 @@ func sync(reader: WorldReader) -> void:
 	_sub.text = tr(reader.final_segment_name_key(reader.final_phase()))
 
 
+## A marked elite has one life and no boss phases. Keep the same damage
+## trail, nameplate and dimensions as a champion in the same slot.
+func sync_elite(reader: WorldReader, i: int, title: String) -> void:
+	visible = true
+	var id := reader.actor_id(i)
+	_tone = BossBarTones.NONE
+	_pips = 0
+	_invulnerable = false
+	_phase_key = -1
+	_light = 1000
+	_set_name(title)
+	_sub.text = ""
+	_hp.set_fraction(float(reader.actor_hp(i)) / maxi(1, reader.actor_max_hp(i)), id != _boss_id)
+	_boss_id = id
+	_paint()
+
+
 func _process(delta: float) -> void:
 	if not visible or _tone == BossBarTones.NONE:
 		return

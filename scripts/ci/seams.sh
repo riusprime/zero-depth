@@ -32,6 +32,7 @@ FILES=(
 	tests/unit/sim/test_world_snapshot.gd # v0.8.0: SR's shop-room tables met the snapshot guard here
 	tests/e2e/test_e2e_damage_soak.gd
 	tests/e2e/test_e2e_saves.gd
+	tests/e2e/test_e2e_the_trials.gd # A saved campaign must survive a separate Keeper session in the hall.
 	tests/e2e/test_e2e_run_flow.gd
 	tests/e2e/test_e2e_shell.gd
 	tests/e2e/test_e2e_pad_menus.gd

@@ -305,6 +305,7 @@ static func _build_mote(a: HordeAvatar) -> void:
 	var tail := _joint(a, "tail", Vector3(-0.1, 0.14, 0))
 	a._piece(tail, _box(Vector3(0.22, 0.03, 0.05), 0.01), Vector3(-0.11, 0, 0), color(k, &"trim"))
 
+
 ## Three six-legged horde bodies. Pigments use separate plates so the live
 ## model and its single-surface VAT bake have identical colour and hit flash.
 static func _build_beetle(a: HordeAvatar) -> void:
@@ -321,11 +322,21 @@ static func _build_beetle(a: HordeAvatar) -> void:
 	match a.kind:
 		WorldReader.KIND_ACORN_BEETLE:
 			trim.bulb(Vector3(-0.091, 0.184, 0), Vector3(0.121, 0.073, 0.143), Color.WHITE, 8)
-			dark.taper(Vector3(-0.09, 0.21, 0), Vector3(-0.132, 0.325, 0), 0.026, 0.012, Color.WHITE)
+			dark.taper(
+				Vector3(-0.09, 0.21, 0), Vector3(-0.132, 0.325, 0), 0.026, 0.012, Color.WHITE
+			)
 			for s in [-1, 1]:
-				detail.leaf(Vector3(-0.104, 0.26, 0), Vector3(0.099, 0.233, s * 0.121), 0.079, Color.WHITE)
+				detail.leaf(
+					Vector3(-0.104, 0.26, 0), Vector3(0.099, 0.233, s * 0.121), 0.079, Color.WHITE
+				)
 		WorldReader.KIND_BRASS_TICK:
-			trim.loop(Vector3(-0.033, 0.144, 0), Vector3.RIGHT * 0.162, Vector3.BACK * 0.138, 0.026, Color.WHITE)
+			trim.loop(
+				Vector3(-0.033, 0.144, 0),
+				Vector3.RIGHT * 0.162,
+				Vector3.BACK * 0.138,
+				0.026,
+				Color.WHITE
+			)
 			for s in [-1, 1]:
 				var key := Vector3(-0.058, 0.305, 0.059 * s)
 				detail.pin(key, key - Vector3.UP * 0.138, 0.018, Color.WHITE, 6)

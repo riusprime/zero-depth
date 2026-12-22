@@ -27,8 +27,14 @@ const SALE_GLOW := Color("#FFD27A")
 const DENY_GLOW := Color("#FF4A3D")
 ## Per biome: the art list's height (m) and how high its neck pivot sits.
 const HEIGHTS := {
-	&"ruins": 1.6, &"night_rocks": 1.7, &"red_canyon": 1.7, &"frozen_shore": 1.7, &"starfall": 1.8,
-	&"wispwood": 1.7, &"belfry": 1.6, &"hanging_market": 1.7
+	&"ruins": 1.6,
+	&"night_rocks": 1.7,
+	&"red_canyon": 1.7,
+	&"frozen_shore": 1.7,
+	&"starfall": 1.8,
+	&"wispwood": 1.7,
+	&"belfry": 1.6,
+	&"hanging_market": 1.7
 }
 
 var biome := &"ruins"

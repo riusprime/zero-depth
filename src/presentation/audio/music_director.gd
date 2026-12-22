@@ -10,7 +10,9 @@ const FIGHTS := {
 	&"starfall": &"eclipse",
 }
 const REGION_SCORE := {
-	&"wispwood": &"night_rocks", &"belfry": &"starfall", &"hanging_market": &"red_canyon",
+	&"wispwood": &"night_rocks",
+	&"belfry": &"starfall",
+	&"hanging_market": &"red_canyon",
 }
 const DOOR_FADE_S := 0.18
 const MENU := &"menu"

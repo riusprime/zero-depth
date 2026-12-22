@@ -13,11 +13,7 @@ func _codes(d: BossDefinition) -> Array:
 
 func test_the_shipped_bosses_are_valid_and_compile() -> void:
 	var repo := ContentRepository.load_all()
-	assert_eq(
-		repo.count(&"bosses"),
-		13,
-		"ten floor bosses and three regional encounters"
-	)
+	assert_eq(repo.count(&"bosses"), 13, "ten floor bosses and three regional encounters")
 	assert_eq(repo.count(&"boss_pools"), 5, "v0.9.0 NB1: floor 4's; NB3: floor 5's")
 	for def: BossDefinition in repo.all_of(&"bosses"):
 		assert_eq(def.validate(), [], String(def.id))

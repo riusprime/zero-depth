@@ -7,10 +7,18 @@ const K := ActorStore.Kind
 
 
 static func owns(kind: int) -> bool:
-	return kind in [
-		K.ROOTBINDER, K.THORNBACK, K.BELL_KEEPER, K.CHAIN_WRAITH, K.GLASSBLOWER,
-		K.ECHO_WARDEN, K.SLING_NEEDLE
-	]
+	return (
+		kind
+		in [
+			K.ROOTBINDER,
+			K.THORNBACK,
+			K.BELL_KEEPER,
+			K.CHAIN_WRAITH,
+			K.GLASSBLOWER,
+			K.ECHO_WARDEN,
+			K.SLING_NEEDLE
+		]
+	)
 
 
 ## The roots start beside the caster and meet where the player stood at the lock.
@@ -44,9 +52,7 @@ static func swing(a: ActorStore, i: int, t: EnemyTable) -> int:
 	return (a.lock_a[i] + turn) & 4095
 
 
-static func warning(
-	w: World, i: int, t: EnemyTable, progress: int, with_lanes: bool
-) -> Dictionary:
+static func warning(w: World, i: int, t: EnemyTable, progress: int, with_lanes: bool) -> Dictionary:
 	var a := w.actors
 	var at := Vector2(a.lock_x[i], a.lock_y[i])
 	var out := {"progress": progress, "ground": true}
@@ -60,16 +66,25 @@ static func warning(
 				out.merge({"shape": &"disc", "center": at, "radius": t.slam_radius_m})
 			else:
 				out.merge(
-					{"shape": &"ring", "center": at, "inner": t.slam_radius_m, "outer": t.echo_outer_m}
+					{
+						"shape": &"ring",
+						"center": at,
+						"inner": t.slam_radius_m,
+						"outer": t.echo_outer_m
+					}
 				)
 		K.BELL_KEEPER:
 			out.merge(
 				{
-					"shape": &"arc", "center": at, "own_r": a.radius[i],
-					"angle": swing(a, i, t), "half_arc": t.toll_half_arc, "reach": t.reach_m
+					"shape": &"arc",
+					"center": at,
+					"own_r": a.radius[i],
+					"angle": swing(a, i, t),
+					"half_arc": t.toll_half_arc,
+					"reach": t.reach_m
 				}
 			)
-		_: # Three different fans. The body tells the windup, as for the Needle.
+		_:  # Three different fans. The body tells the windup, as for the Needle.
 			out["shape"] = &"lanes"
 			out["ground"] = false
 			if with_lanes:

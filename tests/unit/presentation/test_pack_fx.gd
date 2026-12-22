@@ -136,7 +136,7 @@ func test_warm_all_spawns_every_id_once_and_leaves_none_live() -> void:
 	assert_gt(
 		fx.live_count(), 0, "they are up for the warm-up frames (a full family reuses its oldest)"
 	)
-	await wait_frames(PackFx.WARM_FRAMES + 2)
+	await wait_process_frames(PackFx.WARM_FRAMES + 2)
 	assert_eq(fx.live_count(), 0, "and none after them")
 	assert_eq(fx.pooled(EXPLOSION), 1, "kept in their pools")
 
@@ -147,7 +147,7 @@ func test_warm_one_id_at_a_time_for_a_queue() -> void:
 	fx.warm(SMOKE)
 	assert_eq(fx.live_count(&"cloud"), 1, "only that one is up")
 	assert_eq(fx.live_count(&"explosion"), 0)
-	await wait_frames(PackFx.WARM_FRAMES + 2)
+	await wait_process_frames(PackFx.WARM_FRAMES + 2)
 	assert_eq(fx.live_count(), 0, "and it goes back after its frames")
 
 

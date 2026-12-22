@@ -121,9 +121,30 @@ static func _activate(main: Main, hub: HubSession) -> void:
 	hub.main_menu_requested.connect(main.show_main_menu)
 	hub.cue_requested.connect(main.audio.play)  # The Runic Stone's hum
 	hub.training_requested.connect(TrainingFlow.enter.bind(main))  # The south door
+	hub.trials_requested.connect(_enter_trials.bind(main))
 	main.audio.set_ambience(HubSession.BIOME)
 	main.audio.music.menu()
 	hub.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+static func _enter_trials(main: Main) -> void:
+	if main.hub == null or main.loads.busy():
+		return
+	main.hub.set_held(true)
+	main.loads.behind(main.get_tree(), main.ui, _open_trials.bind(main), Main.FADE_SECONDS)
+
+
+static func _open_trials(main: Main) -> void:
+	var repo := main.hub.repo
+	main._end_hub()
+	main._set_menu(null)
+	main._end_stage()
+	var session := preload("the_trials/trial_session.gd").new()
+	session.embedded = true
+	main.trials = session
+	main.add_child(session)
+	session.leave_requested.connect(main._show_hub)
+	await session.start(repo, main.profile, main.audio, main.loads)
 
 
 ## A station was used: the Portal Machine's build pick, or the Rune Archive's Codex (on its collectibles).

@@ -97,10 +97,50 @@ vec3 window_light(vec2 p, vec3 base) {
 	return base * (vec3(0.705,0.845,1.26) + sunlight*vec3(13.4,7.66,2.61));
 }
 
+// The shore is one sheet across all floor tiles. A skewed, jittered lattice
+// catches the light in a few broad planes. Keep the snow texture at low weight
+// here so snowbanks, warming fires and warning rings own the high contrast.
+vec3 shore_ice(vec2 p, vec3 snow) {
+	vec2 q = vec2(p.x + p.y * 0.32, p.y - p.x * 0.17) / vec2(5.4, 4.3);
+	q += vec2(grain(q * 1.1 + 4.3), grain(q * 1.6)) * 0.3;
+	vec2 cell = floor(q);
+	vec2 f = fract(q);
+	float split = step(f.x + f.y, 1.0);
+	float plane = hash2(cell + vec2(47.0, 3.0) * split);
+	float depth = grain(p * 0.11);
+	vec3 ice = mix(vec3(0.037, 0.051, 0.085), vec3(0.085, 0.118, 0.17),
+		plane * 0.49 + depth * 0.51);
+	ice += (snow - vec3(0.5)) * 0.006;
+
+	// An occasional narrow fissure with a blue lip. Its ends taper before
+	// the cell boundary, so the under-ice detail never forms a visible grid.
+	vec2 s = vec2(p.x + p.y * 0.37, p.y - p.x * 0.37) / 6.7;
+	vec2 uv = fract(s) - 0.5;
+	float seed = hash2(floor(s) + 1.81);
+	if (seed > 0.51) {
+		uv.y += (fract(seed * 19.0) - 0.5) * 0.32;
+		float x = uv.x + uv.y * ((fract(seed * 5.3) - 0.5) * 0.85);
+		float y = uv.y + (fract(5.3 * seed) - 0.5) * x * 1.51;
+		y += abs(x + 0.06) * 0.28 - abs(x - 0.076) * 0.42;
+		y += abs(x - 0.14) * 0.26;
+		float v = abs(y);
+		float chip = max(abs(y + x * 0.61), abs(x - 0.055) - 0.055);
+		v = min(v, chip);
+		float span = 1.0 - smoothstep(0.092, 0.235 + 0.092 * fract(seed * 72.0), length(uv));
+		float seam = exp2(-v * 215.0);
+		float lip = exp2(-abs(y + 0.007) * 290.0);
+		ice *= 1.0 + (0.33 * lip - 0.95 * seam) * span;
+	}
+	return ice;
+}
+
 void fragment() {
 	vec3 stone;
-	if (region == 0) {
+	if (region <= 0) {
 		stone = texture(ground_texture, UV).rgb;
+		if (region < 0) {
+			stone = shore_ice(world_point, stone);
+		}
 	} else {
 		vec2 p = world_point;
 		stone = paving(UV, p);
@@ -118,7 +158,7 @@ void fragment() {
 		}
 	}
 	ALBEDO = stone * tint.rgb;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = region < 0 ? 0.74 : 1.0;
 	if (carved && all(lessThan(abs(cut_uv - 0.5), vec2(0.5)))) {
 		// Lower the floor's height field along each chisel stroke. Its inner
 		// walls face into the groove and catch the same lights as the stone.
@@ -135,5 +175,8 @@ void fragment() {
 		float lip = max(0.0, up - down + 0.38 * (left - right)) * (1.0 - depth);
 		ALBEDO *= 1.0 - 0.88 * depth;
 		ALBEDO += (ALBEDO * 1.7 + stone * 0.42) * lip;
+		if (region < 0) {
+			ALBEDO += vec3(0.16, 0.23, 0.33) * lip;
+		}
 	}
 }

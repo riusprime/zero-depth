@@ -1,11 +1,7 @@
 extends GutTest
 ## Real campaign footprints, landmark devices, layout history and legacy resume.
 
-const SEEDS := {
-	&"wispwood": [519, 524],
-	&"belfry": [537, 523],
-	&"hanging_market": [525, 548]
-}
+const SEEDS := {&"wispwood": [519, 524], &"belfry": [537, 523], &"hanging_market": [525, 548]}
 const FOCUS := {
 	&"wispwood": &"wisp_hollow", &"belfry": &"belfry_yoke", &"hanging_market": &"rug_booth"
 }

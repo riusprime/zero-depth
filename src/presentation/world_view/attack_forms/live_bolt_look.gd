@@ -94,7 +94,9 @@ static func draw(c: AttackFormCanvas, b: Dictionary, info: LiveBoltLook, now: fl
 	var packed := c.pulse_views != null and c.pulse_views.hold.has(id)
 	# Keep long and curved modifier trails but don't stamp a dart and segmented tail on a tracer.
 	var seeker := c.pulse_views != null and c.pulse_views.has_seeker_bolt(id)
-	var segs := 0 if packed or (seeker and not (long or info.curve)) else mini(trail.size() - 1, cap)
+	var segs := (
+		0 if packed or (seeker and not (long or info.curve)) else mini(trail.size() - 1, cap)
+	)
 	var w: float = info.thick * 2.2 * size
 	var n := trail.size()
 	for j in segs:

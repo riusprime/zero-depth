@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dm8j5gf54hcrc"
-path="res://.godot/imported/car_wreck_Color_65df1ccd-be5d-4b57-841e-61a36a4c251e.jpg-d049bbd3ed56a3f125a1452ef7d22899.ctex"
+uid="uid://chra5r6070w8g"
+path="res://.godot/imported/icon_trial_second.png-949b5fe1b659df518d95aa8686257409.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "bfeb936a0c3180bc6714e1fb8c17ad4b"
 }
 
 [deps]
 
-source_file="res://assets/models/kit/car_wreck_Color_65df1ccd-be5d-4b57-841e-61a36a4c251e.jpg"
-dest_files=["res://.godot/imported/car_wreck_Color_65df1ccd-be5d-4b57-841e-61a36a4c251e.jpg-d049bbd3ed56a3f125a1452ef7d22899.ctex"]
+source_file="res://assets/ui/card_icons/icon_trial_second.png"
+dest_files=["res://.godot/imported/icon_trial_second.png-949b5fe1b659df518d95aa8686257409.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

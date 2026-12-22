@@ -2,13 +2,19 @@
 
 An isometric action roguelike in Godot 4.7.2. Choose the Keeper, Duelist, Summoner or Engineer. Build a deck of attacks and spells, fight through five floors drawn from eight regions, then take the Ascension portal to try another route.
 
-**v0.13.5 · The first steps**
+**v0.14.0 · The Trials and the visual audit**
 
-Revised audio and onboarding, covered transitions, shader preparation and performance improvements.
+The Trials add a separate endless Keeper run. Six visual revisions bring the combat effects, Frozen Shore, the Ruins wreck and the animated title closer to the art studies.
 
-[Patch notes](docs/patch-notes/README.md) · [Plan](docs/roadmap/v0.13.5/PLAN.md) · [Checks](docs/roadmap/v0.13.5/PROGRESS.md) · [Playtest](docs/roadmap/v0.13.5/PLAYTEST.md)
+[Patch notes](docs/patch-notes/README.md) · [Plan](docs/roadmap/v0.14.0/PLAN.md) · [Checks](docs/roadmap/v0.14.0/PROGRESS.md) · [Playtest](docs/roadmap/v0.14.0/PLAYTEST.md)
 
 Windows · Mouse and keyboard or controller · English and Spanish
+
+## Explore this version
+
+[The Trials](docs/design/THE_TRIALS.md) · [Windows playtest launcher](Play-The-Trials.cmd) · [Art Direction Hall](docs/art/hall/index.html) · [Six visual comparisons](docs/art/hall/v014/README.md#six-comparisons) · [Trial spell library](docs/art/hall/index.html#casts)
+
+Open the Hall and the comparisons locally in a browser. In the campaign hall, collect the Keystone and knock on the empty pedestal three times. Wait for the discovery message to clear and interact once more to enter The Trials.
 
 ## Run
 

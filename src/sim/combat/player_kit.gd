@@ -237,5 +237,16 @@ static func _fire_bolt(w: World, charge: int = 1000) -> void:
 		ctx.lance_full = LanceMods.is_full(spec, charge)
 	Starfall.on_root_attack(w, dmg)  # Every 5th root attack calls a meteor
 	Attacks.launch(w, spec, ctx)
+	if w.trial_spells != null:
+		# A shallow fan covers a pursuing file. Keep the centre shot at full power
+		# and use the standard secondary attack budget for the two side bolts.
+		var extras: PackedInt32Array = w.trial_spells.extra_shots
+		for i in mini(2, extras.size()):
+			var turn := 136 if i == 0 else -136
+			var power := maxi(1, ctx.damage * extras[i] / 100)
+			var side := AttackContext.make(ctx.origin, ctx.angle + turn, power, 0, tags, &"")
+			side.repeat = true
+			side.secondary = true
+			Attacks.launch(w, spec, side)
 	if lance:
 		Lance.on_release(w, spec, charge, spec.radius_m * ctx.size_permille / 1000.0)

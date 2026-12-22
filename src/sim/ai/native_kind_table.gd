@@ -10,8 +10,20 @@ extends RefCounted
 enum Mode { NATIVE, HOOKED, SCRIPT }
 ## How a kind's attack lands (zd_strike.cpp's shapes).
 enum Shape {
-	NONE, CONTACT, LOCKED_DISC, BASH_LANE, SNIPE_LANE, RUNE_DISC, BURST, PATTERN, HOOK,
-	ROOT_LANES, CHAIN_LANE, TOLL, ECHO, FAN
+	NONE,
+	CONTACT,
+	LOCKED_DISC,
+	BASH_LANE,
+	SNIPE_LANE,
+	RUNE_DISC,
+	BURST,
+	PATTERN,
+	HOOK,
+	ROOT_LANES,
+	CHAIN_LANE,
+	TOLL,
+	ECHO,
+	FAN
 }
 
 const K := ActorStore.Kind

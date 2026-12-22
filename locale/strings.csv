@@ -2007,3 +2007,325 @@ CAUSE_BROADSIDE,The Silk Leviathan’s broadside,Andanada del Leviatán de Seda
 CAUSE_CARGO_RAIN,The Silk Leviathan’s falling cargo,Cargamento del Leviatán de Seda
 CAUSE_MOORING,The Silk Leviathan’s snapping lines,Cabos rotos del Leviatán de Seda
 CAUSE_CROSSWIND,The Silk Leviathan’s crosswind,Viento cruzado del Leviatán de Seda
+TR_PICK_OPEN,The Trials · Keeper,Las Pruebas · Guardián
+TR_PICK_INTRO,Choose a relic to set your weapon and first spell. Survive as many phases as you can.,Elige una reliquia para obtener tu arma y tu primer hechizo. Sobrevive a tantas fases como puedas.
+TR_PICK_KEYS,%s  Move     ·     %s  Fire     ·     %s  Dash     ·     %s  Scatter Blast,%s  Moverse     ·     %s  Disparar     ·     %s  Esquivar     ·     %s  Ráfaga
+TR_PICK_STICK,Left stick,Stick izquierdo
+TR_PICK_DRAFT,Choose a card,Elige una carta
+TR_PICK_CHAMPION,Champion defeated,Campeón derrotado
+TR_PICK_CONTINUE,The next cycle begins in phase %d.,El siguiente ciclo comienza en la fase %d.
+TR_PICK_FREE,Take one upgrade for free.,Elige una mejora gratis.
+TR_PICK_EXTRA,Luck revealed a fourth option. Take one for free.,La Suerte ha revelado una cuarta opción. Elige una gratis.
+TR_PICK_BANK,Phase %d cleared    ·    +%d Crowns    ·    %d banked    ·    Luck %d,Fase %d superada    ·    +%d coronas    ·    %d en total    ·    Suerte %d
+TR_PICK_BALANCE,Phase %d    ·    %d Crowns    ·    Luck %d,Fase %d    ·    %d coronas    ·    Suerte %d
+TR_PICK_SHOP,Crown shop,Tienda de coronas
+TR_PICK_PREVIEW,Buy one upgrade or save. Skip to reach %d Crowns after phase %d.,Compra una mejora o ahorra. Si pasas tendrás %d coronas tras la fase %d.
+TR_PICK_SAVE,Save Crowns,Ahorrar coronas
+TR_PICK_PRICE,%d Crowns,%d coronas
+TR_PICK_SHORT,Need %d more,Saldo insuficiente (−%d)
+TR_PICK_GIFT,Choose a relic,Elige una reliquia
+TR_PICK_BOTH,Keep your current relics and claim one more.,Conserva tus reliquias y elige una más.
+TR_PICK_HINT,← / →  Select     ·     Enter or A  Take     ·     Click a card to take it,← / →  Elegir     ·     Intro o A  Obtener     ·     Clic en la carta para obtenerla
+TR_PICK_SHOP_HINT,↑ / ↓  Select     ·     Enter or A  Confirm     ·     Esc or B  Save,↑ / ↓  Elegir     ·     Intro o A  Confirmar     ·     Esc o B  Ahorrar
+TR_PICK_SHOP_WAVE,Next shop after phase %d,Próxima tienda tras la fase %d
+TR_PICK_SHOP_NEXT,Shop after this choice,Visitarás la tienda al elegir
+TR_PICK_RELIC,Relic,Reliquia
+TR_PICK_SPELL,New spell,Hechizo nuevo
+TR_PICK_POWER,Spell power,Potencia del hechizo
+TR_PICK_POWER_DESC,+%d%% damage for this spell. This bonus stacks.,+%d %% de daño para este hechizo. La mejora se acumula.
+TR_PICK_MUTATION,Mutation · %s,Mutación · %s
+TR_PICK_FIRST_LIGHT,First Light,Primera luz
+TR_PICK_FIRST_LIGHT_DESC,The first spell of every phase casts twice. During Frenzy it casts three times.,El primer hechizo de cada fase se lanza dos veces. En Frenesí se lanza tres.
+TR_PICK_PILGRIMS_THREAD,Pilgrim's Thread,Hilo del peregrino
+TR_PICK_PILGRIMS_THREAD_DESC,Fireball with Fork. Dash to leave a 2 s trail that splits the ball and adds 75% spell damage. First split refunds half a dash.,Bola de fuego con Horquilla. La estela de esquiva divide la bola y da +75 % de daño mágico por 2 s. La primera división recarga media esquiva.
+TR_PICK_FIREBALL_DESC,A ball flies at the densest pack and bursts into flame.,Una bola vuela hacia el grupo más denso y estalla en llamas.
+TR_PICK_FROST_NOVA_DESC,A ring of ice freezes nearby enemies and pushes them back.,Un anillo de hielo congela a los enemigos cercanos y los empuja.
+TR_PICK_BALL_LIGHTNING_DESC,A rolling orb shocks enemies as it passes.,Un orbe rueda y descarga rayos sobre los enemigos a su paso.
+TR_PICK_METEOR_DESC,A falling star marks a pack and strikes 1.2 s later. Lead enemies into the mark.,"Una estrella marca un grupo y cae 1,2 s después. Atrae enemigos a la marca."
+TR_PICK_FORK,Fork,Horquilla
+TR_PICK_FORK_DESC,Dash through a Fireball to split it in three. Cross early to spread the blasts.,Esquiva a través de una Bola de fuego para dividirla en tres. Hazlo pronto para separar los estallidos.
+TR_PICK_AFTERBURN,Afterburn,Estela de fuego
+TR_PICK_AFTERBURN_DESC,Every Fireball leaves a burning trail. Each branch of Fork draws its own.,Bola de fuego y cada rama de Horquilla dejan llamas a su paso.
+TR_PICK_STILL_IMAGE,Still Image,Imagen fija
+TR_PICK_STILL_IMAGE_DESC,For 3 s after a dash your next Frost Nova also erupts where you started.,Durante 3 s tras esquivar tu próxima Nova de escarcha también brota donde empezaste.
+TR_PICK_ICE_BRIDGE,Ice Bridge,Puente de hielo
+TR_PICK_ICE_BRIDGE_DESC,Each Nova sends ice toward your aim. Overlap two waves to shatter enemies.,Cada Nova envía hielo adonde apuntas. Superpón dos ondas para hacer añicos a los enemigos.
+TR_PICK_SLINGSHOT,Slingshot,Honda
+TR_PICK_SLINGSHOT_DESC,Dash through the orb to launch it in your direction and refresh its life once.,Esquiva a través del orbe para lanzarlo en tu dirección y renovar su duración una vez.
+TR_PICK_LIVE_WIRE,Live Wire,Cable vivo
+TR_PICK_LIVE_WIRE_DESC,Lightning links you to the orb. Sweep the tether across enemies to shock them.,Un rayo te une al orbe. Barre a los enemigos con el enlace para electrocutarlos.
+TR_PICK_BAIT,Bait,Cebo
+TR_PICK_BAIT_DESC,Step into the mark and leave before impact to pull nearby enemies into the strike.,Entra en la marca y sal antes del impacto para atraer a los enemigos cercanos.
+TR_PICK_SECOND_SKY,Second Sky,Segundo cielo
+TR_PICK_SECOND_SKY_DESC,A second Meteor targets your position at the first impact. Move before it lands.,Otro Meteoro apunta a tu posición en el primer impacto. Muévete antes de que caiga.
+TR_PICK_MAX_HP_DESC,Gain %d max HP and heal %d HP.,Ganas %d de vida máxima y recuperas %d de vida.
+TR_PICK_DAMAGE_DESC,+%d%% weapon damage.,+%d %% de daño de arma.
+TR_PICK_SPELL_COOLDOWN,Quickening,Aceleración
+TR_PICK_SPELL_COOLDOWN_DESC,−%d%% spell cooldowns.,−%d %% de recarga de hechizos.
+TR_PICK_DASH_COOLDOWN,Lightstep,Paso ligero
+TR_PICK_DASH_COOLDOWN_DESC,−%d%% dash cooldown.,−%d %% de recarga de esquiva.
+TR_PICK_MOVE_SPEED_DESC,+%d%% movement speed.,+%d %% de velocidad de movimiento.
+TR_PICK_LUCK,Luck,Suerte
+TR_PICK_LUCK_BONUS,+%d Luck,+%d de Suerte
+TR_PICK_LUCK_DESC,Find rarer upgrades and extra card choices. Luck grows stronger with each phase.,Encuentra mejoras más raras y más cartas para elegir. La Suerte gana fuerza con cada fase.
+TR_PICK_SPELL_DAMAGE,Arcana,Magia
+TR_PICK_SPELL_DAMAGE_DESC,+%d%% damage to all spells.,+%d %% de daño de todos los hechizos.
+TR_TITLE,The Trials,Las Pruebas
+TR_ENTER,Enter The Trials,Entrar en las Pruebas
+TR_MASTERY,%s damage ×1.4,"Daño de %s ×1,4"
+TR_RECOVERY,+%d HP,+%d de vida
+TR_CYCLE,Cycle %d,Ciclo %d
+TR_CLEAR,Phase %d cleared    ·    +3 Crowns,Fase %d superada    ·    +3 coronas
+TR_CROWNS,%d Crowns,%d coronas
+TR_LUCK,Luck %d,Suerte %d
+TR_SEAL,Turning Seal,Sello giratorio
+TR_SEAL_GUIDE,Move through the gap or dash across the light.,Cruza por el hueco o esquiva la luz.
+TR_SEAL_HIT,The court hit an elite,La corte ha golpeado a un élite
+TR_STIR,The court stirs,La corte despierta
+TR_FRENZY,Frenzy,Frenesí
+TR_FRENZY_NOTE,Spells echo for six seconds,Los hechizos se repiten durante seis segundos
+TR_ELITE,Elite,Élite
+TR_CHAMPION,Champion,Campeón
+TR_DEFEAT,The court falls silent,La corte enmudece
+TR_PAUSE,Trial paused,Prueba en pausa
+TR_RESUME,Resume,Continuar
+TR_RETRY,New trial,Nueva prueba
+TR_RETURN,Return to the hall,Volver a la sala
+TR_CLOSE,Exit The Trials,Salir de las Pruebas
+TR_SUMMARY,Phases cleared %d    ·    Champions %d    ·    Kills %d    ·    Frenzy ×%d,Fases superadas %d    ·    Campeones %d    ·    Bajas %d    ·    Frenesí ×%d
+TR_SEED,Seed %d,Semilla %d
+TR_RELICS,Relics,Reliquias
+TR_STATS,Upgrades,Mejoras
+TR_LOAD,Opening the court,Abriendo la corte
+TR_KEEPER,Keeper,Guardián
+TR_DASH,Dash,Esquiva
+TR_SCATTER,Scatter Blast,Ráfaga
+TR_HUD_FIRE,Fire,Disparar
+TR_HUD_PAUSE,Pause / Build,Pausa / Equipo
+TR_PICK_BLADE_KEYS,%s  Move     ·     %s  Strike     ·     %s  Dash     ·     %s  Scatter Blast,%s  Moverse     ·     %s  Atacar     ·     %s  Esquivar     ·     %s  Ráfaga
+TR_PICK_SPEND,Balance after purchase    %d    ·    %d at the next shop after phase %d,Saldo tras comprar    %d    ·    %d en la próxima tienda tras la fase %d
+TR_PICK_MUT_NAME,Mutation,Mutación
+TR_PICK_SLOTS,Spells %d/%d,Hechizos %d/%d
+TR_PICK_MUT_TIP,Uses no spell slot. Pair both mutations for +40% damage.,No ocupa espacio. Reúne ambas mutaciones para ganar un 40 % de daño.
+TR_PICK_THORN_GUARD,Thorn Guard,Guardia de espinas
+TR_PICK_THORN_GUARD_DESC,Wield the blade and take 20% less damage. Land a combo finisher to heal 1 HP. Start with Blood Thorns and Heartbloom.,Usa la espada y recibe un 20 % menos de daño. Acierta el remate para curar 1 de vida. Espinas de sangre con Flor vital.
+TR_PICK_STORM_QUILL,Storm Quill,Pluma de tormenta
+TR_PICK_STORM_QUILL_DESC,Gain +50% Haste and Sky Strike with Rapid Conduit. Every sixth weapon hit calls a bolt onto its target.,Ganas un 50 % de Presteza y Rayo celeste con Canal veloz. Cada sexto impacto del arma invoca un rayo sobre su objetivo.
+TR_PICK_DUSK_MIRROR,Dusk Mirror,Espejo del ocaso
+TR_PICK_DUSK_MIRROR_DESC,Dash through an attack to repeat your next spell. Recharges in 3 s.,Esquiva a través de un ataque para repetir tu próximo hechizo. Se recarga en 3 s.
+TR_PICK_RUBY_HEART,Ruby Heart,Corazón de rubí
+TR_PICK_RUBY_HEART_DESC,Every four kills restore 3 HP.,Recuperas 3 de vida cada cuatro bajas.
+TR_PICK_GLASS_STAR,Glass Star,Estrella de cristal
+TR_PICK_GLASS_STAR_DESC,Attacks and spells deal 35% more damage. You take 20% more damage.,Tus ataques y hechizos infligen un 35 % más de daño. Recibes un 20 % más de daño.
+TR_PICK_STORM_DIAL,Storm Dial,Reloj de tormenta
+TR_PICK_STORM_DIAL_DESC,Each critical hit cuts 0.25 s from Scatter Blast's remaining cooldown.,"Cada crítico resta 0,25 s a la recarga restante de Ráfaga."
+TR_PICK_VOID_BOOTS,Void Boots,Botas del vacío
+TR_PICK_VOID_BOOTS_DESC,Use Scatter Blast to recharge your dash instantly.,Usa Ráfaga para recargar tu esquiva al instante.
+TR_PICK_IRON_VOW,Iron Vow,Voto de hierro
+TR_PICK_IRON_VOW_DESC,"Below half health, take 25% less damage.",Con menos de la mitad de vida recibes un 25 % menos de daño.
+TR_PICK_SPARK_ENGINE,Spark Engine,Motor de chispas
+TR_PICK_SPARK_ENGINE_DESC,Every eight primary attacks cut 1 s from all spell cooldowns.,Cada ocho ataques básicos restas 1 s a la recarga de todos tus hechizos.
+TR_PICK_CHOIR_BELL,Choir Bell,Campana del coro
+TR_PICK_CHOIR_BELL_DESC,Heal 10 HP when Frenzy begins.,Recuperas 10 de vida al entrar en Frenesí.
+TR_PICK_SKY_STRIKE_DESC,Three bolts strike nearby enemies. Each bolt jumps to one more target.,Tres rayos caen sobre enemigos cercanos. Cada uno salta a otro objetivo.
+TR_PICK_BLOOD_THORNS_DESC,A ring of thorns bursts around you. Enemies caught in it bleed.,Un anillo de espinas brota a tu alrededor. Los enemigos alcanzados sangran.
+TR_PICK_ICE_LANCES_DESC,Three shards fly at the nearest enemies and pierce up to two more each.,Tres esquirlas vuelan hacia los enemigos más cercanos. Cada una atraviesa hasta dos más.
+TR_PICK_VENOM_ORB_DESC,An orb falls into a pack and leaves a pool that poisons enemies inside.,Un orbe cae sobre un grupo y deja un charco que envenena a los enemigos.
+TR_PICK_STATIC_FIELD_DESC,A ring surrounds you and repeatedly shocks enemies touching it.,Un anillo te rodea y descarga rayos sobre los enemigos que lo tocan.
+TR_PICK_BLIZZARD_DESC,"A snowstorm settles over the densest pack, chilling and damaging enemies.",Una ventisca cae sobre el grupo más denso. Enfría y daña a los enemigos.
+TR_PICK_RAPID_CONDUIT,Rapid Conduit,Canal veloz
+TR_PICK_RAPID_CONDUIT_DESC,Every sixth weapon hit calls a bolt onto the enemy you struck.,Cada sexto impacto del arma invoca un rayo sobre el enemigo alcanzado.
+TR_PICK_STORM_CHAIN,Storm Chain,Cadena de rayos
+TR_PICK_STORM_CHAIN_DESC,Sky Strike and Rapid Conduit bolts jump to two more nearby enemies.,Los rayos de Rayo celeste y Canal veloz saltan a otros dos enemigos cercanos.
+TR_PICK_HEARTBLOOM,Heartbloom,Flor vital
+TR_PICK_HEARTBLOOM_DESC,"Thorns also hit the center of the ring. Heal 1 HP per foe hit, up to 3 HP per cast.","Las espinas cubren también el centro. Recupera 1 de vida por enemigo, hasta 3 por uso."
+TR_PICK_THORN_FENCE,Thorn Fence,Cerco de espinas
+TR_PICK_THORN_FENCE_DESC,Leave a ring of thorns that damages enemies for 3 s where the spell fired.,Deja un anillo de espinas que daña a los enemigos durante 3 s donde se lanzó el hechizo.
+TR_PICK_CROSSCUT,Crosscut,Corte cruzado
+TR_PICK_CROSSCUT_DESC,Each lance fires shards sideways from the last enemy it hits.,Cada lanza dispara esquirlas hacia los lados desde el último enemigo alcanzado.
+TR_PICK_ICE_RETURN,Ice Return,Retorno helado
+TR_PICK_ICE_RETURN_DESC,After 0.6 s the lances fly back toward your new position.,"Tras 0,6 s las lanzas vuelven hacia tu nueva posición."
+TR_PICK_CORROSIVE_PULL,Corrosive Pull,Atracción ácida
+TR_PICK_CORROSIVE_PULL_DESC,Your venom pools draw enemies toward their center.,Tus charcos de veneno atraen a los enemigos al centro.
+TR_PICK_TOXIC_BURST,Toxic Burst,Explosión tóxica
+TR_PICK_TOXIC_BURST_DESC,Dash through a pool to consume it in a wide blast.,Esquiva a través de un charco para consumirlo en una gran explosión.
+TR_PICK_STATIC_TIDE,Static Tide,Marea estática
+TR_PICK_STATIC_TIDE_DESC,"Your field expands to twice its radius, then contracts.",El campo duplica su radio y luego se contrae.
+TR_PICK_CHAIN_FIELD,Chain Field,Campo en cadena
+TR_PICK_CHAIN_FIELD_DESC,Each pulse arcs to one nearby enemy outside the field.,Cada pulso alcanza a un enemigo cercano fuera del campo.
+TR_PICK_STORM_EYE,Storm Eye,Ojo de la tormenta
+TR_PICK_STORM_EYE_DESC,Aim to steer the blizzard toward your target.,Dirige la ventisca hacia donde apuntas.
+TR_PICK_DEEP_FREEZE,Deep Freeze,Frío intenso
+TR_PICK_DEEP_FREEZE_DESC,Every third pulse freezes enemies for 0.8 s.,"Cada tercer pulso congela a los enemigos durante 0,8 s."
+TR_PICK_DAMAGE,Strength,Fuerza
+TR_PICK_ATTACK_SPEED_DESC,+%d%% Haste for faster attacks.,+%d %% de Presteza para atacar más rápido.
+TR_PICK_CRIT_CHANCE,Critical chance,Prob. de crítico
+TR_PICK_CRIT_CHANCE_DESC,+%d percentage points of critical hit chance.,+%d puntos de probabilidad de crítico.
+TR_PICK_CRIT_DAMAGE,Critical damage,Daño crítico
+TR_PICK_CRIT_DAMAGE_DESC,+%d%% critical damage.,+%d %% de daño crítico.
+TR_PICK_ARMOUR_DESC,Take %d%% less damage.,Recibes un %d %% menos de daño.
+TR_PICK_REGEN_DESC,Recover %d HP every second.,Recuperas %d de vida cada segundo.
+TR_PICK_AREA_DESC,+%d%% melee reach and projectile size.,+%d %% de alcance de espada y tamaño de proyectil.
+TR_PICK_STARFIRE,Starfire,Fuego estelar
+TR_PICK_ROYAL_EDGE,Royal Edge,Filo real
+TR_PICK_EQUINOX,Equinox,Equinoccio
+TR_PICK_IRONHEART,Ironheart,Corazón de hierro
+TR_PICK_TWIN_FANGS,Twin Fangs,Colmillos gemelos
+TR_PICK_HUNTERS_EYE,Hunter's Eye,Ojo del cazador
+TR_PICK_TIMEWEAVER,Timeweaver,Tejetiempo
+TR_PICK_FIRE,Fire,Fuego
+TR_PICK_ICE,Ice,Hielo
+TR_PICK_LIGHTNING,Lightning,Rayo
+TR_PICK_VENOM,Venom,Veneno
+TR_PICK_BLEED,Bleed,Sangrado
+TR_PICK_GUN,Gun,Pistola
+TR_PICK_BLADE,Blade,Espada
+TR_PICK_DASH,Dash,Esquiva
+TR_PICK_EXTRA_PROJECTILE,Extra Projectile,Proyectil adicional
+TR_PICK_EXTRA_PROJECTILE_DESC,Fire one extra shot at %d%% damage. Up to two extra shots per attack.,Lanza un proyectil más con un %d %% de daño. Hasta dos adicionales por ataque.
+TR_PICK_AFFECTS,Applies to %s,Se aplica a %s
+TR_PICK_SCHOOL,%s · New spell,%s · Hechizo nuevo
+TR_PICK_FINAL_SLOT,Your fifth spell locks in your set for the run.,El quinto hechizo completa tu selección para toda la partida.
+TR_PICK_SCHOOL_HINT,← / →  Select     ·     ↑ / ↓  Spell school     ·     Enter or A  Take,← / →  Elegir     ·     ↑ / ↓  Elemento     ·     Intro o A  Obtener
+TR_PICK_EXTRA_SHOTS,Extra shots +%d,Disparos extra +%d
+TR_PICK_BURNING_GROUND_DESC,Ignite the ground beneath you. Lure foes into the fire.,Deja fuego a tus pies y atrae a los enemigos a las llamas.
+TR_PICK_FIREWALK,Firewalk,Paso de fuego
+TR_PICK_FIREWALK_DESC,Dash through the flames to stretch them into a burning trail.,Esquiva entre las llamas para dejar una estela de fuego.
+TR_PICK_SOLAR_FLARE,Solar Flare,Llamarada
+TR_PICK_SOLAR_FLARE_DESC,A blade finisher or Scatter Blast spreads the fire outward.,Un remate o Ráfaga dispersa extiende el fuego.
+SPELL_CINDER_WHEEL,Cinder Wheel,Rueda de brasas
+TR_PICK_CINDER_WHEEL_DESC,Embers orbit at blade range and scorch enemies they touch.,Unas brasas giran al alcance de tu espada y queman al contacto.
+TR_PICK_BELLOWS,Bellows,Fuelle
+TR_PICK_BELLOWS_DESC,Land a sword hit or shoot within 3 m to speed up the orbit.,Golpea con la espada o acierta un disparo a 3 m o menos para acelerar el giro.
+TR_PICK_SHOOTING_STAR,Shooting Star,Estrella fugaz
+TR_PICK_SHOOTING_STAR_DESC,Dash to launch an ember ahead of you.,Esquiva para lanzar una brasa hacia delante.
+SPELL_FURNACE_WALL,Furnace Wall,Muro de fuego
+TR_PICK_FURNACE_WALL_DESC,A wall of flame cuts across a pack. Lead enemies through it.,Un muro de fuego atraviesa el grupo. Haz que lo crucen.
+TR_PICK_FIRE_CAGE,Fire Cage,Jaula de fuego
+TR_PICK_FIRE_CAGE_DESC,The wall curves around a nearby heavy enemy.,El muro rodea a un enemigo pesado cercano.
+TR_PICK_BACKDRAFT,Backdraft,Retorno de llama
+TR_PICK_BACKDRAFT_DESC,Cross the wall to send fire racing to both ends.,Cruza el muro para propagar fuego hacia ambos extremos.
+SPELL_HAIL_VOLLEY,Hail Volley,Granizada
+TR_PICK_HAIL_VOLLEY_DESC,Fire a narrow volley of hail that pierces a line of enemies.,Dispara una descarga de granizo que atraviesa a los enemigos en fila.
+TR_PICK_BROADSIDE,Broadside,Andanada
+TR_PICK_BROADSIDE_DESC,Strafe as you fire to spread the hail into a wider fan.,Muévete de lado al disparar para abrir el abanico de granizo.
+TR_PICK_SHATTER,Shatter,Fragmentación
+TR_PICK_SHATTER_DESC,"The last shard bursts on chilled foes, hitting enemies nearby.",El último fragmento estalla al golpear a un enemigo helado y daña a los cercanos.
+SPELL_GLACIER_GATE,Glacier Gate,Barrera glacial
+TR_PICK_GLACIER_GATE_DESC,Raise a breakable ridge of ice. It stops charges and lets you through.,Alza una barrera de hielo que detiene las cargas. Puedes atravesarla.
+TR_PICK_AVALANCHE,Avalanche,Avalancha
+TR_PICK_AVALANCHE_DESC,Stopping a charge sends shards back down the line.,Detener una carga lanza esquirlas hacia los perseguidores.
+TR_PICK_ICEFALL,Icefall,Derrumbe glacial
+TR_PICK_ICEFALL_DESC,Dash through the ridge to break it into a freezing wave.,Esquiva a través de la barrera para romperla y congelar a los enemigos.
+SPELL_ARC_LASH,Arc Lash,Látigo eléctrico
+TR_PICK_ARC_LASH_DESC,A short whip of lightning jumps from one enemy to the next.,Un látigo de rayos salta de un enemigo a otro a corta distancia.
+TR_PICK_LONG_ARC,Long Arc,Arco largo
+TR_PICK_LONG_ARC_DESC,Successive weapon hits extend your lash's reach.,Los impactos de arma seguidos alargan el látigo.
+TR_PICK_FEEDBACK,Feedback,Retrodescarga
+TR_PICK_FEEDBACK_DESC,The final bolt jumps back to the first target.,El último rayo vuelve al primer objetivo.
+SPELL_THUNDERSTEP,Thunderstep,Paso del trueno
+TR_PICK_THUNDERSTEP_DESC,Charge your next dash. Lightning joins its endpoints and shocks enemies in between.,Carga la siguiente esquiva. Un rayo une ambos extremos y daña a los enemigos a su paso.
+TR_PICK_AFTERSHOCK,Aftershock,Réplica
+TR_PICK_AFTERSHOCK_DESC,Stay near the end of your dash to trigger another pulse.,Quédate cerca del final de la esquiva para activar otro pulso.
+TR_PICK_FORKED_PATH,Forked Path,Bifurcación
+TR_PICK_FORKED_PATH_DESC,Cross your lightning trail to send bolts at nearby enemies.,Cruza la estela eléctrica para lanzar rayos a los enemigos cercanos.
+TR_PICK_TOXIC_CLOUD_DESC,Leave a trail of poison clouds behind you as you move.,Deja un rastro de nubes venenosas a tu paso.
+TR_PICK_MIASMA,Miasma,Miasma
+TR_PICK_MIASMA_DESC,Turn sharply to leave a cloud that lingers longer.,Gira bruscamente para dejar una nube más duradera.
+TR_PICK_SLIPSTREAM,Slipstream,Estela
+TR_PICK_SLIPSTREAM_DESC,Walk through a cloud to drag it with you briefly.,Atraviesa una nube para arrastrarla contigo unos instantes.
+TR_PICK_SPITTER_VINE_DESC,Plant a vine at your feet. It spits venom at nearby enemies.,Planta una enredadera a tus pies que escupe veneno a los enemigos cercanos.
+TR_PICK_ACID_BITE,Acid Bite,Mordedura ácida
+TR_PICK_ACID_BITE_DESC,Vines target tougher enemies and weaken their armour.,Las enredaderas atacan a los más resistentes y debilitan su armadura.
+TR_PICK_BLOOM_SHOT,Bloom Shot,Disparo floral
+TR_PICK_BLOOM_SHOT_DESC,Dash past a vine to aim its next burst along your dash.,Esquiva junto a la enredadera para dirigir su ráfaga en esa dirección.
+SPELL_ACID_FAN,Acid Fan,Abanico ácido
+TR_PICK_ACID_FAN_DESC,Coat a group of enemies in a wide spray of acid.,Rocía con ácido a un grupo de enemigos frente a ti.
+TR_PICK_RUNOFF,Runoff,Charco ácido
+TR_PICK_RUNOFF_DESC,Hitting an enemy at close range leaves an acid pool.,Los impactos a corta distancia dejan un charco de ácido.
+TR_PICK_SPLASHBACK,Splashback,Salpicadura
+TR_PICK_SPLASHBACK_DESC,A shot or finisher on a coated foe splashes acid behind it.,Los disparos y remates contra un enemigo cubierto de ácido salpican a los de detrás.
+SPELL_BLIGHT_BLOOM,Blight Bloom,Flor de la plaga
+TR_PICK_BLIGHT_BLOOM_DESC,Mark a foe with poison. It bursts when they leave a pool or the mark fades.,Envenena y marca a un enemigo. La marca estalla al salir del charco o al caducar.
+TR_PICK_SEEDBED,Seedbed,Semillero
+TR_PICK_SEEDBED_DESC,Bursts leave a small pool of poison behind.,Cada estallido deja un pequeño charco de veneno.
+TR_PICK_EARLY_BLOOM,Early Bloom,Floración precoz
+TR_PICK_EARLY_BLOOM_DESC,Hit the mark with a finisher or Scatter Blast to detonate it early.,Detona la marca antes con un remate o Ráfaga dispersa.
+TR_PICK_HEMORRHAGE_DESC,"Mark a tough enemy, then burst its accumulated bleed.",Marca a un enemigo resistente y detona el sangrado acumulado.
+TR_PICK_CONTAGION,Contagion,Contagio
+TR_PICK_CONTAGION_DESC,The burst spreads part of the target's bleed to nearby foes.,El estallido propaga parte del sangrado a los enemigos cercanos.
+TR_PICK_RUPTURE,Rupture,Ruptura
+TR_PICK_RUPTURE_DESC,Land a weapon crit in the last second of the mark to burst twice.,Un crítico de arma en el último segundo de la marca provoca un estallido doble.
+TR_PICK_LEECH_DESC,"Drain nearby bleeding foes to restore health. If none bleed, start a wound.","Drena a los enemigos que sangran para recuperar vida. Si ninguno sangra, abre una herida."
+TR_PICK_BLOOD_TRAIL,Blood Trail,Rastro de sangre
+TR_PICK_BLOOD_TRAIL_DESC,Keep draining a foe briefly after leaving its reach.,El drenaje continúa brevemente al alejarte de un enemigo.
+TR_PICK_CRIMSON_WARD,Crimson Ward,Escudo carmesí
+TR_PICK_CRIMSON_WARD_DESC,Excess healing becomes a temporary shield.,El exceso de curación se convierte en un escudo temporal.
+SPELL_CRESCENT_BLADES,Crescent Blades,Filos lunares
+TR_PICK_CRESCENT_BLADES_DESC,Two blades cut outward and return along a curved path.,Dos filos cortan al salir y al volver por una trayectoria curva.
+TR_PICK_HOMING_MOON,Homing Moon,Luna guía
+TR_PICK_HOMING_MOON_DESC,Move to guide the blades back to your new position.,Muévete para guiar el regreso de los filos hasta tu nueva posición.
+TR_PICK_ECLIPSE,Eclipse,Eclipse
+TR_PICK_ECLIPSE_DESC,Hit a target with both blades to deepen its bleed.,Alcanza a un enemigo con ambos filos para intensificar el sangrado.
+SPELL_RED_THREAD,Red Thread,Hilo rojo
+TR_PICK_RED_THREAD_DESC,Tether a foe to you. The thread cuts enemies that cross it.,Enlázate a un enemigo con un hilo que corta a quienes lo cruzan.
+TR_PICK_CLOSE_KNIT,Close Knit,Lazo estrecho
+TR_PICK_CLOSE_KNIT_DESC,Keep the marked foe within blade range to extend the tether.,Mantén al objetivo al alcance de la espada para prolongar el enlace.
+TR_PICK_SEVER,Sever,Cercenar
+TR_PICK_SEVER_DESC,Dash through the marked foe to snap the thread in a burst.,Esquiva a través del objetivo para romper el hilo en un estallido.
+TR_PHASE,Phase %d,Fase %d
+TR_HAZARD_STARS,Starfall,Lluvia de estrellas
+TR_HAZARD_STARS_GUIDE,Leave the circles before they burst.,Sal de los círculos antes de que estallen.
+TR_HAZARD_ORBIT,Hollow Orbit,Órbita hueca
+TR_HAZARD_ORBIT_GUIDE,Step off the glowing rings.,Aléjate de los anillos brillantes.
+TR_HAZARD_LANES,Shifting Lanes,Franjas cambiantes
+TR_HAZARD_LANES_GUIDE,Dodge the stripes and switch sides after the first flash.,Evita las franjas y cambia de lado tras el primer destello.
+TR_ALTAR_OPEN,Choose a starting relic,Elige una reliquia inicial
+TR_ALTAR_GIFT,The court offers a relic,La corte ofrece una reliquia
+TR_ALTAR_WALK,Walk up to a relic to inspect it.,Acércate a una reliquia para examinarla.
+TR_ALTAR_TAKE,%s    Claim %s,%s    Elegir %s
+TR_ALTAR_MELEE,Blade   ·   Sustain,Espada   ·   Curación
+TR_ALTAR_FLAME,Fireball   ·   Dash,Bola de fuego   ·   Esquiva
+TR_ALTAR_STORM,Lightning   ·   Haste,Rayo   ·   Presteza
+TR_ALTAR_CONTROLS,%s    Move      ·      %s    Claim a nearby relic,%s    Moverse      ·      %s    Elegir reliquia cercana
+TR_ALTAR_BONUS,Choose one. Keep your other relics.,Elige una. Conservas tus otras reliquias.
+TR_SURVIVE,Survive,Sobrevive
+TR_HUNT,Defeat %s,Derrota a %s
+TR_INCOMING,%s approaches,Se acerca %s
+TR_FINAL_DUEL,No more reinforcements,Sin más refuerzos
+TR_STRIKE,Strike,Atacar
+TR_PHASE_STATS,This phase    ·    %d kills    ·    %d damage dealt    ·    %d DPS,Esta fase    ·    %d bajas    ·    %d de daño infligido    ·    %d DPS
+TR_SLOT_COUNT,Spells  %d / %d,Hechizos  %d / %d
+TR_MASTER_SHORT,%s ×1.4,"%s ×1,4"
+TR_PICK_GIFT_HINT,Choose a relic at its altar.,Elige una reliquia en su altar.
+TR_REVIEW,←    Review powers    →,←    Ver poderes    →
+TR_NO_RELIC,Walk up to a relic and interact to start the first phase.,Acércate a una reliquia e interactúa para comenzar la primera fase.
+TR_POWER_COUNT,%d of %d,%d de %d
+TR_ARENA_GOAL,Survive until the bell. Defeat the marked foe on every third phase.,Sobrevive hasta la campana. Cada tres fases derrota al enemigo marcado.
+TR_SHORT_ATTACK,Attack speed,Velocidad de ataque
+TR_ARENA_HUNT,The Hunt,La cacería
+TR_ARENA_HUNT_GUIDE,Slay the crowned hunter to scatter the pack.,Derriba al cazador coronado para dispersar a la manada.
+TR_ARENA_HUNT_DONE,The pack scatters,La manada se dispersa
+TR_ARENA_BLACKOUT,Blackout,Eclipse
+TR_ARENA_BLACKOUT_GUIDE,Stay near a lantern for earlier warnings from shooters.,Acércate a un farol para anticipar los disparos.
+TR_ARENA_DOUBLE_TROUBLE,Double Trouble,Problema doble
+TR_ARENA_DOUBLE_TROUBLE_GUIDE,Lure the pair apart to break their guard.,Separa a los dos colosos para romper su defensa.
+TR_ARENA_FLOOD,The Flood,La inundación
+TR_ARENA_FLOOD_GUIDE,Take the opening or dash through the tide.,Busca el hueco o esquiva la ola.
+TR_ARENA_DIVIDE,The Divide,La división
+TR_ARENA_DIVIDE_GUIDE,Use the two gates. Watch for shifting openings.,Usa los dos portales. Cambiarán de sitio.
+TR_ARENA_ECHOING_STEPS,Echoing Steps,Pasos resonantes
+TR_ARENA_ECHOING_STEPS_GUIDE,Leave your footprints before the Crown strikes them.,Aléjate de tus huellas antes de que las golpee la Corona.
+TR_ARENA_CROWNS_GAZE,Crown’s Gaze,Mirada de la Corona
+TR_ARENA_CROWNS_GAZE_GUIDE,Sidestep the beam and lead your pursuers into it.,Esquiva el rayo y atrae a tus perseguidores hacia él.
+TR_ARENA_TITHE,Tithe,Diezmo
+TR_ARENA_TITHE_GUIDE,Intercept the spirits before they reach the throne.,Intercepta a los espíritus antes de que lleguen al trono.
+TR_ARENA_CURSE,The Hollow Crown curses you,La Corona Hueca te maldice
+TR_ARENA_CLEARED,Target slain   ·   Survive,Objetivo eliminado   ·   Sobrevive
+TR_ARENA_KILL,Finish the fight,Acaba el combate
+TR_ARENA_HOLD,Survive until the bell,Sobrevive hasta la campana
+TR_ARENA_UNTIL_BELL,Defeat %s and survive until the bell.,Derrota a %s y sobrevive hasta la campana.
+TR_ARENA_CURSE_PAID,Curse lifted   ·   Epic or better,Maldición rota   ·   Épica o superior
+TR_ARENA_LIT,Lantern light,Luz de farol
+TR_ARENA_GRACE,Breach open,Defensa rota
+TR_ARENA_SHIFT,The gates are moving,Los portales se desplazan

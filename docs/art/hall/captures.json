@@ -1,0 +1,900 @@
+{
+  "ruins": [
+    "build/biome-studio/ruins-00.jpg",
+    "build/biome-studio/ruins-01.jpg",
+    "build/biome-studio/ruins-02.jpg",
+    "build/biome-studio/ruins-03.jpg",
+    "build/biome-studio/ruins-04.jpg",
+    "build/biome-studio/ruins-05.jpg",
+    "build/biome-studio/ruins-06.jpg",
+    "build/biome-studio/ruins-07.jpg",
+    "build/enemy_looks_v2/ruins_close_new.png",
+    "build/enemy_looks_v2/ruins_game_new.png"
+  ],
+  "night_rocks": [
+    "build/biome-studio/night_rocks-00.jpg",
+    "build/biome-studio/night_rocks-01.jpg",
+    "build/biome-studio/night_rocks-02.jpg",
+    "build/biome-studio/night_rocks-03.jpg",
+    "build/biome-studio/night_rocks-04.jpg",
+    "build/biome-studio/night_rocks-05.jpg",
+    "build/biome-studio/night_rocks-06.jpg",
+    "build/biome-studio/night_rocks-07.jpg",
+    "build/enemy_looks_v2/night_rocks_close_new.png",
+    "build/enemy_looks_v2/night_rocks_game_new.png"
+  ],
+  "red_canyon": [
+    "build/biome-studio/red_canyon-00.jpg",
+    "build/biome-studio/red_canyon-01.jpg",
+    "build/biome-studio/red_canyon-02.jpg",
+    "build/biome-studio/red_canyon-03.jpg",
+    "build/biome-studio/red_canyon-04.jpg",
+    "build/biome-studio/red_canyon-05.jpg",
+    "build/biome-studio/red_canyon-06.jpg",
+    "build/biome-studio/red_canyon-07.jpg",
+    "build/enemy_looks_v2/red_canyon_close_new.png",
+    "build/enemy_looks_v2/red_canyon_game_new.png"
+  ],
+  "frozen_shore": [
+    "build/biome-studio/frozen_shore-00.jpg",
+    "build/biome-studio/frozen_shore-01.jpg",
+    "build/biome-studio/frozen_shore-02.jpg",
+    "build/biome-studio/frozen_shore-03.jpg",
+    "build/enemy_looks_v2/frozen_shore_close_new.png",
+    "build/enemy_looks_v2/frozen_shore_game_new.png"
+  ],
+  "starfall": [
+    "build/biome-studio/starfall-00.jpg",
+    "build/biome-studio/starfall-01.jpg",
+    "build/biome-studio/starfall-02.jpg",
+    "build/biome-studio/starfall-03.jpg",
+    "build/biome-studio/starfall-04.jpg",
+    "build/biome-studio/starfall-05.jpg",
+    "build/biome-studio/starfall-06.jpg",
+    "build/biome-studio/starfall-07.jpg",
+    "build/enemy_looks_v2/starfall_close_new.png",
+    "build/enemy_looks_v2/starfall_game_new.png"
+  ],
+  "wispwood": [
+    "build/biome-studio/art/wispwood-room.jpg",
+    "build/biome-studio/wispwood-00.jpg",
+    "build/biome-studio/wispwood-01.jpg",
+    "build/biome-studio/wispwood-02.jpg",
+    "build/biome-studio/wispwood-03.jpg",
+    "build/biome-studio/wispwood-04.jpg",
+    "build/biome-studio/wispwood-05.jpg",
+    "build/biome-studio/wispwood-06.jpg",
+    "build/biome-studio/wispwood-07.jpg",
+    "build/biome-studio/deep/wispwood-00.jpg",
+    "build/biome-studio/deep/wispwood-01.jpg",
+    "build/biome-studio/deep/wispwood-02.jpg",
+    "build/shop-review/wispwood-shop.jpg",
+    "build/region-light-b/wispwood-0-b.jpg",
+    "build/region-light-b/wispwood-1-b.jpg",
+    "build/astra-capture/wispwood-041.jpg",
+    "build/astra-capture/wispwood-091.jpg"
+  ],
+  "belfry": [
+    "build/biome-studio/art/belfry-room.jpg",
+    "build/biome-studio/belfry-00.jpg",
+    "build/biome-studio/belfry-01.jpg",
+    "build/biome-studio/belfry-02.jpg",
+    "build/biome-studio/belfry-03.jpg",
+    "build/biome-studio/belfry-04.jpg",
+    "build/biome-studio/belfry-05.jpg",
+    "build/biome-studio/belfry-06.jpg",
+    "build/biome-studio/belfry-07.jpg",
+    "build/biome-studio/belfry-08.jpg",
+    "build/biome-studio/deep/belfry-00.jpg",
+    "build/biome-studio/deep/belfry-01.jpg",
+    "build/biome-studio/deep/belfry-02.jpg",
+    "build/shop-review/belfry-shop.jpg",
+    "build/region-light-b/belfry-0-b.jpg",
+    "build/region-light-b/belfry-1-b.jpg",
+    "build/astra-capture/belfry-015.jpg",
+    "build/astra-capture/belfry-065.jpg"
+  ],
+  "hanging_market": [
+    "build/biome-studio/art/hanging_market-room.jpg",
+    "build/biome-studio/hanging_market-00.jpg",
+    "build/biome-studio/hanging_market-01.jpg",
+    "build/biome-studio/hanging_market-02.jpg",
+    "build/biome-studio/hanging_market-03.jpg",
+    "build/biome-studio/hanging_market-04.jpg",
+    "build/biome-studio/hanging_market-05.jpg",
+    "build/biome-studio/deep/hanging_market-00.jpg",
+    "build/biome-studio/deep/hanging_market-01.jpg",
+    "build/biome-studio/deep/hanging_market-02.jpg",
+    "build/shop-review/hanging_market-shop.jpg",
+    "build/region-light-b/hanging_market-0-b.jpg",
+    "build/region-light-b/hanging_market-1-b.jpg",
+    "build/astra-capture/market-028.jpg",
+    "build/astra-capture/market-078.jpg"
+  ],
+  "brood_mother": [
+    "build/style_pass/s27/bm-acid_after.png",
+    "build/style_audit/brood_mother/01_egg_storm.png",
+    "build/style_audit/brood_mother/02_web_spiral.png",
+    "build/style_audit/brood_mother/03_leap.png",
+    "build/style_audit/brood_mother/04_burrow.png",
+    "build/style_audit/brood_mother/05_brood.png",
+    "build/style_audit/brood_mother/06_pounce_chain.png",
+    "build/style_audit/brood_mother/07_eggs_sitting.jpg",
+    "build/style_audit/brood_mother/08_eggs_burst.jpg"
+  ],
+  "clockwork_judge": [
+    "build/style_pass/s28/matte_clockwork_judge_after.png",
+    "build/style_audit/clockwork_judge/00_model.png",
+    "build/style_audit/clockwork_judge/01_the_echo.png",
+    "build/style_audit/clockwork_judge/02_gear_spiral.png",
+    "build/style_audit/clockwork_judge/03_gear_spiral_3.png",
+    "build/style_audit/clockwork_judge/04_verdict_telegraph.png",
+    "build/style_audit/clockwork_judge/05_verdict_strike.png",
+    "build/style_audit/clockwork_judge/06_gavel_slam_telegraph.png",
+    "build/style_audit/clockwork_judge/07_gavel_slam_hit.png",
+    "build/style_audit/clockwork_judge/08_time_wave_cast.png",
+    "build/style_audit/clockwork_judge/20_time_wave_ring_orbs.png",
+    "build/style_audit/clockwork_judge/21_gears_field_copy_bell.png",
+    "build/style_audit/clockwork_judge/22_hud_slowed.png",
+    "build/style_pass/s30/cj-dial_after.png",
+    "build/style_pass/s30/cj-wave_after.png"
+  ],
+  "colossus": [
+    "build/style_pass/s27/co-leap_after.png",
+    "build/style_audit/colossus/01_fist_combo.png",
+    "build/style_audit/colossus/02_leap_slam.png",
+    "build/style_audit/colossus/03_spike_chase.png",
+    "build/style_audit/colossus/04_spike_burst.png",
+    "build/style_audit/colossus/05_boulder_throw.png",
+    "build/style_pass/s27/co-boulder_after.png"
+  ],
+  "foundry": [
+    "build/style_pass/s33/foundry_overpressure_red_canyon_after.png",
+    "build/style_audit/foundry/00_model.png",
+    "build/style_audit/foundry/01_slag_fountain.png",
+    "build/style_audit/foundry/02_furnace_waves.png",
+    "build/style_audit/foundry/03_molten_flood_telegraph.png",
+    "build/style_audit/foundry/04_molten_flood_active.png",
+    "build/style_audit/foundry/05_vent_blast_telegraph.png",
+    "build/style_audit/foundry/06_vent_blast_hit.png",
+    "build/style_audit/foundry/07_bomb_launch.png",
+    "build/style_audit/foundry/08_firestorm_telegraph.png",
+    "build/style_audit/foundry/09_firestorm_active.png",
+    "build/style_audit/foundry/10_meltdown_telegraph.png",
+    "build/style_audit/foundry/11_meltdown_active.png",
+    "build/style_audit/foundry/20_plate_bomb_ring.png",
+    "build/style_audit/foundry/21_overpressure_slabs.png",
+    "build/style_audit/foundry/22_scald_gauge_hud.png",
+    "build/style_pass/s31/fd-meltdown_after.png"
+  ],
+  "gatekeeper": [
+    "build/style_pass/s28/matte_gatekeeper_after.png",
+    "build/style_audit/gatekeeper/01_rock_rings.png",
+    "build/style_audit/gatekeeper/02_fist_slam.png",
+    "build/style_audit/gatekeeper/03_shock_lanes.png",
+    "build/style_audit/gatekeeper/04_sweep.png",
+    "build/style_audit/gatekeeper/05_quake_pillars_shock_lanes.png",
+    "build/style_pass/s27/gk-rings_after.png"
+  ],
+  "hive_lens": [
+    "build/style_pass/s28/matte_hive_lens_after.png",
+    "build/style_audit/hive_lens/00_model.png",
+    "build/style_audit/hive_lens/01_prism_spiral.png",
+    "build/style_audit/hive_lens/02_petal_bloom.png",
+    "build/style_audit/hive_lens/03_gaze_windup.png",
+    "build/style_audit/hive_lens/04_gaze_sweep.png",
+    "build/style_audit/hive_lens/05_focus_beam_telegraph.png",
+    "build/style_audit/hive_lens/06_focus_beam_fire.png",
+    "build/style_audit/hive_lens/07_lens_flare.png",
+    "build/style_audit/hive_lens/08_dive.png",
+    "build/style_audit/hive_lens/09_split.png",
+    "build/style_audit/hive_lens/20_drones_feed_beam.png",
+    "build/style_audit/hive_lens/21_lattice.png",
+    "build/style_audit/hive_lens/22_burnt_glass.png",
+    "build/style_pass/s32/hl-lattice_after.png"
+  ],
+  "lantern_shade": [
+    "build/style_pass/s28/matte_lantern_shade_after.png",
+    "build/style_audit/lantern_shade/01_lights_out.png",
+    "build/style_audit/lantern_shade/02_wisp_bloom.png",
+    "build/style_audit/lantern_shade/03_snuff.png",
+    "build/style_audit/lantern_shade/04_lantern_sweep.png",
+    "build/style_audit/lantern_shade/05_dark_lanterns.jpg",
+    "build/style_pass/s29/ls-wisps_after.png"
+  ],
+  "nemesis": [
+    "build/style_pass/s32/fa-label_after.png",
+    "build/style_audit/nemesis/01_combo.png",
+    "build/style_audit/nemesis/02_crescents.png",
+    "build/style_audit/nemesis/03_volley.png",
+    "build/style_audit/nemesis/04_point_blank.png",
+    "build/style_audit/nemesis/05_card_1.png",
+    "build/style_audit/nemesis/06_card_2.png",
+    "build/style_audit/nemesis/07_fallen_storm.png",
+    "build/style_audit/nemesis/08_fallen_rush.png",
+    "build/style_audit/nemesis/09_remembered_time.png",
+    "build/style_audit/nemesis/10_remembered_riptide.png",
+    "build/style_audit/nemesis/11_remembered_quake.png",
+    "build/style_audit/nemesis/12_remembered_ward.png",
+    "build/style_audit/nemesis/13_card_theft.png",
+    "build/style_pass/s32/fa-mimic_after.png"
+  ],
+  "prism": [
+    "build/style_pass/s29/pr-crown_after.png",
+    "build/style_audit/prism/01_cross_ring.png",
+    "build/style_audit/prism/02_cross_spiral.png",
+    "build/style_audit/prism/03_cross_flower.png",
+    "build/style_audit/prism/04_crown_ring.png",
+    "build/style_audit/prism/05_prism_bolt.png",
+    "build/style_audit/prism/06_facet_lances.png",
+    "build/style_audit/prism/07_prism_kneel.png",
+    "build/style_pass/s32/pr-lances_after.png"
+  ],
+  "siege_engine": [
+    "build/style_pass/s33/siege_engine_night_rocks_after.png",
+    "build/style_audit/siege_engine/00_model.png",
+    "build/style_audit/siege_engine/01_turret_cross.png",
+    "build/style_audit/siege_engine/02_mortar_grid_telegraph.png",
+    "build/style_audit/siege_engine/03_mortar_grid_rocks.png",
+    "build/style_audit/siege_engine/04_barrage_telegraph.png",
+    "build/style_audit/siege_engine/05_barrage_impact.png",
+    "build/style_audit/siege_engine/06_rail_telegraph.png",
+    "build/style_audit/siege_engine/07_rail_fire.png",
+    "build/style_audit/siege_engine/08_deploy.png",
+    "build/style_audit/siege_engine/09_lock_shell_lands.png",
+    "build/style_audit/siege_engine/10_lock_boulder_risen.png",
+    "build/style_audit/siege_engine/11_shockwave_telegraph.png",
+    "build/style_audit/siege_engine/12_shockwave_hit.png",
+    "build/style_audit/siege_engine/20_target_lock.png",
+    "build/style_audit/siege_engine/21_cover_shadow_shockwave.png",
+    "build/style_audit/siege_engine/22_ammo_cart_doom_ring.png",
+    "build/style_audit/siege_engine/23_stripped_vulnerable_read.png",
+    "build/style_pass/s31/se-cart_after.png"
+  ],
+  "tidecaller": [
+    "build/style_pass/s28/matte_tidecaller_after.png",
+    "build/style_audit/tidecaller/01_the_pull.png",
+    "build/style_audit/tidecaller/02_ring_stream.png",
+    "build/style_audit/tidecaller/03_streams_and_waves.png",
+    "build/style_audit/tidecaller/04_undertow.png",
+    "build/style_audit/tidecaller/05_shell_slam.png",
+    "build/style_audit/tidecaller/06_riptide.png",
+    "build/style_pass/s32/tc-waves_after.png"
+  ],
+  "twin_wardens": [
+    "build/style_pass/s28/matte_twin_wardens_after.png",
+    "build/style_audit/twin_wardens/01_sword_combo.png",
+    "build/style_audit/twin_wardens/02_chain_sweep.png",
+    "build/style_audit/twin_wardens/03_warden_charge.png",
+    "build/style_audit/twin_wardens/04_overhead.png",
+    "build/style_audit/twin_wardens/05_rift_charge.png",
+    "build/style_audit/twin_wardens/06_crossfire.png",
+    "build/style_audit/twin_wardens/07_orb_volley.png",
+    "build/style_audit/twin_wardens/08_rune_ring.png",
+    "build/style_audit/twin_wardens/09_blink.png",
+    "build/style_audit/twin_wardens/10_warden_bolt.png",
+    "build/style_audit/twin_wardens/11_shadow_swords.png",
+    "build/style_audit/twin_wardens/12_mirror_ward_and_swords.png",
+    "build/style_audit/twin_wardens/13_whole_ward_long_charge.png",
+    "build/style_audit/twin_wardens/14_charge_windup_dome.png",
+    "build/style_pass/s32/tw-mirror_after.png"
+  ],
+  "warlord": [
+    "build/style_pass/s33/warlord_ruins_after.png",
+    "build/style_audit/warlord/00_model.png",
+    "build/style_audit/warlord/01_shield_wall.png",
+    "build/style_audit/warlord/02_javelin_fan.png",
+    "build/style_audit/warlord/03_great_javelin_telegraph.png",
+    "build/style_audit/warlord/04_great_javelin_thrown.png",
+    "build/style_audit/warlord/05_shield_bash.png",
+    "build/style_audit/warlord/06_spear_lines_telegraph.png",
+    "build/style_audit/warlord/07_spear_lines_active.png",
+    "build/style_audit/warlord/08_lunge_dash_windup.png",
+    "build/style_audit/warlord/09_lunge_dash_burst.png",
+    "build/style_audit/warlord/20_charge_lane_end.png",
+    "build/style_audit/warlord/21_war_banner.png",
+    "build/style_audit/warlord/22_javelin_cage.png",
+    "build/style_pass/s31/wl-banner_after.png"
+  ],
+  "tollmaster": [
+    "build/guardians/tollmaster-01-mallet_drop-strike.jpg",
+    "build/guardians/tollmaster-01-mallet_drop-warning.jpg",
+    "build/guardians/tollmaster-02-resonance-1-ring.jpg",
+    "build/guardians/tollmaster-02-resonance-1-warmup.jpg",
+    "build/guardians/tollmaster-02-resonance-stunned.jpg",
+    "build/guardians/tollmaster-02-shift.jpg",
+    "build/guardians/tollmaster-03-resonance-1-ring.jpg",
+    "build/guardians/tollmaster-03-resonance-1-warmup.jpg",
+    "build/guardians/tollmaster-03-resonance-2-ring.jpg",
+    "build/guardians/tollmaster-03-resonance-2-warmup.jpg",
+    "build/guardians/tollmaster-03-resonance-stunned.jpg",
+    "build/guardians/tollmaster-03-shift.jpg",
+    "build/guardians/tollmaster-04-mallet_cascade-strike.jpg",
+    "build/guardians/tollmaster-04-mallet_cascade-warning.jpg"
+  ],
+  "silk_leviathan": [
+    "build/guardians/silk_leviathan-01-cargo_rain-strike.jpg",
+    "build/guardians/silk_leviathan-01-cargo_rain-warning.jpg",
+    "build/guardians/silk_leviathan-02-mooring-1-target.jpg",
+    "build/guardians/silk_leviathan-02-mooring-2-target.jpg",
+    "build/guardians/silk_leviathan-02-mooring-stunned.jpg",
+    "build/guardians/silk_leviathan-02-shift.jpg",
+    "build/guardians/silk_leviathan-03-mooring-1-target.jpg",
+    "build/guardians/silk_leviathan-03-mooring-2-target.jpg",
+    "build/guardians/silk_leviathan-03-mooring-stunned.jpg",
+    "build/guardians/silk_leviathan-03-shift.jpg",
+    "build/guardians/silk_leviathan-04-crosswind-strike.jpg",
+    "build/guardians/silk_leviathan-04-crosswind-warning.jpg"
+  ],
+  "graftheart": [
+    "build/guardians/graftheart-01-thorn_lance-strike.jpg",
+    "build/guardians/graftheart-01-thorn_lance-warning.jpg",
+    "build/guardians/graftheart-02-seed_snare-align.jpg",
+    "build/guardians/graftheart-02-seed_snare-locked.jpg",
+    "build/guardians/graftheart-02-seed_snare-stunned.jpg",
+    "build/guardians/graftheart-02-shift.jpg",
+    "build/guardians/graftheart-03-seed_snare-align.jpg",
+    "build/guardians/graftheart-03-seed_snare-locked.jpg",
+    "build/guardians/graftheart-03-seed_snare-stunned.jpg",
+    "build/guardians/graftheart-03-shift.jpg",
+    "build/guardians/graftheart-04-root_fork-strike.jpg",
+    "build/guardians/graftheart-04-root_fork-warning.jpg"
+  ],
+  "keeper": [
+    "build/atelier_02/keeper/fold_0000.png",
+    "build/tutorial-portrait.png",
+    "build/atelier_02/keeper/hood/match.png",
+    "build/atelier_02/keeper/hood/side.png",
+    "build/atelier_02/keeper/hem/front.png"
+  ],
+  "duelist": [
+    "build/atelier_02/field/blade-017.png",
+    "build/atelier_02/field/blade-proof.png"
+  ],
+  "summoner": [
+    "build/atelier_02/field/summoner-017.png",
+    "build/atelier_02/field/summoner-proof.png"
+  ],
+  "engineer": [
+    "build/atelier_02/field/engineer-017.png",
+    "build/atelier_02/field/engineer-proof.png"
+  ],
+  "dim_needle": [
+    "build/owner_shots/o13a/dim_needle.png"
+  ],
+  "split_sniper": [
+    "build/owner_shots/o13a/split_sniper.png"
+  ],
+  "rubble_warden": [
+    "build/owner_shots/o13a/rubble_warden.png"
+  ],
+  "frost_charger": [
+    "build/owner_shots/o13a/frost_charger.png"
+  ],
+  "ember_charger": [
+    "build/owner_shots/o13a/ember_charger.png"
+  ],
+  "foes": [
+    "build/biome-foes-release.png",
+    "build/biome-foes-attacks.png",
+    "build/foes-styles.png",
+    "build/foes-styles-attacks.png"
+  ],
+  "splitter": [
+    "build/stow-contact.jpg"
+  ],
+  "charger": [
+    "docs/roadmap/v0.2.0/evidence/enemy_charger_compare.png"
+  ],
+  "void": [
+    "build/shots/v0.10.5/w3o8/after_void_split.jpg",
+    "build/shots/v0.10.5/w3o8/after_void_mine.jpg"
+  ],
+  "wave": [
+    "build/shots/v0.10.5/w3o8/after_wave_toward.jpg",
+    "build/shots/v0.10.5/w3o8/after_wave_away.jpg"
+  ],
+  "laser": [
+    "build/shots/v0.10.5/w3o8/after_laser_pack.jpg"
+  ],
+  "busy": [
+    "build/shots/v0.10.5/w3s4/after_busy_fight.jpg"
+  ],
+  "overlap": [
+    "build/shots/v0.10.5/fx_budget_after.png"
+  ],
+  "spells": [
+    "build/owner_shots/spells_cast.png"
+  ],
+  "blade": [
+    "build/shots/v0.10.0/vx8/swing.png"
+  ],
+  "shield": [
+    "build/shots/v0.10.0/vx5/shields.png"
+  ],
+  "orbs": [
+    "build/shots/v0.10.0/vx2/1_orbs_seekers.png"
+  ],
+  "zones": [
+    "build/shots/v0.10.0/vx3/zones.png"
+  ],
+  "shock": [
+    "build/shots/v0.10.0/vx6/strikes.png"
+  ],
+  "water": [
+    "build/shots/v0.10.0/vx7/water.png"
+  ],
+  "lance": [
+    "build/shots/v0.10.0/vx2/3_lance_void_rune_forms.png"
+  ],
+  "seekers": [
+    "build/shots/v0.10.0/vx2/2_seekers_wisps_laser.png"
+  ],
+  "menu": [
+    "build/shots/v0.10.5/w3o18/main_en.png"
+  ],
+  "recap": [
+    "build/shots/v0.10.5/w3o18/recap_en.png"
+  ],
+  "hud": [
+    "build/shots/v0.10.5/w3o17/normal.png"
+  ],
+  "cards": [
+    "build/shots/v0.10.5/w3o16/pick.png"
+  ],
+  "shop_ui": [
+    "build/shots/v0.10.5/w3o16/shop.png"
+  ],
+  "shrine": [
+    "build/shots/v0.10.5/w3o20/shrine_en.png"
+  ],
+  "codex": [
+    "build/shots/v0.10.5/w3o19/en_codex_enemies.png"
+  ],
+  "event": [
+    "build/shots/v0.10.5/w3o19/en_event.png"
+  ],
+  "options": [
+    "build/shots/v0.10.5/w3o18/options_menu_en.png"
+  ],
+  "wardrobe": [
+    "build/shots_lead/v0125_wardrobe_preview/robe.png"
+  ],
+  "constellation": [
+    "build/shots/v0.11.1/menus/constellation_after.png"
+  ],
+  "crown_reward": [
+    "build/tutorial-portrait.png"
+  ],
+  "crown": [
+    "build/hollow-room-406.jpg",
+    "build/crown-after-steps.jpg",
+    "build/altar-patina-both.png",
+    "build/altar-patina-charge.png",
+    "build/altar-patina-lit.png",
+    "build/altar-combat-colossus.png",
+    "build/altar-patina-prism.png",
+    "build/altar-patina-fallen.png"
+  ],
+  "hub": [
+    "build/tutorial-hub.png",
+    "build/tutorial-ledger.png",
+    "build/tutorial-hall-echo.png",
+    "build/tutorial-open.png"
+  ],
+  "echo": [
+    "build/tutorial-echo.png",
+    "build/tutorial-echo-skin.png"
+  ],
+  "shop": [
+    "build/shop-review/hanging_market-shop.jpg",
+    "build/shop-review/belfry-shop.jpg",
+    "build/shop-review/wispwood-shop.jpg"
+  ],
+  "training": [
+    "build/shots/v0.10.5/training_room.png",
+    "build/shots/v0.11.1/menus/training_after.png"
+  ],
+  "progress": [
+    "build/shots/v0.11.1/menus/progression_after.png",
+    "build/shots/v0.11.1/menus/hub_station_after.png"
+  ],
+  "portal": [
+    "build/character-preview/portal.png",
+    "build/tutorial-pad.png"
+  ],
+  "pickups": [
+    "build/shots/v0.10.5/shards_on_the_floor.jpg",
+    "build/owner_shots/heart_room.png"
+  ],
+  "curse": [
+    "build/shots/v0.10.5/curse_altar_s5b.png",
+    "build/shots/v0.10.5/cracked_wall_s15c_near.png"
+  ],
+  "tells": [
+    "build/owner_shots/quake_pillars_phase2.jpg",
+    "build/owner_shots/twins_o5.jpg",
+    "build/owner_shots/lantern_shade_o4.jpg"
+  ],
+  "extras": [
+    "build/atelier_02/front.png",
+    "build/atelier_02/cast.png",
+    "build/roster.png",
+    "build/devices_review.jpg",
+    "build/loading-qc.jpg",
+    "build/drone-workshop-small.jpg",
+    "build/wing-art.jpg",
+    "build/shots/v0.10.5/w3o20/contact_every_screen.png"
+  ],
+  "cinder_priest": [
+    "build/owner_shots/o13_signatures/cinder_priest.png"
+  ],
+  "frost_spitter": [
+    "build/owner_shots/o13_signatures/frost_spitter.png"
+  ],
+  "glacier_turtle": [
+    "build/owner_shots/o13_signatures/glacier_turtle.png"
+  ],
+  "gravity_node": [
+    "build/owner_shots/o13_signatures/gravity_node.png"
+  ],
+  "kiln_beetle": [
+    "build/owner_shots/o13_signatures/kiln_beetle.png"
+  ],
+  "rock_lurker": [
+    "build/owner_shots/o13_signatures/rock_lurker.png"
+  ],
+  "scrap_hound": [
+    "build/owner_shots/o13_signatures/scrap_hound.png"
+  ],
+  "star_warper": [
+    "build/owner_shots/o13_signatures/star_warper.png"
+  ],
+  "stone_thrower": [
+    "build/owner_shots/o13_signatures/stone_thrower.png"
+  ],
+  "wire_weaver": [
+    "build/owner_shots/o13_signatures/wire_weaver.png"
+  ],
+  "effect_sheets": [
+    "build/shots/v0.10.5/w3o12/bosses_1.png",
+    "build/shots/v0.10.5/w3o12/bosses_2.png",
+    "build/shots/v0.10.5/w3o12/bosses_3.png",
+    "build/shots/v0.10.5/w3o12/enemies_1.png",
+    "build/shots/v0.10.5/w3o12/enemies_2.png",
+    "build/shots/v0.10.5/w3o12/hero_1.png",
+    "build/shots/v0.10.5/w3o12/hero_2.png",
+    "build/shots/v0.10.5/w3o12/hero_3.png",
+    "build/shots/v0.10.5/w3o12/hero_4.png",
+    "build/shots/v0.10.5/w3o12/hero_5.png",
+    "build/shots/v0.10.5/w3o12/hero_6.png",
+    "build/shots/v0.10.5/w3o12/hero_7.png",
+    "build/shots/v0.10.5/w3o12/hero_8.png",
+    "build/shots/v0.10.5/w3o12/hero_9.png"
+  ],
+  "effects": [
+    "build/shots/v0.10.0/vx8/cleave.png",
+    "build/shots/v0.10.0/vx8/forms.png",
+    "build/shots/v0.10.0/vx8/swing.png",
+    "build/shots/v0.10.0/vx7/bleed_void.png",
+    "build/shots/v0.10.0/vx7/forms.png",
+    "build/shots/v0.10.0/vx7/marks.png",
+    "build/shots/v0.10.0/vx7/water.png",
+    "build/shots/v0.10.0/vx6/shock.png",
+    "build/shots/v0.10.0/vx6/strikes.png",
+    "build/shots/v0.10.0/vx6/zones.png",
+    "build/shots/v0.10.0/vx5/beams.png",
+    "build/shots/v0.10.0/vx5/shields.png",
+    "build/shots/v0.10.0/vx5/sigils.png",
+    "build/shots/v0.10.0/vx5/strikes.png",
+    "build/shots/v0.10.0/vx4/sheet_1.png",
+    "build/shots/v0.10.0/vx4/sheet_2.png",
+    "build/shots/v0.10.0/vx3/bursts.png",
+    "build/shots/v0.10.0/vx3/status.png",
+    "build/shots/v0.10.0/vx3/zones.png",
+    "build/shots/v0.10.0/vx2/1_orbs_seekers.png",
+    "build/shots/v0.10.0/vx2/2_seekers_wisps_laser.png",
+    "build/shots/v0.10.0/vx2/3_lance_void_rune_forms.png",
+    "build/shots/v0.10.0/vx1/1_bolt_hits.png",
+    "build/shots/v0.10.0/vx1/2_heavy_slash.png",
+    "build/shots/v0.10.0/vx1/3_sparks.png",
+    "build/shots/v0.10.0/vx1/4_casts.png",
+    "build/shots/v0.10.0/vx0/frozen_shore.png",
+    "build/shots/v0.10.0/vx0/ruins.png"
+  ],
+  "lab": [
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_big__smoke_big_vfx_01.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_big__smoke_big_vfx_02.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_big__smoke_big_vfx_03.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_big__smoke_big_vfx_04.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_big__smoke_big_vfx_05.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_big__smoke_big_vfx_06.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_big__smoke_big_vfx_07.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_big__smoke_big_vfx_08.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_thin__smoke_thin_vfx_01.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_thin__smoke_thin_vfx_02.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_thin__smoke_thin_vfx_03.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_thin__smoke_thin_vfx_04.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_thin__smoke_thin_vfx_05.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_thin__smoke_thin_vfx_06.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_thin__smoke_thin_vfx_07.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke_thin__smoke_thin_vfx_08.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke__smoke_vfx_01.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke__smoke_vfx_02.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke__smoke_vfx_03.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke__smoke_vfx_04.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke__smoke_vfx_05.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke__smoke_vfx_06.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke__smoke_vfx_07.png",
+    "build/vfx_lab/shots/SmokeVFX/assets__BinbunVFX__smoke_effects__effects__smoke__smoke_vfx_08.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_area__poison_area_vfx_01.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_area__poison_area_vfx_02.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_area__poison_area_vfx_03.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_area__poison_area_vfx_04.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_area__poison_area_vfx_05.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_bubble__poison_bubble_vfx_01.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_bubble__poison_bubble_vfx_02.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_bubble__poison_bubble_vfx_03.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_bubble__poison_bubble_vfx_04.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_bubble__poison_bubble_vfx_05.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_cloud__poison_cloud_vfx_01.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_cloud__poison_cloud_vfx_02.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_cloud__poison_cloud_vfx_03.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_cloud__poison_cloud_vfx_04.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_cloud__poison_cloud_vfx_05.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_puddle__poison_puddle_vfx_01.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_puddle__poison_puddle_vfx_02.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_puddle__poison_puddle_vfx_03.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_puddle__poison_puddle_vfx_04.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__poison_puddle__poison_puddle_vfx_05.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_big__stink_big_vfx_01.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_big__stink_big_vfx_02.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_big__stink_big_vfx_03.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_big__stink_big_vfx_04.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_big__stink_big_vfx_05.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_small__stink_small_vfx_01.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_small__stink_small_vfx_02.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_small__stink_small_vfx_03.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_small__stink_small_vfx_04.png",
+    "build/vfx_lab/shots/PoisonVFX/assets__BinbunVFX__poison_effects__effects__stink_small__stink_small_vfx_05.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__big_flash__big_flash_01.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__big_flash__big_flash_02.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__big_flash__big_flash_03.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__big_flash__big_flash_04.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__big_flash__big_flash_05.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__big_flash__big_flash_06.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__muzzle_flash__muzzle_flash_01.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__muzzle_flash__muzzle_flash_02.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__muzzle_flash__muzzle_flash_03.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__muzzle_flash__muzzle_flash_04.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__muzzle_flash__muzzle_flash_05.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__muzzle_flash__muzzle_flash_06.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__short_flash__short_flash_01.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__short_flash__short_flash_02.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__short_flash__short_flash_03.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__short_flash__short_flash_04.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__short_flash__short_flash_05.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__short_flash__short_flash_06.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__wide_flash__wide_flash_01.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__wide_flash__wide_flash_02.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__wide_flash__wide_flash_03.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__wide_flash__wide_flash_04.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__wide_flash__wide_flash_05.png",
+    "build/vfx_lab/shots/MuzzleFlashVFX/assets__BinbunVFX__muzzle_flash__effects__wide_flash__wide_flash_06.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__basic_area__basic_area_vfx_01.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__basic_area__basic_area_vfx_02.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__basic_area__basic_area_vfx_03.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__basic_area__basic_area_vfx_04.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__basic_area__basic_area_vfx_05.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__basic_area__basic_area_vfx_06.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__lift_area__lift_area_vfx_01.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__lift_area__lift_area_vfx_02.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__lift_area__lift_area_vfx_03.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__lift_area__lift_area_vfx_04.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__lift_area__lift_area_vfx_05.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__lift_area__lift_area_vfx_06.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pillar_area__pillar_area_vfx_01.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pillar_area__pillar_area_vfx_02.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pillar_area__pillar_area_vfx_03.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pillar_area__pillar_area_vfx_04.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pillar_area__pillar_area_vfx_05.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pillar_area__pillar_area_vfx_06.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pulse_area__pulse_area_vfx_01.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pulse_area__pulse_area_vfx_02.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pulse_area__pulse_area_vfx_03.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pulse_area__pulse_area_vfx_04.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pulse_area__pulse_area_vfx_05.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__pulse_area__pulse_area_vfx_06.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__rim_area__rim_area_vfx_01.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__rim_area__rim_area_vfx_02.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__rim_area__rim_area_vfx_03.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__rim_area__rim_area_vfx_04.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__rim_area__rim_area_vfx_05.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__rim_area__rim_area_vfx_06.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__ripple_area__ripple_area_vfx_01.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__ripple_area__ripple_area_vfx_02.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__ripple_area__ripple_area_vfx_03.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__ripple_area__ripple_area_vfx_04.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__ripple_area__ripple_area_vfx_05.png",
+    "build/vfx_lab/shots/MagicAreaVFX/assets__BinbunVFX__magic_areas__effects__ripple_area__ripple_area_vfx_06.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__explosion__vfx_explosion_01.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__explosion__vfx_explosion_02.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__explosion__vfx_explosion_03.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__explosion__vfx_explosion_04.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__explosion__vfx_explosion_05.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__explosion__vfx_explosion_06.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__explosion__vfx_explosion_07.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_01.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_02.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_03.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_04.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_05.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_06.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_07.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_08.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_09.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__hit__vfx_hit_10.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__impact__vfx_impact_01.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__impact__vfx_impact_02.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__impact__vfx_impact_03.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__impact__vfx_impact_04.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__impact__vfx_impact_05.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__impact__vfx_impact_06.png",
+    "build/vfx_lab/shots/ImpactVFX/assets__BinbunVFX__impact_explosions__effects__impact__vfx_impact_07.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_basic__mprojectile_basic_vfx_01.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_basic__mprojectile_basic_vfx_02.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_basic__mprojectile_basic_vfx_03.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_basic__mprojectile_basic_vfx_04.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_basic__m_projectile_basic_vfx_05.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_javelin__mprojectile_javelin_vfx_01.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_javelin__mprojectile_javelin_vfx_02.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_javelin__mprojectile_javelin_vfx_03.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_javelin__mprojectile_javelin_vfx_04.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_javelin__m_projectile_javelin_vfx_05.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_wave__mprojectile_wave_vfx_01.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_wave__mprojectile_wave_vfx_02.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_wave__mprojectile_wave_vfx_03.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_wave__mprojectile_wave_vfx_04.png",
+    "build/vfx_lab/shots/GreenExtra/assets__BinbunVFX__magic_projectiles__effects__mprojectile_wave__mprojectile_wave_vfx_05.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_basic__magic_orb_basic_vfx_01.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_basic__magic_orb_basic_vfx_02.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_basic__magic_orb_basic_vfx_03.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_basic__magic_orb_basic_vfx_04.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_basic__magic_orb_basic_vfx_05.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_basic__magic_orb_basic_vfx_06.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_big__magic_orb_big_vfx_01.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_big__magic_orb_big_vfx_02.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_big__magic_orb_big_vfx_03.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_big__magic_orb_big_vfx_04.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_big__magic_orb_big_vfx_05.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_big__magic_orb_big_vfx_06.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flare__magic_orb_flare_vfx_01.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flare__magic_orb_flare_vfx_02.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flare__magic_orb_flare_vfx_03.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flare__magic_orb_flare_vfx_04.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flare__magic_orb_flare_vfx_05.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flare__magic_orb_flare_vfx_06.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flash__magic_orb_flash_vfx_01.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flash__magic_orb_flash_vfx_02.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flash__magic_orb_flash_vfx_03.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flash__magic_orb_flash_vfx_04.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flash__magic_orb_flash_vfx_05.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_flash__magic_orb_flash_vfx_06.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_huge__magic_orb_huge_vfx_01.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_huge__magic_orb_huge_vfx_02.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_huge__magic_orb_huge_vfx_03.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_huge__magic_orb_huge_vfx_04.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_huge__magic_orb_huge_vfx_05.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_huge__magic_orb_huge_vfx_06.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_small__magic_orb_small_vfx_01.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_small__magic_orb_small_vfx_02.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_small__magic_orb_small_vfx_03.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_small__magic_orb_small_vfx_04.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_small__magic_orb_small_vfx_05.png",
+    "build/vfx_lab/shots/GodotMagicOrbsVFX/assets__BinbunVFX__magic_orbs__effects__magic_orb_small__magic_orb_small_vfx_06.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_area__ice_area_vfx_01.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_area__ice_area_vfx_02.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_area__ice_area_vfx_03.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_area__ice_area_vfx_04.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_ball__ice_ball_vfx_01.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_ball__ice_ball_vfx_02.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_ball__ice_ball_vfx_03.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_ball__ice_ball_vfx_04.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_cloud__ice_cloud_vfx_01.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_cloud__ice_cloud_vfx_02.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_cloud__ice_cloud_vfx_03.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_cloud__ice_cloud_vfx_04.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_mist__ice_mist_vfx_01.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_mist__ice_mist_vfx_02.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_mist__ice_mist_vfx_03.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_mist__ice_mist_vfx_04.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_shard__ice_shard_vfx_01.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_shard__ice_shard_vfx_02.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_shard__ice_shard_vfx_03.png",
+    "build/vfx_lab/shots/GodotIceVFX/assets__BinbunVFX__ice_effects__effects__ice_shard__ice_shard_vfx_04.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__base__base_beam_vfx.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__beam__beam_vfx_01.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__beam__beam_vfx_02.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__beam__beam_vfx_03.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__beam__beam_vfx_04.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__beam__beam_vfx_05.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__beam__beam_vfx_06.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__beam__beam_vfx_07.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__beam__beam_vfx_08.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__blast__blast_vfx_01.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__laser__laser_vfx_01.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__laser__laser_vfx_02.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__laser__laser_vfx_03.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__laser__laser_vfx_04.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__laser__laser_vfx_05.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__laser__laser_vfx_06.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__laser__laser_vfx_07.png",
+    "build/vfx_lab/shots/GodotBeamVFX/assets__BinbunVFX__beam_vfx__effects__laser__laser_vfx_08.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_01.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_02.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_03.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_04.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_05.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_06.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_07.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_08.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_09.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_10.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_11.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_area_01.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_area_02.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_area_03.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_area_04.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_area_05.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_area_06.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_area_07.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_area_08.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_ball_01.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_ball_02.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_ball_03.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_ball_04.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_ball_05.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_ball_06.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_ball_07.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_candle.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_forcefield_01.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_forcefield_02.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_forcefield_03.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_forcefield_04.png",
+    "build/vfx_lab/shots/FireVFX/assets__BinbunVFX__fire_effects__effects__Fire__fire_trail.png"
+  ],
+  "drones": [
+    "build/wing-final-reel/0040.jpg"
+  ],
+  "bolts": [
+    "build/bolt-reel-refined/0050.jpg"
+  ],
+  "mortar": [
+    "build/mortar-reel/0030.jpg"
+  ],
+  "workshop": [
+    "build/workshop-reel/0090.jpg"
+  ],
+  "armor": [
+    "build/armor-reel/0070.jpg"
+  ],
+  "astra": [
+    "build/astra-capture/belfry-015.jpg",
+    "build/astra-capture/market-028.jpg",
+    "build/astra-capture/wispwood-041.jpg"
+  ],
+  "campaign": [
+    "build/combat-contact-090.jpg"
+  ],
+  "eclipse": [
+    "build/rune-final/7-034.jpg",
+    "build/rune-final/7-024.jpg",
+    "build/rune-final/7-029.jpg",
+    "build/rune-final/7-039.jpg"
+  ],
+  "rune_comparisons": [
+    "build/rune-final/5-034.jpg",
+    "build/rune-final/6-034.jpg",
+    "build/rune-final/8-034.jpg"
+  ]
+}

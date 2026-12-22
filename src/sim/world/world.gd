@@ -97,6 +97,7 @@ var relic_pulse_pos := Vector2.ZERO
 ## direction, metres a tick, ticks left). Hashed once a spell was taken.
 var spell_tables: Array[SpellTable] = []
 var spell_rules: SpellRules
+var trial_spells: TrialSpells
 var spell_slots := PackedInt32Array()
 var spell_levels := PackedInt32Array()
 var spell_cd := PackedInt32Array()

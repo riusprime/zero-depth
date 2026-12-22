@@ -264,7 +264,7 @@ func test_the_astral_pause_menu() -> void:
 	m.show_run(2, 222.0, 87, 146)
 	assert_eq(m.run_line.text, tr("UI_PAUSE_RUN") % [2, 3, 42, 87, 146])
 	m.focus_first()
-	await wait_frames(2)
+	await wait_process_frames(2)
 	var resume := m.box.get_node("Resume") as AstralButton
 	assert_not_null(resume, "the rows are Astral rows")
 	assert_true(resume.is_lit(), "the focused row is lit (its star and streak)")

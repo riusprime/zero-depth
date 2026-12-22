@@ -30,7 +30,7 @@ func test_no_particle_in_a_built_floor_with_effects_running_casts_a_shadow() -> 
 	for k in 20:
 		w.step(InputFrame.new())
 		v.sync()
-		await wait_frames(1)
+		await wait_process_frames(1)
 	var all := _particles(v)
 	var running := 0
 	var casting: Array[String] = []

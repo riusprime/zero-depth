@@ -78,11 +78,11 @@ var batch: EnemyBatch
 var batching: Variant = null
 ## The plain shots (ShotViews: their nodes hang under this view).
 var shots := ShotViews.new(self)
-## The horde critters, drawn with no node each (CritterCrowd; made with the
-## first sync). actor_node() is null for a critter; flash, hold_flash and set_tint reach it by id.
+## CritterCrowd batches without nodes. Flash, hold_flash and set_tint address critters by id.
 var critters: CritterCrowd
 ## The disc, rings and bar every actor wears, shared per size and colour (a spawn builds none of them).
 var elites := preload("res://src/presentation/world_view/elite_reserve.gd").new()
+var bosses := BossAvatars.new()
 var shared_parts := ActorParts.new()
 var _actors := {}
 var _flash := {}
@@ -853,8 +853,7 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 			height = HatchlingAvatar.attach(self, root, facing)
 		_ when WorldReader.is_boss_kind(kind):
 			# The bosses: their own models; their HP shows in the HUD's boss bar, not over them.
-			var boss := BossAvatars.of_kind(kind)
-			boss.setup()
+			var boss := bosses.take(kind)
 			facing.add_child(boss)
 			height = 2.6 * BossModels.SIZE_SCALE
 			root.set_meta(&"enemy_avatar", boss)
@@ -894,6 +893,7 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 			var avatar: PlayerAvatar = Heroes.Reed.new() if reed else hero_rig.new()
 			avatar.setup()
 			avatar.set_look(hero_look)  # The Wardrobe's robe and the run's rune
+			shared_parts.light_keeper(avatar)
 			root.add_child(avatar)
 			root.set_meta(&"avatar", avatar)
 			root.set_meta(&"mats", avatar.body_materials.duplicate())

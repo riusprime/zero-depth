@@ -3,6 +3,9 @@ extends RefCounted
 ## Only the constructor reads the world. The bake can safely run alongside
 ## mesh creation and has no access to the stage or the scene tree.
 
+const Banks := preload("shore_banks.gd")
+
+var snow := {}
 var placements: Array = []
 var geometry := {}
 var wall_build_ms := 0.0
@@ -10,6 +13,7 @@ var walls: Array = []
 var rooms: Array = []
 var doors: Array = []
 var keep: Array = []
+var _hidden_owners := {}
 var _dressing := {}
 var _proc_input := {}
 var _hidden_rects: Array[Rect2] = []
@@ -36,6 +40,8 @@ func _init(
 				reader.wall_layout_height(i)
 			]
 		)
+	if prop_style == &"frozen_shore":
+		_hidden_owners = HiddenRoom.walls(reader)
 	if reader.has_floor():
 		for room in reader.hidden_rooms():
 			_hidden_rects.append(reader.floor_room(room))
@@ -97,6 +103,8 @@ func bake() -> void:
 	placements = AltarStage.clear_decor(placements, _altar_at, _altar_r)  # v0.9.0 SA
 	if _altar_r > 0.0:
 		placements = GroundControls.clear_decor(placements, _altar_at)
+	if _dressing["biome"] == &"frozen_shore":
+		snow = Banks.new().bake(walls, placements, _hidden_owners)
 	var t0 := Time.get_ticks_usec()  # v0.8.0 N10 (option A; N15, D53: the only wall style)
 	_proc_input["cuts"] = StageDresser.niches(placements)
 	geometry = ProceduralWall.build(_proc_input)

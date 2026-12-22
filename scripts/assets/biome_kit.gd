@@ -12,7 +12,9 @@ const PAD := 5
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(MODELS + "scenery")
-	for id in ["wisp_hollow", "shelf_log", "root_masonry", "spice_cart", "spice_stall", "rug_chest"]:
+	for id in [
+		"wisp_hollow", "shelf_log", "root_masonry", "spice_cart", "spice_stall", "rug_chest"
+	]:
 		_copy("models/" + id + ".glb", MODELS + "kit/" + id + ".glb")
 	for id in ["split_bell", "tower_gear"]:
 		_copy("models/" + id + ".glb", MODELS + "scenery/" + id + ".glb")
@@ -103,7 +105,11 @@ func _bake(id: String) -> void:
 				var c := color
 				if pic:
 					var uv := _unit(Vector2(p)) * extent
-					c *= pic.get_pixelv(Vector2i(uv.posmod(1) * Vector2(pic.get_size()))).srgb_to_linear()
+					c *= (
+						pic
+						. get_pixelv(Vector2i(uv.posmod(1) * Vector2(pic.get_size())))
+						. srgb_to_linear()
+					)
 				atlas.set_pixelv(at + p, c.linear_to_srgb())
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -114,7 +120,7 @@ func _bake(id: String) -> void:
 		var mat: Array = materials[entry[2]]
 		var origin := Vector2(mat[0] % side, int(mat[0]) / side) * TILE
 		var indices = a[Mesh.ARRAY_INDEX]
-		for j: int in (indices if indices != null else range(a[Mesh.ARRAY_VERTEX].size())):
+		for j: int in indices if indices != null else range(a[Mesh.ARRAY_VERTEX].size()):
 			st.set_normal((normals * a[Mesh.ARRAY_NORMAL][j]).normalized())
 			var uv: Vector2 = a[Mesh.ARRAY_TEX_UV][j] / mat[1]
 			st.set_uv((origin + Vector2.ONE * PAD + uv * (TILE - 2 * PAD)) / (TILE * side))
@@ -134,7 +140,9 @@ func _bake(id: String) -> void:
 	state = GLTFState.new()
 	result = doc.append_from_scene(output, state)
 	assert(result == OK)
-	result = doc.write_to_filesystem(state, ProjectSettings.globalize_path(MODELS + "kit/" + id + ".glb"))
+	result = doc.write_to_filesystem(
+		state, ProjectSettings.globalize_path(MODELS + "kit/" + id + ".glb")
+	)
 	assert(result == OK)
 	print(id, " ", mi.mesh.get_aabb(), " ", atlas.get_size())
 	scene.free()

@@ -37,8 +37,11 @@ func _run() -> void:
 		albedo.clear_mipmaps()
 	var ratio := 2048.0 / maxi(albedo.get_width(), albedo.get_height())
 	if ratio < 1:
-		albedo.resize(roundi(albedo.get_width()*ratio), roundi(albedo.get_height()*ratio),
-			Image.INTERPOLATE_LANCZOS)
+		albedo.resize(
+			roundi(albedo.get_width() * ratio),
+			roundi(albedo.get_height() * ratio),
+			Image.INTERPOLATE_LANCZOS
+		)
 	albedo.convert(Image.FORMAT_RGB8)
 	var finish := StandardMaterial3D.new()
 	finish.albedo_texture = ImageTexture.create_from_image(albedo)
@@ -59,21 +62,21 @@ func _run() -> void:
 		var largest := 0.0
 		var cut := 0.0
 		for j in range(1, xs.size()):
-			var mid := 0.5 * (xs[j] + xs[j-1])
-			if absf((mid-xs[0])/span - k/3.0) > 0.13:
+			var mid := 0.5 * (xs[j] + xs[j - 1])
+			if absf((mid - xs[0]) / span - k / 3.0) > 0.13:
 				continue
-			var width := xs[j] - xs[j-1]
+			var width := xs[j] - xs[j - 1]
 			if width > largest:
 				largest = width
 				cut = mid
 		cuts.append(cut)
 		print("Gap ", k, " at ", cut, " width ", largest)
-	var groups := [[],[],[]]
+	var groups := [[], [], []]
 	var crossing := 0
 	for t in range(0, index.size(), 3):
 		var group := cuts.bsearch(pos[index[t]].x)
 		for j in 3:
-			var idx := index[t+j]
+			var idx := index[t + j]
 			if group != cuts.bsearch(pos[idx].x):
 				crossing += 1
 			groups[group].append(idx)
@@ -84,7 +87,7 @@ func _run() -> void:
 		quit(1)
 		return
 	for k in 3:
-		var part := args[k+2].split(",")
+		var part := args[k + 2].split(",")
 		var id := part[0]
 		var turn := Basis(Vector3.UP, deg_to_rad(part[1].to_float() if part.size() > 1 else 0.0))
 		var lo := Vector3.INF
@@ -92,14 +95,14 @@ func _run() -> void:
 		for j in groups[k]:
 			lo = lo.min(turn * pos[j])
 			hi = hi.max(turn * pos[j])
-		var origin := Vector3((hi.x+lo.x)*0.5, lo.y, (hi.z+lo.z)*0.5)
+		var origin := Vector3((hi.x + lo.x) * 0.5, lo.y, (hi.z + lo.z) * 0.5)
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var norm_matrix := turn * xf.basis.inverse().transposed()
 		for j in groups[k]:
-			st.set_normal((norm_matrix*n[j]).normalized())
+			st.set_normal((norm_matrix * n[j]).normalized())
 			st.set_uv(uv[j])
-			st.add_vertex((turn * pos[j]-origin) / (hi.y - lo.y))
+			st.add_vertex((turn * pos[j] - origin) / (hi.y - lo.y))
 		st.index()
 		var model := st.commit()
 		model.surface_set_material(0, finish)
@@ -122,8 +125,15 @@ func _run() -> void:
 		var verify := GLTFState.new()
 		result = doc.append_from_file(path, verify)
 		assert(result == OK and verify.get_meshes().size() == 1 and verify.get_images().size() == 1)
-		print(id, "  ", groups[k].size()/3, " tris  size ", model.get_aabb().size,
-			"  atlas ", albedo.get_size())
+		print(
+			id,
+			"  ",
+			groups[k].size() / 3,
+			" tris  size ",
+			model.get_aabb().size,
+			"  atlas ",
+			albedo.get_size()
+		)
 		parent.free()
 	scene.free()
 	quit()

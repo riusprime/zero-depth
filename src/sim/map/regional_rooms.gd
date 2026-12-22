@@ -6,9 +6,7 @@ extends RefCounted
 
 const REVISION := 1
 const LANDMARKS := {
-	&"wispwood": &"wispwood_glade",
-	&"belfry": &"belfry_nave",
-	&"hanging_market": &"market_court"
+	&"wispwood": &"wispwood_glade", &"belfry": &"belfry_nave", &"hanging_market": &"market_court"
 }
 
 ## Metres in the piece's local frame, matching the art kit. The same box is
@@ -57,7 +55,8 @@ const KIT := {
 const OTHER := {
 	&"wispwood": [&"seed_lantern", &"saffron_stump", &"fallen_arch", &"split_oak", &"moon_bloom"],
 	&"belfry": [&"bell_weight", &"sundial", &"broken_cogs", &"fallen_bell", &"belfry_pier"],
-	&"hanging_market": [&"rope_bollard", &"dry_basin", &"carpet_rack", &"fruit_dome", &"flower_pier"]
+	&"hanging_market":
+	[&"rope_bollard", &"dry_basin", &"carpet_rack", &"fruit_dome", &"flower_pier"]
 }
 const PATTERNS := [
 	&"crossing", &"island", &"shelter", &"steps", &"lane", &"court", &"fork", &"terrace"

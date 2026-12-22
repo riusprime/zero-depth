@@ -178,8 +178,11 @@ func _bezel(i: int) -> void:
 	_turn(
 		at,
 		[
-			Vector2(0.110, 0.001), Vector2(0.145, 0.015), Vector2(0.172, 0.016),
-			Vector2(0.201, 0.007), Vector2(0.229, -0.005)
+			Vector2(0.110, 0.001),
+			Vector2(0.145, 0.015),
+			Vector2(0.172, 0.016),
+			Vector2(0.201, 0.007),
+			Vector2(0.229, -0.005)
 		],
 		[INK, BRASS, PATINA, INK],
 		12
@@ -258,15 +261,23 @@ func _shield(mid: Vector3, side: float, length: float, width: float, tint: Color
 
 func _collar(y: float, across: float, depth: float) -> void:
 	var profile := [
-		Vector2(0.83, 0.062), Vector2(1.0, 0.055), Vector2(1.05, 0.013),
-		Vector2(1.05, -0.024), Vector2(0.98, -0.065), Vector2(0.95, -0.088)
+		Vector2(0.83, 0.062),
+		Vector2(1.0, 0.055),
+		Vector2(1.05, 0.013),
+		Vector2(1.05, -0.024),
+		Vector2(0.98, -0.065),
+		Vector2(0.95, -0.088)
 	]
 	var inks := [BRASS, LIGHT, PATINA, BRASS, INK]
 	for k in 8:
 		var a := PI * (k + 0.5) / 4
 		var b := PI * (k + 1.5) / 4
-		var u := Vector3(clampf(cos(a) * 1.72, -1, 1) * across, 0, clampf(sin(a) * 1.72, -1, 1) * depth)
-		var v := Vector3(clampf(cos(b) * 1.72, -1, 1) * across, 0, clampf(sin(b) * 1.72, -1, 1) * depth)
+		var u := Vector3(
+			clampf(cos(a) * 1.72, -1, 1) * across, 0, clampf(sin(a) * 1.72, -1, 1) * depth
+		)
+		var v := Vector3(
+			clampf(cos(b) * 1.72, -1, 1) * across, 0, clampf(sin(b) * 1.72, -1, 1) * depth
+		)
 		for j in inks.size():
 			var p: Vector2 = profile[j]
 			var q: Vector2 = profile[j + 1]

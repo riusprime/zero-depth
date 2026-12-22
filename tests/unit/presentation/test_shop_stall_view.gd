@@ -8,8 +8,14 @@ extends GutTest
 ## lists nothing.
 
 const BIOMES: Array[StringName] = [
-	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall",
-	&"wispwood", &"belfry", &"hanging_market"
+	&"ruins",
+	&"night_rocks",
+	&"red_canyon",
+	&"frozen_shore",
+	&"starfall",
+	&"wispwood",
+	&"belfry",
+	&"hanging_market"
 ]
 const TEST_MANIFEST := "user://test_shop_manifest.json"
 const EMPTY_MANIFEST := "user://test_shop_manifest_empty.json"

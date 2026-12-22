@@ -46,8 +46,10 @@ func wall(length: float, along_x: bool) -> ArrayMesh:
 
 func _bed(d: float) -> void:
 	var ring := [
-		Vector3(-0.45, -0.75, -d), Vector3(-0.45, -0.75, d),
-		Vector3(0.45, -0.75, d), Vector3(0.45, -0.75, -d)
+		Vector3(-0.45, -0.75, -d),
+		Vector3(-0.45, -0.75, d),
+		Vector3(0.45, -0.75, d),
+		Vector3(0.45, -0.75, -d)
 	]
 	var height := UP * 1.284
 	for i in 4:

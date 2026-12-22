@@ -54,6 +54,7 @@ var playground: PlaygroundSession
 var hub: HubSession
 ## The hub's Training Room while it runs (null otherwise).
 var training: TrainingSession
+var trials: Node
 ## The play recorder (`-- --perf-log` or `--perf-log=light`, docs/process/PERF_LOG.md); null without the flag.
 var perf: PerfRecorder
 ## The dev panel's tuning (docs/tools/DEV_PANEL.md): the owner's saved overrides, put in the content before compiling.
@@ -142,6 +143,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and not loads.stopping:
 		await loads.stop(get_tree())
+		PackFx.finish_reads()
 		saves.close()  # The last room entry is on disk
 		profile.save_file()
 		get_tree().quit()
@@ -154,6 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		and event.pressed
 		and not event.echo
 		and event.physical_keycode == KEY_F10
+		and trials == null
 		and DevGate.enabled()
 		and not loads.busy()
 	):  # One switch locks it for a public release (ROADMAP §0.4)
@@ -965,8 +968,10 @@ func _end_floor() -> void:
 		achievements.dirty = not kept
 	for n in [_hud, _end, _dev, _devm, playground, training, driver, get_node_or_null("Gallery")]:
 		_drop(n)
-	if view != null:
-		loads.retire(get_tree(), view)
+	for room in [view, trials]:
+		if room != null:
+			loads.retire(get_tree(), room)
+	trials = null
 	playground = null
 	training = null
 	_hud = null

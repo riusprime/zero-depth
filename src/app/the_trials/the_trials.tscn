@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/app/the_trials/trial_session.gd" id="1_trials"]
+
+[node name="TheTrials" type="Node"]
+script = ExtResource("1_trials")

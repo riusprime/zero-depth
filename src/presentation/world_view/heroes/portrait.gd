@@ -48,11 +48,13 @@ func follow(actor: PlayerAvatar, time: float) -> void:
 		_arcs.rotation.x = time * 0.82
 
 
-func _mesh(label: String, shape: Mesh, tint: Color, strength := 0.0) -> MeshInstance3D:
+## Attach the final material before the node enters the stage. Replacing a
+## temporary override on a live mesh can retire it during a renderer update.
+func _mesh(label: String, shape: Mesh, surface: Material) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.name = label
 	part.mesh = shape
-	part.material_override = Sword.luminous(tint, strength)
+	part.material_override = surface
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(part)
 	return part
@@ -61,9 +63,8 @@ func _mesh(label: String, shape: Mesh, tint: Color, strength := 0.0) -> MeshInst
 func _glow(p: Vector3, width: float, opacity: float) -> void:
 	var aura := QuadMesh.new()
 	aura.size = Vector2.ONE * width
-	var light := _mesh("Glow", aura, Color.WHITE)
+	var light := _mesh("Glow", aura, Sword.radial(opacity))
 	light.position = p + Vector3.RIGHT * 0.026
-	light.material_override = Sword.radial(opacity)
 
 
 func _pulse() -> void:
@@ -72,7 +73,7 @@ func _pulse() -> void:
 	pulse.height = 0.066
 	pulse.radial_segments = 12
 	pulse.rings = 6
-	_mesh("Pulse", pulse, Sword.CORE, 1.44)
+	_mesh("Pulse", pulse, Sword.luminous(Sword.CORE, 1.44))
 	var arcs := Cut.new()
 	for j in 3:
 		for i in 7:
@@ -86,6 +87,6 @@ func _pulse() -> void:
 				Vector3.LEFT,
 				Color.WHITE
 			)
-	_arcs = _mesh("Orbit", arcs.mesh(), Sword.CYAN, 1.4)
+	_arcs = _mesh("Orbit", arcs.mesh(), Sword.luminous(Sword.CYAN, 1.4))
 	_glow(Vector3.ZERO, 0.301, 0.94)
 	_glow(Vector3.ZERO, 0.154, 0.96)

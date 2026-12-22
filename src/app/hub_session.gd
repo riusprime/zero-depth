@@ -22,6 +22,7 @@ signal main_menu_requested
 signal cue_requested(id: StringName, pos: Variant, pitch: float)
 ## The hero walked down the south door's lane: Main opens the Training Room.
 signal training_requested
+signal trials_requested
 signal archive_changed
 
 const HUB_ID := &"rune_ring"
@@ -241,6 +242,8 @@ func _on_tick() -> void:
 		keys = [_found.name_key, CollectibleBook.HEADER_KEY]
 	elif near and pedestal_ready():
 		keys = [&"HUB_EMPTY_PEDESTAL", &"HUB_KNOCK"]
+	elif near and trials_ready():
+		keys = [&"TR_TITLE", &"TR_ENTER"]
 	hud.show_station(keys[0], keys[1], driver.reader)
 
 
@@ -271,6 +274,16 @@ func pedestal_ready() -> bool:
 		and aligned_key != null
 		and CollectibleBook.found(profile, keystone.id)
 		and not CollectibleBook.found(profile, aligned_key.id)
+	)
+
+
+## Keep the third knock and its reward distinct from entering. An old key works too.
+func trials_ready() -> bool:
+	return (
+		layout.gate_open
+		and aligned_key != null
+		and CollectibleBook.found(profile, aligned_key.id)
+		and _found_ticks == 0
 	)
 
 
@@ -311,6 +324,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_found_ticks = 0
 		if runic.knock():
 			_bank_find(aligned_key)
+	elif event.is_action_pressed(&"interact") and _at_pedestal() and trials_ready():
+		get_viewport().set_input_as_handled()
+		trials_requested.emit()
 	elif at != &"" and event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
 		var panel := layout.panel_of(at)

@@ -10,7 +10,7 @@ const GROUND_TEXTURES := {
 	&"": "res://assets/textures/kit/ground_b.png",
 	&"night_rocks": "res://assets/textures/kit/ground_b.png",
 	&"red_canyon": "res://assets/textures/kit/ground_b.png",
-	# Frozen Shore's snow is the owner's ground_snow (delivered 2026-10-22).
+	# Frozen Shore uses the original snow for the grain in the ice.
 	&"frozen_shore": "res://assets/textures/kit/ground_snow.png",
 	&"wispwood": "res://assets/textures/kit/ground_wispwood.png",
 	&"belfry": "res://assets/textures/kit/ground_belfry.png",
@@ -84,6 +84,8 @@ static func surface_textures(style: StringName) -> Array:
 static func paving(style: StringName, path: String, tint: Color, metres: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Ground
+	if style == &"frozen_shore":
+		m.set_shader_parameter(&"region", -1)
 	var regional := style in COURSES
 	if regional:
 		metres = 9.5 if style == &"wispwood" else 7.5

@@ -55,7 +55,7 @@ static var _backs := {}
 static var _noise: Texture2D
 static var _cinzel: FontFile
 static var _serif := {}
-## The icon files asked of a loader thread (warm_icons), taken from it on their first use.
+## Paths and ids of threaded reads, collected on first use or when the HUD leaves.
 static var _asked := {}
 static var _warmed := false
 
@@ -96,7 +96,17 @@ static func warm_icons(serial := false) -> void:
 		if serial or headless:
 			icon(key)
 		elif ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
-			_asked[path] = true
+			_asked[path] = key
+	_warmed = _asked.is_empty()
+
+
+## Unseen cards still own a request. Retain the textures in the same session
+## cache as seen cards, so the next floor can reuse them without another read.
+static func finish_icons() -> void:
+	if _asked.is_empty():
+		return
+	for id: StringName in _asked.values():
+		icon(id)
 	_warmed = _asked.is_empty()
 
 

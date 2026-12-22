@@ -11,7 +11,10 @@ func test_five_floors_across_eight_biomes_and_loop() -> void:
 	var t := ContentCompiler.compile_run(def)
 	var bosses := ContentCompiler.compile_bosses(repo)
 	var pools := RunContentCompiler.compile_boss_pools(repo, t.floors)
-	assert_eq(def.biomes.slice(0, 5), [&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall"])
+	assert_eq(
+		def.biomes.slice(0, 5),
+		[&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall"]
+	)
 	assert_eq(t.floors, 5)
 	assert_eq(t.biome_count, 8)
 	var covered := {}

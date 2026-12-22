@@ -65,7 +65,9 @@ static func build_floor(
 	var biome: BiomeDefinition = repo.get_def(
 		&"biomes", (repo.get_def(&"run", run.table.id) as RunDefinition).biomes[run.biome_of()]
 	)
-	var boss := RunContentCompiler.floor_boss(run, biome, bosses, _boss_pools(repo, run.table.floors))
+	var boss := RunContentCompiler.floor_boss(
+		run, biome, bosses, _boss_pools(repo, run.table.floors)
+	)
 	var arena := RunSaver.boss_arena(bosses, boss)
 	var rules := RunSaver.floor_tables(run, repo, &"" if legacy_rooms else biome.id)
 	var w := FloorScenario.build(

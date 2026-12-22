@@ -34,6 +34,7 @@ extends Node3D
 
 const RegionalCasts := preload("biome_foes/regional_casts.gd")
 const ArrivalWarnings := preload("arrival_warnings.gd")
+const RunicWarnings := preload("runic_warnings.gd")
 
 ## Shapes drawn as rebuilt meshes (BossAi.telegraph).
 const MESH_SHAPES: Array[StringName] = [
@@ -145,6 +146,7 @@ var threats := 0
 var worked := 0
 var _regional := RegionalCasts.new()
 var _surface: ArrivalWarnings
+var _projection: RunicWarnings
 var _nodes := {}
 var _extra: Array[Node3D] = []
 var _pool := {}  # "shape|style" -> the idle telegraphs (hidden)
@@ -276,7 +278,16 @@ func set_arrival_altar(altar: AltarStage) -> void:
 	_regional.ink.set_surface(_surface)
 
 
+## Opt in per room. Special attacks keep their original, move-specific tells.
+func use_runic_marks() -> void:
+	if _projection == null:
+		_projection = RunicWarnings.new()
+		add_child(_projection)
+
+
 func sync(reader: WorldReader) -> void:
+	if _projection != null:
+		_projection.begin()
 	if _surface != null:
 		_surface.clear()
 	# Only the actors that can have a telegraph are asked (most of a horde is walking, not winding up)
@@ -328,6 +339,11 @@ func sync(reader: WorldReader) -> void:
 ## Telegraph `tg` of actor index i under key `id` (its node reused, or taken from the pool when its shape changes).
 func _show(reader: WorldReader, id: int, i: int, tg: Dictionary) -> void:
 	var n: Node3D = _nodes.get(id)
+	if _projection != null and not is_aim_line(reader, i, tg) and _projection.project(tg):
+		if n != null:
+			_put_back(n)
+			_nodes.erase(id)
+		return
 	var style: StringName = tg.get("style", &"")
 	if n == null or n.get_meta(&"shape") != tg["shape"] or n.get_meta(&"style") != style:
 		if n != null:

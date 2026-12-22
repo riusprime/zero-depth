@@ -130,8 +130,8 @@ static func _venom_orb(w: World, t: SpellTable, lv: int) -> bool:
 
 
 ## Spells.land: the orb came down at `at`.
-static func pool(w: World, t: SpellTable, lv: int, at: Vector2) -> void:
-	SpellZones.add(
+static func pool(w: World, t: SpellTable, lv: int, at: Vector2) -> int:
+	return SpellZones.add(
 		w,
 		SpellZones.POOL,
 		t,
@@ -159,22 +159,35 @@ static func _ice_lances(w: World, t: SpellTable, lv: int) -> bool:
 			continue
 		var root := w.take_root()
 		var line := Spells.line(w, from, a.pos(i), t.reach_m, 1 + t.pierce, id)
-		var end := a.pos(i)
+		var tip := a.pos(i)
+		var end := tip
 		var hit := PackedInt32Array()
 		var killed := false
+		var last_alive := false
 		var kill_at := end
 		for jd in line:
 			var j := a.index_of(jd)
 			if j < 0 or a.dead[j] == 1:
 				continue
+			if w.trial_spells != null and not w.sees(from, a.pos(j)):
+				continue
 			end = a.pos(j)
 			hit.append(jd)
 			Spells.hit(w, j, dmg, root, from, t)
 			Spells.status(w, j, t, root)
+			last_alive = a.dead[j] == 0
 			if a.dead[j] == 1 and not killed:
 				killed = true
 				kill_at = a.pos(j)
-		Spells.fx(w, Spells.FX_LANCE, from, end, 0.0, t.spell)
+		if w.trial_spells != null and hit.is_empty():
+			continue
+		# Only the presentation event changes. If another lance already owns this
+		# far target, keep the crest at this ray’s own target instead of stacking
+		# identical fans. A lethal hit gets no later lance, so it keeps the tip.
+		var shared := w.trial_spells == null and last_alive and hit.size() > 1 and ids.has(hit[-1])
+		Spells.fx(w, Spells.FX_LANCE, from, tip if shared else end, 0.0, t.spell)
+		if w.trial_spells != null:
+			w.trial_spells.ice_lance(w, t, root, from, end, dmg)
 		if killed and lv >= Spells.LEVELS:
 			_split(w, t, dmg, root, kill_at, hit)
 	return true

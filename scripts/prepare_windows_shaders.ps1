@@ -73,6 +73,22 @@ try {
         }
     }
     if ($visited.Count -lt 9) { throw 'Expected all eight biomes and the final arena' }
+    # The portal route never casts spells in the Trial arena. Exercise the
+    # shared combat materials and the court in the same disposable profile.
+    $casts = Join-Path $job 'trial_casts.gd'
+    Copy-Item -LiteralPath (Join-Path $root 'scripts/shots/trial_casts.gd') -Destination $casts -Force
+    $spells = @('ice_lances', 'blood_thorns', 'sky_strike', 'static_field', 'burning_ground', 'fireball')
+    Write-Host "Recording the Trial arena and $($spells.Count) spells"
+    $trialArgs = @(
+        '--main-pack', $stage, '--position', '-4300,-2150', '--disable-vsync',
+        '--audio-driver', 'Dummy', '--fixed-fps', '60', '--quit-after', '36000', '-s', $casts, '--'
+    ) + $spells
+    $trialLog = Invoke-ShaderRecordingStep 'trials' $trialArgs
+    $trialLines = Get-Content -LiteralPath $trialLog
+    if ($trialLines -notcontains "STUDIES $($spells.Count)") { throw 'Incomplete Trial shader pass' }
+    foreach ($spell in $spells) {
+        if (-not ($trialLines -match "^SPELL $spell at [0-9]+$")) { throw "Missing Trial cast for $spell" }
+    }
     $profile = Join-Path $env:APPDATA 'Godot/app_userdata/Zero Depth'
     $marker = Get-Content -LiteralPath (Join-Path $profile 'boot_warm.cfg') -Raw
     if ($marker -notmatch 'build="[^|]*\|([a-f0-9]{40})\|') { throw 'Unknown Godot build' }

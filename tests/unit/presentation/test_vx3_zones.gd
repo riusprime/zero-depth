@@ -209,8 +209,34 @@ func test_lasting_frost_and_venom_patches_stay_below_the_fight() -> void:
 	assert_lt(VfxLayer.FROST_FIELD_MARK.a, VfxLayer.FROST_MARK.a)
 	assert_lt(VfxLayer.VENOM_FIELD_MARK.a, VfxLayer.VENOM_MARK.a)
 	assert_lt(ElementLooks.FROST_GROUND.get_luminance(), ElementLooks.hot(&"frost").get_luminance())
-	assert_lt(SpellFx.BLIZZARD_SNOW, 0.9)
-	assert_lt(SpellFx.BLIZZARD_STRIPS, 12)
+	assert_lt(SpellShapes.SNOW_OPACITY, 0.9)
+
+
+func test_blizzard_snow_uses_flecks_and_one_ground_patch_at_both_densities() -> void:
+	var shapes := SpellShapes.new()
+	add_child_autofree(shapes)
+	var zone := {
+		"kind": [WorldReader.SPELL_ZONE_BLIZZARD],
+		"pos": [Vector2.ZERO],
+		"left": [1000],
+		"root": [1],
+		"r": [2.4],
+	}
+	var high := 0
+	for quality in ["high", "low"]:
+		ViewPrefs.effects_density = quality
+		shapes.begin(37, Vector2.ZERO)
+		shapes.draw_spells(zone, [], {}, 37, true, {})
+		shapes.finish()
+		var flakes := shapes.count(SpellShapes.Form.SPARK)
+		assert_eq(shapes.count(SpellShapes.Form.LIGHT), 1)
+		assert_eq(shapes.count(), flakes + 1, "no additional bands or streaks")
+		assert_gt(flakes, 0)
+		if quality == "high":
+			assert_lte(flakes, 21)
+			high = flakes
+		else:
+			assert_lt(flakes, high)
 
 
 func _live_any_node(ids: Array[StringName]) -> Node3D:

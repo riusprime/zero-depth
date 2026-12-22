@@ -1,6 +1,6 @@
 # Roadmap
 
-> Current checkpoint · [v0.13.0 — Four paths, eight regions](v0.13.0/PLAN.md) · [Verification](v0.13.0/PROGRESS.md) · 2026-12-22
+> Current checkpoint · [v0.14.0 — The Trials and the visual audit](v0.14.0/PLAN.md) · [Verification](v0.14.0/PROGRESS.md) · 2026-12-22
 
 This is the development guide for the game: how a session picks the work up, how versions are numbered and
 released, what each version must prove, and who checks it. Gates replace dates. A version ends when its exit gate
@@ -189,6 +189,7 @@ M4b. Exit gates name who checks each item:
 | **v0.12.5** | The v0.12.0 feedback pass | — | (Owner feedback 2026-11-23, [`v0.12.5/PLAN.md`](v0.12.5/PLAN.md), [`v0.12.5/FEEDBACK.md`](v0.12.5/FEEDBACK.md).) The owner's and their friends' 36 lines on v0.12.0: the Siege Engine's overlaps, the Needle's shots, the Aegis as a bubble, card roles, the Blade's slash and spin, the Big Lance and Glaive, the minimap and the stat row, wordless cues for dash, vent, heat and danger, a gentler floor 1, proximity sounds, and one big mechanic at a time for every boss | Each boss: no two big beats overlap over 200 seeds (**sims**); the bots that play and ignore each mechanic (**sims**, several `NOT MET` lines kept); the owner's playtest (**owner**) | Built 2026-11-24, waiting on the owner's playtest ([`v0.12.5/PLAYTEST.md`](v0.12.5/PLAYTEST.md)). Version 0.12.5. Placeholder sounds; eight stat icons missing |
 | **v0.13.0** | [Four paths, eight regions](v0.13.0/PLAN.md) | — | Four playable heroes and a route of five floors through eight regions. | Tests and owner review | [Progress](v0.13.0/PROGRESS.md) |
 | **v0.13.5** | [The first steps](v0.13.5/PLAN.md) | — | Revised audio and onboarding, covered transitions, shader preparation and performance improvements. | Tests and owner review | [Progress](v0.13.5/PROGRESS.md) |
+| **v0.14.0** | [The Trials and the visual audit](v0.14.0/PLAN.md) | — | The Trials add a separate endless Keeper run. Six visual revisions bring the combat effects, Frozen Shore, the Ruins wreck and the animated title closer to the art studies. | Tests and owner review | [Progress](v0.14.0/PROGRESS.md) |
 | v0.8.x (planned as v0.8.0) | Content Beta | M6 | 60–80 items if the evidence justifies them. A second kit or character. Meta unlocks (alternatives, information, cosmetics). A journal/codex. The final visual and audio language (the visual look starts in v0.5.9). Full onboarding | New content adds variety without reopening any P0 failure (**sims** + **owner**) | — |
 | v0.9.x | Launch line | — | Final credits and licenses, local achievements, an accessibility pass, a Steam build, trailer moments | The owner's launch list (**owner**) | — |
 
@@ -238,6 +239,8 @@ M4b. Exit gates name who checks each item:
 ---
 
 ## History
+
+- 2026-12-22 · [v0.14.0](v0.14.0/PROGRESS.md) — The Trials add a separate endless Keeper run. Six visual revisions bring the combat effects, Frozen Shore, the Ruins wreck and the animated title closer to the art studies.
 
 - 2026-12-22 · [v0.13.5](v0.13.5/PROGRESS.md) — Revised audio and onboarding, covered transitions, shader preparation and performance improvements.
 

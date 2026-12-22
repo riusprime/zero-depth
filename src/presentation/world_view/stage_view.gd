@@ -16,6 +16,7 @@ const SHADOW_BLUR := 0.5
 ## so the space between rooms reads as void (v0.2.0 I, v0.3.0 A). Any room or structural wall the footprint
 ## doesn't enclose (a room added after generation) gets ground too: the room grown by this margin, the wall's box.
 const ROOM_GROUND_MARGIN := 0.8
+const Banks := preload("shore_banks.gd")
 const DressPlan := preload("stage_dress_plan.gd")
 const District := preload("regional_stage.gd")
 ## Shared fallback and regional variations, in world metres.
@@ -660,6 +661,8 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	_placements = _dress_plan.placements
 	wall_build_ms = _dress_plan.wall_build_ms
 	var geometry := _dress_plan.geometry
+	if not _dress_plan.snow.is_empty():
+		_queue.add_next("snowbanks", _add_snowbanks.bind(_dress_plan.snow))
 	_dress_plan = null
 	var tex := wall_textures(prop_style) if not geometry.is_empty() else {}
 	tex.merge(WallCalm.look_of(mood))  # The shader's calming values
@@ -683,6 +686,15 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 
 
 ## The air round the kit's light props (after the kit has placed them).
+func _add_snowbanks(groups: Dictionary) -> void:
+	var snow := Banks.material()
+	for key: Vector3i in groups:
+		var bank := Banks.make_node(groups[key], snow)
+		kit.add_child(bank)
+		if key.y >= 0:
+			_hide(bank, key.y)
+
+
 func _build_atmosphere() -> void:
 	if mood == null or kit == null:
 		return

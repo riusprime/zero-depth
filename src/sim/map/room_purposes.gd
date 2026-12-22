@@ -118,7 +118,9 @@ static func lay(
 		# Crowded doorways can rule out a camp even after mirroring. Try the other
 		# furnishing before leaving a new district empty. The room-local stream
 		# keeps all other rooms stable, and the original five keep their saved layouts.
-		var attempts := 2 * list.size() if biome in [&"wispwood", &"belfry", &"hanging_market"] else 1
+		var attempts := (
+			2 * list.size() if biome in [&"wispwood", &"belfry", &"hanging_market"] else 1
+		)
 		for offset in attempts:
 			var t: RoomPurposeTable = list[(first + offset) % list.size()]
 			if furnish(f, p, room, t, biome, rng):

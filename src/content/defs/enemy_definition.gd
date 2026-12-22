@@ -8,8 +8,17 @@ const HERO_PULL_MAX_MPS := 2.9
 ## v0.7.0 audit A-13: the attack shape params that must be > 0 when an attack has them (sizes, speeds, ranges and
 ## counts the compiler divides by or turns into ticks). spread_degrees and gap_seconds may be 0.
 const POSITIVE_SHAPE_PARAMS: Array[String] = [
-	"count", "half_width_m", "length_m", "radius_m", "range_m", "reach_m", "speed_mps",
-	"spread_m", "outer_radius_m", "turn_degrees", "half_arc_degrees"
+	"count",
+	"half_width_m",
+	"length_m",
+	"radius_m",
+	"range_m",
+	"reach_m",
+	"speed_mps",
+	"spread_m",
+	"outer_radius_m",
+	"turn_degrees",
+	"half_arc_degrees"
 ]
 
 @export var name_key: StringName
@@ -103,8 +112,13 @@ func _check_attack(
 			)
 		)
 	_check_keys(issues, "shape_params", atk.shape_params, params)
-	if float(atk.shape_params.get("outer_radius_m", INF)) <= float(atk.shape_params.get("radius_m", 0.0)):
-		issues.append(ValidationIssue.new(&"ring", resource_path, "outer radius must exceed radius"))
+	if (
+		float(atk.shape_params.get("outer_radius_m", INF))
+		<= float(atk.shape_params.get("radius_m", 0.0))
+	):
+		issues.append(
+			ValidationIssue.new(&"ring", resource_path, "outer radius must exceed radius")
+		)
 	for k in POSITIVE_SHAPE_PARAMS:  # v0.7.0 audit A-13: a 0 speed or range compiles to an undefined tick count
 		if atk.shape_params.has(k) and float(atk.shape_params[k]) <= 0.0:
 			issues.append(

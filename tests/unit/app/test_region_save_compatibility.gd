@@ -52,5 +52,7 @@ func test_old_hollow_crown_saves_keep_the_correct_live_and_future_bodies() -> vo
 		assert_eq(WorldSnapshot.apply(again, snap), "")
 		assert_eq(again.final_fight.tables, current)
 		assert_eq(again.bosses.table, w.bosses.table)
-		assert_eq(BossAi.table_of(again, FinalBoss.body_index(again)).id, run.table.final_bosses[phase])
+		assert_eq(
+			BossAi.table_of(again, FinalBoss.body_index(again)).id, run.table.final_bosses[phase]
+		)
 		assert_eq(again.state_hash(), w.state_hash())

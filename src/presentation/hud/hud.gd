@@ -13,8 +13,9 @@ extends Control
 ## Astral shard and the wallet in Cinzel. The floor-title card is Cinzel over a star rule, on an ink veil.
 
 ## The HP plate's bar and type, 1.15 x the old 300 x 10 and 14 pt.
-const BAR := Vector2(345, 12)
-const HP_FONT := 16
+const Vitals := preload("keeper_vitals.gd")
+const BAR := Vitals.BAR
+const HP_FONT := Vitals.HP_FONT
 ## The HP plate and the bottom-right stack (CornerStack) start this far above the screen bottom.
 const BOTTOM_LINE := AbilitySquares.MARGIN_BOTTOM
 ## The top plate's width (px).
@@ -42,7 +43,7 @@ const FLOOR_CARD_FADE := 0.7
 const DEEP_TEXT := Color("#C9A2FF")
 const BOSS_WARN_M := 6.0
 ## ASTRAL: the HP bar's mid-line this far above the HP plate's foot (the medallion's centre).
-const ASTRAL_BAR_FOOT := 40.0
+const ASTRAL_BAR_FOOT := Vitals.ASTRAL_BAR_FOOT
 
 ## The boss bar, shown while a boss is alive.
 var boss_bar := BossBar.new()
@@ -100,9 +101,8 @@ var theft_hud := FallenTheftHud.new()
 var still := HudStill.new()
 var buffer_queue: ViewBuildQueue
 var swap := SwapPanel.new()
-var _hp_bar := HudBar.new()
-var _hp_text := HudStyle.label(HP_FONT, true)
-var _regen := RegenPulse.new()  # Green pulse on the HP bar while regenerating.
+var _corner := Vitals.new()
+var _hp_bar := _corner._hp_bar
 var _wave := HudStyle.label(22, true)
 var _left := HudStyle.label(14)
 var _items := HBoxContainer.new()
@@ -147,14 +147,10 @@ var _danger := DangerMeter.new()
 var _vignette := LowHpVignette.new()
 ## ASTRAL's ink wash, the HP medallion, the weapon's name on the HP row and the floor line's stars.
 var _wash := AstralHudParts.Wash.new()
-var _hp_medal := AstralHudParts.HpMedal.new()
-var _weapon_name := Label.new()
 var _floor_marks := AstralHudParts.FloorMarks.new()
 var _top_frame := HudFrame.new(Vector2(20, 8))
-var _hp_frame := HudFrame.new(Vector2(16, 10))
-var _corner := VBoxContainer.new()
+var _hp_frame := _corner._hp_frame
 var _shard_plate := HudFrame.new(Vector2(14, 5))
-var _t := 0.0
 ## P-7: what each per-tick label last rendered from (slot -> value), so an unchanged one skips its format and its
 ## theme override; cleared on a language switch.
 var _shown := {}
@@ -172,7 +168,7 @@ func _init() -> void:
 	add_child(tide_flood)
 	add_child(forge_burn)
 	add_child(objective_hints)  # Under every panel and plate
-	_build_corner()
+	add_child(_corner)
 	_build_top()
 	_items.name = "ItemIcons"
 	# Anchored to the bottom-right corner; it grows leftward as items are added.
@@ -274,6 +270,10 @@ func _ready() -> void:
 	]:
 		_register_part(part)
 	_register_part(ability_squares, ability_squares.drawn_rect)  # a full-screen Control that draws in a corner
+
+
+func _exit_tree() -> void:
+	AstralCardArt.finish_icons()
 
 
 func _register_part(part: CanvasItem, bounds := Callable()) -> void:
@@ -392,24 +392,7 @@ func sync(reader: WorldReader) -> void:
 
 ## The HP bar, its text, the low-HP warning and the regen pulse.
 func _sync_hp(reader: WorldReader) -> void:
-	var hp := reader.player_hp()
-	var mx := maxi(1, reader.player_max_hp())
-	_hp_bar.set_fraction(float(hp) / mx)
-	var low := HudStyle.low_hp(hp, mx)
-	_hp_bar.warn = low
-	_vignette.active = low
-	_vignette.watch_hits(reader)  # Every hit on you flashes the red edge
-	var hp_color := HudStyle.warn() if low else HudStyle.text_color()
-	if _changed(&"hp", [hp, mx, hp_color]):
-		_hp_text.text = tr("HUD_HP") % [hp, mx]
-		_hp_text.add_theme_color_override("font_color", hp_color)
-	_regen.sync(reader, Vector2(_hp_bar.size.x * _hp_bar.shown_fraction(), _hp_bar.size.y))
-	var weapon := reader.weapon_id()
-	if _changed(&"weapon", weapon):
-		_weapon_name.text = ""
-		for a: Dictionary in reader.abilities():
-			if a["id"] == weapon:
-				_weapon_name.text = tr(a["name_key"])
+	_corner.sync(reader, _vignette)
 
 
 ## The gate note at the bottom and the floor line at the top.
@@ -432,8 +415,7 @@ func _sync_floor_lines(reader: WorldReader) -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
-	_hp_medal.warn = HudStyle.pulse(_t) if _hp_bar.warn else 0.0
+	_corner.advance(delta)
 	notices.advance(delta)  # v0.11.0 F12
 	if _floor_card_left > 0.0 and not _landing:  # The card shows once the hero landed
 		_floor_card_left -= delta
@@ -556,48 +538,6 @@ func top_texts() -> PackedStringArray:
 	for l in _top_frame.find_children("*", "Label", true, false):
 		out.append((l as Label).text)
 	return out
-
-
-func _build_corner() -> void:
-	var corner := _corner
-	corner.name = "HpCorner"
-	corner.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	corner.position = Vector2(28, -BOTTOM_LINE)  # The plate's bottom on the squares' line
-	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(corner)
-	_hp_frame.name = "HpPlate"
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 7)
-	_hp_frame.add_child(col)
-	# The medallion at the bar's left end; the weapon's name and the HP over the bar
-	corner.position.x = 20.0
-	var row := HBoxContainer.new()
-	row.name = "HpRow"
-	row.add_theme_constant_override("separation", 0)
-	corner.add_child(row)
-	row.add_child(_hp_medal)
-	row.add_child(_hp_frame)
-	_hp_frame.size_flags_vertical = Control.SIZE_SHRINK_END
-	AstralHudParts.set_margins(_hp_frame, 0, 26, 0, ASTRAL_BAR_FOOT - BAR.y * 0.5)
-	_hp_medal.bar_y = ASTRAL_BAR_FOOT
-	col.add_theme_constant_override("separation", 6)
-	var top := HBoxContainer.new()
-	top.name = "HpLine"
-	col.add_child(top)
-	_weapon_name.name = "WeaponName"
-	_weapon_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_weapon_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_weapon_name.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_weapon_name.clip_text = true
-	HudStyle.serif_label(_weapon_name, 15, 4, HudStyle.A_TEXT)
-	top.add_child(_weapon_name)
-	_hp_text.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	top.add_child(_hp_text)
-	_hp_bar.name = "HpBar"
-	_hp_bar.color = HudStyle.hp_color()
-	_hp_bar.custom_minimum_size = BAR
-	col.add_child(_hp_bar)
-	_hp_bar.add_child(_regen)
 
 
 ## The top plate: "FLOOR 01 // RUINS" over the run time, the danger meter and the kills.

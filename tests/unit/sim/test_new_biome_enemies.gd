@@ -44,7 +44,9 @@ func test_only_the_local_roster_unlocks_on_each_campaign_floor() -> void:
 				if key == biome.id:
 					assert_eq(FloorPlan.critter_kind_of(repo, biome), kinds[0])
 				for k: int in kinds.slice(1):
-					assert_eq(open.has(spawns.kinds.find(k)), key == biome.id, "%s %d" % [biome.id, k])
+					assert_eq(
+						open.has(spawns.kinds.find(k)), key == biome.id, "%s %d" % [biome.id, k]
+					)
 
 
 func test_three_new_surge_bodies_use_the_contact_rule() -> void:
@@ -93,7 +95,7 @@ func test_a_direct_hit_interrupts_the_glassblower() -> void:
 	_wait(w, STATE.WINDUP)
 	CombatLab.idle(w, w.actors.windup[1] - 1)
 	Damage.hit(w, 1, 4, 1, 1, 1, SimEvent.TAG_PROJECTILE, Vector2.ZERO, w.actors.pos(1))
-	CombatLab.idle(w, 1) # The last windup tick still counts.
+	CombatLab.idle(w, 1)  # The last windup tick still counts.
 	assert_eq(w.actors.state[1], STATE.RECOVER)
 	CombatLab.idle(w, 65)
 	assert_eq(w.projectiles.size(), 0)

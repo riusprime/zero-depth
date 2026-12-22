@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-edition="archive">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>The playable cast · Zero Depth</title>
+  <link rel="stylesheet" href="folio.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="folio.js"></script>
+</head>
+<body id="top">
+<header>
+  <div class="rail wrap">
+    <a class="brand" href="../index.html" aria-label="Back to the Hall">
+      <svg viewBox="0 0 42 46" width="32" height="36" aria-hidden="true">
+        <path fill="#fcf2dc" d="M1 15 13 3 28 1 41 13 37 31 22 45 4 33Z"/>
+        <path fill="#b9a799" d="M1 15 11 22 22 45 4 33Z"/>
+        <path fill="#111622" d="M11 22 20 12 36 13 35 28 22 39Z"/>
+        <path fill="#51e4f6" d="M19 21H31V26H19Z"/>
+      </svg>
+      <span>ZERO DEPTH <small>ART DIRECTION HALL</small></span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#changes">Comparisons</a><a href="#motion">Motion</a><a href="#studies">Studies</a><a href="#workshop">Workshop</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div><div class="eyebrow">Godot &nbsp; / &nbsp; 0.12.5 &nbsp; · &nbsp; Working build</div>
+    <h1>The playable cast</h1></div>
+    <p>A cyan visor ties the four heroes together. The brim, poncho, crescent and gauntlets tell them apart at a glance.</p>
+  </div>
+  <section class="book" id="cast" aria-label="Cast plates">
+    <div class="buttons line" id="pose-buttons" role="group" aria-label="Cast view"></div>
+    <button class="plate cover" data-zoom type="button" aria-label="Enlarge cast plate">
+      <img id="cover" src="plates/idle.webp" alt="The Duelist, Keeper, Summoner and Glyph Mason standing in the Ruins">
+      <span class="zoom" aria-hidden="true">⤢</span>
+    </button>
+    <div class="caption"><div class="key" id="pose-id"></div><p id="pose-copy" aria-live="polite"></p></div>
+  </section>
+  <section id="changes">
+    <div class="heading"><div><div class="eyebrow">01 &nbsp; / &nbsp; Side by side</div><h2>What changed</h2></div>
+      <div class="buttons" id="pair-buttons" role="group" aria-label="Compare changes"></div>
+    </div>
+    <div class="pair">
+      <figure><button class="plate" data-zoom type="button"><img id="first" alt=""></button><figcaption id="first-label"></figcaption></figure>
+      <figure><button class="plate" data-zoom type="button"><img id="second" alt=""></button><figcaption id="second-label"></figcaption></figure>
+    </div>
+    <div class="caption"><span class="key" id="pair-id"></span><p id="pair-copy" aria-live="polite"></p></div>
+  </section>
+  <section id="motion">
+    <div class="heading">
+      <div><div class="eyebrow">02 &nbsp; / &nbsp; Playback</div><h2>In motion</h2></div>
+      <div class="buttons" id="reels" role="group" aria-label="Choose a film"></div>
+    </div>
+    <div class="movie">
+      <video id="film" playsinline controls muted loop preload="metadata" aria-label="Game footage"></video>
+      <div class="track"><div id="chapters" role="group" aria-label="Jump to a moment"></div></div>
+    </div>
+    <div class="caption"><a class="key" id="film-open" href="clips/heroes.mp4">Open MP4 ↗</a><p id="film-copy"></p></div>
+  </section>
+  <section id="studies">
+    <div class="heading">
+      <div><div class="eyebrow">03 &nbsp; / &nbsp; Character sheets</div><h2>From drawing to rig</h2></div>
+      <div class="buttons" id="cast-buttons" role="group" aria-label="Choose a hero"></div>
+    </div>
+    <div class="study">
+      <figure><button class="plate" data-zoom type="button"><img id="reference" alt=""></button><figcaption>Design sheet</figcaption></figure>
+      <figure><button class="plate closeup" data-zoom type="button"><img id="rig" alt=""></button><figcaption id="rig-label"></figcaption></figure>
+    </div>
+    <div class="buttons small" id="views" role="group" aria-label="Choose a pose"></div>
+    <div class="caption"><div class="key" id="hero-name"></div><p id="hero-copy" aria-live="polite"></p></div>
+  </section>
+  <section id="workshop">
+    <div class="heading">
+      <div><div class="eyebrow">04 &nbsp; / &nbsp; Glyph Mason</div><h2>The Workshop</h2></div>
+      <div class="palette" id="palette"></div>
+    </div>
+    <p class="lead">The same stepped arch runs across her hood, gauntlets and devices. A floor sigil marks the area of each pulse. The Astral Orb follows the path the saw once traveled.</p>
+    <div class="book">
+      <div class="buttons line" id="machine-views" role="group" aria-label="Workshop views"></div>
+      <button class="plate shop-plate" data-zoom type="button"><img id="kit" alt=""></button>
+      <div class="device-key" id="key"></div>
+    </div>
+    <div class="heading minor"><h3>Equipment art</h3><div class="buttons small" id="filters" role="group" aria-label="Filter icons"></div></div>
+    <div class="equipment">
+      <div id="icons" role="group" aria-label="Choose equipment"></div>
+      <aside aria-live="polite">
+        <div class="eyebrow" id="icon-type"></div>
+        <img id="active-image" alt="">
+        <h3 id="active-name"></h3>
+        <p id="active-copy"></p>
+        <button id="watch" type="button">Watch in play ↗</button>
+        <a id="open-icon" class="key" download>Download icon ↓</a>
+      </aside>
+    </div>
+  </section>
+  <footer>
+    <div><div class="eyebrow">Capture notes</div>
+      <p>The lineup uses the live rigs with a staged camera and portrait lights. The combat films use scripted inputs in the Ruins. The individual drawings are concept art. The Glyph Mason sheet is the chosen Engineer design.</p>
+    </div>
+    <div class="links"><a id="registry" href="catalog.js" download="zero-depth-cast.json">Download registry ↓</a><a href="#top">Back to top ↑</a></div>
+  </footer>
+</main>
+<dialog id="enlarge" aria-label="Enlarged plate"><button id="dismiss" type="button" aria-label="Close">×</button><img id="full" alt=""></dialog>
+</body>
+</html>

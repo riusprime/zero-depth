@@ -44,7 +44,9 @@ func _run() -> void:
 			walls[district] += f.walls.size() - f.slab_first
 			if district == 1:
 				current.append(ms)
-				var layout := [f.room_cells, f.room_layout, f.piece_tags, f.item_spots, f.spawn_points]
+				var layout := [
+					f.room_cells, f.room_layout, f.piece_tags, f.item_spots, f.spawn_points
+				]
 				fingerprint.append(hash(layout))
 			else:
 				original.append(ms)
@@ -62,6 +64,8 @@ func _report(label: String, ms: PackedFloat64Array, walls: int) -> void:
 		total += t
 	var n := ms.size()
 	print(
-		"%s generation mean %.2f ms, median %.2f ms, p95 %.2f ms, %.1f cover pieces per floor"
-		% [label, total / n, ms[n / 2], ms[ceili(0.95 * n) - 1], float(walls) / n]
+		(
+			"%s generation mean %.2f ms, median %.2f ms, p95 %.2f ms, %.1f cover pieces per floor"
+			% [label, total / n, ms[n / 2], ms[ceili(0.95 * n) - 1], float(walls) / n]
+		)
 	)

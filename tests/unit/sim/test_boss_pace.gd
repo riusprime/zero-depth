@@ -23,8 +23,15 @@ const SPED_UP := {
 }
 ## The original six floor bosses and the three regional guardians.
 const BOSSES: Array[StringName] = [
-	&"gatekeeper", &"warlord", &"brood_mother", &"hive_lens", &"siege_engine", &"foundry",
-	&"graftheart", &"tollmaster", &"silk_leviathan"
+	&"gatekeeper",
+	&"warlord",
+	&"brood_mother",
+	&"hive_lens",
+	&"siege_engine",
+	&"foundry",
+	&"graftheart",
+	&"tollmaster",
+	&"silk_leviathan"
 ]
 ## The Blade must kill each within this (ticks: 3 minutes of fight at the data's HP, loop 1).
 const KILL_LIMIT := 10800
