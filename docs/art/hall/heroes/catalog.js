@@ -2,6 +2,7 @@ globalThis.CAST = {
   "title": "Zero Depth · The playable cast",
   "engine": "Godot 4.7.2, Forward+",
   "build": "0.12.5 working tree, 21 December 2026",
+  "verified": "0.14.0, 22 December 2026. Rechecked the Needle volley on Ruins seed 12151705 at frame 93 after the Trial champion warmup change.",
   "selectedEngineer": "Glyph Mason (study 03)",
   "poses": [
     [
@@ -724,7 +725,7 @@ globalThis.CAST = {
     "src/presentation/world_view/hero_arms.gd": "05803259a7f228e7f450875294477b13a3c5f6406d6603126094033f8f7ff205",
     "src/presentation/world_view/shot_views.gd": "febeae065a58a334fab074e62e8faeef591470c804d5d9eef821eda0f620ed94",
     "src/presentation/world_view/fireball_views.gd": "0af81dec6999540d12fbda1a22c8733ed601b6dd0daf08ad55d1bce752214459",
-    "src/presentation/world_view/world_view_root.gd": "581e53ef42c4a0154c756a8e7d4c4b5659c1823b142cd376cfae5bd9c6431f4e",
+    "src/presentation/world_view/world_view_root.gd": "1762a9ee5f0f8a32108b102f2d18fcf3ae7ae7b25af47f5739e0567a6ae7ea6d",
     "data/vfx/pack_fx_vx4.tres": "84a15c1482893173a6a4a9dea8f5cecf164ddccc34c5e9e9ab2c64935cf1b109",
     "src/app/character_trial/mason_cut.gd": "84ce53869b044960f7ba346c2ef0026064216ebf52f5448279677646cf8ad645",
     "src/app/character_trial/machine_rig.gd": "a52e14e8986548ec384b0f4f8cb27a3a2f130e91eaca3d8172ed4f744c1e6538",

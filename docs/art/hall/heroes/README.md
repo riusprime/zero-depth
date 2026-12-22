@@ -4,6 +4,12 @@
 
 This is the visual reference for the four playable heroes, their Workshop equipment, the Duelist’s blade and the blue Needle’s volley. The original Hall keeps the evidence and ratings from the earlier audit. The current gallery adds 38 plates, five clips and the 24 actual Engineer card images. Files under `docs` are excluded from Godot imports.
 
+## Release verification
+
+The capture date in [the catalog](catalog.js) belongs to the original character session. On 22 December 2026, the 0.14.0 pass checked the change to [shared scene setup](../../../../src/presentation/world_view/world_view_root.gd). It prepares Trial champions and rubble behind the loading screen. The character rigs and Needle projectile code still match the original records.
+
+The repeated Ruins encounter used seed 12151705, the Keeper, a Warden and two Needles. At frame 93 the old and new captures both showed four white plasma bolts. The reference remains at that frame to preserve its timing with the yellow volley. The manifest now checks the shared scene file against 0.14.0.
+
 ## What to compare
 
 - [Needle](index.html#needle) shows the same tick before and after the change. The ordinary blue Needle borrows the Arc Caster’s white plasma and short trail. The dark edge locates the shot on a bright floor. Dim Needle and Sling Needle retain their own attacks.
