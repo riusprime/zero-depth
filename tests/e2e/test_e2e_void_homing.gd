@@ -52,17 +52,9 @@ func _grant(e: E2e, main: Main, w: World, id: StringName) -> void:
 	await e.frames(3)
 
 
-## `p` is clear of every wall (a 0.6 m body fits).
-func _free(w: World, p: Vector2) -> bool:
-	for i in w.walls_along(p, p, 0.8):
-		if Collide.circle_vs_obb(p, 0.8, w.walls[i]) != Vector2.ZERO:
-			return false
-	return true
-
-
 func test_a_homing_void_drifts_to_a_group_off_the_aim_and_damages_it() -> void:
 	var e := E2e.new(self)
-	var main: Main = await e.boot()
+	var main: Main = await e.boot(null, null, VoidE2e.VOID_SEED)
 	await e.start_from_menu(&"gun")
 	var w := e.world()
 	await e.tap(KEY_QUOTELEFT)
@@ -82,28 +74,25 @@ func test_a_homing_void_drifts_to_a_group_off_the_aim_and_damages_it() -> void:
 	for i in range(1, w.actors.size()):
 		if w.actors.teams[i] == ActorStore.TEAM_ENEMY:
 			w.actors.dead[i] = 1
-	var far: Vector2 = VoidE2e.clear_spot(w, 6.0)
-	assert_ne(far, Vector2.INF, "a clear line from the hero")
-	if far == Vector2.INF:
+	var dir := VoidE2e.void_lane(w, true)
+	assert_ne(dir, Vector2.ZERO, "the straight shot and its turn have room")
+	if dir == Vector2.ZERO:
 		return
 	var hero := w.player_pos()
-	var dir := (far - hero).normalized()
 	var side := dir.orthogonal()
+	var far := hero + dir * 6.0
 	var centre := hero + dir * 5.0 + side * 3.0
-	if not _free(w, centre):
-		side = -side
-		centre = hero + dir * 5.0 + side * 3.0
-	assert_true(_free(w, centre), "a clear spot for the group")
 	w.dummy_speed = 0.0
 	var group: Array[int] = []
 	for off: Vector2 in [Vector2(0, 0), Vector2(0.6, 0), Vector2(0, 0.6), Vector2(0.6, 0.6)]:
 		group.append(w.add_dummy(centre + dir * off.x + side * off.y, 0.35, 5000))
 	var cam := main.view.rig.camera
 	var drawn := 0
-	e.mouse_button(MOUSE_BUTTON_RIGHT, true)
-	await e.mouse_to(cam.unproject_position(SimPlane.to_3d(far, SimPlane.CORE_HEIGHT)))
+	await VoidE2e.fire_at(e, cam.unproject_position(SimPlane.to_3d(far, SimPlane.CORE_HEIGHT)))
 	for k in 150:
 		await e.frames(1)
+		if k == 5:
+			assert_gt(Kin.dir(w.aim_angle).dot(dir), 0.99, "aim follows the real mouse position")
 		drawn = maxi(drawn, main.view.voids.voids)
 	e.mouse_button(MOUSE_BUTTON_RIGHT, false)
 	var a := w.actors

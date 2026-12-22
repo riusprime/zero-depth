@@ -5,6 +5,10 @@ extends GutTest
 ## lensing spheres, heard), pass through the one on their path hurting it, and the two beside the path drift toward it
 ## (subtly: still well off it). The old floor black hole is never offered.
 
+## With eight biomes the default run starts in Wispwood, where pillars block the
+## curved shot. This Ruins altar has room for both tests with the same offsets.
+const VOID_SEED := 10
+
 
 func after_each() -> void:
 	Input.action_release(&"shoot")
@@ -36,6 +40,50 @@ static func clear_spot(w: World, dist: float) -> Vector2:
 		if not blocked:
 			return p + dir * dist
 	return Vector2.INF
+
+
+## A clear shot also needs space for the dummies on both sides, or for the
+## homing shot to turn into its group. Solid props can displace the dummies.
+static func _clear(w: World, a: Vector2, b: Vector2, r: float) -> bool:
+	for i in w.walls_along(a, b, r):
+		if Collide.sweep_vs_obb(a, b, r, w.walls[i]) >= 0.0:
+			return false
+	return true
+
+
+static func void_lane(w: World, homing: bool) -> Vector2:
+	var hero := w.player_pos()
+	for k in 32:
+		var dir := Vector2.from_angle(TAU * k / 32.0)
+		var side := dir.orthogonal()
+		var mid := hero + dir * 5.0
+		if not _clear(w, hero, mid + dir, 0.6):
+			continue
+		if not homing:
+			var a := mid - side * 1.9
+			var b := mid + side * 1.9
+			if _clear(w, a, b, 0.4) and not w.solids.blocks(a, b, 0.4):
+				return dir
+		else:
+			var group := mid + dir * 0.3 + side * 3.3
+			var turn := hero + dir * 3.0 + side * 0.5
+			if _clear(w, hero, turn, 0.6) and _clear(w, turn, group, 0.9):
+				if not w.solids.blocks(group, group, 0.9):
+					return dir
+	return Vector2.ZERO
+
+
+## A synthetic mouse button defaults to screen position (0, 0). Press at
+## the actual aim point so the first and all later shots use the same lane.
+static func fire_at(e: E2e, pos: Vector2) -> void:
+	var scale := await e._mouse_scale()
+	await e.mouse_to(pos)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_RIGHT
+	press.pressed = true
+	press.position = pos / scale
+	press.global_position = press.position
+	e.send(press)
 
 
 ## Takes card `id` at the nearest altar (its offer forced: TEST HELPER), checking its slot tag. True when taken.
@@ -74,7 +122,7 @@ static func _off(p: Vector2, a: Vector2, dir: Vector2) -> float:
 
 func test_the_void_taken_at_an_altar_hurts_its_path_and_tugs_the_group() -> void:
 	var e := E2e.new(self)
-	var main: Main = await e.boot()
+	var main: Main = await e.boot(null, null, VOID_SEED)
 	await e.start_from_menu(&"gun")
 	var w := e.world()
 	await e.tap(KEY_QUOTELEFT)
@@ -90,11 +138,16 @@ func test_the_void_taken_at_an_altar_hurts_its_path_and_tugs_the_group() -> void
 		AttackScenario.item_index(w.item_tables, &"gravity_well"),
 		"the old floor black hole is never offered"
 	)
-	# TEST HELPER (labelled): three standing dummies 5 m away on a clear line: one on the path, two 1.9 m beside it.
-	var at: Vector2 = clear_spot(w, 5.0)
-	assert_ne(at, Vector2.INF, "a clear line from the hero")
+	# TEST HELPER: isolate the three dummies from other enemies' separation pushes.
+	for i in range(1, w.actors.size()):
+		if w.actors.teams[i] == ActorStore.TEAM_ENEMY:
+			w.actors.dead[i] = 1
+	var dir := void_lane(w, false)
+	assert_ne(dir, Vector2.ZERO, "room for the shot and both side dummies")
+	if dir == Vector2.ZERO:
+		return
 	var hero := w.player_pos()
-	var dir := (at - hero).normalized()
+	var at := hero + dir * 5.0
 	var side := dir.orthogonal()
 	w.dummy_speed = 0.0
 	var group: Array[int] = []
@@ -102,10 +155,11 @@ func test_the_void_taken_at_an_altar_hurts_its_path_and_tugs_the_group() -> void
 		group.append(w.add_dummy(at + side * off, 0.35, 5000))
 	var cam := main.view.rig.camera
 	var drawn := 0
-	e.mouse_button(MOUSE_BUTTON_RIGHT, true)
-	await e.mouse_to(cam.unproject_position(SimPlane.to_3d(at, SimPlane.CORE_HEIGHT)))
+	await fire_at(e, cam.unproject_position(SimPlane.to_3d(at, SimPlane.CORE_HEIGHT)))
 	for k in 150:
 		await e.frames(1)
+		if k == 5:
+			assert_gt(Kin.dir(w.aim_angle).dot(dir), 0.99, "aim follows the real mouse position")
 		drawn = maxi(drawn, main.view.voids.voids)
 	e.mouse_button(MOUSE_BUTTON_RIGHT, false)
 	var a := w.actors

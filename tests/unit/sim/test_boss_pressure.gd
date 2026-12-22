@@ -16,13 +16,17 @@ func test_bosses_move_thirty_percent_faster() -> void:
 
 func test_the_new_numbers_compile() -> void:
 	for t in BossLab.tables():
-		assert_eq(t.commit_ticks, 12, "%s commits 12 ticks before it strikes" % t.id)
-		assert_eq(t.dash_read_ticks, 30, String(t.id))
+		# The three regional guardians steer with RegionalBoss. Their authored commitment
+		# is 0.4 s and they have neither dash prediction nor a generic gap-closer.
+		var regional := t.id in [&"graftheart", &"tollmaster", &"silk_leviathan"]
+		assert_eq(RegionalBoss.owns(t.kind), regional, String(t.id))
+		assert_eq(t.commit_ticks, 24 if regional else 12, "%s commits before it strikes" % t.id)
+		assert_eq(t.dash_read_ticks, 0 if regional else 30, String(t.id))
 		assert_eq(t.gap_ticks, 120, "%s: 2 s out of reach" % t.id)
-		if t.id != &"gatekeeper":  # v0.7.5 BF1: none (its tracked circles reach a far player anyway)
-			assert_gte(t.gap_attack, 0, "%s has a gap-closer" % t.id)
+		if regional or t.id == &"gatekeeper":
+			assert_eq(t.gap_attack, -1, "%s has no generic gap-closer" % t.id)
 		else:
-			assert_eq(t.gap_attack, -1, "the Gatekeeper: no gap-closer")
+			assert_gte(t.gap_attack, 0, "%s has a gap-closer" % t.id)
 
 
 func _boss(id: StringName, player_at: Vector2) -> Array:

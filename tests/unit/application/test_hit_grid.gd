@@ -17,7 +17,8 @@ const HORDE := 110
 const TICKS := 360
 
 
-func _horde_world(full: bool) -> World:
+## Keep the helper local. Saving it on the World it owns retains the entire horde after the test.
+func _horde_world(full: bool) -> PlaygroundApi:
 	var repo := AttackScenario.repo()
 	var w := PlaygroundScenario.build(repo, &"gun", repo.get_def(&"biomes", &"ruins"))
 	var api := PlaygroundApi.new(w)
@@ -30,13 +31,12 @@ func _horde_world(full: bool) -> World:
 		assert_true(api.grant_now(code, 5), "granted %s" % id)
 	w.debug_aoe_full = full
 	w.debug_aoe_misses = 0
-	w.set_meta(&"api", api)
-	return w
+	return api
 
 
 ## Tops the horde up round the hero at fixed spots (the perf probe's pattern, without trigonometry).
-func _refill(w: World, placed: Array) -> void:
-	var api: PlaygroundApi = w.get_meta(&"api")
+func _refill(api: PlaygroundApi, placed: Array) -> void:
+	var w := api.world
 	var hero := w.player_pos()
 	var alive := 0
 	for i in range(1, w.actors.size()):
@@ -54,13 +54,14 @@ func _refill(w: World, placed: Array) -> void:
 
 
 func _run(full: bool) -> Array:
-	var w := _horde_world(full)
+	var api := _horde_world(full)
+	var w := api.world
 	var placed := [0]
 	var hashes: PackedStringArray = []
-	_refill(w, placed)
+	_refill(api, placed)
 	for t in TICKS:
 		w.step(InputFrame.make(Vector2i.ZERO, (t * 16) & 4095, 600, InputFrame.SHOOT, 0))
-		_refill(w, placed)
+		_refill(api, placed)
 		if t % 30 == 29:
 			hashes.append(w.state_hash())
 	return [w, hashes]
@@ -78,8 +79,9 @@ func test_the_grid_gives_the_full_scans_world_tick_by_tick() -> void:
 
 
 func test_outside_projectile_hits_the_candidates_are_every_actor() -> void:
-	var w := _horde_world(false)
-	_refill(w, [0])
+	var api := _horde_world(false)
+	var w := api.world
+	_refill(api, [0])
 	var got := w.aoe_candidates(w.player_pos(), 0.1)
 	assert_eq(got.size(), w.actors.size() - 1)
 	assert_eq(got[0], 1)

@@ -39,9 +39,23 @@ The first integration run caught a stale attribution for the replaced car materi
 
 The Windows run of `bash scripts/ci/seams.sh` on `609905c6` passed 980 of 980 tests across 159 scripts with 179,000 assertions. Formatting and lint passed on 2,332 scripts. The partition check placed 840 test files in 14 groups. The pause and resume test that failed once during an earlier concurrent graphics run passed alone, in the focused groups and in this integration run.
 
+### Eight-biome regression checks
+
+The [first full run](https://github.com/riusprime/zero-depth/actions/runs/51064768732) found eight failing checks. Reproducing them on Windows showed which assumptions changed. The fixes below affect tests only.
+
+- On Wispwood floor 2 of seed 1, the chest is 3 m east of the fountain. The route from the door stopped in reach of both and offered the chest first. Approaching from the north showed the fountain prompt and restored 46 HP, from 24 to 70. A second press restored nothing.
+- The lock test now checks the entire Keeper condition shown on the Duelist's card and exercises picking before and after the unlock.
+- The default floor now puts a pillar across the homing shot's turn. The Ruins altar on seed 10 leaves room for the original target offsets. The tests check clearance, send the click at the target, and check the aim. Both side dummies moved 0.80 m in 150 frames. Homing damaged all four off-axis dummies.
+- The three original hall measurements still match the five-biome draw. On the expanded draw, seed 1 uses Wispwood's room geometry. For both hall palettes, the new wall hashes and 300-tick play hashes matched independently on Linux and Windows.
+- The tests check the three guardians' separate pressure rules and all twelve new enemy payouts. The City Heart check uses a Charger with 162 HP. The first entry in the new roster was an Acorn Beetle with only 29 HP, too little to measure the full 60 damage.
+
+The full Windows rerun of the affected end-to-end group passed all 170 tests and 7,863 assertions. The release guard now requires 6,134 passing tests across all groups, covering the 6,142 tests in the PR apart from eight separate balance reports.
+
+The eight checks are in `scripts/ci/seams.sh` for future integrations. The two horde tests in `test_hit_grid.gd` alone reproduced the 10,992 objects and 85 resources reported at shutdown. Keeping the helper local breaks its reference cycle with the world. The same 29 assertions passed without the warning. The combined simulation and horde run passed all 49 tests and 1,542 assertions.
+
 ## Open
 
-After writing the passing results, the integration process reported 10,992 ObjectDB instances and 85 resources at shutdown. The two previous integration runs each reported 10,993 and 85. The focused gameplay checks and desktop exit checks did not reproduce this.
+The first run also reported eight unmet bot balance targets in existing boss fights. The project's test policy records them separately. This visual pass leaves those fights unchanged.
 
 The standalone `scripts/content/print_manifest.gd` process reported 42 content scripts still loaded at shutdown in a verbose Windows check. It validated all 708 files and returned success. The separate pack run reproduced the hash and ended without that warning.
 
