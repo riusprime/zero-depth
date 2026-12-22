@@ -457,6 +457,10 @@ static func info(w: World, code: int) -> Dictionary:
 		# card taking it replaces (its code, -1 for none; AttackSlots.replaces)
 		# Its slot category whether or not that category is limited on this run (the card's role)
 		"category": AttackSlots.category(w, code),
+		"character": it.tags.has("character"),
+		"copyable": it.tags.has("copyable"),
+		"over_step": CardLevels.overlevel_permille(w, code, 1) - 1000 if it.tags.has("character") else 0,
+		"personal_payload": it.tags.has("personal_payload"),
 		"slot": AttackSlots.tag(w, code),
 		"replaces": AttackSlots.replaced_code(w, code),
 		# Its Secondary or Element slot is full: taking it asks which card goes

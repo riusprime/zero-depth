@@ -142,9 +142,157 @@ UI_RECAP_NO_ITEMS,Items: none,Objetos: ninguno
 UI_DEV_GOD,God mode,Modo dios
 UI_DEV_KILL_BOSS,Kill boss,Matar jefe
 UI_CHOOSE_BUILD,CHOOSE YOUR WEAPON,ELIGE TU ARMA
-BUILD_BLADE,BLADE,HOJA
+UI_CHOOSE_CHARACTER,CHOOSE YOUR CHARACTER,ELIGE TU PERSONAJE
+ROSTER_BLADE,His blade cuts twice. His shadow takes the second swing.,Su espada corta dos veces. El segundo golpe lo da su sombra.
+ROSTER_GUN,The last star went out. He kept its spark.,Se apagó la última estrella. Él guardó su chispa.
+ROSTER_SUMMONER,"When he calls, a thousand eyes open in the dark.","Cuando llama, mil ojos se abren en la oscuridad."
+ROSTER_ENGINEER,Give her a handful of scrap and she’ll lay siege to a kingdom.,Dale un puñado de chatarra y asediará un reino.
+ROSTER_SLASH,Chain slashes into a sweeping finisher.,Encadena cortes y remata con un barrido.
+ROSTER_LUNGE,Lunge through the front line.,Atraviesa la primera línea.
+ROSTER_BLAST,Blast nearby enemies back.,Repele a los enemigos cercanos.
+ROSTER_SHOOT,Fire on the move.,Dispara en movimiento.
+HERO_SUMMONER_BASE,Spirit command,Orden espiritual
+HERO_SUMMONER_BASE_DESC,Hold to steer your spirits.,Mantén para guiar a tus espíritus.
+ROSTER_DECOY,Decoy,Señuelo
+ROSTER_DECOY_DESC,Lure foes. Tap again to swap places.,Atrae enemigos. Repite para cambiar de lugar.
+ROSTER_RECALL_DESC,Call them home. Six charges summon a guardian.,Llámales. Seis cargas invocan a un guardián.
+HERO_ENGINEER_BASE,Sentry,Centinela
+HERO_ENGINEER_BASE_DESC,Tap to build. Hold to direct fire.,Pulsa para construir. Mantén para apuntar.
+ROSTER_BARRIER,Barrier,Barrera
+ROSTER_BARRIER_DESC,Block shots. Tap again to ram and power machines.,Bloquea disparos. Repite para embestir y cargar máquinas.
+ROSTER_CELL,Overdrive,Sobrecarga
+ROSTER_CELL_DESC,Command all machines or carry a cell to power one.,Activa todas o lleva una celda para potenciar una.
+ROSTER_ENTER,Enter portal,Entrar al portal
+BUILD_SUMMONER,SUMMONER,INVOCADOR
+BUILD_SUMMONER_DESC,Guide two spirits. Cast a decoy and trade places.,Guía a dos espíritus. Cambia de lugar con tu señuelo.
+BUILD_SUMMONER_LOCKED,Clear floor 1 to unlock,Supera el piso 1 para desbloquear
+BUILD_ENGINEER,ENGINEER,INGENIERA
+BUILD_ENGINEER_DESC,Build machines. Ram foes into traps with your shield.,Construye máquinas. Empuja enemigos con el escudo.
+BUILD_ENGINEER_LOCKED,Clear floor 2 to unlock,Supera el piso 2 para desbloquear
+HERO_SUMMONER_HELP,"Recall charged spirits   •   Decoy, then swap",Recupera espíritus cargados   •   Señuelo e intercambio
+HERO_ENGINEER_HELP,"Take or install cells   •   Shield, then ram",Recoge o instala celdas   •   Escudo y embestida
+HERO_RECALL,Recall,Retorno
+HERO_DECOY,Decoy,Señuelo
+HERO_SWAP,Swap,Intercambio
+HERO_RAM,Ram,Embestida
+HERO_SHIELD,Shield,Escudo
+HERO_CELLS,Collect cell,Recoge celda
+HERO_INSTALL,Install cell,Instala celda
+HERO_FIRE,Fire machine,Activa máquina
+HERO_CARRY,Carrying cell,Celda en mano
+HERO_SHARD,Shard   −1 s,Esquirla   −1 s
+HERO_READY,Ready,Listo
+HERO_LEVEL,Improve the equipped effect.,Mejora el efecto equipado.
+HERO_LOCAL_NOW,"+%d%% damage from this effect.","+%d%% de daño de este efecto."
+HERO_WEAPON_NOW,"+%d%% attack damage.","+%d%% de daño de ataque."
+HERO_PATH_ONLY,"Base attack only","Solo el ataque base"
+HERO_COLD_NOW,"Shatter consumes frost on this hit.","La escarcha estalla en este golpe."
+HERO_COLD_NEXT,"Shatter uses frost from an earlier hit.","Estalla la escarcha de un golpe anterior."
+HERO_OVER,"Attack damage +%d%% per overlevel.","Daño de ataque +%d%% por sobrenivel."
+HERO_PAYLOAD,"This effect gains +%d%% damage per overlevel.","Este efecto gana un +%d%% de daño por sobrenivel."
+HERO_SUMMONER_12,"Brood","Prole"
+HERO_SUMMONER_12_DESC,"Bind a spider. Its two young copy your formation and cut home on Recall.","Invoca una araña. Sus dos crías copian la formación y cortan al volver con Retorno."
+HERO_SUMMONER_13,"Blood Scent","Rastro de sangre"
+HERO_SUMMONER_13_DESC,"Bind a hound. Mark separate prey for your pack. Marks jump on a kill.","Invoca un sabueso. Marca distintas presas para tu manada. Las marcas saltan al morir."
+HERO_ENGINEER_15,"Junction","Desvío"
+HERO_ENGINEER_15_DESC,"Steer saws at rail crossings. Route attacks through machines and shields.","Guía sierras por los cruces. Desvía ataques con máquinas y escudos."
+HERO_ENGINEER_16,"Splitter","Bifurcador"
+HERO_ENGINEER_16_DESC,"Leave a copy on the original path when turning. Other impacts fork.","Deja una copia al girar. Los demás impactos se bifurcan."
+HERO_SUMMONER_06_L2,"Thread bends through nearby prey.","El hilo se curva hacia una presa cercana."
+HERO_SUMMONER_06_L3,"Crossed threads snap in a burst.","Los hilos cruzados estallan."
+HERO_SUMMONER_07_L2,"Ghost fire lasts 1.5 s.","El fuego espectral dura 1,5 s."
+HERO_SUMMONER_07_L3,"Recall reignites your trail.","Retorno reaviva el rastro."
+HERO_SUMMONER_08_L2,"Echoes follow a longer path.","Los ecos recorren un camino más largo."
+HERO_SUMMONER_08_L3,"Recall releases the delayed attack.","Retorno libera el ataque pendiente."
+HERO_SUMMONER_09_L2,"Wider cutting tethers.","Los lazos cortan un área mayor."
+HERO_SUMMONER_09_L3,"Swapping sweeps both tethers.","El intercambio barre con ambos lazos."
+HERO_SUMMONER_10_L2,"Lanterns orbit farther out.","Los faroles orbitan más lejos."
+HERO_SUMMONER_10_L3,"Send a lantern out and back.","Lanza un farol de ida y vuelta."
+HERO_SUMMONER_11_L2,"Increase the formation spread.","Amplía la formación."
+HERO_SUMMONER_11_L3,"Tighten formation on release.","Cierra la formación al soltar."
+HERO_SUMMONER_12_L2,"Spiderlings live longer.","Las crías viven más tiempo."
+HERO_SUMMONER_12_L3,"A kill extends their hunt.","Una baja prolonga su caza."
+HERO_SUMMONER_13_L2,"Marks last longer.","Las marcas duran más."
+HERO_SUMMONER_13_L3,"Marks jump to one more prey.","Las marcas saltan a otra presa."
+HERO_ENGINEER_06_L2,"Magnet reaches farther.","El imán alcanza más lejos."
+HERO_ENGINEER_06_L3,"Pull a second time after impact.","Atrae de nuevo tras el impacto."
+HERO_ENGINEER_07_L2,"Wider crushing centre.","Centro de impacto más ancho."
+HERO_ENGINEER_07_L3,"Centred hits shorten the cycle.","Los golpes centrados aceleran el ciclo."
+HERO_ENGINEER_08_L2,"Wider second impact.","Segundo impacto más amplio."
+HERO_ENGINEER_08_L3,"Command to trigger the echo early.","Da la orden para adelantar el eco."
+HERO_ENGINEER_09_L2,"Chill lasts longer.","El frío dura más."
+HERO_ENGINEER_09_L3,"Leave a short-lived cold patch.","Crea una breve zona helada."
+HERO_ENGINEER_10_L2,"Larger shatter burst.","Estallido más amplio."
+HERO_ENGINEER_10_L3,"Break another chilled enemy.","Rompe a otro enemigo helado."
+HERO_ENGINEER_11_L2,"Extend the link to 10.5 m.","Amplía el enlace a 10,5 m."
+HERO_ENGINEER_11_L3,"Connect a third machine.","Conecta una tercera máquina."
+HERO_ENGINEER_12_L2,"Power lasts five seconds.","La energía dura cinco segundos."
+HERO_ENGINEER_12_L3,"Power a nearby machine too.","Energiza otra máquina cercana."
+HERO_ENGINEER_13_L2,"Attacks lose only 10% width.","Solo se pierde un 10% de anchura."
+HERO_ENGINEER_13_L3,"Restore full attack width.","Recupera toda la anchura."
+HERO_ENGINEER_14_L2,"Larger demolition blast.","Explosión de mayor radio."
+HERO_ENGINEER_14_L3,"Blast along the old link.","La explosión recorre el enlace anterior."
+HERO_ENGINEER_15_L2,"Turn more easily at crossings.","Gira más fácilmente en los cruces."
+HERO_ENGINEER_15_L3,"Route through a second junction.","Pasa por un segundo cruce."
+HERO_ENGINEER_16_L2,"Fork over a wider area.","Bifurcación más amplia."
+HERO_ENGINEER_16_L3,"Reversing refreshes the split blade.","Invertir renueva la hoja dividida."
+HERO_SUMMONER_00,Hunters,Cazadores
+HERO_SUMMONER_00_DESC,Click a target per spirit. Focus both or split the pack.,Asigna cada espíritu a un enemigo. Combínalos o repártelos.
+HERO_SUMMONER_01,Stampede,Estampida
+HERO_SUMMONER_01_DESC,Hold to send the pair through foes. Move to bend their return.,Mantén pulsado para atacar en línea. Muévete para cambiar el regreso.
+HERO_SUMMONER_02,Moonwheel,Rueda lunar
+HERO_SUMMONER_02_DESC,Steer a pulsing orbit. Release to circle yourself.,Guía una órbita pulsante. Suelta para que gire a tu alrededor.
+HERO_SUMMONER_03,Wardens,Guardianes
+HERO_SUMMONER_03_DESC,Click to post each guardian. Their expanding rings hit enemies as they pass.,Coloca dos guardianes. Sus ondas alcanzan a los enemigos al pasar.
+HERO_SUMMONER_04,Ambush,Emboscada
+HERO_SUMMONER_04_DESC,"Hold to flank a spot, then release to close both spirits on the pack.",Mantén pulsado para rodear un punto. Suelta para cerrar la trampa.
+HERO_SUMMONER_05,Procession,Procesión
+HERO_SUMMONER_05_DESC,Walk to leave a spirit train. Hold to lash both followers toward your aim.,Al caminar creas una fila de espíritus. Mantén pulsado para lanzarlos.
+HERO_SUMMONER_06,Soul thread,Hilo de almas
+HERO_SUMMONER_06_DESC,Bind a moon moth. A cutting thread links your two lead spirits.,Invoca una polilla lunar. Un hilo cortante une a tus dos espíritus.
+HERO_SUMMONER_07,Ghost trail,Rastro espectral
+HERO_SUMMONER_07_DESC,Summon a hunting wolf. Your spirits leave ghost fire for 1 s.,Invoca un lobo cazador. Tus espíritus dejan fuego espectral durante 1 s.
+HERO_SUMMONER_08,Echo pack,Manada eco
+HERO_SUMMONER_08_DESC,Call a shade. Echoes repeat your path and earlier effects after 0.4 s.,"Llama a una sombra. Los ecos repiten la ruta y los efectos previos tras 0,4 s."
+HERO_SUMMONER_09,Reins,Riendas
+HERO_SUMMONER_09_DESC,Raise a stone sentinel. Cutting tethers link your spirits to you.,Invoca un centinela. Lazos cortantes te unen a tus espíritus.
+HERO_SUMMONER_10,Lanterns,Faroles
+HERO_SUMMONER_10_DESC,Summon a charging ram. Flames orbit both lead spirits.,Invoca un carnero que embiste. Llamas giran en torno a tus espíritus.
+HERO_SUMMONER_11,Wide formation,Formación amplia
+HERO_SUMMONER_11_DESC,Call a prowling panther. Your spirits spread out to cover more ground.,Invoca una pantera. Tus espíritus se separan para cubrir más terreno.
+HERO_ENGINEER_00,Press,Prensa
+HERO_ENGINEER_00_DESC,Build a pounding press. Hold to drive it toward your aim.,Construye una prensa. Mantén para lanzarla hacia el objetivo.
+HERO_ENGINEER_01,Rail saw,Sierra de raíl
+HERO_ENGINEER_01_DESC,Drag a rail or tap to lay one. Command the saws to reverse at triple speed.,Traza un raíl. Da la orden para invertir la marcha al triple de velocidad.
+HERO_ENGINEER_02,Prism,Prisma
+HERO_ENGINEER_02_DESC,Tap to build. Hold to focus the beams and fire bursts of split rays.,Pulsa para construir. Mantén para concentrar los rayos y dividirlos.
+HERO_ENGINEER_03,Mortar,Mortero
+HERO_ENGINEER_03_DESC,Place a mortar. Hold to aim split shells or command an early detonation.,Coloca un mortero. Mantén para apuntar una salva o detónala antes.
+HERO_ENGINEER_04,Trip mine,Mina
+HERO_ENGINEER_04_DESC,Chain nearby traps on contact. Hold to launch mines at your target.,Encadena trampas al contacto. Mantén para lanzarlas hacia el objetivo.
+HERO_ENGINEER_05,Rover,Explorador
+HERO_ENGINEER_05_DESC,Build hunting drills. Hold to steer the pack in a series of charges.,Crea taladros cazadores. Mantén para dirigir sus embestidas.
+HERO_ENGINEER_06,Magnet,Imán
+HERO_ENGINEER_06_DESC,"Draw enemies onto the impact, blade or beam before the next effect.","Atrae enemigos hacia el golpe, la sierra o el rayo antes del próximo efecto."
+HERO_ENGINEER_07,Hydraulics,Hidráulica
+HERO_ENGINEER_07_DESC,Crush the centre of each hit. Slows the attack cycle by 0.2 s.,"Aplasta el centro de cada golpe. El ciclo tarda 0,2 s más."
+HERO_ENGINEER_08,Aftershock,Réplica
+HERO_ENGINEER_08_DESC,Repeat the attack at its old position with earlier effects at half power.,Repite el ataque en la posición anterior con efectos previos a media potencia.
+HERO_ENGINEER_09,Coolant,Refrigerante
+HERO_ENGINEER_09_DESC,Chill targets for 2 s. Ordinary enemies also freeze briefly.,Enfría durante 2 s. Congela brevemente a enemigos normales.
+HERO_ENGINEER_10,Shatter,Fragmentación
+HERO_ENGINEER_10_DESC,Burst chilled foes for area damage. Powered hits also trigger bursts.,Hace estallar enemigos helados. También funciona con energía.
+HERO_ENGINEER_11,Power Line,Línea eléctrica
+HERO_ENGINEER_11_DESC,A powered machine zaps the line to its closest visible neighbour.,La máquina con energía electrifica la línea hasta la vecina más cercana.
+HERO_ENGINEER_12,Dynamo,Dinamo
+HERO_ENGINEER_12_DESC,Dash near a machine to fire it and power it for 4 s.,Esquiva cerca de una máquina para activarla y darle energía durante 4 s.
+HERO_ENGINEER_13,Third Machine,Tercera máquina
+HERO_ENGINEER_13_DESC,Build three machines. Each attack is 20% narrower.,Permite tres máquinas. Reduce un 20 % el ancho de los ataques.
+HERO_ENGINEER_14,Salvage,Reciclaje
+HERO_ENGINEER_14_DESC,Replacing a machine detonates the old one and transfers its cell.,"Al reemplazar una máquina, la anterior estalla y transfiere su celda."
+BUILD_BLADE,DUELIST,DUELISTA
 BUILD_BLADE_DESC,Slash enemies up close.,Corta a los enemigos de cerca.
-BUILD_GUN,GUN,PISTOLA
+BUILD_GUN,KEEPER,CUSTODIO
 BUILD_GUN_DESC,Shoot enemies from afar.,Dispara a los enemigos desde lejos.
 BUILD_DAMAGE,Damage %s,Daño %s
 BUILD_TAKEN,Damage taken %s,Daño recibido %s
@@ -880,9 +1028,9 @@ ACH_CLEAR_FLOOR_2_DESC,Clear the second floor.,Supera el segundo piso.
 ACH_WIN_RUN_NAME,Bottom of the World,El fondo del mundo
 ACH_WIN_RUN_DESC,Win a run.,Gana una partida.
 ACH_WIN_GUN_NAME,Steady Aim,Pulso firme
-ACH_WIN_GUN_DESC,Win a run with the Gun.,Gana una partida con la pistola.
+ACH_WIN_GUN_DESC,Win a run as the Keeper.,Gana una partida con el Custodio.
 ACH_WIN_BLADE_NAME,Clean Cut,Corte limpio
-ACH_WIN_BLADE_DESC,Win a run with the Blade.,Gana una partida con la hoja.
+ACH_WIN_BLADE_DESC,Win a run as the Duelist.,Gana una partida con el Duelista.
 ACH_WIN_5_NAME,Old Hand,Veterano
 ACH_WIN_5_DESC,Win 5 runs.,Gana 5 partidas.
 ACH_BOSS_NAME,Victory: %s,Victoria: %s
@@ -1157,6 +1305,7 @@ AFFINITY_GUARDIAN_DESC,A ward blocks the next hit that would damage you. It refi
 AFFINITY_GUARDIAN_COST,You pick up 20% fewer run shards.,Recoges un 20 % menos de fragmentos en la partida.
 UI_RECAP_FRAGMENTS,Rune Fragments: +%d (now %d),Fragmentos de Runa: +%d (ahora %d)
 UI_UNLOCK_TOAST,FORM UNLOCKED,FORMA DESBLOQUEADA
+UI_CHARACTER_TOAST,CHARACTER UNLOCKED,PERSONAJE DESBLOQUEADO
 UNLOCK_VOID_NAME,The Void,El Vacío
 UNLOCK_VOID_DESC,You travelled through the purple Deep portal. The Void form now joins the offers.,Cruzaste el portal profundo púrpura. La forma Vacío ya aparece en las ofertas.
 PROGRESSION_BALANCE,Rune Fragments: %d,Fragmentos de Runa: %d
@@ -1233,8 +1382,8 @@ PAIR_ARTERIAL_ARC_DESC,Chain jumps make enemies bleed (more jumps per level).,Lo
 PAIR_SEPSIS,Sepsis,Sepsis
 PAIR_SEPSIS_DESC,3+ poison and 3+ bleed stacks: up to +20% damage taken.,3+ de veneno y de sangrado: recibe hasta +20% de daño.
 ACH_SWORD_UNBOUND_NAME,Sword Unbound,Espada liberada
-ACH_SWORD_UNBOUND_DESC,Beat the Hollow Crown with the Gun.,Vence a la Corona Hueca con la Pistola.
-BUILD_BLADE_LOCKED,Beat the Hollow Crown with the Gun to unlock,Vence a la Corona Hueca con la Pistola para desbloquear
+ACH_SWORD_UNBOUND_DESC,Beat the Hollow Crown as the Keeper.,Vence a la Corona Hueca con el Custodio.
+BUILD_BLADE_LOCKED,Defeat the Hollow Crown as the Keeper,Vence a la Corona Hueca con el Custodio
 FORMCARD_OFF,Does nothing on this form,No hace nada con esta forma
 FORMCARD_LASER_TWIN,Two lances fire side by side,Dos lanzas se disparan lado a lado
 FORMCARD_LASER_PIERCE,The lance already pierces every enemy,La lanza ya atraviesa a todos los enemigos
@@ -1515,7 +1664,7 @@ STARBOUND_FERVOUR_DESC,Kills raise your attack speed until the room is cleared.,
 STARBOUND_DETONATION,Detonation,Detonación
 STARBOUND_DETONATION_DESC,Killed enemies burst for a share of their max HP.,Los enemigos abatidos estallan con parte de su vida máxima.
 CONST_PRISM,Prism,Prisma
-CONST_PRISM_DESC,Gun: one more element slot. Blade: stacked elements weaken less.,Pistola: una ranura de elemento más. Espada: los elementos apilados se debilitan menos.
+CONST_PRISM_DESC,"One extra element slot. Duelist instead reduces element falloff.","Una ranura elemental más. El Duelista reduce la penalización elemental."
 CONST_TWIN_STAR,Twin Star,Estrella gemela
 CONST_TWIN_STAR_DESC,Overlevels count double.,Los sobreniveles cuentan doble.
 CONST_GLASS_SKY,Glass Sky,Cielo de cristal

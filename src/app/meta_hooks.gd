@@ -21,7 +21,18 @@ const UNLOCK_VOID := {
 static func finish_floor(main: Main) -> void:
 	var w := main.driver.world
 	var purple := w.boss_flow != null and w.boss_flow.route_taken == Routes.Route.DEEP
+	var cleared := main.run.floor_index
 	main.run.finish_floor(w)
+	if not _tweaked(main) and main.profile != null:
+		for i in mini(cleared, FloorPlan.Roster.IDS.size()):
+			var id := FloorPlan.Roster.IDS[i]
+			if FloorPlan.Roster.grant(main.profile, id):
+				var key := FloorPlan.Roster.title(id)
+				main.toast.push({
+					"id": id, "glyph": &"gate", "header_key": &"UI_CHARACTER_TOAST",
+					"name_key": key, "desc_key": StringName(String(key) + "_DESC")
+				})
+				main.profile.save_file()
 	if purple:
 		travelled_portal(main)
 

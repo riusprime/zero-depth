@@ -16,7 +16,7 @@ extends Control
 ## The page in the Astral style (AstralUi): the
 ## game blurred under Astral's cool ink, a sigil and the title in Cinzel over a rule, the wand row, its pips and its
 ## forecast in Astral (their default now), Back an Astral plate.
-## No instructions and no read-back on the page; the forecast is
+## Personal cards add rank and copy order below the forecast. The forecast is
 ## the cards' icons. While a card is carried the row holds the wand as it was picked up and shows where the card will
 ## land (WandRow.carry_from); the order and the forecast are the preview, as before.
 
@@ -36,6 +36,7 @@ var _title := Label.new()
 var _note := Label.new()
 ## The held Constellations ("Constellation: Prism ×2 · Glass Sky"; hidden while none).
 var _stars := Label.new()
+var _detail := Label.new()
 var _back := Button.new()
 var _read := {}
 var _start := PackedInt32Array()
@@ -85,6 +86,13 @@ func _init() -> void:
 	col.add_child(pips)
 	col.add_child(row)
 	col.add_child(forecast)
+	_detail.name = "PersonalEffects"
+	_detail.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.add_theme_font_size_override("font_size", 19)
+	_detail.add_theme_color_override("font_color", AstralCardArt.ACCENT)
+	_detail.hide()
+	col.add_child(_detail)
 	_back.name = "Back"
 	_back.text = "UI_BACK"
 	_back.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -180,6 +188,51 @@ func _refresh() -> void:
 	pips.show_wand(_read)  # v0.9.0 AS2 (G2 AS = B; was A's counts in the note)
 	forecast.custom_minimum_size.x = maxf(FORECAST_W, row.row_width())
 	forecast.show_forecast(_read)
+	_personal_details()
+
+
+func _personal_details() -> void:
+	var cards: Array = _read.get("cards", [])
+	var active: bool = _read.get("weapon", &"") in [&"summoner", &"engineer"]
+	_detail.visible = active and not cards.is_empty()
+	_detail.text = ""
+	if not _detail.visible:
+		return
+	var details := PackedStringArray()
+	if row.focus >= 0 and row.focus < cards.size():
+		var card: Dictionary = cards[row.focus]
+		if card.get("character", false) and not card.get("taken", false):
+			var base: int = card.base_max
+			var lv: int = card.level
+			var name_key: String = card.name_key
+			var tooltip := tr(name_key + "_DESC")
+			if lv > base:
+				var key := "HERO_LOCAL_NOW" if card.personal_payload else "HERO_WEAPON_NOW"
+				tooltip = tr(key) % (int(card.over_step) * (lv - base) / 10)
+			elif lv > 1:
+				tooltip = tr("%s_L%d" % [name_key, lv])
+			details.append(tr(name_key) + "   ·   " + tooltip)
+	var copied := PackedStringArray()
+	var cold := false
+	var burst := false
+	for card: Dictionary in cards:
+		if card.get("taken", false):
+			continue
+		var id: StringName = card.id
+		if id in [&"summoner_08", &"engineer_08"]:
+			var affected := tr("HERO_PATH_ONLY") if copied.is_empty() else " + ".join(copied)
+			details.append(tr(card.name_key) + "   →   " + affected)
+		if card.get("copyable", false):
+			copied.append(tr(card.name_key))
+		if id == &"engineer_09":
+			cold = true
+			if burst:
+				details.append(tr("HERO_COLD_NEXT"))
+		if id == &"engineer_10":
+			burst = true
+			if cold:
+				details.append(tr("HERO_COLD_NOW"))
+	_detail.text = "\n".join(details)
 
 
 func note_text() -> String:
@@ -225,6 +278,7 @@ func _carry(step: int) -> void:
 	if n > 0:
 		row.focus = clampi(row.focus + step, 0, n - 1)
 		row.refresh_marks()
+		_personal_details()
 
 
 func _cancel_or_back() -> void:
@@ -287,6 +341,7 @@ func _on_hover(k: int) -> void:
 		return
 	row.focus = k
 	row.refresh_marks()
+	_personal_details()
 
 
 func _input(event: InputEvent) -> void:
@@ -306,6 +361,7 @@ func _input(event: InputEvent) -> void:
 			if row.held < 0 and d.digit < card_count():
 				row.focus = d.digit
 				row.refresh_marks()
+				_personal_details()
 		PanelInput.Kind.BUTTON:
 			if d.code != JOY_BUTTON_START:
 				return

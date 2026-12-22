@@ -1,5 +1,5 @@
 extends GutTest
-## Starting builds through real input (v0.3.0 L15, L16, L25, L29): Play opens the two-card build screen; the pad,
+## Starting builds through real input (v0.3.0 L15, L16, L25, L29): Play opens the character roster; the pad,
 ## the keyboard and the mouse each pick a card; the run then has only that weapon. Melee goes the way the character
 ## faces while shots go along the aim; out of combat the HP regenerates with a green pulse on the bar.
 
@@ -42,7 +42,7 @@ func _sticks_off(e: E2e) -> void:
 	e.joy_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 
 
-func test_the_build_screen_shows_both_cards() -> void:
+func test_the_build_screen_shows_all_characters() -> void:
 	var e := E2e.new(self)
 	e.real_start = true  # v0.11.1 T1: Play goes to the hub (the full path)
 	var main: Main = await e.boot()
@@ -50,7 +50,11 @@ func test_the_build_screen_shows_both_cards() -> void:
 	await e.frames(2)
 	var picker := main.get_node_or_null("UI/BuildPicker") as BuildPicker
 	assert_not_null(picker, "Play opens the build screen")
-	assert_eq(picker.cards.size(), 2)
+	assert_eq(picker.cards.size(), 4)
+	assert_eq(picker.cards[2].title_key, &"BUILD_SUMMONER")
+	assert_eq(picker.cards[3].title_key, &"BUILD_ENGINEER")
+	assert_true(picker.cards[2].is_locked())
+	assert_true(picker.cards[3].is_locked())
 	assert_eq(picker.cards[0].title_key, &"BUILD_BLADE")
 	assert_eq(picker.cards[1].title_key, &"BUILD_GUN")
 	# Owner 2026-10-08: no Gun -15 %.
@@ -61,6 +65,77 @@ func test_the_build_screen_shows_both_cards() -> void:
 	await e.frames(60)
 	assert_eq(picker.cards[1].appear(), 1.0, "and land within a second")
 	assert_eq(picker.focused_id(), &"blade", "Blade has focus on a fresh profile")
+
+
+func test_normal_floor_clears_grant_one_character_at_a_time() -> void:
+	var e := E2e.new(self)
+	e.blade_locked = true
+	var main := await e.boot()
+	main.start_stage()
+	await e.frames(5)
+	var profile := main.profile
+	assert_true(FloorPlan.Roster.locks(profile).has(&"summoner"))
+	assert_true(FloorPlan.Roster.locks(profile).has(&"engineer"))
+	MetaHooks.finish_floor(main)
+	assert_false(FloorPlan.Roster.locks(profile).has(&"summoner"))
+	assert_true(FloorPlan.Roster.locks(profile).has(&"engineer"))
+	main._end_floor()
+	assert_eq(main._start_floor(), "")
+	await e.frames(5)
+	MetaHooks.finish_floor(main)
+	assert_false(FloorPlan.Roster.locks(profile).has(&"engineer"))
+	assert_true(FloorPlan.Roster.locks(profile).has(&"blade"))
+
+
+func test_locked_summoner_then_engineer_goes_straight_to_a_sentry_run() -> void:
+	var e := E2e.new(self)
+	e.real_start = true
+	var main := await e.boot()
+	await HubWalk.new(e).to_build_screen()
+	var picker := main._menu as BuildPicker
+	picker.settle()
+	await e.frames(2)
+	await e.click_at(picker.cards[2].get_global_rect().get_center())
+	assert_same(main._menu, picker)
+	for id in FloorPlan.Roster.IDS:
+		FloorPlan.Roster.grant(main.profile, id)
+	main.show_build_picker()
+	await e.frames(2)
+	picker = main._menu as BuildPicker
+	picker.settle()
+	# The GUT output pane covers the far right of a headless viewport.
+	picker.cards[2].grab_focus()
+	await _press(e, JOY_BUTTON_DPAD_RIGHT)
+	assert_eq(picker.focused_id(), &"engineer")
+	await _press(e, JOY_BUTTON_A)
+	assert_true(main.is_playing())
+	await e.landed()
+	assert_eq(main.run.build_id, &"engineer")
+	assert_eq(main.driver.reader.hero_status().form, FloorPlan.Roster.Hero.BASE)
+	assert_eq(e.world().mod_slots.size(), 0)
+	e.mouse_button(MOUSE_BUTTON_LEFT, true)
+	await e.frames(6)
+	e.mouse_button(MOUSE_BUTTON_LEFT, false)
+	await e.frames(6)
+	assert_eq(main.driver.reader.hero_status().count, 1)
+	await e.tap(KEY_Q)
+	assert_true(main.driver.reader.hero_status().recast)
+
+
+func test_summoner_click_starts_without_a_form_card() -> void:
+	var e := E2e.new(self)
+	var main := await e.boot()
+	FloorPlan.Roster.grant(main.profile, &"summoner")
+	main.show_build_picker()
+	var picker := main._menu as BuildPicker
+	picker.settle()
+	await e.frames(3)
+	await e.click_at(picker.cards[2].get_global_rect().get_center())
+	assert_true(main.is_playing())
+	await e.landed()
+	assert_eq(main.run.build_id, &"summoner")
+	assert_eq(e.world().mod_slots.size(), 0)
+	assert_eq(AttackSlots.form_id(e.world()), &"summoner_base")
 
 
 func test_pick_gun_with_the_pad_then_melee_does_nothing_and_shooting_works() -> void:

@@ -6,6 +6,7 @@ const STAGE_SEED := 20261006
 const END_PANEL_DELAY_TICKS := 45
 ## Run flow: the run's data; the fade-in when a floor starts is the loading cover's.
 const RUN_ID := RunSaver.RUN_ID  # Five floors
+const CharacterFlow := preload("character_trial/campaign.gd")
 const FADE_SECONDS := 0.45
 ## A portal's cover opens on the new floor over this long (CoverLoads).
 const PORTAL_UNVEIL_SECONDS := 0.55
@@ -95,6 +96,9 @@ func _ready() -> void:
 	_stage_seed = _seeds.mode if _seeds.mode >= 0 else STAGE_SEED
 	get_window().theme = load(ThemePalette.UI_THEME)
 	InputDefaults.apply()
+	if FloorPlan.Roster.playtest():
+		get_window().title = "Zero Depth  /  Character Playtest"
+		print("Character playtest profile active. All four characters available.")
 	profile = ProfileStore.shared()
 	codex = CodexStore.new(profile)
 	achievements = AchievementStore.new(profile)  # v0.7.5 AC
@@ -217,25 +221,9 @@ func _end_hub() -> void:
 		hub = null
 
 
-## The hub's Portal Machine -> pick the build (Blade or Gun) -> the run. The pick is
-## remembered in the profile; the build is the run's (RunState.build_id) and holds on every floor. no
-## utility pick; Blink and Aegis are ability cards found in the run.
+## The hub's Portal Machine opens the roster before the hero steps through.
 func show_build_picker() -> void:
-	var defs := ContentRepository.load_all().all_of(&"build")
-	var last := Wardrobe.build_of(profile)  # The Gun while the Blade is locked
-	var p := BuildPicker.new(defs, last, SwordLock.locked_builds(profile))
-	p.picked.connect(
-		func(id: StringName) -> void:
-			profile.section("loadout")["build"] = String(id)
-			_stage_seed = _seeds.next()  # Every new run its own seed
-			var go := func() -> void: loads.behind(get_tree(), ui, _covered_start, FADE_SECONDS)  # N3
-			if hub == null:
-				go.call()
-			else:  # The hero walks up the machine's steps into the portal first
-				hub.walk_into_portal(go, _set_menu.bind(null))
-	)
-	p.back_pressed.connect(_close_station if hub != null else show_main_menu)
-	_set_menu(p)
+	CharacterFlow.pick(self)
 
 
 ## Options from the main menu, or from the hub's pause: `back` (null: the main menu).
@@ -452,6 +440,7 @@ func _floor_nodes(plan: FloorPlan) -> Dictionary:
 	if biome.look != null:
 		v.actors.enemy_tint = biome.look.enemy_tint
 	v.actors.hero_look = Wardrobe.hero_look(repo, profile, run.affinity)  # Robe and locked rune
+	CharacterFlow.rig(v, run.build_id)
 	v.heart_lines = repo.get_def(&"runic_lines", &"main") as RunicLinesDefinition  # The heart room's runes
 	_biome_path = biome.resource_path
 	v.stage.lighting = GameSettings.get_value(profile, "lighting")
@@ -491,6 +480,7 @@ func _floor_live(nodes: Dictionary) -> void:
 	driver.ticked.connect(audio.sync.bind(driver.reader))
 	audio.paused_source = _sim_paused
 	_hud = FloorHud.build(self)
+	CharacterFlow.attach(self)
 	_hud.show_floor(
 		run.floor_index,
 		String(biome.name_key),
