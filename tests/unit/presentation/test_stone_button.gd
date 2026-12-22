@@ -64,14 +64,26 @@ func test_title_motion_and_reduced_motion_cover_every_layer() -> void:
 	menu._process(0.5)
 	for layer: ShaderMaterial in layers:
 		assert_eq(layer.get_shader_parameter("phase"), 0.5)
+	var crest := logo.material as ShaderMaterial
+	var painting := menu.backdrop.material as ShaderMaterial
 	menu.focus_first()
-	menu._process(0.05)
-	assert_gt(float((logo.material as ShaderMaterial).get_shader_parameter("focus")), 0.0)
+	for row_name in ["Play", "Options", "Credits", "Quit"]:
+		var row := menu.box.get_node(row_name) as AstralButton
+		if row_name == "Credits":
+			row.mouse_entered.emit()
+		else:
+			row.grab_focus()
+		menu._process(0.0)
+		assert_true(row.is_lit())
+		assert_eq(painting.get_shader_parameter("blade_focus"), 1.0)
+		assert_null(crest.get_shader_parameter("focus"), "row changes leave the logo alone")
+		assert_eq(crest.get_shader_parameter("phase"), 0.5)
 	ViewPrefs.reduced_motion = true
 	menu._process(1.0)
 	(menu.box.get_node("Options") as Button).grab_focus()
 	menu._process(3.0)
 	for layer: ShaderMaterial in layers:
 		assert_eq(layer.get_shader_parameter("phase"), 0.0)
-	assert_eq((logo.material as ShaderMaterial).get_shader_parameter("focus"), 0.0)
+	assert_eq(painting.get_shader_parameter("blade_focus"), 0.0)
+	assert_null(crest.get_shader_parameter("focus"))
 	ViewPrefs.reduced_motion = previous

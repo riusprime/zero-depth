@@ -9,7 +9,7 @@ func test_each_equipped_form_has_its_own_release_and_contact() -> void:
 		&"laser": [&"laser_fire", &"laser_hit"],
 		&"void": [&"void_hum", &"void_hit"],
 		&"lance": [&"lance_release", &"lance_hit"],
-		&"rune_explosion": [&"rune_burst", &"rune_hit"],
+		&"rune_explosion": [&"rune_eclipse", &"rune_hit"],
 		&"glaive": [&"glaive_throw", &"glaive_hit"],
 		&"seekers": [&"seekers_fire", &"seekers_hit"],
 		&"wave": [&"wave_fire", &"wave_hit"],

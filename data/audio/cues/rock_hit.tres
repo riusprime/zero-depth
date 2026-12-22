@@ -6,8 +6,8 @@
 script = ExtResource("1_cue")
 kind = &"sfx"
 bus = &"sfx"
-volume_db = -9.0
-pitch_jitter = 0.035
+volume_db = -10.0
+pitch_jitter = 0.025
 takes = 3
 max_voices = 2
 cooldown_s = 0.04

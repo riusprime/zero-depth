@@ -5,16 +5,8 @@ extends RefCounted
 ## `hints` setting, on by default). Each hint shows once; "Reset hints" forgets them all. Never part of a run's
 ## state or any hash.
 
-## Every hint, in the order a first run meets them (OnboardingHints decides when each one shows). pick,
-## trigger, shop and portal removed (they explained; owner O76); an older profile's seen list may still name them.
-const IDS: Array[StringName] = [
-	&"move",
-	&"attack",
-	&"dash",
-	&"vent",
-	&"build",
-	&"codex",
-]
+## The passive menu hints. The ground markings repeat, and a perfect Vent is recorded on success.
+const IDS: Array[StringName] = [&"build", &"codex"]
 const SETTING := "hints"
 ## The wordless cues (TeachCues) and how many times each plays before it stops for good: the profile's hints section
 ## keeps `{"teach": {id: plays}}`.

@@ -158,11 +158,11 @@ func test_a_boss_windup_plays_the_warning_and_its_flavour() -> void:
 	for k in 240:
 		w.step(InputFrame.new())
 		heard.append_array(_ids(ev.collect(r)))
-		if heard.has(&"boss_slam"):
+		if heard.has(&"gate_slam"):
 			break
 	assert_has(heard, &"boss_telegraph")
 	assert_has(heard, &"boss_telegraph_gatekeeper")
-	assert_has(heard, &"boss_slam", "the slam lands with its sound")
+	assert_has(heard, &"gate_slam", "the slam lands with its sound")
 
 
 func test_low_hp_beats_a_heartbeat() -> void:
@@ -281,6 +281,20 @@ func test_heat_edges_ask_for_their_sounds_once() -> void:
 	assert_eq(AudioEvents._heat_edges(cool), [-1, -1, -1, 0])
 	var hot := {"tier_tick": 120, "overheat_tick": -1, "vent_tick": -1, "tier": 1}
 	assert_eq(AudioEvents._heat_edges(hot), [120, -1, -1, 1])
+
+
+func test_perfect_vent_has_its_own_original_lower_chime() -> void:
+	var w := World.new(5, PlayerTable.starting_values())
+	Heat.enable(w, HeatTable.new())
+	var reader := WorldReader.new(w)
+	var events := AudioEvents.new()
+	events.prime(reader)
+	Heat.add(w, w.heat.table.perfect_vent_milli)
+	assert_true(Heat.vent(w))
+	var heard := events.collect(reader)
+	assert_has(heard, [&"dash_refund", null, 0.8])
+	assert_does_not_have(_ids(heard), &"combo_unlock")
+	assert_does_not_have(_ids(events.collect(reader)), &"dash_refund")
 
 
 ## v0.9.5 SS: the Fortune shrine has its own cues: a fail cracks (gamble_fail, no longer Vent's click), a win chimes.

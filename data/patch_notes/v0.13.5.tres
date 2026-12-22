@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="PatchNotesDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/patch_notes_definition.gd" id="1_0lxt7"]
+
+[resource]
+script = ExtResource("1_0lxt7")
+version = "0.13.5"
+body_en = "# Zero Depth v0.13.5 — The first steps
+_2026-12-22_
+
+## Find your way
+
+Look at the floor below the first altar. The marks show your controls for moving, dashing and using your weapon. They follow your bindings, language and input device. Turn off hints to hide them. The opening lesson also shows how to vent heat.
+
+## Sound
+
+Listen for revised weapon releases, advancing enemies and impacts against stone. Regional bosses and room devices now have distinct cues.
+
+## Loading and drawing
+
+The game prepares the hall behind the title on a fresh setup. Later visits reuse prepared assets. The transition cover stays in place while the next room is assembled. Large fights share more of the work of drawing creatures and effects.
+"
+body_es = "# Zero Depth v0.13.5 — Los primeros pasos
+_2026-12-22_
+
+## Oriéntate
+
+Mira el suelo al pie del primer altar. Las marcas indican cómo moverte, impulsarte y usar tu arma. Se adaptan a tus teclas, al idioma y al dispositivo que uses. Puedes ocultarlas desactivando las pistas. La primera lección también explica cómo disipar el calor.
+
+## Sonido
+
+Hemos renovado los sonidos de las armas, los enemigos que se acercan y los impactos contra la piedra. Los jefes regionales y los mecanismos de las salas tienen señales sonoras propias.
+
+## Carga y gráficos
+
+En el primer inicio, el juego prepara el vestíbulo mientras ves la pantalla de título. En las siguientes visitas reutiliza los recursos preparados. La transición cubre el montaje de la siguiente sala. En los combates grandes se agrupan más tareas de dibujo de criaturas y efectos.
+"
+id = &"v0_13_5"

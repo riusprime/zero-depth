@@ -14,6 +14,7 @@ const DIM_ALPHA := 0.4
 
 ## The heat meter the Vent plate sits beside (Hud sets it; may be null).
 var heat_anchor: Control
+var _hints: OnboardingHints
 var _vent_plate := HudFrame.new(Vector2(10, 4))
 var _vent := Label.new()
 var _vent_sweep := VentSweep.new()
@@ -53,12 +54,23 @@ func _init() -> void:
 	_vent_plate.visible = false
 
 
+## Use the same device as the centre prompt, including while the sim is held.
+func follow_device(hints: OnboardingHints, reader: WorldReader) -> void:
+	_hints = hints
+	hints.bindings_changed.connect(sync.bind(reader))
+
+
 func sync(reader: WorldReader) -> void:
 	var h := reader.heat_state()
 	_vent.visible = not h.is_empty()
 	_vent_plate.visible = _vent.visible
 	if _vent.visible:
-		var text := tr("HUD_KEY_HINT") % [key_text(&"vent"), tr("HUD_VENT")]
+		var key := (
+			key_text(&"vent")
+			if _hints == null
+			else AbilitySquares.glyph_text(&"vent", _hints.device == InputRebind.PAD)
+		)
+		var text := tr("HUD_KEY_HINT") % [key, tr("HUD_VENT")]
 		var hot: bool = h["vent_ready"]
 		# The 6 s cooldown, as the ability squares show theirs: a sweep and the seconds left.
 		var left := int(h["vent_cd"])

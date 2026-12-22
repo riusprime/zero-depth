@@ -18,7 +18,7 @@ class BurstPreview:
 
 	## Install the real card before Main snapshots the starting room.
 	## Continues and later floors use the build that the player carried in.
-	func _floor_nodes(plan: FloorPlan) -> Dictionary:
+	func _floor_nodes(plan: FloorPlan, staged := false) -> Dictionary:
 		if plan.mode == FloorPlan.Mode.NEW_RUN and plan.build_id == &"gun":
 			var w := plan.world
 			for i in w.item_tables.size():
@@ -29,7 +29,7 @@ class BurstPreview:
 			if not RuneExplosion.active(w):
 				push_error("The Rune Explosion card could not be equipped.")
 				get_tree().quit(1)
-		return super._floor_nodes(plan)
+		return super._floor_nodes(plan, staged)
 
 	func _floor_live(nodes: Dictionary) -> void:
 		super._floor_live(nodes)

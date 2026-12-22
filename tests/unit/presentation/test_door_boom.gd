@@ -104,6 +104,55 @@ func test_boss_door_takes_over_the_mix_until_entry() -> void:
 	w.step(InputFrame.new())
 	d.sync()
 	d.advance(0.05)
+	assert_does_not_have(d.played_log, &"boss_door_seal", "the boom trails off uninterrupted")
 	assert_eq(d.music.current, &"iron")
 	d.advance(1.0)
 	assert_almost_eq(d.ambience_player().volume_db, biome, 0.01)
+
+
+func test_each_biome_ends_on_one_boom_even_after_the_door_seals() -> void:
+	var repo := SharedContent.repo()
+	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
+	var table := ContentCompiler.compile_run(def)
+	for i in def.biomes.size():
+		var run := RunState.start(8311, table, &"blade")
+		run.biome_order[0] = i
+		var plan := FloorPlan.next_floor(run, def.biomes, {}, false)
+		plan.repo = repo
+		plan.build()
+		var w := plan.world
+		var r := WorldReader.new(w)
+		w.actors.invuln[0] = 1 << 24
+		for k in r.arrival_ticks():
+			w.step(InputFrame.new())
+		var events := AudioEvents.new()
+		events.prime(r)
+		_press(w)
+		var heard := events.collect(r)
+		for k in BossFlow.DOOR_OPEN_TICKS + 1:
+			w.step(InputFrame.new())
+			heard.append_array(events.collect(r))
+		w.actors.set_pos(0, w.floor_layout.boss_door_inside(BossFlow.ENTRY_DEPTH_M + 1.2))
+		for k in 60:
+			w.step(InputFrame.new())
+			heard.append_array(events.collect(r))
+		assert_true(r.boss_door_sealed(), String(plan.biome.id))
+		var gate := []
+		for c: Array in heard:
+			if c[0] == &"boss_door_seal":
+				fail_test("unexpected seal after the impact in %s" % plan.biome.id)
+			if c.size() == 5 and c[4] == &"BossDoor":
+				gate.append(c[0])
+				assert_gt(c[2], 1.0, "raised pitch")
+				assert_gt(c[3], 0.0, "boss-specific gain")
+		assert_eq(gate, [&"boss_door_opening", &"boss_door_impact"], String(plan.biome.id))
+
+
+func test_a_puzzle_sound_cannot_take_the_tower_voice() -> void:
+	var d := AudioDirector.new()
+	add_child_autofree(d)
+	d.finish_warm()
+	for id: StringName in [&"boss_door_opening", &"boss_door_impact"]:
+		assert_true(d.play(id, Vector2.ZERO))
+		assert_true(d.play(id, null, 1.0, 0.0, &"BossDoor"))
+		assert_false(d.play(id, null, 1.0, 0.0, &"BossDoor"), "one tower voice per cue")

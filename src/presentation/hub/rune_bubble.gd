@@ -21,6 +21,7 @@ var rows: Array = []
 ## Where the tail points, in this Control's own pixels.
 var anchor_px := Vector2(640, 360)
 var _t := 0.0
+var _lit := 0
 
 
 func _init() -> void:
@@ -35,7 +36,8 @@ func is_open() -> bool:
 
 
 ## The faint "..." of a locked stone.
-func show_dots() -> void:
+func show_dots(lit := 0) -> void:
+	_lit = lit
 	mode = Mode.DOTS
 	rows = []
 	_t = 0.0
@@ -123,8 +125,8 @@ func _draw_dots() -> void:
 		AstralChrome.dia(
 			self,
 			box.position + Vector2(17.5 + i * 17, 15.5),
-			3.0,
-			Color(0, 0, 0, 0),
+			4.0 if i < _lit else 3.0,
+			AstralCardArt.ACCENT if i < _lit else Color.TRANSPARENT,
 			Color(AstralCardArt.METAL, 0.5)
 		)
 

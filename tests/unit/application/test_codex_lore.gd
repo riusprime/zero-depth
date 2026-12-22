@@ -26,13 +26,13 @@ func _catalog() -> CodexCatalog:
 	return CodexCatalog.build(SharedContent.repo())
 
 
-func test_the_lore_page_lists_nine_entries_in_order() -> void:
+func test_the_lore_page_lists_the_systems_and_then_the_ledger_in_order() -> void:
 	var c := _catalog()
 	var ids: Array[StringName] = []
 	for e: Dictionary in c.entries(&"lore"):
 		ids.append(e["id"])
-	assert_eq(ids, ORDER)
-	assert_eq(c.sections(&"lore"), [&"lore"] as Array[StringName])
+	assert_eq(ids, ORDER + CodexStore.LEDGER)
+	assert_eq(c.sections(&"lore"), [&"lore", &"ledger"] as Array[StringName])
 	assert_eq(c.entry(&"lore", &"heat")["name_key"], &"LORE_HEAT_TITLE")
 	assert_eq(c.entry(&"lore", &"heat")["desc_key"], &"LORE_HEAT")
 
@@ -56,3 +56,20 @@ func test_every_lore_line_is_translated_in_english_and_spanish() -> void:
 			for k in ["name_key", "desc_key"]:
 				assert_ne(tr(e[k]), String(e[k]), "%s %s in %s" % [e["id"], k, lang])
 	TranslationServer.set_locale("en")
+
+
+func test_the_ledger_persists_in_order_and_stops_when_complete() -> void:
+	var path := "user://test_mason_ledger.json"
+	var profile := ProfileStore.new(path)
+	var store := CodexStore.new(profile)
+	assert_eq(store.recover_inscription(), &"doorstep")
+	assert_true(profile.save_file())
+	store = CodexStore.new(ProfileStore.open(path))
+	assert_true(store.is_unlocked(&"lore", &"doorstep"))
+	for i in range(1, CodexStore.LEDGER.size()):
+		var id := CodexStore.LEDGER[i]
+		assert_false(store.is_unlocked(&"lore", id))
+		assert_eq(store.recover_inscription(), id)
+	assert_eq(store.recover_inscription(), &"")
+	assert_false(store.is_unlocked(&"lore", &"crown"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

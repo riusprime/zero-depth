@@ -9,6 +9,9 @@ const FIGHTS := {
 	&"frozen_shore": &"tempest",
 	&"starfall": &"eclipse",
 }
+const REGION_SCORE := {
+	&"wispwood": &"night_rocks", &"belfry": &"starfall", &"hanging_market": &"red_canyon",
+}
 const DOOR_FADE_S := 0.18
 const MENU := &"menu"
 const FINAL := &"final"
@@ -44,7 +47,8 @@ func menu() -> void:
 
 func floor_music(biome: StringName, reader: WorldReader) -> void:
 	_started = true
-	_region = biome if FIGHTS.has(biome) else &"ruins"
+	var score: StringName = REGION_SCORE.get(biome, biome)
+	_region = score if FIGHTS.has(score) else &"ruins"
 	_request(_region)
 	_request(FIGHTS[_region])
 	if reader.final_arena() or reader.final_fight():

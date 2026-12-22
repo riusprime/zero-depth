@@ -7,6 +7,8 @@ census of the scene and the Graphics options; `scripts/perf/summarize_perf.py` s
 follow [`TEMPLATES.md`](TEMPLATES.md) §3; tools write only under `build/`, and a number goes into evidence by hand
 (CLAUDE.md "Evidence honesty").
 
+For the time between Play and the Rune Ring or between two floors, see [the Windows loading measurements](../roadmap/v0.12.6/LOADING_090.md). The driver runs the actual transitions and records each rendered frame.
+
 ## 1. The target
 
 The owner, 2026-11-11 (LOCKED_DECISIONS, OWNER_QUESTIONS Q1): **never under 60 fps, with 144 fps as the ceiling when

@@ -27,7 +27,7 @@ func _kit_name() -> String:
 	return "Astral Tether" if _crane else "Rune Bomb"
 
 
-func _floor_nodes(plan: FloorPlan) -> Dictionary:
+func _floor_nodes(plan: FloorPlan, staged := false) -> Dictionary:
 	if plan.run.build_id == &"engineer":
 		var w := plan.world as FloorPlan.Roster.Hero
 		w.machine.crane = _crane
@@ -36,4 +36,4 @@ func _floor_nodes(plan: FloorPlan) -> Dictionary:
 				BuildSlots.take(w, w.card_base + code)
 			w.refresh_forms()
 		print("Engineer playtest: ", _kit_name())
-	return super._floor_nodes(plan)
+	return super._floor_nodes(plan, staged)

@@ -7,7 +7,7 @@ uniform vec2 art_origin = vec2(0.0);
 uniform vec2 crest = vec2(324.0,338.0);
 uniform float zoom = 1.0;
 uniform float phase = 0.0;
-uniform float focus = 0.0;
+uniform float blade_focus = 0.0;
 uniform sampler2D clouds : repeat_enable, filter_linear;
 
 float bell(float x) {
@@ -57,11 +57,8 @@ vec3 air(vec2 p, vec2 screen, float t) {
 	vec3 sky = vec3(0.013,0.017,0.038) + vec3(0.011,0.017,0.042)*n;
 	sky += vec3(0.20,0.025,0.048)*distance_glow*(0.38+vapor*0.84);
 	sky += vec3(0.06,0.048,0.125)*tide*(0.30+vapor*0.91);
-	sky += vec3(0.03,0.095,0.22)*cold*(0.54+vapor*0.61+focus*0.30);
+	sky += vec3(0.03,0.095,0.22)*cold*(0.54+vapor*0.61);
 	// A needle of light extends from the blue sigil. Leave the rows dark.
-	// A single blue ripple rolls out beneath the crest as focus changes.
-	float ring = bell((length(l)-85.0-(1.0-focus)*132.0)/3.2);
-	sky += vec3(0.06,0.24,0.46)*ring*focus*(1.0-focus)*1.8;
 	float pillar = bell(l.x/2.0) + 0.46*bell(l.x/18.0);
 	sky += vec3(0.085,0.28,0.56)*pillar*cold*(1.0-smoothstep(72.0,175.0,l.y));
 	sky += vec3(0.08,0.24,0.50)*bell(l.y/2.0)*cold*cold;
@@ -116,9 +113,9 @@ vec3 blade(vec2 p, vec3 base, float t) {
 	float blue = smoothstep(0.15,0.78,base.b-base.r);
 	float energy = 0.5+0.5*sin(t*2.3);
 	vec3 ice = vec3(0.15,0.65,1.0);
-	base += ice*blue*(energy*0.25+focus*0.52-0.085);
+	base += ice*blue*(energy*0.25+blade_focus*0.52-0.085);
 	base += vec3(0.75,0.97,1.0)*edge*flash;
-	base += ice*bell(v/28.0)*bell((u-54.0)/53.0)*(0.076+flash*0.42+focus*0.42);
+	base += ice*bell(v/28.0)*bell((u-54.0)/53.0)*(0.076+flash*0.42+blade_focus*0.42);
 	return base;
 }
 

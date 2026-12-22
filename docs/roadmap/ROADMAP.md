@@ -188,6 +188,7 @@ M4b. Exit gates name who checks each item:
 | **v0.12.0** | Bosses you learn | — | (Owner-directed 2026-11-14, [`v0.12.0/PLAN.md`](v0.12.0/PLAN.md), DRAFT.) The owner's boss brief ([`v0.12.0/BOSS_BRIEF.md`](v0.12.0/BOSS_BRIEF.md)): a mechanic per phase and one signature set piece per boss, in the style of the Gatekeeper's pillars. The Clockwork Judge (time), the Tidecaller (the dance) and the Twin Wardens (no chain) from the owner's design; the Warlord, Siege Engine, Foundry, Hive Lens and the Hollow Crown's third body with the lead's proposals. Takes over v0.11.0's O6–O8 | Each boss: a bot that plays the mechanic and one that ignores it (**sims**); "difficult but learnable" per boss, then the playtest (**owner**) | Built 2026-11-23, waiting on the owner's playtest ([`v0.12.0/PLAYTEST.md`](v0.12.0/PLAYTEST.md)): the boss rework (seven bosses and The Fallen's remembered mechanics and card theft), the owner's models (enemies, critters, props, room pieces, boss pieces, the halls' centrepieces, the summoned Blade), the boss style pass, the processor pass and the native batch of every model enemy. Version 0.12.0; the PR into `main` carries it |
 | **v0.12.5** | The v0.12.0 feedback pass | — | (Owner feedback 2026-11-23, [`v0.12.5/PLAN.md`](v0.12.5/PLAN.md), [`v0.12.5/FEEDBACK.md`](v0.12.5/FEEDBACK.md).) The owner's and their friends' 36 lines on v0.12.0: the Siege Engine's overlaps, the Needle's shots, the Aegis as a bubble, card roles, the Blade's slash and spin, the Big Lance and Glaive, the minimap and the stat row, wordless cues for dash, vent, heat and danger, a gentler floor 1, proximity sounds, and one big mechanic at a time for every boss | Each boss: no two big beats overlap over 200 seeds (**sims**); the bots that play and ignore each mechanic (**sims**, several `NOT MET` lines kept); the owner's playtest (**owner**) | Built 2026-11-24, waiting on the owner's playtest ([`v0.12.5/PLAYTEST.md`](v0.12.5/PLAYTEST.md)). Version 0.12.5. Placeholder sounds; eight stat icons missing |
 | **v0.13.0** | [Four paths, eight regions](v0.13.0/PLAN.md) | — | Four playable heroes and a route of five floors through eight regions. | Tests and owner review | [Progress](v0.13.0/PROGRESS.md) |
+| **v0.13.5** | [The first steps](v0.13.5/PLAN.md) | — | Revised audio and onboarding, covered transitions, shader preparation and performance improvements. | Tests and owner review | [Progress](v0.13.5/PROGRESS.md) |
 | v0.8.x (planned as v0.8.0) | Content Beta | M6 | 60–80 items if the evidence justifies them. A second kit or character. Meta unlocks (alternatives, information, cosmetics). A journal/codex. The final visual and audio language (the visual look starts in v0.5.9). Full onboarding | New content adds variety without reopening any P0 failure (**sims** + **owner**) | — |
 | v0.9.x | Launch line | — | Final credits and licenses, local achievements, an accessibility pass, a Steam build, trailer moments | The owner's launch list (**owner**) | — |
 
@@ -237,6 +238,8 @@ M4b. Exit gates name who checks each item:
 ---
 
 ## History
+
+- 2026-12-22 · [v0.13.5](v0.13.5/PROGRESS.md) — Revised audio and onboarding, covered transitions, shader preparation and performance improvements.
 
 - 2026-12-22 · [v0.13.0](v0.13.0/PROGRESS.md) — Four playable heroes and a route of five floors through eight regions.
 

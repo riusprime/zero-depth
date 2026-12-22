@@ -446,5 +446,203 @@
     "sha256": "87b2eb5ac911ce1cd01c4f487da8a025b31b6d63127d2012c297e67958f81d58",
     "author": "Assetsmith",
     "licence": "CC0-1.0"
+  },
+  "field_pebble1": {
+    "pack": "field-recordings",
+    "author": "JoseDu",
+    "source": "https://freesound.org/people/JoseDu/sounds/328926/",
+    "original": "https://cdn.freesound.org/previews/328/328926_1153764-hq.mp3",
+    "sha256": "c801427f109f3057195b67ff06029e25e8b715a63c91cb9251dd844bcbb32dd4",
+    "start_s": 21.88,
+    "duration_s": 0.34
+  },
+  "field_pebble2": {
+    "pack": "field-recordings",
+    "author": "JoseDu",
+    "source": "https://freesound.org/people/JoseDu/sounds/328926/",
+    "original": "https://cdn.freesound.org/previews/328/328926_1153764-hq.mp3",
+    "sha256": "c801427f109f3057195b67ff06029e25e8b715a63c91cb9251dd844bcbb32dd4",
+    "start_s": 27.128,
+    "duration_s": 0.41
+  },
+  "field_pebble3": {
+    "pack": "field-recordings",
+    "author": "JoseDu",
+    "source": "https://freesound.org/people/JoseDu/sounds/328926/",
+    "original": "https://cdn.freesound.org/previews/328/328926_1153764-hq.mp3",
+    "sha256": "c801427f109f3057195b67ff06029e25e8b715a63c91cb9251dd844bcbb32dd4",
+    "start_s": 38.061,
+    "duration_s": 0.3
+  },
+  "field_crack": {
+    "pack": "field-recordings",
+    "author": "aerror",
+    "source": "https://freesound.org/people/aerror/sounds/350749/",
+    "original": "https://cdn.freesound.org/previews/350/350749_2472895-hq.mp3",
+    "sha256": "f0acc02d5bcee8620338cb77d3f76e21cdc14476481d404a61823005755bfdee",
+    "start_s": 1.515,
+    "duration_s": 0.58
+  },
+  "field_fall1": {
+    "pack": "field-recordings",
+    "author": "AlanCat",
+    "source": "https://freesound.org/people/AlanCat/sounds/389303/",
+    "original": "https://cdn.freesound.org/previews/389/389303_5486695-hq.mp3",
+    "sha256": "db15885029d027756ef2b90114c202f4837f10a128371f493904b4886818ffcd",
+    "start_s": 0.67,
+    "duration_s": 0.67
+  },
+  "field_fall2": {
+    "pack": "field-recordings",
+    "author": "AlanCat",
+    "source": "https://freesound.org/people/AlanCat/sounds/389303/",
+    "original": "https://cdn.freesound.org/previews/389/389303_5486695-hq.mp3",
+    "sha256": "db15885029d027756ef2b90114c202f4837f10a128371f493904b4886818ffcd",
+    "start_s": 1.957,
+    "duration_s": 0.75
+  },
+  "field_fall3": {
+    "pack": "field-recordings",
+    "author": "AlanCat",
+    "source": "https://freesound.org/people/AlanCat/sounds/389303/",
+    "original": "https://cdn.freesound.org/previews/389/389303_5486695-hq.mp3",
+    "sha256": "db15885029d027756ef2b90114c202f4837f10a128371f493904b4886818ffcd",
+    "start_s": 7.098,
+    "duration_s": 0.81
+  },
+  "field_slide": {
+    "pack": "field-recordings",
+    "author": "AlanCat",
+    "source": "https://freesound.org/people/AlanCat/sounds/389303/",
+    "original": "https://cdn.freesound.org/previews/389/389303_5486695-hq.mp3",
+    "sha256": "db15885029d027756ef2b90114c202f4837f10a128371f493904b4886818ffcd",
+    "start_s": 10.151,
+    "duration_s": 1.48
+  },
+  "field_thud1": {
+    "pack": "field-recordings",
+    "author": "vestibule-door",
+    "source": "https://freesound.org/people/vestibule-door/sounds/669719/",
+    "original": "https://cdn.freesound.org/previews/669/669719_14100561-hq.mp3",
+    "sha256": "da6f3b942234966737112da0e06fc3638b5602e8ffbe711f863abbcb3ef3eba4",
+    "start_s": 4.55,
+    "duration_s": 0.46
+  },
+  "field_thud2": {
+    "pack": "field-recordings",
+    "author": "vestibule-door",
+    "source": "https://freesound.org/people/vestibule-door/sounds/669719/",
+    "original": "https://cdn.freesound.org/previews/669/669719_14100561-hq.mp3",
+    "sha256": "da6f3b942234966737112da0e06fc3638b5602e8ffbe711f863abbcb3ef3eba4",
+    "start_s": 5.855,
+    "duration_s": 0.51
+  },
+  "field_rubble": {
+    "pack": "field-recordings",
+    "author": "iwanPlays",
+    "source": "https://freesound.org/people/iwanPlays/sounds/567249/",
+    "original": "https://cdn.freesound.org/previews/567/567249_7108319-hq.mp3",
+    "sha256": "6fdc4ecbc4c1140d9354a64575892f57a5d476cf8b8421fdd2daa90a401342e4",
+    "start_s": 0.011,
+    "duration_s": 3.8
+  },
+  "field_blast1": {
+    "pack": "field-recordings",
+    "author": "t-man95",
+    "source": "https://freesound.org/people/t-man95/sounds/553240/",
+    "original": "https://cdn.freesound.org/previews/553/553240_11107968-hq.mp3",
+    "sha256": "431e2d2a7e11e0eaa1ffa2545cb9c4f74880b6cc118ad74bd7ee1189432b7b9b",
+    "start_s": 178.079,
+    "duration_s": 0.41
+  },
+  "field_blast2": {
+    "pack": "field-recordings",
+    "author": "t-man95",
+    "source": "https://freesound.org/people/t-man95/sounds/553240/",
+    "original": "https://cdn.freesound.org/previews/553/553240_11107968-hq.mp3",
+    "sha256": "431e2d2a7e11e0eaa1ffa2545cb9c4f74880b6cc118ad74bd7ee1189432b7b9b",
+    "start_s": 197.561,
+    "duration_s": 0.395
+  },
+  "field_blast3": {
+    "pack": "field-recordings",
+    "author": "t-man95",
+    "source": "https://freesound.org/people/t-man95/sounds/553240/",
+    "original": "https://cdn.freesound.org/previews/553/553240_11107968-hq.mp3",
+    "sha256": "431e2d2a7e11e0eaa1ffa2545cb9c4f74880b6cc118ad74bd7ee1189432b7b9b",
+    "start_s": 613.227,
+    "duration_s": 1.23
+  },
+  "field_report1": {
+    "pack": "field-recordings",
+    "author": "t-man95",
+    "source": "https://freesound.org/people/t-man95/sounds/553240/",
+    "original": "https://cdn.freesound.org/previews/553/553240_11107968-hq.mp3",
+    "sha256": "431e2d2a7e11e0eaa1ffa2545cb9c4f74880b6cc118ad74bd7ee1189432b7b9b",
+    "start_s": 414.341,
+    "duration_s": 0.48
+  },
+  "field_report2": {
+    "pack": "field-recordings",
+    "author": "t-man95",
+    "source": "https://freesound.org/people/t-man95/sounds/553240/",
+    "original": "https://cdn.freesound.org/previews/553/553240_11107968-hq.mp3",
+    "sha256": "431e2d2a7e11e0eaa1ffa2545cb9c4f74880b6cc118ad74bd7ee1189432b7b9b",
+    "start_s": 509.495,
+    "duration_s": 0.48
+  },
+  "field_report3": {
+    "pack": "field-recordings",
+    "author": "t-man95",
+    "source": "https://freesound.org/people/t-man95/sounds/553240/",
+    "original": "https://cdn.freesound.org/previews/553/553240_11107968-hq.mp3",
+    "sha256": "431e2d2a7e11e0eaa1ffa2545cb9c4f74880b6cc118ad74bd7ee1189432b7b9b",
+    "start_s": 535.217,
+    "duration_s": 0.46
+  },
+  "field_rifle": {
+    "pack": "field-recordings",
+    "author": "LeMudCrab",
+    "source": "https://freesound.org/people/LeMudCrab/sounds/163460/",
+    "original": "https://cdn.freesound.org/previews/163/163460_2263027-hq.mp3",
+    "sha256": "d9477173e08e11ba392ca212a2af0ef2592e30c9b1b78fb8586c508c0e982cdc",
+    "start_s": 0.034,
+    "duration_s": 0.63
+  },
+  "field_pistol": {
+    "pack": "field-recordings",
+    "author": "mnslugger20",
+    "source": "https://freesound.org/people/mnslugger20/sounds/244138/",
+    "original": "https://cdn.freesound.org/previews/244/244138_4121395-hq.mp3",
+    "sha256": "a30b0d94b5407c7912fec32a290173ab1341f9e8ed9b6e7f22572a6a1a4ed854",
+    "start_s": 0.17,
+    "duration_s": 0.4
+  },
+  "field_scatter1": {
+    "pack": "field-recordings",
+    "author": "qubodup",
+    "source": "https://freesound.org/people/qubodup/sounds/184418/",
+    "original": "https://cdn.freesound.org/previews/184/184418_71257-hq.mp3",
+    "sha256": "e8c6f22efa64fc527c200b9cf08ab127703be29491cce3dd38148bfc4800acb5",
+    "start_s": 0.999,
+    "duration_s": 0.52
+  },
+  "field_scatter2": {
+    "pack": "field-recordings",
+    "author": "qubodup",
+    "source": "https://freesound.org/people/qubodup/sounds/184418/",
+    "original": "https://cdn.freesound.org/previews/184/184418_71257-hq.mp3",
+    "sha256": "e8c6f22efa64fc527c200b9cf08ab127703be29491cce3dd38148bfc4800acb5",
+    "start_s": 2.997,
+    "duration_s": 0.49
+  },
+  "field_scatter3": {
+    "pack": "field-recordings",
+    "author": "qubodup",
+    "source": "https://freesound.org/people/qubodup/sounds/184418/",
+    "original": "https://cdn.freesound.org/previews/184/184418_71257-hq.mp3",
+    "sha256": "e8c6f22efa64fc527c200b9cf08ab127703be29491cce3dd38148bfc4800acb5",
+    "start_s": 4.997,
+    "duration_s": 0.53
   }
 }

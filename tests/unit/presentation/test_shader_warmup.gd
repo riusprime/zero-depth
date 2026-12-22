@@ -120,3 +120,79 @@ func test_the_warmup_draws_the_floors_bosses() -> void:
 	assert_eq(bodies.size(), 2)
 	assert_true(bodies[0] is GatekeeperAvatar, "the body the fight shows")
 	assert_eq(ShaderWarmup.build(v[0], v[1], v[2]).bosses, 0, "no boss kinds given: none")
+
+
+func test_surface_reads_only_reuse_immutable_imports() -> void:
+	var model := EnemyModels.get_model(&"splitter")
+	var mesh: Mesh = model.parts.values()[0].mesh
+	var source := EnemyModels.surface_arrays(mesh, 0)
+	assert_true(is_same(source, EnemyModels.surface_arrays(mesh, 0)))
+	assert_true(source == mesh.surface_get_arrays(0))
+	var generated := BoxMesh.new()
+	var before := EnemyModels.surface_arrays(generated, 0)
+	generated.size = Vector3.ONE * 3.0
+	assert_false(before == EnemyModels.surface_arrays(generated, 0))
+	EnemyModels.clear_cache()
+	assert_false(EnemyModels._surfaces.has(mesh))
+
+
+func test_queued_actor_bakes_preserve_mesh_data_and_hand_off_bosses() -> void:
+	if not RenderSwitches.SHADER_WARMUP:
+		pass_test("switched off")
+		return
+	var old_vat := ViewPrefs.enemy_vat
+	var old_shadows := ViewPrefs.enemy_shadows
+	ViewPrefs.enemy_vat = true
+	ViewPrefs.enemy_shadows = "proxy"
+	var v := _view()
+	var actors := v[2] as ActorViews
+	actors.enemy_tint = Color(0.52, 0.39, 0.22, 0.21)
+	var glow := ActorViews.role_glow_energy
+	var sample := [
+		WorldReader.KIND_MINE_LAYER, WorldReader.KIND_ROOTBINDER, WorldReader.KIND_ECHO_WARDEN
+	]
+	var meshes := {}
+	var shadows := {}
+	var poses := {}
+	var chargers := [WorldReader.KIND_CHARGER, WorldReader.KIND_HATCHLING]
+	for kind: int in ShaderWarmup.HORDE_KINDS + chargers + SoloVat.KINDS:
+		if VatCrowd.supports(kind):
+			poses[kind] = VatBake.pose_for(kind).data
+	for kind: int in sample:
+		var tint := VariantLooks.cast(kind, actors.enemy_tint)
+		var mesh := VatBake.mesh_for(kind, tint, glow, actors.outline_color)
+		meshes[kind] = mesh.surface_get_arrays(0)
+		if not VatCrowd.VARIANT_KINDS.has(kind):
+			shadows[kind] = VatCrowd.shadow_mesh(kind).surface_get_arrays(0)
+	VatBake.clear_cache()
+	EnemyShadows.clear_cache()
+	RigMerge.clear_cache()
+	var q := ViewBuildQueue.new()
+	q.add("queue_actor_bakes", ShaderWarmup.queue_actor_bakes.bind(q, actors))
+	while not q.step(4.0):
+		await get_tree().process_frame
+	assert_true(q.ms.has("actor_bakes"))
+	for kind: int in poses:
+		assert_true(VatBake._kind_keys.has(kind), "prebaked pose %s" % kind)
+		assert_true(VatBake.pose_for(kind).data == poses[kind], "same pose table %s" % kind)
+	for kind: int in sample:
+		var tint := VariantLooks.cast(kind, actors.enemy_tint)
+		var key := VatBake.look_key(kind, tint, glow, actors.outline_color)
+		assert_true(VatBake._meshes.has(key), "warm before first sync, kind %s" % kind)
+		var mesh := VatBake.mesh_for(kind, tint, glow, actors.outline_color)
+		assert_true(mesh.surface_get_arrays(0) == meshes[kind], "same mesh and material data")
+		if shadows.has(kind):
+			assert_true(EnemyShadows.has_proxy(kind))
+			assert_true(VatCrowd.shadow_mesh(kind).surface_get_arrays(0) == shadows[kind])
+	var kinds := PackedInt32Array([WorldReader.KIND_GRAFTHEART, WorldReader.KIND_GATEKEEPER])
+	var draws := ViewBuildQueue.new()
+	var w := ShaderWarmup.build(v[0], v[1], actors, kinds, draws)
+	while not draws.step(4.0):
+		await get_tree().process_frame
+	autofree(w)
+	assert_eq(w.bosses, 2)
+	assert_eq(w.hidden_proxies, 4)
+	assert_eq(w.enemies, ShaderWarmup.HORDE_KINDS.size() + 2)
+	assert_true(w.is_inside_tree())
+	ViewPrefs.enemy_vat = old_vat
+	ViewPrefs.enemy_shadows = old_shadows

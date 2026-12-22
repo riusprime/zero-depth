@@ -1,0 +1,1 @@
+These are Zero Depth’s original mono Blink and shard prints from Git revision `49954e30`. The sound generator uses these as its source and adds two shorter shard decays. AudioEvents supplies the pickup melody.

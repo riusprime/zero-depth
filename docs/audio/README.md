@@ -8,6 +8,7 @@ procedural. Rius supplied the two boss door recordings. See [SFX_NEEDS.md](SFX_N
 
 | What | Where |
 |---|---|
+| Every sound, what it plays on, and which moments borrow another sound | [`SOUND_LIST.md`](SOUND_LIST.md) |
 | The generator (NumPy) | `scripts/audio/generate_sfx.py` |
 | Sound effects | `assets/audio/sfx/<id>.wav` (mono, 44.1 kHz, 16-bit, peak at most −1 dBFS) |
 | Alternate takes | `assets/audio/takes/<id>_<number>.wav` |

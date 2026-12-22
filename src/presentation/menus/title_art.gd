@@ -21,6 +21,17 @@ var _last_crest := Vector2.ZERO
 var _still := false
 
 
+## Request the actual drawing handles while the title still owns the screen.
+## Merely preloading a shader defers part of its setup until the first draw.
+static func prepare() -> void:
+	AstralCardArt.noise()
+	AstralMenu.theme()
+	for shader: Shader in [PORTAL, CREST, SPARKS]:
+		shader.get_rid()
+	if _batch == null:
+		_batch = _make_batch()
+
+
 func _init(picture: Texture2D, logo: TextureRect) -> void:
 	name = "Backdrop"
 	texture = picture
@@ -83,7 +94,7 @@ func advance(delta: float) -> void:
 	_portal.set_shader_parameter("art_origin", origin)
 	_portal.set_shader_parameter("zoom", z)
 	_portal.set_shader_parameter("phase", _phase)
-	_portal.set_shader_parameter("focus", _focus)
+	# Row focus catches the blade on the right. The logo and its halo follow only the clock.
+	_portal.set_shader_parameter("blade_focus", _focus)
 	_crest.set_shader_parameter("phase", _phase)
-	_crest.set_shader_parameter("focus", _focus)
 	_sparks.set_shader_parameter("phase", _phase)

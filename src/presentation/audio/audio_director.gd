@@ -26,7 +26,7 @@ const LISTENER_HEIGHT := 8.0
 ## The held sounds the game turns on and off in a fight (the Laser's hum, the heat hiss, the ammo cart's fuse):
 ## their players are made at boot.
 const HELD_CUES: Array[StringName] = [
-	&"laser_loop", &"lance_draw", &"heat_hiss", SiegeCues.ROLL_CUE
+	&"laser_loop", &"prism_ray", &"lance_draw", &"heat_hiss", SiegeCues.ROLL_CUE
 ]
 ## The heat hiss's volume (dB under the cue's own) and pitch at the start and at the end of the last tenth of heat.
 const HISS_DB_RANGE := Vector2(-14.0, 0.0)
@@ -53,6 +53,9 @@ var _reader: WorldReader
 var _now := 0.0
 var _rng := RandomNumberGenerator.new()
 var _bank := AudioStreamBank.new()
+## A timed door, rune door or arena can reuse the same recording immediately
+## before the boss gate. Its one-voice limit must not swallow the boss cue.
+var _door_mixer := SfxMixer.new()
 var _pool := AudioVoicePool.new()
 ## The camera sits 60 m back. Listen just above the hero so the stereo image
 ## follows screen left/right and the hero's own releases stay centred.
@@ -81,6 +84,12 @@ func _init() -> void:
 		var c := load(path) as AudioCueDefinition
 		if c != null:
 			cues[c.id] = c
+
+
+## Scan cue overrides and queue streams on the splash's preparation task.
+## Standalone callers still reach the same idempotent warm-up in _ready.
+func prepare_streams() -> void:
+	_bank.warm(cues)
 
 
 func _ready() -> void:
@@ -208,6 +217,7 @@ func sync(reader: WorldReader = null) -> void:
 			req[3] if req.size() > 3 else 0.0,
 			req[4] if req.size() > 4 else &""
 		)
+	hold(&"prism_ray", events.impacts.prism_live)
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
 	_set_lance_draw(_reader.lance_charge())
 	proximity.update(_reader)
@@ -270,17 +280,18 @@ func play(
 		return false
 	if id == &"ui_move" and _now < _ui_quiet_until:
 		return false
-	if not mixer.allows(cue, _now):
+	var policy := _door_mixer if bus == &"BossDoor" else mixer
+	if not policy.allows(cue, _now):
 		return false
-	var stream := _bank.next_take(id, cue, mixer.is_repeat(cue, _now))
+	var stream := _bank.next_take(id, cue, policy.is_repeat(cue, _now))
 	var ps := pitch * (1.0 + _rng.randf_range(-cue.pitch_jitter, cue.pitch_jitter))
 	var seconds := (stream.get_length() / ps) if stream != null else 0.5
 	if cue.bus == &"sfx" and bus == &"" and pos is Vector2:
 		var distance := _reader.player_pos().distance_to(pos) if _reader != null else 0.0
-		gain_db += mixer.combat_gain(cue, _now, distance)
+		gain_db += policy.combat_gain(cue, _now, distance)
 		if cue.takes > 1:
 			gain_db += _rng.randf_range(-1.25, 0.85)
-	mixer.note_play(cue, _now, seconds)
+	policy.note_play(cue, _now, seconds)
 	if cue.duck:
 		_duck_until = maxf(_duck_until, _now + seconds)
 	if id == &"ui_confirm" or id == &"ui_back":

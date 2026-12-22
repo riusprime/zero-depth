@@ -14,6 +14,9 @@ const STATION := &"runic"
 const HUM_CUE := &"void_hum"
 const HUM_PITCH := 0.55
 const READ_KEY := &"HUB_PROMPT_RUNIC_READ"
+## These are written in the stone's cipher. They never enter its ten-feat sequence.
+const HINT := "KNOCK AT THE EMPTY PEDESTAL"
+const ANSWER := "I KNOW THAT KNOCK"
 
 var stone: RunicStone
 var bubble := RuneBubble.new()
@@ -21,6 +24,7 @@ var session: HubSession
 ## Hub ticks since the last input, and the language the stone last saw.
 var idle_ticks := 0
 var _locale := ""
+var _knocks := 0
 
 
 ## `stores` = HubSession.setup's [CodexStore, AchievementStore, CodexCatalog].
@@ -53,14 +57,36 @@ func keys(at: StringName, base: Array[StringName]) -> Array[StringName]:
 
 
 ## After every hub tick, with the station the hero stands at.
-func tick(at: StringName) -> void:
+func tick(at: StringName, near_pedestal := false) -> void:
 	_idle()
+	if _knocks > 0:
+		if near_pedestal:
+			return
+		_knocks = 0
+		bubble.close()
 	if at == STATION:
-		if not stone.is_awake() and not bubble.is_open():
+		if stone.is_awake() and session.pedestal_ready() and not bubble.is_open():
+			bubble.show_line(RuneCipher.encode(HINT))
+		elif not stone.is_awake() and not bubble.is_open():
 			bubble.show_dots()
 	elif bubble.is_open():
 		bubble.close()
 		stone.walked_away()
+
+
+## A knock is a discrete interact press. Walking away resets an unfinished reply.
+func knock() -> bool:
+	_knocks += 1
+	cue_requested.emit(&"rock_hit", null, 0.73 + _knocks * 0.08)
+	if _knocks < 3:
+		bubble.show_dots(_knocks)
+		session.view.knock_pedestal(false)
+		return false
+	session.view.knock_pedestal(true)
+	session.view.pulse_runic()
+	bubble.show_line(RuneCipher.encode(ANSWER))
+	cue_requested.emit(&"item_pickup", null, 0.88)
+	return true
 
 
 ## The interact press at the stone.
@@ -114,7 +140,7 @@ func announce() -> void:
 	stone.pending_pulse = false
 	session.view.pulse_runic()
 	session.view.set_runic_full(stone.is_full())
-	if bubble.is_open() and stone.is_awake():
+	if bubble.is_open() and stone.is_awake() and _knocks == 0:
 		bubble.show_line(RuneCipher.encode(stone.english(stone.newest_first()[0])))
 
 
@@ -123,5 +149,7 @@ func _process(_delta: float) -> void:
 		return
 	var cam := session.view.rig.camera
 	var top := session.view.runic_top()
+	if _knocks > 0:
+		top = session.view.alcove.global_position + Vector3.UP * 1.65
 	if cam != null and not cam.is_position_behind(top):
 		bubble.anchor_px = cam.unproject_position(top)

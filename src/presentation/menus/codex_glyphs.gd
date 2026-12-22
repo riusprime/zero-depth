@@ -244,6 +244,43 @@ static func _enemy(behaviour: StringName) -> Array:
 
 static func _boss(id: StringName) -> Array:
 	match id:
+		&"graftheart":
+			# A carnivorous bloom around a slit seed.
+			var petals := []
+			var center := Vector2(0.5, 0.5)
+			for k in 6:
+				var d := Vector2.UP.rotated(k * TAU / 6.0)
+				var flank := d.orthogonal() * 0.14
+				var base := center + d * 0.24
+				petals.append(_poly([center, base + flank, center + d * 0.46, base - flank]))
+			petals.append(_circle(center, 0.19, 0.0, true))
+			petals.append(_poly([[0.5, 0.35], [0.59, 0.5], [0.5, 0.65], [0.41, 0.5]]))
+			return petals
+		&"tollmaster":
+			# Bell, suspended clapper and the split through its flared lip.
+			return [
+				_circle(Vector2(0.5, 0.19), 0.095, 0.05),
+				_poly([
+					[0.14, 0.74], [0.25, 0.56], [0.3, 0.31], [0.4, 0.22], [0.6, 0.22],
+					[0.7, 0.31], [0.75, 0.56], [0.86, 0.74]
+				]),
+				_poly([[0.55, 0.75], [0.45, 0.54], [0.54, 0.54], [0.47, 0.33],
+					[0.65, 0.59], [0.56, 0.59], [0.66, 0.75]], true),
+				_circle(Vector2(0.5, 0.84), 0.073, 0.0),
+			]
+		&"silk_leviathan":
+			# Crescent wings with two weighted silk tethers.
+			return [
+				_line([[0.24, 0.42], [0.22, 0.69]], 0.043),
+				_line([[0.76, 0.42], [0.78, 0.69]], 0.043),
+				_circle(Vector2(0.22, 0.71), 0.066, 0.0),
+				_circle(Vector2(0.78, 0.71), 0.066, 0.0),
+				_poly([
+					[0.04, 0.14], [0.38, 0.27], [0.5, 0.15], [0.62, 0.27], [0.96, 0.14],
+					[0.79, 0.49], [0.59, 0.61], [0.5, 0.94], [0.41, 0.61], [0.21, 0.49]
+				]),
+				_poly([[0.5, 0.29], [0.59, 0.43], [0.5, 0.61], [0.41, 0.43]], true),
+			]
 		&"gatekeeper":
 			return [
 				_poly([[0.12, 0.92], [0.12, 0.3], [0.5, 0.08], [0.88, 0.3], [0.88, 0.92]]),

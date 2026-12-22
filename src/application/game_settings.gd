@@ -83,8 +83,8 @@ static func set_value(profile: ProfileStore, key: String, value: Variant) -> voi
 
 static func apply_all(profile: ProfileStore) -> void:
 	ensure_buses()
-	for key: String in DEFAULTS:
-		apply_one(profile, key)
+	# All four display options share one viewport reconfiguration at startup.
+	apply_many(profile, DEFAULTS.keys())
 
 
 static func apply_one(profile: ProfileStore, key: String) -> void:
@@ -109,13 +109,13 @@ static func apply_many(profile: ProfileStore, keys: Array) -> void:
 static func _apply_window_mode(value: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	DisplayServer.window_set_mode(
-		(
-			DisplayServer.WINDOW_MODE_FULLSCREEN
-			if value == "fullscreen"
-			else DisplayServer.WINDOW_MODE_WINDOWED
-		)
+	var mode := (
+		DisplayServer.WINDOW_MODE_FULLSCREEN
+		if value == "fullscreen"
+		else DisplayServer.WINDOW_MODE_WINDOWED
 	)
+	if DisplayServer.window_get_mode() != mode:
+		DisplayServer.window_set_mode(mode)
 
 
 static func _apply_key(profile: ProfileStore, key: String) -> void:
@@ -152,7 +152,8 @@ static func _apply_key(profile: ProfileStore, key: String) -> void:
 					if String(v) == "on"
 					else DisplayServer.VSYNC_DISABLED
 				)
-				DisplayServer.window_set_vsync_mode(mode)
+				if DisplayServer.window_get_vsync_mode() != mode:
+					DisplayServer.window_set_vsync_mode(mode)
 
 
 ## Every bus in BUSES exists, in that order, sending as BUS_SENDS says (a bus sends only to one before it).
@@ -172,11 +173,12 @@ static func ensure_buses() -> void:
 				_build_door_mix(i)
 
 
-## Both recordings carry most of their energy below 90 Hz. Bring out the
-## grinding stone and the strike on small speakers. Limit the overlap at landing.
+## The grind and impact are mostly below 90 Hz. Leave headroom for the
+## stone scrape and upper strike on small speakers, with the same ceiling
+## where the opening sound overlaps the final impact.
 static func _build_door_mix(bus: int) -> void:
 	var eq := AudioEffectEQ6.new()
-	var gains := [-5.0, 2.0, 6.0, 5.0, 3.0, 0.0]
+	var gains := [-11.0, 0.0, 9.0, 11.0, 9.0, 2.0]
 	for band in gains.size():
 		eq.set_band_gain_db(band, gains[band])
 	AudioServer.add_bus_effect(bus, eq)

@@ -2,11 +2,11 @@
 
 An isometric action roguelike in Godot 4.7.2. Choose the Keeper, Duelist, Summoner or Engineer. Build a deck of attacks and spells, fight through five floors drawn from eight regions, then take the Ascension portal to try another route.
 
-**v0.13.0 · Four paths, eight regions**
+**v0.13.5 · The first steps**
 
-Four playable heroes and a route of five floors through eight regions.
+Revised audio and onboarding, covered transitions, shader preparation and performance improvements.
 
-[Patch notes](docs/patch-notes/README.md) · [Plan](docs/roadmap/v0.13.0/PLAN.md) · [Checks](docs/roadmap/v0.13.0/PROGRESS.md) · [Playtest](docs/roadmap/v0.13.0/PLAYTEST.md)
+[Patch notes](docs/patch-notes/README.md) · [Plan](docs/roadmap/v0.13.5/PLAN.md) · [Checks](docs/roadmap/v0.13.5/PROGRESS.md) · [Playtest](docs/roadmap/v0.13.5/PLAYTEST.md)
 
 Windows · Mouse and keyboard or controller · English and Spanish
 

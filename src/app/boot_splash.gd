@@ -9,7 +9,7 @@ extends CanvasLayer
 ##   PackFxSessionWarm; the run's model files, BootWarm). Each answers boot_warm_progress() (0 to 1) and paces its own
 ##   work, so the load stays level instead of compiling everything in one burst on the menu's first frames.
 ## - A first launch (cold: no marker of this build, or no shader cache) holds the title until every job is done and
-##   the frames have settled (HOLD_MAX_MS at most), then writes the marker: on a cold cache the first menu frames
+##   the frames have settled, then writes the marker. With a cold cache the first menu frames
 ##   compile shaders for hundreds of ms each, and the jobs' compiles would land on the menu.
 ## - A later launch (warm: the marker names this build and its GPU) lifts as soon as the frames under the title have
 ##   settled; the jobs go on behind the menu, each paced by its own rule, so the menu comes about as early as it did
@@ -23,6 +23,7 @@ extends CanvasLayer
 ## TAIL: a warm launch's title is gone (hidden, input passes) while the jobs finish behind the menu.
 enum Phase { LOAD, WARM, FADE, TAIL }
 
+const AssetJob := preload("res://src/presentation/asset_job.gd")
 const MAIN := "res://src/app/main.tscn"
 const LOGO := "res://assets/ui/menu/logo.png"
 ## Started once Main is in the tree (BootWarm.start), loaded by path for the reason above.
@@ -45,7 +46,9 @@ const BAR_EASE := 6.0
 ## something (hundreds of ms on a cold cache) is drawn under the title, not on the menu.
 const SETTLE_FRAMES := 20
 const SETTLE_MS := 40.0
-## The title lifts after this long under it even if a job never reports done (a job's boot_warm_finish() runs).
+## A slow display can miss 20 consecutive fast frames forever, even when idle.
+const SETTLE_MAX_MS := 1500
+## After this long, release optional work to the background at the next safe handoff.
 const HOLD_MAX_MS := 120000
 const FADE_S := 0.3
 const LAYER := 128
@@ -64,13 +67,19 @@ var warm_start := false
 var shown := 0.0
 var _target := 0.0
 var _requested := false
+var _task := AssetJob.new()
+var _pending: Array = []
 var _frame: Control = null
 var _fill: ColorRect = null
+var _glint: ColorRect
+var _sweep: TextureRect
+var _pulse := 0.0
 var _jobs := {}  # instance id -> the job's last progress (a job that freed itself counts as done)
 var _job_nodes := {}  # instance id -> the job
 var _names := {}  # instance id -> the job's node name
 var _done_ms := {}  # a job's node name -> when it was done (the measuring runs' stdout line)
 var _settled := 0
+var _ready_since := -1
 var _last_us := 0
 var _warm_from_ms := 0
 var _main_ms := 0
@@ -123,6 +132,23 @@ func _build() -> void:
 	_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fill.size = Vector2(0.0, BAR_H)
 	track.add_child(_fill)
+	_glint = ColorRect.new()
+	_glint.name = "Activity"
+	_glint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glint.size = Vector2(4, 4)
+	_glint.color = BAR_FILL
+	track.add_child(_glint)
+	var highlight := GradientTexture1D.new()
+	highlight.width = 64
+	highlight.gradient = Gradient.new()
+	highlight.gradient.colors = PackedColorArray([Color(BAR_FILL, 0), Color(BAR_FILL, 0)])
+	highlight.gradient.add_point(0.74, Color(BAR_FILL, 0.62))
+	_sweep = TextureRect.new()
+	_sweep.texture = highlight
+	_sweep.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sweep.size = Vector2(62, BAR_H)
+	_sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(_sweep)
 
 
 ## `c` centred on the screen, `dy` below its middle, `s` in size.
@@ -158,8 +184,13 @@ func _process(delta: float) -> void:
 				ready = true
 				jobs = minf(1.0, float(_settled) / SETTLE_FRAMES)
 			_target = LOAD_SHARE + (1.0 - LOAD_SHARE) * jobs
-			var held := Time.get_ticks_msec() - _warm_from_ms
-			if (ready and _settled >= SETTLE_FRAMES) or held >= HOLD_MAX_MS:
+			var now_ms := Time.get_ticks_msec()
+			if ready and _ready_since < 0:
+				_ready_since = now_ms
+			elif not ready:
+				_ready_since = -1
+			var settled := _settled >= SETTLE_FRAMES or now_ms - _ready_since >= SETTLE_MAX_MS
+			if (ready and settled) or now_ms - _warm_from_ms >= HOLD_MAX_MS:
 				_lift()
 		Phase.FADE:
 			_fade += delta / FADE_S
@@ -174,9 +205,23 @@ func _process(delta: float) -> void:
 	if phase >= Phase.FADE:
 		shown = 1.0  # the last stretch fills at once
 	_fill.size = Vector2(BAR_W * shown, BAR_H)
+	# The scene compiler can report one value for many seconds. A small
+	# breathing tip keeps showing activity without inventing progress.
+	_pulse += delta
+	var t := fmod(_pulse * 0.53, 1.0)
+	_sweep.position.x = (BAR_W - _sweep.size.x) * t
+	_sweep.modulate.a = sin(t * PI) if phase < Phase.FADE else 0.0
+	_glint.position = Vector2(_fill.size.x - 2.0, -1.0)
+	_glint.modulate.a = (0.66 + 0.34 * sin(_pulse * 4.0)) if phase < Phase.FADE else 0.0
 
 
 func _poll_load() -> void:
+	if _task.active():
+		if not _task.pending():
+			_task.finish()
+			_swap(_pending[0], _pending[2])
+			_pending.clear()
+		return
 	if _requested:
 		var progress := []
 		var status := ResourceLoader.load_threaded_get_status(MAIN, progress)
@@ -191,13 +236,30 @@ func _poll_load() -> void:
 	)
 	if scene == null:
 		scene = load(MAIN) as PackedScene
-	_swap(scene)
+	# Instantiation scans the audio library and constructs the loading UI.
+	# Keep it detached until the task has finished, including its theme read.
+	_target = LOAD_SHARE
+	_task.start(_prepare.bind(scene, _pending), "Menu")
+
+
+static func _prepare(scene: PackedScene, result: Array) -> void:
+	var instance := scene.instantiate()
+	result.append(instance)
+	result.append(instance.call(&"_prepare_menu"))
+	result.append(load(BOOT_WARM))
+
+
+func _exit_tree() -> void:
+	if _task.active():
+		_task.finish()
+		_pending[0].free()
+		_pending.clear()
 
 
 ## Main goes in under the title (the tree's current scene when the splash was), the warm-up jobs start, and the title
 ## moves to the parent's end so it hears input first.
-func _swap(scene: PackedScene) -> void:
-	main = scene.instantiate()
+func _swap(instance: Node, warm: Script) -> void:
+	main = instance
 	var parent := get_parent()
 	var tree := get_tree()
 	var was_current := tree.current_scene == self
@@ -205,9 +267,8 @@ func _swap(scene: PackedScene) -> void:
 	if was_current:
 		tree.current_scene = main
 	parent.move_child(self, -1)
-	var warm := load(BOOT_WARM) as Script
 	if warm != null:
-		warm.call(&"start", main)
+		warm.call(&"start", main, not warm_start)
 	_main_ms = Time.get_ticks_msec()
 	_warm_from_ms = _main_ms
 	_target = LOAD_SHARE
@@ -237,15 +298,16 @@ func _jobs_progress() -> float:
 	return sum / _jobs.size()
 
 
-## A cold launch: every job finishes first (one that ran out of HOLD_MAX_MS too), and the marker is written when they
-## all reported done. A warm one leaves the jobs running.
+## A cold launch marks only complete work. At the timeout a job may
+## need another frame to detach its samples before exposing the menu.
 func _lift() -> void:
 	if not warm_start:
 		var complete := _jobs_progress() >= 1.0
 		for id: int in _job_nodes:
 			var held: Variant = _job_nodes[id]  # untyped: a job freed already must not be assigned to an Object
 			if is_instance_valid(held) and (held as Object).has_method(&"boot_warm_finish"):
-				(held as Object).call(&"boot_warm_finish")
+				if not (held as Object).call(&"boot_warm_finish"):
+					return
 		if complete:
 			write_marker()
 		_job_nodes.clear()

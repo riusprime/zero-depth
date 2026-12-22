@@ -6,7 +6,7 @@ extends Control
 ## - the fill takes the heat colour of the current heat (cool steel, amber Hot, red-orange Overclock, white-hot);
 ## - two small ticks mark the Hot and Overclock thresholds and a short red cap marks the overheat end, all placed
 ##   from the sim's heat table (WorldReader.heat_state), never from numbers of their own;
-## - crossing a threshold brightens the fill for a moment; the cap pulses once heat passes WARN_SHARE of it;
+## - crossing a threshold brightens the fill, and the final vent window lights the cap before a stall.
 ## - overheated, the whole bar pulses red while the stall lasts;
 ## - a small word over the bar's left end names the zone, and "VENT: DASH" shows over its middle while a dash (or
 ##   blink) would vent.
@@ -23,7 +23,12 @@ const PAD := 16.0
 const BAR_H := 5.0
 const TICK_H := 11.0
 const FLASH_S := 0.45
-const WARN_SHARE := 0.88
+## Highlight the same interval in which the sim refunds a dash.
+var teaching := false:
+	set(value):
+		if teaching != value:
+			teaching = value
+			queue_redraw()
 
 var _s := {}
 var _blink := false
@@ -87,13 +92,15 @@ func look_key() -> Array:
 		return []
 	var h := heat()
 	var mx := float(_s["max"])
-	var animated := stalled() or h >= mx * WARN_SHARE
+	var animated := stalled() or warning()
 	var fc := astral_color()
 	return [
 		roundf(x_of(h)),
 		fc,
 		_flash,
-		HudStyle.pulse(_t * 1.5) if animated else -1.0,
+		_pulse() if animated else -1.0,
+		warning(),
+		teaching,
 		_s["tier"],
 		_s["hot"],
 		_s["overclock"],
@@ -109,6 +116,14 @@ func look_key() -> Array:
 # --- Reads (tests) ------------------------------------------------------------------------------------------
 func stalled() -> bool:
 	return not _s.is_empty() and int(_s["tier"]) == HeatLooks.TIER_OVERHEAT
+
+
+func warning() -> bool:
+	return not _s.is_empty() and _s["can_stall"] and not stalled() and heat() >= _s["perfect_from"]
+
+
+func _pulse() -> float:
+	return 0.75 if ViewPrefs.reduced_motion else HudStyle.pulse(_t * 1.5)
 
 
 func heat() -> float:
@@ -175,10 +190,8 @@ func _draw() -> void:
 	if _s.is_empty():
 		return
 	var r := bar_rect()
-	var mx := float(_s["max"])
 	var h := heat()
-	var pulse := HudStyle.pulse(_t * 1.5)
-	_draw_astral(r, mx, h, pulse)
+	_draw_astral(r, h, _pulse())
 
 
 ## The colour the fill is drawn in now: the heat's zone in Astral's tones, the warning while overheated.
@@ -197,12 +210,16 @@ func astral_color() -> Color:
 	)
 
 
-func _draw_astral(r: Rect2, mx: float, h: float, pulse: float) -> void:
+func _draw_astral(r: Rect2, h: float, pulse: float) -> void:
 	var o := Rect2(r.position.round(), r.size.round())
+	if warning():
+		_draw_warning(o, pulse)
 	AstralHudParts.slim_bed(self, o, 0.34)
 	if stalled():
 		draw_rect(o, Color(HudStyle.A_WARN, 0.2 + 0.25 * pulse))
 	var fc := astral_color()
+	if warning():
+		fc = fc.lerp(HudStyle.A_WARN, 0.55 + 0.45 * pulse)
 	if stalled():
 		fc = Color(fc, 0.6 + 0.4 * pulse)
 	var fx := roundf(x_of(h))
@@ -222,12 +239,12 @@ func _draw_astral(r: Rect2, mx: float, h: float, pulse: float) -> void:
 			o.end.y + 4,
 			Color(HudStyle.A_HEAT, 0.95) if reached else Color(HudStyle.A_METAL, 0.4)
 		)
-	var near := h >= mx * WARN_SHARE or stalled()
+	var near := warning() or stalled()
 	var cap := Color(HudStyle.A_WARN, (0.45 + 0.55 * pulse) if near else 0.75)
 	AstralChrome.dia(
 		self,
 		Vector2(o.end.x + 7.5, o.get_center().y),
-		4.0,
+		6.5 if warning() else 4.0,
 		cap,
 		Color(HudStyle.A_INK, 0.9) if not near else cap
 	)
@@ -262,3 +279,16 @@ func _draw_astral(r: Rect2, mx: float, h: float, pulse: float) -> void:
 			o.size.x,
 			3
 		)
+
+
+## A raised lip on the last segment and a soft halo. Both remain legible without animation.
+func _draw_warning(r: Rect2, pulse: float) -> void:
+	var col := HudStyle.A_HEAT if teaching else HudStyle.A_WARN
+	var power := (0.75 + 0.25 * pulse) if teaching else (0.35 + 0.5 * pulse)
+	for spread in [12, 8, 4]:
+		draw_rect(r.grow(spread), Color(col, power * 0.13))
+	var x := x_of(_s["perfect_from"])
+	var lip := Rect2(x, r.position.y - 4, r.end.x - x, r.size.y + 8)
+	draw_rect(lip, Color(HudStyle.A_WARN, 0.6 + 0.35 * pulse), false, 2.0)
+	if teaching:
+		draw_rect(r.grow(3), Color(HudStyle.A_LINE_HI, power), false, 1.5)

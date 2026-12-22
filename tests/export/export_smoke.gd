@@ -30,10 +30,15 @@ func _initialize() -> void:
 	if _args.get("expect_pack", "0") == "1":
 		_check(packed, "running inside the exported pack (run from outside the project folder)")
 	_check(ResourceLoader.exists("res://src/app/main.tscn"), "the main scene ships")
+	var engineer := load("res://src/app/character_trial/engineer_play.gd") as Script
+	_check(
+		engineer != null and engineer.can_instantiate(), "Engineer supports staged floor arrival"
+	)
 	_check_world_run()
 	_check_content()
 	_check_spanish()
 	_check_boss_models()
+	_check_regions()
 	_check_audio()
 	if packed:
 		_check(
@@ -50,6 +55,59 @@ func _check_boss_models() -> void:
 	BossModels.preload_all()
 	for id: StringName in BossModels.SPECS:
 		_check(not BossModels.get_model(id).is_empty(), "boss model %s loads from the pack" % id)
+	for biome: StringName in BossDoorModels.SPECS:
+		var door := BossDoorModels.get_model(biome)
+		# The procedural fallback also has four parts. Require the imported, textured slab.
+		var slab: Dictionary = door.get("parts", {}).get(&"slab", {})
+		var mesh := slab.get("mesh") as Mesh
+		var material := slab.get("material") as BaseMaterial3D
+		_check(
+			(
+				mesh != null
+				and not mesh.resource_path.is_empty()
+				and material != null
+				and material.albedo_texture != null
+			),
+			"boss door %s loads its model and texture from the pack" % biome
+		)
+	BossDoorModels.clear_cache()
+
+
+func _check_regions() -> void:
+	var repo := ContentRepository.load_all()
+	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
+	var table := ContentCompiler.compile_run(def)
+	_check(table.floors == 5 and table.biome_count == 8, "five floors drawn from eight biomes")
+	var regions := {
+		&"wispwood": [&"graftheart", &"blade", "rootbinder", "thornback", "acorn_beetle"],
+		&"belfry": [&"tollmaster", &"summoner", "bell_keeper", "chain_wraith", "brass_tick"],
+		&"hanging_market":
+		[&"silk_leviathan", &"engineer", "carpet_rider", "glassblower", "clay_scarab"],
+	}
+	for region: StringName in regions:
+		var row: Array = regions[region]
+		for enemy: String in row.slice(2):
+			var path := "res://assets/models/enemies/%s.glb" % enemy
+			_check(ResourceLoader.exists(path) and load(path) is PackedScene, enemy + " ships")
+		var found := false
+		for seed_value in range(1450, 1706):
+			if def.biomes[RunState.start(seed_value, table, row[1]).biome_of()] != region:
+				continue
+			var plan := FloorPlan.new_run(RunSaver.RUN_ID, seed_value, row[1], true)
+			plan.repo = repo
+			plan.build()
+			var w := plan.world
+			var reader := WorldReader.new(w)
+			for tick in 450:
+				if not reader.arriving():
+					break
+				w.step(InputFrame.new())
+			var layout := w.floor_layout
+			w.actors.set_pos(0, layout.rooms[layout.boss_room].get_center() + Vector2(4, -2))
+			w.step(InputFrame.new())
+			found = reader.regional_boss().get("id") == row[0]
+			break
+		_check(found, "%s loads the %s encounter" % [region, row[0]])
 
 
 ## v0.3.0 AU: every sound ships in the pack, its cue validates there and its stream loads.

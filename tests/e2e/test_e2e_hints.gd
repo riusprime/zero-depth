@@ -1,26 +1,14 @@
 extends GutTest
-## v0.7.5 SM (owner N8): the first-run hints through main.tscn and real input only. A fresh profile's first run shows
-## the move hint (with the bound keys), walking closes it, the attack hint follows and a click closes it, then dash;
-## each is kept as seen in the profile. A new run doesn't show them again. Pause → Options → Accessibility → Reset
-## hints (keyboard) forgets them, and the next run shows the move hint again. With "Show hints" off nothing shows.
+## The arrival floor, a real Gun firing into empty space, and one deliberate Vent.
 
 
 func after_each() -> void:
-	for a in [&"move_up", &"move_down", &"move_left", &"move_right", &"primary", &"dash"]:
+	for a in [&"shoot", &"primary", &"dash", &"vent", &"move_down"]:
 		Input.action_release(a)
 
 
 func _focused(main: Main) -> Control:
 	return main.get_viewport().gui_get_focus_owner()
-
-
-## Waits (real frames) until the hints show `id` (&"" for none); false if they never did.
-func _shows(e: E2e, hints: OnboardingHints, id: StringName, budget: int = 900) -> bool:
-	for k in budget:
-		if hints.current_id() == id and (id == &"" or hints.showing()):
-			return true
-		await e.frames(1)
-	return false
 
 
 func _key_to(e: E2e, main: Main, key: Key, target: StringName, budget: int = 14) -> bool:
@@ -31,76 +19,122 @@ func _key_to(e: E2e, main: Main, key: Key, target: StringName, budget: int = 14)
 	return _focused(main) != null and _focused(main).name == target
 
 
-## Pause → Restart (Resume, Build, Restart): a new run, floor 1.
 func _restart(e: E2e, main: Main) -> void:
 	await e.tap(KEY_ESCAPE)
 	await e.frames(2)
 	assert_true(await _key_to(e, main, KEY_DOWN, &"Restart"))
 	await e.tap(KEY_ENTER)
 	await e.frames(4)
+	await e.landed()
 
 
-func test_first_run_hints_show_once_and_options_reset_them() -> void:
+func test_markings_follow_input_and_return_on_restart() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
 	await e.start_from_menu()
-	assert_true(main.is_playing())
-	var hints := main.get_node_or_null("UI/OnboardingHints") as OnboardingHints
-	assert_not_null(hints, "the hints live on the UI layer")
-	assert_true(await _shows(e, hints, &"move"), "a first run opens with the move hint")
-	assert_eq(hints.mouse_filter, Control.MOUSE_FILTER_IGNORE, "it blocks nothing")
-	assert_string_contains(hints.text(), "[W A S D]", "with the bound keys")
-	assert_string_contains(hints.text(), tr("HINT_MOUSE"))
-	assert_true(main.driver != null and not main.driver.paused, "the game runs under it")
-	assert_has(main.profile.section("hints")["seen"], "move", "kept as seen in the profile")
-	# Walk: the move hint closes, the attack hint follows (the Blade swings on the left click).
-	var from := e.world().player_pos()
-	e.key(KEY_D, true)
-	await e.frames(45)
-	e.key(KEY_D, false)
-	assert_gt(e.world().player_pos().distance_to(from), OnboardingHints.MOVE_DONE_M, "walked")
-	assert_true(await _shows(e, hints, &"attack"), "then the attack hint")
-	assert_string_contains(hints.text(), OnboardingHints.key(&"primary", InputRebind.KBM))
-	e.mouse_button(MOUSE_BUTTON_LEFT, true)
-	await e.frames(2)
-	e.mouse_button(MOUSE_BUTTON_LEFT, false)
-	assert_true(await _shows(e, hints, &"dash"), "a swing closes it: then dash")
-	assert_string_contains(hints.text(), "[%s]" % OS.get_keycode_string(KEY_SPACE))
-	await e.tap(KEY_SPACE)
-	assert_true(await _shows(e, hints, &""), "a dash closes the last first-run step")
-	for id in ["move", "attack", "dash"]:
-		assert_has(main.profile.section("hints")["seen"], id)
-	# A new run: nothing again.
+	var marks := main.view.get_node("GroundControls") as GroundControls
+	assert_true(marks.visible)
+	assert_true(main.view.stage.floor_material.get_shader_parameter(&"carved"))
+	assert_eq(marks.attack, &"primary")
+	assert_eq(marks.keys.slice(0, 4), PackedStringArray(["W", "A", "S", "D"]))
+	assert_eq(marks.keys[-2], OS.get_keycode_string(KEY_SPACE))
+	assert_eq(marks.keys[-1], AbilitySquares.glyph_text(&"primary", false))
+	assert_false(main.hints.showing())
+	e.joy_button(JOY_BUTTON_LEFT_STICK, true)
+	await e.frames(1)
+	e.joy_button(JOY_BUTTON_LEFT_STICK, false)
+	await e.frames(1)
+	assert_eq(marks.keys[0], tr("HINT_PAD_LEFT_STICK"))
+	assert_eq(marks.keys[-2], AbilitySquares.glyph_text(&"dash", true))
+	assert_eq(marks.keys[-1], AbilitySquares.glyph_text(&"primary", true))
+	var start := main.driver.reader.player_pos()
+	e.key(KEY_S, true)
+	await e.frames(78)
+	e.key(KEY_S, false)
+	var walked := main.driver.reader.player_pos() - start
+	assert_gt(walked.dot(GroundControls.FRONT), GroundControls.OFFSET_M, "walk across the cuts")
+	assert_eq(marks.keys[-2], OS.get_keycode_string(KEY_SPACE))
 	await _restart(e, main)
-	assert_true(main.is_playing(), "a new run")
-	await e.frames(30)
-	assert_eq(hints.current_id(), &"", "the move hint doesn't show again")
-	assert_false(hints.visible)
-	# Pause → Options → Accessibility → Reset hints.
+	assert_true((main.view.get_node("GroundControls") as GroundControls).visible)
+	assert_false(main.hints.showing())
+
+
+func test_vent_holds_at_the_perfect_window_until_an_actual_refund_then_only_warns() -> void:
+	var e := E2e.new(self)
+	var main: Main = await e.boot()
+	await e.start_from_menu(&"gun")
+	var reader := main.driver.reader
+	var marks := main.view.get_node("GroundControls") as GroundControls
+	assert_eq(marks.attack, &"shoot")
+	assert_eq(marks.keys[-1], AbilitySquares.glyph_text(&"shoot", false))
+	var meter := main._hud.heat_meter
+	e.mouse_button(MOUSE_BUTTON_RIGHT, true)
+	for i in 1150:
+		if main.vent_lesson.waiting:
+			break
+		await e.frames(1)
+	e.mouse_button(MOUSE_BUTTON_RIGHT, false)
+	await e.frames(3)
+	assert_true(main.vent_lesson.waiting, "the first real charge stops before the stall")
+	if not main.vent_lesson.waiting:
+		return
+	var tick := reader.tick()
+	assert_between(meter.fill(), 0.899, 0.91)
+	assert_true(meter.teaching and meter.warning())
+	assert_eq(main.hints.current_id(), &"vent")
+	assert_string_contains(main.hints.text(), "[F]")
+	await e.tap(KEY_SPACE)
+	await e.frames(90)
+	assert_eq(reader.tick(), tick, "a different button cannot consume the lesson")
+	await e.tap(KEY_ESCAPE)
+	await e.frames(2)
+	assert_false(main.hints.visible)
+	await e.tap(KEY_ESCAPE)
+	await e.frames(2)
+	assert_true(main.hints.visible)
+	assert_eq(reader.tick(), tick, "resume returns to the lesson")
+	var seq := reader.last_event_seq()
+	e.joy_button(JOY_BUTTON_B, true)
+	e.joy_button(JOY_BUTTON_B, false)
+	await e.frames(4)
+	assert_false(main.driver.paused)
+	assert_false(meter.teaching)
+	assert_eq(meter.heat(), 0.0)
+	assert_eq(reader.dash_cooldown(), 0)
+	assert_false(reader.is_dashing(), "the earlier dash press did not leak")
+	var refunds := 0
+	for ev in reader.events_since(seq):
+		if ev.kind == SimEvent.Kind.DASH_REFUND:
+			refunds += 1
+	assert_eq(refunds, 1)
+	assert_eq(main.hints.current_id(), &"dash")
+	assert_string_contains(main.hints.text(), AbilitySquares.glyph_text(&"dash", true))
+	assert_true(main.hint_store.seen(VentLesson.ID))
+	await _restart(e, main)
+	assert_true(main.hint_store.seen(VentLesson.ID))
+	meter = main._hud.heat_meter
+	e.mouse_button(MOUSE_BUTTON_RIGHT, true)
+	var warned := false
+	for i in 1150:
+		await e.frames(1)
+		warned = warned or meter.warning()
+		if meter.stalled():
+			break
+	e.mouse_button(MOUSE_BUTTON_RIGHT, false)
+	assert_true(warned)
+	assert_true(meter.stalled(), "the second charge runs through to a normal stall")
+	assert_false(main.driver.paused)
 	await e.tap(KEY_ESCAPE)
 	await e.frames(2)
 	assert_true(await _key_to(e, main, KEY_DOWN, &"Options"))
 	await e.tap(KEY_ENTER)
 	await e.frames(2)
-	var options := main.get_node_or_null("UI/OptionsMenu") as OptionsMenu
-	assert_not_null(options, "Options over the pause")
 	assert_true(await _key_to(e, main, KEY_DOWN, &"TabAccessibility"))
 	await e.tap(KEY_RIGHT)
-	assert_true(await _key_to(e, main, KEY_DOWN, &"ResetHints"), "down to Reset hints")
+	assert_true(await _key_to(e, main, KEY_DOWN, &"ResetHints"))
 	await e.tap(KEY_ENTER)
 	await e.frames(2)
-	assert_eq(main.profile.section("hints")["seen"], [], "every hint forgotten")
-	assert_true(
-		(options.find_child("HintsResetDone", true, false) as Control).visible, "it says so"
-	)
-	await e.tap(KEY_ESCAPE)  # to the category
-	await e.tap(KEY_ESCAPE)  # out of Options, on the pause menu
-	await e.frames(2)
-	assert_null(main.get_node_or_null("UI/OptionsMenu"))
-	assert_true(await _key_to(e, main, KEY_UP, &"Restart"))
-	await e.tap(KEY_ENTER)
-	await e.frames(4)
-	assert_true(await _shows(e, hints, &"move"), "the next run shows the move hint again")
+	assert_true(main.hint_store.due(VentLesson.ID))
 
 
 func test_show_hints_off_shows_none() -> void:
@@ -109,24 +143,7 @@ func test_show_hints_off_shows_none() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot(profile)
 	await e.start_from_menu()
-	assert_true(main.is_playing())
-	var hints := main.get_node("UI/OnboardingHints") as OnboardingHints
-	await e.frames(60)
-	assert_eq(hints.current_id(), &"", "Show hints: Off")
-	assert_false(hints.visible)
-	assert_eq(main.profile.section("hints")["seen"], [], "and nothing is marked seen")
-
-
-func test_the_move_hint_names_the_pad_once_a_pad_is_used() -> void:
-	var e := E2e.new(self)
-	var main: Main = await e.boot()
-	await e.start_from_menu()
-	var hints := main.get_node("UI/OnboardingHints") as OnboardingHints
-	assert_true(await _shows(e, hints, &"move"))
-	e.joy_button(JOY_BUTTON_LEFT_STICK, true)
-	await e.frames(1)
-	e.joy_button(JOY_BUTTON_LEFT_STICK, false)
-	await e.frames(1)
-	assert_eq(hints.device, InputRebind.PAD, "the last device is the pad")
-	assert_string_contains(hints.text(), tr("HINT_PAD_LEFT_STICK"), "the hint names its stick")
-	assert_string_contains(hints.text(), tr("HINT_PAD_RIGHT_STICK"))
+	assert_false((main.view.get_node("GroundControls") as GroundControls).visible)
+	assert_false(main.view.stage.floor_material.get_shader_parameter(&"carved"))
+	assert_false(main.hints.showing())
+	assert_eq(main.profile.section("hints")["seen"], [])

@@ -19,13 +19,13 @@ import numpy as np
 import sound_layers
 from form_sounds import ORB_REPEATS
 
-GENERATOR_VERSION = 6
+GENERATOR_VERSION = 9
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
 AMB_SECONDS = 10.0
 LICENCE = (
-    "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem and Assetsmith "
+    "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem, Assetsmith and the field recordists "
     "(scripts/audio/foley/README.md). Boss door opening and impact supplied by Rius. "
     "Music recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition."
 )
@@ -45,6 +45,16 @@ def rng_for(sound_id):
 
 def n_of(seconds):
     return int(round(seconds * RATE))
+
+
+def s_prism_ray(r):
+    """Two seconds, integral cycles throughout. The split harmonics turn against each other."""
+    n = n_of(2.)
+    t = 2*np.pi*np.arange(n)/n
+    phase = 382*t + 1.7*np.sin(6*t) + .36*np.sin(67*t)
+    glass = .23*np.sin(phase*4 + 8*t) + .17*np.sin(phase*5 - 8*t)
+    pulse = .48*np.sin(phase + .63*np.sin(phase*2)) + .29*np.sin(phase/2)
+    return (.8 + .2*np.cos(12*t)) * (glass + pulse + .46*loop_noise(r, n, 355, 2410, .6))
 
 
 def s_laser_loop(r):
@@ -237,6 +247,7 @@ def s_heat_hiss(r):
 # v0.9.0 LZ: seamless SFX loops (held sounds): normalised like the ambience (no fades, no filters: a loop has no
 # start or end to click), at the SFX peak, with the loop chunk.
 SFX_LOOPS = [
+    ("prism_ray", s_prism_ray),
     ("laser_loop", s_laser_loop),
     ("lance_draw", s_lance_draw),
     ("prox_item", s_prox_item),
@@ -246,12 +257,59 @@ SFX_LOOPS = [
     ("heat_hiss", s_heat_hiss),
 ]
 
+def a_wispwood(r):
+    """Air through leaves, soft creek and a distant paired bird call."""
+    n = n_of(AMB_SECONDS)
+    wind = loop_noise(r, n, 98, 620, .52) * (.66 + .21*loop_sine(n, 2) + .1*loop_sine(n, 5))
+    leaves = loop_noise(r, n, 930, 3900, .35) * (.17 + .09*loop_sine(n, 3, 1.8))
+    creek = loop_noise(r, n, 2500, 6200, .4) * .052
+    bird = np.zeros(n)
+    for at, f, shift, length in [(1.37, 1680, 410, .21), (1.66, 1910, -350, .32),
+                                  (7.2, 1300, 370, .26), (7.53, 1740, -215, .26)]:
+        t = np.arange(n_of(length)) / RATE
+        phase = 2*np.pi*(f*t + .5*shift*t*t/length) + .56*np.sin(87*t)
+        bird[n_of(at):n_of(at)+len(t)] += .041*np.sin(phase)*np.sin(np.pi*t/length)**2
+    return wind + leaves + creek + loop_echo(bird, .175, .38)
+
+
+def a_belfry(r):
+    """Air vibrating in the tower and an inharmonic bell tail across the seam."""
+    n = n_of(AMB_SECONDS)
+    air = loop_noise(r, n, 65, 430, .52) * (.68 + .19*loop_sine(n, 2))
+    high = loop_noise(r, n, 630, 1370, .7) * (.08 + .055*loop_sine(n, 3))
+    metal = np.zeros(n)
+    for k, (f, amp, decay) in enumerate([(82.4, .11, 3.2), (165.3, .082, 2.4),
+                                          (197.5, .04, 1.7), (331, .03, 1.2), (439.5, .018, 1.1)]):
+        t = np.arange(n) / RATE
+        env = (1-np.exp(-7*t))*np.exp(-t/decay)*np.minimum(1, (AMB_SECONDS-t)*2)
+        metal += np.roll(env*loop_sine(n, cyc(f), k*.3)*amp, n_of(6.6))
+    return air + high + loop_echo(metal, .285, .57)
+
+
+def a_hanging_market(r):
+    """High wind beneath a slack awning with pottery clinking in the distance."""
+    n = n_of(AMB_SECONDS)
+    gust = .53 + .24*loop_sine(n, 2, .5) + .13*loop_sine(n, 3)
+    air = loop_noise(r, n, 183, 1400, .5)*gust
+    flap = loop_noise(r, n, 80, 310, .4) * (.45+.16*loop_sine(n, 37)+.15*loop_sine(n, 63))
+    cloth = flap * np.maximum(.0, loop_sine(n, 3, .6))**5
+    pots = np.zeros(n)
+    for at, f in [(2.33, 583), (2.59, 722), (8.04, 479)]:
+        t = np.arange(n_of(.65))/RATE
+        env = (1-np.exp(-105*t))*np.exp(-13*t)
+        pots[n_of(at):n_of(at)+len(t)] += .056*env*(np.sin(2*np.pi*f*t) + .35*np.sin(2*np.pi*2.7*f*t))
+    return air + .54*cloth + loop_echo(pots, .125, .32) + .27*loop_noise(r, n, 66, 160)
+
+
 AMBIENCE = [
     ("ruins", a_ruins),
     ("night_rocks", a_night_rocks),
     ("red_canyon", a_red_canyon),
     ("frozen_shore", a_frozen_shore),
     ("starfall", a_starfall),
+    ("wispwood", a_wispwood),
+    ("belfry", a_belfry),
+    ("hanging_market", a_hanging_market),
 ]
 
 # --- output ------------------------------------------------------------------------------------------------------
@@ -311,6 +369,15 @@ def render_all():
                 raise ValueError(f"{key} must start and end at zero and contain sound")
             path = os.path.join(OUT_TAKES if i else OUT_SFX, key + ".wav")
             out.append(("take" if i else "sfx", key, path, pcm, wav_bytes(pcm)))
+    # Keep the original synthesized perfect-Vent recording independent of the new combo foley.
+    path = os.path.join(OUT_SFX, "dash_refund.wav")
+    with open(path, "rb") as f:
+        data = f.read()
+    if hashlib.sha256(data).hexdigest() != "1af2ab8e17cc5194a7ce42bb82e06d0330d017aaceca1b239ec37d873491a066":
+        raise ValueError("The original dash refund chime has changed")
+    with wave.open(path, "rb") as f:
+        pcm = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2")
+    out.append(("sfx", "dash_refund", path, pcm, data))
     for sid, fn in SFX_LOOPS:
         pcm = to_pcm16(normalise(fn(rng_for(sid)), SFX_PEAK))
         out.append(("sfx", sid, os.path.join(OUT_SFX, sid + ".wav"), pcm, wav_bytes(pcm, loop=True)))

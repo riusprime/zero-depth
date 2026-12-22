@@ -7,6 +7,7 @@ const END_PANEL_DELAY_TICKS := 45
 ## Run flow: the run's data; the fade-in when a floor starts is the loading cover's.
 const RUN_ID := RunSaver.RUN_ID  # Five floors
 const CharacterFlow := preload("character_trial/campaign.gd")
+const FloorAssembly := preload("floor_assembly.gd")
 const FADE_SECONDS := 0.45
 ## A portal's cover opens on the new floor over this long (CoverLoads).
 const PORTAL_UNVEIL_SECONDS := 0.55
@@ -42,6 +43,7 @@ var toast := AchievementToast.new()
 ## The first-run hints (seen ones in the profile's hints section), on the UI layer like the toast.
 var hint_store: HintStore
 var hints := OnboardingHints.new()
+var vent_lesson: VentLesson
 ## The wordless vent and dash cues of the floor playing (child of the HUD; null between floors).
 var teach: TeachCues
 ## Every floor load runs behind the loading cover (CoverLoads; it took over the fade-in).
@@ -87,6 +89,14 @@ var _pg_build := &"gun"  # The Playground weapon and biome (kept across Restart)
 var _pg_biome := &"ruins"
 
 
+## The splash holds these while _ready installs the theme and main menu.
+func _prepare_menu() -> Array:
+	MainMenu.TitleArt.prepare()
+	audio.prepare_streams()
+	PackFx.shared_def()
+	return [load(ThemePalette.UI_THEME), load(MainMenu.BACKDROP), load(MainMenu.LOGO)]
+
+
 func _ready() -> void:
 	UserDirMigration.run_for_user_dir()  # Carry the saves over from the pre-name folder
 	if not NativeCheck.passes(self):  # No native library: the one error, exit code 1 (native/README.md)
@@ -130,7 +140,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not loads.stopping:
+		await loads.stop(get_tree())
 		saves.close()  # The last room entry is on disk
 		profile.save_file()
 		get_tree().quit()
@@ -186,7 +197,7 @@ func is_playing() -> bool:
 func show_main_menu() -> void:
 	saves.close()  # Leaving a run (pause -> Main menu) keeps its last room entry
 	_end_stage()
-	_end_hub()
+	_end_hub(true)
 	loads.cover.unveil(FADE_SECONDS)  # A cover left up by a run that was left (none: nothing)
 	audio.set_ambience(&"")
 	audio.music.menu()
@@ -203,21 +214,27 @@ func show_main_menu() -> void:
 	_set_menu(m)
 
 
-## The hub, from Play, the end panel or the pause menu (HubFlow.open).
+## The hall always receives a covered, queued build on the player path.
 func _show_hub() -> void:
-	if ViewWarmup.common_done() or loads.busy():  # busy: a load runs it, after the same wait
-		HubFlow.open(self)
-	else:  # The hub reads the start's model caches: behind the cover until their job is done
-		loads.behind(get_tree(), ui, HubFlow.open.bind(self), FADE_SECONDS)
+	loads.behind(get_tree(), ui, HubFlow.open_async.bind(self), FADE_SECONDS, true)
+
+
+func _load_content() -> ContentRepository:
+	tuning.apply()
+	return await loads.read_content(get_tree())
 
 
 func _close_station() -> void:
+	if _menu is BuildPicker and hub != null:
+		hub.portal_actors.store(_menu)
 	_set_menu(null)
 
 
-func _end_hub() -> void:
+func _end_hub(keep_prepared := false) -> void:
+	if not keep_prepared:
+		loads.drop_hall(get_tree())
 	if hub != null:
-		_drop(hub)
+		loads.retire(get_tree(), hub)
 		hub = null
 
 
@@ -261,6 +278,9 @@ func close_pause_options() -> void:
 
 ## A setting changed in Options: what lives in the view follows at once (GameSettings already applied the engine's).
 func _on_setting_changed(_key: String) -> void:
+	hints.refresh_bindings()
+	if vent_lesson != null:
+		vent_lesson.refresh()
 	fps_counter.apply(profile)
 	ViewPrefs.apply_settings(profile)
 	if _hud != null:  # its parts redraw only on a change of what they show: a palette or a motion setting is one
@@ -368,14 +388,18 @@ func _start_floor(repo: ContentRepository = null, resume: Dictionary = {}) -> St
 ## The plan built on a worker, then the floor's nodes over frames; returns why a save didn't fit.
 func _load_plan(plan: FloorPlan) -> String:
 	tuning.apply()  # the dev panel's overrides written into the content here, on the main thread (_content)
-	await loads.on_worker(get_tree(), plan.build, "world")
+	await loads.build_plan(get_tree(), plan)
+	if loads.stopping:
+		return ""
 	if plan.mode != FloorPlan.Mode.FLOOR:
 		_adopt_run(plan)
 	if plan.err != "":
 		return plan.err
-	await loads.prebuild_view(get_tree())  # The view's parts a few a frame, so its frame holds none
-	var nodes := _floor_nodes(plan)
+	var nodes := _floor_nodes(plan, true)
 	await loads.build_view(get_tree(), nodes["queue"])
+	if loads.stopping:
+		(nodes["driver"] as SimDriver).free()  # Never reached the live tree.
+		return ""
 	# Submit the scene behind the iris one frame before HUD setup and input.
 	(nodes["view"] as WorldViewRoot).visible = true
 	await get_tree().process_frame
@@ -409,7 +433,7 @@ func _open_floor_now(plan: FloorPlan) -> void:
 
 ## The floor's first half on the main thread: the save's room entry, the Codex's visit, the driver (not stepping
 ## yet) and the view, added but not processing, its build queued (ViewBuildQueue).
-func _floor_nodes(plan: FloorPlan) -> Dictionary:
+func _floor_nodes(plan: FloorPlan, staged := false) -> Dictionary:
 	var repo := plan.repo
 	if codex_recorder == null:  # Built on the first floor, from the content already loaded
 		codex_recorder = CodexRecorder.new(codex, codex_catalog(repo))
@@ -432,27 +456,8 @@ func _floor_nodes(plan: FloorPlan) -> Dictionary:
 		d.debug.reseed_requested.connect(_reseed)
 	d.hold = loads.cover.showing  # The arrival starts once the loading cover opened
 	d.rush_arrival = quick_start and plan.mode == FloorPlan.Mode.NEW_RUN  # Tests only
-	var v := WorldViewRoot.new()
-	v.name = "WorldView"
-	v.stage.prop_style = biome.id
-	v.stage.mood = biome.mood  # The biome's lighting mood
-	v.stage.look = biome.look  # The biome's own dressing and edge (null: the hand-written look)
-	if biome.look != null:
-		v.actors.enemy_tint = biome.look.enemy_tint
-	v.actors.hero_look = Wardrobe.hero_look(repo, profile, run.affinity)  # Robe and locked rune
-	CharacterFlow.rig(v, run.build_id)
-	v.heart_lines = repo.get_def(&"runic_lines", &"main") as RunicLinesDefinition  # The heart room's runes
 	_biome_path = biome.resource_path
-	v.stage.lighting = GameSettings.get_value(profile, "lighting")
-	v.process_mode = Node.PROCESS_MODE_DISABLED  # Nothing in it runs until it is built (_floor_live),
-	v.visible = false  # and the renderer draws none of it under the closed cover
-	add_child(v)
-	# The boss room makes the floor's bounds lopsided; props scatter over a square centred on the origin.
-	var b := d.reader.floor_bounds()
-	var half := maxf(maxf(-b.position.x, b.end.x), maxf(-b.position.y, b.end.y))
-	var q := ViewBuildQueue.new()
-	v.queue_setup(q, d.reader, biome.palette, half + 4.0)
-	return {"plan": plan, "driver": d, "view": v, "queue": q, "biome": biome}
+	return FloorAssembly.new().schedule(self, plan, d, staged)
 
 
 ## The floor's second half, once its view is built: the driver steps, input, the HUD, the cover opens.
@@ -479,8 +484,8 @@ func _floor_live(nodes: Dictionary) -> void:
 	audio.attach(driver.reader, biome.id)
 	driver.ticked.connect(audio.sync.bind(driver.reader))
 	audio.paused_source = _sim_paused
-	_hud = FloorHud.build(self)
-	CharacterFlow.attach(self)
+	_hud = FloorHud.build(self, nodes.get("hud"))
+	CharacterFlow.attach(self, nodes.get("fixtures"))
 	_hud.show_floor(
 		run.floor_index,
 		String(biome.name_key),
@@ -520,6 +525,7 @@ func _on_tick(from: SimDriver) -> void:
 	codex_recorder.observe(driver.reader)  # v0.7.5 CX
 	MetaHooks.observe(self)  # The achievements; the collectibles taken, into the profile
 	hints.observe(driver.reader)  # v0.7.5 SM
+	vent_lesson.observe()
 	var outcome := driver.reader.outcome()
 	if _end == null:
 		loads.closing(driver.reader)  # The portal's iris closes as the hero goes in
@@ -829,6 +835,7 @@ func _sync_pause() -> void:
 	if driver != null:
 		driver.paused = (
 			_pause != null
+			or (vent_lesson != null and vent_lesson.waiting)
 			or _devm != null
 			or (playground != null and playground.is_panel_open())
 			or (training != null and training.is_panel_open())
@@ -958,15 +965,13 @@ func _end_floor() -> void:
 		achievements.dirty = not kept
 	for n in [_hud, _end, _dev, _devm, playground, training, driver, get_node_or_null("Gallery")]:
 		_drop(n)
-	if view != null and loads.busy():  # Behind the cover, the old view is freed over frames
-		view.get_parent().remove_child(view)
-		loads.free_slowly(get_tree(), view)
-	else:
-		_drop(view)
+	if view != null:
+		loads.retire(get_tree(), view)
 	playground = null
 	training = null
 	_hud = null
 	teach = null
+	vent_lesson = null
 	_end = null
 	_dev = null
 	_devm = null
