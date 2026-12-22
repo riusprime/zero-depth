@@ -239,6 +239,12 @@ void ZdWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("strike_out_i"), &ZdWorld::strike_out_i);
 	ClassDB::bind_method(D_METHOD("strike_out_f"), &ZdWorld::strike_out_f);
 	ClassDB::bind_method(D_METHOD("strike_layout"), &ZdWorld::strike_layout);
+	ClassDB::bind_method(D_METHOD("regional_choice", "rotation", "entry", "previous", "melee", "melee_range",
+			"distance"), &ZdWorld::regional_choice);
+	ClassDB::bind_method(D_METHOD("regional_step", "kind", "clock", "boss", "hero", "arena", "keep", "speed"),
+			&ZdWorld::regional_step);
+	ClassDB::bind_method(D_METHOD("regional_counter", "args", "boss", "hero", "arena", "reach", "prior"),
+			&ZdWorld::regional_counter);
 	// ---- end KERNEL BINDINGS ----
 }
 

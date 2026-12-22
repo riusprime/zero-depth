@@ -379,6 +379,8 @@ static func read(w: World) -> Dictionary:
 		"stall": s.stall,
 		"stall_total": s.stall_total,
 		"vent_ready": vent_ready(w),
+		"perfect_from": s.table.perfect_vent_milli / float(HeatTable.MILLI),
+		"can_stall": w.item_mods.meltdown_damage_permille == 0,
 		"vent_min": s.table.vent_min_milli / float(HeatTable.MILLI),
 		"vent_cd": w.kit.vent_cd,
 		"vent_cd_total": s.table.vent_cooldown_ticks,

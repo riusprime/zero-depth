@@ -24,6 +24,9 @@ extends RefCounted
 
 ## The kinds on a model and their model ids (the flyers' posed by FlyerModel).
 const KINDS := {
+	WorldReader.KIND_ACORN_BEETLE: &"acorn_beetle",
+	WorldReader.KIND_BRASS_TICK: &"brass_tick",
+	WorldReader.KIND_CLAY_SCARAB: &"clay_scarab",
 	WorldReader.KIND_DUST_MITE: &"dust_mite",
 	WorldReader.KIND_EMBER_FLEA: &"ember_flea",
 	WorldReader.KIND_ICE_CRAB: &"ice_crab",
@@ -39,6 +42,9 @@ const EMBER := Color("#FF7A2A")
 const GRIDS := [[[0, 9, false], [1, 9, false]], [[3, 96, true], [2, 17, false]]]
 ## The gait's cadence (Hz) at a full walk and idle (the feet shuffling); the flea's is its hop.
 const STEP_HZ := {
+	WorldReader.KIND_ACORN_BEETLE: 8.2,
+	WorldReader.KIND_BRASS_TICK: 10.3,
+	WorldReader.KIND_CLAY_SCARAB: 8.9,
 	WorldReader.KIND_DUST_MITE: 12.0,
 	WorldReader.KIND_EMBER_FLEA: CritterBodies.HOP_HZ,
 	WorldReader.KIND_ICE_CRAB: 9.0,
@@ -46,8 +52,20 @@ const STEP_HZ := {
 const IDLE_HZ := 1.2
 ## The legs' swing (rad either side) and lift (rad) at a full stride; the idle shuffle; the death's curl (rad); the
 ## hit's fling (rad).
-const SWING := {WorldReader.KIND_DUST_MITE: 0.5, WorldReader.KIND_ICE_CRAB: 0.35}
-const LIFT := {WorldReader.KIND_DUST_MITE: 0.55, WorldReader.KIND_ICE_CRAB: 0.45}
+const SWING := {
+	WorldReader.KIND_ACORN_BEETLE: 0.45,
+	WorldReader.KIND_BRASS_TICK: 0.41,
+	WorldReader.KIND_CLAY_SCARAB: 0.42,
+	WorldReader.KIND_DUST_MITE: 0.5,
+	WorldReader.KIND_ICE_CRAB: 0.35,
+}
+const LIFT := {
+	WorldReader.KIND_ACORN_BEETLE: 0.46,
+	WorldReader.KIND_BRASS_TICK: 0.48,
+	WorldReader.KIND_CLAY_SCARAB: 0.37,
+	WorldReader.KIND_DUST_MITE: 0.55,
+	WorldReader.KIND_ICE_CRAB: 0.45,
+}
 const SHUFFLE := 0.08
 const CURL := 1.2
 const FLING := 0.5
@@ -79,16 +97,25 @@ const FLINCH_LEAN := 0.3
 const FLINCH_SQUASH := 0.16
 ## The death: the roll onto its back (rad) about BODY_Y (m), its hop (m).
 const DEATH_ROLL := {
+	WorldReader.KIND_ACORN_BEETLE: 2.65,
+	WorldReader.KIND_BRASS_TICK: 2.89,
+	WorldReader.KIND_CLAY_SCARAB: 2.53,
 	WorldReader.KIND_DUST_MITE: 2.8,
 	WorldReader.KIND_EMBER_FLEA: 1.7,
 	WorldReader.KIND_ICE_CRAB: 2.9,
 }
 const BODY_Y := {
+	WorldReader.KIND_ACORN_BEETLE: 0.128,
+	WorldReader.KIND_BRASS_TICK: 0.139,
+	WorldReader.KIND_CLAY_SCARAB: 0.106,
 	WorldReader.KIND_DUST_MITE: 0.1,
 	WorldReader.KIND_EMBER_FLEA: 0.12,
 	WorldReader.KIND_ICE_CRAB: 0.09,
 }
 const DEATH_HOP := {
+	WorldReader.KIND_ACORN_BEETLE: 0.113,
+	WorldReader.KIND_BRASS_TICK: 0.087,
+	WorldReader.KIND_CLAY_SCARAB: 0.133,
 	WorldReader.KIND_DUST_MITE: 0.1,
 	WorldReader.KIND_EMBER_FLEA: 0.1,
 	WorldReader.KIND_ICE_CRAB: 0.17,
@@ -346,6 +373,24 @@ static func pose_parts(a: HordeAvatar, d: Vector4) -> void:
 		var side: float = limb[3]
 		var g := p[pname + "_g"] as Node3D
 		var n := p[pname] as Node3D
+		if pname == "leaf" or pname.begins_with("key_") or pname.begins_with("wing_"):
+			var hinge := Vector3.RIGHT
+			# The scarab opens its elytra on the push and folds them on
+			# contact. Keep each wing on its own side of the shell.
+			var beat := 0.5 + 0.5 * sin(w * TAU - 0.66)
+			var turn := -signf(side) * (0.037 + beat * (0.07 + 0.32 * walk)) * live
+			if pname == "leaf":
+				# The leaf lags behind the acorn's quick footfall.
+				hinge = Vector3.BACK
+				turn = (sin(w * TAU - 0.91) * (0.115 + 0.136 * walk) - 0.071 * walk) * live
+			elif pname.begins_with("key_"):
+				# A short dwell at each end of the clockwork escapement.
+				hinge = Vector3.UP
+				var crank := sin(w * TAU)
+				turn = side * (1.42 - 0.42 * crank * crank) * crank * (0.22 + 0.19 * walk) * live
+			g.transform = Transform3D(Basis(hinge, turn), limb[1])
+			n.transform = Transform3D(Basis(hinge, 0.296 * d.x), Vector3.ZERO)
+			continue
 		if pname.begins_with("thigh"):
 			var th := (KICK.x * push + TUCK.x * tuck + REACH.x * reach) * walk - CURL * 0.5 * dead
 			var sh := (KICK.y * push + TUCK.y * tuck + REACH.y * reach) * walk + CURL * dead

@@ -162,6 +162,14 @@ const VERSIONS := {
 	WorldReader.KIND_RUBBLE_WARDEN: ["#6E8AA4", "#B4521E", "#3E4A56", "#FFB040"],
 }
 
+## Only the neutral armour changes on these variants. Their eyes and role plates
+## stay on the base kind's palette, including when a player changes palettes.
+const ARMOUR_CAST := {
+	WorldReader.KIND_BRIAR_CHARGER: Color("#799856", 0.63),
+	WorldReader.KIND_ECHO_WARDEN: Color("#c08a54", 0.69),
+	WorldReader.KIND_SLING_NEEDLE: Color("#c77a59", 0.62),
+}
+
 ## The owner's G2 pick (2026-10-14: "Color palette A"). `current` (the pre-v0.8.0 red and grey) stays in the table.
 const SHIPPED := &"a"
 ## The palette the avatars build with: the owner's pick; the G2 shot script sets it to render each candidate.
@@ -174,6 +182,8 @@ static var active := SHIPPED
 static func color(kind: int, slot: StringName, palette: StringName = &"") -> Color:
 	if VERSIONS.has(kind) and SLOTS.has(slot):
 		return Color(String(VERSIONS[kind][SLOTS.find(slot)]))
+	if ARMOUR_CAST.has(kind):
+		kind = WorldReader.body_kind(kind)
 	return color_of(KIND_IDS.get(kind, &""), slot, palette)
 
 

@@ -1,10 +1,5 @@
 extends GutTest
-## v0.7.5 SM (owner N8): the first-run hints' view. Every hint has its line in English and Spanish and fits its slab
-## in two lines; the keys it names are the live bindings (a remap shows) of the device used last; a hint about a
-## moment (v0.8.0 N18: the heat's vent hint; the pick, shop, portal and trigger hints are gone, owner O76) comes
-## before a waiting first-run step, which shows again after it; the Codex hint waits for
-## the second floor; Options carries "Interface size", "Show hints" and "Reset hints"; the interface size scales the
-## window's content.
+## Bindings, menu hints, floor markings, the Vent exchange and accessibility options.
 
 var _locale := ""
 
@@ -38,7 +33,7 @@ func test_every_hint_has_its_line_in_both_languages_and_fits() -> void:
 				assert_false(t.contains("%"), "%s %s: every key filled (%s)" % [lang, id, t])
 				var font := h.line.get_theme_font("font")
 				var size := h.line.get_theme_font_size("font_size")
-				var width := OnboardingHints.W - OnboardingHints.PAD.x * 2.0
+				var width := OnboardingHints.W
 				var lines := ceili(
 					TextFit.text_height(font, t, width, size) / font.get_height(size) - 0.01
 				)
@@ -51,7 +46,7 @@ func test_over_a_centre_panel_the_slab_sits_low() -> void:
 	var h := OnboardingHints.new()
 	add_child_autofree(h)
 	h.setup(HintStore.new(ProfileStore.new("")))
-	h.begin_floor(1, _reader())
+	h.begin_floor(2, _reader())
 	await wait_physics_frames(2)
 	h._place()
 	assert_eq(h.offset_top, OnboardingHints.TOP, "top centre in play")
@@ -67,32 +62,43 @@ func test_the_keys_named_are_the_live_bindings_of_the_last_device() -> void:
 	add_child_autofree(h)
 	h.setup(HintStore.new(ProfileStore.new("")))
 	TranslationServer.set_locale("en")
-	assert_eq(h.hint_text(&"dash"), tr("HINT_DASH") % "[Space]")
+	h.begin_floor(1, _reader())
+	var marks := GroundControls.new(_reader(), h)
+	add_child_autofree(marks)
+	assert_eq(marks.keys[-2], "Space")
 	var p := ProfileStore.new("")
 	InputRebind.rebind(p, &"dash", [&"key", KEY_J])
-	assert_eq(h.hint_text(&"dash"), tr("HINT_DASH") % "[J]", "a remap shows at once")
+	InputRebind.rebind(p, &"vent", [&"key", KEY_G])
+	h.refresh_bindings()
+	assert_eq(marks.keys[-2], "J")
+	assert_eq(h.hint_text(&"dash"), tr("VENT_DASH_READY") % "[J]")
+	assert_eq(h.hint_text(&"vent"), tr("VENT_LESSON") % "[G]")
 	h.device = InputRebind.PAD
-	assert_eq(h.hint_text(&"dash"), tr("HINT_DASH") % "[RB]", "the pad's button once a pad is used")
-	assert_string_contains(h.hint_text(&"move"), tr("HINT_PAD_LEFT_STICK"))
+	h.refresh_bindings()
+	assert_eq(marks.keys[0], tr("HINT_PAD_LEFT_STICK"))
+	assert_eq(marks.keys[-2], AbilitySquares.glyph_text(&"dash", true))
+	assert_eq(marks.keys[-1], AbilitySquares.glyph_text(&"primary", true))
 	InputDefaults.apply()
 
 
-func test_a_moment_comes_first_and_the_waiting_step_shows_after() -> void:
+func test_a_vent_waits_under_pause_without_marking_the_lesson_complete() -> void:
 	var store := HintStore.new(ProfileStore.new(""))
 	var h := OnboardingHints.new()
 	add_child_autofree(h)
 	h.setup(store)
 	h.begin_floor(1, _reader())
-	assert_eq(h.current_id(), &"move", "a first run opens with move")
-	assert_eq(h.queued_ids(), [&"attack", &"dash"] as Array[StringName])
-	h._moment = {&"vent": true}
-	h._enqueue(&"vent")
-	assert_eq(h.current_id(), &"vent", "the heat comes first")
-	assert_eq(h.queued_ids()[0], &"move", "move waits its turn again")
-	assert_true(store.seen(&"vent") and store.seen(&"move"))
+	assert_eq(h.current_id(), &"", "no text over the ground markings")
+	h.prompt_vent(true)
+	h._process(20)
+	assert_eq(h.current_id(), &"vent")
+	h.set_covered(true)
+	assert_false(h.visible)
+	h.set_covered(false)
+	assert_true(h.visible)
+	assert_false(store.seen(VentLesson.ID))
 	h.end_floor()
 	assert_false(h.visible, "no floor, no hint")
-	assert_false(&"vent" in h.queued_ids())
+	assert_eq(h.current_id(), &"")
 
 
 func test_the_codex_hint_waits_for_the_second_floor() -> void:

@@ -51,6 +51,10 @@ static func _base_mult(w: World, i: int) -> Array[int]:
 		return [1000, 0]
 	var t: BossTable = w.boss_tables[w.bosses.table[b]]
 	var d := edge_distance(w, i)
+	if RegionalBoss.stunned(w, i):
+		# A successful counter breaks the ranged armour, even from the far mooring.
+		var bonus := t.weak_mult_permille if d <= t.weak_range_m else RegionalBoss.STUN_MULT
+		return [bonus, SimEvent.TAG_EXPOSED]
 	if BossPrismLast.kneeling(w, i) and d <= t.weak_range_m:
 		return [BossPrismLast.core_mult(w, i), SimEvent.TAG_EXPOSED]
 	if w.bosses.exposed_t[b] > 0 and d <= t.weak_range_m:

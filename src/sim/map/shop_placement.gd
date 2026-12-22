@@ -53,6 +53,7 @@ static func pick(f: FloorLayout, params: FloorParams = null) -> int:
 static func allowed(f: FloorLayout, room: int) -> bool:
 	return (
 		room != f.start_room
+		and room != f.landmark_room
 		and room != f.boss_room
 		and room != f.boss_host_room
 		and room != f.overrun_room  # Never the Overrun side room

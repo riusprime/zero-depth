@@ -41,6 +41,8 @@ var phase := 0
 var body_id := -1
 var shatter_t := 0
 var phase_tick := 0
+var shadow_next := 0
+var shadow_casts := 0
 var won := false
 var won_tick := -1
 ## The fight's name (RunTable.final_name_key; setup, not hashed: the boss bar's title).
@@ -152,6 +154,9 @@ func hash_into(h: StateHasher) -> void:
 		h.add_int(v)
 	for v in [1 if paced else 0, pace_dps, pace_budget, 1 if copying else 0]:  # v0.8.0 N2
 		h.add_int(v)
+	if shadow_casts > 0:
+		h.add_int(shadow_next)
+		h.add_int(shadow_casts)
 	if rd_pending != 0 or rd_t != 0:
 		_hash_dash(h)  # Only while a dash between moves is due or shown
 	if not ready and echo_n == 0:

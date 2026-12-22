@@ -16,6 +16,9 @@
 .PARAMETER ArchiveName
     Name of the output zip archive. Default: "game_windows_x86_64.zip".
 
+.PARAMETER RecordShaders
+    Run the GPU recording pass before exporting locally. Headless CI can reuse an existing build cache.
+
 .PARAMETER Debug
     Export in debug mode instead of release mode.
 #>
@@ -23,6 +26,7 @@ param(
     [string]$OutputDir = "build/windows",
     [string]$PresetName = "Windows Desktop",
     [string]$ArchiveName = "game_windows_x86_64.zip",
+    [switch]$RecordShaders,
     [switch]$Debug
 )
 
@@ -106,6 +110,15 @@ if (-not $GodotBin) {
 
 Write-Host "Using Godot binary: $GodotBin"
 
+if ($RecordShaders) {
+    & (Join-Path $ScriptDir 'prepare_windows_shaders.ps1') -GodotBin $GodotBin -PresetName $PresetName
+}
+
+# These rows are cheap to regenerate and must always match the current animation code.
+$BakeArgs = "--headless --path `"$RepoRoot`" -s scripts/assets/bake_pose_tables.gd"
+$Bake = Start-Process -FilePath $GodotBin -ArgumentList $BakeArgs -WindowStyle Hidden -Wait -PassThru
+if ($Bake.ExitCode -ne 0) { throw "Enemy pose bake failed (code $($Bake.ExitCode))" }
+
 # 5. Run Godot export
 $ExportMode = if ($Debug) { "--export-debug" } else { "--export-release" }
 Write-Host "Executing: $GodotBin --headless --path `"$RepoRoot`" $ExportMode `"$PresetName`" `"$ExePath`""
@@ -114,8 +127,14 @@ $StdOutLog = Join-Path $ResolvedOutputDir "godot_export_stdout.log"
 $StdErrLog = Join-Path $ResolvedOutputDir "godot_export_stderr.log"
 
 $ArgString = "--headless --path `"$RepoRoot`" $ExportMode `"$PresetName`" `"$ExePath`""
-$p = Start-Process -FilePath $GodotBin -ArgumentList $ArgString -NoNewWindow -Wait -PassThru -RedirectStandardOutput $StdOutLog -RedirectStandardError $StdErrLog
-$GodotExit = $p.ExitCode
+$PreviousPoseFlag = $env:ZERO_DEPTH_BAKED_POSES
+try {
+    $env:ZERO_DEPTH_BAKED_POSES = '1'
+    $p = Start-Process -FilePath $GodotBin -ArgumentList $ArgString -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $StdOutLog -RedirectStandardError $StdErrLog
+    $GodotExit = $p.ExitCode
+} finally {
+    $env:ZERO_DEPTH_BAKED_POSES = $PreviousPoseFlag
+}
 
 Write-Host "Godot export exited with code: $GodotExit"
 

@@ -15,6 +15,88 @@ func test_it_is_not_wanted_without_a_renderer() -> void:
 	assert_eq(PackFxSessionWarm.wanted(), DisplayServer.get_name() != "headless")
 
 
+func test_only_a_later_launch_excludes_file_readers_from_the_graphics_check() -> void:
+	var queued := PackFx._queued
+	var mode := PackFx._background_reads
+	PackFx._queued = {"busy": true}
+	PackFx._background_reads = false
+	assert_eq(PackFx.background_workers(), 0)
+	PackFx._background_reads = true
+	assert_eq(PackFx.background_workers(), PackFx.IN_FLIGHT)
+	PackFx._queued.clear()
+	assert_eq(PackFx.background_workers(), 0)
+	PackFx._queued = queued
+	PackFx._background_reads = mode
+
+
+func test_exit_collects_only_the_reads_already_started() -> void:
+	var scenes := PackFx._scenes
+	var requested := PackFx._requested
+	var queued := PackFx._queued
+	var mode := PackFx._background_reads
+	PackFx._scenes = {}
+	PackFx._requested = {}
+	PackFx._queued = {}
+	PackFx.request_scenes(true)
+	PackFx.pump_requests()
+	# The dummy renderer reads synchronously. A real viewport leaves the same
+	# first batch in flight until the shutdown path gathers those requests.
+	var started := PackFx._scenes.keys() + PackFx._requested.keys()
+	var waiting := PackFx._queued.keys()
+	PackFx.finish_reads()
+	PackFx.finish_reads()
+	assert_eq(started.size(), PackFx.IN_FLIGHT)
+	assert_gt(waiting.size(), 0)
+	assert_false(PackFx.requests_queued())
+	assert_false(PackFx._background_reads)
+	assert_eq(PackFx._scenes.size(), started.size())
+	for path in started:
+		assert_not_null(PackFx._scenes.get(path))
+	for path in waiting:
+		assert_false(PackFx._scenes.has(path))
+	PackFx._scenes = scenes
+	PackFx._requested = requested
+	PackFx._queued = queued
+	PackFx._background_reads = mode
+
+
+func test_detached_first_instance_joins_the_normal_pool_and_unused_ones_are_released() -> void:
+	var fx := PackFx.new()
+	add_child(fx)
+	var used := PackFx.scene_path_of(&"explosion_fire_a")
+	var spare := PackFx.scene_path_of(&"fumes_cloud")
+	var scenes := {used: PackFx.scene_at(used), spare: PackFx.scene_at(spare)}
+	PackPrefill._instantiate(scenes, fx._first_instances)
+	var first: Node3D = fx._first_instances[used]
+	var leftover: Node3D = fx._first_instances[spare]
+	assert_false(first.is_inside_tree())
+	var made := fx.prefill(&"explosion_fire_a", 2)
+	assert_same(first, made.front())
+	assert_ne(first, made.back())
+	assert_false(fx._first_instances.has(used))
+	assert_eq(fx._first_instances.size(), 1)
+	assert_eq(fx.idle_outside(), 2)
+	var effect := fx.spawn(&"explosion_fire_a", Vector3.ZERO)
+	assert_true(effect.is_inside_tree())
+	assert_true(effect.visible)
+	fx.free()
+	assert_false(is_instance_valid(effect))
+	assert_false(is_instance_valid(first))
+	assert_false(is_instance_valid(leftover))
+
+
+func test_title_timeout_leaves_undrawn_ids_for_the_floor() -> void:
+	var w := PackFxSessionWarm.new()
+	add_child_autofree(w)
+	var ids := w.fx.pending_warm_ids()
+	assert_false(ids.is_empty())
+	assert_true(w.boot_warm_finish())
+	assert_true(w.done())
+	await wait_process_frames(PackFxSessionWarm.STEP_FRAMES + 2)
+	assert_eq(w._viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED)
+	assert_eq(w.fx.pending_warm_ids(), ids)
+
+
 func test_it_warms_the_table_one_id_at_a_time() -> void:
 	var w := PackFxSessionWarm.new()
 	add_child_autofree(w)
@@ -23,7 +105,7 @@ func test_it_warms_the_table_one_id_at_a_time() -> void:
 	assert_false(PackFx.is_warmed(w.fx.warm_ids()[0]))
 	var n := 0
 	for k in 600:  # the scenes load on a thread first; a busy machine takes longer
-		await wait_frames(1)
+		await wait_process_frames(1)
 		n = 0
 		for id in w.fx.warm_ids():
 			n += 1 if PackFx.is_warmed(id) else 0
@@ -44,12 +126,15 @@ func test_reading_only_draws_nothing() -> void:
 	for k in 6000:  # a busy machine reads slowly
 		if not PackFx.requests_queued():
 			break
-		await wait_frames(1)
-	assert_false(PackFx.requests_queued(), "every scene asked of the loader threads")
+		await wait_process_frames(1)
+	assert_false(PackFx.requests_queued(), "all files have been collected")
+	assert_true(PackFx._requested.is_empty(), "no requests held until the first floor")
+	for path in PackFx.shared_def().scenes:
+		assert_not_null(PackFx._scenes.get(path), "ready for reuse on the floor")
 	assert_eq(w.boot_warm_progress(), 1.0)
 	for id in PackFx.shared_def().ids:
 		assert_false(PackFx.is_warmed(id), "%s not drawn" % id)
-	await wait_frames(PackFxSessionWarm.STEP_FRAMES + 2)
+	await wait_process_frames(PackFxSessionWarm.STEP_FRAMES + 2)
 	assert_false(w.is_processing(), "then it stops")
 
 
@@ -59,7 +144,7 @@ func test_the_viewport_stops_once_everything_is_warmed() -> void:
 	add_child_autofree(w)
 	assert_eq(w._viewport.render_target_update_mode, SubViewport.UPDATE_ALWAYS)
 	w._todo.clear()
-	await wait_frames(PackFxSessionWarm.STEP_FRAMES + 2)
+	await wait_process_frames(PackFxSessionWarm.STEP_FRAMES + 2)
 	assert_true(w.done())
 	assert_eq(w._viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED)
 	assert_eq(
@@ -76,7 +161,7 @@ func test_a_scene_kept_for_the_session_is_the_same_resource() -> void:
 		if PackFx.scenes_ready(id):
 			break
 		PackFx.pump_requests()
-		await wait_frames(1)
+		await wait_process_frames(1)
 	assert_true(PackFx.scenes_ready(id))
 	assert_not_null(fx.spawn(id, Vector3.ZERO))
 	var def := PackFx.shared_def()
@@ -101,6 +186,41 @@ func test_a_slow_frame_holds_the_next_batch() -> void:
 	w._process(0.0)
 	assert_eq(w._held, 0)
 	assert_eq(w._batch, PackFxSessionWarm.BATCH_MAX, "a quick frame doubles it")
+
+
+func test_hidden_preparation_counts_as_warm_only_after_the_real_draw() -> void:
+	var w := PackFxSessionWarm.new()
+	add_child_autofree(w)
+	w.set_process(false)
+	var id := w.fx.warm_ids()[0]
+	for k in 1000:
+		if PackFx.scenes_ready(id):
+			break
+		PackFx.pump_requests()
+		await wait_process_frames(1)
+	assert_true(PackFx.scenes_ready(id))
+	w.fx.hide()
+	w.fx.warm(id, false)
+	assert_false(PackFx.is_warmed(id))
+	assert_has(w.fx.pending_warm_ids(), id)
+	await wait_process_frames(PackFx.WARM_FRAMES + 1)
+	w.fx.show()
+	w.fx.warm(id)
+	assert_true(PackFx.is_warmed(id))
+	assert_does_not_have(w.fx.pending_warm_ids(), id)
+
+
+func test_a_30_fps_cap_does_not_hold_every_title_batch() -> void:
+	var previous := Engine.max_fps
+	Engine.max_fps = 30
+	var w := PackFxSessionWarm.new()
+	add_child_autofree(w)
+	w.set_process(false)
+	w._last_us = Time.get_ticks_usec() - 33333
+	w._process(0.0)
+	Engine.max_fps = previous
+	assert_eq(w._held, 0)
+	assert_eq(w._batch, 2)
 
 
 ## BootSplash reads boot_warm_progress(): under 1 while ids or scene reads are left, 1 when nothing is.

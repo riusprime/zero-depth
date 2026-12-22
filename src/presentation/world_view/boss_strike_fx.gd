@@ -68,7 +68,7 @@ static func draw(layer: VfxCore, strikes: Array[Dictionary], now: float) -> void
 					)
 			&"light_burst", &"light_ring":
 				var c := SimPlane.to_3d(s["discs"][0][0] if s.has("discs") else s["ring"][0])
-				if hold != null:  # A pillar of light for the burst, a pulse for the ring
+				if hold != null and s.get("look", &"") != &"nm_return":
 					var reach := float(s["discs"][0][1]) if s.has("discs") else float(s["ring"][2])
 					var burst: bool = s["kind"] == &"light_burst"
 					hold.once(
@@ -154,6 +154,9 @@ static func draw(layer: VfxCore, strikes: Array[Dictionary], now: float) -> void
 						SimPlane.to_3d(o.center, 0.8), glow, 2.5 * (1.0 - age / 10.0), 7.0, 3.0
 					)
 			&"beam", &"rail":
+				if s.get("look", &"") == &"nm_cross":
+					_sparks(layer, SimPlane.to_3d(s["lanes"][0].center), age, sd, 8, glow)
+					continue
 				if s.get("look", &"") == &"cj_verdict":
 					continue  # The pendulum's drop is a stone slam with a gold flash (BossStrikeImpacts)
 				if BossStrikeShapes.NO_BEAM.has(s.get("look", &"")):

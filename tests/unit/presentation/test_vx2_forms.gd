@@ -226,8 +226,9 @@ func test_void_shots_draw_no_pack_effect() -> void:
 	assert_eq(_fx.spawned, 0, "no body, no collapse flash")
 
 
-func test_the_rune_explosion_has_a_pack_dome() -> void:
+func test_the_original_rune_explosion_has_a_pack_dome() -> void:
 	var view: RuneExplosionView = add_child_autofree(RuneExplosionView.new())
+	view.look = RuneExplosionView.Look.ORIGINAL
 	view.pack_fx = _fx
 	var w := W.world(&"gun", [&"gun_rune_explosion"])
 	w.add_dummy(Vector2(2.0, 0.0), 0.35, 1000000)

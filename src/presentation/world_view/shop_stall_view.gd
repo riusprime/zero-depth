@@ -28,6 +28,9 @@ const AWNING_BACK := 2.3
 const WALL_H := 0.95
 ## The canvas, its stripe, its patches and the wood, per biome (the tent is re-dressed per biome, ART_LIST §1).
 const LOOKS := {
+	&"wispwood": ["#71864C", "#DBAD53", "#8FA85C", "#653F2A"],
+	&"belfry": ["#493A4A", "#C88D4A", "#74483C", "#593639"],
+	&"hanging_market": ["#288C85", "#FFDF95", "#B6523B", "#784139"],
 	&"ruins": ["#A08F6A", "#6E7B5C", "#7A5C44", "#6B4A30"],
 	&"night_rocks": ["#6F7A6E", "#3F4A44", "#8A8F7A", "#4F3D2C"],
 	&"red_canyon": ["#C8643A", "#E8C27A", "#8E3E24", "#7A5232"],
@@ -47,6 +50,7 @@ var heal_glow := ShopHealGlow.new()
 var biome := &"ruins"
 ## True when the owner's tent model is drawn (ShopModels).
 var tent_from_model := false
+var _canopy: ShaderMaterial
 var _lantern: OmniLight3D
 var _lantern_mat := StandardMaterial3D.new()
 var _post_lights: Array[OmniLight3D] = []
@@ -99,6 +103,10 @@ func setup(reader: WorldReader, p_biome: StringName) -> void:
 		mi.mesh = model["mesh"]
 		if model["material"] != null:
 			mi.material_override = model["material"]
+		if biome in InteractionLooks.REGIONS:
+			const Stall := preload("res://src/presentation/world_view/regional_stall.gd")
+			Stall.dress(mi, biome, _lantern_mat)
+			_canopy = mi.material_override as ShaderMaterial
 		root.add_child(mi)
 	_add_lantern_light(Vector3(counter_x - 0.1, 1.75, 0.0))
 	vendor = ShopVendor.new()
@@ -126,6 +134,8 @@ func sync(reader: WorldReader) -> void:
 	if root == null:
 		return
 	heal_glow.sync(reader)
+	if _canopy != null:
+		_canopy.set_shader_parameter("hero", SimPlane.to_3d(reader.player_pos(), 0.76))
 	_hot = reader.shop_in_reach() or reader.shop_open()
 	var s := reader.shop()
 	var t: int = s["last_tick"]

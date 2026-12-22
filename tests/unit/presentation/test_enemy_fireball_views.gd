@@ -86,6 +86,58 @@ func test_the_bomb_drones_fireball_is_drawn_in_the_air_while_it_flies() -> void:
 
 
 ## v0.8.0 TG (owner O4, Q3): the Needle's lines are gone from the ground too; it still telegraphs (its body tells it).
+func test_blue_needle_keeps_the_arc_caster_bolt_for_the_whole_flight() -> void:
+	var s := _world(K.NEEDLE, Vector2(8, 0))
+	var w: World = s[0]
+	var v := _views()
+	var fb: FireballViews = v[0]
+	var actors: ActorViews = v[1]
+	actors.shots.fireballs = fb
+	var reader := WorldReader.new(w)
+	for i in 300:
+		w.step(InputFrame.new())
+		if reader.projectile_count() > 0:
+			break
+	assert_gt(reader.projectile_count(), 0)
+	if reader.projectile_count() == 0:
+		return
+	var id := reader.projectile_id(0)
+	var original := w.state_hash()
+	actors.sync(reader)
+	fb.sync(reader)
+	assert_eq(original, w.state_hash())
+	assert_eq(reader.projectile_look(0), "", "serialised round stays unchanged")
+	assert_eq(fb.ball_count(&"arc_plasma"), reader.projectile_count())
+	assert_null(actors.projectile_node(id), "no yellow box under the white bolt")
+	assert_eq(fb.core_count(&"arc_plasma"), reader.projectile_count(), "fallback core")
+	var pack := PackFx.new()
+	add_child_autofree(pack)
+	fb.pack_fx = pack
+	fb.sync(reader)
+	assert_eq(pack.live_count(&"enemy_shot"), reader.projectile_count())
+	assert_gt(pack.pooled(&"shot_arc_plasma"), 0)
+	assert_eq(fb.core_count(&"arc_plasma"), fb.edge_count(&"arc_plasma"), "no dark hole at speed")
+	# The original shooter leaves the actor store before its shot expires.
+	w.actors.remove_sorted(PackedInt32Array([w.actors.index_of(s[1])]))
+	w.queue_projectile(-1, ActorStore.TEAM_ENEMY, Vector2(0, 4), Vector2(0.1, 0), 0, 0.1, 3, 0)
+	w.step(InputFrame.new())
+	actors.sync(reader)
+	fb.sync(reader)
+	assert_true(fb.needle_ids.has(id))
+	assert_null(actors.projectile_node(id), "stays white when the Needle disappears")
+	assert_eq(fb.ball_count(&"arc_plasma"), reader.projectile_count() - 1)
+	assert_not_null(actors.projectile_node(reader.projectile_id(reader.projectile_count() - 1)))
+	for i in 360:
+		w.step(InputFrame.new())
+		if reader.projectile_count() == 0:
+			break
+	actors.sync(reader)
+	fb.sync(reader)
+	assert_true(fb.needle_ids.is_empty())
+	assert_eq(fb.ball_count(&"arc_plasma"), 0)
+	assert_eq(pack.live_count(&"enemy_shot"), 0)
+
+
 func test_the_needle_draws_no_lines_on_the_ground() -> void:
 	var s := _world(K.NEEDLE, Vector2(8, 0))
 	var w: World = s[0]

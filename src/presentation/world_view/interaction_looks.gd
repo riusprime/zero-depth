@@ -20,10 +20,66 @@ extends RefCounted
 ## An unknown biome ("": a test's bare stage) draws Ruins' colours with no accent: the look before BV.
 
 const BIOMES: Array[StringName] = [
-	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall"
+	&"ruins",
+	&"night_rocks",
+	&"red_canyon",
+	&"frozen_shore",
+	&"starfall",
+	&"wispwood",
+	&"belfry",
+	&"hanging_market"
 ]
+const REGIONS := [&"wispwood", &"belfry", &"hanging_market"]
 const FALLBACK := &"ruins"
 const LOOKS := {
+	&"wispwood":
+	{
+		"rune": Color("#C4FF6D"),
+		"glyph": Color("#FFF5C9"),
+		"room": Color("#F6E6AB"),
+		"tint": Color("#C6EAB1"),
+		"metal": Color("#5B5833"),
+		"wood": Color("#805035"),
+		"clay": Color("#A57637"),
+		"keg": Color("#C84221"),
+		"keg_band": Color("#F9D877"),
+		"water": Color("#9BE976"),
+		"marking": Color("#F1FFBC"),
+		"warn_rim": Color("#141F19"),
+		"accent": Color("#82AD48"),
+	},
+	&"belfry":
+	{
+		"rune": Color("#FFCE60"),
+		"glyph": Color("#B3F3EB"),
+		"room": Color("#FFCC88"),
+		"tint": Color("#E6C5AA"),
+		"metal": Color("#925A37"),
+		"wood": Color("#593738"),
+		"clay": Color("#865941"),
+		"keg": Color("#D93918"),
+		"keg_band": Color("#FFBB56"),
+		"water": Color("#88CECD"),
+		"marking": Color("#FFE0AE"),
+		"warn_rim": Color("#211918"),
+		"accent": Color("#CA8F43"),
+	},
+	&"hanging_market":
+	{
+		"rune": Color("#57FFDE"),
+		"glyph": Color("#FFF0B3"),
+		"room": Color("#B3F6E2"),
+		"tint": Color("#F3CEBA"),
+		"metal": Color("#347C74"),
+		"wood": Color("#9F503B"),
+		"clay": Color("#348E8B"),
+		"keg": Color("#C53C2A"),
+		"keg_band": Color("#F5C26D"),
+		"water": Color("#46E5CA"),
+		"marking": Color("#FFF2DF"),
+		"warn_rim": Color("#272028"),
+		"accent": Color("#20AB9B"),
+	},
 	&"ruins":
 	{
 		"rune": Color("#FFB347"),
@@ -164,6 +220,9 @@ static func add_accent(parent: Node3D, biome: StringName, radius: float, top: fl
 	var n := Node3D.new()
 	n.name = "Accent"
 	parent.add_child(n)
+	if biome in REGIONS:
+		preload("res://src/presentation/world_view/regional_fittings.gd").accent(n, biome, radius)
+		return n
 	var mat := accent_material(biome)
 	match biome:
 		&"ruins":  # grey rubble at the foot

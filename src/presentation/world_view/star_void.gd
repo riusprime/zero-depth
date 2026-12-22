@@ -264,8 +264,7 @@ static func model_piece(id: StringName, drift: bool) -> Dictionary:
 
 static func _shader(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = code
+	m.shader = FxTextures.shader(code)
 	return m
 
 

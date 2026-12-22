@@ -17,11 +17,14 @@ const SWEEP_POINTS := 24
 
 ## This row's bottom edge above the screen's (CornerStack sets it).
 var bottom_lift := 0.0
+## Per-view illustrations can match a painted reward card in this game mode.
+var artwork: Dictionary[StringName, Texture2D] = {}
 var _slots: Array = []
 var _max := 4
 ## Per slot: the last cast tick seen, and the flash left (s).
 var _cast_seen: Array[int] = []
 var _flash: Array[float] = []
+var _synced_tick := -1
 
 
 func _init() -> void:
@@ -45,6 +48,12 @@ func _process(delta: float) -> void:
 ## Redraws only when a slot's look changed (a held, ready row draws nothing a tick).
 func sync(reader: WorldReader) -> void:
 	var sp := reader.spells()
+	# Multiple physics ticks can pass between HUD draws. Include every new
+	# cast since the last draw, even when the first cast follows a card pick.
+	# Opening the HUD on an existing save must not replay old flashes.
+	var tick := int(sp["tick"])
+	var since := _synced_tick if _synced_tick >= 0 and _synced_tick <= tick else tick - 2
+	_synced_tick = tick
 	var was := [_slots, _max]
 	_slots = sp["slots"]
 	_max = maxi(int(sp["max"]), _slots.size())
@@ -57,7 +66,7 @@ func sync(reader: WorldReader) -> void:
 	for k in _slots.size():
 		var cast := int((_slots[k] as Dictionary)["cast_tick"])
 		if cast >= 0 and cast != _cast_seen[k]:
-			if _cast_seen[k] != -1 or cast >= int(sp["tick"]) - 2:
+			if cast >= since:
 				_flash[k] = 0.0 if ViewPrefs.reduced_motion else FLASH_SECONDS
 			_cast_seen[k] = cast
 	visible = not _slots.is_empty()
@@ -125,7 +134,11 @@ func _draw() -> void:
 		box.set_border_width_all(2)
 		box.set_corner_radius_all(3)
 		draw_style_box(box, r)
-		SpellLooks.draw_icon(self, s["id"], r.grow(-r.size.x * 0.2), c)
+		var texture: Texture2D = artwork.get(s["id"])
+		if texture != null:
+			draw_texture_rect(texture, r.grow(-2.0), false)
+		else:
+			SpellLooks.draw_icon(self, s["id"], r.grow(-r.size.x * 0.2), c)
 		var share := sweep(k)
 		if share > 0.0:
 			for p in wedge(r.grow(-2.0), share):

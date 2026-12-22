@@ -21,6 +21,8 @@ enum Out {
 	BOLT = 4,  # a = the shot's angle, b = its index in the burst
 	WAVE = 5,  # a = the wave, b = the pattern slot
 	ACTIVE_HOOK = 6,  # EnemyAi._resolve_horde runs the kind's own rule
+	CHAIN_HIT = 7,  # same payload as HIT, latch only on damage
+	NEXT_BEAT = 8,  # a = beat number, keep the same attack lock
 }
 const STRIDE := 4
 
@@ -71,9 +73,16 @@ static func _apply(w: World, ii: PackedInt32Array, ff: PackedFloat32Array, touch
 		if skip:
 			continue
 		match code:
-			Out.HIT:
+			Out.HIT, Out.CHAIN_HIT:
 				var from := Vector2(ff[k], ff[k + 1]) if ff[k + 2] != 0.0 else a.pos(i)
+				var before := a.hp[0]
 				_hit(w, i, ii[k + 2], ii[k + 3], from)
+				if code == Out.CHAIN_HIT:
+					a.fire_cd[i] = int(a.hp[0] < before)
+			Out.NEXT_BEAT:
+				if a.dead[i] == 0:
+					a.pick[i] = ii[k + 2]
+					EnemyAi.enter_state(a, i, EnemyAi.State.WINDUP)
 			Out.CONTACT:
 				a.fire_cd[i] = 1
 				if ii[k + 3] != 0:

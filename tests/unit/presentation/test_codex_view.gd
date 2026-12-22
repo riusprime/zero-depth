@@ -82,6 +82,28 @@ func test_pages_switch_and_list_the_data() -> void:
 	assert_eq(tab.get_node(tab.focus_neighbor_bottom), first, "and down from it, the first tile")
 
 
+func test_regional_boss_tiles_have_their_own_emblem_and_fight_totals() -> void:
+	var store := CodexStore.new(ProfileStore.new(""))
+	var ids := [&"graftheart", &"tollmaster", &"silk_leviathan"]
+	for id in ids:
+		store.add(&"bosses", id, &"fights", 3)
+		store.add(&"bosses", id, &"kills", 2)
+	var v := _view(store)
+	v.open(&"bosses")
+	await wait_physics_frames(1)
+	var seen := [CodexGlyphs.shapes(&"bosses", &"unknown")]
+	for id in ids:
+		var tile := v.tile(id)
+		assert_false(tile.locked)
+		tile.grab_focus()
+		await wait_physics_frames(1)
+		assert_eq(v.shown_entry()["id"], id)
+		assert_string_contains(v.counts_label.text, "%s: 2" % tr("UI_CODEX_KILLS"))
+		var glyph := CodexGlyphs.shapes(&"bosses", id)
+		assert_false(seen.has(glyph))
+		seen.append(glyph)
+
+
 ## v0.8.0: down from any tile goes to the next row of its section (its last tile when that row is short), and from a
 ## section's last row into the next section's first row; up the same way back. No row is skipped (AO's two Gun cards
 ## left the Gun section a short third row that down from its right side jumped over).

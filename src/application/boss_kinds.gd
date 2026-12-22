@@ -17,4 +17,7 @@ const ALL := {
 	&"twin_wardens": ActorStore.Kind.TWIN_WARDEN,  # v0.9.0 NB2 (its twin's: PatternCompiler)
 	&"clockwork_judge": ActorStore.Kind.CLOCKWORK_JUDGE,  # v0.9.0 NB3
 	&"lantern_shade": ActorStore.Kind.LANTERN_SHADE,  # v0.9.0 NB4
+	&"graftheart": ActorStore.Kind.GRAFTHEART,
+	&"tollmaster": ActorStore.Kind.TOLLMASTER,
+	&"silk_leviathan": ActorStore.Kind.SILK_LEVIATHAN,
 }

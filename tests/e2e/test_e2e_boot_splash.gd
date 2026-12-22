@@ -19,6 +19,10 @@ var _marker_was := ""
 class FakeJob:
 	extends Node
 	var progress := 0.0
+	var can_reveal := true
+
+	func boot_warm_finish() -> bool:
+		return can_reveal
 
 	func boot_warm_progress() -> float:
 		return progress
@@ -117,6 +121,21 @@ func test_the_title_holds_until_the_warm_up_is_done_then_the_menu_answers() -> v
 	assert_eq(main.get_viewport().gui_get_focus_owner().name, &"Options", "the menu answers input")
 
 
+func test_timeout_polls_for_a_safe_handoff_without_marking_the_build_warm() -> void:
+	var job := _job()
+	job.can_reveal = false
+	var splash := await _boot()
+	splash._warm_from_ms = Time.get_ticks_msec() - BootSplash.HOLD_MAX_MS
+	await _frames(3)
+	assert_false(splash.lifted(), "a staged scene may still be visible below the title")
+	job.can_reveal = true
+	await _frames(3)
+	assert_true(splash.lifted())
+	assert_false(BootSplash.is_warm_start())
+	await _frames(30)
+	assert_false(is_instance_valid(splash))
+
+
 func test_a_later_launch_lifts_early_and_the_warm_up_goes_on_behind_the_menu() -> void:
 	BootSplash.write_marker()
 	var job := _job()
@@ -151,9 +170,7 @@ func test_a_later_launch_lifts_early_and_the_warm_up_goes_on_behind_the_menu() -
 	# (Headless, the real job is over in a moment; a slow stand-in takes its place.)
 	ViewWarmup.finish_common()
 	var release := Semaphore.new()
-	ViewWarmup._common_task = WorkerThreadPool.add_task(
-		_hold_models.bind(release), true, "test_models"
-	)
+	ViewWarmup._common_task.start(_hold_models.bind(release), "test_models")
 	await _press(KEY_ENTER)  # Play: the build screen
 	await _press(KEY_ENTER)  # the Blade (raw frames: E2e.frames would wait the load out)
 	# Pass the normal cover delay while the worker is still held, even on a busy runner.

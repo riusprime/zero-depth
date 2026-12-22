@@ -164,6 +164,7 @@ func test_through_the_gate_floor_two_steps_out_of_the_portal() -> void:
 	e.real_start = true  # v0.11.1 T1: the full path (the hub, the portal, the arrival)
 	var main: Main = await e.boot()
 	await e.start_from_menu()
+	assert_true(main.view.has_node("GroundControls"), "the first landing has the carvings")
 	var w := e.world()
 	var f := w.floor_layout
 	await e.tap(KEY_QUOTELEFT)
@@ -192,6 +193,10 @@ func test_through_the_gate_floor_two_steps_out_of_the_portal() -> void:
 		return
 	var w2 := e.world()
 	assert_ne(w2, w)
+	assert_false(main.view.has_node("GroundControls"), "no controls at the next arrival")
+	var ground := main.view.stage.floor_material
+	assert_null(ground.get_shader_parameter(&"cut_mask"), "no engraving texture on floor two")
+	assert_false(ground.get_shader_parameter(&"carved") == true, "the shader defaults to uncarved")
 	assert_true(main.driver.reader.floor_receiver(), "floor 2 has an arrival")
 	assert_null(main.view.receiver, "v0.9.0 PT: no receiver on floor 2")
 	assert_not_null(main.view.transit.arrival_gate, "the portal it came through")

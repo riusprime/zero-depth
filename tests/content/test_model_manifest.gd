@@ -56,7 +56,11 @@ const ELITE_PARTS := {
 ## v0.9.0 NB1: the new bosses' parts (static) and skin joints (rigged; test_the_v090_bosses_are_listed_cut_or_rigged).
 ## No boss is cut into static parts now: each is skinned to a full skeleton.
 const NB_PARTS := {}
+const REGIONAL := [&"boss_graftheart", &"boss_tollmaster", &"boss_silk_leviathan"]
 const NB_RIGGED := {
+	&"boss_graftheart": 19,
+	&"boss_tollmaster": 10,
+	&"boss_silk_leviathan": 12,
 	&"boss_tidecaller": 46,
 	&"boss_twin_warden_amber": 37,
 	&"boss_twin_warden_violet": 37,
@@ -64,7 +68,12 @@ const NB_RIGGED := {
 	&"boss_lantern_shade": 57,
 }
 ## A rigged boss's main bone (the one its figure hangs from) when it is not "hips".
-const NB_MAIN_BONE := {&"boss_clockwork_judge": "body"}
+const NB_MAIN_BONE := {
+	&"boss_clockwork_judge": "body",
+	&"boss_graftheart": "body",
+	&"boss_tollmaster": "body",
+	&"boss_silk_leviathan": "body",
+}
 
 
 func _manifest() -> Array:
@@ -211,7 +220,12 @@ func test_the_v090_bosses_are_listed_cut_or_rigged() -> void:
 				tris += mi.mesh.surface_get_array_index_len(s) / 3
 				var mat := mi.mesh.surface_get_material(s) as StandardMaterial3D
 				assert_not_null(mat, "%s has its material" % id)
-				if mat != null:
+				if mat != null and id in REGIONAL:
+					# Single 2K atlas, no PBR generation or normal map.
+					assert_eq(mat.albedo_texture.get_width(), 2048, "%s colour" % id)
+					assert_eq(mat.albedo_texture.get_height(), 2048, "%s colour" % id)
+					assert_false(mat.normal_enabled)
+				elif mat != null:
 					assert_eq(
 						mat.albedo_texture.get_width(), 1024, "%s: the colour map at 1024" % id
 					)

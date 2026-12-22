@@ -95,6 +95,21 @@ const KIND_SPLIT_SNIPER := ActorStore.Kind.SPLIT_SNIPER
 ## The Starfall signatures (StarfallKinds; their bodies: StarWarperAvatar, GravityNodeAvatar).
 const KIND_STAR_WARPER := ActorStore.Kind.STAR_WARPER
 const KIND_GRAVITY_NODE := ActorStore.Kind.GRAVITY_NODE
+const KIND_ACORN_BEETLE := ActorStore.Kind.ACORN_BEETLE
+const KIND_BRASS_TICK := ActorStore.Kind.BRASS_TICK
+const KIND_CLAY_SCARAB := ActorStore.Kind.CLAY_SCARAB
+const KIND_BRIAR_CHARGER := ActorStore.Kind.BRIAR_CHARGER
+const KIND_ECHO_WARDEN := ActorStore.Kind.ECHO_WARDEN
+const KIND_SLING_NEEDLE := ActorStore.Kind.SLING_NEEDLE
+const KIND_ROOTBINDER := ActorStore.Kind.ROOTBINDER
+const KIND_THORNBACK := ActorStore.Kind.THORNBACK
+const KIND_BELL_KEEPER := ActorStore.Kind.BELL_KEEPER
+const KIND_CHAIN_WRAITH := ActorStore.Kind.CHAIN_WRAITH
+const KIND_CARPET_RIDER := ActorStore.Kind.CARPET_RIDER
+const KIND_GLASSBLOWER := ActorStore.Kind.GLASSBLOWER
+const KIND_GRAFTHEART := ActorStore.Kind.GRAFTHEART
+const KIND_TOLLMASTER := ActorStore.Kind.TOLLMASTER
+const KIND_SILK_LEVIATHAN := ActorStore.Kind.SILK_LEVIATHAN
 const TRAIL_FIRE := Variants.TRAIL_FIRE
 const TRAIL_SLICK := Variants.TRAIL_SLICK
 const TRAIL_RUBBLE := Variants.TRAIL_RUBBLE
@@ -221,6 +236,8 @@ const LANCE_LOCKED := BossPrismLast.LOCKED
 const LANCE_STRIKING := BossPrismLast.STRIKING
 const MOVE_MIMIC_COMBO := BossAttackTable.Move.MIMIC_COMBO  # v0.8.0 FB3 (the Nemesis)
 const MOVE_MIMIC_SHOTS := BossAttackTable.Move.MIMIC_SHOTS
+const MOVE_SHADOW_CROSS := BossAttackTable.Move.SHADOW_CROSS
+const MOVE_SHADOW_RETURN := BossAttackTable.Move.SHADOW_RETURN
 const MOVE_CARD_CAST := BossAttackTable.Move.CARD_CAST
 const MOVE_TIDE := BossAttackTable.Move.TIDE  # v0.9.0 NB1 (the Tidecaller's Pull)
 const MOVE_WAVE := BossAttackTable.Move.WAVE  # The Tidecaller's crossing wave
@@ -309,6 +326,8 @@ const SPELL_STATIC_FIELD := Spells.STATIC_FIELD
 const SPELL_VENOM_ORB := Spells.VENOM_ORB
 const SPELL_TOXIC_CLOUD := Spells.TOXIC_CLOUD
 const SPELL_SPITTER_VINE := Spells.SPITTER_VINE
+## These bonus detonations share FX_DISCHARGE with lightning.
+const VENOM_DISCHARGES := [Spells.VENOM_ORB, TrialSpellBook.ACID_FAN, TrialSpellBook.BLIGHT_BLOOM]
 const SPELL_BLOOD_THORNS := Spells.BLOOD_THORNS
 const SPELL_HEMORRHAGE := Spells.HEMORRHAGE
 const SPELL_LEECH := Spells.LEECH
@@ -873,7 +892,7 @@ func actor_recovering(i: int) -> bool:
 	return EnemyAi.is_enemy_kind(_w.actors.kinds[i]) and _w.actors.state[i] == EnemyAi.State.RECOVER
 
 
-## The spell an Arc Caster is casting: EnemyAi.Spell (BOLT, SPREAD, or SPELL_RUNE; 0 for other kinds).
+## The Arc Caster's EnemyAi.Spell, or the Bell Keeper's and Echo Warden's current beat (0 then 1).
 func actor_spell(i: int) -> int:
 	return _w.actors.pick[i]
 
@@ -1016,6 +1035,10 @@ func projectile_pos(i: int) -> Vector2:
 
 func projectile_vel(i: int) -> Vector2:
 	return Vector2(_w.projectiles.vel_x[i], _w.projectiles.vel_y[i])
+
+
+func projectile_owner_id(i: int) -> int:
+	return _w.projectiles.owner[i]
 
 
 func projectile_id(i: int) -> int:
@@ -2232,9 +2255,14 @@ func boss_gate_permille(i: int) -> int:
 	return BossGates.progress(_w, i)
 
 
-## True while boss i is stunned by a broken quake pillar (it takes more damage meanwhile).
+## The regional guardian's live counter and attack markers, empty for all other fights.
+func regional_boss() -> Dictionary:
+	return RegionalBoss.read(_w, boss_index())
+
+
+## True while boss i is stunned by a mechanic and taking more damage.
 func boss_stunned(i: int) -> bool:
-	return BossQuake.stunned(_w, i)
+	return BossQuake.stunned(_w, i) or RegionalBoss.stunned(_w, i)
 
 
 func boss_in_gate(i: int) -> bool:
@@ -2255,6 +2283,64 @@ func boss_phase_thresholds(i: int) -> PackedInt32Array:
 func boss_move(i: int) -> int:
 	var atk := BossAi.attack_of(_w, i)
 	return atk.move if atk != null else -1
+
+
+func boss_attack_id(i: int) -> StringName:
+	var atk := BossAi.attack_of(_w, i)
+	return atk.id if atk != null else &""
+
+
+func prism_beaming(i: int) -> bool:
+	return (
+		actor_state(i) == STATE_ACTIVE
+		and boss_move(i) == MOVE_CROSS
+		and not BossPrism.in_window(_w, i)
+	)
+
+
+## Release/impact number on this tick of the active state, or -1 between impacts.
+func boss_strike_index(i: int) -> int:
+	var atk := BossAi.attack_of(_w, i)
+	if atk == null or actor_state(i) != STATE_ACTIVE:
+		return -1
+	var st := actor_state_ticks(i)
+	var gap := maxi(1, atk.mark_gap_ticks)
+	match atk.move:
+		MOVE_PATTERN:
+			return maxi(
+				BulletPatterns.wave_at(atk.pattern, st),
+				BulletPatterns.cross_wave_at(atk.pattern, st)
+			)
+		MOVE_LEAP:
+			return 0 if st == atk.active_ticks - 1 else -1
+		MOVE_LANCES:
+			return _lance_striking(atk, st)
+		MOVE_COMBO, MOVE_MARKS, MOVE_ROW_LANES, MOVE_GRID, MOVE_SPIKE_BURST, MOVE_SPIKE_CHASE:
+			var strikes := atk.count
+			if atk.move == MOVE_COMBO:
+				strikes += 1
+			elif atk.move == MOVE_GRID:
+				strikes = atk.volleys
+			elif atk.move == MOVE_SPIKE_BURST or atk.move == MOVE_SPIKE_CHASE:
+				strikes = atk.steps
+			return st / gap if st % gap == 0 and st / gap < strikes else -1
+	return 0 if st == 0 else -1
+
+
+func _lance_striking(atk: BossAttackTable, st: int) -> int:
+	for k in atk.count:
+		if st == BossPrismLast.strike_tick(atk, k):
+			return k
+	return -1
+
+
+func boss_combo_final(i: int) -> bool:
+	var atk := BossAi.attack_of(_w, i)
+	return (
+		atk != null
+		and atk.move == MOVE_COMBO
+		and actor_state_ticks(i) == atk.count * atk.mark_gap_ticks
+	)
 
 
 ## The timing of boss i's attack in progress, for its animation clip (the strike pose lands on the first
@@ -2716,6 +2802,15 @@ func final_shatter_permille() -> int:
 
 func final_shattering() -> bool:
 	return FinalBoss.shattering(_w)
+
+
+## The same candidates used by the fight, available during the arena approach.
+## Reading the pool never rolls a cast or advances the simulation.
+func fallen_sources() -> Array[StringName]:
+	var sources: Array[StringName] = []
+	for kind: int in BossRemembered.pool(_w):
+		sources.append(FALLEN_SOURCES[kind])
+	return sources
 
 
 ## The Fallen's remembered mechanics: {} with no Fallen running them; else "boss" (its actor index), "running" (the
@@ -3641,7 +3736,22 @@ static func wand_swap_picks(leave: int, at: int) -> PackedInt32Array:
 ## their arguments, and "numbers" (shots, damage, period_ticks, per_second_x10, area_mm). It compiles the wand with the
 ## sim's own compiler and writes nothing (EI-07).
 func wand_forecast(wand_read: Dictionary = {}) -> Dictionary:
+	var hero := hero_status()
+	if not hero.is_empty():
+		var label: StringName = hero.label
+		for card: Dictionary in wand_read.get("cards", []):
+			if card.category == AttackSlots.FORM:
+				label = card.name_key
+		return {
+			"line": {"key": label, "args": []},
+			"numbers_line": {"key": StringName(String(label) + "_DESC"), "args": []},
+		}
 	return WandForecast.of_read(_w, wand_read if not wand_read.is_empty() else Wand.read(_w))
+
+
+## Only character runs have a status row. Practice supplies its own controls.
+func hero_status() -> Dictionary:
+	return _w.call("status") if _w.has_method("status") and _w.get("campaign") else {}
 
 
 ## A forecast's two lines in words (Wand.render; `translate` is the view's tr): [the spell, the numbers].
@@ -3786,6 +3896,8 @@ func spell_fx() -> Dictionary:
 		"to": _w.spell_fx_to.duplicate(),
 		"size": _w.spell_fx_size.duplicate(),
 		"balls": _w.spell_ball_pos.duplicate(),
+		"ball_to": _w.spell_ball_to.duplicate(),
+		"ball_root": _w.spell_ball_root.duplicate(),
 		"ball_spell": _w.spell_ball_spell.duplicate(),
 		"spell": _w.spell_fx_spell.duplicate(),  # The spell each cast is (-1: none)
 	}
@@ -4181,7 +4293,7 @@ func interactable_in_reach() -> int:
 		return -1
 	if boss_door_in_reach():
 		return -1
-	return _w.interactables.in_reach(player_pos())
+	return _w.interactables.in_reach(player_pos(), _w)
 
 
 ## The shared prompt's string key (&"" when the press would reach no interactable).
@@ -4198,6 +4310,26 @@ func interact_prompt_args() -> Array:
 	if i < 0:
 		return []
 	return Interactables.prompt_args(_w, i)
+
+
+func room_device_count() -> int:
+	return _w.interactables.devices.size()
+
+
+func room_device(k: int) -> Dictionary:
+	var r := _w.interactables
+	var site := r.devices[k]
+	var slot: int = site.slot
+	return {
+		"slot": slot,
+		"style": Interactables.PROMPT_KEYS[r.kind[slot]],
+		"goal": site.goal,
+		"pins": (site.pins as PackedVector2Array).duplicate(),
+		"root_delay": RoomDevices.ROOT_DELAY,
+		"bell_delay": RoomDevices.BELL_DELAY,
+		"wave_speed": RoomDevices.WAVE_M / RoomDevices.WAVE_TICKS,
+		"drum_speed": RoomDevices.DRUM_SPEED,
+	}
 
 
 func interactable_pos(i: int) -> Vector2:

@@ -212,6 +212,38 @@ func test_an_enemy_unlocks_when_met_and_counts_its_kill() -> void:
 	assert_ne(far, near)
 
 
+func test_regional_guardians_record_fights_kills_and_deaths_with_their_own_recap() -> void:
+	var catalog := _catalog()
+	for id in [&"graftheart", &"tollmaster", &"silk_leviathan"]:
+		var store := CodexStore.new(ProfileStore.new(""))
+		for killed in [false, true]:
+			var w := BossLab.world()
+			w.actors.set_pos(0, Vector2(6, 0))
+			w.actors.invuln[0] = 0
+			var rec := CodexRecorder.new(store, catalog)
+			var reader := WorldReader.new(w)
+			rec.attach(reader)
+			var i := BossLab.ready_boss(w, id)
+			w.bosses.phase[0] = 2
+			w.actors.cd[i] = 30
+			_idle(w, rec, reader, 2)
+			assert_eq(catalog.boss_of_kind(w.actors.kinds[i]), id)
+			assert_eq(reader.boss_name_key(i), StringName("BOSS_" + String(id).to_upper()))
+			assert_true(store.is_unlocked(&"bosses", id))
+			if killed:
+				Damage.hit(w, i, 100000, 1, 1, 0, 0, w.player_pos(), w.actors.pos(i))
+			else:
+				w.actors.hp[0] = 1
+				var atk := BossAi.table_of(w, i).attacks[0]
+				BossLab.start(w, i, atk.id)
+				BossAi.hit_player(w, i, atk, SimEvent.TAG_AREA, w.actors.pos(i))
+				assert_eq(reader.killer_cause_key(), atk.cause_key)
+			_idle(w, rec, reader, 10)
+		assert_eq(store.count(&"bosses", id, &"fights"), 2)
+		assert_eq(store.count(&"bosses", id, &"deaths"), 1)
+		assert_eq(store.count(&"bosses", id, &"kills"), 1)
+
+
 func test_dying_to_an_enemy_counts_against_it() -> void:
 	var w := CombatLab.world()
 	var parts := _rec(w)

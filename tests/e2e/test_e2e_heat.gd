@@ -148,7 +148,9 @@ func test_hit_enemies_until_hot_then_press_vent() -> void:
 	var hint := hud.kit_hud
 	assert_true(hint.vent_lit(), "the vent hint is lit")
 	assert_false(KitHud.key_text(&"vent").is_empty(), "the vent has a key")
-	assert_true(hint.vent_text().contains(KitHud.key_text(&"vent")), "the hint names it")
+	assert_true(
+		hint.vent_text().contains(AbilitySquares.glyph_text(&"vent", true)), "the pad's Vent"
+	)
 	assert_ne(meter.vent_text(), "", "the meter shows the VENT prompt")
 	assert_gt(meter.fill(), 0.35, "the meter is filled past the Hot mark")
 	var seq := r.last_event_seq()

@@ -22,6 +22,7 @@ func _world(items: Array = []) -> World:
 
 func test_the_dome_and_ring_follow_the_sims_edge_and_go_with_it() -> void:
 	var view: RuneExplosionView = add_child_autofree(RuneExplosionView.new())
+	view.look = RuneExplosionView.Look.ORIGINAL
 	var w := _world()
 	var r := WorldReader.new(w)
 	view.sync(r)
@@ -76,7 +77,8 @@ func test_reduced_motion_draws_the_floor_ring_only() -> void:
 	assert_eq(view.bursts, 1)
 	assert_false(view.domes_shown)
 	assert_false(view._domes[0].visible, "no dome")
-	assert_true(view._rings[0].visible, "the floor ring stays")
+	assert_true(view._nova.seals[0].visible, "the Eclipse floor ring stays")
+	assert_false(view._nova.flights[0].visible)
 
 
 func test_the_rune_strip_is_twelve_glyphs_drawn_once_and_cached() -> void:
@@ -104,9 +106,9 @@ func test_a_burst_booms_once_with_its_own_cue() -> void:
 		audio.sync(r)
 	var n := 0
 	for c in audio.played_log:
-		n += 1 if c == &"rune_burst" else 0
+		n += 1 if c == &"rune_eclipse" else 0
 	assert_eq(n, 1, "one boom for the one burst")
-	assert_not_null(audio.stream_for(&"rune_burst"), "the placeholder file")
+	assert_not_null(audio.stream_for(&"rune_eclipse"), "the Eclipse sound")
 
 
 func test_fc5_the_cards_floor_rings_and_shards_follow_the_sim() -> void:

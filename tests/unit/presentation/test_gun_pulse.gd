@@ -90,6 +90,44 @@ func test_the_guns_shots_are_pulses_not_darts() -> void:
 		assert_eq(mi.multimesh.visible_instance_count, shots.size(), "%s: one instance a shot" % p)
 
 
+func test_gun_and_rapid_bolts_each_draw_one_body_and_keep_homing_cues() -> void:
+	for cards: Array in [[], [&"gun_rapid_fire"], [&"gun_rapid_fire", &"gun_homing"]]:
+		var w := _world(cards)
+		var r := WorldReader.new(w)
+		var v := _views(r)
+		var pulses: HeroPulseViews = v[1]
+		var forms := AttackFormView.new()
+		add_child_autofree(forms)
+		pulses.forms = forms
+		forms.pulse_views = pulses
+		for i in 4:
+			_shoot(w, r, v, 1)
+			forms.sync(r)
+		forms.draw_at(4.0)
+		var key := pulses.key_of(r.projectile_id(_player_shots(r)[0]))
+		for part: StringName in [&"core", &"glow", &"trail"]:
+			var mat := pulses.part(key, part).material_override as ShaderMaterial
+			assert_eq(mat.get_shader_parameter("rapid"), cards.has(&"gun_rapid_fire"))
+		assert_eq(forms._bolt_core.used, 0, "no second dart over the core")
+		assert_eq(forms._bolt_edge.used > 0, cards.has(&"gun_homing"), "keep the homing curve")
+
+
+func test_wisp_projectiles_keep_their_own_pulse() -> void:
+	var w := preload("res://tests/support/mx4_world.gd").world(
+		&"gun", [&"gun_wisps"], [[Vector2(3.0, 0.0), 100000]]
+	)
+	var r := WorldReader.new(w)
+	var v := _views(r)
+	var pulses: HeroPulseViews = v[1]
+	for tick in 90:
+		_shoot(w, r, v, 1)
+		for i in _player_shots(r):
+			if r.projectile_is_wisp(i):
+				assert_false(pulses.has_seeker_bolt(r.projectile_id(i)))
+				return
+	fail_test("expected a live wisp shot")
+
+
 func test_hundreds_of_shots_stay_three_draws_a_look() -> void:
 	var w := _world()
 	var r := WorldReader.new(w)
@@ -177,9 +215,16 @@ func test_cards_and_elements_recolour_and_reshape_on_top() -> void:
 	var re := WorldReader.new(ember)
 	var forms := AttackFormView.new()
 	add_child_autofree(forms)
+	var fallback := HeroPulseViews.new()
+	add_child_autofree(fallback)
+	fallback.forms = forms
+	forms.pulse_views = fallback
 	for k in 3:
 		ember.step(InputFrame.make(Vector2i.ZERO, 0, 400, InputFrame.SHOOT, InputFrame.SHOOT))
 		forms.sync(re)
+		fallback.sync(re)
+	var shot := re.projectile_id(_player_shots(re)[0])
+	assert_false(fallback.has_seeker_bolt(shot), "pack disabled, ember keeps its fallback")
 	assert_gt(forms.live_count(), 0, "the ember layer flies with the pulse")
 
 

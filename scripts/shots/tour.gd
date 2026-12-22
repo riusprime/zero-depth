@@ -6,6 +6,8 @@ extends SceneTree
 var _main: Main
 var _frame := 0
 var _wait_ms := 0
+var _wait_frames := 0
+var _capture_size := Vector2i.ZERO
 var _lang := "en"
 var _dir := ""
 var _script: Array = []
@@ -38,7 +40,8 @@ func _initialize() -> void:
 		[27, _key.bind(KEY_ESCAPE, false)],
 		[32, _key.bind(KEY_ENTER, true)],
 		[33, _key.bind(KEY_ENTER, false)],
-		[44, _shot.bind("03a_build_picker")],  # v0.3.0 L15: the build screen, Blade focused
+		[39, _settle_picker],
+		[44, _shot.bind("03a_build_picker")],
 		[45, _key.bind(KEY_ENTER, true)],
 		[46, _key.bind(KEY_ENTER, false)],
 		[56, _shot.bind("03_stage")],
@@ -60,30 +63,60 @@ func _initialize() -> void:
 		[356, _key.bind(KEY_ENTER, true)],
 		[357, _key.bind(KEY_ENTER, false)],
 		[364, _shot.bind("06_options")],
-		[366, quit.bind(0)],
+		[366, _close],
 	]
 
 
 func _process(_delta: float) -> bool:
 	# Wait for staged loading and the arrival animation before driving the hero.
 	if _frame == 50:
-		if _wait_ms == 0:
+		if _wait_frames == 0:
 			_wait_ms = Time.get_ticks_msec()
-		if Time.get_ticks_msec() - _wait_ms > 300000:
-			push_error("tour: timed out waiting for the first floor")
+			_capture_size = root.size
+			# The software Vulkan runner can spend seconds drawing a full-size
+			# loading cover. These frames are never photographed.
+			if _main.loads.busy():
+				root.size = Vector2i(320, 180)
+		_wait_frames += 1
+		var elapsed := Time.get_ticks_msec() - _wait_ms
+		if _wait_frames % 120 == 0:
+			print(
+				"tour load ", _wait_frames, " frames, ", elapsed, " ms, busy ", _main.loads.busy()
+			)
+		if elapsed > 900000:
+			push_error("tour: timed out after %d frames loading the first floor" % _wait_frames)
 			quit(1)
 			return false
-		if _main.loads.busy() or (_main.driver != null and _main.driver.reader.arriving()):
+		if _main.loads.busy():
+			return false
+		if root.size != _capture_size:
+			root.size = _capture_size
+			return false
+		if _main.loads.cover.showing() or (_main.driver != null and _main.driver.reader.arriving()):
 			return false
 		if _main.driver == null:
 			push_error("tour: Play did not start a run")
 			quit(1)
 			return false
+		print("tour ready in ", _wait_frames, " frames, ", elapsed, " ms")
 	_frame += 1
 	for step: Array in _script.duplicate():
 		if step[0] == _frame:
 			(step[1] as Callable).call()
 	return false
+
+
+func _settle_picker() -> void:
+	var picker := _main.get_node_or_null("UI/BuildPicker") as BuildPicker
+	if picker == null:
+		push_error("tour: Play did not reach the roster")
+		quit(1)
+		return
+	picker.settle()
+
+
+func _close() -> void:
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 
 
 func _key(code: Key, pressed: bool) -> void:
@@ -104,7 +137,12 @@ func _shot_when_telegraph(name: String) -> void:
 
 func _shot(name: String) -> void:
 	var path := _dir + name + ".png"
-	if root.get_texture().get_image().save_png(path) != OK:
+	var image := root.get_texture().get_image()
+	if _capture_size != Vector2i.ZERO and image.get_size() != _capture_size:
+		push_error("tour: capture size changed at " + name)
+		quit(1)
+		return
+	if image.save_png(path) != OK:
 		push_error("tour: could not write " + path)
 		quit(1)
 		return

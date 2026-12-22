@@ -272,3 +272,19 @@ func test_a_part_that_keeps_changing_waits_longer_before_its_next_render() -> vo
 	assert_true(
 		still.renders(part) > wasted + 1, "after a still spell the wait is back to one frame"
 	)
+
+
+func test_discarding_a_run_releases_the_cached_hud_parts() -> void:
+	var owner_node := Control.new()
+	add_child(owner_node)
+	var still := HudStill.new()
+	owner_node.add_child(still)
+	var item := Control.new()
+	owner_node.add_child(item)
+	still.add_part(item)
+	var part := weakref(still._parts[0]) as WeakRef
+	remove_child(owner_node)
+	add_child(owner_node)
+	assert_not_null(part.get_ref(), "a temporary tree exit preserves the cache")
+	owner_node.free()
+	assert_null(part.get_ref(), "callbacks cannot retain a previous run")

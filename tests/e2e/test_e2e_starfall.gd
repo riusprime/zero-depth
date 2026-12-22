@@ -6,6 +6,9 @@ extends GutTest
 ## Walking onto a pool with the stick and running across it, the hero moves faster than their own top speed. Reads of
 ## nodes are fine.
 
+## With eight biomes the default run order first draws Starfall without pools,
+## then misses it for another 15 seeds. One restart here puts a pool in room 1.
+const BEFORE_POOLS := 20261026
 const MAX_RESTARTS := 16
 
 
@@ -25,7 +28,7 @@ func _restart(e: E2e) -> void:
 
 func test_starfall_is_reached_drawn_and_its_pools_speed_the_hero() -> void:
 	var e := E2e.new(self)
-	var main: Main = await e.boot()
+	var main: Main = await e.boot(null, null, BEFORE_POOLS)
 	await e.start_from_menu()
 	await e.frames(3)
 	var reader := WorldReader.new(e.world())
@@ -53,6 +56,9 @@ func test_starfall_is_reached_drawn_and_its_pools_speed_the_hero() -> void:
 	assert_eq(reader.surface_kind(), &"starglow")
 	assert_gt(reader.ice_patch_count(), 0, "this floor has starglow pools")
 	assert_null(stage.ice, "no ice drawn")
+	assert_not_null(stage.glow, "the starglow renderer is present")
+	if stage.glow == null or reader.ice_patch_count() == 0:
+		return
 	assert_eq(stage.glow.patch_count, reader.ice_patch_count(), "every pool is drawn")
 	# Walk to the nearest pool's centre, back off along its long side, then run across it.
 	var best := Rect2()

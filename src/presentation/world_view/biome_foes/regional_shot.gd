@@ -1,0 +1,154 @@
+extends RefCounted
+## One surface per hostile dart. The shared yellow edge and dark silhouette
+## stay legible on a bright floor even when bloom and particles are disabled.
+const THORN := WorldReader.KIND_THORNBACK
+const GLASS := WorldReader.KIND_GLASSBLOWER
+const NEEDLE := WorldReader.KIND_SLING_NEEDLE
+const MAX_IDLE := 64
+const INK := Color("#281426")
+const FLARE := Color("#fff9a4")
+const AMBER := Color("#ffc11d")
+const TRAIL := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec3 trail_color : source_color;
+uniform float strand;
+void fragment() {
+	if (UV.x < -0.5) {
+		vec3 dye = pow(COLOR.rgb, vec3(2.2));
+		float bright = smoothstep(0.55,0.97,dye.r);
+		ALBEDO = dye * (0.65 + 2.45 * bright);
+		ALPHA = 1.0;
+	} else {
+		vec2 p = vec2(UV.x, UV.y * 2.0 - 1.0);
+		float k = smoothstep(0.0, 0.62, p.x) * (1.0-smoothstep(0.78,1.0,p.x));
+		float halo = pow(max(0.0,1.0-abs(p.y)),2.0) * k;
+		float curl = (0.1 + 0.18 * strand) * sin(p.x * (6.2 + 5.3 * strand));
+		float braid = abs(abs(p.y) - abs(curl));
+		float thread = (1.0 - smoothstep(0.0,0.21,braid)) * k;
+		ALBEDO = trail_color * (0.48 + 0.67 * halo + 1.23 * thread);
+		ALPHA = min(0.98,0.67*halo+thread);
+	}
+}
+"""
+
+var _mesh := {}
+var _pool := {}
+
+
+func make(kind: int) -> Node3D:
+	if kind != THORN and kind != GLASS and kind != NEEDLE:
+		return null
+	if not _mesh.has(kind):
+		_mesh[kind] = _carve(kind)
+		_pool[kind] = []
+	var idle: Array = _pool[kind]
+	if not idle.is_empty():
+		var reused: Node3D = idle.pop_back()
+		reused.visible = true
+		return reused
+	var n := MeshInstance3D.new()
+	n.mesh = _mesh[kind]
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.set_meta(&"regional_kind", kind)
+	return n
+
+
+func recycle(n: Node3D) -> bool:
+	if not n.has_meta(&"regional_kind"):
+		return false
+	var idle: Array = _pool[n.get_meta(&"regional_kind")]
+	if idle.size() >= MAX_IDLE:
+		n.queue_free()
+	else:
+		n.visible = false
+		idle.append(n)
+	return true
+
+
+## Faceted spearhead along +X. Colour seams are split deliberately to keep
+## the cutting edge sharp even on a half-pixel-wide spark.
+static func _dart(
+	st: SurfaceTool, start: Vector3, end: Vector3, width: float, base: Color, tip: Color
+) -> void:
+	var axis := end - start
+	var mid := start + axis * 0.39
+	var normal := axis.normalized().cross(Vector3.UP) * width
+	var up := Vector3.UP * width * 0.7
+	var prev := mid + normal
+	for i in range(1, 7):
+		var a := i * TAU / 6.0
+		var edge := mid + normal * cos(a) + up * sin(a)
+		st.set_color(base)
+		st.add_vertex(start)
+		st.add_vertex(prev)
+		st.add_vertex(edge)
+		st.set_color(tip)
+		st.add_vertex(end)
+		st.add_vertex(edge)
+		st.add_vertex(prev)
+		prev = edge
+
+
+static func _carve(kind: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = TRAIL
+	mat.render_priority = 5
+	var hue := (
+		Color("#ec7922")
+		if kind == THORN
+		else (Color("#ff5919") if kind == GLASS else Color("#f4263b"))
+	)
+	mat.set_shader_parameter(&"trail_color", hue)
+	mat.set_shader_parameter(&"strand", 0.91 if kind == NEEDLE else (0.6 if kind == THORN else 0.1))
+	# Render the soft tail underneath the silhouette in the same submission.
+	var back := -1.51 if kind == NEEDLE else (-1.16 if kind == THORN else -1.34)
+	st.set_color(Color.WHITE)
+	for uv: Vector2 in [
+		Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2.DOWN
+	]:
+		st.set_uv(uv)
+		st.add_vertex(Vector3(lerpf(back, 0.38, uv.x), 0.0, (uv.y - 0.5) * 0.62))
+	st.set_uv(Vector2(-1, -1))
+	# All three fans use the same dangerous tip, then shed different fragments.
+	var width := 0.124 if kind == GLASS else (0.101 if kind == THORN else 0.082)
+	var front := 0.31 if kind != GLASS else 0.235
+	_dart(st, Vector3(-0.355, -0.035, 0), Vector3(front + 0.055, -0.035, 0), width * 1.37, INK, INK)
+	_dart(st, Vector3(-0.3, 0, 0), Vector3(front, 0, 0), width, AMBER, FLARE)
+	for s in [-1.0, 1.0]:
+		match kind:
+			THORN:
+				# Barbed, paired seed husks.
+				_dart(
+					st,
+					Vector3(-0.29, 0, 0.15 * s),
+					Vector3(0.06, 0.01, 0),
+					0.042,
+					Color("#ee5821"),
+					AMBER
+				)
+			GLASS:
+				# The two smaller shards tumble away from the fracture.
+				_dart(
+					st,
+					Vector3(-0.42, 0, 0.10 * s),
+					Vector3(-0.24, 0.028, 0.063 * s),
+					0.045,
+					Color("#ed5050"),
+					AMBER
+				)
+			NEEDLE:
+				# Two tightly plied threads behind the needle.
+				_dart(
+					st,
+					Vector3(-0.53, 0, 0.048 * s),
+					Vector3(-0.15, 0, 0.026 * s),
+					0.021,
+					Color("#f94159"),
+					AMBER
+				)
+	st.set_material(mat)
+	return st.commit()

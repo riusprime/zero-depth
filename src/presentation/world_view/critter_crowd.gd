@@ -14,7 +14,7 @@ extends Node3D
 ##   (CritterBodies.phase_at); COLOR the hit flash or status tint (set_hit, from ActorViews' flash and set_tint) and
 ##   the eye's glow (VatLooks.instance_color);
 ## - the shadow: ViewPrefs.enemy_shadows "proxy": VatCrowd.shadow_mesh (the same rest-pose stand-in, SHADOWS_ONLY) at
-##   the place and facing; "blob": EnemyShadows' blob disc, flat under it;
+##   the body's pose relative to standing; "blob": a disc under the moving centre, smaller in flight;
 ## - the health bar, once it is hurt: a quad over its head, shrunk toward its centre by the HP left (no chunk trail).
 ## A critter has no hold or status rings (they need a node); its hit flash, damage numbers (events) and death
 ## spark (HitFeel, from the reader) are as before.
@@ -38,8 +38,6 @@ const BAR_SIZE := Vector2(0.55, 0.07)
 const BAR_LIFT_M := 0.55
 ## HordeAvatar's idle bob, walk pace and rise-in rates.
 const WALK_FULL_MPS := 2.0
-const FIRST := WorldReader.KIND_DUST_MITE
-const LAST := WorldReader.KIND_STAR_MOTE
 
 ## The floor's look (ActorViews sets them before the first critter).
 var enemy_tint := Color(0, 0, 0, 0)
@@ -47,6 +45,7 @@ var role_glow := 0.0
 var outline := Color("#1A1A22")
 ## The raised tops an actor stands on (ActorViews.grounds).
 var grounds: Array[RaisedGround] = []
+var hoisted := {}
 ## The instances drawn by the last frame (bodies, shadows, bars; tests, probes).
 var drawn := 0
 var shadows_drawn := 0
@@ -79,18 +78,14 @@ var _seen := PackedInt32Array()
 var _slot_of := {}
 var _gen := 0
 var _dying := 0
-## This frame's world-to-crowd transform (advance) and whether it is the identity.
-var _inv := Transform3D.IDENTITY
-var _inv_identity := true
 ## Per kind: {body: [mmi, mm], shadow: [mmi, mm] or [], buf, sbuf}; and the one bar set.
 var _sets := {}
 var _bar_mm: MultiMesh
 var _bar_buf := PackedFloat32Array()
-var _shadow_mode := ""
 
 
 static func takes(kind: int) -> bool:
-	return kind >= FIRST and kind <= LAST
+	return WorldReader.is_critter_kind(kind)
 
 
 func _init() -> void:
@@ -143,7 +138,7 @@ func sync(reader: WorldReader, latched: LatchedReader = null) -> int:
 	var spawn := WorldReader.STATE_SPAWN
 	for i in range(1, ids_c.size()):
 		var kind := kinds[i]
-		if kind < FIRST or kind > LAST:
+		if not takes(kind):
 			continue
 		var id := ids_c[i]
 		var x := xs[i]
@@ -204,13 +199,16 @@ func _add(id: int, kind: int, x: float, y: float, yaw: float, spawning: bool, ra
 	_yaw1.append(yaw)
 	_spawning.append(1 if spawning else 0)
 	_hp.append(1.0)
-	_t.append(0.0)
+	# A surge enters on one tick. Stagger its wings, hops, eyes and feet
+	# without shifting spawn, flinch, death or the simulation's RNG.
+	var offset := fposmod(id * 0.61803398875, 1.0)
+	_t.append(offset)
 	_rise.append(0.0 if spawning else 1.0)
 	_walk.append(0.0)
 	_lx.append(INF)
 	_ly.append(INF)
 	_slide.append(-1.0)
-	_ph.append(0.0)
+	_ph.append(offset)
 	_die.append(-1.0)
 	_fl.append(AvatarBase.FLINCH_SECONDS)
 	_bank.append(0.0)
@@ -291,7 +289,6 @@ func _set_of(kind: int, radius: float) -> Dictionary:
 	var s: Dictionary = _sets.get(kind, {})
 	if not s.is_empty():
 		return s
-	_shadow_mode = ViewPrefs.enemy_shadows
 	var mesh := VatBake.mesh_for(kind, enemy_tint, role_glow, outline)
 	var pose := VatBake.pose_for(kind)
 	var mat := VatLooks.material(pose, bool(mesh.get_meta(&"two_sided", false)))
@@ -300,7 +297,7 @@ func _set_of(kind: int, radius: float) -> Dictionary:
 	s["buf"] = PackedFloat32Array()
 	s["shadow"] = []
 	s["sbuf"] = PackedFloat32Array()
-	if _shadow_mode == "blob":
+	if ViewPrefs.enemy_shadows == "blob":
 		var blob := EnemyShadows.blob_parts()
 		s["shadow"] = _new_mm(blob[0], blob[1], false, "CritterBlobs%d" % kind, off)
 		s["blob_scale"] = maxf(radius, 0.2) * EnemyShadows.BLOB_SCALE
@@ -316,8 +313,25 @@ func _set_of(kind: int, radius: float) -> Dictionary:
 			)
 	s["height"] = HordeAvatar.height_of(kind)
 	s["model"] = CritterModel.on_model(kind)
+	s["unstand"] = _standing_body(kind, s["model"]).affine_inverse()
+	s["pivot_y"] = 0.0
+	if s["model"] and FlyerModel.takes(kind):
+		var bat := kind == WorldReader.KIND_CAVE_BAT
+		s["pivot_y"] = FlyerModel.BAT_MID_Y if bat else FlyerModel.MOTE_MID_Y
 	_sets[kind] = s
 	return s
+
+
+# A proxy was merged at standing height (including a flyer's hover).
+# Undo that transform once per kind before using the live pose.
+static func _standing_body(kind: int, model: bool) -> Transform3D:
+	var calm := ViewPrefs.reduced_motion
+	if model:
+		if FlyerModel.takes(kind):
+			return FlyerModel.body_xf(kind, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, calm)
+		return CritterModel.body_xf(kind, 0.0, 0.0, 0.0, -1.0, -1.0, 0.0, 1.0, calm)
+	var mv := CritterBodies.body_move_v(kind, 0.0, -1.0, calm)
+	return Transform3D(Basis(Vector3.BACK, mv.z), Vector3(mv.x, mv.y, 0.0))
 
 
 func _new_mm(
@@ -382,8 +396,7 @@ func advance(delta: float) -> void:
 		f = Engine.get_physics_interpolation_fraction()
 	var calm := ViewPrefs.reduced_motion
 	var inv := global_transform.affine_inverse() if is_inside_tree() else Transform3D.IDENTITY
-	_inv = inv
-	_inv_identity = inv == Transform3D.IDENTITY
+	var world_space := inv == Transform3D.IDENTITY
 	var n_all := _ids.size()
 	drawn = 0
 	shadows_drawn = 0
@@ -421,8 +434,9 @@ func advance(delta: float) -> void:
 		if smm != null:
 			sbuf.resize(smm.instance_count * SHADOW_STRIDE)
 		var h: float = s["height"]
-		var blob := _shadow_mode == "blob"
-		var bs: float = s.get("blob_scale", 1.0)
+		var bs: float = s.get("blob_scale", 0.0)
+		var unstand: Transform3D = s["unstand"]
+		var pivot: float = s["pivot_y"]
 		var hz: float = CritterBodies.GAIT_HZ.get(kind, 1.0)
 		var crab := kind == WorldReader.KIND_ICE_CRAB
 		var model: bool = s["model"]
@@ -436,6 +450,8 @@ func advance(delta: float) -> void:
 			var at := Vector3(x, 0.0, -y)
 			for g in grounds:
 				at.y = maxf(at.y, g.height_at(at))
+			if not hoisted.is_empty():
+				at.y += hoisted.get(_ids[k], 0.0)
 			var t := _t[k]
 			if crab:
 				_crab_step(k, x, y, dt)
@@ -446,32 +462,29 @@ func advance(delta: float) -> void:
 			_ly[k] = y
 			var yb := Basis(Vector3.UP, lerp_angle(_yaw0[k], _yaw1[k], f))
 			var o := j * BODY_STRIDE
+			var xf: Transform3D
 			if model:
-				_model_instance(buf, o, k, kind, at, yb, dt, calm, h, step_hz)
-				if smm != null:
-					_put(sbuf, j * SHADOW_STRIDE, inv * _shadow_xf(blob, bs, at, yb))
-				if _hp[k] < 1.0 and _spawning[k] == 0 and _die[k] < 0.0:
-					bars += 1
-				j += 1
-				continue
-			var mv := CritterBodies.body_move_v(kind, t, _slide[k], calm)
-			var bob := 0.0 if calm else sin(t * HordeAvatar.BOB_RATE) * HordeAvatar.BOB_M
-			var lift := bob - (1.0 - _rise[k]) * h
-			var bp := Vector3(mv.x, lift + mv.y, 0.0)
-			var xf := inv * Transform3D(yb * Basis(Vector3.BACK, mv.z), at + yb * bp)
-			_put(buf, o, xf)
-			var c := VatLooks.instance_color(_hit[k], 1.5 * lerpf(0.2, 1.0, _rise[k]))
-			buf[o + 12] = c.r
-			buf[o + 13] = c.g
-			buf[o + 14] = c.b
-			buf[o + 15] = c.a
-			buf[o + 16] = 0.0
-			buf[o + 17] = 0.0
-			buf[o + 18] = 0.0
-			buf[o + 19] = fposmod(t * hz, 1.0)
+				xf = _model_instance(buf, o, k, kind, at, yb, dt, calm, h, step_hz)
+			else:
+				var mv := CritterBodies.body_move_v(kind, t, _slide[k], calm)
+				var bob := 0.0 if calm else sin(t * HordeAvatar.BOB_RATE) * HordeAvatar.BOB_M
+				var lift := bob - (1.0 - _rise[k]) * h
+				var bp := Vector3(mv.x, lift + mv.y, 0.0)
+				xf = Transform3D(yb * Basis(Vector3.BACK, mv.z), at + yb * bp)
+				var c := VatLooks.instance_color(_hit[k], 1.5 * lerpf(0.2, 1.0, _rise[k]))
+				buf[o + 12] = c.r
+				buf[o + 13] = c.g
+				buf[o + 14] = c.b
+				buf[o + 15] = c.a
+				buf[o + 16] = 0.0
+				buf[o + 17] = 0.0
+				buf[o + 18] = 0.0
+				buf[o + 19] = fposmod(t * hz, 1.0)
+			_put(buf, o, xf if world_space else inv * xf)
 			if smm != null:
-				_put(sbuf, j * SHADOW_STRIDE, inv * _shadow_xf(blob, bs, at, yb))
-			if _hp[k] < 1.0 and not _spawning[k] == 1:
+				var shade := _blob(xf, pivot, at.y, bs) if bs > 0.0 else xf * unstand
+				_put(sbuf, j * SHADOW_STRIDE, shade if world_space else inv * shade)
+			if _hp[k] < 1.0 and _spawning[k] == 0 and _die[k] < 0.0:
 				bars += 1
 			j += 1
 		if j > 0:
@@ -488,9 +501,8 @@ func advance(delta: float) -> void:
 	_draw_bars(bars, f, inv)
 
 
-## Writes slot `k`'s body instance at `o` in `buf` (a kind on the owner's model): its place `at` and facing `yb`, the
-## body's own moves (CritterModel.body_xf), the eye's glow and the four drives; its gait's phase steps on `dt` (`h`
-## its height, `step_hz` its cadence).
+## Poses slot `k` and writes the colour and drives at `o` in `buf`. Returns the world pose for both body and shadow.
+## The gait advances by `dt` at cadence `step_hz`. The inputs include the standing height `h`.
 func _model_instance(
 	buf: PackedFloat32Array,
 	o: int,
@@ -502,10 +514,9 @@ func _model_instance(
 	calm: bool,
 	h: float,
 	step_hz: float
-) -> void:
+) -> Transform3D:
 	if FlyerModel.takes(kind):
-		_flyer_instance(buf, o, k, kind, at, yb, dt, calm)
-		return
+		return _flyer_instance(buf, o, k, kind, at, yb, dt, calm)
 	# CritterModel's gait_rate, phase, energy and drives reckoned inline (no call each: a surge is dozens of slots).
 	var t := _t[k]
 	var walk := _walk[k]
@@ -562,7 +573,6 @@ func _model_instance(
 	else:
 		var body := CritterModel.body_xf(kind, t, ph, walk, _slide[k], die, fl, rise, calm)
 		xf = Transform3D(yb * body.basis, at + yb * body.origin)
-	_put(buf, o, xf if _inv_identity else _inv * xf)
 	var e := 1.5 * lerpf(0.2, 1.0, rise)
 	var legs := walk
 	var claws := 0.0
@@ -591,9 +601,10 @@ func _model_instance(
 	buf[o + 17] = claws
 	buf[o + 18] = (legs + 1.0) * 0.5
 	buf[o + 19] = ph
+	return xf
 
 
-## Writes slot `k`'s body instance at `o` in `buf` (a flyer on the owner's model, FlyerModel): as _model_instance,
+## A flyer on the owner's model (FlyerModel). As _model_instance,
 ## its gait's clock stepping on `dt` at its phase, the bat's bank easing toward its turn.
 func _flyer_instance(
 	buf: PackedFloat32Array,
@@ -604,7 +615,7 @@ func _flyer_instance(
 	yb: Basis,
 	dt: float,
 	calm: bool
-) -> void:
+) -> Transform3D:
 	# FlyerModel's gait_rate, body_xf (alive and unhit), energy and drives reckoned inline (a surge is dozens of slots).
 	var t := _t[k]
 	var walk := _walk[k]
@@ -673,7 +684,6 @@ func _flyer_instance(
 		var body := FlyerModel.body_xf(kind, t, ph, walk, bank, die, fl, rise, calm)
 		xf = Transform3D(yb * body.basis, at + yb * body.origin)
 		e = FlyerModel.energy(kind, t, rise, die, fl, calm)
-	_put(buf, o, xf if _inv_identity else _inv * xf)
 	var hit := _hit[k]
 	buf[o + 12] = hit.x
 	buf[o + 13] = hit.y
@@ -685,15 +695,16 @@ func _flyer_instance(
 		((walk if die < 0.0 else -clampf(die / HordeAvatar.DEATH_SECONDS, 0.0, 1.0)) + 1.0) * 0.5
 	)
 	buf[o + 19] = ph
+	return xf
 
 
-## A critter's shadow: the blob (flat, `bs` its scale) or the proxy, at `at` facing `yb`.
-static func _shadow_xf(blob: bool, bs: float, at: Vector3, yb: Basis) -> Transform3D:
-	if blob:
-		return Transform3D(
-			Basis.from_scale(Vector3.ONE * bs), at + Vector3(0, EnemyShadows.BLOB_Y, 0)
-		)
-	return Transform3D(yb, at)
+# Project the spinning mote's centre, not the circling tip. A hopping
+# flea's contact tightens at the apex and spreads on landing.
+static func _blob(xf: Transform3D, pivot: float, floor_y: float, bs: float) -> Transform3D:
+	var center := xf.origin + xf.basis.y * pivot
+	var size := bs * clampf(1.0 - 0.8 * (center.y - pivot - floor_y), 0.68, 1.0)
+	center.y = floor_y + EnemyShadows.BLOB_Y
+	return Transform3D(Basis.from_scale(Vector3.ONE * size), center)
 
 
 ## The bars over the hurt critters (none at full HP, none while it rises in).

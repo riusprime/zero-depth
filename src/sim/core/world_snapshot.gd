@@ -156,6 +156,13 @@ const LOADOUT_CLASSES: Array[StringName] = [
 ]
 ## State objects: every script variable is copied.
 const STATE_CLASSES: Array[StringName] = [
+	&"SummonerPack",
+	&"BoundSpirit",
+	&"EngineerRig",
+	&"WorkshopDevice",
+	&"WorkshopParts",
+	&"HeroTactics",
+	&"InputFrame",
 	&"RngStream",
 	&"ActorStore",
 	&"ProjectileStore",
@@ -216,6 +223,26 @@ const STATE_CLASSES: Array[StringName] = [
 static var _fields := {}
 
 
+## Floor tables keep their indices. The final bodies follow them, so an older save's
+## approach, queued bodies and active boss row all move together when new floors arrive.
+static func _rebind_final_bodies(w: World) -> void:
+	if w.approach == null and w.final_fight == null:
+		return
+	var current := PackedInt32Array()
+	for k in w.boss_tables.size():
+		match w.boss_tables[k].kind:
+			ActorStore.Kind.COLOSSUS, ActorStore.Kind.PRISM, ActorStore.Kind.NEMESIS:
+				current.append(k)
+	if w.approach != null and w.approach.tables.size() == current.size():
+		w.approach.tables = current.duplicate()
+	var fight := w.final_fight
+	if fight != null and fight.tables.size() == current.size():
+		fight.tables = current
+		var b := w.bosses.index_of(fight.body_id)
+		if b >= 0 and fight.phase >= 0 and fight.phase < current.size():
+			w.bosses.table[b] = current[fight.phase]
+
+
 ## The snapshot of `w` between ticks. `errors` (optional) collects every unclassified object found.
 static func take(w: World, errors: PackedStringArray = PackedStringArray()) -> Dictionary:
 	var data := _encode_object(w, WORLD_KEPT, "World", errors)
@@ -266,6 +293,8 @@ static func apply(base: World, snap: Dictionary) -> String:
 	var err := _apply_object(base, data, WORLD_KEPT, "World")
 	if err != "":
 		return err
+	if not data[&"boss_fight"].has(&"regional"):
+		_rebind_final_bodies(base)
 	Modifiers.invalidate(base)  # The restored build's specs compile on their next read
 	Curses.invalidate(base)  # The curse sums are summed again from what was restored
 	# A sealed arena's barriers came back with the walls: they never enter the flow field (World.add_barrier),
@@ -428,6 +457,15 @@ static func _apply_object(obj: Object, data: Dictionary, kept: Dictionary, where
 		if kept.has(f):
 			continue
 		if not data.has(f):
+			if obj is BossFightStore and f == &"regional":
+				obj.regional.clear()  # A snapshot predating regional guardians.
+				continue
+			if obj is Interactables and f == &"devices":
+				obj.devices.clear()  # A floor saved before the optional combat props.
+				continue
+			if obj is FinalFight and f in [&"shadow_next", &"shadow_casts"]:
+				obj.set(f, 0)  # A run saved before The Fallen learned its own two casts.
+				continue
 			return "%s.%s: not in the snapshot" % [where, f]
 		var cur: Variant = obj.get(f)
 		var r: Array = _decode(cur, data[f], "%s.%s" % [where, f])
@@ -486,6 +524,8 @@ static func _decode(cur: Variant, v: Variant, where: String) -> Array:
 ## A fresh state object for a class the base didn't hold (an element of an array, such as a wall added in play).
 static func _make(cls: StringName) -> Object:
 	match cls:
+		&"WorkshopDevice":
+			return WorkshopDevice.new()
 		&"Obb":
 			return Obb.new()
 		&"TimedDoor":  # v0.9.0 TD, RA, DX: a base built without its floor's secrets (a lab)

@@ -47,9 +47,9 @@ const TINT_AMOUNT := 0.55
 ## fewer triangles, for pieces a few dozen pixels tall). The pieces, their places and their look are kept.
 const DECOR_CHUNK_M := 16.0
 ## A load adds the kit's pieces this many at a time (one job each, ~5-10 ms headless).
-const PIECES_PER_JOB := 48
+const PIECES_PER_JOB := 6
 ## And the procedural walls' meshes this many walls at a time.
-const PROC_WALLS_PER_JOB := 8
+const PROC_WALLS_PER_JOB := 2
 
 var lights: Array[OmniLight3D] = []
 ## The procedural walls' meshes built (one per sim wall it draws) and their triangles.
@@ -121,8 +121,12 @@ func queue_build(
 	var tint := _hue_tint(cover_hue)
 	var decor := {}
 	var pieces: Array = []
+	var available := {}
 	for p: Dictionary in placements:
-		if piece_of(p["piece"]).is_empty():
+		var id: StringName = p["piece"]
+		if not available.has(id):
+			available[id] = not piece_of(id).is_empty()
+		if not available[id]:
 			continue
 		if p["kind"] == &"decor":
 			if not decor.has(p["piece"]):
@@ -315,7 +319,7 @@ func _add_light(id: StringName, base: Vector3, mood: BiomeMood) -> void:
 	add_child(flame)
 
 
-## The hero's light: a small warm omni light at chest height, carried by the hero's node. No shadow,
+## The hero carries a warm fill above the hats, offset toward the fixed camera. No shadow,
 ## so it costs little; enemies still carry no light (PRESENTATION_CONTRACTS §7).
 static func hero_light(mood: BiomeMood) -> OmniLight3D:
 	if mood == null or mood.hero_light_energy <= 0.0:
@@ -326,7 +330,7 @@ static func hero_light(mood: BiomeMood) -> OmniLight3D:
 	l.light_energy = mood.hero_light_energy
 	l.omni_range = mood.hero_light_range
 	l.omni_attenuation = 1.3
-	l.position = Vector3(0, 1.3, 0)
+	l.position = Vector3(0.35, 1.8, 0.62)
 	l.shadow_enabled = false
 	return l
 

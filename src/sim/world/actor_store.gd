@@ -72,6 +72,22 @@ enum Kind {
 	# the hero and blinks onto it; the Gravity Node, stationary and floating, bends every projectile near it.
 	STAR_WARPER,
 	GRAVITY_NODE,
+	# Wispwood, Silent Belfry and Hanging Market. Existing actor numbers are part of saved runs.
+	ACORN_BEETLE,
+	BRASS_TICK,
+	CLAY_SCARAB,
+	BRIAR_CHARGER,
+	ECHO_WARDEN,
+	SLING_NEEDLE,
+	ROOTBINDER,
+	THORNBACK,
+	BELL_KEEPER,
+	CHAIN_WRAITH,
+	CARPET_RIDER,
+	GLASSBLOWER,
+	GRAFTHEART,
+	TOLLMASTER,
+	SILK_LEVIATHAN,
 }
 
 const TEAM_PLAYER := 0

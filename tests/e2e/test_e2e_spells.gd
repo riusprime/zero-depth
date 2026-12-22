@@ -62,16 +62,9 @@ func test_a_spell_is_taken_at_an_altar_and_casts_by_itself_with_its_hud_square()
 			break
 		await e.frames(1)
 	assert_eq(panel.slot(0).face_type(), WorldReader.CARD_SPELL, "a spell card")
-	await e.tap(KEY_1)
-	await e.tap(KEY_ENTER)
-	await e.frames(20)
-	assert_eq(w.spell_slots, PackedInt32Array([Spells.FIREBALL]), "taken into the first spell slot")
-	assert_false(w.mod_slots.has(code), "not a wand card")
-	var sq := hud.spell_squares
-	assert_true(sq.visible, "the spell squares show")
-	assert_eq(sq.slot_count(), 4, "four squares")
-	assert_eq(sq.spell_id(0), &"spell_fireball")
-	# TEST HELPER (labelled): a standing pack of three 5 m away on a clear line, so the cast has its target in reach.
+	# TEST HELPER. A Wispwood mob can trigger Fireball on the first tick
+	# after the pick. Position the standing pack before confirming the card
+	# and watch the square from the start of the cast.
 	var laser := load("res://tests/e2e/test_e2e_laser.gd")
 	var at: Vector2 = laser.clear_spot(w, 5.0)
 	assert_ne(at, Vector2.INF, "a clear line from the hero")
@@ -82,15 +75,23 @@ func test_a_spell_is_taken_at_an_altar_and_casts_by_itself_with_its_hud_square()
 		w.add_dummy(at + side * 1.2, 0.35, 90000),
 		w.add_dummy(at - side * 1.2, 0.35, 90000),
 	]
+	await e.tap(KEY_1)
+	await e.tap(KEY_ENTER)
+	var sq := hud.spell_squares
 	var flashed := false
 	var cast_tick := -1
 	for n in 240:
 		await e.frames(1)
 		flashed = flashed or sq.flashing(0)
-		if w.spell_cast_tick[0] >= 0 and cast_tick < 0:
+		if not w.spell_cast_tick.is_empty() and w.spell_cast_tick[0] >= 0 and cast_tick < 0:
 			cast_tick = w.spell_cast_tick[0]
 		if cast_tick >= 0 and flashed:
 			break
+	assert_eq(w.spell_slots, PackedInt32Array([Spells.FIREBALL]), "taken into the first spell slot")
+	assert_false(w.mod_slots.has(code), "not a wand card")
+	assert_true(sq.visible, "the spell squares show")
+	assert_eq(sq.slot_count(), 4, "four squares")
+	assert_eq(sq.spell_id(0), &"spell_fireball")
 	assert_gte(cast_tick, 0, "it cast by itself")
 	assert_true(flashed, "its square flashed on the cast")
 	var first := sq.sweep(0)

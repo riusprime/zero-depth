@@ -61,11 +61,13 @@ func test_pick_a_robe_and_an_affinity_then_run_with_them() -> void:
 	assert_null(main.get_node_or_null("UI/WardrobePanel"), "Esc closes it")
 	assert_eq(Wardrobe.robe_of(profile), &"ash", "the profile keeps the robe")
 	assert_eq(Wardrobe.affinity_of(profile), &"guardian", "and the affinity")
-	# The run: the Portal Machine's build screen, Enter (Blade).
+	# The Keeper wears the selected robe. Reed keeps his own outfit.
 	await walk.use(&"portal")
+	await e.tap(KEY_RIGHT)  # Reed to Keeper
 	await e.tap(KEY_ENTER)
 	await e.loaded()
 	await e.frames(4)
+	assert_eq(main.run.build_id, &"gun", "the equipped Keeper")
 	assert_true(await e.landed(), "the run's first floor")
 	assert_eq(main.run.affinity, &"guardian", "the run locked Guardian")
 	var r := main.driver.reader
@@ -143,9 +145,11 @@ func test_buy_the_hidden_robe_and_run_in_it() -> void:
 	await e.frames(2)
 	assert_eq(Wardrobe.robe_of(profile), &"fallen", "the profile keeps it")
 	await walk.use(&"portal")
+	await e.tap(KEY_RIGHT)  # Reed to Keeper
 	await e.tap(KEY_ENTER)
 	await e.loaded()
 	await e.frames(4)
+	assert_eq(main.run.build_id, &"gun", "the equipped Keeper")
 	assert_true(await e.landed(), "the run's first floor")
 	var hero := _hero(main)
 	assert_not_null(hero.epic, "the hero wears it in the run")

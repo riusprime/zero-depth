@@ -1,11 +1,10 @@
 extends TextureRect
-## The portal, sparks and crest share one clock. All positions are in the
-## original painting's space, except the crest which stays with the menu.
+## One clock drives the keystone, floating gems and blade. The crest follows the live menu.
 const PORTAL := preload("res://src/presentation/menus/title_portal.gdshader")
 const CREST := preload("res://src/presentation/menus/title_crest.gdshader")
 const SPARKS := preload("res://src/presentation/menus/title_sparks.gdshader")
 const ART := Vector2(1920, 1080)
-const SPARK_COUNT := 560
+const SPARK_COUNT := 94
 
 static var _batch: MultiMesh
 
@@ -21,6 +20,17 @@ var _last_crest := Vector2.ZERO
 var _still := false
 
 
+## Request the actual drawing handles while the title still owns the screen.
+## Merely preloading a shader defers part of its setup until the first draw.
+static func prepare() -> void:
+	AstralCardArt.noise()
+	AstralMenu.theme()
+	for shader: Shader in [PORTAL, CREST, SPARKS]:
+		shader.get_rid()
+	if _batch == null:
+		_batch = _make_batch()
+
+
 func _init(picture: Texture2D, logo: TextureRect) -> void:
 	name = "Backdrop"
 	texture = picture
@@ -30,7 +40,6 @@ func _init(picture: Texture2D, logo: TextureRect) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_logo = logo
 	_portal.shader = PORTAL
-	_portal.set_shader_parameter("clouds", AstralCardArt.noise())
 	material = _portal
 	_crest.shader = CREST
 	logo.material = _crest
@@ -73,17 +82,18 @@ func advance(delta: float) -> void:
 		_last_size = size
 		_portal.set_shader_parameter("canvas_size", size)
 		_portal.set_shader_parameter("crest", crest)
-	# Limit cropping on wide and tall displays. The sky extends beyond the artwork.
+	# Keep both plinths in the frame. The unused canvas is black.
 	var ratio := size / ART
-	var z := minf(maxf(ratio.x, ratio.y), minf(ratio.x * 1.16, ratio.y * 1.08))
-	z *= 1.0 + 0.008 * (1.0 - cos(_phase * TAU / 20.0))
-	var origin := (size - ART * z) * Vector2(0.82 if ratio.x > ratio.y else 0.97, 0.55)
+	var z := minf(maxf(ratio.x, ratio.y), minf(ratio.x * 1.12, ratio.y * 1.045))
+	z *= 1.0 + 0.004 * (1.0 - cos(_phase * TAU / 20.0))
+	var origin := (size - ART * z) * Vector2(0.76 if ratio.x > ratio.y else 0.96, 0.25)
+	_field.visible = not calm
 	_field.position = origin
 	_field.scale = Vector2.ONE * z
 	_portal.set_shader_parameter("art_origin", origin)
 	_portal.set_shader_parameter("zoom", z)
 	_portal.set_shader_parameter("phase", _phase)
-	_portal.set_shader_parameter("focus", _focus)
+	# Row focus catches the blade on the right. The logo and its halo follow only the clock.
+	_portal.set_shader_parameter("blade_focus", _focus)
 	_crest.set_shader_parameter("phase", _phase)
-	_crest.set_shader_parameter("focus", _focus)
 	_sparks.set_shader_parameter("phase", _phase)

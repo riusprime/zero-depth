@@ -49,6 +49,26 @@ func test_every_item_has_its_icon() -> void:
 		assert_true(AstralCardArt.has_icon(id), "%s has an icon" % id)
 
 
+func test_leaving_a_floor_collects_even_an_unseen_card() -> void:
+	var hud := Hud.new()
+	add_child(hud)
+	# Headless normally warms icons serially. Request an already resident
+	# texture to exercise the cleanup without racing the dummy renderer.
+	var key := &"wildfire"
+	var tex := AstralCardArt.icon(key)
+	var path := tex.resource_path
+	var err := ResourceLoader.load_threaded_request(path, "Texture2D")
+	assert_eq(err, OK)
+	if err == OK:
+		AstralCardArt._icons.erase(key)
+		AstralCardArt._asked[path] = key
+		AstralCardArt._warmed = false
+	hud.free()
+	assert_true(AstralCardArt._asked.is_empty())
+	assert_same(AstralCardArt._icons.get(key), tex, "the next floor can reuse it")
+	assert_true(AstralCardArt._warmed)
+
+
 func test_the_card_shows_its_icon_and_frame_by_id() -> void:
 	var s := _slot(&"wildfire")
 	assert_true(s.card.astral, "the pick's card is an Astral card")

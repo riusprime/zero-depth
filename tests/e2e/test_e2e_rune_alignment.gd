@@ -6,10 +6,8 @@ extends GutTest
 ## quarter until its face matches the carving; the last match opens the sealed doorway
 ## and the hidden room comes into sight; the hero walks in and its reward is there.
 
-## Run seed SEED: floor 2 holds a rune puzzle (found with SaveLab, as Main builds floors; asserted below). v0.9.0 FV:
-## five floors made floor 1 10-12 rooms, its dead ends all taken (no rune puzzle in 160 seeds), so the run is saved on
-## floor 2 and continued, as a player's would be. v0.9.0 CF2: seed 34 (28 before; the Lockdowns take their rooms first).
-const SEED := 34
+## The eight-biome campaign leaves a suitable dead end on seed 11's second floor in the Belfry.
+const SEED := 11
 const FLOOR := 2
 
 
@@ -69,6 +67,8 @@ func test_turn_the_pillars_to_the_carving_and_walk_in() -> void:
 		)
 	assert_eq(w.runes.solved, 1, "all three: solved")
 	await e.frames(2)
+	assert_has(main.audio.played_log, &"boss_door_opening", "the rune door keeps its grind")
+	assert_false(main.audio._door_mixer._last.has(&"boss_door_opening"), "no tower boost")
 	assert_true(view.revealed, "and the hidden room comes into sight")
 	var solve_ticks := w.tick - t0
 	# v0.9.0 FV: on floor 2 the last pillar can stand off the doorway's line, so the walk goes by the doorway, then to

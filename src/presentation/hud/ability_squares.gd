@@ -22,15 +22,17 @@ const FLASH_ALPHA := 0.45
 ## Under this many seconds the digits show one decimal.
 const DECIMAL_BELOW := 10.0
 ## The PlayStation names of the pad glyphs.
-const PS_NAMES := {"RT": "R2", "LT": "L2", "RB": "R1", "LB": "L1"}
+const PS_NAMES := {
+	"RT": "R2", "LT": "L2", "RB": "R1", "LB": "L1", "B": "○", "X": "□", "A": "×", "Y": "△"
+}
 ## The medallion's radius inside a square (its cooldown arc runs 6 px outside it).
 const A_RADIUS := 29.0
 ## A square's symbol -> the card icon that draws it (AstralCardArt.icon: icon_<id>).
 const ICON_OF := {
 	&"lunge_cleave": &"lunge_step",
 	&"dash": &"kinetic_dash",
-	&"skill": &"unknown",
-	&"scatter_blast": &"unknown",
+	&"skill": &"gun_backfire",
+	&"scatter_blast": &"gun_backfire",
 }
 
 ## True while the last device used was a gamepad (tests set it).
@@ -38,6 +40,7 @@ var pad_active := false
 ## This row's bottom edge above the screen's (CornerStack sets it).
 var bottom_lift := MARGIN_BOTTOM
 var _slots: Array[Dictionary] = []
+var _hint := &""
 var _flash := {}
 var _was_cooling := {}
 ## Action -> [the inputs glyph_text read it from (the pad flag, the language, the pad's name, the action's bound
@@ -85,33 +88,39 @@ func _process(delta: float) -> void:
 
 
 ## Redraws only when a square's look changed (a ready row with no flash draws nothing a tick).
-func sync(reader: WorldReader) -> void:
+func sync(reader: WorldReader, practice: Dictionary = {}) -> void:
+	var prior_hint := _hint
+	_hint = &""
 	var was := _slots  # The last sync's row, kept whole: this one is built in a new array (no copy)
 	_slots = []
-	var blade := reader.weapon_id() == &"combo_sword"
-	var lz := reader.laser_cooldown()  # The Laser's 3 s between lances fills the attack square (empty: no Laser)
-	var laser := not blade and not lz.is_empty()
-	_slots.append(
-		_slot(
-			&"attack",
-			&"combo_sword" if blade else (&"gun_laser" if laser else &"pulse_gun"),
-			&"primary" if blade else &"shoot",
-			lz[0] if laser else 0,
-			lz[1] if laser else 1
-		)
-	)
-	var sk := reader.skill_state()
-	if not sk.is_empty():
-		var lunge := int(sk["kind"]) == WorldReader.SKILL_LUNGE_CLEAVE
+	var hero := reader.hero_status() if practice.is_empty() else practice
+	if not hero.is_empty():
+		_character_slots(hero)
+	else:
+		var blade := reader.weapon_id() == &"combo_sword"
+		var lz := reader.laser_cooldown()  # The Laser's 3 s between lances fills the attack square (empty: no Laser)
+		var laser := not blade and not lz.is_empty()
 		_slots.append(
 			_slot(
-				&"skill",
-				&"lunge_cleave" if lunge else &"skill",
-				&"skill",
-				int(sk["cooldown"]),
-				int(sk["cooldown_total"])
+				&"attack",
+				&"combo_sword" if blade else (&"gun_laser" if laser else &"pulse_gun"),
+				&"primary" if blade else &"shoot",
+				lz[0] if laser else 0,
+				lz[1] if laser else 1
 			)
 		)
+		var sk := reader.skill_state()
+		if not sk.is_empty():
+			var lunge := int(sk["kind"]) == WorldReader.SKILL_LUNGE_CLEAVE
+			_slots.append(
+				_slot(
+					&"skill",
+					&"lunge_cleave" if lunge else &"skill",
+					&"skill",
+					int(sk["cooldown"]),
+					int(sk["cooldown_total"])
+				)
+			)
 	_slots.append(
 		_slot(&"dash", &"dash", &"dash", reader.dash_cooldown(), reader.dash_cooldown_total())
 	)
@@ -138,8 +147,65 @@ func sync(reader: WorldReader) -> void:
 			_flash[id] = FLASH_SECONDS
 		_was_cooling[id] = cooling
 	visible = true
-	if _slots != was:
+	if _slots != was or prior_hint != _hint:
 		queue_redraw()
+
+
+func _character_slots(hero: Dictionary) -> void:
+	var spirit: bool = hero.id == &"summoner"
+	var attack := _slot(
+		&"attack",
+		hero.icon,
+		&"primary",
+		hero.action if spirit or hero.stock == 0 else 0,
+		hero.action_total,
+		hero.troop if spirit else 0
+	)
+	if not spirit:
+		attack["pips"] = hero.stock
+		attack["capacity"] = 2
+		attack["cell"] = hero.cells
+		if hero.stock == 1:
+			attack["window"] = 1.0 - float(hero.action) / hero.action_total
+	_slots.append(attack)
+	var icon := &"decoy" if spirit else &"engineer_barrier"
+	if hero.recast:
+		icon = &"spirit_swap" if spirit else &"onrush"
+	var skill := _slot(&"skill", icon, &"skill", 0 if hero.recast else hero.ready, hero.cd)
+	if hero.recast:
+		skill["window"] = float(hero.remaining) / hero.window
+	if hero.saved > 0:
+		skill["pips"] = hero.saved
+		skill["capacity"] = 3
+	skill["shard"] = hero.shard
+	_slots.append(skill)
+	if spirit:
+		var recall := _slot(&"interact", &"recall", &"interact", hero.recall, hero.recall_total)
+		recall["pips"] = hero.charge
+		recall["capacity"] = 6
+		_slots.append(recall)
+	else:
+		var available: bool = hero.tool_window > 0.0
+		var art := &"engineer_tether" if hero.crane else &"engineer_bomb"
+		if available:
+			art = &"fissure" if hero.crane else &"chain_blast"
+		var tool := _slot(
+			&"interact", art, &"interact", 0 if available else hero.tool_cd, hero.tool_total
+		)
+		if available:
+			tool["window"] = hero.tool_window
+			_hint = &"HERO_CRANE_DROP" if hero.crane else &"HERO_BOMB_FIRE"
+		elif hero.feedback in ["HERO_RIG_HIT", "HERO_RIG_WEAR", "HERO_RIG_LOST"]:
+			_hint = StringName(hero.feedback)
+		elif hero.cell_hint:
+			_hint = &"HERO_CELL_FOUND"
+		elif hero.installed:
+			_hint = &"HERO_CELL_ON"
+		elif hero.miss:
+			_hint = &"HERO_CRANE_AIM"
+		elif hero.guide:
+			_hint = &"HERO_CRANE_GUIDE" if hero.crane else &"HERO_BOMB_GUIDE"
+		_slots.append(tool)
 
 
 func _slot(
@@ -196,7 +262,7 @@ static func seconds_text(secs: float) -> String:
 
 ## The row's height (CornerStack).
 func row_height() -> float:
-	return SIDE if visible and not _slots.is_empty() else 0.0
+	return SIDE + (36.0 if _hint != &"" else 0.0) if visible and not _slots.is_empty() else 0.0
 
 
 func set_bottom_lift(v: float) -> void:
@@ -214,6 +280,26 @@ func _rect_of(k: int) -> Rect2:
 func _draw() -> void:
 	for k in _slots.size():
 		_medallion(_rect_of(k), _slots[k])
+	if _hint != &"":
+		var y := _rect_of(0).position.y - 7
+		var w := minf(480.0, size.x - 2 * MARGIN_RIGHT)
+		var right := size.x - MARGIN_RIGHT
+		var color := (
+			Color("#89E9FF") if _hint in [&"HERO_CELL_FOUND", &"HERO_CELL_ON"] else Color("#FFDDA6")
+		)
+		draw_rect(Rect2(right - w, y - 28, w, 28), Color("#101525EE"))
+		draw_line(Vector2(right - w, y - 28), Vector2(right, y - 28), Color(color, 0.55), 1.0)
+		AstralHudParts.serif_text(
+			self,
+			tr(_hint),
+			Vector2(right - w, y - 8),
+			16,
+			color,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			w,
+			0,
+			600
+		)
 
 
 ## The square `r` as an Astral medallion (AstralHudParts.medallion), its icon, seconds, flash, charges
@@ -243,6 +329,22 @@ func _medallion(r: Rect2, s: Dictionary) -> void:
 			0,
 			700
 		)
+	if s.get("shard", false):
+		draw_arc(c, rad + 1.5, 0, TAU, 48, Color("#88DCFF"), 2.5, true)
+	if s.has("window"):
+		draw_arc(c, rad + 4, -PI * 0.5, -PI * 0.5 + TAU * s.window, 48, Color("#FFCE78"), 3.0, true)
+	if s.has("capacity"):
+		var full: bool = s.pips == s.capacity
+		for i in s.capacity:
+			var angle: float = -PI * 0.5 + (float(i) - (s.capacity - 1) * 0.5) * 0.35
+			var dot := c + Vector2.from_angle(angle) * (rad + 3)
+			var col := Color("#FFD77D") if full else Color("#77F5DA")
+			draw_circle(dot, 4.7, HudStyle.A_INK)
+			draw_circle(dot, 3.2, col if i < s.pips else Color("#5A617A"))
+	if s.get("cell", false):
+		var spot := c + Vector2(rad * 0.74, -rad * 0.74)
+		draw_circle(spot, 8.0, HudStyle.A_INK)
+		AstralChrome.star4(self, spot, 7.0, Color("#59E8FF"))
 	var f := float(_flash.get(s["id"], 0.0))
 	if f > 0.0:
 		var a := f / FLASH_SECONDS

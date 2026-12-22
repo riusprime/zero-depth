@@ -99,6 +99,19 @@ func test_the_shipped_data() -> void:
 			KIND.GLACIER_TURTLE: 6,
 			KIND.STAR_WARPER: 4,
 			KIND.GRAVITY_NODE: 4,
+			# Wispwood, Silent Belfry and Hanging Market.
+			KIND.ACORN_BEETLE: 1,
+			KIND.BRASS_TICK: 1,
+			KIND.CLAY_SCARAB: 1,
+			KIND.BRIAR_CHARGER: 3,
+			KIND.ECHO_WARDEN: 6,
+			KIND.SLING_NEEDLE: 4,
+			KIND.ROOTBINDER: 5,
+			KIND.THORNBACK: 5,
+			KIND.BELL_KEEPER: 5,
+			KIND.CHAIN_WRAITH: 5,
+			KIND.CARPET_RIDER: 4,
+			KIND.GLASSBLOWER: 5,
 		},
 		(
 			"shards per kind (PLAN E; hatchlings 1; v0.3.5 Arc Caster and Bomb Drone 4; v0.4.0 EN horde;"

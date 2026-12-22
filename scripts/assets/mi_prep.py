@@ -112,11 +112,10 @@ SPECS = {
     "floating_island_starfall": ("island", "kit", 2.0, None),
     "void_spike": ("void", "kit", 2.5, None),
     "ruined_observatory": ("set", "kit", 2.6, None),
-    # Enemies: the raw front read from renders (scripts/shots/mi_models.gd): +Z for the Mender, the Splitter and the
-    # Lens Drone, -X for the Shield Bearer.
+    # Raw front is +Z for the Mender and Lens Drone, -X for the Shield Bearer.
+    # The Splitter has two rigs sharing one atlas. See stowaways_prep.py.
     "mender": ("enemy", "enemies", 1.3, 90.0),
     "shield_bearer": ("enemy", "enemies", 1.2, 180.0),
-    "splitter": ("enemy", "enemies", 1.0, 90.0),
     "lens_drone": ("drone", "enemies", 0.6, 90.0),
     # The Loop device (round; its turn does not matter).
     "loop_device": ("device", "devices", 0.9, 0.0),
@@ -130,8 +129,7 @@ PORTAL_FLOAT = 0.3
 ## A raw file installed under another id (what it shows, not what it was named).
 INSTALL_AS = {"ice_floe": "boat_wreck"}
 
-## The Splitter's shoulders and the Mender's arms, as shares of their half-width (from the part renders).
-SPLITTER_SHOULDER = 0.42
+## Mender arms as a share of the half-width (from the part renders).
 MENDER_ARM_Z = 0.45
 
 ## Texel classes on an enemy's colour map: glow (bright and coloured: eyes, seams, crystals), role (coloured
@@ -139,7 +137,6 @@ MENDER_ARM_Z = 0.45
 CLASS_THRESHOLDS = {
     "mender": (0.22, 0.80, 0.10),
     "shield_bearer": (0.30, 0.72, 0.45),
-    "splitter": (0.30, 0.80, 0.40),
     "lens_drone": (0.30, 0.75, 0.50),
 }
 
@@ -427,22 +424,6 @@ def parts_of(name, W, J, comp, H):
             m = legs & (np.sign(c[:, 2]) == side)
             lab[m] = nm
             piv[nm] = np.array([c[m, 0].mean(), 0.3 * H, c[m, 2].mean()])
-    elif name == "splitter":
-        width = W[:, 2].max()
-        shoulder = SPLITTER_SHOULDER * width
-        arms = (np.abs(c[:, 2]) > shoulder) & (c[:, 1] > 0.18 * H)
-        legs = (~arms) & (c[:, 1] < 0.22 * H)
-        for side, sfx in ((-1, "l"), (1, "r")):
-            m = arms & (np.sign(c[:, 2]) == side)
-            lab[m] = "arm_" + sfx
-            piv["arm_" + sfx] = np.array([0.0, 0.62 * H, side * shoulder])
-            m = legs & (np.sign(c[:, 2]) == side)
-            lab[m] = "leg_" + sfx
-            piv["leg_" + sfx] = np.array([c[m, 0].mean() if m.any() else 0.0, 0.22 * H, side * 0.3 * width])
-            m = (~arms) & (~legs) & (np.sign(c[:, 2] + 1e-9) == side)
-            lab[m] = "half_" + sfx
-            piv["half_" + sfx] = np.array([0.0, 0.3 * H, 0.0])
-        del piv["body"]
     elif name == "mender":
         # The cross crystal floating over the hood (a height band: it touches the hood) and the arms holding the
         # crystals out at the sides (a side band at chest height).
@@ -816,6 +797,9 @@ def main():
     ids = sys.argv[1:] or sorted(SPECS) + ["ground_star"]
     rows = []
     for rid in ids:
+        if rid == "splitter":
+            subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "stowaways_prep.py")], check=True)
+            continue
         if rid == "ground_star":
             prepare_ground_star()
             continue

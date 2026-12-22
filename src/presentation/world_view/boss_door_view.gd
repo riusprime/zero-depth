@@ -21,6 +21,10 @@ extends Node3D
 ## thicker than the frame keeps the one frame in the middle, as before.
 
 const SLAB_HEIGHT := 2.2
+const HeroTrace := preload("heroes/trace.gd")
+## Limit the depth pass to the ground covered by the arch in the isometric view.
+const TRACE_RADIUS := 7.5
+const DUST_TICKS := 28.0
 const JAMB_HEIGHT := 2.5
 const JAMB_W := 0.6
 ## The slab opens when the player is this close (m) to the door's centre and the door isn't sealed.
@@ -63,6 +67,11 @@ var _stone_dark := StandardMaterial3D.new()
 var _slab_h := SLAB_HEIGHT
 var _driven := false
 var _last_progress := -1.0
+var _traced: PlayerAvatar
+var _trace: ShaderMaterial
+var _landing_tick := -1
+var _dust_origin := Vector3.ZERO
+var _dust_color := Color.WHITE
 
 
 func setup(
@@ -76,6 +85,8 @@ func setup(
 	name = "BossDoor"
 	position = SimPlane.to_3d(sim_center)
 	rotation = Vector3(0, SimPlane.yaw_of(into_angle), 0)
+	_dust_origin = Vector3(half_thick, 0.08, width * 0.44)
+	_dust_color = stone.lightened(0.47)
 	_stone.albedo_color = stone.darkened(0.15)
 	_stone.roughness = 1.0
 	_stone_dark.albedo_color = stone.darkened(0.45)
@@ -167,11 +178,17 @@ func _build_model(model: Dictionary, width: float, half_thick: float, biome: Str
 	var inner := front_x + x1
 	if two and inner < 0.0:
 		_line(-inner * 2.0 + LINING_TUCK * 2.0, width, biome)
-	# The seal: a red disc in the socket of each face (2 cm proud of its floor) and a ring of four studs round it.
+	if two and spec.has("bridge"):
+		_bridge_frames(-front_x * 2.0, width, biome, spec["bridge"])
+	# Keep the seal on the moving slab, 2 cm proud of the socket or the carved emblem.
 	for key: String in ["seal_front", "seal_back"]:
 		var sk: Vector3 = spec[key]
 		var face := -1.0 if key == "seal_front" else 1.0
-		_seal(slab, Vector3(sk.x + face * 0.02, sk.y, 0.0), sk.z, face)
+		var at := Vector3(sk.x + face * 0.02, sk.y, 0.0)
+		if key in spec.get("rims", []):
+			_seal_rim(at, sk.z)
+		else:
+			_seal(slab, at, sk.z, face)
 	return true
 
 
@@ -211,6 +228,40 @@ func _line(length: float, width: float, biome: StringName) -> void:
 		lining.append(box)
 
 
+## The new arches have narrow, decorated faces. On a thick wall the overhead view
+## sees right between them. Join the two headers and piers with one recessed mesh.
+func _bridge_frames(depth: float, width: float, biome: StringName, stone: Color) -> void:
+	var bridge := preload("res://src/presentation/world_view/device_forge.gd").new()
+	var trim := InteractionLooks.color(biome, "metal")
+	var span := width + 1.36
+	var len_x := depth + 0.18
+	bridge.block(Vector3(0, 2.80, 0), Vector3(len_x, 0.39, span), stone.darkened(0.25))
+	for side: float in [-1.0, 1.0]:
+		var z := (width * 0.5 + 0.34) * side
+		bridge.block(Vector3(0, 1.34, z), Vector3(len_x, 2.68, 0.64), stone)
+		bridge.block(Vector3(0, 2.56, z), Vector3(len_x, 0.14, 0.76), trim)
+	for i in 5:
+		var z := (i - 2) * span * 0.2
+		var tile := Vector3(len_x, 0.13, span * 0.2 - 0.018)
+		bridge.block(Vector3(0, 3.03, z), tile, stone.lightened(0.06 * (i % 2)))
+	bridge.put(self, "Passage")
+
+
+## A narrow luminous setting leaves the leaf, sun and clockwork centres exposed.
+func _seal_rim(at: Vector3, radius: float) -> void:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = radius - 0.025
+	mesh.outer_radius = radius + 0.025
+	mesh.rings = 32
+	mesh.ring_segments = 6
+	var rim := MeshInstance3D.new()
+	rim.mesh = mesh
+	rim.material_override = seal_material
+	rim.rotation.z = PI * 0.5
+	rim.position = at
+	slab.add_child(rim)
+
+
 ## A red disc of radius `r` facing `face` (-1: the front, toward -X) at `at` on `parent`, with four studs round it.
 func _seal(parent: Node3D, at: Vector3, r: float, face: float) -> void:
 	var disc := MeshInstance3D.new()
@@ -237,11 +288,15 @@ func _seal(parent: Node3D, at: Vector3, r: float, face: float) -> void:
 
 ## Reads the sim: open while you approach, shut once sealed, the seal spent when the portal opens. on a
 ## floor with the press, before the fight the slab is where the sim's opening is (boss_door_progress).
-func sync(reader: WorldReader) -> void:
+func sync(reader: WorldReader, actors: ActorViews = null) -> void:
+	if actors != null:
+		_sync_trace(reader, actors)
 	_sealed = reader.boss_door_sealed()
 	var progress := reader.boss_door_progress()
 	_driven = progress >= 0.0
 	landed = progress >= 1.0 and _last_progress >= 0.0 and _last_progress < 1.0
+	if landed:
+		_landing_tick = reader.tick()
 	_last_progress = progress
 	if _driven:
 		_target = progress
@@ -254,6 +309,56 @@ func sync(reader: WorldReader) -> void:
 	if spent != _spent:
 		_spent = spent
 		seal_material.emission_energy_multiplier = SEAL_ENERGY_SPENT if spent else SEAL_ENERGY
+
+
+## Puffs escape along the foot of both jambs on the same beat as the impact.
+## Reuse the floor's smoke and debris pools and leave the centre clear.
+func draw_landing_dust(layer: VfxCore) -> void:
+	if _landing_tick < 0 or ViewPrefs.reduced_motion:
+		return
+	var u := (layer.now() - _landing_tick) / DUST_TICKS
+	if u < 0.0 or u >= 1.0:
+		return
+	var speed := 1.0 - (1.0 - u) * (1.0 - u)
+	var shade := Color(_dust_color, (1.0 - u) * 0.63)
+	for i in 4:
+		var face := 1.0 if i < 2 else -1.0
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var at := Vector3(
+			face * (0.18 + speed * (_dust_origin.x + 0.35)),
+			_dust_origin.y + u * 0.32,
+			side * (_dust_origin.z - speed * 0.27)
+		)
+		layer.sprite(&"smoke", transform * at, 0.46 + speed * 0.74, shade, i, side * u * 0.6)
+		if ViewPrefs.effects_density == "high" and u < 0.72:
+			var t := u / 0.72
+			at.y += 1.28 * t * (1.0 - t)
+			at.z -= side * t * 0.31
+			var grit := Color(_dust_color, 0.9 * (1.0 - t))
+			layer.sprite(&"debris", transform * at, 0.48, grit, i, side * t * 1.7)
+
+
+## Some generated rooms put the door between the camera and the player. Keep
+## the arch intact and draw only the occluded part of the hero, as in the hall.
+func _sync_trace(reader: WorldReader, actors: ActorViews) -> void:
+	var offset := reader.player_pos() - reader.boss_door_center()
+	if offset.length_squared() > TRACE_RADIUS * TRACE_RADIUS:
+		if is_instance_valid(_traced):
+			HeroTrace.apply(_traced, null)
+			_traced = null
+		return
+	if is_instance_valid(_traced) or reader.actor_count() == 0:
+		return
+	var hero := actors.actor_node(reader.actor_id(0))
+	if hero == null or not hero.has_meta(&"avatar"):
+		return
+	_traced = hero.get_meta(&"avatar")
+	if _trace == null:
+		_trace = HeroTrace.make()
+		# Match the player's cyan ground ring, even against sandstone and brass.
+		_trace.set_shader_parameter(&"shade", Vector3(0.01, 0.42, 0.69))
+		_trace.set_shader_parameter(&"highlight", Vector3(0.18, 1.16, 1.58))
+	HeroTrace.apply(_traced, _trace)
 
 
 func is_sealed() -> bool:

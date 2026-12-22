@@ -39,7 +39,10 @@ const CAUSE_KEY := &"CAUSE_EMBER_TRAIL"
 
 
 static func is_variant(kind: int) -> bool:
-	return kind >= ActorStore.Kind.RUBBLE_WARDEN and kind <= ActorStore.Kind.SPLIT_SNIPER
+	return (
+		(kind >= ActorStore.Kind.RUBBLE_WARDEN and kind <= ActorStore.Kind.SPLIT_SNIPER)
+		or (kind >= ActorStore.Kind.BRIAR_CHARGER and kind <= ActorStore.Kind.SLING_NEEDLE)
+	)
 
 
 ## Phase 3 (EnemyAi.think, before a frozen enemy returns): a Rubble Warden at half HP or under sheds its crust once.

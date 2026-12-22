@@ -16,6 +16,15 @@ static func apply(
 	var projectiles := w.projectiles
 	var actors := w.actors
 	var pp := w.phase_probe
+	# A second overlap with a Trials blade spends a tick of flight. A second
+	# side bolt ends on contact without a second hit or another chain of procs.
+	if best_actor > 0 and best_t <= 1.0 and w.trial_spells != null:
+		var side := w.trial_spells.is_side_bolt(projectiles, i)
+		if side or BladeWave.is_wave(w, i):
+			if w.trial_spells.already_hit(projectiles.root_id[i], actors.ids[best_actor]):
+				if side:
+					return true
+				best_t = 2.0
 	if best_t <= 1.0:
 		var mirrored := (
 			best_actor > 0

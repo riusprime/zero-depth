@@ -13,9 +13,11 @@ extends RefCounted
 static var _checked_roots := {}
 ## True once a dev panel edit has written into the loaded definitions (DevTuning.apply).
 static var _dev_edited := false
+static var _revision := 0
 
 var by_category := {}
 var paths := PackedStringArray()
+var _loaded_revision := _revision
 ## Every loaded definition, in scan order.
 var _defs: Array[ContentDef] = []
 ## Files under the root that are not definitions (found while loading).
@@ -56,6 +58,12 @@ static func load_all(
 static func recheck() -> void:
 	_checked_roots.clear()
 	_dev_edited = true
+	_revision += 1
+
+
+## Content caches can be reused between floors until the dev panel edits data.
+func current() -> bool:
+	return _loaded_revision == _revision
 
 
 ## Pushes each content error to the log (the shipped content has none; a test asserts it): an error, or a warning

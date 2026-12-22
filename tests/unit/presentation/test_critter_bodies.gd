@@ -1,5 +1,5 @@
 extends GutTest
-## v0.11.0 O9 (PLAN H1, M4; ENEMIES.md H1-H5; owner Q14: "same rules, its own body"): the five horde critters' code-made
+## v0.11.0 O9 (PLAN H1, M4; ENEMIES.md H1-H5; owner Q14: "same rules, its own body"): the horde critters' code-made
 ## stand-in bodies (CritterBodies on HordeAvatar), each drawn through VAT (HordeVat's path: the bake matches the live
 ## pose within 2 mm) and through ActorViews' crowd, one look each; each a body of its own (not the Swarmer's, not each
 ## other's); the bat flies, the mote floats, the flea hops, the crab slides as it stops. A surge's cue plays a sound and
@@ -12,6 +12,9 @@ const KINDS: Array[int] = [
 	WorldReader.KIND_EMBER_FLEA,
 	WorldReader.KIND_ICE_CRAB,
 	WorldReader.KIND_STAR_MOTE,
+	WorldReader.KIND_ACORN_BEETLE,
+	WorldReader.KIND_BRASS_TICK,
+	WorldReader.KIND_CLAY_SCARAB,
 ]
 
 var _vat := false
@@ -66,7 +69,7 @@ func test_each_body_is_its_own() -> void:
 				ThemePalette.UNKNOWN,
 				"kind %d has its own colours" % kind
 			)
-	assert_eq(bodies.size(), 6, "six different meshes (the Swarmer and the five critters)")
+	assert_eq(bodies.size(), KINDS.size() + 1, "distinct meshes for the Swarmer and every critter")
 
 
 ## v0.11.0 O9c (owner Q16-c: "Batch now"): ActorViews gives every critter to the CritterCrowd: one MultiMesh per kind

@@ -1,6 +1,6 @@
 extends GutTest
 ## v0.8.0 N12 (owner O70: "the loading screens still freeze the game … never stop moving or freezing";
-## docs/roadmap/v0.8.0/evidence/LOADS_NO_FREEZE.md): a floor built on a WorkerThreadPool task behind the loading cover
+## docs/roadmap/v0.8.0/evidence/LOADS_NO_FREEZE.md): a floor built in the background behind the loading cover
 ## (FloorPlan.build, as Main runs it) is the floor the main thread builds from the same inputs: the same state hash
 ## when built and after two seconds of ticks, for several run seeds, both builds, a later floor and the last floor.
 
@@ -28,10 +28,9 @@ func _floor_plan(seed_value: int, floor_index: int) -> FloorPlan:
 
 
 func _on_worker(plan: FloorPlan) -> void:
-	var id := WorkerThreadPool.add_task(plan.build, true, "test_floor_plan")
-	while not WorkerThreadPool.is_task_completed(id):
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
+	var loads := CoverLoads.new()
+	autofree(loads.cover)
+	await loads.build_plan(get_tree(), plan)
 
 
 func _hashes(w: World) -> Array[String]:

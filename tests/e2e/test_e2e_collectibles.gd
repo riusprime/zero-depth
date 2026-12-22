@@ -151,9 +151,175 @@ func test_twelve_open_the_gate_and_the_keystone_waits() -> void:
 	assert_true(CollectibleBook.found(profile, &"keystone"), "walking up to it takes it")
 	assert_false(hub.view.keystone_shown(), "gone from the pedestal")
 	assert_true(hub.view.rune_lit(12), "its rune lit: 13")
+	assert_false(main.achievements.is_unlocked(&"city_remembers"))
+	assert_false(hub.view.hero.has_node("LittleEcho"))
 	var rules := MetaProgress.definition(repo)
 	assert_eq(MetaProgress.fragments(profile), before + rules.collectible, "its fragment banked")
 	assert_eq(hub.hud.station_name(), tr("COLLECTIBLE_KEYSTONE"), "the hub's line names it")
 	assert_eq(hub.hud.prompt_text(), tr("COLLECTIBLE_TOAST"), "added to the Rune Archive")
 	gut.p("CL_E2E| keystone fragments %d -> %d" % [before, MetaProgress.fragments(profile)])
 	assert_eq(get_errors().size(), 0, "no engine or script error")
+
+
+func test_last_keystone_lights_the_full_ring_and_grants_the_companion() -> void:
+	var profile := ProfileStore.new("")
+	var defs := CollectibleBook.defs(ContentRepository.load_all())
+	for def in defs:
+		if def.id != &"keystone":
+			CollectibleBook.record(profile, def.id, 1)
+	var e := E2e.new(self)
+	e.real_start = true
+	var main: Main = await e.boot(profile)
+	var walk := HubWalk.new(e)
+	assert_true(await walk.enter())
+	var hub := main.hub
+	assert_eq(main.achievements.stat(&"archive:secrets"), 15)
+	assert_false(main.achievements.is_unlocked(&"city_remembers"))
+	assert_false(hub.view.hero.has_node("LittleEcho"))
+	var r := hub.hub.radius_m
+	var path: Array[Vector2] = [
+		Vector2(-6, -6),
+		Vector2(-6, 6),
+		Vector2(-1.2, r - 3.5),
+		Vector2(0, r - 1.0),
+		hub.hub.alcove_at
+	]
+	await walk.walk_through(path, 0.9)
+	await e.frames(3)
+	assert_true(hub.view.rune_lit(15))
+	assert_true(main.achievements.is_unlocked(&"city_remembers"))
+	assert_eq(main.achievements.stat(&"archive:secrets"), 16)
+	assert_true(hub.view.hero.has_node("LittleEcho"))
+	assert_true(main.codex.echo_enabled())
+
+
+func test_the_empty_pedestal_answers_three_knocks_and_can_finish_the_ring() -> void:
+	var profile := ProfileStore.new("")
+	var repo := ContentRepository.load_all()
+	for def in CollectibleBook.defs(repo):
+		if def.id not in [&"keystone", &"aligned_key"]:
+			CollectibleBook.record(profile, def.id, 1)
+	var e := E2e.new(self)
+	e.real_start = true
+	var main: Main = await e.boot(profile)
+	main.achievements.add_stat(RunicStone.PURPLE_STAT)
+	var walk := HubWalk.new(e)
+	assert_true(await walk.enter())
+	var hub := main.hub
+	assert_false(hub.pedestal_ready(), "the original Keystone is still on the pedestal")
+	var mid := hub.hub.alcove_at
+	var path: Array[Vector2] = [
+		Vector2(-6, -6), Vector2(-6, 6), Vector2(-1.2, 12.5), Vector2(0, 15), mid
+	]
+	await walk.walk_through(path, 0.9)
+	assert_true(hub.pedestal_ready())
+	assert_false(hub.view.keystone_shown())
+	var before := MetaProgress.fragments(profile)
+	await e.tap(KEY_E)
+	await e.tap(KEY_E)
+	assert_string_contains(hub.hud.prompt_text(), tr("HUB_KNOCK"))
+	assert_eq(hub.runic.bubble.mode, RuneBubble.Mode.DOTS)
+	assert_false(CollectibleBook.found(profile, &"aligned_key"))
+	await walk.walk_through([Vector2(0, 15)], 0.5)
+	assert_false(hub.runic.bubble.is_open())
+	await walk.walk_through([mid], 0.9)
+	main.audio.played_log.clear()
+	await e.tap(KEY_E)
+	await e.frames(9)
+	await e.tap(KEY_E)
+	await e.frames(30)
+	assert_false(
+		CollectibleBook.found(profile, &"aligned_key"), "walking away reset the two knocks"
+	)
+	e.joy_button(JOY_BUTTON_X, true)
+	await e.frames(1)
+	e.joy_button(JOY_BUTTON_X, false)
+	await e.frames(4)
+	assert_eq(main.audio.played_log.count(&"rock_hit"), 3)
+	assert_true(CollectibleBook.found(profile, &"aligned_key"))
+	assert_eq(hub.runic.bubble.rows, RuneCipher.wrap(RuneCipher.encode(HubRunic.ANSWER)))
+	assert_eq(hub.hud.station_name(), tr("COLLECTIBLE_ALIGNED_KEY"))
+	assert_true(main.achievements.is_unlocked(&"city_remembers"))
+	assert_true(hub.view.rune_lit(15))
+	assert_true(hub.view.hero.has_node("LittleEcho"))
+	assert_false(hub.pedestal_ready())
+	for i in 3:
+		await e.tap(KEY_E)
+	assert_eq(MetaProgress.fragments(profile), before + MetaProgress.definition(repo).collectible)
+	assert_eq(main.audio.played_log.count(&"rock_hit"), 3, "the reward cannot be farmed")
+
+
+func test_returning_with_the_keystone_the_awake_stone_gives_the_knocking_clue() -> void:
+	var profile := ProfileStore.new("")
+	for def in CollectibleBook.defs(ContentRepository.load_all()):
+		if def.id != &"aligned_key":
+			CollectibleBook.record(profile, def.id, 1)
+	var e := E2e.new(self)
+	e.real_start = true
+	var main: Main = await e.boot(profile)
+	main.achievements.add_stat(RunicStone.PURPLE_STAT)
+	var walk := HubWalk.new(e)
+	assert_true(await walk.enter())
+	var hub := main.hub
+	assert_true(hub.pedestal_ready())
+	assert_false(hub.view.keystone_shown())
+	assert_true(await walk.walk_to(&"runic"))
+	var stone := hub.runic.stone
+	var original := stone.learned()
+	assert_eq(hub.runic.bubble.rows, RuneCipher.wrap(RuneCipher.encode(HubRunic.HINT)))
+	await e.tap(KEY_E)
+	var line := stone.english(stone.newest_first()[0])
+	assert_eq(hub.runic.bubble.rows, RuneCipher.wrap(RuneCipher.encode(line)))
+	assert_eq(stone.learned(), original, "the knock clue keeps the ten original challenges intact")
+	assert_false(CollectibleBook.found(profile, &"aligned_key"))
+
+
+func test_returning_collector_can_toggle_the_companion_from_the_archive() -> void:
+	var profile := ProfileStore.new("")
+	for def in CollectibleBook.defs(ContentRepository.load_all()):
+		CollectibleBook.record(profile, def.id, 1)
+	var e := E2e.new(self)
+	e.real_start = true
+	var main: Main = await e.boot(profile)
+	var walk := HubWalk.new(e)
+	assert_true(await walk.enter())
+	assert_true(main.achievements.is_unlocked(&"city_remembers"))
+	var echo := main.hub.view.hero.get_node("LittleEcho") as LittleEcho
+	assert_true(echo.visible)
+	assert_true(echo.eyes.is_visible_in_tree())
+	assert_eq(echo.cloth.albedo_color, main.hub.view.avatar.cloak_color)
+	assert_true(echo.find_children("*", "PlayerAvatar", true, false).is_empty())
+	await walk.use(&"archive")
+	var codex := main.get_node("UI/CodexView") as CodexView
+	var button := codex.archive_page.find_child("Companion", true, false) as Button
+	assert_not_null(button)
+	for i in 4:
+		await e.tap(KEY_DOWN)
+	assert_eq(main.get_viewport().gui_get_focus_owner(), button)
+	await e.tap(KEY_ENTER)
+	assert_false(echo.visible)
+	assert_false(main.codex.echo_enabled())
+	await e.click_at(button.get_global_rect().get_center())
+	await e.frames(2)
+	assert_true(echo.visible)
+	assert_true(main.codex.echo_enabled())
+
+
+func test_a_complete_archive_brings_the_companion_through_the_portal() -> void:
+	var profile := ProfileStore.new("")
+	for def in CollectibleBook.defs(ContentRepository.load_all()):
+		CollectibleBook.record(profile, def.id, 1)
+	var e := E2e.new(self)
+	var main: Main = await e.boot(profile)
+	await e.start_from_menu()
+	var actor := main.view.actors.actor_node(main.driver.reader.actor_id(0))
+	var avatar := actor.get_meta(&"avatar") as PlayerAvatar
+	var echo := avatar.get_node_or_null("LittleEcho") as LittleEcho
+	assert_not_null(echo, "travels with the model through portals")
+	assert_true(echo.is_visible_in_tree())
+	avatar.set_look(
+		{"cloak": Color.TEAL, "under": Color.NAVY_BLUE, "glyph": 0, "rune": Color.WHITE}
+	)
+	await e.frames(2)
+	assert_eq(echo.cloth.albedo_color, Color.TEAL)
+	assert_eq(echo.lining.albedo_color, Color.NAVY_BLUE)

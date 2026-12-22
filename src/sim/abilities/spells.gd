@@ -149,6 +149,8 @@ static func can_offer(w: World, k: int) -> bool:
 	var t := table(w, k)
 	if not unlocked(w, t):
 		return false
+	if w.trial_spells != null and full(w) and not held(w, k):
+		return false
 	return not held(w, k) or level(w, k) < cap(w)
 
 
@@ -232,7 +234,7 @@ static func _slot(w: World, i: int, out: PackedInt32Array) -> int:
 ## The slot taking spell k would replace (-1: none): k not held with every slot full: the held spell of the lowest
 ## level, the leftmost of those.
 static func replaces(w: World, k: int) -> int:
-	if held(w, k) or not full(w):
+	if w.trial_spells != null or held(w, k) or not full(w):
 		return -1
 	var best := -1
 	for s in w.spell_slots.size():
@@ -287,6 +289,10 @@ static func pad(w: World) -> void:
 # --- The runner -------------------------------------------------------------------------------------------------
 ## Tick phase 6 (World.step, after Abilities.advance): the balls fly, the pushes slide, each slot counts down and casts.
 static func advance(w: World) -> void:
+	if w.trial_spells != null:
+		if w.trial_spells.paused:
+			return
+		w.trial_spells.advance(w)
 	_advance_balls(w)
 	_advance_pushes(w)
 	_cast_slots(w)
@@ -299,7 +305,10 @@ static func _cast_slots(w: World) -> void:
 	if w.spell_slots.is_empty() or w.player_dead():
 		return
 	pad(w)
-	for s in w.spell_slots.size():
+	var trial := w.trial_spells
+	var first := trial.first_slot(w) if trial != null else 0
+	for offset in w.spell_slots.size():
+		var s := (first + offset) % w.spell_slots.size()
 		if w.spell_cd[s] > 0:
 			w.spell_cd[s] -= 1
 			if w.spell_cd[s] > 0:
@@ -307,9 +316,14 @@ static func _cast_slots(w: World) -> void:
 		var t := table(w, w.spell_slots[s])
 		if t == null:
 			continue
-		if cast(w, s, t):
-			w.spell_cd[s] = t.cooldown_ticks
+		var fired := trial.cast(w, s, t) if trial != null else cast(w, s, t)
+		if fired:
+			w.spell_cd[s] = _cooldown(w, t)
 			w.spell_cast_tick[s] = w.tick
+
+
+static func _cooldown(w: World, t: SpellTable) -> int:
+	return w.trial_spells.cooldown(t) if w.trial_spells != null else t.cooldown_ticks
 
 
 ## Slot s's spell casts now if it has a target; true when it did.
@@ -399,11 +413,18 @@ static func status(w: World, i: int, t: SpellTable, root: int) -> void:
 
 ## The spell's hit on enemy i (the player's, TAG_ABILITY; `effect` overrides the spell's id): the HP removed.
 static func hit(
-	w: World, i: int, dmg: int, root: int, from: Vector2, t: SpellTable, effect := &""
+	w: World, i: int, dmg: int, root: int, from: Vector2, t: SpellTable, effect := &"", source := -1
 ) -> int:
 	var pid := w.actors.ids[0]
 	var id := effect if effect != &"" else t.id
-	return Damage.hit(w, i, dmg, pid, pid, root, SimEvent.TAG_ABILITY, from, w.actors.pos(i), id)
+	if w.trial_spells != null:
+		dmg = w.trial_spells.damage(t.spell, dmg, w.tick)
+	var dealt := Damage.hit(
+		w, i, dmg, pid, pid, root, SimEvent.TAG_ABILITY, from, w.actors.pos(i), id
+	)
+	if w.trial_spells != null and dealt > 0:
+		w.trial_spells.register_hit(source if source >= 0 else root, w.actors.ids[i])
+	return dealt
 
 
 ## Freezes enemy i for `ticks` (a freeze-immune one, a boss, gets a frost stack instead: the element card's rule).
@@ -429,7 +450,15 @@ static func _frost_nova(w: World, t: SpellTable, lv: int) -> bool:
 	var near := enemies_within(w, at, r)
 	if near.is_empty():
 		return false
-	var root := w.take_root()
+	nova_ring(w, t, lv, at, near, w.take_root())
+	return true
+
+
+## The same hit, freeze and push apply at the Keeper's position and at a Still Image.
+static func nova_ring(
+	w: World, t: SpellTable, lv: int, at: Vector2, near: PackedInt32Array, root: int
+) -> void:
+	var r := SpellTable.at_f(t.radius_m, lv, 3.5)
 	var dmg := SpellTable.at_i(t.damage, lv)
 	var ticks := SpellTable.at_i(t.ticks, lv, 60)
 	fx(w, FX_NOVA, at, at, r, t.spell)
@@ -446,7 +475,6 @@ static func _frost_nova(w: World, t: SpellTable, lv: int) -> bool:
 			continue
 		freeze(w, i, ticks, root, t)
 		_push(w, i, at, t.push_m)
-	return true
 
 
 ## v0.11.0 O11, Frost Nova Lv 5 (Damage.hit: your hit landed on enemy i, frozen before it): it shatters.
@@ -533,9 +561,16 @@ static func _advance_balls(w: World) -> void:
 		var to := w.spell_ball_to[b]
 		var left := Kin.length(to - p)
 		var step := t.speed_m_tick if t != null else 0.15
+		if w.trial_spells != null and t != null and t.spell == FIREBALL:
+			step = w.trial_spells.fireball_step(w, b, t)
 		if left > step and t != null:
-			w.spell_ball_pos[b] = p + (to - p) / left * step
-			continue
+			var next := p + (to - p) / left * step
+			if w.trial_spells == null or w.sees(p, next):
+				w.spell_ball_pos[b] = next
+				continue
+			to = p  # The Divide catches the ball on the near side.
+		elif w.trial_spells != null and not w.sees(p, to):
+			to = p
 		var lv := w.spell_ball_level[b]
 		var root := w.spell_ball_root[b]
 		w.spell_ball_pos.remove_at(b)
@@ -549,8 +584,12 @@ static func _advance_balls(w: World) -> void:
 
 ## A ball came down at `at`: a Fireball bursts, a Venom Orb leaves its pool.
 static func _land(w: World, t: SpellTable, lv: int, at: Vector2, root: int) -> void:
+	if w.trial_spells != null and w.trial_spells.shots.land_extra(w, t, lv, at, root):
+		return
 	if t.spell == VENOM_ORB:
-		SpellRoster.pool(w, t, lv, at)
+		var k := SpellRoster.pool(w, t, lv, at)
+		if k >= 0 and w.trial_spells != null:
+			w.trial_spells.inherit_root(root, w.spell_zone_root[k])
 		return
 	_burst(w, t, lv, at, root)
 	if lv >= LEVELS and t.bonus_ticks > 0:  # v0.11.0 O11, Fireball Lv 5: the burst leaves burning ground
@@ -587,8 +626,7 @@ static func _sky_strike(w: World, t: SpellTable, lv: int, s: int) -> bool:
 		ids.append(a.ids[i])
 	var rng := RngStream.derive(w.seed_value, "%s:%d:%d" % [STREAM_SKY, w.tick, s])
 	var struck := PackedInt32Array()
-	var dmg := SpellTable.at_i(t.damage, lv)
-	var pid := a.ids[0]
+	var jumps := w.trial_spells.sky_jumps if w.trial_spells != null else 1
 	for n in SpellTable.at_i(t.count, lv, 3):
 		var left := PackedInt32Array()
 		for id in ids:
@@ -604,24 +642,38 @@ static func _sky_strike(w: World, t: SpellTable, lv: int, s: int) -> bool:
 			break
 		var id := left[rng.range_int(0, left.size() - 1)]
 		struck.append(id)
-		var root := w.take_root()
-		var i := a.index_of(id)
-		var at := a.pos(i)
-		fx(w, FX_BOLT, at, at, 0.0, t.spell)
-		hit(w, i, dmg, root, at, t)
-		status(w, i, t, root)
-		if lv >= LEVELS:
-			hold(w, i, t.bonus_ticks, 0)  # v0.11.0 O11, Lv 5: each bolt stuns
-		var next := nearest(w, at, t.jump_m, PackedInt32Array([id]))
+		sky_bolt(w, t, lv, a.index_of(id), jumps)
+	return true
+
+
+## One lightning strike and its bounded chain. Weapon bolts share this hit path
+## without counting as a spell cast or resetting any of the caster's timers.
+static func sky_bolt(w: World, t: SpellTable, lv: int, i: int, jumps: int) -> void:
+	var a := w.actors
+	var id := a.ids[i]
+	var dmg := SpellTable.at_i(t.damage, lv)
+	var root := w.take_root()
+	var at := a.pos(i)
+	fx(w, FX_BOLT, at, at, 0.0, t.spell)
+	hit(w, i, dmg, root, at, t)
+	status(w, i, t, root)
+	if lv >= LEVELS:
+		hold(w, i, t.bonus_ticks, 0)  # v0.11.0 O11, Lv 5: each bolt stuns
+	var visited := PackedInt32Array([id])
+	for jump in jumps:
+		var next := nearest(w, at, t.jump_m, visited)
 		if next < 0:
-			continue
+			break
+		if jump == 1 and w.trial_spells != null:
+			w.trial_spells.last_trigger[&"storm_chain"] = w.tick
+		visited.append(a.ids[next])
 		var to := a.pos(next)
 		fx(w, FX_JUMP, at, to, 0.0, t.spell)
-		Damage.hit(w, next, dmg, pid, pid, root, SimEvent.TAG_ABILITY, at, to, t.id)
+		hit(w, next, dmg, root, at, t)
 		status(w, next, t, root)
 		if lv >= LEVELS:
 			hold(w, next, t.bonus_ticks, 0)
-	return true
+		at = to
 
 
 ## The nearest living enemy within reach of `at` whose id isn't in `skip` (ties: the lower index), or -1.
@@ -769,6 +821,8 @@ static func hash_into(w: World, h: StateHasher) -> void:
 	h.add_ints(w.spell_push_id)
 	h.add_ints(w.spell_push_left)
 	SpellZones.hash_into(w, h)  # The lasting spells and the holds
+	if w.trial_spells != null:
+		w.trial_spells.hash_into(h)
 
 
 ## For the HUD and the pick (WorldReader.spells): the slot count and each held slot's spell, id, name key, element,
@@ -787,7 +841,7 @@ static func read(w: World) -> Dictionary:
 					"element": t.element if t != null else 0,
 					"level": w.spell_levels[s] if s < w.spell_levels.size() else 1,
 					"cooldown": w.spell_cd[s] if s < w.spell_cd.size() else 0,
-					"cooldown_total": t.cooldown_ticks if t != null else 1,
+					"cooldown_total": _cooldown(w, t) if t != null else 1,
 					"cast_tick": w.spell_cast_tick[s] if s < w.spell_cast_tick.size() else -1,
 				}
 			)

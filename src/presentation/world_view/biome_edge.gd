@@ -102,6 +102,30 @@ static func has_style(s: StringName) -> bool:
 	return s in STYLES
 
 
+## Only the immutable placement inputs cross the worker boundary. No scene
+## objects or live materials are touched while sampling the edge.
+func queue_build(
+	q: ViewBuildQueue,
+	look: BiomeLook,
+	ground: Array,
+	bounds: Rect2,
+	edge_color: Color,
+	seed_value: int
+) -> void:
+	var pieces := {}
+	var pools: Dictionary = StageDresser.look_input(look).get("pools", {})
+	for role: StringName in [&"void_island", &"void_spike"]:
+		var pool: Dictionary = pools.get(role, {})
+		var best := &""
+		for k: StringName in pool:
+			if best == &"" or int(pool[k]) > int(pool[best]):
+				best = k
+		pieces[role] = best
+	var layout := {}
+	q.add_next_worker("edge_layout", _layout.bind(look.edge, ground, bounds, seed_value, layout))
+	q.add_next("edge_models", _attach.bind(look.edge, edge_color, pieces, layout))
+
+
 ## Builds the edge `p_style` around a floor whose ground covers `ground` (sim-plane rects) within `bounds`.
 ## `edge_color`: the biome palette's `edge` token. `seed_value`: the floor seed (the cosmetic stream's root).
 func build(
@@ -112,22 +136,61 @@ func build(
 	seed_value: int,
 	pieces: Dictionary = {}
 ) -> void:
-	style = p_style
+	var layout := {}
+	_layout(p_style, ground, bounds, seed_value, layout)
+	_attach(p_style, edge_color, pieces, layout)
+
+
+static func _layout(
+	kind: StringName, ground: Array, bounds: Rect2, seed_value: int, out: Dictionary
+) -> void:
+	if kind == &"water" or kind == &"stars":
+		var snow := kind == &"water"
+		var lip := BANK_LIP if snow else StarVoid.ROCK_LIP
+		var foot := BANK_FOOT if snow else StarVoid.ROCK_FOOT
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for r: Rect2 in ground:
+			_box(st, r.grow(lip), foot, -0.004)
+		out.bank = st.commit_to_arrays()
+	if kind == &"water":
+		out.sea = bounds.grow(SEA_MARGIN)
+		out.floes = _floe_positions(ground, bounds, seed_value)
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 7919 + 3301
+	if kind == &"stars":
+		out.hang = StarVoid.spike_xforms(ground, rng)
+		out.sky = StarVoid.star_xforms(ground, bounds, rng)
+		# Keep the stream aligned even when the nebula is hidden.
+		out.clouds = StarVoid.nebula_clouds(bounds, rng)
+	if kind == &"stars" or kind == &"islands":
+		out.isles = StarVoid.island_xforms(ground, bounds, rng)
+
+
+func _attach(kind: StringName, edge_color: Color, pieces: Dictionary, layout: Dictionary) -> void:
+	style = kind
 	if style == &"water":
-		_build_water(ground, bounds, edge_color, seed_value)
+		_build_water(layout, edge_color)
 	elif style == &"stars":
-		_build_stars(ground, bounds, edge_color, seed_value, pieces)
+		_build_stars(layout, edge_color, pieces)
 	elif style == &"islands":
-		_build_islands(ground, bounds, edge_color, seed_value, pieces)
+		_build_islands(layout.isles, edge_color, pieces)
+
+
+static func _bank_mesh(arrays: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	if (
+		not arrays.is_empty()
+		and arrays[Mesh.ARRAY_VERTEX] != null
+		and not arrays[Mesh.ARRAY_VERTEX].is_empty()
+	):
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## Night Rocks' void: only the drifting islands (the owner's moss island; the code-made rock without it).
-func _build_islands(
-	ground: Array, bounds: Rect2, edge_color: Color, seed_value: int, pieces: Dictionary
-) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value * 7919 + 3301  # the cosmetic stream: presentation only
-	var isles := StarVoid.island_xforms(ground, bounds, rng)
+func _build_islands(isles: Array, edge_color: Color, pieces: Dictionary) -> void:
 	island_count = isles[0].size()
 	var model := StarVoid.model_piece(pieces.get(&"void_island", &""), true)
 	if model.is_empty():
@@ -139,35 +202,27 @@ func _build_islands(
 
 
 ## Starfall's starry void (StarVoid's rules and meshes).
-func _build_stars(
-	ground: Array, bounds: Rect2, edge_color: Color, seed_value: int, pieces: Dictionary = {}
-) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value * 7919 + 3301  # the cosmetic stream: presentation only
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for r: Rect2 in ground:
-		_box(st, r.grow(StarVoid.ROCK_LIP), StarVoid.ROCK_FOOT, -0.004)
+func _build_stars(layout: Dictionary, edge_color: Color, pieces: Dictionary) -> void:
 	underside = MeshInstance3D.new()
 	underside.name = "Underside"
-	underside.mesh = st.commit()
+	underside.mesh = _bank_mesh(layout.bank)
 	underside.material_override = StarVoid.rock_material(edge_color)
 	underside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(underside)
-	var hang := StarVoid.spike_xforms(ground, rng)
+	var hang: Array = layout.hang
 	spike_count = hang.size()
 	var spike_model := StarVoid.model_piece(pieces.get(&"void_spike", &""), false)
 	if spike_model.is_empty():
 		spikes = _multi("Spikes", StarVoid.spike_mesh(), hang, StarVoid.rock_material(edge_color))
 	else:
 		spikes = _multi("Spikes", spike_model["mesh"], hang, spike_model["material"])
-	var sky := StarVoid.star_xforms(ground, bounds, rng)
+	var sky: Array = layout.sky
 	star_count = sky[0].size()
 	stars = _multi("Stars", StarVoid.star_mesh(), sky[0], StarVoid.star_material(), sky[1])
 	nebula = Node3D.new()
 	nebula.name = "Nebula"
 	add_child(nebula)
-	var clouds := StarVoid.nebula_clouds(bounds, rng)  # always drawn: the islands after it keep their places
+	var clouds: Array = layout.clouds
 	for cloud: Dictionary in clouds if NEBULA_CLOUDS else []:
 		var mi := MeshInstance3D.new()
 		var q := PlaneMesh.new()
@@ -178,7 +233,7 @@ func _build_stars(
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		nebula.add_child(mi)
 	nebula_count = nebula.get_child_count()
-	var isles := StarVoid.island_xforms(ground, bounds, rng)
+	var isles: Array = layout.isles
 	island_count = isles[0].size()
 	var isle_model := StarVoid.model_piece(pieces.get(&"void_island", &""), true)
 	if not isle_model.is_empty():
@@ -220,18 +275,17 @@ func _multi(
 	return mmi
 
 
-func _build_water(ground: Array, bounds: Rect2, edge_color: Color, seed_value: int) -> void:
+func _build_water(layout: Dictionary, edge_color: Color) -> void:
 	# The sea.
 	var plane := PlaneMesh.new()
-	var sea := bounds.grow(SEA_MARGIN)
+	var sea: Rect2 = layout.sea
 	plane.size = sea.size
 	water = MeshInstance3D.new()
 	water.name = "Sea"
 	water.mesh = plane
 	water.position = SimPlane.to_3d(sea.get_center(), WATER_Y)
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = WATER_SHADER
+	mat.shader = FxTextures.shader(WATER_SHADER)
 	mat.set_shader_parameter("deep", edge_color.darkened(0.55))
 	mat.set_shader_parameter("shallow", edge_color.darkened(0.25))
 	mat.set_shader_parameter("motion", 0.0 if ViewPrefs.reduced_motion else 1.0)
@@ -239,23 +293,19 @@ func _build_water(ground: Array, bounds: Rect2, edge_color: Color, seed_value: i
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 	# The snow bank: one box per ground rect from under the sea up to just below the ground, its lip a little wider.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for r: Rect2 in ground:
-		_box(st, r.grow(BANK_LIP), BANK_FOOT, -0.004)
 	bank = MeshInstance3D.new()
 	bank.name = "SnowBank"
-	bank.mesh = st.commit()
+	bank.mesh = _bank_mesh(layout.bank)
 	var snow := StandardMaterial3D.new()
 	snow.albedo_color = SNOW
 	snow.roughness = 0.9
 	bank.material_override = snow
 	bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(bank)
-	_build_floes(ground, bounds, seed_value)
+	_build_floes(layout.floes)
 
 
-func _build_floes(ground: Array, bounds: Rect2, seed_value: int) -> void:
+static func _floe_positions(ground: Array, bounds: Rect2, seed_value: int) -> Array[Transform3D]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 6173  # the cosmetic stream: presentation only
 	var area := bounds.grow(FLOE_REACH)
@@ -270,6 +320,10 @@ func _build_floes(ground: Array, bounds: Rect2, seed_value: int) -> void:
 			continue
 		var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s, 1.0, s * squash))
 		xforms.append(Transform3D(basis, SimPlane.to_3d(p, WATER_Y)))
+	return xforms
+
+
+func _build_floes(xforms: Array[Transform3D]) -> void:
 	floe_count = xforms.size()
 	if xforms.is_empty():
 		return

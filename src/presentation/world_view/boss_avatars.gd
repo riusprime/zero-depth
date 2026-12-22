@@ -3,10 +3,45 @@ extends RefCounted
 ## Which avatar draws each boss kind: ActorViews builds a boss's body with it, and ShaderWarmup builds the floor's
 ## bosses once behind the loading cover with it, so the body the fight shows is the one whose shaders were compiled.
 
+## One unused body per upcoming champion. The scene owns them, so an early
+## exit releases the reserve along with the rest of the arena.
+var _stock: Dictionary[int, BossAvatar] = {}
+
+
+func keep(host: Node3D, kind: int, body: BossAvatar = null) -> void:
+	if _stock.has(kind):
+		if body != null:
+			body.queue_free()
+		return
+	if body == null:
+		body = take(kind)
+	elif body.get_parent() != null:
+		body.get_parent().remove_child(body)
+	body.hide()
+	body.process_mode = Node.PROCESS_MODE_DISABLED
+	host.add_child(body)
+	_stock[kind] = body
+
+
+func take(kind: int) -> BossAvatar:
+	if _stock.has(kind):
+		var ready: BossAvatar = _stock[kind]
+		_stock.erase(kind)
+		ready.get_parent().remove_child(ready)
+		ready.process_mode = Node.PROCESS_MODE_INHERIT
+		ready.set_process(true)
+		ready.show()
+		return ready
+	var fresh := of_kind(kind)
+	fresh.setup()
+	return fresh
+
 
 ## A new, not yet set up avatar for boss `kind` (a WorldReader boss kind).
 static func of_kind(kind: int) -> BossAvatar:
 	match kind:
+		WorldReader.KIND_GRAFTHEART, WorldReader.KIND_TOLLMASTER, WorldReader.KIND_SILK_LEVIATHAN:
+			return preload("regional_guardian_avatar.gd").new(kind)
 		WorldReader.KIND_GATEKEEPER:
 			return GatekeeperAvatar.new()
 		WorldReader.KIND_BROOD_MOTHER:

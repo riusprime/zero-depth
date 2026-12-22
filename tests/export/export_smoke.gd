@@ -30,12 +30,22 @@ func _initialize() -> void:
 	if _args.get("expect_pack", "0") == "1":
 		_check(packed, "running inside the exported pack (run from outside the project folder)")
 	_check(ResourceLoader.exists("res://src/app/main.tscn"), "the main scene ships")
+	var engineer := load("res://src/app/character_trial/engineer_play.gd") as Script
+	_check(
+		engineer != null and engineer.can_instantiate(), "Engineer supports staged floor arrival"
+	)
 	_check_world_run()
 	_check_content()
 	_check_spanish()
 	_check_boss_models()
+	_check_regions()
 	_check_audio()
+	_check_art_and_trials()
 	if packed:
+		_check(
+			not DirAccess.dir_exists_absolute("res://docs/art/hall"),
+			"gallery stays outside the pack"
+		)
 		_check(
 			not FileAccess.file_exists("res://addons/gut/plugin.cfg"),
 			"the test framework is not shipped"
@@ -50,6 +60,59 @@ func _check_boss_models() -> void:
 	BossModels.preload_all()
 	for id: StringName in BossModels.SPECS:
 		_check(not BossModels.get_model(id).is_empty(), "boss model %s loads from the pack" % id)
+	for biome: StringName in BossDoorModels.SPECS:
+		var door := BossDoorModels.get_model(biome)
+		# The procedural fallback also has four parts. Require the imported, textured slab.
+		var slab: Dictionary = door.get("parts", {}).get(&"slab", {})
+		var mesh := slab.get("mesh") as Mesh
+		var material := slab.get("material") as BaseMaterial3D
+		_check(
+			(
+				mesh != null
+				and not mesh.resource_path.is_empty()
+				and material != null
+				and material.albedo_texture != null
+			),
+			"boss door %s loads its model and texture from the pack" % biome
+		)
+	BossDoorModels.clear_cache()
+
+
+func _check_regions() -> void:
+	var repo := ContentRepository.load_all()
+	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
+	var table := ContentCompiler.compile_run(def)
+	_check(table.floors == 5 and table.biome_count == 8, "five floors drawn from eight biomes")
+	var regions := {
+		&"wispwood": [&"graftheart", &"blade", "rootbinder", "thornback", "acorn_beetle"],
+		&"belfry": [&"tollmaster", &"summoner", "bell_keeper", "chain_wraith", "brass_tick"],
+		&"hanging_market":
+		[&"silk_leviathan", &"engineer", "carpet_rider", "glassblower", "clay_scarab"],
+	}
+	for region: StringName in regions:
+		var row: Array = regions[region]
+		for enemy: String in row.slice(2):
+			var path := "res://assets/models/enemies/%s.glb" % enemy
+			_check(ResourceLoader.exists(path) and load(path) is PackedScene, enemy + " ships")
+		var found := false
+		for seed_value in range(1450, 1706):
+			if def.biomes[RunState.start(seed_value, table, row[1]).biome_of()] != region:
+				continue
+			var plan := FloorPlan.new_run(RunSaver.RUN_ID, seed_value, row[1], true)
+			plan.repo = repo
+			plan.build()
+			var w := plan.world
+			var reader := WorldReader.new(w)
+			for tick in 450:
+				if not reader.arriving():
+					break
+				w.step(InputFrame.new())
+			var layout := w.floor_layout
+			w.actors.set_pos(0, layout.rooms[layout.boss_room].get_center() + Vector2(4, -2))
+			w.step(InputFrame.new())
+			found = reader.regional_boss().get("id") == row[0]
+			break
+		_check(found, "%s loads the %s encounter" % [region, row[0]])
 
 
 ## v0.3.0 AU: every sound ships in the pack, its cue validates there and its stream loads.
@@ -110,3 +173,27 @@ func _check_spanish() -> void:
 	TranslationServer.set_locale("en")
 	var en := TranslationServer.translate("UI_PLAY")
 	_check(es != en and es == "Jugar", "UI_PLAY is %s / %s" % [en, es])
+
+
+## Load resources through their original paths to exercise export remaps. The
+## menu, arena and spell profiles live in different parts of the scene tree.
+func _check_art_and_trials() -> void:
+	var room := load("res://src/app/the_trials/the_trials.tscn") as PackedScene
+	_check(room != null and room.can_instantiate(), "The Trials scene is available")
+	var session := load("res://src/app/the_trials/trial_session.gd") as Script
+	_check(session != null and session.can_instantiate(), "The Trials session compiles")
+	var wreck := load("res://assets/models/kit/car_wreck.glb") as PackedScene
+	_check(wreck != null and wreck.can_instantiate(), "Ruins wreck loads")
+	for id in ["spells", "first", "second"]:
+		var atlas := load("res://assets/ui/card_icons/icon_trial_%s.png" % id)
+		_check(atlas is Texture2D, "Trials %s atlas loads" % id)
+	var title := load("res://assets/ui/menu/backdrop.png") as Texture2D
+	_check(title != null and title.get_width() > 0, "title artwork loads")
+	for key in [
+		"menus/title_portal",
+		"menus/title_sparks",
+		"world_view/stage_ground",
+		"world_view/attack_forms/spell_facets",
+		"world_view/attack_forms/astral_fragments",
+	]:
+		_check(load("res://src/presentation/%s.gdshader" % key) is Shader, "%s loads" % key)

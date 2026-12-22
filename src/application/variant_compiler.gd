@@ -10,6 +10,10 @@ extends RefCounted
 static func compile(def: EnemyDefinition, t: EnemyTable) -> void:
 	var bp := def.behaviour_params
 	match def.behaviour_id:
+		&"briar_charger":
+			t.stagger_ticks = SimTick.seconds_to_ticks(float(bp["stagger_seconds"]))
+		&"echo_warden":
+			t.echo_outer_m = float(def.attacks[0].shape_params["outer_radius_m"])
 		&"rubble_warden":
 			t.hp = def.hp + int(bp["crust_hp"])  # the crust sits on top of the Warden's HP
 			t.patch_radius_m = float(bp["patch_radius_m"])

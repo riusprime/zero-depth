@@ -394,6 +394,7 @@ func note_sync(
 		_in_more[o + 1] = 1.0 if reader.lurker_rumbling(i) else 0.0
 	elif c == WARDEN_CLASS:
 		var v := BatchWarden.note(reader, i)
+		_in_state[k] = v[4]
 		var o := k * MORE
 		_in_windup[k] = v[0]
 		_in_more[o] = v[1]

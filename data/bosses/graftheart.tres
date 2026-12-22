@@ -1,0 +1,153 @@
+[gd_resource type="Resource" script_class="BossDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/boss_attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/boss_phase_definition.gd" id="2_ph"]
+[ext_resource type="Script" path="res://src/content/defs/boss_definition.gd" id="3_boss"]
+
+[sub_resource type="Resource" id="A_thorn_lance"]
+script = ExtResource("1_atk")
+id = &"thorn_lance"
+shape = 2
+shape_params = {
+"count": 1,
+"spread_degrees": 0,
+"length_m": 31,
+"width_m": 2.1
+}
+telegraph_seconds = 1.05
+active_seconds = 0.48
+recovery_seconds = 0.56
+damage = 31
+hit_class = &"medium"
+move = &"lanes"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_THORN_LANCE"
+opens_weak_point = true
+lock_seconds = 0.52
+
+[sub_resource type="Resource" id="A_petal_fan"]
+script = ExtResource("1_atk")
+id = &"petal_fan"
+shape = 4
+shape_params = {
+"count": 6,
+"spread_degrees": 22,
+"volleys": 2,
+"gap_seconds": 0.44,
+"speed_mps": 7.1,
+"radius_m": 0.17,
+"range_m": 23
+}
+telegraph_seconds = 1.1
+active_seconds = 0.5
+recovery_seconds = 0.58
+damage = 20
+hit_class = &"small"
+move = &"bolt_fan"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_PETAL_FAN"
+opens_weak_point = true
+lock_seconds = 0.61
+
+[sub_resource type="Resource" id="A_seed_snare"]
+script = ExtResource("1_atk")
+id = &"seed_snare"
+shape = 2
+shape_params = {
+"count": 1,
+"spread_degrees": 0,
+"length_m": 32,
+"width_m": 2.5
+}
+telegraph_seconds = 4.15
+active_seconds = 0.45
+recovery_seconds = 1.02
+damage = 50
+opens_weak_point = true
+hit_class = &"big"
+move = &"lanes"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 1.05
+cause_key = &"CAUSE_SEED_SNARE"
+lock_seconds = 0.75
+shielded = true
+
+[sub_resource type="Resource" id="A_root_fork"]
+script = ExtResource("1_atk")
+id = &"root_fork"
+shape = 2
+shape_params = {
+"count": 5,
+"spread_degrees": 23,
+"length_m": 32,
+"width_m": 1.55
+}
+telegraph_seconds = 1.22
+active_seconds = 0.55
+recovery_seconds = 0.72
+damage = 29
+hit_class = &"medium"
+move = &"lanes"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_ROOT_FORK"
+lock_seconds = 0.67
+
+[sub_resource type="Resource" id="P_0"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 1000
+attack_ids = PackedStringArray("thorn_lance", "petal_fan")
+entry_attack = &"thorn_lance"
+speed_permille = 1000
+cooldown_permille = 1000
+
+[sub_resource type="Resource" id="P_1"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 660
+attack_ids = PackedStringArray("seed_snare", "thorn_lance", "petal_fan")
+entry_attack = &"seed_snare"
+speed_permille = 1150
+cooldown_permille = 650
+
+[sub_resource type="Resource" id="P_2"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 330
+attack_ids = PackedStringArray("seed_snare", "root_fork", "petal_fan", "thorn_lance")
+entry_attack = &"seed_snare"
+speed_permille = 1250
+cooldown_permille = 490
+
+[resource]
+script = ExtResource("3_boss")
+id = &"graftheart"
+save_order = 5
+name_key = &"BOSS_GRAFTHEART"
+desc_key = &"BOSS_GRAFTHEART_DESC"
+hp = 1830
+radius_m = 1.63
+move_speed_mps = 2.1
+keep_distance_m = 3.8
+stagger_seconds = 2.5
+attacks = Array[ExtResource("1_atk")]([SubResource("A_thorn_lance"), SubResource("A_petal_fan"), SubResource("A_seed_snare"), SubResource("A_root_fork")])
+phases = Array[ExtResource("2_ph")]([SubResource("P_0"), SubResource("P_1"), SubResource("P_2")])
+arena_cells = Vector2i(4, 4)
+arena_template = 0
+ranged_full_m = 5.0
+ranged_far_m = 12.0
+ranged_far_permille = 400
+weak_point_seconds = 2.0
+weak_point_range_m = 2.5
+weak_point_mult_permille = 2000
+weak_point_stagger_permille = 2000
+recovery_permille = 600
+track_commit_seconds = 0.4

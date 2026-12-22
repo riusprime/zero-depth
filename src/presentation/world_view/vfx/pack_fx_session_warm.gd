@@ -20,12 +20,12 @@ extends Node
 
 ## Once every id is warmed, the viewport stops after this many frames (the last ones drawn and back in their pool).
 const STEP_FRAMES := 4
-const SLOW_MS := 25.0
+const SLOW_MS := ViewBuildQueue.PACED_SLOW_MS
 const SPAWN_BUDGET_MS := 6.0
 const BATCH_MAX := 2
 ## The title splash waits for this group's jobs (the app's boot scene names the same group).
 const BOOT_GROUP := &"boot_warm"
-const HOLD_MAX := 30
+const HOLD_MAX := ViewBuildQueue.PACED_HOLD_MAX
 const VIEW_SIZE := Vector2i(96, 96)
 
 ## Tests: start() adds the warm-up without a renderer too.
@@ -43,6 +43,8 @@ var _held := 0
 var _last_us := 0
 ## The ids left when it started (boot_warm_progress).
 var _total := 1
+var _prepare: ViewBuildQueue.PipelinePace
+var _two_pass := false
 
 
 ## Adds the warm-up to `parent` (Main, at boot) in PackFx.warm_mode "menu", when it is wanted(); `p_draws` false
@@ -67,7 +69,7 @@ func _init(p_draws: bool = true) -> void:
 func _ready() -> void:
 	name = "PackFxSessionWarm"
 	add_to_group(BOOT_GROUP)
-	PackFx.request_scenes()
+	PackFx.request_scenes(not draws)
 	_last_us = Time.get_ticks_usec()
 	if not draws:
 		return
@@ -89,24 +91,60 @@ func _ready() -> void:
 	_viewport.add_child(fx)
 	_todo = fx.pending_warm_ids()
 	_total = maxi(1, _todo.size())
+	_two_pass = not _todo.is_empty() and ViewBuildQueue.PipelinePace.supported()
+	if _two_pass:
+		# Register the effects before rendering them. This gives the driver
+		# the entire read pass to build the initial surface pipelines.
+		_prepare = ViewBuildQueue.PipelinePace.new()
+		fx.hide()
+
+
+func _exit_tree() -> void:
+	if _prepare != null:
+		_prepare.finish()
+
+
+## On the title timeout, stop drawing and leave the remaining ids for
+## the first floor. An outstanding probe must release its workers first.
+func boot_warm_finish() -> bool:
+	if _prepare != null:
+		if _prepare.pending():
+			return false
+		_prepare.finish()
+		_prepare = null
+	_todo.clear()
+	if PackFx.requests_queued():
+		PackFx.request_scenes(true)
+	return true
 
 
 func done() -> bool:
-	return _todo.is_empty()
+	return _prepare == null and _todo.is_empty()
 
 
 ## 0 to 1 for the title splash: the share of the ids warmed; 1 once no id is left and no scene waits to be read.
 func boot_warm_progress() -> float:
 	if done() and not PackFx.requests_queued():
 		return 1.0
-	return clampf(1.0 - float(_todo.size()) / float(_total), 0.0, 0.99)
+	var share := 1.0 - float(_todo.size()) / float(_total)
+	if _two_pass:
+		share = share * 0.6 if _prepare != null else 0.6 + share * 0.4
+	return clampf(share, 0.0, 0.99)
 
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var frame_ms := (now - _last_us) / 1000.0
 	_last_us = now
+	if DisplayServer.get_name() == "headless" and not ViewWarmup.common_done():
+		return  # Let the model job finish writing the dummy renderer's material pool.
 	PackFx.pump_requests()
+	if _todo.is_empty() and _prepare != null:
+		if not fx._warm_nodes.is_empty() or not _prepare.ready(ViewWarmup.active_workers()):
+			return
+		_prepare = null
+		fx.show()
+		_todo = fx.pending_warm_ids()
 	if _todo.is_empty():
 		# DRAW_CALLS.md: the last effect drawn and back in its pool, the viewport stops rendering (it
 		# rendered its empty world every frame of the session, a whole extra 3D pass). The scenes no id still
@@ -117,7 +155,7 @@ func _process(_delta: float) -> void:
 				_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 			set_process(PackFx.requests_queued())
 		return
-	if frame_ms > SLOW_MS and _held < HOLD_MAX:
+	if frame_ms > ViewBuildQueue.slow_frame_ms() and _held < HOLD_MAX:
 		_held += 1
 		_batch = maxi(1, int(_batch / 2.0))
 		return
@@ -146,7 +184,7 @@ func _step(from_us: int) -> void:
 		room[family] = int(room[family]) - 1
 		_todo.remove_at(i)
 		if not PackFx.is_warmed(id):
-			fx.warm(id)
+			fx.warm(id, _prepare == null)
 			n += 1
 		if (Time.get_ticks_usec() - from_us) / 1000.0 > SPAWN_BUDGET_MS:
 			return

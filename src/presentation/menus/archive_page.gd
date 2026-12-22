@@ -3,7 +3,7 @@ extends HBoxContainer
 ## v0.9.0 CL (owner: "collectibles are fine"; COLLECTIBLES.md, P4 "Yes, with the shelf name only, no hint"; PLAN W39,
 ## W43): the Codex's Collectibles page, the Rune Archive's shelves (Stone, Sealed, Crown, Hub), each a row of niches
 ## (ArchiveTile) with how many are found. Beside them the focused one: found, its name, its shelf and its lore line;
-## not found, "?" and the shelf's name, no hint. Reads the definitions and the profile's finds; changes nothing.
+## not found, "?" and the shelf's name, no hint. A completed archive also can summon Little Echo.
 
 var defs: Array[CollectibleDefinition] = []
 var found: Array[bool] = []
@@ -15,6 +15,7 @@ var shelf_label := Label.new()
 var lore_label := Label.new()
 var _list := VBoxContainer.new()
 var _shown: ArchiveTile
+var _companion: AstralButton
 
 
 func _init(p_defs: Array[CollectibleDefinition], p_found: Array[bool]) -> void:
@@ -48,6 +49,33 @@ func _init(p_defs: Array[CollectibleDefinition], p_found: Array[bool]) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(470, 0)
 		info.add_child(l)
+
+
+func offer_echo(store: CodexStore) -> void:
+	if defs.is_empty() or found.count(true) != defs.size():
+		return
+	var info := lore_label.get_parent()
+	info.add_child(AstralMenu.LeftRule.new(28))
+	var title := Label.new()
+	title.text = "ARCHIVE_ECHO"
+	AstralMenu.caps(title, 18, HudStyle.A_HEAT)
+	info.add_child(title)
+	var ending := Label.new()
+	ending.text = "ARCHIVE_ECHO_LINE"
+	ending.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	AstralMenu.body(ending, 19, HudStyle.A_TEXT)
+	info.add_child(ending)
+	_companion = AstralButton.new(AstralButton.Kind.PLATE, 335)
+	_companion.name = "Companion"
+	_companion.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_companion.pressed.connect(store.toggle_echo)
+	store.echo_changed.connect(_echo_text)
+	_echo_text(store.echo_enabled())
+	info.add_child(_companion)
+
+
+func _echo_text(enabled: bool) -> void:
+	_companion.text = "ARCHIVE_ECHO_HIDE" if enabled else "ARCHIVE_ECHO_SHOW"
 
 
 ## How many are found ("Found 3 / 16").
@@ -103,6 +131,13 @@ func refresh(p_found: Array[bool] = found) -> void:
 		above = here
 	if not tiles.is_empty():
 		show_tile(tiles[0])
+		if _companion != null:
+			# Right from any shelf's last find, or down from the Keystone.
+			for tile in tiles:
+				if tile.focus_neighbor_right == tile.get_path_to(tile):
+					tile.focus_neighbor_right = tile.get_path_to(_companion)
+			tiles[-1].focus_neighbor_bottom = tiles[-1].get_path_to(_companion)
+			_companion.focus_neighbor_left = _companion.get_path_to(tiles[-1])
 
 
 func focus_first() -> void:

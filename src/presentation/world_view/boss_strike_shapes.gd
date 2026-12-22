@@ -78,8 +78,13 @@ func strike(s: Dictionary, age: float, after: float, dens: float, still: bool) -
 		&"dust_arc", &"steel_arc":
 			_arc(s, age, life, dens, still)
 		&"spears":
+			var form := 0.0
+			if s.get("look", &"") == &"gh_thorns":
+				form = 1.0
+			elif s.get("look", &"") == &"sl_cords":
+				form = 2.0
 			for k in (s["lanes"] as Array).size():
-				_spears(s["lanes"][k], age, after, life, sd + k * 97, still)
+				_spears(s["lanes"][k], age, after, life, sd + k * 97, still, form)
 		&"beam", &"rail":
 			if NO_BEAM.has(s.get("look", &"")):
 				return
@@ -281,6 +286,9 @@ func _ring(s: Dictionary, age: float, life: float) -> void:
 		&"light_ring":
 			var u := clampf(age / 8.0, 0.0, 1.0)
 			var r := lerpf(r0, r1, 1.0 - (1.0 - u) * (1.0 - u))
+			if s.get("look", &"") == &"nm_return":
+				# The wave folds into the safe pocket and holds the inner boundary.
+				r = lerpf(r1, r0, 1.0 - (1.0 - u) * (1.0 - u))
 			# A darker wave on the floor with a thin bright edge: no standing walls of light, and no sparkling
 			# light-ring texture (it read as neon over the flat floor); the pack's pulse rolls under it.
 			_band(
@@ -385,7 +393,9 @@ func _arc(s: Dictionary, age: float, life: float, dens: float, still: bool) -> v
 		_rock(p, 0.2 * fade, STONE, 0.3 * (1.0 - u), sd, k, 0.0 if still else since * 0.3, 0.0)
 
 
-func _spears(o: Obb, age: float, after: float, life: float, sd: int, still: bool) -> void:
+func _spears(
+	o: Obb, age: float, after: float, life: float, sd: int, still: bool, form: float
+) -> void:
 	var n := maxi(1, int(o.half.x * 2.0 / 0.55))
 	var heat := clampf(1.0 - age / 40.0, 0.0, 1.0)
 	var down := 0.0 if after < 0.0 else clampf(after / life, 0.0, 1.0)
@@ -404,12 +414,14 @@ func _spears(o: Obb, age: float, after: float, life: float, sd: int, still: bool
 		if e <= 0.01:
 			continue
 		var hgt := (1.1 + 0.6 * _h(sd + 1, j)) * maxf(o.half.y / 0.5, 0.6)
+		if form > 0.0:
+			hgt = minf(hgt, 1.11 + 0.4 * _h(sd + 6, j))
 		var lean := (0.12 + 0.18 * _h(sd + 2, j)) * signf(side)
 		var axis := _dir3(o.axis_u)
 		var b := Basis(axis, lean) * Basis(Vector3.UP, TAU * _h(sd + 3, j))
 		b = b * Basis.from_scale(Vector3(1.3, hgt, 1.3))
 		var base := SimPlane.to_3d(at) - Vector3.UP * hgt * (1.0 - e)
-		put(&"blade", Transform3D(b, base), STEEL, Color(heat, _h(sd + 4, j), 0.0, 0.0))
+		put(&"blade", Transform3D(b, base), STEEL, Color(heat, _h(sd + 4, j), form, 0.0))
 
 
 func _beam(s: Dictionary, o: Obb, age: float, after: float, life: float, sd: int) -> void:
@@ -422,6 +434,17 @@ func _beam(s: Dictionary, o: Obb, age: float, after: float, life: float, sd: int
 		fade = clampf(1.0 - age / 10.0, 0.0, 1.0)
 	elif after >= 0.0:
 		fade = clampf(1.0 - after / life, 0.0, 1.0)
+	if s.get("look", &"") == &"nm_cross":
+		# Two instantaneous cuts, brightest at their intersection. Keep them low so bullets remain visible.
+		var alpha := maxf(0.0, 1.0 - age / 12.0)
+		if alpha <= 0.0:
+			return
+		var center := SimPlane.to_3d(o.center, 0.19)
+		for side in [-1, 1]:
+			var end: Vector3 = center + _dir3(o.axis_u) * o.half.x * side
+			_tube(center, end, 0.16 * alpha, Color(glow, 0.6 * alpha), 1.4, sd)
+			_tube(center, end, 0.045 * alpha, Color(1.0, 0.88, 1.0, alpha), 2.2, sd + 1)
+		return
 	var reach := clampf(age / 3.0, 0.0, 1.0)  # the beam ignites down the line
 	var tip := a.lerp(b, reach)
 	var flick := 0.85 + 0.15 * _h(sd, int(age))

@@ -23,6 +23,69 @@ const BUILDER := {
 }
 ## The shader's blurred sample: this many mip levels coarser than the sharp one.
 const SOFT_BIAS := 2.5
+
+## Continuous capstones across the core and its pillars. The spatial projection
+## keeps the mosaic level through corners, chips, returns and occlusion fades.
+const COURSES := """shader_type spatial;
+render_mode cull_back, diffuse_burley;
+uniform sampler2D face_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D top_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D courses : source_color, filter_linear_mipmap, repeat_disable;
+uniform int region = 1;
+uniform float detail = 1.0;
+uniform float face_contrast = 1.0;
+uniform float top_contrast = 1.0;
+varying flat float is_top;
+varying vec3 world_pos;
+varying flat float across;
+void vertex() {
+	is_top = COLOR.a;
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	across = step(abs(NORMAL.x),abs(NORMAL.z));
+}
+
+void fragment() {
+	vec2 xz = world_pos.xz;
+	float run = mix(xz.y,xz.x,across);
+	vec2 field = xz / 3.75;
+	float contact = smoothstep(0.0,0.65,world_pos.y);
+	vec3 old;
+	float contrast;
+	if (is_top > 0.5) {
+		old = texture(top_tex, UV * 0.73, 1.0).rgb;
+		contrast = top_contrast;
+	} else {
+		// Course spacing is derived from the actual mesh block heights.
+		field = vec2(run / 2.67, (1.39 - world_pos.y) / 1.39);
+		if (region == 3) field.y = 0.5 - (world_pos.y - 0.521) * 0.61;
+		old = texture(face_tex, UV, 1.0).rgb;
+		contrast = face_contrast;
+	}
+	vec2 atlas = vec2(step(0.5,is_top),1.0)*0.5 + 0.004 + fract(field)*0.492;
+	vec2 dx = dFdx(field)*0.492;
+	vec2 dy = dFdy(field)*0.492;
+	vec3 albedo = textureGrad(courses, atlas, dx, dy).rgb;
+	vec3 worn = textureGrad(courses, atlas, dx*5., dy*5.).rgb;
+	vec3 block = mix(worn,albedo,detail);
+	float patina = 0.89 + 0.16*sin(xz.x*0.71 - xz.y*0.87 + sin(xz.y*1.72));
+	vec3 pigment = mix(old, block, 0.72+0.21*contrast);
+	if (region == 1) {
+		pigment *= mix(vec3(0.57,0.87,0.94),vec3(1.,1.35,1.12),contact);
+	} else if (region == 2) {
+		pigment *= vec3(1.02,1.13,1.38);
+		if (is_top < 0.5) {
+			float line = 1.-smoothstep(0.008,0.021,abs(world_pos.y-0.64));
+			pigment += vec3(0.30,0.161,0.043) * line;
+		}
+	} else {
+		pigment *= vec3(1.04,1.16,1.26);
+	}
+	ALBEDO = pigment * COLOR.rgb * patina;
+	ROUGHNESS = 0.94;
+	//FADE
+}
+"""
+
 ## The walls' shader (ProceduralWall.material): the face or top texture by the vertex colour's alpha, times its
 ## colour (grime, tint); flat, rough stone; each texture's fine detail blended toward a sample SOFT_BIAS
 ## mips coarser (detail: 1 none of it, 0 all) and its contrast squashed toward its mean colour (its last mip; 1: as
@@ -55,6 +118,14 @@ void fragment() {
 	//FADE
 }
 """
+
+
+## The see-through wall blends smoothly and writes depth so it sorts with itself.
+static func wall_shader(faded: bool, regional: bool, alpha: float) -> Shader:
+	var code := COURSES if regional else SHADER.replace("//BIAS", str(SOFT_BIAS))
+	if faded:
+		code = code.replace("render_mode cull_back,", "render_mode cull_back, depth_draw_always,")
+	return FxTextures.shader(code.replace("//FADE", "ALPHA = %s;" % alpha if faded else ""))
 
 
 ## A biome's builder values (BUILDER's keys) from its mood (null: the defaults).

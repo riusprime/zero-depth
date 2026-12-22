@@ -148,9 +148,8 @@ func _mouse_scale() -> Vector2:
 	return _scale
 
 
-## Play from the main menu with the keyboard: the Play button has focus, then the build screen's last pick (Blade on
-## a fresh profile; Right moves to Gun). v0.4.0 BS (F11): no utility pick; the run starts with weapon, dash, skill
-## and vent. v0.8.0 N11: then waits for the hero to land on the receiver (`land` false: returns as the floor opens).
+## Play from the main menu with the keyboard. The picker's focus starts on the last available build.
+## Wait for the hero to land on the receiver (`land` false returns as the floor opens).
 ## v0.9.0 HB (owner Q27): Play goes to the hub; the hero walks (the left stick) to the Portal Machine and presses E,
 ## and its build screen starts the run as before. v0.11.1 T1 (owner L7): under Main.quick_start (boot()'s default) Play
 ## opens the build screen with no hub and the pick starts the load; landed() then returns on the frame floor 1's arrival
@@ -159,9 +158,7 @@ func start_from_menu(build: StringName = &"blade", land: bool = true) -> void:
 	if Main.quick_start:
 		await tap(KEY_ENTER)  # Play: the build screen
 		await frames(2)
-		if build == &"gun":
-			await tap(KEY_RIGHT)
-		await tap(KEY_ENTER)
+		await _pick_build(build)
 		await loaded()
 		if land:
 			await landed()
@@ -171,14 +168,20 @@ func start_from_menu(build: StringName = &"blade", land: bool = true) -> void:
 	var walk := HubWalk.new(self)
 	await walk.enter()
 	await walk.use(&"portal")
-	if build == &"gun":
-		await tap(KEY_RIGHT)
-	await tap(KEY_ENTER)
+	await _pick_build(build)
 	await walk.through_portal()  # v0.9.0 HB2: the hero walks up into the portal first
 	await loaded()  # v0.8.0 N12: the run's first floor builds over frames behind the cover
 	await frames(4)
 	if land:
 		await landed()
+
+
+func _pick_build(build: StringName) -> void:
+	# When Blade is locked, Gun already has focus. Right would select a locked character.
+	var picker := main.get_node("UI/BuildPicker") as BuildPicker
+	if build == &"gun" and picker.focused_id() != build:
+		await tap(KEY_RIGHT)
+	await tap(KEY_ENTER)
 
 
 ## v0.8.0 N11 (owner O69): waits (reading only) until the floor's arrival is over and play is on, `limit` frames at

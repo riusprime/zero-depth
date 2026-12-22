@@ -1,24 +1,15 @@
 class_name GlaiveView
 extends Node3D
-## The Glaive's look. Each disc in flight (WorldReader.projectile_is_disc)
-## is a flat spinning blade-disc lying on the core plane: a bright rim, three curved blades turning round a hot hub,
-## in the element's colours (BeamLooks: default energy, Fire, Lightning, Frost, Venom, Bleed), with two fading
-## afterimages where it was the last syncs (its whirl). On its way back (WorldReader.disc_coming_back) it spins the
-## other way and burns brighter, so the return reads at a glance.
-## VFX_AUDIT.md: V2 the first element's centre and the second's edge; V25 the rim sheds its element's
-## accent;
-## V26 a small catch flash at the hero's hand; V47 Effects density Low drops the afterimages; V48 fixed buffers.
-## Presentation only (EI-07): it reads the reader, never writes; the spin is cosmetic (sim ticks, and frame time
-## between them), never an outcome.
+## Three hooked blades, a crystal hub and a trailing wake. On recall the disc
+## reverses its spin and the cutting edges flare. Presentation only.
 
+const DISC_SHADER := preload("res://src/presentation/world_view/attack_forms/glaive_disc.gdshader")
+const WAKE_SHADER := preload("res://src/presentation/world_view/attack_forms/glaive_wake.gdshader")
 const DISCS_MAX := 12
-const GHOSTS := 2
 const HEIGHT := SimPlane.CORE_HEIGHT
-## The disc's drawn diameter (m) and its spin (radians a tick).
 const SIZE := 1.0
-const SPIN := 0.55
-## The afterimages' strength, nearest first.
-const GHOST_FADE: Array[float] = [0.45, 0.2]
+const SPIN := 0.19
+const WAKE_LENGTH := 1.55
 ## v0.9.0 VX V26: a disc coming back that leaves within CATCH_M of the hero was caught: a flash at the hand for
 ## CATCH_TICKS (CATCHES_MAX at once).
 const CATCH_M := 1.6
@@ -31,44 +22,16 @@ const ARCS_MAX := 12
 const ARC_U := 0.7
 const ARC_FRONT := 0.754
 
-## VFX_PACK N4: the pack's ring (data/vfx/pack_fx_vx7.tres, pulse_area_03 in the disc's colours), held on
-## each disc, turning with it, over the disc and its afterimages (they stay). false: the disc as before.
-const PACK_RING := true
+## The pack's soft pulse sits inside the cutting edges, behind the blades.
 const RING_ID := &"vx7_glaive_ring"
-## The ring's scale per metre of the disc's diameter (a pulse ring grows to about 2.2 m round), and its lift over it.
-const RING_PER_M := 0.4
+const RING_PER_M := 0.31
 const RING_LIFT := 0.03
 
-const DISC_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-uniform vec4 core : source_color = vec4(1.0);
-uniform vec4 edge : source_color = vec4(0.3, 0.6, 1.0, 1.0);
-uniform float spin = 0.0;
-uniform float fade = 1.0;
-uniform float hot = 0.0;
-void fragment() {
-	vec2 d = UV * 2.0 - 1.0;
-	float r = length(d);
-	float a = atan(d.y, d.x) + spin;
-	float rim = smoothstep(0.09, 0.0, abs(r - 0.78));
-	float blade = pow(max(0.0, sin(a * 3.0 + r * 5.0)), 5.0);
-	blade *= smoothstep(0.98, 0.78, r) * smoothstep(0.18, 0.4, r);
-	float hub = smoothstep(0.28, 0.08, r);
-	float glow = exp(-r * r * 2.5) * 0.35 * smoothstep(1.0, 0.8, r);
-	vec3 c = edge.rgb * (rim + blade + glow) + core.rgb * (hub * 1.6 + blade * 0.5 + rim * 0.3);
-	ALBEDO = c * (1.4 + hot * 0.8) * fade;
-}
-"""
-
-static var _shader: Shader
-
 ## What the last sync showed (tests read them): the discs drawn, those coming back, the look; the
-## afterimages drawn (none at Low, V47), the catch flashes playing and caught since the view began.
+## catch flashes playing and caught since the view began.
 var discs := 0
 var returning := 0
 var look := &"default"
-var ghosts := 0
 var catches := 0
 var caught := 0
 ## The lightning rings drawn now (the tests read it).
@@ -79,22 +42,18 @@ var arcs := 0
 var pack_fx: PackFx = null:
 	set(v):
 		pack_fx = v
-		ring_hold.pack = v if PACK_RING else null
+		ring_hold.pack = v
 var ring_hold := FormPackHold.new()
 var _nodes: Array[MeshInstance3D] = []
 var _mats: Array[ShaderMaterial] = []
-var _ghosts: Array[MeshInstance3D] = []
-var _ghost_mats: Array[ShaderMaterial] = []
-## v0.9.0 VX V48: each disc drawn in fixed buffers (no Dictionary or slice a disc a sync): its place, coming back, its
-## afterimages' count and places (GHOSTS a disc), its id.
+var _wakes: Array[MeshInstance3D] = []
+var _wake_mat := ShaderMaterial.new()
 var _pos: Array[Vector2] = []
 var _back: Array[bool] = []
-var _ghost_n: PackedInt32Array = PackedInt32Array()
-var _ghost_pos: Array[Vector2] = []
-var _ids: PackedInt32Array = PackedInt32Array()
-## Past positions by projectile id (the afterimages, nearest first), updated in place; whether each was coming back.
-var _trail := {}
-var _was_back := {}
+var _ids := PackedInt32Array()
+var _previous: Dictionary[int, Vector2] = {}
+## Spin angle when a disc changed direction, keyed by projectile, never by pool slot.
+var _turned: Dictionary[int, float] = {}
 var _seen := {}
 ## The catches playing ([pos (Vector2), tick (float)]).
 var _catches: Array = []
@@ -114,15 +73,21 @@ func _init() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
 	_make_arcs()
-	_ghost_pos.resize(DISCS_MAX * GHOSTS)
+	var ribbon := PlaneMesh.new()
+	ribbon.size = Vector2(WAKE_LENGTH, SIZE)
+	ribbon.center_offset = Vector3(WAKE_LENGTH * 0.5, 0.0, 0.0)
+	_wake_mat.shader = WAKE_SHADER
 	for k in DISCS_MAX:
-		var n := _node(plane)
-		_nodes.append(n)
-		_mats.append(n.material_override as ShaderMaterial)
-		for g in GHOSTS:
-			var h := _node(plane)
-			_ghosts.append(h)
-			_ghost_mats.append(h.material_override as ShaderMaterial)
+		var mat := ShaderMaterial.new()
+		mat.shader = DISC_SHADER
+		mat.render_priority = 2
+		var disc := _node(plane, mat)
+		add_child(disc)
+		_nodes.append(disc)
+		_mats.append(mat)
+		var wake := _node(ribbon, _wake_mat)
+		disc.add_child(wake)
+		_wakes.append(wake)
 
 
 ## The pool of lightning rings (one shared material, the Lance's ring look).
@@ -164,62 +129,54 @@ func _place_arcs(reader: WorldReader) -> void:
 		_arcs[k].visible = false
 
 
-func _node(mesh: Mesh) -> MeshInstance3D:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = DISC_SHADER
-	var m := ShaderMaterial.new()
-	m.shader = _shader
+static func _node(mesh: Mesh, m: Material) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
 	n.mesh = mesh
 	n.material_override = m
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.visible = false
-	add_child(n)
 	return n
 
 
-## Each tick: the discs in flight, their afterimages, the spin; a disc that came back to the hand flashes.
+## Each tick: the discs in flight, their wakes, the spin; a disc that came back to the hand flashes.
 func sync(reader: WorldReader) -> void:
+	var repeated := _tick == float(reader.tick())
 	_tick = float(reader.tick())
 	_spin = _tick * SPIN
 	_hero = reader.player_pos()
-	var changed := _form.refresh(reader)
+	if _form.refresh(reader):
+		_colour()
 	look = _form.look
-	if pack_fx == null and PACK_RING:
+	if pack_fx == null:
 		pack_fx = GapPack.pack_of(self)
-	var low := ViewPrefs.effects_density == "low"  # Low drops the afterimages
+	var low := ViewPrefs.effects_density == "low"
+	_wake_mat.set_shader_parameter(&"motion", 0.0 if ViewPrefs.reduced_motion else 1.0)
 	_pos.clear()
 	_back.clear()
-	_ghost_n.clear()
 	var previous_ids := _ids
 	_ids = PackedInt32Array()
 	_seen.clear()
 	returning = 0
-	ghosts = 0
 	for i in LatchedReader.shots(reader, LatchedReader.KIND_DISC):
 		var id := reader.projectile_id(i)
 		var p := reader.projectile_pos(i)
 		_seen[id] = true
-		var past: Array = _trail.get(id, [])
-		if past.is_empty():
-			_trail[id] = past
 		var back := reader.disc_coming_back(i)
-		_was_back[id] = back
+		var turned := back and not _turned.has(id)
+		if turned:
+			_turned[id] = _spin
 		if _pos.size() < DISCS_MAX:
 			var k := _pos.size()
 			_pos.append(p)
 			_back.append(back)
 			_ids.append(id)
 			returning += 1 if back else 0
-			var gn := 0 if low else mini(GHOSTS, past.size())
-			_ghost_n.append(gn)
-			for g in gn:
-				_ghost_pos[k * GHOSTS + g] = past[g]
-			ghosts += gn
-		past.push_front(p)
-		if past.size() > GHOSTS:
-			past.pop_back()
+			var fresh := k >= previous_ids.size() or previous_ids[k] != id
+			if low:
+				_wakes[k].visible = false
+			elif not repeated or fresh:
+				_place_wake(k, Vector2(_previous.get(id, p)) - p, fresh or turned)
+		_previous[id] = p
 	_drop_gone()
 	_place_arcs(reader)
 	discs = _pos.size()
@@ -228,10 +185,6 @@ func sync(reader: WorldReader) -> void:
 	for k in DISCS_MAX:
 		var on := k < discs
 		_nodes[k].visible = on
-		for g in GHOSTS:
-			_ghosts[k * GHOSTS + g].visible = on and g < _ghost_n[k]
-		if changed:
-			_colour(k)
 		if on:
 			_mats[k].set_shader_parameter(&"hot", 1.0 if _back[k] else 0.0)
 	_place()
@@ -241,28 +194,36 @@ func sync(reader: WorldReader) -> void:
 	_pack_rings()
 
 
-func _colour(k: int) -> void:
-	_mats[k].set_shader_parameter(&"core", _form.core)
-	_mats[k].set_shader_parameter(&"edge", _form.edge)
-	for g in GHOSTS:
-		var m := _ghost_mats[k * GHOSTS + g]
+## Orient the streak along the last displacement, even on a curved return.
+## A reused slot or a reversal should never interpolate through a half-turn.
+func _place_wake(k: int, behind: Vector2, reset: bool) -> void:
+	var wake := _wakes[k]
+	wake.visible = behind.length_squared() > 0.000001
+	if wake.visible:
+		wake.rotation.y = behind.angle()
+		if reset:
+			wake.reset_physics_interpolation()
+
+
+func _colour() -> void:
+	_wake_mat.set_shader_parameter(&"core", _form.core)
+	_wake_mat.set_shader_parameter(&"edge", _form.edge)
+	for m in _mats:
 		m.set_shader_parameter(&"core", _form.core)
 		m.set_shader_parameter(&"edge", _form.edge)
-		m.set_shader_parameter(&"fade", GHOST_FADE[g])
+		m.set_shader_parameter(&"deep", _form.deep)
 
 
 ## The discs that left since the last sync: one coming back that left within CATCH_M of the hero was caught.
 func _drop_gone() -> void:
-	for id: int in _trail.keys():
+	for id: int in _previous.keys():
 		if _seen.has(id):
 			continue
-		var past: Array = _trail[id]
-		if bool(_was_back.get(id, false)) and not past.is_empty():
-			if (past[0] as Vector2).distance_to(_hero) < CATCH_M:
-				caught += 1
-				_catches.append([_hero, _tick])
-		_trail.erase(id)
-		_was_back.erase(id)
+		if _turned.has(id) and _previous[id].distance_to(_hero) < CATCH_M:
+			caught += 1
+			_catches.append([_hero, _tick])
+		_previous.erase(id)
+		_turned.erase(id)
 	while _catches.size() > CATCHES_MAX:
 		_catches.pop_front()
 	while not _catches.is_empty() and _tick - float(_catches[0][1]) >= CATCH_TICKS:
@@ -271,8 +232,8 @@ func _drop_gone() -> void:
 
 
 func _process(delta: float) -> void:
-	if discs > 0:
-		_spin += delta * 60.0 * SPIN
+	if discs > 0 and not ViewPrefs.reduced_motion:
+		_spin = minf(_spin + delta * 60.0 * SPIN, (_tick + 1.0) * SPIN)
 		_place(false)
 		_turn_rings()
 
@@ -297,26 +258,24 @@ func _turn_rings() -> void:
 			n.global_transform = _ring_xf(k)
 
 
+func _angle(k: int) -> float:
+	if ViewPrefs.reduced_motion:
+		return 0.0
+	return 2.0 * _turned[_ids[k]] - _spin if _back[k] else _spin
+
+
 func _ring_xf(k: int) -> Transform3D:
-	var s := -_spin if _back[k] else _spin
+	var s := _angle(k)
 	var basis := Basis(Vector3.UP, s).scaled(Vector3.ONE * SIZE * RING_PER_M)
 	return Transform3D(basis, SimPlane.to_3d(_pos[k], HEIGHT + RING_LIFT))
 
 
 func _place(moved: bool = true) -> void:
 	for k in discs:
-		var s := -_spin if _back[k] else _spin
+		var s := _angle(k)
 		if moved:
-			_nodes[k].transform = _at(_pos[k], 1.0)
+			_nodes[k].position = SimPlane.to_3d(_pos[k], HEIGHT)
 		_mats[k].set_shader_parameter(&"spin", s)
-		for g in _ghost_n[k]:
-			if moved:
-				_ghosts[k * GHOSTS + g].transform = _at(_ghost_pos[k * GHOSTS + g], 0.92 - 0.06 * g)
-			_ghost_mats[k * GHOSTS + g].set_shader_parameter(&"spin", s - 0.4 * (g + 1))
-
-
-static func _at(p: Vector2, scale: float) -> Transform3D:
-	return Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * SIZE * scale), SimPlane.to_3d(p, HEIGHT))
 
 
 ## The effects layer's drawer (WorldViewRoot appends it): V25 the rim sheds its element's accent (1-2 pieces a disc a
@@ -325,10 +284,10 @@ func draw_fx(layer: VfxCore) -> void:
 	var now := layer.now()
 	if _form.kind != &"":
 		for k in discs:
-			var a := _spin * (-1.0 if _back[k] else 1.0) + float(_ids[k])
+			var a := 1.4 - _angle(k)
 			var rim := Vector3(cos(a), 0.0, sin(a)) * SIZE * 0.42
 			var at := SimPlane.to_3d(_pos[k], HEIGHT) + rim
-			var tangent := Vector3(-sin(a), 0.0, cos(a))
+			var tangent := Vector3(-sin(a), 0.0, cos(a)) * (1.0 if _back[k] else -1.0)
 			HeroFx.accent(layer, _form.kind, _form.element, at, tangent, _ids[k] * 11 + 3, 0.8)
 	for k in _catches.size():
 		var u := clampf((now - float(_catches[k][1])) / CATCH_TICKS, 0.0, 1.0)

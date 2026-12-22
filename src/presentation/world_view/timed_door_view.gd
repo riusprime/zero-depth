@@ -23,6 +23,7 @@ extends Node3D
 ##   colour (Ruins amber, Night Rocks mint, Red Canyon copper, Frozen Shore ice, Starfall magenta), the bolts' metal,
 ##   the room's light, the owner's switch model tinted, and the biome's accent at the jambs' and switches' feet.
 
+const Fittings := preload("res://src/presentation/world_view/regional_fittings.gd")
 const AMBER := Color("#FFB347")
 const AMBER_CORE := Color("#FFE7B8")
 const STONE := Color("#5A544C")
@@ -115,6 +116,10 @@ func setup(reader: WorldReader, stage: StageView, cover: Color) -> void:
 	add_child(door)
 	var depth := maxf(reader.timed_door_depth(), 0.6)
 	_build_door(door, reader.timed_door_width(), depth)
+	if biome in InteractionLooks.REGIONS:
+		var model_depth := TimedDoorFrame.gate_depth(depth) * 0.5 - 0.05
+		var face := minf(DOOR_SLAB_FACE, model_depth) if uses_model else SLAB_T * 0.5
+		Fittings.rails(slab, biome, reader.timed_door_width(), face, _sink_m)
 	for side in [-1.0, 1.0]:  # The biome's touch at each jamb's foot, on the side you come from
 		var foot := Node3D.new()
 		foot.name = "Foot"
@@ -372,6 +377,8 @@ func _build_switch(k: int, at: Vector2, toward: Vector2) -> void:
 	root.rotation.y = atan2(to.x, to.z)
 	add_child(root)
 	_switch_roots.append(root)
+	if biome in InteractionLooks.REGIONS:
+		Fittings.collar(root, biome, false)
 	var rune := StandardMaterial3D.new()
 	rune.albedo_color = rune_color.darkened(0.75)
 	rune.emission_enabled = true

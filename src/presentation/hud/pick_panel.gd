@@ -252,6 +252,15 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 				)
 			slot_face(ci, reader, info, face)  # v0.9.0 AS
 			form_face(reader, info, face)  # v0.9.5 TX
+			if face["held_level"] > 0 and bool(info.get("character", false)):
+				if face["held_level"] >= int(info["base_max"]):
+					var key := (
+						"HERO_PAYLOAD" if info.get("personal_payload", false) else "HERO_OVER"
+					)
+					face["form_line"] = ci.tr(key) % (int(info["over_step"]) / 10)
+				else:
+					face["form_line"] = ci.tr("%s_L%d" % [info["name_key"], face["held_level"] + 1])
+				face["form_color"] = AstralCardArt.ACCENT
 			pair_face(ci, reader, code, face)  # v0.9.5 EP4
 	CardRoles.lead(ci, info, face)  # Its role: the gem and the word that leads the rarity line
 	return face

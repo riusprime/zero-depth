@@ -21,7 +21,23 @@ const UNLOCK_VOID := {
 static func finish_floor(main: Main) -> void:
 	var w := main.driver.world
 	var purple := w.boss_flow != null and w.boss_flow.route_taken == Routes.Route.DEEP
+	var cleared := main.run.floor_index
 	main.run.finish_floor(w)
+	if not _tweaked(main) and main.profile != null:
+		for i in mini(cleared, FloorPlan.Roster.IDS.size()):
+			var id := FloorPlan.Roster.IDS[i]
+			if FloorPlan.Roster.grant(main.profile, id):
+				var key := FloorPlan.Roster.title(id)
+				main.toast.push(
+					{
+						"id": id,
+						"glyph": &"gate",
+						"header_key": &"UI_CHARACTER_TOAST",
+						"name_key": key,
+						"desc_key": StringName(String(key) + "_DESC")
+					}
+				)
+				main.profile.save_file()
 	if purple:
 		travelled_portal(main)
 
@@ -49,6 +65,10 @@ static func bank(main: Main, recap: Dictionary) -> Dictionary:
 		return recap
 	if not _tweaked(main):
 		MetaProgress.bank(main.profile, int(recap["fragments"]))
+		if main.run != null and main.codex != null:
+			var id := main.codex.recover_inscription()
+			if id != &"":
+				recap["inscription"] = main.codex_catalog().entry(&"lore", id)
 		main.profile.save_file()
 	else:
 		recap["fragments"] = 0
@@ -141,10 +161,43 @@ static func bank_finds(main: Main) -> void:
 		if not CollectibleBook.record(main.profile, id, main.run.run_seed):
 			continue
 		RuneFragments.add_collectibles(main.run)
-		main.profile.save_file()
 		var def := main.codex_catalog().collectible(id)
 		if def != null:
 			main.toast.push(CollectibleBook.toast_of(def))
+		archive_reward(main, main.view.actors.actor_node(main.driver.reader.actor_id(0)))
+		main.profile.save_file()
+
+
+## Both the Keystone and a run pickup can be last. Check on entry too for
+## returning players. Count only real archive entries, never stray profile keys.
+static func archive_reward(main: Main, hero: Node3D) -> void:
+	var store := main.achievements
+	var defs := main.codex_catalog().collectibles
+	var found := CollectibleBook.found_flags(main.profile, defs).count(true)
+	var stat := &"archive:secrets"
+	if found > store.stat(stat):
+		store.raise_stat(stat, found)
+	if found != defs.size() or defs.is_empty():
+		return
+	var book := main._achievements_book()
+	var reward := book.get_entry(&"city_remembers")
+	if reward.is_empty() or not book.met(reward):
+		return
+	if store.unlock(reward["id"]):
+		main.toast.push(reward)
+		main.profile.save_file()
+	# In a run the portal lifts, hides and shrinks the avatar inside the actor.
+	# In the hall the same transforms apply directly to the hero.
+	if hero != null and hero.has_meta(&"avatar"):
+		hero = hero.get_meta(&"avatar") as Node3D
+	if hero != null and not hero.has_node("LittleEcho"):
+		var model := hero as PlayerAvatar
+		if model == null and main.hub != null:
+			model = main.hub.view.avatar
+		var echo := LittleEcho.new(model)
+		hero.add_child(echo)
+		echo.visible = main.codex.echo_enabled()
+		main.codex.echo_changed.connect(echo.set_visible)
 
 
 static func _tweaked(main: Main) -> bool:

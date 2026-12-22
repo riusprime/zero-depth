@@ -1,6 +1,18 @@
 extends RefCounted
 ## Sound uses the actual enemy kind, even when two creatures share animation.
 const DEATHS := {
+	WorldReader.KIND_ROOTBINDER: &"enemy_death_cinder_priest",
+	WorldReader.KIND_THORNBACK: &"enemy_death_kiln_beetle",
+	WorldReader.KIND_BRIAR_CHARGER: &"enemy_death_charger",
+	WorldReader.KIND_ACORN_BEETLE: &"enemy_death_dust_mite",
+	WorldReader.KIND_BELL_KEEPER: &"enemy_death_shield_bearer",
+	WorldReader.KIND_CHAIN_WRAITH: &"enemy_death_star_warper",
+	WorldReader.KIND_ECHO_WARDEN: &"enemy_death_warden",
+	WorldReader.KIND_BRASS_TICK: &"enemy_death_lens_drone",
+	WorldReader.KIND_CARPET_RIDER: &"enemy_death_scrap_hound",
+	WorldReader.KIND_GLASSBLOWER: &"enemy_death_frost_spitter",
+	WorldReader.KIND_SLING_NEEDLE: &"enemy_death_needle",
+	WorldReader.KIND_CLAY_SCARAB: &"enemy_death_ice_crab",
 	WorldReader.KIND_CHARGER: &"enemy_death_charger",
 	WorldReader.KIND_WARDEN: &"enemy_death_warden",
 	WorldReader.KIND_NEEDLE: &"enemy_death_needle",
@@ -42,6 +54,12 @@ const DEATHS := {
 }
 
 const CONTACT := {
+	WorldReader.KIND_THORNBACK: &"armor_hit",
+	WorldReader.KIND_BELL_KEEPER: &"armor_hit",
+	WorldReader.KIND_ECHO_WARDEN: &"armor_hit",
+	WorldReader.KIND_BRASS_TICK: &"armor_hit",
+	WorldReader.KIND_GLASSBLOWER: &"ice_hit",
+	WorldReader.KIND_CLAY_SCARAB: &"rock_hit",
 	WorldReader.KIND_ROCK_LURKER: &"rock_hit",
 	WorldReader.KIND_STONE_THROWER: &"rock_hit",
 	WorldReader.KIND_RUBBLE_WARDEN: &"rock_hit",
@@ -60,6 +78,15 @@ const CONTACT := {
 }
 
 const WINDUP := {
+	WorldReader.KIND_ROOTBINDER: &"spell_windup",
+	WorldReader.KIND_THORNBACK: &"shell_rattle",
+	WorldReader.KIND_BRIAR_CHARGER: &"charge_windup",
+	WorldReader.KIND_BELL_KEEPER: &"guard_windup",
+	WorldReader.KIND_CHAIN_WRAITH: &"boss_twin_chain",
+	WorldReader.KIND_ECHO_WARDEN: &"guard_windup",
+	WorldReader.KIND_CARPET_RIDER: &"charge_windup",
+	WorldReader.KIND_GLASSBLOWER: &"ice_charge",
+	WorldReader.KIND_SLING_NEEDLE: &"needle_windup",
 	WorldReader.KIND_CHARGER: &"charge_windup",
 	WorldReader.KIND_EMBER_CHARGER: &"charge_windup",
 	WorldReader.KIND_WARDEN: &"guard_windup",
@@ -83,6 +110,24 @@ const WINDUP := {
 	WorldReader.KIND_LENS_DRONE: &"drone_lock",
 	WorldReader.KIND_WIRE_WEAVER: &"drone_lock",
 	WorldReader.KIND_GRAVITY_NODE: &"drone_lock",
+}
+
+# One release per attack, including a whole fan of projectiles. A second
+# windup starts on the first beat of the bell and the clapper.
+const STRIKES := {
+	WorldReader.KIND_ROOTBINDER: [&"rune_erupt", 0.81],
+	WorldReader.KIND_THORNBACK: [&"glaive_throw", 1.24],
+	WorldReader.KIND_BRIAR_CHARGER: [&"blade_thrust", 0.79],
+	WorldReader.KIND_BELL_KEEPER: [&"boss_judge_echo", 1.31],
+	WorldReader.KIND_CHAIN_WRAITH: [&"glaive_throw", 0.72],
+	WorldReader.KIND_ECHO_WARDEN: [&"shield_bash", 0.74],
+	WorldReader.KIND_CARPET_RIDER: [&"wave_fire", 1.15],
+	WorldReader.KIND_GLASSBLOWER: [&"ice_hit", 1.42],
+	WorldReader.KIND_SLING_NEEDLE: [&"glaive_throw", 1.41],
+}
+const FIRST_BEAT := {
+	WorldReader.KIND_BELL_KEEPER: [&"boss_judge_echo", 0.96],
+	WorldReader.KIND_ECHO_WARDEN: [&"shield_bash", 1.02],
 }
 
 # Form sounds take the place of the generic bolt. Material cues still win,

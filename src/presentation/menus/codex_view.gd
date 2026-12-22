@@ -49,6 +49,7 @@ const SECTION_KEYS := {
 	&"final": "UI_CODEX_SECTION_FINAL",  # The final boss's bodies
 	&"biomes": "UI_CODEX_TAB_BIOMES",
 	&"lore": "UI_CODEX_TAB_LORE",
+	&"ledger": "UI_MASON_LEDGER",
 }
 const COUNTER_KEYS := {
 	&"offered": "UI_CODEX_OFFERED",
@@ -149,6 +150,7 @@ func _init(
 		)
 		archive_page.visible = false
 		col.add_child(archive_page)
+		archive_page.offer_echo(store)
 	_scroll.name = "Scroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true

@@ -105,6 +105,29 @@ int burst_angle(int aim, int k, int spread) {
 	return (aim + off * spread) & 4095;
 }
 
+// BiomeAttacks.roots draws these lanes. Clip each start sideways before aiming at the
+// shared lock, then clip the strike itself. The crossing only counts as one hit.
+bool root_touches(WallGrid &walls, const Trig &trig, float x, float y, int aim, float mark_distance,
+		const float *rf, float hx, float hy, float hr) {
+	const float half = rf[kt::KF_LANE_HALF];
+	float dx, dy;
+	trig.dir(aim, dx, dy);
+	const float mx = x + dx * mark_distance, my = y + dy * mark_distance;
+	for (const int offset : { -1024, 1024 }) {
+		const int side = (aim + offset) & 4095;
+		const float step = clear_run(walls, trig, x, y, side, rf[kt::KF_ROOT_SPREAD], half);
+		const float spread = std::max(step - 0.02f, 0.0f);
+		trig.dir(side, dx, dy);
+		const float sx = x + dx * spread, sy = y + dy * spread;
+		const int angle = trig.angle_of(mx - sx, my - sy);
+		const float run = clear_run(walls, trig, sx, sy, angle, rf[kt::KF_REACH], half);
+		if (circle_touches(hx, hy, hr, lane(trig, sx, sy, angle, std::max(0.01f, run), half))) {
+			return true;
+		}
+	}
+	return false;
+}
+
 } // namespace
 
 int ZdWorld::strike(Object *actors, const PackedFloat32Array &hero) {
@@ -134,10 +157,11 @@ int ZdWorld::strike(Object *actors, const PackedFloat32Array &hero) {
 	const PackedFloat32Array c_rad = cols::f32(actors, names_.radius);
 	const PackedFloat32Array c_lx = cols::f32(actors, names_.lock_x);
 	const PackedFloat32Array c_ly = cols::f32(actors, names_.lock_y);
+	const PackedFloat32Array c_len = cols::f32(actors, names_.lock_len);
 	const int n = int(c_kinds.size());
 	if (c_state.size() != n || c_st.size() != n || c_cd.size() != n || c_fire.size() != n || c_frozen.size() != n ||
 			c_dead.size() != n || c_lock_a.size() != n || c_pick.size() != n || c_px.size() != n ||
-			c_py.size() != n || c_rad.size() != n || c_lx.size() != n || c_ly.size() != n) {
+			c_py.size() != n || c_rad.size() != n || c_lx.size() != n || c_ly.size() != n || c_len.size() != n) {
 		return -1;
 	}
 	const int32_t *kinds = c_kinds.ptr();
@@ -154,6 +178,7 @@ int ZdWorld::strike(Object *actors, const PackedFloat32Array &hero) {
 	const float *rad = c_rad.ptr();
 	const float *lx = c_lx.ptr();
 	const float *ly = c_ly.ptr();
+	const float *lock_len = c_len.ptr();
 	const float *tu = kinds_.tuning.data();
 	const int egg = int(tu[kt::T_EGG_STATE]);
 	const float sight_r = tu[kt::T_SIGHT_R];
@@ -218,6 +243,19 @@ int ZdWorld::strike(Object *actors, const PackedFloat32Array &hero) {
 					s.emit(O_BOLT, i, burst_angle(lock_a[i], k, ri[kt::K_BURST_SPREAD]), k);
 				}
 			} break;
+			case SH_FAN: { // One simultaneous volley. Ignore directions that would spawn a bolt inside a wall.
+				if (st != 0) {
+					break;
+				}
+				const float r = rf[kt::KF_BOLT_RADIUS];
+				const float gap = rad[i] + r + 0.05f;
+				for (int k = 0; k < ri[kt::K_BURST_COUNT]; ++k) {
+					const int angle = burst_angle(lock_a[i], k, ri[kt::K_BURST_SPREAD]);
+					if (clear_run(walls_, trig_, lx[i], ly[i], angle, gap, r) >= gap) {
+						s.emit(O_BOLT, i, angle, k);
+					}
+				}
+			} break;
 			case SH_PATTERN: // the Arc Caster's rune (its bolt and spread are patterns, above)
 			case SH_RUNE_DISC:
 				if ((f & kt::SPELLS) != 0 && st == 0 && pick[i] == SPELL_RUNE &&
@@ -234,7 +272,37 @@ int ZdWorld::strike(Object *actors, const PackedFloat32Array &hero) {
 					break;
 				}
 				bool touched = false;
+				bool followup = false;
+				bool anchored = false;
 				switch (ri[kt::K_SHAPE]) {
+					case SH_ROOT_LANES:
+						anchored = true;
+						touched = root_touches(walls_, trig_, lx[i], ly[i], lock_a[i], lock_len[i], rf, hx, hy, hr);
+						break;
+					case SH_CHAIN_LANE: {
+						anchored = true;
+						const float half = rf[kt::KF_LANE_HALF];
+						const float run = clear_run(walls_, trig_, lx[i], ly[i], lock_a[i], rf[kt::KF_REACH], half);
+						touched = circle_touches(hx, hy, hr,
+								lane(trig_, lx[i], ly[i], lock_a[i], std::max(0.01f, run), half));
+					} break;
+					case SH_ECHO: { // Disc first. The same edge becomes the safe centre's boundary.
+						anchored = true;
+						followup = pick[i] == 0;
+						const double d = length(hx - lx[i], hy - ly[i]);
+						const double inner = rf[kt::KF_SLAM_RADIUS];
+						touched = followup ? d <= inner + hr : d - hr <= rf[kt::KF_ECHO_OUTER] && d + hr >= inner;
+					} break;
+					case SH_TOLL: { // AttackShapes.arc_touches, mirrored on the second swing.
+						anchored = true;
+						followup = pick[i] == 0;
+						const int offset = followup ? -ri[kt::K_TOLL_TURN] : ri[kt::K_TOLL_TURN];
+						const int angle = (lock_a[i] + offset) & 4095;
+						const float dx = hx - lx[i], dy = hy - ly[i];
+						const double d = length(dx, dy);
+						touched = d <= double(rad[i]) + hr || (d - hr <= double(rad[i]) + rf[kt::KF_REACH] &&
+								angle_diff(trig_.angle_of(dx, dy), angle) <= ri[kt::K_TOLL_HALF_ARC]);
+					} break;
 					case SH_LOCKED_DISC: // the Warden's slam, the Splitter's swipe
 						touched = disc_touches(lx[i], ly[i], rf[kt::KF_SLAM_RADIUS], hx, hy, hr);
 						break;
@@ -253,8 +321,14 @@ int ZdWorld::strike(Object *actors, const PackedFloat32Array &hero) {
 					default:
 						break;
 				}
-				if (touched && sees(px[i], py[i])) {
+				if (anchored && touched && sees(lx[i], ly[i])) {
+					const int code = ri[kt::K_SHAPE] == SH_CHAIN_LANE ? O_CHAIN_HIT : O_HIT;
+					s.emit(code, i, damage, ri[kt::K_TAGS], lx[i], ly[i], 1.0f);
+				} else if (!anchored && touched && sees(px[i], py[i])) {
 					s.emit(O_HIT, i, damage, ri[kt::K_TAGS]);
+				}
+				if (followup) {
+					s.emit(O_NEXT_BEAT, i, 1, 0); // Full warning even if the hero dodged the first attack.
 				}
 				break;
 		}
@@ -282,11 +356,11 @@ PackedFloat32Array ZdWorld::strike_out_f() const {
 
 PackedInt32Array ZdWorld::strike_layout() const {
 	PackedInt32Array out;
-	for (const int32_t c : { O_HIT, O_CONTACT, O_TOUCH, O_BOLT, O_WAVE, O_ACTIVE_HOOK }) {
+	for (const int32_t c : { O_HIT, O_CONTACT, O_TOUCH, O_BOLT, O_WAVE, O_ACTIVE_HOOK, O_CHAIN_HIT, O_NEXT_BEAT }) {
 		out.push_back(c);
 	}
 	for (const int32_t c : { SH_NONE, SH_CONTACT, SH_LOCKED_DISC, SH_BASH_LANE, SH_SNIPE_LANE, SH_RUNE_DISC, SH_BURST,
-				 SH_PATTERN, SH_HOOK }) {
+				 SH_PATTERN, SH_HOOK, SH_ROOT_LANES, SH_CHAIN_LANE, SH_TOLL, SH_ECHO, SH_FAN }) {
 		out.push_back(c);
 	}
 	return out;

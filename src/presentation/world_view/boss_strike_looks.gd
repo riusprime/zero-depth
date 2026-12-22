@@ -121,6 +121,11 @@ const MARK_ONLY := {
 
 ## Look id -> {"pattern", "strike"}.
 const LOOKS := {
+	&"gh_thorns": {"pattern": Pattern.STONE, "strike": &"spears"},
+	&"tm_mallet": {"pattern": Pattern.HAZARD, "strike": &"crater"},
+	&"tm_sweep": {"pattern": Pattern.BLADE, "strike": &"steel_arc"},
+	&"sl_cargo": {"pattern": Pattern.HAZARD, "strike": &"crater"},
+	&"sl_cords": {"pattern": Pattern.BLADE, "strike": &"spears"},
 	&"gk_slam": {"pattern": Pattern.STONE, "strike": &"crater"},
 	&"gk_sweep": {"pattern": Pattern.STONE, "strike": &"dust_arc"},
 	&"wl_spears": {"pattern": Pattern.BLADE, "strike": &"spears"},
@@ -153,6 +158,8 @@ const LOOKS := {
 	&"cl_spikes": {"pattern": Pattern.STONE, "strike": &"crack_impact"},
 	# FINAL_BOSS.md F6: the Nemesis. Its swings (its combo's and a card's arc) cut a steel arc in its own
 	# colours, a card's blast flashes as a burst; its volleys are fireballs (FireballViews' nemesis looks).
+	&"nm_cross": {"pattern": Pattern.VOID, "strike": &"beam"},
+	&"nm_return": {"pattern": Pattern.VOID, "strike": &"light_ring"},
 	&"nm_slash": {"pattern": Pattern.VOID, "strike": &"steel_arc"},
 	&"nm_cast": {"pattern": Pattern.VOID, "strike": &"light_burst"},
 	# The Tidecaller. The Undertow's circle erupts as a burst of spray, the Shell Slam blows a ring of steam
@@ -185,6 +192,18 @@ const LOOKS := {
 
 ## Boss kind -> move -> look. The Gatekeeper's row_lanes are StoneSpikeViews' (cracked ground, then spikes).
 const BY_KIND := {
+	WorldReader.KIND_GRAFTHEART: {WorldReader.MOVE_LANES: &"gh_thorns"},
+	WorldReader.KIND_TOLLMASTER:
+	{
+		WorldReader.MOVE_MARKS: &"tm_mallet",
+		WorldReader.MOVE_SWEEP: &"tm_sweep",
+	},
+	WorldReader.KIND_SILK_LEVIATHAN:
+	{
+		WorldReader.MOVE_BARRAGE: &"sl_cargo",
+		WorldReader.MOVE_LANES: &"sl_cords",
+		WorldReader.MOVE_FLOOD: &"sl_cords",
+	},
 	WorldReader.KIND_GATEKEEPER:
 	{
 		WorldReader.MOVE_MARKS: &"gk_slam",
@@ -237,6 +256,8 @@ const BY_KIND := {
 	},
 	WorldReader.KIND_NEMESIS:  # v0.8.0 FB3
 	{
+		WorldReader.MOVE_SHADOW_CROSS: &"nm_cross",
+		WorldReader.MOVE_SHADOW_RETURN: &"nm_return",
 		WorldReader.MOVE_MIMIC_COMBO: &"nm_slash",
 		WorldReader.MOVE_CARD_CAST: &"nm_cast",
 	},

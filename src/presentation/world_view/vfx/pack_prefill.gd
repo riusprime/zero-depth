@@ -37,6 +37,37 @@ static func ids(pack: PackFx, boss_floor: bool) -> Array[StringName]:
 	return out
 
 
+## On later launches the menu reads each scene but leaves its first
+## instance for the floor. Even a resident scene can spend tens of ms
+## instantiating the first time. Prepare one detached root per path on
+## a worker. Only the normal pool code enters it into the tree.
+static func prepare_first(q: ViewBuildQueue, pack: PackFx, pending: Array[StringName]) -> void:
+	if q.steps == 0 or pending.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	var sources := {}
+	for id in pending:
+		if not PackFx.scenes_ready(id):
+			continue
+		var path := PackFx.scene_path_of(id)
+		if PackFx._requested.has(path) or PackFx._scenes.has(path):
+			var scene := PackFx.scene_at(path)
+			if scene != null:
+				sources[path] = scene
+	if sources.is_empty():
+		return
+	var staged := {}
+	q.add_next_render("pack_first_instances", _instantiate.bind(sources, staged))
+	q.add_next("pack_handoff", func() -> void: pack._first_instances.merge(staged))
+
+
+static func _instantiate(sources: Dictionary, staged: Dictionary) -> void:
+	for path: String in sources:
+		var scene: PackedScene = sources[path]
+		var instance := scene.instantiate() as Node3D
+		if instance != null:
+			staged[path] = instance
+
+
 ## How many idle instances of `effect_id` a floor's load makes.
 static func count(effect_id: StringName) -> int:
 	return clampi(PackFx.peak(effect_id), PER_ID, PEAK_MAX)

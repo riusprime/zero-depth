@@ -1,7 +1,7 @@
 extends GutTest
 ## v0.9.0 FV (owner Q24, "we are gonna be making the game 5 floors … we need to adjust difficulty scaling and loot to 5
 ## floors"; PD-03 changed): a run is five floors of about 10, 13, 15, 17 and 19 rooms plus the boss room; today's
-## curve stretched so floor 5 ends where floor 3 ended; wand slots 4, 5, 6, 7, 8; all five biomes once each; altars and
+## curve stretched so floor 5 ends where floor 3 ended; wand slots 4, 5, 6, 7, 8; five distinct biomes; altars and
 ## chests by the floor's rooms; floors 4 and 5 meet a boss the run has not met yet; the Ascension portal on floor 5.
 ## v0.11.1 Step 2: the generation and loot seed loops are in test_five_floors_soak.gd (not a seam; GitHub runs it).
 ## The v0.8.0 shape (three_floors) stays loadable for old saves (test_old_saves).
@@ -94,7 +94,7 @@ func test_the_wand_grows_one_slot_a_floor() -> void:
 	assert_eq([old.slots_at(1), old.slots_at(2), old.slots_at(3)], [4, 6, 8], "the 3-floor shape")
 
 
-func test_every_run_visits_all_five_biomes_once() -> void:
+func test_each_loop_visits_five_distinct_biomes_from_the_eight() -> void:
 	var seen_first := {}
 	for s in 200:
 		var r := RunState.start(1000 + s, _table())
@@ -108,8 +108,8 @@ func test_every_run_visits_all_five_biomes_once() -> void:
 		var loop := {}
 		for f in range(6, 11):
 			loop[r.biome_of(f)] = true
-		assert_eq(loop.size(), 5, "seed %d: the next loop visits all five again" % s)
-	assert_eq(seen_first.size(), 5, "any biome can come first (random order)")
+		assert_eq(loop.size(), 5, "seed %d: five distinct biomes on the next loop" % s)
+	assert_eq(seen_first.size(), 8, "any of the eight biomes can come first")
 
 
 ## Floors 1-3 draw from their own pools as before; floors 4 and 5 (no pool yet) draw a boss not met on the run's

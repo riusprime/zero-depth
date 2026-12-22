@@ -189,16 +189,18 @@ func test_glass_sky_doubles_damage_and_halves_max_hp() -> void:
 
 func test_hunters_sky_hits_elites_and_bosses_harder() -> void:
 	var w := SaveLab.floor_world(4242, 1)
-	var i := w.actors.index_of(
-		w.add_enemy(CombatLab.tables()[0].kind, w.player_pos() + Vector2(3, 0))
-	)
+	var i := w.actors.index_of(w.add_enemy(ActorStore.Kind.CHARGER, w.player_pos() + Vector2(3, 0)))
 	w.actors.invuln[i] = 0
 	var me := w.actors.ids[0]
 	assert_eq(Constellations.hunt_permille(w, i), 1000, "not held: none")
 	_take(w, Constellations.HUNTERS_SKY)
 	assert_eq(Constellations.hunt_permille(w, i), 1000, "a normal enemy: none")
+	# Keep the subject alive for both ticks regardless of floor scaling.
+	w.actors.max_hp[i] = 100
+	w.actors.hp[i] = 100
 	var hp := w.actors.hp[i]
 	var plain := Damage.tick_dot(w, i, 10, me, me, &"")
+	assert_gt(plain, 0)
 	assert_eq(hp - w.actors.hp[i], plain)
 	w.actors.kinds[i] = ActorStore.Kind.BREAKER  # an elite
 	assert_eq(

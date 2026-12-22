@@ -50,7 +50,12 @@ static func is_mimic(w: World, i: int) -> bool:
 
 
 static func is_move(move: int) -> bool:
-	return move == M.MIMIC_COMBO or move == M.MIMIC_SHOTS or move == M.CARD_CAST
+	return (
+		FallenShadow.is_cast(move)
+		or move == M.MIMIC_COMBO
+		or move == M.MIMIC_SHOTS
+		or move == M.CARD_CAST
+	)
 
 
 ## The fan's shot k of n over `full` (1/4096 turns, the whole fan's width) centred on `aim` (Attacks.shot_offsets).
@@ -229,9 +234,12 @@ static func after_attack(w: World, i: int, atk: BossAttackTable) -> void:
 
 ## BossAi._lock: aimed at the player, from where it stands; a card's blast on the player.
 ## The attack copies the build when it begins in a mimic window (FinalFight.copying, kept to its end).
-static func lock(w: World, i: int, b: int, _atk: BossAttackTable) -> void:
+static func lock(w: World, i: int, b: int, atk: BossAttackTable) -> void:
 	if w.final_fight != null:
 		w.final_fight.copying = FinalPace.copies(w)
+	if FallenShadow.is_cast(atk.move):
+		FallenShadow.begin(w, i, b, atk)
+		return
 	_follow(w, i)
 	w.bosses.set_pt(b, BLAST_PT, w.player_pos())
 
@@ -241,6 +249,9 @@ static func think_attack(w: World, i: int, b: int, atk: BossAttackTable, t: int)
 	if w.player_dead():
 		return
 	match atk.move:
+		M.SHADOW_CROSS, M.SHADOW_RETURN:
+			if t < atk.windup_ticks - atk.lock_ticks:
+				FallenShadow.track(w, i, b, atk)
 		M.MIMIC_COMBO:
 			if combo_tracking(atk, t):
 				_follow(w, i)
@@ -478,6 +489,9 @@ static func resolve(w: World, i: int, b: int, atk: BossAttackTable, st: int) -> 
 	var p := w.player_pos()
 	var pr := w.player.radius_m
 	match atk.move:
+		M.SHADOW_CROSS, M.SHADOW_RETURN:
+			if st == 0 and FallenShadow.touches(w, i, b, atk):
+				_hit(w, i, b, NemesisBuild.damage_of(w, atk), SimEvent.TAG_AREA, w.bosses.pt(b, 0))
 		M.MIMIC_COMBO:
 			var gap := maxi(1, atk.mark_gap_ticks)
 			if st % gap != 0 or st / gap >= atk.count:
@@ -552,6 +566,8 @@ static func telegraph(w: World, i: int, b: int, atk: BossAttackTable) -> Diction
 	var windup := a.state[i] == S.WINDUP
 	var t := BossDodge.attack_ticks(w, i, atk)
 	match atk.move:
+		M.SHADOW_CROSS, M.SHADOW_RETURN:
+			return FallenShadow.telegraph(w, i, b, atk, t)
 		M.MIMIC_COMBO:
 			var k := combo_strike_at(atk, t)
 			var t0 := 0 if k == 0 else combo_strike_tick(atk, k - 1)

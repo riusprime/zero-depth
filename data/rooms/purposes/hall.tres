@@ -1565,11 +1565,62 @@ script = ExtResource("4_r64cy")
 biome = &"night_rocks"
 pieces = Array[ExtResource("5_12cg3")]([SubResource("Resource_7cwfp"), SubResource("Resource_s4ycf"), SubResource("Resource_m8fed"), SubResource("Resource_hq78i"), SubResource("Resource_rc5pk"), SubResource("Resource_bmnh0"), SubResource("Resource_gvs6n"), SubResource("Resource_30qrb"), SubResource("Resource_o107x"), SubResource("Resource_1msnp"), SubResource("Resource_qmdo5"), SubResource("Resource_itimr")])
 
+[sub_resource type="Resource" id="Resource_belfry_column"]
+script = ExtResource("5_12cg3")
+token = &"column"
+piece = &"belfry_pier"
+size = Vector2(1.21, 1.26)
+height = 3.6
+
+[sub_resource type="Resource" id="Resource_belfry_outlier"]
+script = ExtResource("5_12cg3")
+token = &"outlier"
+piece = &"rope_winch"
+size = Vector2(3.2, 1.67)
+
+[sub_resource type="Resource" id="Resource_belfry_fallen"]
+script = ExtResource("5_12cg3")
+token = &"fallen"
+piece = &"column_drum"
+size = Vector2(1.46, 0.97)
+
+[sub_resource type="Resource" id="Resource_belfry_stump"]
+script = ExtResource("5_12cg3")
+token = &"stump"
+piece = &"belfry_pier"
+size = Vector2(1.1, 1.1)
+
+[sub_resource type="Resource" id="Resource_belfry_upright"]
+script = ExtResource("5_12cg3")
+token = &"upright"
+piece = &"belfry_pier"
+size = Vector2(1.21, 1.26)
+height = 3.6
+
+[sub_resource type="Resource" id="Resource_belfry_tower"]
+script = ExtResource("5_12cg3")
+token = &"tower"
+piece = &"belfry_pier"
+size = Vector2(1.19, 1.28)
+height = 2.8
+
+[sub_resource type="Resource" id="Resource_belfry_grass"]
+script = ExtResource("5_12cg3")
+token = &"grass"
+piece = &"debris_low"
+size = Vector2(0.6, 0.6)
+solid = false
+
+[sub_resource type="Resource" id="Resource_belfry_palette"]
+script = ExtResource("4_r64cy")
+biome = &"belfry"
+pieces = Array[ExtResource("5_12cg3")]([SubResource("Resource_k8e4n"), SubResource("Resource_belfry_column"), SubResource("Resource_belfry_outlier"), SubResource("Resource_belfry_fallen"), SubResource("Resource_8crji"), SubResource("Resource_belfry_stump"), SubResource("Resource_belfry_upright"), SubResource("Resource_belfry_tower"), SubResource("Resource_belfry_grass"), SubResource("Resource_xxrbr"), SubResource("Resource_jad0j"), SubResource("Resource_8pgcp")])
+
 [resource]
 script = ExtResource("6_fvjq1")
-biomes = Array[StringName]([&"ruins", &"starfall", &"night_rocks"])
+biomes = Array[StringName]([&"ruins", &"starfall", &"night_rocks", &"belfry"])
 shift_m = 0.5
 choices = Array[ExtResource("1_8sb2s")]([SubResource("Resource_mettu"), SubResource("Resource_7uuaf"), SubResource("Resource_7u6ay"), SubResource("Resource_coqun"), SubResource("Resource_3c7e2"), SubResource("Resource_j4iwj"), SubResource("Resource_ttn7c"), SubResource("Resource_4vued"), SubResource("Resource_w288r"), SubResource("Resource_68k4n"), SubResource("Resource_frt71"), SubResource("Resource_3c1il"), SubResource("Resource_72ngx"), SubResource("Resource_xjikw")])
 groups = Array[ExtResource("2_lswkj")]([SubResource("Resource_xqhrw"), SubResource("Resource_lb01j"), SubResource("Resource_deqqm"), SubResource("Resource_mige8"), SubResource("Resource_t5r51"), SubResource("Resource_w8kuc"), SubResource("Resource_hcs4v"), SubResource("Resource_3xmku"), SubResource("Resource_nycqo"), SubResource("Resource_66bsh"), SubResource("Resource_i3g4i"), SubResource("Resource_gansb"), SubResource("Resource_20gpc"), SubResource("Resource_vyoph"), SubResource("Resource_xkko8"), SubResource("Resource_xkdsh"), SubResource("Resource_fsj1l"), SubResource("Resource_14uso"), SubResource("Resource_owh5w"), SubResource("Resource_gyy3n"), SubResource("Resource_k5hds"), SubResource("Resource_n17aq"), SubResource("Resource_o6fhe"), SubResource("Resource_h4mrt"), SubResource("Resource_86knv"), SubResource("Resource_dgok8"), SubResource("Resource_cuxdo"), SubResource("Resource_a5goe"), SubResource("Resource_h2ilt"), SubResource("Resource_366ee"), SubResource("Resource_tqh2l"), SubResource("Resource_jj6m0"), SubResource("Resource_7a5cu"), SubResource("Resource_x0fhm"), SubResource("Resource_us5nf"), SubResource("Resource_dlc5u"), SubResource("Resource_cfqiy"), SubResource("Resource_skm6i"), SubResource("Resource_opx7u"), SubResource("Resource_m5p5b"), SubResource("Resource_eecym"), SubResource("Resource_bgnk6"), SubResource("Resource_3pfdp"), SubResource("Resource_fi75u"), SubResource("Resource_ipq4b"), SubResource("Resource_ovn02"), SubResource("Resource_slx3c"), SubResource("Resource_j5k5c")])
-palettes = Array[ExtResource("4_r64cy")]([SubResource("Resource_uu6ar"), SubResource("Resource_ub1d1"), SubResource("Resource_big5k")])
+palettes = Array[ExtResource("4_r64cy")]([SubResource("Resource_uu6ar"), SubResource("Resource_ub1d1"), SubResource("Resource_big5k"), SubResource("Resource_belfry_palette")])
 id = &"hall"

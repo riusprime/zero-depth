@@ -21,6 +21,7 @@ extends Node3D
 ##   Rocks a dark faceted rock (it was grey on blue), Red Canyon a dark basalt vent under a hot plume, Frozen Shore a
 ##   deep-blue ice spike cluster (it was near-white on snow, and frost's hue), Starfall a pale-gold falling star.
 
+const Fittings := preload("res://src/presentation/world_view/regional_fittings.gd")
 const MODEL_SEAL := &"lockdown_seal"
 ## The biomes' hazard props (docs/art/requests/v0.9.0_ART_LIST.md), and the ones that fall from the sky.
 const HAZARDS := {
@@ -29,8 +30,11 @@ const HAZARDS := {
 	&"red_canyon": &"hazard_vent",
 	&"frozen_shore": &"hazard_ice",
 	&"starfall": &"hazard_star",
+	&"wispwood": &"hazard_briar",
+	&"belfry": &"hazard_weight",
+	&"hanging_market": &"hazard_load",
 }
-const FALLING := [&"hazard_rock", &"hazard_star"]
+const FALLING := [&"hazard_rock", &"hazard_star", &"hazard_weight", &"hazard_load"]
 const SEAL_H := 2.6
 ## How high the bars wait above the doorway (m), and how long they take to drop and to rise (s).
 const LIFT_M := 3.0
@@ -176,7 +180,10 @@ func _process(delta: float) -> void:
 		var t := clampf(1.0 - _impact_left / IMPACT_S, 0.0, 1.0)
 		var drop := (1.0 - minf(1.0, t * 3.0)) * 6.0 if FALLING.has(hazard_id) else 0.0
 		var base := 0.0 if hazard_uses_model else _base_y(hazard_id)  # a model stands on the floor
-		(_impact.get_child(0) as Node3D).position.y = base + drop
+		var prop := _impact.get_child(0) as Node3D
+		prop.position.y = base if ViewPrefs.reduced_motion else base + drop
+		if hazard_id == &"hazard_briar" and not ViewPrefs.reduced_motion:
+			prop.scale.y = clampf(minf(t, 1.0 - t) * 5.0, 0.1, 1.0)
 		_crack(t)
 		_impact.visible = _impact_left > 0.0
 
@@ -268,6 +275,8 @@ func _build_bars(room: int, door: Dictionary) -> Node3D:
 	bars.name = "Bars"
 	root.add_child(bars)
 	var width: float = door["width"]
+	if biome in InteractionLooks.REGIONS:
+		Fittings.rails(bars, biome, width, 0.21, SEAL_H, true)
 	var model := ShopModels.get_model(MODEL_SEAL)
 	if not model.is_empty():
 		uses_model = true
@@ -342,6 +351,10 @@ func _build_hazard(p_biome: StringName) -> void:
 	_impact.name = "Hazard"
 	_impact.visible = false
 	add_child(_impact)
+	if biome in InteractionLooks.REGIONS:
+		hazard_uses_model = true
+		Fittings.hazard(_impact, biome)
+		return
 	var model := ShopModels.get_model(hazard_id)
 	if not model.is_empty():
 		hazard_uses_model = true

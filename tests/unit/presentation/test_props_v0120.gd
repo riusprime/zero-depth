@@ -59,7 +59,13 @@ func test_every_hazard_is_the_owners_with_the_codes_hot_parts() -> void:
 		add_child_autofree(v)
 		v.setup(reader, b)
 		assert_true(v.hazard_uses_model, "%s: the owner's %s" % [b, v.hazard_id])
-		assert_true(v.has_node("Hazard/Model"), "%s: drawn" % b)
+		if b in InteractionLooks.REGIONS:
+			var impact := v.get_node_or_null("Hazard/Impact") as MeshInstance3D
+			assert_not_null(impact, "%s: regional impact" % b)
+			if impact != null:
+				assert_gt(impact.mesh.get_surface_count(), 0, "%s: drawn" % b)
+		else:
+			assert_true(v.has_node("Hazard/Model"), "%s: drawn" % b)
 		match v.hazard_id:
 			&"hazard_cable":
 				assert_true(v.has_node("Hazard/Model/Spark"), "the cable sparks")

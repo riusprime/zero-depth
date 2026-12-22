@@ -11,6 +11,8 @@ func test_the_kind_lookups_equal_the_kind_tests() -> void:
 		var base: int = EnemyAi.VARIANT_BASE.get(kind, CanyonShore.BASE.get(kind, kind))
 		if kind == K.LENS_DRONE:
 			base = K.NEEDLE
+		if kind == K.CARPET_RIDER:
+			base = K.CHARGER
 		var role := EnemyAi.Role.OTHER
 		if CritterAi.takes(kind):
 			role = EnemyAi.Role.CRITTER

@@ -79,6 +79,21 @@ func test_the_meter_fills_flashes_at_thresholds_and_prompts_the_vent() -> void:
 	assert_eq(m.tier_text(), tr("HUD_HEAT_OVERCLOCK"))
 
 
+func test_warning_matches_the_perfect_vent_window_only_if_a_stall_is_possible() -> void:
+	var m := _meter()
+	var w := _world()
+	var r := WorldReader.new(w)
+	_set_heat(w, 89)
+	m.sync(r)
+	assert_false(m.warning())
+	_set_heat(w, 90)
+	m.sync(r)
+	assert_true(m.warning())
+	w.item_mods.meltdown_damage_permille = 100
+	m.sync(r)
+	assert_false(m.warning(), "Meltdown replaces the stall")
+
+
 func test_overheating_turns_the_bar_red() -> void:
 	var m := _meter()
 	var w := _world()

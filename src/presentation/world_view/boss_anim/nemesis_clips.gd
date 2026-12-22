@@ -42,6 +42,8 @@ const NAMES: Array[StringName] = [
 	&"mimic_combo",
 	&"mimic_shots",
 	&"card_cast",
+	&"shadow_cross",
+	&"shadow_return",
 	&"dash",
 	&"shielded",
 	&"flinch",
@@ -66,6 +68,8 @@ static func library() -> Dictionary:
 		_lib[&"mimic_combo"] = _slash()
 		_lib[&"mimic_shots"] = _shoot()
 		_lib[&"card_cast"] = _cast()
+		_lib[&"shadow_cross"] = _severance()
+		_lib[&"shadow_return"] = _return_cast()
 		_lib[&"dash"] = _dash()
 		for c: BossClip in [idle, walk] + _reactions():
 			_lib[c.name] = c
@@ -94,6 +98,22 @@ static func _cast() -> BossClip:
 	c.stretch(B, [[0, 0], [0.42, 0.12, BACK], [0.5, -0.1, IN3], [0.62, 0.0, OUT, S], [1, 0]])
 	c.turn(B, Z, [[0, 0], [0.42, 0.18], [0.5, -0.25, IN3], [0.62, -0.1], [1, 0]])
 	c.param(&"sigil", [[0, 0], [0.42, 1.0, IN], [0.5, 1.0], [0.62, 0.0, OUT], [1, 0]])
+	return c
+
+
+static func _severance() -> BossClip:
+	var c := BossClip.new(&"shadow_cross")
+	c.turn(B, UP, [[0, 0], [0.35, 0.96, BACK], [0.5, -1.02, IN3], [0.65, -0.5, OUT], [1, 0]])
+	c.shift(B, FWD, [[0, 0], [0.36, -0.2], [0.5, 0.39, IN3], [1, 0, IO]])
+	c.param(&"sigil", [[0, 0], [0.26, 0.75, IN], [0.5, 1.0], [0.64, 0.0, OUT], [1, 0]])
+	return c
+
+
+static func _return_cast() -> BossClip:
+	var c := BossClip.new(&"shadow_return")
+	c.shift(B, UP, [[0, 0], [0.32, 0.38, BACK], [0.45, 0.36], [0.5, 0.0, IN3], [1, 0]])
+	c.turn(B, Z, [[0, 0], [0.32, 0.23, IO], [0.5, -0.3, IN3], [0.7, -0.1, OUT], [1, 0]])
+	c.param(&"sigil", [[0, 0], [0.24, 1.0, IN], [0.5, 1.0], [0.75, 0.0, OUT], [1, 0]])
 	return c
 
 

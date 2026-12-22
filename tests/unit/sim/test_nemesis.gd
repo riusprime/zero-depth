@@ -547,3 +547,59 @@ func test_beating_it_wins_the_fight() -> void:
 	w.step(InputFrame.new())
 	assert_true(w.final_fight.won, "the last body fell")
 	assert_eq(WorldReader.new(w).outcome(), 1, "a victory")
+
+
+func test_severance_freezes_on_the_trail_and_a_diagonal_dash_escapes() -> void:
+	for dodge in [false, true]:
+		var w := NemesisLab.world(723, &"blade", [], false, false)
+		var i := _body(w)
+		var here := w.player_pos()
+		var atk := NemesisLab.start(w, &"fallen_severance")
+		var hp := w.actors.hp[0]
+		CombatLab.idle(w, atk.windup_ticks - atk.lock_ticks)
+		var mark := BossAi.telegraph(w, i)
+		assert_true(mark.locked)
+		assert_eq(mark.obbs.size(), 2)
+		assert_eq(mark.center, here)
+		var dir := Kin.dir((w.actors.lock_a[i] + 512) % 4096)
+		w.step(NemesisLab.dash(dir) if dodge else InputFrame.new())
+		NemesisLab.to_active(w)
+		assert_eq(BossAi.telegraph(w, i).center, here)
+		assert_eq(
+			w.actors.hp[0] == hp, dodge, "can escape the intersection, staying put is punished"
+		)
+
+
+func test_return_shelters_the_echo_and_punishes_running_on() -> void:
+	var w := NemesisLab.world(724, &"gun", [], false, false)
+	var i := _body(w)
+	var here := w.player_pos()
+	var atk := NemesisLab.start(w, &"fallen_return")
+	CombatLab.idle(w, atk.windup_ticks - atk.lock_ticks)
+	var mark := BossAi.telegraph(w, i)
+	assert_true(mark.locked)
+	assert_eq(mark.shape, &"ring")
+	assert_eq(mark.center, here)
+	var b := BossAi.entry_of(w, i)
+	assert_false(FallenShadow.touches(w, i, b, atk))
+	w.actors.set_pos(0, here + Vector2.RIGHT * 3)
+	assert_true(FallenShadow.touches(w, i, b, atk))
+	var hp := w.actors.hp[0]
+	NemesisLab.to_active(w)
+	assert_lt(w.actors.hp[0], hp)
+
+
+func test_the_fallen_alternates_shadow_attacks_and_respects_the_mimic_window() -> void:
+	var w := NemesisLab.world(725, &"gun", [], true, false)
+	var seen: Array[StringName] = []
+	var n := 0
+	for k in 1600:
+		w.step(InputFrame.new())
+		if w.final_fight.shadow_casts == n:
+			continue
+		n = w.final_fight.shadow_casts
+		assert_eq(FinalPace.window(w), FinalPace.Mimic.OFF)
+		seen.append(BossAi.attack_of(w, _body(w)).id)
+		if seen.size() >= 2:
+			break
+	assert_eq(seen, [&"fallen_severance", &"fallen_return"])

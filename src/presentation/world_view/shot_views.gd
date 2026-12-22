@@ -6,6 +6,9 @@ extends RefCounted
 
 ## Projectile nodes kept for reuse per look, at most this many idle (hordes fire hundreds a second).
 const POOL_MAX := 400
+const GuardianBolts := preload("guardian_bolts.gd")
+const RegionalShot := preload("biome_foes/regional_shot.gd")
+
 ## A hostile streak's core (m: length, height, width) and glow, and the dark rim around it.
 const HOSTILE_SIZE := Vector3(0.55, 0.09, 0.11)
 const HOSTILE_ENERGY := 3.5
@@ -14,6 +17,9 @@ const RIM_COLOR := Color("#2A1A00")
 
 ## The view the nodes hang under (its bolt look and colour).
 var views: ActorViews
+var fireballs: FireballViews
+var guardians := GuardianBolts.new()
+var _regional := RegionalShot.new()
 var _projectiles := {}
 var _last := {}
 ## Projectile materials by look (see _material), and one mesh per look.
@@ -35,6 +41,7 @@ func _init(p_views: ActorViews) -> void:
 
 
 func sync(reader: WorldReader) -> void:
+	guardians.advance(reader.tick())
 	var live := {}
 	var latched := reader as LatchedReader
 	for i in reader.projectile_count():
@@ -43,15 +50,30 @@ func sync(reader: WorldReader) -> void:
 		if reader.projectile_team(i) == 0 and not reader.projectile_is_shard(i):
 			continue  # The hero's shots are blue pulses (HeroPulseViews draws them)
 		var id := reader.projectile_id(i)
-		live[id] = true
+		if fireballs != null and fireballs.needle_ids.has(id):
+			continue
 		var p := reader.projectile_pos(i)
 		var node: Node3D = _projectiles.get(id)
 		var fresh := node == null
 		if fresh:
-			node = _make(reader.projectile_team(i) == 0)
+			var player := reader.projectile_team(i) == 0
+			if not player:
+				var owner := reader.actor_index(reader.projectile_owner_id(i))
+				if owner > 0:
+					var kind := reader.actor_kind(owner)
+					# Route once at launch so killing the shooter cannot change the bolt mid-flight.
+					if kind == WorldReader.KIND_NEEDLE and fireballs != null:
+						fireballs.needle_ids[id] = true
+						continue
+					node = guardians.make(kind)
+					if node == null:
+						node = _regional.make(kind)
+			if node == null:
+				node = _make(player)
 			_projectiles[id] = node
 			if node.get_parent() == null:  # a pooled node is already here
 				views.add_child(node)
+		live[id] = true
 		var last: Vector2 = _last.get(id, p - reader.projectile_vel(i))
 		if latched != null and not fresh:
 			var before: Variant = latched.projectile_pos_before(id)
@@ -91,6 +113,8 @@ func _pool_missing(live: Dictionary) -> void:
 			continue
 		var n: Node3D = _projectiles[id]
 		_projectiles.erase(id)
+		if guardians.recycle(n) or _regional.recycle(n):
+			continue
 		if _pooled >= POOL_MAX:
 			n.queue_free()
 			continue

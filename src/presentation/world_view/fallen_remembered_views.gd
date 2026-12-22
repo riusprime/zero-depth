@@ -13,7 +13,7 @@ extends Node3D
 ## - The ward: the amber Warden's shade, a ghost of his model in amber, where the sim puts it, facing its charge,
 ##   brightening through the wind-up. Its lane, end circle and burst are WardenWardViews' and ChargeBurstViews'.
 ## The mechanics' own pieces (the wave and orbs, the strips, the pillars, the stun) are their bosses' views, which
-## read the same readers. Every ghost is built hidden on the first sync of the final arena or of a world that holds
+## read the same readers. Required ghosts are built hidden during setup of the final arena or of a world that holds
 ## the final fight (the Playground), before the floor's shader warm-up, which draws them (marked), so the first cast
 ## builds and compiles nothing; the models were read with the stage. Reduced motion stills the bands, the
 ## bob and the pulse. Nothing here decides an outcome.
@@ -85,7 +85,7 @@ func sync(reader: WorldReader) -> void:
 	if pack_fx == null and is_inside_tree():
 		pack_fx = GapPack.pack_of(self)
 	if not _built and (reader.final_arena() or reader.final_fight()):
-		build()
+		build(reader)
 	_st = reader.boss_fallen()
 	mark.sync(reader, _st)
 	_pillars = []
@@ -98,12 +98,17 @@ func sync(reader: WorldReader) -> void:
 		_pillars = reader.boss_quake_pillars()
 
 
-## Builds every ghost hidden (the first sync of a final fight; tests call it).
-func build() -> void:
+## The run's eligible casts are fixed before the approach starts. Avoid
+## loading full models (including their textures and rigs) for impossible
+## casts. The Playground and standalone viewers can switch freely.
+func build(reader: WorldReader = null) -> void:
 	if _built:
 		return
 	_built = true
-	for source: StringName in FallenLooks.MODELS:
+	var sources := FallenLooks.MODELS.keys()
+	if reader != null and reader.final_arena():
+		sources = reader.fallen_sources()
+	for source: StringName in sources:
 		var nodes: Array[Node3D] = []
 		var mats: Array[ShaderMaterial] = []
 		var rows: Array = FallenLooks.MODELS[source]
@@ -127,6 +132,8 @@ func build() -> void:
 			holder.add_child(g)
 			g.visible = true
 		_emblems[source] = [holder, mats]
+	if &"twin_wardens" not in sources:
+		return
 	_shade_mat = FallenLooks.ghost_material(WardenLooks.AMBER)
 	_shade = FallenLooks.ghost(FallenLooks.SHADE_MODEL, _shade_mat, SHADE_H)
 	if _shade != null:

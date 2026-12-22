@@ -14,6 +14,8 @@ signal frame_ticked
 ## Playground commands changed the World between ticks (also while paused): the views read it again.
 signal edited
 
+const Hero := preload("character_trial/hero_world.gd")
+
 var world: World
 var reader: WorldReader
 var latch := InputLatch.new()
@@ -35,18 +37,43 @@ var rush_arrival := false
 ## The frame the last tick stepped with (read only: the e2e tests record a run's frames to replay it).
 var last_frame: InputFrame
 
+var _triggers: Dictionary[int, Vector3i] = {}
+var _workshop := false
+
 
 func setup(p_world: World) -> void:
 	world = p_world
+	_workshop = world is Hero and (world as Hero).mode == Hero.Kit.WORKSHOP
 	reader = WorldReader.new(world)
 
 
 func _input(event: InputEvent) -> void:
 	for action: StringName in InputDefaults.BUTTON_BITS:
-		if event.is_action_pressed(action):
-			latch.note_pressed(InputDefaults.BUTTON_BITS[action])
+		var bit: int = InputDefaults.BUTTON_BITS[action]
+		if (
+			event is InputEventJoypadMotion
+			and (action == &"skill" or (_workshop and action in [&"primary", &"interact"]))
+		):
+			_trigger(event, action, bit)
+		elif event.is_action_pressed(action):
+			latch.note_pressed(bit)
 		elif event.is_action_released(action):
-			latch.note_released(InputDefaults.BUTTON_BITS[action])
+			latch.note_released(bit)
+
+
+## One analog squeeze must not place both machines or spend a recast.
+## Re-arm near rest to ignore jitter across the action's deadzone.
+func _trigger(event: InputEventJoypadMotion, action: StringName, bit: int) -> void:
+	if _triggers.has(bit):
+		var source := _triggers[bit]
+		if source.x != event.device or source.y != event.axis:
+			return
+		if event.axis_value * source.z <= InputMap.action_get_deadzone(action) * 0.5:
+			_triggers.erase(bit)
+			latch.note_released(bit)
+	elif event.is_action_pressed(action):
+		_triggers[bit] = Vector3i(event.device, event.axis, int(signf(event.axis_value)))
+		latch.note_pressed(bit)
 
 
 func _process(_delta: float) -> void:

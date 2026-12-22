@@ -53,6 +53,10 @@ func test_every_manifest_font_and_addon_is_listed() -> void:
 				if dir == "magic_circles":  # v0.10.0 VX0: CC BY 4.0, with its credit line
 					assert_string_contains(l.bodies[k], "Magic Circles 3D Free by heyheythere")
 					assert_string_contains(l.bodies[k], "CC BY 4.0")
+				elif dir == "transition_shaders":
+					assert_eq(l.sources[k], "addons/transition_shaders/plugin.cfg")
+					assert_string_contains(l.bodies[k], "Zero Depth")
+					assert_eq(l.shipped[k], 0, "the exporter is an in-house editor tool")
 				else:
 					assert_string_contains(
 						l.bodies[k], "Permission is hereby granted", "%s's licence text" % dir

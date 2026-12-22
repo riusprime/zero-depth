@@ -47,7 +47,7 @@ func _last_damage_tags(w: World) -> int:
 func test_every_kind_has_a_weakness_and_a_resistance_in_data() -> void:
 	var defs := _repo.all_of(&"enemies")
 	assert_eq(
-		defs.size(), 34, "every enemy kind in data/enemies (test_enemy_validation counts them)"
+		defs.size(), 46, "every enemy kind in data/enemies (test_enemy_validation counts them)"
 	)
 	for def: EnemyDefinition in defs:
 		assert_ne(def.weak_to, &"", "%s weak_to" % def.id)
@@ -62,16 +62,17 @@ func test_every_kind_has_a_weakness_and_a_resistance_in_data() -> void:
 	)
 
 
-## v0.11.0 (owner, 2026-11-08: "Spread them out"): 34 kinds; bounds scaled from the 14-kind 2-3 / 1-2.
+## 46 enemies divided across nine forms and elements gives five or six uses per matchup.
 func test_the_matrix_is_intransitive() -> void:
 	var weak := {}
 	var resists := {}
 	for def: EnemyDefinition in _repo.all_of(&"enemies"):
 		weak[def.weak_to] = int(weak.get(def.weak_to, 0)) + 1
 		resists[def.resists] = int(resists.get(def.resists, 0)) + 1
+	assert_eq(weak.size(), 9)
 	for id: StringName in weak:
-		assert_between(int(weak[id]), 2, 5, "%s is good against 2-5 kinds" % id)
-		assert_between(int(resists.get(id, 0)), 1, 5, "%s is bad against 1-5 kinds" % id)
+		assert_between(int(weak[id]), 5, 6, "%s is good against 5-6 kinds" % id)
+		assert_between(int(resists.get(id, 0)), 5, 6, "%s is bad against 5-6 kinds" % id)
 	for id: StringName in resists:
 		assert_true(weak.has(id), "%s, resisted somewhere, is someone's weakness too" % id)
 

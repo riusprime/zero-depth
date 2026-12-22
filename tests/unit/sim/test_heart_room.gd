@@ -72,7 +72,9 @@ func _break_and_enter(w: World) -> void:
 
 
 func _enemy_at(w: World, at: Vector2) -> int:
-	var id := w.add_enemy(int(w.enemy_tables.keys()[0]), at)
+	# A Charger survives the whole ring. The first enemy by content path can be an
+	# Acorn Beetle with less health than the ring deals.
+	var id := w.add_enemy(ActorStore.Kind.CHARGER, at)
 	var i := w.actors.index_of(id)
 	w.actors.invuln[i] = 0
 	return i
@@ -189,6 +191,7 @@ func test_the_heart_catches_the_first_killing_blow_only() -> void:
 	var far := _enemy_at(w, me + Vector2(0.0, -6.0))
 	var near_hp := w.actors.hp[near]
 	var far_hp := w.actors.hp[far]
+	assert_gt(near_hp, t.ring_damage, "the test can measure all of the ring damage")
 	w.actors.hp[0] = 20
 	w.actors.invuln[0] = 0
 	Damage.hit(w, 0, 500, w.actors.ids[near], w.actors.ids[near], w.take_root(), 0, me, me)

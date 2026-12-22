@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/enemy_definition.gd" id="2_enm"]
+
+[sub_resource type="Resource" id="Resource_atk"]
+script = ExtResource("1_atk")
+id = &"thorns"
+shape = 4
+shape_params = {
+"count": 9,
+"speed_mps": 6.2,
+"radius_m": 0.13,
+"range_m": 7.5,
+"spread_degrees": 33
+}
+telegraph_seconds = 0.75
+active_seconds = 0.0167
+recovery_seconds = 0.85
+damage = 9
+
+[resource]
+script = ExtResource("2_enm")
+name_key = &"ENEMY_THORNBACK"
+desc_key = &"ENEMY_THORNBACK_DESC"
+behaviour_id = &"thornback"
+behaviour_params = {
+"attack_range_m": 5,
+"cooldown_seconds": 2.4
+}
+hp = 65
+radius_m = 0.5
+move_speed_mps = 2.6
+attacks = Array[ExtResource("1_atk")]([SubResource("Resource_atk")])
+stress_tags = PackedStringArray("guard")
+weak_to = &"frost"
+resists = &"gun_void"
+weak_permille = 1250
+resist_permille = 750
+shards = 5
+id = &"thornback"

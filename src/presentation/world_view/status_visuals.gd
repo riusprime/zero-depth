@@ -51,6 +51,8 @@ const VFX_DRAWN: Array[String] = ["embers", "drips", "crystals", "sparks"]
 ## False hides the burn embers (frame_probe --ab=no_burn_fx measures their cost).
 static var burn_embers := true
 var actors: ActorViews
+## In dense arena fights keep status identities on the pack, with full counts on marked opponents.
+var compact_crowds := false
 ## The new look's effects layer (null: the boxes and rings as before).
 var vfx: VfxLayer
 ## The camera's view (WorldViewRoot sets it): a status wholly out of the picture (past its
@@ -161,6 +163,13 @@ func sync(reader: WorldReader) -> void:
 			v["top"] = maxf(0.5, float(v["bar_y"]) - 0.4)
 			v["on"] = {}
 			_views[id] = v
+		var compact := (
+			compact_crowds
+			and shown.size() >= 5
+			and i != 0
+			and not reader.actor_elite(i)
+			and not WorldReader.is_boss_kind(reader.actor_kind(i))
+		)
 		var changed: bool = _scratch != v["on"]
 		if changed:
 			var previous: Dictionary = v["on"]
@@ -175,7 +184,9 @@ func sync(reader: WorldReader) -> void:
 			or v.get("right") != _right
 			or v.get("basis") != basis
 			or v.get("layer") != vfx
+			or v.get("compact", false) != compact
 		):
+			v["compact"] = compact
 			_update(v, v["on"], r)
 			v["right"] = _right
 			v["basis"] = basis
@@ -283,7 +294,7 @@ func _update(v: Dictionary, on: Dictionary, r: float) -> void:
 				p.visible = false
 		if v["shell"] != null:
 			(v["shell"] as Node3D).visible = false
-	(v["badges"] as StatusBadges).update(on, _right)  # Icon and "xN" a status
+	(v["badges"] as StatusBadges).update(on, _right, v.get("compact", false))
 	_update_plus(v, &"plus_fire", on.has(&"plus_fire"))
 	_update_plus(v, &"plus_frost", on.has(&"plus_frost"))
 

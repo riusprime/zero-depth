@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="PatchNotesDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/patch_notes_definition.gd" id="1_hy4xd"]
+
+[resource]
+script = ExtResource("1_hy4xd")
+version = "0.14.0"
+body_en = "# Zero Depth v0.14.0 — The Trials and the visual audit
+_2026-12-22_
+
+## The Trials
+
+Take the Keeper into an endless sequence of timed fights. Choose a starting relic, survive to the bell and build a loadout between phases. In an elite or champion phase, defeat the marked enemy as well. The Trials have their own progress and leave your campaign save alone.
+
+Your starter fills one of five spell slots. Picking the fifth locks in your spells for the run. Use later rewards to level them up and unlock mutations.
+
+In the hall, collect the Keystone and knock on the empty pedestal three times. Wait for the discovery message to clear and interact again. If you already have the Aligned Key, interact once.
+
+## Read the fight
+
+- Ice Lances break into blue shards at the targets. Blood Thorns draw eight ruby clusters along a band with two bright edges.
+- Sky Strike splits into angular forks. Burning Ground and Static Field light their rims. When the three overlap, a small ember tracks Fireball through the flash. Laser is unchanged.
+- Frozen Shore has broad slate ice and banks of snow against the rocks. In the Ruins, a wreck with a crushed roof and buckled hood marks the same cover.
+
+## Title
+
+A red beam lights a stone gateway against black. The crystals float, embers rise and light catches the blade. Reduced motion holds the artwork still.
+"
+body_es = "# Zero Depth v0.14.0 — Las Pruebas y la revisión visual
+_2026-12-22_
+
+## Las Pruebas
+
+Lleva al Guardián a una sucesión infinita de combates cronometrados. Elige una reliquia inicial, sobrevive hasta que suene la campana y mejora tu equipo entre fases. Si aparece un élite o un campeón, también tendrás que derrotar al enemigo marcado. Las Pruebas tienen su propio progreso y dejan intacta tu partida de campaña.
+
+El hechizo inicial ocupa una de las cinco ranuras. Al elegir el quinto, completas tu selección para toda la partida. Usa las siguientes recompensas para subirlos de nivel y desbloquear mutaciones.
+
+En el salón, recoge la Piedra Angular y da tres golpes en el pedestal vacío. Espera a que desaparezca el aviso del hallazgo y vuelve a interactuar. Si ya tienes la Llave Alineada, basta con interactuar una vez.
+
+## Claridad en combate
+
+- Las Lanzas de hielo se rompen en esquirlas azules al impactar. Las Espinas de sangre forman ocho grupos de rubíes sobre una franja con dos bordes luminosos.
+- El Rayo celeste se ramifica. El Suelo ardiente y el Campo estático iluminan sus bordes. Cuando coinciden los tres, una pequeña brasa marca la trayectoria de la Bola de fuego. El láser sigue igual.
+- En la Costa Helada, el hielo azul pizarra cubre el camino y la nieve se acumula junto a las rocas. En las Ruinas, el coche tiene el techo hundido y el capó doblado. La cobertura se mantiene.
+
+## Pantalla de título
+
+Un haz rojo ilumina un portal de piedra sobre fondo negro. Los cristales flotan, las brasas ascienden y la hoja refleja la luz. La opción de movimiento reducido deja la imagen fija.
+"
+id = &"v0_14_0"

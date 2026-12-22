@@ -259,9 +259,6 @@ bool strike_kind(int c) {
 bool tell_kind(int c) {
 	return c == SWARMER || c == SPLITTER || c == SPLITLING || c == SHIELD_BEARER || c == SNIPER;
 }
-bool leg_kind(int c) {
-	return c == SPLITTER || c == SPLITLING || c == SHIELD_BEARER;
-}
 
 double h_crouch(const double *s, int c, const States &st) {
 	if (!tell_kind(c) || int(s[H_STATE]) != st.windup) {
@@ -274,7 +271,9 @@ double h_crouch(const double *s, int c, const States &st) {
 void pose_parts(double *s, int c, const Vector4 &d) {
 	Vector4 g;
 	switch (c) {
-		case SWARMER: // the owner's model's (SwarmerModel): the legs -1..1 to 0..1
+		case SPLITTER:
+		case SPLITLING:
+		case SWARMER: // signed stride/death drive -1..1 to 0..1, plus the full stride phase
 			g = Vector4(d.x, d.y, f32((double(d.z) + 1.0) / 2.0), f32(Math::fposmod(double(d.w), 1.0)));
 			break;
 		case MENDER:
@@ -362,18 +361,29 @@ void pose_model(double *s, int c, double energy, bool calm, Vector3 bp, double b
 		ml_pose(s, c, energy, d);
 		return;
 	}
+	if (c == SPLITTER || c == SPLITLING) {
+		// SplitterModel.place: the body anchor is at the soles. Keep the weight
+		// shift, attack and split in the joint animation, not on both feet.
+		const bool child = c == SPLITLING;
+		// The halves hand off to their own actors during the death animation.
+		// Never bury the two runners during the spawn protection interval.
+		const double rise = child ? smooth(0.16, 0.42, t) : s[H_RISE];
+		const double scale = (child ? 0.04 + 0.96 * rise : 1.0) * (1.0 - 0.98 * smooth(0.17, 0.94, d));
+		const double y = child ? (calm ? 0.0 : 0.46 * rise * (1.0 - rise)) : -(1.0 - rise) * s[H_HEIGHT];
+		place_body(s, c, Vector3(0, f32(y), 0), 0.0, 0.0, scale);
+		const double stride = s[H_DIE] >= 0.0 ? -d : s[H_WALK];
+		pose_parts(s, c, Vector4(f32(s[H_WIND]), f32(s[H_STRIKE]), f32(stride), f32(loop01(s[H_WALK_T] / TAU_D))));
+		s[H_GLOW] = (energy + 3.0 * dsin(d * PI_D)) * lerpd(0.2, 1.0, rise) * (1.0 - d);
+		return;
+	}
 	double mrx = 0.0;
 	Vector4 drives(f32(s[H_WIND]), f32(s[H_STRIKE]), 0.0f, f32(dsin(s[H_WALK_T]) * s[H_WALK]));
-	if (leg_kind(c)) {
+	if (c == SHIELD_BEARER) {
 		bp.y = f32(double(bp.y) + std::fabs(dsin(s[H_WALK_T])) * 0.025 * s[H_WALK]);
 	}
 	switch (c) {
 		case SHIELD_BEARER:
 			brz += -s[H_STRIKE] * 0.05;
-			break;
-		case SPLITTER:
-		case SPLITLING:
-			drives.z = f32(d);
 			break;
 		case MENDER: {
 			const bool healing = s[H_HEALING] != 0.0;
@@ -481,6 +491,14 @@ void h_advance(double *s, int c, double delta, const Frame &f, const Ctx &cx) {
 				hz = cx.calm ? 0.0 : ML_FLAIL_HZ;
 			}
 			s[H_WALK_T] += dt * hz;
+		} else if (c == SPLITTER || c == SPLITLING) {
+			// Distance-driven gait. Fade the stride when braking, keeping the
+			// same cadence until both feet have returned to their sockets.
+			const double speed_ref = c == SPLITTER ? 2.4 : 3.4;
+			const double pace = clampd(speed / speed_ref, 0.0, 1.0);
+			s[H_WALK] = toward(s[H_WALK], pace, dt * 8.0);
+			const double hz = c == SPLITTER ? 2.85 : 4.65;
+			s[H_WALK_T] += dt * TAU_D * hz * mind(1.0, s[H_WALK] * 5.0);
 		} else {
 			s[H_WALK] = toward(s[H_WALK], clampd(speed / WALK_FULL_MPS, 0.0, 1.0), dt * 4.0);
 			if (c == SWARMER) { // its gait clock runs idle too (SwarmerModel.gait_rate)

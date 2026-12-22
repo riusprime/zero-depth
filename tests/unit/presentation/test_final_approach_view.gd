@@ -7,6 +7,7 @@ extends GutTest
 ## causeway with no pillar or brazier in its gap. Presentation only (EI-07).
 
 const SEED := 20261022
+const Inlay := preload("res://src/presentation/world_view/crown_inlay.gd")
 
 var _reduced := false
 
@@ -114,10 +115,9 @@ func test_the_stage_draws_the_causeway_with_its_gap_clear() -> void:
 	var stage := FinalArenaStage.new()
 	add_child_autofree(stage)
 	stage.build(reader, def.palette, reader.final_arena_radius(), reader.seed_value())
-	# v0.9.0 MI2: the owner's stair flights (approach_stairs) replace the code treads, each climbing toward the ring.
-	assert_gt(stage.flights.size(), 0, "the owner's stair flights")
-	assert_eq(stage.treads.size(), 0, "no code treads under them")
-	assert_has(stage.models_used, &"approach_stairs")
+	assert_eq(stage.flights.size(), 3, "three flights with their landings")
+	assert_eq(stage.treads.size(), 0, "no extra box treads under the flights")
+	assert_false(stage.models_used.has(&"approach_stairs"), "the old model no longer overlaps")
 	var sky := stage.get_node("Backdrop") as BiomeBackdrop
 	assert_eq(sky.layers.size(), 2)
 	assert_eq(sky.biome, &"starfall")
@@ -129,14 +129,47 @@ func test_the_stage_draws_the_causeway_with_its_gap_clear() -> void:
 	)
 	var head := SimPlane.to_3d(reader.approach_causeway_top())
 	var axis := (SimPlane.to_3d(reader.approach_causeway_foot()) - head).normalized()
+	var covered := 0.0
+	var half := reader.approach_causeway_half_width()
 	for f in stage.flights:
 		assert_lt(f.basis.x.dot(axis), -0.99, "%s climbs toward the ring" % f.name)
 		assert_lt(f.position.y, 0.0, "%s sits low (the sim is flat)" % f.name)
+		var flight := f as MeshInstance3D
+		assert_eq(flight.mesh.get_surface_count(), 1, "all stonework in one surface")
+		var material := flight.material_override as ShaderMaterial
+		assert_eq(material.get_shader_parameter("stone"), FinalArenaStage.ASHLAR)
+		var box := flight.mesh.get_aabb()
+		var station := (f.position - head).dot(axis)
+		if covered == 0.0:
+			assert_lt(station - box.end.x, 0.78, "the sill overlaps the disc even at its edges")
+		else:
+			assert_almost_eq(station - box.end.x, covered, 0.001, "no gap between flights")
+		covered = station - box.position.x
+		assert_gte(box.size.z, half * 2.0, "the stones reach both walls")
+		var high := -INF
+		var left := -INF
+		var right := -INF
+		for v: Vector3 in flight.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if absf(v.z) < half - 0.50:
+				high = maxf(high, v.y + f.position.y)
+			elif v.z < 0:
+				left = maxf(left, v.y + f.position.y)
+			else:
+				right = maxf(right, v.y + f.position.y)
+		assert_between(high, -0.02, 0.10, "the walkable area stays near the simulation plane")
+		assert_between(left, 0.16, 0.23, "low stone curb along the left wall")
+		assert_between(right, 0.16, 0.23, "low stone curb along the right wall")
+	assert_gte(covered, head.distance_to(SimPlane.to_3d(reader.approach_causeway_foot())) + 2.5)
 	var top := SimPlane.to_3d(reader.approach_causeway_top())
 	var gap := atan2(top.z, top.x)
+	var gate := stage.gate.position.normalized()
+	var crown := stage.gate.get_node("CrownGate") as MeshInstance3D
+	assert_not_null(crown)
+	assert_lt(crown.mesh.surface_get_array_index_len(0) / 3, 10000)
 	for n in stage.get_children():
 		if n.name.begins_with("Pillar") or n.name.begins_with("Brazier"):
 			var p := (n as Node3D).position
+			assert_lt(p.normalized().dot(gate), 0.98, "%s clear of the seal" % n.name)
 			var a := atan2(p.z, p.x)
 			assert_gt(
 				absf(wrapf(a - gap, -PI, PI)),
@@ -149,3 +182,70 @@ func test_the_stage_draws_the_causeway_with_its_gap_clear() -> void:
 	var rb := WorldReader.new(bare)
 	ring.build(rb, def.palette, rb.final_arena_radius(), rb.seed_value())
 	assert_eq(ring.treads.size(), 0, "the ring arena (direct path) has no causeway")
+	assert_eq(ring.flights.size(), 0)
+
+
+func test_each_landing_keeps_the_runner_and_seal_under_the_player_ring() -> void:
+	var w := FinalLab.approach(FinalLab.run_state(SEED))
+	var reader := WorldReader.new(w)
+	var def: FinalArenaDefinition = ContentRepository.load_all().get_def(
+		&"final_arena", &"hollow_arena"
+	)
+	var stage := FinalArenaStage.new()
+	add_child_autofree(stage)
+	stage.build(reader, def.palette, reader.final_arena_radius(), reader.seed_value())
+	var first := stage.flights[0].get_node("ClaspLeft") as MeshInstance3D
+	for flight: MeshInstance3D in stage.flights:
+		var trim := flight.get_node("Regalia") as MeshInstance3D
+		var material := trim.material_override as ShaderMaterial
+		assert_eq(
+			material.get_shader_parameter("velvet"),
+			preload("res://assets/textures/kit/crown_runner.png")
+		)
+		assert_eq(
+			material.get_shader_parameter("seal"),
+			preload("res://assets/textures/kit/crown_landing.png")
+		)
+		var left := flight.get_node("ClaspLeft") as MeshInstance3D
+		var right := flight.get_node("ClaspRight") as MeshInstance3D
+		assert_eq(left.mesh, first.mesh)
+		assert_eq(right.mesh, first.mesh)
+		assert_almost_eq(left.position.z, -right.position.z, 0.001)
+		assert_almost_eq(left.position.x, right.position.x, 0.001)
+		assert_gt(absf(left.position.z), reader.approach_causeway_half_width() - 0.5)
+		for clasp: MeshInstance3D in [left, right]:
+			var glow := clasp.get_node("Amber") as OmniLight3D
+			assert_false(glow.shadow_enabled, "the six lamps need no extra shadow passes")
+			assert_lt(glow.omni_range, reader.approach_causeway_half_width())
+			assert_gt(glow.light_color.r, glow.light_color.b)
+		_check_runner(flight, trim)
+		var total := 0
+		for part: MeshInstance3D in [flight, trim, left, right]:
+			total += part.mesh.surface_get_array_index_len(0)
+		assert_lt(total / 3, 10000, "stone, inlays and clasps together")
+		var top := -INF
+		for part: MeshInstance3D in [flight, trim]:
+			for v: Vector3 in part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				if absf(v.z) < reader.approach_causeway_half_width() - 0.50:
+					top = maxf(top, v.y + part.global_position.y)
+		assert_lt(top, 0.016, "clear the contact ring on the walkable paving")
+
+
+func _check_runner(flight: MeshInstance3D, trim: MeshInstance3D) -> void:
+	var arrays := trim.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var material: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var low := INF
+	var high := -INF
+	var widest := 0.0
+	for i in vertices.size():
+		if material[i].x == Inlay.VELVET:
+			low = minf(low, vertices[i].x)
+			high = maxf(high, vertices[i].x)
+		elif material[i].x == Inlay.RELIEF:
+			widest = maxf(widest, absf(vertices[i].z))
+	var box := flight.mesh.get_aabb()
+	assert_almost_eq(low, box.position.x, 0.001, "the cloth continues over the landing")
+	if flight.name != &"Flight0":
+		assert_almost_eq(high, box.end.x, 0.001, "the next flight meets the cloth")
+	assert_between(widest, 0.5, 2.5, "the inlays leave exposed stone beside the runner")

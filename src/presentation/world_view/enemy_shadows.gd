@@ -67,11 +67,31 @@ static func apply(
 static func proxy_mesh(kind: int, host: Node3D) -> ArrayMesh:
 	if _cache.has(kind):
 		return _cache[kind]
+	return bake_proxy(kind, capture_proxy(host))
+
+
+## Only triangle arrays cross the queue's worker boundary, never nodes.
+static func capture_proxy(host: Node3D, request := Callable()) -> Array:
 	var casters: Array = []
 	var stood := _stand(host)
 	_collect(host, Transform3D.IDENTITY, casters)
 	if stood:
 		_unstand(host as AvatarBase)
+	var surfaces := []
+	for c: Array in casters:
+		var mesh: Mesh = c[0]
+		for s in mesh.get_surface_count():
+			var am := mesh as ArrayMesh
+			if am != null and am.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var data: Array = (
+				request.call(mesh, s) if request.is_valid() else mesh.surface_get_arrays(s)
+			)
+			surfaces.append([data, c[1]])
+	return surfaces
+
+
+static func bake_proxy(kind: int, casters: Array) -> ArrayMesh:
 	var mesh := _merge(casters)
 	_cache[kind] = mesh
 	return mesh
@@ -85,7 +105,13 @@ static func _stand(host: Node3D) -> bool:
 	var a := host as AvatarBase
 	if a == null or not a._fresh or not a.has_method(&"apply_state"):
 		return false
+	# A splitling grows out of its carrier on a separate clock even when
+	# its state is MOVE. Sample the full-sized body after that short hop.
+	var clock := a._t
+	if a is HordeAvatar and (a as HordeAvatar).kind == WorldReader.KIND_SPLITLING:
+		a._t = 0.42
 	a.apply_state(_state_dict(WorldReader.STATE_MOVE))
+	a._t = clock
 	return true
 
 
@@ -135,32 +161,27 @@ static func _merge(casters: Array) -> ArrayMesh:
 	var normals := PackedVector3Array()
 	var idx := PackedInt32Array()
 	for c: Array in casters:
-		var mesh: Mesh = c[0]
+		var arr: Array = c[0]
 		var xf: Transform3D = c[1]
 		var nb := xf.basis.inverse().transposed()
-		for s in mesh.get_surface_count():
-			var am := mesh as ArrayMesh  # a PrimitiveMesh is always triangles
-			if am != null and am.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
-				continue
-			var arr := mesh.surface_get_arrays(s)
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			if v.is_empty():
-				continue
-			var nrm: Variant = arr[Mesh.ARRAY_NORMAL]
-			var base := verts.size()
-			for k in v.size():
-				verts.append(xf * v[k])
-				if nrm is PackedVector3Array and (nrm as PackedVector3Array).size() == v.size():
-					normals.append((nb * (nrm as PackedVector3Array)[k]).normalized())
-				else:
-					normals.append(Vector3.UP)
-			var ind: Variant = arr[Mesh.ARRAY_INDEX]
-			if ind is PackedInt32Array and not (ind as PackedInt32Array).is_empty():
-				for k in ind as PackedInt32Array:
-					idx.append(base + k)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		if v.is_empty():
+			continue
+		var nrm: Variant = arr[Mesh.ARRAY_NORMAL]
+		var base := verts.size()
+		for k in v.size():
+			verts.append(xf * v[k])
+			if nrm is PackedVector3Array and (nrm as PackedVector3Array).size() == v.size():
+				normals.append((nb * (nrm as PackedVector3Array)[k]).normalized())
 			else:
-				for k in v.size():
-					idx.append(base + k)
+				normals.append(Vector3.UP)
+		var ind: Variant = arr[Mesh.ARRAY_INDEX]
+		if ind is PackedInt32Array and not (ind as PackedInt32Array).is_empty():
+			for k in ind as PackedInt32Array:
+				idx.append(base + k)
+		else:
+			for k in v.size():
+				idx.append(base + k)
 	if verts.is_empty():
 		return null
 	var arrays := []

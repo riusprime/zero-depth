@@ -26,6 +26,7 @@
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
@@ -201,6 +202,14 @@ public:
 	godot::PackedFloat32Array strike_out_f() const;
 	// zd_strike.h's list codes, then its shapes: what the tests compare with NativeStrike and NativeKindTable.
 	godot::PackedInt32Array strike_layout() const;
+	// Regional boss decisions. The caller owns all state, including the two encounter targets.
+	int regional_choice(const godot::PackedInt32Array &rotation, int entry, int previous,
+			int melee, float melee_range, float distance) const;
+	godot::Vector2 regional_step(int kind, int clock, godot::Vector2 boss, godot::Vector2 hero,
+			godot::Rect2 arena, float keep, float speed) const;
+	godot::PackedFloat32Array regional_counter(const godot::PackedInt32Array &args,
+			godot::Vector2 boss, godot::Vector2 hero, godot::Rect2 arena, float reach,
+			const godot::PackedFloat32Array &prior) const;
 	// ---- end KERNEL METHODS ----
 
 protected:

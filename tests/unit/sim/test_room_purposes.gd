@@ -11,7 +11,14 @@ extends GutTest
 const FULL_SEEDS := 1000
 const PLAYER_RADIUS := 0.35
 const BIOMES: Array[StringName] = [
-	&"ruins", &"frozen_shore", &"starfall", &"red_canyon", &"night_rocks"
+	&"ruins",
+	&"frozen_shore",
+	&"starfall",
+	&"red_canyon",
+	&"night_rocks",
+	&"wispwood",
+	&"belfry",
+	&"hanging_market"
 ]
 
 var _seeds := Seeds.count(FULL_SEEDS)  # v0.11.1 Step 4: 200 here, 1,000 in the GitHub full suite

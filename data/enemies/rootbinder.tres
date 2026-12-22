@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/enemy_definition.gd" id="2_enm"]
+
+[sub_resource type="Resource" id="Resource_atk"]
+script = ExtResource("1_atk")
+id = &"entwine"
+shape = 2
+shape_params = {
+"length_m": 10,
+"half_width_m": 0.3,
+"spread_m": 1.85
+}
+telegraph_seconds = 0.85
+active_seconds = 0.0167
+recovery_seconds = 0.65
+damage = 13
+
+[resource]
+script = ExtResource("2_enm")
+name_key = &"ENEMY_ROOTBINDER"
+desc_key = &"ENEMY_ROOTBINDER_DESC"
+behaviour_id = &"rootbinder"
+behaviour_params = {
+"attack_range_m": 8.5,
+"cooldown_seconds": 2.6,
+"keep_min_m": 4,
+"keep_max_m": 7.5
+}
+hp = 45
+radius_m = 0.42
+move_speed_mps = 2.4
+attacks = Array[ExtResource("1_atk")]([SubResource("Resource_atk")])
+stress_tags = PackedStringArray("bleed")
+weak_to = &"ember"
+resists = &"gun_void"
+weak_permille = 1250
+resist_permille = 750
+shards = 5
+id = &"rootbinder"

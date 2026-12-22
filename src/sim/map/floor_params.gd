@@ -39,6 +39,8 @@ var max_span := 11
 ## Random placements tried for each room after the hall before giving up on the floor's room count (600,
 ## was 400).
 var place_attempts := 600
+## Opt in only on a regional campaign floor. The original biomes keep their precise map draws.
+var district := &""
 ## Wall thickness. Each room side draws a half from this range: the wall material from its face out to
 ## its grid line. A partition is the two rooms' halves (0.6-5.0 m thick); an outer wall is twice its room's half
 ## (0.6-5.0 m), half inside the grid line and half outside. Owner, 2026-10-07, "Thicker room walls": the blink stays

@@ -1,37 +1,59 @@
 class_name BootWarm
 extends Node
 ## The title splash's own warm-up job (BootSplash.WARM_GROUP): the model files every run's first floor reads
-## (ViewWarmup.warm_common: the bosses, the enemies, the devices, the kit and the shop stall), read on one worker
-## thread from Main's arrival, beside the effect pack's warm-up, so the first floor's load finds them in their caches
-## (cold, the boss models alone held a floor's load for seconds). One task, not one per cache: two model tasks beside
-## the effect scenes' reads (the pool has 4 threads) hung the game at the title, every launch (evidence
-## STARTUP_FREEZE). BootSplash starts it once Main is in the tree (it loads this script by path); it frees itself when
-## the read is done. On a later launch the menu is up while it reads: the hub, a floor's load and the Playground wait
-## for ViewWarmup.common_done() before they read the same caches. App only: nothing here reads or writes the sim.
+## (ViewWarmup: the hall, the enemies, the devices, the kit and the shop stall), read on one worker
+## thread from Main's arrival, beside the effect pack's warm-up. The hall and
+## combat batches run one at a time on a dedicated thread, leaving pool
+## slots available for effect scenes and graphics. Each boss loads with its floor.
+## BootSplash starts this job once Main is in the tree. It frees itself when
+## the read is done. On later launches the hall can open after the first group. Floor builds wait
+## for ViewWarmup.common_done(). A staged hall does not take input or step.
+
+var _prefetch: Callable
+var _preparing := false
 
 
-## Adds the job under `main` (BootSplash calls it by name).
-static func start(main: Node) -> void:
-	main.add_child(BootWarm.new())
+## On a first launch the title still holds input. Give the same worker
+## the hall's assets and content while the effect pack is warming up.
+static func start(main: Main, cold: bool) -> void:
+	var job := BootWarm.new()
+	if cold and DisplayServer.get_name() != "headless":
+		job._prefetch = main.loads.prefetch_content
+	main.add_child(job)
 
 
 func _ready() -> void:
 	name = "BootWarm"
 	add_to_group(BootSplash.WARM_GROUP)
-	ViewWarmup.start_common()
+	ViewWarmup.start_common(_prefetch)
 
 
-## 0 while the worker reads, 1 once it is done.
+## A cold menu also waits for the real hall's first render.
 func boot_warm_progress() -> float:
+	if _preparing or _prefetch.is_valid():
+		return 0.45 if ViewWarmup.hall_ready() else 0.0
 	return 1.0 if ViewWarmup.common_done() else 0.0
 
 
-## Waits for the worker (a first launch's title lifts only after it).
-func boot_warm_finish() -> void:
-	ViewWarmup.finish_common()
+## A timeout may leave model reads running as on a repeat visit. Never
+## join a busy worker here or reveal the Hall while it is being staged.
+func boot_warm_finish() -> bool:
+	if _preparing:
+		return false
+	_prefetch = Callable()  # No late rehearsal once the title has lifted.
+	return true
 
 
 func _process(_delta: float) -> void:
+	if _preparing or not ViewWarmup.hall_ready():
+		return
+	if _prefetch.is_valid():
+		_prefetch = Callable()
+		var main := get_parent() as Main
+		if not main.loads.stopping:
+			_preparing = true
+			await HubFlow.prepare(main)
+			_preparing = false
 	if ViewWarmup.common_done():
 		queue_free()
 

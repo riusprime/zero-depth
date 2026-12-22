@@ -145,6 +145,7 @@ func test_the_night_rocks_signatures_and_variant_on_a_night_rocks_floor() -> voi
 	var thrower: int = await s.spawn(ActorStore.Kind.STONE_THROWER, "ENEMY_STONE_THROWER")
 	var lifted := false
 	var ring := false
+	var flying := false
 	var standing := false
 	for k in 1200:
 		var i := w.actors.index_of(thrower)
@@ -152,13 +153,25 @@ func test_the_night_rocks_signatures_and_variant_on_a_night_rocks_floor() -> voi
 			break
 		var av := _avatar(s, thrower) as StoneThrowerAvatar  # v0.11.0 O17c: on the owner's model
 		lifted = lifted or (av != null and av.rock_lifted())
-		ring = ring or (not reader.telegraph(i).is_empty() and s.main.view.telegraphs.count() > 0)
-		standing = standing or rr.rock_count() > 0
-		if lifted and ring and standing:
+		var marked := not reader.telegraph(i).is_empty()
+		ring = ring or (marked and s.main.view.telegraphs.count() > 0)
+		flying = flying or (reader.thrower_flight(i) >= 0 and rr.flying_count() > 0)
+		standing = standing or (not reader.thrown_rocks().is_empty() and rr.rock_count() > 0)
+		if lifted and ring and flying and standing:
 			break
+		# A rock that hits the hero shatters. Dodge the marked spot, so it
+		# has room to settle and the cover can actually be checked.
+		var move := Vector2.ZERO
+		if marked or reader.thrower_flight(i) >= 0:
+			var spot := reader.thrower_target(i)
+			if w.player_pos().distance_to(spot) < 2.2:
+				move = (spot - w.actors.pos(i)).normalized().orthogonal()
+		s.e.stick_toward(move)
 		await s.e.frames(1)
+	s.e.stick_toward(Vector2.ZERO)
 	assert_true(lifted, "the Thrower lifts a rock")
 	assert_true(ring, "its landing ring is drawn")
+	assert_true(flying, "its released rock is drawn in flight")
 	assert_true(standing, "the rock stands as cover, drawn")
 	assert_true(await s.shoot_dead(thrower, KILL_FRAMES), "the Stone Thrower is shot dead")
 	# V2 Dim Needle: its shot is dark beyond 4 m of the hero (the sim's and the view's dark look).

@@ -24,6 +24,8 @@ const TEXT_BOX := Rect2(70, 298, 260, 178)
 const WEAPON := {
 	0: {"icon": &"combo_sword", "accent": Color("#B5BDF0"), "frame": 1},
 	1: {"icon": &"pulse_gun", "accent": Color("#D6A878"), "frame": 3},
+	2: {"icon": &"summoner", "accent": Color("#72EFE0"), "frame": 2},
+	3: {"icon": &"engineer", "accent": Color("#FFB86A"), "frame": 4},
 }
 const APPEAR_S := 0.55
 const RISE_PX := 120.0
@@ -72,15 +74,6 @@ func _init(
 	focus_mode = Control.FOCUS_ALL
 	flat = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var variant: int = WEAPON.get(p_weapon, WEAPON[0])["frame"]
-	for focused in [false, true]:
-		var box := StyleBoxTexture.new()
-		box.texture = AstralCardArt.frame(variant, focused)
-		box.texture_margin_left = AstralCardArt.MARGIN_X
-		box.texture_margin_right = AstralCardArt.MARGIN_X
-		box.texture_margin_top = AstralCardArt.MARGIN_Y
-		box.texture_margin_bottom = AstralCardArt.MARGIN_Y
-		_frames.append(box)
 	for s in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 		add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	mouse_entered.connect(grab_focus)
@@ -159,6 +152,17 @@ static func accent(p_weapon: int) -> Color:
 
 ## The card's frame as drawn now (the focused twin while lit; tests).
 func panel_box() -> StyleBoxTexture:
+	# The live portal actors supply their own drawing and never use card frames.
+	if _frames.is_empty():
+		var variant: int = WEAPON.get(weapon, WEAPON[0])["frame"]
+		for focused in [false, true]:
+			var box := StyleBoxTexture.new()
+			box.texture = AstralCardArt.frame(variant, focused)
+			box.texture_margin_left = AstralCardArt.MARGIN_X
+			box.texture_margin_right = AstralCardArt.MARGIN_X
+			box.texture_margin_top = AstralCardArt.MARGIN_Y
+			box.texture_margin_bottom = AstralCardArt.MARGIN_Y
+			_frames.append(box)
 	return _frames[1] if lit >= 0.5 else _frames[0]
 
 

@@ -465,8 +465,8 @@ func _burst(at: Vector2, n: int, salt: int) -> void:
 	_draw_gems(false)
 
 
-## One half of the gems: MAX_ALIVE instances of the shard mesh in `mat`, unshadowed, drawn wherever they fly. The
-## instances move in the physics interpolation as the gems' nodes did (each slot keeps its gem for its flight).
+## Flying gems already move at render rate in _process. Physics interpolation
+## would reuse stale transforms from the preceding physics tick.
 func _batch(mat: Material) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -474,6 +474,7 @@ func _batch(mat: Material) -> MultiMeshInstance3D:
 	mm.instance_count = MAX_ALIVE
 	mm.visible_instance_count = 0
 	var mmi := MultiMeshInstance3D.new()
+	mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

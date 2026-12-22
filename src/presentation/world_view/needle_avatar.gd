@@ -221,7 +221,9 @@ static func _prism(r: float, length: float, sides: int) -> ArrayMesh:
 func setup() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_vd.resize(VAT_DRIVES.size())
-	var variant := look_kind >= 0 and look_kind != KIND
+	var variant := (
+		look_kind >= 0 and look_kind != KIND and look_kind != WorldReader.KIND_SLING_NEEDLE
+	)
 	var gem := _look_color(KIND, &"eye") if variant else GEM
 	_gem_mat.albedo_color = gem
 	_gem_mat.emission_enabled = true
@@ -258,6 +260,8 @@ func setup() -> void:
 			_build_model(m)
 		else:
 			_build_code()
+		if look_kind == WorldReader.KIND_SLING_NEEDLE:
+			VariantLooks.Gear.sling(barrel, _muzzle_rest - (_pivots[&"barrel"] as Vector3))
 	_build_joints()
 	_pose()
 

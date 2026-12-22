@@ -7,7 +7,7 @@ extends RefCounted
 ## (HordeAvatar.vat_offset), worked out by the avatar's own pose code, so only the moving parts are baked, over drives
 ## that each set one part's pose (HordeAvatar._pose_parts):
 ## - Shield Bearer: x the windup raise, y the strike (the shield); w the legs' swing, as a stride's phase (the gait).
-## - Splitter, Splitling: x the raise, y the strike, z the death (the halves and claws); w the legs (the gait).
+## - Splitter, Splitling: x the raise, y the strike, z signed stride/death, w the complete stride phase.
 ## - Mender: x the crystal raised while it heals (0 / 1); w the cross's turn (the gait, one turn a loop).
 ## - Mine Layer (the code body, without the owner's model; the model's rig is MineLayerModel's): x the windup (the
 ##   hopper lowers), y the mine shown (0 / 1: hidden, its joint folds to a point).
@@ -25,12 +25,15 @@ extends RefCounted
 ## Per kind: the stance grid's samples over the drives' x, y, z and the gait loop's samples over w (0: no gait).
 ## Starting values; the error they give: scripts/checks/vat_bake_report.gd.
 const GRIDS := {
-	WorldReader.KIND_SPLITTER: [Vector3i(9, 17, 9), 48],
-	WorldReader.KIND_SPLITLING: [Vector3i(9, 17, 9), 48],
+	WorldReader.KIND_SPLITTER: [Vector3i(17, 17, 1), 72],
+	WorldReader.KIND_SPLITLING: [Vector3i(17, 17, 1), 72],
 	WorldReader.KIND_SHIELD_BEARER: [Vector3i(9, 9, 2), 48],
 	WorldReader.KIND_MENDER: [Vector3i(2, 2, 2), 48],
 	WorldReader.KIND_MINE_LAYER: [Vector3i(2, 2, 2), 0],
 	# The horde critters: no stance (2 samples each way: unused), the gait loop poses their parts
+	WorldReader.KIND_ACORN_BEETLE: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
+	WorldReader.KIND_BRASS_TICK: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
+	WorldReader.KIND_CLAY_SCARAB: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
 	WorldReader.KIND_DUST_MITE: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
 	WorldReader.KIND_CAVE_BAT: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
 	WorldReader.KIND_EMBER_FLEA: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
@@ -67,7 +70,13 @@ static func rig(a: HordeAvatar) -> Dictionary:
 	var axes: Array = [[[0, sn.x, false], [1, sn.y, false], [2, sn.z, false]]]
 	if gait > 0:
 		axes.append([[3, gait, true]])
-	if a.kind == WorldReader.KIND_SWARMER:
+	if HordeAvatar.SplitterModel.takes(a.kind):
+		axes[0] = [[0, sn.x, false], [1, sn.y, false]]
+		axes[1] = [[2, 33, false], [3, gait, true]]
+	elif a.kind == WorldReader.KIND_MENDER:
+		# The halo expands on a heal without restarting its orbit.
+		axes[1] = [[0, 2, false], [3, gait, true]]
+	elif a.kind == WorldReader.KIND_SWARMER:
 		axes = SwarmerModel.GRIDS.duplicate(true)
 	elif CritterModel.takes(a.kind) and a.has_model():
 		axes = CritterModel.GRIDS.duplicate(true)
@@ -115,13 +124,13 @@ static func joint_spec(a: HordeAvatar) -> Array:
 	var out: Array = [[a.body, VatBake.GRID_NONE]]
 	match a.kind:
 		WorldReader.KIND_SHIELD_BEARER:
-			out.append_array([[p["shield"], g0], [p["leg_l"], g1], [p["leg_r"], g1]])
+			out.append_array(
+				[[p["body"], g0], [p["shield"], g0], [p["leg_l"], g1], [p["leg_r"], g1]]
+			)
 		WorldReader.KIND_SPLITTER, WorldReader.KIND_SPLITLING:
-			for pname: String in ["half_l", "half_r", "arm_l", "arm_r"]:
-				out.append([p[pname], g0])
-			out.append_array([[p["leg_l"], g1], [p["leg_r"], g1]])
+			out.append_array(HordeAvatar.SplitterModel.joints(a))
 		WorldReader.KIND_MENDER:
-			out.append_array([[p["crystal"], g0], [p["cross"], g1]])
+			out.append_array([[p["body"], g1], [p["crystal"], g0], [p["cross"], g1]])
 		WorldReader.KIND_MINE_LAYER:
 			out.append_array([[p["hopper"], g0], [p["mine"], g0]])
 		WorldReader.KIND_SWARMER:
@@ -141,7 +150,7 @@ static func grid_of(a: HordeAvatar, d: Vector4) -> Vector4:
 			return CritterModel.grid_of(d)
 		return Vector4(0.0, 0.0, 0.0, fposmod(d.w, 1.0))
 	match a.kind:
-		WorldReader.KIND_SWARMER:  # The legs -1..1 to 0..1
+		WorldReader.KIND_SWARMER, WorldReader.KIND_SPLITTER, WorldReader.KIND_SPLITLING:
 			return Vector4(d.x, d.y, (d.z + 1.0) / 2.0, fposmod(d.w, 1.0))
 		WorldReader.KIND_MENDER:
 			return Vector4(d.x, 0.0, 0.0, fposmod(d.w / TAU, 1.0))
@@ -159,7 +168,7 @@ static func natural(kind: int, u: Vector3, phase: float) -> Vector4:
 			return CritterModel.natural(u, phase)
 		return Vector4(0.0, 0.0, 0.0, phase)
 	match kind:
-		WorldReader.KIND_SWARMER:
+		WorldReader.KIND_SWARMER, WorldReader.KIND_SPLITTER, WorldReader.KIND_SPLITLING:
 			return Vector4(u.x, u.y, u.z * 2.0 - 1.0, phase)
 		WorldReader.KIND_MENDER:
 			return Vector4(u.x, 0.0, 0.0, phase * TAU)

@@ -11,6 +11,7 @@ enum Slot { WORN, OPEN, LOCKED }
 
 ## The turn's speed (radians a second): a full turn about every 14 s, slow enough to read the robe's back.
 const TURN := 0.45
+const Heroes := preload("res://src/presentation/world_view/heroes/rigs.gd")
 ## Where the camera sits and looks (the hero's local frame: +X its front, so yaw 0 faces the camera).
 const EYE := Vector3(4.1, 1.3, 0.0)
 const AIM := Vector3(0.0, 0.74, 0.0)
@@ -23,6 +24,7 @@ var silhouette := false
 var slot := Slot.WORN
 ## The look shown now (a Wardrobe.look).
 var look: Dictionary = {}
+var _rig: GDScript = Heroes.Keeper
 var _pivot := Node3D.new()
 var _black := StandardMaterial3D.new()
 var _halo := GradientTexture2D.new()
@@ -57,7 +59,15 @@ func _init() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	box.add_child(viewport)
 	_build_world()
-	_make_avatar()
+
+
+func _ready() -> void:
+	# The portal sets up each slot before it enters the tree. Avoid building a spare Keeper.
+	if avatar == null:
+		_make_avatar()
+	# Godot enables a scripted _process on first entry. The preview already
+	# advances the rig and owns its animation clock, including reduced motion.
+	avatar.set_process(false)
 
 
 func _build_world() -> void:
@@ -95,16 +105,18 @@ func _make_avatar() -> void:
 	if avatar != null:
 		_pivot.remove_child(avatar)
 		avatar.free()
-	avatar = PlayerAvatar.new()
+	avatar = _rig.new()
 	avatar.name = "Hero"
 	avatar.sets_energy = false
 	avatar.setup()
 	_pivot.add_child(avatar)
+	if is_node_ready():
+		avatar.set_process(false)
 
 
 ## Shows `p_look` (a Wardrobe.look) on the hero, as a black silhouette when `dark`, over the equip slot `p_slot`.
 func show_robe(p_look: Dictionary, dark: bool, p_slot: Slot) -> void:
-	if silhouette and not dark:
+	if avatar == null or avatar.get_script() != _rig or (silhouette and not dark):
 		_make_avatar()
 	look = p_look
 	silhouette = dark

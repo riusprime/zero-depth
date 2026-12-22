@@ -20,6 +20,7 @@ extends Node3D
 ##   heavier thud as the walls rise.
 ## Reduced motion: no punch, motes, orbit, rising or vibration; the pieces just light. Presentation only (EI-07).
 
+const CrownAltar := preload("crown_altar.gd")
 const VIOLET := AltarStage.VIOLET
 const VIOLET_CORE := AltarStage.VIOLET_CORE
 const PYLON_H := 2.3
@@ -43,7 +44,7 @@ const BUILD_LOW := 0.06
 const BUILD_PEAK := 0.4
 const RISE_THUD := 0.9
 
-var altar: AltarStage
+var altar: CrownAltar
 var pylons: Array[Node3D] = []
 var walls: Array[MeshInstance3D] = []
 var rig: IsoRig
@@ -70,7 +71,7 @@ func _init() -> void:
 func setup(reader: WorldReader, p_rig: IsoRig) -> void:
 	rig = p_rig
 	calm = ViewPrefs.reduced_motion
-	altar = AltarStage.new(AltarStage.final())
+	altar = CrownAltar.new(AltarStage.final())
 	add_child(altar)
 	altar.setup(reader.approach_altar_pos())
 	for k in reader.approach_pylon_count():
@@ -109,6 +110,7 @@ func sync(reader: WorldReader) -> void:
 		return
 	calm = ViewPrefs.reduced_motion
 	altar.calm = calm
+	altar.read_state(reader)
 	if not _landed and reader.arrival_progress() >= 0.5:  # The landing at the causeway's foot
 		_landed = true
 		if rig != null:
@@ -177,8 +179,9 @@ func _process(delta: float) -> void:
 ## Pylon k lit to `k_lit` (0 dark .. 1 on).
 func _apply_pylon(k: int, k_lit: float) -> void:
 	var c := _crystal_mats[k]
-	c.emission_energy_multiplier = 0.15 + 4.0 * k_lit
-	c.albedo_color = VIOLET.darkened(0.7 - 0.5 * k_lit)
+	c.emission = CrownAltar.CRIMSON.lerp(VIOLET, k_lit)
+	c.emission_energy_multiplier = 0.34 + 2.8 * k_lit
+	c.albedo_color = Color("#922037").lerp(VIOLET.darkened(0.2), k_lit)
 	var m := _rune_mats[k]
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("alpha", 0.08 + 1.3 * k_lit)
@@ -246,6 +249,7 @@ func _build_pylon(k: int, at: Vector2, centre: Vector2) -> Node3D:
 ## its socket.
 func _model_pylon(root: Node3D, model: Dictionary) -> void:
 	var mat := (model["material"] as StandardMaterial3D).duplicate() as StandardMaterial3D
+	mat.albedo_color = Color("#76628b")
 	mat.emission_enabled = true
 	mat.emission = VIOLET
 	_rune_mats.append(mat)
@@ -259,8 +263,13 @@ func _model_pylon(root: Node3D, model: Dictionary) -> void:
 	gem.height = SOCKET_GEM * 2.4
 	gem.radial_segments = 4
 	gem.rings = 2
-	var crystal := _mesh(root, "Crystal", AltarStage.faceted(gem), _crystal_mat(), SOCKET_AT)
+	var lens := _crystal_mat()
+	var crystal := _mesh(root, "Crystal", AltarStage.faceted(gem), lens, SOCKET_AT)
+	var trim := CrownAltar.Stone.new().bindings()
+	_mesh(root, "Binding", trim, CrownAltar.Stone.material(0.38), Vector3.ZERO)
+	_mesh(root, "SideCrystals", CrownAltar.Stone.new().pylon_crystals(), lens, Vector3.ZERO)
 	crystal.rotation.x = PI * 0.5  # its long axis out of the socket
+	crystal.scale.y = 0.61  # The lens sits nearly flush when seen edge-on.
 	_add_glow(root, SOCKET_AT + Vector3(0, 0, 0.5), SOCKET_AT + Vector3(0, 0, 0.1))
 
 
@@ -288,9 +297,10 @@ func _add_glow(root: Node3D, light_at: Vector3, burst_at: Vector3) -> void:
 	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mm.vertex_color_use_as_albedo = true
+	mm.albedo_texture = FxTextures.soft_dot()
 	mm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	var mq := QuadMesh.new()
-	mq.size = Vector2(0.14, 0.14)
+	mq.size = Vector2(0.085, 0.29)
 	mq.material = mm
 	var fade := Gradient.new()
 	fade.set_color(0, Color(VIOLET_CORE, 1.0))

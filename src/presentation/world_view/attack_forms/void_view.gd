@@ -4,8 +4,8 @@ extends Node3D
 ## PLAN C56): the Void form. Each Void shot in flight (WorldReader.void_shots) is a travelling lensing sphere:
 ## - a dark core (an unlit black sphere at the shot's height);
 ## - a camera-facing lens around it that bends the picture behind (the screen texture pulled toward the core, strongest
-##   at the rim), with a bright violet bent-light ring at its edge; with the owner's `void_lens` PNG
-##   (assets/textures/vfx/, white on transparent) installed the ring is that picture, tinted;
+##   at the rim), with a tilted accretion disk and a thin violet ring; the optional `void_lens` PNG
+##   (assets/textures/vfx/, white on transparent) adds texture to the rim;
 ## - swirling dust: a camera-facing disc of violet arms winding in and turning, and a short trail of fading dust puffs
 ##   behind it along its flight (so it reads as moving), plus a faint flat ring on the ground at its aura's reach.
 ## The enemies it pulls lean into it (ActorViews._lean, from WorldReader.void_leans). Pooled (VOIDS_MAX shots drawn,
@@ -19,7 +19,7 @@ const ARCS_MAX := 6
 const ARC_U := 0.7
 const ARC_FRONT := 0.754
 const TRAIL := 3
-## The trail's puffs this far apart behind the shot (m).
+## Spacing for elemental accent sparks behind the shot (m).
 const TRAIL_GAP_M := 0.38
 const HEIGHT := SimPlane.CORE_HEIGHT
 const CORE_SIZE := 0.42
@@ -63,49 +63,13 @@ const SIZE_MIN := 0.5
 const SIZE_MAX := 1.6
 const TO_CAMERA_M := 1.2
 
-const LENS_SHADER := """
-shader_type spatial;
-render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-uniform sampler2D lens_tex : source_color, filter_linear;
-uniform float has_tex = 0.0;
-uniform vec4 rim : source_color = vec4(0.85, 0.76, 1.0, 1.0);
-uniform vec4 glow : source_color = vec4(0.55, 0.33, 1.0, 1.0);
-uniform float core = 0.3;
-uniform float to_cam = 0.0;
-void vertex() {
-	float s = length(MODEL_MATRIX[0].xyz);
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s,
-		INV_VIEW_MATRIX[2] * s, MODEL_MATRIX[3]);
-	MODELVIEW_MATRIX[3].z += to_cam;
-}
-void fragment() {
-	vec2 d = UV * 2.0 - 1.0;
-	float r = length(d);
-	if (r > 1.0) {
-		discard;
-	}
-	vec2 n = d / max(r, 0.001);
-	float bend = core * core / max(r * r, core * core) * 0.035 * (1.0 - smoothstep(0.6, 1.0, r));
-	vec3 bg = textureLod(screen_tex, SCREEN_UV + vec2(n.x, -n.y) * bend, 0.0).rgb;
-	float ring = exp(-pow((r - core * 1.35) * 12.0, 2.0));
-	float halo = exp(-pow((r - core * 1.35) * 4.0, 2.0)) * 0.35;
-	if (has_tex > 0.5) {
-		vec4 t = texture(lens_tex, UV);
-		ring = t.a * dot(t.rgb, vec3(0.333));
-	}
-	float dark = 1.0 - smoothstep(core * 0.95, core * 1.12, r);
-	vec3 col = mix(bg * (0.75 + 0.25 * r), vec3(0.0), dark) + rim.rgb * ring * 1.9 + glow.rgb * halo;
-	ALBEDO = col;
-	ALPHA = 1.0 - smoothstep(0.82, 1.0, r);
-}
-"""
+const LENS_SHADER := preload("res://src/presentation/world_view/attack_forms/void_lens.gdshader")
 const DUST_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform vec4 arm_color : source_color = vec4(0.55, 0.33, 1.0, 1.0);
 uniform float strength = 1.0;
-uniform float turn = 0.0;
+uniform float orbit = 0.0;
 uniform float billboard = 1.0;
 uniform float motion = 1.0;
 uniform float to_cam = 0.0;
@@ -120,13 +84,20 @@ void vertex() {
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
-	float a = atan(p.y, p.x);
-	float t = TIME * motion;
-	float arms = 0.5 + 0.5 * sin(3.0 * a + 6.0 * log(max(r, 0.03)) + t * 5.0 + turn);
-	float grains = 0.5 + 0.5 * sin(a * 23.0 - t * 7.0 + r * 31.0 + turn * 3.0);
-	float band = smoothstep(0.45, 1.0, arms) * (0.6 + 0.4 * grains);
-	float fade = (1.0 - smoothstep(0.55, 1.0, r)) * smoothstep(0.12, 0.3, r);
-	ALBEDO = arm_color.rgb * strength * band * fade * 1.4;
+	// Light pulled into two tightening spirals. A bright crest travels
+	// along each stream and disappears inside the lens.
+	float angle = atan(p.y, p.x + 0.00001);
+	float time = (billboard > 0.5 ? orbit : TIME) * motion;
+	float phase = angle + 4.8 * r - 5.2 * time;
+	float spiral = sin(phase);
+	float crest = fract(1.75 * r + 1.65 * time + 0.13 * cos(phase));
+	float bead = smoothstep(0.25, 0.49, crest) * (1.0 - smoothstep(0.49, 0.70, crest));
+	float stream = exp2(-spiral * spiral * 6.0);
+	float thread = exp2(-spiral * spiral * 46.0);
+	float fade = smoothstep(0.15, 0.50, r) * (1.0 - smoothstep(0.56, 0.96, r));
+	vec3 light = arm_color.rgb * (0.32 * stream + 0.33 * thread);
+	light += mix(arm_color.rgb, vec3(1.0), 0.45) * bead * thread * 1.4;
+	ALBEDO = light * strength * fade;
 }
 """
 
@@ -182,7 +153,7 @@ var _ids: PackedInt32Array = PackedInt32Array()
 var _gone: Array = []
 var _last_at := {}
 ## Each shot's place and tick at the last sync and whether it moved then; its last drawn size.
-var _prev := {}
+var _prev: Dictionary[int, Trail] = {}
 var _drawn := {}
 var _tick := 0.0
 var _form := FormLook.new()
@@ -205,7 +176,7 @@ func _init() -> void:
 	flat.size = Vector2(2.0, 2.0)
 	var tex := FxTextures.get_tex("void_lens")
 	_lens_mat = ShaderMaterial.new()
-	_lens_mat.shader = _shader(LENS_SHADER)
+	_lens_mat.shader = LENS_SHADER
 	_lens_mat.set_shader_parameter(&"has_tex", 1.0 if tex != null else 0.0)
 	if tex != null:
 		_lens_mat.set_shader_parameter(&"lens_tex", tex)
@@ -356,14 +327,45 @@ static func body_size(aura: float) -> float:
 	return clampf(aura / BASE_AURA_M, SIZE_MIN, SIZE_MAX)
 
 
-## W3-O8: shot `id` moved since the last tick it was seen (a new shot: not yet; the same tick again: as then).
+## Follow the actual path. Each wisp lags the one ahead of it, so turns
+## bend the trail and a fresh launch grows a wake from the muzzle.
+class Trail:
+	var at: Vector2
+	var tick: float
+	var moving := false
+	var points: Array[Vector2] = []
+
+	func _init(p: Vector2, now: float) -> void:
+		at = p
+		tick = now
+		points.resize(TRAIL)
+		points.fill(p)
+
+	func advance(p: Vector2, now: float) -> void:
+		if tick == now:
+			return
+		moving = at.distance_squared_to(p) > 1e-6
+		var follow := 1.0 - pow(0.7, now - tick)
+		var target := p
+		for i in TRAIL:
+			points[i] = points[i].lerp(target, follow) if moving else p
+			target = points[i]
+		at = p
+		tick = now
+
+
 func _moved(id: int, p: Vector2) -> bool:
-	var was: Array = _prev.get(id, [])
-	if not was.is_empty() and float(was[1]) == _tick:
-		return bool(was[2])
-	var m := not was.is_empty() and (was[0] as Vector2).distance_squared_to(p) > 1e-6
-	_prev[id] = [p, _tick, m]
-	return m
+	if not _prev.has(id):
+		_prev[id] = Trail.new(p, _tick)
+		return false
+	var trail := _prev[id]
+	trail.advance(p, _tick)
+	return trail.moving
+
+
+## Keep the phase with the projectile through pool reuse and collapse.
+func _orbit(id: int) -> float:
+	return (_tick - float(_born[id])) / 60.0 + float(id % 97) * 0.37
 
 
 ## `g`: the growth times the body size; `moved`: the dust trail shows (W3-O8).
@@ -380,8 +382,9 @@ func _place_shot(
 	var dust := _dust[k]
 	dust.visible = dust_on
 	dust.transform = Transform3D(Basis.from_scale(Vector3.ONE * LENS_SIZE * 1.35 * g), at)
-	var spin := float(id % 97)
-	_dust_mats[k].set_shader_parameter(&"turn", spin)
+	var orbit := _orbit(id)
+	lens.set_instance_shader_parameter(&"orbit", orbit)
+	_dust_mats[k].set_shader_parameter(&"orbit", orbit)
 	var ring := _rings[k]
 	ring.visible = true
 	ring.transform = Transform3D(
@@ -392,14 +395,14 @@ func _place_shot(
 		puff.visible = dust_on and moved
 		if not puff.visible:
 			continue
-		var back := p - dir * TRAIL_GAP_M * (t + 1)
+		var back := _prev[id].points[t]
 		var s := LENS_SIZE * (0.9 - 0.2 * t) * g
 		puff.transform = Transform3D(
 			Basis.from_scale(Vector3.ONE * s), SimPlane.to_3d(back, HEIGHT - 0.05 * t)
 		)
 		var m := _trail_mat[k * TRAIL + t]
-		m.set_shader_parameter(&"strength", 0.55 / (t + 1))
-		m.set_shader_parameter(&"turn", spin + t * 1.7)
+		m.set_shader_parameter(&"strength", 0.44 / (t + 1))
+		m.set_shader_parameter(&"orbit", orbit - 0.055 * (t + 1))
 		puffs += 1
 	if hold.active():  # The pack's orb is the body; the lens and the ring stay
 		var xf := Transform3D(Basis.from_scale(Vector3.ONE * LENS_SIZE * BODY_PER_LENS * g), at)
@@ -443,8 +446,8 @@ func _collapse_gone() -> void:
 			continue
 		var last: Vector2 = _last_at.get(id, Vector2.ZERO)
 		var size := float(_drawn.get(id, 1.0))
-		# [place, tick, the pack's flash plays, the size it was drawn at (W3-O8)]
-		_gone.append([last, _tick, _pack_collapse(last), size])
+		# [place, tick, the pack's flash plays, the size it was drawn at, orbit]
+		_gone.append([last, _tick, _pack_collapse(last), size, _orbit(id)])
 		_born.erase(id)
 		_last_at.erase(id)
 		_prev.erase(id)
@@ -488,6 +491,8 @@ func _place_collapses() -> void:
 		var s := (1.0 - u) * (1.0 - u) * float(_gone[k][3])
 		var at := SimPlane.to_3d(_gone[k][0], HEIGHT)
 		_gone_cores[k].transform = Transform3D(Basis.from_scale(Vector3.ONE * CORE_SIZE * s), at)
+		var orbit := float(_gone[k][4]) + u * COLLAPSE_TICKS / 60.0
+		_gone_lenses[k].set_instance_shader_parameter(&"orbit", orbit)
 		_gone_lenses[k].transform = Transform3D(
 			Basis.from_scale(Vector3.ONE * LENS_SIZE * maxf(s, 0.02)), at
 		)
@@ -509,6 +514,8 @@ func _update_motion() -> void:
 	if m == _motion:
 		return
 	_motion = m
+	_lens_mat.set_shader_parameter(&"motion", m)
+	_ring_mat.set_shader_parameter(&"motion", m)
 	for d in _dust_mats:
 		d.set_shader_parameter(&"motion", m)
 	for d in _trail_mat:

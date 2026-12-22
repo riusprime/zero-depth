@@ -52,7 +52,8 @@ static func build_floor(
 	run: RunState,
 	biome_id: StringName = &"",
 	content: ContentRepository = null,
-	eager_nav: bool = false
+	eager_nav: bool = false,
+	legacy_rooms: bool = false
 ) -> World:
 	var repo := content if content != null else SharedContent.repo()
 	var table := ContentCompiler.compile_player(repo.get_def(&"player", &"runner"))
@@ -61,9 +62,14 @@ static func build_floor(
 	run.scale_enemies(enemies)
 	var bosses := ContentCompiler.compile_bosses(repo)
 	run.scale_bosses(bosses)
-	var boss := FloorShape.boss(run, _boss_pools(repo, run.table.floors), run.floor_index)
+	var biome: BiomeDefinition = repo.get_def(
+		&"biomes", (repo.get_def(&"run", run.table.id) as RunDefinition).biomes[run.biome_of()]
+	)
+	var boss := RunContentCompiler.floor_boss(
+		run, biome, bosses, _boss_pools(repo, run.table.floors)
+	)
 	var arena := RunSaver.boss_arena(bosses, boss)
-	var rules := RunSaver.floor_tables(run, repo)  # v0.7.5 MG, as Main
+	var rules := RunSaver.floor_tables(run, repo, &"" if legacy_rooms else biome.id)
 	var w := FloorScenario.build(
 		run.floor_seed(),
 		table,
@@ -81,9 +87,6 @@ static func build_floor(
 		rules[&"overrun"],  # v0.9.0 CF, as Main
 		rules[&"lockdown_first"],  # v0.9.0 CF2, as Main
 		not eager_nav
-	)
-	var biome: BiomeDefinition = repo.get_def(
-		&"biomes", (repo.get_def(&"run", run.table.id) as RunDefinition).biomes[run.biome_of()]
 	)
 	var shop_biome := biome.id if biome_id == &"" else biome_id
 	FloorScenario.add_shop(w, rules[&"shop"], shop_biome, rules[&"map"])  # v0.5.0 SH, v0.8.0 SR, as Main
@@ -117,6 +120,7 @@ static func build_floor(
 	CollectibleBook.arm(w, run, CollectibleBook.defs(repo), biome.id)  # v0.9.0 CL, as Main
 	w.catch_up_table = ContentCompiler.compile_catch_up(repo.get_def(&"scaling", &"catch_up"))  # v0.5.5 DS
 	CatchUp.start_floor(w)
+	RoomDevices.setup(w, biome.id)
 	w.build_nav()
 	return w
 

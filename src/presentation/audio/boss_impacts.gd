@@ -1,0 +1,96 @@
+extends RefCounted
+
+var prism_live := false
+var _last_active := {}
+
+
+## The actor scan runs each tick. Multi-hit attacks can land many times without changing state.
+func add(reader: WorldReader, i: int, id: int, kind: int, entering: bool, out: Array) -> void:
+	var move := reader.boss_move(i)
+	if kind == WorldReader.KIND_PRISM and reader.prism_beaming(i):
+		prism_live = true
+	var st := reader.actor_state_ticks(i)
+	if not entering and _last_active.get(id, -1) == st:
+		return
+	_last_active[id] = st
+	var cue := &""
+	match kind:
+		WorldReader.KIND_GATEKEEPER:
+			cue = (
+				&"stone_spikes"
+				if move in [WorldReader.MOVE_PATTERN, WorldReader.MOVE_ROW_LANES]
+				else &"gate_slam"
+			)
+		WorldReader.KIND_LANTERN_SHADE:
+			cue = &"shade_wisps" if move == WorldReader.MOVE_PATTERN else &"shade_reap"
+		WorldReader.KIND_SIEGE_ENGINE:
+			if move in [WorldReader.MOVE_GRID, WorldReader.MOVE_MARKS, WorldReader.MOVE_SLAM_RING]:
+				cue = &"siege_explosion"
+			elif move in [WorldReader.MOVE_PATTERN, WorldReader.MOVE_LANES]:
+				cue = &"siege_cannon"
+		WorldReader.KIND_COLOSSUS:
+			cue = &"colossus_slam"
+			if move in [WorldReader.MOVE_SPIKE_CHASE, WorldReader.MOVE_SPIKE_BURST]:
+				cue = &"stone_spikes"
+			elif move == WorldReader.MOVE_COMBO and not reader.boss_combo_final(i):
+				cue = &"colossus_fist"
+		WorldReader.KIND_PRISM:
+			if move in [WorldReader.MOVE_CROSS, WorldReader.MOVE_LANCES]:
+				cue = &"prism_lance"
+		WorldReader.KIND_NEMESIS:
+			match reader.boss_attack_id(i):
+				&"fallen_severance":
+					cue = &"fallen_sever"
+				&"fallen_return":
+					cue = &"fallen_return"
+	if cue == &"":
+		if entering:
+			cue = attack_cue(move)
+	elif reader.boss_strike_index(i) < 0:
+		return
+	if cue != &"":
+		out.append([cue, reader.actor_pos(i), 1.0])
+
+
+## The sound of a boss attack's active phase, by its move.
+static func attack_cue(move: int) -> StringName:
+	match move:
+		WorldReader.MOVE_SLAM_RING, WorldReader.MOVE_LEAP, WorldReader.MOVE_BURROW, WorldReader.MOVE_CHARGE:
+			return &"boss_slam"
+		WorldReader.MOVE_SWEEP, WorldReader.MOVE_RAIL, WorldReader.MOVE_LANES:
+			return &"boss_laser"
+		WorldReader.MOVE_BARRAGE, WorldReader.MOVE_BOLT_FAN, WorldReader.MOVE_DEPLOY, WorldReader.MOVE_BROOD:
+			return &"boss_mortar"
+		WorldReader.MOVE_FLOOD:  # Spears or molten floor bursting up along the lanes.
+			return &"boss_floor_burst"
+		WorldReader.MOVE_MARKS:  # The tracked circle strikes; the lanes crack; the pattern fires
+			return &"boss_slam"
+		WorldReader.MOVE_ROW_LANES:
+			return &"boss_laser"
+		WorldReader.MOVE_PATTERN:
+			return &"boss_mortar"
+		WorldReader.MOVE_GRID:  # The board's shells land; the molten rows burst up
+			return &"boss_mortar"
+		WorldReader.MOVE_ROW_FLOOD:
+			return &"boss_floor_burst"
+		WorldReader.MOVE_GAZE:  # The beam opens; the ring melts
+			return &"boss_laser"
+		WorldReader.MOVE_MELT:
+			return &"boss_floor_burst"
+		WorldReader.MOVE_CROSS:  # The Prism's Cross opens
+			return &"boss_laser"
+		WorldReader.MOVE_TIDE:  # The Tidecaller's Pull surges in
+			return &"boss_tide_pull"
+		WorldReader.MOVE_CROSSFIRE:  # The Wardens' fans
+			return &"boss_mortar"
+		WorldReader.MOVE_CHAIN_SWEEP:  # the chain lashes
+			return &"boss_twin_chain"
+		WorldReader.MOVE_ECHO:  # The Judge's echo begins to replay
+			return &"boss_judge_echo"
+		WorldReader.MOVE_LANCES:  # The Prism's lances fly; she falls to her knees
+			return &"boss_laser"
+		WorldReader.MOVE_KNEEL:
+			return &"boss_slam"
+		WorldReader.MOVE_VERDICT:  # its pendulum drops
+			return &"boss_slam"
+	return &""

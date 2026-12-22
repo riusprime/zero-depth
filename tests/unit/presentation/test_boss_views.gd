@@ -117,11 +117,25 @@ func test_actor_views_pick_each_boss_model() -> void:
 		ActorStore.Kind.CLOCKWORK_JUDGE: "ClockworkJudgeAvatar",  # v0.9.0 NB3
 		ActorStore.Kind.LANTERN_SHADE: "LanternShadeAvatar",  # v0.9.0 NB4
 	}
+	var regional := {
+		ActorStore.Kind.GRAFTHEART: &"boss_graftheart",
+		ActorStore.Kind.TOLLMASTER: &"boss_tollmaster",
+		ActorStore.Kind.SILK_LEVIATHAN: &"boss_silk_leviathan",
+	}
 	for id in ids:
 		var i := w.actors.index_of(id)
 		var node := views.actor_node(id)
 		var avatar: Node = node.get_meta(&"enemy_avatar")
-		assert_eq(avatar.get_script().get_global_name(), want[w.actors.kinds[i]])
+		var kind := w.actors.kinds[i]
+		if regional.has(kind):
+			assert_eq(
+				avatar.get_script(),
+				preload("res://src/presentation/world_view/regional_guardian_avatar.gd")
+			)
+			assert_eq((avatar as BossAvatar).model_id(), regional[kind])
+			assert_not_null((avatar as BossAvatar).imported, "the regional model is loaded")
+		else:
+			assert_eq(avatar.get_script().get_global_name(), want[kind])
 		assert_gt((node.get_meta(&"mats") as Array).size(), 0, "its flashable materials")
 		CombatLab.idle(w, BossAi.INTRO_TICKS + 2)
 		views.sync(reader)

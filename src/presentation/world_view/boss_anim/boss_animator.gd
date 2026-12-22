@@ -64,6 +64,8 @@ const MOVE_CLIPS := {
 	WorldReader.MOVE_CROSS: &"cross",  # The Prism
 	WorldReader.MOVE_MIMIC_COMBO: &"mimic_combo",  # The Nemesis (a slash, a shot, a cast)
 	WorldReader.MOVE_MIMIC_SHOTS: &"mimic_shots",
+	WorldReader.MOVE_SHADOW_CROSS: &"shadow_cross",
+	WorldReader.MOVE_SHADOW_RETURN: &"shadow_return",
 	WorldReader.MOVE_CARD_CAST: &"card_cast",
 	WorldReader.MOVE_TIDE: &"tide",  # The Tidecaller's Pull
 	WorldReader.MOVE_WAVE: &"wave",  # Its crossing wave

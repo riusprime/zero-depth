@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status (2026-11-24):** **Active version: v0.12.5 "The v0.12.0 feedback pass"** ([plan](v0.12.5/PLAN.md)): built, version 0.12.5, release text written; waiting on the owner's playtest ([playtest](v0.12.5/PLAYTEST.md)); v0.12.0 ([playtest](v0.12.0/PLAYTEST.md)) waits on the same one. `main` holds v0.11.0 + v0.11.1 (PR riusprime/zero-depth#11) and gets v0.12.0 through its PR.
+> Current checkpoint · [v0.14.0 — The Trials and the visual audit](v0.14.0/PLAN.md) · [Verification](v0.14.0/PROGRESS.md) · 2026-12-22
 
 This is the development guide for the game: how a session picks the work up, how versions are numbered and
 released, what each version must prove, and who checks it. Gates replace dates. A version ends when its exit gate
@@ -187,6 +187,9 @@ M4b. Exit gates name who checks each item:
 | v0.11.1 | Clean and fast | — | (Owner-approved 2026-11-10, [`v0.11.1/PLAN.md`](v0.11.1/PLAN.md), from the code audit [`../audits/CODE_AUDIT_2026-11-10.md`](../audits/CODE_AUDIT_2026-11-10.md).) Faster tests (seam tests only, shared fixtures, 200 seeds locally, e2e without the hub walk); the unused HUD styles, the outline plumbing and other unreferenced code removed, every menu in Astral; measured performance work in the sim, the view and the HUD; aim assist wired in; old run saves refused and their code removed; one deliberate golden reset. A patch version: it runs between v0.11.0's playtest rounds, on the same branch | Seams time and frame time measured before and after (**bench**, owner's PC). Goldens identical except the named reset (**test**). Nothing feels different except aim assist and the menus (**owner**) | Built; merged with v0.11.0 through PR riusprime/zero-depth#11 (under version 0.10.5, never bumped) |
 | **v0.12.0** | Bosses you learn | — | (Owner-directed 2026-11-14, [`v0.12.0/PLAN.md`](v0.12.0/PLAN.md), DRAFT.) The owner's boss brief ([`v0.12.0/BOSS_BRIEF.md`](v0.12.0/BOSS_BRIEF.md)): a mechanic per phase and one signature set piece per boss, in the style of the Gatekeeper's pillars. The Clockwork Judge (time), the Tidecaller (the dance) and the Twin Wardens (no chain) from the owner's design; the Warlord, Siege Engine, Foundry, Hive Lens and the Hollow Crown's third body with the lead's proposals. Takes over v0.11.0's O6–O8 | Each boss: a bot that plays the mechanic and one that ignores it (**sims**); "difficult but learnable" per boss, then the playtest (**owner**) | Built 2026-11-23, waiting on the owner's playtest ([`v0.12.0/PLAYTEST.md`](v0.12.0/PLAYTEST.md)): the boss rework (seven bosses and The Fallen's remembered mechanics and card theft), the owner's models (enemies, critters, props, room pieces, boss pieces, the halls' centrepieces, the summoned Blade), the boss style pass, the processor pass and the native batch of every model enemy. Version 0.12.0; the PR into `main` carries it |
 | **v0.12.5** | The v0.12.0 feedback pass | — | (Owner feedback 2026-11-23, [`v0.12.5/PLAN.md`](v0.12.5/PLAN.md), [`v0.12.5/FEEDBACK.md`](v0.12.5/FEEDBACK.md).) The owner's and their friends' 36 lines on v0.12.0: the Siege Engine's overlaps, the Needle's shots, the Aegis as a bubble, card roles, the Blade's slash and spin, the Big Lance and Glaive, the minimap and the stat row, wordless cues for dash, vent, heat and danger, a gentler floor 1, proximity sounds, and one big mechanic at a time for every boss | Each boss: no two big beats overlap over 200 seeds (**sims**); the bots that play and ignore each mechanic (**sims**, several `NOT MET` lines kept); the owner's playtest (**owner**) | Built 2026-11-24, waiting on the owner's playtest ([`v0.12.5/PLAYTEST.md`](v0.12.5/PLAYTEST.md)). Version 0.12.5. Placeholder sounds; eight stat icons missing |
+| **v0.13.0** | [Four paths, eight regions](v0.13.0/PLAN.md) | — | Four playable heroes and a route of five floors through eight regions. | Tests and owner review | [Progress](v0.13.0/PROGRESS.md) |
+| **v0.13.5** | [The first steps](v0.13.5/PLAN.md) | — | Revised audio and onboarding, covered transitions, shader preparation and performance improvements. | Tests and owner review | [Progress](v0.13.5/PROGRESS.md) |
+| **v0.14.0** | [The Trials and the visual audit](v0.14.0/PLAN.md) | — | The Trials add a separate endless Keeper run. Six visual revisions bring the combat effects, Frozen Shore, the Ruins wreck and the animated title closer to the art studies. | Tests and owner review | [Progress](v0.14.0/PROGRESS.md) |
 | v0.8.x (planned as v0.8.0) | Content Beta | M6 | 60–80 items if the evidence justifies them. A second kit or character. Meta unlocks (alternatives, information, cosmetics). A journal/codex. The final visual and audio language (the visual look starts in v0.5.9). Full onboarding | New content adds variety without reopening any P0 failure (**sims** + **owner**) | — |
 | v0.9.x | Launch line | — | Final credits and licenses, local achievements, an accessibility pass, a Steam build, trailer moments | The owner's launch list (**owner**) | — |
 
@@ -236,6 +239,12 @@ M4b. Exit gates name who checks each item:
 ---
 
 ## History
+
+- 2026-12-22 · [v0.14.0](v0.14.0/PROGRESS.md) — The Trials add a separate endless Keeper run. Six visual revisions bring the combat effects, Frozen Shore, the Ruins wreck and the animated title closer to the art studies.
+
+- 2026-12-22 · [v0.13.5](v0.13.5/PROGRESS.md) — Revised audio and onboarding, covered transitions, shader preparation and performance improvements.
+
+- 2026-12-22 · [v0.13.0](v0.13.0/PROGRESS.md) — Four playable heroes and a route of five floors through eight regions.
 
 - 2026-10-06 — Starter doc kit written from the Deathventory retrospective and the owner's decisions of
   2026-10-06. v0.0.1 is planned and not started.

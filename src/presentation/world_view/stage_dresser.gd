@@ -131,7 +131,10 @@ static func dress(f: Dictionary) -> Array:
 		else:
 			_dress_slab(out, i, w, f.get("biome", &""), rng, f.get("square_cover", {}), f)
 	_layout_props(out, f, rng)
-	_decorate(out, f, rng)
+	# These three regions use their own placed wall gardens and inlaid margins.
+	# Authored layout props above still belong to the geometry they describe.
+	if f.get("biome", &"") not in [&"wispwood", &"belfry", &"hanging_market"]:
+		_decorate(out, f, rng)
 	f.erase("_counts")
 	return out
 

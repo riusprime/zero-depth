@@ -49,15 +49,21 @@ const VAT_KINDS: Array[int] = [
 ]
 
 var _mode := ""
+var _previous_vat := false
 
 
 func before_each() -> void:
 	_mode = ViewPrefs.enemy_shadows
+	# These checks inspect child nodes of individual avatars. A prior
+	# campaign boot can leave the VAT crowd enabled across test files.
+	_previous_vat = ViewPrefs.enemy_vat
+	ViewPrefs.enemy_vat = false
 	EnemyShadows.clear_cache()
 
 
 func after_each() -> void:
 	ViewPrefs.enemy_shadows = _mode
+	ViewPrefs.enemy_vat = _previous_vat
 
 
 ## Every GeometryInstance3D under `n` with its shadow setting not OFF.
@@ -212,6 +218,7 @@ func test_every_stand_in_is_the_standing_body() -> void:
 
 
 func test_every_vat_stand_in_is_the_standing_body() -> void:
+	ViewPrefs.enemy_vat = true
 	for kind in VAT_KINDS:
 		_assert_standing(VatCrowd.shadow_mesh(kind), "VAT kind %d" % kind)
 

@@ -211,6 +211,17 @@ static func _shader(id: String, code: String) -> Shader:
 ## cull_disabled variant. A new material per crowd look (its uniforms are the pose's and the look's drive texture,
 ## set_drives).
 static func material(pose: Dictionary, two_sided := false) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = body_shader(pose, two_sided)
+	var tex: Texture2D = pose.get("albedo_tex")
+	if tex != null:
+		m.set_shader_parameter("zd_tex", tex)
+	_set_pose(m, pose)
+	return m
+
+
+## Cache the variant with the pose, before building any live material.
+static func body_shader(pose: Dictionary, two_sided: bool) -> Shader:
 	var head := _BODY_HEAD
 	var kind := int(pose.get("horde_kind", -1))
 	var critter := CritterBodies.is_critter(kind)
@@ -223,10 +234,12 @@ static func material(pose: Dictionary, two_sided := false) -> ShaderMaterial:
 		head += "#define ZD_ICE_CRAB\n"
 	if two_sided:
 		head = head.replace("cull_back", "cull_disabled")
-	var m := ShaderMaterial.new()
 	var tex: Texture2D = pose.get("albedo_tex")
-	m.shader = _shader(
-		"body%d%d%d%d" % [int(two_sided), int(tex != null), int(critter), int(ice)],
+	var id := "body%d%d%d%d" % [int(two_sided), int(tex != null), int(critter), int(ice)]
+	if _shaders.has(id):
+		return _shaders[id]
+	return _shader(
+		id,
 		(
 			head
 			+ (_TEX if tex != null else "")
@@ -242,10 +255,6 @@ static func material(pose: Dictionary, two_sided := false) -> ShaderMaterial:
 			)
 		)
 	)
-	if tex != null:
-		m.set_shader_parameter("zd_tex", tex)
-	_set_pose(m, pose)
-	return m
 
 
 static func _set_pose(m: ShaderMaterial, pose: Dictionary) -> void:

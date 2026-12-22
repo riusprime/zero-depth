@@ -38,6 +38,8 @@ const SIGNATURES_PER_BIOME := 2
 @export var core_ids: Array[StringName] = []
 @export var signature_ids: Array[StringName] = []
 @export var variant_id: StringName
+## An exclusive guardian replaces the normal floor draw in this biome.
+@export var guardian_id: StringName
 
 
 func category() -> StringName:
@@ -152,15 +154,20 @@ func _check_roster(issues: Array[ValidationIssue]) -> void:
 static func _cross_check_rosters(defs: Array[ContentDef]) -> Array[ValidationIssue]:
 	var issues: Array[ValidationIssue] = []
 	var enemies := {}
+	var guardians := {}
 	for d in defs:
 		if d is EnemyDefinition:
 			enemies[d.id] = d
+		elif d is BossDefinition:
+			guardians[d.id] = true
 	var owner := {}
 	for d in defs:
 		if not d is BiomeDefinition or d.category() != &"biomes":
 			continue
 		var b := d as BiomeDefinition
 		var bad := PackedStringArray()
+		if b.guardian_id != &"" and not guardians.has(b.guardian_id):
+			bad.append("unknown guardian %s" % b.guardian_id)
 		for id: StringName in b.core_ids:
 			if not enemies.has(id):
 				bad.append("core %s is no enemy" % id)

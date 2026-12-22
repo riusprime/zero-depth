@@ -22,6 +22,8 @@ signal main_menu_requested
 signal cue_requested(id: StringName, pos: Variant, pitch: float)
 ## The hero walked down the south door's lane: Main opens the Training Room.
 signal training_requested
+signal trials_requested
+signal archive_changed
 
 const HUB_ID := &"rune_ring"
 ## The light the hub is drawn in (its biome's mood and palette).
@@ -51,14 +53,41 @@ var overlay: MenuPanel
 var walking := false
 ## The content and the profile the Wardrobe reads and writes (its robe and affinity).
 var repo: ContentRepository
+var portal_actors := BuildPicker.PortalActors.new()
 var profile: ProfileStore
 ## The collectibles in shelf order (the catalog's), the hub's own (the Keystone; null without one) and the
 ## ticks left of the line that says it was found.
 var collectibles: Array[CollectibleDefinition] = []
 var keystone: CollectibleDefinition
+var aligned_key: CollectibleDefinition
+var _prepared_for: Array = []
+var _found: CollectibleDefinition
 var _after_walk: Callable
 var _found_ticks := 0
 var _training_asked := false
+
+
+## Passed to a single worker while both the driver and the 3D scene are
+## absent. The worker never reads the profile or a node in the live tree.
+class Preparation:
+	var world: World
+	var view: HubView
+
+	func prepare(
+		repo: ContentRepository,
+		layout: HubLayout,
+		build_id: StringName,
+		states: Dictionary,
+		trophies: Array[bool]
+	) -> void:
+		world = HubScenario.build(repo, layout, build_id)
+		var biome: BiomeDefinition = repo.get_def(&"biomes", BIOME)
+		view = HubView.new()
+		view._assemble(layout, states, trophies, biome.mood, biome.palette)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and is_instance_valid(view):
+			view.free()  # cancelled before the main thread took ownership
 
 
 ## Builds the hub from the content and the profile (read only): `stores` = [CodexStore, AchievementStore,
@@ -66,7 +95,24 @@ var _training_asked := false
 func setup(
 	p_repo: ContentRepository, p_profile: ProfileStore, stores: Array, p_ui: CanvasLayer
 ) -> void:
+	var q := ViewBuildQueue.new()
+	queue_setup(q, p_repo, p_profile, stores, p_ui)
+	q.run_all()
+
+
+## The covered game path uses the same jobs as setup(). The session and
+## its descendants stay still and ignore input until all parts are wired.
+func queue_setup(
+	q: ViewBuildQueue,
+	p_repo: ContentRepository,
+	p_profile: ProfileStore,
+	stores: Array,
+	p_ui: CanvasLayer,
+	prepare_only := false
+) -> void:
 	name = "Hub"
+	var previous := process_mode
+	process_mode = Node.PROCESS_MODE_DISABLED
 	ui = p_ui
 	repo = p_repo
 	profile = p_profile
@@ -74,47 +120,101 @@ func setup(
 	flags = HubFlags.new(profile, stores[0], stores[1])
 	var states := flags.states(hub)
 	layout = HubLayout.new(hub, bool(states.get(&"gate_open", false)))
-	driver = HubDriver.new()
-	driver.name = "HubDriver"
-	var build_id := Wardrobe.build_of(profile)
-	driver.setup(HubScenario.build(repo, layout, build_id))
-	add_child(driver)
-	var bosses := (stores[2] as CodexCatalog).section_entries(&"bosses", &"bosses").map(
+	var pending := Preparation.new()
+	var trophies := _trophies(stores[2])
+	if prepare_only:
+		_prepared_for = _signature(states, trophies, stores[2])
+	q.add_render(
+		"hub_resources",
+		pending.prepare.bind(repo, layout, Wardrobe.build_of(profile), states, trophies)
+	)
+	q.add("hub_view", _build_view.bind(q, pending))
+	q.add("hub_profile", _display_profile.bind(stores[2]))
+	if not prepare_only:
+		queue_controls(q, stores, previous)
+
+
+func _trophies(catalog: CodexCatalog) -> Array[bool]:
+	var bosses := catalog.section_entries(&"bosses", &"bosses").map(
 		func(e: Dictionary) -> StringName: return e["id"]
 	)
-	var biome: BiomeDefinition = repo.get_def(&"biomes", BIOME)
-	view = HubView.new()
+	return flags.boss_trophies(bosses)
+
+
+func _signature(states: Dictionary, trophies: Array[bool], catalog: CodexCatalog) -> Array:
+	var found := CollectibleBook.found_flags(profile, catalog.collectibles)
+	return [Wardrobe.build_of(profile), states, trophies, found, look()]
+
+
+func matches_visit(catalog: CodexCatalog) -> bool:
+	return _prepared_for == _signature(flags.states(hub), _trophies(catalog), catalog)
+
+
+## Dormant behind the title. No 3D camera, HUD, input or simulation on the menu.
+func park() -> void:
+	view.hide()
+	if view.stage.vignette != null:
+		view.stage.vignette.hide()
+	view.rig.camera.clear_current(false)
+
+
+func resume_view() -> void:
+	_prepared_for.clear()
+	apply_settings(profile)
+	if view.stage.vignette != null:
+		view.stage.vignette.show()
+	view.rig.camera.make_current()
+	view.show()
+	view.sync()
+
+
+func queue_controls(q: ViewBuildQueue, stores: Array, previous: ProcessMode) -> void:
+	q.add("hub_hud", _make_hud)
+	q.add("hub_input", _controls.bind(stores, previous))
+
+
+func _build_view(q: ViewBuildQueue, pending: Preparation) -> void:
+	driver = HubDriver.new()
+	driver.name = "HubDriver"
+	driver.setup(pending.world)
+	add_child(driver)
+	view = pending.view
+	pending.view = null
 	add_child(view)
 	var lighting := String(GameSettings.get_value(profile, "lighting"))
-	view.setup(
-		driver.reader,
-		layout,
-		states,
-		flags.boss_trophies(bosses),
-		biome.mood,
-		biome.palette,
-		lighting
-	)
+	view._install(q, driver.reader, lighting)
+
+
+func _display_profile(catalog: CodexCatalog) -> void:
 	view.set_look(look())  # The hero wears the Wardrobe's choice
-	collectibles = (stores[2] as CodexCatalog).collectibles  # v0.9.0 CL
+	collectibles = catalog.collectibles  # v0.9.0 CL
 	for d in collectibles:
 		if d.source == &"hub_keystone":
 			keystone = d
+		elif d.id == &"aligned_key":
+			aligned_key = d
 	show_collectibles()
 	apply_settings(profile)
+
+
+func _make_hud() -> void:
+	hud = HubHud.new()
+	ui.add_child(hud)
+	ui.move_child(hud, 0)
+
+
+func _controls(stores: Array, previous: ProcessMode) -> void:
 	player_input = PlayerInput.new(view.rig, driver.reader)
 	player_input.name = "PlayerInput"
 	view.add_child(player_input)
 	driver.input_source = player_input.sample
 	driver.ticked.connect(_on_tick)
-	hud = HubHud.new()
-	ui.add_child(hud)
-	ui.move_child(hud, 0)
 	runic = HubRunic.new()  # The Runic Stone (was the Credits stone)
 	add_child(runic)
 	runic.setup(self, stores)
 	runic.cue_requested.connect(cue_requested.emit)
 	_on_tick()
+	process_mode = previous
 
 
 ## The hub always uses its own lighting and silhouettes. Respect the player's lighting quality.
@@ -133,12 +233,17 @@ func _on_tick() -> void:
 	if layout.in_training_door(pos) and not _training_asked and not (held or overlay != null):
 		_training_asked = true
 		training_requested.emit()
-	runic.tick(at)
-
-	_take_keystone()
-	if _found_ticks > 0 and keystone != null:  # "Keystone · Added to the Rune Archive"
+	var near := _at_pedestal()
+	if near and view.keystone_shown():
+		_take_keystone()
+	runic.tick(at, near)
+	if _found_ticks > 0:
 		_found_ticks -= 1
-		keys = [keystone.name_key, CollectibleBook.HEADER_KEY]
+		keys = [_found.name_key, CollectibleBook.HEADER_KEY]
+	elif near and pedestal_ready():
+		keys = [&"HUB_EMPTY_PEDESTAL", &"HUB_KNOCK"]
+	elif near and trials_ready():
+		keys = [&"TR_TITLE", &"TR_ENTER"]
 	hud.show_station(keys[0], keys[1], driver.reader)
 
 
@@ -155,23 +260,52 @@ func show_collectibles() -> void:
 	view.set_keystone(waits, keystone.color if keystone != null else HubProps.BLUE)
 
 
-## The hero walked up to the Keystone: the profile records it with its fragment, saved at once.
-func _take_keystone() -> void:
-	if not view.keystone_shown() or keystone == null:
-		return
+func _at_pedestal() -> bool:
+	if not layout.gate_open:
+		return false
 	var mid := HubLayout.to_sim(hub.alcove_at)
-	if Kin.length(driver.reader.player_pos() - mid) > KEYSTONE_M:
+	return Kin.length(driver.reader.player_pos() - mid) <= KEYSTONE_M
+
+
+func pedestal_ready() -> bool:
+	return (
+		layout.gate_open
+		and keystone != null
+		and aligned_key != null
+		and CollectibleBook.found(profile, keystone.id)
+		and not CollectibleBook.found(profile, aligned_key.id)
+	)
+
+
+## Keep the third knock and its reward distinct from entering. An old key works too.
+func trials_ready() -> bool:
+	return (
+		layout.gate_open
+		and aligned_key != null
+		and CollectibleBook.found(profile, aligned_key.id)
+		and _found_ticks == 0
+	)
+
+
+## Both hall finds use the same archive, currency and completion checks as run finds.
+func _bank_find(def: CollectibleDefinition) -> void:
+	if not CollectibleBook.record(profile, def.id):
 		return
-	if CollectibleBook.record(profile, keystone.id):
-		var rules := MetaProgress.definition(repo)
-		MetaProgress.bank(profile, rules.collectible if rules != null else 0)
-		profile.save_file()
+	var rules := MetaProgress.definition(repo)
+	MetaProgress.bank(profile, rules.collectible if rules != null else 0)
+	_found = def
+	_found_ticks = FOUND_LINE_TICKS
+	show_collectibles()
+	archive_changed.emit()
+	profile.save_file()
+
+
+func _take_keystone() -> void:
 	var g := view.keystone
 	view.keystone = null
 	if g is CollectibleLooks:
 		(g as CollectibleLooks).vanish()
-	_found_ticks = FOUND_LINE_TICKS
-	show_collectibles()
+	_bank_find(keystone)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -185,6 +319,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
 		get_viewport().set_input_as_handled()
 		open_pause()
+	elif event.is_action_pressed(&"interact") and _at_pedestal() and pedestal_ready():
+		get_viewport().set_input_as_handled()
+		_found_ticks = 0
+		if runic.knock():
+			_bank_find(aligned_key)
+	elif event.is_action_pressed(&"interact") and _at_pedestal() and trials_ready():
+		get_viewport().set_input_as_handled()
+		trials_requested.emit()
 	elif at != &"" and event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
 		var panel := layout.panel_of(at)

@@ -35,6 +35,10 @@ const KEPT_SLOW := {
 	&"twin_wardens": [[&"crossfire", 1.2], [&"chain_sweep", 1.6]],  # v0.9.0 NB2: built at BP's pace
 	&"clockwork_judge": [[&"gear_spiral", 0.8], [&"verdict", 1.6]],  # v0.9.0 NB3: built at BP's pace
 	&"lantern_shade": [[&"wisp_bloom", 0.8], [&"snuff", 1.6]],  # v0.9.0 NB4: built at BP's pace
+	# Playable 090 timings in docs/art/COMBAT_090.md. The seed includes 0.75 s to escape.
+	&"graftheart": [[&"thorn_lance", 1.05], [&"seed_snare", 4.15]],
+	&"tollmaster": [[&"mallet_drop", 1.05], [&"resonance", 3.5]],
+	&"silk_leviathan": [[&"cargo_rain", 1.28], [&"mooring", 6.45]],
 }
 ## Per boss, the attacks BP sped up: [id, telegraph seconds before BP, after].
 ## v0.9.5 BH5 (HC1): the Colossus Leap Slam is 0.55 s now (was 0.7).
@@ -90,11 +94,8 @@ func test_every_boss_hit_kills_the_base_hero_in_its_class_hits() -> void:
 	assert_eq(
 		seen,
 		# NB1: Tidecaller 7; NB2: Twin Wardens 5; NB3: Judge 6; NB4: Shade 8; BH2: +1; O3: facet_lances; v0.11.0 O5: +6
-		121,  # v0.11.0 F9: +1 (the Warlord's great_javelin); the Twin Wardens fighting apart: +3
-		(
-			"every classed attack of the six bosses and the final boss's three bodies (N2: 4 new, The Fallen's 9;"
-			+ " PR: the Prism's 3 orb spells in, cross_weave and prism_bolt_fan out)"
-		)
+		136,  # 123 existing attacks, four per regional guardian and Tollmaster's bell_peal
+		"every classed attack of the thirteen floor bosses and the three Hollow Crown bodies"
 	)
 
 
@@ -136,7 +137,7 @@ func test_a_big_attack_is_followed_by_its_punish_window() -> void:
 			assert_between(rec, BossSchemas.PUNISH_MIN_TICKS, BossSchemas.PUNISH_MAX_TICKS, where)
 	assert_eq(
 		bigs,
-		20,
+		22,  # Seed Snare and Resonance add two major recovery windows
 		(
 			"N2: the Colossus's leap_slam_3, The Fallen's three card casts; NB1: the Shell Slam;"
 			+ " NB2: the Shield Bash; NB3: the Gavel Slam; NB4: the Lantern Sweep;"

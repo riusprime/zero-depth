@@ -80,7 +80,7 @@ func test_the_kind_table_agrees_with_enemy_ai_for_every_kind() -> void:
 	var ints: PackedInt32Array = built[0]
 	assert_eq(ints.size(), T.kind_count() * T.KI)
 	assert_eq((built[1] as PackedFloat32Array).size(), T.kind_count() * T.KF)
-	assert_eq(T.kind_count(), 54, "every ActorStore.Kind, PLAYER to GRAVITY_NODE")
+	assert_eq(T.kind_count(), 69, "every ActorStore.Kind, PLAYER to SILK_LEVIATHAN")
 	for kind in T.kind_count():
 		var r := kind * T.KI
 		var name: String = K.keys()[kind]
@@ -117,6 +117,18 @@ func test_the_kinds_run_in_the_modes_of_the_design() -> void:
 		K.EMBER_FLEA,
 		K.ICE_CRAB,
 		K.STAR_MOTE,
+		K.ACORN_BEETLE,
+		K.BRASS_TICK,
+		K.CLAY_SCARAB,
+		K.CARPET_RIDER,
+		K.BRIAR_CHARGER,
+		K.ECHO_WARDEN,
+		K.SLING_NEEDLE,
+		K.ROOTBINDER,
+		K.THORNBACK,
+		K.BELL_KEEPER,
+		K.CHAIN_WRAITH,
+		K.GLASSBLOWER,
 		K.KILN_BEETLE,
 		K.GLACIER_TURTLE
 	]
@@ -156,6 +168,16 @@ func test_the_hooks_and_shapes_follow_enemy_ai() -> void:
 	assert_eq(hook.call(K.DIM_NEEDLE), T.HOOK_BOLT)
 	assert_eq(hook.call(K.MINE_LAYER), T.HOOK_ACTIVE)
 	assert_eq(hook.call(K.SPLIT_SNIPER), T.HOOK_ACTIVE)
+	assert_eq(hook.call(K.BRIAR_CHARGER), 0)
+	assert_eq(hook.call(K.ROOTBINDER), 0)
+	assert_eq(shape.call(K.CARPET_RIDER), T.Shape.CONTACT)
+	assert_eq(shape.call(K.SLING_NEEDLE), T.Shape.FAN)
+	assert_eq(shape.call(K.THORNBACK), T.Shape.FAN)
+	assert_eq(shape.call(K.GLASSBLOWER), T.Shape.FAN)
+	assert_eq(shape.call(K.ROOTBINDER), T.Shape.ROOT_LANES)
+	assert_eq(shape.call(K.CHAIN_WRAITH), T.Shape.CHAIN_LANE)
+	assert_eq(shape.call(K.ECHO_WARDEN), T.Shape.ECHO)
+	assert_eq(shape.call(K.BELL_KEEPER), T.Shape.TOLL)
 	assert_eq(shape.call(K.CHARGER), T.Shape.CONTACT)
 	assert_eq(shape.call(K.DUST_MITE), T.Shape.CONTACT)
 	assert_eq(shape.call(K.WARDEN), T.Shape.LOCKED_DISC)
@@ -188,6 +210,14 @@ func test_the_table_numbers_are_the_enemy_tables() -> void:
 		assert_eq(ints[r + T.K_WINDUP_MAX], t.windup_max_ticks, name)
 		assert_eq(ints[r + T.K_ACTIVE], t.active_ticks, name)
 		assert_eq(ints[r + T.K_RECOVER], t.recover_ticks, name)
+		assert_eq(ints[r + T.K_TOLL_HALF_ARC], t.toll_half_arc, name)
+		assert_eq(ints[r + T.K_TOLL_TURN], t.toll_turn, name)
+		assert_eq(
+			ints[r + T.K_WALL_STAGGER], t.stagger_ticks if kind == K.BRIAR_CHARGER else 0, name
+		)
+		assert_almost_eq(floats[f + T.KF_ROOT_SPREAD], t.root_spread_m, 0.00001, name)
+		assert_almost_eq(floats[f + T.KF_ECHO_OUTER], t.echo_outer_m, 0.00001, name)
+		assert_almost_eq(floats[f + T.KF_HERO_PULL], t.hero_pull, 0.00001, name)
 		assert_eq(ints[r + T.K_TURN_RATE], t.turn_rate, name)
 		assert_eq(ints[r + T.K_BURST_COUNT], t.burst_count, name)
 		assert_eq(ints[r + T.K_DAMAGE], t.damage, name)

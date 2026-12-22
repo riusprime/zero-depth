@@ -10,6 +10,7 @@ extends RefCounted
 ## new owner models replace these looks when they come (OWNER_TODO §3.2). Presentation only (EI-07).
 
 ## How far a variant's grey parts are pulled toward its body colour (ActorViews.grey_tinted: their light kept).
+const Gear := preload("biome_foes/variant_gear.gd")
 const VERSION_CAST := 0.8
 const CRUST_MODEL := &"boulder_small"
 ## The crust's rocks on the Warden's body (facing frame: +X front, metres; Warden height 1.25), and their sizes.
@@ -20,11 +21,13 @@ const CRUST_SIZE := 0.42
 
 
 static func is_variant(kind: int) -> bool:
-	return EnemyPalettes.VERSIONS.has(kind)
+	return EnemyPalettes.VERSIONS.has(kind) or EnemyPalettes.ARMOUR_CAST.has(kind)
 
 
 ## The cast a fresh actor of `kind` takes on its grey parts: a variant's body colour, else the floor's (`floor_tint`).
 static func cast(kind: int, floor_tint: Color) -> Color:
+	if EnemyPalettes.ARMOUR_CAST.has(kind):
+		return EnemyPalettes.ARMOUR_CAST[kind]
 	if not is_variant(kind):
 		return floor_tint
 	return Color(EnemyPalettes.color(kind, &"body"), VERSION_CAST)

@@ -6,11 +6,8 @@ extends GutTest
 ## price, the HUD says so and a free altar rises beside it. Another run's floor 2 holds a healing fountain (the hero
 ## saved hurt): the prompt names the heal, E heals it, the prompt goes and a second E heals nothing.
 
-## Run seeds whose floor 2 holds a Blood shrine (BLOOD_SEED) and a fountain (FOUNTAIN_SEED), found with ShrineLab (as
-## Main builds floors; asserted below).
-## v0.11.0 O13b: seed 5's floor 2 (Ruins) now has a Wire Weaver string its cable across the walk; the stick pushed
-## into it until the hero died (the dev panel's God lasts only while the panel is open). Seed 27's floor 2 (Frozen
-## Shore) holds a Blood shrine and the Blood Coin with a clear walk.
+## Floor 2 on the eight-biome route. The Ruins seed has a Blood shrine.
+## The Wispwood seed has a fountain with a chest beside it.
 const BLOOD_SEED := 27
 const FOUNTAIN_SEED := 1
 const FLOOR := 2
@@ -87,10 +84,13 @@ func test_walk_to_the_fountain_it_heals_once() -> void:
 	if w.shrine == null or not w.shrine.has_fountain():
 		return
 	var at := w.shrine.fountain_pos
-	assert_true(await e.walk_to(_front(w, at), 0.5), "walked up to the fountain")
+	# On this Wispwood floor a chest 3 m to the east takes priority at the doorway.
+	# Approach the north face where E reaches the fountain alone.
+	assert_true(await e.walk_to(at + Vector2.UP * Gamble.FRONT_M, 0.3), "walked up to the fountain")
 	E2e.center_sticks()
 	await e.frames(3)
 	var hp := w.actors.hp[0]
+	assert_eq(main.driver.reader.reward_in_reach(), -1, "outside the chest prompt")
 	var heal := Shrines.fountain_heal(w)
 	assert_gt(heal, 0, "hurt: it would heal")
 	assert_eq(hud.interact.prompt_text(), tr("FOUNTAIN_PROMPT") % heal, "the heal before the press")
@@ -105,4 +105,9 @@ func test_walk_to_the_fountain_it_heals_once() -> void:
 	await e.frames(3)
 	assert_eq(w.shrine.fountain_tick, tick, "a second E heals nothing")
 	assert_eq(w.shrine.fountain_healed, heal)
-	gut.p("SHRINES_E2E| fountain seed=%d heal=%d hp=%d->%d" % [FOUNTAIN_SEED, heal, hp, hp + heal])
+	gut.p(
+		(
+			"SHRINES_E2E| fountain seed=%d heal=%d hp=%d->%d"
+			% [FOUNTAIN_SEED, heal, hp, w.actors.hp[0]]
+		)
+	)

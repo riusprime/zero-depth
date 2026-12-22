@@ -20,7 +20,8 @@ enum Kind {
 	LOOP_DEVICE,
 	ARRIVAL,
 	BREAKABLE,
-	TERMINAL
+	TERMINAL,
+	ROOM_DEVICE
 }
 
 ## Half the side of a 1.2 m prop (altars, chests, pedestals, pillars, the dais, the mural's plinth).

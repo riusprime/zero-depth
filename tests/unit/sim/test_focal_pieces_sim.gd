@@ -23,6 +23,21 @@ const FLOORS := {
 		"899ac54116d3c27a8b4fe959bf447979baaebaa20a67af8dd31140df8e337901"
 	],
 }
+## SaveLab's biome argument selects the hall palette. The seeded campaign order
+## still sets the room geometry. Floor 2 of seed 1 now draws Wispwood instead
+## of Frozen Shore. Keep the original three measurements above for old saves.
+const WISPWOOD := {
+	&"starfall":
+	[
+		"185e2efe9a00d364528e848344f02b02528acaf0a17463f8fb5ccfc5caca0452",
+		"1b921993b44b537aa293071fd7959bc7896588fc569b895856ad50e9f96a91cf"
+	],
+	&"night_rocks":
+	[
+		"21003498ef65e0144004083f18b84c09ef764f0ead6f686b98b34e5181594cae",
+		"217f0a9d5344dc80a3b5983ad4623fcdc68fc70f0f6afeb7d97a126e79f338d2"
+	],
+}
 ## The arch's legs as the hall's palette lays them (scripts/content/room_purposes.gd FOCAL_ARCH): each leg's
 ## footprint and the legs' centres each side of the arch's.
 const LEG := Vector2(1.52, 2.0)
@@ -37,18 +52,31 @@ static func _walls_sha(w: World) -> String:
 	return "|".join(keys).sha256_text()
 
 
+func _assert_hall(w: World, want: Array, label: String) -> void:
+	assert_true(w.floor_layout.room_purpose.has(&"hall"), "%s: the floor lays a hall" % label)
+	var walls := _walls_sha(w)
+	var bot := FightBot.new(5)
+	for t in TICKS:
+		w.step(SaveLab.frame(w, bot))
+	assert_eq(walls, want[0], "%s: the same walls" % label)
+	assert_eq(w.state_hash(), want[1], "%s: the same play" % label)
+
+
 func test_a_hall_floor_plays_as_measured() -> void:
-	for biome: StringName in FLOORS:
-		var want: Array = FLOORS[biome]
-		var w := SaveLab.build_floor(SaveLab.run_state(want[0], 2), biome)
-		assert_true(w.floor_layout.room_purpose.has(&"hall"), "%s: the floor lays a hall" % biome)
-		var walls := _walls_sha(w)
-		var bot := FightBot.new(5)
-		for t in TICKS:
-			w.step(SaveLab.frame(w, bot))
-		var state := w.state_hash()
-		assert_eq(walls, want[1], "%s: the same walls" % biome)
-		assert_eq(state, want[2], "%s: the same play" % biome)
+	var def: RunDefinition = SharedContent.repo().get_def(&"run", SaveLab.RUN_ID)
+	var old := ContentCompiler.compile_run(def)
+	old.biome_count = 5
+	for palette: StringName in FLOORS:
+		var want: Array = FLOORS[palette]
+		var run := SaveLab.run_state(want[0], 2)
+		var room := def.biomes[run.biome_of()]
+		assert_eq(room, &"wispwood" if WISPWOOD.has(palette) else &"frozen_shore")
+		var current: Array = WISPWOOD.get(palette, want.slice(1))
+		_assert_hall(SaveLab.build_floor(run, palette), current, "%s / %s" % [room, palette])
+		# A continued five-biome campaign keeps the draw from its save.
+		var saved := SaveLab.run_state(want[0], 2)
+		saved.biome_order = RunState.start(want[0], old, &"blade").biome_order
+		_assert_hall(SaveLab.build_floor(saved, palette), want.slice(1), "saved / %s" % palette)
 
 
 ## The arch's two legs on a seeded hall floor of `biome`: [leg, leg, the hall's room rect].

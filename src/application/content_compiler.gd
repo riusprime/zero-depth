@@ -39,6 +39,18 @@ const ENEMY_KINDS := {  # behaviour ids to actor kinds (a test checks the key se
 	&"glacier_turtle": ActorStore.Kind.GLACIER_TURTLE,
 	&"star_warper": ActorStore.Kind.STAR_WARPER,  # The Starfall signatures (StarfallKinds)
 	&"gravity_node": ActorStore.Kind.GRAVITY_NODE,
+	&"acorn_beetle": ActorStore.Kind.ACORN_BEETLE,
+	&"brass_tick": ActorStore.Kind.BRASS_TICK,
+	&"clay_scarab": ActorStore.Kind.CLAY_SCARAB,
+	&"briar_charger": ActorStore.Kind.BRIAR_CHARGER,
+	&"echo_warden": ActorStore.Kind.ECHO_WARDEN,
+	&"sling_needle": ActorStore.Kind.SLING_NEEDLE,
+	&"rootbinder": ActorStore.Kind.ROOTBINDER,
+	&"thornback": ActorStore.Kind.THORNBACK,
+	&"bell_keeper": ActorStore.Kind.BELL_KEEPER,
+	&"chain_wraith": ActorStore.Kind.CHAIN_WRAITH,
+	&"carpet_rider": ActorStore.Kind.CARPET_RIDER,
+	&"glassblower": ActorStore.Kind.GLASSBLOWER,
 }
 ## Bosses: ids to actor kinds, move names to BossAttackTable moves (a test matches BossSchemas' sets).
 const BOSS_KINDS := BossKinds.ALL  # The table lives in BossKinds (this file's line limit)
@@ -69,6 +81,8 @@ const BOSS_MOVES := {
 	&"spike_burst": BossAttackTable.Move.SPIKE_BURST,
 	&"cross": BossAttackTable.Move.CROSS,  # v0.8.0 FB2 (the Prism)
 	&"mimic_combo": BossAttackTable.Move.MIMIC_COMBO,  # v0.8.0 FB3 (the Nemesis)
+	&"shadow_cross": BossAttackTable.Move.SHADOW_CROSS,
+	&"shadow_return": BossAttackTable.Move.SHADOW_RETURN,
 	&"mimic_shots": BossAttackTable.Move.MIMIC_SHOTS,
 	&"card_cast": BossAttackTable.Move.CARD_CAST,
 	&"tide": BossAttackTable.Move.TIDE,  # v0.9.0 NB1 (the Tidecaller)
@@ -207,11 +221,12 @@ static func _compile_enemy_numbers(def: EnemyDefinition) -> EnemyTable:
 		&"lens_drone":  # The Needle's walk; its ring is a pattern (compile_enemy_patterns)
 			t.keep_distance_m = bp["keep_distance_m"]
 			t.flee_distance_m = bp["flee_distance_m"]
-		&"needle":
-			t.keep_distance_m = bp["keep_distance_m"]
-			t.flee_distance_m = bp["flee_distance_m"]
+		&"needle", &"thornback", &"glassblower":
+			t.keep_distance_m = bp.get("keep_distance_m", bp.get("keep_max_m", 0.0))
+			t.keep_min_m = bp.get("keep_min_m", 0.0)
+			t.flee_distance_m = bp.get("flee_distance_m", 0.0)
 			t.burst_count = int(sp["count"])
-			t.burst_gap_ticks = maxi(1, SimTick.seconds_to_ticks(sp["gap_seconds"]))
+			t.burst_gap_ticks = maxi(1, SimTick.seconds_to_ticks(sp.get("gap_seconds", 0.0)))
 			t.bolt_speed = float(sp["speed_mps"]) / SimTick.TICKS_PER_SECOND
 			t.bolt_radius_m = sp["radius_m"]
 			t.bolt_life_ticks = SimTick.seconds_to_ticks(
@@ -237,6 +252,11 @@ static func _compile_horde(def: EnemyDefinition, t: EnemyTable, sp: Dictionary) 
 	if bp.has("keep_min_m"):
 		t.keep_min_m = bp["keep_min_m"]
 		t.keep_distance_m = bp["keep_max_m"]
+	if BehaviourSchemas.SCHEMAS[def.behaviour_id] == BehaviourSchemas.CRITTER:
+		t.damage = int(bp["contact_damage"])
+		t.contact_cd_ticks = maxi(1, SimTick.seconds_to_ticks(bp["contact_cd_seconds"]))
+		t.flies = bool(bp["flies"])
+		return
 	match BehaviourSchemas.base_of(def.behaviour_id):  # A variant compiles as its base
 		&"splitter", &"splitling":
 			t.slam_radius_m = sp["radius_m"]
@@ -264,10 +284,15 @@ static func _compile_horde(def: EnemyDefinition, t: EnemyTable, sp: Dictionary) 
 		&"sniper":
 			t.reach_m = sp["range_m"]
 			t.lane_half_m = sp["half_width_m"]
-		&"dust_mite", &"cave_bat", &"ember_flea", &"ice_crab", &"star_mote":  # v0.11.0 O9
-			t.damage = int(bp["contact_damage"])  # its touch (RunState.scale_enemies scales it by floor, as every hit)
-			t.contact_cd_ticks = maxi(1, SimTick.seconds_to_ticks(bp["contact_cd_seconds"]))
-			t.flies = bool(bp["flies"])
+		&"rootbinder", &"chain_wraith":
+			t.reach_m = float(sp["length_m"])
+			t.lane_half_m = float(sp["half_width_m"])
+			t.root_spread_m = float(sp.get("spread_m", 0.0))
+			t.hero_pull = float(bp.get("hero_pull_mps", 0.0)) / SimTick.TICKS_PER_SECOND
+		&"bell_keeper":
+			t.reach_m = float(sp["reach_m"])
+			t.toll_half_arc = degrees_to_units(float(sp["half_arc_degrees"]))
+			t.toll_turn = degrees_to_units(float(sp["turn_degrees"]))
 		&"star_warper":  # ENEMIES.md R9: its star, the strike round it and the stun
 			t.mark_offset_m = float(bp["mark_offset_m"])
 			t.mark_radius_m = float(bp["mark_radius_m"])

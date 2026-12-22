@@ -34,7 +34,7 @@ const SECTIONS := {
 	&"enemies": [&"enemies"],
 	&"bosses": [&"bosses", &"final"],
 	&"biomes": [&"biomes"],
-	&"lore": [&"lore"],  # v0.10.5 O18
+	&"lore": [&"lore", &"ledger"],
 }
 ## The Starbound cards and the Constellations (G1 §B, §C). A Starbound card is listed from its
 ## ItemDefinition when the content has one (item_section), else from this list; a Constellation is a run rule, not
@@ -162,13 +162,13 @@ static func build(repo: ContentRepository) -> CodexCatalog:
 				}
 			)
 		)
-	for id: StringName in CodexStore.LORE_IDS:  # One line per system
+	for id: StringName in CodexStore.LORE_IDS + CodexStore.LEDGER:
 		(
 			c
 			. _add(
 				{
 					"page": &"lore",
-					"section": &"lore",
+					"section": &"ledger" if id in CodexStore.LEDGER else &"lore",
 					"id": id,
 					"name_key": StringName("LORE_%s_TITLE" % String(id).to_upper()),
 					"desc_key": StringName("LORE_%s" % String(id).to_upper()),

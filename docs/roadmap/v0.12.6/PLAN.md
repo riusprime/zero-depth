@@ -1,5 +1,11 @@
 # v0.12.6 performance
 
+## The Trials · local playtest, 22 December
+
+The owner approved the [phase 30 plan](../../design/THE_TRIALS_PHASE_30.md) for the upper hall. Keep the 30 m Keeper arena endless. All phases require survival to the bell and marked phases also require the kill. The starting spell counts toward five. After the fifth pick, remove discovery from every hand and shop. Continue with equipment levels, mutations and compatible stats. The [playtest notes](../../design/THE_TRIALS_PLAYTEST.md) cover the encounter, card, effect and performance checks. These changes ship in [0.14.0](../v0.14.0/PLAN.md). The campaign retains its own progression.
+
+## Performance scope
+
 Rius, 2026-12-16 — “let's go for these pendings before moving into sound animation and VFX yes”. The PC is available for sequential rendered comparisons. Start from v0.12.5 at 86a17426 while PR #14 verifies. Keep that release independent. The [source review](../v0.12.5/PERFORMANCE_REVIEW.md) records the findings and acceptance criteria.
 
 | Step | Scope | Proof |

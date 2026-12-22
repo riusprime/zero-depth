@@ -151,6 +151,14 @@ static func hit(
 	if w.pair_table != null and owner_id == a.ids[0]:  # A landed Lightning hit charges
 		ElementStack.on_hit(w, target, ElementStack.of_id(effect_id))
 	var m := target_mult(w, target, from)
+	# Acid Bite strips directional armour. An outright block still holds.
+	if (
+		w.trial_spells != null
+		and owner_id == a.ids[0]
+		and m[1] & SimEvent.TAG_ARMOURED
+		and w.trial_spells.ports.stripped(target_id, w.tick)
+	):
+		m = [1000, 0]
 	if owner_id == a.ids[0] and BossAi.is_boss_kind(a.kinds[target]):
 		var c := BossChallenge.hit_mult(w, target)  # BX: ranged armour, the weak point.
 		m = [m[0] * c[0] / 1000, m[1] | c[1]]
@@ -190,6 +198,8 @@ static func hit(
 			h.tags |= SimEvent.TAG_BLOCKED  # A5 Guardian's ward takes the hit
 			return 0
 		var took := Aegis.absorb(w, scaled) if owner_id != a.ids[0] else 0
+		if w.trial_spells != null and owner_id != a.ids[0]:
+			took += w.trial_spells.ports.absorb(w.tick, scaled - took)
 		if took > 0:  # The bubble takes what it can
 			h.tags |= SimEvent.TAG_GUARDED
 			scaled -= took
@@ -254,6 +264,9 @@ static func tick_dot(
 		amount = Constellations.scale(amount, Constellations.hunt_permille(w, target))  # C8
 		if BossQuake.stunned(w, target):  # Q9 a: the stunned Gatekeeper takes +50 % ticks too
 			amount = amount * BossQuake.taken_permille(w, target) / 1000
+		if RegionalBoss.stunned(w, target):
+			amount = amount * RegionalBoss.STUN_MULT / 1000
+			tags |= SimEvent.TAG_EXPOSED
 		amount = amount * BossSiege.taken_permille(w, target) / 1000  # The Siege Engine's armour stripped
 		var sh := BossShade.hit_mult(w, target)  # The Lantern Shade's light scales its ticks too
 		if sh[1] != 0:
@@ -353,6 +366,13 @@ static func _apply(
 				Starbound.on_kill(w, target, root_id)  # Fervour, Detonation
 		BossTwin.fall_together(w, target, k)  # Its twin falls with it (its own KILL)
 	if target != 0 and not (tags & SimEvent.TAG_DOT):
+		# Direct damage is an input to the native Glassblower windup (INTERRUPTIBLE).
+		if (
+			a.kinds[target] == ActorStore.Kind.GLASSBLOWER
+			and a.state[target] == EnemyAi.State.WINDUP
+			and applied > 0
+		):
+			a.pick[target] = 1
 		BossTwin.on_hit(w, target, applied, owner_id)  # A hit on one Warden angers the other
 	if target == 0:
 		ItemProcs.on_player_hurt(w)  # Items: Thorn Mantle.

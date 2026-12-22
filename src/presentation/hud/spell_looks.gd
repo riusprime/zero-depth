@@ -26,6 +26,16 @@ const ROSTER_ICONS: Array[StringName] = [
 	&"spell_blood_thorns",
 	&"spell_hemorrhage",
 	&"spell_leech",
+	&"spell_cinder_wheel",
+	&"spell_furnace_wall",
+	&"spell_hail_volley",
+	&"spell_glacier_gate",
+	&"spell_arc_lash",
+	&"spell_thunderstep",
+	&"spell_acid_fan",
+	&"spell_blight_bloom",
+	&"spell_crescent_blades",
+	&"spell_red_thread",
 ]
 
 
@@ -148,6 +158,59 @@ static func _draw_roster(
 			ci.draw_colored_polygon(_drop(o + Vector2(-h * 0.3, h * 0.1), h * 0.7), c)
 			ci.draw_line(o + Vector2(h * 0.5, h * 0.7), o + Vector2(h * 0.5, -h * 0.5), c, w, true)
 			ci.draw_colored_polygon(_tip(o + Vector2(h * 0.5, -h * 0.8), Vector2.UP, h * 0.3), c)
+		&"spell_cinder_wheel":
+			for i in 4:
+				var a := PI * 0.5 * i
+				var d := Vector2.from_angle(a)
+				ci.draw_circle(o + d * h * 0.67, h * 0.24, c)
+				ci.draw_arc(o, h * 0.68, a + 0.25, a + 1.06, 7, c, w * 0.68, true)
+		&"spell_furnace_wall", &"spell_glacier_gate":
+			for i in 3:
+				var p := o + Vector2((i - 1) * 0.65, 0.2) * h
+				if id == &"spell_furnace_wall":
+					ci.draw_colored_polygon(_drop(p, h * (0.56 if i == 1 else 0.38)), c)
+					ci.draw_rect(Rect2(p.x - 0.27 * h, o.y + 0.69 * h, h * 0.53, w), c)
+				elif i != 1:
+					ci.draw_rect(Rect2(p.x - w, o.y - h * 0.6, w * 2, h * 1.45), c)
+					ci.draw_colored_polygon(_tip(p - Vector2(0, h * 1.2), Vector2.UP, h * 0.47), c)
+				else:
+					_diamond(ci, o + Vector2.UP * h * 0.49, h * 0.29, c)
+		&"spell_hail_volley":
+			for i in 3:
+				var p := o + Vector2(i - 1, (i % 2 - 0.5) * 0.44) * h * 0.68
+				_diamond(ci, p + Vector2(0, h * 0.33), h * 0.32, c)
+				ci.draw_line(p - Vector2(0, h * 0.2), p + Vector2(0.18, -0.75) * h, c, w, true)
+		&"spell_arc_lash", &"spell_thunderstep":
+			var d := Vector2(0.86, -0.36) * h
+			var turn := Vector2(0.16, 0.28) * h
+			var pts := PackedVector2Array([o - d, o + turn, o - turn, o + d])
+			ci.draw_polyline(pts, c, w, true)
+			if id == &"spell_thunderstep":
+				for p in [o - d, o + d]:
+					ci.draw_circle(p, h * 0.21, c)
+			else:
+				ci.draw_arc(o, 0.88 * h, -2.72, -0.89, 11, c, w, true)
+		&"spell_acid_fan":
+			for i in 3:
+				var d := Vector2.UP.rotated((i - 1) * 0.8)
+				var p := o + Vector2.DOWN * h * 0.58
+				ci.draw_line(p, p + d * h, c, w, true)
+				ci.draw_circle(p + d * h * 1.18, 0.18 * h, c)
+		&"spell_blight_bloom":
+			for i in 5:
+				var d := Vector2.from_angle(TAU * i / 5 - PI / 2)
+				ci.draw_circle(o + d * h * 0.62, h * 0.28, c)
+			ci.draw_circle(o, 0.2 * h, c)
+		&"spell_crescent_blades":
+			for sign_dir in [-1, 1]:
+				var angle := 0.0 if sign_dir == 1 else PI
+				var p := o + Vector2(h * 0.26 * sign_dir, 0)
+				ci.draw_arc(p, 0.64 * h, angle - 1.68, angle + 1.68, 12, c, w * 1.6, true)
+		&"spell_red_thread":
+			var d := Vector2(0.56, -0.58) * h
+			ci.draw_line(o - d, o + d, c, w, true)
+			for p in [o - d, o + d]:
+				_diamond(ci, p, h * 0.36, c)
 		_:
 			return false
 	return true

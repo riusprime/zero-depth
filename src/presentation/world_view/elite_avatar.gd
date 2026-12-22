@@ -62,6 +62,7 @@ var _slump := 0.0
 var _float := 1.0
 var _walk := 0.0
 var _walk_t := 0.0
+var _ring_turn := 0.0
 var _last_at := Vector3.INF
 var _die_t := -1.0
 var _model_scale := 1.0
@@ -102,6 +103,7 @@ func reset_pose() -> void:
 	_float = 1.0
 	_walk = 0.0
 	_walk_t = 0.0
+	_ring_turn = 0.0
 	_t = 0.0
 	_hold = 0.0
 	_flinch_t = FLINCH_SECONDS
@@ -197,6 +199,13 @@ func advance(delta: float) -> void:
 	_slump = move_toward(_slump, 1.0 if window else 0.0, dt * (8.0 if window else 2.5))
 	var grounded := kind == WorldReader.KIND_CONDUIT and window
 	_float = move_toward(_float, 0.0 if grounded else 1.0, dt * (6.0 if grounded else 1.5))
+	if kind == WorldReader.KIND_CONDUIT:
+		# Integrate the changing speed. Multiplying it by the elite's age
+		# caused a jump of several revolutions on a late beam or overload.
+		var speed := 0.7 + 6.0 * _raise - 0.6 * _slump
+		_ring_turn = fposmod(
+			_ring_turn + dt * speed * (0.32 if ViewPrefs.reduced_motion else 1.0), TAU
+		)
 	_pose()
 
 
@@ -252,6 +261,8 @@ func _pose() -> void:
 func _pose_model(ability: bool, calm: bool) -> Vector3:
 	var pose := Vector3.ZERO
 	var swing := sin(_walk_t) * WALK_SWING * _walk
+	var shift := 0.0 if calm else _walk * (1.0 - _raise) * (1.0 - _snap)
+	var weight := cos(_walk_t) * shift
 	if parts.has("leg_l"):
 		(parts["leg_l"] as Node3D).rotation.z = swing
 		(parts["leg_r"] as Node3D).rotation.z = -swing
@@ -270,18 +281,24 @@ func _pose_model(ability: bool, calm: bool) -> Vector3:
 				arm.position.x = (_rest["arm_r"] as Vector3).x - _raise * 0.12 + _snap * 0.25
 			if parts.has("arm_l"):
 				(parts["arm_l"] as Node3D).rotation.z = -swing * 0.5 + _raise * 0.3
-			if not calm and _walk > 0.0:
-				pose.x = sin(_walk_t) * 0.04 * _walk
+			# Transfer the shoulder over the planted foot. The other hand
+			# trails the hip until the fist takes over for the windup.
+			pose.x = 0.08 * weight
+			pose.z -= 0.055 * shift
+			if arm != null:
+				arm.rotation.z += sin(_walk_t - 0.43) * 0.21 * shift
 		WorldReader.KIND_RIFT_HUNTER:
 			var crouch := _raise if ability else 0.0
 			pose.y -= crouch * 0.18
-			pose.z = crouch * 0.2 - _snap * 0.25
+			pose.z = crouch * 0.2 - _snap * 0.25 - 0.09 * shift
+			pose.x = 0.075 * weight
 			var blade := Vector3(crouch * 0.4 + _snap * 0.6, 0, crouch * 1.1 - _snap * 1.6)
+			var guard := 0.24 * shift * sin(_walk_t - 0.28)
 			if parts.has("blade_r"):
-				(parts["blade_r"] as Node3D).rotation = blade
+				(parts["blade_r"] as Node3D).rotation = blade + Vector3.BACK * guard
 			if parts.has("blade_l"):
 				blade.x = -blade.x
-				(parts["blade_l"] as Node3D).rotation = blade
+				(parts["blade_l"] as Node3D).rotation = blade - Vector3.BACK * guard
 			if parts.has("shards"):
 				(parts["shards"] as Node3D).rotation.y = _t * (0.8 if calm else 1.6)
 				(parts["shards"] as Node3D).position.y = (
@@ -297,8 +314,7 @@ func _pose_model(ability: bool, calm: bool) -> Vector3:
 					-_raise * (1.0 if ability else 0.45) + _snap * 0.4
 				)
 			if parts.has("ring"):
-				var spin := 0.7 + _raise * 6.0 - _slump * 0.6
-				(parts["ring"] as Node3D).rotation.y = _t * spin
+				(parts["ring"] as Node3D).rotation.y = _ring_turn
 			if parts.has("shards"):
 				(parts["shards"] as Node3D).rotation.y = -_t * 0.9
 	return pose

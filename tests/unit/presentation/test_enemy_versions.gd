@@ -1,5 +1,5 @@
 extends GutTest
-## Each biome's own version of a base enemy wears its biome's colour over the whole body (EnemyPalettes.VERSIONS) on
+## Biome variants either tint the neutral armour or wear a full palette (EnemyPalettes.VERSIONS) on
 ## its base's model, while the base keeps its exact look; every version of a kind shares one set of body materials, so
 ## a crowd of them still draws as one instanced draw per piece.
 
@@ -13,9 +13,27 @@ const PAIRS := {
 
 
 func test_every_version_has_its_own_colours_and_every_base_keeps_its_own() -> void:
+	var armour := {
+		WorldReader.KIND_BRIAR_CHARGER: WorldReader.KIND_CHARGER,
+		WorldReader.KIND_ECHO_WARDEN: WorldReader.KIND_WARDEN,
+		WorldReader.KIND_SLING_NEEDLE: WorldReader.KIND_NEEDLE,
+	}
+	assert_eq(EnemyPalettes.ARMOUR_CAST.size(), armour.size())
+	assert_eq(EnemyPalettes.VERSIONS.size(), PAIRS.size())
 	assert_eq(
-		EnemyPalettes.VERSIONS.size(), BehaviourSchemas.VARIANT_OF.size(), "one row per version"
+		armour.size() + PAIRS.size(), BehaviourSchemas.VARIANT_OF.size(), "one row per version"
 	)
+	for v: int in armour:
+		var base: int = armour[v]
+		assert_eq(WorldReader.body_kind(v), base)
+		assert_true(EnemyPalettes.ARMOUR_CAST.has(v))
+		assert_false(EnemyPalettes.VERSIONS.has(v))
+		assert_gt(VariantLooks.cast(v, Color.TRANSPARENT).a, 0.0, "a visible armour tint")
+		for palette: StringName in EnemyPalettes.TABLE:
+			for slot in EnemyPalettes.SLOTS:
+				assert_eq(
+					EnemyPalettes.color(v, slot, palette), EnemyPalettes.color(base, slot, palette)
+				)
 	for v: int in PAIRS:
 		var base: int = PAIRS[v]
 		assert_true(EnemyPalettes.VERSIONS.has(v), "kind %d has its colours" % v)
@@ -73,6 +91,9 @@ func test_versions_of_a_kind_share_their_materials_and_never_the_bases() -> void
 
 
 func test_the_game_view_builds_a_version_in_its_colours() -> void:
+	# The node path carries materials. The VAT meshes are checked in test_variant_views.
+	var old := ViewPrefs.enemy_vat
+	ViewPrefs.enemy_vat = false
 	var w := CombatLab.world()
 	w.actors.invuln[0] = 1 << 24
 	var ids := {}
@@ -83,6 +104,7 @@ func test_the_game_view_builds_a_version_in_its_colours() -> void:
 	var actors := ActorViews.new()
 	add_child_autofree(actors)
 	actors.sync(WorldReader.new(w))
+	ViewPrefs.enemy_vat = old
 	for v: int in ids:
 		var av: AvatarBase = actors.actor_node(ids[v]).get_meta(&"enemy_avatar")
 		assert_eq(av.look_kind, v, "kind %d wears its own colours" % v)

@@ -21,12 +21,17 @@ static func has_affinity(id: StringName) -> bool:
 	return id != &"" and id != NONE
 
 
+## A title-screen preview can read a fresh or old profile before any
+## loadout has been saved. Only explicit choices create this section.
+static func _loadout(profile: ProfileStore) -> Dictionary:
+	var choices: Variant = profile.data.get("loadout")
+	return choices if choices is Dictionary else {}
+
+
 ## The build last picked at the Portal Machine (the same `loadout` section; Blade on a fresh profile). the
 ## Gun while the Blade is locked (SwordLock).
 static func build_of(profile: ProfileStore) -> StringName:
-	return SwordLock.usable(
-		profile, StringName(String(profile.section("loadout").get("build", "blade")))
-	)
+	return SwordLock.usable(profile, StringName(String(_loadout(profile).get("build", "blade"))))
 
 
 ## The hero's look for a run: the worn robe (the profile's) and the run's locked affinity.
@@ -37,11 +42,11 @@ static func hero_look(
 
 
 static func robe_of(profile: ProfileStore) -> StringName:
-	return StringName(String(profile.section("loadout").get("robe", String(DEFAULT_ROBE))))
+	return StringName(String(_loadout(profile).get("robe", String(DEFAULT_ROBE))))
 
 
 static func affinity_of(profile: ProfileStore) -> StringName:
-	return StringName(String(profile.section("loadout").get("affinity", String(NONE))))
+	return StringName(String(_loadout(profile).get("affinity", String(NONE))))
 
 
 static func set_robe(profile: ProfileStore, id: StringName) -> void:

@@ -3,24 +3,17 @@ extends Node3D
 ## One node per live actor and projectile, keyed by entity id. Transforms are written right after each sim
 ## tick, and Godot's physics interpolation smooths them between ticks (PRESENTATION_CONTRACTS §2). The horde
 ## critters are CritterCrowd's, and the enemies of EnemyBatch.KINDS the batch's: their roots stay outside the tree.
-## Each enemy behaviour has its own silhouette, readable in greyscale (PRESENTATION §3), from the enemy sheet
-## (docs/art/enemies_visual_reference.png): the Charger a red hooded crawler on four clawed legs, the Warden a
-## hulking rock golem under a red shell (fists in front, a glowing weak spot on its back; no shield), the Needle a
-## legged turret; v0.3.5 AI adds the Arc Caster (a robed caster with a staff) and the Bomb Drone (a hovering
-## quad-rotor); v0.4.0 EN the six horde kinds (HordeAvatar).
-
-## The contact disc under every actor: always a dark shadow, whatever the biome's outline colour (a pale outline
-## on a dark floor would draw it as a white circle).
+const Heroes := preload("heroes/rigs.gd")
+const BiomeFoes := preload("biome_foes/avatar.gd")
+## A constant dark contact disc keeps pale biome outlines off the ground.
 const CONTACT_COLOR := Color("#1A1A22")
 const CUBE := 0.7
 const BAR_W := 0.55
 ## Projectile nodes kept for reuse per look, at most this many idle (hordes fire hundreds a second).
 const PROJECTILE_POOL_MAX := ShotViews.POOL_MAX
-## Enemy models farther than this from the hero (off screen) stop their frame-time animation.
-## only without a camera (`cull` unset: a view built alone, as the unit tests do); the game uses the camera's view.
+## Fallback cull radius for views built without a camera.
 const ANIMATE_RADIUS_M := 24.0
-## An enemy a Void shot pulls tilts toward the pull, this much
-## (radians) at the pull's top speed.
+## Radians of tilt at full Void pull speed.
 const LEAN_RAD := 0.35
 ## Body colours under this saturation count as grey (stone, metal, bone) for the biome's enemy cast.
 const GREY_SATURATION := 0.3
@@ -28,15 +21,11 @@ const GREY_SATURATION := 0.3
 const CAST_GREY := &"cast_grey"
 ## A body material's rest emission without a role glow: [colour, energy] (flashable's dark white).
 const NO_GLOW := [Color.WHITE, 0.0]
-## v0.8.0 N1 (owner O39: "colors are still a bit to dimmed so yellow orange and red are close because of the room
-## lighning"): the normal kinds' role-coloured plates (EnemyPalettes' body and trim, saturation at or over
-## GREY_SATURATION) glow a share of their own colour (emission = the albedo x ROLE_GLOW), so the hue still reads where
-## the room's warm fire light and the biome's grade pull every surface toward orange; greys, eyes, bosses and the
-## hero are untouched. The hit flash and the status tints still win while they last, then the glow comes back.
-## Starting value (the measured line-up: docs/roadmap/v0.8.0/evidence/N1_FIXES.md).
+## Saturated enemy plates emit a fraction of their albedo so warm lighting
+## does not erase role colours. Flashes and status tints take priority.
+## See docs/roadmap/v0.8.0/evidence/N1_FIXES.md for the measured line-up.
 const ROLE_GLOW := 0.45
-## The new kinds' textured plates' albedo
-## multiplier (on the map, so the model's own light and dark stay), the darker models most. Not listed: not lifted.
+## Extra albedo for the darker imported plates, preserving painted highlights.
 const MODEL_LIFT := {
 	WorldReader.KIND_SCRAP_HOUND: 1.45,
 	WorldReader.KIND_ROCK_LURKER: 1.3,
@@ -66,6 +55,8 @@ var heat_tier := HeatLooks.TIER_COOL
 ## The floor's raised tops (floor 1's arrival altar, the final approach's, the Foundry's slabs); an actor over one
 ## is drawn on its top (RaisedGround.height_at), not sunk into it.
 var grounds: Array[RaisedGround] = []
+## Visual offsets for enemies held by a crane, keyed by actor ID.
+var hoisted := {}
 ## The biome's cast on enemies (BiomeLook.enemy_tint): their grey and bone parts pulled toward its colour
 ## by its alpha (0: none). Red parts (the role-coloured parts, EnemyPalettes, all at or over
 ## GREY_SATURATION), rings and bars keep their colours, so identity never changes (PRESENTATION §3).
@@ -74,8 +65,8 @@ var enemy_tint := Color(0, 0, 0, 0)
 var bar_chunks: BarChunks
 ## The hero's robe and rune (a Wardrobe.look dictionary; {}: Cream, no rune), set before the hero shows.
 var hero_look := {}
-## The camera's view (WorldViewRoot refreshes it each tick): an enemy model animates unless it
-## is wholly out of the picture (ScreenCull.keeps, past its largest radius + the margin, with hysteresis).
+var hero_rig: GDScript = Heroes.Keeper
+## Updated by WorldViewRoot each tick.
 var cull: ScreenCull
 ## The enemy VAT pilot: the crowd drawing the VatCrowd.KINDS enemies while ViewPrefs.enemy_vat is on
 ## (null until the first).
@@ -87,11 +78,11 @@ var batch: EnemyBatch
 var batching: Variant = null
 ## The plain shots (ShotViews: their nodes hang under this view).
 var shots := ShotViews.new(self)
-## The horde critters, drawn with no node each (CritterCrowd; made with the
-## first sync). actor_node() is null for a critter; flash, hold_flash and set_tint reach it by id.
+## CritterCrowd batches without nodes. Flash, hold_flash and set_tint address critters by id.
 var critters: CritterCrowd
 ## The disc, rings and bar every actor wears, shared per size and colour (a spawn builds none of them).
 var elites := preload("res://src/presentation/world_view/elite_reserve.gd").new()
+var bosses := BossAvatars.new()
 var shared_parts := ActorParts.new()
 var _actors := {}
 var _flash := {}
@@ -122,6 +113,19 @@ func _init() -> void:
 	add_child(elites)
 
 
+## Only build the model here. The first sync supplies position and animation.
+func prepare_hero(reader: WorldReader) -> void:
+	if reader.actor_count() == 0 or reader.actor_kind(0) != WorldReader.KIND_PLAYER:
+		return
+	var id := reader.actor_id(0)
+	if _actors.has(id):
+		return
+	var reed := DuelistAvatar.wears(reader, hero_look)
+	var hero := _make_actor(WorldReader.KIND_PLAYER, true, reader.actor_radius(0), id, reed)
+	_actors[id] = hero
+	add_child(hero)
+
+
 func sync(reader: WorldReader) -> void:
 	heat_tier = reader.heat_tier()
 	if _rise.note(reader.tier()):
@@ -140,6 +144,7 @@ func sync(reader: WorldReader) -> void:
 	var latched := reader as LatchedReader  # v0.10.5 W3-Q8
 	var multi := latched != null and latched.has_previous_tick()
 	var crowd := _critters()
+	crowd.hoisted = hoisted
 	var flat := not grounds.any(func(g: RaisedGround) -> bool: return g.has_surface())
 	var prepared := PackedInt32Array()
 	var batch_was := batch
@@ -171,9 +176,13 @@ func sync(reader: WorldReader) -> void:
 		var fresh := node == null
 		var at := Vector2(xs[i], ys[i])
 		var pos := Vector3(at.x, 0, -at.y) if flat else _grounded(at)
+		if not hoisted.is_empty():
+			pos.y += hoisted.get(id, 0.0)
 		if fresh:
 			var t_sp := PerfMarks.start()
-			node = _make_actor(kinds[i], reader.actor_team(i) == 0, reader.actor_radius(i), id)
+			var is_hero := reader.actor_team(i) == 0
+			var duelist := is_hero and DuelistAvatar.wears(reader, hero_look)
+			node = _make_actor(kinds[i], is_hero, reader.actor_radius(i), id, duelist)
 			_actors[id] = node
 			if node.has_meta(&"batched"):  # No node of it in the tree: the batch draws it
 				var heights := Vector2(node.get_meta(&"bar_y"), node.get_meta(&"dazed_y", -1.0))
@@ -184,7 +193,7 @@ func sync(reader: WorldReader) -> void:
 				add_child(node)
 			if node.has_meta(&"elite"):  # Its own framed bar with its name (EliteBar)
 				elites.add_bar(node, tr(reader.elite_name_key(i)))
-			if reader.actor_team(i) != 0:
+			if reader.actor_team(i) != 0 and not BiomeFoes.MODELS.has(kinds[i]):  # Baked colours
 				tint_greys(node, VariantLooks.cast(kinds[i], enemy_tint))  # A variant's own
 				lift_model(node, WorldReader.body_kind(kinds[i]))  # v0.11.0 F2
 				role_glow(node, WorldReader.body_kind(kinds[i]), role_glow_energy)  # v0.8.0 N1
@@ -278,15 +287,9 @@ func _grounded(at: Vector2) -> Vector3:
 	return p
 
 
-## An enemy model animates while the camera could show it
-## (ScreenCull.keeps: within its largest radius + the margin of the view, with hysteresis); without a camera, within
-## ANIMATE_RADIUS_M of the hero as before. Turning back on, it runs a few short steps at once, so its smoothed pose has
-## caught up before it can reach the screen (its own _process runs again before this frame is drawn).
-## The same test decides its physics interpolation: an enemy the camera
-## could show (the view's rectangle + AVATAR_RADIUS_M + MARGIN_M, + HYSTERESIS_M while on: every enemy on screen and
-## ~10 m past its edges) keeps it; a far one is set to PHYSICS_INTERPOLATION_MODE_OFF, and back on (with
-## reset_physics_interpolation, so it never glides from where it was) when it comes near. The hero and the camera are
-## never touched. A batched enemy's interpolation is the batch's (EnemyBatch.set_interpolated), by the same test.
+## ScreenCull applies the same hysteresis to animation and interpolation.
+## When an enemy returns, catch up the pose and reset interpolation to avoid
+## a slide from its last visible position. EnemyBatch handles its own rows.
 func _animate_if_seen(
 	node: Node3D, id: int, pos: Vector2, hero: Vector2, batched: bool = false, avatar: Node = null
 ) -> void:
@@ -774,15 +777,13 @@ func _piece(parent: Node3D, size: Vector3, at: Vector3, c: Color, _team_c: Color
 
 ## Actor `id`'s view (id >= 0 from the sync: a batched kind's is built for the batch, with no disc, ring, dazed ring,
 ## bar or blob node, its root never added to the tree).
-func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3D:
-	# A biome variant is drawn with its base's rig and its own colours (VariantLooks).
+func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := false) -> Node3D:
 	var kind := WorldReader.body_kind(p_kind)
 	var batched := id >= 0 and _batches(p_kind, is_player)
 	var root := Node3D.new()
 	var body_color := ThemePalette.color(&"player_body" if is_player else &"enemy_body")
 	var team_color := ThemePalette.color(&"player_core" if is_player else &"enemy_body")
-	# A horde critter has neither the contact disc nor the team
-	# ring (its body and its shadow only: two draws fewer each, in a crowd of up to the surge's cap).
+	# Critters skip the contact disc and team ring to save two draws per body.
 	if not CritterBodies.is_critter(kind) and not batched:
 		shared_parts.add_rings(root, radius, team_color, CONTACT_COLOR)
 	# The body turns with the actor's facing (+X is the front).
@@ -791,8 +792,9 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3
 	root.set_meta(&"facing", facing)
 	var height := CUBE
 	match kind:
+		_ when BiomeFoes.MODELS.has(kind):
+			height = BiomeFoes.new().attach(self, root, facing, kind)
 		WorldReader.KIND_CHARGER:
-			# The clawed hooded crawler: its own node under the facing, animated in frame time.
 			var avatar := ChargerAvatar.new()
 			avatar.enemy_tint = VariantLooks.cast(p_kind, enemy_tint)  # A variant: its own colours and cast
 			avatar.look_kind = p_kind  # A biome variant wears its biome's colours (EnemyPalettes.VERSIONS)
@@ -851,8 +853,7 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3
 			height = HatchlingAvatar.attach(self, root, facing)
 		_ when WorldReader.is_boss_kind(kind):
 			# The bosses: their own models; their HP shows in the HUD's boss bar, not over them.
-			var boss := BossAvatars.of_kind(kind)
-			boss.setup()
+			var boss := bosses.take(kind)
 			facing.add_child(boss)
 			height = 2.6 * BossModels.SIZE_SCALE
 			root.set_meta(&"enemy_avatar", boss)
@@ -887,11 +888,12 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1) -> Node3
 		_ when RuinsRocksAvatar.draws(kind):  # The Ruins and Night Rocks signatures, the posts
 			height = RuinsRocksAvatar.attach(root, facing, kind)
 		_ when kind == WorldReader.KIND_PLAYER and is_player:
-			# The hooded wanderer (owner, 2026-10-07): its own node, animated in frame time.
-			height = 1.0
-			var avatar := PlayerAvatar.new()
+			# The taller folded hat needs clearance under the health bar.
+			height = 1.38 if hero_rig != Heroes.Keeper else (1.1 if reed else 1.0)
+			var avatar: PlayerAvatar = Heroes.Reed.new() if reed else hero_rig.new()
 			avatar.setup()
 			avatar.set_look(hero_look)  # The Wardrobe's robe and the run's rune
+			shared_parts.light_keeper(avatar)
 			root.add_child(avatar)
 			root.set_meta(&"avatar", avatar)
 			root.set_meta(&"mats", avatar.body_materials.duplicate())

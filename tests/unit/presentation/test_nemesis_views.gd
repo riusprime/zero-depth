@@ -365,6 +365,24 @@ func test_its_swings_strike_in_its_own_look_on_the_sims_tick() -> void:
 	assert_eq(BossStrikeLooks.pattern_of(&"nm_slash"), BossStrikeLooks.Pattern.VOID)
 
 
+func test_shadow_casts_strike_in_the_void_palette_on_the_damage_tick() -> void:
+	for pair in [[&"fallen_severance", &"nm_cross"], [&"fallen_return", &"nm_return"]]:
+		var w := NemesisLab.world(811, &"blade", [], true, false)
+		var r := WorldReader.new(w)
+		var sv := BossStrikeViews.new()
+		add_child_autofree(sv)
+		var atk := NemesisLab.start(w, pair[0])
+		CombatLab.idle(w, atk.windup_ticks - 1)
+		sv.sync(r)
+		assert_eq(sv.strike_count(), 0)
+		w.step(InputFrame.new())
+		sv.sync(r)
+		assert_eq(sv.strike_count(), 1)
+		for st: Array in sv.strikes():
+			assert_eq(st[0], pair[1])
+			assert_eq(BossStrikeLooks.pattern_of(st[0]), BossStrikeLooks.Pattern.VOID)
+
+
 func test_its_shots_wear_its_own_looks_never_the_heros() -> void:
 	var hero := ThemePalette.color(&"player_core")
 	for key: StringName in [NemesisCast.LOOK_BOLT, NemesisCast.LOOK_CRESCENT]:

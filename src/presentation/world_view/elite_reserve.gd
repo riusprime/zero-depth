@@ -14,12 +14,16 @@ func _init() -> void:
 
 func prepare(tint: Color, glow: float) -> void:
 	for kind: int in EliteAvatar.HEIGHTS:
-		if not _spares.has(kind):
-			var avatar := take(kind, tint, glow)
-			RigMerge.merge(avatar, kind)
-			if ViewPrefs.enemy_shadows == "proxy":
-				EnemyShadows.proxy_mesh(kind, avatar)
-			_store(avatar)
+		prepare_kind(kind, tint, glow)
+
+
+func prepare_kind(kind: int, tint: Color, glow: float) -> void:
+	if not _spares.has(kind):
+		var avatar := take(kind, tint, glow)
+		RigMerge.merge(avatar, kind)
+		if ViewPrefs.enemy_shadows == "proxy":
+			EnemyShadows.proxy_mesh(kind, avatar)
+		_store(avatar)
 
 
 func take(kind: int, tint: Color, glow: float) -> EliteAvatar:

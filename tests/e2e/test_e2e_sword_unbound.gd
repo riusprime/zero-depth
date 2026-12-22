@@ -16,7 +16,9 @@ func test_the_blade_is_padlocked_and_cannot_be_picked_until_unlocked() -> void:
 	assert_eq(picker.cards[0].locked_key, &"BUILD_BLADE_LOCKED")
 	assert_false(picker.cards[1].is_locked(), "the Gun is not")
 	assert_eq(picker.focused_id(), &"gun", "the Gun has focus on a locked profile")
-	assert_true(tr("BUILD_BLADE_LOCKED").begins_with("Beat the Hollow Crown"), "the condition (en)")
+	assert_eq(
+		tr("BUILD_BLADE_LOCKED"), "Defeat the Hollow Crown as the Keeper", "the condition (en)"
+	)
 	await e.tap(KEY_LEFT)
 	assert_eq(picker.focused_id(), &"blade")
 	await e.tap(KEY_ENTER)

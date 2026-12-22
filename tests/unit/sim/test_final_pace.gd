@@ -95,7 +95,8 @@ static func fight(b: Array, seed_value: int = 21) -> Array:
 	starts.append(w.final_fight.won_tick if w.final_fight.won else w.tick)
 	var secs := []
 	for k in starts.size() - 1:
-		secs.append(snappedf((starts[k + 1] - starts[k]) / 60.0, 0.1))
+		# Compare full ticks before rounding for display. 2408 ticks clear the 40.128 s loop floor.
+		secs.append((starts[k + 1] - starts[k]) / 60.0)
 	# The Fallen stays in the room through its remembered mechanics: its whole time is fought
 	return [w.final_fight.won, secs, reads, bot, casts[0]]
 
@@ -140,7 +141,7 @@ func test_each_body_lasts_a_minute_or_more_whatever_the_build() -> void:
 				if s < floor_s:
 					unmet.append(
 						(
-							"%s, seed %d, body %d: %.1f s, under the floor's %.3f s"
+							"%s, seed %d, body %d: %.3f s, under the floor's %.3f s"
 							% [b[0], seed_value, k, s, floor_s]
 						)
 					)

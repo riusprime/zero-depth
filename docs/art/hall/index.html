@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art Direction Hall · Zero Depth</title>
+<link rel="stylesheet" href="hall.css">
+<header><div class="wrap bar">
+  <strong><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path fill="#eee9dc" d="M1 7 12 1 25 6 24 16 13 27 2 17Z"/><path fill="#101620" d="M6 10 14 7 23 9 21 16 14 22 6 16Z"/><path fill="#7be6df" d="M9 12H20V15H9Z"/></svg> ZERO DEPTH</strong>
+  <nav><a href="v014/index.html">0.14 changes ↗</a><a href="#audit">Style map</a><a href="#findings">Findings</a><a href="#library">Library</a><a href="#method">Method</a><a href="heroes/index.html">Playable cast ↗</a></nav>
+</div></header>
+<main class="wrap">
+<div class="intro">
+  <div><div class="kicker">Visual audit &nbsp; / &nbsp; Zero Depth 0.14</div>
+  <h1>Art Direction Hall</h1>
+  <p>Faceted figures, quiet ground and luminous magic. The strongest images share one clear silhouette, a dark opening and a single bright focal point.</p>
+  <p><a href="v014/index.html">Compare the six revised looks</a>, <a href="heroes/index.html">see the playable cast</a> or explore <a href="#casts">25 Trial spells</a> and <a href="#arena">the arena</a>. The map keeps the ten original outliers from the recaptured audit. Four boss models await a later pass.</p></div>
+  <div class="triptych" id="anchors"></div>
+</div>
+<section id="audit">
+ <div class="sectionhead"><h2>Style map before the revisions</h2><div class="buttons" id="modes">
+ <button data-mode="visual" aria-pressed="true">Visual fit</button><button data-mode="tris" aria-pressed="false">Triangle count</button></div></div>
+ <div class="chartgrid">
+  <div class="plot">
+   <div class="row"><label>Scope <select id="scope" aria-label="Map scope"></select></label><span id="amount"></span></div>
+   <div class="axis">↑ More realistic surfaces</div>
+   <div id="map"></div>
+   <div class="row axis"><span>↓ More graphic</span><span id="axisX"></span></div>
+   <div id="legend" class="row"></div>
+   <p class="hint" id="guide"></p>
+  </div>
+  <aside id="focus"></aside>
+ </div>
+</section>
+<section id="findings"><div class="kicker">Audit evidence &nbsp; / &nbsp; Before 0.14</div>
+<h2>Protect the shape of the magic</h2>
+<p class="lead">Void has a dark center and a thin orbit. Wave has a bright lip over a fading wake. Both let the eye follow one edge. The conflict starts when several equally bright edges compete with the character.</p>
+<div id="pairs"></div>
+<details class="check">
+<summary>Earlier sample · How busy was the center of the screen? &nbsp; · &nbsp; 99 combat frames</summary>
+<p>Frozen Shore has the most small light–dark changes in these first-floor samples. All four frames come from the same room. Wispwood varies substantially across rooms. Its strongest conflict is between similar shapes on the ground, the enemies and the boss.</p>
+<table><thead><tr><th>Biome</th><th>First floor</th><th>Frames</th><th>Deeper</th><th>Frames</th></tr></thead>
+<tbody>
+<tr><td>Ruins</td><td>16.1%</td><td>8</td><td>—</td><td>—</td></tr>
+<tr><td>Night Rocks</td><td>28.5%</td><td>8</td><td>—</td><td>—</td></tr>
+<tr><td>Red Canyon</td><td>26.4%</td><td>8</td><td>—</td><td>—</td></tr>
+<tr><td>Frozen Shore</td><td>52.9%</td><td>4</td><td>—</td><td>—</td></tr>
+<tr><td>Starfall</td><td>37.2%</td><td>8</td><td>—</td><td>—</td></tr>
+<tr><td>Wispwood</td><td>32.8%</td><td>8</td><td>39.2%</td><td>15</td></tr>
+<tr><td>Silent Belfry</td><td>23.1%</td><td>9</td><td>25.3%</td><td>15</td></tr>
+<tr><td>Hanging Market</td><td>32.7%</td><td>6</td><td>21.7%</td><td>10</td></tr>
+</tbody></table>
+<p class="hint">Median share of pixels with strong local contrast in the central quarter of each 384 × 216 frame. Enemies, effects, walls and shadows all contribute. This check is independent of the style ratings. The samples repeat rooms and do not estimate normal play frequency. <a href="frames.csv">Frame data</a></p>
+</details>
+<h3>Ten looks outside the circle at review</h3><div id="outside"></div>
+<p class="hint">A look can be a model, a shared variant, a scene or a treatment. These are review subjects, so a biome and its constituent props can both appear here. The map counts the Twin Wardens separately.</p>
+</section>
+<section id="library">
+<div class="kicker">Source register &nbsp; / &nbsp; Open any entry for evidence</div>
+<div class="sectionhead"><h2>Visual library</h2><span id="total" aria-live="polite"></span></div>
+<div id="quick" class="row"></div>
+<div class="filters">
+<label>Find by name, ID, path or phrase<input type="search" id="find" placeholder="Try Wave, Graftheart, bell or frost"></label>
+<label>Collection<select id="cat"></select></label>
+<label>Biome link<select id="region"></select></label>
+<label>Style<select id="fit"><option>All</option><option>Core</option><option>Rim</option><option>Outside</option><option>Unscored</option></select></label>
+<button id="clear">Clear</button>
+</div>
+<div id="results"></div>
+<div class="pager row"><button id="prev">← Previous</button><span id="page"></span><button id="next">Next →</button></div>
+</section>
+<section id="method">
+<div class="kicker">Reading the evidence</div><h2>How to read the circles</h2>
+<div class="prose">
+<div><h3>Visual fit</h3><p>Horizontal position measures visible detail. A wedge sits near 2, a few legible parts near 4, layered ornament near 6 and competing fine marks near 8. Vertical position measures naturalism. Flat symbols sit near 1, simplified planes near 3, painted wear near 5 and convincing physical surface detail near 7. Both use a 0–10 scale.</p>
+<p>The proposed center is (4, 3.5), near the Bell Keeper, Warden and Glacier Turtle. Distance up to 2 is core. From there through 2.5 is the inner rim. Beyond 2.5 is outside. The ratings are art judgments in quarter steps. The circle is a proposal, and a point on the edge is debatable.</p><p id="sensitivity"></p></div>
+<div><h3>Source geometry</h3><p>Each model uses its GLB triangle total across mesh primitives, counting each mesh once. The second circle centers on 5,000 triangles, close to the 4,908 median for the 39 enemy and elite models, with 2,000 triangles per horizontal step. It describes an ordinary character reference. Bosses and very simple props can leave it while fitting the visual style.</p>
+<p>Figures exclude runtime batching, generated geometry, repetitions and level-of-detail changes. Screen treatments and shared bodies have no independent GLB total. Wave’s continuous sheet uses 44 strips across 20 intervals with two triangles per cell. Spray and other effects are extra.</p></div>
+<div><h3>Which image is this?</h3><p>Blue-gray plates are neutral source views in a common light. White armor often takes its role color at runtime. The game also replaces some early boss materials. Compare the attached game frames before judging color. Shots span multiple development builds, staged encounters, reference sheets and stress tests. Some include old designs or debug targets.</p><p>Frame labels preserve the original paths. The previews travel with the Hall even if the ignored build folder is absent. A related image illustrates a family or an owner. Unpictured attacks retain their data links.</p></div>
+<div><h3>References and scope</h3><p>The local <a href="../ART_DIRECTION.md">art direction</a>, <a href="../REGIONAL_FLOORS_090.md">regional floor report</a> and <a href="../COMBAT_090.md">combat report</a> establish intent. <a href="https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/">Riot’s clarity review</a> informs silhouette and effect priority. <a href="https://cdn.steamstatic.com/apps/valve/2007/NPAR07_IllustrativeRenderingInTeamFortress2.pdf">Valve’s rendering paper</a> informs the distinction between broad forms and fine texture. The ratings are specific to Zero Depth.</p><p>Installed assets and declared attacks are inventoried separately from the 282 visual judgments. The archive includes development and playtest content. An entry does not prove that it appears in every route. See <a href="README.md">maintenance and limitations</a>.</p></div>
+</div>
+</section></main>
+<dialog id="detail"><div class="dialogbar row"><button id="back">← Back</button><button id="close">Close ×</button></div><div id="record"></div></dialog>
+<script src="catalog.js"></script><script src="v014/looks.js"></script><script src="hall.js"></script></html>

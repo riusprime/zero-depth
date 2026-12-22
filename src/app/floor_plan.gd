@@ -3,7 +3,7 @@ extends RefCounted
 ## v0.8.0 N12 (owner O70: "the loading screens still freeze the game … it should be like a surely animation where
 ## things move and then open it, but never stop moving or freezing"; docs/roadmap/v0.8.0/evidence/LOADS_NO_FREEZE.md):
 ## one floor's World, built from the run and the content with no node, no file written and nothing a frame reads, so
-## Main can run build() on a WorkerThreadPool task behind the loading cover (CoverLoads.on_worker) while the cover
+## Main can run build() on a background thread behind the loading cover (CoverLoads.on_worker) while the cover
 ## keeps moving. The tools, the tests and the dev panel's Restart floor run it on the main thread (Main._start_floor):
 ## the same inputs give the same World either way (test_floor_plan: a threaded build hashes as a main-thread one).
 ## Thread rule: while build() runs on a worker, the main thread runs no sim (the old floor is gone or held, the new
@@ -14,6 +14,8 @@ extends RefCounted
 ## FLOOR: the run's current floor (`run` set). NEW_RUN: a new run first (RunState.start from `stage_seed` and
 ## `build_id`). CONTINUE: the saved run first (RunSaver.run_from `resume`, the save's payload), at its room entry.
 enum Mode { FLOOR, NEW_RUN, CONTINUE }
+
+const Roster := preload("character_trial/roster.gd")
 
 ## The SecretsDefinition numbers copied into SecretRules (same names).
 const RULE_FIELDS: Array[String] = [
@@ -84,7 +86,7 @@ static func of_profile(
 	p_run_id: StringName, seed_value: int, profile: ProfileStore, p_calm: bool
 ) -> FloorPlan:
 	var plan := new_run(
-		p_run_id, seed_value, Wardrobe.build_of(profile), p_calm, Wardrobe.affinity_of(profile)
+		p_run_id, seed_value, Roster.selected(profile), p_calm, Wardrobe.affinity_of(profile)
 	)
 	plan.lock_portal_forms = not MetaProgress.portal_travelled(profile)  # v0.9.0 MP
 	plan.collected = CollectibleBook.found_ids(profile)  # Found once per profile
@@ -145,7 +147,7 @@ func _build_world() -> void:
 		if arena_def != null:
 			biome = arena_def
 	var table := ContentCompiler.compile_player(def)  # No utility at the start
-	ContentCompiler.apply_build(table, repo.get_def(&"build", run.build_id))  # The run's build.
+	ContentCompiler.apply_build(table, repo.get_def(&"build", Roster.weapon(run.build_id)))  # The run's build.
 	var aff_def := affinity_def(repo, run)  # A2 Storm's slower dash is the hero's own table
 	if aff_def != null and not aff_def.is_none():
 		table.dash_cooldown_ticks += SimTick.seconds_to_ticks(aff_def.dash_cooldown_add_seconds)
@@ -163,12 +165,13 @@ func _build_world() -> void:
 			arena_def,
 			table,
 			enemies,
-			ContentCompiler.compile_items(repo),
+			Roster.items(repo, run.build_id),
 			ContentCompiler.compile_combos(repo),
 			bosses,
 			finals,
 			approach_of(resume),  # The final approach first
-			run.heart_room  # With the hidden room under the throne
+			run.heart_room,  # With the hidden room under the throne
+			Roster.make_world(run.build_id)
 		)
 	else:
 		w = _floor_world(table, enemies, bosses, biome.id)
@@ -197,8 +200,12 @@ func _build_world() -> void:
 	w.loot_pacing = RunContentCompiler.compile_loot_pacing(repo.get_def(&"loot_pacing", &"pacing"))
 	# The run's rune affinity, its ward full again on every floor (None: no state)
 	Affinities.setup(w, RunContentCompiler.compile_affinity(aff_def, w.item_tables))
+	if w is Roster.Hero:
+		Roster.install(w, run.build_id)
 	Abilities.grant_start(w)  # slot 1 = the build's weapon (floor 1; later floors carry it)
 	Abilities.start_floor(w)
+	if w is Roster.Hero:
+		w.refresh_forms(true)
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))  # v0.3.0 L18
 	EventCompiler.setup(w, repo)  # Event rooms and curses, after the carry and the heat
 	if arena_def == null:
@@ -216,8 +223,12 @@ func _build_world() -> void:
 	# The collectibles this floor can hold (the run's not yet collected), after every source is set up
 	CollectibleBook.arm(w, run, CollectibleBook.defs(repo), biome.id if arena_def == null else &"")
 	# The flow fields, once, from the walls the floor ended with (before a save is written into it)
+	if arena_def == null:
+		RoomDevices.setup(w, biome.id)
 	w.build_nav()
 	if not resume.is_empty():  # Back to the saved room entry
+		if w is Roster.Hero:
+			Roster.upgrade_snapshot(w, resume["world"])
 		err = WorldSnapshot.apply(w, resume["world"])
 		if err != "":
 			return
@@ -291,17 +302,19 @@ func _floor_world(
 	table: PlayerTable, enemies: Array[EnemyTable], bosses: Array[BossTable], biome_id: StringName
 ) -> World:
 	# Floors 4-5 draw a boss not yet met
-	var boss := FloorShape.boss(
-		run, RunContentCompiler.compile_boss_pools(repo, run.table.floors), run.floor_index
+	var boss := RunContentCompiler.floor_boss(
+		run, biome, bosses, RunContentCompiler.compile_boss_pools(repo, run.table.floors)
 	)
 	var arena := RunSaver.boss_arena(bosses, boss)
-	var rules := RunSaver.floor_tables(run, repo)  # Map, arenas, shop
+	# A resumed floor must use the same blockers the saved spawn and item positions used.
+	var old := not resume.is_empty() and int(resume.get("room_revision", 0)) == 0
+	var rules := RunSaver.floor_tables(run, repo, &"" if old else biome_id)
 	var w := FloorScenario.build(
 		run.floor_seed(),
 		table,
 		enemies,
 		ContentCompiler.compile_floor_spawning(repo, run.floor_index),  # With the floor's curve
-		ContentCompiler.compile_items(repo),
+		Roster.items(repo, run.build_id),
 		ContentCompiler.compile_rewards(repo.get_def(&"rewards", &"floor")),  # Altars, chests, shards.
 		run.floor_index,
 		arena,
@@ -312,7 +325,8 @@ func _floor_world(
 		rules[&"map"],  # Rooms, footprints
 		rules[&"overrun"],  # The Overrun room's least cells
 		rules[&"lockdown_first"],  # The Lockdowns' rooms first
-		true  # The flow fields once, when the floor is laid out (_build_world: World.build_nav)
+		true,  # The flow fields once, when the floor is laid out
+		Roster.make_world(run.build_id)
 	)
 	# Every two floors; in the biome's shop room
 	FloorScenario.add_shop(w, rules[&"shop"], biome_id, rules[&"map"])

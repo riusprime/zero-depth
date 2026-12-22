@@ -62,6 +62,10 @@ static func _doors(root: WorldViewRoot, palette: Dictionary) -> void:
 
 
 static func _puzzles(root: WorldViewRoot, palette: Dictionary) -> void:
+	if root.reader.room_device_count() > 0:
+		var props := preload("res://src/presentation/world_view/room_device_view.gd").new()
+		root.add_child(props)
+		props.setup(root.reader)
 	if root.reader.has_rune_puzzle():
 		root.rune_view = RuneAlignmentView.new()
 		root.add_child(root.rune_view)
@@ -146,6 +150,7 @@ static func _arrival(root: WorldViewRoot) -> void:
 		root.add_child(root.altar)
 		root.altar.setup(root.reader.floor_start_pos())
 		root.actors.grounds.append(root.altar)  # The hero stands on it, not half inside it
+		root.telegraphs.set_arrival_altar(root.altar)
 	elif root.reader.floor_receiver():
 		arrival_gate = PortalGate.new()
 		arrival_gate.name = "ArrivalGate"

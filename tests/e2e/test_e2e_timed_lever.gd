@@ -8,7 +8,7 @@ extends GutTest
 ## shuts behind the hero.
 
 ## Run seed SEED: floor 1 holds a timed door (see test_e2e_timed_door.gd).
-const SEED := 2
+const SEED := preload("res://tests/e2e/test_e2e_timed_door.gd").SEED
 
 
 func after_each() -> void:
@@ -69,3 +69,5 @@ func test_get_shut_inside_pull_the_lever_and_walk_out() -> void:
 	while w.tick - pulled < w.timed.lever_ticks + 30:
 		await e.frames(10)
 	assert_eq(w.timed.state, TimedDoor.State.SHUT, "and the door shuts when the 5 s end")
+	assert_has(main.audio.played_log, &"boss_door_impact", "the switch door keeps its thud")
+	assert_false(main.audio._door_mixer._last.has(&"boss_door_impact"), "no tower boost")

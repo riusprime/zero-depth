@@ -30,7 +30,7 @@ static func leave(main: Main) -> void:
 	if main.training == null:
 		return
 	main.driver.paused = true
-	main.loads.behind(main.get_tree(), main.ui, main._show_hub, Main.FADE_SECONDS)
+	main._show_hub()
 
 
 ## The Training Room with weapon `build_id`: the smaller room in the hub's light (its biome), the endless dummy, the

@@ -3,8 +3,8 @@ extends RefCounted
 ## v0.8.0 N12 (owner O70: "the loading screens still freeze the game … it should be like a surely animation where
 ## things move and then open it, but never stop moving or freezing"; docs/roadmap/v0.8.0/evidence/LOADS_NO_FREEZE.md):
 ## a floor's view built as a queue of jobs, so a load can spread it over frames while the loading cover keeps moving.
-## - add(): a main-thread job (it may make nodes); add_worker(): pure work (no node, no scene tree, nothing a frame
-##   reads) that runs on a WorkerThreadPool task while the frames go on; the next job waits for it.
+## - add(): a main-thread job. add_worker(): isolated work (pure data or private detached nodes,
+##   no active scene tree or live state). The next job waits for the task to finish.
 ## - add_next(): from inside a running job, a job that runs right after it (a build that learns its own parts as it
 ##   goes: each room's crystals, each piece of a wall mesh), in the order added.
 ## - step(budget_ms): runs main-thread jobs until the budget is spent (a job is never cut: one longer than the budget
@@ -19,10 +19,15 @@ extends RefCounted
 ##   is the view built in one call.
 ## Any view builder can join the queue (StageView's parts, a wall-mesh builder): it only adds jobs.
 
+enum Work { MAIN, CPU, READ }
+
+const AssetJob := preload("../asset_job.gd")
+
 ## add_next_paced()'s pacing: a frame over PACED_SLOW_MS starts none; a batch is PACED_MAX at most.
+const PipelinePace := preload("pipeline_pace.gd")
 const PACED_SLOW_MS := 25.0
 const PACED_MAX := 2
-const PACED_HOLD_MAX := 30
+const PACED_HOLD_MAX := 2
 
 ## The load probe's frame breakdown: the frame the last step() ran on, how long it took and which jobs
 ## ran in it (a tool reads them; nothing in the game does). kept only while `probe` is on (the load probe
@@ -44,38 +49,74 @@ var _next := 0
 ## The jobs run and dropped (_release).
 var _ran := 0
 var _insert_at := -1
-var _task := -1
+var _task := AssetJob.new()
 var _task_from := 0
 var _task_name := ""
 var _paced_batch := 1
 var _paced_left := 0
 var _paced_held := 0
 var _last_step_us := 0
+var _graphics: PipelinePace
+var _graphics_from := 0
+var _graphics_name := ""
 
 
 func add(job_name: String, job: Callable) -> void:
-	_push({"name": job_name, "job": job, "worker": false})
+	_push({"name": job_name, "job": job, "work": Work.MAIN})
 
 
 func add_worker(job_name: String, job: Callable) -> void:
-	_push({"name": job_name, "job": job, "worker": true})
+	_push({"name": job_name, "job": job, "work": Work.CPU})
+
+
+## RendererDummy has no rendering thread to serialize mesh allocation with
+## the tree's cleanup. Keep these jobs on its owner in headless tests.
+func add_render(job_name: String, job: Callable) -> void:
+	if DisplayServer.get_name() == "headless":
+		add(job_name, job)
+	else:
+		_push({"name": job_name, "job": job, "work": Work.READ})
 
 
 ## From inside a running job: `job` runs right after it (after any added before it the same way).
 func add_next(job_name: String, job: Callable) -> void:
-	_insert(job_name, job, false)
+	_insert(job_name, job, Work.MAIN)
 
 
 func add_next_worker(job_name: String, job: Callable) -> void:
-	_insert(job_name, job, true)
+	_insert(job_name, job, Work.CPU)
+
+
+## Same ownership rule for nested jobs that make meshes or materials.
+func add_next_render(job_name: String, job: Callable) -> void:
+	_insert(job_name, job, Work.MAIN if DisplayServer.get_name() == "headless" else Work.READ)
+
+
+## End the slice after activating a new camera or render target. The next
+## slice then sees its real cost, even if allocation was deferred until draw.
+func add_next_draw(job_name: String, job: Callable, paced := false) -> void:
+	_insert(job_name, job, Work.MAIN, paced, true)
+
+
+## Submit the hidden surfaces now. Give queued pipeline compilation jobs
+## time to finish before the first full draw. Synchronous tools never poll.
+func add_next_graphics(job_name: String) -> void:
+	if steps > 0 and PipelinePace.supported():
+		add_next_draw(job_name, _begin_graphics.bind(job_name))
+
+
+func _begin_graphics(job_name: String) -> void:
+	_graphics = PipelinePace.new()
+	_graphics_from = Time.get_ticks_usec()
+	_graphics_name = job_name
 
 
 func add_next_paced(job_name: String, job: Callable) -> void:
-	_insert(job_name, job, false, true)
+	_insert(job_name, job, Work.MAIN, true)
 
 
 func done() -> bool:
-	return _next >= _jobs.size() and _task < 0
+	return _next >= _jobs.size() and not _task.active() and _graphics == null
 
 
 func size() -> int:
@@ -99,14 +140,20 @@ func step(budget_ms: float) -> bool:
 
 
 func _step(budget_ms: float, from: int) -> bool:
+	if _graphics != null:
+		if not _graphics.ready(ViewWarmup.active_workers()):
+			if probe:
+				probe_jobs.append("wait:" + _graphics_name)
+			return false
+		_note(_graphics_name, _graphics_from, false)
+		_graphics = null
 	while true:
-		if _task >= 0:  # a worker job may still be adding jobs: the list is not read until it is done
-			if not WorkerThreadPool.is_task_completed(_task):
+		if _task.active():  # a worker job may still be adding jobs: the list is not read until it is done
+			if _task.pending():
 				if probe:
 					probe_jobs.append("wait:" + _task_name)
 				return false
-			WorkerThreadPool.wait_for_task_completion(_task)
-			_task = -1
+			_task.finish()
 			_insert_at = -1
 			_note(_task_name, _task_from, false)
 			_next += 1
@@ -118,13 +165,15 @@ func _step(budget_ms: float, from: int) -> bool:
 			if _paced_left <= 0:
 				return false  # the next frame
 			_paced_left -= 1
-		if j["worker"]:
+		if j["work"] != Work.MAIN:
 			_task_from = Time.get_ticks_usec()
 			_task_name = j["name"]
 			_insert_at = _next + 1
-			_task = WorkerThreadPool.add_task(j["job"], true, j["name"])
+			_task.start(j["job"], _task_name, j["work"] == Work.READ)
 			return false
 		_run(j)
+		if j.get("draw", false):
+			break
 		if (Time.get_ticks_usec() - from) / 1000.0 >= budget_ms:
 			break
 	if done():
@@ -136,7 +185,9 @@ func _step(budget_ms: float, from: int) -> bool:
 func _pace(now_us: int) -> void:
 	var frame_ms := (now_us - _last_step_us) / 1000.0 if _last_step_us > 0 else 0.0
 	_last_step_us = now_us
-	if frame_ms > PACED_SLOW_MS and _paced_held < PACED_HOLD_MAX:
+	# A stable 30 FPS cap is not a slow draw. A budget miss suspends work
+	# briefly, even on a display whose refresh rate we cannot query.
+	if frame_ms > slow_frame_ms() and _paced_held < PACED_HOLD_MAX:
 		_paced_held += 1
 		_paced_batch = maxi(1, int(_paced_batch / 2.0))
 		_paced_left = 0
@@ -144,6 +195,14 @@ func _pace(now_us: int) -> void:
 	_paced_held = 0
 	_paced_left = _paced_batch
 	_paced_batch = mini(PACED_MAX, _paced_batch * 2)
+
+
+## A 30 FPS cap is an ordinary 33 ms cadence for both the title and floor
+## queues. Allow 15 percent timing jitter before reducing a batch.
+static func slow_frame_ms() -> float:
+	if Engine.max_fps > 0:
+		return maxf(PACED_SLOW_MS, 1150.0 / Engine.max_fps)
+	return PACED_SLOW_MS
 
 
 ## Every job left, now and on this thread.
@@ -167,8 +226,8 @@ func _run(j: Dictionary) -> void:
 	_insert_at = _next + 1
 	(j["job"] as Callable).call()
 	_insert_at = -1
-	_note(j["name"], t, not j["worker"])
-	if probe:
+	_note(j["name"], t, j["work"] == Work.MAIN)
+	if probe and OS.get_thread_caller_id() == OS.get_main_thread_id():
 		probe_jobs.append("%s:%.0f" % [j["name"], (Time.get_ticks_usec() - t) / 1000.0])
 	_next += 1
 
@@ -177,8 +236,10 @@ func _push(j: Dictionary) -> void:
 	_jobs.append(j)
 
 
-func _insert(job_name: String, job: Callable, worker: bool, paced: bool = false) -> void:
-	var j := {"name": job_name, "job": job, "worker": worker, "paced": paced}
+func _insert(
+	job_name: String, job: Callable, work: Work, paced: bool = false, draw := false
+) -> void:
+	var j := {"name": job_name, "job": job, "work": work, "paced": paced, "draw": draw}
 	if _insert_at < 0:  # not inside a job: at the end
 		_push(j)
 		return

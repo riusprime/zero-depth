@@ -15,8 +15,17 @@ extends Node3D
 ## material and only the Mid plane is added, just above the water.
 
 const BIOMES: Array[StringName] = [
-	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall"
+	&"ruins",
+	&"night_rocks",
+	&"red_canyon",
+	&"frozen_shore",
+	&"starfall",
+	&"wispwood",
+	&"belfry",
+	&"hanging_market"
 ]
+## Framed landscapes have a horizon. Never rotate it onto the floor or tile its edges.
+const VISTAS := [&"wispwood", &"belfry", &"hanging_market"]
 const TEXTURE_DIR := "res://assets/textures/backgrounds/"
 const PLANE_M := 160.0
 ## UV = (world_xz - focus * (1 - parallax)) / tile_m + drift * TIME.
@@ -63,6 +72,7 @@ uniform float brightness = 1.0;
 uniform float alpha = 1.0;
 uniform float fade_from = 45.0;
 uniform float fade_to = 75.0;
+uniform bool vista = false;
 
 varying vec2 wxz;
 
@@ -72,6 +82,12 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = (wxz - focus * (1.0 - parallax)) / tile_m + drift * TIME;
+	if (vista) {
+		float ratio = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y / (16.0 / 9.0);
+		vec2 crop = min(vec2(1.0), vec2(ratio, 1.0 / ratio));
+		vec2 offset = vec2(focus.x - focus.y, focus.x + focus.y);
+		uv = 0.5 + (SCREEN_UV - 0.5) * 0.8 * crop + 0.083 * sin(offset * 0.036);
+	}
 	vec4 c = texture(tex, uv);
 	float f = smoothstep(fade_from, fade_to, distance(wxz, focus));
 	ALBEDO = mix(c.rgb * brightness, void_color.rgb, f);
@@ -206,6 +222,14 @@ static func _hit(o: Vector3, d: Vector3, y: float) -> Vector3:
 	return o + d * ((y - o.y) / d.y)
 
 
+static func layer_shader(is_mid: bool) -> Shader:
+	return FxTextures.shader(
+		SHADER.replace("__EXTRA__", ", blend_mix, depth_draw_never" if is_mid else "").replace(
+			"__ALPHA__", "alpha * c.a * (1.0 - f)" if is_mid else "1.0"
+		)
+	)
+
+
 func _plane(label: String, layer: String, y: float) -> MeshInstance3D:
 	var is_mid := layer == "mid"
 	var q := QuadMesh.new()
@@ -217,12 +241,7 @@ func _plane(label: String, layer: String, y: float) -> MeshInstance3D:
 	mi.position = Vector3(0.0, y, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = (
-		SHADER
-		. replace("__EXTRA__", ", blend_mix, depth_draw_never" if is_mid else "")
-		. replace("__ALPHA__", "alpha * c.a * (1.0 - f)" if is_mid else "1.0")
-	)
+	m.shader = layer_shader(is_mid)
 	var t := load_texture(texture_path(biome, layer), void_color)
 	stand_in[layer] = t["stand_in"]
 	if is_mid and t["stand_in"]:  # the stand-in has no wisps to show: nothing drawn
@@ -232,6 +251,8 @@ func _plane(label: String, layer: String, y: float) -> MeshInstance3D:
 			"alpha", float(MID_ALPHA_BY_BIOME.get(biome, MID_ALPHA)) if is_mid else 1.0
 		)
 	m.set_shader_parameter("tex", t["texture"])
+	var vista := not is_mid and biome in VISTAS
+	m.set_shader_parameter("vista", vista)
 	m.set_shader_parameter("void_color", void_color)
 	m.set_shader_parameter("tile_m", MID_TILE_M if is_mid else DEEP_TILE_M)
 	m.set_shader_parameter("parallax", MID_PARALLAX if is_mid else DEEP_PARALLAX)
@@ -240,7 +261,8 @@ func _plane(label: String, layer: String, y: float) -> MeshInstance3D:
 		"drift", dir.normalized() * (MID_DRIFT if is_mid else DEEP_DRIFT) * motion
 	)
 	m.set_shader_parameter(
-		"brightness", float(MID_BRIGHTNESS.get(biome, 0.8)) if is_mid else DEEP_BRIGHTNESS
+		"brightness",
+		float(MID_BRIGHTNESS.get(biome, 0.8)) if is_mid else (0.93 if vista else DEEP_BRIGHTNESS)
 	)
 	m.set_shader_parameter("fade_from", FADE_FROM)
 	m.set_shader_parameter("fade_to", FADE_TO)

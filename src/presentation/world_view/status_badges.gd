@@ -36,7 +36,7 @@ func _init(root: Node3D, bar_y: float) -> void:
 
 
 ## Shows `stacks` (status -> count) laid along `right` (the camera's right, in world space). Built when first shown.
-func update(stacks: Dictionary, right: Vector3) -> void:
+func update(stacks: Dictionary, right: Vector3, compact := false) -> void:
 	var on: Array[StringName] = []
 	for s in ORDER:
 		if int(stacks.get(s, 0)) > 0:
@@ -44,7 +44,7 @@ func update(stacks: Dictionary, right: Vector3) -> void:
 	var local_right := right
 	if _root.is_inside_tree():
 		local_right = (_root.global_transform.basis.inverse() * right).normalized()
-	var key := PackedInt32Array()
+	var key := PackedInt32Array([1]) if compact else PackedInt32Array()
 	for s in on:
 		key.append(ORDER.find(s))
 		key.append(int(stacks[s]))
@@ -52,11 +52,13 @@ func update(stacks: Dictionary, right: Vector3) -> void:
 		return
 	_shown_key = key
 	_shown_right = local_right
-	var left0 := -(on.size() - 1) * 0.5 * BADGE_M
+	var step := ICON_M + GAP_M if compact else BADGE_M
+	var left0 := -(on.size() - 1) * 0.5 * step
 	for s: StringName in badges:
 		if not on.has(s):
 			(badges[s]["icon"] as Node3D).visible = false
-			(badges[s]["label"] as Node3D).visible = false
+			if badges[s]["label"] != null:
+				(badges[s]["label"] as Node3D).visible = false
 	for k in on.size():
 		var s := on[k]
 		var b: Dictionary = badges.get(s, {})
@@ -64,14 +66,25 @@ func update(stacks: Dictionary, right: Vector3) -> void:
 			b = _build(s)
 			badges[s] = b
 		var n := int(stacks[s])
-		if int(b["n"]) != n:  # (the text only when the count changes)
-			b["n"] = n
-			(b["label"] as Label3D).text = TranslationServer.translate(&"STATUS_STACK_COUNT") % n
-		var centre := Vector3(0, _bar_y + RISE_M, 0) + local_right * (left0 + k * BADGE_M)
+		var changed := int(b["n"]) != n
+		b["n"] = n
+		var centre := Vector3(0, _bar_y + RISE_M, 0) + local_right * (left0 + k * step)
 		var icon := b["icon"] as Sprite3D
 		icon.visible = true
-		icon.position = centre - local_right * (BADGE_M * 0.5 - ICON_M * 0.5)
+		icon.position = centre - local_right * (step * 0.5 - ICON_M * 0.5)
+		# Crowds show icons alone. Wait until there is room for a count before
+		# allocating a text node or shaping its glyphs.
 		var label := b["label"] as Label3D
+		if compact:
+			if label != null:
+				label.visible = false
+			continue
+		if label == null:
+			label = _new_label(s)
+			b["label"] = label
+			changed = true
+		if changed or not label.visible:
+			label.text = TranslationServer.translate(&"STATUS_STACK_COUNT") % n
 		label.visible = true
 		label.position = icon.position + local_right * (ICON_M * 0.5 + GAP_M)
 
@@ -94,6 +107,10 @@ func _build(s: StringName) -> Dictionary:
 	icon.render_priority = 2
 	icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_root.add_child(icon)
+	return {"icon": icon, "label": null, "n": -1}
+
+
+func _new_label(s: StringName) -> Label3D:
 	var label := Label3D.new()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
@@ -107,7 +124,7 @@ func _build(s: StringName) -> Dictionary:
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # (set translated: STATUS_STACK_COUNT)
 	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_root.add_child(label)
-	return {"icon": icon, "label": label, "n": -1}
+	return label
 
 
 static func colour(s: StringName) -> Color:

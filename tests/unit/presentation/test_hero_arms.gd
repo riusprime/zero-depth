@@ -2,7 +2,7 @@ extends GutTest
 ## The hero's arms and the Blade in their hands (HeroArms): both hands stay on the sword's grip and its tip stays on
 ## the slash's tip through every combo step and the Lunge Cleave; the arms rest hidden between swings (summoned, the
 ## default) or carry the sword in a guard (held, the dev panel's switch); the Gun, a dead hero, reduced motion and a
-## missing model keep working; nothing is written to the world.
+## missing imported weapon all keep working. The views leave the world untouched.
 
 const DT := 1.0 / 60.0
 
@@ -288,7 +288,7 @@ func test_reduced_motion_drops_the_arms_at_once() -> void:
 	assert_false(a.arms.visible, "no easing: hidden the tick the sword is gone")
 
 
-func test_without_the_model_no_arms_and_no_sword_show() -> void:
+func test_the_sword_and_both_hands_work_without_any_imported_model() -> void:
 	BossPieceModels.dir = "res://tests/fixtures/no_such_dir/"
 	BossPieceModels.clear_cache()
 	ViewPrefs.blade_held = true
@@ -297,14 +297,23 @@ func test_without_the_model_no_arms_and_no_sword_show() -> void:
 	var v := _views()
 	var kit: KitView = v[0]
 	var a: PlayerAvatar = v[1]
-	assert_false(kit.summoned.has_model())
+	assert_true(kit.summoned.has_model())
+	_draw(r, kit, a)
+	assert_true(a.arms.carrying(), "the optional standing guard also uses the procedural blade")
+	var carried := a.arms.get_node("CarriedBlade/Blade") as MeshInstance3D
+	var active := kit.summoned.get_node("Blade/Blade") as MeshInstance3D
+	assert_same(carried.mesh, active.mesh)
 	w.step(InputFrame.make(Vector2i.ZERO, 0, 100, 0, InputFrame.PRIMARY))
 	while r.swing_tick() > 0:
 		_draw(r, kit, a)
-		assert_false(a.arms.visible, "the laser blade needs no hands")
-		assert_false(a.arms.carrying())
-		assert_true(kit.blade_visible(), "KitView's laser blade draws the swing")
+		assert_true(a.arms.visible)
+		assert_false(a.arms.carrying(), "only one sword is drawn during a swing")
+		assert_true(kit.summoned.blade_visible())
+		assert_true(a.arms.on_grip(0) and a.arms.on_grip(1))
 		w.step(InputFrame.new())
+	_draw(r, kit, a)
+	assert_true(a.arms.carrying())
+	assert_false(kit.summoned.blade_visible())
 
 
 func test_the_poncho_lifts_over_the_hands() -> void:

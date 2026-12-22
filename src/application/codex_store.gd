@@ -18,6 +18,7 @@ extends RefCounted
 signal changed(page: StringName, id: StringName, counter: StringName, value: int)
 ## An entry was unlocked (met for the first time).
 signal unlocked(page: StringName, id: StringName)
+signal echo_changed(enabled: bool)
 
 const SECTION := "codex"
 const VERSION := 1
@@ -42,6 +43,19 @@ const LORE_IDS: Array[StringName] = [
 	&"rule_point_blank",
 ]
 const LORE_ALWAYS: Array[StringName] = [&"depths", &"heat", &"wand", &"shards"]
+## The mason's entries are read in order, even when the first few runs end on the same floor.
+const LEDGER: Array[StringName] = [
+	&"doorstep",
+	&"bell",
+	&"roll",
+	&"knock",
+	&"alphabet",
+	&"voices",
+	&"fragment",
+	&"visitor",
+	&"return",
+	&"zero",
+]
 ## Each page's counters (what the page shows and what achievements may read).
 ## cards: offered (a pick, the shop or an event showed it), taken, level (the highest it reached in a run);
 ## enemies: kills, deaths (times it killed you); bosses: fights (times you met it), kills, deaths;
@@ -111,6 +125,26 @@ func unlock(page: StringName, id: StringName) -> bool:
 		return false
 	_entry(page, id, true)
 	return true
+
+
+## Only the run-end bank calls this. Reopening the archive never advances the story.
+func recover_inscription() -> StringName:
+	for id in LEDGER:
+		if unlock(&"lore", id):
+			return id
+	return &""
+
+
+## Little Echo travels alongside any hero and robe.
+func echo_enabled() -> bool:
+	return bool(profile.section("loadout").get("little_echo", true))
+
+
+func toggle_echo() -> void:
+	var enabled := not echo_enabled()
+	profile.section("loadout")["little_echo"] = enabled
+	dirty = not (profile.path.is_empty() or profile.save_file())
+	echo_changed.emit(enabled)
 
 
 ## Adds `by` to a counter (unlocking the entry); returns the new value.

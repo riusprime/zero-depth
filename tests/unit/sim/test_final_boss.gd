@@ -63,6 +63,9 @@ func test_the_floors_boss_indices_stay_as_they_were() -> void:
 			&"twin_wardens",  # v0.9.0 NB2: after the Tidecaller (save_order 2)
 			&"clockwork_judge",  # v0.9.0 NB3: after the Wardens (save_order 3)
 			&"lantern_shade",  # v0.9.0 NB4: after the Judge (save_order 4)
+			&"graftheart",
+			&"tollmaster",
+			&"silk_leviathan",
 		],
 		"the final bodies are in their own category, so every saved boss index means what it did"
 	)

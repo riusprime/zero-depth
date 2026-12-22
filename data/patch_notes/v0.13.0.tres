@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="PatchNotesDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/patch_notes_definition.gd" id="1_g00kt"]
+
+[resource]
+script = ExtResource("1_g00kt")
+version = "0.13.0"
+body_en = "# Zero Depth v0.13.0 — Four paths, eight regions
+_2026-12-22_
+
+## Choose your character
+
+The portal now lets you see the four adventurers and the equipment each brings to a run. The Keeper fires pulses, the Duelist fights with a luminous blade, the Summoner calls spirits and the Engineer builds a workshop of living glyphs.
+
+Look for the Duelist’s reed hat, the Keeper’s folded hood, the Summoner’s gold crescents and the Engineer’s engraved gauntlets. The Keeper’s greeting ends in a relaxed stance. Watch the folds trail behind a dash and settle as you stop.
+
+## Build a workshop
+
+Trace a path for the Astral Orb or lay down a Pulse Sigil to strike a circle of enemies. Each form, upgrade and flying glyph has its own icon. Past Workshop upgrades keep their slots.
+
+## Take a different route
+
+The Wispwood, the Silent Belfry and the Hanging Market join the campaign. Each brings its own enemies, guardian and room devices. A run still visits five regions. A new loop draws another route from the eight.
+
+## Combat
+
+The Duelist’s cyan blade appears in the portal and during attacks. The blue Needle fires white plasma with a short trail. Its attack timing and damage stay the same.
+"
+body_es = "# Zero Depth v0.13.0 — Cuatro caminos, ocho regiones
+_2026-12-22_
+
+## Elige personaje
+
+En el portal puedes ver a los cuatro aventureros y su equipo. El Custodio dispara pulsos, el Duelista lucha con una espada luminosa, el Invocador llama a los espíritus y la Ingeniera monta un taller de glifos vivientes.
+
+Fíjate en el sombrero del Duelista, la capucha del Custodio, las medias lunas doradas del Invocador y los guanteletes grabados de la Ingeniera. Tras saludar, el Custodio vuelve a su postura de reposo. Los pliegues de la ropa se agitan con cada impulso y se asientan al parar.
+
+## Monta tu taller
+
+Traza la ruta del Orbe astral o coloca un sigilo para golpear a los enemigos de una zona circular. Cada forma, mejora y glifo volador tiene su propio icono. Las mejoras del taller conservan su posición.
+
+## Cambia de ruta
+
+El Bosque de Ánimas, el Campanario Silente y el Mercado Colgante se suman a la campaña. Cada región trae enemigos, un guardián y mecanismos propios. Cada partida sigue recorriendo cinco regiones. Al iniciar otro ciclo se elige una nueva ruta entre las ocho.
+
+## Combate
+
+La espada cian del Duelista aparece en el portal y en sus ataques. El enemigo azul dispara proyectiles de plasma blanco que dejan una estela corta. El ritmo y el daño de sus disparos se mantienen.
+"
+id = &"v0_13_0"

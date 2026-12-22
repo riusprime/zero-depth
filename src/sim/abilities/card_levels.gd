@@ -103,9 +103,10 @@ static func weapon_overlevel_permille(w: World) -> int:
 		if (
 			LootPacing.category(w, code) == LootPacing.Category.ELEMENT
 			or not AttackSlots.compiles(w, code)
+			or (w.item_tables[code].tags.has("character") and WandLock.off(w, code))
 		):
 			continue
-		var share := false
+		var share := w.item_tables[code].tags.has("personal_payload")
 		for m in w.item_tables[code].modifiers:
 			share = share or m.has_share()
 		if not share:

@@ -12,7 +12,9 @@ extends RefCounted
 
 static func apply(w: World, run: RunState, repo: ContentRepository) -> void:
 	var player := ContentCompiler.compile_player(repo.get_def(&"player", &"runner"))
-	ContentCompiler.apply_build(player, repo.get_def(&"build", run.build_id))
+	ContentCompiler.apply_build(
+		player, repo.get_def(&"build", FloorPlan.Roster.weapon(run.build_id))
+	)
 	var aff := FloorPlan.affinity_def(repo, run)  # As FloorPlan (A2 Storm's dash; the offer bias)
 	if aff != null and not aff.is_none():
 		player.dash_cooldown_ticks += SimTick.seconds_to_ticks(aff.dash_cooldown_add_seconds)

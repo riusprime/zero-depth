@@ -8,7 +8,14 @@ extends GutTest
 ## lists nothing.
 
 const BIOMES: Array[StringName] = [
-	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall"
+	&"ruins",
+	&"night_rocks",
+	&"red_canyon",
+	&"frozen_shore",
+	&"starfall",
+	&"wispwood",
+	&"belfry",
+	&"hanging_market"
 ]
 const TEST_MANIFEST := "user://test_shop_manifest.json"
 const EMPTY_MANIFEST := "user://test_shop_manifest_empty.json"
@@ -119,7 +126,10 @@ func test_the_stall_is_built_in_every_biome_with_its_vendor() -> void:
 			&"night_rocks": 1.7,
 			&"red_canyon": 1.7,
 			&"frozen_shore": 1.7,
-			&"starfall": 1.8
+			&"starfall": 1.8,
+			&"wispwood": 1.7,
+			&"belfry": 1.6,
+			&"hanging_market": 1.7
 		}
 	)
 
@@ -248,10 +258,13 @@ func test_the_owners_stall_is_the_tent() -> void:
 				ShopModels.listed_path(id), "", "%s: the stand-in until the owner's file" % id
 			)
 	var reader := WorldReader.new(_w)
-	for b in [&"red_canyon", &"frozen_shore"]:
+	for b in [&"red_canyon", &"frozen_shore", &"wispwood", &"belfry", &"hanging_market"]:
 		var v := _view(b)
 		assert_true(v.tent_from_model, "%s: the owner's stall" % b)
 		assert_false(v.vendor.visible, "%s: its fused vendor, the code one hidden" % b)
+		if b in InteractionLooks.REGIONS:
+			assert_true(v.root.has_node("TradingPost/Lanterns"))
+			assert_true(v.root.has_node("TradingPost/Brackets"))
 		for c in v.get_children():
 			if c != v.root and c is Node3D:
 				var at := SimPlane.to_sim((c as Node3D).position)

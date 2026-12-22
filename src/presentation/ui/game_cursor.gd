@@ -172,6 +172,12 @@ func _issue(s: int) -> void:
 		cursor_setter.call(_textures[s], Vector2(hotspot(s, _size)))
 
 
+func _exit_tree() -> void:
+	# The Windows cursor otherwise holds the last game texture past renderer shutdown.
+	if cursor_setter == _set_hardware and not _textures.is_empty():
+		Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
+
+
 func _set_hardware(tex: Texture2D, hot: Vector2) -> void:
 	Input.set_custom_mouse_cursor(tex, Input.CURSOR_ARROW, hot)
 

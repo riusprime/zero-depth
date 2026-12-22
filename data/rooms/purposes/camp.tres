@@ -1322,10 +1322,99 @@ script = ExtResource("4_3oa5l")
 biome = &"red_canyon"
 pieces = Array[ExtResource("5_c75q6")]([SubResource("Resource_ybvse"), SubResource("Resource_1k214"), SubResource("Resource_blw2w"), SubResource("Resource_odtqp"), SubResource("Resource_ai1nr"), SubResource("Resource_fg8tw"), SubResource("Resource_ttuk7"), SubResource("Resource_fi4yn"), SubResource("Resource_jqfxg"), SubResource("Resource_mjt2r"), SubResource("Resource_v5irh"), SubResource("Resource_18lnh")])
 
+[sub_resource type="Resource" id="Resource_wispwood_rubble"]
+script = ExtResource("5_c75q6")
+token = &"rubble"
+piece = &"mushroom_cluster"
+size = Vector2(0.6, 0.6)
+solid = false
+
+[sub_resource type="Resource" id="Resource_wispwood_debris"]
+script = ExtResource("5_c75q6")
+token = &"debris"
+piece = &"grass_tuft"
+size = Vector2(1, 0.5)
+solid = false
+
+[sub_resource type="Resource" id="Resource_wispwood_pile"]
+script = ExtResource("5_c75q6")
+token = &"pile"
+piece = &"root_masonry"
+size = Vector2(1.4, 1.4)
+height = 1.3
+
+[sub_resource type="Resource" id="Resource_wispwood_lean"]
+script = ExtResource("5_c75q6")
+token = &"lean"
+piece = &"shelf_log"
+size = Vector2(2.6, 0.6)
+
+[sub_resource type="Resource" id="Resource_wispwood_shelter"]
+script = ExtResource("5_c75q6")
+token = &"shelter"
+piece = &"wisp_hollow"
+size = Vector2(2.35, 1.82)
+
+[sub_resource type="Resource" id="Resource_wispwood_palette"]
+script = ExtResource("4_3oa5l")
+biome = &"wispwood"
+pieces = Array[ExtResource("5_c75q6")]([SubResource("Resource_8urhl"), SubResource("Resource_g6dpk"), SubResource("Resource_wispwood_rubble"), SubResource("Resource_wispwood_debris"), SubResource("Resource_wispwood_pile"), SubResource("Resource_wispwood_lean"), SubResource("Resource_wispwood_shelter"), SubResource("Resource_5wk2t"), SubResource("Resource_ebrty"), SubResource("Resource_32c8d"), SubResource("Resource_qk86m"), SubResource("Resource_0ru52")])
+
+[sub_resource type="Resource" id="Resource_hanging_market_grass"]
+script = ExtResource("5_c75q6")
+token = &"grass"
+piece = &"dry_shrub"
+size = Vector2(0.6, 0.6)
+solid = false
+
+[sub_resource type="Resource" id="Resource_hanging_market_pile"]
+script = ExtResource("5_c75q6")
+token = &"pile"
+piece = &"rug_chest"
+size = Vector2(1.4, 1.4)
+height = 1.3
+
+[sub_resource type="Resource" id="Resource_hanging_market_lean"]
+script = ExtResource("5_c75q6")
+token = &"lean"
+piece = &"spice_cart"
+size = Vector2(2.6, 0.6)
+
+[sub_resource type="Resource" id="Resource_hanging_market_shelter"]
+script = ExtResource("5_c75q6")
+token = &"shelter"
+piece = &"spice_stall"
+size = Vector2(2.35, 1.82)
+
+[sub_resource type="Resource" id="Resource_hanging_market_pot"]
+script = ExtResource("5_c75q6")
+token = &"pot"
+piece = &"clay_urn"
+size = Vector2(0.8, 0.8)
+
+[sub_resource type="Resource" id="Resource_hanging_market_rack"]
+script = ExtResource("5_c75q6")
+token = &"rack"
+piece = &"spice_cart"
+size = Vector2(1.2, 0.5)
+
+[sub_resource type="Resource" id="Resource_hanging_market_stone"]
+script = ExtResource("5_c75q6")
+token = &"stone"
+piece = &"boulder_small"
+size = Vector2(0.9, 0.75)
+height = 0.4
+solid = false
+
+[sub_resource type="Resource" id="Resource_hanging_market_palette"]
+script = ExtResource("4_3oa5l")
+biome = &"hanging_market"
+pieces = Array[ExtResource("5_c75q6")]([SubResource("Resource_8urhl"), SubResource("Resource_hanging_market_grass"), SubResource("Resource_veil6"), SubResource("Resource_7231i"), SubResource("Resource_hanging_market_pile"), SubResource("Resource_hanging_market_lean"), SubResource("Resource_hanging_market_shelter"), SubResource("Resource_5wk2t"), SubResource("Resource_hanging_market_pot"), SubResource("Resource_hanging_market_rack"), SubResource("Resource_hanging_market_stone"), SubResource("Resource_0ru52")])
+
 [resource]
 script = ExtResource("6_55p32")
-biomes = Array[StringName]([&"ruins", &"frozen_shore", &"red_canyon"])
+biomes = Array[StringName]([&"ruins", &"frozen_shore", &"red_canyon", &"wispwood", &"hanging_market"])
 choices = Array[ExtResource("1_sq8i8")]([SubResource("Resource_822ss"), SubResource("Resource_8tst5"), SubResource("Resource_82n2b")])
 groups = Array[ExtResource("2_8dhsi")]([SubResource("Resource_jgqfb"), SubResource("Resource_mu68n"), SubResource("Resource_rgxcy"), SubResource("Resource_fu4at"), SubResource("Resource_euugg"), SubResource("Resource_awi0n"), SubResource("Resource_j3idm"), SubResource("Resource_blu7g"), SubResource("Resource_tnn7h"), SubResource("Resource_v0woh"), SubResource("Resource_mdsy0"), SubResource("Resource_70bk8"), SubResource("Resource_nvk4i"), SubResource("Resource_cl8og"), SubResource("Resource_fjrfn")])
-palettes = Array[ExtResource("4_3oa5l")]([SubResource("Resource_cy0dj"), SubResource("Resource_xelah"), SubResource("Resource_dxtt5")])
+palettes = Array[ExtResource("4_3oa5l")]([SubResource("Resource_cy0dj"), SubResource("Resource_xelah"), SubResource("Resource_dxtt5"), SubResource("Resource_wispwood_palette"), SubResource("Resource_hanging_market_palette")])
 id = &"camp"

@@ -1,6 +1,6 @@
 extends GutTest
 ## v0.9.0 BV (owner W71, §11 Biomes: "share scripts … different models, sounds, and visual effects"): every Wave 4
-## interaction picks its biome's look (InteractionLooks) in all five biomes: the timed door and its switches, the rune
+## interaction picks its biome's look (InteractionLooks) in all eight biomes: the timed door and its switches, the rune
 ## pillars and carving, the cracked wall, the containers and the explosive barrel, the hidden markings, the purple-rune
 ## dais, the Lockdown bars and hazard, the shrines and the fountain. The owner's models are tinted, not replaced; the
 ## code stand-ins take the biome's colours; each biome adds its accent. The hostile warnings stay out of the hero's
@@ -64,10 +64,10 @@ func _model_albedo(mi: MeshInstance3D) -> Color:
 	return (m as StandardMaterial3D).albedo_color
 
 
-func test_the_five_biomes_have_five_looks() -> void:
-	assert_eq(InteractionLooks.BIOMES.size(), 5)
+func test_the_eight_biomes_have_eight_looks() -> void:
+	assert_eq(InteractionLooks.BIOMES.size(), 8)
 	var repo := _repo
-	assert_eq(repo.count(&"biomes"), 5, "five biomes in data")
+	assert_eq(repo.count(&"biomes"), 8, "eight biomes in data")
 	for b in InteractionLooks.BIOMES:
 		assert_not_null(repo.get_def(&"biomes", b), "%s is a biome in data" % b)
 		assert_eq(InteractionLooks.resolve(b), b, "%s has its own look" % b)
@@ -76,7 +76,7 @@ func test_the_five_biomes_have_five_looks() -> void:
 		var seen := {}
 		for b in InteractionLooks.BIOMES:
 			seen[InteractionLooks.color(b, key).to_html()] = true
-		assert_eq(seen.size(), 5, "five different %s colours" % key)
+		assert_eq(seen.size(), 8, "eight different %s colours" % key)
 	for b in InteractionLooks.BIOMES:
 		assert_ne(
 			InteractionLooks.color(b, "rune"),
@@ -203,6 +203,11 @@ func test_the_containers_and_barrel_per_biome() -> void:
 		var crate := v.props[n - 3]
 		var urn := v.props[n - 2]
 		var keg := v.props[n - 1]
+		if b in InteractionLooks.REGIONS:
+			for prop in [crate, urn, keg]:
+				var mesh := prop.get_node("Model") as MeshInstance3D
+				assert_true(mesh.mesh is ArrayMesh, "%s: carved container" % b)
+			assert_true(keg.has_node("Lid"), "%s: live fuse cap" % b)
 		if crate.has_node("Model"):
 			continue  # the owner's containers: tinted like the wall
 		var c0 := crate.get_child(0) as MeshInstance3D
@@ -279,7 +284,7 @@ func test_the_lockdown_bars_and_hazard_per_biome() -> void:
 			)
 		var warn := v.get_node("Warning0")
 		assert_true(warn.has_node("Rim"), "%s: the warning's dark band" % b)
-	assert_eq(hazards.size(), 5, "five hazards")
+	assert_eq(hazards.size(), 8, "eight hazards")
 
 
 func test_the_shrines_and_fountain_per_biome() -> void:
@@ -308,6 +313,9 @@ func test_the_shrines_and_fountain_per_biome() -> void:
 		assert_eq(v.shrine_light.light_color, ShrinesView.BLOOD, "%s: Blood stays red" % b)
 		assert_true(v.shrine_root.has_node("Accent"), "%s: the shrine's foot" % b)
 		assert_true(v.fountain_root.has_node("Accent"), "%s: the fountain's foot" % b)
+		if b in InteractionLooks.REGIONS:
+			assert_true(v.fountain_root.has_node("Basin"))
+			assert_true(v.water.visible)
 		if v.fountain_model:
 			var mi := v.fountain_root.get_node("Model") as MeshInstance3D
 			assert_eq(

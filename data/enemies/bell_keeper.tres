@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/enemy_definition.gd" id="2_enm"]
+
+[sub_resource type="Resource" id="Resource_atk"]
+script = ExtResource("1_atk")
+id = &"toll"
+shape = 1
+shape_params = {
+"reach_m": 4.6,
+"half_arc_degrees": 49,
+"turn_degrees": 42
+}
+telegraph_seconds = 0.7
+active_seconds = 0.0167
+recovery_seconds = 0.8
+damage = 14
+
+[resource]
+script = ExtResource("2_enm")
+name_key = &"ENEMY_BELL_KEEPER"
+desc_key = &"ENEMY_BELL_KEEPER_DESC"
+behaviour_id = &"bell_keeper"
+behaviour_params = {
+"attack_range_m": 4.6,
+"cooldown_seconds": 2
+}
+hp = 56
+radius_m = 0.48
+move_speed_mps = 2.3
+attacks = Array[ExtResource("1_atk")]([SubResource("Resource_atk")])
+stress_tags = PackedStringArray("guard")
+weak_to = &"storm"
+resists = &"venom"
+weak_permille = 1250
+resist_permille = 750
+shards = 5
+id = &"bell_keeper"

@@ -25,6 +25,15 @@ bash scripts/ci/gut_shard.sh --check
 DIRS="res://tests/content,res://tests/arch,res://tests/golden,res://tests/unit/application,res://tests/unit/app"
 DIRS="$DIRS,res://tests/unit/debug,res://tests/unit/native"
 FILES=(
+	# v0.14.0: the expanded biome draw changes the floor under these interactions and shots.
+	tests/e2e/test_e2e_shrines.gd
+	tests/e2e/test_e2e_sword_unbound.gd
+	tests/e2e/test_e2e_void.gd
+	tests/e2e/test_e2e_void_homing.gd
+	tests/unit/sim/test_focal_pieces_sim.gd
+	tests/unit/sim/test_boss_pressure.gd
+	tests/unit/sim/test_heart_room.gd
+	tests/unit/sim/test_rewards.gd
 	tests/unit/sim/test_wand.gd
 	tests/unit/sim/test_combos.gd
 	tests/unit/sim/test_modifier_smoke.gd
@@ -32,6 +41,7 @@ FILES=(
 	tests/unit/sim/test_world_snapshot.gd # v0.8.0: SR's shop-room tables met the snapshot guard here
 	tests/e2e/test_e2e_damage_soak.gd
 	tests/e2e/test_e2e_saves.gd
+	tests/e2e/test_e2e_the_trials.gd # A saved campaign must survive a separate Keeper session in the hall.
 	tests/e2e/test_e2e_run_flow.gd
 	tests/e2e/test_e2e_shell.gd
 	tests/e2e/test_e2e_pad_menus.gd

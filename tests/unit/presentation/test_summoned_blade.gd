@@ -1,5 +1,5 @@
 extends GutTest
-## The rune-summoned Blade (PENDING_ASSETS §9): the owner's model shows only while a swing or the Lunge Cleave is out,
+## The shared rune blade shows only while a swing or the Lunge Cleave is out,
 ## forms (a flash of runes) at the start of each arc, follows the arc the sim hits with, spans from the body to the
 ## slash's tip scaled uniformly, holds through the finisher's spin and the whole cleave, breaks into motes at the end,
 ## keeps its flash and motes with the hero as it moves, reads only, is one pooled holder, and keeps no flash or motes
@@ -67,18 +67,47 @@ static func _arc_yaw(r: WorldReader) -> float:
 	return aim
 
 
-func test_the_model_is_installed_and_replaces_the_laser_core() -> void:
+func test_the_portal_sword_replaces_the_old_laser_core() -> void:
 	var kit := _kit()
-	assert_true(kit.summoned.has_model(), "assets/models/fx/hero_blade.glb is listed and loads")
+	assert_true(kit.summoned.has_model(), "the procedural light blade is ready")
 	assert_almost_eq(kit.summoned.length_m(), 1.1, 0.02, "about 1.1 m long")
 	assert_false(
 		kit.get_node("Blade/BladeCore").visible, "the laser core is not drawn under the model"
 	)
-	assert_eq(kit.summoned.node_count(), 2, "the steel and its glowing edge")
+	assert_eq(kit.summoned.node_count(), 2, "one sword and one halo batch")
 	assert_true(
 		kit.summoned.get_child(0).has_meta(ShaderWarmup.WARM_META),
 		"its hidden meshes are drawn behind the loading cover (no stall on the first swing)"
 	)
+
+
+func test_summoned_held_and_portal_swords_share_the_edge_and_additive_halo() -> void:
+	var kit := _kit()
+	var portrait := Node3D.new()
+	var carried := Node3D.new()
+	_host.add_child(portrait)
+	_host.add_child(carried)
+	SummonedBlade.Sword.install(portrait, true)
+	var length := SummonedBlade.build_model(carried)
+	var combat := kit.summoned.get_node("Blade")
+	var body := combat.get_node("Blade") as MeshInstance3D
+	var halo := combat.get_node("Glow") as MultiMeshInstance3D
+	assert_eq(body.mesh.get_surface_count(), 4)
+	assert_almost_eq(body.mesh.get_aabb().end.x, length, 0.003)
+	assert_eq(halo.multimesh.instance_count, 6)
+	var glow := halo.multimesh.mesh.surface_get_material(0) as StandardMaterial3D
+	assert_eq(glow.blend_mode, BaseMaterial3D.BLEND_MODE_ADD)
+	assert_eq(glow.billboard_mode, BaseMaterial3D.BILLBOARD_ENABLED)
+	assert_true(glow.billboard_keep_scale)
+	var blade := body.mesh.surface_get_material(2) as StandardMaterial3D
+	assert_true(blade.emission_enabled)
+	assert_eq(blade.emission, Color("#23C8FF"))
+	for copy: Node3D in [portrait, carried]:
+		assert_same((copy.get_node("Blade") as MeshInstance3D).mesh, body.mesh)
+		assert_same((copy.get_node("Glow") as MultiMeshInstance3D).multimesh, halo.multimesh)
+	var model := portrait.get_node("Blade") as MeshInstance3D
+	var tip := model.transform * (Vector3.RIGHT * length)
+	assert_lt(tip.distance_to(Vector3.BACK * 0.513), 0.0001, "same tip in the portal")
 
 
 func test_hidden_between_swings_and_forms_on_the_right_side_at_the_arcs_start() -> void:

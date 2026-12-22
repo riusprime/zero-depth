@@ -64,12 +64,18 @@ func test_a_run_banks_fragments_and_the_station_sells_a_robe() -> void:
 	var main: Main = await e.boot(profile, _save(4242, EARNED, none))
 	await _continue(e, main)
 	assert_eq(main.run.floor_index, 2, "floor 2 continues")
+	assert_null(main.view.get_node_or_null("GroundControls"))
+	assert_false(main.codex.is_unlocked(&"lore", &"doorstep"))
 	assert_eq(main.run.fragments_done, EARNED, "with floor 1's fragments")
 	var panel := await _wait_for_end(e, main)
 	assert_not_null(panel, "standing still, you die")
 	if panel == null:
 		return
 	var earned := int(panel.recap["fragments"])
+	assert_true(main.codex.is_unlocked(&"lore", &"doorstep"))
+	assert_false(main.codex.is_unlocked(&"lore", &"bell"))
+	assert_eq((panel.get_node("Inscription/Passage") as Label).text, tr("LORE_DOORSTEP"))
+	assert_eq(_focused(main).name, &"Restart")
 	assert_gte(earned, EARNED, "the run's fragments")
 	assert_eq(MetaProgress.fragments(profile), before + earned, "banked into the profile")
 	assert_eq(

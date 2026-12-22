@@ -21,6 +21,9 @@ const TINTS := {
 	&"frozen_shore": [Color("#EAF6FF"), Color("#8CC8F0")],
 	## Starfall's nebula crystals, magenta-pink (off the player-core cyan and the Deep's violet).
 	&"starfall": [Color("#FFD8F6"), Color("#E26AD0")],
+	&"wispwood": [Color("#FFF2AE"), Color("#80D7A6")],
+	&"belfry": [Color("#F9DDA9"), Color("#D58C57")],
+	&"hanging_market": [Color("#A1FFF4"), Color("#27A9AD")],
 	## Deep floors: the Deep haze's violet.
 	&"deep": [Color("#D6C2FF"), Color("#8A5CFF")],
 }
@@ -146,21 +149,37 @@ func begin(placed: Array, tint_key: StringName, shadows := true) -> Array:
 	return _by_room.keys()
 
 
+## Pure room surfaces for the placement worker. Keep the stream's original
+## order within each room so every facet, edge and glow is identical.
+static func prepare_rooms(placed: Array) -> Dictionary:
+	var rooms := {}
+	for cluster: Dictionary in placed:
+		var room: int = cluster.room
+		if not rooms.has(room):
+			rooms[room] = []
+		rooms[room].append_array(cluster.crystals)
+	for room: int in rooms:
+		rooms[room] = _bake_arrays(rooms[room])
+	return rooms
+
+
 ## One room's crystals baked into one mesh, its fragments in a MultiMesh, and its hero cluster's light.
-func build_room(r: int) -> void:
+func build_room(r: int, surfaces: Dictionary = {}) -> void:
 	var tint := _tint
 	var calm := ViewPrefs.reduced_motion
 	var crystals: Array = []
 	var frags: Array = []
 	for c: Dictionary in _by_room[r]:
-		crystals.append_array(c["crystals"])
+		if not surfaces.has(r):
+			crystals.append_array(c["crystals"])
 		frags.append_array(c["fragments"])
 		if c["hero"] and (c["light"] as Vector3).is_finite():
 			_add_light(c["light"], tint[1])
 	var glow_e := GLOW_ENERGY
 	var node := MeshInstance3D.new()
 	node.name = "Shards_%d" % r
-	node.mesh = bake(crystals)
+	node.mesh = _upload(surfaces[r]) if surfaces.has(r) else bake(crystals)
+	surfaces.erase(r)
 	node.material_override = material(tint, glow_e, 0.0)
 	node.cast_shadow = (
 		GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -246,17 +265,21 @@ static func crystal_mesh(variant: int) -> ArrayMesh:
 	if _meshes.has(variant):
 		return _meshes[variant]
 	var a := _crystal_arrays(variant, Transform3D.IDENTITY)
-	var mesh := _commit([a])
+	var mesh := _upload(_pack([a]))
 	_meshes[variant] = mesh
 	return mesh
 
 
 ## Bakes many crystals ({"xform", "variant", "glow" (optional, 1)}) into one mesh.
 static func bake(crystals: Array) -> ArrayMesh:
+	return _upload(_bake_arrays(crystals))
+
+
+static func _bake_arrays(crystals: Array) -> Array:
 	var parts: Array = []
 	for c: Dictionary in crystals:
 		parts.append(_crystal_arrays(int(c["variant"]), c["xform"], float(c.get("glow", 1.0))))
-	return _commit(parts)
+	return _pack(parts)
 
 
 ## Vertex, normal, colour and core arrays of one crystal under xform. `glow`: its glow factor (COLOR.g).
@@ -326,7 +349,7 @@ static func _tri(
 		arrays[2].append(Color(s, glow, s))
 
 
-static func _commit(parts: Array) -> ArrayMesh:
+static func _pack(parts: Array) -> Array:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -336,15 +359,19 @@ static func _commit(parts: Array) -> ArrayMesh:
 		normals.append_array(p["normals"])
 		colors.append_array(p["colors"])
 		custom.append_array(p["custom"])
-	var mesh := ArrayMesh.new()
-	if verts.is_empty():
-		return mesh
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_CUSTOM0] = custom
+	return arrays
+
+
+static func _upload(arrays: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	if arrays[Mesh.ARRAY_VERTEX].is_empty():
+		return mesh
 	var fmt := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, fmt)
 	return mesh

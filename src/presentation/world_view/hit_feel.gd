@@ -109,6 +109,8 @@ func sync(reader: WorldReader) -> void:
 							player_id
 						)
 			SimEvent.Kind.HIT:
+				if e.target_id == player_id and e.tags & SimEvent.TAG_PROJECTILE:
+					actors.shots.guardians.impact(reader, actors, e)
 				if e.tags & SimEvent.TAG_EXPOSED:  # BX: a boss's open weak point, struck up close
 					_spark(HitPack.WEAK, e.pos, Color(1.0, 0.84, 0.42), SCALE_EXPOSED, 9, 0.11)
 				elif e.tags & SimEvent.TAG_DEFLECTED:  # BX: the ranged armour turned most of it

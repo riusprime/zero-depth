@@ -48,6 +48,28 @@ func test_the_squares_show_the_spell_its_sweep_and_the_flash_on_cast() -> void:
 	assert_false(SpellSquares.wedge(r, 0.5).is_empty(), "a sweep wedge to draw")
 
 
+func test_first_cast_between_draws_flashes_once_and_a_loaded_cast_stays_quiet() -> void:
+	var w := _world([&"ember_core"], [[Vector2(3, 0), 100000]])
+	var reader := WorldReader.new(w)
+	var sq := SpellSquares.new()
+	add_child_autofree(sq)
+	sq.sync(reader)
+	Offers.apply(w, Offers.spell_code(Spells.FIREBALL))
+	for k in 8:
+		w.step(W.frame())
+	sq.sync(reader)
+	assert_true(sq.flashing(0))
+	assert_gt(sq.sweep(0), 0.95)
+	sq._process(SpellSquares.FLASH_SECONDS + 0.01)
+	sq.sync(reader)
+	assert_false(sq.flashing(0), "the same cast never restarts the flash")
+	var opened := SpellSquares.new()
+	add_child_autofree(opened)
+	opened.sync(reader)
+	assert_false(opened.flashing(0))
+	assert_eq(opened.sweep(0), sq.sweep(0))
+
+
 func test_each_cast_is_drawn_once_in_its_element_colour() -> void:
 	var w := _world(
 		[&"frost_core", &"ember_core", &"storm_core"],
@@ -71,6 +93,36 @@ func test_each_cast_is_drawn_once_in_its_element_colour() -> void:
 		assert_false(purple, "element %d: never purple" % e)
 		if e != WorldReader.SPELL_ELEMENT_BLEED:
 			assert_false(red, "element %d: never red" % e)
+
+
+func test_trial_interaction_signs_read_the_live_world_even_with_pack_effects() -> void:
+	var w := _world([], [[Vector2(2, 0), 10000], [Vector2(5, 0), 10000]])
+	for k in [Spells.FIREBALL, Spells.FROST_NOVA, Spells.BALL_LIGHTNING, Spells.METEOR]:
+		Spells.take(w, k)
+	w.trial_spells = TrialSpells.new(15.0)
+	w.trial_spells.begin_wave(w, TrialSpells.CARDS)
+	w.spell_cd.fill(0)
+	var reader := WorldReader.new(w)
+	var view: SpellFx = add_child_autofree(SpellFx.new())
+	view.vfx_on = true
+	W.run(w, 1)
+	var snapshot := reader.spell_zones()
+	view.sync(reader)
+	assert_eq(snapshot["trial"]["touch"].size(), 1)
+	W.run(w, 9, W.D)
+	var before := w.state_hash()
+	view.sync(reader)
+	var shapes: SpellShapes = view.get_node("SpellShapes")
+	assert_gt(shapes.count(), 12, "the image, thread, tether and embers are visible")
+	assert_eq(view.get_children(), [shapes, view.crests], "shared batches only")
+	for batch in shapes.get_children():
+		assert_true(batch is MultiMeshInstance3D)
+	assert_eq(reader.spell_zones()["trial"]["touch"].size(), 0)
+	assert_eq(snapshot["trial"]["touch"].size(), 1, "the old snapshot remains independent")
+	assert_eq(w.state_hash(), before, "the view leaves the simulation alone")
+	w.trial_spells.begin_wave(w, [])
+	view.sync(reader)
+	assert_eq(shapes.count(), 0, "the next wave has no stale signs")
 
 
 ## v0.11.0 O11: every spell of the fifteen has its look in the world (a cast or a lasting shape, drawn) and its icon,
@@ -126,9 +178,64 @@ func test_the_pick_card_names_the_spell_its_level_and_what_it_replaces() -> void
 	)
 
 
-## v0.11.0 VX (owner PD-13: new effects use the premade packs): with the effects layer and its pack, O10's three spells
-## are pack effects (the frost ring and burst, the fire orb and explosion, the storm lightning) and their strips hide.
-func test_vx_the_first_spells_draw_as_pack_effects_not_strips() -> void:
+func test_fiery_impacts_keep_the_debris_without_billboard_rings_on_reuse() -> void:
+	var fx: PackFx = add_child_autofree(PackFx.new())
+	for id: StringName in [&"explosion_fire_a", &"se_blast", &"tw_burst"]:
+		var first := fx.spawn(id, Vector3.ZERO, 1.0, {}, -1.0, 1.0, SpellFx.BLAST_HIDE)
+		assert_not_null(first)
+		assert_false(first.get_node("Rings").visible)
+		assert_false(first.get_node("Smoke").visible)
+		assert_true(first.get_node("Sparks").visible)
+		fx.release(first)
+		var second := fx.spawn(id, Vector3.ZERO)
+		assert_same(second, first)
+		assert_false(second.get_node("Rings").visible)
+		assert_true(second.get_node("Smoke").visible)
+
+
+func test_retiring_old_casts_never_replays_a_live_impact() -> void:
+	var fx: SpellFx = add_child_autofree(SpellFx.new())
+	var record := {
+		"kind": PackedInt32Array([WorldReader.SPELL_FX_STRIKE]),
+		"from": PackedVector2Array([Vector2.ZERO]),
+		"to": PackedVector2Array([Vector2.ZERO]),
+		"size": PackedFloat32Array([2.0]),
+	}
+	var played := 0
+	for tick in 520:
+		record.tick = PackedInt32Array([tick])
+		fx._take(record)
+		if fx._live.size() > 12:
+			fx._live.pop_front()
+		for cast: Array in fx._live:
+			if SpellFx._first_impact(cast):
+				played += 1
+	assert_eq(played, 520, "one impact per cast, including the first 512")
+
+
+func test_sustained_thorns_keep_both_walls_when_casts_retire() -> void:
+	var fx: SpellFx = add_child_autofree(SpellFx.new())
+	var wall := WorldReader.SPELL_ZONE_THORN_WALL
+	var z := {
+		"kind": [wall, wall],
+		"pos": [Vector2.ZERO, Vector2.RIGHT * 9.0],
+		"r": [4.0, 4.0],
+		"left": [600, 650],
+	}
+	for pulse in 540:
+		var tick := pulse * 30
+		var cast := [
+			WorldReader.SPELL_FX_THORNS, z.pos[pulse % 2], Vector2.ZERO, tick, 4.0, -1, pulse
+		]
+		fx.crests.sync([cast], z, tick)
+		var band := fx.crests.get_node("Thorns") as MultiMeshInstance3D
+		assert_eq(band.multimesh.visible_instance_count, 2)
+		fx.crests.sync([], z, tick + 29)
+		assert_eq(band.multimesh.visible_instance_count, 2)
+
+
+## The particle layer owns the nova and fireball. The bolt and the arc draw once as facets.
+func test_vx_the_first_spells_use_their_own_renderers() -> void:
 	var w := _world(
 		[&"frost_core", &"ember_core", &"storm_core"],
 		[[Vector2(2, 0), 100000], [Vector2(0, 6), 100000], [Vector2(0.5, 6.5), 100000]]
@@ -142,12 +249,20 @@ func test_vx_the_first_spells_draw_as_pack_effects_not_strips() -> void:
 	var reader := WorldReader.new(w)
 	var families := {}
 	var strips := 0
+	var forks := 0
+	var jumps := 0
 	for k in 80:
 		w.step(W.frame())
 		fx.sync(reader)
 		layer.begin(float(w.tick))
 		fx.draw_fx(layer)
 		layer.finish()
+		var strike := fx.crests.get_node_or_null("Strike") as MultiMeshInstance3D
+		var arc := fx.crests.get_node_or_null("Jump") as MultiMeshInstance3D
+		if strike != null:
+			forks = maxi(forks, strike.multimesh.visible_instance_count)
+		if arc != null:
+			jumps = maxi(jumps, arc.multimesh.visible_instance_count)
 		for f: StringName in [&"area", &"explosion", &"bolt", &"projectile"]:
 			if layer.pack_fx.live_count(f) > 0:
 				families[f] = true
@@ -165,5 +280,8 @@ func test_vx_the_first_spells_draw_as_pack_effects_not_strips() -> void:
 	assert_eq(int(fx.drawn.get(WorldReader.SPELL_FX_NOVA, 0)), 1, "one nova")
 	assert_eq(int(fx.drawn.get(WorldReader.SPELL_FX_BURST, 0)), 1, "one burst")
 	assert_eq(strips, 0, "no strip, ball or bolt box drawn")
-	for f: StringName in [&"area", &"explosion", &"bolt", &"projectile"]:
+	assert_eq(forks, 3, "one fork per main strike")
+	assert_gt(jumps, 0, "there is a follow-on arc between struck enemies")
+	assert_false(families.has(&"bolt"), "the old bolt layer would double the glow")
+	for f: StringName in [&"area", &"explosion", &"projectile"]:
 		assert_true(families.has(f), "a pack %s effect was drawn" % f)

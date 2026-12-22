@@ -32,6 +32,38 @@ func test_jobs_run_in_order_with_follow_ups_right_after_their_job() -> void:
 	assert_true(q.ms.has("b1"), "each job timed")
 
 
+func test_camera_draw_finishes_the_frame_before_next_attachment() -> void:
+	_log.clear()
+	var q := ViewBuildQueue.new()
+	q.add(
+		"view",
+		func() -> void:
+			q.add_next_draw("camera", _note.bind("camera"))
+			q.add_next("ground", _note.bind("ground"))
+	)
+	q.add("hud", _note.bind("hud"))
+	assert_false(q.step(1000.0))
+	assert_eq(_log, ["camera"] as Array[String])
+	assert_true(q.step(1000.0))
+	assert_eq(_log, ["camera", "ground", "hud"] as Array[String])
+	assert_eq(q.steps, 2)
+
+
+func test_slow_initial_render_defers_the_next_title_material() -> void:
+	_log.clear()
+	var q := ViewBuildQueue.new()
+	q.add_next_draw("cover", _note.bind("cover"), true)
+	q.add_next_draw("backdrop", _note.bind("backdrop"), true)
+	assert_false(q.step(100.0))
+	assert_eq(_log, ["cover"] as Array[String])
+	q._last_step_us = Time.get_ticks_usec() - 150000
+	assert_false(q.step(100.0))
+	assert_eq(_log, ["cover"] as Array[String])
+	q._last_step_us = Time.get_ticks_usec()
+	assert_true(q.step(100.0))
+	assert_eq(_log, ["cover", "backdrop"] as Array[String])
+
+
 func test_a_worker_job_runs_off_the_main_thread_and_the_next_job_waits_for_it() -> void:
 	_log.clear()
 	var main_id := OS.get_thread_caller_id()
@@ -55,6 +87,63 @@ func test_a_worker_job_runs_off_the_main_thread_and_the_next_job_waits_for_it() 
 	assert_ne(seen["id"], main_id, "the worker job ran on another thread")
 	assert_eq(_log, ["a", "c"] as Array[String])
 	assert_gt(frames, 0, "and the frames went on while it ran")
+
+
+func test_file_batches_leave_workers_available_for_graphics_and_reuse_the_handle() -> void:
+	var handle := ViewBuildQueue.AssetJob.new()
+	var main_id := OS.get_main_thread_id()
+	for read: bool in [true, false, true]:
+		var gate := Semaphore.new()
+		var result := {}
+		var work := func() -> void:
+			gate.wait()
+			result.id = OS.get_thread_caller_id()
+			if read:
+				result.scene = ResourceLoader.load("res://src/app/boot.tscn")
+		handle.start(work, "test_background_job", read)
+		var held := handle.pending()
+		var pooled := handle.occupies_pool()
+		gate.post()
+		while handle.pending():
+			await get_tree().process_frame
+		handle.finish()
+		assert_true(held, "the owner polls while the job is held")
+		assert_eq(pooled, not read, "file batches leave shader workers available")
+		assert_ne(result.id, main_id)
+		if read:
+			assert_true(result.scene is PackedScene)
+		assert_false(handle.active(), "no task survives the handoff")
+
+
+func test_graphics_probe_returns_to_cover_and_collects_finished_tasks() -> void:
+	var pace := ViewBuildQueue.PipelinePace.new()
+	assert_false(pace.ready(), "first poll only queues work")
+	var deadline := Time.get_ticks_msec() + 12000
+	var done := false
+	var draws := 0
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+		draws += 1
+		if pace.ready():
+			done = true
+			break
+	assert_true(done)
+	assert_gt(draws, 0)
+	assert_eq(pace._group, -1, "the worker group was collected")
+	assert_eq(pace._running, 0)
+	var aborted := ViewBuildQueue.PipelinePace.new()
+	assert_false(aborted.ready(1))
+	aborted.finish()
+	aborted.finish()
+	assert_eq(aborted._group, -1, "an early exit joins the outstanding group once")
+
+
+func test_synchronous_setup_does_not_wait_for_render_frames() -> void:
+	var q := ViewBuildQueue.new()
+	q.add("setup", q.add_next_graphics.bind("hidden"))
+	q.run_all()
+	assert_true(q.done())
+	assert_false(q.ms.has("hidden"))
 
 
 func test_a_budget_spreads_the_jobs_over_frames() -> void:

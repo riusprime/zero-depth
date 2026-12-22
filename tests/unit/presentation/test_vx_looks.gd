@@ -280,7 +280,8 @@ func test_low_density_keeps_the_voids_core_lens_and_ring_and_reduced_motion_stil
 	assert_true(
 		v._cores[0].visible and v._lenses[0].visible and v._rings[0].visible, "core lens ring"
 	)
-	assert_eq(v._dust_mats[0].get_shader_parameter(&"motion"), 0.0, "the swirl stills")
+	for mat in [v._dust_mats[0], v._lens_mat, v._ring_mat]:
+		assert_eq(mat.get_shader_parameter(&"motion"), 0.0, "the whole swirl stills")
 
 
 # --- V17, V19, V47: the Lance --------------------------------------------------------------------------------------
@@ -332,7 +333,7 @@ func test_a_spiral_bolt_and_a_full_charge_take_the_long_trail() -> void:
 
 
 # --- V22, V25, V26, V29, V30, V31, V47: the other forms ------------------------------------------------------------
-func test_the_glaive_sheds_its_accent_loses_its_ghosts_at_low_and_flashes_on_the_catch() -> void:
+func test_the_glaive_sheds_its_accent_loses_its_wake_at_low_and_flashes_on_the_catch() -> void:
 	var v: GlaiveView = add_child_autofree(GlaiveView.new())
 	var w := W.world(&"gun", [&"gun_glaive", &"venom_core"])
 	var r := WorldReader.new(w)
@@ -340,19 +341,25 @@ func test_the_glaive_sheds_its_accent_loses_its_ghosts_at_low_and_flashes_on_the
 	for t in 4:
 		W.run(w, 1, 0, 0)
 		v.sync(r)
-	assert_gt(v.ghosts, 0, "afterimages at High")
+	assert_true(v._wakes[0].visible, "wake at High")
+	var outward := v._wakes[0].transform.basis.x
+	assert_lt(outward.x, 0.0, "the wake trails the outgoing disc")
 	_layer.begin(float(r.tick()))
 	v.draw_fx(_layer)
 	assert_gt(_layer.used(&"bubble") + _layer.used(&"drop"), 0, "V25: Venom drips off the rim")
 	ViewPrefs.effects_density = "low"
 	v.sync(r)
-	assert_eq(v.ghosts, 0, "V47: Low drops the afterimages")
+	assert_false(v._wakes[0].visible, "Low drops the wake")
 	ViewPrefs.effects_density = "high"
+	var reversed := false
 	for t in 120:
 		W.run(w, 1, 0, 0)
 		v.sync(r)
+		if v.returning > 0 and v._wakes[0].visible:
+			reversed = reversed or v._wakes[0].transform.basis.x.dot(outward) < 0.0
 		if v.caught > 0:
 			break
+	assert_true(reversed, "the wake follows the disc back to the hand")
 	assert_eq(v.caught, 1, "V26: caught at the hand")
 	assert_eq(v.catches, 1, "its flash plays")
 	_layer.begin(float(r.tick()) + 1.0)

@@ -6,12 +6,12 @@
 
 [sub_resource type="Resource" id="Resource_mood"]
 script = ExtResource("2_mood")
-sun_color = Color(0.82, 0.72, 1, 1)
-sun_energy = 0.55
+sun_color = Color(0.87, 0.73, 0.96, 1)
+sun_energy = 0.84
 sun_pitch_deg = -58.0
 sun_yaw_deg = 150.0
-ambient_color = Color(0.36, 0.26, 0.56, 1)
-ambient_energy = 0.22
+ambient_color = Color(0.59, 0.45, 0.68, 1)
+ambient_energy = 0.43
 void_color = Color(0.012, 0.008, 0.035, 1)
 exposure = 1.05
 ssao_radius = 3.0
@@ -32,9 +32,9 @@ hero_light_energy = 1.8
 hero_light_range = 5.0
 glow_threshold = 0.8
 glow_bloom = 0.06
-grade_shadows = Color(0.2, 0.14, 0.44, 1)
-grade_highlights = Color(1, 0.82, 0.9, 1)
-grade_strength = 0.5
+grade_shadows = Color(0.23, 0.14, 0.37, 1)
+grade_highlights = Color(1, 0.84, 0.76, 1)
+grade_strength = 0.34
 contrast = 1.12
 saturation = 1.08
 glow_spread = 0.8

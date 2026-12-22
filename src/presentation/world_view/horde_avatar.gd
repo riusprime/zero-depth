@@ -1,11 +1,11 @@
 # gdlint: disable=max-public-methods
 class_name HordeAvatar
 extends AvatarBase
+
 ## The six horde kinds, code-built low-poly in the enemy sheet's red and grey (no concept sheet yet; the
 ## agent's reading of the enemy style, ART_DIRECTION "Horde enemies"). One class builds each kind:
 ## - Swarmer: a tiny red beetle on six grey legs with bone mandibles that open through its windup.
-## - Splitter: two red half-bodies pressed together over a glowing seam that gapes as it winds up; grey claws.
-##   A Splitling is the same model at SPLITLING_SCALE.
+## - Splitter: a hooded rider and carrier with separate knives. A Splitling is one running imp.
 ## - Shield Bearer: a squat grey body under a red helm behind a tall grey tower shield (red trim) on its front; the
 ##   shield draws back through the windup and slams forward on the bash.
 ## - Mender: a floating red robe and grey hood holding up a pale-green heal crystal, a spinning green cross over it
@@ -24,12 +24,13 @@ extends AvatarBase
 ## The facing is the sim's, held through the windup.
 ## The melee kinds (STRIKE_KINDS)
 ## raise their strike pose by STRIKE_RAISE_BY of the windup's progress and hold it (AvatarBase.strike_raise): the
-## Swarmer's mandibles gape and its body rears, the Splitter's claws lift high and back, the Shield Bearer draws its
+## Swarmer's mandibles gape and its body rears, the Splitter's knives lift high and back, the Shield Bearer draws its
 ## shield back and leans in behind it. At the hit tick (the sim's ACTIVE) the strike snaps out (strike_swing): the
-## mandibles bite shut as the body lunges, the claws chop down through the front, the shield slams forward.
+## mandibles bite shut as the body lunges, the knives slash down through the front, the shield slams forward.
 
 ## Each kind's main plate (body), its second plate or trim (trim), its limbs and frame (grey) and its eye
 ## (eye) come from EnemyPalettes; the light grey, dark and bone parts stay neutral.
+const SplitterModel := preload("splitter_model.gd")
 const GREY_LIGHT := Color("#8A817C")
 const DARK := Color("#24272D")
 const BONE := Color("#D9CDB8")
@@ -38,7 +39,7 @@ const MEND := Color("#7CF29A")
 const SPLITLING_SCALE := 0.62
 const HEIGHTS := {
 	WorldReader.KIND_SWARMER: 0.36,
-	WorldReader.KIND_SPLITTER: 0.95,
+	WorldReader.KIND_SPLITTER: 1.32,
 	WorldReader.KIND_SHIELD_BEARER: 1.25,
 	WorldReader.KIND_MENDER: 1.75,
 	WorldReader.KIND_MINE_LAYER: 0.7,
@@ -75,10 +76,6 @@ const BOB_M := 0.015
 const SWARMER_LEG_RATE := 22.0
 const SWARMER_LEG_PHASE := 1.7
 const SWARMER_LEG_SWING := 0.25
-## The owner's models whose legs walk (the Mender floats).
-const MODEL_LEG_KINDS: Array[int] = [
-	WorldReader.KIND_SPLITTER, WorldReader.KIND_SPLITLING, WorldReader.KIND_SHIELD_BEARER
-]
 
 ## The code bodies' meshes, one per shape for every enemy (keyed by their vertices), and the boxes by size.
 static var _meshes := {}
@@ -225,6 +222,8 @@ func setup(p_kind: int) -> void:
 		_is_model = true
 		if kind == WorldReader.KIND_SWARMER:
 			SwarmerModel.rig_nodes(self)
+		elif SplitterModel.takes(kind):
+			SplitterModel.rig_nodes(self)
 		elif kind == WorldReader.KIND_MINE_LAYER:
 			MineLayerModel.rig_nodes(self)
 		elif CritterModel.takes(kind):
@@ -302,6 +301,8 @@ func advance(delta: float) -> void:
 		if kind == WorldReader.KIND_MINE_LAYER:  # Its stride's way and phase
 			var f := get_parent() as Node3D
 			MineLayerModel.step(self, at, f.rotation.y if f != null else 0.0, dt)
+		elif SplitterModel.takes(kind):
+			SplitterModel.step(self, speed, dt)
 		else:
 			_walk = move_toward(_walk, clampf(speed / WALK_FULL_MPS, 0.0, 1.0), dt * 4.0)
 			if kind == WorldReader.KIND_SWARMER:  # Its gait clock runs idle too
@@ -500,37 +501,47 @@ func _pose_parts(d: Vector4) -> void:
 	if kind == WorldReader.KIND_SWARMER:  # The owner's model (the code body never comes here)
 		SwarmerModel.pose_parts(self, d)
 		return
+	if SplitterModel.takes(kind):
+		SplitterModel.pose_parts(self, d)
+		return
 	if model != null:
 		for pname: String in parts:
 			var n := parts[pname] as Node3D
 			n.position = _rest[pname]
 			n.rotation = Vector3.ZERO
-		if MODEL_LEG_KINDS.has(kind):
-			(parts["leg_l"] as Node3D).rotation.z = d.w * WALK_SWING
-			(parts["leg_r"] as Node3D).rotation.z = -d.w * WALK_SWING
 	match kind:
 		WorldReader.KIND_SHIELD_BEARER:
-			# The shield lifts and draws back through the windup (held raised: O25), then bashes out at the hit.
+			# Clear the leading boot. The planted foot stays under the load.
+			var left := parts["leg_l"] as Node3D
+			var right := parts["leg_r"] as Node3D
+			left.rotation.z = d.w * WALK_SWING
+			right.rotation.z = -d.w * WALK_SWING
+			left.position.y += 0.079 * maxf(d.w, 0.0) ** 2
+			right.position.y += 0.079 * minf(d.w, 0.0) ** 2
+			# Catch on the rim, brace the shoulder behind it, then turn
+			# the whole plate square as the hips drive the bash forward.
+			var chest := parts["body"] as Node3D
+			chest.rotation.y = -0.21 * d.x + 0.14 * d.y
+			chest.rotation.z = 0.09 * d.x - 0.15 * d.y
+			chest.position += Vector3(0.026 * d.x + 0.105 * d.y, 0.0, -0.04 * d.x)
 			var shield := parts["shield"] as Node3D
-			shield.position += Vector3(-d.x * 0.12 + d.y * 0.3, d.x * 0.1, 0)
-			shield.rotation.z = d.x * 0.3 - d.y * 0.18
-		WorldReader.KIND_SPLITTER, WorldReader.KIND_SPLITLING:
-			# The seam gapes through the windup; the claws lift up and out (held), then chop forward and down.
-			var gap := 0.012 + d.x * 0.045 + d.z * 0.4
-			for side: Array in [["half_l", "arm_l", -1.0], ["half_r", "arm_r", 1.0]]:
-				var s: float = side[2]
-				var half := parts[side[0]] as Node3D
-				var arm := parts[side[1]] as Node3D
-				half.position.z += gap * s
-				half.rotation.x = -s * d.z * 0.6
-				arm.position.z += gap * s
-				arm.rotation.x = -s * (d.x * 0.55 - d.y * 0.2)
-				arm.rotation.z = d.x * 0.7 - d.y * 0.9
-				arm.rotation.y = s * d.y * 0.55
+			shield.position += Vector3(
+				-0.14 * d.x + 0.18 * d.y, 0.17 * d.x + 0.065 * d.y, -0.11 * d.x
+			)
+			shield.rotation = Vector3(0.18 * d.x, -0.36 * d.x + 0.08 * d.y, 0.27 * d.x - 0.16 * d.y)
 		WorldReader.KIND_MENDER:
-			# The cross over it turns; healing raises its crystals.
-			(parts["cross"] as Node3D).rotation.y = d.w
-			(parts["crystal"] as Node3D).position.y += d.x * 0.1
+			# The crystal cluster fans toward the beam. The circlet
+			# floats in counterphase with the trailing robe.
+			var cross := parts["cross"] as Node3D
+			var gems := parts["crystal"] as Node3D
+			var robe := parts["body"] as Node3D
+			var reach := 0.021 + 0.063 * d.x
+			cross.position += Vector3(cos(d.w), 0.68 * sin(2.0 * d.w), sin(d.w)) * reach
+			cross.position.y += 0.077 * d.x
+			cross.rotation = Vector3(0.17 * cos(d.w), d.w, 0.16 * sin(d.w))
+			gems.position += Vector3(0.073, 0.123, 0) * d.x
+			gems.rotation.y = -0.23 * d.x
+			robe.rotation = Vector3(-0.04 * sin(d.w), -0.11 * cos(d.w), -0.057 * d.x)
 		WorldReader.KIND_MINE_LAYER:
 			(parts["hopper"] as Node3D).position.y = 0.42 - d.x * 0.25
 			(parts["mine"] as Node3D).visible = d.y > 0.5
@@ -570,8 +581,18 @@ func _build_model(m: Dictionary) -> void:
 	model.scale = Vector3.ONE * _model_scale
 	body.add_child(model)
 	var parts_in: Dictionary = m["parts"]
-	for pname: StringName in parts_in:
-		var part: Dictionary = parts_in[pname]
+	for original: StringName in parts_in:
+		var pname := original
+		if kind == WorldReader.KIND_SPLITLING:
+			if original in [&"carrier", &"cloak", &"rider", &"high_blade"]:
+				continue
+			if original == &"solo":
+				pname = &"carrier"
+			elif original == &"mantle":
+				pname = &"cloak"
+		elif kind == WorldReader.KIND_SPLITTER and original in [&"solo", &"mantle"]:
+			continue
+		var part: Dictionary = parts_in[original]
 		var pivot := Node3D.new()
 		pivot.name = String(pname)
 		pivot.position = part["pivot"]
@@ -614,6 +635,9 @@ func _pose_model(energy: float, calm: bool, bp: Vector3, brz: float) -> void:
 	if kind == WorldReader.KIND_SWARMER:
 		SwarmerModel.place(self, energy)
 		return
+	if SplitterModel.takes(kind):
+		SplitterModel.place(self, energy)
+		return
 	if CritterModel.takes(kind):
 		CritterModel.place(self)
 		return
@@ -631,13 +655,11 @@ func _pose_model(energy: float, calm: bool, bp: Vector3, brz: float) -> void:
 		return
 	var mrx := 0.0
 	var drives := Vector4(_wind, _strike, 0.0, sin(_walk_t) * _walk)
-	if MODEL_LEG_KINDS.has(kind):
+	if kind == WorldReader.KIND_SHIELD_BEARER:
 		bp.y += absf(sin(_walk_t)) * 0.025 * _walk
 	match kind:
 		WorldReader.KIND_SHIELD_BEARER:
 			brz += -_strike * 0.05
-		WorldReader.KIND_SPLITTER, WorldReader.KIND_SPLITLING:
-			drives.z = d  # the halves fly apart as it dies
 		WorldReader.KIND_MENDER:
 			# It floats and sways; the cross over it turns; healing raises its crystals and lights them.
 			bp.y += 0.22 + (0.0 if calm else sin(_t * 2.2) * 0.06)

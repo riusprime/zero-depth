@@ -9,7 +9,7 @@ extends RefCounted
 ##   player forward (step_m: Lunge Step) swings as a copy of its SwingStep with those changes; PlayerKit and the views
 ##   read that copy, so what you see is what hits.
 ## - Hits: a landed arc hit with knockback_m pushes the enemy away over the table's knock_ticks (Heavy; not a boss).
-## - Parry Edge (parry): the arc cuts every enemy shot it touches when it hits, and through the rest of the swing.
+## - Parry Edge cuts at the actual blade impact. Copies and recovery frames cannot parry.
 ## - Fissure (line_m): a burst with a length is a line from where it fires along its angle, hitting every enemy within
 ##   its radius of the line (its crack waits in the launch queue first: the hook's delay).
 ## - Orbit Blades (an ORBITER with orbit_ticks): the blade circles the player for orbit_ticks, hitting what it touches,
@@ -94,7 +94,10 @@ static func step_of(w: World, k: int, s: AttackSpec) -> SwingStep:
 	out.damage = base.damage
 	out.hitstop_ticks = base.hitstop_ticks
 	var step_m := s.step_m if s != null else 0.0
-	out.lunge_m = base.lunge_m + step_m
+	# At high attack speed shorten the *added* stride with the swing.
+	# Keep the kit's own footwork and the full damage reward.
+	var stride := minf(step_m, step_m * float(out.ticks) / maxi(1, base.ticks))
+	out.lunge_m = base.lunge_m + stride
 	if step_m > 0.0:
 		out.lunge_over = maxi(out.active_tick - 1, t.lunge_ticks)
 	return out
@@ -177,12 +180,12 @@ static func hit_push(w: World, i: int, from: Vector2, metres: float) -> void:
 
 ## Arc `spec` resolved (Attacks._arc, after its hits): Parry Edge cuts, and a slash no blade draws leaves its mark.
 static func on_arc(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
-	if spec.parry > 0:
-		parry(w, spec, ctx.origin, ctx.angle)
 	if spec.has_tag(&"skill"):
 		return
 	var echo := ctx.effect_id == ItemEffects.EFFECT_TWIN_ARC
 	var own := ctx.depth == 0 and ctx.step >= 0 and ctx.effect_id == &"" and not ctx.back
+	if own and not ctx.repeat and not ctx.secondary and spec.parry > 0:
+		parry(w, spec, ctx.origin, ctx.angle)
 	if own and not ctx.repeat:
 		return  # the swing itself: KitView's blade draws it
 	if echo and spec.echo_mirror <= 0:
@@ -280,7 +283,6 @@ static func blade_pos(w: World, j: int) -> Vector2:
 
 # --- Each tick (ModifierRuntime.advance, phase 6) ---------------------------------------------------------------
 static func advance(w: World) -> void:
-	_parry_swing(w)
 	var b := w.blade
 	if b.k_ids.is_empty() and b.o_key.is_empty() and b.fx_kind.is_empty():
 		return
@@ -288,15 +290,6 @@ static func advance(w: World) -> void:
 	_advance_orbit(w)
 	while not b.fx_tick.is_empty() and w.tick - b.fx_tick[0] > FX_TICKS:
 		b.remove_fx(0)
-
-
-## Parry Edge keeps cutting through the rest of the swing (from its hit tick on).
-static func _parry_swing(w: World) -> void:
-	if w.swing_t <= 0 or w.player.combo.is_empty() or not PlayerBuild.has_blade(w):
-		return
-	var spec := Modifiers.step(w, w.combo_step)
-	if spec.parry > 0 and w.swing_t >= PlayerKit.current_step(w).active_tick:
-		parry(w, spec, w.player_pos(), w.swing_angle)
 
 
 static func _advance_knock(w: World) -> void:

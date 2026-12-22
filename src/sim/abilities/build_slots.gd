@@ -31,7 +31,12 @@ const SLOTS := 6
 ## An item that takes a modifier slot: it changes attacks (it names modifiers) or it is an ability's mod.
 ## or a deleted card's stub (every one was a modifier card), so item indices keep their meaning.
 static func is_slot_item(t: ItemTable) -> bool:
-	return not t.modifiers.is_empty() or t.requires_ability >= 0 or t.retired
+	return (
+		not t.modifiers.is_empty()
+		or t.requires_ability >= 0
+		or t.retired
+		or t.tags.has("character")
+	)
 
 
 ## Card `code` (Offers code) is a modifier card.
