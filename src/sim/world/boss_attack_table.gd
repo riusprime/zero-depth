@@ -44,6 +44,8 @@ enum Move {
 	SWORD_COMBO,  # The amber Warden's sword hits, a step toward the hero before each (BossWardenAmber)
 	MIRROR_WARD,  # The violet Warden's cast: a ward that sends the hero's shots back (BossWard)
 	SHADOW_SWORDS,  # Blades round the hero that cut their lanes one after another (BossShadowSwords)
+	SHADOW_CROSS,
+	SHADOW_RETURN,
 }
 
 ## The runs a Nemesis attack answers to (`weapon` below).

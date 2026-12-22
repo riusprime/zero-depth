@@ -155,13 +155,13 @@ func open(
 	if not picking and not spirit:
 		_text(_sheet, "PRESETS", Rect2(44, 318, 135, 34), 17, GOLD)
 		for i in Parts.PRESETS.size():
-			_button(Parts.PRESET_NAMES[i], Rect2(180 + 291 * i, 309, 278, 47), _preset.bind(i))
+			_button(Parts.PRESET_NAMES[i], Rect2(180 + 232 * i, 309, 219, 47), _preset.bind(i))
 	var top := 268 if picking else (316 if spirit else 372)
 	for i in _options.size():
 		var id := _options[i]
 		var col := Color(_data.COLORS[id])
-		var columns := 3 if picking else 4
-		var stride := 434 if picking else 326
+		var columns := 3 if picking else (4 if spirit else 5)
+		var stride := 434 if picking else (326 if spirit else 261)
 		var rect := Rect2(44 + stride * (i % columns), top + 153 * (i / columns), stride - 14, 142)
 		var button := _button("", rect, _toggle.bind(id), col)
 		_catalog.append(button)
@@ -176,8 +176,21 @@ func open(
 		art.size = Vector2(54, 54)
 		button.add_child(art)
 		_text(button, "%02d    %s" % [i + 1, _data.LABELS[id]], Rect2(20, 10, 310, 23), 15, col)
-		_text(button, _data.NAMES[id], Rect2(19, 31, rect.size.x - 83, 35), 23, WHITE)
-		_text(button, _data.INFO[id], Rect2(19, 64, rect.size.x - 34, 73), 16, MUTED, true)
+		_text(
+			button,
+			_data.NAMES[id],
+			Rect2(19, 31, rect.size.x - 83, 35),
+			20 if columns == 5 else 23,
+			WHITE
+		)
+		_text(
+			button,
+			_data.INFO[id],
+			Rect2(19, 64, rect.size.x - 34, 73),
+			14 if columns == 5 else 16,
+			MUTED,
+			true
+		)
 	_note = _text(
 		_sheet,
 		"",
@@ -186,7 +199,7 @@ func open(
 		accent
 	)
 	if not picking:
-		var tip := "Q    Raise shield, then ram enemies into traps.     /     E    Take or install a blue cell."
+		var tip := "Q   Shield / ram    •    E   Roll / blast    •    Mint cells add lightning to machines."
 		if spirit:
 			tip = "Q    Place a decoy to lure enemies. Press Q again within 3.5 s to swap places with it."
 			_text(
@@ -277,7 +290,7 @@ func _summary() -> String:
 
 func _machine_summary() -> String:
 	if form == Parts.Form.SAW and Parts.Part.JUNCTION in row and Parts.Part.SPLITTER in row:
-		return "Aim down the other track. The small saw goes straight. Press E away from cells to reverse."
+		return "Aim down the other path. The smaller orb goes straight. Ram an orb with the shield to reverse it."
 	if Parts.Part.ECHO in row:
 		var earlier := PackedStringArray()
 		for id in row:
@@ -299,13 +312,18 @@ func _machine_summary() -> String:
 		return "Aftershock repeats the attack and " + " + ".join(earlier) + "."
 	if Parts.Part.COOLANT in row and Parts.Part.SHATTER in row:
 		return (
-			"Coolant primes Shatter on this strike. Reverse them to save frost for the next hit."
+			"Frost Rune primes Shatter on this strike. Reverse them to save frost for the next hit."
 			if row.find(Parts.Part.COOLANT) < row.find(Parts.Part.SHATTER)
-			else "Shatter uses frost from a previous strike. Coolant then primes the next one."
+			else "Shatter uses frost from a previous strike. Frost Rune then primes the next one."
 		)
 	if Parts.Part.RELAY in row:
 		return "Place machines within 8 m of each other and power one to electrify the link."
-	return "Each shard pickup cuts 1 s from Q recovery. Up to 3 s can be saved while Q is ready."
+	var tip := "Dash near a machine to repair a plate. Install a mint cell to restore every plate."
+	if Parts.Part.MEDIC in row:
+		tip = "Dash within 5 m of a foe for repairs. Your mender needs 6 s to recharge."
+	elif Parts.Part.GUN_DRONE in row or Parts.Part.BOMBER in row:
+		tip = "Flying glyphs follow you. Hold attack to focus fire on enemies closest to your aim."
+	return tip
 
 
 func _toggle(id: int) -> void:

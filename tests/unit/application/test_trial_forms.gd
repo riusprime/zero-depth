@@ -277,16 +277,19 @@ func test_prism_magnet_pulls_to_ray_and_aftershock_stays_on_original_ray() -> vo
 	var m := w.machine
 	m.configure([P.MAGNET, P.HYDRAULICS, P.ECHO], Parts.Form.PRISM)
 	_tick(w, ATTACK, Vector2.RIGHT)
-	w.add_dummy(origin + Vector2(4, 1.1), 0.34, 900)
+	w.add_dummy(origin + Vector2(4, 0.85), 0.34, 900)
 	_tick(w, ATTACK, Vector2.RIGHT * 6, ATTACK)
 	for i in 11:
 		_tick(w, 0, Vector2.RIGHT * 6, ATTACK)
-	assert_lt(absf(w.actors.pos(1).y - origin.y), 0.4)
-	assert_eq(m.upgrades.triggers[P.HYDRAULICS], 1)
+	var first := w.actors.pos(1).y - origin.y
+	assert_between(first, 0.70, 0.85)
+	assert_eq(m.upgrades.triggers[P.HYDRAULICS], 0)
 	for i in 17:
 		_tick(w, 0, Vector2.UP * 5, ATTACK)
+	assert_lt(absf(w.actors.pos(1).y - origin.y), 0.4)
+	assert_almost_eq(w.actors.pos(1).x, origin.x + 4, 0.001)
 	assert_eq(m.upgrades.triggers[P.ECHO], 1)
-	assert_eq(m.upgrades.triggers[P.HYDRAULICS], 2)
+	assert_eq(m.upgrades.triggers[P.HYDRAULICS], 1)
 
 
 func test_every_form_can_recall_empty_and_summon_a_guardian_with_hits() -> void:
@@ -312,52 +315,76 @@ func test_every_form_can_recall_empty_and_summon_a_guardian_with_hits() -> void:
 		assert_eq(w.hunt.bank(), 0)
 
 
-func test_remote_orders_and_ram_power_the_workshop() -> void:
+func test_bomb_leaves_machines_in_place_and_ram_still_powers_them() -> void:
 	var w := _make(Trial.Kit.WORKSHOP)
 	var m := w.machine
-	var origin := w.player_pos()
 	m.configure([P.RELAY], Parts.Form.PRESS)
 	_tick(w, ATTACK, Vector2.RIGHT * 3)
-	assert_eq(m.devices.size(), 1)
 	var unit := m.devices[0]
-	m.cells.clear()
+	var origin := unit.pos
 	_tick(w, USE, Vector2.RIGHT * 5)
-	assert_gt(m.order_cd, 0)
-	assert_gt(unit.pos.x, origin.x + 4.0)
-	assert_gt(unit.surge_until, w.tick)
+	assert_eq(m.tool_cd, 840)
+	assert_eq(unit.pos, origin)
+	assert_lt(unit.surge_until, w.tick)
 	_tick(w, POWER)
 	_tick(w, POWER)
 	_wait(w, 27)
 	assert_gt(unit.charged_until, w.tick)
 	assert_eq(unit.ram_id, w.skill.until)
+	assert_eq(unit.pos, origin)
 	assert_false(unit.powered)
 
 
-func test_holding_primary_commands_without_replacing_the_machine() -> void:
+func test_holding_primary_preserves_form_controls_without_overdrive() -> void:
 	for kind in Parts.BASE + 1:
 		var w := _make(Trial.Kit.WORKSHOP)
 		var m := w.machine
 		m.configure([], kind)
-		_tick(w, ATTACK, Vector2.RIGHT * 2)
-		for i in 16:
+		_tick(
+			w,
+			ATTACK,
+			Vector2.RIGHT * 2,
+			ATTACK if kind in [Parts.Form.PRISM, Parts.Form.ROVER] else 0
+		)
+		for i in 60:
 			_tick(w, 0, Vector2.RIGHT * 4, ATTACK)
 		assert_eq(m.devices.size(), 1, "one unit %d" % kind)
-		assert_gt(m.order_cd, 0, "command %d" % kind)
-		assert_gt(m.devices[0].surge_until, w.tick)
+		assert_eq(m.tool_cd, 0)
+		assert_eq(m.charges, 1)
+		assert_eq(m.devices[0].surge_until, 0)
+		if kind in [Parts.Form.PRISM, Parts.Form.ROVER]:
+			assert_true(m.focus)
 
 
-func test_local_command_can_interrupt_a_fast_automatic_cycle() -> void:
+func test_nearby_saw_does_not_consume_or_repeat_the_special() -> void:
 	var w := _make(Trial.Kit.WORKSHOP)
 	var m := w.machine
 	m.configure([], Parts.Form.SAW)
-	m.cells.clear()
 	_tick(w, ATTACK, Vector2.RIGHT * 1.35)
 	var unit := m.devices[0]
-	assert_eq(unit.fired, w.tick - 1)
-	var command_tick := w.tick
+	var next := unit.next
 	_tick(w, USE, Vector2.RIGHT * 4)
-	assert_eq(unit.driven, command_tick)
-	assert_eq(m.order_cd, 0)
-	var driven := unit.driven
+	assert_eq(m.tool.kind, &"bomb")
 	_tick(w, USE, Vector2.RIGHT * 4)
-	assert_eq(unit.driven, driven)
+	assert_true(m.tool.is_empty())
+	assert_lt(unit.driven, 0)
+	assert_eq(unit.next, next)
+	assert_eq(m.tool_cd, 839)
+
+
+func test_summoner_heat_uses_attack_time_with_one_or_many_targets() -> void:
+	var totals: Array[int] = []
+	var contacts: Array[int] = []
+	for n in [1, 6]:
+		var w := _make(Trial.Kit.CRESCENT)
+		Heat.enable(w, ContentCompiler.compile_heat(_repo.get_def(&"heat", &"overclock")))
+		w.hunt.configure(Hunt.Form.STAMPEDE, [], w.player_pos())
+		for j in n:
+			w.add_dummy(w.player_pos() + Vector2.RIGHT * (2.0 + j), 0.3, 900)
+		for j in 55:
+			_tick(w, ATTACK if j == 0 else 0, Vector2(8, 0), ATTACK)
+		totals.append(w.heat.milli)
+		contacts.append(w.hits)
+		assert_eq(w.heat.milli, 55 * w.heat.table.max_milli() / w.heat.table.gun_fill_ticks)
+	assert_gt(contacts[1], contacts[0])
+	assert_eq(totals[1], totals[0])

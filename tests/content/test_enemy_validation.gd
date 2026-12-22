@@ -14,15 +14,8 @@ func test_the_shipped_enemies_are_valid_and_compile() -> void:
 	var repo := ContentRepository.load_all()
 	assert_eq(
 		repo.count(&"enemies"),
-		34,
-		(
-			"charger, warden, needle, the hatchling (v0.3.0 C), the Arc Caster and the Bomb Drone (v0.3.5),"
-			+ " six horde kinds and the Splitling (v0.4.0 EN), the Lens Drone (v0.4.0 BO),"
-			+ " the five horde critters (v0.11.0 O9)"
-			+ " and the five biome variants (v0.11.0 O13a), the Ruins and Night Rocks signatures (O13b)"
-			+ ", the Red Canyon's and the Frozen Shore's signature enemies (v0.11.0 O13c)"
-			+ " and the two Starfall signatures (v0.11.0 O13d)"
-		)
+		46,
+		"14 shared kinds plus a surge critter, a variant and two signatures for each of 8 biomes"
 	)
 	for def: EnemyDefinition in repo.all_of(&"enemies"):
 		assert_eq(def.validate(), [], String(def.id))
@@ -219,7 +212,7 @@ func test_the_fireball_enemies_name_slow_patterns_in_their_own_looks() -> void:
 		assert_true(t.patterns.is_empty(), "%s keeps its own attack" % id)
 
 
-## v0.11.0 O9 (PLAN H1; owner Q14): the five critters, one per biome, share one rule set: no attack, a touch, 8 HP;
+## v0.11.0 O9 (PLAN H1; owner Q14): the critters, one per biome, share one rule set: no attack, a touch, 8 HP;
 ## only the Cave Bat flies. A non-bool `flies` and a biome naming no critter are refused.
 func test_the_horde_critters_compile_to_one_rule_set() -> void:
 	var repo := ContentRepository.load_all()
@@ -234,6 +227,9 @@ func test_the_horde_critters_compile_to_one_rule_set() -> void:
 			&"red_canyon": &"ember_flea",
 			&"frozen_shore": &"ice_crab",
 			&"starfall": &"star_mote",
+			&"wispwood": &"acorn_beetle",
+			&"belfry": &"brass_tick",
+			&"hanging_market": &"clay_scarab",
 		}
 	)
 	for id: StringName in by_biome.values():
@@ -271,6 +267,9 @@ func test_each_biome_has_its_roster_and_variant() -> void:
 		&"red_canyon": [&"ember_charger", [&"kiln_beetle", &"cinder_priest"]],
 		&"frozen_shore": [&"frost_charger", [&"frost_spitter", &"glacier_turtle"]],
 		&"starfall": [&"split_sniper", [&"star_warper", &"gravity_node"]],
+		&"wispwood": [&"briar_charger", [&"rootbinder", &"thornback"]],
+		&"belfry": [&"echo_warden", [&"bell_keeper", &"chain_wraith"]],
+		&"hanging_market": [&"sling_needle", [&"carpet_rider", &"glassblower"]],
 	}
 	for id: StringName in want:
 		var b: BiomeDefinition = repo.get_def(&"biomes", id)
@@ -295,6 +294,7 @@ func test_each_biome_has_its_roster_and_variant() -> void:
 	var defs: Array[ContentDef] = []
 	defs.append_array(repo.all_of(&"enemies"))
 	defs.append_array(repo.all_of(&"biomes"))
+	defs.append_array(repo.all_of(&"bosses"))
 	assert_eq(BiomeDefinition.cross_check(defs), [], "the shipped rosters cross-check")
 	var bases := {
 		&"rubble_warden": ActorStore.Kind.WARDEN,
@@ -302,6 +302,9 @@ func test_each_biome_has_its_roster_and_variant() -> void:
 		&"ember_charger": ActorStore.Kind.CHARGER,
 		&"frost_charger": ActorStore.Kind.CHARGER,
 		&"split_sniper": ActorStore.Kind.SNIPER,
+		&"briar_charger": ActorStore.Kind.CHARGER,
+		&"echo_warden": ActorStore.Kind.WARDEN,
+		&"sling_needle": ActorStore.Kind.NEEDLE,
 	}
 	for id: StringName in bases:
 		var t := ContentCompiler.compile_enemy(repo.get_def(&"enemies", id))

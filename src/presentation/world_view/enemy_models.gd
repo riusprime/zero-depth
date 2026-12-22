@@ -14,9 +14,19 @@ const DIR := "res://assets/models/enemies/"
 ## Per kind: the model file's id and the height (m) the avatar scales it to (the code bodies' heights, HordeAvatar
 ## HEIGHTS; the Mender's without its float, the Lens Drone's pod).
 const SPECS := {
+	# Three biome families, cut by scripts/assets/biome_enemy_prep.py.
+	&"rootbinder": {"height": 1.43},
+	&"thornback": {"height": 0.88},
+	&"acorn_beetle": {"height": 0.34},
+	&"bell_keeper": {"height": 1.59},
+	&"chain_wraith": {"height": 1.52},
+	&"brass_tick": {"height": 0.38},
+	&"carpet_rider": {"height": 1.2},
+	&"glassblower": {"height": 1.21},
+	&"clay_scarab": {"height": 0.29},
 	&"mender": {"height": 1.45},
 	&"shield_bearer": {"height": 1.25},
-	&"splitter": {"height": 0.95},
+	&"splitter": {"height": 1.32},  # The Stowaways, prepared by stowaways_prep.py
 	&"lens_drone": {"height": 0.5},
 	# The owner's elites (prepared by scripts/assets/mi2_prep.py: parts, `base` and `glow`), at the art
 	# list's heights (EliteAvatar poses them).
@@ -88,6 +98,8 @@ const SURFACES: Array[StringName] = [&"base", &"role", &"glow"]
 ## Where models are looked up (tests point it elsewhere to see the fallback).
 static var dir := DIR
 static var _cache := {}
+## Immutable geometry shared by all district tints of the same imported piece.
+static var _surfaces := {}
 
 
 ## {"parts": {name: {"pivot": Vector3 (metres, model frame), "mesh": ArrayMesh, "surfaces": [&"base" | &"role" |
@@ -110,7 +122,19 @@ static func has_model(id: StringName) -> bool:
 
 static func clear_cache() -> void:
 	_cache.clear()
+	_surfaces.clear()
 	CritterModel.clear_cache()
+
+
+## Only the meshes registered by _read survive between floors. Runtime
+## geometry and wardrobe edits still read their own current arrays.
+static func surface_arrays(mesh: Mesh, index: int) -> Array:
+	if not _surfaces.has(mesh):
+		return mesh.surface_get_arrays(index)
+	var captured: Dictionary = _surfaces[mesh]
+	if not captured.has(index):
+		captured[index] = mesh.surface_get_arrays(index)
+	return captured[index]
 
 
 static func _read(scene: PackedScene, height: float) -> Dictionary:
@@ -130,6 +154,7 @@ static func _read(scene: PackedScene, height: float) -> Dictionary:
 				tex = m.albedo_texture
 		var box := mi.mesh.get_aabb()
 		top = maxf(top, mi.position.y + box.end.y)
+		_surfaces.get_or_add(mi.mesh, {})
 		parts[StringName(mi.name)] = {"pivot": mi.position, "mesh": mi.mesh, "surfaces": surfaces}
 	root.free()
 	if parts.is_empty():

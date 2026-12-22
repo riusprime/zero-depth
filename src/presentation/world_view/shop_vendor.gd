@@ -27,7 +27,8 @@ const SALE_GLOW := Color("#FFD27A")
 const DENY_GLOW := Color("#FF4A3D")
 ## Per biome: the art list's height (m) and how high its neck pivot sits.
 const HEIGHTS := {
-	&"ruins": 1.6, &"night_rocks": 1.7, &"red_canyon": 1.7, &"frozen_shore": 1.7, &"starfall": 1.8
+	&"ruins": 1.6, &"night_rocks": 1.7, &"red_canyon": 1.7, &"frozen_shore": 1.7, &"starfall": 1.8,
+	&"wispwood": 1.7, &"belfry": 1.6, &"hanging_market": 1.7
 }
 
 var biome := &"ruins"
@@ -72,13 +73,15 @@ func setup(p_biome: StringName) -> void:
 		mi.mesh = model["mesh"]
 		if model["material"] != null:
 			mi.material_override = model["material"]
+			if biome in InteractionLooks.REGIONS:
+				mi.material_override = InteractionLooks.tinted(model["material"], biome)
 		_body.add_child(mi)
 		_eye_color = SALE_GLOW
 	else:
 		match biome:
-			&"night_rocks":
+			&"night_rocks", &"wispwood":
 				_build_hermit()
-			&"red_canyon":
+			&"red_canyon", &"hanging_market":
 				_build_trader()
 			&"frozen_shore":
 				_build_fisher()
@@ -218,11 +221,11 @@ func step(delta: float) -> void:
 ## Ruins: a hunched scavenger, hooded patched coat, amber goggles, a big backpack of junk and wires.
 func _build_scavenger() -> void:
 	_eye_color = Color("#FFB347")
-	var coat := _mat(Color("#8A7458"))
+	var coat := _mat(Color("#423541" if biome == &"belfry" else "#8A7458"))
 	var patch_a := _mat(Color("#8A7A5A"))
 	var patch_b := _mat(Color("#4E5B4A"))
 	var dark := _mat(Color("#2A2420"))
-	var metal := _mat(Color("#5D646C"), 0.5)
+	var metal := _mat(Color("#A36A42" if biome == &"belfry" else "#5D646C"), 0.5)
 	var rust := _mat(Color("#8C5A3A"))
 	_part(RewardViews.prism(7, 0.36, 0.3, 0.75, 0.0, 0.2, 31), coat)  # coat skirt
 	var torso := _part(RewardViews.prism(6, 0.3, 0.22, 0.5, 0.7, 0.3, 37), coat)
@@ -268,10 +271,10 @@ func _build_scavenger() -> void:
 ## Night Rocks: a lantern-carrying hermit, moss-grey cloak, a staff hung with charms.
 func _build_hermit() -> void:
 	_eye_color = Color("#FFD27A")
-	var cloak := _mat(Color("#5E6B5C"))
+	var cloak := _mat(Color("#6E8238" if biome == &"wispwood" else "#5E6B5C"))
 	var inner := _mat(Color("#3E463D"))
 	var wood := _mat(Color("#5A4632"))
-	var charm := _mat(Color("#C9B98A"), 0.3)
+	var charm := _mat(Color("#EAB75F" if biome == &"wispwood" else "#C9B98A"), 0.3)
 	var dark := _mat(Color("#221F1C"))
 	_part(RewardViews.prism(8, 0.42, 0.22, 1.3, 0.0, 0.25, 47), cloak)  # the cloak, a long cone
 	_part(RewardViews.prism(6, 0.24, 0.2, 0.25, 1.15, 0.1, 53), inner)  # shoulders
@@ -298,8 +301,8 @@ func _build_hermit() -> void:
 ## Red Canyon: a desert trader in wrapped scarves, a wide-brimmed hat, a bandolier of pouches.
 func _build_trader() -> void:
 	_eye_color = Color("#FFC27A")
-	var robe := _mat(Color("#C9A26B"))
-	var scarf_a := _mat(Color("#B5522E"))
+	var robe := _mat(Color("#C1663D" if biome == &"hanging_market" else "#C9A26B"))
+	var scarf_a := _mat(Color("#227876" if biome == &"hanging_market" else "#B5522E"))
 	var scarf_b := _mat(Color("#D9A35B"))
 	var hat := _mat(Color("#8A5A34"))
 	var leather := _mat(Color("#4E3424"))

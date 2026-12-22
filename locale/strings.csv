@@ -127,6 +127,15 @@ BIOME_NIGHT_ROCKS,Night Rocks,Rocas Nocturnas
 BIOME_RED_CANYON,Red Canyon,Cañón Rojo
 BIOME_FROZEN_SHORE,Frozen Shore,Costa Helada
 BIOME_STARFALL,Starfall,Caída Estelar
+BIOME_WISPWOOD,The Wispwood,El Bosque de Ánimas
+BIOME_BELFRY,The Silent Belfry,El Campanario Silente
+BIOME_HANGING_MARKET,The Hanging Market,El Mercado Colgante
+BIOME_WISPWOOD_DESC,The old road still runs beneath the roots. Follow the lights.,El viejo camino sigue bajo las raíces. Sigue las luces.
+BIOME_BELFRY_DESC,The last bell cracked before it could sound the warning.,La última campana se quebró antes de dar la alarma.
+BIOME_HANGING_MARKET_DESC,The merchants fled. Their awnings still catch the wind.,Los mercaderes huyeron. El viento aún agita sus toldos.
+DEVICE_ROOTS,Wake the roots,Despierta las raíces
+DEVICE_BELL,Ring the bell,Toca la campana
+DEVICE_CARGO,Release the cargo,Suelta la carga
 HUD_FLOOR,Floor %d · %s,Piso %d · %s
 HUD_FLOOR_CARD,Floor %d,Piso %d
 HUD_BOSS_AHEAD,Boss ahead.,Jefe adelante.
@@ -146,7 +155,7 @@ UI_CHOOSE_CHARACTER,CHOOSE YOUR CHARACTER,ELIGE TU PERSONAJE
 ROSTER_BLADE,His blade cuts twice. His shadow takes the second swing.,Su espada corta dos veces. El segundo golpe lo da su sombra.
 ROSTER_GUN,The last star went out. He kept its spark.,Se apagó la última estrella. Él guardó su chispa.
 ROSTER_SUMMONER,"When he calls, a thousand eyes open in the dark.","Cuando llama, mil ojos se abren en la oscuridad."
-ROSTER_ENGINEER,Give her a handful of scrap and she’ll lay siege to a kingdom.,Dale un puñado de chatarra y asediará un reino.
+ROSTER_ENGINEER,"The Glyph Mason carves her mark into stone and calls the stars to her side.","La maestra de glifos talla su marca en la piedra e invoca a las estrellas."
 ROSTER_SLASH,Chain slashes into a sweeping finisher.,Encadena cortes y remata con un barrido.
 ROSTER_LUNGE,Lunge through the front line.,Atraviesa la primera línea.
 ROSTER_BLAST,Blast nearby enemies back.,Repele a los enemigos cercanos.
@@ -156,12 +165,12 @@ HERO_SUMMONER_BASE_DESC,Hold to steer your spirits.,Mantén para guiar a tus esp
 ROSTER_DECOY,Decoy,Señuelo
 ROSTER_DECOY_DESC,Lure foes. Tap again to swap places.,Atrae enemigos. Repite para cambiar de lugar.
 ROSTER_RECALL_DESC,Call them home. Six charges summon a guardian.,Llámales. Seis cargas invocan a un guardián.
-HERO_ENGINEER_BASE,Sentry,Centinela
-HERO_ENGINEER_BASE_DESC,Tap to build. Hold to direct fire.,Pulsa para construir. Mantén para apuntar.
+HERO_ENGINEER_BASE,"Glyph Sentry","Centinela rúnico"
+HERO_ENGINEER_BASE_DESC,"Two builds, 7s each. Dash near machines to repair. Mint cells add lightning.","Dos cargas, 7 s cada una. Esquiva cerca para reparar. Las celdas verdes añaden rayos."
 ROSTER_BARRIER,Barrier,Barrera
 ROSTER_BARRIER_DESC,Block shots. Tap again to ram and power machines.,Bloquea disparos. Repite para embestir y cargar máquinas.
-ROSTER_CELL,Overdrive,Sobrecarga
-ROSTER_CELL_DESC,Command all machines or carry a cell to power one.,Activa todas o lleva una celda para potenciar una.
+ROSTER_CELL,"Rune Bomb","Bomba rúnica"
+ROSTER_CELL_DESC,"Roll through machines. Tap again to blast foes and clear shots.","Cruza máquinas. Pulsa de nuevo para explotar y borrar disparos."
 ROSTER_ENTER,Enter portal,Entrar al portal
 BUILD_SUMMONER,SUMMONER,INVOCADOR
 BUILD_SUMMONER_DESC,Guide two spirits. Cast a decoy and trade places.,Guía a dos espíritus. Cambia de lugar con tu señuelo.
@@ -170,7 +179,7 @@ BUILD_ENGINEER,ENGINEER,INGENIERA
 BUILD_ENGINEER_DESC,Build machines. Ram foes into traps with your shield.,Construye máquinas. Empuja enemigos con el escudo.
 BUILD_ENGINEER_LOCKED,Clear floor 2 to unlock,Supera el piso 2 para desbloquear
 HERO_SUMMONER_HELP,"Recall charged spirits   •   Decoy, then swap",Recupera espíritus cargados   •   Señuelo e intercambio
-HERO_ENGINEER_HELP,"Take or install cells   •   Shield, then ram",Recoge o instala celdas   •   Escudo y embestida
+HERO_ENGINEER_HELP,"Combat wears machines down. Dash near them to repair.","El combate desgasta las máquinas. Esquiva cerca para repararlas."
 HERO_RECALL,Recall,Retorno
 HERO_DECOY,Decoy,Señuelo
 HERO_SWAP,Swap,Intercambio
@@ -195,7 +204,7 @@ HERO_SUMMONER_12_DESC,"Bind a spider. Its two young copy your formation and cut 
 HERO_SUMMONER_13,"Blood Scent","Rastro de sangre"
 HERO_SUMMONER_13_DESC,"Bind a hound. Mark separate prey for your pack. Marks jump on a kill.","Invoca un sabueso. Marca distintas presas para tu manada. Las marcas saltan al morir."
 HERO_ENGINEER_15,"Junction","Desvío"
-HERO_ENGINEER_15_DESC,"Steer saws at rail crossings. Route attacks through machines and shields.","Guía sierras por los cruces. Desvía ataques con máquinas y escudos."
+HERO_ENGINEER_15_DESC,"Steer orbs at crossings. Route attacks through machines and shields.","Guía los orbes en los cruces. Desvía ataques con máquinas y escudos."
 HERO_ENGINEER_16,"Splitter","Bifurcador"
 HERO_ENGINEER_16_DESC,"Leave a copy on the original path when turning. Other impacts fork.","Deja una copia al girar. Los demás impactos se bifurcan."
 HERO_SUMMONER_06_L2,"Thread bends through nearby prey.","El hilo se curva hacia una presa cercana."
@@ -214,12 +223,12 @@ HERO_SUMMONER_12_L2,"Spiderlings live longer.","Las crías viven más tiempo."
 HERO_SUMMONER_12_L3,"A kill extends their hunt.","Una baja prolonga su caza."
 HERO_SUMMONER_13_L2,"Marks last longer.","Las marcas duran más."
 HERO_SUMMONER_13_L3,"Marks jump to one more prey.","Las marcas saltan a otra presa."
-HERO_ENGINEER_06_L2,"Magnet reaches farther.","El imán alcanza más lejos."
+HERO_ENGINEER_06_L2,"The well pulls from farther away.","El pozo atrae desde más lejos."
 HERO_ENGINEER_06_L3,"Pull a second time after impact.","Atrae de nuevo tras el impacto."
 HERO_ENGINEER_07_L2,"Wider crushing centre.","Centro de impacto más ancho."
 HERO_ENGINEER_07_L3,"Centred hits shorten the cycle.","Los golpes centrados aceleran el ciclo."
 HERO_ENGINEER_08_L2,"Wider second impact.","Segundo impacto más amplio."
-HERO_ENGINEER_08_L3,"Command to trigger the echo early.","Da la orden para adelantar el eco."
+HERO_ENGINEER_08_L3,"Ram a machine to trigger its echo early.","Embiste la máquina para adelantar el eco."
 HERO_ENGINEER_09_L2,"Chill lasts longer.","El frío dura más."
 HERO_ENGINEER_09_L3,"Leave a short-lived cold patch.","Crea una breve zona helada."
 HERO_ENGINEER_10_L2,"Larger shatter burst.","Estallido más amplio."
@@ -235,7 +244,19 @@ HERO_ENGINEER_14_L3,"Blast along the old link.","La explosión recorre el enlace
 HERO_ENGINEER_15_L2,"Turn more easily at crossings.","Gira más fácilmente en los cruces."
 HERO_ENGINEER_15_L3,"Route through a second junction.","Pasa por un segundo cruce."
 HERO_ENGINEER_16_L2,"Fork over a wider area.","Bifurcación más amplia."
-HERO_ENGINEER_16_L3,"Reversing refreshes the split blade.","Invertir renueva la hoja dividida."
+HERO_ENGINEER_16_L3,"Reversing refreshes the split orb.","Invertir el rumbo renueva el orbe dividido."
+HERO_ENGINEER_17,"Bolt Glyph","Glifo de rayos"
+HERO_ENGINEER_17_DESC,"A flying glyph fires bursts. Hold attack to focus fire near your aim.","Un glifo volador dispara ráfagas. Mantén el ataque para concentrar el fuego donde apuntas."
+HERO_ENGINEER_17_L2,"A second bolt glyph joins the wing.","Se une un segundo glifo de rayos."
+HERO_ENGINEER_17_L3,"A third bolt glyph joins the wing.","Se une un tercer glifo de rayos."
+HERO_ENGINEER_18,"Mender Glyph","Glifo sanador"
+HERO_ENGINEER_18_DESC,"Dash within 5 m of a foe to heal 4 HP. Recharges in 6 s.","Esquiva a menos de 5 m de un enemigo para recuperar 4 PV. Recarga en 6 s."
+HERO_ENGINEER_18_L2,"Each rescue heals 6 HP.","Cada rescate restaura 6 PV."
+HERO_ENGINEER_18_L3,"Each rescue heals 8 HP.","Cada rescate restaura 8 PV."
+HERO_ENGINEER_19,"Blast Glyph","Glifo explosivo"
+HERO_ENGINEER_19_DESC,"Lob bombs at nearby enemies. Hold attack to target foes near your aim.","Lanza bombas a enemigos cercanos. Mantén el ataque para elegir a quién bombardear."
+HERO_ENGINEER_19_L2,"Blast radius grows from 1.6 m to 2.1 m.","El radio de explosión aumenta de 1,6 a 2,1 m."
+HERO_ENGINEER_19_L3,"A second blast glyph alternates drops with the first.","Otro glifo explosivo alterna sus ataques con el primero."
 HERO_SUMMONER_00,Hunters,Cazadores
 HERO_SUMMONER_00_DESC,Click a target per spirit. Focus both or split the pack.,Asigna cada espíritu a un enemigo. Combínalos o repártelos.
 HERO_SUMMONER_01,Stampede,Estampida
@@ -260,31 +281,31 @@ HERO_SUMMONER_10,Lanterns,Faroles
 HERO_SUMMONER_10_DESC,Summon a charging ram. Flames orbit both lead spirits.,Invoca un carnero que embiste. Llamas giran en torno a tus espíritus.
 HERO_SUMMONER_11,Wide formation,Formación amplia
 HERO_SUMMONER_11_DESC,Call a prowling panther. Your spirits spread out to cover more ground.,Invoca una pantera. Tus espíritus se separan para cubrir más terreno.
-HERO_ENGINEER_00,Press,Prensa
-HERO_ENGINEER_00_DESC,Build a pounding press. Hold to drive it toward your aim.,Construye una prensa. Mantén para lanzarla hacia el objetivo.
-HERO_ENGINEER_01,Rail saw,Sierra de raíl
-HERO_ENGINEER_01_DESC,Drag a rail or tap to lay one. Command the saws to reverse at triple speed.,Traza un raíl. Da la orden para invertir la marcha al triple de velocidad.
+HERO_ENGINEER_00,"Pulse Sigil","Sello pulsante"
+HERO_ENGINEER_00_DESC,"Inscribe a sigil that damages nearby foes with each pulse. Roll a bomb over it to trample foes.","Traza un sello que daña a los enemigos con cada pulso. Pasa una bomba por él para arrollarlos."
+HERO_ENGINEER_01,"Astral Orb","Orbe astral"
+HERO_ENGINEER_01_DESC,"Drag to draw a path or tap to place one. Ram the orb with your barrier to reverse it.","Arrastra para trazar una ruta o pulsa para colocarla. Embiste el orbe con la barrera para invertir su rumbo."
 HERO_ENGINEER_02,Prism,Prisma
-HERO_ENGINEER_02_DESC,Tap to build. Hold to focus the beams and fire bursts of split rays.,Pulsa para construir. Mantén para concentrar los rayos y dividirlos.
-HERO_ENGINEER_03,Mortar,Mortero
-HERO_ENGINEER_03_DESC,Place a mortar. Hold to aim split shells or command an early detonation.,Coloca un mortero. Mantén para apuntar una salva o detónala antes.
-HERO_ENGINEER_04,Trip mine,Mina
-HERO_ENGINEER_04_DESC,Chain nearby traps on contact. Hold to launch mines at your target.,Encadena trampas al contacto. Mantén para lanzarlas hacia el objetivo.
-HERO_ENGINEER_05,Rover,Explorador
-HERO_ENGINEER_05_DESC,Build hunting drills. Hold to steer the pack in a series of charges.,Crea taladros cazadores. Mantén para dirigir sus embestidas.
-HERO_ENGINEER_06,Magnet,Imán
-HERO_ENGINEER_06_DESC,"Draw enemies onto the impact, blade or beam before the next effect.","Atrae enemigos hacia el golpe, la sierra o el rayo antes del próximo efecto."
-HERO_ENGINEER_07,Hydraulics,Hidráulica
+HERO_ENGINEER_02_DESC,"Tap to build. Hold to focus the beams. A passing bomb sprouts spinning rays.","Pulsa para construir. Mantén para concentrar los rayos. La bomba gana rayos giratorios."
+HERO_ENGINEER_03,"Star Mortar","Mortero estelar"
+HERO_ENGINEER_03_DESC,"Stars strike after a delay. A passing bomb scatters smaller blasts on detonation.","Las estrellas caen con retardo. Las bombas que lo cruzan dispersan explosiones al detonar."
+HERO_ENGINEER_04,"Rune Mine","Mina rúnica"
+HERO_ENGINEER_04_DESC,"Nearby traps chain on contact. Roll a bomb across one to lay a mine trail.","Las trampas cercanas se encadenan al contacto. La bomba deja un rastro de minas."
+HERO_ENGINEER_05,"Seeker Stone","Piedra rastreadora"
+HERO_ENGINEER_05_DESC,"Tap to summon a seeker. Hold to steer your stones. A passing bomb seeks enemies.","Pulsa para invocar una piedra. Mantén para guiar al grupo. La bomba persigue enemigos."
+HERO_ENGINEER_06,"Gravity Well","Pozo gravitatorio"
+HERO_ENGINEER_06_DESC,"Briefly draw foes toward the impact, orb path or beam. Pulls cannot stack.","Atrae brevemente a los enemigos hacia el impacto, la ruta del orbe o el rayo. Las atracciones no se acumulan."
+HERO_ENGINEER_07,"Impact Rune","Runa de impacto"
 HERO_ENGINEER_07_DESC,Crush the centre of each hit. Slows the attack cycle by 0.2 s.,"Aplasta el centro de cada golpe. El ciclo tarda 0,2 s más."
 HERO_ENGINEER_08,Aftershock,Réplica
 HERO_ENGINEER_08_DESC,Repeat the attack at its old position with earlier effects at half power.,Repite el ataque en la posición anterior con efectos previos a media potencia.
-HERO_ENGINEER_09,Coolant,Refrigerante
+HERO_ENGINEER_09,"Frost Rune","Runa de hielo"
 HERO_ENGINEER_09_DESC,Chill targets for 2 s. Ordinary enemies also freeze briefly.,Enfría durante 2 s. Congela brevemente a enemigos normales.
 HERO_ENGINEER_10,Shatter,Fragmentación
 HERO_ENGINEER_10_DESC,Burst chilled foes for area damage. Powered hits also trigger bursts.,Hace estallar enemigos helados. También funciona con energía.
-HERO_ENGINEER_11,Power Line,Línea eléctrica
+HERO_ENGINEER_11,"Rune Link","Enlace rúnico"
 HERO_ENGINEER_11_DESC,A powered machine zaps the line to its closest visible neighbour.,La máquina con energía electrifica la línea hasta la vecina más cercana.
-HERO_ENGINEER_12,Dynamo,Dinamo
+HERO_ENGINEER_12,"Surge","Impulso"
 HERO_ENGINEER_12_DESC,Dash near a machine to fire it and power it for 4 s.,Esquiva cerca de una máquina para activarla y darle energía durante 4 s.
 HERO_ENGINEER_13,Third Machine,Tercera máquina
 HERO_ENGINEER_13_DESC,Build three machines. Each attack is 20% narrower.,Permite tres máquinas. Reduce un 20 % el ancho de los ataques.
@@ -299,6 +320,7 @@ BUILD_TAKEN,Damage taken %s,Daño recibido %s
 BUILD_HINT,Left / Right to choose · Enter or A to start · Esc or B to go back,Izquierda / Derecha para elegir · Intro o A para empezar · Esc o B para volver
 CAPTION_PLAYER_DEATH,[Your core shuts down],[Tu núcleo se apaga]
 CAPTION_COMBO_UNLOCK,[Combo chime],[Campanilla de combo]
+CAPTION_DASH_REFUND,[Dash ready],[Impulso listo]
 CAPTION_OVERHEAT,[Overheat alarm],[Alarma de sobrecalentamiento]
 CAPTION_TELEGRAPH_GATEKEEPER,[Warning: the Gatekeeper's attack rumbles],[Aviso: el ataque de The Gatekeeper retumba]
 CAPTION_TELEGRAPH_BROOD_MOTHER,[Warning: the Brood Mother chitters],[Aviso: The Brood Mother chirría]
@@ -873,9 +895,9 @@ ITEM_BLADE_STORM_DESC,Your slashes throw blades that come back.,Tus tajos lanzan
 ITEM_RIPOSTE_CHAIN,Riposte Chain,Réplica en Cadena
 ITEM_RIPOSTE_CHAIN_DESC,A slash kill strikes the next enemy.,Cada baja con tajo golpea al siguiente enemigo.
 ITEM_PARRY_EDGE,Parry Edge,Filo Desviador
-ITEM_PARRY_EDGE_DESC,Your slashes destroy enemy shots.,Tus tajos destruyen los disparos enemigos.
+ITEM_PARRY_EDGE_DESC,Destroy shots in your blade arc at the moment of impact.,Destruye disparos en el arco de tu espada al impactar.
 ITEM_LUNGE_STEP,Lunge Step,Paso de Embestida
-ITEM_LUNGE_STEP_DESC,Each slash steps you forward and hits harder.,Cada tajo te hace avanzar y golpea más fuerte.
+ITEM_LUNGE_STEP_DESC,Stronger lunges. Faster swings take shorter steps.,"Tajos más fuertes. A mayor velocidad, pasos más cortos."
 ITEM_FINISHER_PLUS,Fracture Bank,Banco de Fracturas
 ITEM_FINISHER_PLUS_DESC,Combo hits lodge fragments; your finisher rips them out.,El combo clava fragmentos; el remate los arranca.
 ITEM_COUNTER,Counter,Contraataque
@@ -1091,6 +1113,10 @@ UI_RESET_HINTS_LABEL,First-run hints,Consejos de la primera partida
 UI_RESET_HINTS,Reset hints,Reiniciar consejos
 UI_HINTS_RESET_DONE,They will show again,Volverán a mostrarse
 HINT_HEADER,TIP,CONSEJO
+GROUND_MOVE,Move,Mover
+GROUND_ATTACK,Attack,Atacar
+VENT_LESSON,Press %s to vent,Pulsa %s para purgar
+VENT_DASH_READY,%s Dash ready,%s Impulso listo
 HINT_MOVE,Move with %s · aim with %s,Muévete con %s · apunta con %s
 HINT_MOUSE,the mouse,el ratón
 HINT_PAD_LEFT_STICK,Left stick,Stick izquierdo
@@ -1171,6 +1197,8 @@ CAUSE_PRISM_ORBS,The Prism's orbs caught you.,Los orbes de The Prism te alcanzar
 CAUSE_PRISM_BEAM,The Prism's turning Cross burned you.,La Cruz giratoria de The Prism te abrasó.
 CAUSE_PRISM_BOLT,The Prism's bolt struck you.,Un proyectil de The Prism te alcanzó.
 CAUSE_PRISM_LANCE,The Prism's facet lances pierced you.,Las lanzas de faceta de The Prism te atravesaron.
+CAUSE_FALLEN_SEVERANCE,The Fallen split your shadow.,The Fallen partió tu sombra.
+CAUSE_FALLEN_RETURN,The Crown reclaimed your shadow.,La Corona reclamó tu sombra.
 CAUSE_NEMESIS_SLASH,The Fallen cut you down.,The Fallen te abatió de un tajo.
 CAUSE_NEMESIS_CRESCENTS,The Fallen's crescents caught you.,Las medialunas de The Fallen te alcanzaron.
 CAUSE_NEMESIS_CARD,The Fallen used your own card.,The Fallen usó tu propia carta.
@@ -1243,6 +1271,12 @@ HUB_HINT,Walk to a station · [E / X] to use it · Esc / Start: menu,Camina hast
 HUB_PORTAL_MACHINE,Portal Machine,Máquina de Portales
 HUB_PROMPT_PORTAL,Start,Empezar
 HUB_ARCHIVE,Rune Archive,Archivo de Runas
+ACH_CITY_REMEMBERS_NAME,The City Remembers,La ciudad recuerda
+ACH_CITY_REMEMBERS_DESC,Light all 16 runes to bring Little Echo home.,Enciende las 16 runas para que Pequeño Eco vuelva a casa.
+ARCHIVE_ECHO,Little Echo,Pequeño Eco
+ARCHIVE_ECHO_LINE,Two taps. Then one. This time he was on my side of the door.,Dos golpes. Luego uno. Esta vez estaba a mi lado de la puerta.
+ARCHIVE_ECHO_HIDE,Hide companion,Ocultar compañero
+ARCHIVE_ECHO_SHOW,Show companion,Mostrar compañero
 HUB_PROMPT_ARCHIVE,Open,Abrir
 HUB_TROPHY,Trophy Area,Sala de Trofeos
 HUB_PROMPT_TROPHY,View,Ver
@@ -1252,6 +1286,8 @@ HUB_PROGRESSION,Progression Station,Estación de Progreso
 HUB_PROMPT_PROGRESSION,Use,Usar
 HUB_RUNIC_STONE,Runic Stone,Piedra rúnica
 HUB_PROMPT_RUNIC_READ,Read,Leer
+HUB_EMPTY_PEDESTAL,Empty pedestal,Pedestal vacío
+HUB_KNOCK,Knock,Llamar
 ELITE_BREAKER,The Breaker,El Quebrantador
 ELITE_BREAKER_DESC,"A slow armoured brute. Step out of its slam, then hit it while its fist is stuck.","Un bruto acorazado y lento. Sal de su golpe al suelo y pégale mientras tiene el puño atascado."
 ELITE_RIFT_HUNTER,The Rift Hunter,El Cazador de Grietas
@@ -1479,6 +1515,28 @@ MENU_CREDITS,Credits,Créditos
 ROBE_RUNIC,Runic,Rúnica
 ROBE_RUNIC_HINT,Learn every line of the Runic Stone,Aprende todas las líneas de la Piedra rúnica
 UI_CODEX_TAB_LORE,Lore,Historia
+UI_MASON_LEDGER,The Mason’s Ledger,El diario de la tallista
+UI_LEDGER_FOUND,Rune Archive  ·  %02d / %02d,Archivo de Runas  ·  %02d / %02d
+LORE_DOORSTEP_TITLE,The Doorstep,El umbral
+LORE_DOORSTEP,I cut three marks into our doorstep. My little brother could find them with his feet in the dark.,Grabé tres marcas en el umbral. Mi hermano pequeño las reconocía con los pies a oscuras.
+LORE_BELL_TITLE,The Last Bell,La última campanada
+LORE_BELL,The bell rang once. By morning the sea was ice and our street was a floor below the rest.,La campana sonó una vez. Al amanecer el mar era hielo y nuestra calle había bajado un piso.
+LORE_ROLL_TITLE,The Roll Call,La lista
+LORE_ROLL,The city paid me a shard for every missing name I carved. I left his space blank.,La ciudad me pagaba un fragmento por cada nombre que grababa en la lista de desaparecidos. Dejé su hueco en blanco.
+LORE_KNOCK_TITLE,The Knock,Los golpes
+LORE_KNOCK,Two taps came from the blank stone. Then one. Our signal for open up.,Dos golpes desde la piedra en blanco. Luego uno. Nuestra señal para que abriera.
+LORE_ALPHABET_TITLE,The First Rune,La primera runa
+LORE_ALPHABET,I copied the rhythm with my chisel. For a breath I could smell the bread from our street.,Copié el ritmo con el cincel. Por un instante olí el pan de nuestra calle.
+LORE_VOICES_TITLE,The Workshop,El taller
+LORE_VOICES,People brought me lullabies and the creak of a gate. We cut every sound we could remember into the rock.,Me trajeron nanas y el chirrido de una verja. Grabamos en la roca cada sonido que recordábamos.
+LORE_FRAGMENT_TITLE,The Loose Stone,La piedra suelta
+LORE_FRAGMENT,A sliver broke off his rune. I carried it upstairs. That night someone knocked on my door.,Se desprendió una esquirla de su runa. La subí conmigo. Esa noche alguien llamó a mi puerta.
+LORE_VISITOR_TITLE,The Visitor,La visita
+LORE_VISITOR,He was still eight. He asked why I had Mother’s hands.,Seguía teniendo ocho años. Me preguntó por qué tenía las manos de mamá.
+LORE_RETURN_TITLE,The Way Home,El camino a casa
+LORE_RETURN,He led me down to our old street. Every door had my three marks. Every house was empty.,Me llevó a nuestra antigua calle. Todas las puertas tenían mis tres marcas. Todas las casas estaban vacías.
+LORE_ZERO_TITLE,Depth Zero,Profundidad cero
+LORE_ZERO,The last door opened onto the altar. Someone had carved my name on the other side.,La última puerta daba al altar. Alguien había grabado mi nombre al otro lado.
 LORE_DEPTHS_TITLE,The Depths,Las Profundidades
 LORE_DEPTHS,"The Depths were a city once. Each floor down is older, and it remembers less of what it was.",Las Profundidades fueron una ciudad. Cada piso más abajo es más antiguo y recuerda menos de lo que fue.
 LORE_HEAT_TITLE,Overclock,Sobrecarga
@@ -1897,3 +1955,55 @@ UI_OPTIONS_STAY,Keep editing,Seguir editando
 CAPTION_TELEGRAPH_COLOSSUS,[Colossus winds up with a deep rumble],[El Coloso se prepara con un retumbo grave]
 CAPTION_TELEGRAPH_PRISM,[Prism charges with a rising chime],[El Prisma carga con un tintineo ascendente]
 CAPTION_TELEGRAPH_NEMESIS,[Nemesis prepares to strike],[Némesis se prepara para atacar]
+HERO_CELL_FOUND,"Power cell   ·   Move near a rig to power it","Celda   ·   Acércate para cargar la máquina"
+HERO_CELL_ON,"Powered   ·   Machine now fires lightning","Con energía   ·   La máquina ahora lanza rayos"
+HERO_BOMB_GUIDE,"Rune Bomb   ·   Roll through machines. Tap again to blast.","Bomba rúnica   ·   Cruza máquinas. Pulsa de nuevo para detonar."
+HERO_CRANE_GUIDE,"Astral Tether   ·   Grab, aim, then tap to slam. Hook walls to travel.","Lazo astral   ·   Atrapa, apunta y pulsa para golpear. Engánchate a las paredes."
+HERO_CRANE_AIM,"Aim at a group, boss or wall","Apunta a un grupo, jefe o pared"
+HERO_CRANE_DROP,"Aim and tap again to slam","Apunta y pulsa de nuevo para golpear"
+HERO_BOMB_FIRE,"Tap again to detonate","Pulsa de nuevo para detonar"
+HERO_RIG_HIT,"Machine hit   ·   Dash near it to repair","Impacto   ·   Esquiva cerca para reparar"
+HERO_RIG_LOST,"Machine broken   ·   Rebuild when ready","Máquina rota   ·   Reconstruye al recargar"
+HERO_RIG_WEAR,"Worn down   ·   Dash near it to repair","Desgaste   ·   Esquiva cerca para reparar"
+ENEMY_ACORN_BEETLE,Acorn Beetle,Escarabajo Bellota
+ENEMY_ACORN_BEETLE_DESC,"A tiny beetle in an acorn shell. Keep moving to stay ahead of the swarm.","Un escarabajo diminuto con armadura de bellota. Sigue en movimiento para escapar del enjambre."
+ENEMY_BRASS_TICK,Brass Tick,Garrapata de Latón
+ENEMY_BRASS_TICK_DESC,"Winds itself up and skitters straight at you. Break up the pack before it surrounds you.","Se da cuerda y corre hacia ti. Dispersa al grupo antes de que te rodee."
+ENEMY_CLAY_SCARAB,Clay Scarab,Escarabajo de Arcilla
+ENEMY_CLAY_SCARAB_DESC,"Painted clay hides a quick little biter. Keep a path open through the swarm.","Bajo la arcilla pintada se esconde una pequeña fiera. Mantén una salida abierta entre el enjambre."
+ENEMY_BRIAR_CHARGER,Briar Charger,Embestidor de Zarzas
+ENEMY_BRIAR_CHARGER_DESC,"Rushes in a straight line. Dodge beside a wall to snag its antlers and leave it exposed.","Embestida en línea recta. Esquiva junto a una pared para que se le enganchen las astas y quede expuesto."
+ENEMY_ECHO_WARDEN,Echo Warden,Guardián del Eco
+ENEMY_ECHO_WARDEN_DESC,"Its slam echoes in a wider ring. Step out of the first blow and back inside for the echo.","El golpe resuena en un anillo más amplio. Aléjate del primer impacto y vuelve al centro para evitar el eco."
+ENEMY_SLING_NEEDLE,Sling Needle,Aguja Hondera
+ENEMY_SLING_NEEDLE_DESC,"Fires three heavy stones at once. Keep your distance so you can slip through the gaps.","Lanza tres piedras pesadas a la vez. Mantén la distancia para poder pasar entre ellas."
+ENEMY_ROOTBINDER,Rootbinder,Tejeraíces
+ENEMY_ROOTBINDER_DESC,"Two roots cross where you stood. Move out of the crossing before they strike.","Dos raíces se cruzan donde estabas. Sal del cruce antes de que golpeen."
+ENEMY_THORNBACK,Thornback,Lomo de Espinas
+ENEMY_THORNBACK_DESC,"Fires a crown of thorns. Get behind it to find the widest gap.","Dispara una corona de espinas. Colócate a su espalda para aprovechar la abertura más amplia."
+ENEMY_BELL_KEEPER,Bell Keeper,Campanero
+ENEMY_BELL_KEEPER_DESC,"Swings one bell and then the other. Step into the space the first swing just cleared.","Golpea con una campana y luego con la otra. Muévete al espacio que acaba de barrer el primer golpe."
+ENEMY_CHAIN_WRAITH,Chain Wraith,Espectro Encadenado
+ENEMY_CHAIN_WRAITH_DESC,"Catches you with a straight hook and reels you in. Sidestep the chain or break it with cover.","Te atrapa con un gancho y tira de ti. Esquiva la cadena de lado o usa una cobertura para romperla."
+ENEMY_CARPET_RIDER,Carpet Rider,Jinete de Alfombra
+ENEMY_CARPET_RIDER_DESC,"Sweeps down a long straight path. Dodge sideways and strike while it turns.","Recorre un largo trecho en línea recta. Esquiva de lado y ataca mientras gira."
+ENEMY_GLASSBLOWER,Glassblower,Soplador de Vidrio
+ENEMY_GLASSBLOWER_DESC,"Blows a globe that bursts into a fan of glass. Land a direct hit while it charges to break the globe early.","Infla una esfera que estalla en un abanico de vidrio. Dale un golpe directo mientras carga para romperla antes."
+BOSS_GRAFTHEART,The Graftheart,El Corazón Injertado
+BOSS_GRAFTHEART_DESC,"An ancient bloom with a heart of bark. Lure its thorn through a seed pod and strike while the roots hold it.","Una flor ancestral con corazón de corteza. Guía su espina por una vaina y ataca mientras las raíces la sujetan."
+BOSS_TOLLMASTER,The Tollmaster,El Campanero
+BOSS_TOLLMASTER_DESC,"A bell that shakes the tower apart. Step onto each lit chime in time to silence it.","Una campana que sacude la torre. Pisa cada placa iluminada a tiempo para silenciarla."
+BOSS_SILK_LEVIATHAN,The Silk Leviathan,El Leviatán de Seda
+BOSS_SILK_LEVIATHAN_DESC,"A living canopy borne on the wind. Reach both moorings in order to drag it down.","Un toldo viviente arrastrado por el viento. Alcanza los dos amarres en orden para derribarlo."
+CAUSE_THORN_LANCE,The Graftheart’s thorn lance,Lanza de espinas del Corazón Injertado
+CAUSE_PETAL_FAN,The Graftheart’s razor petals,Pétalos afilados del Corazón Injertado
+CAUSE_SEED_SNARE,The Graftheart’s unbound roots,Raíces desatadas del Corazón Injertado
+CAUSE_ROOT_FORK,The Graftheart’s forked roots,Raíces bifurcadas del Corazón Injertado
+CAUSE_MALLET_DROP,The Tollmaster’s mallet,Mazo del Campanero
+CAUSE_BELL_SWEEP,The Tollmaster’s sweeping arm,Barrido del Campanero
+CAUSE_RESONANCE,The Tollmaster’s resonance,Resonancia del Campanero
+CAUSE_MALLET_CASCADE,The Tollmaster’s cascading blows,Golpes en cadena del Campanero
+CAUSE_BROADSIDE,The Silk Leviathan’s broadside,Andanada del Leviatán de Seda
+CAUSE_CARGO_RAIN,The Silk Leviathan’s falling cargo,Cargamento del Leviatán de Seda
+CAUSE_MOORING,The Silk Leviathan’s snapping lines,Cabos rotos del Leviatán de Seda
+CAUSE_CROSSWIND,The Silk Leviathan’s crosswind,Viento cruzado del Leviatán de Seda

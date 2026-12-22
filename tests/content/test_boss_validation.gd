@@ -15,8 +15,8 @@ func test_the_shipped_bosses_are_valid_and_compile() -> void:
 	var repo := ContentRepository.load_all()
 	assert_eq(
 		repo.count(&"bosses"),
-		10,
-		"two per pool (v0.4.0 BO); v0.9.0 NB1-NB2: floor 4's two, NB3-NB4: floor 5's two"
+		13,
+		"ten floor bosses and three regional encounters"
 	)
 	assert_eq(repo.count(&"boss_pools"), 5, "v0.9.0 NB1: floor 4's; NB3: floor 5's")
 	for def: BossDefinition in repo.all_of(&"bosses"):
@@ -29,7 +29,10 @@ func test_the_shipped_bosses_are_valid_and_compile() -> void:
 				assert_gte(atk.erupt_ticks, SimTick.MIN_TELEGRAPH_TICKS, "the eruption's own mark")
 		for ks in t.phase_attacks:
 			assert_false(ks.has(-1), "every phase attack resolves")
-		assert_eq(t.stagger_ticks, 150, "staggered for 2.5 s (PLAN)")
+		# Bell plates and moorings end away from the boss. Reserve time to close
+		# the gap on foot before recovering, especially for the Duelist.
+		var openings := {&"tollmaster": 169, &"silk_leviathan": 168}
+		assert_eq(t.stagger_ticks, openings.get(def.id, 150), "%s stagger ticks" % def.id)
 
 
 func test_pools_and_spawned_enemies_resolve() -> void:

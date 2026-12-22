@@ -7,8 +7,7 @@ const Parts := preload("workshop.gd")
 const Trial := preload("world.gd")
 const Fixtures := preload("machines.gd")
 const Overlay := preload("overlay.gd")
-const Crescent := preload("res://src/presentation/world_view/summoner_avatar.gd")
-const Pincer := preload("res://src/presentation/world_view/engineer_avatar.gd")
+const Heroes := preload("res://src/presentation/world_view/heroes/rigs.gd")
 
 var sim: Trial
 var driver: SimDriver
@@ -75,7 +74,7 @@ func _load_room(kit: int, boss: bool, play: bool, draft := false) -> void:
 	if kit == Trial.Kit.WORKSHOP:
 		sim.machine.configure([] if draft else workshop_row, forms[kit])
 		if featured and not draft and not boss and forms[kit] == Parts.Form.SAW:
-			# Leave the spawn clear for the remote reverse command.
+			# Keep the cell clear of the two prebuilt rails.
 			sim.machine.cells[0] = sim.centre + Vector2(-3, 2.1)
 			var door := WorkshopDevice.new(sim.centre + Vector2(-0.1, 0))
 			door.end = sim.centre + Vector2(5.5, 0)
@@ -96,7 +95,7 @@ func _load_room(kit: int, boss: bool, play: bool, draft := false) -> void:
 	view.stage.mood = biome.mood
 	if biome.look != null:
 		view.actors.enemy_tint = biome.look.enemy_tint
-	view.actors.hero_rig = Crescent if kit == 0 else Pincer
+	view.actors.hero_rig = Heroes.Summoner if kit == 0 else Heroes.Engineer
 	add_child(view)
 	var bounds := driver.reader.floor_bounds()
 	var half := maxf(bounds.position.length(), bounds.end.length())
@@ -109,6 +108,7 @@ func _finish_room() -> void:
 	view.add_child(controls)
 	driver.input_source = controls.sample
 	fixtures = Fixtures.new()
+	fixtures.audio = _sound
 	view.add_child(fixtures)
 	var root := view.actors.actor_node(driver.reader.actor_id(0))
 	fixtures.build(sim, root.get_meta(&"avatar"))

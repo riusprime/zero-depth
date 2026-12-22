@@ -1,6 +1,8 @@
 extends GutTest
 ## Rendering exercises for the hand-built rigs. No actor is registered or moved.
+const Decoy := preload("res://src/app/character_trial/decoy.gd")
 const Pet := preload("res://src/app/character_trial/menagerie.gd")
+const RigView := preload("res://src/app/character_trial/machines.gd")
 const Rig := preload("res://src/app/character_trial/machine_rig.gd")
 const Moon := preload("res://src/presentation/world_view/summoner_avatar.gd")
 const Smith := preload("res://src/presentation/world_view/engineer_avatar.gd")
@@ -93,9 +95,14 @@ func test_each_machine_follows_its_device_and_reacts_on_the_correct_tick() -> vo
 		assert_eq(rig.position, SimPlane.to_3d(unit.pos))
 		match kind:
 			Rig.FORM.MORTAR:
+				assert_false(rig.shell.visible, "mark the target before firing")
+				rig.pose(unit, 19, 0.93)
 				assert_true(rig.shell.visible)
 				rig.pose(unit, 27, 0.93)
 				assert_gt(rig.shell.position.y, 2.4)
+				rig.pose(unit, 39, 0.93, 0.65)
+				var target := SimPlane.to_3d(unit.finish, 0.65)
+				assert_true(rig.shell.global_position.is_equal_approx(target))
 				unit.landing = -1
 				rig.pose(unit, 39, 0.93)
 				assert_false(rig.shell.visible)
@@ -104,7 +111,8 @@ func test_each_machine_follows_its_device_and_reacts_on_the_correct_tick() -> vo
 					rig.carrier.global_position.is_equal_approx(SimPlane.to_3d(unit.finish, 0.432))
 				)
 			Rig.FORM.ROVER:
-				assert_gt(absf(rig.wheels[0].rotation.z), 0.97)
+				assert_gt(absf(rig.axle.rotation.x), 0.97)
+				assert_lt(rig.fins[0].position.y * rig.fins[1].position.y, 0.0)
 			Rig.FORM.MINE:
 				rig.pose(unit, 59, 0.93)
 				assert_gt(rig.carrier.position.y, rest.origin.y)
@@ -112,6 +120,30 @@ func test_each_machine_follows_its_device_and_reacts_on_the_correct_tick() -> vo
 				assert_gt(rig.axle.position.y, 0.08)
 			_:
 				assert_lt(rig.carrier.position.y, rest.origin.y)
+
+
+func test_each_mortar_or_drone_site_lights_once_even_when_frames_repeat() -> void:
+	var view := RigView.new()
+	add_child_autofree(view)
+	var w := RigView.Trial.new(5, PlayerTable.starting_values())
+	view.world = w
+	view._pack_fx = add_child_autofree(PackFx.new())
+	w.flash(Vector2.ZERO, 2.0, &"mortar")
+	w.flash(Vector2.RIGHT * 0.1, 2.0, &"mortar")
+	w.flash(Vector2.DOWN * 3.0, 1.0, &"drone_blast")
+	w.tick += 1
+	view._one_shots()
+	view._one_shots()
+	assert_eq(view._pack_fx.live_count(&"explosion"), 2)
+	w.flash(Vector2.ZERO, 2.0, &"mortar_echo")
+	w.tick += 1
+	view._one_shots()
+	assert_eq(view._pack_fx.spawned, 2)
+	w.tick += 24
+	w.flash(Vector2.ZERO, 2.0, &"mortar")
+	w.tick += 1
+	view._one_shots()
+	assert_eq(view._pack_fx.spawned, 3)
 
 
 func test_short_cast_settles_into_a_held_pose_then_releases() -> void:
@@ -150,3 +182,25 @@ func test_reduced_dash_keeps_the_wake_without_ghosts_or_duplicate_samples() -> v
 	for i in 30:
 		trail._process(0.016)
 	assert_eq(trail.wake.mesh.get_surface_count(), 0)
+
+
+func test_decoy_marks_unspent_swap_and_respects_reduced_motion() -> void:
+	var decoy := Decoy.new()
+	add_child_autofree(decoy)
+	decoy.pose(0, false)
+	assert_true(decoy.waystone.visible)
+	var start := decoy.moon.global_transform
+	decoy.pose(18, false)
+	assert_false(decoy.moon.global_transform.is_equal_approx(start))
+	var moving := decoy.moon.global_transform
+	decoy.pose(18, true)
+	assert_false(decoy.waystone.visible)
+	assert_true(decoy.moon.global_transform.is_equal_approx(moving))
+	ViewPrefs.reduced_motion = true
+	decoy.pose(24, false)
+	assert_true(decoy.waystone.visible)
+	var still := decoy.waystone.global_transform
+	decoy.pose(90, false)
+	assert_true(decoy.waystone.global_transform.is_equal_approx(still))
+	decoy.pose(90, false, 0.45)
+	assert_almost_eq(decoy.waystone.global_position.y, still.origin.y + 0.45, 0.001)

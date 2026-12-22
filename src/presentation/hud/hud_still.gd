@@ -104,6 +104,14 @@ func _enter_tree() -> void:
 		RenderingServer.frame_pre_draw.connect(step)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		# Each signal closure captures its Part. Drop the Part's references back to
+		# the closures on destruction, while keeping them for temporary tree exits.
+		for p in _parts:
+			p.hooked.clear()
+
+
 func _exit_tree() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(step):
 		RenderingServer.frame_pre_draw.disconnect(step)

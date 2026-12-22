@@ -23,6 +23,16 @@ const MIN_OPENING_M := 2.0
 ## The kit pieces a palette may name: the designed rooms' (RoomLayoutDefinition.KIT), the biomes' own pieces and the
 ## purpose rooms' own (KitModels.SPECS; tests/content/test_room_purpose_validation.gd checks every one is installed).
 const PIECES: Array[StringName] = [
+	&"wisp_hollow",
+	&"root_masonry",
+	&"shelf_log",
+	&"rope_winch",
+	&"belfry_pier",
+	&"dry_basin",
+	&"clay_urn",
+	&"spice_stall",
+	&"spice_cart",
+	&"rug_chest",
 	&"wall_broken",
 	&"wall_pillar",
 	&"slab_concrete",

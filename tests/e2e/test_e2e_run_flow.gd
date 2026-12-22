@@ -1,7 +1,7 @@
 extends GutTest
 ## The run through real input only (v0.3.0 PLAN L3-L4, B): floor 1 shows its card and "Floor 1 · <biome>"; the
 ## left stick walks to the nearest altar (E and Enter take a card: an item to carry), then through the boss door,
-## which seals behind you and starts floor 1's real boss (drawn from its pool, its arena sizing the room); the dev
+## which seals behind you and starts the biome guardian or a boss from floor 1's pool. The dev
 ## panel (backtick, then mouse clicks: God mode for the long walk, Kill boss) stands in for the fight; the portal
 ## opens, the stick walks into it, and floor 2 loads with the items and half the shards kept (v0.5.5 Q-S4), a
 ## 40 % heal, its own card and HUD line. Pause: Esc freezes the sim and Enter resumes; Restart run from the pause
@@ -53,6 +53,7 @@ func test_through_the_boss_door_and_down_the_portal_to_floor_two() -> void:
 	assert_eq(hud.floor_text(), tr("HUD_FLOOR") % [1, tr(biome_1.name_key)], "the HUD names it")
 	assert_true(hud.floor_card_showing(), "the floor-title card shows on arrival")
 	assert_not_null(main.view.boss_door, "the boss door stands in the layout")
+	assert_true(main.view.boss_door.from_model, "the biome's model is in the real floor")
 	assert_true(main.view.gate.is_sealed(), "the gate starts dark")
 	await e.tap(KEY_QUOTELEFT)
 	assert_true(main.is_dev_panel_open())
@@ -86,13 +87,16 @@ func test_through_the_boss_door_and_down_the_portal_to_floor_two() -> void:
 	await e.frames(2)
 	assert_lt(f.boss_door_depth(w.player_pos()), 0.0, "walking into it: it blocks the way")
 	assert_eq(main.view.boss_door.open_amount, 0.0, "its slab is up")
+	main.audio.played_log.clear()
 	await e.tap(KEY_E)
 	assert_eq(w.boss_flow.door, BossFlow.Door.OPENING, "E opens it")
+	assert_has(main.audio.played_log, &"boss_door_opening")
 	assert_eq(hud.boss_door.prompt_text(), "", "no prompt while it opens")
 	await e.frames(BossFlow.DOOR_OPEN_TICKS / 2)
 	assert_between(main.view.boss_door.open_amount, 0.2, 0.8, "the slab slides down with the sim")
 	await e.frames(BossFlow.DOOR_OPEN_TICKS / 2 + 10)
 	assert_eq(w.boss_flow.door, BossFlow.Door.OPEN, "open")
+	assert_has(main.audio.played_log, &"boss_door_impact")
 	assert_eq(w.walls.size(), shut_walls - 1, "the passage is clear")
 	var walls_before := w.walls.size()
 	var sealed: bool = await _walk(
@@ -103,9 +107,16 @@ func test_through_the_boss_door_and_down_the_portal_to_floor_two() -> void:
 		return
 	assert_eq(w.walls.size(), walls_before + 1, "the door is a wall now")
 	assert_true(w.boss_alive(), "the boss is up")
+	var tower_cues := main.audio.played_log.filter(
+		func(cue: StringName) -> bool: return String(cue).begins_with("boss_door_")
+	)
+	assert_eq(tower_cues, [&"boss_door_opening", &"boss_door_impact"], "the boom is last")
 	var boss_i := w.actors.index_of(w.boss_id)
-	var pool := ContentCompiler.compile_boss_pool(ContentRepository.load_all(), 1)
-	assert_has(pool, w.boss_flow.boss_index, "floor 1's boss comes from floor 1's pool")
+	if biome_1.guardian_id != &"":
+		assert_eq(w.boss_tables[w.boss_flow.boss_index].id, biome_1.guardian_id)
+	else:
+		var pool := ContentCompiler.compile_boss_pool(ContentRepository.load_all(), 1)
+		assert_has(pool, w.boss_flow.boss_index, "floor 1's boss comes from floor 1's pool")
 	assert_eq(
 		w.actors.kinds[boss_i], w.boss_tables[w.boss_flow.boss_index].kind, "the real boss (C's)"
 	)

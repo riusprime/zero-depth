@@ -23,7 +23,14 @@ extends RefCounted
 ## Presentation only (EI-07).
 
 ## The kinds drawn this way (VatCrowd.KINDS lists them).
+const BiomeFoes := preload("biome_foes/avatar.gd")
 const KINDS: Array[int] = [
+	WorldReader.KIND_ROOTBINDER,
+	WorldReader.KIND_THORNBACK,
+	WorldReader.KIND_BELL_KEEPER,
+	WorldReader.KIND_CHAIN_WRAITH,
+	WorldReader.KIND_CARPET_RIDER,
+	WorldReader.KIND_GLASSBLOWER,
 	WorldReader.KIND_NEEDLE,
 	WorldReader.KIND_WARDEN,
 	WorldReader.KIND_ARC_CASTER,
@@ -70,6 +77,10 @@ static func _priest_of(kind: int) -> AvatarBase:
 
 static func _new(kind: int) -> AvatarBase:
 	match kind:
+		_ when BiomeFoes.MODELS.has(kind):
+			var foe := BiomeFoes.new()
+			foe.kind = kind
+			return foe
 		WorldReader.KIND_NEEDLE:
 			return NeedleAvatar.new()
 		WorldReader.KIND_WARDEN:
@@ -114,7 +125,8 @@ static func reference_of(kind: int, tint: Color, role_glow: float, look_kind := 
 	a.setup()
 	a.set_process(false)
 	a.set_meta(&"mats", a.body_materials)
-	ActorViews.tint_greys(a, tint)
+	if not a is BiomeFoes:  # Skin colours are already authored for the biome.
+		ActorViews.tint_greys(a, tint)
 	ActorViews.lift_model(a, kind)  # v0.11.0 F2
 	ActorViews.role_glow(a, kind, role_glow)
 	for m in a.body_materials:

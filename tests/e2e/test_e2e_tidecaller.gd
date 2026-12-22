@@ -181,12 +181,20 @@ func test_continue_floor_4_and_fight_the_tidecaller_through_its_pull() -> void:
 	w.actors.hp[j] = w.actors.max_hp[j] * 320 / 1000
 	var ht := {}
 	var pillars := []
+	# Move to the dry strip just shown by the warning. Standing
+	# on the boss instead would leave the hero caught in the Maelstrom's eye.
+	var safe_strip: Rect2 = strips[int(rip["safe"])]
+	var lane := safe_strip.get_center()
 	for k in 60 * 40:
+		var to := lane - w.player_pos()
+		e.stick_toward(to.normalized() if to.length() > 0.5 else Vector2.ZERO)
 		await e.frames(1)
 		ht = reader.boss_dance().get("high_tide", {})
 		pillars = td.pillar.shown()
 		if not ht.is_empty() and int(ht["cast"]) >= 0 and not pillars.is_empty():
 			break
+	e.stick_toward(Vector2.ZERO)
+	assert_true(safe_strip.has_point(w.player_pos()), "moved onto the marked dry strip")
 	assert_false(ht.is_empty(), "a High Tide began")
 	if ht.is_empty():
 		return

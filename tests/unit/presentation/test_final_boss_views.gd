@@ -457,22 +457,55 @@ func test_the_arena_is_drawn_round_from_the_sims_ring() -> void:
 		)
 	assert_eq(stage.pillar_count, FinalArenaStage.PILLARS)
 	assert_eq(stage.brazier_count, FinalArenaStage.BRAZIERS)
-	# v0.9.0 MI2: the owner's pieces are drawn (his wall segment on every ring block, in the walls' own faded and
-	# solid materials so the occlusion still fades it; his far pillars, braziers and gate).
-	for id in [&"arena_wall_segment", &"arena_pillar", &"arena_brazier", &"arena_gate"]:
-		assert_has(stage.models_used, id)
+	# Source models are tracked separately from the procedural stonework.
+	assert_false(stage.models_used.has(&"arena_gate"))
+	var door := stage.get_node("Gate/CrownGate") as MeshInstance3D
+	assert_lt(door.mesh.surface_get_array_index_len(0) / 3, 10000)
+	assert_almost_eq(door.mesh.get_aabb().get_center().z, 0.0, 0.015)
+	assert_false(stage.has_node("Gate/Vault"))
+	var lowered := 0
+	for bay in stage.wall_nodes:
+		if bay.position.y < 0:
+			lowered += 1
+			assert_lt(bay.position.y + bay.mesh.get_aabb().end.y, stage.gate.position.y)
+	assert_eq(lowered, 3, "the middle and both flanking bays clear the five bars")
+	for id in [&"arena_pillar", &"arena_wall_segment", &"arena_brazier"]:
+		assert_false(stage.models_used.has(id))
+	var shaft := stage.get_node("Pillar0/Shaft") as MeshInstance3D
+	var stone := stage.get_node("Pillar0/shard") as MeshInstance3D
+	assert_eq(stage.get_node("Pillar1/Shaft").mesh, shaft.mesh)
+	assert_eq(stage.get_node("Pillar1/shard").mesh, stone.mesh)
+	assert_gt(shaft.get_parent().position.y, FinalArenaStage.WALL_H)
+	assert_gt(stone.position.y, 3.9)
+	var post_faces: int = (
+		shaft.mesh.surface_get_array_index_len(0) + stone.mesh.surface_get_array_index_len(0)
+	)
+	assert_lt(post_faces / 3, 10000, "whole pillar, including its animated crystal")
+	assert_gt(post_faces / 3, 500, "cut stone and crown")
+	var floor_mat := stage.ground.material_override as ShaderMaterial
+	assert_eq(floor_mat.get_shader_parameter("court"), FinalArenaStage.GROUND_TEXTURE)
+	var blocks := stage.wall_nodes[0].mesh
+	assert_lt(blocks.surface_get_array_index_len(0) / 3, 10000)
+	assert_gt(blocks.surface_get_array_len(0), 100)
+	assert_not_null(stage.get_node_or_null("Brazier0/Bowl"))
+	assert_true(stage.get_node("Brazier0/StarFire") is MultiMeshInstance3D)
+	assert_eq(stage.get_node("Buttresses").multimesh.instance_count, 12)
+	for feature: String in ["Returns", "Banners", "Standards"]:
+		var bank := stage.get_node(feature) as MultiMeshInstance3D
+		assert_eq(bank.multimesh.instance_count, 2 if feature == "Returns" else 6)
+		assert_lt(bank.multimesh.mesh.surface_get_array_index_len(0) / 3, 10000)
 	for k in stage.wall_nodes.size():
 		var n := stage.wall_nodes[k]
-		assert_false(n.mesh is BoxMesh, "Wall%d is his segment" % k)
+		assert_eq(n.mesh, blocks, "shared stone mesh for bay %d" % k)
 		assert_eq(n.material_override, stage.wall_material)
 		var out := Vector3(n.position.x, 0.0, n.position.z).normalized()
 		var box := n.mesh.get_aabb()
 		assert_almost_eq(
-			box.size.y, FinalArenaStage.PIECES[&"arena_wall_segment"].y, 0.05, "his height"
+			box.size.y, FinalArenaStage.PIECES[&"arena_wall_segment"].y, 0.05, "parapet height"
 		)
 		# His arena face (the model's -X) toward the centre: the node's +X points out.
 		assert_gt(n.basis.x.dot(out), 0.9, "Wall%d faces the arena" % k)
-	assert_not_null(stage.wall_material.albedo_texture, "his texture")
+	assert_not_null(stage.wall_material.albedo_texture, "stone grain")
 	assert_eq(stage.wall_faded.albedo_texture, stage.wall_material.albedo_texture, "faded the same")
 	assert_gt(stage.seat_count, 20, "tiered seating")
 	assert_not_null(stage.gate)

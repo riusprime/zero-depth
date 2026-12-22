@@ -10,4 +10,7 @@ const LAST := ActorStore.Kind.STAR_MOTE
 
 
 static func takes(kind: int) -> bool:
-	return kind >= FIRST and kind <= LAST
+	return (
+		(kind >= FIRST and kind <= LAST)
+		or (kind >= ActorStore.Kind.ACORN_BEETLE and kind <= ActorStore.Kind.CLAY_SCARAB)
+	)

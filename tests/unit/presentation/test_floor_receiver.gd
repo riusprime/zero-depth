@@ -14,15 +14,19 @@ const SEED := 20261017
 const LONG := 1 << 24
 
 var _reduced := false
+var _density := ""
 
 
 func before_each() -> void:
 	_reduced = ViewPrefs.reduced_motion
+	_density = ViewPrefs.effects_density
 	ViewPrefs.reduced_motion = false
+	ViewPrefs.effects_density = "high"
 
 
 func after_each() -> void:
 	ViewPrefs.reduced_motion = _reduced
+	ViewPrefs.effects_density = _density
 
 
 ## Floor `floor_index` as Main builds it, with Main's arrival (floor 1 the long one); `route` into the later floors.
@@ -236,6 +240,73 @@ func test_floor_one_runs_the_altars_six_stages() -> void:
 	assert_eq(altar.energy, 0.0, "the energy dissipated")
 	assert_lt(altar.rune_glow_now(0), 0.5, "the runes rest dim")
 	assert_false(altar.shock.visible)
+	assert_false(transit.column.visible, "the charge clears before play")
+	assert_false(altar.get_node("ArrivalStreams").visible)
+
+
+func test_companions_are_released_after_the_hero_without_drifting_off_the_altar() -> void:
+	var w := _floor(1)
+	var reader := WorldReader.new(w)
+	var v := _views(reader)
+	var transit: PortalTransitView = v[1]
+	var altar: AltarStage = v[2]
+	var fixtures := Node3D.new()
+	add_child_autofree(fixtures)
+	var at := reader.floor_start_pos()
+	var foot := SimPlane.to_3d(at, altar.height_at(altar.position))
+	var released := false
+	while reader.arriving():
+		w.step(InputFrame.new())
+		_sync(reader, v)
+		transit.pose_companions(fixtures, at)
+		if not _avatar(reader, v).visible:
+			assert_false(fixtures.visible, "the empty altar stays clear")
+		if fixtures.visible and fixtures.scale.x < 1:
+			released = true
+			assert_lt((fixtures.transform * foot).distance_to(foot), 0.0001)
+	assert_true(released, "the equipment spreads out from the hero")
+	assert_true(fixtures.visible)
+	assert_eq(fixtures.transform, Transform3D.IDENTITY)
+
+
+func test_the_arrival_reuses_its_geometry_and_respects_effect_density() -> void:
+	var altar := AltarStage.new()
+	add_child_autofree(altar)
+	altar.setup(Vector2(15, 11))
+	var streams := altar.get_node("ArrivalStreams") as MultiMeshInstance3D
+	var focus := altar.get_node("FocusGem") as MeshInstance3D
+	var strips := streams.multimesh
+	var children := altar.get_child_count()
+	var rune := altar.runes[0]
+	assert_gt(rune.mesh.get_aabb().size.z, 0.1, "the floating rune has cut sides")
+	assert_not_null((altar.dust.mesh.material as StandardMaterial3D).albedo_texture)
+	assert_false(streams.visible, "the altar rests until the runes light")
+	altar.pose(altar.look.light_to)
+	var outer := rune.position
+	var turn := rune.rotation
+	altar.pose(altar.look.pop_at - 0.04)
+	assert_true(streams.visible)
+	assert_true(focus.visible, "the gems feed the centre")
+	assert_eq(strips.visible_instance_count, 2 * altar.jewels.size() + altar.runes.size())
+	assert_gt(rune.position.y, outer.y, "the crystals rise")
+	assert_lt(rune.position.x, outer.x, "the orbit draws inwards")
+	assert_ne(rune.rotation, turn, "the facets turn as they travel")
+	ViewPrefs.effects_density = "medium"
+	altar.pose(altar.look.pop_at)
+	assert_false(focus.visible, "the landing clears the hero's silhouette")
+	assert_eq(strips.visible_instance_count, altar.jewels.size())
+	ViewPrefs.effects_density = "low"
+	altar.pose(altar.look.pop_at)
+	assert_false(streams.visible, "low keeps the crystals and beam")
+	assert_true(rune.visible)
+	ViewPrefs.effects_density = "high"
+	for replay in 5:
+		for i in 241:
+			altar.pose(i / 240.0)
+		altar.pose(-1.0)
+		assert_false(streams.visible)
+	assert_same(streams.multimesh, strips)
+	assert_eq(altar.get_child_count(), children, "no lingering effect nodes")
 
 
 ## v0.9.0 SA: the arrival's sound (AudioEvents) starts so its peak lands on the altar's pop, once.
@@ -284,23 +355,35 @@ func test_a_later_floor_steps_the_hero_out_of_the_portal_taken() -> void:
 		)
 		assert_eq(gate.portal_color(), want, "the portal taken (route %d)" % route)
 		var av := _avatar(reader, v)
+		var equipment := Node3D.new()
+		add_child_autofree(equipment)
 		var farthest := 0.0
+		var trails := transit.get_node("ArrivalStreams") as MultiMeshInstance3D
+		var split := false
 		var grown := 0.0
 		var thudded := false
 		while reader.arriving():
 			w.step(InputFrame.new())
 			_sync(reader, v)
+			transit.pose_companions(equipment, reader.floor_start_pos())
+			if not av.visible:
+				assert_false(equipment.visible, "the equipment waits for the step out")
 			if transit.phase != PortalTransitView.Phase.ARRIVE:
 				break
 			grown = maxf(grown, gate.form())
 			if av.visible:
 				farthest = maxf(farthest, av.position.length())
+				split = split or (trails.visible and av.position.y > 0.0)
 			thudded = thudded or rig.vibration_level() > 0.0
 			assert_eq(rig.flourish_roll, 0.0, "no wobble on a later floor")
 		assert_gt(grown, 0.99, "the portal grew whole")
 		assert_gt(farthest, 0.4, "the hero stepped out of it")
 		assert_true(thudded, "a thud as the hero comes through")
+		assert_true(split, "the same energy trails the step through either portal")
+		assert_false(trails.visible)
 		assert_false(gate.visible, "it collapsed into a point")
+		assert_true(equipment.visible)
+		assert_eq(equipment.transform, Transform3D.IDENTITY)
 		assert_eq(av.position, Vector3.ZERO)
 		assert_eq(av.scale, Vector3.ONE)
 
@@ -313,10 +396,15 @@ func test_reduced_motion_has_no_shake_wobble_zoom_or_rise() -> void:
 	var rig: IsoRig = v[3]
 	_sync(reader, v)
 	var av := _avatar(reader, v)
+	var equipment := Node3D.new()
+	add_child_autofree(equipment)
 	var shown := false
 	while reader.arriving():
 		w.step(InputFrame.new())
 		_sync(reader, v)
+		(v[1] as PortalTransitView).pose_companions(equipment, reader.floor_start_pos())
+		assert_eq(equipment.visible, av.visible, "the equipment arrives with the hero")
+		assert_eq(equipment.transform, Transform3D.IDENTITY, "no movement")
 		assert_eq(rig.flourish_roll, 0.0)
 		assert_eq(rig.flourish_zoom, 1.0)
 		assert_eq(rig.shake_level(), 0.0)
@@ -332,3 +420,7 @@ func test_reduced_motion_has_no_shake_wobble_zoom_or_rise() -> void:
 	assert_eq(altar.angle, 0.0, "v0.9.0 SA: no orbit")
 	assert_false(altar.motes.emitting, "no particles")
 	assert_gt(altar.rune_glow_now(altar.look.runes - 1), 0.0, "the runes just light")
+	altar.pose(altar.look.pop_at)
+	assert_false(altar.get_node("ArrivalStreams").visible)
+	assert_false(altar.get_node("FocusGem").visible)
+	assert_false(altar.dust.visible)

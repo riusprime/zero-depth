@@ -74,6 +74,7 @@ func test_actor_views_build_the_new_models() -> void:
 	w.add_enemy(ActorStore.Kind.ARC_CASTER, Vector2(4, 0))
 	w.add_enemy(ActorStore.Kind.BOMB_DRONE, Vector2(-4, 0))
 	var views := ActorViews.new()
+	views.batching = false  # This check inspects the individual drone's bar node.
 	add_child_autofree(views)
 	var reader := WorldReader.new(w)
 	views.sync(reader)

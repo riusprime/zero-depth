@@ -22,7 +22,9 @@ const FLASH_ALPHA := 0.45
 ## Under this many seconds the digits show one decimal.
 const DECIMAL_BELOW := 10.0
 ## The PlayStation names of the pad glyphs.
-const PS_NAMES := {"RT": "R2", "LT": "L2", "RB": "R1", "LB": "L1"}
+const PS_NAMES := {
+	"RT": "R2", "LT": "L2", "RB": "R1", "LB": "L1", "B": "○", "X": "□", "A": "×", "Y": "△"
+}
 ## The medallion's radius inside a square (its cooldown arc runs 6 px outside it).
 const A_RADIUS := 29.0
 ## A square's symbol -> the card icon that draws it (AstralCardArt.icon: icon_<id>).
@@ -38,6 +40,7 @@ var pad_active := false
 ## This row's bottom edge above the screen's (CornerStack sets it).
 var bottom_lift := MARGIN_BOTTOM
 var _slots: Array[Dictionary] = []
+var _hint := &""
 var _flash := {}
 var _was_cooling := {}
 ## Action -> [the inputs glyph_text read it from (the pad flag, the language, the pad's name, the action's bound
@@ -86,6 +89,8 @@ func _process(delta: float) -> void:
 
 ## Redraws only when a square's look changed (a ready row with no flash draws nothing a tick).
 func sync(reader: WorldReader, practice: Dictionary = {}) -> void:
+	var prior_hint := _hint
+	_hint = &""
 	var was := _slots  # The last sync's row, kept whole: this one is built in a new array (no copy)
 	_slots = []
 	var hero := reader.hero_status() if practice.is_empty() else practice
@@ -142,7 +147,7 @@ func sync(reader: WorldReader, practice: Dictionary = {}) -> void:
 			_flash[id] = FLASH_SECONDS
 		_was_cooling[id] = cooling
 	visible = true
-	if _slots != was:
+	if _slots != was or prior_hint != _hint:
 		queue_redraw()
 
 
@@ -152,15 +157,18 @@ func _character_slots(hero: Dictionary) -> void:
 		&"attack",
 		hero.icon,
 		&"primary",
-		hero.action,
+		hero.action if spirit or hero.stock == 0 else 0,
 		hero.action_total,
 		hero.troop if spirit else 0
 	)
 	if not spirit:
-		attack["pips"] = hero.count
-		attack["capacity"] = hero.max
+		attack["pips"] = hero.stock
+		attack["capacity"] = 2
+		attack["cell"] = hero.cells
+		if hero.stock == 1:
+			attack["window"] = 1.0 - float(hero.action) / hero.action_total
 	_slots.append(attack)
-	var icon := &"decoy" if spirit else &"bulwark"
+	var icon := &"decoy" if spirit else &"engineer_barrier"
 	if hero.recast:
 		icon = &"spirit_swap" if spirit else &"onrush"
 	var skill := _slot(&"skill", icon, &"skill", 0 if hero.recast else hero.ready, hero.cd)
@@ -177,19 +185,27 @@ func _character_slots(hero: Dictionary) -> void:
 		recall["capacity"] = 6
 		_slots.append(recall)
 	else:
-		var command := _slot(
-			&"interact", &"engineer_12", &"interact", hero.order_cd, hero.order_total
+		var available: bool = hero.tool_window > 0.0
+		var art := &"engineer_tether" if hero.crane else &"engineer_bomb"
+		if available:
+			art = &"fissure" if hero.crane else &"chain_blast"
+		var tool := _slot(
+			&"interact", art, &"interact", 0 if available else hero.tool_cd, hero.tool_total
 		)
-		if hero.socket >= 0 and not hero.cells:
-			command = _slot(&"interact", &"storm_core", &"interact", 0, 1)
-		elif hero.cells and hero.install:
-			command = _slot(&"interact", &"engineer_11", &"interact", 0, 1)
-		elif hero.near >= 0:
-			command = _slot(&"interact", &"engineer_14", &"interact", hero.local_cd, 20)
-		elif hero.count == 0:
-			command = _slot(&"interact", &"storm_core", &"interact", 0, 1)
-		command["cell"] = hero.cells
-		_slots.append(command)
+		if available:
+			tool["window"] = hero.tool_window
+			_hint = &"HERO_CRANE_DROP" if hero.crane else &"HERO_BOMB_FIRE"
+		elif hero.feedback in ["HERO_RIG_HIT", "HERO_RIG_WEAR", "HERO_RIG_LOST"]:
+			_hint = StringName(hero.feedback)
+		elif hero.cell_hint:
+			_hint = &"HERO_CELL_FOUND"
+		elif hero.installed:
+			_hint = &"HERO_CELL_ON"
+		elif hero.miss:
+			_hint = &"HERO_CRANE_AIM"
+		elif hero.guide:
+			_hint = &"HERO_CRANE_GUIDE" if hero.crane else &"HERO_BOMB_GUIDE"
+		_slots.append(tool)
 
 
 func _slot(
@@ -246,7 +262,7 @@ static func seconds_text(secs: float) -> String:
 
 ## The row's height (CornerStack).
 func row_height() -> float:
-	return SIDE if visible and not _slots.is_empty() else 0.0
+	return SIDE + (36.0 if _hint != &"" else 0.0) if visible and not _slots.is_empty() else 0.0
 
 
 func set_bottom_lift(v: float) -> void:
@@ -264,6 +280,26 @@ func _rect_of(k: int) -> Rect2:
 func _draw() -> void:
 	for k in _slots.size():
 		_medallion(_rect_of(k), _slots[k])
+	if _hint != &"":
+		var y := _rect_of(0).position.y - 7
+		var w := minf(480.0, size.x - 2 * MARGIN_RIGHT)
+		var right := size.x - MARGIN_RIGHT
+		var color := (
+			Color("#89E9FF") if _hint in [&"HERO_CELL_FOUND", &"HERO_CELL_ON"] else Color("#FFDDA6")
+		)
+		draw_rect(Rect2(right - w, y - 28, w, 28), Color("#101525EE"))
+		draw_line(Vector2(right - w, y - 28), Vector2(right, y - 28), Color(color, 0.55), 1.0)
+		AstralHudParts.serif_text(
+			self,
+			tr(_hint),
+			Vector2(right - w, y - 8),
+			16,
+			color,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			w,
+			0,
+			600
+		)
 
 
 ## The square `r` as an Astral medallion (AstralHudParts.medallion), its icon, seconds, flash, charges

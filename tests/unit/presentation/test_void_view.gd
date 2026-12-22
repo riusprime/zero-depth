@@ -44,6 +44,10 @@ func test_a_void_shot_is_a_travelling_lens_not_a_pulse() -> void:
 	assert_true(r.projectile_is_void(0))
 	var shots := r.void_shots()
 	var first := _core_pos()
+	var wake := _view._trail[0].position
+	assert_lt(wake.x, first.x, "dust follows the moving core")
+	_view.sync(r)
+	assert_eq(_view._trail[0].position, wake, "redrawing a tick cannot advance the trail")
 	assert_almost_eq(
 		first.x, (shots[0]["pos"] as Vector2).x, 0.001, "the core where the sim has the shot"
 	)
@@ -64,6 +68,11 @@ func test_twin_draws_each_void() -> void:
 	W.run(w, 3, 0, W.S)
 	_view.sync(r)
 	assert_eq(_view.voids, 2)
+	assert_ne(
+		_view._lenses[0].get_instance_shader_parameter(&"orbit"),
+		_view._lenses[1].get_instance_shader_parameter(&"orbit"),
+		"twin lenses orbit independently"
+	)
 
 
 ## v0.9.5 FC3: Ring's lightning ring grows where a void ended, and an Echo's still void is drawn like any other.

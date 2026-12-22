@@ -57,6 +57,9 @@ const TEMPLATE_NAMES: Array[String] = [
 ]
 
 var seed_value := 0
+## A district-specific set of interiors. Ordinary maps and old saves leave it empty.
+var district := &""
+var landmark_room := -1
 ## The grid's extent in cells (the bounding box of every room).
 var cols := 0
 var rows := 0

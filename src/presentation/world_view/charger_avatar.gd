@@ -133,6 +133,8 @@ func setup(p_kind := WorldReader.KIND_CHARGER) -> void:
 	visor.position = Vector3(0.155, 0.51, 0)
 	visor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(visor)
+	if look_kind == WorldReader.KIND_BRIAR_CHARGER:
+		VariantLooks.Gear.antlers(body)
 	for side in [1.0, -1.0]:
 		_build_leg(FRONT_HIP, FRONT_LEN, side, true)
 	for side in [1.0, -1.0]:

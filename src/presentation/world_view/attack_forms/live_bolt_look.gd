@@ -12,6 +12,7 @@ const KEY := &"hv_live"
 const FULL_CHARGE_SCALE := 1.8
 
 var streak := false
+var curve := false
 ## v0.9.0 VX V36: a Spiral bolt (the helix cue) takes the long trail too, so its corkscrew reads.
 var helix := false
 ## v0.9.0 VX V6: the first element and its effects-layer kind (the accent the layer draws on a live Orb).
@@ -48,6 +49,7 @@ static func _build(look: Dictionary) -> LiveBoltLook:
 	var info := LiveBoltLook.new()
 	var cues: Array = look["cues"]
 	info.streak = cues.has(&"streak")
+	info.curve = cues.has(&"curve")
 	info.helix = cues.has(&"helix")
 	info.element = ElementLooks.first(PackedStringArray(look["elements"]))
 	info.accent = ElementLooks.kind(info.element)
@@ -88,8 +90,11 @@ static func draw(c: AttackFormCanvas, b: Dictionary, info: LiveBoltLook, now: fl
 	var long := info.streak or info.helix or size >= FULL_CHARGE_SCALE
 	var cap := AttackFormCanvas.STREAK_SEGMENTS if long else AttackFormCanvas.TAIL_SEGMENTS
 	# A shot the pack draws (HeroPulseViews) has its own trail and body: no segments, no rim here.
-	var packed := c.pulse_hold != null and c.pulse_hold.has(int(b["id"]))
-	var segs := 0 if packed else mini(trail.size() - 1, cap)
+	var id := int(b["id"])
+	var packed := c.pulse_views != null and c.pulse_views.hold.has(id)
+	# Keep long and curved modifier trails but don't stamp a dart and segmented tail on a tracer.
+	var seeker := c.pulse_views != null and c.pulse_views.has_seeker_bolt(id)
+	var segs := 0 if packed or (seeker and not (long or info.curve)) else mini(trail.size() - 1, cap)
 	var w: float = info.thick * 2.2 * size
 	var n := trail.size()
 	for j in segs:
@@ -104,7 +109,7 @@ static func draw(c: AttackFormCanvas, b: Dictionary, info: LiveBoltLook, now: fl
 	var at := SimPlane.to_3d(b["pos"], h)
 	var heading := (b["vel"] as Vector2).angle()
 	var scl := Vector3(info.length * 1.25, info.thick * 1.8, info.thick * 1.8) * size
-	if not packed:
+	if not packed and not seeker:
 		c._put_in(
 			c._bolt_core,
 			Transform3D(Basis(Vector3.UP, heading) * Basis.from_scale(scl), at),

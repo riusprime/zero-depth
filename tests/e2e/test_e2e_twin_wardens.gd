@@ -21,11 +21,15 @@ func after_each() -> void:
 ## The first run seed whose floor 4 draws boss `id`.
 static func seed_for(id: StringName) -> int:
 	var repo := ContentRepository.load_all()
-	var ids := BossLab.tables().map(func(x: BossTable) -> StringName: return x.id)
+	var bosses := ContentCompiler.compile_bosses(repo)
+	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
+	var pools := RunContentCompiler.compile_boss_pools(repo, def.floors)
 	for s in range(1, 60):
 		var run := SaveLab.run_state(s, FLOOR, &"blade", 0, repo)
-		var pools := RunContentCompiler.compile_boss_pools(repo, run.table.floors)
-		if ids[FloorShape.boss(run, pools, FLOOR)] == id:
+		var biome: BiomeDefinition = repo.get_def(&"biomes", def.biomes[run.biome_of()])
+		# A regional guardian replaces the ordinary roll on its own floor.
+		var index := RunContentCompiler.floor_boss(run, biome, bosses, pools)
+		if index >= 0 and bosses[index].id == id:
 			return s
 	return -1
 

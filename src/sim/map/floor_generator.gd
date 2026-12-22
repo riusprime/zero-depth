@@ -509,7 +509,7 @@ static func _free_corner(plan: Plan, cell: Vector2i, out: Vector2i, side_step: V
 
 
 ## The room's open floor is one region, and every place that must be reached is in it.
-static func _room_is_whole(f: FloorLayout, p: FloorParams, room: int, walls: Array[Obb]) -> bool:
+static func room_is_whole(f: FloorLayout, p: FloorParams, room: int, walls: Array[Obb]) -> bool:
 	var must := f.door_approaches(room, _DOOR_APPROACH)
 	if room == f.start_room:
 		must.append(f.start_pos)
@@ -563,11 +563,14 @@ static func _group_fits(
 	var trial: Array[Obb] = walls.duplicate()
 	for piece: Obb in group:
 		trial.append(piece)
-	return _room_is_whole(f, p, room, trial)
+	return room_is_whole(f, p, room, trial)
 
 
 static func _furnish(f: FloorLayout, p: FloorParams, rng: RngStream, room: int) -> void:
 	var walls := f.room_walls(room)
+	if f.district != &"":
+		RegionalRooms.new().furnish(f, p, room, walls)
+		return
 	var pieces: Array[Obb] = []
 	var template := f.room_template[room]
 	if f.layout_of(room) != &"":  # A designed room
@@ -617,15 +620,15 @@ static func _furnish_themed(
 	f.walls.append_array(pieces)
 
 
-## Each room's designed layout, turn and mirror, drawn from the map stream in room order. Only
-## when the floor has layouts (FloorParams.room_layouts; none: no draw here), and never for the start hall or the
-## portal room (their own rules) or a room whose size has no layout yet (its rule-built interior stays).
+## The original layouts leave the start and portal rooms to their own rules.
+## Districts instead use a separate stream for the whole floor including the hall.
 static func _draw_layouts(f: FloorLayout, p: FloorParams, rng: RngStream) -> void:
+	var regional := RegionalRooms.LANDMARKS.has(p.district)
 	for room in f.room_count():
 		f.room_layout.append(&"")
 		f.room_turn.append(0)
 		f.room_mirror.append(0)
-		if p.room_layouts.is_empty() or room == f.start_room or room == f.portal_room:
+		if regional or p.room_layouts.is_empty() or room in [f.start_room, f.portal_room]:
 			continue
 		var cells := f.room_cells[room].size
 		var list: Array = p.room_layouts.get(RoomLayouts.key(cells), [])
@@ -635,6 +638,8 @@ static func _draw_layouts(f: FloorLayout, p: FloorParams, rng: RngStream) -> voi
 		var t: RoomLayoutTable = list[d[0]]
 		f.room_layout[room] = t.id
 		_settle_orientation(f, p, room, t, d[1], d[2])
+	if regional:
+		RegionalRooms.plan(f, p.district)
 
 
 ## The drawn turn and mirror, unless another way round keeps more of the layout clear of the room's
@@ -768,6 +773,18 @@ static func _point_in_boxes(q: Vector2, boxes: Array[Rect2]) -> bool:
 static func _vignette_fits(
 	f: FloorLayout, p: FloorParams, room: int, walls: Array[Obb], structural: int, group: Array[Obb]
 ) -> bool:
+	if not vignette_space(f, p, room, walls, structural, group):
+		return false
+	var trial: Array[Obb] = walls.duplicate()
+	trial.append_array(group)
+	return room_is_whole(f, p, room, trial)
+
+
+## Clearance and spacing only. When batching placements the caller must check
+## room_is_whole once for the complete set of blockers before committing them.
+static func vignette_space(
+	f: FloorLayout, p: FloorParams, room: int, walls: Array[Obb], structural: int, group: Array[Obb]
+) -> bool:
 	var r := f.rooms[room]
 	var foot := group[0].bounds()
 	for piece in group:
@@ -791,9 +808,7 @@ static func _vignette_fits(
 		var d := _rect_gap(foot, wb)
 		if d < p.slab_gap and not (k < structural and d <= 0.005):
 			return false
-	var trial: Array[Obb] = walls.duplicate()
-	trial.append_array(group)
-	return _room_is_whole(f, p, room, trial)
+	return true
 
 
 ## The gap between two rects (m): 0 when they touch, negative when they overlap.

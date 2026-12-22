@@ -57,6 +57,7 @@ static var _cinzel: FontFile
 static var _serif := {}
 ## The icon files asked of a loader thread (warm_icons), taken from it on their first use.
 static var _asked := {}
+static var _warmed := false
 
 
 ## Card `id`'s icon, or the fallback icon_unknown when it has none.
@@ -79,7 +80,9 @@ static func icon(id: StringName) -> Texture2D:
 
 ## Asks a loader thread for every card icon not loaded yet, so a pick or the shop showing a card never reads its
 ## icon from disk in its frame (each first read held that frame about 2 ms).
-static func warm_icons() -> void:
+static func warm_icons(serial := false) -> void:
+	if _warmed:
+		return
 	# The dummy renderer can lose texture handles when icon uploads race the first HUD.
 	# Warm the same cache serially there. Rendered games still read in the background.
 	var headless := DisplayServer.get_name() == "headless"
@@ -90,10 +93,11 @@ static func warm_icons() -> void:
 		var key := StringName(f.trim_prefix("icon_").trim_suffix(".png"))
 		if _icons.has(key) or _asked.has(path):
 			continue
-		if headless:
+		if serial or headless:
 			icon(key)
 		elif ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
 			_asked[path] = true
+	_warmed = _asked.is_empty()
 
 
 ## Whether card `id` has its own icon (not the fallback).

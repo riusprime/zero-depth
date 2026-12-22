@@ -19,26 +19,32 @@ const INFO := [
 	],
 	[
 		[&"primary", &"engineer", &"HERO_ENGINEER_BASE", &"HERO_ENGINEER_BASE_DESC"],
-		[&"skill", &"bulwark", &"ROSTER_BARRIER", &"ROSTER_BARRIER_DESC"],
-		[&"interact", &"storm_core", &"ROSTER_CELL", &"ROSTER_CELL_DESC"]
+		[&"skill", &"engineer_barrier", &"ROSTER_BARRIER", &"ROSTER_BARRIER_DESC"],
+		[&"interact", &"engineer_bomb", &"ROSTER_CELL", &"ROSTER_CELL_DESC"]
 	]
 ]
 
 
 class Spot:
 	extends BuildCard
-	var figure := Figure.new()
+	var figure: Figure
 	var chosen := false
 
 	func _init(
-		kind: int, definition: BuildDefinition, lag: float, outfit: Dictionary, lock: StringName
+		kind: int,
+		definition: BuildDefinition,
+		lag: float,
+		outfit: Dictionary,
+		lock: StringName,
+		portrait: Figure
 	) -> void:
 		super(kind, definition.name_key, definition.desc_key, definition.damage_permille, lag)
 		locked_key = lock
 		custom_minimum_size = Vector2(394, 466)
+		figure = portrait if portrait != null else Figure.new()
 		figure.present(weapon, outfit, is_locked(), accent(weapon))
 		figure.position = Vector2(0, 0)
-		figure.size = Vector2(394, 401)
+		figure.size = Figure.STAGE_SIZE
 		add_child(figure)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
@@ -49,6 +55,11 @@ class Spot:
 		chosen = on
 		figure.selected = on
 		queue_redraw()
+
+	func _process(delta: float) -> void:
+		super(delta)
+		if not figure.visible and _t + 0.04 >= delay:
+			figure.show()
 
 	func _draw() -> void:
 		var t := smoothstep(0.0, 1.0, appear())
@@ -84,8 +95,10 @@ func _init(outfit: Dictionary) -> void:
 	select.pressed.connect(func() -> void: focus.pressed.emit())
 
 
-func stand(kind: int, definition: BuildDefinition, lag: float, lock: StringName) -> BuildCard:
-	var spot := Spot.new(kind, definition, lag, _outfit, lock)
+func stand(
+	kind: int, definition: BuildDefinition, lag: float, lock: StringName, portrait: Figure = null
+) -> BuildCard:
+	var spot := Spot.new(kind, definition, lag, _outfit, lock, portrait)
 	spot.focus_entered.connect(_choose.bind(spot))
 	return spot
 

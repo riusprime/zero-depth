@@ -5,7 +5,14 @@ extends GutTest
 ## before BD it opens by nearness, as before.
 
 const BIOMES: Array[StringName] = [
-	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall"
+	&"ruins",
+	&"night_rocks",
+	&"red_canyon",
+	&"frozen_shore",
+	&"starfall",
+	&"wispwood",
+	&"belfry",
+	&"hanging_market"
 ]
 const WIDTH := 3.0
 
@@ -26,13 +33,18 @@ func test_each_biome_draws_its_own_door() -> void:
 	var meshes := {}
 	for b in BIOMES:
 		var d := _door(b)
-		assert_true(d.from_model, "%s: the owner's door" % b)
+		assert_true(d.from_model, "%s: the regional door" % b)
+		# The procedural fallback also has four named parts. Check the actual source.
+		for part: MeshInstance3D in [d.jamb_n, d.jamb_p, d.lintel, d.slab]:
+			assert_true(part.mesh.resource_path.begins_with(BossDoorModels.path_of(b)), b)
+			var material := part.get_active_material(0) as BaseMaterial3D
+			assert_not_null(material.albedo_texture, "%s: textured model" % b)
 		assert_not_null(d.jamb_n, b)
 		assert_not_null(d.lintel, b)
 		assert_eq(d.jamb_n.position.z, -WIDTH * 0.5, "%s: a jamb at each side of the gap" % b)
 		assert_eq(d.jamb_p.position.z, WIDTH * 0.5, b)
 		assert_eq(d.jamb_n.scale, Vector3.ONE, "%s: the jambs unscaled" % b)
-		var spec: Dictionary = BossDoorModels.SPECS[b]
+		var spec: Dictionary = BossDoorModels.get_model(b)["spec"]
 		assert_almost_eq(
 			d.slab.scale.z * float(spec["width"]), WIDTH, 0.001, "%s: the slab is the gap" % b
 		)
@@ -40,7 +52,7 @@ func test_each_biome_draws_its_own_door() -> void:
 		assert_almost_eq(box.size.y, 2.6, 0.05, "%s: an 18 %% bigger slab (2.6 m)" % b)
 		assert_almost_eq(box.size.z * d.slab.scale.z, WIDTH, 0.06, "%s: its width" % b)
 		meshes[d.slab.mesh] = true
-	assert_eq(meshes.size(), BIOMES.size(), "five different doors")
+	assert_eq(meshes.size(), BIOMES.size(), "eight different doors")
 
 
 func test_no_model_is_the_code_made_door() -> void:
@@ -52,6 +64,23 @@ func test_no_model_is_the_code_made_door() -> void:
 	var e := _door(&"ruins")
 	assert_false(e.from_model, "the file missing: the code-made door (L15)")
 	assert_true(e.slab.mesh is BoxMesh)
+	for id: StringName in InteractionLooks.REGIONS:
+		var fallback := _door(id)
+		assert_true(fallback.slab.mesh is ArrayMesh, "%s: procedural backup" % id)
+		assert_true(fallback.slab.mesh.resource_path.is_empty())
+
+
+func test_regional_seals_follow_the_carvings_and_clear_the_passage() -> void:
+	for id: StringName in InteractionLooks.REGIONS:
+		var door := _door(id, 3.6)
+		var rim := door.slab.get_child(0) as MeshInstance3D
+		assert_true(rim.mesh is TorusMesh, "%s: emblem is visible" % id)
+		assert_same(rim.material_override, door.seal_material)
+		assert_lt(rim.position.x, door.slab.mesh.get_aabb().get_center().x)
+		door.open_amount = 1.0
+		door._apply()
+		assert_false(rim.is_visible_in_tree())
+		assert_true(door.lintel.is_visible_in_tree())
 
 
 ## v0.8.0 BW (owner, 2026-10-18: "doors are too thin"): a thick wall gets a frame on each face, the slab in the
@@ -63,6 +92,7 @@ func test_a_thick_wall_is_a_tunnel_with_a_frame_on_each_face() -> void:
 		add_child_autofree(d)
 		d.setup(Vector2.ZERO, 0, WIDTH, HALF, Color(0.5, 0.5, 0.5), b)
 		assert_eq(d.frames.size(), 2, "%s: a frame on each face" % b)
+		assert_eq(d.has_node("Passage"), b in InteractionLooks.REGIONS)
 		var front := _x_span(d.frames[0])
 		var back := _x_span(d.frames[1])
 		var out := HALF + BossDoorView.FRAME_PROUD
@@ -105,6 +135,29 @@ func _press(w: World) -> void:
 	w.step(f)
 
 
+func test_a_hero_hidden_behind_the_gate_gets_the_hall_silhouette_only_nearby() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	var d := _door(&"hanging_market")
+	var actors := ActorViews.new()
+	add_child_autofree(actors)
+	actors.prepare_hero(r)
+	var hero := actors.actor_node(r.actor_id(0)).get_meta(&"avatar") as PlayerAvatar
+	assert_null(hero.cloak.material_overlay)
+	w.actors.set_pos(0, w.floor_layout.boss_door_outside(0.8))
+	d.sync(r, actors)
+	var trace := hero.cloak.material_overlay
+	assert_not_null(trace)
+	assert_same(trace, hero.hood.get_child(0).material_overlay)
+	w.actors.set_pos(0, r.boss_door_center() + Vector2(10.0, 0.0))
+	d.sync(r, actors)
+	assert_null(hero.cloak.material_overlay)
+	assert_null(hero.hood.get_child(0).material_overlay)
+	w.actors.set_pos(0, w.floor_layout.boss_door_inside(1.0))
+	d.sync(r, actors)
+	assert_same(trace, hero.cloak.material_overlay)
+
+
 func test_the_slab_follows_the_sims_opening_and_lands() -> void:
 	var w := _world()
 	var r := WorldReader.new(w)
@@ -127,6 +180,46 @@ func test_the_slab_follows_the_sims_opening_and_lands() -> void:
 	assert_true(landed, "it lands once (the shake)")
 	assert_eq(d.open_amount, 1.0)
 	assert_false(d.slab.visible, "down in the floor")
+
+
+func test_a_single_touchdown_puffs_dust_only_while_the_boom_lands() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	var d := _door(&"belfry")
+	var layer := VfxLayer.new()
+	add_child_autofree(layer)
+	layer.drawers.append(d.draw_landing_dust)
+	var motion := ViewPrefs.reduced_motion
+	var density := ViewPrefs.effects_density
+	ViewPrefs.reduced_motion = false
+	ViewPrefs.effects_density = "high"
+	d.sync(r)
+	_press(w)
+	layer.begin(r.tick())
+	layer.finish()
+	assert_eq(layer.used(&"smoke"), 0)
+	for k in BossFlow.DOOR_OPEN_TICKS:
+		w.step(InputFrame.new())
+		d.sync(r)
+	layer.begin(r.tick() + 1.0)
+	layer.finish()
+	assert_eq(layer.used(&"smoke"), 4)
+	assert_eq(layer.used(&"debris"), 4)
+	ViewPrefs.effects_density = "low"
+	layer.begin(r.tick() + 2.0)
+	layer.finish()
+	assert_eq(layer.used(&"debris"), 0)
+	ViewPrefs.reduced_motion = true
+	layer.begin(r.tick() + 3.0)
+	layer.finish()
+	assert_eq(layer.used(&"smoke"), 0)
+	ViewPrefs.reduced_motion = false
+	d.sync(r)
+	layer.begin(r.tick() + BossDoorView.DUST_TICKS)
+	layer.finish()
+	assert_eq(layer.used(&"smoke"), 0)
+	ViewPrefs.reduced_motion = motion
+	ViewPrefs.effects_density = density
 
 
 func test_the_seal_goes_dark_after_the_boss_as_before() -> void:

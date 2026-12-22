@@ -74,6 +74,10 @@ var recall_total := RECALL_TIME
 var guard_until := 0
 var guard_next := 0
 var guard_pos := Vector2.ZERO
+var guard_target := -1
+var guard_velocity := Vector2.ZERO
+var guard_face := 0
+var heat_until := 0
 var returning := 0
 var aimed := -1
 var cycle := 0
@@ -205,6 +209,7 @@ func _begin_recall(w) -> void:
 
 
 func cool(w) -> void:
+	Host.guard(w, self)
 	_begin_recall(w)
 	if returning > 0:
 		Swarm.recall(w, self)
@@ -259,6 +264,11 @@ func advance(w) -> void:
 	)
 	for s in pair:
 		active = active or s.target >= 0 or s.posted
+	# One heat clock for the entire formation. Unattended attacks keep it
+	# running briefly, while idle orbits and a passive entourage can cool.
+	var directing: bool = w.attacking() and form != Form.HUNTERS
+	if directing or flight > 0 or closing or pouncing or w.tick < heat_until:
+		Heat.fire_tick(w)
 	var frame := {"a": pair[0].pos, "b": pair[1].pos, "live": active}
 	_weave(w, frame, false)
 	if Rune.BROOD in parts:
@@ -337,10 +347,12 @@ func _recall(w) -> void:
 		guard_until = w.tick + 300
 		guard_next = w.tick + 32
 		guard_pos = centre
+		guard_target = -1
+		guard_velocity = Vector2.ZERO
+		guard_face = w.aim_angle
 	var power := 78 if full else 9 + bank() * 7
 	var radius := Stats.area(w, 3.65 if full else 2.0 + bank() * 0.16)
-	if w.burst(centre, radius, power, &"guardian" if full else &"recall", true):
-		w.warm(11)
+	w.burst(centre, radius, power, &"guardian" if full else &"recall", true)
 	for s in pair:
 		s.charge = 0
 	history.clear()
@@ -418,7 +430,7 @@ func _fill(s: Spirit, tick: int) -> void:
 
 func _charge(w, s: Spirit) -> void:
 	_fill(s, w.tick)
-	w.warm(3)
+	heat_until = maxi(heat_until, w.tick + clampi(next_cycle - w.tick, 24, 55))
 
 
 ## A contact can hit several foes, but each foe can be struck only once
@@ -668,8 +680,7 @@ func _ambush(w) -> void:
 			landed = landed and s.pos.is_equal_approx(centre)
 		if landed:
 			closing = false
-			if w.burst(centre, Stats.area(w, 2.1), 21, &"recall", true, -1, cycle):
-				w.warm(4)
+			w.burst(centre, Stats.area(w, 2.1), 21, &"recall", true, -1, cycle)
 	elif not pouncing:
 		for i in 2:
 			pair[i].pos = pair[i].pos.move_toward(

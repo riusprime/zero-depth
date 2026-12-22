@@ -103,7 +103,7 @@ var pack_fx: PackFx = null:
 		pack_fx = v
 		forms_pack.pack_fx = v
 var forms_pack := FormPack.new(self)
-var pulse_hold: FormPackHold = null
+var pulse_views: HeroPulseViews = null
 ## The camera's view (null: all draw); off-screen live bolts, flashes, landings, rings, patches skip.
 var cull: ScreenCull
 var pools := {}

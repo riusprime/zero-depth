@@ -175,6 +175,7 @@ var overrun_doors: OverrunDoorViews = _part(OverrunDoorViews)
 var arenas: ArenaViews = _part(ArenaViews)
 ## Mines on the floor, Menders' heal beams, Snipers' tracers.
 var horde_fx: HordeVisuals = _part(HordeVisuals)
+var enemy_motion := preload("vfx/enemy_motion.gd").new()
 ## The biome variants' trails (fire, slick), the Rubble Warden's rocks, the Split Sniper's split.
 var variant_fx: VariantViews = _part(VariantViews)
 ## The Wire Weavers' cables, the Stone Throwers' rocks, the Lurkers' dust, the Hounds' yelps.
@@ -379,21 +380,34 @@ func setup(p_reader: WorldReader, palette: Dictionary, arena_half: float) -> voi
 func queue_setup(
 	q: ViewBuildQueue, p_reader: WorldReader, palette: Dictionary, arena_half: float
 ) -> void:
+	queue_pools(q, p_reader, palette)
+	queue_stage(q, palette, arena_half)
+
+
+## Pools and device meshes can be made without a live scene. A covered load
+## owns a private view until the worker has finished this whole first pass.
+func queue_pools(
+	q: ViewBuildQueue, p_reader: WorldReader, palette: Dictionary, build_floor := true
+) -> void:
 	# The views read through a LatchedReader: they sync once a frame, and it shows them what lasted one
 	# tick in a tick they did not sync on (a Gun shot, an enemy's one-tick strike).
 	reader = LatchedReader.new(p_reader)
 	# The owner's boss models load with the stage, never on a spawn (the final boss's three
 	# only where its fight is: the final arena, the Playground). with the kit's and the shop's models, on
 	# a worker (ViewWarmup).
-	q.add_worker(
+	q.add_render(
 		"models",
 		ViewWarmup.warm.bind(
-			reader.final_fight() or not reader.has_gate(),
-			stage.mood != null,
+			not reader.has_gate() and not reader.final_arena(),
+			build_floor and stage.mood != null,
 			stage.prop_style,
 			reader.shop_stall()
 		)
 	)
+	# A custom court still needs the combat sheets, but no dungeon meshes,
+	# wall textures or floor shaders. Keep the hero's mood and effects intact.
+	if not build_floor and stage.mood != null:
+		q.add_render("combat_fx", VfxCore.warm)
 	q.add("views", _setup_views.bind(palette))
 	# The shard drops' shapes, a size a job (built once a session: later loads find them built), then their batches,
 	# so a fight's first drops build nothing.
@@ -405,11 +419,28 @@ func queue_setup(
 	for key: StringName in FireballViews.LOOKS:
 		q.add("fireball_look", fireballs.prepare_look.bind(key))
 	q.add("boss_effects", _setup_boss_effects)
+	if reader.final_fight() or reader.final_arena():
+		q.add("echoes", fallen_remembered.build.bind(reader))
 	FloorDevices.enqueue(q, self, palette)
 	q.add("devices", _setup_devices)
-	stage.queue_build(q, reader, palette, arena_half)
+
+
+## Everything below needs a viewport, a live camera or the stage's draw jobs.
+func queue_stage(
+	q: ViewBuildQueue, palette: Dictionary, arena_half: float, build_floor := true
+) -> void:
+	# The Trials supplies its own circular floor and lighting, but uses the same actors and effects.
+	if build_floor:
+		stage.queue_build(q, reader, palette, arena_half)
+	q.add("queue_actor_bakes", ShaderWarmup.queue_actor_bakes.bind(q, actors))
+	# Privately build the actual boss bodies before the first sync so even a
+	# resumed boss-room save cannot trigger a model read on the main thread.
+	var bosses: Array[BossAvatar] = []
+	var kinds := reader.floor_boss_kinds()
+	if not kinds.is_empty():
+		q.add_render("boss_bodies", ShaderWarmup.prepare_bosses.bind(kinds, bosses))
 	q.add("first_sync", _first_sync)
-	q.add("shader_warmup", _warm_shaders.bind(q))  # v0.8.0 HR (O89; RenderSwitches.SHADER_WARMUP)
+	q.add("shader_warmup", _warm_shaders.bind(q, bosses))  # v0.8.0 HR (O89; RenderSwitches.SHADER_WARMUP)
 	q.add("pack_fx_warmup", _queue_pack_warmup.bind(q))  # v0.10.0 VX0
 
 
@@ -419,14 +450,10 @@ func _enter_tree() -> void:
 
 
 ## The floor's effect, attack and enemy shaders drawn once, tiny, behind the cover (ShaderWarmup).
-func _warm_shaders(q: ViewBuildQueue) -> void:
-	ShaderWarmup.build(
-		self,
-		rig.camera,
-		actors,
-		reader.floor_boss_kinds() if reader != null else PackedInt32Array(),
-		q
-	)
+func _warm_shaders(q: ViewBuildQueue, bosses: Array[BossAvatar]) -> void:
+	if ShaderWarmup.build(self, rig.camera, actors, PackedInt32Array(), q, bosses) == null:
+		for boss in bosses:
+			boss.free()
 
 
 ## VFX_PACK I2: every pack effect not warmed yet this session spawned once in front of the camera behind the cover, so
@@ -436,11 +463,14 @@ func _warm_shaders(q: ViewBuildQueue) -> void:
 func _queue_pack_warmup(q: ViewBuildQueue) -> void:
 	if pack_fx == null:
 		return
+	var pending := pack_fx.pending_warm_ids()
+	PackPrefill.prepare_first(q, pack_fx, pending)
 	# Every other id the floor can use gets a few idle instances first (PackPrefill), so its first spawns
 	# of the floor (and a warm-up below) take them.
 	for id in PackPrefill.ids(pack_fx, PackPrefill.boss_floor(reader)):
-		q.add_next("pack_prefill_%s" % id, PackPrefill.fill.bind(pack_fx, id))
-	for id in pack_fx.pending_warm_ids():
+		for n in range(1, PackPrefill.count(id) + 1):
+			q.add_next("pack_prefill_%s" % id, pack_fx.prefill.bind(id, n))
+	for id in pending:
 		q.add_next_paced("pack_fx_warmup_%s" % id, pack_fx.warm.bind(id))
 	# The shots' and the elite beam's
 	# pools filled now, one job an id, so their first spawns of the floor instance nothing.
@@ -527,7 +557,7 @@ func _setup_views(palette: Dictionary) -> void:
 func _hand_pack_to_hero_views() -> void:
 	for v: Object in [pulses, attack_forms, laser, lances, voids, runes, seekers, utility]:  # (not the wisps)
 		v.set("pack_fx", pack_fx)
-	attack_forms.pulse_hold = pulses.hold
+	attack_forms.pulse_views = pulses
 	pulses.forms = attack_forms
 
 
@@ -569,6 +599,7 @@ func _setup_effects() -> void:
 		canyon_shore_fx.vfx = layer  # R5-R8's bursts, vents, arcs, chunks (pack zones)
 		canyon_shore_fx.pack_fx = pack_fx
 		layer.drawers.append(canyon_shore_fx.draw_fx)
+		enemy_motion.prepare(layer, actors, spikes.slams.stone)
 		# The hero's own forms draw as hero_drawers, under the hero's effect budget
 		# (HeroFxBudget); the drawers above (enemy fireballs, spikes, boss strikes, props) never are.
 		layer.hero_drawers.append(laser.draw_fx)
@@ -586,6 +617,7 @@ func _setup_pools() -> void:
 	ability_fx.forms_drawn = true
 	add_child(modifier_marks)  # v0.6.0 MX4
 	add_child(blade_forms)  # v0.6.5 WN4
+	actors.shots.fireballs = fireballs
 	fireballs.draw_on_sync = false  # Drawn once a frame (draw_lights or _process), not in sync too
 	add_child(fireballs)  # v0.7.5 BF1
 	pulses.actors = actors
@@ -653,6 +685,8 @@ func _setup_devices() -> void:
 	add_child(hit_feel)
 	if attack_forms.vfx != null:  # The hits' impacts, in the effects layer's pools and budget
 		attack_forms.vfx.hero_drawers.append(hit_feel.impacts.draw)  # The hero's budget
+		if boss_door != null:
+			attack_forms.vfx.drawers.append(boss_door.draw_landing_dust)
 	actors.cull = cull  # v0.8.0 HV
 	status_fx.cull = cull
 	attack_forms.cull = cull
@@ -661,6 +695,10 @@ func _setup_devices() -> void:
 func _first_sync() -> void:
 	rig.snap_to(SimPlane.to_3d(reader.player_pos()))  # The view the first sync culls against
 	sync()
+	if reader.actor_count() > 0:
+		var hero := actors.actor_node(reader.actor_id(0))
+		if hero != null:
+			hero.reset_physics_interpolation()
 	rig.snap_to(SimPlane.to_3d(reader.player_pos()))
 
 
@@ -735,6 +773,8 @@ func sync() -> void:
 	_sync_view(&"arenas", arenas)  # v0.5.5 AR
 	_sync_view(&"damage_numbers", damage_numbers)
 	_sync_view(&"horde_fx", horde_fx)  # v0.4.0 EN
+	if attack_forms.vfx != null:
+		_sync_view(&"enemy_motion", enemy_motion)
 	_sync_view(&"variant_fx", variant_fx)  # v0.11.0 O13a
 	_sync_view(&"hazards", hazards)  # v0.11.0 F8
 	_sync_view(&"ruins_rocks_fx", ruins_rocks_fx)  # v0.11.0 O13b
@@ -837,7 +877,7 @@ func sync() -> void:
 		if timed_door.slammed:
 			rig.thud(DOOR_LAND_THUD)
 	if boss_door != null:
-		boss_door.sync(reader)
+		boss_door.sync(reader, actors)
 		if boss_door.landed:  # The slab lands with a thud (a vibration)
 			rig.thud(DOOR_LAND_THUD)
 	if gamble_shrine != null:

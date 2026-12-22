@@ -190,7 +190,7 @@ var _dust_t := -1.0
 ## it wears, a biome version's) and marks `root`; returns its height.
 static func attach(views: ActorViews, root: Node3D, facing: Node3D, look: int) -> float:
 	var w := WardenAvatar.new()
-	views._solo_vat(root, w, KIND)
+	views._solo_vat(root, w, look)
 	w.look_kind = look
 	w.setup()
 	facing.add_child(w)
@@ -243,6 +243,8 @@ func setup() -> void:
 		_build_model(m)
 	else:
 		_build_code()
+	if look_kind == WorldReader.KIND_ECHO_WARDEN:
+		VariantLooks.Gear.clapper(fists[0], KNUCKLES[0] * _scale - _pivot("arm_r_l"))
 	_build_joints()
 	_pose()
 
@@ -392,15 +394,15 @@ func _build_joints() -> void:
 
 # --- Sync ---------------------------------------------------------------------------------------------------------
 func sync(reader: WorldReader, i: int) -> void:
-	var tg := reader.telegraph(i)
+	var values := BatchWarden.note(reader, i)
 	apply_state(
 		{
 			"tick": reader.tick(),
 			"pos": reader.actor_pos(i),
-			"state": reader.actor_state(i),
-			"windup": float(tg.get("progress", 0)) / 1000.0,
-			"radius": float(tg.get("radius", _slam_r)),
-			"hp": reader.actor_hp(i),
+			"state": values[4],
+			"windup": values[0],
+			"radius": values[2] if values[3] != 0.0 else _slam_r,
+			"hp": values[1],
 		}
 	)
 

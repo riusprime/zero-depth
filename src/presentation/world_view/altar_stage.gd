@@ -11,11 +11,10 @@ extends RaisedGround
 ##   buildup's progress (FinalApproachView poses it from WorldReader.final_approach_*).
 ## The stand-in (until assets/models/manifest.json lists `arrival_altar`, ShopModels): a round stepped dais 6.6 m
 ## across (3 × the 2.2 m receiver, C7), four low faceted stone steps to a 4.4 m top, carved rune panels inlaid in the
-## top, a landing circle, and jewel sockets on the second step. The floating runes (fx_cast_sigils cells on the sigil
-## material, FxTextures; plain glowing diamonds without the sheet) and the jewels are separate objects so each lights on
-## its own and the runes orbit; the owner's model replaces only the stone. the owner's altar
+## top, a landing circle, and jewel sockets on the second step. The floating runes (cut crystals on floor one,
+## the fx_cast_sigils sheet on the final approach) and the jewels light independently. The owner's altar
 ## (delivered 2026-10-22, scripts/assets/mi2_prep.py) is listed: his stone, his six jewel sockets holding the code
-## jewels (MODEL_SOCKETS), the landing on his top; on the final approach his stone tinted purple (Look.model_tint).
+## jewels (MODEL_SOCKETS), the landing on his top; the final approach uses the Crown’s own cut stone.
 ## The timeline (fractions of the trigger's progress 0..1, Look): idle (the empty altar) → the runes and jewels light
 ## one after another → the runes orbit, speeding up → the buildup (particles drawn in, a centre swirl, the glow and
 ## light climbing) → the pop (pop_at: the burst ring, the dust) → the release (the runes slow, the energy fades). The
@@ -23,6 +22,8 @@ extends RaisedGround
 ## Reduced motion (calm): no orbit, bob, swirl turn or particles: the runes just light. Presentation only (EI-07);
 ## walk-over: the sim has no height (ROADMAP §6) and keeps its start clear (FloorParams.start_clear_radius).
 
+const ArrivalMeshes := preload("arrival_meshes.gd")
+const ArrivalStreams := preload("arrival_streams.gd")
 const MODEL_ID := &"arrival_altar"
 ## The dais: its outer radius (m), the top's radius, the steps (count, height each).
 const RADIUS := 3.3
@@ -74,6 +75,7 @@ class Look:
 	var rune_radius := 2.75
 	var rune_height := 1.25
 	var rune_size := 0.62
+	var crystals := true
 	## fx_cast_sigils cells, used round the ring in turn.
 	var cells := PackedInt32Array([0, 1, 2, 3])
 	var jewels := 8
@@ -107,7 +109,7 @@ var shock: MeshInstance3D
 var light := OmniLight3D.new()
 var motes := CPUParticles3D.new()
 var dust := CPUParticles3D.new()
-## The owner's model is drawn, the sigil sheet drew the runes (tests read both).
+## The owner's model and the sigil sheet are available.
 var uses_model := false
 var uses_sheet := false
 var calm := false
@@ -126,6 +128,8 @@ var _panel_mat := StandardMaterial3D.new()
 var _landing_mat := StandardMaterial3D.new()
 var _shock_mat := StandardMaterial3D.new()
 var _swirl_mat: Material
+var _streams: ArrivalStreams
+var _focus_gem: MeshInstance3D
 var _t := 0.0
 
 
@@ -143,6 +147,7 @@ static func final() -> Look:
 	l.stone = Color("#3B3442")
 	l.model_tint = Color("#9A86B8")
 	l.runes = 12
+	l.crystals = false
 	l.rune_radius = 2.8
 	l.jewels = 6
 	l.light_from = 0.0
@@ -167,6 +172,9 @@ func _init(p_look: Look = null) -> void:
 func setup(sim_pos: Vector2) -> void:
 	position = SimPlane.to_3d(sim_pos)
 	calm = ViewPrefs.reduced_motion
+	if look.crystals and _streams == null:
+		_streams = ArrivalStreams.new(look.color, jewels, height_at(position), runes.size())
+		add_child(_streams)
 	pose(progress, share)
 
 
@@ -263,36 +271,88 @@ func jewel_glow_now(j: int) -> float:
 
 ## The landing's ring of light running out across the floor: `t` 0..1 through it (outside that: none).
 func set_burst(t: float) -> void:
-	if t < 0.0 or t >= 1.0:
+	if t < 0.0 or t >= 1.0 or calm:
 		shock.visible = false
 		return
 	shock.visible = true
 	var s := 1.0 + (BURST_REACH - 1.0) * (1.0 - (1.0 - t) * (1.0 - t))
 	shock.scale = Vector3(s, 1.0, s)
-	_shock_mat.albedo_color = Color(look.core, 0.9 * (1.0 - t))
+	if look.crystals:
+		shock.position.y = 0.04 + height_at(position) * (1.0 - smoothstep(0.0, 0.34, t))
+		shock.rotation.y = -0.5 * t
+		_shock_mat.albedo_color = Color(look.core.lerp(look.color, t), (1.0 - t) * 0.88)
+	else:
+		_shock_mat.albedo_color = Color(look.core, 0.9 * (1.0 - t))
 
 
 ## A puff of dust off the top's rim (the landing).
 func puff() -> void:
-	dust.restart()
+	if not calm:
+		dust.restart()
 
 
 func _process(delta: float) -> void:
 	if calm:
 		return
 	_t += delta
-	for i in runes.size():
-		runes[i].position.y = look.rune_height + BOB * sin(_t * TAU * BOB_HZ + i * 1.7)
+	if not look.crystals or progress < 0.0:
+		for i in runes.size():
+			runes[i].position.y = look.rune_height + BOB * sin(_t * TAU * BOB_HZ + i * 1.7)
 	if energy > 0.0 and _swirl_mat is ShaderMaterial:
 		(_swirl_mat as ShaderMaterial).set_shader_parameter("turn", -angle * 2.0 - _t * 3.0)
 
 
+## Lift the crystals in two interleaved orbits. Both fold in towards the
+## charge, then spring back out, opening a clear space for the hero.
+func _crystal_pose(i: int, glow: float, focus: float, kick: float) -> void:
+	var r := runes[i]
+	var seed := fposmod(i * 0.618, 1.0)
+	var a := TAU * i / look.runes + 0.14 * sin(i * 2.73)
+	var lit := clampf(glow, 0.0, 1.0)
+	var row := 1.0 if i % 2 == 0 else -1.0
+	var phase := 0.0 if calm else (1.0 if progress < 0.0 and woken else maxf(progress, 0.0))
+	var sway := sin(phase * TAU * 1.4 + i * 1.7)
+	var radius := look.rune_radius - 0.24 * seed + 0.17 * sway + kick * 0.32
+	radius -= focus * (0.58 + row * 0.23)
+	var lift := focus * (0.65 + row * 0.26) + kick * 0.24
+	if not calm and progress >= 0.0:
+		lift += (0.26 * sway + row * 0.16) * (1.0 - smoothstep(look.pop_at, 1.0, phase))
+		if progress < look.pop_at:
+			lift -= 0.65 * (1.0 - lit)
+	r.position = Vector3(cos(a) * radius, look.rune_height + lift, sin(a) * radius)
+	var turn := seed * TAU + row * (phase * TAU * (1.2 + seed) + 0.23 * angle)
+	r.rotation = Vector3(-0.35 + sway * 0.32, turn, row * (0.21 + focus * 0.53))
+	var size := 1.0 if calm else 0.38 + 0.62 * lit + 0.16 * kick
+	r.scale = Vector3.ONE * look.rune_size * size * (0.82 + seed * 0.29)
+	r.set_instance_shader_parameter(&"glow", minf(glow, 0.85) if calm else glow)
+	if _streams != null:
+		_streams.wake(i, a + angle, radius, r.position.y)
+
+
 func _apply() -> void:
+	var charge := smoothstep(look.light_to, look.pop_at, progress)
+	var release := (progress - look.pop_at) / look.burst_span
+	var focus := energy * (1.0 - smoothstep(-0.18, 0.31, release)) if not calm else 0.0
+	var kick := sin(PI * clampf(release, 0.0, 1.0)) if not calm else 0.0
+	if _streams != null:
+		if calm:
+			_streams.hide()
+		else:
+			_streams.pose(charge, release)
+	if _focus_gem != null:
+		# The streams meet in a cut stone which breaks into light at the pop.
+		_focus_gem.visible = not calm and release < 0.0 and energy > 0.06
+		if _focus_gem.visible:
+			_focus_gem.rotation.y = 3.2 * angle
+			_focus_gem.scale = Vector3.ONE * 0.76 * energy
+			_focus_gem.set_instance_shader_parameter(&"glow", 0.85 + energy)
 	for i in runes.size():
 		var g := _rune_glow[i]
 		runes[i].visible = g > 0.01
 		var m := _rune_mats[i]
-		if m is ShaderMaterial:
+		if look.crystals:
+			_crystal_pose(i, g, focus, kick)
+		elif m is ShaderMaterial:
 			(m as ShaderMaterial).set_shader_parameter("alpha", clampf(g, 0.0, 2.0))
 		elif m is StandardMaterial3D:
 			(m as StandardMaterial3D).albedo_color = Color(
@@ -300,7 +360,10 @@ func _apply() -> void:
 			)
 	for j in jewels.size():
 		var m := _jewel_mats[j]
-		m.emission_energy_multiplier = 0.05 + 3.5 * _jewel_glow[j]
+		if look.crystals:
+			m.emission_energy_multiplier = 0.035 + 0.68 * _jewel_glow[j]
+		else:
+			m.emission_energy_multiplier = 0.05 + 3.5 * _jewel_glow[j]
 		m.albedo_color = look.color.darkened(0.75 - 0.45 * clampf(_jewel_glow[j], 0.0, 1.0))
 	var lit := 0.0
 	for g in _rune_glow:
@@ -309,17 +372,26 @@ func _apply() -> void:
 	_panel_mat.emission_energy_multiplier = 0.02 + 2.2 * lit + 2.5 * energy
 	_landing_mat.albedo_color = Color(look.core, clampf(0.05 + 0.25 * lit + 0.7 * energy, 0.0, 1.0))
 	light.light_energy = LIGHT_IDLE + 0.8 * lit + LIGHT_PEAK * energy
+	# Pull the light off the hero as soon as the energy leaves the centre.
+	var glow := energy
+	if look.crystals:
+		glow *= 0.14 if calm else 1.0 - 0.86 * smoothstep(0.0, 0.36, release)
+		light.light_energy = 0.44 * lit + 5.65 * glow
+		_landing_mat.albedo_color = Color(look.color, 0.06 * lit + 0.39 * glow)
+		landing.visible = lit > 0.01
 	light.visible = light.light_energy > 0.01
 	swirl.visible = energy > 0.01
 	swirl.scale = Vector3.ONE * (0.6 + 0.6 * energy)
 	if _swirl_mat is ShaderMaterial:
 		var sm := _swirl_mat as ShaderMaterial
-		sm.set_shader_parameter("alpha", 1.6 * energy)
+		sm.set_shader_parameter("alpha", 0.53 * glow if look.crystals else 1.6 * energy)
 		if calm or not is_processing():
 			sm.set_shader_parameter("turn", -angle * 2.0)
 	elif _swirl_mat is StandardMaterial3D:
 		(_swirl_mat as StandardMaterial3D).albedo_color = Color(look.color, 0.8 * energy)
-	var on := energy > 0.05 and not calm
+	var on := energy > 0.05 and not calm and (not look.crystals or release <= 0.0)
+	motes.visible = not calm
+	dust.visible = not calm
 	if motes.emitting != on:
 		motes.emitting = on
 	motes.speed_scale = 0.7 + 0.9 * energy
@@ -392,26 +464,43 @@ func _build() -> void:
 		look.jewels = MODEL_SOCKETS.size()  # a jewel in each of his sockets
 	else:
 		_build_stand_in()
-	var top := MODEL_TOP if uses_model else STEPS * STEP_H
-	var lm := CylinderMesh.new()
-	lm.top_radius = LANDING_R
-	lm.bottom_radius = LANDING_R
-	lm.height = 0.01
-	lm.radial_segments = 32
-	lm.rings = 1
+	_build_effects(MODEL_TOP if uses_model else STEPS * STEP_H)
+
+
+func _build_effects(top: float) -> void:
 	_additive(_landing_mat, Color(look.core, 0.05))
-	landing = _mesh("Landing", lm, _landing_mat, Vector3(0, top + 0.012, 0), self)
+	var pool: Mesh
+	if look.crystals:
+		_landing_mat.albedo_texture = FxTextures.soft_dot()
+		pool = FxTextures.floor_quad(3.2)
+	else:
+		var lm := CylinderMesh.new()
+		lm.top_radius = LANDING_R
+		lm.bottom_radius = LANDING_R
+		lm.height = 0.01
+		lm.radial_segments = 32
+		lm.rings = 1
+		pool = lm
+	landing = _mesh("Landing", pool, _landing_mat, Vector3(0, top + 0.012, 0), self)
 	landing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_build_swirl(top)
 	_build_runes()
 	_build_jewels()
-	var sm := TorusMesh.new()
-	sm.inner_radius = TOP_R - 0.06
-	sm.outer_radius = TOP_R + 0.06
-	sm.rings = 48
-	sm.ring_segments = 4
 	_additive(_shock_mat, Color(look.core, 0.0))
-	shock = _mesh("Burst", sm, _shock_mat, Vector3(0, 0.06, 0), self)
+	var wave: Mesh
+	if look.crystals:
+		_shock_mat.albedo_texture = FxTextures.texture_at(ArrivalMeshes.WAVE_TEX)
+	if _shock_mat.albedo_texture != null:
+		wave = ArrivalMeshes.wave()
+	else:
+		var sm := TorusMesh.new()
+		sm.inner_radius = TOP_R - 0.06
+		sm.outer_radius = TOP_R + 0.06
+		sm.rings = 48
+		sm.ring_segments = 4
+		wave = sm
+	shock = _mesh("Burst", wave, _shock_mat, Vector3(0, 0.06, 0), self)
+	shock.set_meta(ShaderWarmup.WARM_META, true)
 	shock.scale = Vector3.ONE
 	shock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shock.visible = false
@@ -493,11 +582,22 @@ func _build_runes() -> void:
 	add_child(ring)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * look.rune_size
+	var crystal := ShaderMaterial.new()
+	if look.crystals:
+		ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		crystal.shader = FxTextures.shader(ArrivalMeshes.CUT)
+		var apex := Vector3.UP * (height_at(position) + 1.56)
+		_focus_gem = _mesh("FocusGem", ArrivalMeshes.glyph(0), crystal, apex, self)
+		_focus_gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	uses_sheet = FxTextures.get_tex("fx_cast_sigils") != null
 	for i in look.runes:
 		var a := TAU * i / look.runes
 		var mat: Material = null
-		if uses_sheet:
+		var shape: Mesh = quad
+		if look.crystals:
+			shape = ArrivalMeshes.glyph(i % 2)
+			mat = crystal
+		elif uses_sheet:
 			mat = FxTextures.sigil_material(look.color, look.cells[i % look.cells.size()])
 		else:
 			var sm := StandardMaterial3D.new()
@@ -506,13 +606,13 @@ func _build_runes() -> void:
 		_rune_mats.append(mat)
 		var r := _mesh(
 			"Rune%d" % i,
-			quad,
+			shape,
 			mat,
 			Vector3(cos(a) * look.rune_radius, look.rune_height, sin(a) * look.rune_radius),
 			ring
 		)
 		r.rotation.y = -a + PI * 0.5  # upright, its face out from the centre
-		if not uses_sheet:
+		if not look.crystals and not uses_sheet:
 			r.rotation.z = PI * 0.25  # a diamond
 			r.scale = Vector3.ONE * 0.6
 		r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -552,6 +652,7 @@ func _build_swirl(top: float) -> void:
 	if _swirl_mat == null:
 		var m := StandardMaterial3D.new()
 		_additive(m, Color(look.color, 0.0))
+		m.albedo_texture = FxTextures.soft_dot()
 		_swirl_mat = m
 	swirl = _mesh("Swirl", q, _swirl_mat, Vector3(0, top + 0.03, 0), self)
 	swirl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -575,7 +676,7 @@ func _build_motes(top: float) -> void:
 	fade.set_color(fade.get_point_count() - 1, Color(look.color, 0.0))
 	motes.name = "Motes"
 	motes.mesh = quad
-	motes.amount = 56
+	motes.amount = 20 if ViewPrefs.effects_density == "low" else 56
 	motes.emitting = false
 	motes.lifetime = 1.1
 	motes.local_coords = true
@@ -606,17 +707,24 @@ func _build_dust(top: float) -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.vertex_color_use_as_albedo = true
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var puffs := FxTextures.get_tex("fx_smoke_puffs") if look.crystals else null
+	mat.albedo_texture = puffs if puffs != null else FxTextures.soft_dot()
+	if puffs != null:
+		mat.particles_anim_h_frames = 2
+		mat.particles_anim_v_frames = 2
+		dust.anim_offset_max = 0.99
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.24, 0.24)
+	quad.size = Vector2.ONE * (0.48 if look.crystals else 0.24)
 	quad.material = mat
 	var fade := Gradient.new()
 	fade.set_color(0, Color(0.78, 0.76, 0.72, 0.7))
 	fade.set_color(1, Color(0.7, 0.68, 0.64, 0.0))
 	dust.name = "Dust"
 	dust.mesh = quad
-	dust.amount = 32
+	dust.amount = 12 if ViewPrefs.effects_density == "low" else (20 if look.crystals else 32)
 	dust.one_shot = true
 	dust.emitting = false
+	dust.set_meta(ShaderWarmup.WARM_META, true)
 	dust.explosiveness = 0.95
 	dust.lifetime = 0.8
 	dust.local_coords = false
@@ -634,7 +742,16 @@ func _build_dust(top: float) -> void:
 	dust.gravity = Vector3(0, -1.0, 0)
 	dust.damping_min = 2.0
 	dust.damping_max = 3.0
+	if look.crystals:
+		fade.set_color(0, Color(0.45, 0.72, 0.88, 0.33))
+		fade.add_point(0.45, Color(0.72, 0.75, 0.82, 0.17))
+		dust.gravity = Vector3(0, 0.65, 0)
+		dust.flatness = 0.94
+		dust.radial_accel_min = 3.0
+		dust.radial_accel_max = 5.0
+		dust.angle_min = -160.0
+		dust.angle_max = 160.0
 	dust.scale_amount_min = 0.8
 	dust.scale_amount_max = 1.8
-	dust.position.y = top + 0.05
+	dust.position.y = top + (0.26 if look.crystals else 0.05)
 	add_child(dust)

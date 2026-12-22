@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/enemy_definition.gd" id="2_enm"]
+
+[sub_resource type="Resource" id="Resource_atk"]
+script = ExtResource("1_atk")
+id = &"shatter"
+shape = 4
+shape_params = {
+"count": 7,
+"speed_mps": 7.2,
+"radius_m": 0.135,
+"range_m": 13,
+"spread_degrees": 12
+}
+telegraph_seconds = 0.95
+active_seconds = 0.0167
+recovery_seconds = 0.65
+damage = 9
+
+[resource]
+script = ExtResource("2_enm")
+name_key = &"ENEMY_GLASSBLOWER"
+desc_key = &"ENEMY_GLASSBLOWER_DESC"
+behaviour_id = &"glassblower"
+behaviour_params = {
+"attack_range_m": 10,
+"cooldown_seconds": 2.65,
+"keep_min_m": 5,
+"keep_max_m": 8
+}
+hp = 44
+radius_m = 0.4
+move_speed_mps = 2.6
+attacks = Array[ExtResource("1_atk")]([SubResource("Resource_atk")])
+stress_tags = PackedStringArray("guard")
+weak_to = &"venom"
+resists = &"ember"
+weak_permille = 1250
+resist_permille = 750
+shards = 5
+id = &"glassblower"

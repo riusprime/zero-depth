@@ -149,6 +149,7 @@ static func build(f: Dictionary) -> Dictionary:
 	calm.merge(f.get("calm", {}), true)
 	var ctx := {
 		"calm": calm,
+		"regional": f.get("regional", false),
 		"g": g,
 		"salt": salt,
 		"rng": rng,
@@ -312,6 +313,10 @@ static func _stone_h(ctx: Dictionary, i: int, j: int) -> float:
 	h += -0.05 + (_hash(col, row, salt + 71) - 0.5) * 0.34 * float(calm["jitter"])  # -0.22..0.12 at 1
 	if _hash(col, row, salt + 73) < STONE_MISSING * float(calm["breaks"]):
 		h -= lerpf(0.2, 0.35, _hash(col, row, salt + 74))
+	if ctx["regional"]:
+		# Dressed parapets have a continuous top course. Small steps remain
+		# enough to catch a grazing light without exposing the core as a pit.
+		h = lerpf(1.015, h, 0.31)
 	h = clampf(snappedf(h, STONE_STEP), MIN_H, MAX_H)
 	cache[key] = h
 	return h
@@ -337,6 +342,8 @@ static func _fill_h(ctx: Dictionary, i: int, j: int) -> float:
 	h -= mid + (_hash(key.x, key.y, salt + 103) - 0.5) * (FILL_DROP.y - FILL_DROP.x) * noise
 	if _hash(key.x, key.y, salt + 105) < STONE_MISSING * float(calm["breaks"]):
 		h -= 0.15 * noise
+	if ctx["regional"]:
+		h = lerpf(0.935, h, 0.19)
 	h = clampf(snappedf(h, STONE_STEP), FILL_MIN, MAX_H)
 	cache[key] = h
 	return h
@@ -520,8 +527,9 @@ static func _face(ctx: Dictionary, run: Dictionary) -> void:
 		for k in COURSES.size() - 1:
 			_course(ctx, run, z.x, z.y, k)
 	run["pillar_spans"] = pillars
-	_rebar(ctx, run, a, b)
-	_chunks(ctx, run, a, b)
+	if not ctx["regional"]:
+		_rebar(ctx, run, a, b)
+		_chunks(ctx, run, a, b)
 
 
 ## The face texture's offset and flip for what is drawn at s on a run: one per stretch of the run's seg_len metres.
@@ -925,16 +933,13 @@ static func _vert(part: Buf, p: Vector3, n: Vector3, up: bool, along_z: bool, co
 static func material(
 	face: Texture2D, top: Texture2D, faded: bool = false, look: Dictionary = {}
 ) -> ShaderMaterial:
-	var sh := Shader.new()
-	var code := WallCalm.SHADER.replace("//BIAS", str(WallCalm.SOFT_BIAS))
-	# W3-S5: the see-through copy blends smoothly (alpha hash was grain) and writes depth, so it sorts with itself.
-	if faded:
-		code = code.replace("render_mode cull_back,", "render_mode cull_back, depth_draw_always,")
-	sh.code = code.replace("//FADE", "ALPHA = %s;" % FADED_ALPHA if faded else "")
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = WallCalm.wall_shader(faded, look.has("courses"), FADED_ALPHA)
 	m.set_shader_parameter(&"face_tex", face)
 	m.set_shader_parameter(&"top_tex", top if top != null else face)
+	if look.has("courses"):
+		m.set_shader_parameter(&"courses", look["courses"])
+		m.set_shader_parameter(&"region", look["region"])
 	for k: String in ["detail", "face_contrast", "top_contrast"]:
 		m.set_shader_parameter(StringName(k), float(look.get(k, 1.0)))
 	return m

@@ -12,6 +12,10 @@ const BAR_SIZE := Vector2(ActorViews.BAR_W, 0.07)
 ## The contact disc's alpha (over the outline colour).
 const DISC_ALPHA := 0.55
 
+## All actors use the same falloff on the existing contact disc. The team
+## ring keeps its hard edge, and the proxy shadow still follows the sun.
+var _contact: ImageTexture
+
 var _meshes := {}
 var _mats := {}
 
@@ -110,8 +114,37 @@ func _disc(r: float) -> CylinderMesh:
 		disc.bottom_radius = r
 		disc.height = 0.01
 		disc.rings = 0  # Straight sides need no intermediate rows.
+		disc.cap_bottom = false
 		_meshes[key] = disc
 	return _meshes[key]
+
+
+## CylinderMesh maps its upward cap into the lower-left UV quadrant.
+## Fade out before the edge, including the vertical strip around the cap.
+func _contact_texture() -> ImageTexture:
+	if _contact == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.36, 0.7, 0.89, 1.0])
+		g.colors = PackedColorArray(
+			[
+				Color.WHITE,
+				Color.WHITE,
+				Color(Color.WHITE, 0.76),
+				Color(Color.WHITE, 0.21),
+				Color(Color.WHITE, 0.0)
+			]
+		)
+		# Actor pools are built on a worker. Finish the pixels before publishing a
+		# texture so a deferred gradient update can't race a change of dimensions.
+		var image := Image.create_empty(128, 128, false, Image.FORMAT_RGBA8)
+		image.fill(Color(Color.WHITE, 0.0))
+		for y in range(64, 128):
+			for x in 64:
+				var uv := Vector2(x, y) / 127.0
+				var radius := uv.distance_to(Vector2(0.25, 0.75)) * 4.0
+				image.set_pixel(x, y, g.sample(minf(1.0, radius)))
+		_contact = ImageTexture.create_from_image(image)
+	return _contact
 
 
 func _torus(inner: float, outer: float) -> TorusMesh:
@@ -145,6 +178,8 @@ func _material(c: Color, alpha: bool, billboard: bool) -> StandardMaterial3D:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		if alpha:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_texture = _contact_texture()
+			m.texture_repeat = false
 		if billboard:
 			m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 			m.billboard_keep_scale = true

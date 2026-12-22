@@ -1,20 +1,17 @@
 class_name BossDoorModels
 extends RefCounted
-## v0.8.0 BD (owner O82: "5 doors that match each biome for the boss room … similar but with small different
-## details and colors based on the biome"): the owner's boss doors, assets/models/doors/boss_door_<biome>.glb,
+## The owner's boss doors, assets/models/doors/boss_door_<biome>.glb,
 ## prepared offline by scripts/assets/bd_prep.py from one closed door each: in BossDoorView's local frame (the gap
 ## along Z, +X into the boss room, the front face toward -X, metres, the floor at y = 0), cut into four parts (one node
 ## each, its origin at its pivot): `jamb_n` and `jamb_p` (the frame past each side of the opening, pivoted on the
 ## opening's side), `lintel` (the frame over and in front of the opening) and `slab` (pivoted on the floor, the
 ## opening's middle). SPECS holds what the prep printed: the opening's width as prepared, the slab's faces (X) and the
 ## round socket on each face where the game's red seal goes. Read once per biome and cached (ViewWarmup reads the
-## floor's on the load's worker, so no frame reads the file); a missing file gives {} and the code-made door stands
-## .
+## floor's on the load's worker). Keep the procedural gates as a fallback for missing assets.
 
 const DIR := "res://assets/models/doors/"
-## Per biome (scripts/assets/bd_prep.py's output, 2026-10-18): "width" (the opening, m), "slab_h" (m), "faces" (the
-## slab's front and back faces, X), "seal_front" / "seal_back" (the socket: x its floor, y its centre's height, r its
-## radius, m).
+## Per biome, in metres. The two seal vectors give depth, height and radius. Where the
+## slab already has a raised emblem, trace its rim so the original carving stays visible.
 const SPECS := {
 	&"ruins":
 	{
@@ -56,6 +53,36 @@ const SPECS := {
 		"seal_front": Vector3(-0.183, 1.483, 0.328),
 		"seal_back": Vector3(0.12, 1.493, 0.327),
 	},
+	&"wispwood":
+	{
+		"width": 2.613,
+		"slab_h": 2.6,
+		"faces": Vector2(0.017, 0.106),
+		"seal_front": Vector3(-0.109, 1.455, 0.477),
+		"seal_back": Vector3(0.149, 1.455, 0.30),
+		"bridge": Color("#737744"),
+		"rims": ["seal_front"],
+	},
+	&"belfry":
+	{
+		"width": 2.627,
+		"slab_h": 2.6,
+		"faces": Vector2(-0.119, 0.146),
+		"seal_front": Vector3(-0.160, 1.47, 0.445),
+		"seal_back": Vector3(0.19, 1.47, 0.445),
+		"bridge": Color("#574956"),
+		"rims": ["seal_front", "seal_back"],
+	},
+	&"hanging_market":
+	{
+		"width": 2.674,
+		"slab_h": 2.6,
+		"faces": Vector2(0.035, 0.117),
+		"seal_front": Vector3(-0.040, 1.44, 0.474),
+		"seal_back": Vector3(0.195, 1.44, 0.474),
+		"bridge": Color("#c17c50"),
+		"rims": ["seal_front", "seal_back"],
+	},
 }
 const PARTS: Array[StringName] = [&"jamb_n", &"jamb_p", &"lintel", &"slab"]
 
@@ -80,6 +107,8 @@ static func get_model(biome: StringName) -> Dictionary:
 		out = _read(load(path) as PackedScene)
 		if not out.is_empty():
 			out["spec"] = SPECS[biome]
+	if out.is_empty() and biome in InteractionLooks.REGIONS:
+		out = preload("res://src/presentation/world_view/regional_gate.gd").build(biome)
 	_cache[path] = out
 	return out
 

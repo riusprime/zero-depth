@@ -152,12 +152,17 @@ func take_refused() -> String:
 ## The floor tables a run's floor is built with, compiled from `repo`: the map (FloorParams, with the designed room
 ## layouts, data/room_layouts), the arenas, the shop (with the biomes' shop rooms, data/shop_rooms), the Overrun room,
 ## the Lockdowns marked first (`lockdown_first`: null for a world built without a run) and the large rooms' purposes.
-static func floor_tables(run: RunState, repo: ContentRepository) -> Dictionary:
+static func floor_tables(
+	run: RunState, repo: ContentRepository, biome: StringName = &""
+) -> Dictionary:
 	var map := RunContentCompiler.compile_map(repo.get_def(&"map", &"floor"))
+	if RegionalRooms.LANDMARKS.has(biome):
+		map.district = biome
+	else:
+		map.room_layouts = RunContentCompiler.compile_room_layouts(repo)
 	var arena := RunContentCompiler.compile_arena(repo.get_def(&"arena", &"arena"))
 	var shop := ContentCompiler.compile_shop(repo.get_def(&"shop", &"terminal"))
 	var overrun := ContentCompiler.compile_overrun(repo.get_def(&"overrun", &"overrun"))
-	map.room_layouts = RunContentCompiler.compile_room_layouts(repo)
 	if shop != null:
 		shop.rooms = RunContentCompiler.compile_shop_rooms(repo)
 	return {
@@ -234,8 +239,12 @@ static func is_usable(payload: Dictionary) -> bool:
 static func payload_of(
 	w: World, run: RunState, stage_seed: int, p_rooms: PackedByteArray
 ) -> Dictionary:
+	# FloorLayout is regenerated when restoring a world snapshot. Preserve the active
+	# floor's layout revision when a legacy room is entered and saved a second time.
+	var regional := w.floor_layout != null and w.floor_layout.district != &""
 	return {
 		"version": PAYLOAD_VERSION,
+		"room_revision": RegionalRooms.REVISION if regional else 0,
 		"run":
 		{
 			"run_seed": run.run_seed,

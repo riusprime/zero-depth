@@ -1,5 +1,5 @@
 extends PlayerAvatar
-## Shared tailoring for the two model studies. The coat is in the turning hip
+## Shared tailoring for the Summoner and Engineer. The coat is in the turning hip
 ## frame. Its eight hem springs live in the stationary player frame as usual.
 ## Local +X is forward, +Z is the wearer's right. Heights are measured from the floor.
 
@@ -19,7 +19,6 @@ var _cloth := SurfaceTool.new()
 
 
 func setup() -> void:
-	sets_energy = false
 	super.setup()
 	runes.set_rune(0, Color.WHITE)
 	torso = Node3D.new()
@@ -77,7 +76,13 @@ func _animate(_dt: float) -> void:
 
 
 func _pose(dt: float) -> void:
+	# While commanding a familiar or placing a glyph, turn the torso to
+	# the aim. Keep the legs free to follow travel and release on a dash.
+	var kit_aim := _face_aim
+	if _in_combat and not _dashing and (_holding or gesture < 1.46):
+		_face_aim = true
 	super._pose(dt)
+	_face_aim = kit_aim
 	if torso == null:
 		return
 	gesture = (
@@ -85,8 +90,9 @@ func _pose(dt: float) -> void:
 	)
 	channel = move_toward(channel, float(_holding and not _dead), dt * 6.0)
 	recall = move_toward(recall, float(_returning and not _dead), dt * 9.0)
-	for leg in legs:
-		leg.rotation.x *= -smoothstep(0.012, 0.12, absf(_pelvis.position.y - HIP_Y))
+	if stride == null:
+		for leg in legs:
+			leg.rotation.x *= -smoothstep(0.012, 0.12, absf(_pelvis.position.y - HIP_Y))
 	torso.transform = _cloak_frame().translated_local(-HIP)
 	hood.rotation.z += HOOD_TILT
 	_animate(dt)
@@ -115,6 +121,9 @@ func _cut(neck: Array[Vector3], hem: Array[Vector3]) -> void:
 
 
 func _rebuild_cloak() -> void:
+	if fabric != null:
+		super._rebuild_cloak()
+		return
 	if torso == null:
 		return
 	var hem: Array[Vector3] = []

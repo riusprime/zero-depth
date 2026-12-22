@@ -12,6 +12,19 @@ const DIRECTIONS := 300
 const TICKS := 900
 
 
+func test_retiring_a_field_releases_its_grid_and_walls() -> void:
+	var field := NavField.new()
+	var wall := Obb.make(Vector2.ZERO, Vector2(2, 1), 0)
+	field.build([wall])
+	field.flood(Vector2.ZERO)
+	var previous: WeakRef = weakref(field)
+	var obstacle: WeakRef = weakref(wall)
+	field = null
+	wall = null
+	assert_null(previous.get_ref())
+	assert_null(obstacle.get_ref())
+
+
 ## The parity on floor after floor: seeds 11, 12, ... over floors 1 to 3.
 func test_the_native_flood_equals_the_reference_flood_on_generated_floors() -> void:
 	var floors := (

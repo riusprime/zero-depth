@@ -458,9 +458,14 @@ var fl_tk_gates := 0
 var fl_tk_from := -1
 var fl_tk_code := PackedInt32Array()
 var fl_tk_hits := PackedInt32Array()
+## Active guardian counter row. Omitted from the hash outside a guardian's attack.
+var regional := PackedFloat32Array()
 
 
 func hash_into(h: StateHasher) -> void:
+	if not regional.is_empty():
+		h.add_int(-31)
+		h.add_f32s(regional)
 	if time_boss >= 0 or not gear_x.is_empty():  # Only while a Judge runs its time mechanics or a gear stands
 		h.add_int(-11)
 		for f: StringName in TIME_FIELDS:

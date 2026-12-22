@@ -8,6 +8,27 @@ extends RefCounted
 ## Pure: no stream is drawn here.
 
 
+## One fan from the attack lock, also used during a guardian's combined final phase.
+## Only the main attack consumes the hit flag.
+static func fire_fan(w: World, i: int, atk: BossAttackTable, aim := -1) -> void:
+	var a := w.actors
+	var lock := a.lock_a[i] if aim < 0 else aim
+	for k in atk.count:
+		var ang := BossAi.lane_angle(atk, lock, k)
+		var dir := Kin.dir(ang)
+		var muzzle := Vector2(a.lock_x[i], a.lock_y[i]) + dir * (a.radius[i] + atk.radius_m + 0.05)
+		w.queue_projectile(
+			a.ids[i],
+			ActorStore.TEAM_ENEMY,
+			muzzle,
+			dir * atk.speed,
+			BossAi.powered(w, i, atk.damage),
+			atk.radius_m,
+			atk.bolt_life_ticks,
+			SimEvent.TAG_PROJECTILE
+		)
+
+
 ## A move that lays tracked markers one after another (marks, row_lanes).
 static func is_marker_move(move: int) -> bool:
 	return move == BossAttackTable.Move.MARKS or move == BossAttackTable.Move.ROW_LANES

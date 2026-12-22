@@ -64,13 +64,20 @@ static func build() -> LicenceListDefinition:
 				"%s %s"
 				% [cfg.get_value("plugin", "name", dir), cfg.get_value("plugin", "version", "")]
 			)
+		var ships := not excluded.has("addons/%s/*" % dir)
+		var body := FileAccess.get_file_as_string(lic).strip_edges() if lic != "" else ""
+		# Project-owned editor tools can credit their author directly from plugin.cfg.
+		# Shipped plugins and third-party tools still require their licence files.
+		if lic == "" and not ships and cfg.get_value("plugin", "author", "") == "Zero Depth":
+			lic = base.path_join("plugin.cfg")
+			body = "Zero Depth · %s" % cfg.get_value("plugin", "description", "")
 		_add(
 			def,
 			LicenceListDefinition.KIND_ADDON,
 			title.strip_edges(),
 			lic.trim_prefix("res://") if lic != "" else base.trim_prefix("res://"),
-			FileAccess.get_file_as_string(lic).strip_edges() if lic != "" else "",
-			not excluded.has("addons/%s/*" % dir)
+			body,
+			ships
 		)
 	return def
 

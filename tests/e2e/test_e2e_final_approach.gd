@@ -111,6 +111,7 @@ func test_the_ascension_portal_opens_the_approach_and_two_pylons_wake_the_coloss
 		"the stair causeway (v0.9.0 MI2: the owner's flights)"
 	)
 	assert_true(await e.landed(), "the hero lands")
+	main.audio.played_log.clear()
 	var t0 := w.tick
 	assert_eq(w.player_pos(), w.floor_layout.causeway_foot, "at the causeway's foot")
 	var hud := main.get_node("UI/Hud") as Hud
@@ -148,6 +149,7 @@ func test_the_ascension_portal_opens_the_approach_and_two_pylons_wake_the_coloss
 	await e.frames(3)
 	assert_true(main.view.approach_view.walls_up, "and are drawn")
 	assert_eq(_played(main, AltarStage.final().cue), 1, "the altar's sound")
+	assert_eq(_played(main, &"boss_door_seal"), 0, "the walls leave the altar's impact clear")
 	var body := reader.boss_index()
 	assert_eq(reader.actor_kind(body), WorldReader.KIND_COLOSSUS, "the Colossus")
 	assert_eq(reader.actor_pos(body), f.altar_pos, "risen from the altar")

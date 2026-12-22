@@ -69,6 +69,11 @@ var rune_windup_ticks := 24
 ## bash lane runs reach_m past its body, a Sniper's line is reach_m long; lanes are lane_half_m either side.
 var reach_m := 0.0
 var lane_half_m := 0.0
+## Lateral origin of each root, the echo's outer edge and the two handbells' opposing swings.
+var root_spread_m := 0.0
+var echo_outer_m := 0.0
+var toll_half_arc := 0
+var toll_turn := 0
 ## Splitter: how many Splitlings it splits into when it dies (once: a Splitling never splits).
 var split_count := 0
 ## Mender: heal_amount HP to one hurt ally within heal_range_m every heal_period_ticks.

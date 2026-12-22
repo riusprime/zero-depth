@@ -3,7 +3,7 @@ extends RefCounted
 ## v0.8.0 N12 (owner O70: "the loading screens still freeze the game … it should be like a surely animation where
 ## things move and then open it, but never stop moving or freezing"; docs/roadmap/v0.8.0/evidence/LOADS_NO_FREEZE.md):
 ## one floor's World, built from the run and the content with no node, no file written and nothing a frame reads, so
-## Main can run build() on a WorkerThreadPool task behind the loading cover (CoverLoads.on_worker) while the cover
+## Main can run build() on a background thread behind the loading cover (CoverLoads.on_worker) while the cover
 ## keeps moving. The tools, the tests and the dev panel's Restart floor run it on the main thread (Main._start_floor):
 ## the same inputs give the same World either way (test_floor_plan: a threaded build hashes as a main-thread one).
 ## Thread rule: while build() runs on a worker, the main thread runs no sim (the old floor is gone or held, the new
@@ -223,6 +223,8 @@ func _build_world() -> void:
 	# The collectibles this floor can hold (the run's not yet collected), after every source is set up
 	CollectibleBook.arm(w, run, CollectibleBook.defs(repo), biome.id if arena_def == null else &"")
 	# The flow fields, once, from the walls the floor ended with (before a save is written into it)
+	if arena_def == null:
+		RoomDevices.setup(w, biome.id)
 	w.build_nav()
 	if not resume.is_empty():  # Back to the saved room entry
 		if w is Roster.Hero:
@@ -300,11 +302,13 @@ func _floor_world(
 	table: PlayerTable, enemies: Array[EnemyTable], bosses: Array[BossTable], biome_id: StringName
 ) -> World:
 	# Floors 4-5 draw a boss not yet met
-	var boss := FloorShape.boss(
-		run, RunContentCompiler.compile_boss_pools(repo, run.table.floors), run.floor_index
+	var boss := RunContentCompiler.floor_boss(
+		run, biome, bosses, RunContentCompiler.compile_boss_pools(repo, run.table.floors)
 	)
 	var arena := RunSaver.boss_arena(bosses, boss)
-	var rules := RunSaver.floor_tables(run, repo)  # Map, arenas, shop
+	# A resumed floor must use the same blockers the saved spawn and item positions used.
+	var old := not resume.is_empty() and int(resume.get("room_revision", 0)) == 0
+	var rules := RunSaver.floor_tables(run, repo, &"" if old else biome_id)
 	var w := FloorScenario.build(
 		run.floor_seed(),
 		table,

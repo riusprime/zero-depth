@@ -21,6 +21,7 @@ extends Node3D
 ##   snow cap, Starfall violet); the explosive barrel's red body and band (dark with a yellow band on Red Canyon's red
 ##   ground, so it still reads).
 
+const Fittings := preload("res://src/presentation/world_view/regional_fittings.gd")
 const STONE := Color("#5A544C")
 const CRACK := Color("#C9D3D6")  # Lighter than the slab (was #2A2622)
 const WOOD := Color("#7A5634")
@@ -221,6 +222,8 @@ func _build_wall(reader: WorldReader) -> void:
 		_model(wall, model, Vector3(1.0, 1.0, width / 3.0))
 	else:
 		_box(wall, Vector3(depth, WALL_H, width), Vector3(0, WALL_H * 0.5, 0), _stone)
+	if biome in InteractionLooks.REGIONS:
+		Fittings.rails(wall, biome, width, half_x, WALL_H)
 	# A web of cracks from one point on all four vertical faces (two along the doorway, two at its ends).
 	for face in [-1.0, 1.0]:
 		for axis in 2:
@@ -327,7 +330,9 @@ func _build_prop(i: int, kind: int, at: Vector2) -> void:
 	var model := ShopModels.get_model(MODELS[kind])
 	var light: OmniLight3D = null
 	var lid: Node3D = null
-	if not model.is_empty() and kind == WorldReader.BREAKABLE_EXPLOSIVE:
+	if biome in InteractionLooks.REGIONS:
+		lid = Fittings.container(root, biome, kind)
+	elif not model.is_empty() and kind == WorldReader.BREAKABLE_EXPLOSIVE:
 		lid = _barrel_model(root, model)
 	elif not model.is_empty():
 		_model(root, model, Vector3.ONE)

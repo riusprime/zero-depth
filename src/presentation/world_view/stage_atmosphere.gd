@@ -51,6 +51,12 @@ var _calm := false
 
 ## Builds the layer, the dust and one ember emitter per light in `lights` (StageKit.lights), from `mood`.
 func setup(mood: BiomeMood, lights: Array[OmniLight3D]) -> void:
+	var q := ViewBuildQueue.new()
+	q.add("atmosphere", queue_setup.bind(q, mood, lights))
+	q.run_all()
+
+
+func queue_setup(q: ViewBuildQueue, mood: BiomeMood, lights: Array[OmniLight3D]) -> void:
 	_lights = lights
 	_fog_mat = FogMaterial.new()
 	fog_layer = FogVolume.new()
@@ -58,9 +64,34 @@ func setup(mood: BiomeMood, lights: Array[OmniLight3D]) -> void:
 	fog_layer.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
 	fog_layer.material = _fog_mat
 	add_child(fog_layer)
+	q.add_next("ember_material", _queue_embers.bind(q, mood))
+	q.add_next("dust", _dust.bind(mood))
+
+
+func _queue_embers(q: ViewBuildQueue, mood: BiomeMood) -> void:
 	var ember_draw := _draw_mesh(EMBER_SIZE, Color(EMBER_HDR, EMBER_HDR, EMBER_HDR))
 	var ember_proc := _ember_process(mood)
-	for k in lights.size():
+	if not _lights.is_empty():
+		q.add_next_render("ember_shaders", _warm_shaders.bind(ember_proc, ember_draw.material))
+	const BATCH := 3
+	for start in range(0, _lights.size(), BATCH):
+		q.add_next(
+			"embers",
+			_emitters.bind(start, mini(start + BATCH, _lights.size()), mood, ember_draw, ember_proc)
+		)
+
+
+## The first emitter would otherwise compile both shared shaders when
+## assigning them. Neither material is attached to the scene until ready.
+static func _warm_shaders(particles: ParticleProcessMaterial, draw: Material) -> void:
+	particles.get_rid()
+	draw.get_rid()
+
+
+func _emitters(
+	start: int, end: int, mood: BiomeMood, ember_draw: QuadMesh, ember_proc: ParticleProcessMaterial
+) -> void:
+	for k in range(start, end):
 		var em := GPUParticles3D.new()
 		em.name = "Embers"
 		em.amount = EMBERS_PER_LIGHT
@@ -77,8 +108,11 @@ func setup(mood: BiomeMood, lights: Array[OmniLight3D]) -> void:
 			Vector3(reach * 2.0 + 1.0, EMBER_HALF_HEIGHT * 2.0 + 2.0, reach * 2.0 + 1.0)
 		)
 		em.emitting = false
-		lights[k].add_child(em)
+		_lights[k].add_child(em)
 		embers.append(em)
+
+
+func _dust(mood: BiomeMood) -> void:
 	dust = GPUParticles3D.new()
 	dust.name = "Dust"
 	dust.amount = DUST_COUNT

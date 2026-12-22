@@ -1,6 +1,7 @@
 extends GutTest
 ## Reed is a Blade-only presentation change. Drive the actual kit and actor views.
 
+const Heroes := preload("res://src/presentation/world_view/heroes/rigs.gd")
 const DT := 1.0 / 60.0
 
 var _repo: ContentRepository
@@ -34,10 +35,14 @@ func test_only_a_blade_run_in_a_colour_robe_wears_reed() -> void:
 	var w := _world(&"blade")
 	var look := {"cloak": Color.SILVER, "under": Color.GRAY, "rune": Color.BLUE, "glyph": 2}
 	var a := _hero(w, look)
-	assert_true(a is DuelistAvatar)
-	assert_eq(a.hood.get_node("ReedHat").material_override.albedo_color, Color.SILVER)
+	assert_eq(a.get_script(), Heroes.Reed)
+	var hat := a.hood.get_node("ReedHat") as MeshInstance3D
+	assert_true(hat.material_override.vertex_color_use_as_albedo)
+	var colors: PackedColorArray = hat.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	assert_true(colors.has(Color.SILVER))
+	assert_true(colors.has(Heroes.Reed.GOLD))
 	assert_eq(a.runes.glyph, 2)
-	assert_false(_hero(_world(&"gun")) is DuelistAvatar)
+	assert_eq(_hero(_world(&"gun")).get_script(), Heroes.Keeper)
 	look["style"] = &"divine"
 	assert_false(_hero(w, look) is DuelistAvatar)
 
@@ -64,7 +69,7 @@ func test_dash_streams_the_scarf_and_releases_the_hem() -> void:
 	var rest := scarf.get_aabb()
 	assert_true(a.arms.visible)
 	assert_ne(a.arms.hand_point(0), a.arms.hand_point(1))
-	assert_lt(a.cloak_hem()[7].y, a.cloak_hem()[1].y - 0.12)
+	assert_lt(a.cloak_hem()[1].y, a.cloak_hem()[7].y - 0.12)
 	for k in 6:
 		var action := InputFrame.DASH if k == 0 else 0
 		w.step(InputFrame.make(Vector2i(127, 0), 0, 300, 0, action))

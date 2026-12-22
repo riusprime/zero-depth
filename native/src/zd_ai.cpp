@@ -6,6 +6,7 @@
 #include <godot_cpp/core/class_db.hpp>
 
 #include "zd_kinds.h"
+#include "zd_strike.h"
 #include "zd_world.h"
 
 using namespace godot;
@@ -369,7 +370,21 @@ int ZdWorld::think(Object *actors, const PackedFloat32Array &hero, int tick, con
 			s.emit(I_THINK_TICK, i);
 		}
 		// 2. Frozen, or held still by a spell.
-		if (frozen[i] > 0 || (holds && hold[i] != 0)) {
+		const bool disabled = frozen[i] > 0 || (holds && hold[i] != 0);
+		// Once a landed tether breaks it cannot resume on re-entering sight. lock_len
+		// holds this tick's pull for the hero movement pass, which caps stacked pulls.
+		if (ri[kt::K_SHAPE] == SH_CHAIN_LANE && s.state[size_t(i)] == S_ACTIVE && s.fire_cd[size_t(i)] != 0) {
+			changed_lock = true;
+			if (disabled || c.dead || c.dashing || wall_between(walls_, ax, ay, c.hx, c.hy, sight_r)) {
+				s.fire_cd[size_t(i)] = 0;
+				s.lock_len[size_t(i)] = 0.0f;
+				changed_state = true;
+			} else {
+				const float gap = float(length(c.hx - ax, c.hy - ay)) - radius_m - c.hr - tu[kt::T_BODY_GAP];
+				s.lock_len[size_t(i)] = std::min(std::max(gap, 0.0f), rf[kt::KF_HERO_PULL]);
+			}
+		}
+		if (disabled) {
 			continue;
 		}
 		// 3. The clocks.
@@ -453,6 +468,11 @@ int ZdWorld::think(Object *actors, const PackedFloat32Array &hero, int tick, con
 				if ((f & kt::CHARGES) != 0) {
 					s.lock_len[size_t(i)] =
 							clear_run(walls_, trig_, ax, ay, want, rf[kt::KF_CHARGE_DISTANCE], radius_m);
+					if (ri[kt::K_WALL_STAGGER] > 0 && s.lock_len[size_t(i)] < rf[kt::KF_CHARGE_DISTANCE] - 0.001f) {
+						s.pick[size_t(i)] = 1; // Briar Charger's antlers will snag on the wall.
+					}
+				} else if (ri[kt::K_SHAPE] == SH_ROOT_LANES) {
+					s.lock_len[size_t(i)] = float(dist); // Crossing stays put if the hero moves.
 				} else if ((f & kt::AIM_AT_START) != 0) {
 					aim(i, ri, rf);
 				} else if ((f & kt::LOCKS_AHEAD) != 0) {
@@ -469,6 +489,13 @@ int ZdWorld::think(Object *actors, const PackedFloat32Array &hero, int tick, con
 				}
 			} break;
 			case S_WINDUP: {
+				// Damage reports a direct hit in pick. Interrupt even on the last tick of the windup.
+				if ((f & kt::INTERRUPTIBLE) != 0 && s.pick[size_t(i)] != 0) {
+					state = S_RECOVER;
+					st = 0;
+					s.pick[size_t(i)] = 0;
+					break;
+				}
 				const bool sniper = (f & kt::RELOCATES) != 0;
 				const int commit = int(tu[sniper ? kt::T_SNIPE_COMMIT : kt::T_COMMIT]);
 				const bool rune = (f & kt::SPELLS) != 0 && s.pick[size_t(i)] == 2; // Spell.RUNE: no tracking
@@ -493,7 +520,8 @@ int ZdWorld::think(Object *actors, const PackedFloat32Array &hero, int tick, con
 					done = st >= std::max(ri[kt::K_ACTIVE], dur);
 				} else if ((f & kt::CHARGES) != 0) {
 					done = s.lock_len[size_t(i)] <= 0.0f;
-				} else if ((f & kt::FLEES_THEN_STRAFES) != 0) {
+				} else if (ri[kt::K_SHAPE] == SH_BURST) {
+					// Only a staggered burst waits on its bolt counter. A fan may lose shots against a wall.
 					done = s.fire_cd[size_t(i)] >= ri[kt::K_BURST_COUNT] && st >= ri[kt::K_ACTIVE];
 				} else {
 					done = st >= ri[kt::K_ACTIVE];
@@ -504,7 +532,7 @@ int ZdWorld::think(Object *actors, const PackedFloat32Array &hero, int tick, con
 				}
 			} break;
 			case S_RECOVER:
-				if (st >= ri[kt::K_RECOVER]) {
+				if (st >= ri[kt::K_RECOVER] + (s.pick[size_t(i)] == 1 ? ri[kt::K_WALL_STAGGER] : 0)) {
 					state = S_MOVE;
 					st = 0;
 					s.cd[size_t(i)] = ri[kt::K_COOLDOWN];

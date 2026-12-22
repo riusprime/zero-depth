@@ -22,18 +22,15 @@ func test_variants_share_the_base_rig_but_keep_their_own_baked_colours() -> void
 	}
 	for v: int in pairs:
 		assert_eq(WorldReader.body_kind(v), pairs[v])
-		if v != WorldReader.KIND_RUBBLE_WARDEN:
-			assert_true(VatCrowd.supports(v))
-			assert_true(EnemyBatch.takes(v))
-			var tint := VariantLooks.cast(v, Color.TRANSPARENT)
-			var mesh := VatBake.mesh_for(v, tint, 0.0, Color.BLACK)
-			var base := VatBake.mesh_for(pairs[v], Color.TRANSPARENT, 0.0, Color.BLACK)
-			var vs := mesh.surface_get_arrays(0)
-			var bs := base.surface_get_arrays(0)
-			assert_eq(vs[Mesh.ARRAY_VERTEX].size(), bs[Mesh.ARRAY_VERTEX].size())
-			assert_true(vs[Mesh.ARRAY_CUSTOM0] != bs[Mesh.ARRAY_CUSTOM0], "unique palette %d" % v)
-		else:
-			assert_false(VatCrowd.supports(v))
+		assert_true(VatCrowd.supports(v))
+		assert_true(EnemyBatch.takes(v))
+		var tint := VariantLooks.cast(v, Color.TRANSPARENT)
+		var mesh := VatBake.mesh_for(v, tint, 0.0, Color.BLACK)
+		var base := VatBake.mesh_for(pairs[v], Color.TRANSPARENT, 0.0, Color.BLACK)
+		var vs := mesh.surface_get_arrays(0)
+		var bs := base.surface_get_arrays(0)
+		assert_eq(vs[Mesh.ARRAY_VERTEX].size(), bs[Mesh.ARRAY_VERTEX].size())
+		assert_true(vs[Mesh.ARRAY_CUSTOM0] != bs[Mesh.ARRAY_CUSTOM0], "unique palette %d" % v)
 		assert_true(VariantLooks.is_variant(v))
 		assert_ne(VariantLooks.cast(v, Color(0, 0, 0, 0)).a, 0.0, "kind %d: its biome's cast" % v)
 	assert_eq(
@@ -58,6 +55,18 @@ func test_variant_registration_and_node_fallback() -> void:
 			assert_eq(av.look_kind, w.actors.kinds[i])
 			assert_eq(root.has_meta(&"batched"), enabled)
 			assert_eq(BatchAvatars.class_of(av) > 0, enabled)
+			if enabled:
+				var kind := w.actors.kinds[i]
+				var tint := VariantLooks.cast(kind, views.enemy_tint)
+				assert_eq(av.enemy_tint, tint, "per-variant colour on a shared rig")
+				var expected := VatBake.mesh_for(kind, tint, av.role_glow, views.outline_color)
+				var meshes := views.vat_crowd.instances()
+				assert_true(
+					meshes.any(
+						func(m: MultiMeshInstance3D) -> bool: return m.multimesh.mesh == expected
+					),
+					"the live crowd draws the baked variant %d" % kind
+				)
 	ViewPrefs.enemy_vat = old
 
 

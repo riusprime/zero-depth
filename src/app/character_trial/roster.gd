@@ -204,6 +204,49 @@ static func _sockets(w: Hero) -> void:
 ## Keep their indices and initialise only the added state for those saves.
 static func upgrade_snapshot(w: Hero, snapshot: Dictionary) -> void:
 	var data: Dictionary = snapshot.get("world", {})
+	if data.has("machine"):
+		var rig: Dictionary = data.machine
+		if not rig.has("drones"):
+			rig.drones = []
+		for key in ["triggers", "last_trigger"]:
+			var array: PackedInt32Array = rig.upgrades[key]
+			while array.size() < WorkshopParts.NAMES.size():
+				array.append(0 if key == "triggers" else -1000)
+			rig.upgrades[key] = array
+		# Older saves queued instant follow-ups without target IDs.
+		if not rig.upgrades.get("pulls") is Dictionary:
+			rig.upgrades.pulls = {}
+		if not rig.has("charges"):
+			# The old placement timer was shared with attack speed. Preserve
+			# deployed devices and start with a fresh pair of charges.
+			if data.get("mode") == Hero.Kit.WORKSHOP:
+				data.action_cd = 0
+			for key in [
+				"charges",
+				"tool_cd",
+				"tool_total",
+				"crane",
+				"tool",
+				"hazards",
+				"pickup_tick",
+				"install_tick",
+				"source",
+				"dock"
+			]:
+				rig[key] = w.machine.get(key)
+		for device in rig.devices:
+			if not device.has("plates"):
+				device.plates = WorkshopDevice.PLATES
+				device.wear = 0
+				device.engaged_until = -1
+				device.protected_until = 0
+			if not device.has("bomb_id"):
+				device.bomb_id = -1
+	if data.has("card_base") and data.has("hunt"):
+		var saved: Dictionary = data.hunt
+		for field in ["guard_target", "guard_velocity", "guard_face", "heat_until"]:
+			if not saved.has(field):
+				saved[field] = w.hunt.get(field)
 	if not data.has("card_base") or data.has("rank_key"):
 		return
 	var defaults := WorldSnapshot.take(w, PackedStringArray()).world as Dictionary
@@ -230,12 +273,6 @@ static func upgrade_snapshot(w: Hero, snapshot: Dictionary) -> void:
 		spirit.wave_root = 0
 	var parts: Dictionary = data.machine.upgrades
 	parts.patches = []
-	parts.pulls = []
-	for key in ["triggers", "last_trigger"]:
-		var array: PackedInt32Array = parts[key]
-		while array.size() < WorkshopParts.NAMES.size():
-			array.append(0 if key == "triggers" else -1000)
-		parts[key] = array
 	var device := WorldSnapshot._encode_object(
 		WorkshopDevice.new(), {}, "device", PackedStringArray()
 	)

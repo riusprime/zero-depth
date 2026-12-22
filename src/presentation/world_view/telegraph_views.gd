@@ -32,6 +32,9 @@ extends Node3D
 ## the lock flash stays the dodge cue; an untracked windup's fill grows in the pattern, warming as it fills. The
 ## strike is BossStrikeViews'. The Prism's bolt and The Fallen's volleys are thin aim lines (AIM_LINES).
 
+const RegionalCasts := preload("biome_foes/regional_casts.gd")
+const ArrivalWarnings := preload("arrival_warnings.gd")
+
 ## Shapes drawn as rebuilt meshes (BossAi.telegraph).
 const MESH_SHAPES: Array[StringName] = [
 	&"ring", &"lanes", &"arc", &"discs", &"sweep", &"ripple", &"marks"
@@ -140,11 +143,14 @@ void fragment() {
 var threats := 0
 ## The syncs that walked the telegraphs; a sync with none showing and none possible returns before (tests read it).
 var worked := 0
+var _regional := RegionalCasts.new()
+var _surface: ArrivalWarnings
 var _nodes := {}
 var _extra: Array[Node3D] = []
 var _pool := {}  # "shape|style" -> the idle telegraphs (hidden)
 var _fill_mat := StandardMaterial3D.new()
 var _edge_mat := StandardMaterial3D.new()
+var _safe_mat := StandardMaterial3D.new()
 var _core_mat := StandardMaterial3D.new()
 var _bomb_mat := StandardMaterial3D.new()
 var _molten_mat := StandardMaterial3D.new()
@@ -164,14 +170,23 @@ var _aim_line := false
 ## The boss looks the last sync drew (their materials pulse in _process; prepare() makes them all).
 var _looks_live := {}
 var _t := 0.0
+var _materials_ready := false
 
 
 func _ready() -> void:
+	_prepare_materials()
+
+
+func _prepare_materials() -> void:
+	if _materials_ready:
+		return
+	_materials_ready = true
 	var c := ThemePalette.color(&"telegraph_hostile")
-	for m: StandardMaterial3D in [_fill_mat, _edge_mat]:
+	for m: StandardMaterial3D in [_fill_mat, _edge_mat, _safe_mat]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.albedo_color = c
+	_safe_mat.albedo_color = Color("#75FFE1")
 	_fill_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_fill_mat.albedo_color = Color(c, 0.45)
 	_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -255,10 +270,22 @@ static func is_aim_line(reader: WorldReader, i: int, tg: Dictionary) -> bool:
 	return tg.get("shape", &"") == &"lanes" and moves.has(int(tg.get("move", -1)))
 
 
+func set_arrival_altar(altar: AltarStage) -> void:
+	_surface = ArrivalWarnings.new(altar)
+	add_child(_surface)
+	_regional.ink.set_surface(_surface)
+
+
 func sync(reader: WorldReader) -> void:
+	if _surface != null:
+		_surface.clear()
 	# Only the actors that can have a telegraph are asked (most of a horde is walking, not winding up)
 	var asked := reader.telegraph_indices()
+	var casting := _regional.live()
+	if casting:
+		_regional.begin(reader, asked.size())
 	if asked.is_empty() and _nodes.is_empty() and not reader.any_boss():
+		_regional.finish()
 		threats = 0  # Nothing shows and nothing can start: no work this frame
 		if not _looks_live.is_empty():
 			_looks_live = {}
@@ -272,11 +299,18 @@ func sync(reader: WorldReader) -> void:
 		if tg.is_empty():
 			continue
 		threats += 1  # Every windup counts, on the ground or told by its avatar
+		if RegionalCasts.KINDS.has(reader.actor_kind(i)):
+			_regional.prepare(self)
+			if not casting:
+				_regional.begin(reader, asked.size())
+				casting = true
+			_regional.note(reader, i, tg)
 		if not tg.get("ground", true):
 			continue  # A body or air cue ("cast", "lob") draws nothing on the ground
 		var id := reader.actor_id(i)
 		seen[id] = true
 		_show(reader, id, i, tg)
+	_regional.finish()
 	_look = &""
 	var boss := reader.boss_index()
 	var recall := reader.boss_javelin_recall_line(boss) if boss >= 0 else {}
@@ -311,12 +345,16 @@ func _show(reader: WorldReader, id: int, i: int, tg: Dictionary) -> void:
 		(_look_pair(_look)[0] as ShaderMaterial).set_shader_parameter("heat", heat)
 	if style != &"":
 		_update_style(n, tg)
+	if _surface != null:
+		_surface.project(n)
 
 
 ## Draws `tgs` (telegraphs, as BossAi.telegraph builds them) in the ground look `look`, apart from the actors' own:
 ## a view that owns an instance of this one calls it in place of sync. The nodes are kept in `_extra`, reused frame
 ## to frame and returned to the pool when `tgs` shrinks.
 func draw_extra(tgs: Array, look: StringName) -> void:
+	if _surface != null:
+		_surface.clear()
 	_looks_live = {} if tgs.is_empty() else {look: true}
 	_look = look
 	while _extra.size() > tgs.size():
@@ -325,10 +363,12 @@ func draw_extra(tgs: Array, look: StringName) -> void:
 		var tg: Dictionary = tgs[k]
 		if k < _extra.size() and _extra[k].get_meta(&"shape") != tg["shape"]:
 			_put_back(_extra[k])
-			_extra.remove_at(k)
+			_extra[k] = _take(tg["shape"], &"")
 		if k >= _extra.size():
 			_extra.insert(k, _take(tg["shape"], &""))
 		_update(_extra[k], tg)
+		if _surface != null:
+			_surface.project(_extra[k])
 	_look = &""
 
 
@@ -345,6 +385,8 @@ func count() -> int:
 ## The floor's load (WorldViewRoot): POOL_N hidden telegraphs of each PREPARED pair, and every boss look's
 ## materials, so a floor's first windups make no node, mesh or material.
 func prepare() -> void:
+	_prepare_materials()
+	_regional.prepare(self)
 	for look: StringName in BossStrikeLooks.LOOKS:
 		_look_pair(look)
 	for pair: Array in PREPARED:
@@ -391,6 +433,9 @@ func _put_back(n: Node3D) -> void:
 ## The idle telegraphs outside the tree (ShaderWarmup draws them once at the load).
 func idle_pieces() -> Array[Node]:
 	var out: Array[Node] = []
+	var batch: Variant = _regional.ink.batch_view
+	if is_instance_valid(batch) and batch.get_parent() == null:
+		out.append(batch)
 	for key: String in _pool:
 		for n: Variant in _pool[key]:  # (a Variant: freeing the view frees its in-tree pieces first)
 			if is_instance_valid(n) and (n as Node).get_parent() == null:
@@ -597,6 +642,8 @@ func _update_style(n: Node3D, tg: Dictionary) -> void:
 			var from: Vector2 = tg.get("from", c)
 			var y := BombDroneAvatar.HOVER_Y * (1.0 - p) + 2.4 * p * (1.0 - p) + 0.12
 			var bomb := n.get_node("Bomb") as Node3D
+			if _surface != null:
+				y += _surface.height_at(from.lerp(c, p))
 			bomb.global_position = SimPlane.to_3d(from.lerp(c, p), y)
 			bomb.rotation = Vector3(p * 9.0, p * 5.0, 0)
 		&"bash":
@@ -646,6 +693,21 @@ func _flood_marks(pts: Array, o: Obb) -> void:
 # --- boss shapes -------------------------------------------------------------------------------------
 
 
+## The Fallen's Return covers almost the entire screen. Mark the inside explicitly even while tracking.
+func _return_pocket(edge: ImmediateMesh, c: Vector2, radius: float, locked: bool) -> void:
+	var safe := []
+	var rim := radius - 0.07
+	_sector(safe, c, rim - (0.105 if locked else 0.055), rim, 0.0, TAU)
+	for k in 4:
+		var outward := Vector2.RIGHT.rotated(TAU * k / 4.0)
+		var side := outward.orthogonal() * 0.22
+		var tip := c + outward * (rim - (0.67 if locked else 0.51))
+		var tail := tip + outward * 0.27
+		_strip(safe, tail + side, tip, 0.056)
+		_strip(safe, tail - side, tip, 0.056)
+	_emit(edge, safe, _safe_mat)
+
+
 func _update_mesh(n: Node3D, tg: Dictionary, p: float) -> void:
 	var fill: ImmediateMesh = (n.get_node("Fill") as MeshInstance3D).mesh
 	var edge: ImmediateMesh = (n.get_node("Edge") as MeshInstance3D).mesh
@@ -667,6 +729,8 @@ func _update_mesh(n: Node3D, tg: Dictionary, p: float) -> void:
 			_sector(ft, c, r0, r0 + (r1 - r0) * p, 0.0, TAU)
 			_sector(et, c, r0, r0 + EDGE, 0.0, TAU)
 			_sector(et, c, r1 - EDGE, r1, 0.0, TAU)
+			if tg.get("move", -1) == WorldReader.MOVE_SHADOW_RETURN:
+				_return_pocket(edge, c, r0, tg.get("locked", false))
 		&"lanes":
 			if _aim_line:
 				_aim_lines(fill, edge, tg, p)

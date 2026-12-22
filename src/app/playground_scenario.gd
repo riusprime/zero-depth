@@ -21,13 +21,14 @@ static func build(
 	biome: BiomeDefinition,
 	cells: Vector2i = CELLS,
 	surface: bool = true,
-	world_script: GDScript = World
+	world_script: GDScript = World,
+	room_seed: int = SEED
 ) -> World:
 	var table := ContentCompiler.compile_player(repo.get_def(&"player", &"runner"))
 	ContentCompiler.apply_build(table, repo.get_def(&"build", build_id))
 	var map := RunContentCompiler.compile_map(repo.get_def(&"map", &"floor"))
 	var layout := FloorGenerator.one_room(SEED, cells, map)
-	var w: World = world_script.new(SEED, table, layout.start_pos)
+	var w: World = world_script.new(room_seed, table, layout.start_pos)
 	w.set_walls(layout.walls)
 	w.floor_layout = layout
 	w.set_enemy_tables(ContentCompiler.compile_enemies(repo))

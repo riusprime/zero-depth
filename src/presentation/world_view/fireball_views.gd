@@ -1,10 +1,9 @@
 # gdlint: disable=max-file-lines
 class_name FireballViews
 extends Node3D
-## The hostile fireballs (WorldReader.projectile_look not empty;
-## the plain shots stay ActorViews'). Hundreds at once, so each look is three MultiMeshes (one draw each): the core,
-## a dark edge behind it (a bigger copy drawn from the inside, so it rings the core) and a trail stretched back along
-## the shot's way. Positions are blended between the last two ticks each frame (physics interpolation by hand:
+## Hostile fireballs and the blue Needle's white plasma bolts.
+## Three MultiMeshes per look draw the core, a larger inverted outline and a trailing streak.
+## Positions are blended between the last two ticks each frame (physics interpolation by hand:
 ## MultiMesh instances aren't nodes). Looks only: nothing here decides an outcome (EI-07).
 ## - Each boss and enemy has its own look (LOOKS, by the pattern's look key; an unknown key gets DEFAULT_LOOK, so a
 ##   new pattern draws before its look is made): colour, size, a spear tip (a longer core) and a trail.
@@ -502,6 +501,8 @@ const RAIN_ARC_Y := 2.2
 var vfx: VfxCore
 ## The pack effects (the effects layer's, or set directly: tests, the shot tool); none: the old look.
 var pack_fx: PackFx = null
+## IDs tagged by ShotViews when the Needle fires. Expire with the other shot data.
+var needle_ids := {}
 ## False (WorldViewRoot): one draw a frame, by draw_lights (in VfxLayer.finish: the lights are this
 ## frame's) or _process, not in sync at fraction 1.0 as well; true (tests, the shot tool) draws in sync too.
 var draw_on_sync := true
@@ -582,7 +583,9 @@ func sync(reader: WorldReader) -> void:
 	for i in reader.projectile_count():
 		var key := StringName(reader.projectile_look(i))
 		if key == &"":
-			continue
+			if needle_ids.is_empty() or not needle_ids.has(reader.projectile_id(i)):
+				continue
+			key = &"arc_plasma"
 		if key == WorldReader.DIM_LOOK and reader.projectile_dark(i):  # Dark until near
 			key = DIM_DARK_LOOK
 		var id := reader.projectile_id(i)
@@ -602,6 +605,7 @@ func sync(reader: WorldReader) -> void:
 		if not _now.has(id):
 			_vel.erase(id)
 			_radius.erase(id)
+			needle_ids.erase(id)
 	_sync_lobs(reader)
 	_rain = {}
 	var b := reader.boss_index()
@@ -772,7 +776,9 @@ func _draw(f: float) -> void:
 			var at := SimPlane.to_3d(p, HEIGHT)
 			var basis := _along(dir)
 			var packed := _pack_shot(id, key, look, at, dir, r / PACK_REF_RADIUS)
-			if not packed:
+			# The white streak starts behind a fast Needle shot. Fill the outline
+			# with the existing plasma core at the exact projectile center.
+			if not packed or needle_ids.has(id):
 				cores.append_array(
 					_row(Transform3D(_scaled(basis, Vector3(r * float(look["tip"]), r, r)), at))
 				)
@@ -866,6 +872,10 @@ func _pack_shot(
 		n.global_transform = t
 	else:
 		n.transform = t
+	# The fast Needle's outline already uses the interpolated position.
+	# Keep its white core on that point when the pack is drawn in a batch.
+	if needle_ids.has(token) and n.is_physics_interpolated_and_enabled():
+		n.reset_physics_interpolation()
 	PackFx.settle(n, was, at)  # A jump starts its trail again
 	if fresh_colors != null:
 		PackFx.group_projectile(n, fresh_colors)

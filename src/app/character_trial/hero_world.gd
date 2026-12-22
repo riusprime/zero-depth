@@ -141,24 +141,17 @@ func status() -> Dictionary:
 		"recall": hunt.recall_cd,
 		"recall_total": hunt.recall_total,
 		"troop": 2 + hunt.host.size() + hunt.brood.size() + int(hunt.guard_until > tick),
-		"order_cd": machine.order_cd,
-		"order_total": machine.order_total,
-		"local_cd":
-		(
-			maxi(0, machine.devices[machine.nearby].driven + 20 - tick)
-			if machine.nearby >= 0 and machine.nearby < machine.devices.size()
-			else 0
-		),
 		"charge": hunt.bank(),
+		"stock": machine.charges,
 		"cells": machine.carrying,
-		"socket": machine.socket,
-		"near": machine.nearby,
-		"install":
-		(
-			machine.nearby >= 0
-			and machine.nearby < machine.devices.size()
-			and not machine.devices[machine.nearby].powered
-		),
+		"installed": tick - machine.install_tick < 160,
+		"cell_hint": machine.carrying and tick - machine.pickup_tick < 210,
+		"guide": tick < 330 and machine.tool_total == 0,
+		"miss": feedback == "crane_miss" and feedback_until > tick,
+		"crane": machine.crane,
+		"tool_cd": machine.tool_cd,
+		"tool_total": machine.tool_total,
+		"tool_window": Machines.Tools.window(machine, tick),
 		"count": machine.devices.size(),
 		"max": machine.upgrades.capacity(),
 		"saved": skill.saved / 60,
@@ -169,7 +162,7 @@ func status() -> Dictionary:
 
 func _action_total(spirit: bool, kind: int) -> int:
 	if not spirit:
-		return Stats.period(self, 20 if kind == Machines.FORM.MINE else 36)
+		return Machines.REFILL
 	var base: int = [5, 52, 1, 12, 43, 48, 1][kind]
 	return base if base <= 12 else Stats.period(self, base)
 
@@ -194,12 +187,12 @@ func _advance_actions() -> void:
 		else:
 			consume_buffered(InputFrame.INTERACT)
 	skill.update(self, mode == Kit.CRESCENT)
+	if mode == Kit.WORKSHOP:
+		machine.utility(self)
 	_advance_repeats()
 	if Heat.stalled(self):
 		if mode == Kit.CRESCENT:
 			hunt.cool(self)
-		else:
-			machine.order_cd = maxi(0, machine.order_cd - 1)
 		return
 	if mode == Kit.CRESCENT:
 		hunt.advance(self)
@@ -228,6 +221,8 @@ func _move_and_collide() -> void:
 
 func _projectile_hits() -> void:
 	skill.intercept(self)
+	if mode == Kit.WORKSHOP and projectiles.size() > 0:
+		machine.crossfire(self)
 	super._projectile_hits()
 
 
@@ -261,9 +256,9 @@ func attack_pressed() -> bool:
 	return (order.pressed & InputFrame.PRIMARY) != 0
 
 
-func say(message: String) -> void:
+func say(message: String, duration := 85) -> void:
 	feedback = message
-	feedback_until = tick + 85
+	feedback_until = tick + duration
 
 
 func flash(at: Vector2, radius: float, style: StringName, end := Vector2.ZERO) -> void:

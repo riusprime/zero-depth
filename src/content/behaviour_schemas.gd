@@ -150,6 +150,79 @@ const SCHEMAS := {
 	&"ember_flea": CRITTER,
 	&"ice_crab": CRITTER,
 	&"star_mote": CRITTER,
+	&"acorn_beetle": CRITTER,
+	&"brass_tick": CRITTER,
+	&"clay_scarab": CRITTER,
+	&"briar_charger":
+	{
+		"params": ["attack_range_m", "cooldown_seconds", "charge_turn_dps", "stagger_seconds"],
+		"shape": 2,
+		"shape_params": ["length_m", "speed_mps"],
+	},
+	&"echo_warden":
+	{
+		"params":
+		[
+			"attack_range_m",
+			"cooldown_seconds",
+			"front_arc_degrees",
+			"front_mult_permille",
+			"rear_arc_degrees",
+			"rear_mult_permille",
+			"turn_rate_dps",
+		],
+		"shape": 0,
+		"shape_params": ["radius_m", "outer_radius_m"],
+	},
+	&"sling_needle":
+	{
+		"params": ["attack_range_m", "cooldown_seconds", "flee_distance_m", "keep_distance_m"],
+		"shape": 4,
+		"shape_params": ["count", "gap_seconds", "speed_mps", "radius_m", "range_m", "spread_degrees"],
+	},
+	&"rootbinder":
+	{
+		"params": ["attack_range_m", "cooldown_seconds", "keep_min_m", "keep_max_m"],
+		"shape": 2,
+		"shape_params": ["length_m", "half_width_m", "spread_m"],
+	},
+	&"thornback":
+	{
+		"params": ["attack_range_m", "cooldown_seconds"],
+		"shape": 4,
+		"shape_params": ["count", "speed_mps", "radius_m", "range_m", "spread_degrees"],
+	},
+	&"bell_keeper":
+	{
+		"params": ["attack_range_m", "cooldown_seconds"],
+		"shape": 1,
+		"shape_params": ["reach_m", "half_arc_degrees", "turn_degrees"],
+	},
+	&"chain_wraith":
+	{
+		"params":
+		[
+			"attack_range_m",
+			"cooldown_seconds",
+			"keep_min_m",
+			"keep_max_m",
+			"hero_pull_mps",
+		],
+		"shape": 2,
+		"shape_params": ["length_m", "half_width_m"],
+	},
+	&"carpet_rider":
+	{
+		"params": ["attack_range_m", "cooldown_seconds", "charge_turn_dps"],
+		"shape": 2,
+		"shape_params": ["length_m", "speed_mps"],
+	},
+	&"glassblower":
+	{
+		"params": ["attack_range_m", "cooldown_seconds", "keep_min_m", "keep_max_m"],
+		"shape": 4,
+		"shape_params": ["count", "speed_mps", "radius_m", "range_m", "spread_degrees"],
+	},
 	## ENEMIES.md V1-V5; owner Q23: the biome variants, each its base's params and attack (VARIANT_OF)
 	## plus its own (Variants). The Rubble Warden: a crust of crust_hp on top of its HP that falls off at half HP as
 	## a patch of patch_radius_m lasting patch_seconds that slows the hero on it to patch_slow_permille (never solid).
@@ -410,6 +483,9 @@ const VARIANT_OF := {
 	&"ember_charger": &"charger",
 	&"frost_charger": &"charger",
 	&"split_sniper": &"sniper",
+	&"briar_charger": &"charger",
+	&"echo_warden": &"warden",
+	&"sling_needle": &"needle",
 }
 ## The signature enemies that walk, turn and hit as a base (the Kiln Beetle and the Glacier Turtle a
 ## Warden's slam and slow turn; EnemyAi.behaviour_of: CanyonShore.BASE). They are no variants (VARIANT_OF).
@@ -418,4 +494,6 @@ const CANYON_SHORE_BASE := {&"kiln_beetle": &"warden", &"glacier_turtle": &"ward
 
 ## The behaviour `behaviour` runs (its base for a variant, else itself).
 static func base_of(behaviour: StringName) -> StringName:
+	if behaviour == &"carpet_rider":
+		return &"charger"
 	return VARIANT_OF.get(behaviour, CANYON_SHORE_BASE.get(behaviour, behaviour))

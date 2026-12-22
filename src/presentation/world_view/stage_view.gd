@@ -16,22 +16,17 @@ const SHADOW_BLUR := 0.5
 ## so the space between rooms reads as void (v0.2.0 I, v0.3.0 A). Any room or structural wall the footprint
 ## doesn't enclose (a room added after generation) gets ground too: the room grown by this margin, the wall's box.
 const ROOM_GROUND_MARGIN := 0.8
-## The kit's ground textures by biome (prop_style; "" for any other), and the metres one texture covers.
-## Ruins uses the same ground as the other floors ("change the texture from first floor
-## to match the rest of the floors").
-const GROUND_TEXTURES := {
-	&"": "res://assets/textures/kit/ground_b.png",
-	&"night_rocks": "res://assets/textures/kit/ground_b.png",
-	&"red_canyon": "res://assets/textures/kit/ground_b.png",
-	# Frozen Shore's snow is the owner's ground_snow (delivered 2026-10-22).
-	&"frozen_shore": "res://assets/textures/kit/ground_snow.png",
-}
+const DressPlan := preload("stage_dress_plan.gd")
+const District := preload("regional_stage.gd")
+## Shared fallback and regional variations, in world metres.
+const GROUND_TEXTURES := District.GROUND_TEXTURES
 const GROUND_TEXTURE_M := 4.0
 ## v0.8.0 N10 (owners O66, O67), N13 (owner O71, D50 = A everywhere): every biome's structural walls are the
 ## procedural ruin (option A) in the owner's wall textures, by biome (tex_wall_<biome>, tex_wall_top_<biome>; a
 ## biome without its own takes Ruins').
 const WALL_TEXTURE := "res://assets/textures/kit/tex_wall_%s.png"
 const WALL_TOP_TEXTURE := "res://assets/textures/kit/tex_wall_top_%s.png"
+const COURSES := District.COURSES
 
 ## Lighting quality (v0.5.9 Step 1, GameSettings "lighting"): "high" adds contact shadow (SSAO) and bounce light
 ## (SSIL); "low" leaves both off for slower GPUs.
@@ -67,11 +62,10 @@ var environment: Environment
 var sun: DirectionalLight3D
 var vignette: TextureRect
 var contact_shadows: MeshInstance3D
-## The floor built from the owner's kit (v0.5.9 Step 4), when there is a mood and every wall and cover piece
-## loads; otherwise the boxes and primitive props draw as before.
+## The floor kit, with primitive props as a fallback if a wall or cover piece is missing.
 var kit: StageKit
-## The air on the "high" tier (StageAtmosphere: the fog layer, embers, dust); null without
-## the kit.
+var floor_material: ShaderMaterial
+## High-tier fog, embers and dust. Null without the kit.
 var atmosphere: StageAtmosphere
 ## The crystal-shard clusters dressing the floor (null without the kit or a floor).
 var shards: ShardCluster
@@ -88,10 +82,6 @@ var _wall_nodes: Array[MeshInstance3D] = []
 var _wall_solid: StandardMaterial3D
 var _wall_faded: StandardMaterial3D
 var _wall_classes: Array[int] = []
-## Each drawn wall's kit piece from a themed room (&"" for none).
-var _wall_pieces: Array[StringName] = []
-## Each drawn wall's designed-room height (m; 0 = the kit's own; -1 for a wall that isn't a designed room's).
-var _wall_layout_heights := PackedFloat64Array()
 ## Sim-plane rects the ground covers on a generated floor (empty in the arena: a square ground).
 var _ground_rects: Array[Rect2] = []
 ## The queue the stage is being built on (build() makes its own), and whether the kit dresses the floor.
@@ -100,20 +90,11 @@ var _use_kit := false
 ## The crystal shards' placement (ShardDressing.place, on a worker), and its input.
 var _shard_input := {}
 var _shard_placed: Array = []
-## The dresser's input and placements, and the procedural walls' input and result (on a worker).
-var _dressing := {}
+var _shard_surfaces := {}
+var _dress_plan: DressPlan
 var _placements: Array = []
-## The furnished curse room (Rect2() for none), whose loose decoration and wall lights are left out.
-var _curse_rect := Rect2()
-## Floor 1's arrival altar (its centre; radius 0 for none): no loose decoration on it.
-var _altar_at := Vector2.ZERO
-var _altar_r := 0.0
-var _proc_input := {}
-var _proc := {}
-## v0.9.0 TD, RA: per hidden room its ground rects; the hidden rooms' interiors; their own walls (wall index -> room);
-## the nodes held back per room.
+## Ground, walls and nodes kept out of sight until a hidden room opens.
 var _hidden_ground := {}
-var _hidden_rects: Array[Rect2] = []
 var _hidden_walls := {}
 var _hidden_by := {}
 
@@ -137,6 +118,7 @@ func queue_build(
 		return
 	q.add("ground", _build_floor_ground.bind(reader, arena_half))
 	q.add("walls", _build_structure.bind(reader))
+	q.add("contact_shadows", _build_contact_shadows)
 	q.add("kit", _build_dressing.bind(reader, arena_half))
 	q.add("ice", _build_ice.bind(reader))
 	q.add("edge", _build_edge.bind(reader))
@@ -164,18 +146,16 @@ func _build_floor_ground(reader: WorldReader, arena_half: float) -> void:
 				_add_ground(reader.wall(i).bounds())
 		for room in reader.hidden_rooms():  # v0.9.0 TD; RA: every hidden room
 			_hidden_ground[room] = HiddenRoom.split(reader, _ground_rects, room)
-			_hidden_rects.append(reader.floor_room(room))
 		_hidden_walls = HiddenRoom.walls(reader)
 	if _ground_rects.is_empty():
 		_build_ground(arena_half)
 	else:
-		_build_room_ground()
+		_queue.add_next("ground_tiles", _build_room_ground)
 
 
 func _build_structure(reader: WorldReader) -> void:
 	_use_kit = mood != null and KitModels.has_structure()
 	_build_walls(reader, not _use_kit)
-	_build_contact_shadows()
 
 
 func _build_dressing(reader: WorldReader, arena_half: float) -> void:
@@ -188,15 +168,27 @@ func _build_dressing(reader: WorldReader, arena_half: float) -> void:
 func _queue_final_arena(q: ViewBuildQueue, reader: WorldReader) -> void:
 	q.add("arena_structure", _build_walls.bind(reader, false))
 	final_arena = FinalArenaStage.new()
-	add_child(final_arena)
+	# The stairs, terraces and gate share one ordered cosmetic random stream.
+	# Build the detached arena in that order, then register its branches in slices.
 	final_arena.queue_build(q, reader, palette, reader.final_arena_radius(), reader.seed_value())
+	q.add("arena_mount", _mount_arena.bind(q))
 	q.add("arena_finish", _finish_arena)
 
 
+func _mount_arena(q: ViewBuildQueue) -> void:
+	for branch in final_arena.get_children():
+		final_arena.remove_child(branch)
+		q.add_next("arena_piece", final_arena.add_child.bind(branch))
+	add_child(final_arena)
+
+
 func _finish_arena() -> void:
-	environment.ambient_light_color = Color("#BBA8EF")
-	environment.ambient_light_energy = 1.05
-	sun.light_energy = maxf(sun.light_energy, 1.35)
+	# The Hollow Crown mood controls the key and fill, including live edits.
+	if mood == null:
+		environment.ambient_light_color = Color("#937BBE")
+		environment.ambient_light_energy = 0.53
+		sun.light_color = Color("#D0C0FF")
+		sun.light_energy = 0.91
 	_wall_nodes = final_arena.wall_nodes
 	_wall_solid = final_arena.wall_material
 	_wall_faded = final_arena.wall_faded
@@ -225,23 +217,8 @@ func _build_edge(reader: WorldReader) -> void:
 	edge = BiomeEdge.new()
 	edge.name = "Edge"
 	add_child(edge)
-	# The owner's void pieces the biome's pools name (the heaviest of each pool).
-	var pieces := {}
-	var pools: Dictionary = StageDresser.look_input(look).get("pools", {})
-	for role: StringName in [&"void_island", &"void_spike"]:
-		var pool: Dictionary = pools.get(role, {})
-		var best := &""
-		for k: StringName in pool:
-			if best == &"" or int(pool[k]) > int(pool[best]):
-				best = k
-		pieces[role] = best
-	edge.build(
-		look.edge,
-		_ground_rects,
-		reader.floor_bounds(),
-		palette["edge"],
-		reader.seed_value(),
-		pieces
+	edge.queue_build(
+		_queue, look, _ground_rects, reader.floor_bounds(), palette["edge"], reader.seed_value()
 	)
 
 
@@ -443,13 +420,12 @@ func _add_ground(r: Rect2) -> void:
 	_ground_rects.append(r)
 
 
-## The same checker as _build_ground, on the global tile grid, clipped to each room's rect. With a mood,
-## the owner's ground texture instead, mapped in world space so it runs on across tiles, tinted by the biome.
+## Clip the global tile grid to each room. Biome textures run across tiles in world space.
 func _build_room_ground() -> void:
 	var mats := [_mat(palette["ground"]), _mat(palette["ground_alt"])]
-	var textured := _ground_material()
-	if textured != null:
-		mats = [textured, textured]
+	floor_material = _ground_material()
+	if floor_material != null:
+		mats = [floor_material, floor_material]
 	var cells := room_ground_cells(_ground_rects)
 	if mats[0] == mats[1]:
 		cells = [cells[0] + cells[1], []]
@@ -559,12 +535,7 @@ func _ground_material() -> ShaderMaterial:
 	var path := GROUND_TEXTURES.get(prop_style, GROUND_TEXTURES[&""]) as String
 	if not ResourceLoader.exists(path):
 		return null
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://src/presentation/world_view/stage_ground.gdshader")
-	m.set_shader_parameter(&"tint", palette["ground"])
-	m.set_shader_parameter(&"ground_texture", load(path))
-	m.set_shader_parameter(&"repeats_per_metre", 1.0 / GROUND_TEXTURE_M)
-	return m
+	return District.paving(prop_style, path, palette.get("ground", Color.WHITE), GROUND_TEXTURE_M)
 
 
 ## True where the stage draws ground (everywhere in the arena; inside a room or its walls on a floor).
@@ -595,8 +566,6 @@ func _build_walls(reader: WorldReader, draw := true) -> void:
 		)
 		wall_specs.append([w.center, w.half, SimPlane.yaw_of(w.angle), height])
 		_wall_classes.append(kind)
-		_wall_pieces.append(piece)
-		_wall_layout_heights.append(lh)
 		if not draw:
 			continue
 		var box := BoxMesh.new()
@@ -667,94 +636,50 @@ func _build_contact_shadows() -> void:
 		add_child(contact_shadows)
 
 
-## v0.5.9 Step 4: the floor dressed with the kit (StageDresser's rules), its pieces under a StageKit node.
+## The covered path can start this CPU work while the detached effect
+## pools are being built. Direct callers enqueue the exact same bake below.
+func start_dress(reader: WorldReader) -> int:
+	if reader.final_arena() or mood == null or not KitModels.has_structure():
+		return -1
+	_dress_plan = DressPlan.new(reader, mood, look, prop_style, prop_style in COURSES)
+	return WorkerThreadPool.add_task(_dress_plan.bake, true, "dress")
+
+
 func _build_kit(reader: WorldReader) -> void:
-	var walls: Array = []
-	for i in wall_specs.size():  # _build_walls fills the four lists together, one entry per wall
-		var s: Array = wall_specs[i]
-		walls.append([s[0], s[1], s[2], _wall_classes[i], _wall_pieces[i], _wall_layout_heights[i]])
-	var rooms: Array = []
-	for i in reader.floor_room_count():
-		rooms.append(reader.floor_room(i))
-	var doors: Array = []
-	for i in reader.floor_door_count():
-		doors.append(reader.floor_door_rect(i))
-	var keep: Array = [reader.portal_pos()]
-	if reader.floor_receiver():  # Nothing stands on the hero's receiver
-		keep.append(reader.floor_start_pos())
-	for i in reader.reward_count():
-		keep.append(reader.reward_pos(i))
-	if reader.shop_stall():  # No rubble where you walk up to the counter
-		keep.append(reader.shop_front())
-	if reader.event_curse_altar() >= 0:  # Nothing stands on the curse altar
-		keep.append(reader.event_pos(reader.event_curse_altar()))
-	if reader.has_purple_runes():  # Nothing stands on the purple dais
-		keep.append(reader.purple_dais_pos())
-	if reader.has_shrines() and reader.shrine()["has_fountain"]:  # Nor on the fountain
-		keep.append(reader.shrine()["fountain_pos"])
-	var dressing := {
-		"walls": walls,
-		"rooms": rooms,
-		"start_room": reader.floor_start_room(),
-		"doors": doors,
-		"keep_clear": keep,
-		"biome": prop_style,
-		"seed": reader.seed_value(),
-		"props": _layout_props(reader),
-		"named_rooms": reader.floor_purpose_rects(),  # Their pieces are drawn as named
-	}
-	if look != null:  # The biome's own cover and decoration (its piece pools)
-		dressing.merge(StageDresser.look_input(look), true)
-	# The dressing and the ruin's geometry are pure work (StageDresser and ProceduralWall read only
-	# their dictionaries and the cosmetic stream; no node, no mesh): on a worker. Then the nodes, a few a job.
-	_dressing = dressing
-	# The pact room keeps only its own fixed look (CurseRoomView.strip after the dresser)
-	_curse_rect = (
-		reader.floor_room(reader.event_curse_room()) if reader.curse_room_furnished() else Rect2()
-	)
-	_altar_at = reader.floor_start_pos()
-	_altar_r = AltarStage.RADIUS + 0.2 if reader.arrival_altar() else 0.0
-	_proc_input = {
-		"walls": walls,
-		"rooms": rooms,
-		"doors": doors,
-		"seed": reader.seed_value(),
-		"face_m": mood.wall_texture_m,
-		"top_m": mood.wall_top_texture_m,
-		"calm": WallCalm.calm_of(mood),  # The biome's calmer walls
-	}
-	_queue.add_next_worker("dress", _dress)
-	_queue.add_next("kit_nodes", _build_kit_nodes.bind(reader, walls, rooms, doors, keep))
+	if _dress_plan == null:
+		_dress_plan = DressPlan.new(reader, mood, look, prop_style, prop_style in COURSES)
+		_queue.add_next_worker("dress", _dress_plan.bake)
+	_queue.add_next("kit_nodes", _build_kit_nodes.bind(reader))
 
 
-func _dress() -> void:
-	_placements = CurseRoomView.strip(StageDresser.dress(_dressing), _curse_rect)
-	for r in _hidden_rects:  # v0.9.0 TD, RA: no decor or light in a hidden room
-		_placements = CurseRoomView.strip(_placements, r)
-	_placements = AltarStage.clear_decor(_placements, _altar_at, _altar_r)  # v0.9.0 SA
-	_proc = {}
-	var t0 := Time.get_ticks_usec()  # v0.8.0 N10 (option A; N15, D53: the only wall style)
-	_proc_input["cuts"] = StageDresser.niches(_placements)
-	_proc = ProceduralWall.build(_proc_input)
-	wall_build_ms = (Time.get_ticks_usec() - t0) / 1000.0
-
-
-func _build_kit_nodes(
-	reader: WorldReader, walls: Array, rooms: Array, doors: Array, keep: Array
-) -> void:
-	var tex := wall_textures(prop_style) if not _proc.is_empty() else {}
+func _build_kit_nodes(reader: WorldReader) -> void:
+	var walls := _dress_plan.walls
+	var rooms := _dress_plan.rooms
+	var doors := _dress_plan.doors
+	var keep := _dress_plan.keep
+	_placements = _dress_plan.placements
+	wall_build_ms = _dress_plan.wall_build_ms
+	var geometry := _dress_plan.geometry
+	_dress_plan = null
+	var tex := wall_textures(prop_style) if not geometry.is_empty() else {}
 	tex.merge(WallCalm.look_of(mood))  # The shader's calming values
+	if prop_style in COURSES and ResourceLoader.exists(COURSES[prop_style]):
+		tex["courses"] = load(COURSES[prop_style])
+		tex["region"] = BiomeBackdrop.VISTAS.find(prop_style) + 1
 	kit = StageKit.new()
 	kit.name = "Kit"
 	add_child(kit)
 	# In parts (StageKit.queue_build), then the shadows and the shards after them.
-	kit.queue_build(_queue, _placements, wall_specs.size(), palette["cover"], mood, _proc, tex)
+	kit.queue_build(_queue, _placements, wall_specs.size(), palette["cover"], mood, geometry, tex)
 	_queue.add_next(
 		"kit_shadows", func() -> void: kit.set_shadows(GraphicsSettings.torch_shadows(lighting))
 	)
 	_queue.add_next("kit_hidden", _hide_kit_walls)  # v0.9.0 TD
 	_queue.add_next("atmosphere", _build_atmosphere)
-	_build_shards(reader, walls, rooms, doors, keep, _placements)
+	if prop_style in BiomeBackdrop.VISTAS:
+		District.queue(self, _queue, reader, prop_style, rooms, doors)
+	else:
+		_build_shards(reader, walls, rooms, doors, keep, _placements)
 
 
 ## The air round the kit's light props (after the kit has placed them).
@@ -764,8 +689,8 @@ func _build_atmosphere() -> void:
 	atmosphere = StageAtmosphere.new()
 	atmosphere.name = "Atmosphere"
 	add_child(atmosphere)
-	atmosphere.setup(mood, kit.lights)
-	set_lighting(lighting)
+	atmosphere.queue_setup(_queue, mood, kit.lights)
+	_queue.add_next("atmosphere_enable", set_lighting.bind(lighting))
 
 
 ## The probes' numbers: the structural walls' drawn wall meshes (kit pieces and procedural walls; not
@@ -810,14 +735,6 @@ static func wall_textures(biome: StringName) -> Dictionary:
 		if not ResourceLoader.exists(path):
 			path = String(pair[1]) % "ruins"
 		out[pair[0]] = load(path) if ResourceLoader.exists(path) else null
-	return out
-
-
-## The designed rooms' drawn-only pieces (WorldReader.layout_prop).
-static func _layout_props(reader: WorldReader) -> Array:
-	var out: Array = []
-	for i in reader.layout_prop_count():
-		out.append(reader.layout_prop(i))
 	return out
 
 
@@ -894,6 +811,7 @@ func _build_shards(
 
 func _place_shards() -> void:
 	_shard_placed = ShardDressing.place(_shard_input)
+	_shard_surfaces = ShardCluster.prepare_rooms(_shard_placed)
 
 
 func _build_shard_rooms() -> void:
@@ -903,7 +821,7 @@ func _build_shard_rooms() -> void:
 	for r: int in shards.begin(
 		_shard_placed, ShardCluster.tint_key(prop_style, deep), lighting == "high"
 	):
-		_queue.add_next("shards", shards.build_room.bind(r))
+		_queue.add_next("shards", shards.build_room.bind(r, _shard_surfaces))
 
 
 ## Fades the walls at the given indices (dithered alpha) and restores the rest.

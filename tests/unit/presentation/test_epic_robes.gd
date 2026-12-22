@@ -8,6 +8,7 @@ extends GutTest
 ## poncho and the visor back. Effects density Low keeps every shape and drops the trail, the motes and the light;
 ## reduced motion stills the halo. No enemy red or hostile yellow on the cloth or the trim.
 
+const Heroes := preload("res://src/presentation/world_view/heroes/rigs.gd")
 const ENEMY_RED := Color("#E25A4C")
 const HOSTILE_YELLOW := Color("#FBD07A")
 
@@ -38,7 +39,7 @@ func _look(robe: StringName) -> Dictionary:
 
 
 func _avatar(robe: StringName) -> PlayerAvatar:
-	var a := PlayerAvatar.new()
+	var a := Heroes.Keeper.new()
 	a.setup()
 	add_child_autofree(a)
 	a.set_look(_look(robe))
@@ -66,6 +67,10 @@ func test_the_fallen_robe_builds_its_pieces_and_hides_the_blue_square() -> void:
 	assert_false(a.visor.visible, "owner: red eyes, no blue square")
 	assert_false(a.cloak.visible, "the robe is drawn in the poncho's place")
 	assert_not_null(a.epic.hood_sheen, "a sheen layered on the hood")
+	assert_eq(a.epic.hood_sheen.mesh, a.hood.get_node("KeeperHood").mesh)
+	assert_false(a.get_node("Shoulder0").visible)
+	assert_false(a.get_node("Shoulder1").visible)
+	assert_true(a.hood.get_node("KeeperHood").visible)
 	assert_gt((a.epic.crown.mesh as ArrayMesh).get_faces().size(), 300, "a crown mesh, not a box")
 	assert_gt((a.epic.cape.mesh as ArrayMesh).get_faces().size(), 100, "the robe's cloth is built")
 
@@ -86,6 +91,9 @@ func test_a_colour_robe_brings_the_poncho_and_visor_back() -> void:
 	assert_null(a.epic, "the epic pieces are gone")
 	assert_true(a.visor.visible, "the blue square is back with a normal robe")
 	assert_true(a.cloak.visible, "and the poncho")
+	assert_true(a.get_node("Shoulder0").visible)
+	assert_true(a.get_node("Shoulder1").visible)
+	assert_true(a.hood.get_node("KeeperHood").visible)
 	assert_eq(a.hood.get_child(0).get_child_count(), 0, "the hood's sheen went with them")
 	a.set_look(_look(&"divine"))
 	a.set_look(_look(&"fallen"))
@@ -211,3 +219,15 @@ func test_the_violet_is_apart_from_the_hostile_looks() -> void:
 				_dist(c, h), 0.2, "%s is apart from %s" % [c.to_html(false), h.to_html(false)]
 			)
 	assert_gt(ElementLooks.FALLEN_DEEP.get_luminance(), 0.0, "no black edge (V50)")
+
+
+func test_a_new_run_clears_the_previous_keepers_robe_colour() -> void:
+	for rig: GDScript in Heroes.LINEUP:
+		ElementLooks.set_energy(&"fallen")
+		var hero: PlayerAvatar = rig.new()
+		add_child_autofree(hero)
+		hero.setup()
+		assert_eq(
+			ElementLooks.pair(PackedStringArray()),
+			[ElementLooks.DEFAULT_HOT, ElementLooks.DEFAULT_CORE]
+		)

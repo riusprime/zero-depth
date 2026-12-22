@@ -95,13 +95,28 @@ func _assert_runs_as(source: StringName) -> void:
 
 
 func test_every_source_has_a_ghost_and_colours() -> void:
-	_views(L.world(SEED))
+	_views(L.world(SEED, &"blade", R.SOURCES.values()))
 	assert_eq(_fallen.emblems_built(), 4, "a ghost for each boss it can remember")
 	for source: StringName in WorldReader.FALLEN_SOURCES.values():
 		assert_true(FallenLooks.COLOURS.has(source), "%s has colours" % source)
 		assert_true(FallenLooks.MODELS.has(source), "%s has a ghost" % source)
 	assert_true(_fallen.shade_shown() == false, "no shade before the ward")
 	assert_true(FallenRememberedViews.emblem_alpha(0.5) > FallenRememberedViews.emblem_alpha(0.98))
+
+
+func test_empty_run_loads_only_the_two_fallback_casts() -> void:
+	_views(L.world(SEED))
+	assert_eq(_r.fallen_sources(), [&"clockwork_judge", &"tidecaller"])
+	assert_eq(_fallen.emblems_built(), 2)
+	assert_null(_fallen._shade)
+
+
+func test_approach_only_builds_the_runs_ghosts_and_keeps_the_warden_pair() -> void:
+	_views(L.world(SEED, &"blade", [&"twin_wardens", &"warlord"]))
+	assert_eq(_r.fallen_sources(), [&"twin_wardens"])
+	assert_eq(_fallen.emblems_built(), 1)
+	assert_not_null(_fallen._shade)
+	assert_eq(_fallen.get_node("Emblem_twin_wardens").get_child_count(), 2)
 
 
 func test_the_time_wave_on_the_fallen() -> void:

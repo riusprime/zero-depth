@@ -413,6 +413,26 @@ func test_a_crystal_room_is_never_the_shop_the_shrine_or_an_event_room() -> void
 	assert_eq(ShardDressing.floor_crystal_rooms(g).size(), 0, "every room special: none picked")
 
 
+func test_staged_crystals_retain_all_direct_build_attributes_and_room_order() -> void:
+	var placed := []
+	for i in [3, 5, 3]:
+		var at := Transform3D(Basis.IDENTITY, Vector3(i, 0, placed.size()))
+		var crystal := {"variant": i, "xform": at, "glow": 1.37}
+		placed.append({"room": i, "crystals": [crystal], "fragments": [], "hero": false})
+	var direct := ShardCluster.new()
+	var staged := ShardCluster.new()
+	autofree(direct)
+	autofree(staged)
+	direct.build(placed, &"ruins")
+	var data := ShardCluster.prepare_rooms(placed)
+	for room: int in staged.begin(placed, &"ruins"):
+		staged.build_room(room, data)
+		var src: Mesh = direct.room_meshes[room].mesh
+		var copy: Mesh = staged.room_meshes[room].mesh
+		assert_eq(copy.surface_get_arrays(0), src.surface_get_arrays(0))
+	assert_true(data.is_empty())
+
+
 func test_a_crystal_glow_bakes_into_the_vertex_colour() -> void:
 	var xf := Transform3D.IDENTITY
 	var mesh := ShardCluster.bake([{"xform": xf, "variant": 0, "glow": 1.3}])

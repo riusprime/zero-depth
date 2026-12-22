@@ -9,7 +9,8 @@ extends GutTest
 const SEEDS := 120
 const PLAYER_RADIUS := 0.35
 const BIOMES: Array[StringName] = [
-	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall"
+	&"ruins", &"night_rocks", &"red_canyon", &"frozen_shore", &"starfall",
+	&"wispwood", &"belfry", &"hanging_market"
 ]
 
 var _map: FloorParams
@@ -28,7 +29,8 @@ func before_all() -> void:
 
 
 ## A run floor as FloorScenario builds it, up to the shop's room (not furnished yet).
-func _floor(seed_value: int, spec: BossArenaSpec) -> FloorLayout:
+func _floor(seed_value: int, spec: BossArenaSpec, biome: StringName = &"") -> FloorLayout:
+	_map.district = biome if RegionalRooms.LANDMARKS.has(biome) else &""
 	var f := FloorGenerator.generate(seed_value, _map)
 	BossRoomBuilder.attach(f, spec)
 	OverrunRooms.mark(f)
@@ -37,7 +39,7 @@ func _floor(seed_value: int, spec: BossArenaSpec) -> FloorLayout:
 
 
 func _shop_floor(seed_value: int, biome: StringName, spec: BossArenaSpec) -> FloorLayout:
-	var f := _floor(seed_value, spec)
+	var f := _floor(seed_value, spec, biome)
 	assert_true(
 		ShopRoom.furnish(f, _map, f.shop_room, _shops[biome]), "seed %d: furnished" % seed_value
 	)
@@ -59,7 +61,7 @@ static func _piece(f: FloorLayout, name: StringName) -> Array:
 
 
 func test_every_biome_has_its_shop_room() -> void:
-	assert_eq(_shops.size(), BIOMES.size(), "five shop rooms")
+	assert_eq(_shops.size(), BIOMES.size(), "a shop for every campaign biome")
 	for b in BIOMES:
 		assert_true(_shops.has(b), "%s has a shop room" % b)
 		var t: ShopRoomTable = _shops[b]
@@ -122,7 +124,7 @@ func test_the_stall_stands_and_is_reachable_over_many_floors() -> void:
 	for s in SEEDS:
 		var seed_value := 8100 + s * 7919
 		var biome := BIOMES[s % BIOMES.size()]
-		var f := _floor(seed_value, _specs[s % _specs.size()])
+		var f := _floor(seed_value, _specs[s % _specs.size()], biome)
 		var tag := "seed %d %s" % [seed_value, biome]
 		var room := f.shop_room
 		if room < 0:

@@ -13,11 +13,11 @@ const MUTED := Color("#A6B8D7")
 const INK := Color("#091121F0")
 const CONTROLS := [
 	"E recalls both spirits. Six hits call the guardian.\nQ lures enemies. Press Q again to swap with the decoy.",
-	"E commands machines or uses cells.\nQ blocks shots. Press Q again to ram enemies.",
+	"E rolls a bomb. Tap to blast. Dash near machines to repair.\nQ blocks shots. Press Q again to ram enemies.",
 ]
 const PAD := [
 	"X recalls both spirits. Six hits call the guardian.\nLT lures enemies. Press LT again to swap with the decoy.",
-	"X commands machines or uses cells.\nLT blocks shots. Press LT again to ram enemies.",
+	"X rolls a bomb. Tap to blast. Dash near machines to repair.\nLT blocks shots. Press LT again to ram enemies.",
 ]
 var reader: WorldReader
 var _top: Label

@@ -66,6 +66,9 @@ static func begin(w: World, i: int, b: int, gate: int) -> void:
 		return
 	bs.gate_t[b] = w.tuning.gate_ticks
 	bs.attack[b] = -1
+	if RegionalBoss.owns(a.kinds[i]):
+		w.boss_fight.regional = PackedFloat32Array()
+		bs.exposed_t[b] = 0
 	bs.stagger_t[b] = 0
 	bs.meter[b] = 0
 	a.lock_len[i] = 0.0

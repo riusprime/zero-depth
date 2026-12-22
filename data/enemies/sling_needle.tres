@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/enemy_definition.gd" id="2_enm"]
+
+[sub_resource type="Resource" id="Resource_atk"]
+script = ExtResource("1_atk")
+id = &"sling"
+shape = 4
+shape_params = {
+"count": 3,
+"gap_seconds": 0,
+"speed_mps": 8,
+"radius_m": 0.17,
+"range_m": 13,
+"spread_degrees": 25
+}
+telegraph_seconds = 0.6
+active_seconds = 0.0167
+recovery_seconds = 0.45
+damage = 10
+
+[resource]
+script = ExtResource("2_enm")
+name_key = &"ENEMY_SLING_NEEDLE"
+desc_key = &"ENEMY_SLING_NEEDLE_DESC"
+behaviour_id = &"sling_needle"
+behaviour_params = {
+"attack_range_m": 11,
+"cooldown_seconds": 2.7,
+"flee_distance_m": 4,
+"keep_distance_m": 7
+}
+hp = 29
+radius_m = 0.35
+move_speed_mps = 3.25
+attacks = Array[ExtResource("1_atk")]([SubResource("Resource_atk")])
+stress_tags = PackedStringArray("guard", "bleed")
+weak_to = &"gun_glaive"
+resists = &"gun_wave"
+weak_permille = 1250
+resist_permille = 750
+shards = 4
+id = &"sling_needle"

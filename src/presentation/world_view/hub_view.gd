@@ -48,20 +48,12 @@ void fragment() {
 }
 """
 
-## Only the occluded cloth and hood show through solid scenery. The
-## orthographic camera uses reversed depth. Ignore overlaps within the hero
-## and keep the depth test in the shader local to the avatar's small meshes.
-const SILHOUETTE := """
-shader_type spatial;
-render_mode unshaded, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
-uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
-void fragment() {
-	float gap = texture(depth_tex, SCREEN_UV).r - FRAGCOORD.z;
-	if (gap < 0.012) discard;
-	ALBEDO = mix(vec3(1.0,0.21,0.04), vec3(1.5,1.0,0.38), smoothstep(0.2,0.8,NORMAL.y));
-	ALPHA = 0.76;
-}
-"""
+const HeroTrace := preload("heroes/trace.gd")
+
+## Godot releases a generated standard shader when its last material goes
+## away. These untextured samples keep the shared programs resident across
+## hub visits without keeping the actors, scenes or their textures alive.
+static var _materials: Array[StandardMaterial3D] = []
 
 var reader: WorldReader
 var layout: HubLayout
@@ -72,7 +64,7 @@ var plan := Node3D.new()
 ## The dark void and fog past the walls.
 var void_view := HubVoid.new()
 var hero := Node3D.new()
-var avatar := PlayerAvatar.new()
+var avatar := preload("heroes/rigs.gd").Keeper.new()
 var machine := HubMachine.new()
 ## Station id -> its parts (HubStations); the machine is under &"portal".
 var stations := {}
@@ -98,6 +90,86 @@ var _t := 0.0
 ## Seconds into the Runic Stone's pulse (-1: none) and whether its veins are lit.
 var _pulse_t := -1.0
 var _veins_on := false
+var _pedestal_glow := {}
+var _knock_tween: Tween
+## An off-tree parent keeps the prepared nodes alive while we mount their
+## sections. Each section ends at this cumulative number of plan children.
+var _prepared: Node3D
+var _sections := {}
+
+
+## Keep the hall's small set of shader programs in their owners' caches.
+## Request the handles on the title's existing material worker. Shader.code
+## alone is lazy and would leave the render-thread compile for Play.
+static func warm_materials() -> void:
+	if not _materials.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	for code: String in [
+		HubProps.HALO_SHADER,
+		HubProps.POOL_SHADER,
+		HubProps.PORTAL_SHADER,
+		HubVoid.APRON_SHADER,
+		HubVoid.FOG_SHADER,
+		Masonry.STONE_SHADER,
+		RUNE_SHADER,
+		HeroTrace.SILHOUETTE
+	]:
+		HubProps._shader(code).get_rid()
+	FxTextures.shader(FxTextures.SIGIL).get_rid()
+	# PlayerAvatar's emissive fittings, vertex-coloured cloth and two-sided hood.
+	_materials.append(HubProps.emissive(Color.WHITE, 0.0))
+	for mode in [BaseMaterial3D.CULL_BACK, BaseMaterial3D.CULL_DISABLED]:
+		var cloth := HubProps.emissive(Color.WHITE, 0.0)
+		cloth.vertex_color_use_as_albedo = true
+		cloth.vertex_color_is_srgb = true
+		cloth.cull_mode = mode
+		_materials.append(cloth)
+	# PlayerAvatar builds the base geometry before the chosen rig dyes
+	# its vertices or adds glow. Their transient variants compile too.
+	for emission in [false, true]:
+		var raw := StandardMaterial3D.new()
+		raw.vertex_color_use_as_albedo = true
+		raw.emission_enabled = emission
+		_materials.append(raw)
+	var lining := HubProps.emissive(Color.WHITE, 0.0)
+	lining.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_materials.append(lining)
+	# The plaza's paving, paths and cut-out medallion.
+	_materials.append(StandardMaterial3D.new())
+	var model := StandardMaterial3D.new()
+	model.texture_repeat = false
+	_materials.append(model)
+	_materials.append(HubDressing.paving(Color.WHITE))
+	_materials.append(HubDressing.path_material())
+	var medallion := StandardMaterial3D.new()
+	if ResourceLoader.exists(HubDressing.CENTRE_TEX):
+		medallion.albedo_texture = load(HubDressing.CENTRE_TEX)
+	medallion.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	_materials.append(medallion)
+	# Contact shadows, additive plumes, dust, and the altar's landing light.
+	for layer in [BaseMaterial3D.BILLBOARD_DISABLED, BaseMaterial3D.BILLBOARD_PARTICLES]:
+		var dust := StandardMaterial3D.new()
+		dust.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dust.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dust.vertex_color_use_as_albedo = true
+		dust.billboard_mode = layer
+		_materials.append(dust)
+		var fire := dust.duplicate() as StandardMaterial3D
+		fire.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		fire.cull_mode = BaseMaterial3D.CULL_DISABLED
+		fire.vertex_color_use_as_albedo = layer == BaseMaterial3D.BILLBOARD_PARTICLES
+		_materials.append(fire)
+		if layer == BaseMaterial3D.BILLBOARD_PARTICLES:
+			var motes := fire.duplicate() as StandardMaterial3D
+			motes.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+			_materials.append(motes)
+		else:
+			var embers := fire.duplicate() as StandardMaterial3D
+			embers.cull_mode = BaseMaterial3D.CULL_BACK
+			embers.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			_materials.append(embers)
+	for sample in _materials:
+		sample.get_rid()
 
 
 ## Seams: the member nodes are parented only by setup(); a view freed without it (a test) frees them too,
@@ -105,7 +177,7 @@ var _veins_on := false
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
 		return
-	for n: Variant in [avatar, machine, stage, rig, plan, hero, void_view]:
+	for n: Variant in [avatar, machine, stage, rig, plan, hero, void_view, _prepared]:
 		AvatarBase.free_if_loose(n)
 
 
@@ -120,16 +192,127 @@ func setup(
 	palette: Dictionary,
 	lighting: String
 ) -> void:
+	var q := ViewBuildQueue.new()
+	_assemble(p_layout, states, trophies, mood, palette)
+	_install(q, p_reader, lighting)
+	q.run_all()
+
+
+func _install(q: ViewBuildQueue, p_reader: WorldReader, lighting: String) -> void:
 	name = "HubView"
 	reader = p_reader
+	# Activate the camera first so pipeline compilation is spread over
+	# several frames as these detached groups enter the live scene.
+	q.add_next_draw("hub_camera", _camera)
+	q.add_next_draw("hub_light", _lighting.bind(q, lighting), true)
+	# Register the geometry before drawing it. Fresh drivers can spend
+	# seconds building even the very first paving and robe pipelines.
+	plan.hide()
+	hero.hide()
+	# The paving, paths and medallion have different material and shadow
+	# variants. Submit each on its own frame, before the walls and void.
+	for label: String in _sections:
+		var end: int = _sections[label]
+		if label == "hub_ground":
+			for i in range(1, end):
+				q.add_next_draw("hub_paving", _mount.bind(i))
+		if (
+			label
+			in [
+				"hub_ground",
+				"hub_walls",
+				"hub_void",
+				"hub_fires",
+				"hub_masonry",
+				"hub_portal",
+				"hub_runes"
+			]
+		):
+			q.add_next_draw(label, _mount.bind(end))
+		else:
+			q.add_next(label, _mount.bind(end))
+	q.add_next_paced("hub_hero", _mount_hero)
+	q.add_next_graphics("hub_surfaces")
+	q.add_next_draw("hub_room", plan.show)
+	q.add_next_draw("hub_avatar", hero.show)
+
+
+## Only called on a fresh instance. During a load the single hall worker
+## owns every node it creates here. Nothing touches a viewport, a live
+## node or a player's profile until the worker has handed the view back.
+func _assemble(
+	p_layout: HubLayout,
+	states: Dictionary,
+	trophies: Array[bool],
+	mood: BiomeMood,
+	palette: Dictionary
+) -> void:
 	layout = p_layout
-	stage.name = "Light"
 	stage.mood = _moonlight(mood)
 	stage.palette = palette
+	HubDressing.ground(plan, layout.hub)
+	_sections["hub_ground"] = plan.get_child_count()
+	HubDressing.walls(plan, layout.hub)
+	_sections["hub_walls"] = plan.get_child_count()
+	_void(mood, palette)
+	_sections["hub_void"] = plan.get_child_count()
+	HubDressing.training_door(plan, layout.hub)
+	_sections["hub_door"] = plan.get_child_count()
+	fires = HubDressing.pillars(plan, layout.hub)
+	_sections["hub_fires"] = plan.get_child_count()
+	HubDressing.props(plan, layout.hub)
+	_sections["hub_props"] = plan.get_child_count()
+	Masonry.new().build(plan, layout.hub)
+	_sections["hub_masonry"] = plan.get_child_count()
+	_build_gate(bool(states.get(&"gate_open", false)))
+	_sections["hub_gate"] = plan.get_child_count()
+	plan.add_child(machine)
+	machine.set_looped(bool(states.get(&"machine_looped", false)))
+	stations[HubLayout.MACHINE] = {"glow": machine.core_glow}
+	_sections["hub_portal"] = plan.get_child_count()
+	_build_runes()
+	set_runes(states.get(&"runes", []))
+	_sections["hub_runes"] = plan.get_child_count()
+	for s: HubStationDefinition in layout.hub.stations:
+		_station(s, trophies)
+		_sections["hub_" + String(s.id)] = plan.get_child_count()
+	_set_trophy_states(
+		bool(states.get(&"trophy_lit", false)), bool(states.get(&"trophy_crown", false))
+	)
+	_hero(mood)
+	_sections["hub_spawn"] = plan.get_child_count()
+	_prepared = plan
+	plan = Node3D.new()
+
+
+func _mount(end: int) -> void:
+	for i in range(plan.get_child_count(), end):
+		_prepared.get_child(0).reparent(plan, false)
+
+
+func _mount_hero() -> void:
+	add_child(hero)
+	sync()
+	_prepared.free()
+	_prepared = null
+	_sections.clear()
+
+
+func _lighting(q: ViewBuildQueue, lighting: String) -> void:
+	stage.name = "Light"
 	stage.lighting = lighting
 	add_child(ParticleShadowOff.new())  # The hub's particles cast no shadow
 	add_child(stage)
 	stage.build_lighting_only()  # No biome backdrop; the void and fog (HubVoid)
+	# The first full-size frame allocates post-processing buffers. Enable
+	# only the passes the current quality tier requested, one draw at a time.
+	var env := stage.environment
+	for pass_name: StringName in [
+		&"ssao_enabled", &"ssil_enabled", &"glow_enabled", &"volumetric_fog_enabled"
+	]:
+		if env.get(pass_name):
+			env.set(pass_name, false)
+			q.add_next_draw("hub_" + pass_name, env.set.bind(pass_name, true), true)
 	var fill := DirectionalLight3D.new()
 	fill.name = "Fill"
 	fill.rotation_degrees = Vector3(-35.0, IsoRig.YAW_DEG, 0.0)  # along the camera's view
@@ -140,8 +323,17 @@ func setup(
 	plan.name = "Plan"
 	plan.rotation.y = PI * 0.25  # HubLayout.to_sim's 45°, on the 3D floor
 	add_child(plan)
-	HubDressing.ground(plan, layout.hub)  # The owner's floor, walls, pillars, props
-	HubDressing.walls(plan, layout.hub)
+
+
+func _camera() -> void:
+	rig.dead_zone_m = 0.38
+	rig.view_size = VIEW_SIZE
+	add_child(rig)
+	_target_camera(reader.player_pos())
+	rig.snap_to(rig.target)
+
+
+func _void(mood: BiomeMood, palette: Dictionary) -> void:
 	var tex: Texture2D = (
 		load(HubDressing.GROUND_TEX) if ResourceLoader.exists(HubDressing.GROUND_TEX) else null
 	)
@@ -153,50 +345,20 @@ func setup(
 		stage.mood.void_color if mood != null else palette.get("edge", Color(0.05, 0.04, 0.035))
 	)
 	plan.add_child(void_view)
-	HubDressing.training_door(plan, layout.hub)  # The Training Room's south door
 
-	fires = HubDressing.pillars(plan, layout.hub)
-	HubDressing.props(plan, layout.hub)
-	Masonry.new().build(plan, layout.hub)
-	_build_gate(bool(states.get(&"gate_open", false)))
-	plan.add_child(machine)
-	machine.set_looped(bool(states.get(&"machine_looped", false)))
-	stations[HubLayout.MACHINE] = {"glow": machine.core_glow}
-	_build_runes()
-	set_runes(states.get(&"runes", []))
-	_build_stations(trophies)
-	_set_trophy_states(
-		bool(states.get(&"trophy_lit", false)), bool(states.get(&"trophy_crown", false))
-	)
+
+func _hero(mood: BiomeMood) -> void:
 	var spawn_ring := HubProps.floor_pool(
 		plan, "SpawnMark", HubProps.BLUE, _p(layout.hub.spawn, 0.03), 1.6
 	)
 	(spawn_ring.material_override as ShaderMaterial).set_shader_parameter(&"strength", 0.6)
 	hero.name = "Hero"
-	add_child(hero)
 	avatar.setup()
 	hero.add_child(avatar)
-	var trace := ShaderMaterial.new()
-	trace.shader = HubProps._shader(SILHOUETTE)
-	trace.render_priority = 6
-	_set_trace(trace)
+	HeroTrace.apply(avatar, HeroTrace.make())
 	var hl := StageKit.hero_light(mood)
 	if hl != null:
 		hero.add_child(hl)
-	rig.dead_zone_m = 0.38
-	rig.view_size = VIEW_SIZE
-	add_child(rig)
-	sync()
-	rig.snap_to(rig.target)
-
-
-func _set_trace(trace: Material) -> void:
-	avatar.cloak.material_overlay = trace
-	if avatar.epic != null:
-		avatar.epic.cape.material_overlay = trace
-	for part: Node in avatar.hood.get_children():
-		if part is MeshInstance3D:
-			part.material_overlay = trace
 
 
 ## After every hub tick: the hero and the camera (not while the hero walks into the portal).
@@ -206,6 +368,10 @@ func sync() -> void:
 	var pos := reader.player_pos()
 	hero.position = SimPlane.to_3d(pos)
 	avatar.sync(reader)
+	_target_camera(pos)
+
+
+func _target_camera(pos: Vector2) -> void:
 	var look := HubLayout.to_sim(CAMERA_BIAS).lerp(pos, CAMERA_LEAN)
 	# Pan down sooner in the Training Room lane to clear the bottom caption.
 	var offset := minf(0.0, HubLayout.to_plan(pos).y - layout.hub.spawn.y)
@@ -217,7 +383,7 @@ func sync() -> void:
 ## `walk_finished` once it is through. Its length (s).
 func walk_into_portal() -> float:
 	# Crossing the portal should swallow the hero completely.
-	_set_trace(null)
+	HeroTrace.apply(avatar, null)
 	walk = HubPortalWalk.new(HubLayout.to_plan(reader.player_pos()), machine.walk_points())
 	_walk_tick = reader.tick()
 	_walk_cam = rig.target
@@ -349,6 +515,23 @@ func keystone_shown() -> bool:
 	return keystone != null and keystone.visible
 
 
+func knock_pedestal(answer: bool) -> void:
+	if _knock_tween != null:
+		_knock_tween.kill()
+	if not ViewPrefs.reduced_motion:
+		_knock_tween = create_tween()
+		_knock_tween.tween_method(_knock_light, 1.85 if answer else 1.3, 0.0, 0.38)
+	if answer:
+		var key := CollectibleLooks.gem(
+			alcove, "AlignedKey", Color(1, 0.78, 0.3), Vector3.UP * 1.3, 0.4
+		)
+		key.vanish()
+
+
+func _knock_light(strength: float) -> void:
+	HubProps.set_glow(_pedestal_glow, 1.0 + strength, 1.2 + strength * 2.0)
+
+
 ## The hero wears the Wardrobe's choice in the hub (a Wardrobe.look: the robe's colours and the chosen
 ## affinity's rune), and the Wardrobe's stand-in robe takes the cloak's colour.
 func set_look(look: Dictionary) -> void:
@@ -369,7 +552,7 @@ func set_robe(c: Color) -> void:
 
 
 ## The north gate: sealed (its violet-sealed slab across the arch) or open (the slab gone, the alcove lit).
-func set_gate(open: bool) -> void:
+func _set_gate(open: bool) -> void:
 	gate_seal.visible = not open
 	alcove.get_node("Glow").visible = open
 
@@ -436,11 +619,10 @@ func _build_gate(open: bool) -> void:
 	HubProps.cylinder(
 		alcove, "Pedestal", 0.35, 0.45, 0.9, HubProps.stone(HubProps.STONE), Vector3(0, 0.45, 0)
 	)
-	var ag := HubProps.fixture(
+	_pedestal_glow = HubProps.fixture(
 		alcove, "Glow", HubProps.VIOLET, HubProps.VIOLET_CORE, Vector3(0, 1.3, 0), 1.6
 	)
-	ag["root"].name = "Glow"
-	set_gate(open)
+	_set_gate(open)
 
 
 ## The 16 floor runes on the medallion's sockets (HubLayout.rune_points): the owner's rune stone, or a
@@ -486,17 +668,16 @@ func _build_runes() -> void:
 		)
 
 
-func _build_stations(trophies: Array[bool]) -> void:
-	for s: HubStationDefinition in layout.hub.stations:
-		var root := Node3D.new()
-		root.name = "Station_%s" % s.id
-		root.position = _p(s.at, Masonry.PLINTH_Y)
-		root.rotation.y = HubLayout.facing(s.at)  # Its front to the plaza's middle
-		plan.add_child(root)
-		var parts := build_station(root, s, trophies)
-		parts["root"] = root
-		stations[s.id] = parts
-		HubProps.set_glow(parts["glow"], 0.75)
+func _station(s: HubStationDefinition, trophies: Array[bool]) -> void:
+	var root := Node3D.new()
+	root.name = "Station_%s" % s.id
+	root.position = _p(s.at, Masonry.PLINTH_Y)
+	root.rotation.y = HubLayout.facing(s.at)  # Its front to the plaza's middle
+	plan.add_child(root)
+	var parts := build_station(root, s, trophies)
+	parts["root"] = root
+	stations[s.id] = parts
+	HubProps.set_glow(parts["glow"], 0.75)
 
 
 ## Station `s`'s look under `root` (HubStations, by its panel); returns its parts. the hub editor

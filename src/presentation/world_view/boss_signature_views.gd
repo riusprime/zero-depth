@@ -173,10 +173,12 @@ var _melt_nodes: Array[MeshInstance3D] = []
 var _melt_shader := Shader.new()
 var _hold: BossPackHold = null
 var _gaze_packed := false
+var _regional := preload("regional_boss_view.gd").new()
 
 
 func _init() -> void:
 	name = "BossSignatures"
+	add_child(_regional)
 	# O55, the lighting audit: everything here is laid out in _draw on frame time (ticks plus the
 	# fraction), its lights, scorch and spark pools included: no physics interpolation on top (as VfxCore).
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -212,7 +214,14 @@ func sync(reader: WorldReader) -> void:
 	_egg_rows.clear()
 	var boss := reader.boss_index()
 	if boss >= 0:
+		var region := reader.regional_boss()
+		var cargo: bool = region.get("attack", &"") == &"cargo_rain"
+		if region.get("attack", &"") == &"mooring":
+			region.wing = Vector3.BACK.rotated(Vector3.UP, SimPlane.yaw_of(reader.actor_facing(boss)))
+		_regional.show_state(region, reader.player_pos(), _tick, reader.telegraph(boss) if cargo else {})
 		_jav = reader.boss_javelins(boss)
+	else:
+		_regional.visible = false
 	for i in range(reader.actor_count() if reader.any_egg() else 0):
 		var e := reader.actor_egg_permille(i)
 		if e >= 0:

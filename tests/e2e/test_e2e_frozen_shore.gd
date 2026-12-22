@@ -7,6 +7,9 @@ extends GutTest
 ## ice, and letting go there slides: the hero is still moving after the time a stop takes on dry ground. Reads of
 ## nodes are fine.
 
+## The expanded biome draw puts the default patch 88 m away, through four
+## active rooms. A single restart here puts a 3.5 m patch in the first room.
+const BEFORE_ICE := 20261021
 const MAX_RESTARTS := 12
 
 
@@ -40,7 +43,7 @@ func _live_ticks(e: E2e, w: World, n: int) -> void:
 
 func test_frozen_shore_is_reached_drawn_and_its_ice_slides() -> void:
 	var e := E2e.new(self)
-	var main: Main = await e.boot()
+	var main: Main = await e.boot(null, null, BEFORE_ICE)
 	await e.start_from_menu()
 	await e.frames(3)
 	for k in MAX_RESTARTS:
@@ -86,9 +89,17 @@ func test_frozen_shore_is_reached_drawn_and_its_ice_slides() -> void:
 	e.stick_toward(-dir)
 	await _live_ticks(e, w, 8)
 	e.stick_toward(dir)
-	await _live_ticks(e, w, 10)
+	# Reversing takes longer after a hit. Begin the coast at a measured
+	# speed on the patch so a slow turn cannot masquerade as dry ground.
+	for tick in 20:
+		await _live_ticks(e, w, 1)
+		if w.vel.dot(dir) >= w.player.move_speed * 0.55:
+			break
+	assert_true(reader.player_on_ice(), "the stick is released on the patch")
+	assert_gte(w.vel.dot(dir), w.player.move_speed * 0.55, "the push reached sliding speed")
 	e.stick_toward(Vector2.ZERO)
 	await _live_ticks(e, w, 8)  # dry ground stops under 10 % of top speed in 5 ticks (test_movement_feel)
+	assert_true(reader.player_on_ice(), "the coast stays on the patch")
 	assert_gt(
 		w.vel.length(), w.player.move_speed * 0.2, "eight ticks after letting go it still slides"
 	)

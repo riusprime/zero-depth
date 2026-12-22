@@ -135,8 +135,9 @@ static var _shared: PackFxDefinition
 ## (scripts/checks/load_probe.gd --warm=).
 static var warm_mode := &"menu"
 static var _scenes := {}  # scene path -> PackedScene, kept for the session
-static var _requested := {}  # scene path -> true, once asked of the loader threads
+static var _requested := {}  # scene path -> true, awaiting collection from the loader
 static var _queued := {}  # scene path -> true, waiting for pump_requests() to ask the loader threads
+static var _background_reads := false
 static var _warmed := {}  # id -> true, once warm() ran it this session
 ## Id -> the most instances of it live at once this session (PackPrefill sizes a floor's pools by it).
 static var _peak := {}
@@ -171,6 +172,7 @@ var _batches := {}  # effect id -> ProjectileMeshBatch
 var _live_ids := {}  # instance id -> the same entry as in the ordered _live list
 var _family_n := {}
 var _held := false
+var _first_instances := {}  # detached first-use scenes handed over by PackPrefill
 var _warm_nodes: Array[Dictionary] = []  # {node, left: frames}
 var _last_tick := -1
 var _tick_at_ms := 0
@@ -337,9 +339,10 @@ func pending_warm_ids() -> Array[StringName]:
 
 ## One id in front of the camera, hidden only by the loading cover (the shaders and pipelines really compile);
 ## WARM_FRAMES frames later it goes back to its pool.
-func warm(effect_id: StringName) -> void:
+func warm(effect_id: StringName, mark_drawn := true) -> void:
 	var n := spawn(effect_id, _focus())
-	_warmed[effect_id] = true
+	if mark_drawn:
+		_warmed[effect_id] = true
 	if n != null:
 		_warm_nodes.append({"node": n, "left": WARM_FRAMES})
 
@@ -468,16 +471,22 @@ func _parked_batches() -> Array[Node]:
 	return out
 
 
+## Transfer detached effects to the same paced teardown as the rest of the
+## old floor. Instances in the tree are already reachable through the parent.
+func _release_idle() -> Array[Node]:
+	var out := idle_detached()
+	out.append_array(_parked_batches())
+	out.append_array(_first_instances.values())
+	_first_instances.clear()
+	_idle.clear()
+	_batches.clear()
+	return out
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:  # the idle instances outside the tree go with the pack
-		for id: StringName in _idle:
-			for node: Variant in _idle[id]:  # (a Variant: freeing the pack frees its in-tree instances first)
-				if is_instance_valid(node) and (node as Node).get_parent() == null:
-					(node as Node).free()
-		_idle.clear()
-		for batch in _parked_batches():
-			batch.free()
-		_batches.clear()
+		for node in _release_idle():
+			node.free()
 
 
 ## An idle instance of `effect_id`, or a new one.
@@ -497,7 +506,11 @@ func _make(scene_path: String) -> Node3D:
 	var scene := _scene(scene_path)
 	if scene == null:
 		return null
-	var node := scene.instantiate() as Node3D
+	var node: Node3D = _first_instances.get(scene_path)
+	if node != null:
+		_first_instances.erase(scene_path)
+	else:
+		node = scene.instantiate() as Node3D
 	if node == null:
 		return null
 	# The controller would play and loop by itself on entering the tree; this pool plays it on spawn.
@@ -883,7 +896,8 @@ static func is_warmed(effect_id: StringName) -> bool:
 ## pump_requests() each frame). Asked all at once, the requests filled the worker pool's low-priority threads, and
 ## any other low-priority task (a save's write) waited behind every one of them: a menu frame of 9 s with the pool
 ## capped (evidence STARTUP_FREEZE).
-static func request_scenes() -> void:
+static func request_scenes(read_only := false) -> void:
+	_background_reads = read_only
 	var def := shared_def()
 	if def == null:
 		return
@@ -892,32 +906,39 @@ static func request_scenes() -> void:
 			_queued[path] = true
 
 
-## Starts queued scene reads while fewer than IN_FLIGHT are being read.
+## Claim finished reads even on a repeat visit where no effects are
+## shown at the menu. Otherwise Godot retains every request until play
+## and the next frame polls them all again. Never wait here.
 static func pump_requests() -> void:
-	var busy := 0
-	for path: String in _requested:
-		if (
-			not _scenes.has(path)
-			and (
-				ResourceLoader.load_threaded_get_status(path)
-				== ResourceLoader.THREAD_LOAD_IN_PROGRESS
-			)
-		):
-			busy += 1
+	for path: String in _requested.keys():
+		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_scene(path)
+	var busy := _requested.size()
 	for path: String in _queued.keys():
 		if busy >= IN_FLIGHT:
 			return
 		_queued.erase(path)
 		if _scenes.has(path) or _requested.has(path):
 			continue
-		_requested[path] = true
-		ResourceLoader.load_threaded_request(path)
+		if DisplayServer.get_name() == "headless":
+			# RendererDummy does not serialize material allocation. Spreading
+			# reads on the owner avoids racing _own_materials on the same RID.
+			_scenes[path] = load(path) as PackedScene
+		else:
+			_requested[path] = true
+			ResourceLoader.load_threaded_request(path)
 		busy += 1
 
 
-## True while scene reads wait in the queue.
+## Later launches read effect scenes on the two low-priority threads
+## behind the menu. They are unrelated to the Hall's surface pipelines.
+static func background_workers() -> int:
+	return IN_FLIGHT if _background_reads and requests_queued() else 0
+
+
+## Keep pumping until the last batch has been collected.
 static func requests_queued() -> bool:
-	return not _queued.is_empty()
+	return not _queued.is_empty() or not _requested.is_empty()
 
 
 ## True when the scene of `effect_id` is read (or its read failed, so nothing waits on it for ever).
@@ -952,10 +973,14 @@ static func scene_at(scene_path: String) -> PackedScene:
 static func _scene(scene_path: String) -> PackedScene:
 	if not _scenes.has(scene_path):
 		_queued.erase(scene_path)  # needed now: read here, not queued
+		if DisplayServer.get_name() == "headless":
+			_scenes[scene_path] = load(scene_path) as PackedScene
+			return _scenes[scene_path]
 		# Through the loader threads' own path even now (waited for): a plain load() beside their reads of the same
 		# textures gave an instance with a null texture (the headless e2e, a run started while they read).
 		if not _requested.has(scene_path):
 			_requested[scene_path] = true
 			ResourceLoader.load_threaded_request(scene_path)
 		_scenes[scene_path] = ResourceLoader.load_threaded_get(scene_path) as PackedScene
+		_requested.erase(scene_path)
 	return _scenes[scene_path]

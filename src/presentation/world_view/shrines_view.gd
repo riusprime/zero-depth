@@ -92,7 +92,11 @@ func _setup(reader: WorldReader, cover: Color) -> void:
 		fountain_root.name = "Fountain"
 		fountain_root.position = SimPlane.to_3d(d["fountain_pos"])
 		add_child(fountain_root)
-		_fountain_mat = _body(fountain_root, &"healing_fountain", stone, water_color)
+		if biome in InteractionLooks.REGIONS:
+			const Fittings := preload("res://src/presentation/world_view/regional_fittings.gd")
+			water = Fittings.fountain(fountain_root, biome)
+		else:
+			_fountain_mat = _body(fountain_root, &"healing_fountain", stone, water_color)
 		fountain_model = fountain_root.has_node("Model")
 		if _fountain_mat != null:
 			_wet = _fountain_mat.albedo_color

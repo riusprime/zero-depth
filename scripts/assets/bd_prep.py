@@ -1,8 +1,9 @@
-"""v0.8.0 Step BD: cuts the owner's five boss doors (unprocessed_images/models_v080/boss_door_<biome>.glb) into the
+"""Cuts the owner's boss doors (unprocessed_images/models_v080/boss_door_<biome>.glb) into the
 game's door: a frame (two jambs and the lintel between them) and the slab that sinks into the floor.
 
-The raw files are Tripo exports of a closed door (46-49k triangles, a 4096 px colour map, about 1 unit wide, the
-opening along raw x, the front face +z). The raw files stay untouched. For each door this script:
+The first five closed doors have 46-49k triangles each. The regional models have 13.6-14.3k.
+All have the opening along raw x and the front face toward +z. The raw files stay untouched.
+For each door this script:
 1. reads where the slab is (CUTS, measured from front and back depth renders of the raw file: the groove round the
    slab, its top, the slab's front and back faces) and finds the round socket in the slab's middle on each face
    (socket(): the sunken disc on a depth grid of the slab's faces);
@@ -24,6 +25,8 @@ It prints, per door, the triangle counts, the sizes and the socket (paste them i
 manifest and the evidence by hand).
 
 Run from the repo root:  python3 -I scripts/assets/bd_prep.py [biomes...]
+For the three newer gates, point BOSS_DOOR_SRC at the folder with the original named exports and
+pass wispwood belfry hanging_market. They have raised medallions instead of recessed sockets.
 Needs what mi_prep.py needs (numpy, Pillow, meshoptimizer==0.2.30a0, xatlas==0.0.11, scipy; offline tool).
 """
 
@@ -43,6 +46,11 @@ import mi_prep  # noqa: E402  (the shared bake, simplify and glb writer)
 SRC = "unprocessed_images/models_v080"
 OUT = "assets/models/doors"
 BIOMES = ["ruins", "night_rocks", "red_canyon", "frozen_shore", "starfall"]
+REGIONAL = {
+    "wispwood": "wispwood door.glb",
+    "belfry": "belfry door (1).glb",
+    "hanging_market": "hanging market door.glb",
+}
 ## The slab's height in game metres: the code-made door's 2.2 m slab x 1.18 (owner: "15-20% bigger").
 SLAB_H = 2.6
 ## The depth (game X) as a share of the even scale.
@@ -62,6 +70,9 @@ CUTS = {
     "red_canyon": {"x_neg": -0.188, "x_pos": 0.201, "top": 0.381, "front": 0.051, "back": -0.028},
     "frozen_shore": {"x_neg": -0.188, "x_pos": 0.193, "top": 0.389, "front": 0.035, "back": -0.051},
     "starfall": {"x_neg": -0.198, "x_pos": 0.201, "top": 0.400, "front": 0.059, "back": -0.044},
+    "wispwood": {"x_neg": -0.197, "x_pos": 0.205, "top": 0.400, "front": -0.004, "back": -0.025},
+    "belfry": {"x_neg": -0.188, "x_pos": 0.198, "top": 0.382, "front": 0.027, "back": -0.033},
+    "hanging_market": {"x_neg": -0.194, "x_pos": 0.206, "top": 0.389, "front": -0.008, "back": -0.027},
 }
 
 
@@ -164,10 +175,13 @@ def quad(corners, normal):
 
 def prepare(biome):
     cut = CUTS[biome]
-    src_path = os.path.join(SRC, "boss_door_%s.glb" % biome)
+    filename = REGIONAL.get(biome, "boss_door_%s.glb" % biome)
+    src_path = os.path.join(os.environ.get("BOSS_DOOR_SRC", SRC), filename)
     P0, UV, I, colour = mi_prep.read_glb(src_path)
     fn0, _ = mi_prep.face_normals(P0, I)
-    sockets = {"front": socket(P0, I, fn0, cut, 1), "back": socket(P0, I, fn0, cut, -1)}
+    sockets = {}
+    if biome not in REGIONAL:
+        sockets = {"front": socket(P0, I, fn0, cut, 1), "back": socket(P0, I, fn0, cut, -1)}
     centre = (cut["x_neg"] + cut["x_pos"]) * 0.5
     s = SLAB_H / cut["top"]
     sd = s * DEPTH_SHARE
@@ -184,13 +198,20 @@ def prepare(biome):
     ext = P.max(0) - P.min(0)
     W, J, keep = mi_prep.weld(P, I, ext.max() * 2e-5)
     J = J[keep]
-    for axis, value in ((2, -half_w), (2, half_w), (1, SLAB_H), (0, box_lo), (0, box_hi)):
+    # These three frames have no chains in front of the slab. Keep the whole raised crest moving
+    # with it, including the bottom rail, without leaving any slivers suspended in the open arch.
+    planes = [(2, -half_w), (2, half_w), (1, SLAB_H)]
+    if biome not in REGIONAL:
+        planes.extend([(0, box_lo), (0, box_hi)])
+    for axis, value in planes:
         W, J = split_plane(W, J, axis, value)
     c = W[J].mean(1)
     part = np.array(["lintel"] * len(J), dtype=object)
     part[c[:, 2] < -half_w] = "jamb_n"
     part[c[:, 2] > half_w] = "jamb_p"
-    inside = (np.abs(c[:, 2]) < half_w) & (c[:, 1] < SLAB_H) & (c[:, 0] > box_lo) & (c[:, 0] < box_hi)
+    inside = (np.abs(c[:, 2]) < half_w) & (c[:, 1] < SLAB_H)
+    if biome not in REGIONAL:
+        inside &= (c[:, 0] > box_lo) & (c[:, 0] < box_hi)
     part[inside] = "slab"
     pivots = {
         "jamb_n": np.array([0.0, 0.0, -half_w]),
@@ -283,6 +304,9 @@ def prepare(biome):
         counts[pn] = len(Tl)
     img = mi_prep.dilate(img, filled, mi_prep.PAD_PX * 2)
     gain = min(max(mi_prep.BRIGHT_MEAN / max(img[filled].mean(), 1e-3), 1.0), mi_prep.BRIGHT_MAX)
+    if biome in REGIONAL:
+        # Painted gold, leaves and cabochons are already bright in these maps. Keep their highlight detail.
+        gain = min(gain, 1.08)
     img = np.clip(img * gain, 0.0, 1.0)
     buf = io.BytesIO()
     Image.fromarray(np.clip(img * 255, 0, 255).round().astype(np.uint8)).save(

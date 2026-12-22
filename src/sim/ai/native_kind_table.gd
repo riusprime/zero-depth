@@ -9,7 +9,10 @@ extends RefCounted
 
 enum Mode { NATIVE, HOOKED, SCRIPT }
 ## How a kind's attack lands (zd_strike.cpp's shapes).
-enum Shape { NONE, CONTACT, LOCKED_DISC, BASH_LANE, SNIPE_LANE, RUNE_DISC, BURST, PATTERN, HOOK }
+enum Shape {
+	NONE, CONTACT, LOCKED_DISC, BASH_LANE, SNIPE_LANE, RUNE_DISC, BURST, PATTERN, HOOK,
+	ROOT_LANES, CHAIN_LANE, TOLL, ECHO, FAN
+}
 
 const K := ActorStore.Kind
 const MODE_SCRIPT := Mode.SCRIPT
@@ -33,6 +36,7 @@ const GUARDS_FRONT := 16384  # attacks only a hero within front_half_arc of its 
 const LOCKS_AHEAD := 32768  # its disc locks reach_m ahead along the aim (the Splitter, the Splitling)
 const LOCKS_FACING := 65536  # its lane runs along its facing, not the aim (the Shield Bearer)
 const MELEE_STOP := 131072  # stops walking the tick it touches the hero (not a Needle, not a keep-away kind)
+const INTERRUPTIBLE := 262144  # a direct hit cancels a Glassblower's windup
 
 ## K_HOOKS bits: the intents GDScript answers for the kind beyond the uniform ones.
 const HOOK_THINK_TICK := 1  # every think tick, before the frozen check: Variants.on_think (the Rubble Warden)
@@ -73,9 +77,12 @@ const K_HEAL_AMOUNT := 25
 const K_HEAL_PERIOD := 26
 const K_TRAIL_STEP := 27
 const K_PATTERNS := 28  # EnemyTable.patterns.size()
+const K_WALL_STAGGER := 29
+const K_TOLL_TURN := 30
+const K_TOLL_HALF_ARC := 31
 ## Then MAX_PATTERNS slots of PATTERN_KI ints, one per attack index (EnemyAi.pattern_of): present (0 or 1),
 ## lob_ticks, wave_gap_ticks, waves, duration_ticks, burst (a lobbed BURST: 1).
-const K_PATTERN := 29
+const K_PATTERN := 32
 const PATTERN_KI := 6
 const P_HAS := 0
 const P_LOB := 1
@@ -104,8 +111,11 @@ const KF_BOLT_RADIUS := 13
 const KF_SPREAD_SPEED := 14
 const KF_HEAL_RANGE := 15
 const KF_STRIKE_RADIUS := 16
+const KF_ROOT_SPREAD := 17
+const KF_ECHO_OUTER := 18
+const KF_HERO_PULL := 19
 ## Then MAX_PATTERNS slots of PATTERN_KF floats: speed, radius_m, land_radius_m.
-const KF_PATTERN := 17
+const KF_PATTERN := 20
 const PATTERN_KF := 3
 const PF_SPEED := 0
 const PF_RADIUS := 1
@@ -131,7 +141,8 @@ const T_CONTACT_SLOP := 14
 const T_CRITTER_TOUCH := 15
 const T_RELOCATE_DONE := 16
 const T_SIGHT_R := 17
-const TUNING := 18
+const T_BODY_GAP := 18
+const TUNING := 19
 
 
 ## One row per ActorStore.Kind.
@@ -172,6 +183,7 @@ static func tuning_of(s: SimTuning) -> PackedFloat32Array:
 	t[T_CRITTER_TOUCH] = EnemyAi.CRITTER_TOUCH_M
 	t[T_RELOCATE_DONE] = EnemyAi.RELOCATE_DONE_M
 	t[T_SIGHT_R] = EnemyAi.SIGHT_R_M
+	t[T_BODY_GAP] = BossTide.BODY_GAP_M
 	return t
 
 
@@ -210,6 +222,7 @@ static func flags_for(kind: int) -> int:
 	out |= GUARDS_FRONT | LOCKS_FACING if beh == K.SHIELD_BEARER else 0
 	out |= LOCKS_AHEAD if beh == K.SPLITTER or beh == K.SPLITLING else 0
 	out |= MELEE_STOP if beh != K.NEEDLE and (f & EnemyAi.F_KEEPS_AWAY) == 0 else 0
+	out |= INTERRUPTIBLE if kind == K.GLASSBLOWER else 0
 	return out
 
 
@@ -237,6 +250,17 @@ static func shape_of(kind: int, t: EnemyTable) -> PackedInt32Array:
 	var beh := EnemyAi.behaviour_of(kind)
 	if (EnemyAi.flags_of(kind) & EnemyAi.F_CRITTER) != 0:
 		return PackedInt32Array([Shape.CONTACT, SimEvent.TAG_MELEE])
+	match kind:
+		K.ROOTBINDER:
+			return PackedInt32Array([Shape.ROOT_LANES, SimEvent.TAG_AREA])
+		K.CHAIN_WRAITH:
+			return PackedInt32Array([Shape.CHAIN_LANE, SimEvent.TAG_MELEE])
+		K.BELL_KEEPER:
+			return PackedInt32Array([Shape.TOLL, SimEvent.TAG_AREA])
+		K.ECHO_WARDEN:
+			return PackedInt32Array([Shape.ECHO, SimEvent.TAG_AREA])
+		K.GLASSBLOWER, K.THORNBACK, K.SLING_NEEDLE:
+			return PackedInt32Array([Shape.FAN, SimEvent.TAG_PROJECTILE])
 	if t != null and not t.patterns.is_empty() and t.patterns[0] != null:
 		return PackedInt32Array([Shape.PATTERN, SimEvent.TAG_AREA])  # The lobbed BURST's landing
 	match beh:
@@ -298,6 +322,9 @@ static func _fill(
 	ints[i + K_HEAL_PERIOD] = t.heal_period_ticks
 	ints[i + K_TRAIL_STEP] = t.trail_step_ticks
 	ints[i + K_PATTERNS] = t.patterns.size()
+	ints[i + K_WALL_STAGGER] = t.stagger_ticks if kind == K.BRIAR_CHARGER else 0
+	ints[i + K_TOLL_TURN] = t.toll_turn
+	ints[i + K_TOLL_HALF_ARC] = t.toll_half_arc
 	floats[f + KF_RADIUS] = t.radius_m
 	floats[f + KF_SPEED] = t.speed
 	floats[f + KF_ATTACK_RANGE] = t.attack_range_m
@@ -315,6 +342,9 @@ static func _fill(
 	floats[f + KF_SPREAD_SPEED] = t.spread_speed
 	floats[f + KF_HEAL_RANGE] = t.heal_range_m
 	floats[f + KF_STRIKE_RADIUS] = t.strike_radius_m
+	floats[f + KF_ROOT_SPREAD] = t.root_spread_m
+	floats[f + KF_ECHO_OUTER] = t.echo_outer_m
+	floats[f + KF_HERO_PULL] = t.hero_pull
 	for k in mini(t.patterns.size(), MAX_PATTERNS):
 		var p: BulletPatternTable = t.patterns[k]
 		if p == null:

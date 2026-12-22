@@ -63,6 +63,7 @@ static func candidates(
 			room
 			in [
 				f.start_room,
+				f.landmark_room,
 				f.portal_room,
 				f.boss_room,
 				f.boss_host_room,
@@ -89,6 +90,9 @@ static func lay(
 	f.purpose_ways = PackedVector2Array()
 	for room in f.room_count():
 		f.room_purpose.append(&"")
+	if f.landmark_room >= 0:
+		# Already furnished before spawns. Keep the altar and events from replacing it.
+		f.room_purpose[f.landmark_room] = f.layout_of(f.landmark_room)
 	var out := PackedInt32Array()
 	if p.purpose_permille <= 0:
 		return out
@@ -110,9 +114,16 @@ static func lay(
 				w.append(maxi(1, t.weight))
 		if list.is_empty():
 			continue
-		var t: RoomPurposeTable = list[rng.pick_weighted(w)]
-		if furnish(f, p, room, t, biome, rng):
-			out.append(room)
+		var first := rng.pick_weighted(w)
+		# Crowded doorways can rule out a camp even after mirroring. Try the other
+		# furnishing before leaving a new district empty. The room-local stream
+		# keeps all other rooms stable, and the original five keep their saved layouts.
+		var attempts := 2 * list.size() if biome in [&"wispwood", &"belfry", &"hanging_market"] else 1
+		for offset in attempts:
+			var t: RoomPurposeTable = list[(first + offset) % list.size()]
+			if furnish(f, p, room, t, biome, rng):
+				out.append(room)
+				break
 	return out
 
 

@@ -64,7 +64,7 @@ func _into(w: World) -> Vector2:
 func test_the_run_data_compiles() -> void:
 	var t := _run_table()
 	assert_eq(t.floors, 5)  # v0.9.0 FV (owner Q24): five floors (was 3)
-	assert_eq(t.biome_count, 5)  # v0.7.5 NB1: Frozen Shore joins the draw; NB2: Starfall
+	assert_eq(t.biome_count, 8)
 	assert_eq(
 		t.enemy_hp_floor_permille,
 		PackedInt32Array([850, 1380, 1900, 2620, 3610]),
@@ -84,9 +84,7 @@ func test_the_run_data_compiles() -> void:
 		assert_not_null(_repo().get_def(&"biomes", id), "biome %s exists" % id)
 
 
-## v0.7.5 NB1: four biomes for three floors, so a run draws three different ones in a random order, and every biome
-## (Frozen Shore too) turns up across runs. v0.9.0 FV (owner Q24, "All 5, random order"): five biomes for five
-## floors, every one once.
+## Each five-floor run draws without replacement from the full biome pool.
 func test_biome_order_is_a_shuffle_per_run() -> void:
 	var t := _run_table()
 	var orders := {}

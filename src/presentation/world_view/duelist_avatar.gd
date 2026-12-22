@@ -19,14 +19,14 @@ const NECK: Array[Vector3] = [
 	Vector3(0.124, 0.65, -0.12),
 ]
 const HEM: Array[Vector3] = [
-	Vector3(0.24, 0.332, 0),
-	Vector3(0.176, 0.415, 0.19),
-	Vector3(0, 0.444, 0.283),
-	Vector3(-0.168, 0.415, 0.19),
-	Vector3(-0.23, 0.332, 0),
-	Vector3(-0.185, 0.211, -0.211),
-	Vector3(0, 0.437, -0.306),
-	Vector3(0.185, 0.211, -0.211),
+	Vector3(0.21, 0.383, 0),
+	Vector3(0.178, 0.259, 0.216),
+	Vector3(0, 0.456, 0.268),
+	Vector3(-0.167, 0.259, 0.21),
+	Vector3(-0.216, 0.383, 0),
+	Vector3(-0.17, 0.488, -0.189),
+	Vector3(0, 0.442, -0.28),
+	Vector3(0.171, 0.488, -0.191)
 ]
 const HIP := Vector3.UP * HIP_Y
 
@@ -105,7 +105,8 @@ func _pose(dt: float) -> void:
 		var side := 1.0 if i == 0 else -1.0
 		var sway := sin(_phase) * _walk * side
 		# Keep both boots planted and separated through the small breathing dip.
-		legs[i].rotation.x *= -smoothstep(0.012, 0.12, absf(_pelvis.position.y - HIP_Y))
+		if stride == null:
+			legs[i].rotation.x *= -smoothstep(0.012, 0.12, absf(_pelvis.position.y - HIP_Y))
 		arms.idle_hands[i] = Vector3(
 			0.005 + 0.055 * sway - 0.11 * _dash, -0.123 + 0.034 * absf(sway), side * 0.245
 		)
@@ -115,18 +116,18 @@ func _pose(dt: float) -> void:
 ## moving sleeve so the trailing cloth can't pull through a resting glove.
 func _step_springs(dt: float, accel: Vector3) -> void:
 	super._step_springs(dt, accel)
-	if arms.idle_hands.is_empty() or arms.on_grip(1):
+	if arms.idle_hands.is_empty() or arms.on_grip(0):
 		return
 	var xf := _cloak_frame()
 	var inverse := xf.affine_inverse()
-	var wrist := arms.idle_hands[1]
-	for i in range(5, 8):
+	var wrist := arms.idle_hands[0]
+	for i in range(1, 4):
 		var p := inverse * _spring_pos[i]
 		var side := signf(HEM[i].x)
 		var gap := (p.x - wrist.x) * side
-		if i == 6:
+		if i == 2:
 			p.x = clampf(p.x, wrist.x - 0.025, wrist.x + 0.025)
-			p.z = minf(p.z, -0.30)
+			p.z = maxf(p.z, 0.28)
 		elif gap < 0.142:
 			p.x += side * (0.142 - gap)
 		_spring_pos[i] = xf * p

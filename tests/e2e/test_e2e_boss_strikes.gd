@@ -26,7 +26,7 @@ func test_each_bosss_ground_attacks_are_styled_and_strike_in_3d() -> void:
 		var reader := main.driver.reader
 		var table := w.boss_tables[BossLab.table_index(w, id)]
 		var name := tr(table.name_key)
-		for k in 8:
+		for k in w.boss_tables.size():
 			if choice.text == name:
 				break
 			await e.click_dev("NextBoss")

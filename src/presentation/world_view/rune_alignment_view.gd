@@ -18,6 +18,7 @@ extends Node3D
 ##   and the shown face's (`glyph_color`), the room's light, the owner's pillar and carving tinted, and the biome's
 ##   accent at each pillar's foot. The pillars' own colours (red, green, blue: the clue) are the same everywhere.
 
+const Fittings := preload("res://src/presentation/world_view/regional_fittings.gd")
 const AMBER := Color("#FFB347")
 const GLYPH := Color("#9FD8FF")
 const STONE := Color("#5A544C")
@@ -173,6 +174,8 @@ func _build_slab(door: Node3D, width: float) -> void:
 	mural.position = Vector3(-SLAB_T * 0.5 - 0.02, 1.6, 0)
 	mural.rotation.y = -PI * 0.5  # its front (+Z) faces the host (-X)
 	slab.add_child(mural)
+	if biome in InteractionLooks.REGIONS:
+		Fittings.rails(slab, biome, width, SLAB_T * 0.5, SLAB_H)
 	var model := ShopModels.get_model(MODEL_MURAL)
 	if not model.is_empty():
 		var mi := MeshInstance3D.new()
@@ -229,6 +232,8 @@ func _build_pillar(k: int, at: Vector2) -> void:
 	drum_node.position.y = BASE_H
 	root.add_child(drum_node)
 	_drums.append(drum_node)
+	if biome in InteractionLooks.REGIONS:
+		Fittings.collar(drum_node, biome, true)
 	var model := ShopModels.get_model(MODEL_PILLAR)
 	if not model.is_empty():
 		uses_model = true

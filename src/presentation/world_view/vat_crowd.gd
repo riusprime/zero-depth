@@ -29,12 +29,22 @@ extends Node3D
 ## The Hive Lens's Lens Drone.
 ## Variants with the same joints and pose rows as their base, but a separate coloured mesh.
 const VARIANT_KINDS: Array[int] = [
+	WorldReader.KIND_RUBBLE_WARDEN,
+	WorldReader.KIND_BRIAR_CHARGER,
+	WorldReader.KIND_ECHO_WARDEN,
+	WorldReader.KIND_SLING_NEEDLE,
 	WorldReader.KIND_DIM_NEEDLE,
 	WorldReader.KIND_EMBER_CHARGER,
 	WorldReader.KIND_FROST_CHARGER,
 	WorldReader.KIND_SPLIT_SNIPER,
 ]
 const KINDS: Array[int] = [
+	WorldReader.KIND_ROOTBINDER,
+	WorldReader.KIND_THORNBACK,
+	WorldReader.KIND_BELL_KEEPER,
+	WorldReader.KIND_CHAIN_WRAITH,
+	WorldReader.KIND_CARPET_RIDER,
+	WorldReader.KIND_GLASSBLOWER,
 	WorldReader.KIND_SWARMER,
 	WorldReader.KIND_CHARGER,
 	WorldReader.KIND_HATCHLING,
@@ -58,6 +68,9 @@ const KINDS: Array[int] = [
 	WorldReader.KIND_GLACIER_TURTLE,  # The owner's model (SoloVat)
 	WorldReader.KIND_GRAVITY_NODE,  # The owner's model (SoloVat)
 	WorldReader.KIND_STAR_WARPER,  # The owner's model (SoloVat)
+	WorldReader.KIND_ACORN_BEETLE,
+	WorldReader.KIND_BRASS_TICK,
+	WorldReader.KIND_CLAY_SCARAB,
 	WorldReader.KIND_DUST_MITE,  # The horde critters (CritterBodies, on HordeVat's path)
 	WorldReader.KIND_CAVE_BAT,
 	WorldReader.KIND_EMBER_FLEA,

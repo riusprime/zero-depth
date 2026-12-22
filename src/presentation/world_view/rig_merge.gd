@@ -51,7 +51,7 @@ static func merge_actor(root: Node3D, kind: int) -> void:
 
 
 ## Merges `avatar`'s rig. Returns {} when nothing was merged, else {pieces, bones, surfaces, instances}.
-static func merge(avatar: AvatarBase, kind: int) -> Dictionary:
+static func merge(avatar: AvatarBase, kind: int, captured: Dictionary = {}) -> Dictionary:
 	var elite := elite_models and avatar is EliteAvatar and (avatar as EliteAvatar).has_model()
 	if (not enabled and not elite) or skip_kinds.has(kind) or avatar.merged_rig != null:
 		return {}
@@ -111,7 +111,7 @@ static func merge(avatar: AvatarBase, kind: int) -> Dictionary:
 	avatar.add_child(rig)
 	rig.bind_nodes(bones)
 	avatar.merged_rig = rig
-	var entry := _meshes_for(avatar, kind, groups, pieces, rels, bones.size())
+	var entry := _meshes_for(avatar, kind, groups, pieces, rels, bones.size(), captured)
 	var skin: Skin = entry["skin"]
 	var built: Array = entry["meshes"]
 	var surfaces := 0
@@ -180,7 +180,8 @@ static func _meshes_for(
 	groups: Dictionary,
 	pieces: Array,
 	rels: Array[Transform3D],
-	bone_count: int
+	bone_count: int,
+	captured: Dictionary
 ) -> Dictionary:
 	var layout := ""
 	for gkey: Array in groups:
@@ -225,7 +226,12 @@ static func _meshes_for(
 			var parts: Array = []
 			for part: Array in g["mats"][mkey]["parts"]:
 				var mi: MeshInstance3D = part[0]
-				parts.append([mi.mesh.surface_get_arrays(part[1]), rels[part[2]], part[2]])
+				var arrays: Array = (
+					captured[mi.mesh][part[1]]
+					if captured.has(mi.mesh)
+					else mi.mesh.surface_get_arrays(part[1])
+				)
+				parts.append([arrays, rels[part[2]], part[2]])
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _combine(parts))
 		built.append(mesh)
 	entry = {"layout": layout, "check": check, "meshes": built, "skin": skin}

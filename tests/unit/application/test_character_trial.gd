@@ -51,12 +51,12 @@ func test_hunters_split_and_full_recall_spends_both_banks() -> void:
 func test_machine_install_unlocks_ranged_arcs_independent_of_shield() -> void:
 	var w := _make(Trial.Kit.WORKSHOP)
 	w.add_dummy(w.player_pos() + Vector2(5, 0), 0.4, 300)
+	w.machine.cells[0] = w.player_pos()
 	_tick(w, ATTACK, Vector2(1.0, 0))
 	assert_eq(w.machine.devices.size(), 1)
 	assert_eq(w.actors.hp[1], 300)
-	_tick(w, USE)
-	assert_true(w.machine.carrying)
-	_tick(w, USE)
+	_tick(w)
+	assert_eq(w.machine.tool_cd, 0)
 	assert_false(w.machine.carrying)
 	assert_true(w.machine.devices[0].powered)
 	assert_lt(w.actors.hp[1], 300)
@@ -114,4 +114,47 @@ func test_third_press_rotates_the_oldest_out_and_a_wall_clips_the_preview() -> v
 	_wait(w, 54)
 	_tick(w, ATTACK, Vector2.DOWN * 2)
 	assert_eq(w.machine.devices.size(), 2)
+	assert_eq(w.machine.devices[0].pos, initial)
+	_wait(w, EngineerRig.REFILL - 110)
+	_tick(w, ATTACK, Vector2.DOWN * 2)
 	assert_ne(w.machine.devices[0].pos, initial)
+
+
+func test_danger_markers_only_cover_visible_hostile_shots() -> void:
+	var w := _make(Trial.Kit.CRESCENT)
+	w.add_dummy(w.player_pos() + Vector2(4, 0), 0.3, 800)
+	w.dummy_fire_period = 1
+	w.actors.fire_cd[1] = 1
+	_wait(w, 4)
+	var marks := preload("res://src/app/character_trial/danger_shots.gd").new()
+	marks.sync(w)
+	var count := w.projectiles.size()
+	assert_gt(count, 1)
+	assert_eq(marks.multimesh.visible_instance_count, count)
+	if count > 1:
+		w.projectiles.team[0] = ActorStore.TEAM_PLAYER
+		w.projectiles.pos_x[1] += 30.0
+		marks.sync(w)
+		assert_eq(marks.multimesh.visible_instance_count, count - 2)
+	marks.free()
+
+
+func test_guardian_keeps_its_target_and_brakes_within_slam_range() -> void:
+	var w := _make(Trial.Kit.CRESCENT)
+	var hero := w.player_pos()
+	var pack := w.hunt
+	pack.guard_pos = hero
+	pack.guard_until = w.tick + 300
+	w.add_dummy(hero + Vector2(5, 0), 0.35, 3000)
+	_tick(w)
+	assert_eq(pack.guard_target, w.actors.ids[1])
+	w.add_dummy(hero + Vector2(-1, 0), 0.35, 3000)
+	var peak := 0.0
+	for k in 85:
+		var old := pack.guard_pos
+		_tick(w)
+		peak = maxf(peak, old.distance_to(pack.guard_pos))
+	assert_between(peak, 0.09, 0.104)
+	assert_eq(pack.guard_target, w.actors.ids[1])
+	assert_almost_eq(pack.guard_pos.distance_to(w.actors.pos(1)), 1.35, 0.02)
+	assert_lt(w.actors.hp[1], 3000)

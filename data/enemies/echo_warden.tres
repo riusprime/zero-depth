@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/enemy_definition.gd" id="2_enm"]
+
+[sub_resource type="Resource" id="Resource_atk"]
+script = ExtResource("1_atk")
+id = &"echo"
+shape = 0
+shape_params = {
+"radius_m": 2.35,
+"outer_radius_m": 3.85
+}
+telegraph_seconds = 0.65
+active_seconds = 0.0167
+recovery_seconds = 0.95
+damage = 17
+
+[resource]
+script = ExtResource("2_enm")
+name_key = &"ENEMY_ECHO_WARDEN"
+desc_key = &"ENEMY_ECHO_WARDEN_DESC"
+behaviour_id = &"echo_warden"
+behaviour_params = {
+"attack_range_m": 2.3,
+"cooldown_seconds": 1.75,
+"front_arc_degrees": 120,
+"front_mult_permille": 800,
+"rear_arc_degrees": 120,
+"rear_mult_permille": 1100,
+"turn_rate_dps": 130
+}
+hp = 95
+radius_m = 0.55
+move_speed_mps = 1.55
+attacks = Array[ExtResource("1_atk")]([SubResource("Resource_atk")])
+stress_tags = PackedStringArray("guard")
+weak_to = &"gun_void"
+resists = &"gun_glaive"
+weak_permille = 1250
+resist_permille = 750
+shards = 6
+id = &"echo_warden"

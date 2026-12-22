@@ -1,0 +1,152 @@
+[gd_resource type="Resource" script_class="BossDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/boss_attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/boss_phase_definition.gd" id="2_ph"]
+[ext_resource type="Script" path="res://src/content/defs/boss_definition.gd" id="3_boss"]
+
+[sub_resource type="Resource" id="A_broadside"]
+script = ExtResource("1_atk")
+id = &"broadside"
+shape = 4
+shape_params = {
+"count": 6,
+"spread_degrees": 19,
+"volleys": 3,
+"gap_seconds": 0.41,
+"speed_mps": 8.1,
+"radius_m": 0.14,
+"range_m": 28
+}
+telegraph_seconds = 1
+active_seconds = 0.9
+recovery_seconds = 0.65
+damage = 20
+hit_class = &"small"
+move = &"bolt_fan"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_BROADSIDE"
+opens_weak_point = true
+lock_seconds = 0.61
+
+[sub_resource type="Resource" id="A_cargo_rain"]
+script = ExtResource("1_atk")
+id = &"cargo_rain"
+shape = 0
+shape_params = {
+"count": 5,
+"radius_m": 1.55,
+"spread_m": 4.7
+}
+telegraph_seconds = 1.28
+active_seconds = 0.0167
+recovery_seconds = 0.6
+damage = 28
+hit_class = &"medium"
+move = &"barrage"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_CARGO_RAIN"
+opens_weak_point = true
+lock_seconds = 0.7
+
+[sub_resource type="Resource" id="A_mooring"]
+script = ExtResource("1_atk")
+id = &"mooring"
+shape = 2
+shape_params = {
+"count": 5,
+"gap_m": 3.6,
+"length_m": 35,
+"width_m": 1.55,
+"burn_seconds": 0.65
+}
+telegraph_seconds = 6.45
+active_seconds = 1.1
+recovery_seconds = 0.84
+damage = 30
+hit_class = &"medium"
+move = &"flood"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 1.05
+cause_key = &"CAUSE_MOORING"
+lock_seconds = 0.76
+shielded = true
+
+[sub_resource type="Resource" id="A_crosswind"]
+script = ExtResource("1_atk")
+id = &"crosswind"
+shape = 2
+shape_params = {
+"count": 5,
+"spread_degrees": 19,
+"length_m": 32,
+"width_m": 1.48
+}
+telegraph_seconds = 1.06
+active_seconds = 0.5
+recovery_seconds = 0.6
+damage = 26
+hit_class = &"medium"
+move = &"lanes"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_CROSSWIND"
+lock_seconds = 0.63
+
+[sub_resource type="Resource" id="P_0"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 1000
+attack_ids = PackedStringArray("broadside", "cargo_rain")
+entry_attack = &"broadside"
+speed_permille = 1000
+cooldown_permille = 1000
+
+[sub_resource type="Resource" id="P_1"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 660
+attack_ids = PackedStringArray("mooring", "broadside", "cargo_rain")
+entry_attack = &"mooring"
+speed_permille = 1150
+cooldown_permille = 650
+
+[sub_resource type="Resource" id="P_2"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 330
+attack_ids = PackedStringArray("mooring", "crosswind", "cargo_rain", "broadside")
+entry_attack = &"mooring"
+speed_permille = 1250
+cooldown_permille = 490
+
+[resource]
+script = ExtResource("3_boss")
+id = &"silk_leviathan"
+save_order = 7
+name_key = &"BOSS_SILK_LEVIATHAN"
+desc_key = &"BOSS_SILK_LEVIATHAN_DESC"
+hp = 1770
+radius_m = 1.55
+move_speed_mps = 3
+keep_distance_m = 4.75
+stagger_seconds = 2.8
+attacks = Array[ExtResource("1_atk")]([SubResource("A_broadside"), SubResource("A_cargo_rain"), SubResource("A_mooring"), SubResource("A_crosswind")])
+phases = Array[ExtResource("2_ph")]([SubResource("P_0"), SubResource("P_1"), SubResource("P_2")])
+arena_cells = Vector2i(4, 4)
+arena_template = 0
+ranged_full_m = 5.0
+ranged_far_m = 12.0
+ranged_far_permille = 400
+weak_point_seconds = 2.0
+weak_point_range_m = 2.5
+weak_point_mult_permille = 2000
+weak_point_stagger_permille = 2000
+recovery_permille = 600
+track_commit_seconds = 0.4

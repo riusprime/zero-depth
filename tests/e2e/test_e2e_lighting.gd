@@ -30,9 +30,12 @@ func _pad_to(e: E2e, main: Main, button: JoyButton, target: StringName, limit: i
 
 func test_the_floor_is_lit_by_its_mood_and_options_lower_the_lighting() -> void:
 	var e := E2e.new(self)
-	var main: Main = await e.boot()
+	# The default route now starts in clear Wispwood. Exercise the High to
+	# Low change on Frozen Shore, which actually has a volumetric layer.
+	var main: Main = await e.boot(null, null, 20261022)
 	await e.start_from_menu()
 	await e.frames(5)
+	assert_eq(main.run_biome_id(), &"frozen_shore")
 	var stage := main.view.stage
 	assert_not_null(stage.mood, "the floor's biome gives the stage its mood")
 	assert_eq(stage.environment.tonemap_mode, Environment.TONE_MAPPER_AGX)

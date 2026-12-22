@@ -2,16 +2,19 @@ extends RefCounted
 
 const Roster := preload("roster.gd")
 const Fixtures := preload("machines.gd")
-const Crescent := preload("res://src/presentation/world_view/summoner_avatar.gd")
-const Workshop := preload("res://src/presentation/world_view/engineer_avatar.gd")
+const Heroes := preload("res://src/presentation/world_view/heroes/rigs.gd")
 
 
 static func pick(main: Main) -> void:
 	var profile := main.profile
-	var repo := ContentRepository.load_all()
+	var repo := main.hub.repo if main.hub != null else ContentRepository.load_all()
 	var outfit := Wardrobe.hero_look(repo, profile, Wardrobe.affinity_of(profile))
 	var menu := BuildPicker.new(
-		Roster.portal_defs(repo), Roster.selected(profile), Roster.locks(profile), outfit
+		Roster.portal_defs(repo),
+		Roster.selected(profile),
+		Roster.locks(profile),
+		outfit,
+		main.hub.portal_actors if main.hub != null else null
 	)
 	menu.picked.connect(
 		func(id: StringName) -> void:
@@ -32,23 +35,34 @@ static func _enter(main: Main, id: StringName) -> void:
 	if main.hub == null:
 		go.call()
 	else:
-		main.hub.walk_into_portal(go, main._set_menu.bind(null))
+		main.hub.walk_into_portal(go, main._close_station)
 
 
 static func rig(view: WorldViewRoot, id: StringName) -> void:
 	if id == &"blade":
 		view.actors.hero_look = {}
 	if Roster.enabled(id):
-		view.actors.hero_rig = Crescent if id == Roster.SPIRIT else Workshop
+		view.actors.hero_rig = Heroes.Summoner if id == Roster.SPIRIT else Heroes.Engineer
 		view.actors.hero_look = {}
 
 
-static func attach(main: Main) -> void:
-	if not main.driver.world is Roster.Hero:
-		return
+## At load time the view and hero belong to a worker. Finish the meshes
+## there. Audio and pose updates bind only after the scene has entered.
+static func prepare(view: WorldViewRoot, world: World, player: int) -> Fixtures:
+	if not world is Roster.Hero:
+		return null
 	var fixtures := Fixtures.new()
-	main.view.add_child(fixtures)
-	var root := main.view.actors.actor_node(main.driver.reader.actor_id(0))
-	fixtures.build(main.driver.world, root.get_meta(&"avatar"))
-	fixtures.sync()
+	view.add_child(fixtures)
+	var root := view.actors.actor_node(player)
+	fixtures.build(world, root.get_meta(&"avatar"), false)
+	return fixtures
+
+
+static func attach(main: Main, fixtures: Fixtures = null) -> void:
+	if fixtures == null:
+		fixtures = prepare(main.view, main.driver.world, main.driver.reader.actor_id(0))
+		if fixtures == null:
+			return
+		fixtures.sync()
+	fixtures.audio = main.audio
 	main.driver.frame_ticked.connect(fixtures.sync)

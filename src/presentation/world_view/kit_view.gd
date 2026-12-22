@@ -21,7 +21,7 @@ extends Node3D
 ## always means "this is hitting now"; a blade held at the side would read as a standing hitbox and clutter the
 ## cube's silhouette while shooting and dashing.
 ##
-## The owner's Blade model (SummonedBlade) lies on the blade's pivot each swing, summoned in runes; while it is
+## The Duelist's rune blade (SummonedBlade) lies on the blade's pivot each swing, summoned in runes; while it is
 ## there the laser light's core and glow capsules are not drawn (the slash trail and edge still are). Without the
 ## model, the laser blade draws as before.
 ##
@@ -83,7 +83,7 @@ var heat_tier := HeatLooks.TIER_COOL
 ## Tests and shots: the frame's place between two ticks the spin is posed at, instead of the engine's (negative: the
 ## engine's).
 var frame_fraction := -1.0
-## The owner's Blade, summoned for each swing and the Lunge Cleave (synced at the end of every sync).
+## The Duelist's blade, summoned for each swing and the Lunge Cleave (synced at the end of every sync).
 var summoned: SummonedBlade
 
 var _pivot := Node3D.new()

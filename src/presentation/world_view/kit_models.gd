@@ -10,6 +10,76 @@ const DIR := "res://assets/models/kit/"
 ## Per piece: the yaw (radians about Y) that turns its long side onto +X (read from renders of the raw models),
 ## its natural height in metres (KIT_REQUESTS), and its role for the dresser.
 const SPECS := {
+	# Architectural silhouettes. Each is independently cut out of its four-piece
+	# sheet and grounded with its front on +Z. Uses its original colour map.
+	&"root_buttress":
+	{"yaw": 0.0, "height": 2.1, "role": &"biome", "foot": Vector2(3.2, 1.65), "tint": 0.0},
+	&"ivy_pier":
+	{"yaw": 0.0, "height": 1.9, "role": &"biome", "foot": Vector2(1.35, 1.35), "tint": 0.0},
+	&"saffron_stump":
+	{"yaw": 0.0, "height": 1.35, "role": &"biome", "foot": Vector2(1.6, 1.5), "tint": 0.0},
+	&"fallen_arch":
+	{"yaw": 0.0, "height": 1.75, "role": &"biome", "foot": Vector2(3.5, 1.55), "tint": 0.0},
+	&"lancet_pier":
+	{"yaw": 0.0, "height": 1.8, "role": &"biome", "foot": Vector2(1.18, 1.18), "tint": 0.0},
+	&"bronze_winch":
+	{"yaw": 0.0, "height": 1.55, "role": &"biome", "foot": Vector2(3.25, 1.65), "tint": 0.0},
+	&"belfry_yoke":
+	{"yaw": 0.0, "height": 4.8, "role": &"biome", "foot": Vector2(5.7, 2.9), "tint": 0.0},
+	&"clapper_cradle":
+	{"yaw": 0.0, "height": 1.14, "role": &"biome", "foot": Vector2(2.85, 1.35), "tint": 0.0},
+	&"rug_booth":
+	{"yaw": 0.0, "height": 2.97, "role": &"biome", "foot": Vector2(3.7, 2.48), "tint": 0.0},
+	&"flower_pier":
+	{"yaw": 0.0, "height": 2.2, "role": &"biome", "foot": Vector2(1.46, 1.33), "tint": 0.0},
+	&"spice_baskets":
+	{"yaw": 0.0, "height": 1.28, "role": &"biome", "foot": Vector2(1.86, 1.43), "tint": 0.0},
+	&"mosaic_font":
+	{"yaw": 0.0, "height": 1.12, "role": &"biome", "foot": Vector2(2.68, 2.68), "tint": 0.0},
+	&"canopy_arch":
+	{"yaw": 0.0, "height": 3.35, "role": &"biome", "foot": Vector2(4.7, 2.22), "tint": 0.0},
+	&"seed_lantern":
+	{"yaw": 0.0, "height": 1.34, "role": &"biome", "foot": Vector2(1.15, 1.1), "tint": 0.0},
+	&"moon_bloom":
+	{"yaw": 0.0, "height": 1.24, "role": &"biome", "foot": Vector2(1.32, 1.3), "tint": 0.0},
+	&"split_oak":
+	{"yaw": 0.0, "height": 2.95, "role": &"biome", "foot": Vector2(2.71, 2.1), "tint": 0.0},
+	&"sundial":
+	{"yaw": 0.0, "height": 1.32, "role": &"biome", "foot": Vector2(1.8, 1.72), "tint": 0.0},
+	&"broken_cogs":
+	{"yaw": 0.0, "height": 1.3, "role": &"biome", "foot": Vector2(2.2, 1.4), "tint": 0.0},
+	&"bell_weight":
+	{"yaw": 0.0, "height": 1.8, "role": &"biome", "foot": Vector2(1.36, 1.22), "tint": 0.0},
+	&"fallen_bell":
+	{"yaw": 0.0, "height": 1.74, "role": &"biome", "foot": Vector2(2.32, 1.87), "tint": 0.0},
+	&"mooring_crane":
+	{"yaw": 0.0, "height": 3.55, "role": &"biome", "foot": Vector2(3.2, 2), "tint": 0.0},
+	&"carpet_rack":
+	{"yaw": 0.0, "height": 1.92, "role": &"biome", "foot": Vector2(2.6, 1.48), "tint": 0.0},
+	&"rope_bollard":
+	{"yaw": 0.0, "height": 1.31, "role": &"biome", "foot": Vector2(1.36, 1.26), "tint": 0.0},
+	&"fruit_dome":
+	{"yaw": 0.0, "height": 1.6, "role": &"biome", "foot": Vector2(2.2, 1.82), "tint": 0.0},
+	&"wisp_hollow":
+	{"yaw": 0.0, "height": 3.80, "role": &"biome", "foot": Vector2(4.89, 4.59), "tint": 0.0},
+	&"root_masonry":
+	{"yaw": 0.0, "height": 1.56, "role": &"biome", "foot": Vector2(2.18, 1.8), "tint": 0.0},
+	&"shelf_log":
+	{"yaw": 0.0, "height": 1.15, "role": &"biome", "foot": Vector2(1.9, 1.29), "tint": 0.0},
+	&"rope_winch":
+	{"yaw": 0.0, "height": 1.46, "role": &"biome", "foot": Vector2(2.61, 1.42), "tint": 0.0},
+	&"belfry_pier":
+	{"yaw": 0.0, "height": 1.35, "role": &"biome", "foot": Vector2(0.94, 0.94), "tint": 0.0},
+	&"dry_basin":
+	{"yaw": 0.0, "height": 0.65, "role": &"biome", "foot": Vector2(2.29, 2.29), "tint": 0.0},
+	&"clay_urn":
+	{"yaw": 0.0, "height": 1.00, "role": &"biome", "foot": Vector2(0.82, 0.75), "tint": 0.0},
+	&"spice_stall":
+	{"yaw": 0.0, "height": 2.70, "role": &"biome", "foot": Vector2(3.26, 2.44), "tint": 0.0},
+	&"spice_cart":
+	{"yaw": 0.0, "height": 1.34, "role": &"biome", "foot": Vector2(2.47, 2.01), "tint": 0.0},
+	&"rug_chest":
+	{"yaw": 0.0, "height": 1.18, "role": &"biome", "foot": Vector2(1.65, 1.18), "tint": 0.0},
 	&"wall_1m": {"yaw": 0.0, "height": 1.0, "role": &"wall"},
 	&"wall_2m": {"yaw": PI * 0.5, "height": 1.0, "role": &"wall"},
 	&"wall_broken": {"yaw": 0.0, "height": 0.7, "role": &"wall"},
@@ -202,11 +272,24 @@ const LOD_NORMAL_SPLIT_DEG := 60.0
 const DECOR_TRIS := 1000
 ## The owner's crystal pieces glint (the.glb untouched; the material
 ## changed at load): per piece, its roughness and metallic. Stone stays matte.
-const GLOSS := {&"star_crystal": [0.25, 0.2], &"ice_shard": [0.25, 0.15]}
+const GLOSS := {
+	&"star_crystal": [0.25, 0.2],
+	&"ice_shard": [0.25, 0.15],
+	&"belfry_yoke": [0.54, 0.18],
+	&"bronze_winch": [0.56, 0.21],
+	&"clapper_cradle": [0.44, 0.29],
+	&"fallen_bell": [0.46, 0.35],
+	&"broken_cogs": [0.51, 0.32],
+	&"sundial": [0.55, 0.28],
+}
+
+## Keep the hall's pieces separate while the model worker fills the floor cache.
+const HALL_PIECES: Array[StringName] = [&"brazier_pole", &"stone_arch"]
 
 ## Where pieces are looked up (tests point it elsewhere to see the fallback).
 static var dir := DIR
 static var _cache := {}
+static var _hall_cache := {}
 static var _split_cache := {}
 static var _decor_cache := {}
 
@@ -215,14 +298,15 @@ static var _decor_cache := {}
 ## metres (Vector3: long side x, height y, depth z)}, or {} if the file is missing.
 static func get_piece(id: StringName) -> Dictionary:
 	var path := dir + String(id) + ".glb"
-	if _cache.has(path):
-		return _cache[path]
+	var cache := _hall_cache if id in HALL_PIECES else _cache
+	if cache.has(path):
+		return cache[path]
 	var out := {}
 	if SPECS.has(id) and ResourceLoader.exists(path):
 		out = _normalise(ModelLibrary.first_surface(load(path) as PackedScene), SPECS[id])
 		if GLOSS.has(id) and not out.is_empty():
 			out["material"] = glossed(out["material"], GLOSS[id][0], GLOSS[id][1])
-	_cache[path] = out
+	cache[path] = out
 	return out
 
 
@@ -259,6 +343,7 @@ static func ids_with_role(role: StringName) -> Array[StringName]:
 
 static func clear_cache() -> void:
 	_cache.clear()
+	_hall_cache.clear()
 	_split_cache.clear()
 	_decor_cache.clear()
 

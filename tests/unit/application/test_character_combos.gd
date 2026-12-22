@@ -285,7 +285,7 @@ func test_mid_track_reversal_does_not_start_a_new_attack() -> void:
 	var before := w.meteor_attacks
 	var child: Vector2 = saw.split.pos
 	var blade := saw.finish
-	w.machine._command(w)
+	w.machine._drive(w, saw)
 	w.step(InputFrame.make(Vector2i.ZERO, 700, 245, 0, 0))
 	assert_lt(saw.split.pos.x, child.x)
 	assert_lt(saw.finish.y, blade.y)
@@ -354,10 +354,26 @@ func test_older_saves_get_defaults_without_replacing_installed_parts() -> void:
 		]:
 			data.erase(field)
 		data.hunt.erase("brood")
+		for old in [
+			"charges",
+			"tool",
+			"tool_cd",
+			"tool_total",
+			"crane",
+			"hazards",
+			"source",
+			"pickup_tick",
+			"install_tick",
+			"dock"
+		]:
+			data.machine.erase(old)
 		data.machine.upgrades.erase("patches")
 		data.machine.upgrades.triggers.resize(9)
 		data.machine.upgrades.last_trigger.resize(9)
 		for unit in data.machine.devices:
+			for old in ["plates", "wear", "engaged_until", "protected_until"]:
+				unit.erase(old)
+			unit.erase("bomb_id")
 			unit.erase("rail")
 			unit.erase("split")
 		var back := FloorPlan.continued(Main.RUN_ID, bytes_to_var(var_to_bytes(save)), true)

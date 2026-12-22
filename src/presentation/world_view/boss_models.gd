@@ -16,6 +16,9 @@ const DIR := "res://assets/models/bosses/"
 ## code-built bodies' heights, which match the sheet's in-game inset against the hero). Each is also rigged here,
 ## once per type (BossRig).
 const SPECS := {
+	&"boss_graftheart": {"yaw": PI * 0.5, "height": 3.1, "skinned": true},
+	&"boss_tollmaster": {"yaw": PI * 0.5, "height": 3.45, "lift": 0.38, "skinned": true},
+	&"boss_silk_leviathan": {"yaw": PI * 0.5, "height": 1.95, "lift": 1.1, "skinned": true},
 	&"stone_sentinel": {"yaw": 0.0, "height": 2.95},
 	&"crawler_queen": {"yaw": -PI * 0.5, "height": 2.4},
 	&"fortress_turret": {"yaw": 0.0, "height": 2.5},

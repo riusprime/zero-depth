@@ -26,6 +26,8 @@ enum StrikeOut : int32_t {
 	O_BOLT = 4, // the Needle's burst shot: a = its angle, b = its index (fire_cd + 1 after it)
 	O_WAVE = 5, // a pattern's wave: a = the wave, b = the pattern slot
 	O_ACTIVE_HOOK = 6, // a hooked kind's active tick: GDScript runs its rule (mines, the blob, the blink, split lanes)
+	O_CHAIN_HIT = 7, // a hit that latches on damage, same payload as O_HIT
+	O_NEXT_BEAT = 8, // start a new windup at the same lock, a = next beat
 };
 
 // NativeKindTable.Shape
@@ -39,6 +41,11 @@ enum StrikeShape : int32_t {
 	SH_BURST,
 	SH_PATTERN,
 	SH_HOOK,
+	SH_ROOT_LANES,
+	SH_CHAIN_LANE,
+	SH_TOLL,
+	SH_ECHO,
+	SH_FAN,
 };
 
 struct StrikeScratch {

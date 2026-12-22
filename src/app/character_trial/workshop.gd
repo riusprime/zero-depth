@@ -4,42 +4,70 @@ extends RefCounted
 ## left to right. An echo visits the prefix once and never schedules children.
 
 enum Part {
-	MAGNET, HYDRAULICS, ECHO, COOLANT, SHATTER, RELAY, DYNAMO, RACK, SALVAGE, JUNCTION, SPLITTER
+	MAGNET,
+	HYDRAULICS,
+	ECHO,
+	COOLANT,
+	SHATTER,
+	RELAY,
+	DYNAMO,
+	RACK,
+	SALVAGE,
+	JUNCTION,
+	SPLITTER,
+	GUN_DRONE,
+	MEDIC,
+	BOMBER
 }
 enum Form { PRESS, SAW, PRISM, MORTAR, MINE, ROVER }
 const PAYLOADS := [
-	Part.HYDRAULICS, Part.ECHO, Part.SHATTER, Part.RELAY, Part.SALVAGE, Part.SPLITTER
+	Part.HYDRAULICS,
+	Part.ECHO,
+	Part.SHATTER,
+	Part.RELAY,
+	Part.SALVAGE,
+	Part.SPLITTER,
+	Part.GUN_DRONE,
+	Part.BOMBER
 ]
 const POWER := [11, 10, 5, 29, 39, 9, 8]
-const FORMS := ["Press", "Rail saw", "Prism", "Mortar", "Trip mine", "Rover"]
+const FORMS := ["Pulse Sigil", "Astral Orb", "Prism", "Star Mortar", "Rune Mine", "Seeker Stone"]
 const DESCRIPTIONS := [
-	"Click to build. Each piston pounds its own area.",
-	"Drag a track or tap to lay one from your feet. Saws patrol it.",
+	"Inscribe a sigil. Each pulse damages enemies inside the circle.",
+	"Drag a path or tap to draw one from your feet. An orb follows it.",
 	"Tap to build emitters. Hold to focus every beam on your cursor.",
-	"Build a mortar. It lobs delayed shells. Fire manually beside it to aim a shot.",
+	"Summon a star mortar. A passing bomb gains smaller blasts on detonation.",
 	"Lay traps that detonate on contact and set off nearby armed mines. They rearm.",
-	"Tap to build hunting drills. Hold to steer them as a pack."
+	"Tap to summon a seeker. Hold to steer your stones as a pack."
 ]
 const BASE := 6  # Sentry, without a form card
 const LIMIT := 3
-const PULL := 4.0
+const PULL := 2.4
+const PULL_SPEED := 2.4  # m/s at peak, before resistance and distance falloff
+const PULL_TICKS := 20
+const ECHO_TICKS := 12
+const BEAT_GAP := 4
+const RELEASE_TICKS := 30
 const CENTRE := 1.15
 const LINK_RANGE := 8.0
 const NAMES := [
-	"Magnet",
-	"Hydraulics",
+	"Gravity Well",
+	"Impact Rune",
 	"Aftershock",
-	"Coolant",
+	"Frost Rune",
 	"Shatter",
-	"Power Line",
-	"Dynamo",
+	"Rune Link",
+	"Surge",
 	"Third Machine",
 	"Salvage",
 	"Junction",
-	"Splitter"
+	"Splitter",
+	"Bolt Glyph",
+	"Mender Glyph",
+	"Blast Glyph"
 ]
 const INFO := [
-	"Draw enemies onto the impact, blade or beam before the next effect.",
+	"Briefly draw foes toward the impact, orb path or beam. Pulls cannot stack.",
 	"Crush the centre of each hit. Slows the attack cycle by 0.2 s.",
 	"Repeat the attack at its old position with earlier effects at half power.",
 	"Chill targets for 2 s. Ordinary enemies also freeze briefly.",
@@ -48,8 +76,11 @@ const INFO := [
 	"Dash near a machine to fire it and power it for 4 s.",
 	"Build three machines. Each attack is 20% narrower.",
 	"Replacing a machine detonates the old one and transfers its cell.",
-	"Steer saws at crossings. Route attacks through machines or bank them off your shield.",
-	"Leave a second attack on the original course. Without a turn, fork on impact."
+	"Steer orbs at crossings. Route attacks through machines or bank them off your shield.",
+	"Leave a second attack on the original course. Without a turn, fork on impact.",
+	"A flying glyph fires bursts. Hold attack to focus its fire.",
+	"Dash near a foe to heal 4 HP. Recharges in 6 s.",
+	"Bomb nearby foes. Hold attack to pick a target."
 ]
 const LABELS := [
 	"PULL",
@@ -62,7 +93,10 @@ const LABELS := [
 	"FRAME",
 	"RECYCLE",
 	"ROUTE",
-	"FORK"
+	"FORK",
+	"BURST FIRE",
+	"REPAIR",
+	"AIRSTRIKE"
 ]
 const COLORS := [
 	"#CDA4FF",
@@ -75,15 +109,19 @@ const COLORS := [
 	"#E2CB9A",
 	"#FF9083",
 	"#51F5D4",
-	"#FFCD75"
+	"#FFCD75",
+	"#FFB758",
+	"#6CFFAC",
+	"#FF7756"
 ]
 const PRESETS := [
 	[Part.MAGNET, Part.HYDRAULICS, Part.ECHO],
 	[Part.COOLANT, Part.SHATTER, Part.RACK],
 	[Part.DYNAMO, Part.RELAY, Part.RACK],
-	[Part.HYDRAULICS, Part.SALVAGE, Part.DYNAMO]
+	[Part.HYDRAULICS, Part.SALVAGE, Part.DYNAMO],
+	[Part.GUN_DRONE, Part.MEDIC, Part.BOMBER]
 ]
-const PRESET_NAMES := ["Pile driver", "Icebreaker", "Power grid", "Demolition"]
+const PRESET_NAMES := ["Pulse chain", "Icebreaker", "Rune network", "Demolition", "Glyph flight"]
 const PICKS := [
 	[Part.MAGNET, Part.COOLANT, Part.DYNAMO],
 	[Part.HYDRAULICS, Part.SHATTER, Part.RELAY],
@@ -93,7 +131,7 @@ const PICKS := [
 var form := Form.PRESS
 var parts: Array[int] = []
 var patches: Array[Dictionary] = []
-var pulls: Array[Dictionary] = []
+var pulls := {}  # Stable actor id -> current slide and release time
 var chilled := {}  # Stable actor id -> expiry tick
 var triggers := PackedInt32Array()
 var last_trigger := PackedInt32Array()
@@ -117,6 +155,8 @@ static func valid(row: Array, limit := LIMIT) -> bool:
 func set_parts(row: Array) -> void:
 	assert(valid(row, 8))
 	parts.assign(row)
+	if not parts.has(Part.MAGNET):
+		pulls.clear()
 	if not parts.has(Part.COOLANT):
 		chilled.clear()
 
@@ -154,9 +194,8 @@ func period() -> int:
 
 
 func tick(w) -> void:
-	while not pulls.is_empty() and pulls.front().due <= w.tick:
-		var pull: Dictionary = pulls.pop_front()
-		_pull(w, pull.a, pull.b, true)
+	if not pulls.is_empty():
+		_advance_pulls(w)
 	while not patches.is_empty() and patches.front().until <= w.tick:
 		patches.pop_front()
 	for patch in patches:
@@ -184,8 +223,7 @@ static func link(w: World, machines: Array, unit) -> int:
 	return dest
 
 
-## Re-evaluate positions after every operation. The grid was built before a
-## Magnet moved anyone. A trial room only has a handful of actors.
+## Check current positions. A slide or a ram can move enemies after the grid was built.
 static func _targets(w: World, at: Vector2, r: float, end := Vector2.INF) -> PackedInt32Array:
 	var result := PackedInt32Array()
 	var a := w.actors
@@ -202,35 +240,90 @@ static func _targets(w: World, at: Vector2, r: float, end := Vector2.INF) -> Pac
 	return result
 
 
+## One pull per enemy, shared by every device, echo and rail reversal.
+## Lane attacks pull enemies sideways toward the path,
+## leaving them free to run along it even when the saw changes direction.
 func _pull(w, at: Vector2, end: Vector2, echo: bool) -> bool:
-	var moved := false
 	var a: ActorStore = w.actors
-	var reach: float = (
-		(PULL if form == Form.PRESS else 2.4) + (0.8 if w.rank(Part.MAGNET) >= 2 else 0.0)
-	)
+	var reach := PULL + (0.8 if w.rank(Part.MAGNET) >= 2 else 0.0)
+	var axis := (end - at).normalized()
+	var span := ECHO_TICKS if echo else PULL_TICKS
+	var again: bool = not echo and w.rank(Part.MAGNET) >= 3
+	var duration := span + (BEAT_GAP + ECHO_TICKS if again else 0)
+	var caught := false
 	for i in _targets(w, at, reach, end):
-		if BossAi.is_boss_kind(a.kinds[i]):
+		var id := a.ids[i]
+		if pulls.has(id) or VoidShots.pull_permille(w, i) == 0:
 			continue
-		var pos := a.pos(i)
-		var near := at if end == at else Geometry2D.get_closest_point_to_segment(pos, at, end)
-		var travel := minf(1.0 if echo else 2.0, pos.distance_to(near) - core(w) * 0.5)
-		if travel <= 0:
+		var offset := at - a.pos(i)
+		var toward := offset - axis * offset.dot(axis)
+		if toward.length() <= VoidShots.PATH_GAP_M:
 			continue
-		var dest := pos.move_toward(near, travel)
-		var clear := true
-		for wall in w.walls_along(pos, dest, a.radius[i]):
-			if Collide.sweep_vs_obb(pos, dest, a.radius[i], w.walls[wall]) >= 0.0:
-				clear = false
-				break
-		if clear:
-			a.set_pos(i, dest)
-			moved = true
-			w.flash(pos, 0.06, &"pull", dest)
-	if moved:
+		pulls[id] = {
+			"at": at,
+			"end": end,
+			"axis": axis,
+			"side": toward,
+			"reach": reach + a.radius[i],
+			"start": w.tick,
+			"span": span,
+			"duration": duration,
+		}
+		caught = true
+	if caught:
 		_mark(w, at, end, reach, &"magnet")
-		if not echo and w.rank(Part.MAGNET) >= 3:
-			pulls.append({"due": w.tick + 11, "a": at, "b": end})
-	return moved
+		w.flashes.back()["span"] = span
+	return caught
+
+
+func _advance_pulls(w) -> void:
+	var a: ActorStore = w.actors
+	for id in pulls.keys():
+		var p: Dictionary = pulls[id]
+		var age: int = w.tick - p.start - 1
+		if age >= p.duration + RELEASE_TICKS:
+			pulls.erase(id)
+			continue
+		if age < 0 or age >= p.duration:
+			continue
+		var span: int = p.span
+		if age >= span:
+			# Rank three gives the same group one weaker follow-up.
+			age -= span + BEAT_GAP
+			if age < 0:
+				continue
+			span = ECHO_TICKS
+		var i := a.index_of(id)
+		if i <= 0 or a.dead[i]:
+			pulls.erase(id)
+			continue
+		if not _slide(w, i, p, age, span):
+			# Crossing the path or breaking sight ends the pull for good.
+			# Keep the release window so another device cannot pin the target.
+			p.duration = w.tick - p.start
+
+
+func _slide(w, i: int, p: Dictionary, age: int, span: int) -> bool:
+	var a: ActorStore = w.actors
+	var pos := a.pos(i)
+	var near: Vector2 = p.at
+	if p.at != p.end:
+		near = Geometry2D.get_closest_point_to_segment(pos, p.at, p.end)
+	var offset: Vector2 = p.at - pos
+	var toward: Vector2 = offset - p.axis * offset.dot(p.axis)
+	var distance := toward.length()
+	var weight := VoidShots.pull_permille(w, i) * 0.001
+	if weight <= 0.0 or toward.dot(p.side) <= 0.0 or distance <= VoidShots.PATH_GAP_M:
+		return false
+	var fraction: float = pos.distance_to(near) / p.reach
+	if fraction >= 1.0 or not w.sees(pos, near) or not w.sees(pos, pos + toward):
+		return false
+	var ease := minf(1.0, mini(age + 1, span - age) * 0.25)
+	var cap := PULL_SPEED / SimTick.TICKS_PER_SECOND * weight * ease * (1.0 - fraction * fraction)
+	var travel := minf(cap, distance - VoidShots.PATH_GAP_M)
+	var step := VoidShots._separate(w, i, toward * (travel / distance), travel)
+	a.set_pos(i, w.clip_path(pos, pos + step, a.radius[i]))
+	return true
 
 
 func _frost(w, at: Vector2, end: Vector2, echo: bool) -> bool:
@@ -358,7 +451,8 @@ func slam(w, machines: Array, unit, echo: bool, boosted := false) -> bool:
 					)
 					if not echo and w.rank(Part.HYDRAULICS) >= 3:
 						unit.centered = true
-				_mark(w, a, b, core(w), &"impact")
+				if form != Form.MORTAR:
+					_mark(w, a, b, core(w), &"impact")
 				landed = landed or used
 			Part.COOLANT:
 				used = _frost(w, a, b, echo)
@@ -371,7 +465,9 @@ func slam(w, machines: Array, unit, echo: bool, boosted := false) -> bool:
 			Part.ECHO:
 				if echo:
 					break
-				unit.schedule_echo(w.tick + maxi(1, mini(18, Stats.period(w, period()) - 1)), a, b)
+				unit.schedule_echo(
+					w.tick + maxi(1, mini(18, Stats.auto_period(w, period()) - 1)), a, b
+				)
 		if used:
 			note(part, w.tick)
 	var power: int = POWER[form]
@@ -409,7 +505,10 @@ func slam(w, machines: Array, unit, echo: bool, boosted := false) -> bool:
 			)
 			or landed
 		)
-	_mark(w, a, b, reach, &"echo" if echo else &"press")
+	if form == Form.MORTAR:
+		w.flash(b, reach, &"mortar_echo" if echo else &"mortar")
+	else:
+		_mark(w, a, b, reach, &"echo" if echo else &"press")
 	if echo:
 		note(Part.ECHO, w.tick)
 	return landed

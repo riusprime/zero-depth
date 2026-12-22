@@ -184,19 +184,34 @@ func _ghost(at: Vector3, reader: WorldReader) -> void:
 			# Freeze joint transforms, reusing the actual meshes. Skip lights,
 			# outlines, trails and other effects attached to the actor.
 			var local := hero.global_transform.affine_inverse()
-			_stamp(pose, mat, avatar.cloak, local)
+			var robe := avatar.epic.cape if avatar.epic != null else avatar.cloak
+			_stamp(pose, mat, robe, local, true)
 			_stamp(pose, mat, avatar.hood.get_child(0) as MeshInstance3D, local)
 			for leg in avatar.legs:
-				_stamp(pose, mat, leg.get_child(1) as MeshInstance3D, local)
+				var boot := leg.get_node_or_null("Knee/Ankle/Gaiter") as MeshInstance3D
+				if not boot:
+					boot = leg.get_node_or_null("Gaiter") as MeshInstance3D
+				_stamp(pose, mat, boot if boot else leg.get_child(1), local)
 			for part in avatar.find_children("*", "MeshInstance3D", true, false):
 				if (
 					part.name
 					in [
+						&"BellSleeve",
+						&"VotiveMantle",
 						&"Crescent",
 						&"Diamond",
-						&"Toolbox",
-						&"Spanner",
-						&"Link",
+						&"VotiveCuff",
+						&"Gauntlet",
+						&"Gauntlet0",
+						&"Gauntlet1",
+						&"Gauntlet2",
+						&"Palm",
+						&"Fingers",
+						&"Thigh",
+						&"Shin",
+						&"ShoulderWrap",
+						&"Scarf",
+						&"Streamers",
 						&"Sleeve",
 						&"Forearm",
 						&"Mantle",
@@ -204,7 +219,7 @@ func _ghost(at: Vector3, reader: WorldReader) -> void:
 						&"Tunic"
 					]
 				):
-					_stamp(pose, mat, part, local)
+					_stamp(pose, mat, part, local, part.name == &"Streamers")
 	if pose.get_child_count() == 0:
 		var n := MeshInstance3D.new()
 		n.mesh = _arc
@@ -215,12 +230,15 @@ func _ghost(at: Vector3, reader: WorldReader) -> void:
 	_ghosts.append([pose, mat, 0.0])
 
 
-func _stamp(parent: Node3D, mat: Material, part: MeshInstance3D, local: Transform3D) -> void:
+func _stamp(
+	parent: Node3D, mat: Material, part: MeshInstance3D, local: Transform3D, freeze := false
+) -> void:
 	if not part or not part.is_visible_in_tree() or not part.mesh:
 		return
 	var copy := MeshInstance3D.new()
 	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	copy.mesh = part.mesh
+	# Dynamic meshes are rebuilt in place. A ghost must retain the old folds.
+	copy.mesh = part.mesh.duplicate() if freeze else part.mesh
 	copy.material_override = mat
 	copy.transform = local * part.global_transform
 	parent.add_child(copy)

@@ -206,20 +206,21 @@ func test_a_missing_model_keeps_the_code_body() -> void:
 	EnemyModels.clear_cache()
 
 
-## v0.8.0 MI: the Splitter's claws are raised and held through its windup (O25), then chop; its halves part when it
-## dies.
-func test_the_splitter_model_raises_its_claws_and_splits_on_death() -> void:
+func test_the_stowaways_raise_their_knives_then_part_on_death() -> void:
 	var a := _avatar(WorldReader.KIND_SPLITTER)
 	if not a.has_model():
 		pass_test("no model installed")
 		return
-	var arm: Node3D = a.parts["arm_r"]
-	var half_l: Node3D = a.parts["half_l"]
-	var half_r: Node3D = a.parts["half_r"]
+	var arm: Node3D = a.parts["blade"]
+	var upper: Node3D = a.parts["high_blade"]
+	var rider: Node3D = a.parts["rider"]
+	assert_eq(upper.get_parent(), rider)
+	assert_eq(rider.get_parent(), a.parts["carrier"])
 	_run(a, 0, STATE.MOVE, 20)
 	var rest := arm.rotation.z
 	_run(a, 20, STATE.WINDUP, 30)
 	assert_gt(arm.rotation.z, rest + 0.5, "raised")
+	assert_gt(upper.rotation.z, 0.6, "rider threatens from above")
 	var held := arm.rotation.z
 	for k in range(30, 46):  # the same windup going on to its end
 		a.apply_state({"tick": 20 + k, "state": STATE.WINDUP, "windup": float(k + 1) / 48.0})
@@ -228,10 +229,31 @@ func test_the_splitter_model_raises_its_claws_and_splits_on_death() -> void:
 	_run(a, 68, STATE.ACTIVE, 3)
 	_run(a, 71, STATE.RECOVER, 3)
 	assert_lt(arm.rotation.z, rest, "chopped down")
-	var gap := half_r.position.z - half_l.position.z
+	var gap := rider.position.z
 	assert_true(a.die())
 	_run(a, 80, STATE.MOVE, 20)
-	assert_gt(half_r.position.z - half_l.position.z, gap + 0.3, "the halves part")
+	assert_gt(rider.position.z, gap + 0.3, "the rider separates from the carrier")
+
+
+func test_the_stowaways_walk_on_planted_boot_soles_and_children_are_single_imps() -> void:
+	for kind in [WorldReader.KIND_SPLITTER, WorldReader.KIND_SPLITLING]:
+		var a := _avatar(kind)
+		assert_eq(a.parts.has("rider"), kind == WorldReader.KIND_SPLITTER)
+		assert_eq(a.parts.has("high_blade"), kind == WorldReader.KIND_SPLITTER)
+		for i in 48:
+			var phase := i / 48.0
+			a._pose_parts(Vector4(0.0, 0.0, 1.0, phase))
+			var low := INF
+			var high := 0.0
+			for key: String in ["boot_l", "boot_r"]:
+				var boot := a.parts[key] as Node3D
+				var shoe := boot.get_child(0) as MeshInstance3D
+				var sole := (boot.transform * shoe.get_aabb()).position.y
+				low = minf(low, sole)
+				high = maxf(high, sole)
+			assert_almost_eq(low, 0.0, .003, "one sole planted on frame %d" % i)
+			if i in [12, 36]:
+				assert_gt(high, .065, "other foot lifted during swing")
 
 
 ## v0.8.0 MI: the Shield Bearer's legs swing while it walks (its pace read from how fast its node moves).

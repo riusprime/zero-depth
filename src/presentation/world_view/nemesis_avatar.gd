@@ -28,6 +28,8 @@ const OWNER_PLAYS := {
 	&"mimic_combo": {"anim": &"slash", "strike": 0.7, "recover": 0.833},
 	&"mimic_shots": {"anim": &"shoot", "strike": 0.8, "recover": 1.033},
 	&"card_cast": {"anim": &"cast", "strike": 1.0, "recover": 1.2},
+	&"shadow_cross": {"anim": &"slash", "strike": 0.7, "recover": 0.833},
+	&"shadow_return": {"anim": &"cast", "strike": 1.0, "recover": 1.2},
 	&"rise": {"anim": &"form"},
 }
 ## The file's dash, in its seconds: it is in its pose at DASH_IN, holds it until DASH_HELD and is out at

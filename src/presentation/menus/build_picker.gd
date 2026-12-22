@@ -29,6 +29,76 @@ const TITLE_PLAQUE := Vector2(760, 96)
 ## The hairline under the title (px each way from its star).
 const TITLE_RULE := 210.0
 
+
+## A hall visit prepares the four models without connecting live viewports
+## or touching the profile. Wardrobe and locks are applied when the portal opens.
+class PortalActors:
+	extends RefCounted
+	var rigs := {}
+	var portraits := {}
+
+	func prepare() -> void:
+		for i in RobePreview.Heroes.LINEUP.size():
+			var actor: PlayerAvatar = RobePreview.Heroes.LINEUP[i].new()
+			actor.sets_energy = false
+			actor.setup()
+			rigs[i] = actor
+		MenuBackdrop.warm()
+		for character: Array in Lineup.INFO:
+			for ability: Array in character:
+				AstralCardArt.icon(ability[1])
+
+	# Viewports belong to the render thread's owner. Create one per slice.
+	func stage(i: int) -> void:
+		var portrait := Lineup.Figure.new()
+		portrait.install(rigs[i])
+		rigs.erase(i)
+		portraits[i] = portrait
+
+	## Draw each portrait once under the first title, using the same
+	## lighting, silhouette, camera and render target as the real menu.
+	func rehearse(
+		q: ViewBuildQueue, host: Node, builds: Array, locks: Dictionary, outfit: Dictionary
+	) -> void:
+		for def: BuildDefinition in builds:
+			var kind := kind_of(def)
+			var figure: Lineup.Figure = portraits[kind]
+			figure.size = Lineup.Figure.STAGE_SIZE
+			figure.present(kind, outfit, locks.has(def.id), BuildCard.accent(kind))
+			host.add_child(figure)
+		q.add_next_graphics("portrait_surfaces")
+		for figure: Lineup.Figure in portraits.values():
+			q.add_next_draw("portrait_draw", figure.show, true)
+		q.add_next_graphics("portrait_specializations")
+		for figure: Lineup.Figure in portraits.values():
+			q.add_next("portrait_park", host.remove_child.bind(figure))
+
+	static func kind_of(def: BuildDefinition) -> int:
+		return 2 if def.id == &"summoner" else (3 if def.id == &"engineer" else int(def.weapon))
+
+	func take(i: int) -> Lineup.Figure:
+		var portrait: Lineup.Figure = portraits.get(i)
+		portraits.erase(i)
+		return portrait
+
+	func store(menu: BuildPicker) -> void:
+		menu.process_mode = Node.PROCESS_MODE_DISABLED
+		menu.hide()
+		for card in menu.cards:
+			if card is Lineup.Spot:
+				var spot := card as Lineup.Spot
+				spot.remove_child(spot.figure)
+				portraits[spot.weapon] = spot.figure
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			for actor: PlayerAvatar in rigs.values():
+				actor.free()
+			for portrait: Lineup.Figure in portraits.values():
+				if is_instance_valid(portrait):
+					portrait.free()
+
+
 var cards: Array[BuildCard] = []
 var _ids: Array[StringName] = []
 var _focus_index := 0
@@ -42,7 +112,13 @@ var _backdrop := MenuBackdrop.new()  # From the main menu, so its own scene (W3-
 
 ## `locked`: {build id: condition tr key} for the builds shown padlocked (the Blade); a pick of one does
 ## nothing but flash its padlock. The Playground (a dev tool) passes none.
-func _init(builds: Array, last_id: StringName, locked: Dictionary = {}, outfit: Dictionary = {}) -> void:
+func _init(
+	builds: Array,
+	last_id: StringName,
+	locked: Dictionary = {},
+	outfit: Dictionary = {},
+	prepared: PortalActors = null
+) -> void:
 	name = "BuildPicker"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	AstralMenu.apply(self)
@@ -87,8 +163,9 @@ func _init(builds: Array, last_id: StringName, locked: Dictionary = {}, outfit: 
 		var c: BuildCard
 		var lag := FIRST_DELAY_S + STAGGER_S * k
 		if lineup:
-			var kind := 2 if def.id == &"summoner" else (3 if def.id == &"engineer" else int(def.weapon))
-			c = lineup.stand(kind,def,lag,locked.get(def.id, &""))
+			var kind := PortalActors.kind_of(def)
+			var portrait := prepared.take(kind) if prepared else null
+			c = lineup.stand(kind, def, lag, locked.get(def.id, &""), portrait)
 		else:
 			c = BuildCard.new(def.weapon, def.name_key, def.desc_key, def.damage_permille, lag)
 		c.name = String(def.id).capitalize()
@@ -128,7 +205,7 @@ func _init(builds: Array, last_id: StringName, locked: Dictionary = {}, outfit: 
 	if lineup:
 		var actions := HBoxContainer.new()
 		actions.alignment = BoxContainer.ALIGNMENT_CENTER
-		actions.add_theme_constant_override("separation",24)
+		actions.add_theme_constant_override("separation", 24)
 		col.add_child(actions)
 		actions.add_child(_back)
 		actions.add_child(lineup.select)

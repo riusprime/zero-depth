@@ -2,19 +2,30 @@ extends RobePreview
 ## The portal uses the wardrobe stage's lights and camera with the live player rigs.
 ## The rig's feet stay on the same ellipse as the camera moves closer on focus.
 
-const Crescent := preload("res://src/presentation/world_view/summoner_avatar.gd")
-const Workshop := preload("res://src/presentation/world_view/engineer_avatar.gd")
+const Portrait := preload("res://src/presentation/world_view/heroes/portrait.gd")
+const STAGE_SIZE := Vector2(394, 401)
 
 var selected := false
 var tone := Color.WHITE
 var _index := 0
+var _prop: Portrait
 var _light := 0.0
 var _camera: Camera3D
 var _time := 0.0
 var _stars := PackedVector2Array()
 
 
+func install(actor: PlayerAvatar) -> void:
+	avatar = actor
+	avatar.name = "Hero"
+	_pivot.add_child(avatar)
+
+
 func present(which: int, outfit: Dictionary, locked: bool, accent: Color) -> void:
+	selected = false
+	_stars.clear()
+	_light = 0.0
+	_time = 0.0
 	_index = which
 	tone = accent
 	_camera = viewport.get_node("Camera")
@@ -25,28 +36,33 @@ func present(which: int, outfit: Dictionary, locked: bool, accent: Color) -> voi
 		Vector3(0, 0.82, 0), Vector3.UP
 	)
 	_black.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var blade := which == 0
-	if which >= 2 or blade:
-		_pivot.remove_child(avatar)
-		avatar.free()
-		if blade:
-			avatar = DuelistAvatar.new()
-		else:
-			avatar = Crescent.new() if which == 2 else Workshop.new()
-		avatar.name = "Hero"
-		avatar.sets_energy = false
-		avatar.setup()
-		_pivot.add_child(avatar)
+	_rig = Heroes.LINEUP[which]
 	show_robe(outfit if which == 1 else {}, locked, Slot.LOCKED if locked else Slot.OPEN)
 	# Locked models are drawn in ink against a moonlit haze, without their lights.
 	var glow: Gradient = _halo.gradient
 	glow.set_color(0, Color("#b5c6e8") if locked else tone)
-	glow.add_point(0.55, Color(glow.get_color(0), 0.33))
+	if glow.get_point_count() == 2:
+		glow.add_point(0.55, Color(glow.get_color(0), 0.33))
+	else:
+		glow.set_color(1, Color(glow.get_color(0), 0.33))
 	for j in 35:
 		_stars.append(
 			Vector2(fmod((j + which * 41) * 0.618, 1.0), fmod(j * j * 0.237 + which * 0.3, 1.0))
 		)
 	_pose_figure(0.0)
+	# Delay each portrait's first draw to its own entrance animation.
+	hide()
+
+
+func show_robe(p_look: Dictionary, dark: bool, p_slot: Slot) -> void:
+	# A light billboard becomes a solid rectangle when blackened. Drop the whole
+	# display pose, including its material overrides, on a costume or lock change.
+	if is_instance_valid(_prop) and (dark or p_look.get("style", &"") != &""):
+		_make_avatar()
+	super.show_robe(p_look, dark, p_slot)
+	_prop = null
+	if not dark:
+		_prop = Portrait.equip(avatar)
 
 
 func _process(delta: float) -> void:
@@ -61,12 +77,21 @@ func _process(delta: float) -> void:
 
 
 func _pose_figure(dt: float) -> void:
+	var keeper := avatar as Heroes.Keeper
+	if keeper and (not selected or HudStyle.reduced_motion):
+		keeper.end_flourish(HudStyle.reduced_motion)
+	avatar.advance(dt)
 	var turn := sin(_time * 0.72 + _index) * 0.12
-	_pivot.rotation.y = (0.39 if _index < 2 else -0.39) + turn + sin(_time * 0.64) * _light * 0.36
+	var view: float = [0.39, 0.188, -0.265, -0.34][_index]
+	if keeper:
+		view = lerpf(view, 1.068, keeper.offering)
+	var arc := 0.075 if _index == 1 else 0.23
+	_pivot.rotation.y = view + turn + sin(_time * 0.64) * _light * arc
 	var scale_up := (1.11 if _index == 1 else 1.0) * (1.0 + _light * 0.16)
 	_pivot.scale = Vector3.ONE * scale_up
 	_pivot.position.y = 0.008 * sin(_time * 2.7 + _index)
-	avatar.advance(dt)
+	if _prop:
+		_prop.follow(avatar, _time)
 	if silhouette:
 		_blacken()
 

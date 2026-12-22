@@ -14,7 +14,16 @@ extends RefCounted
 ## eye. The hop, the float and the slide move the whole body (exact in VAT: the instance's transform); the legs, wings,
 ## claws and tail are the gait loop's. Presentation only (EI-07): frame-time animation, nothing reaches the sim.
 
+const Cut := preload("biome_foes/carving.gd")
+const ACCENTS := {
+	WorldReader.KIND_ACORN_BEETLE: Color("#9bbc48"),
+	WorldReader.KIND_BRASS_TICK: Color("#ffd270"),
+	WorldReader.KIND_CLAY_SCARAB: Color("#21c3bd"),
+}
 const KINDS: Array[int] = [
+	WorldReader.KIND_ACORN_BEETLE,
+	WorldReader.KIND_BRASS_TICK,
+	WorldReader.KIND_CLAY_SCARAB,
 	WorldReader.KIND_DUST_MITE,
 	WorldReader.KIND_CAVE_BAT,
 	WorldReader.KIND_EMBER_FLEA,
@@ -23,6 +32,9 @@ const KINDS: Array[int] = [
 ]
 ## The body's top (m, for the health bar), flying or floating bodies included.
 const HEIGHTS := {
+	WorldReader.KIND_ACORN_BEETLE: 0.34,
+	WorldReader.KIND_BRASS_TICK: 0.38,
+	WorldReader.KIND_CLAY_SCARAB: 0.29,
 	WorldReader.KIND_DUST_MITE: 0.24,
 	WorldReader.KIND_CAVE_BAT: 0.78,
 	WorldReader.KIND_EMBER_FLEA: 0.3,
@@ -31,6 +43,9 @@ const HEIGHTS := {
 }
 ## [body, trim, grey, eye] per kind (starting values).
 const COLORS := {
+	WorldReader.KIND_ACORN_BEETLE: ["#BE7431", "#744333", "#372134", "#FF4731"],
+	WorldReader.KIND_BRASS_TICK: ["#4F656E", "#BA702D", "#2B2939", "#FF5D27"],
+	WorldReader.KIND_CLAY_SCARAB: ["#B6452B", "#FFE2AC", "#492538", "#FF432D"],
 	WorldReader.KIND_DUST_MITE: ["#75431F", "#3A2318", "#2C2019", "#FF5A3A"],
 	WorldReader.KIND_CAVE_BAT: ["#7E6BA8", "#A390C8", "#5A4E72", "#FF3A4A"],
 	WorldReader.KIND_EMBER_FLEA: ["#FF8A30", "#7A2E14", "#4A2A20", "#FFC24A"],
@@ -40,6 +55,9 @@ const COLORS := {
 ## The plates' rest glow (emission energy of their own colour, as ActorViews.ROLE_GLOW): what a critter on a
 ## dark floor is lit by; none where the body is darker than its bright floor.
 const GLOW := {
+	WorldReader.KIND_ACORN_BEETLE: 0.21,
+	WorldReader.KIND_BRASS_TICK: 0.25,
+	WorldReader.KIND_CLAY_SCARAB: 0.11,
 	WorldReader.KIND_DUST_MITE: 0.0,
 	WorldReader.KIND_CAVE_BAT: 0.35,
 	WorldReader.KIND_EMBER_FLEA: 0.5,
@@ -49,6 +67,9 @@ const GLOW := {
 ## The gait loop's rate per kind (loops a second of frame time): the scuttle, the flap, the flea's kick, the claws'
 ## snap, the tail's sway.
 const GAIT_HZ := {
+	WorldReader.KIND_ACORN_BEETLE: 5.2,
+	WorldReader.KIND_BRASS_TICK: 6.7,
+	WorldReader.KIND_CLAY_SCARAB: 5.7,
 	WorldReader.KIND_DUST_MITE: 6.0,
 	WorldReader.KIND_CAVE_BAT: 7.0,
 	WorldReader.KIND_EMBER_FLEA: 2.5,
@@ -85,6 +106,8 @@ static func phase_at(kind: int, t: float) -> float:
 ## Builds `a`'s pieces under its body (HordeAvatar.setup).
 static func build(a: HordeAvatar) -> void:
 	match a.kind:
+		_ when ACCENTS.has(a.kind):
+			_build_beetle(a)
 		WorldReader.KIND_DUST_MITE:
 			_build_mite(a)
 		WorldReader.KIND_CAVE_BAT:
@@ -132,6 +155,12 @@ static func pose_parts(a: HordeAvatar, phase: float) -> void:
 	var s := sin(phase * TAU)
 	var p := a.parts
 	match a.kind:
+		_ when ACCENTS.has(a.kind):
+			for j in 2:
+				var legs: Node3D = p["legs_a" if j == 0 else "legs_b"]
+				var sign_leg := 1.0 if j == 0 else -1.0
+				legs.position.x = s * 0.043 * sign_leg
+				legs.position.y = 0.061 + maxf(0.0, sign_leg * cos(phase * TAU)) * 0.031
 		WorldReader.KIND_DUST_MITE:
 			(p["legs_a"] as Node3D).rotation.y = s * 0.35
 			(p["legs_b"] as Node3D).rotation.y = -s * 0.35
@@ -152,7 +181,7 @@ static func joints(a: HordeAvatar) -> Array:
 	var g := VatBake.GRID_GAIT
 	var p := a.parts
 	match a.kind:
-		WorldReader.KIND_DUST_MITE:
+		_ when a.kind == WorldReader.KIND_DUST_MITE or ACCENTS.has(a.kind):
 			return [[p["legs_a"], g], [p["legs_b"], g]]
 		WorldReader.KIND_CAVE_BAT:
 			return [[p["wing_l"], g], [p["wing_r"], g]]
@@ -275,3 +304,50 @@ static func _build_mote(a: HordeAvatar) -> void:
 	a._glow(a.body, Vector3(0.012, 0.02, 0.05), Vector3(0.17, 0.15, 0))  # its eye
 	var tail := _joint(a, "tail", Vector3(-0.1, 0.14, 0))
 	a._piece(tail, _box(Vector3(0.22, 0.03, 0.05), 0.01), Vector3(-0.11, 0, 0), color(k, &"trim"))
+
+## Three six-legged horde bodies. Pigments use separate plates so the live
+## model and its single-surface VAT bake have identical colour and hit flash.
+static func _build_beetle(a: HordeAvatar) -> void:
+	var shell := Cut.new()
+	var trim := Cut.new()
+	var dark := Cut.new()
+	var detail := Cut.new()
+	shell.bulb(Vector3(-0.035, 0.125, 0), Vector3(0.167, 0.112, 0.141), Color.WHITE, 8)
+	dark.bulb(Vector3(0.124, 0.098, 0), Vector3(0.092, 0.079, 0.1), Color.WHITE, 8)
+	for s in [-1, 1]:
+		var antenna := Vector3(0.16, 0.132, 0.061 * s)
+		dark.taper(antenna, antenna + Vector3(0.083, 0.081, s * 0.04), 0.018, 0.003, Color.WHITE)
+		a._glow(a.body, Vector3(0.028, 0.04, 0.045), Vector3(0.201, 0.114, s * 0.052))
+	match a.kind:
+		WorldReader.KIND_ACORN_BEETLE:
+			trim.bulb(Vector3(-0.091, 0.184, 0), Vector3(0.121, 0.073, 0.143), Color.WHITE, 8)
+			dark.taper(Vector3(-0.09, 0.21, 0), Vector3(-0.132, 0.325, 0), 0.026, 0.012, Color.WHITE)
+			for s in [-1, 1]:
+				detail.leaf(Vector3(-0.104, 0.26, 0), Vector3(0.099, 0.233, s * 0.121), 0.079, Color.WHITE)
+		WorldReader.KIND_BRASS_TICK:
+			trim.loop(Vector3(-0.033, 0.144, 0), Vector3.RIGHT * 0.162, Vector3.BACK * 0.138, 0.026, Color.WHITE)
+			for s in [-1, 1]:
+				var key := Vector3(-0.058, 0.305, 0.059 * s)
+				detail.pin(key, key - Vector3.UP * 0.138, 0.018, Color.WHITE, 6)
+				detail.loop(key, Vector3.BACK * 0.052, Vector3.UP * 0.056, 0.018, Color.WHITE, 8)
+		WorldReader.KIND_CLAY_SCARAB:
+			trim.pin(Vector3(-0.18, 0.205, 0), Vector3(0.08, 0.205, 0), 0.028, Color.WHITE, 6)
+			for s in [-1, 1]:
+				var wing := Vector3(-0.051, 0.181, 0.071 * s)
+				shell.bulb(wing, Vector3(0.135, 0.069, 0.085), Color.WHITE, 8)
+				trim.bulb(wing + Vector3.UP * 0.057, Vector3(0.088, 0.018, 0.043), Color.WHITE, 8)
+				detail.bulb(wing + Vector3.UP * 0.067, Vector3(0.054, 0.017, 0.029), Color.WHITE, 8)
+	a._piece(a.body, shell.mesh(), Vector3.ZERO, color(a.kind, &"body"))
+	a._piece(a.body, trim.mesh(), Vector3.ZERO, color(a.kind, &"trim"))
+	a._piece(a.body, dark.mesh(), Vector3.ZERO, color(a.kind, &"grey"))
+	a._piece(a.body, detail.mesh(), Vector3.ZERO, ACCENTS[a.kind])
+	for j in 2:
+		var tripod := _joint(a, "legs_a" if j == 0 else "legs_b", Vector3(0, 0.061, 0))
+		var group := Cut.new()
+		for i in 3:
+			var x := 0.094 - i * 0.094
+			var s := 1.0 if (i + j) % 2 == 0 else -1.0
+			var knee := Vector3(x * 1.23, 0.034, s * 0.157)
+			group.taper(Vector3(x, 0, s * 0.063), knee, 0.023, 0.019, Color.WHITE)
+			group.taper(knee, Vector3(x * 1.52, -0.058, s * 0.198), 0.021, 0.007, Color.WHITE)
+		a._piece(tripod, group.mesh(), Vector3.ZERO, color(a.kind, &"grey"))

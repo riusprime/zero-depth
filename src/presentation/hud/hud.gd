@@ -98,6 +98,7 @@ var flights := CardFlights.new()
 var theft_hud := FallenTheftHud.new()
 ## Draws the parts below from a texture while they do not change (HudStill).
 var still := HudStill.new()
+var buffer_queue: ViewBuildQueue
 var swap := SwapPanel.new()
 var _hp_bar := HudBar.new()
 var _hp_text := HudStyle.label(HP_FONT, true)
@@ -271,8 +272,15 @@ func _ready() -> void:
 		spell_squares,
 		build_hud,
 	]:
-		still.add_part(part)
-	still.add_part(ability_squares, ability_squares.drawn_rect)  # a full-screen Control that draws in a corner
+		_register_part(part)
+	_register_part(ability_squares, ability_squares.drawn_rect)  # a full-screen Control that draws in a corner
+
+
+func _register_part(part: CanvasItem, bounds := Callable()) -> void:
+	if buffer_queue == null:
+		still.add_part(part, bounds)
+	else:
+		buffer_queue.add_next("hud_buffer", still.add_part.bind(part, bounds))
 
 
 ## Redraws every item of the HUD (a setting changed how they draw: the palette, reduced motion).

@@ -125,6 +125,10 @@ void fragment() {
 }
 """
 
+## Same tiling texture on every visit. Generating it repeatedly launches
+## another noise worker each time the scene is reassembled.
+static var _mist: NoiseTexture2D
+
 var apron: MeshInstance3D
 var fog: Array[MeshInstance3D] = []
 var _calm := false
@@ -137,8 +141,7 @@ func setup(
 	radius_m: float, ground_tex: Texture2D, tint: Color, tile_m: float, void_color: Color
 ) -> void:
 	name = "Void"
-	var sm := Shader.new()
-	sm.code = APRON_SHADER
+	var sm := HubProps._shader(APRON_SHADER)
 	var am := ShaderMaterial.new()
 	am.shader = sm
 	am.set_shader_parameter(&"has_tex", ground_tex != null)
@@ -155,9 +158,9 @@ func setup(
 	disc.size = Vector2.ONE * (radius_m + APRON_REACH) * 2.0
 	apron = HubProps.mesh(self, "Apron", disc, am, Vector3(0, APRON_Y, 0))
 	apron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var fs := Shader.new()
-	fs.code = FOG_SHADER
-	var noise := fog_noise()
+	var fs := HubProps._shader(FOG_SHADER)
+	if _mist == null:
+		_mist = fog_noise()
 	var sheet := PlaneMesh.new()
 	sheet.size = Vector2.ONE * (radius_m + FOG_OUTER) * 2.0
 	for i in FOG_LAYERS.size():
@@ -173,7 +176,7 @@ func setup(
 		fm.set_shader_parameter(&"outer_soft", FOG_OUTER_SOFT)
 		fm.set_shader_parameter(&"scale", layer["scale"])
 		fm.set_shader_parameter(&"drift", layer["drift"])
-		fm.set_shader_parameter(&"noise", noise)
+		fm.set_shader_parameter(&"noise", _mist)
 		var mi := HubProps.mesh(self, "Fog%d" % i, sheet, fm, Vector3(0, layer["y"], 0))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		fog.append(mi)

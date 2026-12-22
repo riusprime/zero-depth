@@ -1,11 +1,10 @@
 class_name HeroPulseViews
 extends Node3D
-## the hero's plain shots (team 0, no fireball look, not a kill shard: the Gun's bolts, their splits, echoes and the
-## other bolt cards) drawn as a lit 3D pulse, the way FireballViews draws the bosses' orbs: a bright pale core that
-## falls off to the shot's own colour at the rim (FireballShaders.core: noise swirl and flicker inside), a soft additive
-## glow round it that swells and settles (the pulse; no dark edge: a dark rim is the hostile shots' mark), and a short
-## tapered trail (FireballShaders.trail). Hundreds at once, so each look is three MultiMeshes (one draw each), and
-## positions are blended between the last two ticks each frame (MultiMesh instances aren't nodes).
+## Plain hero projectiles have a pale core, a soft additive glow and a short tapered trail.
+## The Seeker's bolt has a curved glint and a comet silhouette. Rapid Fire narrows the core
+## and forks the trail. Secondary projectiles and element fallbacks retain the original pulse.
+## Three MultiMeshes per look keep the draw count fixed even for hundreds of shots. Positions
+## blend between the last two ticks each frame because MultiMesh instances aren't nodes.
 ## - Colour: the hero's attack family only. A shot takes the bolt colour of the moment it is fired
 ##   (ActorViews.bolt_color: the player's core cyan, a card's tint such as Cinder Shot's orange or Splinter's green,
 ##   the heat tier's orange or red from Hot up) and keeps it while it flies, as the darts did. Never a hostile colour
@@ -22,6 +21,8 @@ extends Node3D
 ##   big orb) and the three MultiMesh rows above are not written for it; a shot born while the pack's projectile family
 ##   is full keeps the pulse for its whole flight (FormPackHold).
 ## Presentation only (EI-07): it reads WorldReader and never writes.
+
+const SeekerBolt := preload("seeker_bolt.gd")
 
 ## The core's radius over the shot's hit radius, and the glow's.
 const CORE_SCALE := 0.9
@@ -101,7 +102,7 @@ var draw_on_sync := true
 ## Per look key: {"core", "glow", "trail": MultiMeshInstance3D}.
 var native_min := 8
 var _sets := {}
-## Per look key: [colour, energy, stretch] it was built from.
+## Per look key: [colour, energy, stretch, Seeker shot] it was built from.
 var _look_of := {}
 ## By projectile id: this tick's and the last tick's positions, velocity, radius and the look key it was fired with.
 var _now := {}
@@ -133,7 +134,7 @@ func sync(reader: WorldReader) -> void:
 	_now = {}
 	_drawn = {}
 	_packed.clear()
-	var lance := hold.active() and reader.lance_active()
+	var lance := reader.lance_active()
 	for i in LatchedReader.shots(reader, 0):
 		if reader.projectile_look(i) != "":
 			continue
@@ -148,9 +149,17 @@ func sync(reader: WorldReader) -> void:
 		elif not _before.has(id):
 			_before[id] = p  # a new shot appears where it was fired
 		if not _key.has(id):
-			_key[id] = _fresh_key()
-			if hold.active():
-				_pk[id] = _pack_of(reader, i, lance)
+			# Classify even without PackFx, so element fallbacks keep the original pulse.
+			var pk := _pack_of(reader, i, lance)
+			_pk[id] = pk
+			var spec := reader.projectile_spec_key(i)
+			var seeker := (
+				(spec.is_empty() or spec == WorldReader.ATTACK_BOLT)
+				and not lance
+				and not reader.projectile_is_wisp(i)
+				and pk.is_empty()
+			)
+			_key[id] = _fresh_key(seeker)
 		var key: String = _key[id]
 		if not _drawn.has(key):
 			_drawn[key] = PackedInt32Array()
@@ -227,6 +236,10 @@ func key_of(id: int) -> String:
 	return _key.get(id, "")
 
 
+func has_seeker_bolt(id: int) -> bool:
+	return _key.has(id) and _look_of[_key[id]][3]
+
+
 func look(key: String) -> Array:
 	return _look_of.get(key, [])
 
@@ -284,7 +297,7 @@ func _pack_draws(id: int, p: Vector2, d: Vector2, r: float) -> bool:
 
 
 ## The look a shot fired now takes: the bolt's colour and energy (ActorViews), and its stretch along the flight.
-func _fresh_key() -> String:
+func _fresh_key(seeker: bool) -> String:
 	var c := ThemePalette.color(&"player_core")
 	var energy := ENERGY
 	var stretch := 1.0
@@ -297,10 +310,10 @@ func _fresh_key() -> String:
 		)
 		var size: Vector3 = actors.bolt_look.get("size", AttackView.PLAIN_BOLT_SIZE)
 		stretch = clampf(size.x / PLAIN_LENGTH, 0.6, 2.0)
-	var of := [c, energy, stretch]
+	var of := [c, energy, stretch, seeker]
 	if of != _new_of:
 		_new_of = of
-		_new_key = "%s|%.2f|%.2f" % [c.to_html(), energy, stretch]
+		_new_key = "%s|%.2f|%.2f|%s" % [c.to_html(), energy, stretch, seeker]
 		_look_of[_new_key] = of
 	return _new_key
 
@@ -434,11 +447,16 @@ func _update_motion() -> void:
 
 
 func _make_set(key: String) -> Dictionary:
-	var of: Array = _look_of.get(key, [ThemePalette.color(&"player_core"), ENERGY, 1.0])
+	var of: Array = _look_of[key]
+	var materials: Array[Material]
+	if of[3]:
+		materials = SeekerBolt.materials(of[2] > 1.0, colors(of[0]), of[1])
+	else:
+		materials = [core_material(of[0], of[1]), glow_material(of[0]), trail_material(of[0])]
 	var specs := [
-		["core", ProjectileMeshes.get_mesh(&"orb"), core_material(of[0], of[1])],
-		["glow", ProjectileMeshes.get_mesh(&"glob"), glow_material(of[0])],
-		["trail", ProjectileMeshes.get_mesh(&"ribbon"), trail_material(of[0])],
+		["core", ProjectileMeshes.get_mesh(&"orb"), materials[0]],
+		["glow", ProjectileMeshes.get_mesh(&"ribbon" if of[3] else &"glob"), materials[1]],
+		["trail", ProjectileMeshes.get_mesh(&"ribbon"), materials[2]],
 	]
 	var out := {}
 	for s: Array in specs:

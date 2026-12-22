@@ -137,7 +137,9 @@ func test_any_enemy_and_any_boss_spawn_at_a_point() -> void:
 	assert_eq(w.actors.pos(w.actors.size() - 1), at)
 	for b in w.boss_tables.size():
 		# Two columns (v0.8.0 FB1: the final boss's bodies are on the list too).
-		var spot := w.player_pos() + Vector2(-10 + (b % 2) * 5, -12 + (b / 2) * 5)
+		# Four columns leave an open lane for the player and the charger.
+		var spot := w.player_pos() + Vector2(-15 + (b % 4) * 8, -14 + (b / 4) * 6)
+		assert_true(w.floor_layout.rooms[0].has_point(spot), "boss %d stays in the room" % b)
 		assert_true(pg.place_boss_now(b, spot), "boss %d" % b)
 	# v0.9.0 NB2: the Twin Wardens are one boss in two bodies (BossTwin), so their table places two.
 	var bodies := w.boss_tables.size()

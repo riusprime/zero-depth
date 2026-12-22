@@ -548,7 +548,13 @@ func test_a_mimic_window_waits_for_a_mechanic() -> void:
 	fs.fl_open = 1 << 30  # None of its own until this one
 	NemesisLab.until_window(w, FinalPace.Mimic.ON)
 	NemesisLab.until_window(w, FinalPace.Mimic.OFF)
+	# Start the forced quake with a free body, independent of which attack the preceding window chose.
 	for k in 200:
+		w.step(InputFrame.new())
+	var i := L.body(w)
+	for k in 300:
+		if w.actors.state[i] == EnemyAi.State.MOVE and not BossNemesis.dashing(w, i):
+			break
 		w.step(InputFrame.new())
 	var clock := FinalPace.window_clock(w)
 	L.due(w, R.QUAKE)

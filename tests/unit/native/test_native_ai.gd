@@ -33,6 +33,7 @@ func test_the_native_side_reads_the_table_at_its_offsets() -> void:
 			T.LOCKS_AHEAD,
 			T.LOCKS_FACING,
 			T.MELEE_STOP,
+			T.INTERRUPTIBLE,
 			T.HOOK_THINK_TICK,
 			T.HOOK_MOVE_TICK,
 			T.HOOK_WINDUP_START,
@@ -69,6 +70,9 @@ func test_the_native_side_reads_the_table_at_its_offsets() -> void:
 			T.K_HEAL_PERIOD,
 			T.K_TRAIL_STEP,
 			T.K_PATTERNS,
+			T.K_WALL_STAGGER,
+			T.K_TOLL_TURN,
+			T.K_TOLL_HALF_ARC,
 			T.K_PATTERN,
 			T.PATTERN_KI,
 			T.P_HAS,
@@ -96,6 +100,9 @@ func test_the_native_side_reads_the_table_at_its_offsets() -> void:
 			T.KF_SPREAD_SPEED,
 			T.KF_HEAL_RANGE,
 			T.KF_STRIKE_RADIUS,
+			T.KF_ROOT_SPREAD,
+			T.KF_ECHO_OUTER,
+			T.KF_HERO_PULL,
 			T.KF_PATTERN,
 			T.PATTERN_KF,
 			T.PF_SPEED,
@@ -120,6 +127,7 @@ func test_the_native_side_reads_the_table_at_its_offsets() -> void:
 			T.T_CRITTER_TOUCH,
 			T.T_RELOCATE_DONE,
 			T.T_SIGHT_R,
+			T.T_BODY_GAP,
 			T.TUNING
 		]
 	)

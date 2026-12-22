@@ -3,6 +3,10 @@ extends RefCounted
 ## Workshop devices share power and placement rules. The controller supplies
 ## a different footprint and cadence per form.
 
+const Wing := preload("drone_wing.gd")
+const Tools := preload("workshop_tools.gd")
+const STOCK := 2
+const REFILL := 7 * SimTick.TICKS_PER_SECOND
 const Routing := preload("routing.gd")
 const Workshop := preload("workshop.gd")
 const FORM := Workshop.Form
@@ -11,12 +15,20 @@ const REACH := 6.5
 const CLOSE := 1.65
 const RANGE := 6.0
 
-const Device := preload("workshop_device.gd")
+const Device := preload("res://src/sim/abilities/workshop_device.gd")
 
 var mastery := 0
-var order_cd := 0
-var order_total := 48
-var windup := 0
+var charges := STOCK
+var tool_cd := 0
+var tool_total := 0
+var crane := false
+var tool := {}
+var drones: Array[Dictionary] = []
+var hazards: Array[Dictionary] = []
+var pickup_tick := -1000
+var install_tick := -1000
+var source := Vector2.ZERO
+var dock := Vector2.ZERO
 var form := FORM.PRESS
 var drawing := false
 var anchor := Vector2.ZERO
@@ -30,7 +42,6 @@ var cells: Array[Vector2] = []
 var refill := [0, 0, 0]
 var carrying := false
 var nearby := -1
-var socket := -1
 var target := Vector2.ZERO
 var was_dashing := false
 
@@ -39,67 +50,94 @@ func reset(centre: Vector2) -> void:
 	cells = [centre + Vector2(-2, 1.3), centre + Vector2(1, -3.4), centre + Vector2(5, 2.4)]
 
 
-func _near(w) -> void:
-	var p: Vector2 = w.player_pos()
-	nearby = -1
-	socket = -1
-	var best := CLOSE
-	for i in devices.size():
-		var d := p.distance_to(devices[i].pos)
-		if d <= best and w.sees(p, devices[i].pos):
-			nearby = i
-			best = d
-	for j in cells.size():
-		if refill[j] <= w.tick and p.distance_to(cells[j]) <= CLOSE and w.sees(p, cells[j]):
-			socket = j
-			break
+## Restore one charge at a time. Spending the second never resets the first.
+func utility(w) -> void:
+	if w.action_cd == 0 and charges < STOCK:
+		charges += 1
+		if charges < STOCK:
+			w.action_cd = REFILL
+	Tools.step(w, self)
+	_cells(w)
+	_wear(w)
+	Wing.step(w, self)
+	if Heat.stalled(w):
+		_dash(w, false)
 
 
-func prompt() -> String:
-	if carrying:
-		if nearby >= 0 and not devices[nearby].powered:
-			return "E    Install cell"
-		return "Carrying cell    /    Move to an unpowered machine"
-	if socket >= 0:
-		return "E    Take power cell"
-	if nearby >= 0:
-		return "E    Fire machine"
-	return "Find a glowing cell   •   E to collect"
+## A busy machine wears at a fixed rate even with rapid attacks, links
+## or large packs. Empty swings and idle machines never start the clock.
+func _wear(w) -> void:
+	for i in range(devices.size() - 1, -1, -1):
+		var u := devices[i]
+		if w.tick > u.engaged_until or w.actors.size() <= 1:
+			continue
+		u.wear += 1
+		if u.wear >= Device.PLATE_TIME:
+			_chip(w, i, true)
 
 
-func _interact(w) -> void:
-	if socket >= 0 and not carrying:
-		carrying = true
-		refill[socket] = w.tick + 420
-		w.flash(cells[socket], 0.75, &"spark")
-	elif nearby >= 0:
-		var unit := devices[nearby]
-		if carrying and not unit.powered:
-			unit.powered = true
-			carrying = false
-			w.cast_tick = w.tick
-			w.flash(unit.pos, 1.35, &"spark")
-			_drive(w, unit)
-		elif w.tick - unit.driven >= 20:
-			_drive(w, unit)
-	elif not devices.is_empty():
-		_command(w)
-	else:
-		w.say(prompt())
+func crossfire(w) -> void:
+	for i in range(devices.size() - 1, -1, -1):
+		if devices[i].in_crossfire(w):
+			_chip(w, i)
 
 
-## Each command changes the next attack's footprint. A remote command is
-## shared by the whole workshop. Touching a machine bypasses that timer.
-func _command(w) -> void:
-	if order_cd > 0 or devices.is_empty():
+func _chip(w, i: int, worn := false) -> void:
+	var u := devices[i]
+	u.wear = 0
+	u.plates -= 1
+	u.protected_until = w.tick + Device.HIT_GUARD
+	if u.plates > 0:
+		w.flash(u.pos, 0.87, &"plate_hit")
+		if w.feedback != "HERO_RIG_LOST" or w.tick >= w.feedback_until:
+			w.say("HERO_RIG_WEAR" if worn else "HERO_RIG_HIT", 150)
 		return
-	order_total = Stats.period(w, 48 - mastery * 3)
-	order_cd = order_total
-	w.cast_tick = w.tick
-	for unit in devices:
-		_drive(w, unit)
+	devices.remove_at(i)
+	if nearby == i:
+		nearby = -1
+	elif nearby > i:
+		nearby -= 1
+	w.flash(u.pos, 1.18, &"machine_break")
+	w.say("HERO_RIG_LOST", 135)
 
 
+func _cells(w) -> void:
+	var p: Vector2 = w.player_pos()
+	var reach := Stats.reach(w, 1.05)
+	if not carrying:
+		for j in cells.size():
+			if refill[j] <= w.tick and p.distance_to(cells[j]) <= reach and w.sees(p, cells[j]):
+				carrying = true
+				refill[j] = w.tick + 420
+				pickup_tick = w.tick
+				source = cells[j]
+				w.flash(source, 0.6, &"cell_pick")
+				break
+	nearby = -1
+	var closest := Stats.reach(w, CLOSE)
+	for i in devices.size():
+		var unit := devices[i]
+		var d := p.distance_to(unit.pos)
+		if d <= closest and not unit.powered and w.sees(p, unit.pos):
+			nearby = i
+			closest = d
+	if not carrying or nearby < 0:
+		return
+	var installed := devices[nearby]
+	installed.powered = true
+	if installed.plates < Device.PLATES and w.feedback in ["HERO_RIG_HIT", "HERO_RIG_WEAR"]:
+		w.feedback_until = w.tick
+	installed.plates = Device.PLATES
+	installed.wear = 0
+	carrying = false
+	install_tick = w.tick
+	dock = installed.pos
+	w.flash(dock, 1.0, &"cell_install", p)
+	_lightning(w, installed, w.take_root())
+
+
+## Barrier impacts and Dynamo can still energize a machine. Fixed machines
+## keep their placement, even when the ram crosses them.
 func _drive(w, u: Device) -> void:
 	if u.landing >= 0:
 		# Airburst an in-flight shell at its committed target.
@@ -113,10 +151,6 @@ func _drive(w, u: Device) -> void:
 	u.next = w.tick
 	w.flash(w.player_pos(), 0.085, &"drive", u.pos)
 	match form:
-		FORM.PRESS, FORM.MINE:
-			var old := u.pos
-			u.pos = w.clip_path(old, old.move_toward(aim, 2.1 if form == FORM.PRESS else 3.2), 0.23)
-			w.flash(old, 0.26, &"drive", u.pos)
 		FORM.SAW:
 			u.direction *= -1
 			Routing.turn_child(w, u)
@@ -184,9 +218,7 @@ func configure(row: Array, kind := -1) -> void:
 
 func advance(w) -> void:
 	target = w.destination(REACH)
-	_near(w)
 	_workshop(w)
-	_near(w)
 
 
 func _deploy(w) -> void:
@@ -216,17 +248,25 @@ func _deploy(w) -> void:
 			upgrades.note(PART.RACK, w.tick)
 
 
-func _dynamo(w) -> void:
+## A pass repairs one plate. Dynamo adds its attack on top of the repair.
+func _dash(w, can_fire := true) -> void:
 	if w.is_dashing() and not was_dashing:
 		dash_count += 1
 	was_dashing = w.is_dashing()
-	if not was_dashing or PART.DYNAMO not in upgrades.parts:
+	if not was_dashing:
 		return
 	for unit in devices:
 		if unit.dash_id == dash_count or unit.pos.distance_to(w.player_pos()) > 2.0:
 			continue
 		if w.sees(w.player_pos(), unit.pos):
 			unit.dash_id = dash_count
+			if unit.plates < Device.PLATES:
+				unit.plates += 1
+				w.flash(unit.pos, 0.96, &"plate_repair")
+				if w.feedback in ["HERO_RIG_HIT", "HERO_RIG_WEAR"]:
+					w.feedback_until = w.tick
+			if not can_fire or PART.DYNAMO not in upgrades.parts:
+				continue
 			unit.charged_until = w.tick + (300 if w.rank(PART.DYNAMO) >= 2 else 240)
 			if w.rank(PART.DYNAMO) >= 3:
 				var idx := Workshop.link(w, devices, unit)
@@ -241,7 +281,7 @@ func _dynamo(w) -> void:
 
 
 func _build(w, at: Vector2, to: Vector2) -> void:
-	if w.action_cd > 0:
+	if charges <= 0:
 		return
 	for unit in devices:
 		if unit.pos.distance_to(at) < 0.68:
@@ -249,9 +289,14 @@ func _build(w, at: Vector2, to: Vector2) -> void:
 			return
 	target = at
 	_deploy(w)
+	if w.feedback == "HERO_RIG_LOST":
+		w.feedback_until = w.tick
 	var unit := devices.back() as Device
 	unit.end = to
-	w.action_cd = Stats.period(w, 20 if form == FORM.MINE else 36)
+	unit.protected_until = w.tick + 2 * SimTick.TICKS_PER_SECOND
+	charges -= 1
+	if w.action_cd == 0:
+		w.action_cd = REFILL
 	w.cast_tick = w.tick
 	w.flash(at, 0.75, &"spark")
 
@@ -264,7 +309,7 @@ func _controls(w) -> void:
 			if w.attack_pressed():
 				_build(w, target, target)
 		FORM.SAW:
-			if w.attack_pressed() and w.action_cd == 0:
+			if w.attack_pressed() and charges > 0:
 				drawing = true
 				anchor = target
 			if drawing:
@@ -284,7 +329,7 @@ func _controls(w) -> void:
 				held_from = w.tick
 				anchor = target
 			focus = held and held_from >= 0 and w.tick - held_from >= 9
-			if focus and devices.is_empty():
+			if focus and devices.is_empty() and w.tick - held_from == 9:
 				_build(w, anchor, anchor)
 			if not held and held_from >= 0:
 				if w.tick - held_from < 9:
@@ -414,6 +459,7 @@ func _rover(w, u: Device) -> void:
 	goal = Routing.bank(w, self, u, goal)
 	u.end = goal
 	var speed := 0.34 if u.surge_until > w.tick else (0.165 if focus else 0.09)
+	speed *= Stats.move_permille(w) * 0.001
 	u.pos = w.clip_path(u.pos, u.pos.move_toward(goal, speed), 0.17)
 	u.start = u.pos
 	u.finish = u.pos
@@ -422,20 +468,14 @@ func _rover(w, u: Device) -> void:
 
 func _workshop(w) -> void:
 	upgrades.tick(w)
-	order_cd = maxi(0, order_cd - 1)
 	_controls(w)
-	_near(w)
-	if w.order.pressed & InputFrame.INTERACT:
-		_interact(w)
-	windup = windup + 1 if w.attacking() and not drawing else 0
-	if windup >= 14:
-		_command(w)
-	_dynamo(w)
+	_dash(w)
 	var prism_root := 0
 	for unit in devices:
 		_ram(w, unit)
 		while unit.echo_at >= 0 and w.tick >= unit.echo_at:
-			upgrades.slam(w, devices, unit, true)
+			if upgrades.slam(w, devices, unit, true):
+				unit.engaged_until = w.tick + 2 * SimTick.TICKS_PER_SECOND
 			unit.advance_echo()
 		_shape(w, unit)
 		if unit.next > w.tick or not unit.active:
@@ -455,24 +495,24 @@ func _workshop(w) -> void:
 		unit.manual = false
 		if form == FORM.SAW:
 			unit.start = unit.finish
-		if unit.live(w.tick) and w.tick >= unit.arc_tick:
-			var found := -1
-			var best := RANGE
-			for i in w.enemies_near(unit.pos, RANGE):
-				var pos: Vector2 = w.actors.pos(i)
-				var d := pos.distance_to(unit.pos)
-				if d <= best and w.sees(unit.pos, pos):
-					best = d
-					found = i
-			if found >= 0:
-				var enemy: Vector2 = w.actors.pos(found)
-				w.flash(unit.pos, 0.24, &"arc", enemy)
-				fired = w.strike(found, 9, unit.pos, unit.root, -1, true) or fired
-				unit.arc_tick = w.tick + 48
+		if unit.live(w.tick):
+			fired = _lightning(w, unit, unit.root) or fired
 		if fired:
+			unit.engaged_until = w.tick + 2 * SimTick.TICKS_PER_SECOND
 			w.warm(3 if form == FORM.PRESS else 1)
 		unit.fired = w.tick
 		var period := upgrades.period() - (6 if unit.centered else 0)
 		if boosted and form in [FORM.SAW, FORM.ROVER, FORM.PRISM]:
 			period = maxi(5, period / 2)
-		unit.next = w.tick + Stats.period(w, period)
+		unit.next = w.tick + Stats.auto_period(w, period)
+
+
+func _lightning(w, unit: Device, root: int) -> bool:
+	if w.tick < unit.arc_tick:
+		return false
+	var found := _prey(w, unit.pos, RANGE)
+	if found < 0:
+		return false
+	w.flash(unit.pos, 0.18, &"arc", w.actors.pos(found))
+	unit.arc_tick = w.tick + Stats.auto_period(w, 48)
+	return w.strike(found, 9, unit.pos, root, -1, true)

@@ -151,9 +151,7 @@ func test_a_later_launch_lifts_early_and_the_warm_up_goes_on_behind_the_menu() -
 	# (Headless, the real job is over in a moment; a slow stand-in takes its place.)
 	ViewWarmup.finish_common()
 	var release := Semaphore.new()
-	ViewWarmup._common_task = WorkerThreadPool.add_task(
-		_hold_models.bind(release), true, "test_models"
-	)
+	ViewWarmup._common_task.start(_hold_models.bind(release), "test_models")
 	await _press(KEY_ENTER)  # Play: the build screen
 	await _press(KEY_ENTER)  # the Blade (raw frames: E2e.frames would wait the load out)
 	# Pass the normal cover delay while the worker is still held, even on a busy runner.

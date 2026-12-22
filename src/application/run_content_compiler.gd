@@ -415,3 +415,15 @@ static func compile_boss_pools(repo: ContentRepository, floors: int) -> Array[Pa
 	for f in range(1, n + 1):
 		out.append(ContentCompiler.compile_boss_pool(repo, f))
 	return out
+
+
+## Replace the local pool only on the campaign floors that have a dedicated guardian.
+## Resolve against the save-ordered boss tables. Never mutate the shared pools.
+static func floor_boss(
+	run: RunState, biome: BiomeDefinition, bosses: Array[BossTable], pools: Array[PackedInt32Array]
+) -> int:
+	if biome.guardian_id != &"":
+		for i in bosses.size():
+			if bosses[i].id == biome.guardian_id:
+				return i
+	return FloorShape.boss(run, pools, run.floor_index)

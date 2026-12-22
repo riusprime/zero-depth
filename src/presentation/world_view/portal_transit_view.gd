@@ -6,7 +6,8 @@ extends Node3D
 ## Reduced motion (ViewPrefs): no pull, spin or motes; the screen fades out on the way in and in on the arrival.
 ## Presentation only (EI-07): the sim owns both lengths in ticks (BossFlow: the world holds still, input is ignored,
 ## EI-03); sync() reads the progress through WorldReader and only poses the hero's model and these effects.
-## Cheap: two small one-shot CPU particle bursts, one light, two meshes; every material is built once here and only
+## Two small one-shot CPU particle bursts, one light, a column, a flash and one draw for the step-out trails.
+## Every material is built once here and only
 ## its colour or a uniform changes afterwards (never a feature flag: the damage-lag rule).
 ## v0.8.0 N11 (owner O69: "the screen shakes a little bit and wobbles, and then zoom, the main character pops, and …
 ## you feel it"): on a floor with a receiver (FloorReceiver) the arrival plays on it instead of the column, after the
@@ -33,6 +34,7 @@ extends Node3D
 ## The phase showing (tests read it): none, the way in, the arrival.
 enum Phase { NONE, ENTER, ARRIVE }
 
+const ArrivalStreams := preload("arrival_streams.gd")
 ## Way in (fractions of the progress): the pull ends, the shrink runs, the motes burst, the flash peaks.
 const PULL_END := 0.55
 const SHRINK_FROM := 0.45
@@ -49,7 +51,7 @@ const LIFT := 0.45
 ## Floor 1's timeline is the altar's (AltarStage.Look: the pop at pop_at); the zoom climbs ZOOM_IN through
 ## its buildup and eases out over the release.
 const ZOOM_IN := 0.14
-const POP_OVERSHOOT := 3.0
+const POP_OVERSHOOT := 1.8
 const TREMBLE := 0.08
 const TREMBLE_PEAK := 0.32
 ## The arrival vibrates instead of shaking and kicking: the build-up's level climbs from
@@ -89,13 +91,24 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 
 uniform vec4 tint : source_color = vec4(0.17, 0.77, 0.89, 1.0);
 uniform float strength = 0.0;
+uniform float wind = 0.0;
+
+void vertex() {
+	// Draw the foot in towards the point where the socket trails meet.
+	float up = 1.0 - UV.y;
+	float waist = 0.31 + 0.69 * (1.0 - smoothstep(0.0, 0.34, up));
+	float flutter = 0.12 * sin(TAU * UV.x * 3.0 + up * 8.0 - wind);
+	VERTEX.xz *= waist + flutter * up;
+}
 
 void fragment() {
-	// Bright at the foot, gone at the top; brighter at the silhouette's edges.
 	float up = 1.0 - UV.y;
-	float fall = 1.0 - smoothstep(0.0, 1.0, 1.0 - UV.y);
-	float rim = 1.0 - abs(dot(NORMAL, VIEW));
-	ALBEDO = tint.rgb * strength * (0.35 + 0.9 * rim) * (0.25 + 1.2 * fall * fall) * (0.6 + 0.4 * up);
+	float fall = 1.0 - smoothstep(0.18, 1.0, up);
+	float a = TAU * UV.x + up * 1.35 - wind * 0.15;
+	float strand = pow(0.5 + 0.5 * cos(7.0 * a), 9.0);
+	float glint = pow(0.5 + 0.5 * sin(a * 3.0 - up * 15.0 + wind), 5.0);
+	vec3 color = mix(tint.rgb, vec3(0.92, 0.99, 1.0), glint * strand);
+	ALBEDO = color * strength * fall * (0.06 + strand * (0.64 + 0.85 * glint));
 }
 """
 
@@ -121,12 +134,19 @@ var receiver: FloorReceiver
 var altar: AltarStage
 var rig: IsoRig
 ## A later floor's arrival portal (null on floor 1 of a run and where there is no arrival).
-var arrival_gate: PortalGate
+var arrival_gate: PortalGate:
+	set(gate):
+		arrival_gate = gate
+		if gate != null and _step_trails == null:
+			_step_trails = ArrivalStreams.new(gate.portal_color())
+			_step_trails.scale = Vector3.ONE * 0.8
+			add_child(_step_trails)
 ## This arrival is floor 1's (the big landing), and whether the hero has popped in (tests read both).
 var first := false
 var landed := false
 
 var _actors: ActorViews
+var _step_trails: ArrivalStreams
 var _gate: PortalGate
 ## The gate the way in collapses (the gate or the Deep gate; null for the Ascension floor's devices).
 var _taken: PortalGate
@@ -204,6 +224,26 @@ func sync(reader: WorldReader) -> void:
 				_rest(avatar)
 
 
+## Release the Summoner's spirits and Engineer's cells from the hero's feet.
+## Keep the equipment out of the empty altar and the opening of a later gate.
+func pose_companions(fixtures: Node3D, at: Vector2) -> void:
+	if phase != Phase.ARRIVE:
+		fixtures.show()
+		fixtures.transform = Transform3D.IDENTITY
+		return
+	var start := lerpf(STEP_FROM, STEP_TO, 0.4)
+	var centre := SimPlane.to_3d(at)
+	if altar != null:
+		start = altar.look.pop_at + altar.look.pop_span * 0.6
+		centre.y = altar.height_at(centre)
+	var amount := 1.0 if calm else smoothstep(start, 0.95, progress)
+	fixtures.visible = landed and amount > 0.001
+	if fixtures.visible:
+		fixtures.transform = Transform3D(
+			Basis.from_scale(Vector3.ONE * amount), centre * (1.0 - amount)
+		)
+
+
 ## The hero model's root (ActorViews), or null.
 func _player_node(reader: WorldReader) -> Node3D:
 	if _actors == null or reader.actor_count() == 0:
@@ -269,6 +309,7 @@ func _arrive(node: Node3D, avatar: Node3D) -> void:
 	column.visible = c > 0.0
 	column.position = foot + Vector3(0, COLUMN_HEIGHT * 0.5, 0)
 	_column_mat.set_shader_parameter("strength", 1.4 * c)
+	_column_mat.set_shader_parameter("wind", q * 9.0)
 	light.position = foot + Vector3(0, 1.2, 0)
 	_set_light(LIGHT_ENERGY * 0.6 * c)
 	if not _burst_done:
@@ -287,10 +328,10 @@ func _arrive(node: Node3D, avatar: Node3D) -> void:
 ## reduced motion's flare.
 func _land(avatar: Node3D) -> void:
 	var q := progress
-	column.visible = false
 	if altar != null:  # Floor 1
 		_land_first(avatar, q)
 		return
+	column.visible = false
 	var foot := receiver.position
 	if calm:
 		receiver.set_charge(1.0 - q)
@@ -311,10 +352,11 @@ func _land(avatar: Node3D) -> void:
 func _land_first(avatar: Node3D, q: float) -> void:
 	var l := altar.look
 	var pop := l.pop_at
-	var foot := altar.position
+	var foot := altar.position + Vector3.UP * altar.height_at(altar.position)
 	altar.calm = calm
 	altar.pose(q)
 	if calm:
+		column.visible = false
 		altar.set_burst(-1.0)
 		flash_ball.visible = false
 		_set_light(0.0)
@@ -323,6 +365,13 @@ func _land_first(avatar: Node3D, q: float) -> void:
 			_pose(avatar, Vector3.ZERO, 1.0, q >= 0.3)
 		landed = q >= 0.3
 		return
+	var u := clampf((q - pop) / l.pop_span, 0.0, 1.0)
+	var beam := altar.energy * (1.0 - smoothstep(0.0, 0.46, u))
+	column.visible = beam > 0.005
+	if column.visible:
+		column.position = foot + Vector3.UP * COLUMN_HEIGHT * 0.5
+		_column_mat.set_shader_parameter("strength", beam)
+		_column_mat.set_shader_parameter("wind", q * 23.0)
 	if rig != null:
 		var zoom := (
 			1.0 + ZOOM_IN * smoothstep(l.buildup_from, pop, q) * (1.0 - smoothstep(pop, 1.0, q))
@@ -344,17 +393,18 @@ func _land_first(avatar: Node3D, q: float) -> void:
 		if avatar != null:
 			_pose(avatar, Vector3.ZERO, 0.001, false)
 		return
-	var u := clampf((q - pop) / l.pop_span, 0.0, 1.0)
 	if not landed:
 		landed = true
 		altar.puff()
 		if rig != null:
 			rig.thud(POP_THUD)  # the peak: it eases out by itself
 	altar.set_burst((q - pop) / l.burst_span)
-	var f := 1.0 - smoothstep(0.0, 0.5, u)
-	_flash_at(foot + Vector3(0, 0.9, 0), f, l.core, 0.4)
+	var f := 1.0 - smoothstep(0.0, 0.29, u)
+	_flash_at(foot + Vector3(0, 0.68, 0), 0.8 * f, l.color.lerp(l.core, 0.38), 0.12)
 	if avatar != null:
-		_pose(avatar, Vector3.ZERO, _overshoot(u, POP_OVERSHOOT), true)
+		var rise := 0.37 * (1.0 - u * u)
+		var size := lerpf(0.22, 1.0, _overshoot(u, POP_OVERSHOOT))
+		_pose(avatar, Vector3.UP * rise, size, true)
 
 
 ## A later floor: the portal taken grows from a point behind the hero's spot `foot`, the hero steps
@@ -376,6 +426,7 @@ func _step_out(avatar: Node3D, q: float, foot: Vector3) -> void:
 	arrival_gate.set_collapse(smoothstep(STEP_COLLAPSE_FROM, 1.0, q))
 	var c := arrival_gate.portal_color()
 	if calm:
+		_step_trails.hide()
 		flash_ball.visible = false
 		_set_light(0.0)
 		_set_overlay(FADE_COLOR, 0.0)
@@ -384,6 +435,8 @@ func _step_out(avatar: Node3D, q: float, foot: Vector3) -> void:
 			_pose(avatar, Vector3.ZERO, 1.0, landed)
 		return
 	var step := smoothstep(STEP_FROM, STEP_TO, q)
+	_step_trails.position = foot - out * STEP_BACK * 0.45
+	_step_trails.pose(0.0, (q - STEP_FROM) / (1.0 - STEP_FROM))
 	if q >= STEP_FROM and not landed:
 		landed = true
 		if rig != null:
@@ -391,7 +444,8 @@ func _step_out(avatar: Node3D, q: float, foot: Vector3) -> void:
 	var f := 1.0 - smoothstep(STEP_FROM, STEP_FROM + 0.2, q) if landed else 0.0
 	_flash_at(arrival_gate.position + Vector3(0, PortalGate.OVAL_Y * 0.6, 0), f, c, 0.15)
 	if avatar != null:
-		_pose(avatar, -out * STEP_BACK * (1.0 - step), 0.85 + 0.15 * step, landed)
+		var hop := Vector3.UP * 0.16 * 4.0 * step * (1.0 - step)
+		_pose(avatar, hop - out * STEP_BACK * (1.0 - step), 0.85 + 0.15 * step, landed)
 
 
 ## The hero model's pose for the landing: offset, uniform size, shown.
@@ -440,6 +494,7 @@ func _rest(avatar: Node3D) -> void:
 		receiver.set_burst(-1.0)
 	if arrival_gate != null:  # The arrival portal gone
 		arrival_gate.set_collapse(1.0)
+		_step_trails.hide()
 	if altar != null:  # The altar at rest, its runes dimly lit
 		altar.pose(-1.0)
 		altar.set_burst(-1.0)
@@ -474,13 +529,13 @@ func _set_overlay(c: Color, alpha: float) -> void:
 
 
 func _build() -> void:
-	_column_mat.shader = Shader.new()
-	_column_mat.shader.code = COLUMN_SHADER
+	_column_mat.shader = FxTextures.shader(COLUMN_SHADER)
 	_column_mat.set_shader_parameter("tint", _blue)
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = COLUMN_RADIUS * 0.7
 	cyl.bottom_radius = COLUMN_RADIUS
 	cyl.height = COLUMN_HEIGHT
+	cyl.rings = 15
 	cyl.cap_top = false
 	cyl.cap_bottom = false
 	column.mesh = cyl

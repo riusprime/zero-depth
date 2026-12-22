@@ -18,6 +18,8 @@ const NO_PLATES := (
 )
 ## Look -> the slam's style (GroundSlamViews.slam) for the strikes that slam the floor.
 const STYLES := {
+	&"tm_mallet": {"amount": 0.79, "flash": GOLD_FLASH, "flecks": Color("#ffd978")},
+	&"sl_cargo": {"amount": 0.48, "parts": CHIPS, "flecks": Color("#c08a53")},
 	&"gk_slam": {},
 	&"cl_slam": {},
 	&"cl_leap": {},

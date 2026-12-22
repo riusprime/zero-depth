@@ -21,11 +21,12 @@ const SPED_UP := {
 	&"foundry": [&"vent_blast", &"bomb_launch", &"bomb_launch_3"],
 	&"colossus": [&"leap_slam", &"leap_slam_2", &"boulder_throw", &"boulder_throw_3"],
 }
-## The six floor bosses.
+## The original six floor bosses and the three regional guardians.
 const BOSSES: Array[StringName] = [
-	&"gatekeeper", &"warlord", &"brood_mother", &"hive_lens", &"siege_engine", &"foundry"
+	&"gatekeeper", &"warlord", &"brood_mother", &"hive_lens", &"siege_engine", &"foundry",
+	&"graftheart", &"tollmaster", &"silk_leviathan"
 ]
-## The Blade must kill each of the six within this (ticks: 3 minutes of fight at the data's HP, loop 1).
+## The Blade must kill each within this (ticks: 3 minutes of fight at the data's HP, loop 1).
 const KILL_LIMIT := 10800
 ## The final boss's three bodies within this (ticks: 10 minutes; v0.8.0 N2, owner O41: each body 1-3 min, the base build
 ## about 2 min each).
@@ -138,7 +139,7 @@ func test_a_big_attack_is_followed_by_a_still_punish_window() -> void:
 				bigs[[def.id, a.id]] = true
 	assert_eq(
 		bigs.size(),
-		14,
+		16,  # Seed Snare and Resonance open a normal weak point even on a missed counter
 		(
 			"v0.9.0 NB1: the Tidecaller's Shell Slam; NB2: the Wardens' Shield Bash; NB3: the Gavel;"
 			+ " NB4: the Lantern Sweep; v0.11.0 O5: the Wardens' Charge and Ground Slam; the Brood Mother's"

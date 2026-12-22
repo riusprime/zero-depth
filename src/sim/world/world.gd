@@ -1915,12 +1915,16 @@ func _move_and_collide() -> void:
 			vel = target
 		p += vel + PlayerKit.lunge_offset(self)  # a combo step's forward step
 		p += kick + StarfallKinds.hero_drift(self)  # A Gravity Node near draws the walking hero in
+		if not boss_fight.regional.is_empty():
+			p += RegionalBoss.wind(self)
 	actors.set_pos(0, p)
 	var pp := phase_probe  # v0.8.0 HS
 	if pp != null:
 		pp.begin(&"move.steer")
 	NativeAi.move(self)  # The script rows steer in GDScript, then the table kinds natively
 	PlayerSkill.push(self)  # Kit: Scatter Blast knockback, before walls resolve it.
+	if not interactables.devices.is_empty():
+		RoomDevices.advance(self)
 	if pp != null:
 		pp.end(&"move.steer")
 		pp.begin(&"move.walls")
@@ -1992,6 +1996,8 @@ func _remove_dead() -> void:
 					actors.pos(i)
 				)
 				e.amount = bosses.table[b]
+				if RegionalBoss.owns(actors.kinds[i]):
+					boss_fight.regional = PackedFloat32Array()
 				bosses.remove(b)
 				BossSignatures.on_boss_gone(self, actors.ids[i])  # Its pillars and javelins go
 				if boss_id == actors.ids[i]:

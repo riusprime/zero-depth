@@ -187,5 +187,6 @@ func test_the_rune_explosion_hurts_and_shoves_what_is_near_and_spares_what_is_fa
 	assert_gt(pushed, 0.2, "and shoved outward")
 	assert_eq(a.hp[f], a.max_hp[f], "the far one is past the ring's 3.5 m")
 	assert_gt(shown, 0, "the rune ring is drawn")
+	assert_eq(main.view.runes.look, RuneExplosionView.Look.ECLIPSE)
 	assert_gt(widest, 3.0, "it grows to its full size")
-	assert_true(main.audio.played_log.has(&"rune_burst"), "its boom is heard")
+	assert_true(main.audio.played_log.has(&"rune_eclipse"), "its boom is heard")

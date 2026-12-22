@@ -173,6 +173,69 @@ weight = 1
 unlock_tier = 1
 pack = 1
 
+[sub_resource type="Resource" id="M_briar_charger"]
+script = ExtResource("1_mix")
+enemy_id = &"briar_charger"
+weight = 3
+unlock_tier = 0
+pack = 1
+
+[sub_resource type="Resource" id="M_echo_warden"]
+script = ExtResource("1_mix")
+enemy_id = &"echo_warden"
+weight = 2
+unlock_tier = 1
+pack = 1
+
+[sub_resource type="Resource" id="M_sling_needle"]
+script = ExtResource("1_mix")
+enemy_id = &"sling_needle"
+weight = 2
+unlock_tier = 0
+pack = 1
+
+[sub_resource type="Resource" id="M_rootbinder"]
+script = ExtResource("1_mix")
+enemy_id = &"rootbinder"
+weight = 2
+unlock_tier = 1
+pack = 1
+
+[sub_resource type="Resource" id="M_thornback"]
+script = ExtResource("1_mix")
+enemy_id = &"thornback"
+weight = 2
+unlock_tier = 1
+pack = 1
+
+[sub_resource type="Resource" id="M_bell_keeper"]
+script = ExtResource("1_mix")
+enemy_id = &"bell_keeper"
+weight = 2
+unlock_tier = 1
+pack = 1
+
+[sub_resource type="Resource" id="M_chain_wraith"]
+script = ExtResource("1_mix")
+enemy_id = &"chain_wraith"
+weight = 2
+unlock_tier = 1
+pack = 1
+
+[sub_resource type="Resource" id="M_carpet_rider"]
+script = ExtResource("1_mix")
+enemy_id = &"carpet_rider"
+weight = 2
+unlock_tier = 1
+pack = 1
+
+[sub_resource type="Resource" id="M_glassblower"]
+script = ExtResource("1_mix")
+enemy_id = &"glassblower"
+weight = 2
+unlock_tier = 1
+pack = 1
+
 [resource]
 script = ExtResource("2_sdd")
 id = &"floor_1"
@@ -190,4 +253,4 @@ pack_max_by_floor = PackedInt32Array(3, 4, 4, 5, 5)
 min_distance_m = 8.0
 edge_band_m = 3.0
 calm_antechamber_floor = 3
-mix = Array[ExtResource("1_mix")]([SubResource("M_charger"), SubResource("M_needle"), SubResource("M_warden"), SubResource("M_arc_caster"), SubResource("M_bomb_drone"), SubResource("M_swarmer"), SubResource("M_splitter"), SubResource("M_shield_bearer"), SubResource("M_mine_layer"), SubResource("M_sniper"), SubResource("M_mender"), SubResource("M_rubble_warden"), SubResource("M_dim_needle"), SubResource("M_ember_charger"), SubResource("M_frost_charger"), SubResource("M_split_sniper"), SubResource("M_wire_weaver"), SubResource("M_scrap_hound"), SubResource("M_rock_lurker"), SubResource("M_stone_thrower"), SubResource("M_kiln_beetle"), SubResource("M_cinder_priest"), SubResource("M_frost_spitter"), SubResource("M_glacier_turtle"), SubResource("M_star_warper"), SubResource("M_gravity_node")])
+mix = Array[ExtResource("1_mix")]([SubResource("M_charger"), SubResource("M_needle"), SubResource("M_warden"), SubResource("M_arc_caster"), SubResource("M_bomb_drone"), SubResource("M_swarmer"), SubResource("M_splitter"), SubResource("M_shield_bearer"), SubResource("M_mine_layer"), SubResource("M_sniper"), SubResource("M_mender"), SubResource("M_rubble_warden"), SubResource("M_dim_needle"), SubResource("M_ember_charger"), SubResource("M_frost_charger"), SubResource("M_split_sniper"), SubResource("M_wire_weaver"), SubResource("M_scrap_hound"), SubResource("M_rock_lurker"), SubResource("M_stone_thrower"), SubResource("M_kiln_beetle"), SubResource("M_cinder_priest"), SubResource("M_frost_spitter"), SubResource("M_glacier_turtle"), SubResource("M_star_warper"), SubResource("M_gravity_node"), SubResource("M_briar_charger"), SubResource("M_echo_warden"), SubResource("M_sling_needle"), SubResource("M_rootbinder"), SubResource("M_thornback"), SubResource("M_bell_keeper"), SubResource("M_chain_wraith"), SubResource("M_carpet_rider"), SubResource("M_glassblower")])

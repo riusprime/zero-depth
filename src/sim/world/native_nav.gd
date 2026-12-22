@@ -12,7 +12,10 @@ extends RefCounted
 ## The native side's cache made current for `f`: the whole grid when it holds another field or this one was rebuilt
 ## (or its extra cells changed), else the distances alone when GDScript wrote them since.
 static func sync(m: Object, f: NavField) -> void:
-	var same := m.has_meta(&"nav_for") and is_same(m.get_meta(&"nav_for"), f)
+	# A standalone field owns its kernel. A strong back-reference here kept
+	# the entire grid and its wall list alive after leaving that floor.
+	var cached := m.get_meta(&"nav_for") as WeakRef if m.has_meta(&"nav_for") else null
+	var same := cached != null and is_same(cached.get_ref(), f)
 	if same and int(m.get_meta(&"nav_grid", -1)) == f.grid_rev:
 		if int(m.get_meta(&"nav_dist", -1)) != f.dist_rev:
 			m.set_nav_dist(f.dist)
@@ -21,7 +24,7 @@ static func sync(m: Object, f: NavField) -> void:
 	m.set_nav_grid(f.origin, f.size, NavField.CELL, f.blocked, f._adj_start, f._adj, f._adj_w)
 	m.set_nav_extra(f.extra)
 	m.set_nav_dist(f.dist)
-	m.set_meta(&"nav_for", f)
+	m.set_meta(&"nav_for", weakref(f))
 	m.set_meta(&"nav_grid", f.grid_rev)
 	m.set_meta(&"nav_dist", f.dist_rev)
 

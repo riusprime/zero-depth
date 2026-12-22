@@ -47,6 +47,7 @@ static func is_boss_kind(kind: int) -> bool:
 		or (kind >= ActorStore.Kind.COLOSSUS and kind <= ActorStore.Kind.TIDECALLER)
 		or BossTwin.is_twin_kind(kind)
 		or kind in [ActorStore.Kind.CLOCKWORK_JUDGE, ActorStore.Kind.LANTERN_SHADE]
+		or (kind >= ActorStore.Kind.GRAFTHEART and kind <= ActorStore.Kind.SILK_LEVIATHAN)
 	)  # The Tidecaller; NB2: the Twin Wardens; NB3: the Judge; NB4: the Lantern Shade
 
 
@@ -97,10 +98,12 @@ static func think(w: World, i: int) -> void:
 			BossGates.advance(w, i, b)
 		FinalBoss.SHATTER:
 			pass  # FinalBoss runs the shatter (tick phase 9)
-		STAGGERED:  # The sim never enters it now; a save made before it (and the tests' hold) runs out
+		STAGGERED:  # A broken pillar, dispelled ward or solved regional mechanic.
 			bs.stagger_t[b] -= 1
 			if bs.stagger_t[b] <= 0:
 				bs.stagger_t[b] = 0
+				if RegionalBoss.owns(t.kind):
+					w.boss_fight.regional = PackedFloat32Array()
 				EnemyAi.enter_state(a, i, S.MOVE)
 				a.cd[i] = maxi(a.cd[i], w.tuning.boss_after_stagger_cd)
 		S.MOVE:
@@ -128,6 +131,7 @@ static func think(w: World, i: int) -> void:
 				if k >= 0:
 					start_attack(w, i, k)
 		S.WINDUP:
+			var head := a.facing[i]
 			var atk: BossAttackTable = t.attacks[bs.attack[b]]
 			if BossDodge.is_marker_move(atk.move):  # Each marker tracks, then locks
 				BossDodge.track_marks(w, b, atk, a.state_t[i])
@@ -149,6 +153,8 @@ static func think(w: World, i: int) -> void:
 				BossJudge.track_verdict(w, i, b, atk)
 			elif tracking(w, i, t, atk):  # Aim follows the player until it commits
 				_track(w, i, b, atk)
+			if RegionalBoss.owns(t.kind) and RegionalBoss.windup(w, i, b, atk, head):
+				return
 			if a.state_t[i] >= atk.windup_ticks:
 				EnemyAi.enter_state(a, i, S.ACTIVE)
 				a.fire_cd[i] = 0
@@ -280,22 +286,28 @@ static func _update_phase(w: World, i: int, b: int, t: BossTable) -> void:
 ## whose range band holds the player, not repeating the last one when there is a choice. -1 = none in range.
 static func _choose(w: World, i: int, b: int, t: BossTable, dist: float) -> int:
 	var bs := w.bosses
+	if RegionalBoss.owns(t.kind):
+		return RegionalBoss.choose(w, b, t, dist)
 	if bs.entry[b] >= 0 and BossTwin.may_use(w, i, t.attacks[bs.entry[b]]):  # Not the other's
 		if BossLava.closes_escape(w, i, bs.entry[b]):  # It waits (BossLava.hold)
 			return -1
 		var e := bs.entry[b]
 		bs.entry[b] = -1
 		return e
+	if t.mimic:
+		var shadow := FallenShadow.due(w, t)
+		if shadow >= 0:
+			return shadow
 	var open := PackedInt32Array()
 	for k in t.phase_attacks[bs.phase[b]]:
 		var atk := t.attacks[k]
 		if dist < atk.min_range_m or dist > atk.max_range_m:
 			continue
-		if atk.move == M.BROOD and _alive_of(w, atk.enemy_kind) >= atk.max_alive:
+		if atk.move == M.BROOD and alive_of(w, atk.enemy_kind) >= atk.max_alive:
 			continue
 		if BossTide.on_cadence(t, atk) or not BossLens.may_use(w, i, atk):  # Cadence; javelin; cover; Lattice
 			continue
-		if t.mimic and not BossNemesis.allowed(w, atk):  # The run's weapon, the cards held
+		if t.mimic and (FallenShadow.is_cast(atk.move) or not BossNemesis.allowed(w, atk)):
 			continue
 		open.append(k)
 	if open.size() > 1 and open.has(bs.last_attack[b]):
@@ -327,6 +339,8 @@ static func start_attack(w: World, i: int, k: int) -> void:
 		BossHard.draw_safe(w, b, atk)
 	BossTwin.on_start(w, i, k)  # The twin starts it too; Crossfire's safe spot
 	BossJudge.on_start(w, i, atk)  # The echo's path locks; the Verdict's square starts on you
+	if RegionalBoss.owns(a.kinds[i]):
+		RegionalBoss.start(w, i, b, atk)
 
 
 ## Locks where the attack goes, from where the boss and the player are now.
@@ -398,7 +412,7 @@ static func _lock(w: World, i: int, b: int, atk: BossAttackTable) -> void:
 			BossPrism.lock(w, i, b)
 		M.SPIKE_CHASE, M.SPIKE_BURST:  # No chase line has stopped yet
 			BossColossus.spikes_lock(w, b)
-		M.MIMIC_COMBO, M.MIMIC_SHOTS, M.CARD_CAST:  # At the player; a card's blast on them
+		M.MIMIC_COMBO, M.MIMIC_SHOTS, M.CARD_CAST, M.SHADOW_CROSS, M.SHADOW_RETURN:  # At the player; a card's blast on them
 			BossNemesis.lock(w, i, b, atk)
 
 
@@ -478,10 +492,16 @@ static func move(w: World, i: int) -> void:
 	if BossTwin.moves(w, i, slow):  # The pair's own steps (anger, the flank, the dash, the rifts)
 		return
 	match a.state[i]:
+		STAGGERED:
+			if a.kinds[i] == ActorStore.Kind.SILK_LEVIATHAN:
+				RegionalBoss.reel(w, i)
 		S.MOVE:
 			var b := entry_of(w, i)
 			var t: BossTable = w.boss_tables[w.bosses.table[b]]
 			var speed := t.speed * t.phase_speed_permille[w.bosses.phase[b]] / 1000.0 * slow
+			if RegionalBoss.owns(t.kind):
+				RegionalBoss.move(w, i, b, t, speed)
+				return
 			var to := w.player_pos() - at
 			var dist := Kin.length(to)
 			if speed <= 0.0 or w.player_dead() or dist <= 0.0001:
@@ -635,7 +655,8 @@ static func resolve(w: World, i: int) -> void:
 		M.BOLT_FAN:
 			if w.bosses.step[b] < atk.volleys and st % atk.gap_ticks == 0:
 				w.bosses.step[b] += 1
-				_fire_fan(w, i, b, atk)
+				BossDodge.fire_fan(w, i, atk)
+				w.bosses.hit[b] = 1
 		M.PATTERN, M.GREAT_JAVELIN:  # It leaves the boss's hand
 			BossDodge.resolve_pattern(w, i, b, atk, st)
 		M.TIDE:  # The Tide Rings, only in the pull
@@ -659,46 +680,21 @@ static func resolve(w: World, i: int) -> void:
 			BossColossus.combo_resolve(w, i, b, atk, st)
 		M.SPIKE_CHASE, M.SPIKE_BURST:  # The spikes due erupt
 			BossColossus.spikes_resolve(w, i, b, atk, st)
-		M.MIMIC_COMBO, M.MIMIC_SHOTS, M.CARD_CAST:  # Its swings, volleys and cards
+		M.MIMIC_COMBO, M.MIMIC_SHOTS, M.CARD_CAST, M.SHADOW_CROSS, M.SHADOW_RETURN:  # Its swings, volleys and cards
 			BossNemesis.resolve(w, i, b, atk, st)
-
-
-static func _fire_fan(w: World, i: int, b: int, atk: BossAttackTable) -> void:
-	var a := w.actors
-	for k in atk.count:
-		var ang := lane_angle(atk, a.lock_a[i], k)
-		var dir := Kin.dir(ang)
-		var muzzle := Vector2(a.lock_x[i], a.lock_y[i]) + dir * (a.radius[i] + atk.radius_m + 0.05)
-		w.queue_projectile(
-			a.ids[i],
-			ActorStore.TEAM_ENEMY,
-			muzzle,
-			dir * atk.speed,
-			powered(w, i, atk.damage),
-			atk.radius_m,
-			atk.bolt_life_ticks,
-			SimEvent.TAG_PROJECTILE
-		)
-	w.bosses.hit[b] = 1
 
 
 ## Eggs hatch and turrets land: one enemy per spot, a brood capped at max_alive.
 static func _hatch(w: World, atk: BossAttackTable, spots: PackedVector2Array) -> void:
 	if w.enemy_table(atk.enemy_kind) == null:
 		return
-	var room := (
-		atk.max_alive - _alive_of(w, atk.enemy_kind) if atk.move == M.BROOD else spots.size()
-	)
+	var room := atk.max_alive - alive_of(w, atk.enemy_kind) if atk.move == M.BROOD else spots.size()
 	for k in mini(room, spots.size()):
 		w.queue_enemy(atk.enemy_kind, spots[k])
 
 
 ## Actors of `kind` alive or arriving this tick (eggs count; BossSignatures caps its eggs with it).
 static func alive_of(w: World, kind: int) -> int:
-	return _alive_of(w, kind)
-
-
-static func _alive_of(w: World, kind: int) -> int:
 	var n := w.pending_enemies_of(kind)
 	for i in range(1, w.actors.size()):
 		if w.actors.kinds[i] == kind and w.actors.dead[i] == 0:
@@ -856,6 +852,9 @@ static func telegraph(w: World, i: int) -> Dictionary:
 	var windup := a.state[i] == S.WINDUP
 	var progress := clampi(a.state_t[i] * 1000 / maxi(1, atk.windup_ticks), 0, 1000)
 	var out := {}
+	if a.kinds[i] == ActorStore.Kind.TOLLMASTER and atk.id == &"resonance":
+		# The entire arena rings. Its own floor chimes are the readable warning.
+		return {"shape": &"signature", "ground": false, "progress": progress, "move": atk.move}
 	if BossDodge.is_marker_move(atk.move):
 		return BossDodge.marks_telegraph(w, i, atk)
 	if atk.move == M.PATTERN or atk.move == M.GREAT_JAVELIN:  # F9: the throw's line and landing
@@ -961,7 +960,10 @@ static func telegraph(w: World, i: int) -> Dictionary:
 				)
 			out = {"shape": &"lanes", "obbs": obbs}
 			if not windup:
-				out["style"] = &"spears" if a.kinds[i] == ActorStore.Kind.WARLORD else &"molten"
+				var stakes := (
+					a.kinds[i] in [ActorStore.Kind.WARLORD, ActorStore.Kind.SILK_LEVIATHAN]
+				)
+				out["style"] = &"spears" if stakes else &"molten"
 				progress = 1000
 				windup = true
 		M.RAIL:

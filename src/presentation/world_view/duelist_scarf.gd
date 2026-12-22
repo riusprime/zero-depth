@@ -2,8 +2,8 @@ extends RefCounted
 ## Two bias-cut strips. Spring joints track the direction of the knot and the
 ## relative wind in avatar space. Fixed segment lengths prevent stretching.
 
-const LENGTHS: Array[float] = [0.142, 0.16, 0.157]
-const WIDTHS: Array[float] = [0.018, 0.039, 0.062, 0.001]
+const LENGTHS: Array[float] = [0.112, 0.131, 0.149]
+const WIDTHS: Array[float] = [0.018, 0.034, 0.044, 0.001]
 const JOINTS := 3
 
 var mesh := ArrayMesh.new()
@@ -23,7 +23,7 @@ func advance(
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var wind := -velocity.limit_length(12.0) * 0.15
-	var knot := xf * Vector3(-0.104, 0.26, -0.176)
+	var knot := xf * Vector3(-0.108, 0.259, 0.151)
 	for tail in 2:
 		var side := 1.0 if tail == 0 else -1.0
 		var point := knot + xf.basis.y * 0.017 * side
@@ -32,15 +32,18 @@ func advance(
 		for j in JOINTS:
 			var i := tail * JOINTS + j
 			var wave := 0.0 if calm else sin(time * 3.8 - j * 0.82 + tail) * 0.085
-			var lift := (0.215 * side - 0.235 + wave - slump) / (1.0 + wind.length())
-			var rest := xf.basis * Vector3(-0.36, lift, -1.0)
+			var lift: float = (
+				(0.224 * side - 0.586 + wave + [0.18, 0.31, -0.46][j] - slump)
+				/ (1.0 + wind.length())
+			)
+			var rest := xf.basis * Vector3(-0.67, lift, 1.0)
 			var target := rest + wind
 			if j > 0:
 				target = target.lerp(_directions[i - 1], 0.55)
 			_step(i, dt, target.normalized(), calm)
 			# Keep the fabric outside the collar while the avatar turns through it.
 			var dir := _directions[i]
-			var away := xf.basis * Vector3(-0.6, 0.0, -0.8)
+			var away := xf.basis * Vector3(-0.6, 0.0, 0.8)
 			dir += away * maxf(0.0, 0.18 - dir.dot(away))
 			dir = dir.normalized()
 			point += dir * LENGTHS[j] * (1.0 if tail == 0 else 0.96)

@@ -18,8 +18,19 @@ func test_a_run_floor_has_designed_rooms_drawn_with_the_kit() -> void:
 		if reader.floor_room_layout(room) != &"":
 			designed += 1
 	assert_gt(designed, 0, "floor 1 has designed rooms")
-	assert_eq(
-		reader.floor_room_layout(reader.floor_start_room()), &"", "the start hall keeps its rules"
+	# A regional floor dresses its arrival hall, using it for the landmark
+	# when the route has no other wide room. It still reserves the spawn.
+	var start := reader.floor_start_room()
+	var arrival := &""
+	if RegionalRooms.LANDMARKS.has(main.run_biome_id()):
+		arrival = &"arrival_court"
+		if f.landmark_room == start:
+			arrival = RegionalRooms.LANDMARKS[main.run_biome_id()]
+	assert_eq(reader.floor_room_layout(start), arrival, "the hall has its arrival layout")
+	assert_false(f.item_rooms.has(start), "no loot in the arrival hall")
+	assert_true(
+		FloorGenerator._clear_of(f.start_pos, w.player.radius_m, f.room_walls(start)),
+		"the hero fits on the arrival receiver"
 	)
 	var blockers := 0
 	for i in range(f.slab_first, w.walls.size()):

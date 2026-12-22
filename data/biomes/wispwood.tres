@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/biome_definition.gd" id="1_pvo31"]
+
+[ext_resource type="Script" path="res://src/content/defs/biome_mood.gd" id="2_mood"]
+
+
+[ext_resource type="Script" path="res://src/content/defs/biome_look.gd" id="4_look"]
+
+[sub_resource type="Resource" id="Resource_mood"]
+script = ExtResource("2_mood")
+wall_texture_m = 2.1
+wall_top_texture_m = 2.2
+wall_detail = 0.87
+wall_face_contrast = 0.89
+wall_top_contrast = 0.85
+wall_stone_scale = 1.55
+wall_breakage = 0.28
+wall_jitter = 0.26
+wall_fill_lump_m = 1.75
+wall_fill_noise = 0.23
+wall_tint_noise = 0.43
+wall_fill_shade = 0.84
+sun_color = Color(1, 0.913, 0.697, 1)
+sun_energy = 1.89
+sun_pitch_deg = -39
+sun_yaw_deg = -72
+ambient_color = Color(0.43, 0.706, 0.794, 1)
+ambient_energy = 0.52
+void_color = Color(0.0784, 0.2627, 0.2157, 1)
+exposure = 1.075
+ssao_radius = 2.48
+ssao_light_affect = 0.79
+ssao_intensity = 4.35
+contact_radius = 1.49
+contact_strength = 0.76
+ssil_enabled = true
+ssil_intensity = 0.7
+fog_density = 0
+volumetric_enabled = false
+glow_intensity = 0.83
+warm_light_color = Color(1.0, 0.774, 0.374, 1)
+warm_light_energy = 3.4
+warm_light_range = 6.4
+vignette = 0.23
+hero_light_energy = 2.55
+hero_light_range = 5.30
+glow_threshold = 1.1
+glow_bloom = 0.03
+grade_strength = 0
+contrast = 1.01
+saturation = 1.01
+
+[sub_resource type="Resource" id="Resource_look"]
+script = ExtResource("4_look")
+pools = {
+&"cover_square": {
+&"root_masonry": 3,
+&"rock_large": 1
+},
+&"cover_block": {
+&"root_masonry": 3,
+&"wisp_hollow": 1
+},
+&"cover_long": {
+&"shelf_log": 1
+},
+&"cover_wall": {
+&"shelf_log": 3,
+&"wall_broken": 1
+},
+&"cover_post": {
+&"column_broken": 1
+},
+&"cover_deep": {
+&"shelf_log": 3,
+&"root_masonry": 1
+},
+&"landmark": {
+&"wisp_hollow": 4,
+&"root_masonry": 1
+},
+&"decor_grass": {
+&"mushroom_cluster": 1
+},
+&"decor_rubble": {
+&"boulder_small": 1
+},
+&"decor_debris": {
+&"grass_tuft": 1
+}
+}
+max_per_floor = {&"wisp_hollow": 3}
+enemy_tint = Color(0.8314, 0.7020, 0.4000, 0.22)
+
+[resource]
+script = ExtResource("1_pvo31")
+name_key = &"BIOME_WISPWOOD"
+desc_key = &"BIOME_WISPWOOD_DESC"
+palette = {
+"ground": Color(0.3961, 0.4745, 0.3412, 1),
+"ground_alt": Color(0.2588, 0.3412, 0.2392, 1),
+"cover": Color(0.4235, 0.5137, 0.2863, 1),
+"accent": Color(0.8314, 0.7020, 0.4000, 1),
+"edge": Color(0.0784, 0.2627, 0.2157, 1),
+"ambient": Color(0.6784, 0.8431, 0.7294, 1),
+"outline": Color(0.0627, 0.0824, 0.1294, 1)
+}
+hazard_flavour = &"roots"
+template_tags = PackedStringArray("wispwood")
+critter_id = &"acorn_beetle"
+core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
+signature_ids = Array[StringName]([&"rootbinder", &"thornback"])
+variant_id = &"briar_charger"
+id = &"wispwood"
+guardian_id = &"graftheart"
+mood = SubResource("Resource_mood")
+look = SubResource("Resource_look")

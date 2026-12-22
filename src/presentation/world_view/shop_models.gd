@@ -126,7 +126,17 @@ static var _listed_read := false
 
 ## The vendor's model id for a biome.
 static func vendor_id(biome: StringName) -> StringName:
-	return StringName("shop_vendor_%s" % biome)
+	# Use the nearest prepared silhouette in each region until its own model arrives.
+	var own := StringName("shop_vendor_%s" % biome)
+	if not SPECS.has(own):
+		match biome:
+			&"wispwood":
+				return &"shop_vendor_night_rocks"
+			&"belfry":
+				return &"shop_vendor_ruins"
+			&"hanging_market":
+				return &"shop_vendor_red_canyon"
+	return own
 
 
 ## {"mesh": ArrayMesh in our frame, "material": its material, "aabb": its bounds} or {} when the manifest doesn't list

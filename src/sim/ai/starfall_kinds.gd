@@ -215,9 +215,13 @@ static func hero_drift(w: World) -> Vector2:
 	var sum := Vector2.ZERO
 	var cap := 0.0
 	for i in range(1, a.size()):
-		if a.kinds[i] != ActorStore.Kind.GRAVITY_NODE:
+		var chain := a.kinds[i] == ActorStore.Kind.CHAIN_WRAITH
+		if not chain and a.kinds[i] != ActorStore.Kind.GRAVITY_NODE:
 			continue
-		var s := hero_pull_of(w, i)
+		if chain and (a.dead[i] or a.state[i] != EnemyAi.State.ACTIVE):
+			continue
+		# Native think writes the live tether's clamped step into lock_len.
+		var s := a.lock_len[i] if chain else hero_pull_of(w, i)
 		if s <= 0.0:
 			continue
 		var to := a.pos(i) - p

@@ -25,6 +25,8 @@ extends AvatarBase
 ## The body faces the movement, not the aim ("we have him running backwards most of the
 ## time"). It turns to the aim only while an attack needs it: the Blade during a swing or a skill, the Gun while
 ## shooting and for GUN_AIM_HOLD_TICKS after the last shot, then back to the movement.
+const Stride := preload("heroes/stride.gd")
+const Garment := preload("heroes/garment.gd")
 const GUN_AIM_HOLD_TICKS := 30
 const HIP_Y := 0.42
 const LEG_LEN := 0.42
@@ -127,6 +129,8 @@ var epic: EpicRobeView
 var sets_energy := true
 ## The arms and gauntlets, and the Blade in their hands (HeroArms).
 var arms := HeroArms.new()
+var stride: Stride
+var fabric: Garment
 var _style := &""
 var _hood_mat: StandardMaterial3D
 
@@ -511,6 +515,8 @@ func advance(delta: float) -> void:
 		else Vector3.ZERO
 	)
 	_pose(dt)
+	if stride != null:
+		stride.pose(self)
 	arms.pose(dt, _cloak_frame(), _pelvis.basis, not (_gun or _dead))
 	_step_springs(dt, accel)
 	_rebuild_cloak()
@@ -526,7 +532,7 @@ func advance(delta: float) -> void:
 func set_heat(c: Color, amount: float) -> void:
 	_heat_amount = clampf(amount, 0.0, 1.0)
 	var col := ThemePalette.color(&"player_core").lerp(c, _heat_amount)
-	_visor_mat.albedo_color = col
+	_visor_mat.albedo_color = col.darkened(0.73) if stride else col
 	_visor_mat.emission = col
 
 
@@ -677,7 +683,10 @@ func _pose(dt: float) -> void:
 			leg_target = move_yaw + PI
 			back = -1.0
 	_leg_yaw = _turn_toward(_leg_yaw, leg_target, _rate(10.0, dt))
-	_phase += back * speed * dt * TAU / STRIDE * (1.0 - _dash)
+	if stride != null:
+		_phase = stride.sample(self, dt)
+	else:
+		_phase += back * speed * dt * TAU / STRIDE * (1.0 - _dash)
 	# Pelvis: bob, breath, crouch, slump.
 	var s := sin(_phase)
 	var bob := (1.0 - absf(s)) * 0.035 * _walk
@@ -742,6 +751,8 @@ func _pose(dt: float) -> void:
 	# below what the swung leg can reach.
 	_leg_root.position.y = hip
 	_leg_root.rotation = Vector3(0, _leg_yaw + _spin, 0)
+	if stride != null:
+		return
 	var amp := 0.6 * _walk
 	for k in legs.size():
 		var sgn := -1.0 if k == 0 else 1.0
@@ -809,6 +820,8 @@ func _update_targets() -> void:
 
 func _reset_springs() -> void:
 	_update_targets()
+	if fabric != null:
+		fabric.reset()
 	for k in _spring_pos.size():
 		_spring_pos[k] = _spring_target[k]
 		_spring_vel[k] = Vector3.ZERO
@@ -816,6 +829,9 @@ func _reset_springs() -> void:
 
 func _step_springs(dt: float, accel: Vector3) -> void:
 	_update_targets()
+	if fabric != null:
+		fabric.step(self, dt, accel)
+		return
 	var n := ceili(dt / SUB_STEP)
 	var h := dt / n
 	# In this (non-rotating) frame the body's acceleration acts on the cloak as an opposite force, and the air
@@ -834,7 +850,25 @@ func _step_springs(dt: float, accel: Vector3) -> void:
 				_spring_vel[k] *= 0.5
 
 
+func _fit(width := 0.128) -> void:
+	stride = Stride.new()
+	stride.build(self, width, Color("#403B42"), Color("#5D5153"))
+	stride.pose(self)
+	fabric = Garment.new()
+	_reset_springs()
+	cloak.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_hood_mat.metallic_specular = 0.07
+
+
+func _weave() -> void:
+	pass
+
+
 func _rebuild_cloak() -> void:
+	if fabric != null:
+		fabric.begin(self)
+		_weave()
+		return
 	var xf := _cloak_frame()
 	var top: Array[Vector3] = []
 	for r in _top_rest:
@@ -872,7 +906,7 @@ func _place_back_rune(xf: Transform3D, top: Vector3, hem: Vector3) -> void:
 	runes.back.transform = Transform3D(Basis.looking_at(-n, -down), at)
 
 
-static func _mesh_from(tris: Array, centre: Vector3) -> ArrayMesh:
+static func _mesh_from(tris: Array, centre: Vector3, mesh: ArrayMesh = null) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	for t: Array in tris:
@@ -881,9 +915,10 @@ static func _mesh_from(tris: Array, centre: Vector3) -> ArrayMesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return m
+	if mesh == null:
+		mesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## The hood: a six-sided box, narrow at the top, widest at a belt a little below the middle and bevelled in under
@@ -936,10 +971,9 @@ static func _face_mesh() -> ArrayMesh:
 	var mesh := _mesh_from(tris, Vector3(-1, -0.02, 0))
 	var back := Vector3(FACE_X - 0.14, -0.12, 0)
 	var wedge := [[br, chin, back], [bl, back, chin]]
-	var wm := _mesh_from(wedge, Vector3(FACE_X - 0.05, -0.05, 0))
-	var arrays := wm.surface_get_arrays(0)
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	# Append the second surface directly. Reading back a temporary mesh
+	# forces the render thread to catch up with every actor being built.
+	return _mesh_from(wedge, Vector3(FACE_X - 0.05, -0.05, 0), mesh)
 
 
 func _mesh_piece(parent: Node3D, mesh: Mesh, c: Color) -> MeshInstance3D:

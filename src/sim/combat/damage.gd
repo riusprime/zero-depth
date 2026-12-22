@@ -254,6 +254,9 @@ static func tick_dot(
 		amount = Constellations.scale(amount, Constellations.hunt_permille(w, target))  # C8
 		if BossQuake.stunned(w, target):  # Q9 a: the stunned Gatekeeper takes +50 % ticks too
 			amount = amount * BossQuake.taken_permille(w, target) / 1000
+		if RegionalBoss.stunned(w, target):
+			amount = amount * RegionalBoss.STUN_MULT / 1000
+			tags |= SimEvent.TAG_EXPOSED
 		amount = amount * BossSiege.taken_permille(w, target) / 1000  # The Siege Engine's armour stripped
 		var sh := BossShade.hit_mult(w, target)  # The Lantern Shade's light scales its ticks too
 		if sh[1] != 0:
@@ -353,6 +356,13 @@ static func _apply(
 				Starbound.on_kill(w, target, root_id)  # Fervour, Detonation
 		BossTwin.fall_together(w, target, k)  # Its twin falls with it (its own KILL)
 	if target != 0 and not (tags & SimEvent.TAG_DOT):
+		# Direct damage is an input to the native Glassblower windup (INTERRUPTIBLE).
+		if (
+			a.kinds[target] == ActorStore.Kind.GLASSBLOWER
+			and a.state[target] == EnemyAi.State.WINDUP
+			and applied > 0
+		):
+			a.pick[target] = 1
 		BossTwin.on_hit(w, target, applied, owner_id)  # A hit on one Warden angers the other
 	if target == 0:
 		ItemProcs.on_player_hurt(w)  # Items: Thorn Mantle.

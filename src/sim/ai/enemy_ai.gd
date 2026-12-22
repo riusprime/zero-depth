@@ -36,6 +36,9 @@ const KEEP_AWAY: Array[int] = [
 	ActorStore.Kind.STONE_THROWER,
 	ActorStore.Kind.CINDER_PRIEST,  # Its band until it stands by its vent (CanyonShore)
 	ActorStore.Kind.FROST_SPITTER,
+	ActorStore.Kind.ROOTBINDER,
+	ActorStore.Kind.CHAIN_WRAITH,
+	ActorStore.Kind.GLASSBLOWER,
 ]
 ## Aimed windups stop tracking the player this many ticks before they fire (starting value, as the bosses').
 const COMMIT_TICKS := 12
@@ -81,6 +84,9 @@ const CRITTERS: Array[int] = [
 	ActorStore.Kind.EMBER_FLEA,
 	ActorStore.Kind.ICE_CRAB,
 	ActorStore.Kind.STAR_MOTE,
+	ActorStore.Kind.ACORN_BEETLE,
+	ActorStore.Kind.BRASS_TICK,
+	ActorStore.Kind.CLAY_SCARAB,
 ]
 const CRITTER_TOUCH_M := 0.15
 ## ENEMIES.md V1-V5: each biome variant's base kind (behaviour_of).
@@ -90,6 +96,9 @@ const VARIANT_BASE := {
 	ActorStore.Kind.EMBER_CHARGER: ActorStore.Kind.CHARGER,
 	ActorStore.Kind.FROST_CHARGER: ActorStore.Kind.CHARGER,
 	ActorStore.Kind.SPLIT_SNIPER: ActorStore.Kind.SNIPER,
+	ActorStore.Kind.BRIAR_CHARGER: ActorStore.Kind.CHARGER,
+	ActorStore.Kind.ECHO_WARDEN: ActorStore.Kind.WARDEN,
+	ActorStore.Kind.SLING_NEEDLE: ActorStore.Kind.NEEDLE,
 }
 ## The kinds the per-kind lookups below cover (every ActorStore.Kind; a kind past them takes the slow test).
 const KIND_SLOTS := 256
@@ -144,6 +153,8 @@ static func _slow_role(kind: int) -> int:
 
 
 static func _slow_behaviour(kind: int) -> int:
+	if kind == ActorStore.Kind.CARPET_RIDER:
+		return ActorStore.Kind.CHARGER
 	if kind == ActorStore.Kind.LENS_DRONE:
 		return ActorStore.Kind.NEEDLE
 	return VARIANT_BASE.get(kind, CanyonShore.BASE.get(kind, kind))  # The Beetle and Turtle: a Warden
@@ -746,6 +757,10 @@ static func telegraph(w: World, i: int, with_lanes := true) -> Dictionary:
 	if a.state[i] != State.WINDUP:
 		return {}
 	var progress := clampi(a.state_t[i] * 1000 / maxi(1, a.windup[i]), 0, 1000)
+	if BiomeAttacks.owns(a.kinds[i]):
+		return BiomeAttacks.warning(w, i, w.enemy_table(a.kinds[i]), progress, with_lanes)
+	if a.kinds[i] == ActorStore.Kind.CARPET_RIDER:
+		return {"shape": &"lane", "ground": true, "obb": charge_lane(w, i), "progress": progress}
 	var pat := pattern_of(w, i)
 	if pat != null:  # No ground line; the body's own windup
 		return {"shape": &"cast", "ground": false, "progress": progress, "look": pat.look}

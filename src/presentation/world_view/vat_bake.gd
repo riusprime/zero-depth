@@ -48,6 +48,9 @@ const GAIT_N := 48
 const TABLE_ROWS := 2
 ## The deepest joint chain the shader follows.
 const MAX_CHAIN := 32
+## Only the sampled float rows ship. Rig definitions and all texture and
+## material setup remain live so the same code runs with or without a bake.
+const POSE_PATH := "res://.godot/zero_depth/poses"
 
 ## The baked poses by rig key, the rig key by kind, and the meshes by look (see pose_for, mesh_for).
 static var _poses := {}
@@ -217,13 +220,66 @@ static func pose_for(kind: int) -> Dictionary:
 	return _poses[key]
 
 
+## A cold floor has several very large stance grids. Each task samples one
+## detached rig and its own float array. Reference construction, model lookup,
+## texture creation and cache writes stay on the queue's one owning thread.
+static func warm_poses(kinds: Array[int]) -> void:
+	var cores := OS.get_processor_count()
+	var limit: int = ProjectSettings.get_setting("threading/worker_pool/max_threads", -1)
+	if (
+		cores < 4
+		or (limit > 0 and limit < 3)
+		or OS.get_thread_caller_id() == OS.get_main_thread_id()
+	):
+		for kind in kinds:
+			pose_for(kind)
+		return
+	var jobs: Array[Dictionary] = []
+	var keys := {}
+	var queued := {}
+	for kind in kinds:
+		if _kind_keys.has(kind) and _poses.has(_kind_keys[kind]):
+			continue
+		var avatar := reference_of(kind, Color.TRANSPARENT, 0.0)
+		var rig := rig_of(avatar)
+		var key: String = rig.get("key", "kind%d" % kind)
+		keys[kind] = key
+		if _poses.has(key) or queued.has(key):
+			avatar.free()
+			continue
+		queued[key] = true
+		jobs.append({"avatar": avatar, "rig": rig, "key": key})
+	if not jobs.is_empty():
+		var parallelism := mini(jobs.size(), 3 if cores >= 6 else 2)
+		var group := WorkerThreadPool.add_group_task(
+			_sample_job.bind(jobs), jobs.size(), parallelism, true, "Enemy pose tables"
+		)
+		WorkerThreadPool.wait_for_group_task_completion(group)
+		for job: Dictionary in jobs:
+			_poses[job.key] = _upload(job.pose)
+			job.avatar.free()
+	_kind_keys.merge(keys, true)
+
+
+static func _sample_job(i: int, jobs: Array[Dictionary]) -> void:
+	var job: Dictionary = jobs[i]
+	job.pose = _sample(job.avatar, job.rig)
+
+
 ## Bakes `avatar`'s pose code (see the class notes) over its rig's grids. The avatar is posed and left posed; reduced
 ## motion is ignored (what it changes is in the drives or the lift, not in what a grid bakes).
 static func bake(avatar: Node3D) -> Dictionary:
-	var rig := rig_of(avatar)
+	return _upload(_sample(avatar, rig_of(avatar)))
+
+
+static func _upload(pose: Dictionary) -> Dictionary:
+	pose.texture = ImageTexture.create_from_image(pose.image)
+	return pose
+
+
+static func _sample(avatar: Node3D, rig: Dictionary) -> Dictionary:
 	var js := _slotted(rig)
 	var grids: Array = rig["grids"]
-	var n_drives: int = rig["drives"]
 	var slots: Array[int] = []
 	slots.resize(grids.size())
 	for j: Dictionary in js:
@@ -244,6 +300,30 @@ static func bake(avatar: Node3D) -> Dictionary:
 		row += rows
 		width = maxi(width, slots[g] * 3)
 	var height := maxi(row, TABLE_ROWS + 1)
+	var data := read_rows(POSE_PATH, rig.get("key", ""), width * height * 4)
+	if data.is_empty():
+		data = _sample_rows(rig, js, table, width, height)
+	return _pose(avatar, rig, js, table, width, height, data)
+
+
+static func read_rows(folder: String, key: String, count: int) -> PackedFloat32Array:
+	if not key.is_valid_identifier():
+		return PackedFloat32Array()
+	var path := folder.path_join(key + ".rows")
+	if not FileAccess.file_exists(path):
+		return PackedFloat32Array()
+	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null or f.get_length() != count * 4:
+		return PackedFloat32Array()
+	var rows := f.get_buffer(count * 4).to_float32_array()
+	return rows if rows.size() == count else PackedFloat32Array()
+
+
+static func _sample_rows(
+	rig: Dictionary, js: Array, table: Array, width: int, height: int
+) -> PackedFloat32Array:
+	var grids: Array = rig["grids"]
+	var n_drives: int = rig["drives"]
 	var data := PackedFloat32Array()
 	data.resize(width * height * 4)
 	for i in js.size():
@@ -284,11 +364,23 @@ static func bake(avatar: Node3D) -> Dictionary:
 						_write(data, width, s, r, xfs[s])
 		for a in axes.size():
 			d[int(axes[a][0])] = 0.0
+	return data
+
+
+static func _pose(
+	avatar: Node3D,
+	rig: Dictionary,
+	js: Array,
+	table: Array,
+	width: int,
+	height: int,
+	data: PackedFloat32Array
+) -> Dictionary:
+	var n_drives: int = rig["drives"]
 	var img := Image.create_from_data(
 		width, height, false, Image.FORMAT_RGBAF, data.to_byte_array()
 	)
 	var out := {
-		"texture": ImageTexture.create_from_image(img),
 		"image": img,
 		"data": data,
 		"width": width,
@@ -352,6 +444,28 @@ static func mesh_for(kind: int, tint: Color, role_glow: float, outline: Color) -
 	return mesh
 
 
+## Grab the mesh's render-server data on the render thread's side of the
+## queue. A worker calling surface_get_arrays waits for a new frame per
+## surface. The worker instead receives only arrays and transforms.
+static func capture_mesh(
+	kind: int, tint: Color, glow: float, outline: Color, request: Callable
+) -> Dictionary:
+	var key := look_key(kind, tint, glow, outline)
+	if _meshes.has(key):
+		return {}
+	var a := reference_of(kind, tint, glow)
+	var input := _mesh_input(a, request)
+	input["key"] = key
+	input["kind"] = kind
+	a.free()
+	return input
+
+
+static func bake_captured(input: Dictionary) -> void:
+	if not input.is_empty():
+		_meshes[input["key"]] = _assemble_mesh(input)
+
+
 ## The key of a look (what changes the merged mesh's colours).
 static func look_key(kind: int, tint: Color, role_glow: float, outline: Color) -> String:
 	var cols := PackedStringArray()
@@ -400,30 +514,42 @@ static func _collect(n: Node, avatar: Node, index: Dictionary, out: Array) -> vo
 
 ## The merged mesh of `avatar` (built with its pieces).
 static func build_mesh(avatar: Node3D) -> ArrayMesh:
+	return _assemble_mesh(_mesh_input(avatar))
+
+
+static func _mesh_input(avatar: Node3D, request := Callable()) -> Dictionary:
 	var js := joints(avatar)
+	var parts := pieces(avatar, js)
+	var any_two := false
+	for p: Dictionary in parts:
+		var mi: MeshInstance3D = p["node"]
+		var s: int = p["surface"]
+		var look := surface_look(mi, s)
+		any_two = any_two or bool(look[2])
+		p["look"] = look
+		p["arrays"] = (
+			request.call(mi.mesh, s) if request.is_valid() else mi.mesh.surface_get_arrays(s)
+		)
+		p.erase("node")
+	return {"parts": parts, "two": any_two, "textured": HordeVat.texture(avatar) != null}
+
+
+static func _assemble_mesh(input: Dictionary) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var c0 := PackedFloat32Array()
 	var c1 := PackedFloat32Array()
 	var c2 := PackedFloat32Array()
 	var index := PackedInt32Array()
-	var ps := pieces(avatar, js)
-	var looks: Array = []
-	var any_two := false
-	var textured := HordeVat.texture(avatar) != null  # UVs too
+	var ps: Array = input.parts
+	var any_two: bool = input.two
+	var textured: bool = input.textured  # UVs too
 	var uvs := PackedVector2Array()
 	for p: Dictionary in ps:
-		var look := surface_look(p["node"], p["surface"])
-		looks.append(look)
-		any_two = any_two or bool(look[2])
-	for i in ps.size():
-		var p: Dictionary = ps[i]
-		var mi: MeshInstance3D = p["node"]
-		var s: int = p["surface"]
-		var look: Array = looks[i]
+		var look: Array = p.look
 		var l0 := PackedFloat32Array(look[0])
 		var l1 := PackedFloat32Array(look[1])
-		var arrays := mi.mesh.surface_get_arrays(s)
+		var arrays: Array = p.arrays
 		var xf: Transform3D = p["xf"]
 		var nb := xf.basis.inverse().transposed()
 		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

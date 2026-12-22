@@ -284,7 +284,11 @@ func _build_all() -> Array:
 		w.add_enemy(KINDS[k], Vector2(3 + k * 2, 2))
 	var views := ActorViews.new()
 	add_child_autofree(views)
+	# These checks read the individual plates and rings of the node renderer.
+	var old := ViewPrefs.enemy_vat
+	ViewPrefs.enemy_vat = false
 	views.sync(WorldReader.new(w))
+	ViewPrefs.enemy_vat = old
 	return [w, views]
 
 

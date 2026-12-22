@@ -41,6 +41,9 @@ func _ground_attacks() -> Array:
 	var out := []
 	for t in BossLab.tables():
 		for atk in t.attacks:
+			# Resonance uses the slam move but its whole-room chimes are drawn by RegionalBossView.
+			if t.id == &"tollmaster" and atk.id == &"resonance":
+				continue
 			if not NOT_GROUND.has(atk.move):
 				out.append([t.id, atk.id, t.kind, atk.move])
 	return out
@@ -85,6 +88,32 @@ func _sim_strikes(w: World, aid: int, move: int, was: Dictionary) -> bool:
 	was["state"] = state
 	was["hidden"] = hidden
 	return out
+
+
+func test_resonance_draws_its_whole_room_warning_and_strike_on_the_sim_tick() -> void:
+	var s := _fight(&"tollmaster", &"resonance")
+	var w: World = s[0]
+	var i := w.actors.index_of(s[1])
+	w.bosses.arena = Rect2(-11, -9, 22, 18)
+	var reader := WorldReader.new(w)
+	var view := BossSignatureViews.new()
+	add_child_autofree(view)
+	var warning := reader.telegraph(i)
+	assert_eq(warning.get("shape"), &"signature")
+	assert_false(warning.get("ground", true))
+	view.sync(reader)
+	var room := view.get_node("RegionalEncounter/Resonance") as MeshInstance3D
+	assert_true(room.is_visible_in_tree())
+	assert_eq(room.scale, Vector3(11, 1, 9))
+	var mat := room.material_override as ShaderMaterial
+	var from := w.tick
+	while w.actors.state[i] == EnemyAi.State.WINDUP and w.tick - from < 300:
+		assert_eq(mat.get_shader_parameter("hit"), 0.0, "no early flash")
+		w.step(InputFrame.new())
+		view.sync(reader)
+	assert_eq(w.actors.state[i], EnemyAi.State.ACTIVE)
+	assert_true(room.is_visible_in_tree())
+	assert_gt(mat.get_shader_parameter("hit"), 0.0, "flash on the active tick")
 
 
 func test_every_boss_ground_attack_in_the_content_has_a_look() -> void:

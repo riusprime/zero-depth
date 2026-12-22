@@ -278,3 +278,35 @@ func test_b16_counter_after_a_dash_doubles_and_flies() -> void:
 	assert_gt(int(r["marks"].get(BladeForms.FX_COUNTER, 0)), 0, "the counter's flash")
 	var plain := _fight([])
 	assert_eq(int(_run(plain)["effects"].get(&"counter", 0)), 0)
+
+
+func test_lunge_bonus_distance_per_second_is_capped_through_flurry() -> void:
+	var w := _fight([&"lunge_step", &"flurry", &"parry_edge"])
+	var slow := BladeForms.step(w, 0)
+	w.mx.burst_n = 1
+	var fast := BladeForms.step(w, 0)
+	assert_lt(fast.ticks, slow.ticks)
+	var base := w.player.combo[0].lunge_m
+	assert_lt(fast.lunge_m, slow.lunge_m)
+	assert_almost_eq((fast.lunge_m - base) / fast.ticks, (slow.lunge_m - base) / slow.ticks, 0.0001)
+
+
+func test_echoes_and_repeats_cannot_refresh_parry_edge() -> void:
+	var w := _fight([&"lunge_step", &"parry_edge", &"flurry"])
+	var arc := _step(w)
+	var ctx := AttackContext.new()
+	ctx.step = 0
+	ctx.origin = w.player_pos()
+	var p := ctx.origin + Kin.dir(ctx.angle) * 1.0
+	w.projectiles.add(901, 2, ActorStore.TEAM_ENEMY, p, Vector2.ZERO, 0.1, 120)
+	w.projectiles.add(902, 2, ActorStore.TEAM_ENEMY, ctx.origin * 2 - p, Vector2.ZERO, 0.1, 120)
+	ctx.secondary = true
+	BladeForms.on_arc(w, arc, ctx)
+	ctx.secondary = false
+	ctx.repeat = true
+	BladeForms.on_arc(w, arc, ctx)
+	assert_eq(w.projectiles.size(), 2)
+	ctx.repeat = false
+	BladeForms.on_arc(w, arc, ctx)
+	assert_eq(w.projectiles.size(), 1)
+	assert_eq(w.projectiles.ids[0], 902, "only the hostile shot ahead was cut")

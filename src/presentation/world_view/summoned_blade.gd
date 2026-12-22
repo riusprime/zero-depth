@@ -1,43 +1,21 @@
 class_name SummonedBlade
 extends Node3D
-## The Blade as the hero summons it (docs/art/requests/PENDING_ASSETS.md §9): the owner's model (assets/models/fx/
-## hero_blade.glb, scripts/assets/hero_blade_prep.py). The hero's power is runes, not steel, so:
-## - on each swing it forms in a flash of blue runes at its hilt, already at the start of the arc;
-## - it sweeps the arc in one motion, the hero's hands on its grip (HeroArms reads it), its tip on the slash's tip
-##   (KitView's blade as drawn: the same yaw,
-##   centre and reach the sim hits with, WorldReader.swing_shape), the slash trailing it as before;
-## - it spans the whole slash, from the body to the tip: its pommel sits on KitView's hidden root (inside the poncho,
-##   the grip leaving the body where a hand would hold it) and the model is scaled uniformly to reach the tip, so a
-##   longer reach (the finisher, Lunge Cleave) draws a larger blade, never a stretched one. A thrust's pull-back draws
-##   the blade shorter, growing out of the hand as it stabs;
-## - at the end of the recovery it breaks into blue motes and is gone; between swings nothing shows;
-## - held between swings instead (ViewPrefs.blade_held, a dev switch): it neither flashes nor breaks, and HeroArms
-##   carries a copy of it in the hands until the next swing;
-## - the finisher spin and the Lunge Cleave keep it out for their whole move: the spin through KitView's pivot, the
-##   cleave from WorldReader.skill_state() along the same sweep SkillVisuals draws (cleave_progress), held at the arc's
-##   starting edge while the lunge drives in, crossing it as the cleave lands, held through its hold and fade.
-## The flash and the motes travel with the hero for their whole life: each is moved every sync (the flash on the hilt
-## while the blade is out, then with the hero; the motes with the hero), so a walking or lunging hero never leaves
-## runes behind. A pooled pack instance is taken from where it last played, so each starts with its interpolation
-## reset (it would draw one frame between there and here). A newer flash takes the hilt; an older one still alive
-## keeps its place by the hero.
-## Matte, lit like the walls (BossPieceModels.matte); only its edge glows pale blue-white. One holder with the model's
-## two meshes, built once and reused for every swing (nothing is made or freed per swing); the flash and the motes are
-## pack effects (PD-13: data/vfx/pack_fx_bl.tres, magic_orb_flash_vfx_01 and ice_mist_vfx_03 tinted blue), warmed
-## with the pack, and the holder is marked for ShaderWarmup.
-## Reduced motion: no flash and no motes; the blade still shows the arc. Without the model (missing art), nothing
-## draws and KitView's laser blade stays. Presentation only (EI-07): it reads the reader and KitView, its timing is
-## sim ticks, and it decides nothing.
+## The Duelist summons the same faceted sword seen in the portal.
+## KitView supplies the swing pivot and HeroArms reads the two-handed grip.
+## Scaling the whole mesh from the pommel keeps the tip on the simulated
+## reach during a thrust, finisher spin or Lunge Cleave. The holder is
+## prepared during warmup and reused on every swing.
+##
+## A flash forms at the hilt. Motes disperse after recovery. Both follow
+## the moving player, with only the newest flash riding the hilt. Reduced
+## motion and the held-sword option leave out these bursts. In held mode
+## HeroArms carries another instance of this same mesh between attacks.
 
 ## What shows: nothing, the combo swing (on KitView's pivot) or the Lunge Cleave.
 enum { NONE, SWING, CLEAVE }
 
-const MODEL_ID := &"hero_blade"
-## The edge's glow: pale blue-white, and its strength.
-const EDGE_GLOW := Color(0.78, 0.9, 1.0)
-const EDGE_ENERGY := 1.6
-## The rune flash's and the motes' colour, and their sizes (the pack scenes' scale).
-const RUNE := Color(0.55, 0.8, 1.0)
+const Sword := preload("heroes/rune_blade.gd")
+const RUNE := Sword.CYAN
 const FLASH_SCALE := 0.25
 const MOTES_SCALE := 0.3
 ## The flash and the motes play this many times faster than their scenes: quick, readability first.
@@ -90,24 +68,10 @@ func _build() -> void:
 	_has_model = _length > 0.0
 
 
-## Puts the owner's model under `holder` (its steel, matte, and its glowing edge) and returns its length (m), or 0
-## without the model. The hero's arms carry a second copy between swings in held mode (HeroArms).
 static func build_model(holder: Node3D) -> float:
-	var piece := BossPieceModels.get_piece(MODEL_ID, ["steel", "edge"])
-	if piece.is_empty():
-		return 0.0
-	var steel := BossPieceModels.put(piece, "steel", holder)
-	var edge_mat := BossPieceModels.matte(piece["texture"])
-	edge_mat.emission_enabled = true
-	edge_mat.emission = EDGE_GLOW
-	edge_mat.emission_energy_multiplier = EDGE_ENERGY
-	var edge := BossPieceModels.put(piece, "edge", holder, edge_mat)
-	for mi: MeshInstance3D in [steel, edge]:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return maxf(steel.mesh.get_aabb().end.x, edge.mesh.get_aabb().end.x)
+	return Sword.install(holder)
 
 
-## The owner's model is there (else KitView's laser blade draws the swing).
 func has_model() -> bool:
 	return _has_model
 

@@ -221,11 +221,12 @@ func test_bottom_corner_displays_the_action_recast_and_charge() -> void:
 		add_child_autofree(bar)
 		bar.sync(reader)
 		assert_eq(bar._slots[2].action, &"interact")
+		if id == Roster.RIG:
+			assert_eq(bar._slots[1].icon, &"engineer_barrier")
 		w.skill.until = w.tick + 80
 		w.skill_cd = 230
 		w.hunt.pair[0].charge = 3
 		w.hunt.recall_cd = 20
-		w.machine.socket = 0
 		bar.sync(reader)
 		assert_true(bar._slots[1].has("window"))
 		if id == Roster.SPIRIT:
@@ -234,13 +235,92 @@ func test_bottom_corner_displays_the_action_recast_and_charge() -> void:
 			assert_true(bar._slots[2].cooling)
 		else:
 			assert_eq(bar._slots[1].icon, &"onrush")
-			assert_eq(bar._slots[2].icon, &"storm_core")
+			assert_eq(bar._slots[2].icon, &"engineer_bomb")
+			assert_eq(bar._slots[0].pips, 2)
 			w.machine.carrying = true
 			w.machine.devices.append(Hero.Machines.Device.new(w.player_pos()))
-			w.machine.nearby = 0
+			w.machine.charges = 1
+			w.action_cd = 150
 			bar.sync(reader)
-			assert_eq(bar._slots[2].icon, &"engineer_11")
-			assert_true(bar._slots[2].cell)
-		for j in range(12 if id == Roster.SPIRIT else 15):
+			assert_eq(bar._slots[2].icon, &"engineer_bomb")
+			assert_true(bar._slots[0].cell)
+			assert_eq(bar._slots[0].pips, 1)
+			assert_false(bar._slots[0].cooling)
+			assert_true(bar._slots[0].has("window"))
+			for hint in ["HERO_RIG_HIT", "HERO_RIG_WEAR", "HERO_RIG_LOST"]:
+				w.say(hint)
+				bar.sync(reader)
+				assert_eq(bar._hint, StringName(hint))
+				assert_ne(tr(hint), hint)
+		var count := Hero.Hunt.NAMES.size() if id == Roster.SPIRIT else WorkshopParts.NAMES.size()
+		for j in Roster.FORMS + count:
 			var icon := Roster.code(id, j)
 			assert_true(ResourceLoader.exists("res://assets/ui/card_icons/icon_%s.png" % icon))
+
+
+func test_engineer_resumes_mid_slide_and_discards_old_instant_pulls() -> void:
+	var plan := _floor(Roster.RIG)
+	var w := plan.world as Hero
+	for i in 200:
+		w.step(InputFrame.new())
+	var magnet := w.card_base + 6
+	assert_true(BuildSlots.take(w, w.card_base + WorkshopParts.Form.SAW))
+	assert_true(BuildSlots.take(w, magnet))
+	CardLevels.set_level(w, magnet, 3)
+	w.refresh_forms()
+	var at := w.player_pos()
+	var id := w.add_dummy(at + Vector2(1.7, 1.4), 0.3, 9999)
+	w.step(InputFrame.make(Vector2i.ZERO, 0, 250, 0, InputFrame.PRIMARY))
+	for t in 8:
+		w.step(InputFrame.new())
+	assert_true(w.machine.upgrades.pulls.has(id))
+	var rig := w.machine.devices[0]
+	rig.plates = 2
+	rig.wear = 77
+	rig.engaged_until = w.tick + 30
+	rig.protected_until = w.tick + 90
+	var save := RunSaver.payload_of(w, plan.run, plan.stage_seed, PackedByteArray())
+	var back := FloorPlan.continued(Main.RUN_ID, bytes_to_var(var_to_bytes(save)), true)
+	back.repo = repo
+	back.build()
+	assert_eq(back.err, "")
+	if not back.world:
+		return
+	assert_eq(back.world.state_hash(), w.state_hash())
+	for t in 42:
+		w.step(InputFrame.new())
+		back.world.step(InputFrame.new())
+	assert_eq(back.world.state_hash(), w.state_hash())
+	save.world.world.machine.upgrades.pulls = [{"due": w.tick, "a": at, "b": at}]
+	Roster.upgrade_snapshot(w, save.world)
+	assert_eq(save.world.world.machine.upgrades.pulls, {})
+
+
+func test_engineer_saves_mid_throw_or_lift_with_an_active_refill() -> void:
+	for crane in [false, true]:
+		var plan := _floor(Roster.RIG)
+		var w := plan.world as Hero
+		for i in 200:
+			w.step(InputFrame.new())
+		w.machine.crane = crane
+		w.add_dummy(w.player_pos() + Vector2.RIGHT * 3.2, 0.3, 900)
+		w.step(InputFrame.make(Vector2i.ZERO, 0, 149, 0, InputFrame.PRIMARY))
+		w.step(InputFrame.make(Vector2i.ZERO, 0, 317, 0, InputFrame.INTERACT))
+		for t in 9:
+			w.step(InputFrame.make(Vector2i.ZERO, 0, 317, 0, 0))
+		assert_eq(w.machine.charges, 1)
+		assert_eq(w.machine.tool.get("kind"), &"lift" if crane else &"bomb")
+		var save := RunSaver.payload_of(w, plan.run, plan.stage_seed, PackedByteArray())
+		var back := FloorPlan.continued(Main.RUN_ID, bytes_to_var(var_to_bytes(save)), true)
+		back.repo = repo
+		back.build()
+		assert_eq(back.err, "")
+		if not back.world:
+			return
+		assert_eq(back.world.state_hash(), w.state_hash())
+		for t in 84:
+			var frame := InputFrame.make(Vector2i.ZERO, 260, 231, 0, 0)
+			w.step(frame)
+			back.world.step(frame)
+		assert_true(w.machine.tool.is_empty())
+		assert_eq(back.world.state_hash(), w.state_hash())

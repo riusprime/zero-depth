@@ -102,16 +102,21 @@ static func import_row(w: WardenAvatar, r: PackedFloat64Array) -> void:
 		w._crack_mat.emission_energy_multiplier = w._crack
 
 
-## The sync's inputs: its windup (the telegraph's progress in any state, as WardenAvatar.sync reads it), then its
-## MORE values (BatchAvatars.MORE a slot): its HP, the telegraph's slam radius and whether it gave one.
+## Pose clock shared by the live rig and native batch. Values are windup, HP,
+## radius, radius present, and pose state. The first clapper impact moves
+## immediately into a new windup in the sim. Play the downswing at that edge,
+## preserving the timing of the second warning and the actual damage.
 static func note(reader: WorldReader, i: int) -> Array:
 	var tg := reader.telegraph(i)
-	return [
-		float(tg.get("progress", 0)) / 1000.0,
-		reader.actor_hp(i),
-		float(tg.get("radius", 0.0)),
-		1.0 if tg.has("radius") else 0.0,
-	]
+	var progress := float(tg.get("progress", 0)) / 1000.0
+	var state := reader.actor_state(i)
+	var radius := float(tg.get("radius", 0.0))
+	if reader.actor_kind(i) == WorldReader.KIND_ECHO_WARDEN and tg.get("shape") == &"ring":
+		radius = float(tg["outer"])
+		if progress < 0.09:
+			state = WorldReader.STATE_ACTIVE
+		progress = clampf((progress - 0.22) / 0.78, 0.0, 1.0)
+	return [progress, reader.actor_hp(i), radius, 1.0 if radius > 0 else 0.0, state]
 
 
 ## WardenAvatar.sync's values from those inputs, run on the object (the rows turned off with a sync pending).

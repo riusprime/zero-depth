@@ -87,6 +87,14 @@ vec3 unpack(float v) {
 void vertex() {
 	cd = INSTANCE_CUSTOM;
 	lp = VERTEX;
+	// Shared lane geometry. Convert the steel shaft into a bent thorn,
+	// or into an iron mooring hook on the Leviathan's failed drag.
+	if(cd.b > 0.5 && cd.b < 1.5){
+		VERTEX.xz *= (lp.y < 0.1) ? 3.15 : ((lp.y < 0.68) ? 1.97 : 0.72);
+		VERTEX.x += max(lp.y,0.0)*max(lp.y,0.0)*(0.19+0.08*cd.g);
+	} else if(cd.b >= 1.5){
+		VERTEX.x += 0.17 * smoothstep(0.7,1.0,lp.y);
+	}
 }
 
 void fragment() {
@@ -95,6 +103,17 @@ void fragment() {
 	METALLIC = 0.75;
 	ROUGHNESS = 0.32;
 	EMISSION = hot.rgb * cd.r * (low * low * 2.5 + 0.15);
+	if(cd.b > 0.5 && cd.b < 1.5){
+		METALLIC = 0.04;
+		ROUGHNESS = 0.8;
+		float thorn = smoothstep(0.53,0.94,lp.y);
+		ALBEDO = mix(vec3(0.117,0.041,0.012),vec3(0.91,0.22,0.041),thorn);
+		EMISSION += hot.rgb * thorn * 0.47;
+	} else if(cd.b >= 1.5){
+		float rope = step(0.5,fract(lp.y*11.0));
+		ALBEDO = lp.y>0.67 ? vec3(0.79,0.376,0.084) : mix(vec3(0.11,0.06,0.027),vec3(0.47,0.195,0.066),rope);
+		METALLIC = lp.y>0.67 ? 0.58 : 0.05;
+	}
 }
 """
 

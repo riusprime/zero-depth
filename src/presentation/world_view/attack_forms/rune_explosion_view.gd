@@ -1,19 +1,12 @@
 class_name RuneExplosionView
 extends Node3D
-## v0.9.5 FC0 (owner: "a violet explosion that comes out of the player as an energy kind like shield that grown, just
-## like a mage from world of warcraft"; FORM_COMBOS.md R0): the Rune Explosion's look. Each burst the sim has
-## (WorldReader.rune_bursts: where the hero is, the edge radius now, its age) is drawn as
-## - a translucent violet dome shell, a low hemisphere (height DOME_H of its radius) that grows with the sim's edge,
-##   bright at its rim (blend_mix, alpha at most DOME_ALPHA_MAX);
-## - on the floor, a flat ring quad whose bright band sits at the expanding edge and carries a strip of runes (12
-##   angular glyphs drawn into an ImageTexture once, cached, repeated round the ring), with a soft inner glow behind
-##   it (blend_add; the quad is masked to the ring's disc, so no square shows);
-## - a small violet flash on each enemy it hits (HeroFx.flash into the effects layer).
-## Colours: core #9B5CFF, rim #D9C2FF. It fades over the last 30 % of the growth and FADE ticks after. Effects density
-## Low drops the inner glow and the flash's sparks; Reduced motion draws no dome and no shimmer (just the floor ring).
-## All shaders are unshaded with fog_disabled. Pooled (BURSTS_MAX). Presentation only (EI-07): the sim decides the
-## radius and the hits; this reads them.
+## Rune Explosion follows the live damage front, including Twin and triggered bursts.
+## Eclipse is the normal cast. The comparison runner can also select the legacy dome
+## or the other designs. All styles share hit flashes and modifier effects.
 
+enum Look { ORIGINAL, SEALBREAK, RIFTGLASS, ECLIPSE, STORMCALL }
+
+const Nova := preload("rune_nova.gd")
 const BURSTS_MAX := 6
 ## The cards' floor rings (a held Ring, a shrinking shield, a trap, an Echo glyph) and Split's shards.
 const EXTRAS_MAX := 12
@@ -119,6 +112,9 @@ var pack_fx: PackFx = null:
 		hold.pack = v if PACK_RUNES else null
 var hold := FormPackHold.new()
 
+var look: int = Look.ECLIPSE
+
+var _nova: Nova
 var _floors := {}
 var _flash_packed: Array[bool] = []
 var _domes: Array[MeshInstance3D] = []
@@ -254,9 +250,17 @@ func sync(reader: WorldReader) -> void:
 	if not reader.player_dead():
 		list = reader.rune_bursts()
 	bursts = mini(list.size(), BURSTS_MAX)
+	var style := clampi(look, Look.ORIGINAL, Look.STORMCALL)
+	# Prepare on equip so unrelated builds never allocate the burst meshes.
+	if style != Look.ORIGINAL and _nova == null and (bursts > 0 or reader.rune_active()):
+		_nova = Nova.new()
+		_nova.setup(glyph_texture(), BURSTS_MAX)
+		add_child(_nova)
+	if _nova != null:
+		_nova.trim(bursts if style != Look.ORIGINAL else 0)
 	edges.clear()
 	fades.clear()
-	domes_shown = not ViewPrefs.reduced_motion
+	domes_shown = style == Look.ORIGINAL and not ViewPrefs.reduced_motion
 	var low := ViewPrefs.effects_density == "low"
 	var live := {}
 	hold.begin()
@@ -271,24 +275,27 @@ func sync(reader: WorldReader) -> void:
 		edges.append(edge)
 		fades.append(fd)
 		var at := SimPlane.to_3d(b["pos"], LIFT)
-		var dome_packed := domes_shown and edge > 0.02 and _pack_dome(int(b["uid"]), at, edge)
-		var floor_packed := edge > 0.02 and _pack_floor(int(b["uid"]), at, edge, fd)
-		# The floor ring: a quad a little wider than the edge, the band inside it.
-		var half := edge + 0.15
-		var rm := _ring_mat[k]
-		rm.set_shader_parameter(&"edge_f", edge / half)
-		rm.set_shader_parameter(&"band_f", minf(BAND_M, edge) / half)
-		rm.set_shader_parameter(&"fade", fd)
-		rm.set_shader_parameter(&"glow", 0.0 if low else 1.0)
-		rm.set_shader_parameter(&"motion", 0.0 if ViewPrefs.reduced_motion else 1.0)
-		_rings[k].transform = Transform3D(Basis.IDENTITY.scaled(Vector3(half, 1.0, half)), at)
-		_rings[k].visible = edge > 0.02 and not floor_packed
-		# The dome: a low hemisphere over the edge (none with Reduced motion).
-		if domes_shown and edge > 0.02 and not dome_packed:
-			_dome_mat[k].set_shader_parameter(&"fade", fd)
-			var basis := Basis.IDENTITY.scaled(Vector3(edge, DOME_H * edge, edge))
-			_domes[k].transform = Transform3D(basis, at)
-			_domes[k].visible = true
+		if style != Look.ORIGINAL:
+			_nova.burst(k, style, b, at, low)
+		else:
+			var dome_packed := domes_shown and edge > 0.02 and _pack_dome(int(b["uid"]), at, edge)
+			var floor_packed := edge > 0.02 and _pack_floor(int(b["uid"]), at, edge, fd)
+			# The floor ring: a quad a little wider than the edge, the band inside it.
+			var half := edge + 0.15
+			var rm := _ring_mat[k]
+			rm.set_shader_parameter(&"edge_f", edge / half)
+			rm.set_shader_parameter(&"band_f", minf(BAND_M, edge) / half)
+			rm.set_shader_parameter(&"fade", fd)
+			rm.set_shader_parameter(&"glow", 0.0 if low else 1.0)
+			rm.set_shader_parameter(&"motion", 0.0 if ViewPrefs.reduced_motion else 1.0)
+			_rings[k].transform = Transform3D(Basis.IDENTITY.scaled(Vector3(half, 1.0, half)), at)
+			_rings[k].visible = edge > 0.02 and not floor_packed
+			# The dome: a low hemisphere over the edge (none with Reduced motion).
+			if domes_shown and edge > 0.02 and not dome_packed:
+				_dome_mat[k].set_shader_parameter(&"fade", fd)
+				var basis := Basis.IDENTITY.scaled(Vector3(edge, DOME_H * edge, edge))
+				_domes[k].transform = Transform3D(basis, at)
+				_domes[k].visible = true
 		# A flash on each enemy the edge just reached.
 		var uid := int(b["uid"])
 		live[uid] = true
@@ -305,8 +312,8 @@ func sync(reader: WorldReader) -> void:
 				_flash_packed.append(_pack_flash(spot))
 	hold.end()
 	for uid: int in _floors.keys():  # a gone burst's floor ring fades out and frees itself
-		if not live.has(uid):
-			(_floors[uid] as MagicArea).stop(0.15)
+		if style != Look.ORIGINAL or not live.has(uid):
+			(_floors[uid] as MagicArea).stop(0.0 if style != Look.ORIGINAL else 0.15)
 			_floors.erase(uid)
 	for key: int in _flashed.keys():  # a gone burst forgets its hits
 		if not live.has(int(_flashed[key])):

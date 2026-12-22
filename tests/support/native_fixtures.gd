@@ -39,7 +39,12 @@ const KINDS: Array[int] = [
 ## The horde world every fixture starts from: floor FLOOR of run RUN_SEED, ENEMIES of the table kinds in a ring round
 ## the hero (too tough to die), no spawner.
 static func horde_world() -> World:
-	var w := SaveLab.floor_world(RUN_SEED, FLOOR)
+	# The recorded scene is Red Canyon. Seed 31 alone draws a different floor
+	# when the campaign gains biomes, changing room devices and the state hash.
+	var run := SaveLab.run_state(RUN_SEED, FLOOR)
+	var def: RunDefinition = SharedContent.repo().get_def(&"run", run.table.id)
+	run.biome_order[FLOOR - 1] = def.biomes.find(&"red_canyon")
+	var w := SaveLab.build_floor(run)
 	w.spawner = null
 	w.actors.hp[0] = 1000000
 	w.actors.max_hp[0] = 1000000

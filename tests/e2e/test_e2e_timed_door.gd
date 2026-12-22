@@ -8,10 +8,8 @@ extends GutTest
 ## sight; the hero walks through the doorway into it before the timer runs out, and the door stays open while the
 ## hero is inside.
 
-## Run seed SEED: floor 1 holds a timed door (found with the floor plan, asserted below; v0.9.0 FV: 2 on the
-## five-floor run, seed 3 before; v0.9.0 CF2: 147, the Lockdowns now take their rooms first; v0.9.5 TS: 2, the
-## switches sit in two other rooms, so the walk is from switch to switch to the door).
-const SEED := 2
+## The eight-biome campaign puts a timed door on seed 99's first floor, in Wispwood.
+const SEED := 99
 
 
 func after_each() -> void:
@@ -45,6 +43,8 @@ func test_press_both_switches_and_walk_in_before_the_timer() -> void:
 		await e.frames(2)
 		assert_eq(w.interactables.state[w.timed.switches[k]], 1, "E switched it on")
 	assert_eq(w.timed.state, TimedDoor.State.OPEN, "both: the door opens")
+	assert_has(main.audio.played_log, &"boss_door_opening", "the switch door keeps its grind")
+	assert_false(main.audio._door_mixer._last.has(&"boss_door_opening"), "no tower boost")
 	assert_true(view.revealed, "and the secret room comes into sight")
 	await e.frames(int(TimedDoorView.SINK_S * 60.0) + 10)
 	assert_false(view.slab.visible, "the owner's slab sank into the floor")

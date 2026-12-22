@@ -193,14 +193,21 @@ var astral := false:
 var _mat := ShaderMaterial.new()
 
 
+static func warm() -> void:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER
+		_shader.get_rid()
+	EmberStone.wall()
+	sparks_texture()
+
+
 func _init() -> void:
 	name = "MenuBackdrop"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	color = Color(0.02, 0.013, 0.01, 1.0)
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
+	warm()
 	_mat.shader = _shader
 	_mat.set_shader_parameter(&"lod", BLUR_LOD)
 	_mat.set_shader_parameter(&"dark_left", DARK_LEFT)

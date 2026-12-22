@@ -20,6 +20,9 @@ const KINDS: Array[StringName] = [
 	&"twin_wardens",  # Floor 4 (BOSSES_4_5.md N2): the amber body's kind (its twin's: BossDefinition)
 	&"clockwork_judge",  # Floor 5 (BOSSES_4_5.md N3)
 	&"lantern_shade",  # Floor 5 (BOSSES_4_5.md N4)
+	&"graftheart",
+	&"tollmaster",
+	&"silk_leviathan",
 ]
 
 ## Arena interior templates, in FloorLayout.Template order (a test pins the match).
@@ -353,6 +356,8 @@ const MOVES := {
 	&"mirror_ward": {"shape": 3, "params": []},
 	## The violet Warden's Shadow Swords: blades round the hero show their lanes for the telegraph, then cut one
 	## after another (their count, fan, size and spacing: the boss's `wardens`).
+	&"shadow_cross": {"shape": 4, "params": ["width_m", "length_m", "weapon"]},
+	&"shadow_return": {"shape": 3, "params": ["inner_radius_m", "radius_m", "weapon"]},
 	&"shadow_swords": {"shape": 2, "params": []},
 	## BOSSES_HARD.md T3; BossStream: the Tidecaller's crossing wave, in no attack list. A phase's
 	## wave_attack forms one every wave_every_seconds. lengths_m: the lengths one is drawn from; thickness_m; speed_mps
@@ -425,6 +430,8 @@ const LOCKED_MOVES: Array[StringName] = [
 	&"spike_chase",
 	&"spike_burst",
 	&"mimic_combo",
+	&"shadow_cross",
+	&"shadow_return",
 	&"mimic_shots",
 	&"card_cast",
 	&"chain_sweep",  # v0.9.0 NB2

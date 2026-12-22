@@ -35,6 +35,8 @@ const AT := Vector3(0, 0, -1.5)
 const TINY := 0.001
 const FRAMES := 3
 const MAX_WAIT := 600
+const ActorBakes := preload("actor_bakes.gd")
+const SCAN_US := 1600
 ## At most this many proxies from the view's hidden pieces (each a draw for FRAMES frames).
 const MAX_PROXIES := 400
 ## A node with this meta has every mesh under it drawn here, whatever its material (see the list above).
@@ -49,6 +51,9 @@ const HORDE_KINDS: Array[int] = [
 	WorldReader.KIND_SHIELD_BEARER,
 	WorldReader.KIND_MENDER,
 	WorldReader.KIND_MINE_LAYER,
+	WorldReader.KIND_ACORN_BEETLE,
+	WorldReader.KIND_BRASS_TICK,
+	WorldReader.KIND_CLAY_SCARAB,
 	WorldReader.KIND_DUST_MITE,  # The horde critters (a surge brings dozens at once)
 	WorldReader.KIND_CAVE_BAT,
 	WorldReader.KIND_EMBER_FLEA,
@@ -80,7 +85,8 @@ static func build(
 	camera: Camera3D,
 	actors: ActorViews,
 	boss_kinds: PackedInt32Array = PackedInt32Array(),
-	queue: ViewBuildQueue = null
+	queue: ViewBuildQueue = null,
+	prepared: Array[BossAvatar] = []
 ) -> ShaderWarmup:
 	if not RenderSwitches.SHADER_WARMUP or camera == null:
 		return null
@@ -93,19 +99,34 @@ static func build(
 	# group can yield back to the cover before the next kind is built.
 	var q := queue if queue != null else ViewBuildQueue.new()
 	for c in view_root.get_children():
-		q.add_next("warm_view", w._from_view.bind(c, false, false))
-	q.add_next("warm_first", w._first_use)
+		q.add_next("warm_view", w._scan.bind(q, [[c, false, false]]))
+	var first: Array[Material] = []
+	q.add_next_render("warm_first", _first_use.bind(ThemePalette.color(&"player_core"), first))
+	q.add_next("warm_first_draw", w._draw_materials.bind(first))
 	w._queue_enemies(q, actors)
-	for kind in boss_kinds:
-		if WorldReader.is_boss_kind(kind):
-			q.add_next("warm_boss", w._boss.bind(kind))
-	q.add_next("warm_attach", w._attach.bind(view_root, camera))
+	if not boss_kinds.is_empty():
+		q.add_next_render("warm_boss", prepare_bosses.bind(boss_kinds, prepared))
+	if not boss_kinds.is_empty() or not prepared.is_empty():
+		q.add_next("warm_boss_attach", w._attach_bosses.bind(prepared))
+	q.add_next("warm_attach", w._attach.bind(view_root, camera, q))
 	if queue == null:
 		q.run_all()
 	return w
 
 
-func _attach(view_root: Node, camera: Camera3D) -> void:
+func _attach(view_root: Node, camera: Camera3D, q: ViewBuildQueue) -> void:
+	# Introduce the hidden material samples over multiple renders. Attaching
+	# all the newly visible variants together made the first draw a single stall.
+	var samples: Array[Node3D] = []
+	for n in get_children():
+		if n is Node3D and n.visible:
+			samples.append(n)
+			n.hide()
+	q.add_next_graphics("warm_surfaces")
+	for start in range(0, samples.size(), 24):
+		q.add_next_paced("warm_draw", _reveal.bind(samples.slice(start, start + 24)))
+	q.add_next_graphics("warm_specializations")
+	q.add_next("warm_complete", set_process.bind(true))
 	var host := view_root.get_parent() if view_root.is_inside_tree() else null
 	if host != null and camera.is_inside_tree():
 		host.add_child(self)
@@ -116,6 +137,12 @@ func _attach(view_root: Node, camera: Camera3D) -> void:
 		position = AT
 		scale = Vector3.ONE * TINY
 		camera.add_child(self)
+	set_process(false)
+
+
+func _reveal(samples: Array[Node3D]) -> void:
+	for n in samples:
+		n.show()
 
 
 func _process(_delta: float) -> void:
@@ -126,9 +153,25 @@ func _process(_delta: float) -> void:
 		queue_free()
 
 
+## Resume this subtree on a fresh job, preserving depth-first order and
+## the proxy limit. A single stage can hold several thousand children.
+func _scan(q: ViewBuildQueue, stack: Array) -> void:
+	var deadline := Time.get_ticks_usec() + SCAN_US
+	while not stack.is_empty() and hidden_proxies < MAX_PROXIES:
+		var row: Array = stack.pop_back()
+		if row.size() == 2:
+			_look_proxy(row[0], row[1])
+		else:
+			_from_view(row[0], row[1], row[2], stack)
+		if Time.get_ticks_usec() >= deadline:
+			if not stack.is_empty():
+				q.add_next("warm_view", _scan.bind(q, stack))
+			return
+
+
 ## The view's pieces not drawn now (`hidden`: under a hidden node; a MultiMesh showing no instance), and every piece
 ## under a WARM_META node (`warm`).
-func _from_view(n: Node, hidden: bool, warm: bool) -> void:
+func _from_view(n: Node, hidden: bool, warm: bool, stack: Array) -> void:
 	if hidden_proxies >= MAX_PROXIES or n == self or n.has_meta(SKIP_META):
 		return
 	var off := hidden or (n is Node3D and not (n as Node3D).visible)
@@ -146,19 +189,19 @@ func _from_view(n: Node, hidden: bool, warm: bool) -> void:
 		var cp := n as CPUParticles3D
 		if cp.mesh != null:
 			_particles_proxy(cp)
-	# Under a WARM_META node, a node's internal children too (a MagicArea builds its parts as internal ones)
-	for c in n.get_children(all):
-		_from_view(c, off, all)
-	# A pool's idle pieces wait outside the tree (EliteViews, TelegraphViews,
-	# StatusVisuals, FireballViews: idle_pieces()); drawn here once like its hidden children were
-	if n.has_method(&"idle_pieces"):
-		for c: Node in n.call(&"idle_pieces"):
-			_from_view(c, true, all)
-	# A view's looks no node shows yet (a material it swaps in later, an effect's template): its [mesh, material]
-	# pairs (warm_looks()), one proxy each
+	# Reverse push so children, idle pieces, then material swaps are drawn
+	# in their authored order, including internal children of WARM_META.
 	if n.has_method(&"warm_looks"):
-		for look: Array in n.call(&"warm_looks"):
-			_look_proxy(look[0], look[1])
+		var looks: Array = n.call(&"warm_looks")
+		for i in range(looks.size() - 1, -1, -1):
+			stack.append(looks[i])
+	if n.has_method(&"idle_pieces"):
+		var idle: Array = n.call(&"idle_pieces")
+		for i in range(idle.size() - 1, -1, -1):
+			stack.append([idle[i], true, all])
+	var children := n.get_children(all)
+	for i in range(children.size() - 1, -1, -1):
+		stack.append([children[i], off, all])
 
 
 ## Whether a hidden piece draws with an effect's own shader (a ShaderMaterial: the ones made and compiled on first
@@ -257,8 +300,7 @@ static func _material_id(mi: MeshInstance3D) -> int:
 
 
 ## The materials the views make only on first use (one each: the shader and its pipeline are what compile).
-func _first_use() -> void:
-	var hero := ThemePalette.color(&"player_core")
+static func _first_use(hero: Color, out: Array[Material]) -> void:
 	var mats: Array[Material] = [
 		EliteBar.bar_material(),
 		HeroPulseViews.core_material(hero, 1.0),
@@ -273,6 +315,14 @@ func _first_use() -> void:
 		FxTextures.flare_material(hero, Color.WHITE, 0),
 		FxTextures.sigil_material(hero, 0),
 	]
+	mats.append_array(HeroPulseViews.SeekerBolt.materials(false, HeroPulseViews.colors(hero), 1.0))
+	for material in mats:
+		if material != null:
+			material.get_rid()
+	out.append_array(mats)
+
+
+func _draw_materials(mats: Array[Material]) -> void:
 	for m in mats:
 		if m == null:  # an effect sheet not installed: that effect draws its fallback
 			continue
@@ -289,14 +339,31 @@ static func _bare(s: Shader) -> ShaderMaterial:
 	return m
 
 
-## One enemy of each horde kind as ActorViews would build it on this floor (its shared materials and meshes made
-## now too), still (no frame-time animation).
+## Snapshot the floor's actual look after setup and before the first sync.
+## This queue runs one worker at a time, with the old view already retired.
+## The cache worker receives no scene nodes. It owns every temporary rig it
+## creates and frees it before handing the cache back to the main thread.
+static func queue_actor_bakes(q: ViewBuildQueue, actors: ActorViews) -> void:
+	if actors == null or not RenderSwitches.SHADER_WARMUP:
+		return
+	var batch := ActorBakes.new(
+		actors.enemy_tint, actors.outline_color, ActorViews.role_glow_energy
+	)
+	q.add_next_render("actor_capture", batch.capture.bind(HORDE_KINDS, ViewPrefs.enemy_vat))
+	q.add_next("capture_surfaces", batch.read.bind(q))
+	# A bound method does not retain its RefCounted target. This last job
+	# owns the batch until all preceding capture jobs have handed it over.
+	q.add_next_render("actor_bakes", func() -> void: batch.bake())
+
+
 func _queue_enemies(q: ViewBuildQueue, actors: ActorViews) -> void:
 	if actors == null:
 		return
-	q.add_next(
-		"warm_elites", actors.elites.prepare.bind(actors.enemy_tint, ActorViews.role_glow_energy)
-	)
+	for kind: int in EliteAvatar.HEIGHTS:
+		q.add_next(
+			"warm_elites",
+			actors.elites.prepare_kind.bind(kind, actors.enemy_tint, ActorViews.role_glow_energy)
+		)
 	for kind in HORDE_KINDS:
 		q.add_next("warm_horde", _horde.bind(actors, kind))
 	for kind in [WorldReader.KIND_CHARGER, WorldReader.KIND_HATCHLING]:
@@ -362,13 +429,25 @@ func _solo(actors: ActorViews, kind: int) -> void:
 	)
 
 
-func _boss(kind: int) -> void:
-	var b := BossAvatars.of_kind(kind)
-	b.setup()
-	b.set_process(false)
-	add_child(b)
-	ShadowTrim.trim(b, ShadowTrim.BOSS_KEEP)
-	bosses += 1
+## The packaged skeleton and animation clips can be costly to instantiate.
+## Build them entirely outside the tree and hand them off once, after
+## which only the main thread touches these nodes.
+static func prepare_bosses(kinds: PackedInt32Array, staged: Array[BossAvatar]) -> void:
+	for kind in kinds:
+		if not WorldReader.is_boss_kind(kind):
+			continue
+		var b := BossAvatars.of_kind(kind)
+		b.setup()
+		b.set_process(false)
+		ShadowTrim.trim(b, ShadowTrim.BOSS_KEEP)
+		staged.append(b)
+
+
+func _attach_bosses(staged: Array[BossAvatar]) -> void:
+	for body in staged:
+		add_child(body)
+		bosses += 1
+	staged.clear()
 
 
 ## The other enemies' merged bodies (RigMerge) draw on the skinned variant of the standard material; one of

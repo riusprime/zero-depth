@@ -1,0 +1,170 @@
+[gd_resource type="Resource" script_class="BossDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/boss_attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/boss_phase_definition.gd" id="2_ph"]
+[ext_resource type="Script" path="res://src/content/defs/boss_definition.gd" id="3_boss"]
+
+[sub_resource type="Resource" id="A_mallet_drop"]
+script = ExtResource("1_atk")
+id = &"mallet_drop"
+shape = 0
+shape_params = {
+"count": 2,
+"radius_m": 1.9,
+"stagger_seconds": 0.72
+}
+telegraph_seconds = 1.05
+active_seconds = 0.0167
+recovery_seconds = 0.62
+damage = 28
+hit_class = &"medium"
+move = &"marks"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_MALLET_DROP"
+opens_weak_point = true
+lock_seconds = 0.58
+
+[sub_resource type="Resource" id="A_bell_sweep"]
+script = ExtResource("1_atk")
+id = &"bell_sweep"
+shape = 1
+shape_params = {
+"arc_degrees": 135,
+"reach_m": 6.4
+}
+telegraph_seconds = 1.05
+active_seconds = 0.1
+recovery_seconds = 0.87
+damage = 34
+hit_class = &"medium"
+move = &"sweep"
+min_range_m = 0.0
+max_range_m = 7.5
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_BELL_SWEEP"
+opens_weak_point = true
+lock_seconds = 0.68
+
+[sub_resource type="Resource" id="A_resonance"]
+script = ExtResource("1_atk")
+id = &"resonance"
+shape = 3
+shape_params = {
+"inner_radius_m": 0,
+"radius_m": 60
+}
+telegraph_seconds = 3.5
+active_seconds = 0.0167
+recovery_seconds = 1.05
+damage = 50
+opens_weak_point = true
+hit_class = &"big"
+move = &"slam_ring"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 1.05
+cause_key = &"CAUSE_RESONANCE"
+shielded = true
+
+[sub_resource type="Resource" id="A_mallet_cascade"]
+script = ExtResource("1_atk")
+id = &"mallet_cascade"
+shape = 0
+shape_params = {
+"count": 4,
+"radius_m": 1.82,
+"stagger_seconds": 0.62
+}
+telegraph_seconds = 0.93
+active_seconds = 0.0167
+recovery_seconds = 0.72
+damage = 25
+hit_class = &"medium"
+move = &"marks"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_MALLET_CASCADE"
+lock_seconds = 0.55
+
+[sub_resource type="Resource" id="A_bell_peal"]
+script = ExtResource("1_atk")
+id = &"bell_peal"
+shape = 4
+shape_params = {
+"count": 4,
+"spread_degrees": 27,
+"volleys": 1,
+"gap_seconds": 0.36,
+"speed_mps": 7.6,
+"radius_m": 0.19,
+"range_m": 22
+}
+telegraph_seconds = 1.15
+active_seconds = 0.18
+recovery_seconds = 0.73
+damage = 22
+hit_class = &"small"
+move = &"bolt_fan"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_RESONANCE"
+opens_weak_point = true
+lock_seconds = 0.65
+
+[sub_resource type="Resource" id="P_0"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 1000
+attack_ids = PackedStringArray("mallet_drop", "bell_sweep", "bell_peal")
+entry_attack = &"mallet_drop"
+speed_permille = 1000
+cooldown_permille = 1000
+
+[sub_resource type="Resource" id="P_1"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 660
+attack_ids = PackedStringArray("resonance", "mallet_drop", "bell_sweep", "bell_peal")
+entry_attack = &"resonance"
+speed_permille = 1150
+cooldown_permille = 650
+
+[sub_resource type="Resource" id="P_2"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 330
+attack_ids = PackedStringArray("resonance", "mallet_cascade", "bell_peal", "bell_sweep", "mallet_drop")
+entry_attack = &"resonance"
+speed_permille = 1250
+cooldown_permille = 490
+
+[resource]
+script = ExtResource("3_boss")
+id = &"tollmaster"
+save_order = 6
+name_key = &"BOSS_TOLLMASTER"
+desc_key = &"BOSS_TOLLMASTER_DESC"
+hp = 1900
+radius_m = 1.48
+move_speed_mps = 2.65
+keep_distance_m = 2.25
+stagger_seconds = 2.82
+attacks = Array[ExtResource("1_atk")]([SubResource("A_mallet_drop"), SubResource("A_bell_sweep"), SubResource("A_resonance"), SubResource("A_mallet_cascade"), SubResource("A_bell_peal")])
+phases = Array[ExtResource("2_ph")]([SubResource("P_0"), SubResource("P_1"), SubResource("P_2")])
+arena_cells = Vector2i(4, 4)
+arena_template = 0
+ranged_full_m = 5.0
+ranged_far_m = 12.0
+ranged_far_permille = 400
+weak_point_seconds = 2.0
+weak_point_range_m = 2.5
+weak_point_mult_permille = 2000
+weak_point_stagger_permille = 2000
+recovery_permille = 600
+track_commit_seconds = 0.4

@@ -49,6 +49,7 @@ var held := false
 var overlay: MenuPanel
 ## The hero is walking into the portal (the hub holds; input is ignored but for a press that skips it).
 var walking := false
+var portal_actors := BuildPicker.PortalActors.new()
 ## The content and the profile the Wardrobe reads and writes (its robe and affinity).
 var repo: ContentRepository
 var profile: ProfileStore

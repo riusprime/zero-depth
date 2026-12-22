@@ -30,7 +30,10 @@ enum Kind {
 	FOUNTAIN,
 	TIMED_LEVER,
 	HEART_PEDESTAL,
-	HEART_DOOR
+	HEART_DOOR,
+	ROOTS,
+	BELL,
+	CARGO
 }
 
 ## Each kind's prompt (a string key in locale/strings.csv), for the shared prompt view. the purple dais
@@ -45,6 +48,9 @@ const PROMPT_KEYS: Array[StringName] = [
 	&"TIMED_LEVER_PROMPT",
 	&"HEART_PEDESTAL_PROMPT",
 	&"HEART_DOOR_PROMPT",
+	&"DEVICE_ROOTS",
+	&"DEVICE_BELL",
+	&"DEVICE_CARGO",
 ]
 ## Puzzle calm: the spawn clock runs one tick in CALM_DIVISOR (a quarter of the rate).
 const CALM_DIVISOR := 4
@@ -59,6 +65,8 @@ var ref := PackedInt32Array()
 ## The tick each entry was last pressed (-1 never), for the views' edges.
 var press_tick := PackedInt32Array()
 var next_id := 1
+## Per-encounter device sites, their committed lane and affected actor IDs.
+var devices: Array[Dictionary] = []
 ## Puzzle calm: the rooms (FloorLayout room indices) and whether each is solved (1: calm over for good).
 var calm_rooms := PackedInt32Array()
 var calm_solved := PackedByteArray()
@@ -95,7 +103,7 @@ func find(p_kind: int, p_ref: int) -> int:
 
 
 ## The enabled entry nearest `p` within its reach (the lowest id on a tie: entries are in id order), or -1.
-func in_reach(p: Vector2) -> int:
+func in_reach(p: Vector2, w: World = null) -> int:
 	var best := -1
 	var best_d := 0.0
 	for i in ids.size():
@@ -103,6 +111,9 @@ func in_reach(p: Vector2) -> int:
 			continue
 		var d := Kin.length(pos[i] - p)
 		if d <= reach[i] and (best < 0 or d < best_d):
+			if w != null and kind[i] in [Kind.ROOTS, Kind.BELL, Kind.CARGO]:
+				if w.floor_layout.room_of(p) != ref[i] or not w.sees(p, pos[i]):
+					continue
 			best = i
 			best_d = d
 	return best
@@ -114,7 +125,7 @@ static func interact(w: World) -> bool:
 	if w.player_dead() or w.buffered(InputFrame.INTERACT) == 0:
 		return false
 	var r := w.interactables
-	var i := r.in_reach(w.player_pos())
+	var i := r.in_reach(w.player_pos(), w)
 	if i < 0:
 		return false
 	w.consume_buffered(InputFrame.INTERACT)
@@ -146,6 +157,9 @@ static func handle(w: World, i: int) -> void:
 			HeartRoom.press_pedestal(w)
 		Kind.HEART_DOOR:
 			HeartRoom.press_door(w)
+		Kind.ROOTS, Kind.BELL, Kind.CARGO:
+			r.enabled[i] = 0
+			r.state[i] = 1
 
 
 ## Entry i's prompt (a string key): its kind's, or (v0.9.0 SH, HF) a shrine's or the fountain's with its cost or
@@ -214,3 +228,11 @@ func hash_into(h: StateHasher) -> void:
 	h.add_ints(calm_rooms)
 	for v in calm_solved:
 		h.add_int(v)
+	for site in devices:
+		h.add_int(site.slot)
+		h.add_f32(site.goal.x)
+		h.add_f32(site.goal.y)
+		h.add_ints(site.targets)
+		for p: Vector2 in site.pins:
+			h.add_f32(p.x)
+			h.add_f32(p.y)

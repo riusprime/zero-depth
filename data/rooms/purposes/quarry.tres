@@ -1341,12 +1341,162 @@ script = ExtResource("4_hc0nf")
 biome = &"night_rocks"
 pieces = Array[ExtResource("5_chsj4")]([SubResource("Resource_bai7i"), SubResource("Resource_pvl03"), SubResource("Resource_cqsxp"), SubResource("Resource_c5qx4"), SubResource("Resource_x0fah"), SubResource("Resource_sb8bx"), SubResource("Resource_wiq5v"), SubResource("Resource_l2muq"), SubResource("Resource_rylsy"), SubResource("Resource_46dwj"), SubResource("Resource_vr4vc"), SubResource("Resource_76wyj")])
 
+[sub_resource type="Resource" id="Resource_wispwood_marker"]
+script = ExtResource("5_chsj4")
+token = &"marker"
+piece = &"brazier_pole"
+size = Vector2(0.4, 0.4)
+
+[sub_resource type="Resource" id="Resource_wispwood_block"]
+script = ExtResource("5_chsj4")
+token = &"block"
+piece = &"root_masonry"
+size = Vector2(1.5, 1.5)
+height = 0.8
+
+[sub_resource type="Resource" id="Resource_wispwood_tools"]
+script = ExtResource("5_chsj4")
+token = &"tools"
+piece = &"shelf_log"
+size = Vector2(1.46, 0.62)
+
+[sub_resource type="Resource" id="Resource_wispwood_face_small"]
+script = ExtResource("5_chsj4")
+token = &"face_small"
+piece = &"root_masonry"
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="Resource" id="Resource_wispwood_face"]
+script = ExtResource("5_chsj4")
+token = &"face"
+piece = &"wisp_hollow"
+size = Vector2(3.6, 3)
+height = 4.8
+
+[sub_resource type="Resource" id="Resource_wispwood_cart"]
+script = ExtResource("5_chsj4")
+token = &"cart"
+piece = &"shelf_log"
+size = Vector2(1.65, 0.66)
+
+[sub_resource type="Resource" id="Resource_wispwood_grass"]
+script = ExtResource("5_chsj4")
+token = &"grass"
+piece = &"grass_tuft"
+size = Vector2(0.5, 0.5)
+solid = false
+
+[sub_resource type="Resource" id="Resource_wispwood_rubble"]
+script = ExtResource("5_chsj4")
+token = &"rubble"
+piece = &"mushroom_cluster"
+size = Vector2(0.6, 0.6)
+solid = false
+
+[sub_resource type="Resource" id="Resource_wispwood_palette"]
+script = ExtResource("4_hc0nf")
+biome = &"wispwood"
+pieces = Array[ExtResource("5_chsj4")]([SubResource("Resource_eeg4u"), SubResource("Resource_wispwood_marker"), SubResource("Resource_eho53"), SubResource("Resource_wispwood_block"), SubResource("Resource_wispwood_tools"), SubResource("Resource_1wy54"), SubResource("Resource_wispwood_face_small"), SubResource("Resource_wispwood_face"), SubResource("Resource_wispwood_cart"), SubResource("Resource_wispwood_grass"), SubResource("Resource_wispwood_rubble"), SubResource("Resource_bwptt")])
+
+[sub_resource type="Resource" id="Resource_belfry_marker"]
+script = ExtResource("5_chsj4")
+token = &"marker"
+piece = &"brazier_pole"
+size = Vector2(0.4, 0.4)
+
+[sub_resource type="Resource" id="Resource_belfry_block"]
+script = ExtResource("5_chsj4")
+token = &"block"
+piece = &"belfry_pier"
+size = Vector2(1.5, 1.5)
+height = 0.8
+
+[sub_resource type="Resource" id="Resource_belfry_tools"]
+script = ExtResource("5_chsj4")
+token = &"tools"
+piece = &"rope_winch"
+size = Vector2(1.46, 0.62)
+
+[sub_resource type="Resource" id="Resource_belfry_face_small"]
+script = ExtResource("5_chsj4")
+token = &"face_small"
+piece = &"belfry_pier"
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="Resource" id="Resource_belfry_face"]
+script = ExtResource("5_chsj4")
+token = &"face"
+piece = &"column_broken"
+size = Vector2(3.6, 3)
+height = 4.8
+
+[sub_resource type="Resource" id="Resource_belfry_cart"]
+script = ExtResource("5_chsj4")
+token = &"cart"
+piece = &"rope_winch"
+size = Vector2(1.65, 0.66)
+
+[sub_resource type="Resource" id="Resource_belfry_grass"]
+script = ExtResource("5_chsj4")
+token = &"grass"
+piece = &"debris_low"
+size = Vector2(0.5, 0.5)
+solid = false
+
+[sub_resource type="Resource" id="Resource_belfry_palette"]
+script = ExtResource("4_hc0nf")
+biome = &"belfry"
+pieces = Array[ExtResource("5_chsj4")]([SubResource("Resource_eeg4u"), SubResource("Resource_belfry_marker"), SubResource("Resource_eho53"), SubResource("Resource_belfry_block"), SubResource("Resource_belfry_tools"), SubResource("Resource_1wy54"), SubResource("Resource_belfry_face_small"), SubResource("Resource_belfry_face"), SubResource("Resource_belfry_cart"), SubResource("Resource_belfry_grass"), SubResource("Resource_ri8vr"), SubResource("Resource_bwptt")])
+
+[sub_resource type="Resource" id="Resource_hanging_market_marker"]
+script = ExtResource("5_chsj4")
+token = &"marker"
+piece = &"brazier_pole"
+size = Vector2(0.4, 0.4)
+
+[sub_resource type="Resource" id="Resource_hanging_market_block"]
+script = ExtResource("5_chsj4")
+token = &"block"
+piece = &"rug_chest"
+size = Vector2(1.5, 1.5)
+height = 0.8
+
+[sub_resource type="Resource" id="Resource_hanging_market_tools"]
+script = ExtResource("5_chsj4")
+token = &"tools"
+piece = &"clay_urn"
+size = Vector2(1.46, 0.62)
+
+[sub_resource type="Resource" id="Resource_hanging_market_face_small"]
+script = ExtResource("5_chsj4")
+token = &"face_small"
+piece = &"dry_basin"
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="Resource" id="Resource_hanging_market_face"]
+script = ExtResource("5_chsj4")
+token = &"face"
+piece = &"spice_stall"
+size = Vector2(3.6, 3)
+height = 2.95
+
+[sub_resource type="Resource" id="Resource_hanging_market_cart"]
+script = ExtResource("5_chsj4")
+token = &"cart"
+piece = &"spice_cart"
+size = Vector2(1.65, 0.66)
+
+[sub_resource type="Resource" id="Resource_hanging_market_palette"]
+script = ExtResource("4_hc0nf")
+biome = &"hanging_market"
+pieces = Array[ExtResource("5_chsj4")]([SubResource("Resource_eeg4u"), SubResource("Resource_hanging_market_marker"), SubResource("Resource_eho53"), SubResource("Resource_hanging_market_block"), SubResource("Resource_hanging_market_tools"), SubResource("Resource_1wy54"), SubResource("Resource_hanging_market_face_small"), SubResource("Resource_hanging_market_face"), SubResource("Resource_hanging_market_cart"), SubResource("Resource_yshsa"), SubResource("Resource_ri8vr"), SubResource("Resource_bwptt")])
+
 [resource]
 script = ExtResource("6_mg4dx")
-biomes = Array[StringName]([&"red_canyon", &"night_rocks"])
+biomes = Array[StringName]([&"red_canyon", &"night_rocks", &"wispwood", &"belfry", &"hanging_market"])
 far_wall = true
 shift_m = 0.4
 choices = Array[ExtResource("1_wm3f8")]([SubResource("Resource_hqolo"), SubResource("Resource_ot41m"), SubResource("Resource_8vig3"), SubResource("Resource_hrh8x"), SubResource("Resource_tl7ny"), SubResource("Resource_iemhi"), SubResource("Resource_rj31h")])
 groups = Array[ExtResource("2_rrlb7")]([SubResource("Resource_fcpdl"), SubResource("Resource_bvyul"), SubResource("Resource_8qn61"), SubResource("Resource_62xpb"), SubResource("Resource_2g2ey"), SubResource("Resource_841ck"), SubResource("Resource_gv7x2"), SubResource("Resource_yiq8o"), SubResource("Resource_m835s"), SubResource("Resource_qd7md"), SubResource("Resource_oj334"), SubResource("Resource_kx7we"), SubResource("Resource_376t5"), SubResource("Resource_ultqi"), SubResource("Resource_on03y"), SubResource("Resource_h7fl5"), SubResource("Resource_2hcfk"), SubResource("Resource_ju186"), SubResource("Resource_0dd6h"), SubResource("Resource_iuax0"), SubResource("Resource_kg78u"), SubResource("Resource_v3xbx"), SubResource("Resource_byyk7"), SubResource("Resource_jmau8"), SubResource("Resource_e6e22"), SubResource("Resource_p1tn7"), SubResource("Resource_emstj"), SubResource("Resource_no5jm"), SubResource("Resource_4mpkf"), SubResource("Resource_4of58"), SubResource("Resource_4fxtb"), SubResource("Resource_m468r"), SubResource("Resource_rjhn6")])
-palettes = Array[ExtResource("4_hc0nf")]([SubResource("Resource_o28v5"), SubResource("Resource_1w2r8")])
+palettes = Array[ExtResource("4_hc0nf")]([SubResource("Resource_o28v5"), SubResource("Resource_1w2r8"), SubResource("Resource_wispwood_palette"), SubResource("Resource_belfry_palette"), SubResource("Resource_hanging_market_palette")])
 id = &"quarry"

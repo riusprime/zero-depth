@@ -78,6 +78,8 @@ func _init(
 		cause.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 	if not recap.is_empty():
 		_add_recap()
+	if recap.has("inscription"):
+		add_child(Inscription.new(recap["inscription"]))
 	var gap := AstralMenu.LeftRule.new(40.0, 0.35)
 	gap.name = "RowsRule"
 	box.add_child(gap)
@@ -181,3 +183,56 @@ func _line(line_name: String, text: String, font_size: int = 24) -> Label:
 			AstralMenu.body(l, AstralMenu.NOTE_SIZE + 1, AstralCardArt.DIM)
 	box.add_child(l)
 	return l
+
+
+## A quiet facing page. It takes no focus and adds no steps to Restart.
+class Inscription:
+	extends VBoxContainer
+	const W := 474.0
+	var index: int
+
+	func _init(entry: Dictionary) -> void:
+		name = "Inscription"
+		index = CodexStore.LEDGER.find(entry["id"])
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_preset(Control.PRESET_CENTER)
+		anchor_left = 0.72
+		anchor_right = 0.72
+		offset_left = -W * 0.5
+		offset_right = W * 0.5
+		grow_vertical = Control.GROW_DIRECTION_BOTH
+		add_theme_constant_override("separation", 14)
+		var mark := Control.new()
+		mark.custom_minimum_size.y = 84
+		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.draw.connect(_mark.bind(mark))
+		add_child(mark)
+		var head := _label("Ledger", tr("UI_MASON_LEDGER"))
+		AstralMenu.caps(head, 19, HudStyle.A_HEAT, 600, 0.14)
+		var body := _label("Passage", tr(entry["desc_key"]))
+		AstralMenu.body(body, 23, HudStyle.A_TEXT)
+		body.add_theme_constant_override("line_spacing", 4)
+		var found := tr("UI_LEDGER_FOUND") % [index + 1, CodexStore.LEDGER.size()]
+		AstralMenu.body(_label("Archive", found), 16, HudStyle.A_ACCENT)
+
+	func _label(id: String, words: String) -> Label:
+		var label := Label.new()
+		label.name = id
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = W
+		label.text = words
+		add_child(label)
+		return label
+
+	func _mark(mark: Control) -> void:
+		var c := mark.size * 0.5
+		var ink := Color(HudStyle.A_ACCENT, 0.55)
+		AstralChrome.dia(mark, c, 38, ink, Color(HudStyle.A_INK, 0.4))
+		AstralHudParts.rune(mark, index, c, 35, HudStyle.A_HEAT, 2.0)
+		for side: int in [-1, 1]:
+			var d := Vector2.RIGHT * side
+			mark.draw_line(c + d * 47, c + d * 136, ink, 1)
+			AstralChrome.dia(mark, c + d * 144, 3, ink, ink)

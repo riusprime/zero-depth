@@ -18,6 +18,7 @@ enum Kind { STAT, CODEX_TOTAL, CODEX_MAX, CODEX_EACH, CODEX_EVERY }
 ## The run counters the app records (AchievementTracker), and the one the Ascension portal reports
 ## (`runs:ascended`, v0.7.5 AP: AchievementTracker.report). A STAT achievement names one of these.
 const STATS: Array[StringName] = [
+	&"archive:secrets",
 	&"floors:cleared_1",
 	&"floors:cleared_2",
 	&"floors:cleared_3",

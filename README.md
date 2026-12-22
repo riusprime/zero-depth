@@ -1,14 +1,14 @@
 # Zero Depth
 
-A real-time action roguelike in low-poly isometric 3D. Move and aim freely; fight with a wand of cards read left to
-right (the Gun or the Blade), elemental spells, abilities and a dash. Push through procedural floors across five
-biomes to bosses you beat by learning them, and loop on through the Ascension portal.
+An isometric action roguelike in Godot 4.7.2. Choose the Keeper, Duelist, Summoner or Engineer. Build a deck of attacks and spells, fight through five floors drawn from eight regions, then take the Ascension portal to try another route.
 
-**Status:** v0.12.5 "The v0.12.0 Feedback Pass" is built ([plan](docs/roadmap/v0.12.5/PLAN.md),
-[patch notes](docs/patch-notes/v0.12.5.md)) and waits on the owner's playtest
-([playtest](docs/roadmap/v0.12.5/PLAYTEST.md)). v0.12.0 "Bosses You Learn" waits on the same playtest
-([patch notes](docs/patch-notes/v0.12.0.md)). `main` holds v0.11.0 and v0.11.1 and gets v0.12.0 and v0.12.5 through their PR.
-Windows; mouse+keyboard and gamepad; English and Spanish.
+**v0.13.0 · Four paths, eight regions**
+
+Four playable heroes and a route of five floors through eight regions.
+
+[Patch notes](docs/patch-notes/README.md) · [Plan](docs/roadmap/v0.13.0/PLAN.md) · [Checks](docs/roadmap/v0.13.0/PROGRESS.md) · [Playtest](docs/roadmap/v0.13.0/PLAYTEST.md)
+
+Windows · Mouse and keyboard or controller · English and Spanish
 
 ## Run
 
