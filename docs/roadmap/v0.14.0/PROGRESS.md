@@ -37,7 +37,11 @@ After the champion loading change, 173 follow-up tests passed with 20,744 assert
 
 The first integration run caught a stale attribution for the replaced car material. Regenerating the credits from the licence sources fixed it. The pre-merge suite now includes the real hall and campaign save tests for The Trials.
 
+The Windows run of `bash scripts/ci/seams.sh` on `609905c6` passed 980 of 980 tests across 159 scripts with 179,000 assertions. Formatting and lint passed on 2,332 scripts. The partition check placed 840 test files in 14 groups. The pause and resume test that failed once during an earlier concurrent graphics run passed alone, in the focused groups and in this integration run.
+
 ## Open
+
+After writing the passing results, the integration process reported 10,992 ObjectDB instances and 85 resources at shutdown. The two previous integration runs each reported 10,993 and 85. The focused gameplay checks and desktop exit checks did not reproduce this.
 
 The standalone `scripts/content/print_manifest.gd` process reported 42 content scripts still loaded at shutdown in a verbose Windows check. It validated all 708 files and returned success. The separate pack run reproduced the hash and ended without that warning.
 
