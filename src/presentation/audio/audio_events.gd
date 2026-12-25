@@ -827,14 +827,16 @@ func _scan_projectiles(reader: WorldReader, out: Array) -> void:
 	var hero := reader.player_pos()
 	var wisp := Vector2.INF
 	var blade_wave := false
-	for i in reader.projectile_count():
-		var id := reader.projectile_id(i)
+	var ids := reader.projectile_ids_column()
+	var teams := reader.projectile_team_column()
+	for i in ids.size():
+		var id := ids[i]
 		seen[id] = true
 		if _projectiles.has(id):
 			continue
-		if reader.projectile_team(i) == 0 and reader.projectile_is_wisp(i):
+		if teams[i] == 0 and reader.projectile_is_wisp(i):
 			wisp = reader.projectile_pos(i)
-		elif reader.projectile_team(i) == 0:
+		elif teams[i] == 0:
 			fired = fired or not reader.projectile_is_shard(i)
 			blade_wave = blade_wave or reader.projectile_spec_key(i) == "finisher_wave"
 		else:

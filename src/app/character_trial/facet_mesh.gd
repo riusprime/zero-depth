@@ -14,6 +14,12 @@ func finish(parent: Node3D, label: String, offset := Vector3.ZERO) -> MeshInstan
 	piece.name = label
 	piece.position = offset
 	_tool.index()
+	# The summoner prepares one rigid surface per species. During that off-tree
+	# pass keep the source arrays on the CPU, without uploading temporary meshes.
+	if parent.has_meta(&"collect_facets"):
+		piece.set_meta(&"collect_facets", _tool.commit_to_arrays())
+		parent.add_child(piece)
+		return piece
 	piece.mesh = _tool.commit()
 	# The material lives with the scene, shared down the hierarchy.
 	var holder := parent

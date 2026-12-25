@@ -111,6 +111,7 @@ func _ready() -> void:
 		get_window().title = "Zero Depth  /  Character Playtest"
 		print("Character playtest profile active. All four characters available.")
 	profile = ProfileStore.shared()
+	GameSettings.prepare_first_run(profile)
 	codex = CodexStore.new(profile)
 	achievements = AchievementStore.new(profile)  # v0.7.5 AC
 	saves = RunSaver.new(RunSaveStore.shared())
@@ -150,7 +151,8 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Not while a load builds a floor behind the cover.
+	if loads.busy():
+		return
 	if (  # the master dev panel (docs/tools/DEV_PANEL.md): every build, anywhere
 		event is InputEventKey
 		and event.pressed
@@ -158,7 +160,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		and event.physical_keycode == KEY_F10
 		and trials == null
 		and DevGate.enabled()
-		and not loads.busy()
 	):  # One switch locks it for a public release (ROADMAP §0.4)
 		get_viewport().set_input_as_handled()
 		_toggle_master_panel()
@@ -403,10 +404,10 @@ func _load_plan(plan: FloorPlan) -> String:
 	if loads.stopping:
 		(nodes["driver"] as SimDriver).free()  # Never reached the live tree.
 		return ""
-	# Submit the scene behind the iris one frame before HUD setup and input.
 	(nodes["view"] as WorldViewRoot).visible = true
 	await get_tree().process_frame
-	_floor_live(nodes)
+	_floor_live(nodes, false)
+	await loads.finish_view(get_tree(), driver, FADE_SECONDS, PORTAL_UNVEIL_SECONDS)
 	return ""
 
 
@@ -464,7 +465,7 @@ func _floor_nodes(plan: FloorPlan, staged := false) -> Dictionary:
 
 
 ## The floor's second half, once its view is built: the driver steps, input, the HUD, the cover opens.
-func _floor_live(nodes: Dictionary) -> void:
+func _floor_live(nodes: Dictionary, reveal := true) -> void:
 	var plan: FloorPlan = nodes["plan"]
 	var biome: BiomeDefinition = nodes["biome"]
 	var resume := plan.resume
@@ -501,10 +502,8 @@ func _floor_live(nodes: Dictionary) -> void:
 	_ended_ticks = 0
 	driver.ticked.connect(_on_tick.bind(driver))
 	driver.frame_ticked.connect(_on_frame.bind(driver))  # The HUD reads once a frame
-	if not loads.cover.showing():  # The cover that hid the load fades or opens on the new floor
-		loads.cover.cover_now(LoadingCover.Style.BLACK)
-	var portal := loads.cover.style != LoadingCover.Style.BLACK
-	loads.cover.unveil(PORTAL_UNVEIL_SECONDS if portal else FADE_SECONDS)
+	if reveal:
+		loads.unveil_floor(FADE_SECONDS, PORTAL_UNVEIL_SECONDS)
 	ui.move_child(loads.cover, ui.get_child_count() - 1)
 	ui.move_child(hints, ui.get_child_count() - 1)  # The hints read over the fade-in too
 	ui.move_child(toast, ui.get_child_count() - 1)  # A toast reads over the fade-in

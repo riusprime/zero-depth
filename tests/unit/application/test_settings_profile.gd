@@ -1,6 +1,27 @@
 extends GutTest
 
 
+func test_first_look_preserves_user_choices_and_full_resolution() -> void:
+	var p := ProfileStore.new("")
+	GameSettings.prepare_first_run(p)
+	assert_true(p.section("settings").is_empty())
+	GameSettings._first_look(p, false)
+	assert_eq(GameSettings.get_value(p, "window_mode"), "fullscreen")
+	assert_eq(GameSettings.get_value(p, "render_scale"), "100")
+	assert_eq(GameSettings.get_value(p, "resolution"), "native")
+	assert_eq(GameSettings.get_value(p, "anti_aliasing"), "taa")
+	assert_eq(GameSettings.get_value(p, "effects_density"), "high")
+	assert_eq(GameSettings.get_value(p, "lighting"), "high")
+	assert_eq(GameSettings.get_value(p, "shadows"), "high")
+	p.section("settings")["glow"] = "on"
+	GameSettings._first_look(p, true)
+	assert_eq(GameSettings.get_value(p, "glow"), "on")
+	assert_eq(GameSettings.get_value(p, "window_mode"), "fullscreen")
+	var fresh := ProfileStore.new("")
+	GameSettings._first_look(fresh, true)
+	assert_eq(GameSettings.get_value(fresh, "window_mode"), "windowed")
+
+
 func test_settings_round_trip_through_a_profile_file() -> void:
 	var path := "user://test_profile_roundtrip.json"
 	var p := ProfileStore.new(path)

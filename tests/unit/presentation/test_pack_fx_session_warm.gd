@@ -65,8 +65,11 @@ func test_detached_first_instance_joins_the_normal_pool_and_unused_ones_are_rele
 	add_child(fx)
 	var used := PackFx.scene_path_of(&"explosion_fire_a")
 	var spare := PackFx.scene_path_of(&"fumes_cloud")
-	var scenes := {used: PackFx.scene_at(used), spare: PackFx.scene_at(spare)}
-	PackPrefill._instantiate(scenes, fx._first_instances)
+	PackPrefill._instantiate(used, PackFx.scene_at(used), fx._first_instances)
+	assert_eq(fx._first_instances.size(), 1)
+	assert_false(fx._first_instances.has(spare))
+	PackPrefill._instantiate(spare, PackFx.scene_at(spare), fx._first_instances)
+	assert_eq(fx._first_instances.size(), 2)
 	var first: Node3D = fx._first_instances[used]
 	var leftover: Node3D = fx._first_instances[spare]
 	assert_false(first.is_inside_tree())

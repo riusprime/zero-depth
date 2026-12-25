@@ -44,6 +44,12 @@ static func advance(w: World) -> void:
 		return
 	var reach := Stats.reach(w, REACH_M)
 	var p := w.player_pos()
+	if (
+		s.size() >= 4
+		and w.queries != null
+		and not w.queries.pickup_possible(s.pos_x, s.pos_y, p, reach)
+	):
+		return
 	var me := w.actors.ids[0]
 	var k := 0
 	while k < s.size():

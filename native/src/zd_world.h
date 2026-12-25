@@ -21,6 +21,7 @@
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
@@ -109,6 +110,28 @@ public:
 	// The rows (from 1, ascending) GDScript runs itself: a kind in mode SCRIPT, or a row in an egg state.
 	godot::PackedInt32Array rows_for_script(const godot::Object *actors) const;
 
+	// DenseGrid's derived circle and wall layouts and segment walk. These return rows or
+	// cell offsets only. The caller still owns every authoritative position.
+	godot::Array circle_cells(const godot::PackedFloat32Array &xs, const godot::PackedFloat32Array &ys,
+			const godot::PackedFloat32Array &rs, double minimum, int max_side) const;
+	godot::Array box_cells(const godot::PackedFloat32Array &left, const godot::PackedFloat32Array &top,
+			const godot::PackedFloat32Array &right, const godot::PackedFloat32Array &bottom, double minimum, int max_side) const;
+	godot::PackedInt32Array segment_cells(godot::Vector2 a, godot::Vector2 b, double radius,
+			godot::Vector2 origin, double cell, godot::Vector2i size,
+			const godot::PackedInt32Array &start, const godot::PackedInt32Array &items) const;
+	double wall_entry(godot::Vector2 a, godot::Vector2 b, double radius,
+			godot::Vector2 origin, double cell, godot::Vector2i size,
+			const godot::PackedInt32Array &start, const godot::PackedInt32Array &items) const;
+	godot::PackedInt32Array visible_threats(godot::Vector2 eye, const godot::PackedInt32Array &team,
+			const godot::PackedFloat32Array &xs, const godot::PackedFloat32Array &ys,
+			int friendly, double reach) const;
+	godot::PackedInt32Array near_rows(const godot::Object *actors, const godot::PackedInt32Array &rows,
+			godot::Vector2 center, double radius, int player_team) const;
+	bool pickup_possible(const godot::PackedFloat32Array &xs, const godot::PackedFloat32Array &ys,
+			godot::Vector2 center, double radius) const;
+	godot::PackedInt32Array sweep_rows(const godot::Object *actors, godot::Vector2 a, godot::Vector2 b,
+			double radius) const;
+
 	// ---- Probes: no state of the game is read into a result or written. ----
 	// Kin.dir and Kin.angle_of through the native tables, for the geometry tests: dir_of returns (x, y) pairs for
 	// each angle; angles_of the angle of each (x, y) pair.
@@ -166,6 +189,9 @@ public:
 	// cell, distance pairs) with NavField's bound and targets into the cache's distances, and returns the work, or
 	// -1 - the work when it stopped at its targets with cells still queued. nav_dist hands the distances back. A
 	// kernel that steers by the field calls nav::direction (zd_nav.h) on nav_.
+	godot::PackedByteArray nav_blocked(godot::Vector2 origin, godot::Vector2i size, double cell,
+			double clearance, const godot::PackedFloat32Array &walls, const godot::PackedInt32Array &bounds) const;
+	godot::Array nav_links(godot::Vector2i size, const godot::PackedByteArray &blocked) const;
 	void set_nav_extra(const godot::PackedByteArray &extra);
 	int64_t nav_flood(const godot::PackedInt32Array &seeds, int64_t max_steps, const godot::PackedInt32Array &targets);
 	godot::PackedInt32Array nav_dist() const;

@@ -22,6 +22,40 @@ func after_each() -> void:
 	ViewPrefs.enemy_vat = _vat
 
 
+func test_enemy_sizes_reuse_the_exact_prepared_ring() -> void:
+	var w := CombatLab.world()
+	var reader := WorldReader.new(w)
+	var views: ActorViews = add_child_autofree(ActorViews.new())
+	views.set_process(false)
+	var q := ViewBuildQueue.new()
+	var parts := views.shared_parts
+	parts.queue_batch_rings(q, reader)
+	q.run_all()
+	var sizes := reader.enemy_contact_radii(EnemyBatch.KINDS)
+	var before := parts.made()
+	assert_gt(sizes.size(), 1)
+	for size in sizes:
+		var prepared := parts.batch_ring(size)
+		assert_same(prepared, parts.batch_ring(size))
+	assert_eq(before, parts.made(), "no mesh builds after preparing the sizes")
+	var dazed := parts.batch_dazed()
+	assert_eq(before, parts.made())
+	var id := w.add_enemy(ActorStore.Kind.SPLITLING, Vector2(3.0, 4.0))
+	w.add_enemy(ActorStore.Kind.CHARGER, Vector2(-4.0, 3.0))
+	views.sync(reader)
+	var radius := reader.actor_radius(w.actors.index_of(id))
+	assert_true(sizes.has(radius))
+	var ix := views.batch._set_index(EnemyBatch.Part.RING, radius)
+	var idx := views.batch._set_index(EnemyBatch.Part.DAZED, 0.0)
+	assert_same(views.batch.instances()[ix].multimesh.mesh, parts.batch_ring(radius))
+	assert_same(views.batch.instances()[idx].multimesh.mesh, dazed)
+	var ring := parts.batch_ring(radius)
+	parts.footlight = true
+	assert_ne(parts.batch_ring(radius), ring)
+	parts.footlight = false
+	assert_same(parts.batch_ring(radius), ring)
+
+
 func _views(w: World, batching: Variant = null) -> ActorViews:
 	var views: ActorViews = add_child_autofree(ActorViews.new())
 	views.batching = batching

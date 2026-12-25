@@ -46,8 +46,8 @@ static func rig(view: WorldViewRoot, id: StringName) -> void:
 		view.actors.hero_look = {}
 
 
-## At load time the view and hero belong to a worker. Finish the meshes
-## there. Audio and pose updates bind only after the scene has entered.
+## Finish meshes while the covered floor is private. Audio and pose
+## updates bind only after the scene has entered.
 static func prepare(view: WorldViewRoot, world: World, player: int) -> Fixtures:
 	if not world is Roster.Hero:
 		return null

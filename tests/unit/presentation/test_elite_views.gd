@@ -234,6 +234,28 @@ func test_elite_views_mark_the_arrival_the_rift_the_beam_and_thud_near_only() ->
 		assert_eq(thud, not far, "the slam thuds the camera only near the hero (far: %s)" % far)
 
 
+func test_detached_elite_sigil_is_complete_before_the_first_arrival() -> void:
+	var ev := EliteViews.new()
+	autofree(ev)
+	ev.prepare()
+	assert_not_null(ev._sigil)
+	if ev._sigil == null:
+		return
+	var sigil := ev._sigil
+	assert_false(sigil._dirty)
+	assert_gt(sigil._materials.size(), 0)
+	var first := sigil._materials[0]
+	assert_null(sigil.get_parent())
+	assert_false(sigil.is_processing())
+	add_child(ev)
+	ev._arrival(Vector2.ZERO)
+	assert_same(sigil.get_parent(), ev)
+	assert_same(sigil._materials[0], first)
+	assert_true(sigil.visible)
+	ev.remove_child(sigil)
+	remove_child(ev)
+
+
 func test_the_elites_sounds() -> void:
 	assert_eq(AudioEvents.elite_cue(K.BREAKER, WorldReader.STATE_ACTIVE, true), &"elite_slam")
 	assert_eq(AudioEvents.elite_cue(K.RIFT_HUNTER, WorldReader.STATE_WINDUP, true), &"elite_rift")

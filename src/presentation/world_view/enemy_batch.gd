@@ -880,10 +880,10 @@ func _set_index(part: int, radius: float) -> int:
 			mesh = parts.disc_mesh(radius)
 			mat = parts.disc_material(ActorViews.CONTACT_COLOR)
 		Part.RING:
-			mesh = flattened(parts.ring_mesh(radius), RING_FLAT)
+			mesh = parts.batch_ring(radius)
 			mat = parts.ring_material(ThemePalette.color(&"enemy_body"))
 		Part.DAZED:
-			mesh = flattened(parts.dazed_mesh(), DAZED_FLAT)
+			mesh = parts.batch_dazed()
 			mat = parts.dazed_material()
 		Part.BAR:
 			mesh = parts.bar_mesh()

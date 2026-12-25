@@ -24,6 +24,7 @@ var world: Trial
 var _items: Array[Beasts] = []
 var _cells: Array[Node3D] = []
 var _guardian: Beasts
+var _forms := {}
 var _species := Hunt.BASE
 var _allies: Array[Beasts] = []
 var _young: Array[Beasts] = []
@@ -42,6 +43,8 @@ var _pack_fx: PackFx
 var _recent_blasts := {}
 var _danger: Danger
 var _line_mesh := ImmediateMesh.new()
+# Optional on every platform. Keep the same mesh, colours, primitive order and tick.
+var _drawing: Object
 var _last_cast := -1
 var _hero: PlayerAvatar
 var _grounds: Array[RaisedGround] = []
@@ -50,6 +53,8 @@ var _forming_until := -1
 
 func build(w: Trial, hero: PlayerAvatar, pose_now := true) -> void:
 	world = w
+	if ClassDB.class_exists(&"ZdEffects"):
+		_drawing = ClassDB.instantiate(&"ZdEffects") as Object
 	_first_unseen = w.tick
 	if get_parent() is WorldViewRoot:
 		_pack_fx = (get_parent() as WorldViewRoot).pack_fx
@@ -80,6 +85,11 @@ func build(w: Trial, hero: PlayerAvatar, pose_now := true) -> void:
 			_box(wall, Vector3(0, 0.95, side * 1.33), Vector3(0.78, 0.09, 0.087), GOLD, true)
 	match w.mode:
 		Trial.Kit.CRESCENT:
+			if _drawing != null:
+				for kind in Beasts.Models.FUR.size():
+					var prototype := Beasts.new()
+					_forms[kind] = Beasts.Rig.bake(prototype, kind)
+					prototype.free()
 			_species = w.hunt.form
 			for i in 2:
 				_items.append(_spirit(_species, i))
@@ -174,7 +184,7 @@ func _cell(parent: Node3D) -> void:
 func _spirit(kind: int, index: int) -> Beasts:
 	var pet := Beasts.new()
 	add_child(pet)
-	pet.build(kind, index)
+	pet.build(kind, index, _forms, _drawing)
 	return pet
 
 
@@ -227,6 +237,9 @@ func _bulwark() -> Node3D:
 
 
 func _shadow(at: Vector2, radius: float, ground := 0.0) -> void:
+	if _drawing != null:
+		_drawing.shadow(_line_mesh, at, radius, ground)
+		return
 	const SHADE := Color(0.015, 0.019, 0.057, 0.51)
 	var c := SimPlane.to_3d(at, ground + 0.042)
 	for i in 14:
@@ -301,8 +314,11 @@ func sync() -> void:
 			_forming_until = -1
 	_line_mesh.clear_surfaces()
 	_line_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for item in _items:
-		item.hide()
+	# The two permanent spirits stay visible throughout the Crescent kit. Toggling
+	# their visibility every sync dirtied every mesh in both joint hierarchies.
+	if world.mode != Trial.Kit.CRESCENT:
+		for item in _items:
+			item.hide()
 	if _hero is Tailored:
 		var pulse := world.cast_tick >= 0 and world.cast_tick != _last_cast
 		(_hero as Tailored).command(world.attacking(), pulse, world.hunt.returning > 0)
@@ -392,6 +408,17 @@ func _halo(at: Vector2, radius: float, alpha := 0.9, height := 0.16) -> void:
 	if _elements.is_empty():
 		return
 	var phase := 0.0 if ViewPrefs.reduced_motion else world.tick * 0.036
+	if _drawing != null:
+		_drawing.halo(
+			_line_mesh,
+			at,
+			radius,
+			phase,
+			Color(_elements[0], alpha),
+			Color(_elements[1], alpha),
+			height
+		)
+		return
 	var first := at + Vector2.from_angle(phase) * radius
 	for i in 20:
 		var second := at + Vector2.from_angle(phase + (i + 1) * TAU / 20.0) * radius
@@ -437,8 +464,8 @@ func _host_view(hunt: Hunt) -> void:
 
 
 func _brood_view(hunt: Hunt) -> void:
-	for child in _young:
-		child.hide()
+	for i in range(hunt.brood.size(), _young.size()):
+		_young[i].hide()
 	for lane in 2:
 		var idx := Hunt.Swarm.prey(world, hunt, lane)
 		if idx > 0:
@@ -453,9 +480,13 @@ func _brood_view(hunt: Hunt) -> void:
 	for i in hunt.brood.size():
 		var child := hunt.brood[i]
 		if child.until <= world.tick:
+			if i < _young.size():
+				_young[i].hide()
 			continue
-		if i >= _young.size():
-			_young.append(_spirit(Hunt.Host.SPIDER, 16 + i))
+		while i >= _young.size():
+			var sibling := _spirit(Hunt.Host.SPIDER, 16 + _young.size())
+			sibling.visible = _young.size() == i
+			_young.append(sibling)
 		_young[i].show()
 		_young[i].pose(child.pos, child.face, world.tick, child.hit, 0.51)
 		_shadow(child.pos, 0.35)
@@ -757,6 +788,12 @@ func _repair_flash(pos: Vector2, t: float) -> void:
 ## A fine core within a translucent falloff. Keep the centre line straight
 ## to show the true contact path. The travelling glint stays inside it.
 func _beam(a: Vector2, b: Vector2, width: float, col: Color, y: float) -> void:
+	if _drawing != null:
+		var glint := -1.0
+		if not ViewPrefs.reduced_motion and ViewPrefs.effects_density == "high":
+			glint = fmod(world.tick / 32.0, 1.0)
+		_drawing.beam(_line_mesh, a, b, width, col, y, WHITE, glint)
+		return
 	var side := (b - a).orthogonal().normalized() * width
 	var bright := Color(col.lerp(WHITE, 0.65), col.a)
 	for s: float in [-1, 1]:
@@ -791,6 +828,9 @@ func _beam(a: Vector2, b: Vector2, width: float, col: Color, y: float) -> void:
 ## Distance to a segment gives a capsule in Workshop._targets. Fade to
 ## that exact radius, including the half-circles beyond both endpoints.
 func _lane(a: Vector2, b: Vector2, width: float, col: Color, y := 0.057) -> void:
+	if _drawing != null:
+		_drawing.lane(_line_mesh, a, b, width, col, y)
+		return
 	var dir := (b - a).normalized()
 	if dir.is_zero_approx():
 		return
@@ -822,6 +862,9 @@ func _lane(a: Vector2, b: Vector2, width: float, col: Color, y := 0.057) -> void
 
 
 func _strip(a: Vector2, b: Vector2, width: float, col: Color, y := 0.057) -> void:
+	if _drawing != null:
+		_drawing.strip(_line_mesh, a, b, width, col, y)
+		return
 	var n := (b - a).orthogonal().normalized() * width * 0.5
 	_line_mesh.surface_set_color(col)
 	for v: Vector2 in [a + n, a - n, b + n, b + n, a - n, b - n]:
@@ -830,6 +873,9 @@ func _strip(a: Vector2, b: Vector2, width: float, col: Color, y := 0.057) -> voi
 
 ## Shared radial edges keep tiny orbs solid and the widest ranges round.
 func _ring(c: Vector2, r: float, col: Color, width: float, y := 0.059) -> void:
+	if _drawing != null:
+		_drawing.ring(_line_mesh, c, r, col, width, y)
+		return
 	if r <= 0.0 or width <= 0.0:
 		return
 	var segments := clampi(ceili(32.0 * sqrt(r)), 16, 96)

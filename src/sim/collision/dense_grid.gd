@@ -35,35 +35,59 @@ var _query := 0
 
 
 ## Holds these boxes (the walls' bounds).
-func build(rects: Array[Rect2]) -> void:
+func build(rects: Array[Rect2], writer: Object = null) -> void:
 	_resize(rects.size())
 	for i in rects.size():
 		_x0[i] = rects[i].position.x
 		_y0[i] = rects[i].position.y
 		_x1[i] = rects[i].end.x
 		_y1[i] = rects[i].end.y
-	_rebuild_boxes()
+	_rebuild_boxes(writer)
 
 
 ## Adds one box and rebuilds (a wall added in play).
-func add(rect: Rect2) -> void:
+func add(rect: Rect2, writer: Object = null) -> void:
 	var n := _x0.size()
 	_resize(n + 1)
 	_x0[n] = rect.position.x
 	_y0[n] = rect.position.y
 	_x1[n] = rect.end.x
 	_y1[n] = rect.end.y
-	_rebuild_boxes()
+	_rebuild_boxes(writer)
+
+
+## Drop previously indexed walls in the caller's removal order. Indices refer to
+## the array as it stood at each erase, so repeated row numbers are legitimate.
+func remove_boxes(rows: PackedInt32Array, writer: Object) -> void:
+	for row in rows:
+		_x0.remove_at(row)
+		_y0.remove_at(row)
+		_x1.remove_at(row)
+		_y1.remove_at(row)
+	_resize(_x0.size())
+	_rebuild_boxes(writer)
 
 
 ## Holds one entry per circle: index i is the circle at (xs[i], ys[i]) of radius rs[i] (the actors).
-func build_circles(xs: PackedFloat32Array, ys: PackedFloat32Array, rs: PackedFloat32Array) -> void:
+func build_circles(
+	xs: PackedFloat32Array, ys: PackedFloat32Array, rs: PackedFloat32Array, writer: Object = null
+) -> void:
 	var n := xs.size()
 	_count = n
 	if n == 0:
 		size = Vector2i.ZERO
 		_pad = 0.0
 		return
+	if writer != null:
+		var layout: Array = writer.circle_cells(xs, ys, rs, CELL, MAX_SIDE)
+		if layout.size() == 6:
+			origin = layout[0]
+			size = layout[1]
+			cell = layout[2]
+			_pad = layout[3]
+			_start = layout[4]
+			_items = layout[5]
+			return
 	var lox := xs[0]
 	var loy := ys[0]
 	var hix := lox
@@ -131,13 +155,14 @@ func query_rect(rect: Rect2) -> PackedInt32Array:
 		var parts := 0
 		for cy in range(cy0, cy1 + 1):
 			var row := cy * size.x
-			for k in range(row + cx0, row + cx1 + 1):
-				var a := _start[k]
-				var b := _start[k + 1]
-				if a < b:
-					parts += 1
-					out.append_array(_items.slice(a, b))
-		if parts > 1:
+			# Adjacent cells share a contiguous slice. A row can span several
+			# independently sorted cells, so sort even a single multi-cell row.
+			var a := _start[row + cx0]
+			var b := _start[row + cx1 + 1]
+			if a < b:
+				parts += 1
+				out.append_array(_items.slice(a, b))
+		if parts > 1 or (parts == 1 and cx1 > cx0):
 			out.sort()
 		return out
 	if cx0 == cx1 and cy0 == cy1:  # one cell: its list is already ascending and unique
@@ -167,13 +192,15 @@ func query_rect(rect: Rect2) -> PackedInt32Array:
 ## (ascending, no duplicates; a superset of the boxes it touches). Walks the grid a column at a time, so a long
 ## line of sight visits about twice its length in cells, not its bounding box's area. Box mode only: a circle-mode
 ## grid (the actors) refuses with an error and returns nothing (its de-duplication stamps are box mode's).
-func query_segment(a: Vector2, b: Vector2, r: float) -> PackedInt32Array:
+func query_segment(a: Vector2, b: Vector2, r: float, writer: Object = null) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	if _count == 0:
 		return out
 	if _pad >= 0.0:
 		push_error("DenseGrid.query_segment: box mode only (this grid holds circles)")
 		return out
+	if writer != null:
+		return writer.segment_cells(a, b, r, origin, cell, size, _start, _items)
 	if b.x < a.x:
 		var t := a
 		a = b
@@ -213,6 +240,14 @@ func query_segment(a: Vector2, b: Vector2, r: float) -> PackedInt32Array:
 	return out
 
 
+## The caller has verified that the native wall table matches this grid.
+## The native test uses the same cells and 1.5x broad-phase margin as walls_along.
+func wall_entry(a: Vector2, b: Vector2, radius: float, writer: Object) -> float:
+	if _count == 0:
+		return -1.0
+	return writer.wall_entry(a, b, radius, origin, cell, size, _start, _items)
+
+
 func _col(x: float) -> int:
 	return clampi(int(floor((x - origin.x) / cell)), 0, size.x - 1)
 
@@ -240,12 +275,21 @@ func _resize(n: int) -> void:
 		_query = 0
 
 
-func _rebuild_boxes() -> void:
+func _rebuild_boxes(writer: Object = null) -> void:
 	_pad = -1.0
 	var n := _x0.size()
 	if n == 0:
 		size = Vector2i.ZERO
 		return
+	if writer != null:
+		var layout: Array = writer.box_cells(_x0, _y0, _x1, _y1, CELL, MAX_SIDE)
+		if layout.size() == 5:
+			origin = layout[0]
+			size = layout[1]
+			cell = layout[2]
+			_start = layout[3]
+			_items = layout[4]
+			return
 	var lo := Vector2(_x0[0], _y0[0])
 	var hi := Vector2(_x1[0], _y1[0])
 	for i in range(1, n):

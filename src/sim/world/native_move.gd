@@ -23,7 +23,7 @@ static func resolve(w: World, through: PackedInt32Array, heavy: PackedInt32Array
 		pp.end(&"move.native")
 		pp.begin(&"move.grid")
 	# The later phases (projectile hits, area attacks) query the body grid as the passes leave it.
-	w._actor_grid.build_circles(a.pos_x, a.pos_y, a.radius)
+	w._actor_grid.build_circles(a.pos_x, a.pos_y, a.radius, w.queries)
 	if pp != null:
 		pp.end(&"move.grid")
 		pp.begin(&"move.walls")

@@ -363,7 +363,18 @@ static func tick_statuses(w: World) -> void:
 	var m := w.item_mods
 	var period := bleed_period(w)  # S5 Bleed ticks faster while you move
 	ElementStack.tick(w)  # The Lightning charges run down
-	for i in range(1, a.size()):
+	# Check the actual columns after burns and slows. No stale index list after
+	# compaction, a restored save, or damage from a different phase.
+	var n := a.size()
+	if (
+		a.shock_stacks.count(0) == n
+		and a.bleed_stacks.count(0) == n
+		and a.frost_stacks.count(0) == n
+		and a.frozen_t.count(0) == n
+	):
+		w.proc_ledger.prune(w.tick)
+		return
+	for i in range(1, n):
 		if a.shock_stacks[i] > 0:
 			a.shock_t[i] -= 1
 			if a.shock_t[i] <= 0:

@@ -13,7 +13,6 @@ const EMPTY := Color("#C8CCD4", 0.18)
 const COVER := Color(0, 0, 0, 0.62)
 const FLASH_SECONDS := 0.25
 const FLASH_ALPHA := 0.6
-const SWEEP_POINTS := 24
 
 ## This row's bottom edge above the screen's (CornerStack sets it).
 var bottom_lift := 0.0
@@ -25,10 +24,17 @@ var _max := 4
 var _cast_seen: Array[int] = []
 var _flash: Array[float] = []
 var _synced_tick := -1
+var _plates: Dictionary[Color, StyleBoxFlat] = {}
+var _empty: StyleBoxFlat
+var _front := Control.new()
 
 
 func _init() -> void:
 	name = "SpellSquares"
+	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_front.draw.connect(_paint_front)
+	add_child(_front)
+	resized.connect(_front.queue_redraw)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -42,7 +48,7 @@ func _process(delta: float) -> void:
 			_flash[k] = maxf(0.0, _flash[k] - delta)
 			any = true
 	if any:
-		queue_redraw()
+		_front.queue_redraw()
 
 
 ## Redraws only when a slot's look changed (a held, ready row draws nothing a tick).
@@ -54,7 +60,8 @@ func sync(reader: WorldReader) -> void:
 	var tick := int(sp["tick"])
 	var since := _synced_tick if _synced_tick >= 0 and _synced_tick <= tick else tick - 2
 	_synced_tick = tick
-	var was := [_slots, _max]
+	var old := _slots
+	var old_max := _max
 	_slots = sp["slots"]
 	_max = maxi(int(sp["max"]), _slots.size())
 	if _cast_seen.size() != _max:
@@ -70,8 +77,24 @@ func sync(reader: WorldReader) -> void:
 				_flash[k] = 0.0 if ViewPrefs.reduced_motion else FLASH_SECONDS
 			_cast_seen[k] = cast
 	visible = not _slots.is_empty()
-	if [_slots, _max] != was:
+	if old == _slots and _max == old_max:
+		return
+	_front.queue_redraw()
+	if old_max != _max or _icons_changed(old):
 		queue_redraw()
+
+
+func _icons_changed(old: Array) -> bool:
+	if old.size() != _slots.size():
+		return true
+	for k in _slots.size():
+		var before: Dictionary = old[k]
+		var after: Dictionary = _slots[k]
+		if before.id != after.id or before.element != after.element:
+			return true
+		if (before.cooldown > 0) != (after.cooldown > 0):
+			return true
+	return false
 
 
 ## The squares shown (tests): the slot count.
@@ -106,6 +129,7 @@ func set_bottom_lift(v: float) -> void:
 	if not is_equal_approx(v, bottom_lift):
 		bottom_lift = v
 		queue_redraw()
+		_front.queue_redraw()
 
 
 func rect_of(k: int) -> Rect2:
@@ -115,38 +139,62 @@ func rect_of(k: int) -> Rect2:
 	return Rect2(Vector2(x0 + k * (SIDE + GAP), y), Vector2(SIDE, SIDE))
 
 
+## The control fills the window for anchoring. Only these pixels need a cached texture.
+func drawn_rect() -> Rect2:
+	if _max <= 0:
+		return Rect2()
+	var row := rect_of(0).merge(rect_of(_max - 1))
+	return Rect2(global_position + row.position, row.size)
+
+
+func _plate(tint: Color, empty := false) -> StyleBoxFlat:
+	if empty and _empty != null:
+		return _empty
+	if not empty and _plates.has(tint):
+		return _plates[tint]
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(PLATE, 0.4) if empty else PLATE
+	box.border_color = tint
+	box.set_border_width_all(1 if empty else 2)
+	box.set_corner_radius_all(3)
+	if empty:
+		_empty = box
+	else:
+		_plates[tint] = box
+	return box
+
+
 func _draw() -> void:
 	for k in _max:
 		var r := rect_of(k)
 		if k >= _slots.size():
-			var empty := StyleBoxFlat.new()
-			empty.bg_color = Color(PLATE, 0.4)
-			empty.border_color = EMPTY
-			empty.set_border_width_all(1)
-			empty.set_corner_radius_all(3)
-			draw_style_box(empty, r)
+			draw_style_box(_plate(EMPTY, true), r)
 			continue
 		var s: Dictionary = _slots[k]
 		var c := SpellLooks.color(int(s["element"]))
-		var box := StyleBoxFlat.new()
-		box.bg_color = PLATE
-		box.border_color = c if sweep(k) <= 0.0 else Color(c, 0.45)
-		box.set_border_width_all(2)
-		box.set_corner_radius_all(3)
-		draw_style_box(box, r)
+		var share := sweep(k)
+		draw_style_box(_plate(c if share <= 0.0 else Color(c, 0.45)), r)
 		var texture: Texture2D = artwork.get(s["id"])
 		if texture != null:
 			draw_texture_rect(texture, r.grow(-2.0), false)
 		else:
 			SpellLooks.draw_icon(self, s["id"], r.grow(-r.size.x * 0.2), c)
+
+
+## Draw the changing sweep above the icon, and the level above both. A cooldown
+## step leaves the painted spell and the rounded frame in the base item's buffer.
+func _paint_front() -> void:
+	for k in _slots.size():
+		var s: Dictionary = _slots[k]
+		var r := rect_of(k)
 		var share := sweep(k)
 		if share > 0.0:
 			for p in wedge(r.grow(-2.0), share):
-				draw_colored_polygon(p, COVER)
+				_front.draw_colored_polygon(p, COVER)
 		if flashing(k):
-			draw_rect(r, Color(1, 1, 1, FLASH_ALPHA * _flash[k] / FLASH_SECONDS))
+			_front.draw_rect(r, Color(1, 1, 1, FLASH_ALPHA * _flash[k] / FLASH_SECONDS))
 		if int(s["level"]) > 1:
-			draw_string(
+			_front.draw_string(
 				ThemeDB.fallback_font,
 				r.position + Vector2(r.size.x - 11.0, r.size.y - 3.0),
 				str(int(s["level"])),
@@ -157,21 +205,32 @@ func _draw() -> void:
 			)
 
 
-## The part of `r` still cooling: a wedge from 12 o'clock, clockwise over `share` of the turn, cut to the square.
+## The outer edge of the old fan always lies beyond the square. Walk the clockwise
+## perimeter from the moving ray to twelve o'clock, keeping only the corners in between.
 static func wedge(r: Rect2, share: float) -> Array[PackedVector2Array]:
-	var o := r.get_center()
-	var reach := r.size.length()
-	var fan := PackedVector2Array([o])
-	var from := -PI * 0.5 + TAU * (1.0 - share)
-	var n := maxi(2, int(ceil(SWEEP_POINTS * share)) + 1)
-	for k in n:
-		var a := from + TAU * share * k / float(n - 1)
-		fan.append(o + Vector2(cos(a), sin(a)) * reach)
-	var square := PackedVector2Array(
-		[r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
-	)
 	var out: Array[PackedVector2Array] = []
-	for p: PackedVector2Array in Geometry2D.intersect_polygons(fan, square):
-		if p.size() >= 3:
-			out.append(p)
+	if share <= 0.0 or not r.has_area():
+		return out
+	var tright := Vector2(r.end.x, r.position.y)
+	var bleft := Vector2(r.position.x, r.end.y)
+	if share >= 1.0:
+		out.append(PackedVector2Array([r.position, tright, r.end, bleft]))
+		return out
+	var o := r.get_center()
+	var half := r.size * 0.5
+	var start := TAU * (1.0 - share)
+	var d := Vector2(sin(start), -cos(start))
+	var edge := o + d / maxf(absf(d.x) / half.x, absf(d.y) / half.y)
+	var corner := atan2(half.x, half.y)
+	var fan := PackedVector2Array([o, edge])
+	if start < corner and not edge.is_equal_approx(tright):
+		fan.append(tright)
+	if start < PI - corner and not edge.is_equal_approx(r.end):
+		fan.append(r.end)
+	if start < PI + corner and not edge.is_equal_approx(bleft):
+		fan.append(bleft)
+	if start < TAU - corner and not edge.is_equal_approx(r.position):
+		fan.append(r.position)
+	fan.append(Vector2(o.x, r.position.y))
+	out.append(fan)
 	return out

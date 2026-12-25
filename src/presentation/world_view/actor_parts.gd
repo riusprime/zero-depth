@@ -90,6 +90,31 @@ func ring_mesh(radius: float) -> Mesh:
 	return _meshes[key]
 
 
+## Flattening a PrimitiveMesh reads its vertex data from the renderer. Do
+## this under cover, once per size. Unknown sizes still build on demand.
+func queue_batch_rings(q: ViewBuildQueue, reader: WorldReader) -> void:
+	if not ViewPrefs.enemy_vat or not ActorViews.batch_enemies:
+		return
+	var kinds: Array[int] = EnemyBatch.KINDS.duplicate()
+	kinds.append_array(VatCrowd.VARIANT_KINDS)
+	for radius in reader.enemy_contact_radii(kinds):
+		q.add("warm_ring", batch_ring.bind(radius))
+	q.add("warm_dazed", batch_dazed)
+
+
+func batch_ring(radius: float) -> ArrayMesh:
+	var key := [&"batch_ring", radius, footlight]
+	if not _meshes.has(key):
+		_meshes[key] = EnemyBatch.flattened(ring_mesh(radius), EnemyBatch.RING_FLAT)
+	return _meshes[key]
+
+
+func batch_dazed() -> ArrayMesh:
+	if not _meshes.has(&"batch_dazed"):
+		_meshes[&"batch_dazed"] = EnemyBatch.flattened(dazed_mesh(), EnemyBatch.DAZED_FLAT)
+	return _meshes[&"batch_dazed"]
+
+
 func dazed_mesh() -> Mesh:
 	return _torus(0.22, 0.3)
 

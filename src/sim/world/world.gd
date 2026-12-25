@@ -582,12 +582,18 @@ var phase_probe: Object = null
 ## dart of one rank gets the same answer. A cache of a pure read: not hashed, not copied, empty outside the steering.
 var seek_memo := {}
 var seek_memo_on := false
+## Derived reads only. Cleared on restore, so the first lookup uses the restored
+## cards and contact clocks. Nothing here is authoritative or saved.
+var step_cache := {}
 ## Reference path for differential tests and the frame probe. No gameplay state.
 var native_dart_search := true
 ## The native side (NativeWorld.make: the C++ library's ZdWorld), where the hot loops of phases 3, 5 and 6 run; null
 ## only without the library, and then step() does nothing but count its tick (NativeWorld.MISSING is printed). Not
 ## hashed, not copied: it holds caches only, and a restored world makes its own.
 var native: Object = null
+## Optional query methods on this world's native backend. DenseGrid is saved field by field,
+## so the grid receives this handle only for the duration of a call.
+var queries: Object
 ## Tests only: -1 off; 0 or more counts the aoe_candidates calls that left out an actor the full scan's
 ## distance test would take (it must stay 0: the candidates are a superset).
 var debug_aoe_misses := -1
@@ -634,6 +640,8 @@ func _init(p_seed: int, p_player: PlayerTable, player_pos: Vector2 = Vector2.ZER
 	rng_ability = RngStream.derive(p_seed, "ability")
 	player = p_player
 	native = NativeWorld.make()
+	if native != null and native.has_method(&"pickup_possible"):
+		queries = native
 	var id := take_id()
 	actors.add(
 		id,
@@ -652,7 +660,7 @@ func set_walls(p_walls: Array[Obb]) -> void:
 	if _nav_deferred:
 		_nav_due = walls.duplicate()  # The field build_nav builds (as nav.build's own copy)
 	else:
-		nav.build(walls)
+		nav.build(walls, queries)
 	rebuild_wall_grid()
 
 
@@ -670,11 +678,11 @@ func build_nav() -> void:
 		return
 	_nav_deferred = false
 	if _nav_due != null:
-		nav.build(_nav_due)
+		nav.build(_nav_due, queries)
 		_nav_due = null
 	if _nav_next_due != null:
 		_nav_next = NavField.new()
-		_nav_next.build(_nav_next_due)
+		_nav_next.build(_nav_next_due, queries)
 		_nav_next_due = null
 
 
@@ -687,15 +695,25 @@ func walls_near(rect: Rect2) -> PackedInt32Array:
 ## or a run, walking only the grid cells along it. The reach is r × 1.5: Collide.sweep_vs_obb grows a
 ## turned wall by r along its own axes, which reaches up to r × 1.41 along the world's.
 func walls_along(a: Vector2, b: Vector2, r: float) -> PackedInt32Array:
-	return _wall_grid.query_segment(a, b, r * 1.5)
+	return _wall_grid.query_segment(a, b, r * 1.5, queries)
 
 
 ## No wall crosses the line from `a` to `b` (homing targets: the Laser's Homing, the Seekers).
 func sees(a: Vector2, b: Vector2) -> bool:
-	for k in walls_along(a, b, 0.0):
-		if Collide.sweep_vs_obb(a, b, 0.0, walls[k]) >= 0.0:
-			return false
-	return true
+	return wall_entry(a, b, 0.0) < 0.0
+
+
+## Earliest contact along the segment, or -1. During generation, after a door
+## changes or before the mover uploads a new layout, use the live script walls.
+func wall_entry(a: Vector2, b: Vector2, radius: float) -> float:
+	if queries != null and int(queries.get_meta(&"wall_rev", -1)) == _wall_rev:
+		return _wall_grid.wall_entry(a, b, radius, queries)
+	var best := -1.0
+	for k in walls_along(a, b, radius):
+		var hit := Collide.sweep_vs_obb(a, b, radius, walls[k])
+		if hit >= 0.0 and (best < 0.0 or hit < best):
+			best = hit
+	return best
 
 
 ## Indices of the actors whose bodies may touch `rect` (ascending; a superset) as of the last actor-grid build:
@@ -1105,6 +1123,8 @@ func set_items_owned(owned: PackedInt32Array) -> void:
 
 ## The item modifiers plus the engine numbers the owned abilities borrow (ElementAbilities).
 func _build_mods() -> void:
+	step_cache.erase(&"forms")
+	step_cache.erase(&"marks")
 	item_mods = ItemMods.build(item_tables, WandLock.lit(self, items_owned))  # Not a card The Fallen holds
 	ElementAbilities.fold_engines(self, item_mods)
 	Modifiers.invalidate(self)  # The specs compile again on their next read
@@ -1160,21 +1180,31 @@ func blink_may_land(from: Vector2, at: Vector2) -> bool:
 ## left as it is (a rebuild is ~0.1 s on a floor), so the enemies outside press against it and those inside chase you.
 func add_barrier(o: Obb) -> void:
 	walls.append(o)
-	_wall_grid.add(o.bounds())
+	_wall_grid.add(o.bounds(), queries)
 	_wall_rev += 1
 
 
 ## Removes barriers (each matched by its shape; a restored world holds copies), then rebuilds the wall
 ## grid once (an arena's doorways all open on the same tick).
 func remove_barriers(list: Array[Obb]) -> void:
-	var removed := false
+	var removed := PackedInt32Array()
 	for o in list:
 		var k := _find_wall(o)
 		if k >= 0:
 			walls.remove_at(k)
-			removed = true
-	if removed:
+			removed.append(k)
+	if not removed.is_empty():
+		_drop_wall_boxes(removed)
+
+
+## Existing walls are immutable. If the grid predates the wall list (for
+## instance during setup), rebuild from the authoritative list instead.
+func _drop_wall_boxes(removed: PackedInt32Array) -> void:
+	if queries == null or _wall_grid.count() != walls.size() + removed.size():
 		rebuild_wall_grid()
+		return
+	_wall_grid.remove_boxes(removed, queries)
+	_wall_rev += 1
 
 
 ## The last wall with o's shape (centre, half-extents and angle), or -1. Walls added in play are matched by shape,
@@ -1196,7 +1226,7 @@ func add_walls_now(list: Array[Obb]) -> void:
 	rebuild_wall_grid()
 	_wall_next = null
 	_nav_next = null
-	nav.build(walls)
+	nav.build(walls, queries)
 	flood_nav()
 
 
@@ -1205,7 +1235,7 @@ func rebuild_wall_grid() -> void:
 	var rects: Array[Rect2] = []
 	for x in walls:
 		rects.append(x.bounds())
-	_wall_grid.build(rects)
+	_wall_grid.build(rects, queries)
 	_wall_rev += 1
 
 
@@ -1224,7 +1254,7 @@ func prepare_wall(o: Obb) -> void:
 		_nav_next_due = next
 		return
 	_nav_next = NavField.new()
-	_nav_next.build(next)
+	_nav_next.build(next, queries)
 
 
 ## The world's flood of the flow field from the player, bounded (WORLD_FLOOD_STEPS) and
@@ -1261,14 +1291,14 @@ func _nav_targets() -> PackedInt32Array:
 ## floods from the player at once, so enemies path around the new wall from this tick.
 func add_wall_now(o: Obb) -> void:
 	walls.append(o)
-	_wall_grid.add(o.bounds())
+	_wall_grid.add(o.bounds(), queries)
 	_wall_rev += 1
 	if o == _wall_next and _nav_next != null:
 		_nav_open = nav
 		nav = _nav_next
 		nav.last_work = _nav_open.last_work
 	else:
-		nav.build(walls)
+		nav.build(walls, queries)
 	_wall_next = null
 	_nav_next = null
 	flood_nav()
@@ -1284,7 +1314,7 @@ func remove_wall_now(o: Obb, again: bool = false) -> void:
 	if k < 0:
 		return
 	walls.remove_at(k)
-	rebuild_wall_grid()
+	_drop_wall_boxes(PackedInt32Array([k]))
 	if _nav_open != null:
 		if again and _wall_next == null:
 			_wall_next = o
@@ -1292,7 +1322,7 @@ func remove_wall_now(o: Obb, again: bool = false) -> void:
 		_nav_open.last_work = nav.last_work
 		nav = _nav_open
 	else:
-		nav.build(walls)
+		nav.build(walls, queries)
 	_nav_open = null
 	flood_nav()
 
@@ -1423,7 +1453,7 @@ func aoe_candidates(center: Vector2, reach: float) -> PackedInt32Array:
 		out = _every_index
 	else:
 		if _hit_grid_state == 1:
-			_hit_grid.build_circles(actors.pos_x, actors.pos_y, actors.radius)
+			_hit_grid.build_circles(actors.pos_x, actors.pos_y, actors.radius, queries)
 			_hit_grid_state = 2
 		var m := reach + AOE_MARGIN_M
 		out = _hit_grid.query_rect(Rect2(center.x - m, center.y - m, m * 2.0, m * 2.0))
@@ -1444,19 +1474,35 @@ func _check_aoe(center: Vector2, reach: float, got: PackedInt32Array) -> void:
 			debug_aoe_misses += 1
 
 
+## A conservative ordered set for a moving contact, valid until the first
+## hit can move another body. The caller does the exact distance and wall tests.
+func contact_candidates(a: Vector2, b: Vector2, reach: float) -> PackedInt32Array:
+	if queries != null and actors.size() >= 8:
+		return queries.sweep_rows(actors, a, b, reach)
+	var n := maxi(0, actors.size() - 1)
+	if _every_index.size() != n:
+		_every_index.resize(n)
+		for k in n:
+			_every_index[k] = k + 1
+	return _every_index
+
+
 ## The live non-player actors whose bodies reach within `r` of `center`, ascending. The hero's area attacks ask
 ## many times a tick, so the columns are read directly; the distance is Kin.length of actors.pos(i) - center, the
 ## same Vector2 difference and the same arithmetic.
 func enemies_near(center: Vector2, r: float) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var g := r + 1.0
+	var candidates := _actor_grid.query_rect(Rect2(center.x - g, center.y - g, g * 2.0, g * 2.0))
+	if queries != null and candidates.size() >= 5:
+		return queries.near_rows(actors, candidates, center, r, ActorStore.TEAM_PLAYER)
 	var n := actors.size()
 	var teams := actors.teams
 	var dead := actors.dead
 	var px := actors.pos_x
 	var py := actors.pos_y
 	var rad := actors.radius
-	for i in _actor_grid.query_rect(Rect2(center.x - g, center.y - g, g * 2.0, g * 2.0)):
+	for i in candidates:
 		if i >= n or teams[i] == ActorStore.TEAM_PLAYER or dead[i] == 1:
 			continue
 		var d := Vector2(px[i], py[i]) - center
@@ -1802,7 +1848,7 @@ func _run_ai() -> void:
 	if not enemy_tables.is_empty():  # The grid the script rows' staggered plans query (EnemyAi.plan)
 		if pp != null:
 			pp.begin(&"ai.grid")
-		_actor_grid.build_circles(actors.pos_x, actors.pos_y, actors.radius)
+		_actor_grid.build_circles(actors.pos_x, actors.pos_y, actors.radius, queries)
 		if pp != null:
 			pp.end(&"ai.grid")
 	NativeAi.think(self)
@@ -1839,9 +1885,10 @@ func dummy_think(i: int, target: Vector2) -> void:
 
 
 func _advance_actions() -> void:
-	for i in actors.size():
-		if actors.invuln[i] > 0:
-			actors.invuln[i] -= 1
+	if actors.invuln.count(0) != actors.size():
+		for i in actors.size():
+			if actors.invuln[i] > 0:
+				actors.invuln[i] -= 1
 	if player_dead():
 		dash_ticks_left = 0
 		swing_t = 0
@@ -1970,8 +2017,13 @@ func _projectile_hits() -> void:
 
 
 func _remove_dead() -> void:
+	# Both native attacks and script can mark a death. Inspect the live column
+	# and keep the original forward walk for all death and reward side effects.
+	var first := actors.dead.find(1, 1)
+	if first < 0:
+		return
 	var gone := PackedInt32Array()
-	for i in range(1, actors.size()):
+	for i in range(first, actors.size()):
 		if actors.dead[i] == 1:
 			gone.append(i)
 			if (

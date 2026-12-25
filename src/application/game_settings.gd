@@ -72,6 +72,39 @@ const DEFAULTS := {
 }
 
 
+## The separate Windows build starts at the tested native quality settings.
+## An existing profile, even a profile with no overrides, owns its choices.
+static func prepare_first_run(profile: ProfileStore) -> void:
+	if profile.path != ProfileStore.PLAYER_PATH or FileAccess.file_exists(profile.path):
+		return
+	if (
+		ProjectSettings.get_setting("application/config/custom_user_dir_name", "")
+		!= "Zero Depth 090 Boost"
+	):
+		return
+	var windowed := (
+		OS.get_cmdline_args().has("--windowed")
+		or OS.get_cmdline_user_args().has("--start-windowed")
+	)
+	_first_look(profile, windowed)
+
+
+static func _first_look(profile: ProfileStore, windowed: bool) -> void:
+	var settings := profile.section("settings")
+	if settings.is_empty():
+		settings.merge(
+			{
+				"window_mode": "windowed" if windowed else "fullscreen",
+				"vsync": "off",
+				"show_fps": "on",
+				"anti_aliasing": "taa",
+				"texture_filtering": "2x",
+				"ambient_occlusion": "off",
+				"glow": "off"
+			}
+		)
+
+
 static func get_value(profile: ProfileStore, key: String) -> Variant:
 	return profile.section("settings").get(key, DEFAULTS.get(key))
 

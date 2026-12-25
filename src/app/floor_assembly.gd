@@ -1,7 +1,7 @@
 extends RefCounted
-## A floor is private to its builder up to the handoff. No tree, profile, or
-## live driver is accessed by the worker. The synchronous path uses the same
-## construction steps for tools that require immediate access to the view.
+## Keep the floor private until the handoff. Its temporary scene objects use
+## the main thread in small jobs so they can be released safely between draws.
+## File reads, icon generation and placement math can still overlap rendering.
 
 var _view: WorldViewRoot
 var _hud: Hud
@@ -25,12 +25,19 @@ func schedule(main: Main, plan: FloorPlan, driver: SimDriver, staged: bool) -> D
 	var nodes := {"plan": plan, "driver": driver, "queue": q, "biome": _biome}
 	if staged:
 		nodes["assembly"] = self  # Bound methods keep a weak reference to their target.
-		q.add_render("floor_pools", _build.bind(main.loads.skip_icons, plan.world))
-		q.add("attach", _mount.bind(main, nodes, true))
+		q.add("floor_parts", _parts.bind(q))
+		q.add("floor_pools", _plan_pools.bind(main, nodes, plan.world))
 	else:
 		_make_view()
 		_mount(main, nodes, false)
 	return nodes
+
+
+## Break up the first view's constructors and crack meshes. The next view
+## takes these same objects, so the cover can draw without rebuilding them.
+static func _parts(q: ViewBuildQueue) -> void:
+	if not WorldViewRoot.prebuild(3.0):
+		q.add_next("floor_parts", _parts.bind(q))
 
 
 func _make_view() -> void:
@@ -49,26 +56,32 @@ func _make_view() -> void:
 	_view.visible = false
 
 
-func _build(skip_icons: Semaphore, world: World) -> void:
+func _plan_pools(main: Main, nodes: Dictionary, world: World) -> void:
 	_make_view()
+	var q: ViewBuildQueue = nodes["queue"]
 	var dress := -1
 	var limit: int = ProjectSettings.get_setting("threading/worker_pool/max_threads", -1)
-	if (
-		OS.get_thread_caller_id() != OS.get_main_thread_id()
-		and OS.get_processor_count() >= 4
-		and (limit < 0 or limit >= 3)
-	):
+	if OS.get_processor_count() >= 4 and (limit < 0 or limit >= 3):
 		dress = _view.stage.start_dress(_reader)
-	var pools := ViewBuildQueue.new()
-	_view.queue_pools(pools, _reader, _biome.palette)
-	pools.run_all()
+	# Expanding the ordinary job list preserves setup order and lets the cover
+	# draw between pools. Never run this entire list inside a loader thread.
+	_view.queue_pools(q, _reader, _biome.palette)
+	q.add("floor_hero", _prepare_hero.bind(world))
+	q.add_render("floor_icons", _icons.bind(main.loads.skip_icons))
+	if dress >= 0:
+		q.add_started_worker("floor_dress", dress)
+	q.add("attach", _mount.bind(main, nodes, true))
+
+
+func _prepare_hero(world: World) -> void:
 	_view.actors.prepare_hero(_view.reader)
 	_fixtures = Main.CharacterFlow.prepare(_view, world, _reader.actor_id(0))
 	_hud = Hud.new()
+
+
+static func _icons(skip_icons: Semaphore) -> void:
 	if not skip_icons.try_wait():
 		AstralCardArt.warm_icons(true)
-	if dress >= 0:
-		WorkerThreadPool.wait_for_task_completion(dress)
 
 
 func _mount(main: Main, nodes: Dictionary, staged: bool) -> void:

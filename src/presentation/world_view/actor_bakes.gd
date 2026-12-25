@@ -1,8 +1,7 @@
 extends RefCounted
-## A floor's transient snapshot. A worker prepares detached references.
-## Short main-thread jobs read the requested mesh surfaces. Workers transform
-## the vertices and sample all pose grids, without waiting a frame per read.
-## Only finalized meshes and poses survive in the usual presentation caches.
+## Each temporary avatar is created and freed on the main thread. The queue
+## can draw between enemy kinds. The mesh worker only consumes captured
+## arrays, poses and immutable look data after those temporary nodes are gone.
 const READ_US := 1550
 
 var tint: Color
@@ -24,19 +23,19 @@ func _init(enemy_tint: Color, outline_color: Color, energy: float) -> void:
 	shadows = ViewPrefs.enemy_shadows == "proxy"
 
 
-func capture(horde: Array[int], vat: bool) -> void:
+func queue_capture(q: ViewBuildQueue, horde: Array[int], vat: bool) -> void:
 	for kind: int in EliteAvatar.HEIGHTS:
-		_capture_elite(kind)
+		q.add_next("actor_capture", _capture_elite.bind(kind))
 	if not vat:
 		return
 	var chargers := [WorldReader.KIND_CHARGER, WorldReader.KIND_HATCHLING]
 	for kind: int in horde + chargers + SoloVat.KINDS:
 		if VatCrowd.supports(kind):
-			_capture_mesh(kind, false)
-			_capture_shadow(kind)
+			q.add_next("actor_capture", _capture_mesh.bind(kind, false))
+			q.add_next("actor_capture", _capture_shadow.bind(kind))
 	for kind: int in VatCrowd.VARIANT_KINDS:
 		if VatCrowd.supports(kind):
-			_capture_mesh(kind, true)
+			q.add_next("actor_capture", _capture_mesh.bind(kind, true))
 
 
 func _capture_mesh(kind: int, variant: bool) -> void:
@@ -103,11 +102,18 @@ func _elite(kind: int) -> EliteAvatar:
 	return avatar
 
 
-## All actor readers are paused while this runs. Pose grids use their own
-## off-tree reference avatars. No live actor is created or accessed here.
-func bake() -> void:
+## Pose lookup can construct an avatar the first time a rig is used. Cache
+## every requested body before the worker packs its vertices.
+func queue_bake(q: ViewBuildQueue) -> void:
 	_surfaces.clear()
-	VatBake.warm_poses(_poses)
+	for kind: int in _poses:
+		q.add_next("actor_poses", VatBake.pose_for.bind(kind))
+	q.add_next_render("actor_bakes", _bake_meshes)
+	for kind: int in _elites:
+		q.add_next("actor_merge", _merge_elite.bind(kind))
+
+
+func _bake_meshes() -> void:
 	for input in _meshes:
 		VatBake.bake_captured(input)
 		var kind: int = input.kind
@@ -118,8 +124,10 @@ func bake() -> void:
 	for kind: int in _proxies:
 		EnemyShadows.bake_proxy(kind, _proxies[kind])
 		_proxies[kind].clear()
-	for kind: int in _elites:
-		var avatar := _elite(kind)
-		RigMerge.merge(avatar, kind, _elites[kind])
-		avatar.free()
-	_elites.clear()
+
+
+func _merge_elite(kind: int) -> void:
+	var avatar := _elite(kind)
+	RigMerge.merge(avatar, kind, _elites[kind])
+	avatar.free()
+	_elites.erase(kind)

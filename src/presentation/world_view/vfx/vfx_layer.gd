@@ -94,6 +94,9 @@ var ring_follow := false
 var _pack_seen := {}  # seed -> the tick the burst was last drawn
 ## Each fire prop's fixed numbers by its seed (_prop_fire_numbers).
 var _prop_fires := {}
+var _fire_writer: Object = (
+	ClassDB.instantiate(&"ZdEffects") if ClassDB.class_exists(&"ZdEffects") else null
+)
 var _burst_weight := 1.0  # W3-S4: the burst being drawn's weight (burst())
 ## The pack's zones, bursts and statuses (VfxPackViews).
 var _views := VfxPackViews.new(self)
@@ -362,6 +365,8 @@ func prop_fire(p: Vector3, sd: int) -> void:
 		_prop_fires[sd] = c
 	var feet: PackedVector3Array = c[1]
 	var n: PackedFloat64Array = c[2]
+	if _fire_writer != null and not record and not _hero_on and _full_prop_fire(p, feet, n):
+		return
 	for k in 3:
 		var o := k * 5
 		var beat := 0.85 + 0.15 * sin(age * n[o] + n[o + 1])
@@ -371,6 +376,33 @@ func prop_fire(p: Vector3, sd: int) -> void:
 			&"flame", _facing(feet[k], hgt * 0.7, hgt, false), PROP_FIRE_COLOR, cell, 0.0, n[o + 4]
 		)
 	_embers(p, age, sd, 2, 1.0)
+
+
+## Only take the batch path when all five pieces will fit. The normal spark
+## thinning decision happens after three flames have consumed their slots.
+func _full_prop_fire(p: Vector3, feet: PackedVector3Array, n: PackedFloat64Array) -> bool:
+	var flame: Dictionary = pools.get(&"flame", NO_POOL)
+	var spark: Dictionary = pools.get(&"spark", NO_POOL)
+	if flame.is_empty() or spark.is_empty() or _sprite_left < 5:
+		return false
+	var f: int = flame.used
+	var s: int = spark.used
+	if f + 3 > int(flame.cap) or s + 2 > int(spark.cap):
+		return false
+	if (
+		s >= int(float(spark.cap) * PRESSURE)
+		or MAX_SPRITES - _sprite_left + 3 >= int(MAX_SPRITES * PRESSURE)
+	):
+		return false
+	if not _fire_writer.prop_fire(
+		flame.mm, f, spark.mm, s, _cam_basis, feet, n, p, PROP_FIRE_COLOR, _now
+	):
+		return false
+	flame.used = f + 3
+	spark.used = s + 2
+	_sprite_left -= 5
+	sprites_asked += 5
+	return true
 
 
 ## A fire prop's numbers that never change, worked out once (the prop and its seed stay): [its foot, its three
@@ -387,6 +419,14 @@ static func _prop_fire_numbers(p: Vector3, sd: int) -> Array:
 		n.append(0.62 if k == 0 else 0.42 + 0.12 * h(sd + 3, k))
 		n.append(8.0 + 4.0 * h(sd, k + 40))
 		n.append(h(sd, k) * 10.0)
+	# The two embers also have fixed phase, period and direction.
+	for j in 2:
+		var period := 34.0 + 20.0 * h(sd, j)
+		var angle := TAU * h(sd + 2, j)
+		n.append(period)
+		n.append(h(sd + 1, j) * period)
+		n.append(cos(angle) * 0.25)
+		n.append(sin(angle) * 0.25)
 	return [p, feet, n]
 
 

@@ -19,7 +19,7 @@ extends RefCounted
 ##   is the view built in one call.
 ## Any view builder can join the queue (StageView's parts, a wall-mesh builder): it only adds jobs.
 
-enum Work { MAIN, CPU, READ }
+enum Work { MAIN, CPU, READ, STARTED }
 
 const AssetJob := preload("../asset_job.gd")
 
@@ -67,6 +67,14 @@ func add(job_name: String, job: Callable) -> void:
 
 func add_worker(job_name: String, job: Callable) -> void:
 	_push({"name": job_name, "job": job, "work": Work.CPU})
+
+
+## Take ownership of a pool task that started in parallel with earlier jobs.
+## A newer pool task cannot wait for an unfinished older one (ERR_BUSY).
+## Poll it here between frames, then collect it on the queue's owner.
+func add_started_worker(job_name: String, task_id: int) -> void:
+	assert(task_id >= 0)
+	_push({"name": job_name, "work": Work.STARTED, "task_id": task_id})
 
 
 ## RendererDummy has no rendering thread to serialize mesh allocation with
@@ -169,6 +177,9 @@ func _step(budget_ms: float, from: int) -> bool:
 			_task_from = Time.get_ticks_usec()
 			_task_name = j["name"]
 			_insert_at = _next + 1
+			if j["work"] == Work.STARTED:
+				_task.adopt(j["task_id"])
+				continue  # Poll now. A warm load may already have the result.
 			_task.start(j["job"], _task_name, j["work"] == Work.READ)
 			return false
 		_run(j)
@@ -224,7 +235,11 @@ func _release() -> void:
 func _run(j: Dictionary) -> void:
 	var t := Time.get_ticks_usec()
 	_insert_at = _next + 1
-	(j["job"] as Callable).call()
+	if j["work"] == Work.STARTED:  # Synchronous run_all().
+		_task.adopt(j["task_id"])
+		_task.finish()
+	else:
+		(j["job"] as Callable).call()
 	_insert_at = -1
 	_note(j["name"], t, j["work"] == Work.MAIN)
 	if probe and OS.get_thread_caller_id() == OS.get_main_thread_id():

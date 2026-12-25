@@ -96,6 +96,9 @@ var batch: EnemyBatch
 ## pose, drawn; a rig with more than four drives: dbuf, dtex, mat (its drive texture's floats, the texture)}.
 var _looks := {}
 var _shadows := {}
+# Keep unused looks out of the per-frame loops and allocate batch indices in spawn order.
+var _ready_looks := {}
+var _ready_shadows := {}
 var _next_index := 0
 
 
@@ -121,6 +124,36 @@ func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
+## Make the live buffers behind the load cover, without creating an actor or a batch slot.
+func prepare(look: int, tint: Color, glow: float, outline: Color) -> void:
+	var kind := WorldReader.body_kind(look)
+	var key := VatBake.look_key(look, tint, glow, outline)
+	if not _looks.has(key) and not _ready_looks.has(key):
+		_ready_looks[key] = _body(look, kind, tint, glow, outline)
+	if (
+		ViewPrefs.enemy_shadows == "proxy"
+		and not _shadows.has(kind)
+		and not _ready_shadows.has(kind)
+	):
+		var proxy := shadow_mesh(kind)
+		if proxy != null:
+			_ready_shadows[kind] = _new_set(proxy, null, false)
+
+
+func _body(look: int, kind: int, tint: Color, glow: float, outline: Color) -> Dictionary:
+	var mesh := VatBake.mesh_for(look, tint, glow, outline)
+	var pose := VatBake.pose_for(kind)
+	var mat := VatLooks.material(pose, bool(mesh.get_meta(&"two_sided", false)))
+	return _new_set(mesh, mat, true, pose)
+
+
+func _activate(s: Dictionary) -> Dictionary:
+	s["index"] = _next_index
+	_next_index += 1
+	(s["mmi"] as MultiMeshInstance3D).show()
+	return s
+
+
 ## Draws `avatar` (built with `vat` on, under `facing` under the actor `root`) in the look it was built with; with
 ## `shadow`, its proxy shadow too. `id` >= 0: a batched enemy (placed by `batch`).
 func add(
@@ -130,18 +163,22 @@ func add(
 	var look := avatar.look_kind if VARIANT_KINDS.has(avatar.look_kind) else kind
 	var key := VatBake.look_key(look, avatar.enemy_tint, avatar.role_glow, outline)
 	if not _looks.has(key):
-		var mesh := VatBake.mesh_for(look, avatar.enemy_tint, avatar.role_glow, outline)
-		var pose := VatBake.pose_for(kind)
-		var mat := VatLooks.material(pose, bool(mesh.get_meta(&"two_sided", false)))
-		_looks[key] = _new_set(mesh, mat, true, pose)
+		if _ready_looks.has(key):
+			_looks[key] = _activate(_ready_looks[key])
+			_ready_looks.erase(key)
+		else:
+			_looks[key] = _activate(_body(look, kind, avatar.enemy_tint, avatar.role_glow, outline))
 	var entry := [root, facing, avatar] if id < 0 else [root, facing, avatar, id]
 	var sets := Vector2i(_looks[key]["index"], -1)
 	_note_entry(_looks[key], entry)
 	if shadow:
-		if not _shadows.has(kind):
+		if _ready_shadows.has(kind):
+			_shadows[kind] = _activate(_ready_shadows[kind])
+			_ready_shadows.erase(kind)
+		elif not _shadows.has(kind):
 			var proxy := shadow_mesh(kind)
 			if proxy != null:
-				_shadows[kind] = _new_set(proxy, null, false)
+				_shadows[kind] = _activate(_new_set(proxy, null, false))
 		if _shadows.has(kind):
 			sets.y = _shadows[kind]["index"]
 			_note_entry(_shadows[kind], entry)
@@ -448,6 +485,7 @@ func _new_set(mesh: Mesh, mat: Material, body: bool, pose := {}) -> Dictionary:
 		if body
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	)
+	mmi.hide()
 	add_child(mmi)
 	var buf := PackedFloat32Array()
 	var stride := BODY_STRIDE if body else SHADOW_STRIDE
@@ -460,24 +498,24 @@ func _new_set(mesh: Mesh, mat: Material, body: bool, pose := {}) -> Dictionary:
 		"stride": stride,
 		"pose": pose,
 		"drawn": 0,
-		"index": _next_index,  # (a batched slot names its sets by it)
+		"index": -1,  # Assigned at first use.
 		"nodes": 0,  # its live entries that are nodes (not batched)
 		"seen": -1,  # the batch's removals when its dead entries were last dropped
 	}
-	_next_index += 1
 	if body and int(pose.get("drive_texels", 0)) > 0:
 		out["dbuf"] = PackedFloat32Array()
 		out["mat"] = mat
-		VatLooks.set_drives(mat, _zero_drives(int(pose["drive_texels"])))
+		out["dtex"] = _zero_drives(int(pose["drive_texels"]), START_CAPACITY)
+		VatLooks.set_drives(mat, out["dtex"])
 	return out
 
 
-## A drive texture of one still instance (every drive 0).
-static func _zero_drives(texels: int) -> ImageTexture:
+## The live texture starts at its batch capacity. A temporary shader sample only needs one row.
+static func _zero_drives(texels: int, rows := 1) -> ImageTexture:
 	var data := PackedFloat32Array()
-	data.resize(texels * 4)
+	data.resize(texels * rows * 4)
 	return ImageTexture.create_from_image(
-		Image.create_from_data(texels, 1, false, Image.FORMAT_RGBAF, data.to_byte_array())
+		Image.create_from_data(texels, rows, false, Image.FORMAT_RGBAF, data.to_byte_array())
 	)
 
 

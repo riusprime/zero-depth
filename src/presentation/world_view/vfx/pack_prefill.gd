@@ -8,11 +8,11 @@ extends RefCounted
 ## - The ids: every row but the hostile shots' and the elite beam's (FireballPack, EliteViews fill those), and the
 ##   bosses' rows (bx_*) only on a floor with a boss (its room, the final fight, or one alive).
 ## - How many: PER_ID, or as many as were live at once earlier this session (the hero's build: what the last floors
-##   used most), up to PEAK_MAX. Spawns past them instance their scene as before.
+##   used most), up to PEAK_MAX. Reserve a larger opening volley for common multi-target effects.
 
 ## Idle instances per id at least (a starting value: a first hit on two foes).
 const PER_ID := 2
-## The most a floor's load makes of one id (a starting value).
+## Default limit for the history-based prefill.
 const PEAK_MAX := 6
 ## The bx_* rows the hero's views use too (BlinkFlash, ModifierOverlays), on any floor.
 const HERO_BX: Array[StringName] = [&"bx_flash", &"bx_shell"]
@@ -39,8 +39,8 @@ static func ids(pack: PackFx, boss_floor: bool) -> Array[StringName]:
 
 ## On later launches the menu reads each scene but leaves its first
 ## instance for the floor. Even a resident scene can spend tens of ms
-## instantiating the first time. Prepare one detached root per path on
-## a worker. Only the normal pool code enters it into the tree.
+## instantiating the first time. Give each scene a main-thread job. Only
+## the normal pool code enters the detached instance into the tree.
 static func prepare_first(q: ViewBuildQueue, pack: PackFx, pending: Array[StringName]) -> void:
 	if q.steps == 0 or pending.is_empty() or DisplayServer.get_name() == "headless":
 		return
@@ -56,20 +56,24 @@ static func prepare_first(q: ViewBuildQueue, pack: PackFx, pending: Array[String
 	if sources.is_empty():
 		return
 	var staged := {}
-	q.add_next_render("pack_first_instances", _instantiate.bind(sources, staged))
+	for path: String in sources:
+		q.add_next("pack_first_instances", _instantiate.bind(path, sources[path], staged))
 	q.add_next("pack_handoff", func() -> void: pack._first_instances.merge(staged))
 
 
-static func _instantiate(sources: Dictionary, staged: Dictionary) -> void:
-	for path: String in sources:
-		var scene: PackedScene = sources[path]
-		var instance := scene.instantiate() as Node3D
-		if instance != null:
-			staged[path] = instance
+static func _instantiate(path: String, scene: PackedScene, staged: Dictionary) -> void:
+	var instance := scene.instantiate() as Node3D
+	if instance != null:
+		staged[path] = instance
 
 
 ## How many idle instances of `effect_id` a floor's load makes.
 static func count(effect_id: StringName) -> int:
+	# Prepare a full sweep before its first contact. The live caps and emitter counts stay unchanged.
+	if effect_id == HitPack.SLASH:
+		return 12
+	if effect_id == HitPack.HIT_PLAIN or effect_id == HitPack.IMPACT_PLAIN:
+		return PEAK_MAX
 	return clampi(PackFx.peak(effect_id), PER_ID, PEAK_MAX)
 
 

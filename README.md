@@ -2,7 +2,15 @@
 
 An isometric action roguelike in Godot 4.7.2. Choose the Keeper, Duelist, Summoner or Engineer. Build a deck of attacks and spells, fight through five floors drawn from eight regions, then take the Ascension portal to try another route.
 
-**v0.14.0 · The Trials and the visual audit**
+**v0.14.1 · Boost**
+
+All future versions build on Boost in `main`. Start new branches from the latest `origin/main`. Read the [agent handoff](AGENTS.md) before editing or exporting. The v0.14.1 tag captures the original release.
+
+[Development and release guide](docs/boost/README.md) · [Measured performance and limitations](docs/boost/MEASUREMENTS.md) · [What changed](docs/patch-notes/v0.14.1.md)
+
+Boost batches simulation and visual work, prepares expensive effects during loading and fixes missing walls after portals and restarts. Windows Boost uses a custom release template and a separate save profile.
+
+**Previous milestone · 0.14.0**
 
 The Trials add a separate endless Keeper run. Six visual revisions bring the combat effects, Frozen Shore, the Ruins wreck and the animated title closer to the art studies.
 
@@ -39,7 +47,11 @@ commands.
 - **The full suite** runs once per version, on GitHub, in the PR into `main`, as six parallel shards
   (`bash scripts/ci/gut_shard.sh <shard>` runs one locally).
 
-## Windows export
+## Windows Boost export
+
+Follow [the template setup](docs/boost/README.md) and run `pwsh -File scripts/export_boost.ps1 -GodotBin <path-to-Godot-console>`. Use build/parallel for the Boost player.
+
+## Standard Windows export
 
 ```bash
 bash scripts/native/build.sh all                       # the debug and the release library

@@ -157,6 +157,8 @@ static func tick(w: World) -> void:
 	if w.pair_table == null or w.pair_table.storm_mark_ticks <= 0:
 		return
 	var a := w.actors
+	if a.charged_t.count(0) == a.size():
+		return
 	for i in range(1, a.size()):
 		if a.charged_t[i] > 0:
 			a.charged_t[i] -= 1

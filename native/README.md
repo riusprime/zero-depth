@@ -2,8 +2,9 @@
 
 The sim's hot loops are C++, and only C++: since v0.11.1 step 54b there is no GDScript version of them. The library is
 loaded by `native/zd_native.gdextension`, which the build writes from the tracked `zd_native.gdextension.in` (a
-tracked `.gdextension` without its library would make Godot print an import `ERROR` on every machine). It holds two
-classes:
+tracked `.gdextension` without its library would make Godot print an import `ERROR` on every machine). It registers four classes in Boost:
+- **`ZdEffects`** batches ability surfaces and visual effects without mutating combat.
+- **`ZdVisibility`** handles camera occlusion using a presentation-only index. See the [Boost guide](../docs/boost/README.md).
 - **`ZdWorld`**, the sim's native side: one per `World` (`World.native`). It keeps only caches derived from the world
   (the walls and solids with their grid, the direction tables, the per-kind table and the tuning, the nav grid) and
   runs the five kernels below, each one batched call a tick phase. Every hashed column stays in GDScript

@@ -122,6 +122,8 @@ static func slow_factor(w: World, i: int) -> float:
 ## Phase 8: slows run down.
 static func tick_slows(w: World) -> void:
 	var a := w.actors
+	if a.slow_t.count(0) == a.size():
+		return
 	for i in a.size():
 		if a.slow_t[i] > 0:
 			a.slow_t[i] -= 1

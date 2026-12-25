@@ -7,6 +7,7 @@ extends RefCounted
 ## cached. A missing file gives {} and the caller draws its primitive (L15: missing art never blocks a step).
 
 const DIR := "res://assets/models/kit/"
+const DETAIL_PATH := "res://src/presentation/world_view/detail_kit.res"
 ## Per piece: the yaw (radians about Y) that turns its long side onto +X (read from renders of the raw models),
 ## its natural height in metres (KIT_REQUESTS), and its role for the dresser.
 const SPECS := {
@@ -292,6 +293,33 @@ static var _cache := {}
 static var _hall_cache := {}
 static var _split_cache := {}
 static var _decor_cache := {}
+static var _stage_library: Resource = _detail_library()
+
+
+static func _detail_library() -> Resource:
+	if OS.get_cmdline_user_args().has("--original-scenery"):
+		return null
+	if ResourceLoader.exists(DETAIL_PATH):
+		return load(DETAIL_PATH) as Resource
+	return null
+
+
+## The material and placement still come from the full model. Use the baked
+## mesh only for the stage, keeping chests, previews and the hall unaffected.
+static func _add_detail(id: StringName, out: Dictionary) -> void:
+	if dir != DIR or _stage_library == null or out.is_empty() or not _stage_library.has_meta(id):
+		return
+	var spec: Array = _stage_library.get_meta(id)
+	var mesh: ArrayMesh = out["mesh"]
+	if spec.size() != 3 or not spec[2] is ArrayMesh:
+		return
+	if mesh.surface_get_array_len(0) != spec[0] or mesh.surface_get_array_index_len(0) != spec[1]:
+		return
+	if SPECS[id]["role"] == &"decor":
+		if not OS.get_cmdline_user_args().has("--original-scatter"):
+			_decor_cache[mesh.get_instance_id()] = spec[2]
+	elif not OS.get_cmdline_user_args().has("--original-props"):
+		out["stage_mesh"] = spec[2]
 
 
 ## {"mesh": ArrayMesh in the unit box, "material": the piece's StandardMaterial3D, "size": its natural size in
@@ -304,6 +332,7 @@ static func get_piece(id: StringName) -> Dictionary:
 	var out := {}
 	if SPECS.has(id) and ResourceLoader.exists(path):
 		out = _normalise(ModelLibrary.first_surface(load(path) as PackedScene), SPECS[id])
+		_add_detail(id, out)
 		if GLOSS.has(id) and not out.is_empty():
 			out["material"] = glossed(out["material"], GLOSS[id][0], GLOSS[id][1])
 	cache[path] = out
@@ -396,9 +425,8 @@ static func _with_lods(arrays: Array) -> ArrayMesh:
 	return im.get_mesh()
 
 
-## `mesh` as a scattered decoration piece draws it: its coarsest generated level of detail (the same
-## vertices, normals, UVs and material; the generator keeps UV seams, so the kit's pieces stop at 3.2-4.7k triangles)
-## when it has more than DECOR_TRIS triangles and one surface; otherwise `mesh` itself. Cached per mesh.
+## Use a baked scatter mesh when available. Other single-surface pieces above DECOR_TRIS
+## get their coarsest generated level of detail. Smaller pieces keep their original mesh.
 static func decor_mesh(mesh: Mesh) -> Mesh:
 	if mesh == null:
 		return null

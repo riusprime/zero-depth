@@ -32,6 +32,8 @@ const KIND_DART := 8
 const KIND_VOID := 16
 const KIND_WAVE := 32
 const KIND_WISP := 64
+## Includes special shots and shards. Used by overlays that read every friendly spec.
+const ALL_PLAYER := 128
 ## Off only for the frame probe's before/after (--ab=no_kind_memo): every call asks the sim.
 static var keep_kinds := true
 
@@ -275,6 +277,9 @@ static func shots(reader: WorldReader, kind: int) -> PackedInt32Array:
 		for i in reader.projectile_count():
 			if reader.projectile_team(i) != 0:
 				continue
+			if kind == ALL_PLAYER:
+				result.append(i)
+				continue
 			var bits := _flags(reader, i)
 			if (kind == 0 and bits == 0 and not reader.projectile_is_shard(i)) or bits & kind:
 				result.append(i)
@@ -306,10 +311,13 @@ func _route_shots() -> void:
 	for kind: int in kinds:
 		_routes[kind] = PackedInt32Array()
 	_routes[0] = PackedInt32Array()
+	_routes[ALL_PLAYER] = PackedInt32Array()
 	var by_spec := {}
+	var teams := projectile_team_column()
 	for i in _route_count:
-		if projectile_team(i) != 0:
+		if teams[i] != 0:
 			continue
+		_routes[ALL_PLAYER].append(i)
 		var key := projectile_spec_key(i)
 		var bits: int = by_spec.get(key, -1)
 		if bits < 0:

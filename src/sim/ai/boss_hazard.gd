@@ -208,7 +208,8 @@ static func advance(w: World) -> void:
 			bs.remove_hazard(k)
 	if w.player_dead():
 		return
-	_impacts(w)
+	if bs.hz_arm.has(w.tick):
+		_impacts(w)
 	_burn(w)
 
 
@@ -257,7 +258,7 @@ static func _burn(w: World) -> void:
 ## World's walk: the factor on the hero's speed: the strongest armed drag under its feet (1.0 when none).
 static func move_factor(w: World) -> float:
 	var bs := w.bosses
-	if bs.hz_x.is_empty():
+	if bs.hz_slow.count(1000) == bs.hz_x.size():
 		return 1.0
 	var slow := 1000
 	var p := w.player_pos()

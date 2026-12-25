@@ -196,9 +196,11 @@ func test_the_dps_meter_writes_its_lines_at_most_once_a_frame() -> void:
 	assert_eq(meter.writes - before, 0, "nothing new: nothing written")
 
 
-## Frames as the game runs them: the redraws, then HudStill's step (headless, the renderer's pre-draw signal does not
-## come; a second step in a frame only freezes sooner).
+## Drive one step per test frame on both headless and rendered runs. A real
+## renderer can otherwise advance the cache again before a thaw is asserted.
 func _frames(still: HudStill, n: int) -> void:
+	if RenderingServer.frame_pre_draw.is_connected(still.step):
+		RenderingServer.frame_pre_draw.disconnect(still.step)
 	for k in n:
 		await wait_process_frames(1)
 		still.step()

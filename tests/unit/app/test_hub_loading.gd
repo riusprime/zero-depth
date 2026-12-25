@@ -3,6 +3,29 @@ extends GutTest
 ## forcing a frame break even between the fastest two jobs.
 
 
+func test_resume_does_not_spend_game_ticks_on_first_draws() -> void:
+	var loads := CoverLoads.new()
+	var driver := SimDriver.new()
+	var world := World.new(790, PlayerTable.starting_values())
+	world.tick = 100
+	driver.setup(world)
+	add_child_autofree(loads.cover)
+	add_child_autofree(driver)
+	loads.cover.cover_now()
+	assert_true(driver.is_physics_processing())
+	var start := Engine.get_process_frames()
+	await loads.finish_view(get_tree(), driver, 0.45, 0.55)
+	assert_gte(Engine.get_process_frames() - start, ShaderWarmup.FRAMES)
+	assert_eq(world.tick, 100)
+	assert_true(driver.is_physics_processing())
+	assert_true(loads.phases.has("first_draws"))
+	assert_true(loads.cover.showing())
+	assert_false(loads.cover.is_covered())
+	driver.set_physics_process(false)
+	await loads.finish_view(get_tree(), driver, 0.45, 0.55)
+	assert_false(driver.is_physics_processing())
+
+
 func test_hall_builds_under_cover_without_advancing_or_accepting_input() -> void:
 	var repo := SharedContent.repo()
 	var ui := CanvasLayer.new()

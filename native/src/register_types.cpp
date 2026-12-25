@@ -5,6 +5,8 @@
 #include <godot_cpp/godot.hpp>
 
 #include "zd_crowd.h"
+#include "zd_effects.h"
+#include "zd_visibility.h"
 #include "zd_world.h"
 
 using namespace godot;
@@ -14,6 +16,8 @@ static void initialize_zd_native(ModuleInitializationLevel p_level) {
 		return;
 	}
 	GDREGISTER_CLASS(zd::ZdWorld);
+	GDREGISTER_CLASS(zd::ZdEffects);
+	GDREGISTER_CLASS(zd::ZdVisibility);
 	GDREGISTER_CLASS(zd::ZdCrowd); // The batched enemies' furniture writer (presentation, not a sim kernel)
 }
 

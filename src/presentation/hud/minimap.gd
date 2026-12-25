@@ -51,17 +51,20 @@ static func fight_on(reader: WorldReader) -> bool:
 	var room := reader.floor_room_of(reader.player_pos())
 	if reader.boss_door_sealed():
 		return true
-	if room >= 0:
-		if int(reader.arenas().get("sealed", -1)) == room:
-			return true
-		if reader.has_lockdowns() and int(reader.lockdown().get("sealed", -1)) == room:
-			return true
-	for i in range(1, reader.actor_count()):
-		if (
-			reader.actor_team(i) == WorldReader.TEAM_ENEMY
-			and not reader.actor_dead(i)
-			and reader.floor_room_of(reader.actor_pos(i)) == room
-		):
+	if reader.room_sealed(room):
+		return true
+	var teams := reader.actor_teams_column()
+	var dead := reader.actor_dead_column()
+	var xs := reader.actor_pos_x_column()
+	var ys := reader.actor_pos_y_column()
+	var bounds := reader.floor_room(room) if room >= 0 else Rect2()
+	for i in range(1, teams.size()):
+		if teams[i] != WorldReader.TEAM_ENEMY or dead[i] == 1:
+			continue
+		var point := Vector2(xs[i], ys[i])
+		if room >= 0 and not bounds.has_point(point):
+			continue
+		if reader.floor_room_of(point) == room:
 			return true
 	return false
 

@@ -70,10 +70,7 @@ func find(p_kind: int, p_ref: int) -> int:
 
 ## How many entries stand as walls now.
 func placed_count() -> int:
-	var n := 0
-	for v in placed:
-		n += v
-	return n
+	return placed.count(1)
 
 
 ## Registers an entry (no-op when `on` is false or the owner already holds one). It becomes a wall in step().
@@ -142,7 +139,7 @@ func clear_of_doors(f: FloorLayout, p: Vector2, h: float = PROP_HALF_M) -> Vecto
 ## Tick (World.step, before movement): every entry the hero is clear of becomes a wall.
 static func step(w: World) -> void:
 	var s := w.solids
-	if s.kind.is_empty() or s.placed_count() == s.kind.size():
+	if not s.placed.has(0):
 		return
 	var p := w.player_pos()
 	var r := w.actors.radius[0] + CLEAR_M

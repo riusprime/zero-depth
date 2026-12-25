@@ -78,8 +78,7 @@ func _init() -> void:
 	mm.visible_instance_count = 0
 	_node.multimesh = mm
 	var sm := ShaderMaterial.new()
-	sm.shader = Shader.new()
-	sm.shader.code = SHADER
+	sm.shader = FxTextures.shader(SHADER)
 	sm.set_shader_parameter("glow", HOT)
 	_node.material_override = sm
 	_node.extra_cull_margin = 64.0

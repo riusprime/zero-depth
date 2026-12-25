@@ -18,7 +18,7 @@ var preset := PackedByteArray()
 var hidden := PackedInt32Array()
 
 var _floor_key := ""
-var _rewards_key := ""
+var _rewards_key := PackedInt64Array()
 var _portal_open := false
 var _door_sealed := false
 
@@ -51,8 +51,9 @@ func update(reader: WorldReader) -> bool:
 	if room >= 0 and discovered[room] == 0:
 		discovered[room] = 1
 		changed = true
-	if reader.hidden_rooms() != hidden:  # A secret room's door first opened (RA: its puzzle solved)
-		hidden = reader.hidden_rooms()
+	var hidden_now := reader.hidden_rooms()
+	if hidden_now != hidden:
+		hidden = hidden_now
 		changed = true
 	var rewards := _rewards_signature(reader)
 	if rewards != _rewards_key:
@@ -113,7 +114,7 @@ func _reset(rooms: int) -> void:
 	discovered = PackedByteArray()
 	discovered.resize(rooms)
 	current = -1
-	_rewards_key = ""
+	_rewards_key.clear()
 	_portal_open = false
 	_door_sealed = false
 
@@ -124,41 +125,20 @@ func _bump() -> bool:
 
 
 ## Ids and affordability of every reward still standing (a taken one leaves the store; a chest turns affordable).
-func _rewards_signature(reader: WorldReader) -> String:
-	var parts := PackedStringArray()
-	for i in reader.reward_count():
-		parts.append(
-			(
-				"%d%s%s"
-				% [
-					reader.reward_id(i),
-					"+" if reader.reward_affordable(i) else "-",
-					"L" if reader.reward_locked(i) else ""  # A locked reward unlocks on the clear
-				]
-			)
-		)
-	var a := reader.arenas()  # An arena sealing or clearing redraws its mark
-	parts.append("a%d/%d" % [a["sealed"], (a["cleared"] as PackedInt32Array).size()])
-	# The rest of what the map's icons show, so the cached map layer redraws for it too (before, the
-	# view redrew on the player's next pixel anyway): the Overrun cleared, an event spent, the Deep gate opening, the
-	# shrine site, a secret found.
-	var o := reader.overrun()
-	parts.append("o%d%d" % [int(o["active"]), int(o["cleared"])])
-	for e in reader.event_count():
-		parts.append("e%d" % reader.event_state(e))
-	parts.append(
-		(
-			"g%d%d%d"
-			% [
-				int(reader.has_deep_portal()),
-				int(reader.gate_open(WorldReader.ROUTE_DEEP)),
-				int(reader.has_shrine_site())
-			]
-		)
-	)
+func _rewards_signature(reader: WorldReader) -> PackedInt64Array:
+	var parts := reader.minimap_flags()
+	var count := reader.reward_count()
+	parts.append(count)
+	for i in count:
+		var state := int(reader.reward_affordable(i)) + 2 * int(reader.reward_locked(i))
+		parts.append((reader.reward_id(i) << 2) | state)
+	var events := reader.event_count()
+	parts.append(events)
+	for e in events:
+		parts.append(reader.event_state(e))
 	if reader.affinity_maps_secrets():
 		var found := 0
 		for s: Dictionary in reader.secret_spots():
 			found += 1 if bool(s["found"]) else 0
-		parts.append("s%d" % found)
-	return ",".join(parts)
+		parts.append(found)
+	return parts

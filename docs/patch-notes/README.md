@@ -14,6 +14,7 @@ those copies are built by `godot --headless --path . -s scripts/content/build_pa
 
 | Version | Name | Date |
 |---|---|---|
+| [v0.14.1](v0.14.1.md) ([es](v0.14.1.es.md)) | Boost | 2026-12-25 |
 | [v0.14.0](v0.14.0.md) ([es](v0.14.0.es.md)) | The Trials and the visual audit | 2026-12-22 |
 | [v0.13.5](v0.13.5.md) ([es](v0.13.5.es.md)) | The first steps | 2026-12-22 |
 | [v0.13.0](v0.13.0.md) ([es](v0.13.0.es.md)) | Four paths, eight regions | 2026-12-22 |

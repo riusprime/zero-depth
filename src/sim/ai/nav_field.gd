@@ -84,7 +84,7 @@ var _flooded := Vector3i(-1, -1, -1)
 var _own_kernel: Object = null
 
 
-func build(walls: Array[Obb]) -> void:
+func build(walls: Array[Obb], kernel: Object = null) -> void:
 	_flooded = Vector3i(-1, -1, -1)
 	grid_rev += 1
 	extra = PackedByteArray()
@@ -97,6 +97,44 @@ func build(walls: Array[Obb]) -> void:
 		r = r.merge(w.bounds())
 	origin = r.position
 	size = Vector2i(int(ceil(r.size.x / CELL)) + 1, int(ceil(r.size.y / CELL)) + 1)
+	if kernel == null or not _native_blocked(walls, kernel):
+		_block_walls(walls)
+	dist.resize(size.x * size.y)
+	dist.fill(UNREACHED)
+	# Build both integer graph tables together. The script routines remain
+	# the reference for tests and for callers without a native kernel.
+	if kernel != null and kernel.has_method(&"nav_links"):
+		var links: Array = kernel.nav_links(size, blocked)
+		if links.size() == 4:
+			region = links[0]
+			_adj_start = links[1]
+			_adj = links[2]
+			_adj_w = links[3]
+			return
+	_label_regions()
+	_build_adjacency()
+
+
+func _native_blocked(walls: Array[Obb], kernel: Object) -> bool:
+	if not kernel.has_method(&"nav_blocked"):
+		return false
+	var bounds := PackedInt32Array()
+	bounds.resize(walls.size() * 4)
+	for i in walls.size():
+		var b := walls[i].bounds().grow(CLEARANCE)
+		var c0 := cell_of(b.position)
+		var c1 := cell_of(b.end)
+		bounds[i * 4] = c0.x
+		bounds[i * 4 + 1] = c0.y
+		bounds[i * 4 + 2] = c1.x
+		bounds[i * 4 + 3] = c1.y
+	blocked = kernel.nav_blocked(
+		origin, size, CELL, CLEARANCE, NativeWorld.obb_floats(walls), bounds
+	)
+	return blocked.size() == size.x * size.y
+
+
+func _block_walls(walls: Array[Obb]) -> void:
 	blocked.resize(size.x * size.y)
 	blocked.fill(0)
 	# Each wall is tested only over the cells inside its bounds grown by CLEARANCE: a centre the grown circle
@@ -111,10 +149,6 @@ func build(walls: Array[Obb]) -> void:
 				if blocked[k] == 0:
 					if Collide.circle_vs_obb(center(Vector2i(x, y)), CLEARANCE, w) != Vector2.ZERO:
 						blocked[k] = 1
-	dist.resize(size.x * size.y)
-	dist.fill(UNREACHED)
-	_label_regions()
-	_build_adjacency()
 
 
 ## Blocks the cells these boxes cover (grown by CLEARANCE, as build) on top of the walls, replacing

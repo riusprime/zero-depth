@@ -1,4 +1,6 @@
-# Kickoff
+# Kickoff (historical)
+
+The initial setup below is complete. For current work start with [AGENTS.md](AGENTS.md) and [Boost development](docs/boost/README.md) on main. Skip the original branch setup and first-session prompt.
 
 How to start the first development session in this repo.
 

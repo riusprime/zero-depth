@@ -108,18 +108,46 @@ void fragment() {
 var _model := {}
 var _idle := {}
 var _wake := {}
+var _cloth := {}
+var _burst := {}
 var _sparks: Array[MeshInstance3D] = []
+
+
+## Prepare only the guardians selected for this encounter. Retain the actual
+## bolt, its trail and the contact shader. Age updates begin on first launch.
+func prepare(kinds: PackedInt32Array) -> void:
+	for kind in kinds:
+		if SKINS.has(kind):
+			_ensure(kind)
+
+
+func _ensure(kind: int) -> void:
+	if _model.has(kind):
+		return
+	_model[kind] = _carve(kind)
+	_idle[kind] = []
+	var cloth := _material(kind, SPOOL)
+	cloth.set_shader_parameter("span", SKINS[kind][2])
+	_cloth[kind] = cloth
+	_burst[kind] = _material(kind, BURST)
+
+
+func warm_looks() -> Array:
+	var samples := []
+	for kind: int in _model:
+		var mesh: ArrayMesh = _model[kind]
+		samples.append([mesh, mesh.surface_get_material(0)])
+		samples.append([QuadMesh.new(), _cloth[kind]])
+		samples.append([QuadMesh.new(), _burst[kind]])
+	return samples
 
 
 func make(kind: int) -> Node3D:
 	if not SKINS.has(kind):
 		return null
-	if not _model.has(kind):
-		_model[kind] = _carve(kind)
-		_idle[kind] = []
-		var cloth := _material(kind, SPOOL)
-		cloth.set_shader_parameter("span", SKINS[kind][2])
-		_wake[kind] = cloth
+	if not _wake.has(kind):
+		_ensure(kind)
+		_wake[kind] = _cloth[kind]
 	var pool: Array = _idle[kind]
 	if not pool.is_empty():
 		var reused: Node3D = pool.pop_back()
@@ -188,7 +216,9 @@ func impact(reader: WorldReader, parent: Node3D, e: SimEvent) -> void:
 		parent.add_child(piece)
 		_sparks.append(piece)
 	if piece.get_meta(&"kind", -1) != kind:
-		piece.material_override = _material(kind, BURST)
+		# Overlapping impacts have independent start times and phases.
+		_ensure(kind)
+		piece.material_override = (_burst[kind] as ShaderMaterial).duplicate()
 		piece.set_meta(&"kind", kind)
 	piece.visible = true
 	piece.set_meta(&"start", e.tick)

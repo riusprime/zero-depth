@@ -238,7 +238,10 @@ func _stamp(
 	var copy := MeshInstance3D.new()
 	copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Dynamic meshes are rebuilt in place. A ghost must retain the old folds.
-	copy.mesh = part.mesh.duplicate() if freeze else part.mesh
+	if freeze and part.mesh is ClothMesh:
+		copy.mesh = (part.mesh as ClothMesh).snapshot()
+	else:
+		copy.mesh = part.mesh.duplicate() if freeze else part.mesh
 	copy.material_override = mat
 	copy.transform = local * part.global_transform
 	parent.add_child(copy)
