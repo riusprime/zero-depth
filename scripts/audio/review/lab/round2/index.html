@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zero Depth · Listening room 02</title>
+    <link rel="stylesheet" href="session.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          width="34"
+          height="34"
+          viewBox="0 0 42 42"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+        >
+          <path
+            d="M4 10l17-7 17 7-17 8zM4 17l17 8 17-8M4 24l17 9 17-9M12 32l9 5 9-5"
+          /></svg
+        >ZERO DEPTH
+      </div>
+      <small>Sound direction / 02</small><span class="space"></span
+      ><button id="guide">Round 1 picks</button
+      ><button id="import">Import</button
+      ><input id="file" type="file" hidden accept=".json" /><button
+        class="accent"
+        id="export"
+      >
+        Export feedback ↓
+      </button>
+    </header>
+    <main>
+      <nav id="nav"></nav>
+      <section id="focus">
+        <div class="label" id="caption"></div>
+        <h1 id="title"></h1>
+        <p id="desc"></p>
+      </section>
+      <section class="deck">
+        <div class="line" id="transport">
+          <button class="accent" id="go">▶ Play scene</button
+          ><button id="stop" aria-label="Stop playback">■ Stop</button
+          ><span id="clock"></span><span class="space"></span
+          ><label><input id="loop" type="checkbox" checked /> Loop</label
+          ><label id="foes"
+            >Enemies
+            <select id="density">
+              <option value="0">Off</option>
+              <option value="1" selected>Restrained</option>
+              <option value="2">Swarm</option>
+            </select></label
+          ><label><input id="music" type="checkbox" checked /> Music</label
+          ><label
+            >Volume
+            <input type="range" id="volume" min="0" max="100" value="60"
+          /></label>
+        </div>
+        <div class="lanes" id="lanes"></div>
+        <div id="timeline">
+          <canvas id="scope"></canvas>
+          <div id="playhead"></div>
+          <div id="marks"></div>
+        </div>
+        <div class="line">
+          <span id="status" role="status">Ready</span><span class="space"></span
+          ><span class="hint"
+            >Click a waveform to seek · Space toggles playback</span
+          >
+        </div>
+      </section>
+      <section class="line" id="tools">
+        <h2>Listen by cue</h2>
+        <span class="space"></span><button id="all">Adopt this scene</button>
+      </section>
+      <p class="hint">
+        Play a take to hear it alone. Pick it for your mix, or leave the choice
+        open.
+      </p>
+      <section id="rows"></section>
+      <section class="line feedback">
+        <div>
+          <h2>Notes for this scene</h2>
+          <p id="saved">Saved on this device</p>
+        </div>
+        <textarea
+          id="notes"
+          rows="2"
+          maxlength="3000"
+          aria-label="Notes for this scene"
+          placeholder="What works? What needs another pass?"
+        ></textarea>
+      </section>
+      <footer>
+        Scripted listening test · No game changes · The two tower door
+        recordings stay protected.
+      </footer>
+    </main>
+    <dialog id="history">
+      <div class="line">
+        <h2>Round 1 · Your starting point</h2>
+        <span class="space"></span><button id="close">Close</button>
+      </div>
+      <div id="summary"></div>
+      <p>
+        The exported cue choices set the baseline. The warning remains open for
+        redesign. The original laser stays fixed. New magic and interaction cues
+        start from their shipped versions.
+      </p>
+      <p>
+        The fight is a scripted audition using the same sounds, timing and crowd
+        policy across comparisons except for the cues under test. Music and
+        enemy controls apply to scene playback. Gain adjustments are included in
+        playback. Direct downloads are the individual untuned files.
+      </p>
+      <p>
+        Choose one take per cue or use Adopt this scene. A choice only affects
+        this lab. Export feedback to save a portable copy of your choices and
+        notes.
+      </p>
+    </dialog>
+    <div id="toast" hidden></div>
+    <script src="bank.js"></script>
+    <script src="session.js"></script>
+  </body>
+</html>
