@@ -4,6 +4,8 @@ An isometric action roguelike in Godot 4.7.2. Choose the Keeper, Duelist, Summon
 
 **v0.14.1 · Boost**
 
+All future versions build on Boost in `main`. Start new branches from the latest `origin/main`. Read the [agent handoff](AGENTS.md) before editing or exporting. The v0.14.1 tag captures the original release.
+
 [Development and release guide](docs/boost/README.md) · [Measured performance and limitations](docs/boost/MEASUREMENTS.md) · [What changed](docs/patch-notes/v0.14.1.md)
 
 Boost batches simulation and visual work, prepares expensive effects during loading and fixes missing walls after portals and restarts. Windows Boost uses a custom release template and a separate save profile.

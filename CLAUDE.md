@@ -10,6 +10,9 @@ copies what worked in the owner's previous game, Deathventory ("DV"). The rules 
 
 ## Start every session here
 
+Read [AGENTS.md](AGENTS.md) first. Boost is the baseline on `main` for every version from v0.14.1 onward. Follow the [build matrix](docs/boost/README.md) for native changes and Windows releases. The v0.14.1 checkpoint is complete. Use its handoff for maintenance and the next approved plan for new milestone work.
+
+
 1. Read this file, then [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md) §0 (the pickup protocol).
 2. Open the active version's `docs/roadmap/vX.Y.Z/PLAN.md` and `PROGRESS.md`. Start from PROGRESS's
    "Where we are" block (the SessionStart hook prints it), then continue from the first step that isn't Done.

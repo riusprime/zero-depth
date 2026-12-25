@@ -1,6 +1,16 @@
 # Zero Depth 0.14.1 Boost
 
-This branch is the development baseline for Boost. The wall-fixed candidate was called v15mt in the local audit. Version 0.14.1 adds the version metadata and bilingual What's New entry to that build. The release pack retained every gameplay and rendering resource from that candidate. Its changed existing entry is project.binary and the two new entries are the patch note and its remap.
+Boost is the default development baseline on `main`. Follow the [session checklist](../../AGENTS.md) for every new branch. Continue from current sources even when the version number changes. The v0.14.1 tag is a reference for reproducing this release.
+
+## Handoff between versions
+
+- A merge updates the Git sources. Pull those changes into your development checkout before starting a new task. Keep the existing player's folder intact until its replacement has been packaged and checked.
+- For each handoff, record the source commit, Godot version, native build and template used, asset regeneration steps and checks still outstanding. Separate editor results, standard Windows CI artifacts and Windows Boost exports. Only the last uses the custom release path described here.
+- Review older contributions for accidental reversions to the stock export preset, missing extension registration, synchronous loading or changes to the order in which walls are collected and attached. Check the build matrix below whenever dependencies change.
+
+## Release provenance
+
+The wall-fixed candidate was called v15mt in the local audit. Version 0.14.1 adds the version metadata and bilingual What's New entry to that build. The release pack retained every gameplay and rendering resource from that candidate. Its changed existing entry is project.binary and the two new entries are the patch note and its remap.
 
 ## What to open
 
