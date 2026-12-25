@@ -21,6 +21,7 @@ On the gameplay branch based on Boost main 0ba5a804. The [four steps](PLAN.md) a
 | 2 | d186af95 | Pressure signals and first tuning pass |
 | 3 | 6124766d | Pack choices and formations |
 | 4 | c9ac7e8e | Regional tendencies and saved cycle preference |
+| Final tuning | a4f516e8 | Protect natural decay, improve fit at room edges, reuse the population count and show the current mix in Tools |
 
 ## 1 • Recovery and surges
 
@@ -77,3 +78,12 @@ The first five campaign seeds exposed a difficulty risk. Favoring timely approac
 The spawner reuses the tick's alive count, including arrivals from a simultaneous surge. A tactical draw favors an approach within 12 m over one beyond 20 m. A line or loose group can extend toward the interior along a wall. Strong standing over a full recent-kill window bypasses the crowded return. A missing custom region leaves regional bias disabled.
 
 The F10 Tools page shows the current optional mix, spent secondary allowance and remaining refill time. It uses the read-only facade and stays off the regular HUD. The probes cover all eight opening biomes, including two Night Rocks starts with different bosses and preferences.
+
+
+## Handoff on 25 December 2026
+
+- [Commands and output](evidence/CHECKS.md) cover 198/198 simulation, content, architecture and replay cases, 71/71 application, developer panel and end-to-end cases and 57/57 reserved mode and region cases. There are **306 distinct tests** after accounting for the 20 repeated intensity cases. One existing float/integer assertion warning in the editor tests. All 29 edited scripts passed formatting and lint.
+- [Paired combat](evidence/CAMPAIGN_CHECK.md) covers 30 campaign and 30 ordinary-only runs on each version. The campaign bot went from 33.78 to 35.57 kills per minute with 3.6% less HP lost and all 42 surge cues. Average population was lower, particularly at the end of Quiet. The ordinary-only 1× case lost 11.7% less HP. Check both the easier and the higher-pressure seed in [the guide](PLAYTEST.md).
+- Four fresh 0.14.1 saves taken six members into a surge restored to their original hashes. The 80 subsequent comparison points matched between independent continuations.
+- Local source only. The game version, Boost preset, matching native DLLs, launcher, exports and release evidence stay on their existing versions. A new clone needs the usual local Boost extension and Godot import. Full CI, release builds, frame measurements and a human playtest were outside these checks. No change to boss selection, combat stats or AI steering.
+- Next decision for the owner is whether the recovery and approach angles feel right in motion. Check continuing a real run, a ranged build and a late crowded floor before accepting the tuning. No balance value has been claimed as a final release target.

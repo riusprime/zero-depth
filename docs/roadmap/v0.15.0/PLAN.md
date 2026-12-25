@@ -2,6 +2,10 @@
 
 25 December 2026 · Development target v0.15.0 · Branch feature/intensity-spawning · Boost base 0ba5a80499af5b84ae689fce2642774d7d8d141c
 
+## Playtest build
+
+The four steps are implemented. The figures below describe the initial plan. [Progress](PROGRESS.md) tracks the experiments and the [combat check](evidence/CAMPAIGN_CHECK.md) reports the final values. The [playtest guide](PLAYTEST.md) includes two Night Rocks starts with different bosses and first preferences.
+
 ## Context
 
 The player moves freely while enemies pursue them across rooms. A floor should build to a memorable fight, let the player finish what they started and change the type of pressure on the next rise. A fast clear, risky detour, powerful build and direct boss rush are all legitimate victories. The floor clock still sets difficulty. Hidden intensity decides when reinforcements can arrive. Local conditions influence who arrives and from which side. A biome contributes tendencies that transfer across bosses.
