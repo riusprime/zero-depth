@@ -1,0 +1,28 @@
+{
+  "tag": "4.7.2-stable",
+  "source": "ed1daf0bf001b61586d9930840f2f1394092c079",
+  "flags": [
+    "platform=windows",
+    "target=template_release",
+    "arch=x86_64",
+    "production=yes",
+    "optimize=speed",
+    "vulkan=yes",
+    "d3d12=no",
+    "use_static_cpp=yes",
+    "accesskit=yes",
+    "debug_symbols=no",
+    "progress=no"
+  ],
+  "patches": {
+    "godot-125355.patch": "777b189395c9296fba30d831462560c7263ba9656d5759670e716ca1f8fa33c1",
+    "godot-125324.patch": "aa7b18dff9cebebf9a8862279762d2100c3607dd462e7d99d33d94ed792861ed",
+    "godot-126350.patch": "b340a7fcde94d2db1bf554c2379b4c1239cae9fa06cdf088d083a2bcaeea7e14",
+    "godot-particle-visibility.patch": "7beb9109dbb578fe7866c4c1dfc9970fd521a8153a5f46e07031e9712e74a1f3",
+    "godot-motion-init.patch": "aedd1a9636e6bdf162bd494acdc655b381743c6c4d02b93cc48e450548ed7e98"
+  },
+  "sha256": "4e4a5a7690b34c44138f5e1329c1133d6e3f23f539831bd418c1f2a8291ee8b6",
+  "size": 68503040,
+  "seconds": 36.09,
+  "date": "2026-12-23T09:20:33.974506+00:00"
+}

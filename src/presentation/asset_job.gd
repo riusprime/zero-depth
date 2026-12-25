@@ -19,6 +19,12 @@ func start(work: Callable, label: String, reads_assets := true) -> void:
 	_pool = WorkerThreadPool.add_task(work, true, label)
 
 
+## The caller transfers the only responsibility for collecting this task.
+func adopt(task_id: int) -> void:
+	assert(not active() and task_id >= 0)
+	_pool = task_id
+
+
 func active() -> bool:
 	return _thread != null or _pool >= 0
 

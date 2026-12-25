@@ -66,6 +66,10 @@ static func stop_boot() -> void:
 ## Starts warm_common() on a dedicated loader (main thread only; once).
 static func start_common(prefetch := Callable()) -> void:
 	if not _common_task.active():
+		# GradientTexture2D enqueues a main-thread update at creation. Allocate
+		# its RID here before a hall worker asks for the first material. The
+		# deferred upload can then replace that RID's contents safely.
+		FxTextures.soft_dot().get_rid()
 		_stop_models = Semaphore.new()
 		_kit_pending = true
 		_common_task.start(_warm_hall.bind(prefetch), "boot_kit")

@@ -121,6 +121,8 @@ static func advance_fire(w: World) -> void:
 		if s.fire_next[k] <= w.tick:
 			s.fire_ids.remove_at(k)
 			s.fire_next.remove_at(k)
+	if s.fire_pos.is_empty():
+		return
 	var a := w.actors
 	var book := Modifiers.book(w) if not s.fire_spec.is_empty() else null
 	var fire_gap := fire_hit_ticks(w)  # one value for every patch this tick (audit G-16)

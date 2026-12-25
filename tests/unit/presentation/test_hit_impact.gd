@@ -37,8 +37,15 @@ const BOSS_KINDS := [
 	K.NEMESIS,
 ]
 
+var _saved_vat: bool
+
+
+func before_each() -> void:
+	_saved_vat = ViewPrefs.enemy_vat
+
 
 func after_each() -> void:
+	ViewPrefs.enemy_vat = _saved_vat
 	ViewPrefs.reduced_motion = false
 	ViewPrefs.effects_density = "high"
 
@@ -221,6 +228,9 @@ func test_a_real_hit_on_a_boss_flinches_it() -> void:
 
 
 func test_the_white_flash_reaches_every_enemy_and_boss_model_in_palette_a() -> void:
+	# This checks individual meshes. E2E loads the profile and enables the crowd,
+	# whose per-instance flash is covered in test_enemy_vat and test_enemy_batch.
+	ViewPrefs.enemy_vat = false
 	assert_eq(EnemyPalettes.active, EnemyPalettes.SHIPPED)
 	var views := ActorViews.new()
 	add_child_autofree(views)
@@ -315,6 +325,62 @@ func test_a_slash_is_at_least_a_bolt_s_and_an_area_hit_smaller() -> void:
 	assert_gt(pieces[0], pieces[2])
 
 
+func test_slash_rays_keep_the_old_endpoints_through_merges_and_density_changes() -> void:
+	var fx := ImpactFx.new()
+	var at := Vector3(3.0, 0.6, -7.0)
+	var dir := Vector3(0.5, 0, 0.85).normalized()
+	var far := at + Vector3.RIGHT
+	fx.add(at, dir, far, ImpactFx.HERO, 8, 1.0, ImpactFx.OTHER)
+	var imp: Array = fx._live[0]
+	var prior := fx._flight(imp, 6, 8)
+	var first: PackedVector3Array = prior[3]
+	for strength in [1.0, 1.43]:
+		assert_false(fx.add(at, dir, far, ImpactFx.HERO, 9, strength, ImpactFx.SLASH))
+		for count in [1, 13, 6, 23]:
+			var cached := fx._slash_flight(imp, count, 3)
+			var rays: PackedVector3Array = cached[5]
+			for u in [0.0, 0.013, 0.16, 0.38, 0.95, 1.0]:
+				var t: float = 1.0 - (1.0 - u) * (1.0 - u)
+				for j in count:
+					var expected := ImpactFx.slash_spark_at(imp, j, u)
+					assert_eq(at + rays[j] * t + Vector3(0, -0.6 * u * u, 0), expected)
+			if strength == 1.0:
+				assert_eq(cached[3], first, "a different impact keeps its own rays")
+	assert_false(fx.add(at, dir, far, ImpactFx.HERO, 10, 1.0, ImpactFx.BOLT))
+	assert_eq(imp[6], ImpactFx.BOLT)
+	var regular := fx._flight(imp, 7, 8)
+	assert_eq(regular[3].size(), 7)
+	assert_eq(regular[5].size(), 23)
+
+
+func test_slash_budget_is_identical_in_script_and_native_paths() -> void:
+	var fx := ImpactFx.new()
+	for i in 12:
+		var at := Vector3(i, 0.6, -4.0)
+		fx.add(at, Vector3.RIGHT, at + Vector3.LEFT, ImpactFx.HERO, 8, 1.43, ImpactFx.SLASH)
+	var layer := VfxLayer.new()
+	add_child_autofree(layer)
+	var writer := layer._streak_writer
+	assert_not_null(writer)
+	for limit in [1, 4, 25, 82, 500]:
+		var readings := []
+		for impl in [null, writer]:
+			layer._streak_writer = impl
+			layer.begin(10.0)
+			layer._sprite_left = limit
+			fx.draw(layer)
+			readings.append(
+				[
+					layer.used(&"debris"),
+					layer.used(&"spark"),
+					layer.sprites_asked,
+					layer._sprite_left,
+					fx.last_pieces
+				]
+			)
+		assert_eq(readings[0], readings[1])
+
+
 func test_impacts_merge_and_thin_within_the_budget() -> void:
 	var fx := ImpactFx.new()
 	for k in 100:
@@ -338,7 +404,9 @@ func test_impacts_merge_and_thin_within_the_budget() -> void:
 	add_child_autofree(one)
 	one.begin(12.0)
 	full.draw(one)
-	assert_lt(many.last_pieces, ImpactFx.MAX_LIVE * full.last_pieces * 0.6, "past FULL they thin")
+	assert_lt(
+		float(many.last_pieces), ImpactFx.MAX_LIVE * full.last_pieces * 0.6, "past FULL they thin"
+	)
 	for id: StringName in [&"spark", &"debris", &"smoke"]:
 		assert_lte(layer.used(id), int(layer.pools[id]["cap"]), "within the pool")
 	# Effects density low (the canvas sets VfxCore.density from it) thins them.
@@ -349,7 +417,7 @@ func test_impacts_merge_and_thin_within_the_budget() -> void:
 	var thin := ImpactFx.new()
 	thin.add(Vector3.ZERO, Vector3.RIGHT, Vector3(0.4, 0, 0), ImpactFx.HERO, 10, 1.0, 0)
 	thin.draw(low)
-	assert_lt(thin.last_pieces, full.last_pieces * 0.5, "low density: fewer pieces")
+	assert_lt(float(thin.last_pieces), full.last_pieces * 0.5, "low density: fewer pieces")
 	assert_gt(thin.last_pieces, 0, "but still an impact")
 
 

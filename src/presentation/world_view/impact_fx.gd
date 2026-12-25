@@ -185,8 +185,9 @@ func add(
 ## After the events of a sync: the player's live bolts (their direction and spec key) for the next sync's hits.
 func track(reader: WorldReader) -> void:
 	var now := {}
-	for i in reader.projectile_count():
-		if reader.projectile_team(i) != 0:
+	var teams := reader.projectile_team_column()
+	for i in teams.size():
+		if teams[i] != 0:
 			continue
 		now[reader.projectile_id(i)] = [reader.projectile_vel(i), reader.projectile_spec_key(i)]
 	_bolts = now
@@ -404,25 +405,64 @@ func _draw_slash(layer: VfxCore, imp: Array, u: float, dn: float) -> int:
 			n += 1
 		if layer.sprite(&"spark", at, 1.3 * s * (0.8 + 0.5 * u), Color(hot, f), sd % 4, 0.0):
 			n += 1
-	# Sparks on along the blade's way.
+	# Cache the directions once per impact and strength. Later frames at a lower density
+	# use the same prefix. A stronger merged hit replaces the flight in _flight.
 	var t := 1.0 - (1.0 - u) * (1.0 - u)
-	for j in maxi(1, int(round(SLASH_SPARKS * s * dn))):
-		var p := slash_spark_at(imp, j, u)
-		var tail := slash_spark_at(imp, j, maxf(0.0, u - 0.16))
-		var w := 0.12 * s * (1.0 - 0.5 * u)
-		if layer.streak(&"spark", tail, p, w, Color(hot, (1.0 - u) * (1.0 - u * 0.3)), j % 4):
-			n += 1
-	# A couple of chips knocked back off the body.
-	var back := at - (imp[2] as Vector3)
-	back.y = 0.0
-	back = back.normalized() if back.length_squared() > 1e-6 else -tan
+	var u0 := maxf(0.0, u - 0.16)
+	var t0 := 1.0 - (1.0 - u0) * (1.0 - u0)
+	var sparks := maxi(1, int(round(SLASH_SPARKS * s * dn)))
+	var chips := int(round(2.0 * s * dn))
+	var fl := _slash_flight(imp, sparks, chips)
+	n += layer.impact_fan(
+		fl[5],
+		sparks,
+		at,
+		t0,
+		t,
+		Vector3(0, -0.6 * u0 * u0, 0),
+		Vector3(0, -0.6 * u * u, 0),
+		0.12 * s * (1.0 - 0.5 * u),
+		Color(hot, (1.0 - u) * (1.0 - u * 0.3)),
+		0
+	)
 	var chip := Color(c.lerp(Color(0.85, 0.88, 0.92), 0.5), clampf((1.0 - u) * 1.6, 0.0, 1.0))
-	for j in int(round(2.0 * s * dn)):
-		var v := (back * 0.8 + tan * (VfxCore.h(sd + 9, j) - 0.3)).normalized()
-		var q := at + v * s * 0.5 * t + Vector3(0, 0.6 * t - 1.0 * t * t, 0)
+	var paths: PackedVector3Array = fl[6]
+	for j in chips:
+		var q := at + paths[j] * t + Vector3(0, 0.6 * t - 1.0 * t * t, 0)
 		if layer.sprite(&"debris", q, 0.12 * s, chip, (sd + j) % 4, u * 6.0):
 			n += 1
 	return n
+
+
+## Store blade rays separately. A nearby bolt can absorb this hit or a slash
+## can replace an area hit without changing the strength or seed.
+func _slash_flight(imp: Array, count: int, chips: int) -> Array:
+	var fl := _flight(imp, 0, 0)
+	if fl.size() == 5:
+		fl.append(PackedVector3Array())
+		fl.append(PackedVector3Array())
+	var tan: Vector3 = imp[1]
+	var s: float = imp[5]
+	var sd: int = imp[7]
+	var rays: PackedVector3Array = fl[5]
+	if rays.size() < count:
+		var side: Vector3 = fl[1]
+		for j in range(rays.size(), count):
+			var spread := (VfxCore.h(sd + 3, j) - 0.5) * 0.8
+			var lift := 0.15 + 0.5 * VfxCore.h(sd + 4, j)
+			var v := (tan + side * spread + Vector3(0, lift, 0)).normalized()
+			rays.append(v * (s * (0.7 + 1.1 * VfxCore.h(sd + 5, j))))
+		fl[5] = rays
+	var paths: PackedVector3Array = fl[6]
+	if paths.size() < chips:
+		var back := (imp[0] as Vector3) - (imp[2] as Vector3)
+		back.y = 0.0
+		back = back.normalized() if back.length_squared() > 1e-6 else -tan
+		for j in range(paths.size(), chips):
+			var v := (back * 0.8 + tan * (VfxCore.h(sd + 9, j) - 0.3)).normalized()
+			paths.append(v * s * 0.5)
+		fl[6] = paths
+	return fl
 
 
 ## Where slash spark j of impact `imp` is at u (0..1): out of the hit point along the slash's tangent,

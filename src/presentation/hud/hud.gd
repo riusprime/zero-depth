@@ -265,11 +265,12 @@ func _ready() -> void:
 		boss_bar,
 		heat_meter,
 		minimap.corner,  # the map scrolls under the hero: still only while the hero stands
-		spell_squares,
 		build_hud,
 	]:
 		_register_part(part)
-	_register_part(ability_squares, ability_squares.drawn_rect)  # a full-screen Control that draws in a corner
+	# Both controls use full-window anchors, but their artwork occupies just a corner.
+	_register_part(spell_squares, spell_squares.drawn_rect)
+	_register_part(ability_squares, ability_squares.drawn_rect)
 
 
 func _exit_tree() -> void:

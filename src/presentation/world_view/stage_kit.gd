@@ -150,7 +150,7 @@ func _add_pieces(pieces: Array, wall_count: int, tint: Color, mood: BiomeMood) -
 		# A biome's own piece keeps its colours (KitModels "tint": its share of the hue).
 		var share := float((KitModels.SPECS.get(p["piece"], {}) as Dictionary).get("tint", 1.0))
 		var node := MeshInstance3D.new()
-		node.mesh = piece["mesh"]
+		node.mesh = piece.get("stage_mesh", piece["mesh"])
 		node.material_override = _material(
 			p["piece"], piece["material"], Color.WHITE.lerp(tint, share) if tinted else Color.WHITE
 		)

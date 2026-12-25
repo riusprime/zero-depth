@@ -19,6 +19,11 @@ extends Node3D
 ## `pieces` names the owner's void models a style draws ({&"void_island": id, &"void_spike": id}; Starfall:
 ## floating_island_starfall and void_spike); a missing one keeps the code-made piece. An island model carries its own
 ## crystals, so the code-made crystal clusters are left off with it.
+## A single batch across the whole void survives every camera cull. Use
+## local batches for solid edge meshes. Star IDs drive their twinkle and
+## colour, so that inexpensive sprite draw stays in the original order.
+const EDGE_CELL_M := 20.0
+
 const STYLES: Array[StringName] = [&"water", &"stars", &"islands"]
 ## The starry void's own nebula clouds are off now that bg_starfall_deep carries the nebulae (true puts
 ## them back; they are still drawn from the rng, so the islands keep their places).
@@ -257,6 +262,29 @@ func _multi(
 ) -> MultiMeshInstance3D:
 	if xforms.is_empty():
 		return null
+	if not colors.is_empty() or xforms.size() < 24:
+		return _batch(self, n, mesh, xforms, mat, colors)
+	var cells := {}
+	for xf: Transform3D in xforms:
+		var cell := Vector2i(floori(xf.origin.x / EDGE_CELL_M), floori(xf.origin.z / EDGE_CELL_M))
+		if not cells.has(cell):
+			cells[cell] = []
+		cells[cell].append(xf)
+	var root: MultiMeshInstance3D
+	for cell: Vector2i in cells:
+		var parent: Node3D = self if root == null else root
+		var label := n if root == null else "Cell_%d_%d" % [cell.x, cell.y]
+		var node := _batch(parent, label, mesh, cells[cell], mat, [])
+		if n == "Islands" or n == "Crystals":
+			node.extra_cull_margin = StarVoid.DRIFT_M + 0.05
+		if root == null:
+			root = node
+	return root
+
+
+func _batch(
+	parent: Node3D, n: String, mesh: Mesh, xforms: Array, mat: Material, colors: Array
+) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = not colors.is_empty()
@@ -271,7 +299,7 @@ func _multi(
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
+	parent.add_child(mmi)
 	return mmi
 
 
@@ -329,30 +357,21 @@ func _build_floes(xforms: Array[Transform3D]) -> void:
 		return
 	# The owner's slab is a unit box (base at y = 0): pressed to FLOE_THICK and lowered so it floats as the code one.
 	var piece := KitModels.get_piece(&"ice_floe")
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = floe_mesh() if piece.is_empty() else piece["mesh"]
-	mm.instance_count = xforms.size()
-	for k in xforms.size():
-		var xf := xforms[k]
-		if not piece.is_empty():
-			xf = Transform3D(
-				xf.basis * Basis.from_scale(Vector3(1.0, FLOE_THICK, 1.0)),
-				xf.origin - Vector3(0.0, FLOE_THICK * 0.5, 0.0)
-			)
-		mm.set_instance_transform(k, xf)
-	floes = MultiMeshInstance3D.new()
-	floes.name = "Floes"
-	floes.multimesh = mm
 	if piece.is_empty():
 		var m := StandardMaterial3D.new()
 		m.albedo_color = FLOE
 		m.roughness = 0.5
-		floes.material_override = m
-	else:
-		floes.material_override = piece["material"]
-	floes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(floes)
+		floes = _multi("Floes", floe_mesh(), xforms, m)
+		return
+	var transforms: Array[Transform3D] = []
+	for xf in xforms:
+		transforms.append(
+			Transform3D(
+				xf.basis * Basis.from_scale(Vector3(1.0, FLOE_THICK, 1.0)),
+				xf.origin - Vector3(0.0, FLOE_THICK * 0.5, 0.0)
+			)
+		)
+	floes = _multi("Floes", piece["mesh"], transforms, piece["material"])
 
 
 static func _near_ground(p: Vector2, d: float, ground: Array) -> bool:

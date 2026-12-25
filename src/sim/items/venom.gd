@@ -33,7 +33,7 @@ static func add(w: World, i: int, n: int, root: int) -> void:
 static func tick(w: World) -> void:
 	var a := w.actors
 	var m := w.item_mods
-	if m.poison_max_stacks <= 0:
+	if m.poison_max_stacks <= 0 or a.poison_stacks.count(0) == a.size():
 		return
 	for i in range(1, a.size()):
 		if a.poison_stacks[i] == 0:

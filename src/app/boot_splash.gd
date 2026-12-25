@@ -66,7 +66,7 @@ var warm_start := false
 ## The bar's shown fill, 0 to 1 (never goes back).
 var shown := 0.0
 var _target := 0.0
-var _requested := false
+var _reading_scene := true
 var _task := AssetJob.new()
 var _pending: Array = []
 var _frame: Control = null
@@ -92,9 +92,9 @@ func _ready() -> void:
 	warm_start = is_warm_start()
 	_build()
 	_last_us = Time.get_ticks_usec()
-	_requested = ResourceLoader.load_threaded_request(MAIN, "PackedScene") == OK
-	if not _requested:
-		push_warning("BootSplash: could not start loading %s on a thread; reading it now" % MAIN)
+	# Loading the script graph through the shared loader pool left references at
+	# shutdown. Keep one tracked asset job per phase, including on early close.
+	_task.start(_read_scene.bind(_pending), "Main scene")
 
 
 func _build() -> void:
@@ -215,26 +215,22 @@ func _process(delta: float) -> void:
 	_glint.modulate.a = (0.66 + 0.34 * sin(_pulse * 4.0)) if phase < Phase.FADE else 0.0
 
 
+static func _read_scene(result: Array) -> void:
+	result.append(ResourceLoader.load(MAIN, "PackedScene"))
+
+
 func _poll_load() -> void:
-	if _task.active():
-		if not _task.pending():
-			_task.finish()
-			_swap(_pending[0], _pending[2])
-			_pending.clear()
+	if not _task.active() or _task.pending():
 		return
-	if _requested:
-		var progress := []
-		var status := ResourceLoader.load_threaded_get_status(MAIN, progress)
-		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			if not progress.is_empty():
-				_target = LOAD_SHARE * float(progress[0])
-			return
-		if status != ResourceLoader.THREAD_LOAD_LOADED:
-			push_warning("BootSplash: the threaded load of %s failed; reading it now" % MAIN)
-	var scene := (
-		(ResourceLoader.load_threaded_get(MAIN) if _requested else load(MAIN)) as PackedScene
-	)
+	_task.finish()
+	if not _reading_scene:
+		_swap(_pending[0], _pending[2])
+		_pending.clear()
+		return
+	_reading_scene = false
+	var scene := _pending.pop_back() as PackedScene
 	if scene == null:
+		push_warning("BootSplash: the threaded load of %s failed; reading it now" % MAIN)
 		scene = load(MAIN) as PackedScene
 	# Instantiation scans the audio library and constructs the loading UI.
 	# Keep it detached until the task has finished, including its theme read.
@@ -252,7 +248,8 @@ static func _prepare(scene: PackedScene, result: Array) -> void:
 func _exit_tree() -> void:
 	if _task.active():
 		_task.finish()
-		_pending[0].free()
+		if not _reading_scene:
+			_pending[0].free()
 		_pending.clear()
 
 
@@ -264,6 +261,7 @@ func _swap(instance: Node, warm: Script) -> void:
 	var tree := get_tree()
 	var was_current := tree.current_scene == self
 	parent.add_child(main)
+	_prime_motion(tree.root)
 	if was_current:
 		tree.current_scene = main
 	parent.move_child(self, -1)
@@ -274,6 +272,25 @@ func _swap(instance: Node, warm: Script) -> void:
 	_target = LOAD_SHARE
 	_last_us = Time.get_ticks_usec()  # Main's _ready is not a frame of the warm-up
 	phase = Phase.WARM
+
+
+## With TAA, the first 3D draw switches Forward+ to motion vectors. If the
+## first draw is a loaded floor, every material already registered has to
+## prepare the new variants at once. Ask for the same feature with an empty
+## view first. This view renders once and leaves with the title.
+func _prime_motion(window: Window) -> void:
+	if not window.use_taa or DisplayServer.get_name() == "headless":
+		return
+	if RenderingServer.get_current_rendering_method() != &"forward_plus":
+		return
+	var preview := SubViewport.new()
+	preview.name = "MotionWarmup"
+	preview.size = Vector2i(64, 64)
+	preview.own_world_3d = true
+	preview.use_taa = true
+	preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+	preview.add_child(Camera3D.new())
+	add_child(preview)
 
 
 ## The mean progress of every job seen so far (none: done).

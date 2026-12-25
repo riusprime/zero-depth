@@ -222,9 +222,17 @@ func advance(w) -> void:
 	aimed = _choose(w) if form == Form.HUNTERS else -1
 	while not embers.is_empty() and embers[0].end <= w.tick:
 		embers.pop_front()
-	for key in contact.keys():
-		if contact[key] <= w.tick:
-			contact.erase(key)
+	# The contact dictionary remains the saved source of truth. Recompute
+	# the earliest deadline on a due tick and on the first step after a load.
+	if not contact.is_empty() and w.tick >= int(w.step_cache.get(&"contact_due", 0)):
+		var deadline := 0
+		for key in contact.keys():
+			var expiry: int = contact[key]
+			if expiry <= w.tick:
+				contact.erase(key)
+			elif deadline == 0 or expiry < deadline:
+				deadline = expiry
+		w.step_cache[&"contact_due"] = deadline
 	_begin_recall(w)
 	var before: int = w.hits
 	var charge_before := bank()
@@ -448,7 +456,20 @@ func _cut(
 	var root: int = cycle if primary else w.take_root()
 	if primary and (form != Form.MOONWHEEL or w.tick < next_cycle):
 		w.trace(root, a, b, r, power, lane)
-	for i in range(1, actors.size()):
+	var end := actors.size()
+	var candidates: PackedInt32Array = w.contact_candidates(a, b, r)
+	var cursor := 0
+	var next := -1
+	while next < end:
+		var i: int
+		if next < 0:
+			if cursor == candidates.size():
+				break
+			i = candidates[cursor]
+			cursor += 1
+		else:
+			i = next
+			next += 1
 		var key := actors.ids[i] * 128 + lane
 		if contact.has(key) or actors.dead[i]:
 			continue
@@ -456,11 +477,17 @@ func _cut(
 		var origin := a if a == b else Geometry2D.get_closest_point_to_segment(pos, a, b)
 		if origin.distance_to(pos) > r + actors.radius[i] or not w.sees(origin, pos):
 			continue
+		# A strike can trigger secondary hits. Check every later actor in
+		# its live position, even when the initial contact was blocked.
+		next = i + 1
 		if w.strike(i, power, a, root, part, copy or not primary):
 			if leader and Rune.SCENT in parts:
 				Swarm.tag(w, self, i, lane % 2)
 			hit = true
-			contact[key] = w.tick + Stats.period(w, gap)
+			var expiry: int = w.tick + Stats.period(w, gap)
+			contact[key] = expiry
+			if contact.size() == 1 or expiry < int(w.step_cache.get(&"contact_due", 0)):
+				w.step_cache[&"contact_due"] = expiry
 			w.flash(pos, 0.44, &"bite")
 	return hit
 

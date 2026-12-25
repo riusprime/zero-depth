@@ -1,0 +1,73 @@
+ZERO DEPTH 090    /    WINDOWS BOOST TEMPLATE
+
+This is a custom Windows x64 export template based on the official Godot
+4.7.2 stable source. The build uses Vulkan and keeps the OpenGL driver,
+omits Direct3D 12 and preserves the AccessKit build option. Testing used
+Vulkan Forward+ on the machine described in the report. The separate
+rendering thread remains experimental. It is enabled by the zd_parallel
+feature on Windows Boost exports. A stock editor or the Windows Desktop
+export uses ordinary threading. The launcher Play Safe.cmd passes
+--render-thread safe to the Boost executable.
+
+UPSTREAM SOURCE AND CREDITS
+
+Godot Engine and contributors. See Licenses for terms and notices.
+https://github.com/godotengine/godot/releases/tag/4.7.2-stable
+Base commit ed1daf0bf001b61586d9930840f2f1394092c079
+
+The included patches target that version. The first two adapt the
+changes from the linked proposals to its rendering server implementation.
+
+1. XenuIsWatching, schedule tick and pre-draw work on the render thread
+   https://github.com/godotengine/godot/pull/125355
+
+2. aberguecio, snapshot queued image updates so later writes cannot
+   invalidate a pending upload. This proposal is experimental.
+   https://github.com/godotengine/godot/pull/125324
+
+3. Trevor Davenport, transfer device ownership back to the main thread
+   after the rendering worker exits, before the device is destroyed
+   https://github.com/godotengine/godot/pull/126350
+
+PROJECT-SPECIFIC CHANGES
+
+4. godot-particle-visibility.patch moves the activity check and the update
+   request for a newly visible GPUParticles3D into the same renderer command.
+   It retains the particle RID by value and does not capture the scene node.
+   In standard threading the same helper runs immediately. The three
+   preceding patches are upstream work. This fourth patch is local.
+
+5. godot-motion-init.patch enables the Forward+ advanced shader group for
+   zd_parallel exports as soon as the renderer registers its variants.
+   The game uses motion vectors for temporal AA. If the first draw enabled
+   that group while other threads were preparing materials, Godot could
+   overwrite a set of already initialized shader handles. Early selection
+   keeps the same shader programs and avoids the observed double creation.
+   This local change also applies to Play Safe.cmd. If TAA is turned off,
+   the export still prepares the advanced group at launch.
+
+BUILD FROM A SEPARATE CLEAN ENGINE CHECKOUT
+
+Copy all five .patch files into the root of that checkout, then run
+
+    git rev-parse HEAD
+    git apply --check godot-125355.patch godot-125324.patch godot-126350.patch godot-particle-visibility.patch godot-motion-init.patch
+    git apply godot-125355.patch godot-125324.patch godot-126350.patch godot-particle-visibility.patch godot-motion-init.patch
+    git diff --check
+    python misc/scripts/install_accesskit.py
+    scons platform=windows target=template_release arch=x86_64 production=yes optimize=speed vulkan=yes d3d12=no use_static_cpp=yes accesskit=yes debug_symbols=no progress=no
+
+Use a Windows x64 Visual Studio developer environment. This build used
+SCons 4.11.1, the installed MSVC 14.5 toolchain, and AccessKit 0.22.3.
+The local build selected the Insiders toolchain via vcvars64.bat. A
+different toolchain or environment can produce a different binary hash.
+The AccessKit archive SHA-256 for this build was
+41b30b1382d03b225b6f7e8721269a32557a68065804f3797bdffc34a3273498
+
+Copy bin/godot.windows.template_release.x86_64.exe to
+build/templates/ZeroDepth.exe in the separate game project. Preserve the
+.gdignore files in build/templates and build/parallel. Export using the
+Windows Boost preset in Godot 4.7.2 stable. The supplied template matches
+the executable used for the release checks. Its SHA-256 and the patch
+hashes are in godot-template.json. No changes to the Godot editor or
+installed export templates are necessary.

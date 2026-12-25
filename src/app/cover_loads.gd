@@ -181,6 +181,29 @@ func build_view(tree: SceneTree, q: ViewBuildQueue) -> void:
 	phases["view"] = (Time.get_ticks_usec() - from) / 1000.0
 
 
+## A Continue may restore a fight with no arrival sequence. The first HUD draw
+## and release of the hidden shader samples can otherwise advance that fight
+## by several catch-up ticks while the screen is black. Pay for those renders
+## under the existing cover, before sampling a single command or stepping AI.
+func finish_view(tree: SceneTree, driver: SimDriver, black: float, portal: float) -> void:
+	var start := Time.get_ticks_usec()
+	var enabled := driver.is_physics_processing()
+	driver.set_physics_process(false)
+	for i in ShaderWarmup.FRAMES + 1:
+		await tree.process_frame
+		if stopping or not is_instance_valid(driver) or not driver.is_inside_tree():
+			return
+	driver.set_physics_process(enabled)
+	phases["first_draws"] = (Time.get_ticks_usec() - start) / 1000.0
+	unveil_floor(black, portal)
+
+
+func unveil_floor(black: float, portal: float) -> void:
+	if not cover.showing():
+		cover.cover_now(LoadingCover.Style.BLACK)
+	cover.unveil(portal if cover.style != LoadingCover.Style.BLACK else black)
+
+
 ## Remove the old scene before building its replacement. A portal replaces
 ## a hall or a floor under cover, so both can share the same teardown budget.
 func retire(tree: SceneTree, root: Node) -> void:

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="PatchNotesDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/patch_notes_definition.gd" id="1_72ts7"]
+
+[resource]
+script = ExtResource("1_72ts7")
+version = "0.14.1"
+body_en = "# Zero Depth v0.14.1 — Boost
+_2026-12-25_
+
+## Smoother combat
+
+- The game prepares boss effects and enemy animations earlier, reducing the work needed when a fight starts.
+- Dense battles spend less time checking nearby targets, projectiles and timed effects. Combat still advances at 60 ticks per second.
+
+## Floors and saves
+
+- Fixed invisible walls after portal transitions and restarts. The loading screen stays up until the walls are ready.
+- On Windows, Boost keeps its own profile in %APPDATA%\\Zero Depth 090 Boost. Use Play Safe.cmd if you encounter rendering problems with the standalone build.
+"
+body_es = "# Zero Depth v0.14.1 — Boost
+_2026-12-25_
+
+## Combate más fluido
+
+- El juego prepara antes los efectos de los jefes y las animaciones de los enemigos para reducir las pausas al empezar un combate.
+- En las batallas multitudinarias se tarda menos en comprobar los objetivos cercanos, los proyectiles y los efectos temporales. El combate mantiene 60 pasos de simulación por segundo.
+
+## Pisos y partidas
+
+- Corregimos las paredes invisibles al cruzar portales o reiniciar la partida. La pantalla de carga permanece hasta que las paredes están listas.
+- En Windows, Boost guarda su perfil en %APPDATA%\\Zero Depth 090 Boost. Si tienes problemas gráficos con la versión independiente, usa Play Safe.cmd.
+"
+id = &"v0_14_1"

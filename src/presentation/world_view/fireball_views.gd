@@ -24,6 +24,7 @@ extends Node3D
 ## The darkest a hostile ball's core may be and still read as bright; the hero's heat colours stay 0.2 colour
 ## distance from every core (tests read it).
 const MIN_CORE_LUMINANCE := 0.4
+const VioletVolley := preload("violet_volley.gd")
 
 ## Each look is a real 3D body (FireballShaders, ProjectileMeshes): "mesh" its shape, "body"
 ## its lit surface, "energy" its glow, "crack" how much of it glows only in veins (stone, crust) rather than all
@@ -536,6 +537,10 @@ var _trail_width := 1.0
 ## the draw in progress.
 var _packed := {}
 var _packed_seen := {}
+var _volley: VioletVolley
+var _row_writer: Object = (
+	ClassDB.instantiate(&"ZdEffects") if ClassDB.class_exists(&"ZdEffects") else null
+)
 var _lob_ids := {}  # look -> the lobbing drones' actor ids, in _lobs' order
 var _drawn_at := -1  # the frame last drawn; -1: a sync since (its last balls may need clearing)
 
@@ -551,6 +556,18 @@ func _exit_tree() -> void:
 func prepare() -> void:
 	for key: StringName in LOOKS:
 		prepare_look(key)
+
+
+func prepare_violet() -> void:
+	if _volley != null or not PACK_SHOTS or _row_writer == null or not PackFx.available():
+		return
+	if not _row_writer.has_method(&"ember_rows"):
+		return
+	if CandidateLooks.bolt_id(VioletVolley.KEY) != VioletVolley.PACK_ID:
+		return
+	var volley := VioletVolley.new()
+	if volley.prepare(self, _pack_colors(look_of(VioletVolley.KEY))):
+		_volley = volley
 
 
 func prepare_look(key: StringName) -> void:
@@ -580,27 +597,35 @@ func sync(reader: WorldReader) -> void:
 	var latched := reader as LatchedReader  # The places a tick before (a frame of several ticks)
 	_now = {}
 	_drawn = {}
-	for i in reader.projectile_count():
-		var key := StringName(reader.projectile_look(i))
+	var ids := reader.projectile_ids_column()
+	var looks := reader.projectile_look_column()
+	var xs := reader.projectile_pos_x_column()
+	var ys := reader.projectile_pos_y_column()
+	var vx := reader.projectile_vel_x_column()
+	var vy := reader.projectile_vel_y_column()
+	var radii := reader.projectile_radius_column()
+	for i in ids.size():
+		var key := StringName(looks[i]) if i < looks.size() else &""
 		if key == &"":
-			if needle_ids.is_empty() or not needle_ids.has(reader.projectile_id(i)):
+			if needle_ids.is_empty() or not needle_ids.has(ids[i]):
 				continue
 			key = &"arc_plasma"
 		if key == WorldReader.DIM_LOOK and reader.projectile_dark(i):  # Dark until near
 			key = DIM_DARK_LOOK
-		var id := reader.projectile_id(i)
-		var p := reader.projectile_pos(i)
+		var id := ids[i]
+		var p := Vector2(xs[i], ys[i])
 		_now[id] = p
-		_vel[id] = reader.projectile_vel(i)
-		_radius[id] = reader.projectile_radius(i)
+		_vel[id] = Vector2(vx[i], vy[i])
+		_radius[id] = radii[i]
 		var was: Variant = latched.projectile_pos_before(id) if latched != null else null
 		if was != null:
 			_before[id] = was  # Drawn between the last two ticks, not from the last sync
 		elif not _before.has(id):
 			_before[id] = p  # a new ball appears where it spawned
-		var list: PackedInt32Array = _drawn.get(key, PackedInt32Array())
-		list.append(id)  # a packed array is a value: written back
-		_drawn[key] = list
+		# A shared list grows once per look without detaching a packed copy per shot.
+		if not _drawn.has(key):
+			_drawn[key] = []
+		(_drawn[key] as Array).append(id)
 	for id in _vel.keys():
 		if not _now.has(id):
 			_vel.erase(id)
@@ -616,14 +641,14 @@ func sync(reader: WorldReader) -> void:
 			var rkey := StringName(pat.get("look", &""))
 			_rain[rkey] = drops
 			if not _drawn.has(rkey):
-				_drawn[rkey] = PackedInt32Array()
+				_drawn[rkey] = []
 		if pat.get("shielded", false) and not pat.get("winding", true):
 			_signature = StringName(pat.get("look", &""))
 	if _signature != &"" and not _drawn.has(_signature):
 		_signature = &""  # its shots are gone
 	for key in _sets.keys():
 		if not _drawn.has(key):
-			_drawn[key] = PackedInt32Array()
+			_drawn[key] = []
 	for key in _drawn:
 		if not _sets.has(key):
 			_sets[key] = _make_set(key)
@@ -673,7 +698,7 @@ func _sync_lobs(reader: WorldReader) -> void:
 		ids.append(reader.actor_id(i))  # The drone's id names its lob's effect (not its place in the list)
 		_lob_ids[key] = ids
 		if not _drawn.has(key):
-			_drawn[key] = PackedInt32Array()
+			_drawn[key] = []
 
 
 ## The look a key draws with: LOOKS[key], a dark Dim Needle shot's DIM_DARK, or DEFAULT_LOOK.
@@ -747,7 +772,7 @@ func _draw(f: float) -> void:
 	if pack_fx == null and vfx is VfxLayer:  # (WorldViewRoot hands the layer over, which holds the pack effects)
 		pack_fx = (vfx as VfxLayer).pack_fx
 	for key in _drawn:
-		var ids: PackedInt32Array = _drawn[key]
+		var ids: Array = _drawn[key]
 		# A look with nothing in the air now and nothing drawn last time has nothing to write (its three
 		# MultiMeshes already show 0 instances)
 		if (
@@ -766,41 +791,79 @@ func _draw(f: float) -> void:
 		var edge_s: float = look.get("edge_scale", EDGE_SCALE)
 		var glow: Color = look["core"]
 		var signature: bool = key == _signature
+		var native := _row_writer != null and ids.size() >= 4
+		var can_pack := PACK_SHOTS and pack_fx != null and not PACK_SKIP.has(key)
+		var batch := _volley if key == VioletVolley.KEY else null
+		var grouped := 0
+		if batch != null and can_pack and ViewPrefs.effects_density == "high":
+			if (
+				CandidateLooks.bolt_id(key) == VioletVolley.PACK_ID
+				and pack_fx.has_id(VioletVolley.PACK_ID)
+			):
+				var room := maxi(0, pack_fx.cap_for(PACK_FAMILY) - pack_fx.live_count(PACK_FAMILY))
+				grouped = mini(mini(room, VioletVolley.MAX_BALLS), ids.size())
+				native = not ids.is_empty()
+				can_pack = false  # Beyond the cap use the standard outlined core and trail.
 		var lit := 0
 		for n in ids.size():
-			var id := ids[n]
+			var needs_light := signature and lit < SIGNATURE_LIGHTS and n % 6 == 0
+			if native and not can_pack and not needs_light:
+				if not signature or lit == SIGNATURE_LIGHTS:
+					break
+				continue
+			var id: int = ids[n]
 			var p: Vector2 = (_before.get(id, _now[id]) as Vector2).lerp(_now[id], f)
-			var r: float = _radius.get(id, 0.18) * size
+			var r: float = _radius.get(id, PACK_REF_RADIUS) * size
 			var v: Vector2 = _vel.get(id, Vector2.RIGHT)
 			var dir := v.normalized() if v.length() > 0.00001 else Vector2.RIGHT
 			var at := SimPlane.to_3d(p, HEIGHT)
-			var basis := _along(dir)
-			var packed := _pack_shot(id, key, look, at, dir, r / PACK_REF_RADIUS)
-			# The white streak starts behind a fast Needle shot. Fill the outline
-			# with the existing plasma core at the exact projectile center.
-			if not packed or needle_ids.has(id):
-				cores.append_array(
-					_row(Transform3D(_scaled(basis, Vector3(r * float(look["tip"]), r, r)), at))
-				)
-			edges.append_array(
-				_row(
-					Transform3D(_scaled(basis, Vector3(r * float(look["tip"]), r, r) * edge_s), at)
-				)
-			)
-			if signature and lit < SIGNATURE_LIGHTS and n % 6 == 0:
+			var packed := can_pack and _pack_shot(id, key, look, at, dir, r / PACK_REF_RADIUS)
+			if needs_light:
 				lit += 1
 				_light_wants.append([at, glow, SIGNATURE_ENERGY, LIGHT_RANGE, LIGHT_MERGE * 1.6])
-			if packed or (thin and n % 2 == 1):  # (a pack effect has its own trail)
+			if native:
+				continue
+			var basis := _along(dir)
+			# Keep the plasma core at a fast Needle shot's centre, even on a packed shot.
+			var dimensions := Vector3(r * float(look["tip"]), r, r)
+			if not packed or needle_ids.has(id):
+				cores.append_array(_row(Transform3D(_scaled(basis, dimensions), at)))
+			edges.append_array(_row(Transform3D(_scaled(basis, dimensions * edge_s), at)))
+			if packed or (thin and n % 2 == 1):
 				continue
 			var len: float = look["trail_m"] * trail_scale
 			var back := SimPlane.to_3d(p - dir * (len * 0.5 + r * 0.6), HEIGHT)
+			var breadth := r * 1.7 * width
 			trails.append_array(
-				_row(
-					Transform3D(
-						_scaled(basis, Vector3(len, r * 1.7 * width, r * 1.7 * width)), back
-					)
-				)
+				_row(Transform3D(_scaled(basis, Vector3(len, breadth, breadth)), back))
 			)
+		if native:
+			# Keep live pack ownership and light requests on the main thread. The three
+			# compact instance buffers share the same ordering and interpolation fraction.
+			var args := PackedFloat64Array(
+				[
+					f,
+					size,
+					look["tip"],
+					edge_s,
+					look["trail_m"] * trail_scale,
+					width,
+					float(thin),
+					HEIGHT,
+					PACK_REF_RADIUS,
+					grouped
+				]
+			)
+			var rows: Array = _row_writer.projectile_rows(
+				ids, _before, _now, _vel, _radius, _packed_seen, needle_ids, args
+			)
+			cores = rows[0]
+			edges = rows[1]
+			trails = rows[2]
+		if batch != null:
+			var held := pack_fx != null and pack_fx.is_held()
+			var dt := 0.0 if held else get_process_delta_time()
+			batch.draw(_row_writer, ids, edges, grouped, look["tip"], edge_s * PACK_REF_RADIUS, dt)
 		var lob_n := 0
 		var lob_ids: Array = _lob_ids.get(key, [])
 		for at: Vector3 in _lobs.get(key, []):

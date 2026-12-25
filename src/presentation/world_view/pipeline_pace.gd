@@ -50,7 +50,11 @@ func ready(reserved := 0) -> bool:
 		_next_check = Time.get_ticks_usec() + RETRY_US
 	if Time.get_ticks_usec() < _next_check:
 		return false
-	_width = maxi(1, slots() - reserved)
+	# In separate mode the rendering server already owns a pool task.
+	# During the draw it cannot also run a probe. Count the workers left
+	# for graphics jobs. Querying the live thread honors --render-thread safe.
+	var renderer := 0 if RenderingServer.is_on_render_thread() else 1
+	_width = maxi(1, slots() - reserved - renderer)
 	_peak = 0
 	_group = WorkerThreadPool.add_group_task(
 		_check, _width, _width, true, "Graphics queue availability"

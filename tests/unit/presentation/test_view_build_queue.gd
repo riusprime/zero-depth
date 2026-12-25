@@ -89,6 +89,58 @@ func test_a_worker_job_runs_off_the_main_thread_and_the_next_job_waits_for_it() 
 	assert_gt(frames, 0, "and the frames went on while it ran")
 
 
+func test_parallel_floor_dress_finishes_before_attach_without_blocking_frames() -> void:
+	var gate := Semaphore.new()
+	var result := {}
+	var bake := func() -> void:
+		# Bound the wait so a blocking regression fails instead of hanging the suite.
+		var deadline := Time.get_ticks_msec() + 3000
+		while not gate.try_wait():
+			if Time.get_ticks_msec() >= deadline:
+				result.timeout = true
+				return
+			OS.delay_msec(1)
+		result.walls = 23
+	var task := WorkerThreadPool.add_task(bake)
+	var q := ViewBuildQueue.new()
+	var attached := []
+	q.add_started_worker("floor_dress", task)
+	q.add("attach", func() -> void: attached.append(result.get("walls", 0)))
+	for frame in 3:
+		assert_false(q.step(4.0), "the cover keeps drawing on frame %d" % frame)
+		assert_true(attached.is_empty(), "never consume a partial plan")
+		await get_tree().process_frame
+	gate.post()
+	var deadline := Time.get_ticks_msec() + 5000
+	while not q.step(4.0) and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	assert_false(result.has("timeout"))
+	assert_true(q.done())
+	assert_false(q._task.active(), "the queue collected the task")
+	assert_true(q.ms.has("floor_dress"))
+	assert_true(q.step(4.0))
+	assert_eq(attached, [23], "attach exactly once with the completed walls")
+
+
+func test_parallel_floor_dress_already_ready_and_synchronous_build() -> void:
+	for synchronous: bool in [false, true]:
+		var result := {}
+		var task := WorkerThreadPool.add_task(func() -> void: result.walls = 23)
+		var q := ViewBuildQueue.new()
+		var attached := []
+		q.add_started_worker("floor_dress", task)
+		q.add("attach", func() -> void: attached.append(result.get("walls", 0)))
+		if synchronous:
+			q.run_all()
+		else:
+			while not WorkerThreadPool.is_task_completed(task):
+				await get_tree().process_frame
+			assert_true(q.step(1000.0), "no extra frame for a completed plan")
+		assert_true(q.done())
+		assert_false(q._task.active())
+		assert_eq(attached, [23])
+
+
 func test_file_batches_leave_workers_available_for_graphics_and_reuse_the_handle() -> void:
 	var handle := ViewBuildQueue.AssetJob.new()
 	var main_id := OS.get_main_thread_id()
@@ -118,6 +170,9 @@ func test_file_batches_leave_workers_available_for_graphics_and_reuse_the_handle
 func test_graphics_probe_returns_to_cover_and_collects_finished_tasks() -> void:
 	var pace := ViewBuildQueue.PipelinePace.new()
 	assert_false(pace.ready(), "first poll only queues work")
+	var renderer := 0 if RenderingServer.is_on_render_thread() else 1
+	var available := ViewBuildQueue.PipelinePace.slots() - renderer
+	assert_eq(pace._width, maxi(1, available))
 	var deadline := Time.get_ticks_msec() + 12000
 	var done := false
 	var draws := 0
@@ -133,6 +188,7 @@ func test_graphics_probe_returns_to_cover_and_collects_finished_tasks() -> void:
 	assert_eq(pace._running, 0)
 	var aborted := ViewBuildQueue.PipelinePace.new()
 	assert_false(aborted.ready(1))
+	assert_eq(aborted._width, maxi(1, available - 1))
 	aborted.finish()
 	aborted.finish()
 	assert_eq(aborted._group, -1, "an early exit joins the outstanding group once")

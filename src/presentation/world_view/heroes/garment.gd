@@ -172,9 +172,8 @@ func _rest(i: int) -> Vector3:
 
 func end(actor, nape: Vector3, tail: Vector3) -> void:
 	actor._place_back_rune(actor._cloak_frame(), frame * nape, frame * tail)
-	var mesh: ArrayMesh = actor._cloak_mesh
-	mesh.clear_surfaces()
-	_st.commit(mesh)
+	var mesh: ClothMesh = actor._cloak_mesh
+	mesh.redraw(_st.commit_to_arrays())
 	_st.clear()
 
 

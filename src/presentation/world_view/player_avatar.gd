@@ -137,7 +137,7 @@ var _hood_mat: StandardMaterial3D
 var _pelvis := Node3D.new()
 var _head_yaw := Node3D.new()
 var _leg_root := Node3D.new()
-var _cloak_mesh := ArrayMesh.new()
+var _cloak_mesh := ClothMesh.new()
 var _visor_mat := StandardMaterial3D.new()
 ## Overclock heat (v0.3.0 L18; HeatVisuals): how far (0..1) the visor leans toward the heat colour.
 var _heat_amount := 0.0
@@ -887,8 +887,7 @@ func _rebuild_cloak() -> void:
 	var arrays := PlayerCloakMesh.arrays(
 		top, ring, centre, xf.basis.y.normalized(), cloak_color, under_color
 	)
-	_cloak_mesh.clear_surfaces()
-	_cloak_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_cloak_mesh.redraw(arrays)
 
 
 ## The rune on the robe's back, flat on the back facet between the neck's back point `top` and the hem's

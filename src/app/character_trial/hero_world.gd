@@ -64,9 +64,36 @@ func step(frame: InputFrame) -> void:
 		refresh_forms()
 
 
+# Retain copies because slots, locks, ownership and ranks can change in place.
+# Only values are kept. Rebuilding the tables or restoring a save clears step_cache.
+func _forms_current(memo: Dictionary) -> bool:
+	return (
+		card_base == memo.base
+		and loop == memo.loop_id
+		and mod_slots == memo.slots
+		and items_owned == memo.owned
+		and card_levels == memo.levels
+		and boss_fight.fl_tk_code == memo.locks
+		and Constellations.count(self, Constellations.TWIN_STAR) == memo.twin
+		and CardLevels.overlevel_room(self) == memo.room
+	)
+
+
 func refresh_forms(force := false) -> void:
 	if card_base < 0:
 		return
+	if not force and step_cache.has(&"forms") and _forms_current(step_cache[&"forms"]):
+		return
+	step_cache[&"forms"] = {
+		"slots": mod_slots.duplicate(),
+		"owned": items_owned.duplicate(),
+		"levels": card_levels.duplicate(),
+		"locks": boss_fight.fl_tk_code.duplicate(),
+		"twin": Constellations.count(self, Constellations.TWIN_STAR),
+		"loop_id": loop,
+		"base": card_base,
+		"room": CardLevels.overlevel_room(self),
+	}
 	var current := PackedInt32Array()
 	var key := PackedInt32Array([Constellations.count(self, Constellations.TWIN_STAR), loop])
 	var levels := 0
@@ -227,11 +254,8 @@ func _projectile_hits() -> void:
 
 
 func clip_path(origin: Vector2, goal: Vector2, r: float) -> Vector2:
-	var fraction := 1.0
-	for i in walls_along(origin, goal, r):
-		var t := Collide.sweep_vs_obb(origin, goal, r, walls[i])
-		if t >= 0:
-			fraction = minf(fraction, maxf(0, t - 0.001))
+	var hit := wall_entry(origin, goal, r)
+	var fraction := 1.0 if hit < 0.0 else maxf(0.0, hit - 0.001)
 	return origin.lerp(goal, fraction)
 
 
@@ -245,10 +269,9 @@ func destination(reach: float) -> Vector2:
 	var direction := Kin.dir(aim_angle)
 	# Retract the preview and the actual placement together at the nearest wall.
 	var end := origin + distance * direction
-	for i in walls_along(origin, end, 0.23):
-		var t := Collide.sweep_vs_obb(origin, end, 0.23, walls[i])
-		if t >= 0:
-			distance = minf(distance, origin.distance_to(end) * t)
+	var hit := wall_entry(origin, end, 0.23)
+	if hit >= 0.0:
+		distance = minf(distance, origin.distance_to(end) * hit)
 	return origin + direction * distance
 
 

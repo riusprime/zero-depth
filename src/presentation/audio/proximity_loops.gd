@@ -53,7 +53,7 @@ func build(parent: Node, cues: Dictionary, bank: AudioStreamBank) -> void:
 			p.panning_strength = 0.7
 			p.bus = AudioDirector.BUS_NAMES[cue.bus]
 			parent.add_child(p)
-			_slots[_key(cat, k)] = {"player": p, "target": 0.0, "gain": 0.0}
+			_slots[_key(cat, k)] = {"player": p, "target": 0.0, "gain": 0.0, "cue": cue}
 
 
 ## The linear gain at distance `d` for a loop heard from `max_dist`: 1 at the source, 0 at the edge.
@@ -109,12 +109,17 @@ func update(reader: WorldReader) -> void:
 		emitters.append([CAT_CHEST, reader.reward_id(i), reader.reward_pos(i)])
 	if reader.has_cracked_wall() and not reader.crack_broken():
 		emitters.append([CAT_CRACK, 0, reader.crack_door_center()])
-	for i in reader.actor_count():
-		if reader.actor_team(i) != WorldReader.TEAM_ENEMY or reader.actor_dead(i):
+	var ids := reader.actor_ids_column()
+	var teams := reader.actor_teams_column()
+	var dead := reader.actor_dead_column()
+	var xs := reader.actor_pos_x_column()
+	var ys := reader.actor_pos_y_column()
+	for i in ids.size():
+		if teams[i] != WorldReader.TEAM_ENEMY or dead[i] == 1:
 			continue
-		var at := reader.actor_pos(i)
+		var at := Vector2(xs[i], ys[i])
 		if from.distance_squared_to(at) < reach2:
-			emitters.append([CAT_ENEMY, reader.actor_id(i), at])
+			emitters.append([CAT_ENEMY, ids[i], at])
 	for s: Dictionary in _slots.values():
 		s["target"] = 0.0
 	for c: Array in plan(from, emitters, maxes):
@@ -137,7 +142,7 @@ func advance(delta: float) -> void:
 			if p.playing:
 				p.stop()
 			continue
-		var cue: AudioCueDefinition = _cues[CUE_OF[StringName(key.get_slice("/", 0))]]
+		var cue: AudioCueDefinition = s.cue
 		p.volume_db = cue.volume_db + linear_to_db(g)
 		if not p.playing and p.is_inside_tree():
 			p.stream = _bank.looped_stream(cue.id, cue)

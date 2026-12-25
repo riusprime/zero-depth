@@ -3,11 +3,12 @@ extends Node3D
 ## and hit timing. Stride and bank come from travel since the previous frame.
 const Kind := preload("spirit_host.gd")
 const Models := preload("spirit_models.gd")
+const Rig := preload("spirit_rig.gd")
 const STRIDE := 0.82
 const FOX := Models.FOX
-var body: MeshInstance3D
-var jaw: MeshInstance3D
-var head: MeshInstance3D
+var body: Node3D
+var jaw: Node3D
+var head: Node3D
 var wings: Array[Node3D] = []
 var thighs: Array[Node3D] = []
 var shins: Array[Node3D] = []
@@ -17,6 +18,7 @@ var fur: Color
 var light: Color
 var dark: Color
 var kind := FOX
+var _rig: Rig
 var _phase := 0.0
 var _pace := 0.0
 var _bank := 0.0
@@ -27,11 +29,15 @@ var _yaw := 0.0
 var _size := 1.0
 
 
-func build(species: int, index: int) -> void:
+func build(species: int, index: int, forms: Dictionary = {}, writer: Object = null) -> void:
 	kind = species
 	_offset = index * 2.39
 	_phase = _offset
-	Models.assemble(self)
+	if writer != null and forms.has(kind) and not forms[kind].is_empty():
+		_rig = Rig.new()
+		_rig.build(self, forms[kind], writer)
+	else:
+		Models.assemble(self)
 
 
 func pose(at: Vector2, face: int, tick: int, recent: int, size_factor: float, leap := 0.0) -> void:
@@ -87,6 +93,8 @@ func pose(at: Vector2, face: int, tick: int, recent: int, size_factor: float, le
 		_flight(time, walk, bank, hit, calm)
 	else:
 		_ground(time, walk, bank, hit, 0.0 if calm else leap, calm)
+	if _rig != null:
+		_rig.upload()
 
 
 func _flight(time: float, walk: float, bank: float, hit: float, calm: bool) -> void:
@@ -132,6 +140,8 @@ func _ground(t: float, walk: float, bank: float, hit: float, leap: float, calm: 
 	for i in wings.size():
 		wings[i].rotation.z = 0.24 + walk * cos(_phase + i * PI) * 0.30 + hit * 1.16
 		wings[i].rotation.x = 0.12 * (1 - 2 * i)
+	var pose_basis := body.transform
+	var to_body := pose_basis.affine_inverse()
 	for i in thighs.size():
 		var diagonal := i == 1 or i == 2
 		var trot := 0.5 if diagonal else 0.0
@@ -149,9 +159,9 @@ func _ground(t: float, walk: float, bank: float, hit: float, leap: float, calm: 
 		step += 0.041 * sprint * cos(phase * TAU)
 		var thigh := thighs[i]
 		var knee := shins[i]
-		var hip := body.transform * thigh.position
+		var hip := pose_basis * thigh.position
 		var goal := Vector3(thigh.position.x + step, 0.063 + 0.133 * lift + leap, hip.z)
-		var foot := body.transform.affine_inverse() * goal - thigh.position
+		var foot := to_body * goal - thigh.position
 		var reach := clampf(Vector2(foot.x, foot.y).length(), 0.054, 0.491)
 		var bend := 1.0 if i >= 2 or giant else -1.0
 		var a := 0.257

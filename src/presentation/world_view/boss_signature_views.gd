@@ -1,7 +1,6 @@
 class_name BossSignatureViews
 extends Node3D
-## The pieces
-## the bosses' signature mechanics leave on the floor, read from the sim (WorldReader; EI-07), never decided here.
+## Draw the bosses' lingering ground effects from the simulation (WorldReader, EI-07).
 ## (S1's pillars are StoneSpikeViews: the same 3D stone spikes standing for the pillar's life.)
 ## - The Warlord's javelins stuck in the floor (WorldReader.boss_javelins): a code-made 3D javelin each (a dark shaft,
 ##   an iron head with a red-hot edge), its head planted where it stopped, its shaft leaning back the way it flew in,
@@ -27,6 +26,8 @@ extends Node3D
 ## Pooled: one MultiMesh for every javelin (MAX_JAVELINS, one draw); one node per egg, reused. Ticks are the sim's
 ## plus the frame's interpolation fraction, so they pause with the game. Reduced motion: no tremble, no wobble.
 
+const RegionalView := preload("regional_boss_view.gd")
+const PREPARED_EGGS := 5  # Largest single Brood Mother volley. _take_egg can still grow.
 const MAX_JAVELINS := 64
 const JAVELIN_LENGTH := 2.0
 ## The javelin leans back from its planted head at this pitch (radians) and its head sinks this far into the floor.
@@ -167,13 +168,13 @@ var _spark_rows: Array = []
 var _bounced := {}
 var _lava_rows: Array = []
 var _lava_nodes: Array[MeshInstance3D] = []
-var _lava_shader := Shader.new()
+var _lava_shader := FxTextures.shader(BossSignatureShaders.LAVA)
 var _melt_rows: Array = []
 var _melt_nodes: Array[MeshInstance3D] = []
-var _melt_shader := Shader.new()
+var _melt_shader := FxTextures.shader(BossSignatureShaders.MELT)
 var _hold: BossPackHold = null
 var _gaze_packed := false
-var _regional := preload("regional_boss_view.gd").new()
+var _regional := RegionalView.new()
 
 
 func _init() -> void:
@@ -190,9 +191,7 @@ func _init() -> void:
 	mm.visible_instance_count = 0
 	_javelins.name = "Javelins"
 	_javelins.multimesh = mm
-	var sh := Shader.new()
-	sh.code = JAVELIN_SHADER
-	_jav_mat.shader = sh
+	_jav_mat.shader = FxTextures.shader(JAVELIN_SHADER)
 	_jav_mat.set_shader_parameter("hot", HOT)
 	dress_javelin(_jav_mat)
 	_javelins.material_override = _jav_mat
@@ -206,6 +205,39 @@ func _init() -> void:
 	_egg_mesh.rings = 8
 	_pip_mesh.size = Vector2(0.7, 0.09)
 	_init_bs2()
+
+
+## One render worker owns these temporary materials. Loading shader text alone still
+## leaves the first material assignment on the frame that introduces the effect.
+static func prepare_materials(kinds: PackedInt32Array) -> void:
+	var codes: Array[String] = [BossShieldView.SHELL_SHADER]
+	if kinds.has(WorldReader.KIND_BROOD_MOTHER):
+		codes.append(EGG_SHADER)
+	if kinds.has(WorldReader.KIND_FOUNDRY):
+		codes.append(BossSignatureShaders.LAVA)
+		codes.append(BossSignatureShaders.MELT)
+	for code in codes:
+		var sample := ShaderMaterial.new()
+		sample.shader = FxTextures.shader(code)
+		sample.get_rid()
+	for kind in kinds:
+		if RegionalView.encounter_id(kind) != &"":
+			RegionalView.prepare_shaders()
+			break
+
+
+func prepare(kinds: PackedInt32Array) -> void:
+	if kinds.has(WorldReader.KIND_BROOD_MOTHER):
+		while _idle.size() + _eggs.size() < PREPARED_EGGS:
+			var egg := _make_egg()
+			(egg.node as Node3D).hide()
+			add_child(egg.node)
+			_idle.append(egg)
+	for kind in kinds:
+		var id := RegionalView.encounter_id(kind)
+		if id != &"":
+			_regional.prepare(id)
+			break
 
 
 func sync(reader: WorldReader) -> void:
@@ -306,9 +338,8 @@ func _make_egg() -> Dictionary:
 	var body := MeshInstance3D.new()
 	body.mesh = _egg_mesh
 	var mat := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = EGG_SHADER
-	mat.shader = sh
+	# Each egg changes glow independently. Only the immutable shader is shared.
+	mat.shader = FxTextures.shader(EGG_SHADER)
 	mat.set_shader_parameter("shell", EGG_SHELL)
 	mat.set_shader_parameter("spot", EGG_SPOT)
 	mat.set_shader_parameter("glow_color", EGG_GLOW)
@@ -576,8 +607,7 @@ static func _listed() -> bool:
 
 func _init_bs2() -> void:
 	add_child(chips)
-	var beam_sh := Shader.new()
-	beam_sh.code = BossSignatureShaders.BEAM
+	var beam_sh := FxTextures.shader(BossSignatureShaders.BEAM)
 	for part: Array in [[_beam, 1.0], [_beam_glow, 0.35], [_aim, 0.6]]:
 		var mi: MeshInstance3D = part[0]
 		var cyl := CylinderMesh.new()
@@ -611,9 +641,7 @@ func _init_bs2() -> void:
 	_beam_floor.name = "GazeFloor"
 	_beam_floor.mesh = strip
 	var fm := ShaderMaterial.new()
-	var fs := Shader.new()
-	fs.code = BossSignatureShaders.FLOOR
-	fm.shader = fs
+	fm.shader = FxTextures.shader(BossSignatureShaders.FLOOR)
 	fm.set_shader_parameter("color", GAZE)
 	_beam_floor.material_override = fm
 	_beam_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -643,9 +671,7 @@ func _init_bs2() -> void:
 	_scorch.name = "Scorch"
 	_scorch.multimesh = _flat_multimesh(SCORCH_MAX, 0.9)
 	var sm := ShaderMaterial.new()
-	var ss := Shader.new()
-	ss.code = BossSignatureShaders.SCORCH
-	sm.shader = ss
+	sm.shader = FxTextures.shader(BossSignatureShaders.SCORCH)
 	sm.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
 	_scorch.material_override = sm
 	_scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -654,15 +680,11 @@ func _init_bs2() -> void:
 	_sparks.name = "RicochetSparks"
 	_sparks.multimesh = _flat_multimesh(SPARK_MAX, 1.0, false)
 	var pm := ShaderMaterial.new()
-	var ps := Shader.new()
-	ps.code = BossSignatureShaders.SPARK
-	pm.shader = ps
+	pm.shader = FxTextures.shader(BossSignatureShaders.SPARK)
 	_sparks.material_override = pm
 	_sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sparks.extra_cull_margin = 16384.0
 	add_child(_sparks)
-	_lava_shader.code = BossSignatureShaders.LAVA
-	_melt_shader.code = BossSignatureShaders.MELT
 
 
 ## A MultiMesh of quads (flat on the floor, or facing the camera) with a custom float per instance.
@@ -704,16 +726,23 @@ func _sync_bs2(reader: WorldReader, boss: int) -> void:
 		_scorch_rows.pop_front()
 	_lava_rows = reader.boss_lava()
 	_melt_rows = reader.boss_melts()
-	var seen := {}
-	for k in reader.projectile_count():
-		if reader.projectile_team(k) != WorldReader.TEAM_ENEMY:
-			continue
-		var bt := reader.projectile_bounce_tick(k)
-		var id := reader.projectile_id(k)
-		seen[id] = bt
-		if bt >= 0 and int(_bounced.get(id, -1)) != bt:
-			_spark_rows.append([reader.projectile_pos(k), float(_tick)])
-	_bounced = seen
+	# Only ricochets can spark. Most volleys have no recorded bounce tick.
+	var ticks := reader.projectile_bounce_column()
+	if ticks.count(-1) == ticks.size():
+		_bounced.clear()
+	else:
+		var seen := {}
+		var teams := reader.projectile_team_column()
+		var ids := reader.projectile_ids_column()
+		for k in ticks.size():
+			var bt := ticks[k]
+			if bt < 0 or teams[k] != WorldReader.TEAM_ENEMY:
+				continue
+			var id := ids[k]
+			seen[id] = bt
+			if int(_bounced.get(id, -1)) != bt:
+				_spark_rows.append([reader.projectile_pos(k), float(_tick)])
+		_bounced = seen
 	while (
 		_spark_rows.size() > SPARK_MAX
 		or (not _spark_rows.is_empty() and float(_tick) - float(_spark_rows[0][1]) > SPARK_TICKS)

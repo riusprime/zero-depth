@@ -303,6 +303,7 @@ var _budget_tick := -1
 ## The floor's walls for the occlusion test, indexed once (Occlusion.build_index).
 var _occlusion_index := {}
 var _occ_specs: Array = []
+var _wall_query: Object
 
 
 ## True when the wall-fade index must be rebuilt: there is none yet, the walls it was built from changed in number (a
@@ -388,7 +389,7 @@ func queue_setup(
 
 
 ## Pools and device meshes can be made without a live scene. A covered load
-## owns a private view until the worker has finished this whole first pass.
+## owns a private view until the pool jobs have finished.
 func queue_pools(
 	q: ViewBuildQueue, p_reader: WorldReader, palette: Dictionary, build_floor := true
 ) -> void:
@@ -444,14 +445,21 @@ func queue_stage(
 	if build_floor:
 		stage.queue_build(q, reader, palette, arena_half)
 	q.add("queue_actor_bakes", ShaderWarmup.queue_actor_bakes.bind(q, actors))
-	# Privately build the actual boss bodies before the first sync so even a
-	# resumed boss-room save cannot trigger a model read on the main thread.
+	actors.shared_parts.queue_batch_rings(q, reader)
+	# Prepare models before sync, including when a save resumes inside a boss room.
 	var bosses: Array[BossAvatar] = []
 	var kinds := reader.floor_boss_kinds() if encounter_bosses.is_empty() else encounter_bosses
 	if not kinds.is_empty():
-		q.add_render("boss_bodies", ShaderWarmup.prepare_bosses.bind(kinds, bosses))
+		q.add("boss_plan", ShaderWarmup.queue_bosses.bind(q, kinds, bosses))
+		if RenderSwitches.SHADER_WARMUP:
+			q.add_render("boss_materials", BossSignatureViews.prepare_materials.bind(kinds))
+			q.add_render("guardian_bolts", actors.shots.guardians.prepare.bind(kinds))
+			if kinds.has(WorldReader.KIND_TWIN_WARDEN_VIOLET):
+				q.add("violet_volley", fireballs.prepare_violet)  # Main thread, adds children.
+			q.add("boss_shields", boss_shields.prepare.bind(kinds))
+			q.add("boss_targets", signatures.prepare.bind(kinds))
 	q.add("first_sync", _first_sync)
-	q.add("shader_warmup", _warm_shaders.bind(q, bosses))  # v0.8.0 HR (O89; RenderSwitches.SHADER_WARMUP)
+	q.add("shader_warmup", _warm_shaders.bind(q, bosses, kinds))
 	q.add("pack_fx_warmup", _queue_pack_warmup.bind(q))  # v0.10.0 VX0
 
 
@@ -461,23 +469,22 @@ func _enter_tree() -> void:
 
 
 ## The floor's effect, attack and enemy shaders drawn once, tiny, behind the cover (ShaderWarmup).
-func _warm_shaders(q: ViewBuildQueue, bosses: Array[BossAvatar]) -> void:
+func _warm_shaders(q: ViewBuildQueue, bosses: Array[BossAvatar], kinds: PackedInt32Array) -> void:
 	var warm := ShaderWarmup.build(self, rig.camera, actors, PackedInt32Array(), q, bosses)
-	if not encounter_bosses.is_empty():
-		# The attach job clears the staging array. Keep the references until
-		# the final hidden draw, then move the unused bodies into this view.
-		if warm != null:
-			warm.finished.connect(_keep_champions.bind(bosses.duplicate()), CONNECT_ONE_SHOT)
-		else:
-			_keep_champions(bosses)
-	elif warm == null:
-		for boss in bosses:
-			boss.free()
+	if bosses.is_empty():
+		return
+	# Snapshot before attach clears the array. Transfer ownership after the final hidden draw.
+	if warm != null:
+		warm.finished.connect(_keep_champions.bind(bosses.duplicate(), kinds), CONNECT_ONE_SHOT)
+	else:
+		_keep_champions(bosses, kinds)
 
 
-func _keep_champions(bodies: Array[BossAvatar]) -> void:
+func _keep_champions(bodies: Array[BossAvatar], kinds: PackedInt32Array) -> void:
+	if not is_instance_valid(actors) or actors.is_queued_for_deletion():
+		return  # A cancelled floor can lose its actor pool first. Warmup still owns the models.
 	var index := 0
-	for kind in encounter_bosses:
+	for kind in kinds:
 		if WorldReader.is_boss_kind(kind):
 			actors.bosses.keep(actors, kind, bodies[index])
 			index += 1
@@ -750,8 +757,9 @@ func _stress_sparks() -> void:
 
 
 func _sync_view(id: StringName, view: Object) -> void:
-	if half_rate_enabled and not ViewSchedule.due(id, reader.tick(), _half_synced):
-		return
+	if half_rate_enabled and ViewSchedule.HALF_RATE.has(id):
+		if not ViewSchedule.due(id, reader.tick(), _half_synced):
+			return
 	if not profile_sync:
 		view.call(&"sync", reader)
 		return
@@ -930,16 +938,6 @@ func sync() -> void:
 	var t_occ := PerfMarks.start()
 	rig.target = SimPlane.to_3d(reader.player_pos())
 	if occlusion_enabled:
-		var focus: Array[Vector2] = []
-		var hero := reader.player_pos()
-		var xs := reader.actor_pos_x_column()
-		var ys := reader.actor_pos_y_column()
-		for i in xs.size():
-			var p := Vector2(xs[i], ys[i])
-			if i == 0 or (p - hero).length() <= OCCLUSION_RADIUS_M:
-				focus.append(p)
-				if focus.size() > OCCLUSION_FOCUS_MAX:
-					break
 		# The floor's walls indexed once (Occlusion.build_index), not all tested every tick.
 		var slab := breakables != null and not breakables.slab_spec.is_empty()
 		if occlusion_stale(_occlusion_index, stage.wall_specs.size() + int(slab), rig.pitch_deg):
@@ -948,9 +946,16 @@ func sync() -> void:
 				breakables.slab_index = _occ_specs.size()
 				_occ_specs.append(breakables.slab_spec)
 			_occlusion_index = Occlusion.build_index(rig.pitch_deg, _occ_specs)
-		var faded := Occlusion.select_in(
-			rig.toward_camera_on_plane(), _occlusion_index, focus, _occ_specs
-		)
+			if _wall_query == null and ClassDB.class_exists(&"ZdVisibility"):
+				_wall_query = ClassDB.instantiate(&"ZdVisibility") as Object
+			if (
+				_wall_query != null
+				and not _wall_query.prepare(
+					_occ_specs, _occlusion_index.reach, _occlusion_index.near
+				)
+			):
+				_wall_query = null
+		var faded := _faded_walls()
 		stage.apply_occlusion(faded)
 		if breakables != null:  # The cracked slab fades with the walls
 			breakables.fade_slab(faded)
@@ -960,6 +965,23 @@ func sync() -> void:
 			breakables.fade_slab(PackedInt32Array())
 	PerfMarks.add(&"sync.occlusion", t_occ)
 	PerfMarks.add(&"sync_all", t_all)
+
+
+func _faded_walls() -> PackedInt32Array:
+	var camera := rig.toward_camera_on_plane()
+	var hero := reader.player_pos()
+	var xs := reader.actor_pos_x_column()
+	var ys := reader.actor_pos_y_column()
+	if _wall_query != null:
+		return _wall_query.faded(camera, hero, xs, ys, OCCLUSION_RADIUS_M, OCCLUSION_FOCUS_MAX)
+	var focus: Array[Vector2] = []
+	for i in xs.size():
+		var p := Vector2(xs[i], ys[i])
+		if i == 0 or (p - hero).length() <= OCCLUSION_RADIUS_M:
+			focus.append(p)
+			if focus.size() > OCCLUSION_FOCUS_MAX:
+				break
+	return Occlusion.select_in(camera, _occlusion_index, focus, _occ_specs)
 
 
 ## Draws a real flame on each fire prop into the effects layer (inside its frame): the props' own lights stay in

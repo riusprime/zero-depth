@@ -168,6 +168,10 @@ static func on_melee_hit(w: World, i: int, root: int, stacks: int = 1) -> void:
 ## out (each new stack refreshes it) all its stacks drop.
 static func tick_burns(w: World) -> void:
 	var a := w.actors
+	# Packed count runs in native code. A kill can spread Wildfire to a later actor
+	# inside this loop, so keep the live forward scan whenever anyone is burning.
+	if a.burn_stacks.count(0) == a.size():
+		return
 	var m := w.item_mods
 	for i in a.size():
 		if a.burn_stacks[i] == 0:

@@ -69,6 +69,35 @@ func test_light_writes_the_header_and_a_row_per_frame() -> void:
 	)
 
 
+func test_a_render_sample_keeps_its_frame_and_columns_through_flush_and_stop() -> void:
+	for full in [false, true]:
+		var r := PerfRecorder.attach(_host(), full, _dir)
+		r.set_process(false)
+		r._threaded = true  # Exercise the handoff even on the single-threaded test renderer.
+		var cols := r.columns()
+		r._process(0.0)
+		assert_not_null(r._sample)
+		r.flush()
+		assert_null(r._sample)
+		r.mark()
+		r._process(0.0)
+		r._process(0.0)
+		r.stop()
+		assert_null(r._sample)
+		var lines := _lines(r.path)
+		assert_eq(lines.size(), 4)
+		for index in 3:
+			var cells := lines[index + 1].split(",")
+			assert_eq(cells.size(), cols.size())
+			assert_eq(cells[cols.find("frame")], str(index))
+			assert_eq(cells[cols.find("mark")], "1" if index == 1 else "")
+			assert_true(cells[cols.find("gpu_us")].is_valid_int())
+			assert_true(cells[cols.find("rcpu_us")].is_valid_int())
+			if full:
+				assert_eq(cells[cols.find("draw_us")], "")
+				assert_true(cells[cols.find("setup_us")].is_valid_int())
+
+
 func test_full_adds_the_breakdown_columns() -> void:
 	var r := PerfRecorder.attach(_host(), true, _dir)
 	assert_true(PerfMarks.on, "full turns the marks on")

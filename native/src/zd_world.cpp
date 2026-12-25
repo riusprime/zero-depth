@@ -190,6 +190,21 @@ void ZdWorld::_bind_methods() {
 			&ZdWorld::set_nav_grid);
 	ClassDB::bind_method(D_METHOD("set_nav_dist", "dist"), &ZdWorld::set_nav_dist);
 	ClassDB::bind_method(D_METHOD("has_nav"), &ZdWorld::has_nav);
+	ClassDB::bind_method(D_METHOD("circle_cells", "xs", "ys", "rs", "minimum", "max_side"),
+			&ZdWorld::circle_cells);
+	ClassDB::bind_method(D_METHOD("box_cells", "left", "top", "right", "bottom", "minimum", "max_side"),
+			&ZdWorld::box_cells);
+	ClassDB::bind_method(D_METHOD("segment_cells", "a", "b", "radius", "origin", "cell", "size", "start", "items"),
+			&ZdWorld::segment_cells);
+	ClassDB::bind_method(D_METHOD("wall_entry", "a", "b", "radius", "origin", "cell", "size", "start", "items"),
+			&ZdWorld::wall_entry);
+	ClassDB::bind_method(D_METHOD("visible_threats", "eye", "team", "x", "y", "friendly", "reach"),
+			&ZdWorld::visible_threats);
+	ClassDB::bind_method(D_METHOD("pickup_possible", "xs", "ys", "center", "radius"),
+			&ZdWorld::pickup_possible);
+	ClassDB::bind_method(D_METHOD("near_rows", "actors", "rows", "center", "radius", "player_team"),
+			&ZdWorld::near_rows);
+	ClassDB::bind_method(D_METHOD("sweep_rows", "actors", "a", "b", "radius"), &ZdWorld::sweep_rows);
 	ClassDB::bind_method(D_METHOD("rows_for_script", "actors"), &ZdWorld::rows_for_script);
 	// Probes
 	ClassDB::bind_method(D_METHOD("dir_of", "angles"), &ZdWorld::dir_of);
@@ -218,6 +233,9 @@ void ZdWorld::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("ai_hero_layout"), &ZdWorld::ai_hero_layout);
 
 	// The flow field's flood (zd_nav.cpp)
+	ClassDB::bind_method(D_METHOD("nav_blocked", "origin", "size", "cell", "clearance", "walls", "bounds"),
+			&ZdWorld::nav_blocked);
+	ClassDB::bind_method(D_METHOD("nav_links", "size", "blocked"), &ZdWorld::nav_links);
 	ClassDB::bind_method(D_METHOD("set_nav_extra", "extra"), &ZdWorld::set_nav_extra);
 	ClassDB::bind_method(D_METHOD("nav_flood", "seeds", "max_steps", "targets"), &ZdWorld::nav_flood);
 	ClassDB::bind_method(D_METHOD("nav_dist"), &ZdWorld::nav_dist);

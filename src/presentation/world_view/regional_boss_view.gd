@@ -29,6 +29,46 @@ func _init() -> void:
 	visible = false
 
 
+static func encounter_id(kind: int) -> StringName:
+	match kind:
+		WorldReader.KIND_GRAFTHEART:
+			return TREE
+		WorldReader.KIND_TOLLMASTER:
+			return BELL
+		WorldReader.KIND_SILK_LEVIATHAN:
+			return MANTA
+	return &""
+
+
+## Called on the serial load worker. These are the exact resources used by Fx and Beacon.
+static func prepare_shaders() -> void:
+	for code: String in [
+		Fx.GROUND + Fx.ROUTE,
+		Fx.GROUND + Fx.TOLL,
+		Fx.GROUND + Beacon.FLOOR,
+		Beacon.COLUMN,
+		Fx.GROUND + Fx.RING,
+		Fx.CABLE,
+		Fx.GROUND + Fx.VOLLEY,
+	]:
+		var sample := ShaderMaterial.new()
+		sample.shader = FxTextures.shader(code)
+		sample.get_rid()
+
+
+## The puzzle can start with two live targets. Keep both hidden until show_state places them.
+func prepare(id: StringName) -> void:
+	if id == &"" or _id == id:
+		return
+	_reset(id)
+	for index in 2:
+		var site := _site(index)
+		(site.base as Node3D).hide()
+	if id == MANTA:
+		_art.cargo = Targets.bundle()
+	_flights.append(Fx.ground(self, "Volley0", Fx.VOLLEY))
+
+
 func _reset(id: StringName) -> void:
 	for child in get_children():
 		remove_child(child)

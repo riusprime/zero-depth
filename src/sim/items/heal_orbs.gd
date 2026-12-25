@@ -70,6 +70,12 @@ static func advance(w: World) -> void:
 	var t := w.reward_table
 	var reach := Stats.reach(w, t.heal_orb_reach_m)
 	var p := w.player_pos()
+	if (
+		w.orbs.size() >= 4
+		and w.queries != null
+		and not w.queries.pickup_possible(w.orbs.pos_x, w.orbs.pos_y, p, reach)
+	):
+		return
 	var best := -1
 	var best_d := reach
 	for k in w.orbs.size():

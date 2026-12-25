@@ -134,11 +134,8 @@ func _count(kind: StringName) -> void:
 
 ## Some player projectile flies as a crescent.
 func _any_crescent(reader: WorldReader) -> bool:
-	for i in reader.projectile_count():
-		if (
-			reader.projectile_team(i) == 0
-			and _crescent_of(reader, reader.projectile_spec_key(i)).x > 0.0
-		):
+	for i in LatchedReader.shots(reader, LatchedReader.ALL_PLAYER):
+		if _crescent_of(reader, reader.projectile_spec_key(i)).x > 0.0:
 			return true
 	return false
 
@@ -172,9 +169,7 @@ func _crescents(reader: WorldReader) -> bool:
 	_was_flying = _flying
 	_flying = swap
 	_flying.clear()
-	for i in reader.projectile_count():
-		if reader.projectile_team(i) != 0:
-			continue
+	for i in LatchedReader.shots(reader, LatchedReader.ALL_PLAYER):
 		var both := _look_of(reader, reader.projectile_spec_key(i))
 		var look: Vector2 = both[0]
 		if look.x <= 0.0:

@@ -1,0 +1,37 @@
+From 3ae9e4dd27f88c0d11082695063819e1a999fbca Mon Sep 17 00:00:00 2001
+From: Trevor Davenport <trevor.davenport@gmail.com>
+Date: Thu, 10 Dec 2026 22:21:12 -0700
+Subject: [PATCH] Take RenderingDevice ownership back after the render thread
+ exits.
+
+When the threaded renderer is used, _assign_mt_ids() makes the render
+thread the RenderingDevice's owner. On shutdown, finish() waits for that
+thread to exit, but RD was not updating who was the owning thread.
+
+Call make_current() from the main thread once the render thread has exited.
+
+Fixes #119000.
+---
+ servers/rendering/rendering_server_default.cpp | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/servers/rendering/rendering_server_default.cpp b/servers/rendering/rendering_server_default.cpp
+index 2d83384940a0..16504d9f80ee 100644
+--- a/servers/rendering/rendering_server_default.cpp
++++ b/servers/rendering/rendering_server_default.cpp
+@@ -297,6 +297,15 @@ void RenderingServerDefault::finish() {
+ 			server_task_id = WorkerThreadPool::INVALID_TASK_ID;
+ 		}
+ 		server_thread = Thread::MAIN_ID;
++
++#ifdef RD_ENABLED
++		RenderingDevice *rd = RenderingDevice::get_singleton();
++		if (rd) {
++			// The render thread has exited(see the wait above) so the main thread needs to take
++			// over ownership of the render device. See _assign_mt_ids for the init side.
++			rd->make_current();
++		}
++#endif // RD_ENABLED
+ 	} else {
+ 		_finish();
+ 	}

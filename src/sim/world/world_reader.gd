@@ -1025,6 +1025,44 @@ func freeze_ticks() -> int:
 	return _w.freeze_ticks
 
 
+## Borrow for the duration of a view sync only. Never write these columns or carry them across a tick.
+## The look column is sparse until the first fireball. A missing row means an ordinary shot.
+func projectile_ids_column() -> PackedInt32Array:
+	return _w.projectiles.ids
+
+
+func projectile_bounce_column() -> PackedInt32Array:
+	return _w.projectiles.bounce_tick
+
+
+func projectile_team_column() -> PackedInt32Array:
+	return _w.projectiles.team
+
+
+func projectile_look_column() -> PackedStringArray:
+	return _w.projectiles.look
+
+
+func projectile_pos_x_column() -> PackedFloat32Array:
+	return _w.projectiles.pos_x
+
+
+func projectile_pos_y_column() -> PackedFloat32Array:
+	return _w.projectiles.pos_y
+
+
+func projectile_vel_x_column() -> PackedFloat32Array:
+	return _w.projectiles.vel_x
+
+
+func projectile_vel_y_column() -> PackedFloat32Array:
+	return _w.projectiles.vel_y
+
+
+func projectile_radius_column() -> PackedFloat32Array:
+	return _w.projectiles.radius
+
+
 func projectile_count() -> int:
 	return _w.projectiles.size()
 
@@ -1220,6 +1258,17 @@ func pairing_kinds(i: int) -> PackedInt32Array:
 		return PackedInt32Array()
 	var r := _w.pairs_seen[i]
 	return PackedInt32Array([_w.spawner.pairings.lead[r], _w.spawner.pairings.partner[r]])
+
+
+## Compiled contact radii, with the same float precision as the live actor column.
+## Allows views to prepare shared ground rings before a new enemy size first spawns.
+func enemy_contact_radii(kinds: Array[int]) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for kind in kinds:
+		var table := _w.enemy_table(kind)
+		if table != null and not out.has(table.radius_m):
+			out.append(table.radius_m)
+	return out
 
 
 ## The locale key of enemy kind `kind`'s name (empty when it has no table).
@@ -3575,6 +3624,28 @@ func floor_room_of(p: Vector2) -> int:
 	return _w.floor_layout.room_of(p) if _w.floor_layout != null else -1
 
 
+## Direct map reads. A fade or icon refresh does not need the wave roster,
+## barrier list, door geometry or count of every live fighter.
+func minimap_flags() -> PackedInt64Array:
+	return PackedInt64Array(
+		[
+			_w.arenas.room,
+			_w.arenas.cleared.size(),
+			int(Overrun.enabled(_w)),
+			int(_w.overrun.cleared()),
+			int(has_deep_portal()),
+			int(gate_open(ROUTE_DEEP)),
+			int(has_shrine_site())
+		]
+	)
+
+
+func room_sealed(room: int) -> bool:
+	return (
+		room >= 0 and (_w.arenas.room == room or (_w.lockdown != null and _w.lockdown.room == room))
+	)
+
+
 func floor_start_room() -> int:
 	return _w.floor_layout.start_room if _w.floor_layout != null else -1
 
@@ -4968,6 +5039,14 @@ static func is_critter_kind(kind: int) -> bool:
 # actor per field). Packed arrays are copy-on-write: a view reading one never changes the world's (EI-07).
 func actor_ids_column() -> PackedInt32Array:
 	return _w.actors.ids
+
+
+func actor_teams_column() -> PackedInt32Array:
+	return _w.actors.teams
+
+
+func actor_dead_column() -> PackedInt32Array:
+	return _w.actors.dead
 
 
 func actor_kinds_column() -> PackedInt32Array:

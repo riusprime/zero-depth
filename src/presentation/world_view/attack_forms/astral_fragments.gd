@@ -8,6 +8,8 @@ const CAPACITY := [180, 160, 32, 384, 190, 96, 88, 36]
 const UP := Vector3.UP
 const RIM := 0.075
 
+static var _shapes := {}
+
 var time := 0.0
 var density := 1.0
 var keeper := Vector3.ZERO
@@ -22,11 +24,7 @@ func _init() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_used.resize(CAPACITY.size())
 	for i in CAPACITY.size():
-		var batch := MultiMesh.new()
-		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.use_colors = true
-		batch.use_custom_data = true
-		batch.mesh = _mesh(i)
+		var batch := _batch(i)
 		batch.instance_count = CAPACITY[i]
 		batch.visible_instance_count = 0
 		var node := MultiMeshInstance3D.new()
@@ -34,14 +32,42 @@ func _init() -> void:
 		node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		node.multimesh = batch
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mat := ShaderMaterial.new()
-		mat.shader = MATERIAL
-		mat.set_shader_parameter(&"form", i)
-		mat.render_priority = -6 if i == Form.LIGHT else (-4 if i == Form.VAPOR else -2)
+		var mat := _form_material(i)
 		node.material_override = mat
 		add_child(node)
 		_meshes.append(batch)
 		_materials.append(mat)
+
+
+## Compile the real instance layouts on the cover. Live casts keep their own material
+## parameters, and a hero without spells never starts updating the spell pool.
+static func prepare_samples(samples: Array) -> void:
+	for i in CAPACITY.size():
+		var batch := _batch(i)
+		batch.instance_count = 1
+		batch.set_instance_transform(0, Transform3D.IDENTITY)
+		batch.set_instance_color(0, Color.WHITE)
+		batch.set_instance_custom_data(0, Color(0, 0, 1, 1))
+		samples.append([batch, _form_material(i)])
+
+
+static func _form_material(i: int) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = MATERIAL
+	mat.set_shader_parameter(&"form", i)
+	mat.render_priority = -6 if i == Form.LIGHT else (-4 if i == Form.VAPOR else -2)
+	return mat
+
+
+static func _batch(i: int) -> MultiMesh:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.use_custom_data = true
+	if not _shapes.has(i):
+		_shapes[i] = _mesh(i)
+	batch.mesh = _shapes[i]
+	return batch
 
 
 func begin(tick: int, focus: Vector2) -> void:

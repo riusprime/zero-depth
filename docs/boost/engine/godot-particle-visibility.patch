@@ -1,0 +1,33 @@
+diff --git a/scene/3d/gpu_particles_3d.cpp b/scene/3d/gpu_particles_3d.cpp
+--- a/scene/3d/gpu_particles_3d.cpp
++++ b/scene/3d/gpu_particles_3d.cpp
+@@ -529,6 +529,14 @@ NodePath GPUParticles3D::get_sub_emitter() const {
+ 	return sub_emitter;
+ }
+ 
++// Both operations use renderer state only. The RID is queued in the same order as
++// visibility, restart and free commands. Nothing retains or dereferences the node.
++static void _process_visible_particles(RID p_particles) {
++	if (!RS::get_singleton()->particles_is_inactive(p_particles)) {
++		RS::get_singleton()->particles_request_process(p_particles);
++	}
++}
++
+ void GPUParticles3D::_notification(int p_what) {
+ 	switch (p_what) {
+ 		// Use internal process when emitting and one_shot is on so that when
+@@ -609,8 +617,12 @@ void GPUParticles3D::_notification(int p_what) {
+ 
+ 		case NOTIFICATION_VISIBILITY_CHANGED: {
+ 			// Make sure particles are updated before rendering occurs if they were active before.
+-			if (is_visible_in_tree() && !RS::get_singleton()->particles_is_inactive(particles)) {
+-				RS::get_singleton()->particles_request_process(particles);
++			if (is_visible_in_tree()) {
++				if (RS::get_singleton()->is_on_render_thread()) {
++					_process_visible_particles(particles);
++				} else {
++					RS::get_singleton()->call_on_render_thread(callable_mp_static(&_process_visible_particles).bind(particles));
++				}
+ 			}
+ 		} break;
+ 	}

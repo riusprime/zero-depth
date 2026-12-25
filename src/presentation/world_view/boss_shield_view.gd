@@ -78,12 +78,13 @@ var _boulder_rim := StandardMaterial3D.new()
 ## The lobs that are boulders (their keys).
 var _boulders := {}
 var _t := 0.0
-var _shell_shader := Shader.new()
+## One spare per kind, owned by this view. The material is never shared between live shields.
+var _spares := {}
+var _shell_shader := FxTextures.shader(SHELL_SHADER)
 
 
 func _init() -> void:
 	name = "BossShieldView"
-	_shell_shader.code = SHELL_SHADER
 	_lob_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_lob_mat.albedo_color = Color("#2A2422")
 	_lob_mat.emission_enabled = true
@@ -101,6 +102,31 @@ func _init() -> void:
 	_boulder_rim.cull_mode = BaseMaterial3D.CULL_FRONT
 
 
+## Build under cover. ShaderWarmup also draws a proxy of this hidden material.
+func prepare(kinds: PackedInt32Array) -> void:
+	for kind in kinds:
+		if WorldReader.is_boss_kind(kind) and not _spares.has(kind):
+			var entry := _new_for_kind(kind)
+			(entry.shell as Node3D).hide()
+			_spares[kind] = entry
+
+
+func _new_for_kind(kind: int) -> Dictionary:
+	var entry := _make_shell(COLORS.get(kind, DEFAULT_COLOR), float(OPACITY.get(kind, 1.0)))
+	entry.kind = kind
+	return entry
+
+
+func _take(kind: int) -> Dictionary:
+	if not _spares.has(kind):
+		return _new_for_kind(kind)
+	var entry: Dictionary = _spares[kind]
+	_spares.erase(kind)
+	entry.shown = 0.0
+	(entry.shell as Node3D).show()
+	return entry
+
+
 func sync(reader: WorldReader) -> void:
 	var seen := {}
 	var lobs := {}
@@ -110,10 +136,7 @@ func sync(reader: WorldReader) -> void:
 		if reader.boss_shielded(i):
 			seen[id] = true
 			if not _shells.has(id):
-				var kind := reader.actor_kind(i)
-				_shells[id] = _make_shell(
-					COLORS.get(kind, DEFAULT_COLOR), float(OPACITY.get(kind, 1.0))
-				)
+				_shells[id] = _take(reader.actor_kind(i))
 			_shells[id]["at"] = SimPlane.to_3d(reader.actor_pos(i))
 			_shells[id]["radius"] = reader.actor_radius(i)
 		var tg := reader.telegraph(i)
@@ -128,8 +151,13 @@ func sync(reader: WorldReader) -> void:
 						boulders[id * LOB_KEYS + 1 + k] = true
 	for id in _shells.keys():
 		if not seen.has(id):
-			(_shells[id]["shell"] as Node).queue_free()
+			var entry: Dictionary = _shells[id]
 			_shells.erase(id)
+			if _spares.has(entry.kind):
+				(entry.shell as Node).queue_free()
+			else:
+				(entry.shell as Node3D).hide()
+				_spares[entry.kind] = entry
 	for id in _lobs.keys():
 		if not lobs.has(id):
 			(_lobs[id] as Node).queue_free()
@@ -193,12 +221,15 @@ func _process(delta: float) -> void:
 			(_lobs[id] as Node3D).rotation = Vector3(_t * BOULDER_SPIN, _t * 0.7, id * 0.9)
 	for id in _shells:
 		var s: Dictionary = _shells[id]
+		var first := float(s.shown) == 0.0
 		s["shown"] = minf(1.0, float(s["shown"]) + delta / SHOW_S)
 		var shell: Node3D = s["shell"]
 		var r: float = (float(s["radius"]) + 0.45) * (0.6 + 0.4 * float(s["shown"]))
 		shell.position = (s["at"] as Vector3) + Vector3(0, float(s["radius"]) * 0.9, 0)
 		shell.scale = Vector3(r, r * 1.15, r)
 		shell.rotation = Vector3(0, _t * SPIN, 0)
+		if first and shell.is_inside_tree():
+			shell.reset_physics_interpolation()
 
 
 func _make_shell(c: Color, opacity: float) -> Dictionary:

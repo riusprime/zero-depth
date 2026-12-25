@@ -102,6 +102,8 @@ var _late: Node
 ## The recorder's own time on the main thread last frame (the row, the flush hand-off): its overhead, in the CSV.
 var _rec_us := 0
 var _passes: PerfGpuPasses
+var _threaded := false
+var _sample: RenderSample
 var _census: PerfSceneCensus
 var _cfg := ""
 var _layer: CanvasLayer
@@ -169,6 +171,8 @@ func start() -> void:
 	_next_sample_us = _t0
 	# Left on after the stop: the viewport's two timestamps cost nothing worth undoing, and a probe may share them.
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	_threaded = not RenderingServer.is_on_render_thread()
+	_passes = null
 	if full:
 		_passes = PerfGpuPasses.new()
 		_census = PerfSceneCensus.new()
@@ -234,6 +238,7 @@ func mark() -> void:
 
 ## Hands the buffered rows to a worker thread (the file write stays off the main thread).
 func flush() -> void:
+	_finish_sample()
 	_last_flush_us = Time.get_ticks_usec()
 	if _buf.is_empty() or _file == null:
 		return
@@ -276,16 +281,61 @@ func _process(_delta: float) -> void:
 	if not recording:
 		return
 	var now := Time.get_ticks_usec()
-	_buf.append(_row(now))
+	_finish_sample()
+	var vals := _row(now)
 	rows += 1
 	_last_us = now
+	if not _threaded:
+		_buf.append(",".join(vals))
 	if _buf.size() >= FLUSH_ROWS or now - _last_flush_us >= FLUSH_USEC:
 		flush()
+	if _threaded:
+		_sample = RenderSample.new()
+		var vp := get_viewport().get_viewport_rid()
+		RenderingServer.call_on_render_thread(_sample.collect.bind(vp, vals, _passes))
 	if _flash_until > 0 and now >= _flash_until and _label != null:
 		_flash_until = 0
 		_label.text = tr("PERF_REC_ON")
 		_label.modulate = Color.WHITE
 	_rec_us = Time.get_ticks_usec() - now
+
+
+## Godot normally drains the previous frame before the next _process.
+## A manual flush or shutdown can arrive sooner. Finish that one row too.
+func _finish_sample() -> void:
+	if _sample == null:
+		return
+	if not _sample.done.try_wait():
+		RenderingServer.force_sync()
+	_buf.append(_sample.line)
+	_sample = null
+
+
+## The separate render thread owns the device timestamps. Both viewport
+## queries would otherwise synchronously block the main loop, including
+## in light mode. No node is touched here. Each command owns one CSV row.
+class RenderSample:
+	extends RefCounted
+
+	var done := Semaphore.new()
+	var line := ""
+
+	func collect(vp: RID, vals: PackedStringArray, passes: PerfGpuPasses) -> void:
+		var offset := LIGHT_COLS.size()
+		vals[offset - 2] = str(
+			roundi(RenderingServer.viewport_get_measured_render_time_gpu(vp) * 1000.0)
+		)
+		vals[offset - 1] = str(
+			roundi(RenderingServer.viewport_get_measured_render_time_cpu(vp) * 1000.0)
+		)
+		if passes != null:
+			vals[offset + FULL_COLS.find("setup_us")] = str(
+				roundi(RenderingServer.get_frame_setup_time_cpu() * 1000.0)
+			)
+			vals[offset + FULL_COLS.find("gp")] = passes.frame_column()
+			vals[offset + FULL_COLS.find("gp_new")] = passes.take_new_names()
+		line = ",".join(vals)
+		done.post()
 
 
 func _on_pre_draw() -> void:
@@ -324,7 +374,7 @@ class LateStamp:
 
 
 ## One CSV row: the frame that ended now (since the last row).
-func _row(now: int) -> String:
+func _row(now: int) -> PackedStringArray:
 	var dt_us := now - _last_us
 	var drv := _driver()
 	var w: World = drv.world if drv != null else null
@@ -387,12 +437,15 @@ func _row(now: int) -> String:
 	else:
 		vals.append_array(["", "", "", "", ""])
 	vals.append(str(_rec_us))
-	var vp := get_viewport().get_viewport_rid()
-	vals.append(str(roundi(RenderingServer.viewport_get_measured_render_time_gpu(vp) * 1000.0)))
-	vals.append(str(roundi(RenderingServer.viewport_get_measured_render_time_cpu(vp) * 1000.0)))
+	if _threaded:
+		vals.append_array(["", ""])
+	else:
+		var vp := get_viewport().get_viewport_rid()
+		vals.append(str(roundi(RenderingServer.viewport_get_measured_render_time_gpu(vp) * 1000.0)))
+		vals.append(str(roundi(RenderingServer.viewport_get_measured_render_time_cpu(vp) * 1000.0)))
 	if full:
 		_full_cols(vals, dt_us, drv, w, view)
-	return ",".join(vals)
+	return vals
 
 
 ## The breakdown: the PerfMarks buckets, the views' sync, the sim's phases and the timed listeners since the last row.
@@ -414,18 +467,22 @@ func _full_cols(
 	vals.append(str(maxi(tick_all + synced - views, 0)))
 	vals.append(str(maxi(step - sim - tick_all, 0)))
 	vals.append(str(maxi(dt_us - step - synced, 0)))
-	vals.append(str(_t_post - _t_pre) if _t_post >= _t_pre and _t_pre >= _last_us else "")
+	# In separate mode post_draw is deferred and can refer to an older draw.
+	var same_draw := not _threaded and _t_post >= _t_pre and _t_pre >= _last_us
+	vals.append(str(_t_post - _t_pre) if same_draw else "")
 	var parts := PackedStringArray()
 	for k: String in bd:
 		var v := int(bd[k])
 		if v > 0:
 			parts.append("%s=%d" % [k, v])
 	vals.append(";".join(parts))
-	vals.append(str(roundi(RenderingServer.get_frame_setup_time_cpu() * 1000.0)))
+	vals.append(
+		"" if _threaded else str(roundi(RenderingServer.get_frame_setup_time_cpu() * 1000.0))
+	)
 	vals.append(str(roundi(Performance.get_monitor(Performance.TIME_PROCESS) * 1e6)))
 	vals.append(str(roundi(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1e6)))
-	vals.append(_passes.frame_column())
-	vals.append(_passes.take_new_names())
+	vals.append("" if _threaded else _passes.frame_column())
+	vals.append("" if _threaded else _passes.take_new_names())
 	_scene_cols(vals, view)
 	_span_cols(vals)
 
@@ -436,7 +493,7 @@ func _full_cols(
 ## (headless) counts its draw as nothing. "" when a stamp is missing.
 func _span_cols(vals: PackedStringArray) -> void:
 	var pre := _t_pre
-	var post := _t_post
+	var post := pre if _threaded else _t_post
 	if pre < _t_proc_end or post < pre:
 		pre = _t_proc_end
 		post = _t_proc_end

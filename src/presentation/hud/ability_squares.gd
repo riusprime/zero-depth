@@ -48,8 +48,44 @@ var _was_cooling := {}
 ## so the same events, language and pad give the same text: glyph_text runs again only when one of them changed.
 var _glyphs := {}
 
+var _plates: Array[SlotInk] = []
+var _sweeps: Array[SlotInk] = []
+var _faces: Array[SlotInk] = []
+
+
+## Godot keeps each item's draw commands. A moving cooldown can update independently
+## while the other slots and the plate underneath keep their original commands.
+class SlotInk:
+	extends Control
+	enum Layer { PLATE, SWEEP, FACE }
+	var row: AbilitySquares
+	var slot: int
+	var layer: Layer
+
+	func _init(owner_row: AbilitySquares, index: int, part: Layer) -> void:
+		row = owner_row
+		slot = index
+		layer = part
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if slot >= row._slots.size():
+			return
+		var r := row._rect_of(slot)
+		var data := row._slots[slot]
+		var c := (r.get_center() - Vector2(0, 5)).round()
+		match layer:
+			Layer.PLATE:
+				AstralHudParts.medallion_base(self, c, A_RADIUS, not data.cooling)
+			Layer.SWEEP:
+				if data.cooling:
+					AstralHudParts.medallion_sweep(self, c, A_RADIUS, float(data.share))
+			Layer.FACE:
+				row._medallion(self, r, data)
+
 
 func _init() -> void:
+	resized.connect(_redraw_row)
 	name = "AbilitySquares"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -62,7 +98,7 @@ func _input(event: InputEvent) -> void:
 	var was := pad_active
 	pad_active = pad_after(event, pad_active)
 	if pad_active != was:
-		queue_redraw()
+		_redraw_row()
 
 
 ## Whether the pad is the device in use after `event` (a key or mouse event: no; a pad button or a pushed stick: yes).
@@ -84,7 +120,10 @@ func _process(delta: float) -> void:
 		_flash[id] = maxf(0.0, float(_flash[id]) - delta)
 		if float(_flash[id]) <= 0.0:
 			_flash.erase(id)
-	queue_redraw()
+		for k in _slots.size():
+			if _slots[k].id == id:
+				_faces[k].queue_redraw()
+				break
 
 
 ## Redraws only when a square's look changed (a ready row with no flash draws nothing a tick).
@@ -147,8 +186,55 @@ func sync(reader: WorldReader, practice: Dictionary = {}) -> void:
 			_flash[id] = FLASH_SECONDS
 		_was_cooling[id] = cooling
 	visible = true
-	if _slots != was or prior_hint != _hint:
+	if prior_hint != _hint or _slots.size() != was.size():
 		queue_redraw()
+	_update_ink(was)
+
+
+func _update_ink(was: Array[Dictionary]) -> void:
+	while _plates.size() < _slots.size():
+		var k := _plates.size()
+		_plates.append(SlotInk.new(self, k, SlotInk.Layer.PLATE))
+		_sweeps.append(SlotInk.new(self, k, SlotInk.Layer.SWEEP))
+		_faces.append(SlotInk.new(self, k, SlotInk.Layer.FACE))
+		add_child(_plates[k])
+		add_child(_sweeps[k])
+		add_child(_faces[k])
+	var layout := _slots.size() != was.size()
+	for i in _plates.size():
+		if layout:
+			_plates[i].visible = i < _slots.size()
+			_sweeps[i].visible = i < _slots.size()
+			_faces[i].visible = i < _slots.size()
+		if i >= _slots.size() or (not layout and _slots[i] == was[i]):
+			continue
+		var transition: bool = layout or _slots[i].cooling != was[i].cooling
+		if transition:
+			_plates[i].queue_redraw()
+		if transition or _slots[i].share != was[i].share:
+			_sweeps[i].queue_redraw()
+		if transition or not _same_face(_slots[i], was[i]):
+			_faces[i].queue_redraw()
+
+
+## The original wedge and arcs still advance every tick. Only redraw text,
+## art and the binding when their actual readout changes. Compare all extra
+## character fields too, including a moving attack window or a spent charge.
+static func _same_face(now: Dictionary, old: Dictionary) -> bool:
+	if not now.cooling or seconds_text(now.seconds) != seconds_text(old.seconds):
+		return false
+	var visual := now.duplicate()
+	visual.seconds = old.seconds
+	visual.share = old.share
+	return visual == old
+
+
+func _redraw_row() -> void:
+	queue_redraw()
+	for i in _plates.size():
+		_plates[i].queue_redraw()
+		_sweeps[i].queue_redraw()
+		_faces[i].queue_redraw()
 
 
 func _character_slots(hero: Dictionary) -> void:
@@ -268,7 +354,7 @@ func row_height() -> float:
 func set_bottom_lift(v: float) -> void:
 	if not is_equal_approx(v, bottom_lift):
 		bottom_lift = v
-		queue_redraw()
+		_redraw_row()
 
 
 func _rect_of(k: int) -> Rect2:
@@ -278,8 +364,6 @@ func _rect_of(k: int) -> Rect2:
 
 
 func _draw() -> void:
-	for k in _slots.size():
-		_medallion(_rect_of(k), _slots[k])
 	if _hint != &"":
 		var y := _rect_of(0).position.y - 7
 		var w := minf(480.0, size.x - 2 * MARGIN_RIGHT)
@@ -302,16 +386,14 @@ func _draw() -> void:
 		)
 
 
-## The square `r` as an Astral medallion (AstralHudParts.medallion), its icon, seconds, flash, charges
-## and key cap.
-func _medallion(r: Rect2, s: Dictionary) -> void:
+## The changing part of the slot, in front of its retained plate.
+func _medallion(ink: CanvasItem, r: Rect2, s: Dictionary) -> void:
 	var cooling: bool = s["cooling"]
 	var c := (r.get_center() - Vector2(0, 5)).round()
 	var rad := A_RADIUS
-	AstralHudParts.medallion(self, c, rad, float(s["share"]) if cooling else 0.0)
 	var half := roundf(rad * 0.72)
 	var tint := Color.WHITE if not cooling else Color(1, 1, 1, 0.35)
-	draw_texture_rect(
+	ink.draw_texture_rect(
 		AstralCardArt.icon(card_icon(s["icon"])),
 		Rect2(c - Vector2.ONE * half, Vector2.ONE * half * 2.0),
 		false,
@@ -319,7 +401,7 @@ func _medallion(r: Rect2, s: Dictionary) -> void:
 	)
 	if cooling:
 		AstralHudParts.serif_text(
-			self,
+			ink,
 			seconds_text(float(s["seconds"])),
 			Vector2(r.position.x, c.y + 8.0),
 			22,
@@ -330,33 +412,35 @@ func _medallion(r: Rect2, s: Dictionary) -> void:
 			700
 		)
 	if s.get("shard", false):
-		draw_arc(c, rad + 1.5, 0, TAU, 48, Color("#88DCFF"), 2.5, true)
+		ink.draw_arc(c, rad + 1.5, 0, TAU, 48, Color("#88DCFF"), 2.5, true)
 	if s.has("window"):
-		draw_arc(c, rad + 4, -PI * 0.5, -PI * 0.5 + TAU * s.window, 48, Color("#FFCE78"), 3.0, true)
+		ink.draw_arc(
+			c, rad + 4, -PI * 0.5, -PI * 0.5 + TAU * s.window, 48, Color("#FFCE78"), 3.0, true
+		)
 	if s.has("capacity"):
 		var full: bool = s.pips == s.capacity
 		for i in s.capacity:
 			var angle: float = -PI * 0.5 + (float(i) - (s.capacity - 1) * 0.5) * 0.35
 			var dot := c + Vector2.from_angle(angle) * (rad + 3)
 			var col := Color("#FFD77D") if full else Color("#77F5DA")
-			draw_circle(dot, 4.7, HudStyle.A_INK)
-			draw_circle(dot, 3.2, col if i < s.pips else Color("#5A617A"))
+			ink.draw_circle(dot, 4.7, HudStyle.A_INK)
+			ink.draw_circle(dot, 3.2, col if i < s.pips else Color("#5A617A"))
 	if s.get("cell", false):
 		var spot := c + Vector2(rad * 0.74, -rad * 0.74)
-		draw_circle(spot, 8.0, HudStyle.A_INK)
-		AstralChrome.star4(self, spot, 7.0, Color("#59E8FF"))
+		ink.draw_circle(spot, 8.0, HudStyle.A_INK)
+		AstralChrome.star4(ink, spot, 7.0, Color("#59E8FF"))
 	var f := float(_flash.get(s["id"], 0.0))
 	if f > 0.0:
 		var a := f / FLASH_SECONDS
-		draw_circle(c, rad, Color(HudStyle.A_LINE_HI, FLASH_ALPHA * a))
-		draw_arc(c, rad + 1.0, 0.0, TAU, 72, Color(HudStyle.A_LINE_HI, a), 2.0, true)
-	AstralHudParts.keycap(self, s["glyph"], Vector2(c.x, r.end.y - 1.0))
+		ink.draw_circle(c, rad, Color(HudStyle.A_LINE_HI, FLASH_ALPHA * a))
+		ink.draw_arc(c, rad + 1.0, 0.0, TAU, 72, Color(HudStyle.A_LINE_HI, a), 2.0, true)
+	AstralHudParts.keycap(ink, s["glyph"], Vector2(c.x, r.end.y - 1.0))
 	if int(s["charges"]) > 1:
 		var cc := c + Vector2(rad * 0.74, -rad * 0.74)
-		draw_circle(cc, 10.0, Color(HudStyle.A_INK, 0.92))
-		draw_arc(cc, 10.0, 0.0, TAU, 32, HudStyle.A_METAL, 1.0, true)
+		ink.draw_circle(cc, 10.0, Color(HudStyle.A_INK, 0.92))
+		ink.draw_arc(cc, 10.0, 0.0, TAU, 32, HudStyle.A_METAL, 1.0, true)
 		AstralHudParts.serif_text(
-			self,
+			ink,
 			str(s["charges"]),
 			cc + Vector2(-10, 5),
 			14,
@@ -423,6 +507,10 @@ func drawn_rect() -> Rect2:
 	for k in _slots.size():
 		var r := _rect_of(k)
 		out = r if k == 0 else out.merge(r)
+	if _hint != &"" and not _slots.is_empty():
+		var w := minf(480.0, size.x - 2 * MARGIN_RIGHT)
+		var top := _rect_of(0).position.y - 35.0
+		out = out.merge(Rect2(size.x - MARGIN_RIGHT - w, top, w, 28.0))
 	return Rect2(out.position + global_position, out.size)
 
 

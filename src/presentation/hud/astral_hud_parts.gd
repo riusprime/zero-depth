@@ -44,15 +44,27 @@ static func rune(ci: CanvasItem, g: int, c: Vector2, h: float, col: Color, w := 
 static func hp_medal(ci: CanvasItem, c: Vector2, r: float, warn := 0.0) -> void:
 	var ring := HudStyle.A_METAL.lerp(HudStyle.A_WARN, clampf(warn, 0.0, 1.0))
 	ci.draw_circle(c, r, Color(HudStyle.A_INK, 0.72))
+	_hp_rings(ci, c, r, ring)
+	_hp_face(ci, c, r)
+	_hp_diamonds(ci, c, r, ring, HudStyle.A_INK)
+
+
+static func _hp_rings(ci: CanvasItem, c: Vector2, r: float, ring: Color) -> void:
 	ci.draw_arc(c, r, 0.0, TAU, 64, ring, 1.2, true)
 	ci.draw_arc(c, r - 4.0, 0.0, TAU, 48, Color(ring, 0.22), 1.0, true)
 	ci.draw_arc(c, r + 5.0, -PI * 0.9, -PI * 0.1, 32, Color(ring, 0.5), 1.0, true)
 	ci.draw_arc(c, r + 5.0, PI * 0.15, PI * 0.85, 32, Color(ring, 0.18), 1.0, true)
+
+
+static func _hp_face(ci: CanvasItem, c: Vector2, r: float) -> void:
 	AstralChrome.star4(ci, c, r * 0.8, Color(HudStyle.A_LINE_HI, 0.92), 0.14)
 	rune(ci, HP_RUNE, c + Vector2(0, 1), r * 0.5, HudStyle.A_INK, 1.4)
+
+
+static func _hp_diamonds(ci: CanvasItem, c: Vector2, r: float, ring: Color, fill: Color) -> void:
 	for k in 4:  # four small diamonds on the ring's quarters
 		var a := PI * 0.25 + PI * 0.5 * k
-		AstralChrome.dia(ci, c + Vector2(cos(a), sin(a)) * r, 2.0, ring, HudStyle.A_INK)
+		AstralChrome.dia(ci, c + Vector2(cos(a), sin(a)) * r, 2.0, ring, fill)
 
 
 ## The continuous bar in `r` (the HP bar and the boss bar): the ink bed in its hairline frame, the damage chunk
@@ -118,7 +130,13 @@ static func frame(ci: CanvasItem, r: Rect2, col: Color) -> void:
 
 ## An ability medallion on `c`, radius `r`: `share` (0..1) of it still cooling (0: ready).
 static func medallion(ci: CanvasItem, c: Vector2, r: float, share: float) -> void:
-	var ready := share <= 0.0
+	medallion_base(ci, c, r, share <= 0.0)
+	if share > 0.0:
+		medallion_sweep(ci, c, r, share)
+
+
+## The plate only changes when an ability crosses the ready boundary.
+static func medallion_base(ci: CanvasItem, c: Vector2, r: float, ready: bool) -> void:
 	ci.draw_circle(c, r, Color(HudStyle.A_INK, 0.72))
 	ci.draw_arc(
 		c, r, 0.0, TAU, 72, HudStyle.A_METAL if ready else Color(HudStyle.A_METAL, 0.5), 1.2, true
@@ -135,7 +153,9 @@ static func medallion(ci: CanvasItem, c: Vector2, r: float, share: float) -> voi
 			AstralChrome.star4(
 				ci, c + Vector2(cos(a), sin(a)) * (r + 5.0), 3.0, Color(HudStyle.A_METAL, 0.7), 0.25
 			)
-		return
+
+
+static func medallion_sweep(ci: CanvasItem, c: Vector2, r: float, share: float) -> void:
 	var a0 := -PI * 0.5
 	var head := a0 + TAU * (1.0 - share)
 	# the part still cooling: a dark wedge inside the ring, clockwise from twelve o'clock
@@ -270,10 +290,22 @@ class HpMedal:
 		set(v):
 			if absf(v - warn) > 0.01:
 				warn = v
-				queue_redraw()
+				_tint()
+	var _rings := Control.new()
+	var _face := Control.new()
+	var _outlines := Control.new()
 
 	func _init() -> void:
 		name = "HpMedal"
+		# Keep the four antialiased arcs and the rune. Only the metal changes
+		# colour while the player is low on health. HudStill tracks both tints.
+		for layer in [_rings, _face, _outlines]:
+			layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(layer)
+		_rings.draw.connect(_draw_rings)
+		_face.draw.connect(_draw_face)
+		_outlines.draw.connect(_draw_outlines)
+		_tint()
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(R * 2.0 + 20.0, R * 2.0 + 12.0)
 		size_flags_vertical = Control.SIZE_SHRINK_END
@@ -286,7 +318,25 @@ class HpMedal:
 		AstralChrome.hline(
 			self, c.x + R, size.x + 2.0, roundf(c.y - 0.5), Color(HudStyle.A_METAL, 0.8)
 		)
-		AstralHudParts.hp_medal(self, c, R, warn)
+		draw_circle(c, R, Color(HudStyle.A_INK, 0.72))
+		_rings.queue_redraw()
+		_face.queue_redraw()
+		_outlines.queue_redraw()
+
+	func _tint() -> void:
+		var col := HudStyle.A_METAL.lerp(HudStyle.A_WARN, clampf(warn, 0.0, 1.0))
+		_rings.self_modulate = col
+		_outlines.self_modulate = col
+
+	func _draw_rings() -> void:
+		AstralHudParts._hp_rings(_rings, centre(), R, Color.WHITE)
+
+	func _draw_face() -> void:
+		AstralHudParts._hp_face(_face, centre(), R)
+		AstralHudParts._hp_diamonds(_face, centre(), R, Color.TRANSPARENT, HudStyle.A_INK)
+
+	func _draw_outlines() -> void:
+		AstralHudParts._hp_diamonds(_outlines, centre(), R, Color.WHITE, Color.TRANSPARENT)
 
 
 ## A slot pip (the build row): a small diamond; filled with its card family's colour (`ring_color`) when the slot holds

@@ -26,10 +26,21 @@ static func side_dir(side: int) -> Vector2:
 
 ## The item index of the held Stress Mark card, or -1.
 static func card(w: World) -> int:
+	# Cache only values. Compiled item tables remain the sole source of card definitions.
+	var cached: Variant = w.step_cache.get(&"marks")
+	if cached != null and cached.owned == w.items_owned and cached.locks == w.boss_fight.fl_tk_code:
+		return int(cached.index)
+	var found := -1
 	for idx in w.items_owned:
 		if w.item_tables[idx].mark_radius_m > 0.0 and not WandLock.off(w, idx):
-			return idx
-	return -1
+			found = idx
+			break
+	w.step_cache[&"marks"] = {
+		"owned": w.items_owned.duplicate(),
+		"locks": w.boss_fight.fl_tk_code.duplicate(),
+		"index": found,
+	}
+	return found
 
 
 ## The sides marked on actor `i` (bit mask; 0 when none).

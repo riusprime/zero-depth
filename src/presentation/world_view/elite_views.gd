@@ -53,6 +53,12 @@ class PooledSigil:
 			return
 		super(delta)
 
+	## The loading view may be detached. MagicArea normally builds at tree
+	## entry, which would defer this expensive work until the first elite.
+	func prepare_parts() -> void:
+		if _dirty:
+			_build()
+
 	## Hidden and still until play() (its sparks off); out of the tree (EliteViews keeps it).
 	func park() -> void:
 		_phase = IDLE
@@ -110,6 +116,7 @@ func prepare() -> void:
 			_sigil.set_option(key, _sigil_options()[key])
 		_sigil.autoplay = false
 		_sigil.visible = false
+		_sigil.prepare_parts()
 		add_child(_sigil)
 		_sigil.park()
 

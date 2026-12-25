@@ -180,15 +180,31 @@ func _fields(z: Dictionary, tick: int, pulses: Dictionary) -> void:
 			_add(form, _disc(at, r), Color(seconds, fade, _motion, 0.0))
 
 
+## Use the same meshes, shader, vertex layout and instance clock for cover draws and live casts.
+## A batch belongs to one view. Only its immutable shape survives a change of floor.
+static func prepare_samples(samples: Array[MultiMesh]) -> void:
+	for form: Facets.Form in Facets.Form.values():
+		var sample := _new_batch(form)
+		sample.instance_count = 1
+		sample.set_instance_transform(0, Transform3D.IDENTITY)
+		sample.set_instance_custom_data(0, Color(0, 0, 1, 1))
+		samples.append(sample)
+
+
+static func _new_batch(form: Facets.Form) -> MultiMesh:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	if not _meshes.has(form):
+		_meshes[form] = Facets.new().build(form)
+	batch.mesh = _meshes[form]
+	return batch
+
+
 func _add(form: Facets.Form, pose: Transform3D, clock: Color) -> void:
 	var batch: MultiMesh = _batches.get(form)
 	if batch == null:
-		batch = MultiMesh.new()
-		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.use_custom_data = true
-		if not _meshes.has(form):
-			_meshes[form] = Facets.new().build(form)
-		batch.mesh = _meshes[form]
+		batch = _new_batch(form)
 		var node := MultiMeshInstance3D.new()
 		node.name = BATCH_NAMES[form]
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

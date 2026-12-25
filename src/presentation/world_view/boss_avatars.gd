@@ -19,7 +19,9 @@ func keep(host: Node3D, kind: int, body: BossAvatar = null) -> void:
 		body.get_parent().remove_child(body)
 	body.hide()
 	body.process_mode = Node.PROCESS_MODE_DISABLED
-	host.add_child(body)
+	# The host owns the idle model, but live actor walks must never visit it, even
+	# when the last hidden draw finishes partway through a sliced floor load.
+	host.add_child(body, false, Node.INTERNAL_MODE_BACK)
 	_stock[kind] = body
 
 

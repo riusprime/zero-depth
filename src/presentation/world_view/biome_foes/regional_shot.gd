@@ -94,8 +94,7 @@ static func _carve(kind: int) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = TRAIL
+	mat.shader = FxTextures.shader(TRAIL)
 	mat.render_priority = 5
 	var hue := (
 		Color("#ec7922")

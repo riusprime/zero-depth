@@ -19,3 +19,5 @@
 *.ttf binary
 *.otf binary
 *.glb binary
+# Engine diffs carry literal context markers. Preserve bytes for git apply and SHA-256.
+docs/boost/engine/*.patch -text -whitespace

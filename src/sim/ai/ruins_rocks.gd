@@ -627,13 +627,19 @@ static func advance(w: World) -> void:
 	if not s.touched:
 		return
 	var a := w.actors
+	# All vanished Lurkers lose their cover before the cable checks.
+	# Nothing between the removals queries walls, so rebuild the index once.
+	var removed: Array[Obb] = []
 	for k in range(s.hide_count() - 1, -1, -1):
 		var j := a.index_of(s.hide_id[k])
 		if j < 0 or a.dead[j] == 1:
-			w.remove_barriers([s.hide_obb(k)])
+			removed.append(s.hide_obb(k))
 			s.remove_hide(k)
 		else:
 			a.set_pos(j, Vector2(s.hide_x[k], s.hide_y[k]))
+	if not removed.is_empty():
+		w.remove_barriers(removed)
+		removed.clear()
 	for k in range(s.cable_count() - 1, -1, -1):
 		var o := a.index_of(s.cable_owner[k])
 		if cable_ends(w, k).is_empty() or o < 0 or a.dead[o] == 1:
@@ -641,8 +647,10 @@ static func advance(w: World) -> void:
 	_touch_cables(w)
 	for k in range(s.rock_count() - 1, -1, -1):
 		if w.tick >= s.rock_until[k]:
-			w.remove_barriers([s.rock_obb(k)])
+			removed.append(s.rock_obb(k))
 			s.remove_rock(k)
+	if not removed.is_empty():
+		w.remove_barriers(removed)
 
 
 ## Cable k drops: its posts still standing go with it (no kill: the floor takes them back).

@@ -44,10 +44,12 @@ func sync(reader: WorldReader) -> void:
 	guardians.advance(reader.tick())
 	var live := {}
 	var latched := reader as LatchedReader
-	for i in reader.projectile_count():
-		if reader.projectile_look(i) != "":
+	var looks := reader.projectile_look_column()
+	var teams := reader.projectile_team_column()
+	for i in teams.size():
+		if i < looks.size() and looks[i] != "":
 			continue  # A fireball (FireballViews draws them)
-		if reader.projectile_team(i) == 0 and not reader.projectile_is_shard(i):
+		if teams[i] == 0 and not reader.projectile_is_shard(i):
 			continue  # The hero's shots are blue pulses (HeroPulseViews draws them)
 		var id := reader.projectile_id(i)
 		if fireballs != null and fireballs.needle_ids.has(id):
@@ -56,7 +58,7 @@ func sync(reader: WorldReader) -> void:
 		var node: Node3D = _projectiles.get(id)
 		var fresh := node == null
 		if fresh:
-			var player := reader.projectile_team(i) == 0
+			var player := teams[i] == 0
 			if not player:
 				var owner := reader.actor_index(reader.projectile_owner_id(i))
 				if owner > 0:

@@ -126,8 +126,8 @@ var trail_cap := 0
 ## The fresnel sheen laid over the avatar's own hood (freed with this view: dispose()).
 var hood_sheen: MeshInstance3D
 var _look := {}
-var _mesh := ArrayMesh.new()
-var _trim_mesh := ArrayMesh.new()
+var _mesh := ClothMesh.new()
+var _trim_mesh := ClothMesh.new()
 var _trim_mat: ShaderMaterial
 var _hem_pos: Array[Vector3] = []
 var _hem_vel: Array[Vector3] = []
@@ -519,10 +519,10 @@ func _trim_edge(
 
 
 static func _commit(
-	mesh: ArrayMesh, v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray
+	mesh: ClothMesh, v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray
 ) -> void:
-	mesh.clear_surfaces()
 	if v.is_empty():
+		mesh.redraw([])
 		return
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -530,7 +530,7 @@ static func _commit(
 	if not n.is_empty():
 		arrays[Mesh.ARRAY_NORMAL] = n
 	arrays[Mesh.ARRAY_COLOR] = c
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.redraw(arrays)
 
 
 # --- the head: crown, eyes, halo ------------------------------------------------------------------------------------

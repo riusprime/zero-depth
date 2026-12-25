@@ -6,7 +6,7 @@ const LENGTHS: Array[float] = [0.112, 0.131, 0.149]
 const WIDTHS: Array[float] = [0.018, 0.034, 0.044, 0.001]
 const JOINTS := 3
 
-var mesh := ArrayMesh.new()
+var mesh := ClothMesh.new()
 var _directions: Array[Vector3] = []
 var _rates: Array[Vector3] = []
 
@@ -60,8 +60,7 @@ func advance(
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
-	mesh.clear_surfaces()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.redraw(arrays)
 
 
 func _step(i: int, dt: float, target: Vector3, calm: bool) -> void:

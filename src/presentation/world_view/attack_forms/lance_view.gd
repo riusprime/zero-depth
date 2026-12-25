@@ -353,8 +353,8 @@ func _sync_walls(reader: WorldReader) -> void:
 	_balls = was
 	_balls.clear()
 	if reader.lance_active():
-		for i in reader.projectile_count():
-			if reader.projectile_team(i) != 0 or not _is_ball(reader, i):
+		for i in LatchedReader.shots(reader, LatchedReader.ALL_PLAYER):
+			if not _is_ball(reader, i):
 				continue
 			_balls[reader.projectile_id(i)] = [
 				reader.projectile_pos(i), reader.projectile_vel(i), reader.projectile_radius(i)

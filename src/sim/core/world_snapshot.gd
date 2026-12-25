@@ -64,6 +64,8 @@ const WORLD_KEPT := {
 	&"curse_totals": "rebuilt: Curses.total's cache, summed from curses_owned (v0.7.0 audit C-12)",
 	&"phase_probe": "debug (v0.8.0 HS): the perf probe's phase timer, null in play, not state",
 	&"native": "setup: the native side (NativeWorld.make), caches only, not state",
+	&"queries": "setup: optional methods of the base world's own native backend",
+	&"step_cache": "derived combat reads, invalidated on restore",
 	&"seek_memo":
 	"transient within the projectile phase's steering (Seekers.target): empty between ticks",
 	&"seek_memo_on": "transient within the projectile phase's steering: false between ticks",
@@ -295,6 +297,7 @@ static func apply(base: World, snap: Dictionary) -> String:
 		return err
 	if not data[&"boss_fight"].has(&"regional"):
 		_rebind_final_bodies(base)
+	base.step_cache.clear()
 	Modifiers.invalidate(base)  # The restored build's specs compile on their next read
 	Curses.invalidate(base)  # The curse sums are summed again from what was restored
 	# A sealed arena's barriers came back with the walls: they never enter the flow field (World.add_barrier),

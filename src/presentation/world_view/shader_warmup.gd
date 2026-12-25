@@ -39,6 +39,9 @@ const TINY := 0.001
 const FRAMES := 3
 const MAX_WAIT := 600
 const ActorBakes := preload("actor_bakes.gd")
+const AstralFragments := preload("attack_forms/astral_fragments.gd")
+const SpellCrests := preload("attack_forms/spell_crests.gd")
+const RegionalShot := preload("biome_foes/regional_shot.gd")
 const SCAN_US := 1600
 ## At most this many proxies from the view's hidden pieces (each a draw for FRAMES frames).
 const MAX_PROXIES := 400
@@ -101,14 +104,27 @@ static func build(
 	# The synchronous tools drain the same jobs. During a portal load each
 	# group can yield back to the cover before the next kind is built.
 	var q := queue if queue != null else ViewBuildQueue.new()
+	if actors != null:
+		for sample: Array in actors.shots.guardians.warm_looks():
+			w._look_proxy(sample[0], sample[1])
 	for c in view_root.get_children():
 		q.add_next("warm_view", w._scan.bind(q, [[c, false, false]]))
+	# Building a 32px badge samples its procedural shape 4,096 times.
+	# Let the cover update between first uses and retain the actual textures.
+	for status in StatusBadges.ORDER:
+		q.add_next("warm_badge", StatusBadges.icon_texture.bind(status))
+	q.add_next("warm_badge_draw", w._draw_badge)
+	var spells: Array[MultiMesh] = []
+	q.add_next_render("warm_spells", SpellCrests.prepare_samples.bind(spells))
+	var pieces: Array = []
+	q.add_next_render("warm_fragments", AstralFragments.prepare_samples.bind(pieces))
+	q.add_next("warm_spell_draw", w._draw_spells.bind(spells, pieces))
 	var first: Array[Material] = []
-	q.add_next_render("warm_first", _first_use.bind(ThemePalette.color(&"player_core"), first))
+	q.add_next("warm_first", _first_use.bind(ThemePalette.color(&"player_core"), first))
 	q.add_next("warm_first_draw", w._draw_materials.bind(first))
 	w._queue_enemies(q, actors)
 	if not boss_kinds.is_empty():
-		q.add_next_render("warm_boss", prepare_bosses.bind(boss_kinds, prepared))
+		q.add_next("warm_boss", queue_bosses.bind(q, boss_kinds, prepared))
 	if not boss_kinds.is_empty() or not prepared.is_empty():
 		q.add_next("warm_boss_attach", w._attach_bosses.bind(prepared))
 	q.add_next("warm_attach", w._attach.bind(view_root, camera, q))
@@ -307,6 +323,11 @@ static func _material_id(mi: MeshInstance3D) -> int:
 static func _first_use(hero: Color, out: Array[Material]) -> void:
 	var mats: Array[Material] = [
 		EliteBar.bar_material(),
+		# Prepare the noise texture, ribbon shader and first hostile dart before
+		# play. The slot budget and the actual material tint stay per cast.
+		BladePack.trail_material(),
+		_bare(BombView._shader(BombView.RING_SHADER)),
+		_bare(FxTextures.shader(RegionalShot.TRAIL)),
 		HeroPulseViews.core_material(hero, 1.0),
 		HeroPulseViews.glow_material(hero),
 		HeroPulseViews.trail_material(hero),
@@ -324,6 +345,18 @@ static func _first_use(hero: Color, out: Array[Material]) -> void:
 		if material != null:
 			material.get_rid()
 	out.append_array(mats)
+
+
+func _draw_spells(samples: Array[MultiMesh], pieces: Array) -> void:
+	for batch in samples:
+		var p := MultiMeshInstance3D.new()
+		p.multimesh = batch
+		_add(p)
+	for pair: Array in pieces:
+		var p := MultiMeshInstance3D.new()
+		p.multimesh = pair[0]
+		p.material_override = pair[1]
+		_add(p)
 
 
 func _draw_materials(mats: Array[Material]) -> void:
@@ -344,20 +377,19 @@ static func _bare(s: Shader) -> ShaderMaterial:
 
 
 ## Snapshot the floor's actual look after setup and before the first sync.
-## This queue runs one worker at a time, with the old view already retired.
-## The cache worker receives no scene nodes. It owns every temporary rig it
-## creates and frees it before handing the cache back to the main thread.
+## Avatar setup and release stay on the main thread, one enemy kind per job.
+## A retained batch owns the captured arrays until the last worker completes.
 static func queue_actor_bakes(q: ViewBuildQueue, actors: ActorViews) -> void:
 	if actors == null or not RenderSwitches.SHADER_WARMUP:
 		return
 	var batch := ActorBakes.new(
 		actors.enemy_tint, actors.outline_color, ActorViews.role_glow_energy
 	)
-	q.add_next_render("actor_capture", batch.capture.bind(HORDE_KINDS, ViewPrefs.enemy_vat))
+	batch.queue_capture(q, HORDE_KINDS, ViewPrefs.enemy_vat)
 	q.add_next("capture_surfaces", batch.read.bind(q))
 	# A bound method does not retain its RefCounted target. This last job
 	# owns the batch until all preceding capture jobs have handed it over.
-	q.add_next_render("actor_bakes", func() -> void: batch.bake())
+	q.add_next("queue_actor_bakes", func() -> void: batch.queue_bake(q))
 
 
 func _queue_enemies(q: ViewBuildQueue, actors: ActorViews) -> void:
@@ -392,11 +424,7 @@ func _horde(actors: ActorViews, kind: int) -> void:
 	RigMerge.merge(h, kind)  # The merged body draws on a skinned variant of its shaders
 	enemies += 1
 	if ViewPrefs.enemy_vat and VatCrowd.supports(kind):  # Its VAT body (and bake) too
-		add_child(
-			VatCrowd.warm_proxy(
-				kind, actors.enemy_tint, ActorViews.role_glow_energy, actors.outline_color
-			)
-		)
+		_solo(actors, kind)
 
 
 func _charger(actors: ActorViews, kind: int) -> void:
@@ -409,15 +437,11 @@ func _charger(actors: ActorViews, kind: int) -> void:
 	RigMerge.merge(c, kind)
 	enemies += 1
 	if ViewPrefs.enemy_vat and VatCrowd.supports(kind):  # Its VAT body (and bake) too
-		add_child(
-			VatCrowd.warm_proxy(
-				kind, actors.enemy_tint, ActorViews.role_glow_energy, actors.outline_color
-			)
-		)
+		_solo(actors, kind)
 
 
 func _variant(actors: ActorViews, kind: int) -> void:
-	VatBake.mesh_for(
+	actors._vat_crowd().prepare(
 		kind,
 		VariantLooks.cast(kind, actors.enemy_tint),
 		ActorViews.role_glow_energy,
@@ -426,6 +450,8 @@ func _variant(actors: ActorViews, kind: int) -> void:
 
 
 func _solo(actors: ActorViews, kind: int) -> void:
+	if not CritterCrowd.takes(kind) and VatCrowd.supports(kind):
+		_variant(actors, kind)
 	add_child(
 		VatCrowd.warm_proxy(
 			kind, actors.enemy_tint, ActorViews.role_glow_energy, actors.outline_color
@@ -433,18 +459,33 @@ func _solo(actors: ActorViews, kind: int) -> void:
 	)
 
 
-## The packaged skeleton and animation clips can be costly to instantiate.
-## Build them entirely outside the tree and hand them off once, after
-## which only the main thread touches these nodes.
+## Load the heavy model files independently. Build each detached scene on
+## the main thread after its files are ready, in the floor's original order.
+static func queue_bosses(
+	q: ViewBuildQueue, kinds: PackedInt32Array, staged: Array[BossAvatar]
+) -> void:
+	for kind in kinds:
+		if WorldReader.is_boss_kind(kind):
+			var body := BossAvatars.of_kind(kind)
+			q.add_next_render("boss_models", BossModels.get_model.bind(body.model_id()))
+			q.add_next("boss_bodies", _setup_boss.bind(body, staged))
+
+
 static func prepare_bosses(kinds: PackedInt32Array, staged: Array[BossAvatar]) -> void:
 	for kind in kinds:
 		if not WorldReader.is_boss_kind(kind):
 			continue
-		var b := BossAvatars.of_kind(kind)
-		b.setup()
-		b.set_process(false)
-		ShadowTrim.trim(b, ShadowTrim.BOSS_KEEP)
-		staged.append(b)
+		_setup_boss(BossAvatars.of_kind(kind), staged)
+
+
+static func _setup_boss(b: BossAvatar, staged: Array[BossAvatar]) -> void:
+	b.setup()
+	# Loading can last many frames. Freeze the entire hierarchy, including
+	# animation players, from its first entry until BossAvatars.take().
+	b.process_mode = Node.PROCESS_MODE_DISABLED
+	b.set_process(false)
+	ShadowTrim.trim(b, ShadowTrim.BOSS_KEEP)
+	staged.append(b)
 
 
 func _attach_bosses(staged: Array[BossAvatar]) -> void:
@@ -462,7 +503,20 @@ func _needle() -> void:
 	_warm_rig(needle, WorldReader.KIND_NEEDLE)
 
 
+func _draw_badge() -> void:
+	var sample := Node3D.new()
+	add_child(sample)
+	# Exercise the common icon and stack label materials with the real glyphs.
+	StatusBadges.new(sample, 0.0).update({&"burn": 12}, Vector3.RIGHT)
+
+
 func _elite() -> void:
+	# The outlined, depth-independent 3D name needs a glyph pipeline of its own.
+	# Drawing the health material alone leaves that cost on the first arrival.
+	var plate := EliteBar.new()
+	plate.setup("Breaker")
+	plate.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(plate)
 	var elite := EliteAvatar.new()
 	elite.setup(WorldReader.KIND_BREAKER)
 	_warm_rig(elite, WorldReader.KIND_BREAKER)

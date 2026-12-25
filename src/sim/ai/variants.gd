@@ -116,12 +116,14 @@ static func advance(w: World) -> void:
 	var gone := PackedInt32Array()
 	var p := w.player_pos()
 	var burn := -1
+	# Check expiry on every tick. Overlap is needed only if a burn can land now.
+	var due := w.tick >= v.burn_next and not w.player_dead()
 	for k in v.trail_count():
 		if w.tick >= v.trail_until[k]:
 			gone.append(k)
-		elif burn < 0 and burning(w, k) and _covers(v, k, p, w.player.radius_m):
+		elif due and burn < 0 and burning(w, k) and _covers(v, k, p, w.player.radius_m):
 			burn = k
-	if burn >= 0 and not w.player_dead() and w.tick >= v.burn_next:
+	if burn >= 0:
 		v.burn_next = w.tick + v.trail_period[burn]
 		var c := v.trail_pos(burn)
 		Damage.hit(
@@ -149,6 +151,8 @@ static func _covers(v: VariantState, k: int, p: Vector2, r: float) -> bool:
 ## The hero's easing per mille a tick on a slick at `p` (the slowest one under it), or 0 when none is.
 static func slick_at(w: World, p: Vector2) -> int:
 	var v := w.variants
+	if not v.trail_kind.has(TRAIL_SLICK):
+		return 0
 	var out := 0
 	for k in v.trail_count():
 		if v.trail_kind[k] == TRAIL_SLICK and w.tick < v.trail_until[k] and _covers(v, k, p, 0.0):
@@ -159,6 +163,8 @@ static func slick_at(w: World, p: Vector2) -> int:
 ## The hero's speed per mille on a rubble patch at `p` (the slowest one under it), or 0 when none is.
 static func rubble_at(w: World, p: Vector2) -> int:
 	var v := w.variants
+	if not v.trail_kind.has(TRAIL_RUBBLE):
+		return 0
 	var out := 0
 	for k in v.trail_count():
 		if v.trail_kind[k] == TRAIL_RUBBLE and w.tick < v.trail_until[k] and _covers(v, k, p, 0.0):
