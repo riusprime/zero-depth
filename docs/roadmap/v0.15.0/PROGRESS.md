@@ -8,8 +8,8 @@ On the gameplay branch based on Boost main 0ba5a804. The [four steps](PLAN.md) w
 | --- | --- | --- |
 | Plan | 3f1291a8 | Design, exclusions, numerical starting points and checks |
 | 1 | 8980e8d8 | Recovery and surge timing implemented |
-| 2 | Pending | Pressure signals and first tuning pass |
-| 3 | | Pack choices and formations |
+| 2 | d186af95 | Pressure signals and first tuning pass |
+| 3 | Pending | Pack choices and formations |
 | 4 | | Regional tendencies |
 
 ## 1 • Recovery and surges
@@ -39,3 +39,14 @@ The default scripted check uses SaveLab, which omits the regional critter. Added
 
 - The six focused GUT scripts including damage and world snapshots passed 71/71 (7,589 assertions). An initial migration fixture had tried to apply an old save to a stepped world containing dynamic doors. Rebuilt the same floor as Continue does and retained the strict geometry check. After retuning, the five pacing and damage scripts passed 55/55 (834 assertions).
 - Formatting and lint clean for the simulation, tests and probe before numerical retuning. Recheck all touched scripts at handoff.
+
+
+The retuned ordinary-pack check across all five seeds measured 16.8 / 22.0 / 28.2 kills per minute with 7.2 / 6.8 / 6.2 emergency heals. Each profile was within 10% of its baseline for kills per minute. A separate campaign baseline using the same game sources as main and the instrumented check observed 24 surges across its 15 runs.
+
+## 3 • Local composition and geometry
+
+When a pack is due on a floor with both curve and intensity, gather living enemies in the current room within 12 m. A doorway uses the radius alone. Favor complementary roles, including Needle beside Stone Thrower and Swarmer beside Kiln Beetle. Suppress excessive control, support or repeated firing lanes without banning any row. Apply the saturation multiplier to existing partner chances. The floor still decides unlocks, fixed and rolled sizes, ramp, scaling, elite escorts and cap slack.
+
+- Choose from up to six legal anchors starting at the original map draw. Keep the centre of the widest gap when there are at least four occupied directions and another sampled option. Moving players can face an occasional interception in Build-up. At Peak the preference leans toward reinforcing a live group. A separate stream named for the floor tick leaves the shared streams alone.
+- Attempt one oriented line, wedge, file or loose shape. A blocked pattern falls back to the original rings. If the selected point still fits fewer members, retain the original point when it fits more. No steering changes. Partners use the full safe distance and check occupied slots. The far-side placement tests at most two final positions for clearance.
+- Formatting and lint clean. 93/93 pack, pairing, spawning, curve, biome, enemy and surge tests passed. The first wraparound fixture had two equally central directions. The three-sector version checks a unique centre. Elite and broader integration checks follow below.
