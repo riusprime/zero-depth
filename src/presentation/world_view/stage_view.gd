@@ -747,6 +747,9 @@ static func wall_textures(biome: StringName) -> Dictionary:
 		if not ResourceLoader.exists(path):
 			path = String(pair[1]) % "ruins"
 		out[pair[0]] = load(path) if ResourceLoader.exists(path) else null
+	if biome in District.STONE_STYLES:
+		out["stone_style"] = District.STONE_STYLES[biome]
+		out["stone_fields"] = load(District.STONE_FIELDS)
 	return out
 
 

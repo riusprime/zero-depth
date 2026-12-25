@@ -37,6 +37,19 @@ const FLAME_EMISSION := 1.1
 ## Where the light sits above a prop's base, by piece (m).
 const LIGHT_HEIGHT := {&"fire_barrel": 1.15, &"brazier_pole": 2.2}
 const FADED_ALPHA := 0.3
+## WallCalm.prop_finish uses 0 for the wall surface, 1 for stone, 2 for painted props.
+const CUT_COVER := [
+	&"slab_wide",
+	&"slab_concrete",
+	&"wall_broken",
+	&"wall_pillar",
+	&"column_broken",
+	&"building_corner",
+	&"rock_large",
+	&"rock_spire",
+	&"stone_arch",
+]
+const SUNLIT_PROPS := [&"crate_stack", &"pipe_bundle", &"car_wreck"]
 ## How strongly walls and cover take the biome's cover hue (0: the model's own colours).
 const TINT_AMOUNT := 0.55
 ## Decoration is drawn as one MultiMesh per
@@ -69,6 +82,7 @@ var _shadow_k := PackedFloat32Array()
 var _shadow_want := PackedByteArray()
 var _view_k := PackedFloat32Array()
 var _view_want := PackedByteArray()
+var _stone_look := {}
 var _solid := {}
 var _faded := {}
 var _faded_now := {}
@@ -106,6 +120,7 @@ func queue_build(
 	proc: Dictionary = {},
 	wall_tex: Dictionary = {}
 ) -> void:
+	_stone_look = wall_tex if wall_tex.has("stone_fields") else {}
 	wall_pieces.resize(wall_count)
 	for i in wall_count:
 		wall_pieces[i] = []
@@ -264,9 +279,25 @@ static func _hue_tint(c: Color) -> Color:
 	return Color.WHITE.lerp(Color(c.r / m, c.g / m, c.b / m), TINT_AMOUNT)
 
 
-func _material(id: StringName, base: StandardMaterial3D, tint: Color) -> StandardMaterial3D:
+func _material(id: StringName, base: StandardMaterial3D, tint: Color) -> Material:
 	var key := "%s/%s" % [id, tint.to_html()]
-	if not _solid.has(key):
+	if _solid.has(key):
+		return _solid[key]
+	var finish := 0
+	if not _stone_look.is_empty() and base.albedo_texture != null:
+		if id in CUT_COVER:
+			finish = 1
+		elif _stone_look["stone_style"] == -3 and id in SUNLIT_PROPS:
+			finish = 2
+	if finish != 0:
+		var texture := base.albedo_texture
+		var solid := ProceduralWall.material(texture, null, false, _stone_look)
+		var faded := ProceduralWall.material(texture, null, true, _stone_look)
+		solid.set_shader_parameter(&"prop_finish", finish)
+		faded.set_shader_parameter(&"prop_finish", finish)
+		_solid[key] = solid
+		_faded[solid] = faded
+	else:
 		var m := base.duplicate() as StandardMaterial3D
 		m.albedo_color = tint
 		_solid[key] = m

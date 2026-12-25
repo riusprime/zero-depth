@@ -940,6 +940,9 @@ static func material(
 	if look.has("courses"):
 		m.set_shader_parameter(&"courses", look["courses"])
 		m.set_shader_parameter(&"region", look["region"])
+	elif look.has("stone_fields"):
+		m.set_shader_parameter(&"stone_style", look["stone_style"])
+		m.set_shader_parameter(&"stone_fields", look["stone_fields"])
 	for k: String in ["detail", "face_contrast", "top_contrast"]:
 		m.set_shader_parameter(StringName(k), float(look.get(k, 1.0)))
 	return m

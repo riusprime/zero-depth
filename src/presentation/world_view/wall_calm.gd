@@ -70,7 +70,9 @@ void fragment() {
 	float patina = 0.89 + 0.16*sin(xz.x*0.71 - xz.y*0.87 + sin(xz.y*1.72));
 	vec3 pigment = mix(old, block, 0.72+0.21*contrast);
 	if (region == 1) {
-		pigment *= mix(vec3(0.57,0.87,0.94),vec3(1.,1.35,1.12),contact);
+		pigment *= mix(vec3(0.22,0.70,0.96),vec3(0.68,1.40,1.23),contact);
+		float opening = smoothstep(0.94,1.045,patina) * is_top;
+		pigment *= vec3(1.0) + vec3(1.65,0.73,0.03)*opening;
 	} else if (region == 2) {
 		pigment *= vec3(1.02,1.13,1.38);
 		if (is_top < 0.5) {
@@ -97,9 +99,16 @@ uniform sampler2D top_tex : source_color, filter_linear_mipmap_anisotropic, repe
 uniform float detail = 1.0;
 uniform float face_contrast = 1.0;
 uniform float top_contrast = 1.0;
+uniform sampler2D stone_fields : source_color, filter_linear_mipmap, repeat_enable;
+uniform int stone_style = 0;
+uniform int prop_finish = 0;
 varying flat float is_top;
+varying vec3 world_pos;
+varying flat float across;
 void vertex() {
 	is_top = COLOR.a;
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	across = step(abs(NORMAL.x), abs(NORMAL.z));
 }
 vec3 calm(sampler2D s, vec2 uv, float contrast) {
 	vec3 sharp = texture(s, uv).rgb;
@@ -107,9 +116,60 @@ vec3 calm(sampler2D s, vec2 uv, float contrast) {
 	vec3 mean = textureLod(s, uv, 12.0).rgb;
 	return mean + (mix(soft, sharp, detail) - mean) * contrast;
 }
+// Project on the stone itself. Solid and faded versions use identical coordinates.
+vec3 cover_finish(vec2 uv_stone, vec3 n, vec4 light_mask) {
+	vec3 base = texture(face_tex, uv_stone, 0.75).rgb;
+	float grain = dot(base, vec3(0.27,0.57,0.16));
+	float top = smoothstep(0.32, 0.88, n.y);
+	float edge = smoothstep(0.05, 0.75, n.y) * (1.0 - smoothstep(0.82, 1.0, n.y));
+	float sky = top + 0.93 * edge;
+	float exposed = smoothstep(0.0, 0.86, world_pos.y);
+	if (prop_finish == 2) {
+		// Keep the paint and grain. Only exposed planes receive the amber light.
+		vec3 sun = vec3(1.95, 1.26, 0.56) * (0.73 + 0.81 * light_mask.a);
+		return base + (base + vec3(0.06,0.038,0.014)) * sky * sun;
+	}
+	vec3 stone = mix(vec3(grain), base, 0.36) + vec3(0.058,0.06,0.078);
+	stone *= mix(0.65, 1.0, exposed);
+	if (stone_style == -2) {
+		return stone * (vec3(0.61,0.68,0.89) + sky * vec3(0.49,0.8,1.08) * (1.0 + light_mask.g));
+	}
+	vec3 sun = vec3(1.97,1.15,0.43) * (0.62 + 0.62*light_mask.a);
+	return stone + (0.31 + grain) * sky * sun;
+}
+vec3 masonry(vec2 uv_stone, vec3 n, vec3 tint) {
+	vec2 p = world_pos.xz;
+	vec2 uv = vec2(p.x - 0.08*p.y, p.y) / 32.0;
+	vec4 light_mask = texture(stone_fields, uv);
+	if (prop_finish != 0) {
+		return cover_finish(uv_stone, n, light_mask);
+	}
+	vec2 course = p / 12.0;
+	float old;
+	if (is_top > 0.5) {
+		old = texture(top_tex, uv_stone, 1.6).r;
+	} else {
+		course = vec2(mix(p.y, p.x, across)/10.0, (1.39-world_pos.y)/5.56);
+		old = texture(face_tex, uv_stone, 1.4).r;
+	}
+	float block = texture(stone_fields, course).b;
+	float wear = (old - 0.30) * detail;
+	float value = mix(0.42, block, mix(face_contrast, top_contrast, is_top));
+	float lip = smoothstep(0.58, 0.78, block);
+	if (stone_style == -2) {
+		vec3 cool = vec3(0.63, 0.62, 0.80) + vec3(0.52, 0.95, 1.22) * light_mask.g;
+		cool += vec3(0.10, 0.18, 0.33) * is_top;
+		return ((value + wear * 0.20) * cool + vec3(0.37,0.88,1.43)*lip) * tint;
+	}
+	vec3 warm = vec3(0.64,0.65,0.69) + vec3(2.07,1.09,0.26)*light_mask.a;
+	warm += vec3(1.38,0.82,0.29)*is_top;
+	return ((value + wear * 0.21) * warm + vec3(0.31,0.19,0.09)*lip) * tint;
+}
 void fragment() {
 	// All three vertices of a procedural wall triangle select the same map.
-	if (is_top > 0.5) {
+	if (stone_style != 0) {
+		ALBEDO = masonry(UV, mat3(INV_VIEW_MATRIX) * NORMAL, COLOR.rgb);
+	} else if (is_top > 0.5) {
 		ALBEDO = calm(top_tex, UV, top_contrast) * COLOR.rgb;
 	} else {
 		ALBEDO = calm(face_tex, UV, face_contrast) * COLOR.rgb;

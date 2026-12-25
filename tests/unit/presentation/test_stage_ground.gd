@@ -83,3 +83,76 @@ func test_textured_room_shares_its_world_projection_with_hidden_tiles() -> void:
 	assert_false(other.visible)
 	stage.reveal_hidden(1)
 	assert_true(other.visible)
+
+
+func test_cut_stone_follows_the_floor_into_solid_and_faded_walls() -> void:
+	var styles := {&"night_rocks": -2, &"ruins": -3}
+	var fields := load(StageView.District.STONE_FIELDS) as Texture2D
+	assert_not_null(fields)
+	for id: StringName in styles:
+		var stage := _stage()
+		stage.mood = BiomeMood.new()
+		stage.prop_style = id
+		var ground := stage._ground_material()
+		assert_eq(ground.get_shader_parameter(&"region"), styles[id])
+		assert_same(ground.get_shader_parameter(&"ground_texture"), fields)
+		var tex := StageView.wall_textures(id)
+		for faded: bool in [false, true]:
+			var wall := ProceduralWall.material(tex.face, tex.top, faded, tex)
+			assert_same(wall.get_shader_parameter(&"stone_fields"), fields)
+			assert_eq(wall.get_shader_parameter(&"stone_style"), styles[id])
+
+
+func test_stone_lighting_does_not_replace_other_ground_modes() -> void:
+	for id: StringName in [
+		&"", &"red_canyon", &"starfall", &"frozen_shore", &"wispwood", &"belfry", &"hanging_market"
+	]:
+		var stage := _stage()
+		stage.mood = BiomeMood.new()
+		stage.prop_style = id
+		var ground := stage._ground_material()
+		assert_ne(
+			ground.get_shader_parameter(&"ground_texture").resource_path,
+			StageView.District.STONE_FIELDS
+		)
+		assert_false(StageView.wall_textures(id).has("stone_fields"))
+		if id in StageView.COURSES:
+			assert_eq(ground.get_shader_parameter(&"region"), BiomeBackdrop.VISTAS.find(id) + 1)
+		elif id == &"frozen_shore":
+			assert_eq(ground.get_shader_parameter(&"region"), -1)
+
+
+func test_cut_cover_keeps_its_mesh_and_light_field_through_occlusion() -> void:
+	var pieces := {&"ruins": &"slab_concrete", &"night_rocks": &"rock_large"}
+	for id: StringName in pieces:
+		var kit := StageKit.new()
+		add_child_autofree(kit)
+		var tex := StageView.wall_textures(id)
+		var piece := {
+			"piece": pieces[id], "kind": &"cover", "wall": 0, "xform": Transform3D.IDENTITY
+		}
+		var crate := {
+			"piece": &"crate_stack", "kind": &"cover", "wall": 1, "xform": Transform3D.IDENTITY
+		}
+		kit.build([piece, piece, crate], 2, Color.GRAY, BiomeMood.new(), {}, tex)
+		assert_eq(kit.wall_pieces[0].size(), 2)
+		assert_eq(kit.wall_pieces[1].size(), 1)
+		var node := kit.wall_pieces[0][0] as MeshInstance3D
+		var mesh := node.mesh
+		var solid := node.material_override as ShaderMaterial
+		assert_same(kit.wall_pieces[0][1].material_override, solid)
+		var painted: Material = kit.wall_pieces[1][0].material_override
+		if id == &"ruins":
+			assert_eq((painted as ShaderMaterial).get_shader_parameter(&"prop_finish"), 2)
+		else:
+			assert_true(painted is StandardMaterial3D)
+		kit.set_faded(PackedInt32Array([0]))
+		var faded := node.material_override as ShaderMaterial
+		assert_not_same(solid, faded)
+		for mat: ShaderMaterial in [solid, faded]:
+			assert_eq(mat.get_shader_parameter(&"prop_finish"), 1)
+			assert_same(mat.get_shader_parameter(&"stone_fields"), tex.stone_fields)
+			assert_eq(mat.get_shader_parameter(&"stone_style"), tex.stone_style)
+		kit.set_faded(PackedInt32Array())
+		assert_same(node.material_override, solid)
+		assert_same(node.mesh, mesh)

@@ -6,9 +6,13 @@ const Arena := preload("regional_arena.gd")
 const Inlays := preload("regional_inlays.gd")
 const LightShafts := preload("regional_light.gd")
 const Details := preload("region_details.gd")
+## One packed field replaces the dirt sample. It also lights wall caps in world space.
+const STONE_FIELDS := "res://assets/textures/kit/stone_fields.png"
+const STONE_STYLES := {&"night_rocks": -2, &"ruins": -3}
 const GROUND_TEXTURES := {
 	&"": "res://assets/textures/kit/ground_b.png",
-	&"night_rocks": "res://assets/textures/kit/ground_b.png",
+	&"night_rocks": STONE_FIELDS,
+	&"ruins": STONE_FIELDS,
 	&"red_canyon": "res://assets/textures/kit/ground_b.png",
 	# Frozen Shore uses the original snow for the grain in the ice.
 	&"frozen_shore": "res://assets/textures/kit/ground_snow.png",
@@ -86,6 +90,8 @@ static func paving(style: StringName, path: String, tint: Color, metres: float) 
 	m.shader = Ground
 	if style == &"frozen_shore":
 		m.set_shader_parameter(&"region", -1)
+	elif style in STONE_STYLES:
+		m.set_shader_parameter(&"region", STONE_STYLES[style])
 	var regional := style in COURSES
 	if regional:
 		metres = 9.5 if style == &"wispwood" else 7.5

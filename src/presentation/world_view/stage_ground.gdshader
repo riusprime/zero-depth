@@ -75,9 +75,10 @@ vec3 leaf_light(vec2 p, vec3 base) {
 	float openings = grain(q*0.335);
 	float leaves = 0.58*grain(q*2.25) + 0.42*grain(q*4.9);
 	float pool = smoothstep(0.56, 0.88, openings + 0.17 * (leaves - 0.5));
-	float tips = smoothstep(0.53, 0.80, leaves);
-	vec3 shade = vec3(0.33,0.474,0.616);
-	return base * (shade + pool * (0.15+tips) * vec3(3.86,2.41,0.58));
+	float tips = smoothstep(0.478, 0.718, leaves);
+	// Jade shade and broken yellow-green canopy light. Keep warning circles dominant.
+	vec3 shade = vec3(0.029, 0.352, 0.56);
+	return base * (shade + pool * (0.049+tips) * vec3(9.50, 7.43, 0.18));
 }
 
 vec3 window_light(vec2 p, vec3 base) {
@@ -134,9 +135,25 @@ vec3 shore_ice(vec2 p, vec3 snow) {
 	return ice;
 }
 
+// R = slate planes, G = moon pools, B = laid blocks, A = broken sunlight.
+// A single lookup covers both the material and light at the scale of a room.
+vec3 cut_stone(vec2 p) {
+	vec2 field = vec2(p.x - 0.08*p.y, p.y) / 32.0;
+	vec4 mask = texture(ground_texture, field);
+	float facet = mask.r - 0.5;
+	if (region == -2) {
+		vec3 moon = vec3(5.5, 8.5, 6.10) * mask.g;
+		return (0.55 + 0.43*facet) * (vec3(1.0) + moon);
+	}
+	float pavement = 0.59 + 0.57*facet + 0.060*(mask.b - 0.5);
+	return pavement * (vec3(1.0) + vec3(12.9, 5.41, 0.76) * mask.a);
+}
+
 void fragment() {
 	vec3 stone;
-	if (region <= 0) {
+	if (region < -1) {
+		stone = cut_stone(world_point);
+	} else if (region <= 0) {
 		stone = texture(ground_texture, UV).rgb;
 		if (region < 0) {
 			stone = shore_ice(world_point, stone);
@@ -158,7 +175,7 @@ void fragment() {
 		}
 	}
 	ALBEDO = stone * tint.rgb;
-	ROUGHNESS = region < 0 ? 0.74 : 1.0;
+	ROUGHNESS = region == -1 ? 0.74 : 1.0;
 	if (carved && all(lessThan(abs(cut_uv - 0.5), vec2(0.5)))) {
 		// Lower the floor's height field along each chisel stroke. Its inner
 		// walls face into the groove and catch the same lights as the stone.
@@ -175,7 +192,7 @@ void fragment() {
 		float lip = max(0.0, up - down + 0.38 * (left - right)) * (1.0 - depth);
 		ALBEDO *= 1.0 - 0.88 * depth;
 		ALBEDO += (ALBEDO * 1.7 + stone * 0.42) * lip;
-		if (region < 0) {
+		if (region == -1) {
 			ALBEDO += vec3(0.16, 0.23, 0.33) * lip;
 		}
 	}

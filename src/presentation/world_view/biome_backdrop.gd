@@ -47,7 +47,7 @@ const MID_ALPHA_BY_BIOME := {&"frozen_shore": 0.5}
 ## About 25 % down.
 const MID_BRIGHTNESS := {
 	&"frozen_shore": 0.35,
-	&"night_rocks": 0.3,
+	&"night_rocks": 0.12,
 	&"ruins": 0.6,
 	&"red_canyon": 0.7,
 	&"starfall": 0.7,

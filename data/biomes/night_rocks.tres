@@ -10,9 +10,9 @@
 script = ExtResource("2_mood")
 wall_texture_m = 5.0
 wall_top_texture_m = 5.5
-wall_detail = 0.44
-wall_face_contrast = 0.56
-wall_top_contrast = 0.6
+wall_detail = 0.62
+wall_face_contrast = 0.71
+wall_top_contrast = 0.78
 wall_stone_scale = 1.5
 wall_breakage = 0.48
 wall_jitter = 0.6
@@ -20,12 +20,12 @@ wall_fill_lump_m = 1.6
 wall_fill_noise = 0.6
 wall_tint_noise = 0.6
 wall_fill_shade = 0.76
-sun_color = Color(0.55, 0.68, 1, 1)
+sun_color = Color(0.69, 0.75, 1, 1)
 sun_energy = 0.5
 sun_pitch_deg = -50.0
 sun_yaw_deg = 168.0
-ambient_color = Color(0.25, 0.32, 0.55, 1)
-ambient_energy = 0.17
+ambient_color = Color(0.45, 0.42, 0.66, 1)
+ambient_energy = 0.235
 void_color = Color(0.02, 0.03, 0.06, 1)
 exposure = 1.1
 ssao_radius = 3.0
@@ -46,19 +46,19 @@ volumetric_height = 3.5
 volumetric_light_energy = 1.0
 volumetric_sun_energy = 0.0
 glow_intensity = 0.45
-warm_light_color = Color(1.0, 0.6, 0.3, 1)
+warm_light_color = Color(1, 0.7, 0.34, 1)
 warm_light_energy = 4.5
-warm_light_range = 7.5
-vignette = 0.55
+warm_light_range = 6.25
+vignette = 0.42
 hero_light_energy = 1.8
-hero_light_range = 5.0
+hero_light_range = 4.7
 glow_threshold = 1.0
 glow_bloom = 0.0
-grade_shadows = Color(0.18, 0.35, 0.65, 1)
+grade_shadows = Color(0.368, 0.395, 0.622, 1)
 grade_highlights = Color(1, 0.62, 0.32, 1)
-grade_strength = 0.7
-contrast = 1.18
-saturation = 1.08
+grade_strength = 0.49
+contrast = 1.1
+saturation = 1.01
 glow_spread = 0.25
 
 [sub_resource type="Resource" id="Resource_look"]
@@ -119,7 +119,7 @@ palette = {
 "ambient": Color(0.72156863, 0.78431373, 0.94117647, 1),
 "cover": Color(0.22352941, 0.31372549, 0.46666667, 1),
 "edge": Color(0.14509804, 0.18823529, 0.2627451, 1),
-"ground": Color(0.28235294, 0.40392157, 0.58823529, 1),
+"ground": Color(0.483, 0.467, 0.59, 1),
 "ground_alt": Color(0.31372549, 0.43921569, 0.62352941, 1),
 "outline": Color(0.93333333, 0.94901961, 0.97254902, 1)
 }
