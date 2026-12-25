@@ -14,6 +14,7 @@ static func compile(def: IntensityDirectorDefinition) -> IntensityTable:
 	t.hit_full_hp_gain = def.hit_full_hp_gain * 1000
 	t.close_kill_gain = def.close_kill_gain * 1000
 	t.close_gain_per_tick = (def.close_gain_per_second * 1000 + 30) / SimTick.TICKS_PER_SECOND
+	t.secondary_limit = def.secondary_gain_limit * 1000
 	t.drain_per_tick = maxi(1, (def.drain_per_second * 1000 + 30) / SimTick.TICKS_PER_SECOND)
 	t.calm_ticks = SimTick.seconds_to_ticks(def.calm_seconds)
 	t.peak_level = def.peak_intensity * 1000

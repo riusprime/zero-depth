@@ -44,7 +44,7 @@ static func started(w: World) -> int:
 
 
 ## SpawnDirector.advance, every tick ordinary spawning runs (after the floor clock counted).
-static func advance(w: World) -> void:
+static func advance(w: World, nearby: int = -1) -> void:
 	if not enabled(w):
 		return
 	var t := table(w)
@@ -53,7 +53,7 @@ static func advance(w: World) -> void:
 	if not running(w):
 		if w.surge_next >= w.surge_at.size() or w.run_ticks < w.surge_at[w.surge_next]:
 			return
-		if held(w) or not Intensity.can_begin_surge(w):
+		if held(w) or not Intensity.can_begin_surge(w, nearby):
 			return
 		w.surge_t = 0
 		w.surge_spawned = 0

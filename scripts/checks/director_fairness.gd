@@ -10,6 +10,8 @@ extends SceneTree
 ## under quiet_seconds_max; max: forced at quiet_seconds_max), the build-ups' lengths (QUIET's end to PEAK; "open"
 ## when the run ends first), PULL_BACK's ends (near / timeout), mean alive while packs may come and overall, and
 ## kills per minute. Writes the same to build/director_fairness.txt. Paste into evidence by hand.
+## Pass campaign=1 to build the actual run floor with regional critters and horde surges.
+## The default SaveLab scenario isolates ordinary packs. Additional metrics are observational.
 ##   godot --headless --path . -s scripts/checks/director_fairness.gd -- seeds=11,12,13,14,15 seconds=300 log=0
 
 const OUT := "res://build/director_fairness.txt"
@@ -19,10 +21,12 @@ const HEROES := {&"weak": 400, &"expected": 1000, &"strong": 2500}
 const MODE_NAMES := ["BUILD", "PEAK", "PULL", "QUIET"]
 
 var _lines := PackedStringArray()
+var _campaign := false
 
 
 func _initialize() -> void:
 	var args := ScriptArgs.parse()
+	_campaign = String(args.get("campaign", "0")) == "1"
 	var seeds := PackedInt32Array()
 	for s in String(args.get("seeds", "11")).split(","):
 		seeds.append(int(s))
@@ -36,6 +40,7 @@ func _initialize() -> void:
 			% [seeds, seconds, floor_index, heroes, HEAL_BELOW]
 		)
 	)
+	_out("floor builder: %s" % ("FloorPlan" if _campaign else "SaveLab"))
 	var totals := {}
 	for h in heroes:
 		totals[h] = {"kpm": 0.0, "alive": 0.0, "quiet": 0.0, "nq": 0, "maxq": 0, "neverq": 0}
@@ -78,7 +83,12 @@ func _initialize() -> void:
 func _run(
 	run_seed: int, floor_index: int, seconds: int, hero: StringName, log_every: bool
 ) -> Dictionary:
-	var w := SaveLab.floor_world(run_seed, floor_index, &"blade")
+	var w := _floor(run_seed, floor_index)
+	var lost := 0
+	var refill := -1
+	var before_refill := 0
+	var after_refill := 0
+	var returns := 0
 	if w.stat_values.size() < Stats.BASE.size():
 		w.stat_values = PackedInt32Array(Stats.BASE)
 	w.stat_values[Stats.Stat.DAMAGE] = HEROES[hero]
@@ -111,7 +121,9 @@ func _run(
 		var before := WaveDirector.enemies_alive(w)
 		var mode_before := w.intensity.mode
 		var quiet_timer := w.intensity.timer
+		var hp_before := w.actors.hp[0]
 		w.step(f)
+		lost += maxi(0, hp_before - w.actors.hp[0])
 		biggest = maxi(biggest, WaveDirector.enemies_alive(w) - before)
 		if w.actors.hp[0] * 1000 < w.actors.max_hp[0] * HEAL_BELOW:
 			w.actors.hp[0] = w.actors.max_hp[0]
@@ -125,6 +137,11 @@ func _run(
 			alive_send_sum += alive
 			send_ticks += 1
 		var m := w.intensity.mode
+		if refill >= 0 and t == build_from + 5 * SimTick.TICKS_PER_SECOND:
+			before_refill += refill
+			after_refill += alive
+			returns += 1
+			refill = -1
 		if m != mode_before:
 			if m == IntensityState.Mode.PEAK:
 				peaks.append(snappedf(t / 60.0, 0.1))
@@ -143,6 +160,7 @@ func _run(
 					how = "over"
 				quiets.append([snappedf(ran / 60.0, 0.1), how])
 				build_from = t
+				refill = alive
 		if t % 60 == 59:
 			kill_ring[(t / 60) % 10] = w.kills - kills_at_s
 			kills_at_s = w.kills
@@ -202,7 +220,38 @@ func _run(
 			]
 		)
 	)
+	_out(
+		(
+			"CHECK %d %s | hp lost %d | dead %s | surges %d | refill n %d sum %d to %d"
+			% [
+				run_seed,
+				hero,
+				lost,
+				w.player_dead(),
+				Surges.started(w),
+				returns,
+				before_refill,
+				after_refill
+			]
+		)
+	)
 	return r
+
+
+func _floor(run_seed: int, floor_index: int) -> World:
+	if not _campaign:
+		return SaveLab.floor_world(run_seed, floor_index, &"blade")
+	var run := SaveLab.run_state(run_seed, floor_index, &"blade")
+	var repo := SharedContent.repo()
+	var def: RunDefinition = repo.get_def(&"run", run.table.id)
+	var plan := FloorPlan.next_floor(run, def.biomes, {}, false)
+	plan.repo = repo
+	plan.build()
+	assert(
+		plan.world != null and Surges.enabled(plan.world),
+		"Campaign comparison needs a live regional floor"
+	)
+	return plan.world
 
 
 func _out(s: String) -> void:

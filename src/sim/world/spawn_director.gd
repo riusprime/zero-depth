@@ -44,8 +44,8 @@ static func advance(w: World) -> void:
 		var step := Interactables.spawn_clock_step(w)
 		if step > 0:
 			w.spawn_cd = maxi(0, w.spawn_cd - step - Events.spawn_haste(w))  # Wandering Drone
-	Intensity.advance(w)  # Intensity and the build-up / peak / pull back / quiet rhythm
-	Surges.advance(w)  # Only a new surge waits for a suitable opening
+	var nearby := Intensity.advance(w)
+	Surges.advance(w, nearby)  # Only a new surge waits for a suitable opening
 	if w.spawn_cd > 0:
 		return
 	if calm_antechamber(w, t):
@@ -58,7 +58,7 @@ static func advance(w: World) -> void:
 	var room := t.cap_now(w.floor_index, ticks) - WaveDirector.enemies_alive(w)
 	if room <= 0:
 		return
-	w.spawn_cd = Intensity.interval(w, t.interval_now(ticks))  # The build-up's ramp
+	w.spawn_cd = Intensity.interval(w, t.interval_now(ticks), nearby)  # The build-up's ramp
 	_spawn_pack(w, t, ticks, room)
 
 

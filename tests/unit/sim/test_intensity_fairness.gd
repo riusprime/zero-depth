@@ -76,7 +76,7 @@ func test_low_hp_struggles_high_hp_is_strong_and_between_is_neither() -> void:
 	assert_eq(_standing(w), S.STRONG, "over 70 %, before a full window: HP alone")
 
 
-func test_a_slow_kill_rate_struggles_only_with_enemies_out() -> void:
+func test_a_slow_kill_rate_struggles_only_with_enemies_nearby() -> void:
 	var w := _world()
 	var t := w.spawner.intensity
 	t.expected_kill_permille = 1000  # the cap's worth in the window, so half of it is a whole number of kills
@@ -84,7 +84,10 @@ func test_a_slow_kill_rate_struggles_only_with_enemies_out() -> void:
 	assert_eq(_standing(w), S.BETWEEN, "no enemies out: not slow, but not strong either")
 	for k in t.slow_min_alive:
 		w.add_enemy(KIND.CHARGER, Vector2(20, k))
-	assert_eq(_standing(w), S.STRUGGLING, "enemies out and no kills")
+	assert_eq(_standing(w), S.BETWEEN, "distant survivors alone cannot grant assistance")
+	for k in t.slow_min_alive:
+		w.actors.set_pos(k + 1, Vector2(5, k))
+	assert_eq(_standing(w), S.STRUGGLING, "enemies nearby and no kills")
 	var expected := w.spawner.cap_now(w.floor_index, w.run_ticks)
 	_full_window(w, expected)
 	assert_eq(_standing(w), S.STRONG, "the expected kills and full HP")

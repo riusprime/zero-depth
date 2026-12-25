@@ -7,7 +7,8 @@ extends RefCounted
 ## - a hit: the hero's HP fell since the tick before by d: + d × hit_full_hp_gain / max HP (any HP lost counts);
 ## - close: an enemy (alive) within close_radius_m: + close_gain_per_tick;
 ## - a kill: an enemy dying within close_radius_m (World._remove_dead, on_death): + close_kill_gain;
-## - calm: ticks since the last hit or close enemy; once calm_ticks, − drain_per_tick a tick (never below 0);
+## - CombatPressure adds bounded danger signals during Build-up. Calm drains after calm_ticks without
+##   a hit, close enemy, incoming attack or dash save.
 ## then the state: BUILD_UP → PEAK at peak_level (its length and the quiet's drawn from the `ai:intensity:<cycle>`
 ## stream, derived from the world's seed); PEAK → PULL_BACK when its timer ends; PULL_BACK → QUIET when at most
 ## pull_back_enemies are within pull_back_radius_m or pull_back_max_ticks pass; QUIET → BUILD_UP (cycle + 1) when its
@@ -34,7 +35,7 @@ static func sending(w: World) -> bool:
 
 ## Curve intervals during Build-up. After a crowded Quiet, ease back to full speed.
 ## A live surge shares a little of the refill only while it actually crowds the player.
-static func interval(w: World, base: int) -> int:
+static func interval(w: World, base: int, nearby: int = -1) -> int:
 	var t := table(w)
 	if t == null or w.intensity.mode != IntensityState.Mode.BUILD_UP:
 		return base
@@ -42,28 +43,30 @@ static func interval(w: World, base: int) -> int:
 	var extra := maxi(0, t.refill_interval_permille - pace)
 	if w.intensity.refill_left > 0:
 		pace += extra * w.intensity.refill_left / maxi(1, t.refill_ticks)
-	if Surges.running(w) and crowded(w, t):
+	if Surges.running(w) and crowded(w, t, nearby):
 		pace = maxi(pace, t.build_interval_permille + extra / 2)
 	return maxi(1, SpawnTable.scale(base, pace))
 
 
 ## The same local threshold ends Pull back and keeps an already busy Peak from opening a surge.
-static func crowded(w: World, t: IntensityTable) -> bool:
-	return near(w, t.pull_back_radius_m) > t.pull_back_enemies
+static func crowded(w: World, t: IntensityTable, nearby: int) -> bool:
+	var count := nearby if nearby >= 0 else near(w, t.pull_back_radius_m)
+	return count > t.pull_back_enemies
 
 
-static func can_begin_surge(w: World) -> bool:
+static func can_begin_surge(w: World, nearby: int) -> bool:
 	var t := table(w)
 	if t == null or w.intensity.mode == IntensityState.Mode.BUILD_UP:
 		return true
-	return w.intensity.mode == IntensityState.Mode.PEAK and not crowded(w, t)
+	return w.intensity.mode == IntensityState.Mode.PEAK and not crowded(w, t, nearby)
 
 
 ## One tick of the director (SpawnDirector.advance, tick phase 9, before the pack check).
-static func advance(w: World) -> void:
+## Returns the nearby population for reuse by the surge and the ordinary interval.
+static func advance(w: World) -> int:
 	var t := table(w)
 	if t == null:
-		return
+		return 0
 	var s := w.intensity
 	var hp := w.actors.hp[0]
 	var live := s.seen_tick == w.tick - 1  # paused (an arena, the boss room) or new: no gain from the gap
@@ -74,27 +77,20 @@ static func advance(w: World) -> void:
 		hit = true
 	s.last_hp = hp
 	s.seen_tick = w.tick
-	var close := near(w, t.close_radius_m) > 0
-	if close:
-		s.level += t.close_gain_per_tick
-	if hit or close:
-		s.calm = 0
-	else:
-		s.calm += 1
-		if s.calm >= t.calm_ticks:
-			s.level -= t.drain_per_tick
+	var nearby := CombatPressure.advance(w, t, s, hit)
 	s.level = clampi(s.level, 0, IntensityTable.TOP)
 	count_kills(w, s, live)
-	s.standing = read_standing(w, t, s)
-	step_mode(w, t, s)
+	s.standing = read_standing(w, t, s, nearby)
+	step_mode(w, t, s, nearby)
+	return nearby
 
 
 ## The state machine (advance, after intensity moved).
-static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
+static func step_mode(w: World, t: IntensityTable, s: IntensityState, nearby: int) -> void:
 	match s.mode:
 		IntensityState.Mode.BUILD_UP:
 			if s.refill_left > 0:
-				s.refill_left -= 1
+				s.refill_left = s.refill_left - 1 if nearby > t.pull_back_enemies else 0
 			var peak := (
 				t.struggle_peak_level
 				if s.standing == IntensityState.Standing.STRUGGLING
@@ -115,7 +111,7 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
 				s.timer = t.pull_back_max_ticks
 		IntensityState.Mode.PULL_BACK:
 			s.timer -= 1
-			if s.timer <= 0 or not crowded(w, t):
+			if s.timer <= 0 or nearby <= t.pull_back_enemies:
 				s.mode = IntensityState.Mode.QUIET
 				if s.standing == IntensityState.Standing.STRUGGLING:  # A longer quiet
 					s.quiet_len = SpawnTable.scale(s.quiet_len, t.struggle_quiet_permille)
@@ -129,10 +125,14 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
 			s.level = mini(s.level, t.relax_level)  # the build-up starts from relax at most
 			s.mode = IntensityState.Mode.BUILD_UP
 			s.cycle += 1
-			s.refill_left = t.refill_ticks if crowded(w, t) else 0
+			s.refill_left = t.refill_ticks if nearby > t.pull_back_enemies else 0
+			s.secondary_gain = 0
+			s.volley_ready = 0
+			s.evade_ready = 0
+			s.far_ready = 0
 			# The room refills one pack at a time from what is left: the first pack waits a build-up interval
 			# (the clock ran down to 0 during the quiet, and the cap's worth arrived in a burst).
-			w.spawn_cd = maxi(w.spawn_cd, interval(w, w.spawner.interval_now(w.run_ticks)))
+			w.spawn_cd = maxi(w.spawn_cd, interval(w, w.spawner.interval_now(w.run_ticks), nearby))
 
 
 ## World._remove_dead: enemy i dies; within close_radius_m of the hero it adds close_kill_gain (only while the director
@@ -141,8 +141,11 @@ static func on_death(w: World, i: int) -> void:
 	var t := table(w)
 	if t == null or w.intensity.seen_tick != w.tick - 1:
 		return
-	if Kin.length(w.actors.pos(i) - w.player_pos()) <= t.close_radius_m:
+	var distance := Kin.length(w.actors.pos(i) - w.player_pos())
+	if distance <= t.close_radius_m:
 		w.intensity.level = mini(w.intensity.level + t.close_kill_gain, IntensityTable.TOP)
+	else:
+		CombatPressure.on_far_kill(w, t, distance)
 
 
 ## Alive enemies within r of the hero.
@@ -182,10 +185,10 @@ static func count_kills(w: World, s: IntensityState, live: bool) -> void:
 
 
 ## How the hero is doing now. STRUGGLING: HP under struggle_hp_permille of max, or a slow kill rate: once a full
-## window of fighting is counted and at least slow_min_alive enemies are out, the window's kills under
+## window of fighting is counted and at least slow_min_alive enemies are nearby, the window's kills under
 ## slow_kill_permille of the expected (the cap now × expected_kill_permille). STRONG: HP above strong_hp_permille and
 ## the window's kills at least the expected (before a full window, HP alone). Else BETWEEN.
-static func read_standing(w: World, t: IntensityTable, s: IntensityState) -> int:
+static func read_standing(w: World, t: IntensityTable, s: IntensityState, nearby: int = -1) -> int:
 	var hp := w.actors.hp[0] * 1000
 	var top := maxi(1, w.actors.max_hp[0])
 	var full := s.ring_ticks >= IntensityState.KILL_SLOTS * SimTick.TICKS_PER_SECOND
@@ -195,8 +198,8 @@ static func read_standing(w: World, t: IntensityTable, s: IntensityState) -> int
 		return IntensityState.Standing.STRUGGLING
 	if (
 		full
-		and WaveDirector.enemies_alive(w) >= t.slow_min_alive
 		and kills * 1000 < expected * t.slow_kill_permille
+		and (nearby if nearby >= 0 else near(w, t.pull_back_radius_m)) >= t.slow_min_alive
 	):
 		return IntensityState.Standing.STRUGGLING
 	if hp > top * t.strong_hp_permille and (not full or kills >= expected):
