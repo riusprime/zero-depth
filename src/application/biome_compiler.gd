@@ -1,8 +1,21 @@
 class_name BiomeCompiler
 extends RefCounted
-## A biome's gameplay data in sim units. Today only its surface (BiomeSurface -> IceField); the look and
-## mood stay in presentation. any surface kind (Frozen Shore's ice, Starfall's starglow) via
-## compile_surface; compile_ice stays the ice-only question.
+## Compile gameplay data from the floor's actual biome. Visual settings stay in presentation.
+
+
+## Used for new floors, Continue and live tuning. The current biome can be supplied directly
+## by the floor builder. Live tuning resolves it from the same run order.
+static func floor_spawning(
+	repo: ContentRepository, run: RunState, biome: BiomeDefinition = null
+) -> SpawnTable:
+	var t := ContentCompiler.compile_floor_spawning(repo, run.floor_index)
+	if biome == null:
+		var def: RunDefinition = repo.get_def(&"run", run.table.id)
+		if def != null and run.biome_of() < def.biomes.size():
+			biome = repo.get_def(&"biomes", def.biomes[run.biome_of()])
+	if biome != null:
+		t.pressure_weights = biome.pressure_weights.duplicate()
+	return t
 
 
 ## The biome's ice, ready for IcePatches.place; null when the biome has no surface.

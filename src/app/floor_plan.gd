@@ -313,7 +313,7 @@ func _floor_world(
 		run.floor_seed(),
 		table,
 		enemies,
-		ContentCompiler.compile_floor_spawning(repo, run.floor_index),  # With the floor's curve
+		BiomeCompiler.floor_spawning(repo, run, biome),  # With the floor's curve
 		Roster.items(repo, run.build_id),
 		ContentCompiler.compile_rewards(repo.get_def(&"rewards", &"floor")),  # Altars, chests, shards.
 		run.floor_index,

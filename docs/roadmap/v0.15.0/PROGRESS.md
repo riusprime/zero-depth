@@ -9,8 +9,8 @@ On the gameplay branch based on Boost main 0ba5a804. The [four steps](PLAN.md) w
 | Plan | 3f1291a8 | Design, exclusions, numerical starting points and checks |
 | 1 | 8980e8d8 | Recovery and surge timing implemented |
 | 2 | d186af95 | Pressure signals and first tuning pass |
-| 3 | Pending | Pack choices and formations |
-| 4 | | Regional tendencies |
+| 3 | 6124766d | Pack choices and formations |
+| 4 | Pending | Regional tendencies and saved cycle preference |
 
 ## 1 • Recovery and surges
 
@@ -50,3 +50,14 @@ When a pack is due on a floor with both curve and intensity, gather living enemi
 - Choose from up to six legal anchors starting at the original map draw. Keep the centre of the widest gap when there are at least four occupied directions and another sampled option. Moving players can face an occasional interception in Build-up. At Peak the preference leans toward reinforcing a live group. A separate stream named for the floor tick leaves the shared streams alone.
 - Attempt one oriented line, wedge, file or loose shape. A blocked pattern falls back to the original rings. If the selected point still fits fewer members, retain the original point when it fits more. No steering changes. Partners use the full safe distance and check occupied slots. The far-side placement tests at most two final positions for clearance.
 - Formatting and lint clean. 93/93 pack, pairing, spawning, curve, biome, enemy and surge tests passed. The first wraparound fixture had two equally central directions. The three-sector version checks a unique centre. Elite and broader integration checks follow below.
+
+
+The expanded set with elite rooms and elite encounters passed 120/120 tests (26,863 assertions), including placement on 200 seeds per floor. The stage 3 campaign retained all 24 surges. The scripted heroes averaged 33.49 kills per minute against 34.49 on Boost, and about 8% less HP loss.
+
+## 4 • Regional tendencies
+
+Each biome owns six positive weights totaling 100. Mixed gets 30 in all eight regions. The first eligible pack draws the initial preference. At each Quiet exit a new weighted draw cuts the previous non-Mixed weight to one third, with a minimum of one. A pack has a 333 per mille chance of using a non-Mixed preference. The direction bonus only follows a compatible enemy. A higher regional weight never unlocks a row or overrules crowd saturation. The preference is part of the save and hash. Earlier runs begin with no preference and draw on their first legal pack.
+
+- All 79 regional, content and pacing tests passed (2,145 assertions). The matrix cycles through the eight actual regions, the five campaign depths and Blade, Gun, Summoner and Engineer. It verifies phase-gated rosters and cap slack in game-built worlds, and checks draws with different boss IDs. The scripted combat comparisons use Blade only.
+- 13/13 architecture and golden replay tests passed (31,619 assertions). 30/30 floor, surge, Lockdown, post-boss, save, older unsupported payload, threaded floor plan and Trials director tests passed (11,874 assertions). The obsolete version-3 payload fixture printed its expected rejection warnings.
+- All 26 edited scripts passed formatting and lint. The first complete campaign pass retained 24 surges and 34.17 kills per minute but reduced HP loss from 679.5 to 612.9 per profile on average. Investigate approach timing before handoff.

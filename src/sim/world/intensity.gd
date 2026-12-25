@@ -125,6 +125,7 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState, nearby: in
 			s.level = mini(s.level, t.relax_level)  # the build-up starts from relax at most
 			s.mode = IntensityState.Mode.BUILD_UP
 			s.cycle += 1
+			s.style = RegionalPressure.draw(w)
 			s.refill_left = t.refill_ticks if nearby > t.pull_back_enemies else 0
 			s.secondary_gain = 0
 			s.volley_ready = 0

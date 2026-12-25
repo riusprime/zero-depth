@@ -14,6 +14,8 @@ const MAX_WEIGHT := 165
 
 var counts := PackedInt32Array([0, 0, 0, 0, 0, 0])
 var total := 0
+## Zero for an ordinary draw, otherwise the regional style active for this pack.
+var preference := 0
 var beetle := false
 var thrower := false
 var occupied := 0
@@ -108,7 +110,7 @@ static func _widest_gap(mask: int) -> int:
 ## A pressure type with no eligible row never changes which rows can be chosen.
 func bias(kind: int) -> int:
 	var role := role_of(kind)
-	var weight := WEIGHT_UNIT
+	var weight := WEIGHT_UNIT + RegionalPressure.bonus(preference, role, kind)
 	if total > 0:
 		match role:
 			Role.PURSUIT:
@@ -150,7 +152,7 @@ func saturation(role: int) -> int:
 
 ## Preserve the original draw exactly when all weights stay at their authored values.
 func adjust_weights(t: SpawnTable, open: PackedInt32Array, weights: PackedInt32Array) -> void:
-	if total == 0:
+	if total == 0 and preference == 0:
 		return
 	var scaled := false
 	for k in open.size():

@@ -74,7 +74,7 @@ static func build_floor(
 		run.floor_seed(),
 		table,
 		enemies,
-		ContentCompiler.compile_floor_spawning(repo, run.floor_index),  # as Main (v0.4.0 TU curve)
+		BiomeCompiler.floor_spawning(repo, run, biome),  # as Main (v0.4.0 TU curve)
 		ContentCompiler.compile_items(repo),
 		ContentCompiler.compile_rewards(repo.get_def(&"rewards", &"floor")),
 		run.floor_index,

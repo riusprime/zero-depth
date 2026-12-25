@@ -5,6 +5,7 @@ extends RefCounted
 
 enum Approach { FREE, REINFORCE, FLANK, INTERCEPT }
 enum Shape { SCATTER, LINE, WEDGE, FILE, LOOSE }
+const STYLE := RegionalPressure.Style
 const MAX_PROBES := 6
 const STEP_M := 1.25
 
@@ -14,14 +15,25 @@ const STEP_M := 1.25
 static func anchor_index(
 	w: World, area: PackComposition, pts: PackedVector2Array, first: int, kind: int, roll: int
 ) -> int:
-	var approach := approach_for(w, area, roll)
+	var approach := approach_for(w, area, kind, roll)
 	if pts.size() < 2 or (approach == Approach.FREE and area.retreat < 0):
 		return first
 	var p := w.player_pos()
 	var target := area.nearest
+	var ranged := PackComposition.role_of(kind) == PackComposition.Role.PROJECTILE
 	if approach == Approach.INTERCEPT:
 		target = PackComposition.sector(w.vel)
-	var ranged := PackComposition.role_of(kind) == PackComposition.Role.PROJECTILE
+	elif (
+		ranged
+		and area.preference == STYLE.CROSSFIRE
+		and approach == Approach.FLANK
+		and area.shooting
+	):
+		# Measure the second firing angle from a shooter already in the room.
+		for k in PackComposition.SECTORS:
+			if area.shooting & (1 << k):
+				target = k
+				break
 	var probes := mini(MAX_PROBES, pts.size())
 	var best := first
 	var best_score := -1000
@@ -48,9 +60,22 @@ static func anchor_index(
 
 ## A moving player can occasionally meet a group ahead during Build-up.
 ## At Peak, lean toward the fight already in progress.
-static func approach_for(w: World, area: PackComposition, roll: int) -> int:
+static func approach_for(w: World, area: PackComposition, kind: int, roll: int) -> int:
 	var peak := w.intensity.mode == IntensityState.Mode.PEAK
-	if not peak and roll < 18 and w.vel.length_squared() > 0.000001:
+	var moving := w.vel.length_squared() > 0.000001
+	if (
+		area.preference != STYLE.NONE
+		and RegionalPressure.bonus(area.preference, PackComposition.role_of(kind), kind) > 0
+	):
+		if area.preference == STYLE.HUNT and not peak and moving and roll < 40:
+			return Approach.INTERCEPT
+		if area.total > 0:
+			match area.preference:
+				STYLE.CROSSFIRE, STYLE.UNSTABLE:
+					return Approach.FLANK
+				STYLE.SWARM, STYLE.SIEGE:
+					return Approach.REINFORCE
+	if not peak and roll < 18 and moving:
 		return Approach.INTERCEPT
 	if area.total == 0 or roll >= 80:
 		return Approach.FREE

@@ -197,6 +197,7 @@ static func _spawn_pack(w: World, t: SpawnTable, ticks: int, room: int) -> void:
 	var area: PackComposition
 	if campaign:
 		area = PackComposition.new()
+		area.preference = RegionalPressure.for_pack(w)
 		area.read_area(w)
 		area.adjust_weights(t, open, weights)
 	var pick := w.rng_ai.pick_weighted(weights)

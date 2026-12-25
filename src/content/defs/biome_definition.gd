@@ -29,6 +29,9 @@ const SIGNATURES_PER_BIOME := 2
 ## PLAN H1; owner Q14: "one horde critter per biome, same rules, its own body": the enemy id of the
 ## biome's horde critter (a BehaviourSchemas.CRITTER behaviour), the one its floors' surges send (Surges); &"": none.
 @export var critter_id: StringName
+## Cycle weights in order of Hunt, Crossfire, Swarm, Siege, Unstable ground and Mixed.
+## An empty table leaves regional preferences off. The guardian has no influence on these.
+@export var pressure_weights := PackedInt32Array()
 ## PLAN M3; owner Q23: the biome's roster. `core_ids`: the shared core, exactly SHARED_CORE on every
 ## biome. `signature_ids`: its two signature enemies (ENEMIES.md R1-R10); an id whose kind is not shipped yet is
 ## listed now (PENDING_SIGNATURES only) and skipped until its definition exists (VariantCompiler.roster_kinds), so
@@ -52,6 +55,7 @@ func validate() -> Array[ValidationIssue]:
 		issues.append(ValidationIssue.new(&"missing", resource_path, "name_key is empty"))
 	if category() == &"biomes":  # (the final arena is a biome of its own category, with no roster)
 		_check_roster(issues)
+		_check_pressure(issues)
 	for key in PALETTE_KEYS:
 		if not palette.has(key):
 			issues.append(
@@ -191,3 +195,19 @@ static func _cross_check_rosters(defs: Array[ContentDef]) -> Array[ValidationIss
 		for m in bad:
 			issues.append(ValidationIssue.new(&"roster", b.resource_path, m))
 	return issues
+
+
+func _check_pressure(issues: Array[ValidationIssue]) -> void:
+	if pressure_weights.is_empty():
+		return
+	var sum := 0
+	var valid := pressure_weights.size() == 6
+	for weight in pressure_weights:
+		valid = valid and weight > 0
+		sum += weight
+	if not valid or sum != 100:
+		issues.append(
+			ValidationIssue.new(
+				&"pressure_weights", resource_path, "Supply six positive weights totaling 100"
+			)
+		)
