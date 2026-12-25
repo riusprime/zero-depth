@@ -25,6 +25,8 @@ var quiet_ticks_min := 600
 var quiet_ticks_max := 1200
 var relax_level := 300000
 var build_interval_permille := 1000
+var refill_interval_permille := 700
+var refill_ticks := 360
 ## The hero's live state (Intensity.read_standing). HP shares and rates in per mille.
 var struggle_hp_permille := 400
 var strong_hp_permille := 700

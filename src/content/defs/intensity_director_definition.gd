@@ -38,6 +38,9 @@ extends ContentDef
 ## While building up, the curve's interval between packs × this per mille (the ramp: 500 = packs twice as often;
 ## never more at once than the curve's cap, never stronger).
 @export var build_interval_permille := 1000
+## With survivors after Quiet, start here and return to build_interval_permille over refill_seconds.
+@export var refill_interval_permille := 700
+@export var refill_seconds := 6.0
 
 ## v0.10.5 O4 (owner D46, "it feels overcrowded if you are weak, could we also adjust it to not make it unfair based
 ## on the strength?" → "Read your state live"): every tick the director reads the hero. STRUGGLING: HP under
@@ -76,6 +79,7 @@ func validate() -> Array[ValidationIssue]:
 		["relax_intensity", relax_intensity, 0, 1000],
 		["pull_back_enemies", pull_back_enemies, 0, 1000],
 		["build_interval_permille", build_interval_permille, 100, 1000],
+		["refill_interval_permille", refill_interval_permille, 100, 1000],
 		["struggle_hp_permille", struggle_hp_permille, 0, 1000],
 		["strong_hp_permille", strong_hp_permille, 0, 1000],
 		["expected_kill_permille", expected_kill_permille, 0, 10000],
@@ -108,6 +112,7 @@ func validate() -> Array[ValidationIssue]:
 		)
 	for f: String in [
 		"calm_seconds",
+		"refill_seconds",
 		"peak_seconds_min",
 		"peak_seconds_max",
 		"pull_back_max_seconds",

@@ -21,6 +21,8 @@ var mode := Mode.BUILD_UP
 var timer := 0
 var quiet_len := 0
 var cycle := 0
+## Active Build-up ticks remaining on the return to full pace.
+var refill_left := 0
 var calm := 0
 var last_hp := -1
 var seen_tick := -1
@@ -46,6 +48,8 @@ func hash_into(h: StateHasher) -> void:
 	]:
 		h.add_int(v)
 	h.add_ints(kill_ring)
+	if refill_left > 0:
+		h.add_int(refill_left)
 
 
 ## The kills in the window (the ring's sum).

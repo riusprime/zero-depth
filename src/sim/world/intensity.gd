@@ -32,13 +32,31 @@ static func sending(w: World) -> bool:
 	return m == IntensityState.Mode.BUILD_UP or m == IntensityState.Mode.PEAK
 
 
-## The interval to the next pack: the curve's `base`, × build_interval_permille while building up (the ramp toward
-## the peak: the packs come sooner, never more at once and never stronger; the cap is the curve's).
+## Curve intervals during Build-up. After a crowded Quiet, ease back to full speed.
+## A live surge shares a little of the refill only while it actually crowds the player.
 static func interval(w: World, base: int) -> int:
 	var t := table(w)
 	if t == null or w.intensity.mode != IntensityState.Mode.BUILD_UP:
 		return base
-	return maxi(1, SpawnTable.scale(base, t.build_interval_permille))
+	var pace := t.build_interval_permille
+	var extra := maxi(0, t.refill_interval_permille - pace)
+	if w.intensity.refill_left > 0:
+		pace += extra * w.intensity.refill_left / maxi(1, t.refill_ticks)
+	if Surges.running(w) and crowded(w, t):
+		pace = maxi(pace, t.build_interval_permille + extra / 2)
+	return maxi(1, SpawnTable.scale(base, pace))
+
+
+## The same local threshold ends Pull back and keeps an already busy Peak from opening a surge.
+static func crowded(w: World, t: IntensityTable) -> bool:
+	return near(w, t.pull_back_radius_m) > t.pull_back_enemies
+
+
+static func can_begin_surge(w: World) -> bool:
+	var t := table(w)
+	if t == null or w.intensity.mode == IntensityState.Mode.BUILD_UP:
+		return true
+	return w.intensity.mode == IntensityState.Mode.PEAK and not crowded(w, t)
 
 
 ## One tick of the director (SpawnDirector.advance, tick phase 9, before the pack check).
@@ -75,6 +93,8 @@ static func advance(w: World) -> void:
 static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
 	match s.mode:
 		IntensityState.Mode.BUILD_UP:
+			if s.refill_left > 0:
+				s.refill_left -= 1
 			var peak := (
 				t.struggle_peak_level
 				if s.standing == IntensityState.Standing.STRUGGLING
@@ -82,6 +102,7 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
 			)
 			if s.level >= peak:
 				var rng := RngStream.derive(w.seed_value, "ai:intensity:%d" % s.cycle)
+				s.refill_left = 0
 				s.mode = IntensityState.Mode.PEAK
 				s.timer = rng.range_int(t.peak_ticks_min, t.peak_ticks_max)
 				s.quiet_len = rng.range_int(t.quiet_ticks_min, t.quiet_ticks_max)
@@ -94,7 +115,7 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
 				s.timer = t.pull_back_max_ticks
 		IntensityState.Mode.PULL_BACK:
 			s.timer -= 1
-			if s.timer <= 0 or near(w, t.pull_back_radius_m) <= t.pull_back_enemies:
+			if s.timer <= 0 or not crowded(w, t):
 				s.mode = IntensityState.Mode.QUIET
 				if s.standing == IntensityState.Standing.STRUGGLING:  # A longer quiet
 					s.quiet_len = SpawnTable.scale(s.quiet_len, t.struggle_quiet_permille)
@@ -108,6 +129,7 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
 			s.level = mini(s.level, t.relax_level)  # the build-up starts from relax at most
 			s.mode = IntensityState.Mode.BUILD_UP
 			s.cycle += 1
+			s.refill_left = t.refill_ticks if crowded(w, t) else 0
 			# The room refills one pack at a time from what is left: the first pack waits a build-up interval
 			# (the clock ran down to 0 during the quiet, and the cap's worth arrived in a burst).
 			w.spawn_cd = maxi(w.spawn_cd, interval(w, w.spawner.interval_now(w.run_ticks)))

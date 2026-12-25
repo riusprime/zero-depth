@@ -45,7 +45,7 @@ static func advance(w: World) -> void:
 		if step > 0:
 			w.spawn_cd = maxi(0, w.spawn_cd - step - Events.spawn_haste(w))  # Wandering Drone
 	Intensity.advance(w)  # Intensity and the build-up / peak / pull back / quiet rhythm
-	Surges.advance(w)  # The floor's horde surges (their own clock, never gated by intensity)
+	Surges.advance(w)  # Only a new surge waits for a suitable opening
 	if w.spawn_cd > 0:
 		return
 	if calm_antechamber(w, t):

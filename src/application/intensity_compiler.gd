@@ -26,6 +26,8 @@ static func compile(def: IntensityDirectorDefinition) -> IntensityTable:
 	t.quiet_ticks_max = SimTick.seconds_to_ticks(def.quiet_seconds_max)
 	t.relax_level = def.relax_intensity * 1000
 	t.build_interval_permille = def.build_interval_permille
+	t.refill_interval_permille = def.refill_interval_permille
+	t.refill_ticks = SimTick.seconds_to_ticks(def.refill_seconds)
 	# The hero's live state
 	t.struggle_hp_permille = def.struggle_hp_permille
 	t.strong_hp_permille = def.strong_hp_permille
