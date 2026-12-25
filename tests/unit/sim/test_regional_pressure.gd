@@ -138,6 +138,8 @@ func test_real_floor_plans_keep_their_roster_on_all_regions_builds_and_floor_dep
 	var repo := _repo()
 	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
 	var depths := [1, 2, 3, 4, 5, 1, 4, 5]
+	var fits := PackedInt32Array([0, 0, 0, 0, 0])
+	var attempts := 0
 	for i in def.biomes.size():
 		var depth: int = depths[i]
 		var run := SaveLab.run_state(110 + i, depth, BUILDS[i % BUILDS.size()])
@@ -153,6 +155,7 @@ func test_real_floor_plans_keep_their_roster_on_all_regions_builds_and_floor_dep
 		assert_eq(
 			BiomeCompiler.floor_spawning(repo, run).pressure_weights, plan.biome.pressure_weights
 		)
+		attempts += _sample_shapes(w, fits)
 		var t := w.spawner
 		for ticks in [0, 60 * 300]:
 			var legal := SpawnDirector.unlocked(w, t, ticks)
@@ -168,3 +171,36 @@ func test_real_floor_plans_keep_their_roster_on_all_regions_builds_and_floor_dep
 					Surges.barred_room(w.floor_layout, w.floor_layout.room_of(w.actors.pos(j)))
 				)
 		assert_between(w.intensity.style, S.HUNT, S.MIXED)
+	print("FORMATION_SAMPLES points=%d line/wedge/file/loose=%s" % [attempts, fits.slice(1)])
+	for shape in range(1, fits.size()):
+		assert_gt(fits[shape], 0, "each shape can fit in real generated rooms")
+
+
+func _sample_shapes(w: World, fits: PackedInt32Array) -> int:
+	var pts := SpawnDirector.anchor_points(w, true)
+	var n := mini(pts.size(), PackFormation.MAX_PROBES)
+	for j in n:
+		var anchor := pts[j * pts.size() / n]
+		var home := w.floor_layout.room_of(anchor)
+		for shape in range(PackFormation.Shape.LINE, PackFormation.Shape.LOOSE + 1):
+			var count := 8 if shape == PackFormation.Shape.LOOSE else 4
+			var ring := SpawnDirector.pack_spots(w, anchor, count)
+			var placed := PackFormation.spots(w, anchor, count, shape, j % 2 == 0)
+			assert_gte(placed.size(), ring.size(), "a pattern cannot shrink the ordinary pack")
+			if placed == ring:
+				continue
+			fits[shape] += 1
+			assert_eq(placed.size(), count)
+			for q in placed:
+				assert_true(SpawnDirector.spot_ok(w, q, home, w.spawner.min_distance_m))
+	return n
+
+
+func test_an_unassigned_custom_region_keeps_the_ordinary_curve_and_no_preference() -> void:
+	var run := SaveLab.run_state(88, 1)
+	for order in [PackedInt32Array(), PackedInt32Array([-1]), PackedInt32Array([999])]:
+		run.biome_order = order
+		var t := BiomeCompiler.floor_spawning(_repo(), run)
+		assert_not_null(t.curve)
+		assert_not_null(t.intensity)
+		assert_true(t.pressure_weights.is_empty())

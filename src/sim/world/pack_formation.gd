@@ -34,12 +34,17 @@ static func anchor_index(
 			if area.shooting & (1 << k):
 				target = k
 				break
+	# An approach must arrive soon enough to matter to the fight that suggested it.
+	# Favor the first four metres beyond the safe radius over distant room edges.
+	var near_m := w.spawner.min_distance_m + 4.0
+	var far_m := near_m + 8.0
 	var probes := mini(MAX_PROBES, pts.size())
 	var best := first
 	var best_score := -1000
 	for k in probes:
 		var idx := (first + k * pts.size() / probes) % pts.size()
-		var side := PackComposition.sector(pts[idx] - p)
+		var offset := pts[idx] - p
+		var side := PackComposition.sector(offset)
 		var diff := absi(target - side)
 		var distance := mini(diff, 8 - diff)
 		var score := 0
@@ -48,6 +53,12 @@ static func anchor_index(
 				score = 4 - distance
 			Approach.FLANK:
 				score = 4 - 2 * absi(2 - distance)
+		if approach != Approach.FREE:
+			var d2 := offset.length_squared()
+			if d2 <= near_m * near_m:
+				score += 2
+			elif d2 > far_m * far_m:
+				score -= 1
 		if ranged and area.shooting & (1 << side):
 			score -= 3
 		if side == area.retreat:
@@ -115,20 +126,40 @@ static func spots(
 	var depth := count - 1 if shape == Shape.FILE else count / 2
 	if Kin.length(offset) >= w.spawner.min_distance_m + depth * STEP_M:
 		away = -away
+	# Start at the original point even beside a wall. Shift spare columns toward
+	# the room interior before making any collision queries.
+	var bounds := Rect2()
+	var loose_edge := false
+	var positive := 0
+	var negative := 0
+	if home >= 0 and (shape == Shape.LINE or shape == Shape.LOOSE):
+		bounds = w.floor_layout.rooms[home].grow(-SpawnDirector.PACK_CLEARANCE_M)
+		if shape == Shape.LOOSE:
+			var step := side * (STEP_M * 1.15)
+			loose_edge = not bounds.has_point(anchor - step)
+			if not loose_edge and not bounds.has_point(anchor + step):
+				side = -side
+				loose_edge = true
 	for k in count:
 		var q := anchor
 		var rank := (k + 1) / 2
 		var lateral := side if k % 2 == 1 else -side
 		match shape:
 			Shape.LINE:
-				q += lateral * (STEP_M * rank)
+				if k > 0:
+					var slot := positive + 1 if positive <= negative else -negative - 1
+					if home >= 0 and not bounds.has_point(anchor + side * (STEP_M * slot)):
+						slot = -negative - 1 if slot > 0 else positive + 1
+					positive = maxi(positive, slot)
+					negative = maxi(negative, -slot)
+					q += side * (STEP_M * slot)
 			Shape.WEDGE:
 				q += (lateral * 0.85 + away) * (STEP_M * rank)
 			Shape.FILE:
 				q += away * (STEP_M * k)
 			Shape.LOOSE:
 				var row := k / 3
-				var column := (k + 1) % 3 - 1
+				var column := k % 3 if loose_edge else (k + 1) % 3 - 1
 				q += (side * (column * 1.15 + (row % 2) * 0.4) + away * row) * STEP_M
 		if not SpawnDirector.spot_ok(w, q, home, w.spawner.min_distance_m):
 			return SpawnDirector.pack_spots(w, anchor, count)

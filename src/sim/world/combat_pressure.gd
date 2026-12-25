@@ -18,8 +18,8 @@ const FAR_GAIN := 2000
 
 
 ## One pass replaces the separate proximity, local recovery and global slow-kill scans.
-## Return the local population to the director. Nothing retained points at the actor store.
-static func advance(w: World, t: IntensityTable, s: IntensityState, hit: bool) -> int:
+## Return (nearby, total alive) by value. Nothing retained points at the actor store.
+static func advance(w: World, t: IntensityTable, s: IntensityState, hit: bool) -> Vector2i:
 	var a := w.actors
 	var p := w.player_pos()
 	var x := a.pos_x
@@ -29,9 +29,15 @@ static func advance(w: World, t: IntensityTable, s: IntensityState, hit: bool) -
 	var r2 := t.pull_back_radius_m * t.pull_back_radius_m
 	var close2 := t.close_radius_m * t.close_radius_m
 	var nearby := 0
+	var alive := 0
 	var close := 0
+	# A hit, a dash save or direct contact already represents this moment. Sample
+	# approaching attacks only to fill in danger the direct readings missed.
+	var saved := s.evade_ready == w.tick + EVADE_TICKS
 	var sample := (
-		s.mode == IntensityState.Mode.BUILD_UP
+		not hit
+		and not saved
+		and s.mode == IntensityState.Mode.BUILD_UP
 		and s.secondary_gain < t.secondary_limit
 		and w.tick % SAMPLE_TICKS == 0
 		and w.tick >= s.volley_ready
@@ -40,6 +46,7 @@ static func advance(w: World, t: IntensityTable, s: IntensityState, hit: bool) -
 	for i in range(1, a.size()):
 		if dead[i] != 0 or not EnemyAi.is_enemy_kind(kinds[i]):
 			continue
+		alive += 1
 		var d := Vector2(x[i], y[i]) - p
 		var d2 := float(d.x) * d.x + float(d.y) * d.y
 		if d2 <= close2:
@@ -47,27 +54,27 @@ static func advance(w: World, t: IntensityTable, s: IntensityState, hit: bool) -
 		if d2 > r2:
 			continue
 		nearby += 1
-		if sample and attacker < 0 and _committed(w, i, d):
+		if sample and close == 0 and attacker < 0 and _committed(w, i, d):
 			attacker = i
 
-	var danger := hit or close > 0 or s.evade_ready == w.tick + EVADE_TICKS
 	if close > 0:
 		s.level += t.close_gain_per_tick
 	if close > 1 and s.mode == IntensityState.Mode.BUILD_UP:
 		# Each successive body adds less. Cap the extra rate at one sixth of the original.
 		var divisor := 12 if close == 2 else (8 if close == 3 else 6)
 		_add(s, t, t.close_gain_per_tick / divisor)
-	if sample and ((attacker >= 0 and w.sees(a.pos(attacker), p)) or incoming(w)):
+	if sample and close == 0 and ((attacker >= 0 and w.sees(a.pos(attacker), p)) or incoming(w)):
 		_add(s, t, VOLLEY_GAIN)
 		s.volley_ready = w.tick + VOLLEY_TICKS
-		danger = true
-	if danger:
+	# A near miss restarting two seconds of calm would protect up to 120 points from
+	# decay, far beyond the shared allowance. Only real contact delays the original drain.
+	if hit or close > 0:
 		s.calm = 0
 	else:
 		s.calm += 1
 		if s.calm >= t.calm_ticks:
 			s.level -= t.drain_per_tick
-	return nearby
+	return Vector2i(nearby, alive)
 
 
 ## A short, forward-facing windup or live attack. Skip inactive, frozen and support actions.

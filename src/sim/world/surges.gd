@@ -44,32 +44,36 @@ static func started(w: World) -> int:
 
 
 ## SpawnDirector.advance, every tick ordinary spawning runs (after the floor clock counted).
-static func advance(w: World, nearby: int = -1) -> void:
+## Return total alive after this window's arrivals, or -1 when no count has been needed.
+static func advance(w: World, nearby: int = -1, alive: int = -1) -> int:
 	if not enabled(w):
-		return
+		return alive
 	var t := table(w)
 	if w.surge_at.is_empty():
 		plan(w, t)
 	if not running(w):
 		if w.surge_next >= w.surge_at.size() or w.run_ticks < w.surge_at[w.surge_next]:
-			return
+			return alive
 		if held(w) or not Intensity.can_begin_surge(w, nearby):
-			return
+			return alive
 		w.surge_t = 0
 		w.surge_spawned = 0
 		var e := w.emit_event(SimEvent.Kind.SURGE, 0, 0, 0, w.player_pos())
 		e.amount = w.surge_sizes[w.surge_next]
 	elif held(w):
-		return
+		return alive
 	else:
 		w.surge_t += 1
 	var size := w.surge_sizes[w.surge_next]
 	var due := mini(size, size * (w.surge_t + 1) / t.duration_ticks)
 	var cap := mini(t.alive_cap, w.spawner.cap_max)
-	while w.surge_spawned < due and WaveDirector.enemies_alive(w) < cap:
+	if w.surge_spawned < due and alive < 0:
+		alive = WaveDirector.enemies_alive(w)
+	while w.surge_spawned < due and alive < cap:
 		if not _spawn_member(w, w.surge_next, w.surge_spawned):
 			break
 		w.surge_spawned += 1
+		alive += 1
 	if w.surge_t >= t.duration_ticks - 1:
 		# Keep each drawn gap even if the cue waited or a sealed room paused the window.
 		var delay := w.run_ticks - (w.surge_at[w.surge_next] + t.duration_ticks - 1)
@@ -78,6 +82,7 @@ static func advance(w: World, nearby: int = -1) -> void:
 		if delay > 0:
 			for k in range(w.surge_next, w.surge_at.size()):
 				w.surge_at[k] += delay
+	return alive
 
 
 ## The floor's surges (World.surge_at in floor ticks, surge_sizes), from the `ai:surge` stream.

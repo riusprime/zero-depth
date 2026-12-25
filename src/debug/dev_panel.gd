@@ -163,4 +163,14 @@ static func intensity_text(r: WorldReader) -> String:
 		out += " %.1f s" % (r.intensity_timer() / float(SimTick.TICKS_PER_SECOND))
 	if r.intensity_standing() != IntensityState.Standing.BETWEEN:  # "… struggling" or "… strong"
 		out += " " + String(IntensityState.Standing.keys()[r.intensity_standing()]).to_lower()
+	var style := r.intensity_style()
+	var extra := r.intensity_extra()
+	var refill := r.intensity_refill_ticks()
+	if style != RegionalPressure.Style.NONE or extra.x > 0 or refill > 0:
+		out += "\n"
+		if style > RegionalPressure.Style.NONE and style <= RegionalPressure.Style.MIXED:
+			out += "mix %s  " % RegionalPressure.Style.keys()[style]
+		out += "extra %d/%d" % [extra.x, extra.y]
+		if refill > 0:
+			out += "  refill %.1f s" % (refill / float(SimTick.TICKS_PER_SECOND))
 	return out

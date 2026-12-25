@@ -8,7 +8,7 @@ extends RefCounted
 ## - close: an enemy (alive) within close_radius_m: + close_gain_per_tick;
 ## - a kill: an enemy dying within close_radius_m (World._remove_dead, on_death): + close_kill_gain;
 ## - CombatPressure adds bounded danger signals during Build-up. Calm drains after calm_ticks without
-##   a hit, close enemy, incoming attack or dash save.
+##   a hit or close enemy. Secondary gains cannot delay that drain.
 ## then the state: BUILD_UP → PEAK at peak_level (its length and the quiet's drawn from the `ai:intensity:<cycle>`
 ## stream, derived from the world's seed); PEAK → PULL_BACK when its timer ends; PULL_BACK → QUIET when at most
 ## pull_back_enemies are within pull_back_radius_m or pull_back_max_ticks pass; QUIET → BUILD_UP (cycle + 1) when its
@@ -17,8 +17,8 @@ extends RefCounted
 ## Every tick it reads the hero (read_standing: HP share and the kills of the last ~10 s of
 ## fighting). A STRUGGLING hero peaks lower (struggle_peak_level), its peak runs out faster, a quiet that begins while
 ## it struggles is longer (struggle_quiet_permille) and its packs are capped one smaller (pack_size); a STRONG one
-## and one BETWEEN get the build-up as before. Besides that pack cap, nothing here touches what spawns or how strong:
-## the curve, the tier, the curses and the catch-up do.
+## and one BETWEEN keep the full pack limit. Local composition and regional preferences only bias
+## ordinary pack choices. Enemy stats still come from the curve, tier, curses and catch-up.
 
 
 static func table(w: World) -> IntensityTable:
@@ -62,11 +62,12 @@ static func can_begin_surge(w: World, nearby: int) -> bool:
 
 
 ## One tick of the director (SpawnDirector.advance, tick phase 9, before the pack check).
-## Returns the nearby population for reuse by the surge and the ordinary interval.
-static func advance(w: World) -> int:
+## Return (nearby, total alive) from this tick's scan. Without a director, leave both
+## unknown so a plain spawner can keep counting only on a due tick.
+static func advance(w: World) -> Vector2i:
 	var t := table(w)
 	if t == null:
-		return 0
+		return Vector2i(-1, -1)
 	var s := w.intensity
 	var hp := w.actors.hp[0]
 	var live := s.seen_tick == w.tick - 1  # paused (an arena, the boss room) or new: no gain from the gap
@@ -77,12 +78,12 @@ static func advance(w: World) -> int:
 		hit = true
 	s.last_hp = hp
 	s.seen_tick = w.tick
-	var nearby := CombatPressure.advance(w, t, s, hit)
+	var population := CombatPressure.advance(w, t, s, hit)
 	s.level = clampi(s.level, 0, IntensityTable.TOP)
 	count_kills(w, s, live)
-	s.standing = read_standing(w, t, s, nearby)
-	step_mode(w, t, s, nearby)
-	return nearby
+	s.standing = read_standing(w, t, s, population.x)
+	step_mode(w, t, s, population.x)
+	return population
 
 
 ## The state machine (advance, after intensity moved).
@@ -126,7 +127,13 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState, nearby: in
 			s.mode = IntensityState.Mode.BUILD_UP
 			s.cycle += 1
 			s.style = RegionalPressure.draw(w)
-			s.refill_left = t.refill_ticks if nearby > t.pull_back_enemies else 0
+			# A proven fast clear keeps its momentum. Before a full kill window,
+			# high HP by itself does not establish that the hero is clearing quickly.
+			var fast := (
+				s.standing == IntensityState.Standing.STRONG
+				and s.ring_ticks >= IntensityState.KILL_SLOTS * SimTick.TICKS_PER_SECOND
+			)
+			s.refill_left = t.refill_ticks if not fast and nearby > t.pull_back_enemies else 0
 			s.secondary_gain = 0
 			s.volley_ready = 0
 			s.evade_ready = 0
@@ -136,8 +143,8 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState, nearby: in
 			w.spawn_cd = maxi(w.spawn_cd, interval(w, w.spawner.interval_now(w.run_ticks), nearby))
 
 
-## World._remove_dead: enemy i dies; within close_radius_m of the hero it adds close_kill_gain (only while the director
-## ran the tick before: a kill in a sealed arena or the boss room counts nothing).
+## A close kill adds the original full gain. A ranged kill needs recent local combat and
+## uses the shared allowance. A gap in director ticks suppresses both.
 static func on_death(w: World, i: int) -> void:
 	var t := table(w)
 	if t == null or w.intensity.seen_tick != w.tick - 1:

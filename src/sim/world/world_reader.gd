@@ -1155,6 +1155,24 @@ func intensity_standing() -> int:
 	return _w.intensity.standing if has_intensity() else IntensityState.Standing.BETWEEN
 
 
+## The optional regional preference for this cycle, before any individual pack roll.
+func intensity_style() -> int:
+	return _w.intensity.style if has_intensity() else RegionalPressure.Style.NONE
+
+
+## Secondary intensity spent and the allowance for this rise, in whole points.
+func intensity_extra() -> Vector2i:
+	var t := Intensity.table(_w)
+	if t == null:
+		return Vector2i.ZERO
+	return Vector2i(_w.intensity.secondary_gain / 1000, t.secondary_limit / 1000)
+
+
+## Ticks of the crowded return left after Quiet.
+func intensity_refill_ticks() -> int:
+	return _w.intensity.refill_left if has_intensity() else 0
+
+
 # --- Difficulty curve (v0.4.0 TU, owner D1–D3) ------------------------------------------------------------------
 ## True when the floor's spawning follows a difficulty curve.
 func has_curve() -> bool:

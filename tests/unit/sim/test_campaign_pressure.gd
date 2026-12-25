@@ -172,7 +172,7 @@ func test_a_real_dash_save_counts_once_and_never_changes_damage_or_immunity() ->
 	assert_eq(w.actors.hp[0], hp)
 	assert_eq(w.intensity.level, CombatPressure.EVADE_GAIN)
 	_tick(w)
-	assert_eq(w.intensity.calm, 0)
+	assert_eq(w.intensity.calm, 2, "a save grants points without buying extra time")
 	w.dash_ticks_left = 0
 	assert_eq(Damage.hit(w, 0, 10, 5, 2, 5, 0, Vector2(5, 0), Vector2.ZERO), 10)
 	_tick(w)
@@ -195,8 +195,11 @@ func test_engaged_far_kills_are_limited_and_secondary_gains_cannot_buy_a_quiet()
 	assert_eq(w.intensity.level, CombatPressure.VOLLEY_GAIN + CombatPressure.FAR_GAIN)
 	w.intensity.level += 400000
 	_tick(w, 360)
-	assert_eq(w.intensity.secondary_gain, 45000, "shared per-rise limit")
-	assert_eq(w.intensity.level, 445000)
+	assert_eq(w.intensity.secondary_gain, 30000, "shared per-rise limit")
+	var t := w.spawner.intensity
+	var drain := (w.intensity.calm - t.calm_ticks + 1) * t.drain_per_tick
+	assert_eq(w.intensity.calm, 367, "threat predictions cannot postpone decay")
+	assert_eq(w.intensity.level, 430000 - drain)
 	assert_eq(w.intensity.mode, M.BUILD_UP)
 	w.intensity.mode = M.QUIET
 	w.intensity.timer = 1
@@ -229,3 +232,80 @@ func test_pressure_timers_resume_and_pre_change_snapshots_get_neutral_values() -
 	base.intensity.volley_ready = 222
 	assert_eq(WorldSnapshot.apply(base, old), "")
 	assert_eq(base.state_hash(), old_hash)
+
+
+func test_one_population_read_counts_the_same_living_enemies_as_the_cap() -> void:
+	var w := _world()
+	w.add_dummy(Vector2(1, 0), 0.3, 10)
+	w.add_enemy(KIND.CHARGER, Vector2(8, 0))
+	w.add_enemy(KIND.NEEDLE, Vector2(13, 0))
+	w.add_enemy(KIND.SWARMER, Vector2(2, 0))
+	w.actors.dead[4] = 1
+	var counts := Intensity.advance(w)
+	assert_eq(counts.x, 1)
+	assert_eq(counts.y, WaveDirector.enemies_alive(w))
+	w.spawner.intensity = null
+	assert_eq(Intensity.advance(w), Vector2i(-1, -1))
+
+
+func test_a_surge_taking_the_last_slot_prevents_an_extra_ordinary_pack_on_the_same_tick() -> void:
+	var w := _world()
+	w.floor_index = 1
+	w.spawn_points.append(Vector2(12, 0))
+	w.critter_kind = KIND.DUST_MITE
+	w.run_ticks = 10
+	var cap := w.spawner.cap_now(1, 10)
+	for k in cap - 1:
+		w.add_enemy(KIND.CHARGER, Vector2(-9, k))
+	w.surge_at = PackedInt32Array([11])
+	w.surge_sizes = PackedInt32Array([1])
+	w.spawner.surge.duration_ticks = 1
+	w.spawn_cd = 0
+	SpawnDirector.advance(w)
+	assert_eq(w.surge_spawned, 1)
+	assert_eq(w.spawn_cd, 0, "the ordinary roll is still waiting for a slot")
+	assert_eq(WaveDirector.enemies_alive(w), cap)
+
+
+func test_a_single_attack_cannot_count_as_contact_and_incoming_danger_on_the_same_tick() -> void:
+	var w := _world()
+	w.add_enemy(KIND.CHARGER, Vector2(2, 0))
+	w.actors.state[1] = EnemyAi.State.ACTIVE
+	w.actors.lock_a[1] = 2048
+	_shot(w, Vector2(3, 0), Vector2(-0.2, 0))
+	_tick(w)
+	assert_eq(w.intensity.level, w.spawner.intensity.close_gain_per_tick)
+	assert_eq(w.intensity.secondary_gain, 0)
+	w.actors.set_pos(1, Vector2(6, 0))
+	_tick(w, 6)
+	assert_eq(w.intensity.secondary_gain, CombatPressure.VOLLEY_GAIN)
+
+
+func test_a_full_window_of_fast_kills_preserves_the_original_build_up_interval() -> void:
+	var w := _world()
+	for k in 5:
+		w.add_enemy(KIND.CHARGER, Vector2(5, k))
+	_tick(w)
+	w.intensity.ring_ticks = IntensityState.KILL_SLOTS * SimTick.TICKS_PER_SECOND
+	w.intensity.kill_ring[1] = 20
+	w.intensity.mode = M.QUIET
+	w.intensity.timer = 1
+	_tick(w)
+	assert_eq(w.intensity.standing, IntensityState.Standing.STRONG)
+	assert_eq(w.intensity.refill_left, 0)
+	assert_eq(Intensity.interval(w, 100), 40)
+
+
+func test_a_near_miss_counts_but_cannot_buy_two_seconds_of_protected_intensity() -> void:
+	var w := _world()
+	var t := w.spawner.intensity
+	w.intensity.level = 400000
+	w.intensity.calm = t.calm_ticks
+	_shot(w, Vector2(3, 0), Vector2(-0.2, 0))
+	_tick(w, CombatPressure.VOLLEY_TICKS)
+	var gain := CombatPressure.VOLLEY_GAIN
+	assert_eq(w.intensity.secondary_gain, gain)
+	assert_eq(w.intensity.level, 400000 + gain - t.drain_per_tick * CombatPressure.VOLLEY_TICKS)
+	w.add_enemy(KIND.CHARGER, Vector2(2, 0))
+	_tick(w)
+	assert_eq(w.intensity.calm, 0, "direct contact still protects the full two seconds")

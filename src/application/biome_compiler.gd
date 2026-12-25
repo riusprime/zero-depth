@@ -9,10 +9,11 @@ static func floor_spawning(
 	repo: ContentRepository, run: RunState, biome: BiomeDefinition = null
 ) -> SpawnTable:
 	var t := ContentCompiler.compile_floor_spawning(repo, run.floor_index)
-	if biome == null:
+	if biome == null and run.table != null and not run.biome_order.is_empty():
 		var def: RunDefinition = repo.get_def(&"run", run.table.id)
-		if def != null and run.biome_of() < def.biomes.size():
-			biome = repo.get_def(&"biomes", def.biomes[run.biome_of()])
+		var region := run.biome_of()
+		if def != null and region >= 0 and region < def.biomes.size():
+			biome = repo.get_def(&"biomes", def.biomes[region])
 	if biome != null:
 		t.pressure_weights = biome.pressure_weights.duplicate()
 	return t

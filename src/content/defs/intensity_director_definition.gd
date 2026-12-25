@@ -3,7 +3,7 @@ extends ContentDef
 ## The intensity director (v0.8.0 Step N5, owner O58, Left 4 Dead's AI director: "It doesn't change how hard the game
 ## hits. It changes when."; SIM_CONTRACTS §11, CONTENT_SCHEMA §7). The hero carries one hidden number, intensity
 ## (0..1000): a hit taken raises it by its share of max HP, an enemy dying close to the hero raises it, enemies close
-## raise it a little every tick, and it drains only after calm_seconds with no hit taken and no enemy close. The
+## raise it a little every tick and bounded danger signals add intensity during Build-up. The
 ## ordinary floor spawning (SpawnDirector) runs BUILD_UP (today's packs) until intensity reaches peak_intensity, holds
 ## the PEAK for peak_seconds_min..max, then PULL_BACK (no new packs, the ones out stay) until few enemies are near or
 ## pull_back_max_seconds pass, then QUIET (no new packs) for its drawn quiet_seconds_min..max (it ends on
@@ -19,8 +19,8 @@ extends ContentDef
 ## Intensity per second while at least one enemy is within close_radius_m.
 @export var close_gain_per_second := 30
 ## Shared maximum per Build-up from crowds, attacks, evasion and engaged ranged kills.
-@export var secondary_gain_limit := 45
-## Intensity drained per second once calm (no hit taken and no enemy close for calm_seconds).
+@export var secondary_gain_limit := 30
+## Per-second drain after calm_seconds without a hit or close enemy.
 @export var drain_per_second := 60
 @export var calm_seconds := 2.0
 ## BUILD_UP turns into PEAK at this intensity.

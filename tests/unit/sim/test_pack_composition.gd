@@ -219,3 +219,30 @@ func test_pack_planning_spends_no_extra_shared_draws_or_cap_slots() -> void:
 		assert_eq(w.actors.kinds[i], t.kinds[entry])
 		assert_eq(w.actors.power[i], t.power_now(LATE))
 		assert_gte(Kin.length(w.actors.pos(i)), 8.0)
+
+
+func test_tactical_arrivals_favor_a_timely_approach_but_preserve_free_draws() -> void:
+	var w := _world()
+	w.add_enemy(K.CHARGER, Vector2(4, 0))
+	var area := _local(w)
+	var pts := PackedVector2Array([Vector2(23, 0), Vector2(10, 0)])
+	assert_eq(PackFormation.anchor_index(w, area, pts, 0, K.CHARGER, 20), 1)
+	assert_eq(PackFormation.anchor_index(w, area, pts, 0, K.CHARGER, 99), 0)
+
+
+func test_edge_anchors_can_extend_lines_and_loose_groups_inward_without_crossing_rooms() -> void:
+	var w := _world()
+	var f := FloorLayout.new()
+	f.rooms = [Rect2(8, -8, 10, 9)]
+	w.floor_layout = f
+	var anchor := Vector2(15, 0)
+	for shape in [S.LINE, S.LOOSE]:
+		var count := 4 if shape == S.LINE else 8
+		for mirror in [false, true]:
+			var group := PackFormation.spots(w, anchor, count, shape, mirror)
+			assert_ne(group, SpawnDirector.pack_spots(w, anchor, count))
+			assert_eq(group.size(), count)
+			assert_eq(group[0], anchor)
+			for q in group:
+				assert_true(SpawnDirector.spot_ok(w, q, 0, w.spawner.min_distance_m))
+				assert_lte(q.y, 0.0, "use the side that faces into the room")

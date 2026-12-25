@@ -2,7 +2,17 @@
 
 ## Where we are
 
-On the gameplay branch based on Boost main 0ba5a804. The [four steps](PLAN.md) were agreed for a playtest. No version bump, release export, art or native changes. Worktree tests use Godot 4.7.2.stable.official.ed1daf0bf with the matching debug extension, private user data and fixed 60 Hz simulation. Scripted combat is a check on difficulty. Final feel and frame rate are for the owner to playtest.
+On the gameplay branch based on Boost main 0ba5a804. The [four steps](PLAN.md) are implemented for playtesting. No version bump, release export, art or native changes. Worktree tests use Godot 4.7.2.stable.official.ed1daf0bf with the matching debug extension, private user data and fixed 60 Hz simulation. See the [combat check](evidence/CAMPAIGN_CHECK.md) for paired results and the [playtest guide](PLAYTEST.md) for specific runs. Scripted combat is a check on difficulty. Final feel and frame rate are for the owner to playtest.
+
+### Settings to play now
+
+| System | Effective values |
+| --- | --- |
+| Difficulty | Same 750 and 600 thresholds, close gain, damage, HP, cap and floor curve. Slow-kill assistance needs four nearby enemies. Low HP still qualifies independently. |
+| Secondary intensity | Up to **30** points per rise from the combined secondary signals. Only an HP drop or an enemy within 3 m restarts the two-second calm clock. |
+| Recovery | Above two nearby survivors, the interval factor starts at **560** per mille and reaches **400** within **two seconds**. A clear ends the taper. Strong standing over the full ten-second kill window bypasses it. A crowded active surge still sets a minimum of 480. |
+| Composition | Legal rows keep 35–165% of their weight. A non-Mixed regional draw applies to 333 per mille of eligible rolls. See the [weight table in step 4](PLAN.md). |
+| Placement | Up to six existing anchors. Retain the 8 m safety radius even for partners. Patterns use 1.25 m basis spacing. The original rings remain available. |
 
 | Step | Local commit | Result |
 | --- | --- | --- |
@@ -10,21 +20,20 @@ On the gameplay branch based on Boost main 0ba5a804. The [four steps](PLAN.md) w
 | 1 | 8980e8d8 | Recovery and surge timing implemented |
 | 2 | d186af95 | Pressure signals and first tuning pass |
 | 3 | 6124766d | Pack choices and formations |
-| 4 | Pending | Regional tendencies and saved cycle preference |
+| 4 | c9ac7e8e | Regional tendencies and saved cycle preference |
 
 ## 1 • Recovery and surges
 
-A Quiet ending with more than two enemies within 8 m starts at a 700 per mille interval. It returns linearly to 400 over at most six seconds of Build-up. Otherwise the original first and sustained pace remains. A running surge and local crowd together set a 550 per mille lower bound on the Build-up interval. A due surge waits through Pull back, Quiet or a busy Peak. Both a delayed start and time held in a room shift subsequent windows to keep the rolled gaps. A started surge still runs through Quiet. Continuing a pre-change snapshot starts with zero refill ticks.
+The first pass below was subsequently tightened in step 2. A Quiet ending with more than two enemies within 8 m starts at a 700 per mille interval. It returns linearly to 400 over at most six seconds of Build-up. Otherwise the original first and sustained pace remains. A running surge and local crowd together set a 550 per mille lower bound on the Build-up interval. A due surge waits through Pull back, Quiet or a busy Peak. Both a delayed start and time held in a room shift subsequent windows to keep the rolled gaps. A started surge still runs through Quiet. Continuing a pre-change snapshot starts with zero refill ticks.
 
 - Formatting and lint clean. Focused GUT on intensity_director, intensity_fairness, horde_surges and campaign_pressure passed 42/42 tests (753 assertions), including old saves, room holds, full cap and a delayed second cue.
 - The floor-1 Blade probe in `scripts/checks/director_fairness.gd` runs each profile for 300 s with 5 m leash and full heals below 15% HP. The Boost baseline for seeds 11–15 averaged 17.8 / 24.3 / 30.0 kills per minute and 7.6 / 7.2 / 6.6 refills of HP for weak / expected / strong. One new seed-11 run fell from 337 to 283 total kills. Check all seeds and keep this sample visible when judging the final tune.
-
 
 ## 2 • Read local danger
 
 The standing calculation now requires at least four living enemies within 8 m before a slow kill rate can grant assistance. Low HP still works independently. A single actor pass counts the 3 m and 8 m bands and checks attack state. A rotating sample of up to 32 projectiles every six ticks examines the next 24 ticks for a near pass. One committed attack and one plausible projectile can each make a wall query per sample. No new damage or invulnerability rules.
 
-| Signal | Current tuning during Build-up |
+| Signal | Step 2 tuning during Build-up, before the final pass |
 | --- | --- |
 | First close enemy, hit and close kill | Same gains as Boost |
 | Extra bodies in 3 m | Up to an extra sixth of the base close rate with four or more |
@@ -40,7 +49,6 @@ The default scripted check uses SaveLab, which omits the regional critter. Added
 - The six focused GUT scripts including damage and world snapshots passed 71/71 (7,589 assertions). An initial migration fixture had tried to apply an old save to a stepped world containing dynamic doors. Rebuilt the same floor as Continue does and retained the strict geometry check. After retuning, the five pacing and damage scripts passed 55/55 (834 assertions).
 - Formatting and lint clean for the simulation, tests and probe before numerical retuning. Recheck all touched scripts at handoff.
 
-
 The retuned ordinary-pack check across all five seeds measured 16.8 / 22.0 / 28.2 kills per minute with 7.2 / 6.8 / 6.2 emergency heals. Each profile was within 10% of its baseline for kills per minute. A separate campaign baseline using the same game sources as main and the instrumented check observed 24 surges across its 15 runs.
 
 ## 3 • Local composition and geometry
@@ -51,7 +59,6 @@ When a pack is due on a floor with both curve and intensity, gather living enemi
 - Attempt one oriented line, wedge, file or loose shape. A blocked pattern falls back to the original rings. If the selected point still fits fewer members, retain the original point when it fits more. No steering changes. Partners use the full safe distance and check occupied slots. The far-side placement tests at most two final positions for clearance.
 - Formatting and lint clean. 93/93 pack, pairing, spawning, curve, biome, enemy and surge tests passed. The first wraparound fixture had two equally central directions. The three-sector version checks a unique centre. Elite and broader integration checks follow below.
 
-
 The expanded set with elite rooms and elite encounters passed 120/120 tests (26,863 assertions), including placement on 200 seeds per floor. The stage 3 campaign retained all 24 surges. The scripted heroes averaged 33.49 kills per minute against 34.49 on Boost, and about 8% less HP loss.
 
 ## 4 • Regional tendencies
@@ -61,3 +68,12 @@ Each biome owns six positive weights totaling 100. Mixed gets 30 in all eight re
 - All 79 regional, content and pacing tests passed (2,145 assertions). The matrix cycles through the eight actual regions, the five campaign depths and Blade, Gun, Summoner and Engineer. It verifies phase-gated rosters and cap slack in game-built worlds, and checks draws with different boss IDs. The scripted combat comparisons use Blade only.
 - 13/13 architecture and golden replay tests passed (31,619 assertions). 30/30 floor, surge, Lockdown, post-boss, save, older unsupported payload, threaded floor plan and Trials director tests passed (11,874 assertions). The obsolete version-3 payload fixture printed its expected rejection warnings.
 - All 26 edited scripts passed formatting and lint. The first complete campaign pass retained 24 surges and 34.17 kills per minute but reduced HP loss from 679.5 to 612.9 per profile on average. Investigate approach timing before handoff.
+
+
+## Final tuning and compatibility
+
+The first five campaign seeds exposed a difficulty risk. Favoring timely approaches alone brought the count back up, yet HP lost stayed about 8% lower. An incoming attack could protect up to 120 points by restarting the two-second drain delay. Only damage and close enemies now restart it. All secondary signals together are limited to 30 points per rise. The regression places a shot on a player already draining intensity and checks the exact result. Signals from direct contact, a hit or dash immunity skip the incoming-attack bonus on that tick.
+
+The spawner reuses the tick's alive count, including arrivals from a simultaneous surge. A tactical draw favors an approach within 12 m over one beyond 20 m. A line or loose group can extend toward the interior along a wall. Strong standing over a full recent-kill window bypasses the crowded return. A missing custom region leaves regional bias disabled.
+
+The F10 Tools page shows the current optional mix, spent secondary allowance and remaining refill time. It uses the read-only facade and stays off the regular HUD. The probes cover all eight opening biomes, including two Night Rocks starts with different bosses and preferences.

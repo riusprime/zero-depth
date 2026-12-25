@@ -45,8 +45,8 @@ static func advance(w: World) -> void:
 		var step := Interactables.spawn_clock_step(w)
 		if step > 0:
 			w.spawn_cd = maxi(0, w.spawn_cd - step - Events.spawn_haste(w))  # Wandering Drone
-	var nearby := Intensity.advance(w)
-	Surges.advance(w, nearby)  # Only a new surge waits for a suitable opening
+	var population := Intensity.advance(w)  # Nearby and total alive, before any new arrivals
+	var alive := Surges.advance(w, population.x, population.y)
 	if w.spawn_cd > 0:
 		return
 	if calm_antechamber(w, t):
@@ -56,10 +56,12 @@ static func advance(w: World) -> void:
 	# The cap and the interval follow the floor's difficulty curve (SpawnTable.cap_now, interval_now).
 	# No Overrun multiplier any more: a sealed arena (the Overrun too) pauses this director (Arenas).
 	var ticks := w.run_ticks - 1
-	var room := t.cap_now(w.floor_index, ticks) - WaveDirector.enemies_alive(w)
+	if alive < 0:
+		alive = WaveDirector.enemies_alive(w)
+	var room := t.cap_now(w.floor_index, ticks) - alive
 	if room <= 0:
 		return
-	w.spawn_cd = Intensity.interval(w, t.interval_now(ticks), nearby)  # The build-up's ramp
+	w.spawn_cd = Intensity.interval(w, t.interval_now(ticks), population.x)  # The build-up's ramp
 	_spawn_pack(w, t, ticks, room)
 
 
@@ -90,9 +92,9 @@ static func far_points(w: World, ordinary_only := false) -> PackedVector2Array:
 			continue
 		if w.floor_layout != null:
 			var qr := w.floor_layout.room_of(q)
-			if ordinary_only and (qr < 0 or Surges.barred_room(w.floor_layout, qr)):
-				continue
 			if qr == boss_room or (not near.is_empty() and not near.has(qr)):
+				continue
+			if ordinary_only and (qr < 0 or Surges.barred_room(w.floor_layout, qr)):
 				continue
 		out.append(q)
 	return out
