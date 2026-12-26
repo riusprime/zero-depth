@@ -15,12 +15,25 @@ enum Standing { BETWEEN, STRUGGLING, STRONG }
 
 ## The kill window, in one-second slots (~10 s).
 const KILL_SLOTS := 10
+## New readings default to zero on Continue from saves that predate them.
+const OPTIONAL_FIELDS := [
+	&"refill_left", &"style", &"secondary_gain", &"volley_ready", &"evade_ready", &"far_ready"
+]
 
 var level := 0
 var mode := Mode.BUILD_UP
 var timer := 0
 var quiet_len := 0
 var cycle := 0
+## RegionalPressure.Style for this cycle. Zero until the first eligible draw.
+var style := 0
+## Active Build-up ticks remaining on the return to full pace.
+var refill_left := 0
+## Per-rise allowance spent and the earliest world ticks the cues can count again.
+var secondary_gain := 0
+var volley_ready := 0
+var evade_ready := 0
+var far_ready := 0
 var calm := 0
 var last_hp := -1
 var seen_tick := -1
@@ -46,6 +59,14 @@ func hash_into(h: StateHasher) -> void:
 	]:
 		h.add_int(v)
 	h.add_ints(kill_ring)
+	if refill_left > 0 or style != 0:
+		h.add_int(refill_left)
+		h.add_int(style)
+	if secondary_gain != 0 or volley_ready != 0 or evade_ready != 0 or far_ready != 0:
+		h.add_int(secondary_gain)
+		h.add_int(volley_ready)
+		h.add_int(evade_ready)
+		h.add_int(far_ready)
 
 
 ## The kills in the window (the ring's sum).

@@ -1,0 +1,89 @@
+# Living floors • Implementation log
+
+## Where we are
+
+On the gameplay branch based on Boost main 0ba5a804. The [four steps](PLAN.md) are implemented for playtesting. No version bump, release export, art or native changes. Worktree tests use Godot 4.7.2.stable.official.ed1daf0bf with the matching debug extension, private user data and fixed 60 Hz simulation. See the [combat check](evidence/CAMPAIGN_CHECK.md) for paired results and the [playtest guide](PLAYTEST.md) for specific runs. Scripted combat is a check on difficulty. Final feel and frame rate are for the owner to playtest.
+
+### Settings to play now
+
+| System | Effective values |
+| --- | --- |
+| Difficulty | Same 750 and 600 thresholds, close gain, damage, HP, cap and floor curve. Slow-kill assistance needs four nearby enemies. Low HP still qualifies independently. |
+| Secondary intensity | Up to **30** points per rise from the combined secondary signals. Only an HP drop or an enemy within 3 m restarts the two-second calm clock. |
+| Recovery | Above two nearby survivors, the interval factor starts at **560** per mille and reaches **400** within **two seconds**. A clear ends the taper. Strong standing over the full ten-second kill window bypasses it. A crowded active surge still sets a minimum of 480. |
+| Composition | Legal rows keep 35–165% of their weight. A non-Mixed regional draw applies to 333 per mille of eligible rolls. See the [weight table in step 4](PLAN.md). |
+| Placement | Up to six existing anchors. Retain the 8 m safety radius even for partners. Patterns use 1.25 m basis spacing. The original rings remain available. |
+
+| Step | Local commit | Result |
+| --- | --- | --- |
+| Plan | 3f1291a8 | Design, exclusions, numerical starting points and checks |
+| 1 | 8980e8d8 | Recovery and surge timing implemented |
+| 2 | d186af95 | Pressure signals and first tuning pass |
+| 3 | 6124766d | Pack choices and formations |
+| 4 | c9ac7e8e | Regional tendencies and saved cycle preference |
+| Final tuning | a4f516e8 | Protect natural decay, improve fit at room edges, reuse the population count and show the current mix in Tools |
+
+## 1 • Recovery and surges
+
+The first pass below was subsequently tightened in step 2. A Quiet ending with more than two enemies within 8 m starts at a 700 per mille interval. It returns linearly to 400 over at most six seconds of Build-up. Otherwise the original first and sustained pace remains. A running surge and local crowd together set a 550 per mille lower bound on the Build-up interval. A due surge waits through Pull back, Quiet or a busy Peak. Both a delayed start and time held in a room shift subsequent windows to keep the rolled gaps. A started surge still runs through Quiet. Continuing a pre-change snapshot starts with zero refill ticks.
+
+- Formatting and lint clean. Focused GUT on intensity_director, intensity_fairness, horde_surges and campaign_pressure passed 42/42 tests (753 assertions), including old saves, room holds, full cap and a delayed second cue.
+- The floor-1 Blade probe in `scripts/checks/director_fairness.gd` runs each profile for 300 s with 5 m leash and full heals below 15% HP. The Boost baseline for seeds 11–15 averaged 17.8 / 24.3 / 30.0 kills per minute and 7.6 / 7.2 / 6.6 refills of HP for weak / expected / strong. One new seed-11 run fell from 337 to 283 total kills. Check all seeds and keep this sample visible when judging the final tune.
+
+## 2 • Read local danger
+
+The standing calculation now requires at least four living enemies within 8 m before a slow kill rate can grant assistance. Low HP still works independently. A single actor pass counts the 3 m and 8 m bands and checks attack state. A rotating sample of up to 32 projectiles every six ticks examines the next 24 ticks for a near pass. One committed attack and one plausible projectile can each make a wall query per sample. No new damage or invulnerability rules.
+
+| Signal | Step 2 tuning during Build-up, before the final pass |
+| --- | --- |
+| First close enemy, hit and close kill | Same gains as Boost |
+| Extra bodies in 3 m | Up to an extra sixth of the base close rate with four or more |
+| Approaching hostile shot or committed attack | +4 once per 30 ticks shared between them |
+| Actual hostile hit avoided by dash immunity | +10 once per 45 ticks |
+| Kill outside 3 m through 16 m while already threatened | +2 once per 30 ticks. This cannot extend combat by itself |
+| All secondary signals | 45 points total until the next Quiet ends. Included in saves and hashes |
+
+The first full five-seed pass after step 1 gave 16.0 / 21.2 / 28.6 kills per minute. A 75-point limit and shorter 600-to-400 return over three seconds gave 14.6 / 22.4 / 26.6. Both reduced throughput. Reduce the extra signals, ease from 560 to 400 over at most **two** seconds, cancel the taper on a clear and keep 480 as the floor only for a crowded live surge. Keep the original curve and thresholds.
+
+The default scripted check uses SaveLab, which omits the regional critter. Added an opt-in `campaign=1` path using FloorPlan, plus observed HP loss, death, surge count and five-second return counts. Test the identical script on a clean export of the base commit and the candidate. A 100-second smoke test observed a surge in the actual floor builder.
+
+- The six focused GUT scripts including damage and world snapshots passed 71/71 (7,589 assertions). An initial migration fixture had tried to apply an old save to a stepped world containing dynamic doors. Rebuilt the same floor as Continue does and retained the strict geometry check. After retuning, the five pacing and damage scripts passed 55/55 (834 assertions).
+- Formatting and lint clean for the simulation, tests and probe before numerical retuning. Recheck all touched scripts at handoff.
+
+The retuned ordinary-pack check across all five seeds measured 16.8 / 22.0 / 28.2 kills per minute with 7.2 / 6.8 / 6.2 emergency heals. Each profile was within 10% of its baseline for kills per minute. A separate campaign baseline using the same game sources as main and the instrumented check observed 24 surges across its 15 runs.
+
+## 3 • Local composition and geometry
+
+When a pack is due on a floor with both curve and intensity, gather living enemies in the current room within 12 m. A doorway uses the radius alone. Favor complementary roles, including Needle beside Stone Thrower and Swarmer beside Kiln Beetle. Suppress excessive control, support or repeated firing lanes without banning any row. Apply the saturation multiplier to existing partner chances. The floor still decides unlocks, fixed and rolled sizes, ramp, scaling, elite escorts and cap slack.
+
+- Choose from up to six legal anchors starting at the original map draw. Keep the centre of the widest gap when there are at least four occupied directions and another sampled option. Moving players can face an occasional interception in Build-up. At Peak the preference leans toward reinforcing a live group. A separate stream named for the floor tick leaves the shared streams alone.
+- Attempt one oriented line, wedge, file or loose shape. A blocked pattern falls back to the original rings. If the selected point still fits fewer members, retain the original point when it fits more. No steering changes. Partners use the full safe distance and check occupied slots. The far-side placement tests at most two final positions for clearance.
+- Formatting and lint clean. 93/93 pack, pairing, spawning, curve, biome, enemy and surge tests passed. The first wraparound fixture had two equally central directions. The three-sector version checks a unique centre. Elite and broader integration checks follow below.
+
+The expanded set with elite rooms and elite encounters passed 120/120 tests (26,863 assertions), including placement on 200 seeds per floor. The stage 3 campaign retained all 24 surges. The scripted heroes averaged 33.49 kills per minute against 34.49 on Boost, and about 8% less HP loss.
+
+## 4 • Regional tendencies
+
+Each biome owns six positive weights totaling 100. Mixed gets 30 in all eight regions. The first eligible pack draws the initial preference. At each Quiet exit a new weighted draw cuts the previous non-Mixed weight to one third, with a minimum of one. A pack has a 333 per mille chance of using a non-Mixed preference. The direction bonus only follows a compatible enemy. A higher regional weight never unlocks a row or overrules crowd saturation. The preference is part of the save and hash. Earlier runs begin with no preference and draw on their first legal pack.
+
+- All 79 regional, content and pacing tests passed (2,145 assertions). The matrix cycles through the eight actual regions, the five campaign depths and Blade, Gun, Summoner and Engineer. It verifies phase-gated rosters and cap slack in game-built worlds, and checks draws with different boss IDs. The scripted combat comparisons use Blade only.
+- 13/13 architecture and golden replay tests passed (31,619 assertions). 30/30 floor, surge, Lockdown, post-boss, save, older unsupported payload, threaded floor plan and Trials director tests passed (11,874 assertions). The obsolete version-3 payload fixture printed its expected rejection warnings.
+- All 26 edited scripts passed formatting and lint. The first complete campaign pass retained 24 surges and 34.17 kills per minute but reduced HP loss from 679.5 to 612.9 per profile on average. Investigate approach timing before handoff.
+
+
+## Final tuning and compatibility
+
+The first five campaign seeds exposed a difficulty risk. Favoring timely approaches alone brought the count back up, yet HP lost stayed about 8% lower. An incoming attack could protect up to 120 points by restarting the two-second drain delay. Only damage and close enemies now restart it. All secondary signals together are limited to 30 points per rise. The regression places a shot on a player already draining intensity and checks the exact result. Signals from direct contact, a hit or dash immunity skip the incoming-attack bonus on that tick.
+
+The spawner reuses the tick's alive count, including arrivals from a simultaneous surge. A tactical draw favors an approach within 12 m over one beyond 20 m. A line or loose group can extend toward the interior along a wall. Strong standing over a full recent-kill window bypasses the crowded return. A missing custom region leaves regional bias disabled.
+
+The F10 Tools page shows the current optional mix, spent secondary allowance and remaining refill time. It uses the read-only facade and stays off the regular HUD. The probes cover all eight opening biomes, including two Night Rocks starts with different bosses and preferences.
+
+
+## Handoff on 25 December 2026
+
+- [Commands and output](evidence/CHECKS.md) cover 198/198 simulation, content, architecture and replay cases, 71/71 application, developer panel and end-to-end cases and 57/57 reserved mode and region cases. There are **306 distinct tests** after accounting for the 20 repeated intensity cases. One existing float/integer assertion warning in the editor tests. All 29 edited scripts passed formatting and lint.
+- [Paired combat](evidence/CAMPAIGN_CHECK.md) covers 30 campaign and 30 ordinary-only runs on each version. The campaign bot went from 33.78 to 35.57 kills per minute with 3.6% less HP lost and all 42 surge cues. Average population was lower, particularly at the end of Quiet. The ordinary-only 1× case lost 11.7% less HP. Check both the easier and the higher-pressure seed in [the guide](PLAYTEST.md).
+- Four fresh 0.14.1 saves taken six members into a surge restored to their original hashes. The 80 subsequent comparison points matched between independent continuations.
+- Local source only. The game version, Boost preset, matching native DLLs, launcher, exports and release evidence stay on their existing versions. A new clone needs the usual local Boost extension and Godot import. Full CI, release builds, frame measurements and a human playtest were outside these checks. No change to boss selection, combat stats or AI steering.
+- Next decision for the owner is whether the recovery and approach angles feel right in motion. Check continuing a real run, a ranged build and a late crowded floor before accepting the tuning. No balance value has been claimed as a final release target.

@@ -7,7 +7,8 @@ extends RefCounted
 ## - a hit: the hero's HP fell since the tick before by d: + d × hit_full_hp_gain / max HP (any HP lost counts);
 ## - close: an enemy (alive) within close_radius_m: + close_gain_per_tick;
 ## - a kill: an enemy dying within close_radius_m (World._remove_dead, on_death): + close_kill_gain;
-## - calm: ticks since the last hit or close enemy; once calm_ticks, − drain_per_tick a tick (never below 0);
+## - CombatPressure adds bounded danger signals during Build-up. Calm drains after calm_ticks without
+##   a hit or close enemy. Secondary gains cannot delay that drain.
 ## then the state: BUILD_UP → PEAK at peak_level (its length and the quiet's drawn from the `ai:intensity:<cycle>`
 ## stream, derived from the world's seed); PEAK → PULL_BACK when its timer ends; PULL_BACK → QUIET when at most
 ## pull_back_enemies are within pull_back_radius_m or pull_back_max_ticks pass; QUIET → BUILD_UP (cycle + 1) when its
@@ -16,8 +17,8 @@ extends RefCounted
 ## Every tick it reads the hero (read_standing: HP share and the kills of the last ~10 s of
 ## fighting). A STRUGGLING hero peaks lower (struggle_peak_level), its peak runs out faster, a quiet that begins while
 ## it struggles is longer (struggle_quiet_permille) and its packs are capped one smaller (pack_size); a STRONG one
-## and one BETWEEN get the build-up as before. Besides that pack cap, nothing here touches what spawns or how strong:
-## the curve, the tier, the curses and the catch-up do.
+## and one BETWEEN keep the full pack limit. Local composition and regional preferences only bias
+## ordinary pack choices. Enemy stats still come from the curve, tier, curses and catch-up.
 
 
 static func table(w: World) -> IntensityTable:
@@ -32,20 +33,41 @@ static func sending(w: World) -> bool:
 	return m == IntensityState.Mode.BUILD_UP or m == IntensityState.Mode.PEAK
 
 
-## The interval to the next pack: the curve's `base`, × build_interval_permille while building up (the ramp toward
-## the peak: the packs come sooner, never more at once and never stronger; the cap is the curve's).
-static func interval(w: World, base: int) -> int:
+## Curve intervals during Build-up. After a crowded Quiet, ease back to full speed.
+## A live surge shares a little of the refill only while it actually crowds the player.
+static func interval(w: World, base: int, nearby: int = -1) -> int:
 	var t := table(w)
 	if t == null or w.intensity.mode != IntensityState.Mode.BUILD_UP:
 		return base
-	return maxi(1, SpawnTable.scale(base, t.build_interval_permille))
+	var pace := t.build_interval_permille
+	var extra := maxi(0, t.refill_interval_permille - pace)
+	if w.intensity.refill_left > 0:
+		pace += extra * w.intensity.refill_left / maxi(1, t.refill_ticks)
+	if Surges.running(w) and crowded(w, t, nearby):
+		pace = maxi(pace, t.build_interval_permille + extra / 2)
+	return maxi(1, SpawnTable.scale(base, pace))
+
+
+## The same local threshold ends Pull back and keeps an already busy Peak from opening a surge.
+static func crowded(w: World, t: IntensityTable, nearby: int) -> bool:
+	var count := nearby if nearby >= 0 else near(w, t.pull_back_radius_m)
+	return count > t.pull_back_enemies
+
+
+static func can_begin_surge(w: World, nearby: int) -> bool:
+	var t := table(w)
+	if t == null or w.intensity.mode == IntensityState.Mode.BUILD_UP:
+		return true
+	return w.intensity.mode == IntensityState.Mode.PEAK and not crowded(w, t, nearby)
 
 
 ## One tick of the director (SpawnDirector.advance, tick phase 9, before the pack check).
-static func advance(w: World) -> void:
+## Return (nearby, total alive) from this tick's scan. Without a director, leave both
+## unknown so a plain spawner can keep counting only on a due tick.
+static func advance(w: World) -> Vector2i:
 	var t := table(w)
 	if t == null:
-		return
+		return Vector2i(-1, -1)
 	var s := w.intensity
 	var hp := w.actors.hp[0]
 	var live := s.seen_tick == w.tick - 1  # paused (an arena, the boss room) or new: no gain from the gap
@@ -56,25 +78,20 @@ static func advance(w: World) -> void:
 		hit = true
 	s.last_hp = hp
 	s.seen_tick = w.tick
-	var close := near(w, t.close_radius_m) > 0
-	if close:
-		s.level += t.close_gain_per_tick
-	if hit or close:
-		s.calm = 0
-	else:
-		s.calm += 1
-		if s.calm >= t.calm_ticks:
-			s.level -= t.drain_per_tick
+	var population := CombatPressure.advance(w, t, s, hit)
 	s.level = clampi(s.level, 0, IntensityTable.TOP)
 	count_kills(w, s, live)
-	s.standing = read_standing(w, t, s)
-	step_mode(w, t, s)
+	s.standing = read_standing(w, t, s, population.x)
+	step_mode(w, t, s, population.x)
+	return population
 
 
 ## The state machine (advance, after intensity moved).
-static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
+static func step_mode(w: World, t: IntensityTable, s: IntensityState, nearby: int) -> void:
 	match s.mode:
 		IntensityState.Mode.BUILD_UP:
+			if s.refill_left > 0:
+				s.refill_left = s.refill_left - 1 if nearby > t.pull_back_enemies else 0
 			var peak := (
 				t.struggle_peak_level
 				if s.standing == IntensityState.Standing.STRUGGLING
@@ -82,6 +99,7 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
 			)
 			if s.level >= peak:
 				var rng := RngStream.derive(w.seed_value, "ai:intensity:%d" % s.cycle)
+				s.refill_left = 0
 				s.mode = IntensityState.Mode.PEAK
 				s.timer = rng.range_int(t.peak_ticks_min, t.peak_ticks_max)
 				s.quiet_len = rng.range_int(t.quiet_ticks_min, t.quiet_ticks_max)
@@ -94,7 +112,7 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
 				s.timer = t.pull_back_max_ticks
 		IntensityState.Mode.PULL_BACK:
 			s.timer -= 1
-			if s.timer <= 0 or near(w, t.pull_back_radius_m) <= t.pull_back_enemies:
+			if s.timer <= 0 or nearby <= t.pull_back_enemies:
 				s.mode = IntensityState.Mode.QUIET
 				if s.standing == IntensityState.Standing.STRUGGLING:  # A longer quiet
 					s.quiet_len = SpawnTable.scale(s.quiet_len, t.struggle_quiet_permille)
@@ -108,19 +126,34 @@ static func step_mode(w: World, t: IntensityTable, s: IntensityState) -> void:
 			s.level = mini(s.level, t.relax_level)  # the build-up starts from relax at most
 			s.mode = IntensityState.Mode.BUILD_UP
 			s.cycle += 1
+			s.style = RegionalPressure.draw(w)
+			# A proven fast clear keeps its momentum. Before a full kill window,
+			# high HP by itself does not establish that the hero is clearing quickly.
+			var fast := (
+				s.standing == IntensityState.Standing.STRONG
+				and s.ring_ticks >= IntensityState.KILL_SLOTS * SimTick.TICKS_PER_SECOND
+			)
+			s.refill_left = t.refill_ticks if not fast and nearby > t.pull_back_enemies else 0
+			s.secondary_gain = 0
+			s.volley_ready = 0
+			s.evade_ready = 0
+			s.far_ready = 0
 			# The room refills one pack at a time from what is left: the first pack waits a build-up interval
 			# (the clock ran down to 0 during the quiet, and the cap's worth arrived in a burst).
-			w.spawn_cd = maxi(w.spawn_cd, interval(w, w.spawner.interval_now(w.run_ticks)))
+			w.spawn_cd = maxi(w.spawn_cd, interval(w, w.spawner.interval_now(w.run_ticks), nearby))
 
 
-## World._remove_dead: enemy i dies; within close_radius_m of the hero it adds close_kill_gain (only while the director
-## ran the tick before: a kill in a sealed arena or the boss room counts nothing).
+## A close kill adds the original full gain. A ranged kill needs recent local combat and
+## uses the shared allowance. A gap in director ticks suppresses both.
 static func on_death(w: World, i: int) -> void:
 	var t := table(w)
 	if t == null or w.intensity.seen_tick != w.tick - 1:
 		return
-	if Kin.length(w.actors.pos(i) - w.player_pos()) <= t.close_radius_m:
+	var distance := Kin.length(w.actors.pos(i) - w.player_pos())
+	if distance <= t.close_radius_m:
 		w.intensity.level = mini(w.intensity.level + t.close_kill_gain, IntensityTable.TOP)
+	else:
+		CombatPressure.on_far_kill(w, t, distance)
 
 
 ## Alive enemies within r of the hero.
@@ -160,10 +193,10 @@ static func count_kills(w: World, s: IntensityState, live: bool) -> void:
 
 
 ## How the hero is doing now. STRUGGLING: HP under struggle_hp_permille of max, or a slow kill rate: once a full
-## window of fighting is counted and at least slow_min_alive enemies are out, the window's kills under
+## window of fighting is counted and at least slow_min_alive enemies are nearby, the window's kills under
 ## slow_kill_permille of the expected (the cap now × expected_kill_permille). STRONG: HP above strong_hp_permille and
 ## the window's kills at least the expected (before a full window, HP alone). Else BETWEEN.
-static func read_standing(w: World, t: IntensityTable, s: IntensityState) -> int:
+static func read_standing(w: World, t: IntensityTable, s: IntensityState, nearby: int = -1) -> int:
 	var hp := w.actors.hp[0] * 1000
 	var top := maxi(1, w.actors.max_hp[0])
 	var full := s.ring_ticks >= IntensityState.KILL_SLOTS * SimTick.TICKS_PER_SECOND
@@ -173,8 +206,8 @@ static func read_standing(w: World, t: IntensityTable, s: IntensityState) -> int
 		return IntensityState.Standing.STRUGGLING
 	if (
 		full
-		and WaveDirector.enemies_alive(w) >= t.slow_min_alive
 		and kills * 1000 < expected * t.slow_kill_permille
+		and (nearby if nearby >= 0 else near(w, t.pull_back_radius_m)) >= t.slow_min_alive
 	):
 		return IntensityState.Standing.STRUGGLING
 	if hp > top * t.strong_hp_permille and (not full or kills >= expected):

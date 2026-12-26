@@ -14,6 +14,7 @@ static func compile(def: IntensityDirectorDefinition) -> IntensityTable:
 	t.hit_full_hp_gain = def.hit_full_hp_gain * 1000
 	t.close_kill_gain = def.close_kill_gain * 1000
 	t.close_gain_per_tick = (def.close_gain_per_second * 1000 + 30) / SimTick.TICKS_PER_SECOND
+	t.secondary_limit = def.secondary_gain_limit * 1000
 	t.drain_per_tick = maxi(1, (def.drain_per_second * 1000 + 30) / SimTick.TICKS_PER_SECOND)
 	t.calm_ticks = SimTick.seconds_to_ticks(def.calm_seconds)
 	t.peak_level = def.peak_intensity * 1000
@@ -26,6 +27,8 @@ static func compile(def: IntensityDirectorDefinition) -> IntensityTable:
 	t.quiet_ticks_max = SimTick.seconds_to_ticks(def.quiet_seconds_max)
 	t.relax_level = def.relax_intensity * 1000
 	t.build_interval_permille = def.build_interval_permille
+	t.refill_interval_permille = def.refill_interval_permille
+	t.refill_ticks = SimTick.seconds_to_ticks(def.refill_seconds)
 	# The hero's live state
 	t.struggle_hp_permille = def.struggle_hp_permille
 	t.strong_hp_permille = def.strong_hp_permille

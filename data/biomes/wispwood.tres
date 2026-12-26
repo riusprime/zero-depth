@@ -109,6 +109,7 @@ palette = {
 hazard_flavour = &"roots"
 template_tags = PackedStringArray("wispwood")
 critter_id = &"acorn_beetle"
+pressure_weights = PackedInt32Array(25, 5, 20, 5, 15, 30)
 core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
 signature_ids = Array[StringName]([&"rootbinder", &"thornback"])
 variant_id = &"briar_charger"

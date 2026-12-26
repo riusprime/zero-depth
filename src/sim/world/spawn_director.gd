@@ -5,12 +5,13 @@ extends RefCounted
 ## are the curve's share of the tier's, kinds open by phase and a phase may cap the pack size. Run
 ## time counts while the player lives; every tier_ticks of it is a new danger tier. While fewer enemies than
 ## cap(floor, tier) are alive, a pack arrives every interval(tier) ticks:
-## - its kind is a weighted pick (ai stream) among the kinds unlocked at this tier;
+## - its kind is a weighted pick (ai stream) among the kinds unlocked at this tier. On campaign floors
+##   local roles bias the draw. A separate seed chooses an approach and a formation for that pack only.
 ## - its anchor a pick (map stream) among the spawn points at least min_distance_m from the player, in the player's
 ##   room or a neighbouring one (never the boss room), preferring those within edge_band_m of their room's walls;
 ## - its size the kind's fixed pack (SpawnMixEntry.pack > 0: a Swarmer pack of 8), or a draw (map stream) from
 ##   the floor's range, never past the cap;
-## - its members stand on a ring around the anchor (anchor first, then 6 spots at PACK_STEP_M, then 12 at twice
+## - the fallback is a ring around the anchor (anchor first, then 6 spots at PACK_STEP_M, then 12 at twice
 ##   that), each in the anchor's room, clear of walls and at least min_distance_m from the player;
 ## - v0.5.0 EV curses: Swarm Call adds to every pack's size (still under the cap); a Wandering Drone defence runs the
 ##   interval clock twice as fast; the first pack after a room's elite arrived is one smaller (Elites);
@@ -19,7 +20,7 @@ extends RefCounted
 ## With no anchor far enough, that pack is skipped and the interval starts again.
 ## With the intensity director (SpawnTable.intensity) packs come only while it builds up or
 ## peaks (Intensity.sending); pulling back and quiet hold them (the interval clock runs down and waits at 0). It
-## gates only when: the kind, size, tier and scaling above are untouched.
+## leaves the floor curve, tier scaling, legal roster and ceiling intact.
 ## While the hero stands in an unsolved puzzle's room (a calm room of
 ## World.interactables) the interval clock runs one tick in four, so new packs come at a quarter of the rate; the
 ## enemies already out keep fighting, and normal spawning resumes once it's solved or the hero leaves the room.
@@ -44,8 +45,8 @@ static func advance(w: World) -> void:
 		var step := Interactables.spawn_clock_step(w)
 		if step > 0:
 			w.spawn_cd = maxi(0, w.spawn_cd - step - Events.spawn_haste(w))  # Wandering Drone
-	Intensity.advance(w)  # Intensity and the build-up / peak / pull back / quiet rhythm
-	Surges.advance(w)  # The floor's horde surges (their own clock, never gated by intensity)
+	var population := Intensity.advance(w)  # Nearby and total alive, before any new arrivals
+	var alive := Surges.advance(w, population.x, population.y)
 	if w.spawn_cd > 0:
 		return
 	if calm_antechamber(w, t):
@@ -55,10 +56,12 @@ static func advance(w: World) -> void:
 	# The cap and the interval follow the floor's difficulty curve (SpawnTable.cap_now, interval_now).
 	# No Overrun multiplier any more: a sealed arena (the Overrun too) pauses this director (Arenas).
 	var ticks := w.run_ticks - 1
-	var room := t.cap_now(w.floor_index, ticks) - WaveDirector.enemies_alive(w)
+	if alive < 0:
+		alive = WaveDirector.enemies_alive(w)
+	var room := t.cap_now(w.floor_index, ticks) - alive
 	if room <= 0:
 		return
-	w.spawn_cd = Intensity.interval(w, t.interval_now(ticks))  # The build-up's ramp
+	w.spawn_cd = Intensity.interval(w, t.interval_now(ticks), population.x)  # The build-up's ramp
 	_spawn_pack(w, t, ticks, room)
 
 
@@ -73,7 +76,7 @@ static func calm_antechamber(w: World, t: SpawnTable) -> bool:
 ## Spawn points at least min_distance_m from the player, in their stored order. On a floor, only in the player's
 ## room or a neighbouring one (PLAN v0.2.0 "Spawning"), never the boss room; in a doorway (no room), any room
 ## qualifies.
-static func far_points(w: World) -> PackedVector2Array:
+static func far_points(w: World, ordinary_only := false) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var p := w.player_pos()
 	var near := PackedInt32Array()
@@ -91,14 +94,16 @@ static func far_points(w: World) -> PackedVector2Array:
 			var qr := w.floor_layout.room_of(q)
 			if qr == boss_room or (not near.is_empty() and not near.has(qr)):
 				continue
+			if ordinary_only and (qr < 0 or Surges.barred_room(w.floor_layout, qr)):
+				continue
 		out.append(q)
 	return out
 
 
 ## The far points within edge_band_m of their room's walls (all of them off a floor), or every far point when none
 ## is that close to an edge.
-static func anchor_points(w: World) -> PackedVector2Array:
-	var far := far_points(w)
+static func anchor_points(w: World, ordinary_only := false) -> PackedVector2Array:
+	var far := far_points(w, ordinary_only)
 	if w.floor_layout == null:
 		return far
 	var edge := PackedVector2Array()
@@ -183,19 +188,27 @@ static func _clear(w: World, q: Vector2) -> bool:
 
 
 static func _spawn_pack(w: World, t: SpawnTable, ticks: int, room: int) -> void:
-	var pts := anchor_points(w)
+	var campaign := t.curve != null and t.intensity != null
+	var pts := anchor_points(w, campaign)
 	var open := unlocked(w, t, ticks)
 	if pts.is_empty() or open.is_empty():
 		return
 	var weights := PackedInt32Array()
 	for k in open:
 		weights.append(t.weights[k])
+	var area: PackComposition
+	if campaign:
+		area = PackComposition.new()
+		area.preference = RegionalPressure.for_pack(w)
+		area.read_area(w)
+		area.adjust_weights(t, open, weights)
 	var pick := w.rng_ai.pick_weighted(weights)
 	if pick < 0:
 		return
 	var entry := open[pick]
 	var kind := t.kinds[entry]
-	var anchor := pts[w.rng_map.range_int(0, pts.size() - 1)]
+	var first := w.rng_map.range_int(0, pts.size() - 1)
+	var anchor := pts[first]
 	var size := t.packs[entry] if entry < t.packs.size() else 0
 	if size <= 0:
 		size = w.rng_map.range_int(t.pack_min(w.floor_index), t.pack_max(w.floor_index))
@@ -203,7 +216,22 @@ static func _spawn_pack(w: World, t: SpawnTable, ticks: int, room: int) -> void:
 		size = mini(size, t.pack_cap_now(ticks))
 	size = Intensity.pack_size(w, t, entry, size)  # One smaller while the hero struggles
 	size = Elites.escort_size(w, size)  # ELITES.md E0: one smaller beside a room's elite
-	var spots := pack_spots(w, anchor, mini(size, room))
+	size = mini(size, room)
+	var spots: PackedVector2Array
+	if area != null:
+		var rng := RngStream.derive(w.seed_value, "ai:pack:%d" % ticks)
+		var choice := PackFormation.anchor_index(w, area, pts, first, kind, rng.range_int(0, 99))
+		var shape := PackFormation.shape_for(kind, size, rng.range_int(0, 99))
+		anchor = pts[choice]
+		spots = PackFormation.spots(w, anchor, size, shape, rng.chance_permille(500))
+		if spots.size() < size and choice != first:
+			# A more interesting angle must never shrink a pack that fit at the original point.
+			var original := pack_spots(w, pts[first], size)
+			if original.size() > spots.size():
+				spots = original
+				anchor = pts[first]
+	else:
+		spots = pack_spots(w, anchor, size)
 	for k in spots.size():
 		w.add_enemy(kind, spots[k])
 		scale_arrival(w, w.actors.size() - 1, ticks)
@@ -215,7 +243,9 @@ static func _spawn_pack(w: World, t: SpawnTable, ticks: int, room: int) -> void:
 		var open_kinds := PackedInt32Array()
 		for k in open:
 			open_kinds.append(t.kinds[k])
-		Pairings.add_partners(w, t, kind, anchor, room - spots.size(), ticks, open_kinds)
+		if area != null:
+			area.taken = spots
+		Pairings.add_partners(w, t, kind, anchor, room - spots.size(), ticks, open_kinds, area)
 
 
 ## An enemy arriving now (actor i, just added): max HP and damage scaled by the danger tier (SpawnTable; the floor

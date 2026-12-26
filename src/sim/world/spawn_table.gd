@@ -37,6 +37,8 @@ var biome_only := PackedByteArray()
 var curve: CurveTable
 ## The intensity director's numbers (null = off: packs come as before; Intensity).
 var intensity: IntensityTable
+## Biome weights for the current floor. Empty in worlds without regional preferences.
+var pressure_weights := PackedInt32Array()
 ## The authored enemy duos (null = off: packs come as before; Pairings).
 var pairings: PairingTable
 ## The horde surges' numbers (null = off: no surges; Surges).

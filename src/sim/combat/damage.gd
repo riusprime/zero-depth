@@ -129,7 +129,11 @@ static func hit(
 	h.effect_id = effect_id
 	h.depth = w.engine_chain.size()  # Engines: the payoff chain this hit runs in.
 	h.ancestry = w.engine_chain.duplicate()
-	if amount <= 0 or a.invuln[target] > 0 or (target == 0 and w.dash_iframes_active()):
+	if amount <= 0 or a.invuln[target] > 0:
+		return 0
+	if target == 0 and w.dash_iframes_active():
+		if owner_id > 0 and owner_id != a.ids[0]:
+			CombatPressure.on_evade(w)
 		return 0
 	if owner_id != 0 and target != 0 and _blocked(w, target):  # It sparks off the shield
 		h.tags |= SimEvent.TAG_BLOCKED

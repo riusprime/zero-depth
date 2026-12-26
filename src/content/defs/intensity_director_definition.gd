@@ -3,7 +3,7 @@ extends ContentDef
 ## The intensity director (v0.8.0 Step N5, owner O58, Left 4 Dead's AI director: "It doesn't change how hard the game
 ## hits. It changes when."; SIM_CONTRACTS §11, CONTENT_SCHEMA §7). The hero carries one hidden number, intensity
 ## (0..1000): a hit taken raises it by its share of max HP, an enemy dying close to the hero raises it, enemies close
-## raise it a little every tick, and it drains only after calm_seconds with no hit taken and no enemy close. The
+## raise it a little every tick and bounded danger signals add intensity during Build-up. The
 ## ordinary floor spawning (SpawnDirector) runs BUILD_UP (today's packs) until intensity reaches peak_intensity, holds
 ## the PEAK for peak_seconds_min..max, then PULL_BACK (no new packs, the ones out stay) until few enemies are near or
 ## pull_back_max_seconds pass, then QUIET (no new packs) for its drawn quiet_seconds_min..max (it ends on
@@ -18,7 +18,9 @@ extends ContentDef
 @export var close_kill_gain := 25
 ## Intensity per second while at least one enemy is within close_radius_m.
 @export var close_gain_per_second := 30
-## Intensity drained per second once calm (no hit taken and no enemy close for calm_seconds).
+## Shared maximum per Build-up from crowds, attacks, evasion and engaged ranged kills.
+@export var secondary_gain_limit := 30
+## Per-second drain after calm_seconds without a hit or close enemy.
 @export var drain_per_second := 60
 @export var calm_seconds := 2.0
 ## BUILD_UP turns into PEAK at this intensity.
@@ -38,11 +40,14 @@ extends ContentDef
 ## While building up, the curve's interval between packs × this per mille (the ramp: 500 = packs twice as often;
 ## never more at once than the curve's cap, never stronger).
 @export var build_interval_permille := 1000
+## With survivors after Quiet, start here and return to build_interval_permille over refill_seconds.
+@export var refill_interval_permille := 560
+@export var refill_seconds := 2.0
 
 ## v0.10.5 O4 (owner D46, "it feels overcrowded if you are weak, could we also adjust it to not make it unfair based
 ## on the strength?" → "Read your state live"): every tick the director reads the hero. STRUGGLING: HP under
 ## struggle_hp_permille of max, or (once a full ~10 s window of fighting is counted, with at least slow_min_alive
-## enemies out) kills in that window under slow_kill_permille of the expected (the cap now × expected_kill_permille).
+## nearby enemies) kills in that window under slow_kill_permille of the expected (the cap now × expected_kill_permille).
 ## STRONG: HP above strong_hp_permille and kills at least the expected: the full build-up, as before; between: as
 ## before. A struggling hero peaks at struggle_peak_intensity, its peak's clock runs struggle_peak_speed times as
 ## fast, a quiet that begins while it struggles lasts struggle_quiet_permille of its draw, and the largest pack is
@@ -71,11 +76,13 @@ func validate() -> Array[ValidationIssue]:
 		["hit_full_hp_gain", hit_full_hp_gain, 0, 100000],
 		["close_kill_gain", close_kill_gain, 0, 1000],
 		["close_gain_per_second", close_gain_per_second, 0, 1000],
+		["secondary_gain_limit", secondary_gain_limit, 0, 1000],
 		["drain_per_second", drain_per_second, 1, 1000],
 		["peak_intensity", peak_intensity, 1, 1000],
 		["relax_intensity", relax_intensity, 0, 1000],
 		["pull_back_enemies", pull_back_enemies, 0, 1000],
 		["build_interval_permille", build_interval_permille, 100, 1000],
+		["refill_interval_permille", refill_interval_permille, 100, 1000],
 		["struggle_hp_permille", struggle_hp_permille, 0, 1000],
 		["strong_hp_permille", strong_hp_permille, 0, 1000],
 		["expected_kill_permille", expected_kill_permille, 0, 10000],
@@ -108,6 +115,7 @@ func validate() -> Array[ValidationIssue]:
 		)
 	for f: String in [
 		"calm_seconds",
+		"refill_seconds",
 		"peak_seconds_min",
 		"peak_seconds_max",
 		"pull_back_max_seconds",

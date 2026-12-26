@@ -349,3 +349,38 @@ func test_a_120_critter_crowd_is_deterministic_on_the_fast_path() -> void:
 	for i in range(1, worlds[0].actors.size()):
 		near += 1 if Kin.length(worlds[0].actors.pos(i)) < 2.0 else 0
 	assert_gt(near, 10, "a crowd round the hero (%d within 2 m)" % near)
+
+
+func test_only_new_cues_wait_for_recovery_or_a_crowded_peak() -> void:
+	var w := _world()
+	var t := w.spawner.surge
+	var start := w.last_event_seq()
+	t.duration_ticks = 4
+	w.surge_at = PackedInt32Array([10, 24])
+	w.surge_sizes = PackedInt32Array([4, 4])
+	w.run_ticks = 10
+	for k in 3:
+		w.add_enemy(KIND.CHARGER, Vector2(5, k))
+	for mode in [
+		IntensityState.Mode.PULL_BACK, IntensityState.Mode.QUIET, IntensityState.Mode.PEAK
+	]:
+		w.intensity.mode = mode
+		Surges.advance(w)
+		assert_eq(Surges.started(w), 0)
+		w.run_ticks += 10
+	assert_eq(_surge_events(w, start).size(), 0)
+	w.actors.set_pos(1, Vector2(10, 0))
+	Surges.advance(w)
+	assert_eq(_surge_events(w, start).size(), 1, "the lighter Peak can start a due surge")
+	assert_eq(w.surge_spawned, 1)
+	w.intensity.mode = IntensityState.Mode.QUIET
+	for k in 3:
+		w.run_ticks += 1
+		Surges.advance(w)
+	assert_eq(w.surge_spawned, 4, "Quiet does not cut short an announced surge")
+	assert_eq(w.surge_at[1], 54, "preserve the ten-tick gap after a thirty-tick delay")
+	assert_eq(Surges.started(w), 1)
+	w.intensity.mode = IntensityState.Mode.BUILD_UP
+	w.run_ticks = 54
+	Surges.advance(w)
+	assert_eq(_surge_events(w, start).size(), 2)

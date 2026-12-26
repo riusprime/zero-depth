@@ -1,0 +1,62 @@
+# Playtest the campaign director
+
+Use the development project in `ZeroDepth/project.godot` with Godot 4.7.2 and the matching Boost debug extension. F5 gives a normal run. The separate 0.14.1 executable plays the earlier release. For a first impression, play through a few rises without opening any tools.
+
+## Start with the same region twice
+
+Try **14** and **108** with Blade. Both start in Night Rocks. One opens with a preference for separated firing angles and the other draws from the full local mix. They also draw different bosses. Look for an opportunity to break a firing lane through movement while still managing the nearest pursuer. Enemies can be killed, kited away or bypassed. A run can reach its boss without seeing any specific combination.
+
+For an exact start, launch the source project from its directory with `godot --path . -- --seed=14`, substituting the Godot executable path if needed. Start a new run. The next restart increments the seed. Relaunch for an exact second start. Continue uses the saved seed. The source and release normally share the Boost profile. To use disposable progress, this PowerShell example scopes both data paths to a child process. Replace the executable path and seed as needed.
+
+```powershell
+$engine = 'C:\path\to\Godot_v4.7.2-stable_win64.exe'
+$runSeed = 14
+$profileRoot = Join-Path ([System.IO.Path]::GetTempPath()) "ZeroDepth-Director-$runSeed"
+$start = [System.Diagnostics.ProcessStartInfo]::new()
+$start.FileName = $engine
+$start.WorkingDirectory = (Get-Location).Path
+$start.Arguments = "--path . -- --seed=$runSeed"
+$start.UseShellExecute = $false
+$start.EnvironmentVariables['APPDATA'] = $profileRoot
+$start.EnvironmentVariables['LOCALAPPDATA'] = $profileRoot
+[System.Diagnostics.Process]::Start($start)
+```
+
+All nine examples below used a real new floor, Blade and no movement through the first pack. The preference appeared at tick 540. The first draw and the regional weights survived a live tuning reload. The notes describe a skill worth looking for when the right enemies appear. They give no orders to the AI. Enemy unlocks, cap space, room geometry and the pack's own draw still decide the result.
+
+| Seed | Opening region | First preference | Floor boss | What to try |
+| ---: | --- | --- | --- | --- |
+| 14 | Night Rocks | Crossfire | Brood Mother | Move off one shooting line while a Stone Thrower or pursuer threatens a second angle. |
+| 108 | Night Rocks | Mixed | Gatekeeper | Take the same route through a crowd and watch for different combinations. |
+| 1 | Red Canyon | Swarm | Warlord | Pull light enemies together, then clear a way past a Kiln Beetle. |
+| 8 | Frozen Shore | Unstable | Warlord | Pick a landing spot before a dash on the ice. Leave a second direction open. |
+| 9 | Hanging Market | Hunt | Silk Leviathan | Change course after a pursuit starts. A committed turn should still work. |
+| 10 | Ruins | Siege | Gatekeeper | Bait a Warden's commitment and move toward its exposed side. |
+| 22 | Wispwood | Hunt | Graftheart | Turn a pursuit away from threatened ground before spending a dash. |
+| 39 | Silent Belfry | Siege | Tollmaster | Pick a priority target while watching for a second threat. |
+| 116 | Starfall | Crossfire | Warlord | Step between firing angles while keeping space for displacement. |
+
+### Two fights to watch
+
+In the five-minute campaign check, seed **14** with standard damage had the largest drop in HP loss, from 697 to 495. It also produced 27 more kills. Check whether a player can exploit one position indefinitely. Seed **11** with the high-damage profile moved the other way, from 564 to 727 HP lost and 12 fewer kills. Check for an unreadable overlap or a way out that becomes visible too late. The profiles are scripted damage multipliers with emergency heals. The seed reproduces the start, while movement and equipment change the fight.
+
+## Look at a specific fight
+
+In a run, **F10 → Tools** pauses the simulation. Scroll to the existing intensity readout. A second line appears once the cycle has a preference, whole extra points or an active refill.
+
+- `mix CROSSFIRE` means this cycle can favor separated shooters. A non-Mixed preference influences about one pack in three when a compatible row is available. Mixed keeps local composition without a regional bonus.
+- `extra 12/30` means this rise has used 12 whole points of the total secondary allowance. Hits, close kills and the first nearby enemy still contribute separately. Only HP loss and close enemies delay the ordinary drain.
+- `refill 1.5 s` is the remaining taper after a crowded Quiet. More than two nearby survivors can start it. A clear ends it. A strong standing with a full kill window skips it. An active surge can still share a crowded Build-up.
+
+## Acceptance checks
+
+| Play | Expected behavior | Report if observed |
+| --- | --- | --- |
+| Clear early, then carry a strong build into later rises | Reinforcements arrive regularly as the cap opens. A fast clear can earn space and keep moving. | Long empty travel while Build-up has legal spots and cap space, or weaker enemies as the run ages. |
+| Leave survivors alive through Quiet | They continue attacking. The next groups return over a short interval. A due surge can start once Build-up opens. | A stack of new announcements during recovery, a simultaneous dump of delayed packs or a running surge cut short by Quiet. |
+| Get pressure from four or more sides | The next group favors a direction outside the largest gap when the sample permits it. The player still has to make the opening work. | Repeated surrounding spawns with no response time, or a permanently safe lane. Existing enemies can still pursue through a gap. |
+| Kite through a doorway, then rush the boss | The fight follows naturally. No new objective, wave gate or room reset appears. | A forced sequence, newly blocked exit or a pack placed inside a reserved combat room. |
+| Check a tight room and a broad room | Lines, wedges, files and loose groups start in legal space. A blocked pattern can scatter. Ordinary steering takes over at once. | Enemies arriving inside walls, within the safe distance or stacked directly on a partner. |
+| Resume a run and check a busy late floor | Resume respects the saved fight. Check frame pacing during ranged pressure and an active horde. | A repeated cue, new regional preference on resume, stutter or other difference from the expected game feel. |
+
+For a useful report, capture the run seed, floor, build, approximate time, what you were trying to do and the moment it became too easy, unfair or slow. The [automated checks](evidence/CAMPAIGN_CHECK.md) cover repeatability and population limits. Only play can settle the feel.
