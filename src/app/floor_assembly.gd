@@ -44,7 +44,7 @@ func _make_view() -> void:
 	_view = WorldViewRoot.new()
 	_view.name = "WorldView"
 	_view.stage.prop_style = _biome.id
-	_view.stage.mood = _biome.mood
+	_view.stage.mood = ArtLayers.mood_for(_biome.id, _biome.mood)
 	_view.stage.look = _biome.look
 	if _biome.look != null:
 		_view.actors.enemy_tint = _biome.look.enemy_tint
@@ -106,7 +106,7 @@ func _mount(main: Main, nodes: Dictionary, staged: bool) -> void:
 		_view.queue_pools(q, _reader, _biome.palette)
 	var b := _reader.floor_bounds()
 	var half := maxf(maxf(-b.position.x, b.end.x), maxf(-b.position.y, b.end.y))
-	_view.queue_stage(q, _biome.palette, half + 4.0)
+	_view.queue_stage(q, ArtLayers.palette_for(_biome.id, _biome.palette), half + 4.0)
 	if staged:
 		if _fixtures != null:
 			nodes["fixtures"] = _fixtures

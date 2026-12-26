@@ -8,12 +8,14 @@ const LightShafts := preload("regional_light.gd")
 const Details := preload("region_details.gd")
 ## One packed field replaces the dirt sample. It also lights wall caps in world space.
 const STONE_FIELDS := "res://assets/textures/kit/stone_fields.png"
-const STONE_STYLES := {&"night_rocks": -2, &"ruins": -3}
+const FRONTIER_FIELDS := "res://assets/textures/kit/frontier_fields.png"
+const STONE_STYLES := {&"night_rocks": -2, &"ruins": -3, &"red_canyon": -4, &"starfall": -5}
 const GROUND_TEXTURES := {
 	&"": "res://assets/textures/kit/ground_b.png",
 	&"night_rocks": STONE_FIELDS,
 	&"ruins": STONE_FIELDS,
-	&"red_canyon": "res://assets/textures/kit/ground_b.png",
+	&"red_canyon": FRONTIER_FIELDS,
+	&"starfall": FRONTIER_FIELDS,
 	# Frozen Shore uses the original snow for the grain in the ice.
 	&"frozen_shore": "res://assets/textures/kit/ground_snow.png",
 	&"wispwood": "res://assets/textures/kit/ground_wispwood.png",
@@ -27,13 +29,34 @@ const COURSES := {
 }
 
 
+## On completely rough paving the glossy lobe contributes very little.
+## Select the cheaper program before warm-up and keep the original for ice.
+static func ground_program(style: StringName) -> Shader:
+	if ArtLayers.has(ArtLayers.SURFACES) and (style in STONE_STYLES or style in COURSES):
+		return FxTextures.shader(
+			Ground.code.replace(
+				"diffuse_burley, specular_schlick_ggx", "diffuse_lambert, specular_disabled"
+			)
+		)
+	return Ground
+
+
 ## Called by the model warmup while the scene is idle. Ask for the RID
 ## here so the first node using each shader won't trigger its compilation.
 static func warm_shaders(style: StringName) -> void:
-	Ground.get_rid()
+	ground_program(style).get_rid()
+	if style in [&"ruins", &"night_rocks"] and ArtLayers.has(ArtLayers.LIGHT):
+		FxTextures.shader(preload("roof_light.gd").SHADER).get_rid()
+	if ArtLayers.has(ArtLayers.SCENERY):
+		for double_sided: bool in [true, false]:
+			preload("stage_foliage.gd").program(double_sided).get_rid()
 	var regional := style in COURSES
 	for faded: bool in [false, true]:
-		WallCalm.wall_shader(faded, regional, ProceduralWall.FADED_ALPHA).get_rid()
+		(
+			WallCalm
+			. wall_shader(faded, regional, ProceduralWall.FADED_ALPHA, style in STONE_STYLES)
+			. get_rid()
+		)
 		BiomeBackdrop.layer_shader(faded).get_rid()
 	if regional:
 		Arena.warm(style)
@@ -59,12 +82,18 @@ static func warm_shaders(style: StringName) -> void:
 			)
 
 
+static func ground_path(style: StringName) -> String:
+	if style in STONE_STYLES and not ArtLayers.has(ArtLayers.SURFACES | ArtLayers.LIGHT):
+		return GROUND_TEXTURES[&""]
+	return GROUND_TEXTURES.get(style, GROUND_TEXTURES[&""])
+
+
 ## Hold ground, edge and regional trim textures across ViewWarmup's handoff.
 ## Use exactly the rendering paths, including the fallback used for ruins.
 static func surface_textures(style: StringName) -> Array:
 	var backdrop := BiomeBackdrop.key_for(style)
 	var paths: Array = [
-		GROUND_TEXTURES.get(style, GROUND_TEXTURES[&""]),
+		ground_path(style),
 		BiomeBackdrop.texture_path(backdrop, "deep"),
 		BiomeBackdrop.texture_path(backdrop, "mid")
 	]
@@ -87,10 +116,13 @@ static func surface_textures(style: StringName) -> Array:
 
 static func paving(style: StringName, path: String, tint: Color, metres: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = Ground
+	m.shader = ground_program(style)
+	m.set_shader_parameter(&"art_light", ArtLayers.has(ArtLayers.LIGHT))
+	m.set_shader_parameter(&"art_stone", ArtLayers.has(ArtLayers.SURFACES))
 	if style == &"frozen_shore":
 		m.set_shader_parameter(&"region", -1)
-	elif style in STONE_STYLES:
+		m.set_shader_parameter(&"art_water", ArtLayers.has(ArtLayers.WATER))
+	elif style in STONE_STYLES and path == GROUND_TEXTURES[style]:
 		m.set_shader_parameter(&"region", STONE_STYLES[style])
 	var regional := style in COURSES
 	if regional:

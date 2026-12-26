@@ -7,26 +7,7 @@ const OUTPUT := "res://assets/textures/kit/stone_fields.png"
 const SIZE := 1024
 const ROWS := 16
 
-## Half-widths and half-lengths in metres. Asymmetric bays in a broken roof.
-## The braces interrupt the light at oblique angles. Edges have a soft penumbra.
-const OPENINGS := [
-	Vector4(1.0, 8.0, 0.62, 4.3),
-	Vector4(3.0, 7.0, 1.05, 5.2),
-	Vector4(3.0, 24.0, 1.58, 6.1),
-	Vector4(5.3, 25.0, 0.48, 3.3),
-	Vector4(9.0, 18.0, 0.87, 4.3),
-	Vector4(12.5, 30.0, 0.69, 3.8),
-	Vector4(14.5, 1.0, 1.03, 5.2),
-	Vector4(14.5, 15.0, 0.74, 3.0),
-	Vector4(16.2, 15.5, 0.40, 4.0),
-	Vector4(20.0, 26.0, 1.32, 5.2),
-	Vector4(22.2, 27.0, 0.43, 3.5),
-	Vector4(22.5, 13.0, 0.57, 4.8),
-	Vector4(24.6, 14.0, 1.08, 6.5),
-	Vector4(27.5, 5.5, 0.80, 3.4),
-	Vector4(29.0, 21.0, 0.68, 5.2),
-	Vector4(31.1, 20.0, 1.08, 6.2),
-]
+const OPENINGS := preload("res://src/presentation/world_view/roof_light.gd").OPENINGS
 
 
 func _initialize() -> void:

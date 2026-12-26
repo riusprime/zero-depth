@@ -29,6 +29,17 @@ const DUST_HALF_HEIGHT := 1.4
 const DUST_Y := 1.6
 const DUST_COOL := Color(0.62, 0.72, 0.9)
 const DUST_ALPHA := 0.45
+## The existing emitter carries different material through each landscape.
+const MOTES := {
+	&"ruins": Color(1.0, 0.81, 0.50, 0.52),
+	&"night_rocks": Color(0.53, 0.80, 1.0, 0.46),
+	&"red_canyon": Color(1.0, 0.73, 0.38, 0.49),
+	&"frozen_shore": Color(0.70, 0.95, 1.0, 0.60),
+	&"starfall": Color(0.69, 0.68, 1.0, 0.52),
+	&"belfry": Color(0.95, 0.77, 0.47, 0.45),
+	&"hanging_market": Color(1.0, 0.79, 0.46, 0.39),
+	&"wispwood": Color(0.79, 1.0, 0.34, 0.54),
+}
 ## The fog layer: a box the camera's ortho size times FOG_REACH across, from FOG_FLOOR up to the mood's
 ## volumetric_height, following the view's focus on the ground.
 const FOG_REACH := 4.0
@@ -38,6 +49,8 @@ const FOG_HEIGHT_FALLOFF := 0.3
 ## How often (frames) the emitters follow their lights' visibility and the reduced-motion preference.
 const CHECK_EVERY := 10
 
+var style := &""
+var roof := preload("roof_light.gd").new()
 var enabled := false
 var fog_layer: FogVolume
 var dust: GPUParticles3D
@@ -143,6 +156,20 @@ func retune(mood: BiomeMood) -> void:
 			l.light_volumetric_fog_energy = mood.volumetric_light_energy
 	var dust_mat := dust.process_material as ParticleProcessMaterial
 	dust_mat.color = Color(mood.ambient_color.lerp(DUST_COOL, 0.6), DUST_ALPHA)
+	if ArtLayers.has(ArtLayers.LIGHT) and style in MOTES:
+		dust_mat.color = MOTES[style]
+		dust_mat.scale_max = 1.62
+		match style:
+			&"frozen_shore":
+				dust_mat.direction = Vector3(0.35, -1.0, 0.0).normalized()
+				dust_mat.spread = 27.0
+				dust_mat.initial_velocity_max = 0.23
+				dust_mat.gravity = Vector3(0.0, -0.024, 0.0)
+			&"red_canyon":
+				dust_mat.spread = 26.0
+				dust_mat.initial_velocity_max = 0.30
+			&"wispwood", &"starfall":
+				dust_mat.gravity = Vector3(0.0, 0.014, 0.0)
 	var ember_mat := _ember_mat()
 	if ember_mat != null:
 		ember_mat.color = mood.warm_light_color
@@ -187,6 +214,7 @@ func _follow() -> void:
 ## Each ember emitter emits only while on and its light is shown; reduced motion freezes the motes.
 func _sync() -> void:
 	_calm = ViewPrefs.reduced_motion
+	roof.sync(_calm)
 	var speed := 0.0 if _calm else 1.0
 	for k in embers.size():
 		var em := embers[k]

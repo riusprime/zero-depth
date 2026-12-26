@@ -10,6 +10,10 @@ All future versions build on Boost in `main`. Start new branches from the latest
 
 Boost batches simulation and visual work, prepares expensive effects during loading and fixes missing walls after portals and restarts. Windows Boost uses a custom release template and a separate save profile.
 
+**Local art preview · Boost 0.14.1**
+
+The [eight-phase visual plan](docs/art/VISUAL_ROADMAP.md) and [art preview guide](docs/art/ART_PREVIEW.md) describe the playable review build for all eight biomes. F5 runs the combined look. Use F6 on `src/app/art_review.tscn` to choose visual layers. The optional Windows preview export keeps a separate profile. Regular editor runs still use the Boost save directory.
+
 **Previous milestone · 0.14.0**
 
 The Trials add a separate endless Keeper run. Six visual revisions bring the combat effects, Frozen Shore, the Ruins wreck and the animated title closer to the art studies.

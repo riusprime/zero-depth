@@ -2,6 +2,8 @@ extends SceneTree
 ## Offline scenery preparation. Keep the texture seams and lighting normals of
 ## the normalized kit. A shipped resource contains meshes only, no game state.
 ## Run "extract", scripts/assets/simplify_stage.py in Blender, then "pack".
+## Run "shade" to refresh just the vertex colors on the checked-in low meshes.
+const Occlusion := preload("stage_occlusion.gd")
 const WORK := "res://build/stage-meshes/"
 const DEST := "res://src/presentation/world_view/detail_kit.res"
 const TARGETS := {
@@ -41,9 +43,11 @@ func _initialize() -> void:
 	if args.has("extract"):
 		result = _extract()
 	elif args.has("pack"):
-		result = _pack()
+		result = _pack(false)
+	elif args.has("shade"):
+		result = _pack(true)
 	else:
-		push_error("Specify extract or pack after --")
+		push_error("Specify extract, pack or shade after --")
 	KitModels.clear_cache()
 	quit(result)
 
@@ -118,11 +122,16 @@ func _load_mesh(id: StringName) -> ArrayMesh:
 	return st.commit()
 
 
-func _pack() -> int:
+func _pack(shade_only: bool) -> int:
 	var library := Resource.new()
 	var n := 0
 	for id: StringName in TARGETS:
-		var low := _load_mesh(id)
+		var low: ArrayMesh
+		if shade_only:
+			var previous: Array = KitModels._stage_library.get_meta(id)
+			low = previous[2]
+		else:
+			low = _load_mesh(id)
 		if low == null:
 			push_error("Missing or invalid simplified mesh: %s" % id)
 			return 7
@@ -135,7 +144,11 @@ func _pack() -> int:
 		if reduced < 150 or reduced >= indices or maxf(size_error, base_error) > 0.003:
 			push_error("Invalid detail level %s, %d/%d" % [id, reduced, indices])
 			return 8
-		library.set_meta(id, [verts, indices, low])
+		var shaded := Occlusion.shade(low, KitModels.get_piece(id)["size"])
+		if shaded == null or shaded.surface_get_array_index_len(0) != reduced:
+			push_error("Shading failed for %s" % id)
+			return 11
+		library.set_meta(id, [verts, indices, shaded])
 		n += 1
 		print("MODEL ", id, " ", indices / 3, " -> ", reduced / 3)
 	if ResourceSaver.save(library, DEST, ResourceSaver.FLAG_COMPRESS) != OK:

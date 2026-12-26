@@ -934,7 +934,8 @@ static func material(
 	face: Texture2D, top: Texture2D, faded: bool = false, look: Dictionary = {}
 ) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = WallCalm.wall_shader(faded, look.has("courses"), FADED_ALPHA)
+	m.shader = WallCalm.for_look(faded, look, FADED_ALPHA)
+	m.set_shader_parameter(&"art_light", ArtLayers.has(ArtLayers.LIGHT))
 	m.set_shader_parameter(&"face_tex", face)
 	m.set_shader_parameter(&"top_tex", top if top != null else face)
 	if look.has("courses"):

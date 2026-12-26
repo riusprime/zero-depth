@@ -7,6 +7,7 @@ uniform int look = 1;
 uniform vec4 phase;
 uniform float strength = 1.0;
 uniform bool calm = false;
+uniform bool art_burst = false;
 
 float hash(vec2 p) {
 	vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
@@ -151,6 +152,15 @@ void fragment() {
 	bright += spark * (1.28 * streak + heat * 0.51 * glow(r, 0.155));
 	bright += white * heat * glow(d, 0.034) * 0.29;
 	bright *= mix(0.38, 0.84, broken);
+	if (art_burst) {
+		// One crisp front tied to the damage edge. Lower the diffuse interior
+		// to reveal the targets, especially under overlapping casts.
+		float filament = 1.0 - smoothstep(0.0,0.008 + aa,abs(d));
+		float core = filament * (0.25 + 0.62*broken) * inset;
+		bright *= 0.82 + 0.19 * clamp(lip,0.0,1.0);
+		bright += (0.17 * white + 0.27 * spark) * core;
+		ink *= 0.66 + 0.31 * smoothstep(0.54,0.89,u);
+	}
 	float opacity = clamp(ink + max(max(bright.r, bright.g), bright.b) * 0.72, 0.0, 1.0);
 	ALBEDO = tint + bright / max(0.06, opacity);
 	ALPHA = opacity * fade * mask * strength;

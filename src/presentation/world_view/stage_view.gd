@@ -533,7 +533,7 @@ static func _tile_xform(at: Vector3, size: Vector2) -> Transform3D:
 func _ground_material() -> ShaderMaterial:
 	if mood == null:
 		return null
-	var path := GROUND_TEXTURES.get(prop_style, GROUND_TEXTURES[&""]) as String
+	var path := District.ground_path(prop_style)
 	if not ResourceLoader.exists(path):
 		return null
 	return District.paving(prop_style, path, palette.get("ground", Color.WHITE), GROUND_TEXTURE_M)
@@ -678,7 +678,7 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 		"kit_shadows", func() -> void: kit.set_shadows(GraphicsSettings.torch_shadows(lighting))
 	)
 	_queue.add_next("kit_hidden", _hide_kit_walls)  # v0.9.0 TD
-	_queue.add_next("atmosphere", _build_atmosphere)
+	_queue.add_next("atmosphere", _build_atmosphere.bind(rooms, reader.hidden_rooms()))
 	if prop_style in BiomeBackdrop.VISTAS:
 		District.queue(self, _queue, reader, prop_style, rooms, doors)
 	else:
@@ -695,13 +695,15 @@ func _add_snowbanks(groups: Dictionary) -> void:
 			_hide(bank, key.y)
 
 
-func _build_atmosphere() -> void:
+func _build_atmosphere(rooms: Array, hidden: PackedInt32Array) -> void:
 	if mood == null or kit == null:
 		return
 	atmosphere = StageAtmosphere.new()
 	atmosphere.name = "Atmosphere"
+	atmosphere.style = prop_style
 	add_child(atmosphere)
 	atmosphere.queue_setup(_queue, mood, kit.lights)
+	atmosphere.roof.queue(atmosphere, _queue, prop_style, rooms, hidden)
 	_queue.add_next("atmosphere_enable", set_lighting.bind(lighting))
 
 
@@ -747,9 +749,13 @@ static func wall_textures(biome: StringName) -> Dictionary:
 		if not ResourceLoader.exists(path):
 			path = String(pair[1]) % "ruins"
 		out[pair[0]] = load(path) if ResourceLoader.exists(path) else null
-	if biome in District.STONE_STYLES:
+	var sets := StageKit.Cover.for_style(biome)
+	if sets != null:
+		out["cover_sets"] = sets
+		out["cover_style"] = biome
+	if biome in District.STONE_STYLES and ArtLayers.has(ArtLayers.SURFACES):
 		out["stone_style"] = District.STONE_STYLES[biome]
-		out["stone_fields"] = load(District.STONE_FIELDS)
+		out["stone_fields"] = load(District.ground_path(biome))
 	return out
 
 

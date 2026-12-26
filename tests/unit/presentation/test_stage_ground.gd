@@ -86,10 +86,13 @@ func test_textured_room_shares_its_world_projection_with_hidden_tiles() -> void:
 
 
 func test_cut_stone_follows_the_floor_into_solid_and_faded_walls() -> void:
-	var styles := {&"night_rocks": -2, &"ruins": -3}
-	var fields := load(StageView.District.STONE_FIELDS) as Texture2D
-	assert_not_null(fields)
+	var styles := {&"night_rocks": -2, &"ruins": -3, &"red_canyon": -4, &"starfall": -5}
 	for id: StringName in styles:
+		var path := StageView.District.STONE_FIELDS
+		if id == &"red_canyon" or id == &"starfall":
+			path = StageView.District.FRONTIER_FIELDS
+		var fields := load(path) as Texture2D
+		assert_not_null(fields)
 		var stage := _stage()
 		stage.mood = BiomeMood.new()
 		stage.prop_style = id
@@ -104,9 +107,7 @@ func test_cut_stone_follows_the_floor_into_solid_and_faded_walls() -> void:
 
 
 func test_stone_lighting_does_not_replace_other_ground_modes() -> void:
-	for id: StringName in [
-		&"", &"red_canyon", &"starfall", &"frozen_shore", &"wispwood", &"belfry", &"hanging_market"
-	]:
+	for id: StringName in [&"", &"frozen_shore", &"wispwood", &"belfry", &"hanging_market"]:
 		var stage := _stage()
 		stage.mood = BiomeMood.new()
 		stage.prop_style = id
@@ -114,6 +115,10 @@ func test_stone_lighting_does_not_replace_other_ground_modes() -> void:
 		assert_ne(
 			ground.get_shader_parameter(&"ground_texture").resource_path,
 			StageView.District.STONE_FIELDS
+		)
+		assert_ne(
+			ground.get_shader_parameter(&"ground_texture").resource_path,
+			StageView.District.FRONTIER_FIELDS
 		)
 		assert_false(StageView.wall_textures(id).has("stone_fields"))
 		if id in StageView.COURSES:
@@ -123,7 +128,12 @@ func test_stone_lighting_does_not_replace_other_ground_modes() -> void:
 
 
 func test_cut_cover_keeps_its_mesh_and_light_field_through_occlusion() -> void:
-	var pieces := {&"ruins": &"slab_concrete", &"night_rocks": &"rock_large"}
+	var pieces := {
+		&"ruins": &"slab_concrete",
+		&"night_rocks": &"rock_large",
+		&"red_canyon": &"mesa_chunk",
+		&"starfall": &"star_monolith"
+	}
 	for id: StringName in pieces:
 		var kit := StageKit.new()
 		add_child_autofree(kit)
@@ -143,14 +153,16 @@ func test_cut_cover_keeps_its_mesh_and_light_field_through_occlusion() -> void:
 		assert_same(kit.wall_pieces[0][1].material_override, solid)
 		var painted: Material = kit.wall_pieces[1][0].material_override
 		if id == &"ruins":
-			assert_eq((painted as ShaderMaterial).get_shader_parameter(&"prop_finish"), 2)
+			assert_eq((painted as ShaderMaterial).get_shader_parameter(&"prop_finish"), 3)
 		else:
 			assert_true(painted is StandardMaterial3D)
 		kit.set_faded(PackedInt32Array([0]))
 		var faded := node.material_override as ShaderMaterial
 		assert_not_same(solid, faded)
 		for mat: ShaderMaterial in [solid, faded]:
-			assert_eq(mat.get_shader_parameter(&"prop_finish"), 1)
+			assert_eq(
+				mat.get_shader_parameter(&"prop_finish"), 3 if node.has_meta(&"art_variant") else 1
+			)
 			assert_same(mat.get_shader_parameter(&"stone_fields"), tex.stone_fields)
 			assert_eq(mat.get_shader_parameter(&"stone_style"), tex.stone_style)
 		kit.set_faded(PackedInt32Array())

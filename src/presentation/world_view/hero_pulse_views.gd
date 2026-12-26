@@ -519,6 +519,7 @@ static func trail_material(c: Color) -> ShaderMaterial:
 	m.set_shader_parameter("head", cols[0].lerp(cols[3], 0.4))
 	m.set_shader_parameter("glow", 1.6)
 	m.set_shader_parameter("tail_width", 0.18)
+	m.set_shader_parameter("bright_spine", ArtLayers.has(ArtLayers.EFFECTS))
 	m.set_shader_parameter("drips", 0.0)
 	m.set_shader_parameter("scroll", 2.6)
 	m.set_shader_parameter("opacity", 1.0)

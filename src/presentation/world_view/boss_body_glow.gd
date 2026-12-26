@@ -19,12 +19,19 @@ uniform vec4 rim_color : source_color = vec4(1.0, 0.7, 0.35, 1.0);
 uniform float rim : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 fill_color : source_color = vec4(1.0, 0.06, 0.03, 1.0);
 uniform float fill : hint_range(0.0, 1.0) = 0.0;
+uniform float skylight = 0.0;
 void fragment() {
 	float side = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float edge = smoothstep(0.58, 0.95, side) * rim;
 	float a = max(edge, fill);
 	ALBEDO = mix(fill_color.rgb, rim_color.rgb, edge / max(a, 0.0001));
-	ALPHA = clamp(a, 0.0, 1.0);
+	// Existing tell and damage colors have priority over reflected sky.
+	float facing = smoothstep(-0.2,0.82,NORMAL.y - 0.46*NORMAL.x);
+	float bounce = smoothstep(0.28,0.86,side)*facing*skylight;
+	bounce *= 1.0 - smoothstep(0.0,0.16,max(rim,fill));
+	float coverage = max(a,bounce);
+	ALBEDO = mix(vec3(0.39,0.65,0.95), ALBEDO, a/max(coverage,0.0001));
+	ALPHA = clamp(coverage, 0.0, 1.0);
 }
 """
 ## How strong the rim is at its edge for a full windup.
@@ -71,6 +78,7 @@ static func overlay(accent: Color) -> ShaderMaterial:
 		_shader.code = OVERLAY_SHADER
 	var m := ShaderMaterial.new()
 	m.shader = _shader
+	m.set_shader_parameter("skylight", 0.17 if ArtLayers.has(ArtLayers.ACTORS) else 0.0)
 	m.set_shader_parameter("rim_color", accent)
 	m.set_shader_parameter("rim", 0.0)
 	m.set_shader_parameter("fill_color", Color(1.0, 0.06, 0.03))

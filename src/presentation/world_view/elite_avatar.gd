@@ -338,6 +338,8 @@ func _set_glow(e: float) -> void:
 ## hit flash and the biome's cast), `glow` on the accent.
 func _build_model(m: Dictionary) -> void:
 	var base := shared_body(kind, Color.WHITE, m["texture"])
+	if ArtLayers.has(ArtLayers.ACTORS):
+		base = EnemyLooks.elite_plate(base)
 	model = Node3D.new()
 	model.name = "Model"
 	_model_scale = float(m["scale"])

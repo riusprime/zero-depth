@@ -81,6 +81,7 @@ var _bolts := {}
 var _colors := {}
 var _kinds := {}
 var _digest := ""
+var _art := ArtLayers.has(ArtLayers.EFFECTS)
 
 
 ## Live impacts (tests).
@@ -278,6 +279,9 @@ func _draw_one(layer: VfxCore, imp: Array, u: float, dn: float) -> int:
 	var drop := Vector3(0, -0.5 * u * u, 0)
 	var back := maxf(0.0, t - 0.18)
 	var spark_c := Color(hot, 1.0 - u)
+	if _art:
+		# The bright point gives way to the element instead of leaving a white fan.
+		spark_c = Color(hot.lerp(c, t * 0.69), (1.0 - u) * (1.0 - u * 0.42))
 	n += layer.impact_fan(sparks, n_sparks, at, back, t, Vector3.ZERO, drop, 0.08 * s, spark_c, 0)
 	if kind == OTHER:
 		return n
@@ -288,6 +292,9 @@ func _draw_one(layer: VfxCore, imp: Array, u: float, dn: float) -> int:
 	drop = Vector3(0, -0.7 * u * u, 0)
 	var w := 0.11 * s * (1.0 - 0.5 * u)
 	var spray_c := Color(hot, (1.0 - u) * (1.0 - u * 0.3))
+	if _art:
+		spray_c = Color(hot.lerp(c, 0.23 + 0.44 * t), spray_c.a)
+		w *= 1.13 - 0.60 * t
 	n += layer.impact_fan(spray, n_spray, far, t0, t, drop0, drop, w, spray_c, 1)
 	if kind != BOLT:
 		return n
@@ -389,6 +396,8 @@ func _draw_slash(layer: VfxCore, imp: Array, u: float, dn: float) -> int:
 	var s: float = imp[5]
 	var sd: int = imp[7]
 	var hot := Color(c.lerp(Color.WHITE, 0.5) * 2.6, 1.0)
+	if _art:
+		hot = Color(hot.lerp(c, u * 0.76), 1.0)
 	var n := 0
 	var fx: StringName = imp[8] if imp.size() > 8 else &""
 	# The cut and its flash are the pack's slash scene, turned to the slash.
@@ -399,6 +408,9 @@ func _draw_slash(layer: VfxCore, imp: Array, u: float, dn: float) -> int:
 		var grow := minf(1.0, u / 0.12)
 		var half := CUT_HALF_M * s * (0.4 + 0.6 * grow)
 		var mid := at + tan * 0.15 * s
+		if _art:
+			mid += tan * (grow - 0.5) * 0.31 * s
+			f *= 0.61 + 0.39 * f
 		if layer.streak(
 			&"spark", mid - tan * half, mid + tan * half, 0.24 * s * f, Color(hot, f), 2
 		):  # the round cell drawn out: a line (the diagonal cell 1 thins to nothing on a ribbon)
@@ -421,7 +433,7 @@ func _draw_slash(layer: VfxCore, imp: Array, u: float, dn: float) -> int:
 		t,
 		Vector3(0, -0.6 * u0 * u0, 0),
 		Vector3(0, -0.6 * u * u, 0),
-		0.12 * s * (1.0 - 0.5 * u),
+		0.12 * s * (1.0 - (0.81 if _art else 0.50) * u),
 		Color(hot, (1.0 - u) * (1.0 - u * 0.3)),
 		0
 	)

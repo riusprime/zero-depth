@@ -5,6 +5,7 @@ uniform sampler2D runes : filter_linear, repeat_enable;
 uniform int look = 1;
 uniform vec4 phase;
 uniform float strength = 1.0;
+uniform bool art_burst = false;
 
 varying flat vec3 emission;
 varying flat vec2 kind;
@@ -97,6 +98,10 @@ void vertex() {
 		vec3 axis = normalize(velocity + right * 0.0001);
 		vec3 width = normalize(cross(axis, eye) + right * 0.0001);
 		float stretch = (0.014 + 0.080 * z) * (1.0 - 0.72 * life);
+		if (art_burst) {
+			stretch *= 1.38 - 0.72*life;
+			tint = mix(tint, vec3(2.44,2.25,2.52),0.28*(1.0-life));
+		}
 		pos = dir * run + UP * (height + 0.012) + axis * q.y * stretch + width * q.x * (0.005 + 0.013 * m);
 		col = tint * smoothstep(0.0, 0.09, life) * (1.0 - smoothstep(0.55, 1.0, life));
 	} else if (group < 1.5) {
@@ -183,6 +188,7 @@ void fragment() {
 	vec3 energy;
 	if (kind.x < 0.5) {
 		float needle = exp2(-q.x * 7.5) * (1.0 - q.y * q.y);
+		if (art_burst) needle *= 0.52 + 0.94*UV.y;
 		energy = emission * needle * 1.86;
 	} else if (kind.x < 1.5) {
 		float rune = texture(runes, vec2((kind.y + UV.x) / 12.0, UV.y)).r;

@@ -32,6 +32,7 @@ uniform sampler2D face_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D top_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D courses : source_color, filter_linear_mipmap, repeat_disable;
 uniform int region = 1;
+uniform bool art_light = true;
 uniform float detail = 1.0;
 uniform float face_contrast = 1.0;
 uniform float top_contrast = 1.0;
@@ -69,7 +70,9 @@ void fragment() {
 	vec3 block = mix(worn,albedo,detail);
 	float patina = 0.89 + 0.16*sin(xz.x*0.71 - xz.y*0.87 + sin(xz.y*1.72));
 	vec3 pigment = mix(old, block, 0.72+0.21*contrast);
-	if (region == 1) {
+	if (region == 1 && !art_light) {
+		pigment *= mix(vec3(0.57,0.87,0.94),vec3(1.,1.35,1.12),contact);
+	} else if (region == 1) {
 		pigment *= mix(vec3(0.22,0.70,0.96),vec3(0.68,1.40,1.23),contact);
 		float opening = smoothstep(0.94,1.045,patina) * is_top;
 		pigment *= vec3(1.0) + vec3(1.65,0.73,0.03)*opening;
@@ -101,6 +104,7 @@ uniform float face_contrast = 1.0;
 uniform float top_contrast = 1.0;
 uniform sampler2D stone_fields : source_color, filter_linear_mipmap, repeat_enable;
 uniform int stone_style = 0;
+uniform bool art_light = true;
 uniform int prop_finish = 0;
 varying flat float is_top;
 varying vec3 world_pos;
@@ -134,6 +138,14 @@ vec3 cover_finish(vec2 uv_stone, vec3 n, vec4 light_mask) {
 	if (stone_style == -2) {
 		return stone * (vec3(0.61,0.68,0.89) + sky * vec3(0.49,0.8,1.08) * (1.0 + light_mask.g));
 	}
+	if (stone_style == -4) {
+		float sunlit = sky * (0.42 + light_mask.g);
+		return stone * vec3(1.30,0.69,0.49) + 0.37 * base + sunlit * vec3(0.89,0.43,0.12);
+	}
+	if (stone_style == -5) {
+		vec3 inlay = vec3(0.20,0.96,1.37) * sky * (0.44 + light_mask.a);
+		return base * vec3(0.97,0.77,1.16) + stone * inlay;
+	}
 	vec3 sun = vec3(1.97,1.15,0.43) * (0.62 + 0.62*light_mask.a);
 	return stone + (0.31 + grain) * sky * sun;
 }
@@ -141,8 +153,33 @@ vec3 masonry(vec2 uv_stone, vec3 n, vec3 tint) {
 	vec2 p = world_pos.xz;
 	vec2 uv = vec2(p.x - 0.08*p.y, p.y) / 32.0;
 	vec4 light_mask = texture(stone_fields, uv);
+	if (!art_light) light_mask.ga = vec2(0.0);
+	if (prop_finish == 3) {
+		// Hard faces retain the paint and baked cavities. Only bevels and
+		// upward-facing planes take a strong edge of sky light.
+		float sky = smoothstep(0.055,0.93,n.y);
+		float side = 0.78 + 0.22 * smoothstep(0.0,1.14,world_pos.y);
+		float dust = smoothstep(0.20,0.57,tint.r);
+		vec3 gain = vec3(side);
+		if (stone_style == -3) {
+			gain += (0.25 + 0.85*sky) * vec3(1.74,0.92,0.21) * (0.59+light_mask.a);
+			gain += sky * vec3(0.81,0.62,0.39);
+			// Use the same slate grain at a smaller scale on vertical faces.
+			vec2 local = vec2(p.x - p.y, world_pos.y + 0.32*(p.x+p.y));
+			float wear = texture(stone_fields,local*0.095).r - 0.5;
+			gain *= 0.93 + 0.13 * light_mask.r + 0.04 * dust + wear * 0.56;
+			gain += vec3(0.036,0.043,0.069) * (1.0-sky);
+		} else if (stone_style == -2) {
+			gain += vec3(0.49,0.87,1.17)*(0.41+light_mask.g)*sky;
+		} else if (stone_style == -4) {
+			gain += vec3(1.12,0.95,0.61)*(0.25+sky)*(0.5+light_mask.g);
+		} else {
+			gain += vec3(0.46,0.94,1.10)*(0.25+sky)*(0.54+light_mask.a);
+		}
+		return tint * gain;
+	}
 	if (prop_finish != 0) {
-		return cover_finish(uv_stone, n, light_mask);
+		return cover_finish(uv_stone, n, light_mask) * tint;
 	}
 	vec2 course = p / 12.0;
 	float old;
@@ -152,8 +189,18 @@ vec3 masonry(vec2 uv_stone, vec3 n, vec3 tint) {
 		course = vec2(mix(p.y, p.x, across)/10.0, (1.39-world_pos.y)/5.56);
 		old = texture(face_tex, uv_stone, 1.4).r;
 	}
-	float block = texture(stone_fields, course).b;
+	vec4 field = texture(stone_fields, course);
+	float block = field.b;
 	float wear = (old - 0.30) * detail;
+	if (stone_style == -4) {
+		vec3 rust = vec3(1.00,0.43,0.28) + vec3(0.82,0.68,0.43) * (light_mask.g + 0.36*is_top);
+		return (0.17 + field.r*0.52 + wear*0.39) * rust * tint;
+	}
+	if (stone_style == -5) {
+		vec3 violet = vec3(0.61,0.54,0.91) + vec3(0.41,0.75,0.71) * is_top;
+		vec3 mineral = vec3(0.16,1.08,1.32)*light_mask.a;
+		return (0.12 + field.b*0.39 + wear*0.34) * (violet+mineral) * tint;
+	}
 	float value = mix(0.42, block, mix(face_contrast, top_contrast, is_top));
 	float lip = smoothstep(0.58, 0.78, block);
 	if (stone_style == -2) {
@@ -180,9 +227,17 @@ void fragment() {
 """
 
 
+## Keep the authored material on plain walls and on the ice map. The two
+## masonry programs use the same matte response as their matching paving.
+static func for_look(faded: bool, look: Dictionary, alpha: float) -> Shader:
+	return wall_shader(faded, look.has("courses"), alpha, look.has("stone_fields"))
+
+
 ## The see-through wall blends smoothly and writes depth so it sorts with itself.
-static func wall_shader(faded: bool, regional: bool, alpha: float) -> Shader:
+static func wall_shader(faded: bool, regional: bool, alpha: float, stone := false) -> Shader:
 	var code := COURSES if regional else SHADER.replace("//BIAS", str(SOFT_BIAS))
+	if (regional or stone) and ArtLayers.has(ArtLayers.SURFACES):
+		code = code.replace("diffuse_burley;", "diffuse_lambert, specular_disabled;")
 	if faded:
 		code = code.replace("render_mode cull_back,", "render_mode cull_back, depth_draw_always,")
 	return FxTextures.shader(code.replace("//FADE", "ALPHA = %s;" % alpha if faded else ""))

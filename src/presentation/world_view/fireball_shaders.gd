@@ -139,6 +139,7 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 head : source_color = vec4(1.0);
 uniform float glow = 1.5;
 uniform float tail_width = 0.25;
+uniform bool bright_spine = false;
 uniform float drips = 0.0;
 uniform float scroll = 2.0;
 uniform float opacity = 0.8;
@@ -185,6 +186,14 @@ void fragment() {
 			a = mix(a, max(a * 0.3, blob * along * opacity), drips);
 		}
 		ALBEDO = mix(tint.rgb, head.rgb, smoothstep(0.55, 1.0, u)) * glow;
+		if (bright_spine) {
+			// A needle of light inside the existing tapered silhouette.
+			// Leave enemy shots and their warning colors exactly as authored.
+			float spine = 1.0-smoothstep(0.08,0.22+0.19*n,v);
+			float front = smoothstep(0.31,0.95,u);
+			ALBEDO += head.rgb * (0.73+0.47*front) * spine;
+			a *= 0.58 + 0.42*spine;
+		}
 		ALPHA = clamp(a, 0.0, 1.0);
 	}
 }

@@ -89,6 +89,17 @@ var _fade := 0.0
 
 func _ready() -> void:
 	layer = LAYER
+	# Explicit preview launches only. Load by path to leave normal boots
+	# independent of presentation scripts until the background read.
+	if OS.get_cmdline_user_args().has("--art-review"):
+		set_process(false)
+		set_process_input(false)
+		var review := (load("res://src/app/art_review.tscn") as PackedScene).instantiate()
+		add_child(review)
+		await Signal(review, &"selected")
+		review.queue_free()
+		set_process_input(true)
+		set_process(true)
 	warm_start = is_warm_start()
 	_build()
 	_last_us = Time.get_ticks_usec()

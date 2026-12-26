@@ -79,7 +79,7 @@ static func prepare_first_run(profile: ProfileStore) -> void:
 		return
 	if (
 		ProjectSettings.get_setting("application/config/custom_user_dir_name", "")
-		!= "Zero Depth 090 Boost"
+		not in ["Zero Depth 090 Boost", "Zero Depth Art Preview"]
 	):
 		return
 	var windowed := (

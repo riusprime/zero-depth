@@ -55,6 +55,8 @@ const FLASH_BIG := &"vx1_flash_big"
 const HIT_SCALE := 0.35
 const IMPACT_SCALE := 0.3
 const SLASH_SCALE := 0.5
+## The tangent is local +X. Keep the flash narrow across the swing.
+const BLADE_FLASH := Vector3(1.22, 0.79, 0.65)
 const MUZZLE_SCALE := 0.8
 const FLASH_PER_M := 0.8
 ## Per scene: the factor on the scales above (the scenes differ in size: Storm's hit and the Ember and Frost impacts are
@@ -212,6 +214,8 @@ static func slash(
 			var node := pk.spawn(SLASH, p, SLASH_SCALE * s, colors(e))
 			if node != null:
 				node.rotation.y = yaw_of(tan)
+				if ArtLayers.has(ArtLayers.EFFECTS):
+					node.scale *= BLADE_FLASH
 				mode = PACK
 				if s >= HEAVY and pk.has_room(&"impact"):
 					var id := hit_id(kind, true)

@@ -42,6 +42,13 @@ void fragment() {
 """
 const _BODY_EMISSION := "mix(emission.rgb * emission_energy, zd_hit.rgb, zd_hit.a)"
 const _ACCENT_EMISSION := "emission.rgb * (zd_glow < 0.0 ? emission_energy : zd_glow)"
+## Indirect sky only along the upper lit edge. The authored texture,
+## assigned albedo and original instance hit uniform stay intact.
+const _SKY := """
+	float slope = smoothstep(-0.34,0.75,NORMAL.y - 0.44*NORMAL.x);
+	float bevel = smoothstep(0.27,0.91,1.0-abs(dot(NORMAL,VIEW)));
+	EMISSION += vec3(0.044,0.093,0.166) * bevel * slope * (1.0-zd_hit.a);
+"""
 static var _shaders := {}
 static var _mats := {}
 
@@ -99,6 +106,20 @@ static func hit_value(on: bool, c: Color, energy: float) -> Vector4:
 		return HIT_OFF
 	var l := c.srgb_to_linear()
 	return Vector4(l.r * energy, l.g * energy, l.b * energy, 1.0)
+
+
+## Elite models only. Ordinary bodies and VAT retain their exact shaders.
+## Never modify the shared base, even when both use the same texture.
+static func elite_plate(base: ShaderMaterial) -> ShaderMaterial:
+	var key := "elite/%d" % base.get_instance_id()
+	if not _mats.has(key):
+		var body_line := "EMISSION = " + _BODY_EMISSION + ";"
+		var code := base.shader.code.replace(body_line, body_line + _SKY)
+		var m := _material(&"elite", code)
+		for p: String in ["albedo", "emission", "emission_energy", "texture_albedo"]:
+			m.set_shader_parameter(p, base.get_shader_parameter(p))
+		_mats[key] = m
+	return _mats[key]
 
 
 ## Whether `mat` is one of body()'s plates (it takes the hit flash; tests, tools).

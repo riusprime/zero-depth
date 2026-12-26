@@ -37,6 +37,7 @@ const FLAME_EMISSION := 1.1
 ## Where the light sits above a prop's base, by piece (m).
 const LIGHT_HEIGHT := {&"fire_barrel": 1.15, &"brazier_pole": 2.2}
 const FADED_ALPHA := 0.3
+const Cover := preload("stage_cover.gd")
 ## WallCalm.prop_finish uses 0 for the wall surface, 1 for stone, 2 for painted props.
 const CUT_COVER := [
 	&"slab_wide",
@@ -48,6 +49,8 @@ const CUT_COVER := [
 	&"rock_large",
 	&"rock_spire",
 	&"stone_arch",
+	&"mesa_chunk",
+	&"star_monolith",
 ]
 const SUNLIT_PROPS := [&"crate_stack", &"pipe_bundle", &"car_wreck"]
 ## How strongly walls and cover take the biome's cover hue (0: the model's own colours).
@@ -83,6 +86,8 @@ var _shadow_want := PackedByteArray()
 var _view_k := PackedFloat32Array()
 var _view_want := PackedByteArray()
 var _stone_look := {}
+var _cover := Cover.new()
+var _plants := preload("stage_foliage.gd").new()
 var _solid := {}
 var _faded := {}
 var _faded_now := {}
@@ -121,6 +126,7 @@ func queue_build(
 	wall_tex: Dictionary = {}
 ) -> void:
 	_stone_look = wall_tex if wall_tex.has("stone_fields") else {}
+	_cover.setup(wall_tex.get("cover_style", &""), wall_tex.get("cover_sets"))
 	wall_pieces.resize(wall_count)
 	for i in wall_count:
 		wall_pieces[i] = []
@@ -166,9 +172,15 @@ func _add_pieces(pieces: Array, wall_count: int, tint: Color, mood: BiomeMood) -
 		var share := float((KitModels.SPECS.get(p["piece"], {}) as Dictionary).get("tint", 1.0))
 		var node := MeshInstance3D.new()
 		node.mesh = piece.get("stage_mesh", piece["mesh"])
-		node.material_override = _material(
-			p["piece"], piece["material"], Color.WHITE.lerp(tint, share) if tinted else Color.WHITE
-		)
+		if piece.has("stage_mesh") and _cover.apply(node, p["piece"], p["xform"]):
+			node.material_override = _painted()
+		else:
+			node.material_override = _material(
+				p["piece"],
+				piece["material"],
+				Color.WHITE.lerp(tint, share) if tinted else Color.WHITE,
+				node.mesh
+			)
 		if not _fade_mesh.has(node.material_override):
 			_fade_mesh[node.material_override] = node.mesh
 		node.transform = p["xform"]
@@ -184,6 +196,8 @@ func _add_pieces(pieces: Array, wall_count: int, tint: Color, mood: BiomeMood) -
 
 func _add_decor(id: StringName, xforms: Array) -> void:
 	var piece := piece_of(id)
+	var mesh := KitModels.decor_mesh(piece["mesh"])
+	var material := _plants.finish(id, piece["material"], _has_shading(mesh))
 	var chunks := {}  # Grid cell -> this piece's transforms in it
 	for xf: Transform3D in xforms:
 		var cell := Vector2i(
@@ -199,14 +213,14 @@ func _add_decor(id: StringName, xforms: Array) -> void:
 		var xfs: Array = chunks[cell]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = KitModels.decor_mesh(piece["mesh"])  # Its decoration detail
+		mm.mesh = mesh
 		mm.instance_count = xfs.size()
 		for k in xfs.size():
 			mm.set_instance_transform(k, xfs[k])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Chunk_%d_%d" % [cell.x, cell.y]
 		mmi.multimesh = mm
-		mmi.material_override = piece["material"]
+		mmi.material_override = material
 		# O89; RenderSwitches.SCATTER_NO_SHADOW: small floor scatter casts no shadow.
 		if RenderSwitches.SCATTER_NO_SHADOW and _tallest(xfs) < RenderSwitches.SCATTER_SHADOW_MAX_M:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -279,7 +293,44 @@ static func _hue_tint(c: Color) -> Color:
 	return Color.WHITE.lerp(Color(c.r / m, c.g / m, c.b / m), TINT_AMOUNT)
 
 
-func _material(id: StringName, base: StandardMaterial3D, tint: Color) -> Material:
+## Every replacement shares one finish. Both occlusion states read the
+## same position, vertex paint and baked shading. Never tint missing models.
+func _painted() -> Material:
+	if _solid.has("painted"):
+		return _solid["painted"]
+	if not _stone_look.is_empty():
+		var pair: Array[ShaderMaterial] = []
+		for faded: bool in [false, true]:
+			var mat := ProceduralWall.material(null, null, faded, _stone_look)
+			mat.set_shader_parameter(&"prop_finish", 3)
+			pair.append(mat)
+		_solid["painted"] = pair[0]
+		_faded[pair[0]] = pair[1]
+	else:
+		var color := StandardMaterial3D.new()
+		color.vertex_color_use_as_albedo = true
+		color.roughness = 0.92
+		_solid["painted"] = color
+		var fade := color.duplicate() as StandardMaterial3D
+		fade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		fade.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+		fade.albedo_color.a = FADED_ALPHA
+		_faded[color] = fade
+	return _solid["painted"]
+
+
+## Stage meshes alone carry baked shading. Never tint the shared library
+## material or other uses of the same model (e.g. the hall or inventory).
+static func _has_shading(mesh: Mesh) -> bool:
+	return (
+		ArtLayers.has(ArtLayers.SURFACES)
+		and mesh is ArrayMesh
+		and mesh.get_surface_count() == 1
+		and ((mesh as ArrayMesh).surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR) != 0
+	)
+
+
+func _material(id: StringName, base: StandardMaterial3D, tint: Color, mesh: Mesh) -> Material:
 	var key := "%s/%s" % [id, tint.to_html()]
 	if _solid.has(key):
 		return _solid[key]
@@ -300,6 +351,9 @@ func _material(id: StringName, base: StandardMaterial3D, tint: Color) -> Materia
 	else:
 		var m := base.duplicate() as StandardMaterial3D
 		m.albedo_color = tint
+		if _has_shading(mesh):
+			m.vertex_color_use_as_albedo = true
+			m.vertex_color_is_srgb = false
 		_solid[key] = m
 		var f := m.duplicate() as StandardMaterial3D
 		f.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -435,6 +489,7 @@ func _process(delta: float) -> void:
 	_frame += 1
 	if _frame % PICK_EVERY == 1:
 		_pick(shadows and _frame % SHADOW_PICK_EVERY == 1)
+		_plants.sync()
 	var shadow_step := delta / SHADOW_FADE_S
 	var view_step := delta / LIGHT_FADE_S
 	var calm := ViewPrefs.reduced_motion

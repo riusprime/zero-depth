@@ -275,6 +275,10 @@ func _showpiece(group: Node3D) -> void:
 
 func _dress(group: Node3D, rear: bool, index: int) -> void:
 	var option := _rng.randi_range(0, 1)
+	# Keep the layout's random stream intact. The optional third assembly
+	# uses precisely the same wall anchor, reservation and draw.
+	if not _low and ArtLayers.has(ArtLayers.SCENERY) and _slot % 4 == 1:
+		option = 2
 	match _biome:
 		&"wispwood":
 			if rear or index % 2 == 0:

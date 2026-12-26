@@ -33,6 +33,21 @@ func test_scenery_models_preserve_bounds_uvs_normals_and_material_ownership() ->
 		assert_eq(data[Mesh.ARRAY_TEX_UV].size(), count, id)
 		assert_eq(data[Mesh.ARRAY_NORMAL].size(), count, id)
 		assert_eq(data[Mesh.ARRAY_TANGENT].size(), 4 * count, id)
+		assert_not_null(data[Mesh.ARRAY_COLOR], id)
+		if data[Mesh.ARRAY_COLOR] == null:
+			continue
+		var field: PackedColorArray = data[Mesh.ARRAY_COLOR]
+		assert_eq(field.size(), count, id)
+		var darkest := 1.0
+		var lightest := 0.0
+		var opaque := true
+		for c: Color in field:
+			darkest = minf(c.r, darkest)
+			lightest = maxf(c.r, lightest)
+			opaque = opaque and c.a == 1.0
+		assert_true(opaque, id)
+		assert_gte(darkest, 0.37, id)
+		assert_gt(lightest - darkest, 0.08, id)
 
 
 func test_reward_geometry_is_left_alone() -> void:

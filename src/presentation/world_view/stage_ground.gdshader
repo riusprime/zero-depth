@@ -5,6 +5,9 @@ uniform sampler2D ground_texture : source_color, filter_linear_mipmap_anisotropi
 uniform vec4 tint : source_color;
 uniform float repeats_per_metre;
 uniform int region = 0;
+uniform bool art_light = true;
+uniform bool art_stone = true;
+uniform bool art_water = false;
 uniform float wind = 0.0;
 uniform sampler2D courses : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool carved = false;
@@ -75,6 +78,10 @@ vec3 leaf_light(vec2 p, vec3 base) {
 	float openings = grain(q*0.335);
 	float leaves = 0.58*grain(q*2.25) + 0.42*grain(q*4.9);
 	float pool = smoothstep(0.56, 0.88, openings + 0.17 * (leaves - 0.5));
+	if (!art_light) {
+		float soft = smoothstep(0.53, 0.80, leaves);
+		return base * (vec3(0.33,0.474,0.616) + pool * (0.15+soft) * vec3(3.86,2.41,0.58));
+	}
 	float tips = smoothstep(0.478, 0.718, leaves);
 	// Jade shade and broken yellow-green canopy light. Keep warning circles dominant.
 	vec3 shade = vec3(0.029, 0.352, 0.56);
@@ -112,6 +119,11 @@ vec3 shore_ice(vec2 p, vec3 snow) {
 	vec3 ice = mix(vec3(0.037, 0.051, 0.085), vec3(0.085, 0.118, 0.17),
 		plane * 0.49 + depth * 0.51);
 	ice += (snow - vec3(0.5)) * 0.006;
+	if (art_water) {
+		// A deeper glacier below the existing fractured planes.
+		float glass = smoothstep(0.31, 0.91, depth + 0.10 * (plane - 0.5));
+		ice *= mix(vec3(0.82, 0.97, 1.23), vec3(0.79, 1.71, 1.65), glass);
+	}
 
 	// An occasional narrow fissure with a blue lip. Its ends taper before
 	// the cell boundary, so the under-ice detail never forms a visible grid.
@@ -131,6 +143,7 @@ vec3 shore_ice(vec2 p, vec3 snow) {
 		float seam = exp2(-v * 215.0);
 		float lip = exp2(-abs(y + 0.007) * 290.0);
 		ice *= 1.0 + (0.33 * lip - 0.95 * seam) * span;
+		if (art_water) ice += vec3(0.025,0.075,0.10)*lip*span;
 	}
 	return ice;
 }
@@ -140,10 +153,22 @@ vec3 shore_ice(vec2 p, vec3 snow) {
 vec3 cut_stone(vec2 p) {
 	vec2 field = vec2(p.x - 0.08*p.y, p.y) / 32.0;
 	vec4 mask = texture(ground_texture, field);
+	if (!art_light) mask.ga = vec2(0.0);
+	if (!art_stone) mask.rb = vec2(0.5);
 	float facet = mask.r - 0.5;
 	if (region == -2) {
 		vec3 moon = vec3(5.5, 8.5, 6.10) * mask.g;
 		return (0.55 + 0.43*facet) * (vec3(1.0) + moon);
+	}
+	if (region == -4) {
+		// Rusty steps, long sunlit sandbars and cool shadows of the cliffs above.
+		vec3 rock = vec3(0.61,0.87,1.29) + vec3(1.48,1.20,0.48) * mask.g;
+		return (0.53 + 0.61*facet) * rock;
+	}
+	if (region == -5) {
+		// Scattered blue-green mineral seams. No pulsing on the playable floor.
+		vec3 aurora = vec3(0.87,0.82,1.06) + vec3(0.23,3.8,2.52) * mask.a;
+		return (0.44 + 0.37*(mask.b-0.5)) * aurora;
 	}
 	float pavement = 0.59 + 0.57*facet + 0.060*(mask.b - 0.5);
 	return pavement * (vec3(1.0) + vec3(12.9, 5.41, 0.76) * mask.a);

@@ -163,6 +163,20 @@ func _braid(v: int) -> void:
 			.33 if v == 0 else .273,
 			false
 		)
+	if v == 2:
+		# A flowering root with two amber seeds under the leafy crown.
+		for i in 2:
+			var end := Vector3(-0.26 + 0.317 * i, 0.82 - i * 0.18, 0.16)
+			rod(end + Vector3.UP * (0.39 + i * 0.18), end, 0.017, 0.013, BARK)
+			bead(end, Vector3(0.083, 0.135, 0.083), WICK, Color("#ffc96c"))
+			var leaf_at := end + Vector3.UP * 0.109
+			leaf(
+				leaf_at,
+				leaf_at + Vector3(-0.176, 0.12, 0.04),
+				Vector3(0.017, 0.02, 0.16),
+				Color("#8cb845")
+			)
+		return
 	# Nest three shelf caps in a single sweep out of the parent root.
 	for i in 3:
 		var offset := Vector3((.15 + .09 * sin(i * 2)) * flip, .46 + i * .127, .306)
@@ -268,7 +282,18 @@ func _bracket(v: int) -> void:
 		var at := Vector3(side * 1.24, 1.32, .16)
 		rod(at + Vector3.FORWARD * .16, at + Vector3.BACK * .034, .14, .08, BRASS)
 		bead(at, Vector3(.111, .111, .085), BRASS, GOLD)
-	if v == 1:
+	if v == 2:
+		# A small set of hanging bronze chimes in the span between piers.
+		block(Vector3(0, 1.435, -0.089), Vector3(2.84, 0.112, 0.315), CEDAR)
+		for j in 5:
+			var top := Vector3((j - 2) * 0.396, 1.448, 0.098)
+			var neck := top - Vector3.UP * (0.157 + 0.043 * absf(j - 2.0))
+			var foot := neck - Vector3.UP * (0.399 - 0.09 * absf(j - 2.0))
+			rod(top, neck, 0.026, 0.021, CEDAR)
+			rod(neck, foot, 0.072, 0.125, BRASS, GOLD)
+			rod(foot, foot - Vector3.UP * 0.049, 0.146, 0.167, BRASS)
+			bead(foot - Vector3.UP * 0.079, Vector3.ONE * 0.046, BRASS, GOLD)
+	elif v == 1:
 		block(Vector3(0, 1.18, -.16), Vector3(3.33, .23, .33), CEDAR)
 		for x: int in [-1, 0, 1]:
 			block(Vector3(x, 1.18, -.16), Vector3(.105, .32, .396), BRASS)
@@ -353,9 +378,33 @@ func _canopy(v: int) -> void:
 		var width := .072 + .029 * cos(i * 4.2)
 		var first := _swag(a, b, .568, t)
 		var next := _swag(a, b, .568, t + width)
+		if v == 2 and i in [1, 4]:
+			_lantern(first, 0.21 if i == 1 else 0.35)
+			continue
 		var woven := i == 1 or i == 6
 		var tint := Color.WHITE if woven else Color(LINEN[(i + v) % 5])
 		_cloth(first, next, tint, .48 + .16 * cos(i * 3.1), woven)
+
+
+## Brass cage and dyed silk on the same batched awning. Unlit surface
+## accents only. No new lights or additional moving objects.
+func _lantern(anchor: Vector3, drop: float) -> void:
+	var at := anchor - Vector3.UP * drop
+	rod(anchor, at, 0.016, 0.013, CEDAR)
+	rod(at, at - Vector3.UP * 0.075, 0.059, 0.141, BRASS)
+	rod(at - Vector3.UP * 0.071, at - Vector3.UP * 0.313, 0.139, 0.131, WICK, Color("#ea7830"), 8)
+	rod(at - Vector3.UP * 0.309, at - Vector3.UP * 0.369, 0.133, 0.041, BRASS)
+	for i in 4:
+		var side := Vector3.RIGHT.rotated(Vector3.UP, i * TAU * 0.25)
+		rod(
+			at + 0.139 * side - Vector3.UP * 0.072,
+			at + 0.132 * side - Vector3.UP * 0.31,
+			0.013,
+			0.012,
+			BRASS,
+			GOLD,
+			4
+		)
 
 
 ## Dry market fonts have an octagonal opening. Ceramic tesserae form a star
@@ -419,6 +468,8 @@ func _banner(v: int) -> void:
 	var x := -.42 if v == 0 else .42
 	var mast := Vector3(x, 2.88, -.29)
 	_post(x, 3.02, -.29)
+	if v == 2:
+		_lantern(mast + Vector3(0, 0.01, 0.107), 0.73)
 	var last := mast
 	for j in 17:
 		var t := float(j) / 17.
@@ -431,7 +482,7 @@ func _banner(v: int) -> void:
 		var lower_r := right - Vector3.UP * (.79 - .665 * u)
 		quad(
 			WEAVE,
-			Color.WHITE,
+			Color("#faad74") if v == 2 else Color.WHITE,
 			last,
 			lower_l,
 			lower_r,

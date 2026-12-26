@@ -46,17 +46,20 @@ static func mesh(half_w: float, h: float, mat: Material) -> ArrayMesh:
 		PackedVector2Array(), PackedVector2Array(), PackedVector2Array()
 	]
 	var alphas := PackedFloat32Array()
+	var tapered := ArtLayers.has(ArtLayers.EFFECTS)
 	for k in SEGMENTS + 1:
 		var u := float(k) / SEGMENTS
 		var s := 2.0 * u - 1.0  # -1 at one tip, 1 at the other
 		var middle := 1.0 - s * s  # 1 at the middle, 0 at the tips
 		var front := Vector2(AHEAD - bow * (1.0 - middle), s * w)
-		var back := front - Vector2(THICK * middle, 0.0)
+		var cut := middle * (0.61 + 0.39 * middle) if tapered else middle
+		var back := front - Vector2(THICK * cut, 0.0)
 		var tail := back - Vector2(TRAIL * (0.6 + 0.4 * middle), 0.0)
 		rows[0].append(tail)
 		rows[1].append(back)
 		rows[2].append(front)
-		alphas.append(sqrt(middle))
+		# Sharpen the falloff at the tips without shortening the trailing arc.
+		alphas.append(sqrt(middle) * (0.53 + 0.47 * middle) if tapered else sqrt(middle))
 	var vs := PackedFloat32Array([V_TRAIL, V_BACK, V_FRONT])
 	for r in 2:
 		for k in SEGMENTS:

@@ -31,6 +31,7 @@ func _layer(mesh: Mesh, shader: Shader, glyphs: Texture2D, priority: int) -> Mes
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter(&"runes", glyphs)
+	material.set_shader_parameter(&"art_burst", ArtLayers.has(ArtLayers.EFFECTS))
 	material.render_priority = priority
 	var layer := MeshInstance3D.new()
 	layer.mesh = mesh

@@ -44,7 +44,19 @@ The user approved the in-game Ruins, Wispwood and Night Rocks looks and asked fo
 - Keep the 60 Hz simulation, native extension, input, RNG, collision, saves and ordering untouched. Preserve the wall-loading fix, pooled effects, GPU animation, culling and reduced-motion settings. Use shader time, static meshes and offline work where possible. Avoid ray tracing, dynamic GI, extra real-time shadow lights, camera blur, frame generation and expensive full-screen effects.
 - Use existing licensed project meshes wherever they fit. Consider a grouped Tripo generation only for a clear, visible asset gap after checking cost and approval. Track credits separately from development work.
 
-## Progress
+## Implementation record
 
-- Approved art checkpoint built for three maps. Original Boost executable and native library retained. A fresh preview profile receives the same first-look settings as Boost.
-- Remaining implementation, measurements and verification are recorded as work completes.
+The combined playable art preview follows the eight phases above. The approved three-map build remains available. See [the final handoff](ART_PREVIEW.md) for reproduction, limitations and the measurements. The original Boost executables and save data remain separate.
+
+| Phase | Result in this preview |
+| --- | --- |
+| 1 | Eight palettes and lighting setups. Red Canyon uses cooler mineral shade. Starfall uses blue-violet basalt and restrained rose points. The Belfry and Market keep the window and awning lighting that defines those spaces. |
+| 2 | Two packed 1024² terrain fields for selected maps, local shade baked on 27 reduced meshes and weathering on the shared masonry. Original placement, footprints, wall handling and actor shadows are preserved. |
+| 3 | Roof light in the Ruins, moon pools on Night Rocks, canopy contrast in Wispwood and accents on the regional floors. Existing atmosphere budgets, settings and visibility rules still apply. |
+| 4 | Material separation for heroes, boss fittings and elites. The player visor, state effects, priority cues, hurt flashes and existing VAT path remain intact. |
+| 5 | Directional impacts, blade wave, pulse, nova and selected enemy effects use the existing visual lifetimes. No new damage, warning timing, hit tests or per-hit scripts. |
+| 6 | Thirty-five baked variants for nine families of repeated cover. The Ruins example uses a cistern and a broken wall with a ladder. Shared foliage motion and new detail groups preserve the original placement budget. |
+| 7 | Frozen Shore uses icy facets, seam glints and a livelier water surface. The specialty ice shading remains separate from the matte paving optimization. |
+| 8 | Verified the launch selector, both rendering modes at boot, 423 focused tests, ten campaign entrances, 28 frame pairs, two restarts and five real-time combat windows. Native 1440p over the five matched windows measured 130.2 → 133.3 average FPS, with 19 → 13 intervals over 1/60 s. The late Ruins sample still had a 74.1 ms hitch. |
+
+The interactive comparison is in the local Reports directory alongside the earlier three-map review. The local package includes an all-layers launch, a seven-switch launch screen, safe mode and ten playable entrances with isolated save folders. No release or merge is implied by this checkpoint.

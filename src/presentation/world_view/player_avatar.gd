@@ -247,6 +247,14 @@ func setup() -> void:
 	_hood_mat.emission_enabled = true
 	_hood_mat.emission = Color.BLACK
 	cm.vertex_color_is_srgb = true
+	# A quiet cloth edge in the existing passes. Leave emission entirely
+	# to the heat, hit and visor logic, including their recovery states.
+	if ArtLayers.has(ArtLayers.ACTORS):
+		for fabric_mat: StandardMaterial3D in [_hood_mat, cm]:
+			fabric_mat.rim_enabled = true
+			fabric_mat.rim = 0.32 if fabric_mat == _hood_mat else 0.23
+			fabric_mat.rim_tint = 0.41
+		_visor_mat.roughness = 0.34
 	_leg_root.position.y = HIP_Y
 	add_child(_leg_root)
 	for side in [-1.0, 1.0]:
