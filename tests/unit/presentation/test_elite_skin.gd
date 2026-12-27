@@ -3,12 +3,13 @@ extends GutTest
 const K := ActorStore.Kind
 const DT := 1.0 / 60.0
 
+
 func _make(kind: int) -> EliteAvatar:
 	var a := EliteAvatar.new()
 	add_child_autofree(a)
 	a.setup(kind)
 	a.set_process(false)
-	var status := RigMerge.merge(a,kind)
+	var status := RigMerge.merge(a, kind)
 	assert_false(status.is_empty())
 	assert_true(a.merged_rig.has_meta(&"weighted"), "the packed skin matched the imported model")
 	return a
@@ -28,16 +29,16 @@ func test_every_skin_is_normalised_and_coincident_vertices_share_influences() ->
 			var w: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 			var existing := {}
-			assert_eq(w.size(), pos.size()*4)
+			assert_eq(w.size(), pos.size() * 4)
 			for i in pos.size():
 				var total := 0.0
 				var j := i * 4
 				var blend := 0
 				for o in 4:
-					total += w[j+o]
-					if w[j+o] > 0.0:
+					total += w[j + o]
+					if w[j + o] > 0.0:
 						blend += 1
-						if bones[j+o] < 0 or bones[j+o] >= rig.nodes.size():
+						if bones[j + o] < 0 or bones[j + o] >= rig.nodes.size():
 							bad += 1
 				if absf(total - 1.0) > .0001:
 					bad += 1
@@ -46,63 +47,73 @@ func test_every_skin_is_normalised_and_coincident_vertices_share_influences() ->
 				var prev: int = existing.get(pos[i], -1)
 				if prev != -1:
 					for o in 4:
-						if w[prev+o] != w[j+o] or bones[prev+o] != bones[j+o]:
+						if w[prev + o] != w[j + o] or bones[prev + o] != bones[j + o]:
 							seams += 1
 				else:
 					existing[pos[i]] = j
-		assert_eq(bad,0,"no missing joint and no vertex loses weight")
-		assert_eq(seams,0,"UV and hard-normal splits stay welded")
-		assert_gt(influenced,30,"the moving junctions use blended weights")
+		assert_eq(bad, 0, "no missing joint and no vertex loses weight")
+		assert_eq(seams, 0, "UV and hard-normal splits stay welded")
+		assert_gt(influenced, 30, "the moving junctions use blended weights")
 		var other := _make(kind)
 		assert_same((other.merged_rig.get_child(0) as MeshInstance3D).mesh, m)
-		assert_ne(other.merged_rig, rig,"two instances share no pose")
+		assert_ne(other.merged_rig, rig, "two instances share no pose")
 
 
 func test_shadow_uses_the_moving_skeleton_and_disappears_with_the_hunter() -> void:
 	for kind: int in EliteAvatar.MODEL_IDS:
 		var a := _make(kind)
-		var proxy := EnemyShadows.apply(a,a,a,kind,.9,"proxy") as MeshInstance3D
+		var proxy := EnemyShadows.apply(a, a, a, kind, .9, "proxy") as MeshInstance3D
 		var body := a.merged_rig.get_child(0) as MeshInstance3D
-		assert_same(proxy.mesh,body.mesh)
-		assert_same(proxy.skin,body.skin)
-		assert_same(proxy.get_node(proxy.skeleton),a.merged_rig)
-		assert_eq(proxy.cast_shadow,GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
-		assert_eq(body.cast_shadow,GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		assert_same(proxy.mesh, body.mesh)
+		assert_same(proxy.skin, body.skin)
+		assert_same(proxy.get_node(proxy.skeleton), a.merged_rig)
+		assert_eq(proxy.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		assert_eq(body.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 		if kind == K.RIFT_HUNTER:
-			a.apply_state({"state":WorldReader.STATE_WINDUP,"vanished":true})
+			a.apply_state({"state": WorldReader.STATE_WINDUP, "vanished": true})
 			a._process(DT)
 			assert_false(proxy.is_visible_in_tree())
 
 
 func test_strike_is_visible_on_contact_even_when_a_draw_frame_skips_active() -> void:
 	for kind: int in EliteAvatar.MODEL_IDS:
-		for skip in [false,true]:
+		for skip in [false, true]:
 			var a := _make(kind)
 			for f in 60:
-				a.apply_state({"state": WorldReader.STATE_WINDUP, "pick": WorldReader.ELITE_ABILITY,
-						"windup": f / 60.0, "vanished": kind == K.RIFT_HUNTER and f > 41})
+				a.apply_state(
+					{
+						"state": WorldReader.STATE_WINDUP,
+						"pick": WorldReader.ELITE_ABILITY,
+						"windup": f / 60.0,
+						"vanished": kind == K.RIFT_HUNTER and f > 41
+					}
+				)
 				a._process(DT)
-			a.apply_state({"state": WorldReader.STATE_RECOVER if skip else WorldReader.STATE_ACTIVE,
-				"pick": WorldReader.ELITE_ABILITY})
+			a.apply_state(
+				{
+					"state": WorldReader.STATE_RECOVER if skip else WorldReader.STATE_ACTIVE,
+					"pick": WorldReader.ELITE_ABILITY
+				}
+			)
 			a._process(DT)
 			assert_true(a.visible)
-			assert_almost_eq(a._snap,1.0,.001,"no extra anticipation past contact")
+			assert_almost_eq(a._snap, 1.0, .001, "no extra anticipation past contact")
 			a.apply_state({"state": WorldReader.STATE_RECOVER, "pick": WorldReader.ELITE_ABILITY})
 			for frame in 36:
 				a._process(DT)
-			assert_gt(a._slump,.9)
+			assert_gt(a._slump, .9)
 			if kind == K.CONDUIT:
-				assert_eq(a._float,0.0)
+				assert_eq(a._float, 0.0)
 			a.reset_pose()
-			assert_almost_eq(a._orbit,.0,.001)
-			assert_eq(a._slump,.0)
+			assert_almost_eq(a._orbit, .0, .001)
+			assert_eq(a._slump, .0)
 
 
 func test_live_strikes_fire_once_even_if_the_view_repeats_a_tick() -> void:
 	for kind: int in EliteAvatar.MODEL_IDS:
 		var w := CombatLab.world()
 		var range_m := 2.85 if kind == K.BREAKER else 5.0
-		var id := Elites.spawn(w,kind,Vector2(range_m,0),Elites.Source.DEV)
+		var id := Elites.spawn(w, kind, Vector2(range_m, 0), Elites.Source.DEV)
 		var i := w.actors.index_of(id)
 		w.actors.cd[i] = 0
 		w.actors.fire_cd[i] = 1 << 20
@@ -115,7 +126,7 @@ func test_live_strikes_fire_once_even_if_the_view_repeats_a_tick() -> void:
 		var hit := false
 		var center := Vector2.ZERO
 		for tick in 174:
-			w.actors.set_pos(0,Vector2.ZERO)
+			w.actors.set_pos(0, Vector2.ZERO)
 			w.step(InputFrame.new())
 			var tg := reader.telegraph(i)
 			if tg.has("center"):
@@ -126,25 +137,25 @@ func test_live_strikes_fire_once_even_if_the_view_repeats_a_tick() -> void:
 				var count := effects.fx_count()
 				effects.sync(reader)
 				effects.sync(reader)
-				assert_eq(effects.fx_count(),count)
-				assert_eq(count,1)
+				assert_eq(effects.fx_count(), count)
+				assert_eq(count, 1)
 				if kind != K.CONDUIT:
 					var contact: Node3D = effects._fx[0][0]
-					assert_almost_eq(SimPlane.to_sim(contact.position),center,Vector2.ONE*.001)
-				assert_eq(effects.take_thud(),kind == K.BREAKER)
+					assert_almost_eq(SimPlane.to_sim(contact.position), center, Vector2.ONE * .001)
+				assert_eq(effects.take_thud(), kind == K.BREAKER)
 				assert_false(effects.take_thud())
 				break
 			effects._process(DT)
 		assert_true(hit)
 		effects._process(2.)
-		assert_eq(effects.fx_count(),0)
+		assert_eq(effects.fx_count(), 0)
 		for use: StringName in EliteViews.PREFILL:
-			assert_eq(effects.idle_rings(use),int(EliteViews.PREFILL[use]))
+			assert_eq(effects.idle_rings(use), int(EliteViews.PREFILL[use]))
 
 
 func test_hunter_vanishes_with_its_footprint_crown_and_carried_gem() -> void:
 	var w := CombatLab.world()
-	var id := Elites.spawn(w,K.RIFT_HUNTER,Vector2(5,0),Elites.Source.DEV)
+	var id := Elites.spawn(w, K.RIFT_HUNTER, Vector2(5, 0), Elites.Source.DEV)
 	var i := w.actors.index_of(id)
 	w.actors.cd[i] = 0
 	w.actors.invuln[0] = 1 << 20
@@ -152,27 +163,31 @@ func test_hunter_vanishes_with_its_footprint_crown_and_carried_gem() -> void:
 	var actors := ActorViews.new()
 	var drops := CoreViews.new()
 	var events := EventPedestalViews.new()
-	for v: Node in [actors,drops,events]:
+	for v: Node in [actors, drops, events]:
 		add_child_autofree(v)
 	events.setup(reader)
 	var states := {}
 	for t in 140:
-		w.actors.set_pos(0,Vector2.ZERO)
+		w.actors.set_pos(0, Vector2.ZERO)
 		w.step(InputFrame.new())
 		actors.sync(reader)
 		drops.sync(reader)
 		events.sync(reader)
-		var phase := 2 if reader.actor_state(i) == WorldReader.STATE_ACTIVE else int(reader.elite_vanished(i))
+		var phase := (
+			2
+			if reader.actor_state(i) == WorldReader.STATE_ACTIVE
+			else int(reader.elite_vanished(i))
+		)
 		if states.has(phase):
 			continue
 		states[phase] = true
 		var show_body := phase != 1
 		var feet := actors.actor_node(id).get_meta(&"elite_feet") as Node3D
-		assert_eq(feet.visible,show_body)
-		assert_eq(events.crown_count(),int(show_body))
+		assert_eq(feet.visible, show_body)
+		assert_eq(events.crown_count(), int(show_body))
 		if drops._gems.has(id):
-			assert_eq((drops._gems[id] as Node3D).visible,show_body)
-	assert_eq(states.size(),3)
+			assert_eq((drops._gems[id] as Node3D).visible, show_body)
+	assert_eq(states.size(), 3)
 
 
 func test_joining_prism_or_nemesis_never_replays_an_old_core_over_the_hero() -> void:

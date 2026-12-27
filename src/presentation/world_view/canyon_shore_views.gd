@@ -219,19 +219,23 @@ static func mineral_mesh(ice: bool) -> ArrayMesh:
 		var chip := 0.5 + 0.5 * sin(i * 19.7 + 4.3)
 		var flake := 0.5 + 0.5 * cos(i * 5.3 - 1.1)
 		if ice:
-			rings.append([
-				axis * (0.13 + 0.05 * chip) - Vector3.UP * 0.2,
-				axis * (0.17 + 0.055 * flake) - Vector3.UP * (0.095 + 0.03 * chip),
-				axis * (0.13 + 0.04 * chip) + Vector3.UP * (0.025 + 0.07 * flake),
-				axis * (0.07 + 0.035 * chip) + Vector3(0.054, 0.152 + axis.x * 0.046, -0.02)
-			])
+			rings.append(
+				[
+					axis * (0.13 + 0.05 * chip) - Vector3.UP * 0.2,
+					axis * (0.17 + 0.055 * flake) - Vector3.UP * (0.095 + 0.03 * chip),
+					axis * (0.13 + 0.04 * chip) + Vector3.UP * (0.025 + 0.07 * flake),
+					axis * (0.07 + 0.035 * chip) + Vector3(0.054, 0.152 + axis.x * 0.046, -0.02)
+				]
+			)
 		else:
-			rings.append([
-				axis * (0.39 + 0.11 * flake) - Vector3.UP * 0.16,
-				axis * (0.33 + 0.055 * chip) - Vector3.UP * (0.037 + 0.054 * flake),
-				axis * (0.19 + 0.073 * flake) + Vector3.UP * (0.064 + 0.064 * chip),
-				axis * (0.141 + 0.027 * chip) + Vector3.UP * (0.12 + 0.04 * flake)
-			])
+			rings.append(
+				[
+					axis * (0.39 + 0.11 * flake) - Vector3.UP * 0.16,
+					axis * (0.33 + 0.055 * chip) - Vector3.UP * (0.037 + 0.054 * flake),
+					axis * (0.19 + 0.073 * flake) + Vector3.UP * (0.064 + 0.064 * chip),
+					axis * (0.141 + 0.027 * chip) + Vector3.UP * (0.12 + 0.04 * flake)
+				]
+			)
 	var tris := []
 	var core := Vector3(0.054, 0.152, -0.02) if ice else Vector3(0, 0.028, 0)
 	for i in n:
@@ -267,8 +271,12 @@ func _sync_cones() -> void:
 		var since := int(_vents[k][3])
 		var pulse := maxf(float(_vents[k][2]) / 1000.0, VentPlume.glow(since))
 		_cones[k].set_instance_shader_parameter("pulse", pulse)
-		VentPlume.pose(_cones[k].get_child(0) as MeshInstance3D, since,
-				float(_vents[k][1]), float(_vents[k][2]) / 1000.0)
+		VentPlume.pose(
+			_cones[k].get_child(0) as MeshInstance3D,
+			since,
+			float(_vents[k][1]),
+			float(_vents[k][2]) / 1000.0
+		)
 
 
 func _sync_blobs(now: Array) -> void:

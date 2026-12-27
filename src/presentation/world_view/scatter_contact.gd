@@ -4,12 +4,22 @@ extends RefCounted
 ## All four channels come from the kit mesh, offline. The shadow's horizontal
 ## offset uses the projected sun vector in the oriented model's own frame.
 const KIT := [
-	&"rubble_small", &"debris_low", &"boulder_small", &"bone_pile",
-	&"grass_tuft", &"dry_shrub", &"mushroom_cluster", &"snow_drift",
-	&"ice_shard", &"star_crystal", &"meteorite", &"fire_barrel", &"brazier_pole"
+	&"rubble_small",
+	&"debris_low",
+	&"boulder_small",
+	&"bone_pile",
+	&"grass_tuft",
+	&"dry_shrub",
+	&"mushroom_cluster",
+	&"snow_drift",
+	&"ice_shard",
+	&"star_crystal",
+	&"meteorite",
+	&"fire_barrel",
+	&"brazier_pole"
 ]
 const MAP := "res://assets/textures/kit/scatter_contact.res"
-const CORNERS := [Vector2(-1,-1), Vector2(1,-1), Vector2(1,1), Vector2(-1,1)]
+const CORNERS := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
 const SHADE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -41,8 +51,9 @@ var gain := .95
 
 
 func _init(mood: BiomeMood) -> void:
-	var direction := -Basis.from_euler(Vector3(deg_to_rad(mood.sun_pitch_deg),
-			deg_to_rad(mood.sun_yaw_deg), 0)).z
+	var direction := -(
+		Basis.from_euler(Vector3(deg_to_rad(mood.sun_pitch_deg), deg_to_rad(mood.sun_yaw_deg), 0)).z
+	)
 	ray = direction / maxf(.38, -direction.y)
 	gain = clampf(.54 + .70 * mood.contact_strength, .66, 1.0)
 
@@ -71,7 +82,7 @@ func add(id: StringName, xf: Transform3D, casts: bool) -> void:
 		coords.append(at)
 		cells.append(plane)
 		settings.append(data)
-	for j: int in [0,1,2,0,2,3]:
+	for j: int in [0, 1, 2, 0, 2, 3]:
 		indices.append(first + j)
 
 

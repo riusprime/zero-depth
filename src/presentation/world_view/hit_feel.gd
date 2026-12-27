@@ -123,7 +123,13 @@ func sync(reader: WorldReader) -> void:
 					_spark(HitPack.WEAK, e.pos, Color(1.0, 0.92, 0.55), SCALE_WEAK, 6, 0.09)
 			SimEvent.Kind.KILL:
 				if e.target_id != player_id:
-					_burst(e.pos, impacts.death_tint(e, ThemePalette.color(&"enemy_body")), SHARDS, 0.16, true)
+					_burst(
+						e.pos,
+						impacts.death_tint(e, ThemePalette.color(&"enemy_body")),
+						SHARDS,
+						0.16,
+						true
+					)
 					if _fleas.has(e.target_id):  # ENEMIES.md H3: a dead flea leaves a spark (a look)
 						_fleas.erase(e.target_id)
 						_spark(HitPack.WEAK, e.pos, FLEA_SPARK, SCALE_WEAK, 6, 0.09)

@@ -150,7 +150,9 @@ static func glow_level(share: float, tick: int, reduced: bool) -> float:
 
 
 func _avatar(reader: WorldReader) -> PlayerAvatar:
-	var node := actors.actor_node(reader.actor_id(0)) if actors and reader.actor_count() > 0 else null
+	var node := (
+		actors.actor_node(reader.actor_id(0)) if actors and reader.actor_count() > 0 else null
+	)
 	if node == null or not node.has_meta(&"avatar"):
 		return null
 	return node.get_meta(&"avatar") as PlayerAvatar
@@ -180,8 +182,10 @@ func _blast(s: Dictionary) -> void:
 	var r: float = s["vent_radius"]
 	var share := clampf(float(s["vent_heat"]) / float(s["max"]), 0.0, 1.0)
 	var melt: bool = s["meltdown"] and s.get("vent_tick") == s.get("overheat_tick")
-	var c := HeatLooks.WHITE_HOT if melt else HeatLooks.color(
-		s["vent_heat"], s["max"], s["hot"], s["overclock"]
+	var c := (
+		HeatLooks.WHITE_HOT
+		if melt
+		else HeatLooks.color(s["vent_heat"], s["max"], s["hot"], s["overclock"])
 	)
 	var wake := _take(&"blast", _wake, _glow_template)
 	wake.position = SimPlane.to_3d(at, 0.043)
@@ -205,7 +209,9 @@ func _steam(at: Vector2, spread: float) -> void:
 		p = _collar.nozzle(_side)
 	_side = 1 - _side
 	n.position = p + jet * _rng.randf_range(0.0, 0.14)
-	var vel := jet * spread * _rng.randf_range(0.28, 0.82) + Vector3.UP * _rng.randf_range(0.65, 1.39)
+	var vel := (
+		jet * spread * _rng.randf_range(0.28, 0.82) + Vector3.UP * _rng.randf_range(0.65, 1.39)
+	)
 	if ViewPrefs.reduced_motion:
 		vel *= 0.29
 	_add(n, HeatLooks.STEAM, 0.32, &"steam", vel, 1.47)

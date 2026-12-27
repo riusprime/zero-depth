@@ -7,9 +7,8 @@ extends Node3D
 ## - the arrival: a gold sigil on the ground where it rises and a burst ring opening out, ARRIVE_S long (no pause, no
 ##   banner);
 ## - Rift Hunter: the seam widens on lock, then a pair of crossed cuts meet inside the marked disc.
-## - Conduit: a tapered beam along the firing lane, fading over BEAM_S.
-## - Breaker: the leading dust edge and ground fragments meet the warning, and a thud of the camera (WorldViewRoot: IsoRig.thud,
-##   none with reduced motion or the shake off) only when the hero stands within THUD_M.
+## - Conduit fires the straight teal beam for BEAM_S.
+## - Breaker dust meets the warning. Camera shake only applies within THUD_M when enabled.
 ## Reduced motion: the same marks, nothing turns or pulses.
 ## The rings and the arrival sigil are pooled
 ## and made at the floor's load (prepare), the Conduit's pack beams too (WorldViewRoot); same marks, same look.
@@ -63,6 +62,7 @@ class PooledSigil:
 			get_parent().remove_child(self)
 
 
+var impacts: GroundSlamViews
 ## Nodes alive, each [node, seconds left, seconds total, kind, optional radius].
 var _fx: Array = []
 ## Idle rings by use (PREFILL), and their shared meshes. v0.10.5 PC (owner PERF_PLAYLOG_2: idle pool nodes in
@@ -76,7 +76,6 @@ var _marks := {}
 var _arrive_tick := -1
 ## Elites seen in their active window, so a held hit only plays once.
 var _slams := {}
-var impacts: GroundSlamViews
 var _warned := {}
 var _thud := false
 
@@ -203,14 +202,14 @@ func _process(delta: float) -> void:
 				m.albedo_color.a = 0.85 * (1.0 - u)
 			&"dust":
 				var r: float = e[4] if e.size() > 4 else 1.0
-				var spread := .92 if calm else 1.0 - .68 * (1.0-u) * (1.0-u)
+				var spread := .92 if calm else 1.0 - .68 * (1.0 - u) * (1.0 - u)
 				n.scale = Vector3.ONE * spread * r
 				m.albedo_color.a = .84 * (1.0 - u)
 			&"cut":
 				var r: float = e[4]
-				var span := .96 if calm else .77 + .23 * smoothstep(.0,.45,u)
-				n.scale = Vector3(r*span, 1.0, r*span)
-				m.albedo_color.a = .95 * (1.0 - smoothstep(.1,1.0,u))
+				var span := .96 if calm else .77 + .23 * smoothstep(.0, .45, u)
+				n.scale = Vector3(r * span, 1.0, r * span)
+				m.albedo_color.a = .95 * (1.0 - smoothstep(.1, 1.0, u))
 			_:
 				m.albedo_color.a = 0.9 * (1.0 - u)
 
@@ -263,7 +262,11 @@ func _rift(id: int, tg: Dictionary) -> void:
 	var locked := bool(tg.get("locked", false))
 	var size := r * (.62 if locked else .37)
 	n.scale = Vector3(size, 1, size)
-	n.rotation.y = .42 if ViewPrefs.reduced_motion or locked else .16 + .26 * minf(1, float(tg.get("progress", 0)) / 555.0)
+	n.rotation.y = (
+		.42
+		if ViewPrefs.reduced_motion or locked
+		else .16 + .26 * minf(1, float(tg.get("progress", 0)) / 555.0)
+	)
 	var m := (n.get_child(0) as GeometryInstance3D).material_override as StandardMaterial3D
 	m.albedo_color = Color(Color.WHITE, .95 if locked else .47)
 
@@ -278,7 +281,7 @@ func _beam(o: Obb) -> void:
 			BossPackHold.beam_place(pn, from, to, o.half.y * 0.7)
 			return
 	var n := _ring_for(&"shaft")
-	n.scale = Vector3(o.half.x,1.0,o.half.y)
+	n.scale = Vector3(o.half.x, 1.0, o.half.y)
 	n.position = SimPlane.to_3d(o.center, 0.9)
 	n.rotation = Vector3(0, SimPlane.yaw_of(o.angle), 0)
 	_fx.append([n, BEAM_S, BEAM_S, &"beam"])
@@ -301,8 +304,9 @@ func _dust(at: Vector2, radius := 3.0) -> void:
 		var parts := GroundSlamViews.P_CRACK
 		if not ViewPrefs.reduced_motion and ViewPrefs.effects_density != "low":
 			parts |= GroundSlamViews.P_GRIT | GroundSlamViews.P_PLATES | GroundSlamViews.P_MID
-		impacts.slam(SimPlane.to_3d(at), radius,
-				{"parts": parts, "amount": .62, "tint": Color(GOLD, .19)})
+		impacts.slam(
+			SimPlane.to_3d(at), radius, {"parts": parts, "amount": .62, "tint": Color(GOLD, .19)}
+		)
 
 
 func _disc(r: float, c: Color, a: float) -> Node3D:

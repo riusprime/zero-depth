@@ -179,7 +179,6 @@ const FORM_HITS := {
 	&"wisps": &"wisp_hit"
 }
 
-
 ## Hazard releases can resolve long after the owner attacks.
 ## A new floor gets a fresh observer.
 var _pulling := {}

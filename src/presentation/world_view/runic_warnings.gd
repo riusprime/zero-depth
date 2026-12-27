@@ -110,12 +110,18 @@ static func family(kind: int, look: StringName, style: StringName) -> int:
 	return BossStrikeLooks.pattern_of(look) if look != &"" else GENERIC
 
 
+func _supports_style(tg: Dictionary, style: StringName) -> bool:
+	if not _inlay and style not in [&"", &"bash", &"snipe", &"bolt", &"rune"]:
+		return false
+	if not _inlay and tg.get("shape") == &"ripple":
+		return false
+	return style != &"molten" and tg.has("shape")
+
+
 func project(tg: Dictionary, kind := -1, look := &"", aim_half := 0.0) -> bool:
 	advances = false
 	var style: StringName = tg.get("style", &"")
-	if not _inlay and style not in [&"", &"bash", &"snipe", &"bolt", &"rune"]:
-		return false
-	if style == &"molten" or not tg.has("shape"):
+	if not _supports_style(tg, style):
 		return false
 	var count := 1
 	if tg.shape == &"lanes":
@@ -123,8 +129,6 @@ func project(tg: Dictionary, kind := -1, look := &"", aim_half := 0.0) -> bool:
 	elif tg.shape == &"discs":
 		count = tg.centers.size()
 	elif tg.shape == &"ripple":
-		if not _inlay:
-			return false
 		count = 3
 	if used + count > MAX_MARKS or tg.get("move", -1) == WorldReader.MOVE_SHADOW_RETURN:
 		return false

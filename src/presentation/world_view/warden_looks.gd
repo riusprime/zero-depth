@@ -219,8 +219,10 @@ static func sword(steel: Color, strength: float) -> ArrayMesh:
 	var last := []
 	for cut: Vector3 in cuts:
 		var row := [
-			Vector3(cut.y, cut.x, 0), Vector3(0, cut.x, cut.z),
-			Vector3(-cut.y, cut.x, 0), Vector3(0, cut.x, -cut.z)
+			Vector3(cut.y, cut.x, 0),
+			Vector3(0, cut.x, cut.z),
+			Vector3(-cut.y, cut.x, 0),
+			Vector3(0, cut.x, -cut.z)
 		]
 		if not last.is_empty():
 			for i in 4:
@@ -393,7 +395,9 @@ static func _slab(
 ## gives opposite halves different normals in the light of the room.
 static func _pane(st: SurfaceTool, p: Array, inward: Vector3, azimuth: float) -> void:
 	var corners := [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]
-	var bevel := [Vector2(0.10, 0.11), Vector2(0.90, 0.11), Vector2(0.81, 0.93), Vector2(0.19, 0.93)]
+	var bevel := [
+		Vector2(0.10, 0.11), Vector2(0.90, 0.11), Vector2(0.81, 0.93), Vector2(0.19, 0.93)
+	]
 	var inset: Array[Vector3] = []
 	for uv: Vector2 in bevel:
 		var low: Vector3 = p[0].lerp(p[1], uv.x)
@@ -403,11 +407,15 @@ static func _pane(st: SurfaceTool, p: Array, inward: Vector3, azimuth: float) ->
 	for i in 4:
 		var j := (i + 1) % 4
 		_cut(
-			st, [p[i], p[j], inset[j], inset[i]], [corners[i], corners[j], bevel[j], bevel[i]],
+			st,
+			[p[i], p[j], inset[j], inset[i]],
+			[corners[i], corners[j], bevel[j], bevel[i]],
 			Vector2(1.0, azimuth)
 		)
 		_cut(
-			st, [inset[i], inset[j], middle], [bevel[i], bevel[j], Vector2(0.5, 0.52)],
+			st,
+			[inset[i], inset[j], middle],
+			[bevel[i], bevel[j], Vector2(0.5, 0.52)],
 			Vector2(0.0, azimuth)
 		)
 

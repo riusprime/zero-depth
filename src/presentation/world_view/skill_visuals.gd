@@ -347,7 +347,9 @@ func _use_ribbon(c: Color) -> void:
 		if _ribbon_mat == null:
 			_ribbon_mat = BladePack.trail_material()
 		_ribbon_on = true
-		_ribbon_mat.set_shader_parameter(&"slice_mode", 1 if ArtLayers.has(ArtLayers.EFFECTS) else 0)
+		_ribbon_mat.set_shader_parameter(
+			&"slice_mode", 1 if ArtLayers.has(ArtLayers.EFFECTS) else 0
+		)
 		_ribbon_mat.set_shader_parameter(&"distortion", 0.0 if ViewPrefs.reduced_motion else 1.0)
 		_sweep.material_override = _ribbon_mat
 	if c != _ribbon_tint:

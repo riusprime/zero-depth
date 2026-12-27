@@ -157,7 +157,7 @@ func test_burrow_stones_follow_the_hidden_body_separately_from_the_eruption_targ
 	var w := BossLab.world()
 	var i := BossLab.ready_boss(w, &"brood_mother")
 	BossLab.ensure_attack(w, &"brood_mother", &"burrow")
-	w.actors.set_pos(0,Vector2(7,0))
+	w.actors.set_pos(0, Vector2(7, 0))
 	w.actors.invuln[0] = 100000
 	BossLab.start(w, i, &"burrow")
 	var reader := WorldReader.new(w)
@@ -187,11 +187,11 @@ func test_burrow_stones_follow_the_hidden_body_separately_from_the_eruption_targ
 			actors.sync(reader)
 			var body := actors.actor_node(reader.actor_id(i))
 			assert_true(body.has_meta(&"burrow_rim"))
-			assert_eq(bool(body.get_meta(&"submerged", false)),hidden)
+			assert_eq(bool(body.get_meta(&"submerged", false)), hidden)
 			assert_eq(w.state_hash(), state)
 			assert_same(wake.multimesh, mesh)
-			assert_eq(wake.visible,hidden)
-			assert_eq(mesh.visible_instance_count > 0,hidden)
+			assert_eq(wake.visible, hidden)
+			assert_eq(mesh.visible_instance_count > 0, hidden)
 			assert_lte(mesh.visible_instance_count, mesh.instance_count)
 			if hidden:
 				seen[ViewPrefs.effects_density] = true
@@ -201,8 +201,8 @@ func test_burrow_stones_follow_the_hidden_body_separately_from_the_eruption_targ
 	ViewPrefs.effects_density = density
 	assert_true(split)
 	assert_true(after)
-	assert_eq(seen.size(),2)
-	assert_eq(mesh.visible_instance_count,0)
+	assert_eq(seen.size(), 2)
+	assert_eq(mesh.visible_instance_count, 0)
 
 
 func test_motion_and_density_flags_change_without_a_rebuild() -> void:
@@ -225,7 +225,9 @@ func test_elite_wake_carries_the_exact_edge_and_progress() -> void:
 	var ink: Probe = add_child_autofree(Probe.new(true))
 	var box := Obb.make(CENTER, Vector2(6.7, 0.9), 980)
 	var lane := {"shape": &"lane", "obb": box, "progress": 820}
-	for kind: int in [WorldReader.KIND_BREAKER, WorldReader.KIND_RIFT_HUNTER, WorldReader.KIND_CONDUIT]:
+	for kind: int in [
+		WorldReader.KIND_BREAKER, WorldReader.KIND_RIFT_HUNTER, WorldReader.KIND_CONDUIT
+	]:
 		var cue := lane if kind == WorldReader.KIND_CONDUIT else _disc(CENTER)
 		assert_true(ink.project(cue, kind))
 		assert_true(ink.advances)

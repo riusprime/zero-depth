@@ -1,50 +1,6 @@
 class_name ProceduralWall
 extends RefCounted
-## v0.8.0 N10, option A (owners O66, O67): the floor's structural walls built as one modelled ruin instead of stacked
-## kit pieces. O66: "a model that uses procedural generation of the walls, so we don't have to stack a model so many
-## times … reduce the … number of triangles"; O67: "I don't want to lose the ruin texture … add some variance to it and
-## don't make it a block with a texture". A pure function: the walls' footprints (StageView.wall_specs, axis-aligned
-## structural walls only), the light props' niches, the rooms and doorways, and the floor seed in; mesh arrays out, one
-## surface per sim wall (so occlusion still fades a wall on its own), the same for the same seed. Its draws come from
-## the cosmetic stream (a RandomNumberGenerator seeded from the floor seed, and integer hashes salted from it), never
-## from or into the sim (EI-05). Presentation only.
-##
-## Rules (starting values, tuned on screenshots):
-## 1. Looks solid = is solid. The walls' union is cut on a grid (WallGrid) of every footprint's edges (so doorways,
-##    T-joins and corners fall on grid lines), refined to STEP. The core is that union, its faces set INSET back
-##    from the footprint (corners mitred: a corner vertex moves back along both faces), from BASE_Y to a ruined top.
-##    Every face of the core is shared by exactly the cells beside it: no overlap, no gap, no z-fighting where walls
-##    meet.
-## 2. The top is laid stones: rows STONE deep, stones STONE_LONG long, each flat at its own height (_stone_h), with a
-##    step face down to a lower neighbour, so joined walls agree and the top reads as stacked, broken masonry. The
-##    height: height_at(x, y) at the stone (BASE_H, lowered in slumps (4 m noise) and collapsed stretches (7 m noise,
-##    down to MIN_H), notched (1.5 m lattice: breaks through the top), a few tall remnants (3 m lattice)), jittered
-##    per stone, STONE_MISSING of the stones gone from the top course; never below MIN_H (walls still read as walls),
-##    never above MAX_H. the N10 note: a thick wall's top read from above as a laid-stone platform: only
-##    the rim is laid stones, the cells within RIM of the union's edge (each face's skin); deeper in, a thick wall's
-##    top is its rubble fill: FILL_LUMP lumps (bigger than the rim's stones) sunk FILL_DROP below the top there, down
-##    to FILL_MIN, darker (FILL_COL), so from above a thick wall reads as two ruined skins with broken fill between,
-##    a wall top and not a floor. Thin walls (no cell that deep) are all rim, as before.
-## 3. The face (O67, "blocks … with depth"): in front of the core, between it and the footprint, each straight face
-##    run is laid in stone courses (COURSES, the same heights everywhere so corners line up), staggered blocks
-##    BLOCK_MIN-BLOCK_MAX long with GAP joints. Per block, from the stream: flush with the footprint, recessed, or
-##    missing (the core shows behind, darker); its front corners jittered; some with a chipped top corner; the upper
-##    courses a little further back (a lean); never above the top. Pilasters every PILASTER_STEP on long runs; quoin
-##    stones at outer corners (missing ones read as chipped corners); bent rebar out of the top on some stretches.
-## 3b. pillars, WallPillars' rules, where
-##    N10's kit pillar accents stood: piers through a long thin wall's depth, flush with its faces, standing over its
-##    top, in the same textures. The faces' courses, pilasters and rebar stop at them.
-## 4. Fallen chunks: a few low stones (CHUNK_MAX_H, the decoration limit's rule) on the floor at a face's base, only
-##    inside a room and DOOR_CLEAR from doorways.
-## 5. The look: the owner's textures (tex_wall_<biome> on the faces, mapped once from the top down and repeating along
-##    the wall; tex_wall_top_<biome> on everything that looks up), UVs in world metres at the biome's tile size so
-##    nothing stretches (O68: about 4 m a tile, so the painted blocks read at the game's camera), mipmapped and
-##    anisotropic (no shimmer); the face offset and flipped per SEGMENT_M stretch, the tops per stone, a
-##    low-frequency brightness over stones and blocks (no visible tiling); vertex colour darkens the base (grime)
-##    and the recesses; flat-shaded facets.
-## 6. each biome calms its
-##    walls without changing the model (WallCalm: its BiomeMood's wall_* values; the defaults are N13's look, the
-##    stream's draws the same whatever the values, so a biome at the defaults builds exactly N13's walls).
+## Build seeded ruin walls from the stage layout. See docs/art/KEEPER_AND_WALL_GEOMETRY.md.
 
 ## Grid refinement (m).
 const STEP := 0.6
@@ -70,8 +26,7 @@ const BLOCK_MAX := 1.15
 const MISSING_CHANCE := 0.1
 const RECESS_CHANCE := 0.25
 const CHIP_CHANCE := 0.22
-## Each course up sits this much further back (m).
-const LEAN := 0.006
+const LEAN := 0.006  # Each course up sits this much further back (m).
 const QUOIN := 0.3
 const QUOIN_CHANCE := 0.8
 const PILASTER_MIN_RUN := 3.0
@@ -80,8 +35,7 @@ const REBAR_PER_M := 0.12
 const CHUNK_PER_M := 0.3
 const CHUNK_MAX_H := 0.25
 const DOOR_CLEAR := 1.0
-## The top's rim and fill (rule 2).
-const RIM := 0.75
+const RIM := 0.75  # The top's rim and fill (rule 2).
 const FILL_LUMP := 1.2
 const FILL_DROP := Vector2(0.36, 0.6)
 const FILL_MIN := 0.25
@@ -122,14 +76,8 @@ static func footprint(w: Array) -> Rect2:
 	return Rect2(c - half, half * 2.0)
 
 
-## Builds the walls. `f` keys: "walls" (StageDresser's: [[center, half, yaw, kind, …]]), "cuts": [Rect2] (the
-## light props' niches: the wall is open there), "rooms": [Rect2], "doors": [Rect2], "seed": int; v0.8.0 O68,
-## "face_m", "top_m": the texture tiles' size (m; FACE_M_DEFAULT, TOP_M_DEFAULT); v0.8.0 N15, "calm": rule 6's
-## builder values (WallCalm.calm_of; missing keys: WallCalm.BUILDER).
-## Returns {"surfaces": {wall index: [its mesh arrays (one surface)]}, "tris": int, "face_m":
-## float (the faces' length along the ground), "blocks": int, "walls": [the wall indices drawn], v0.8.0 N13
-## "pillars": int, "pillar_rects": [Rect2] (their sim-plane footprints), and the top's rim and fill (rule 2):
-## "top_rim_m2", "top_fill_m2" (their areas), "top_rim_h", "top_fill_h" (their mean heights, m)}.
+## Build one surface per wall from the layout, niches, seed, texture scales and WallCalm settings.
+## Return the meshes, pillar footprints, triangle counts and measured rim and fill geometry.
 static func build(f: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(f.get("seed", 0)) * 7919 + 9241  # the cosmetic stream: presentation only
@@ -897,10 +845,14 @@ static func ledge(tiles: Vector2, height: float) -> ArrayMesh:
 	for row in 4:
 		var x := -2.04
 		var z := -1.09 + row * .545
-		var widths: Array = [ .82, .79, .84, .81, .82 ] if row % 2 == 0 else [ .46, .78, .82, .84, .75, .43 ]
+		var widths: Array = (
+			[.82, .79, .84, .81, .82] if row % 2 == 0 else [.46, .78, .82, .84, .75, .43]
+		)
 		for w: float in widths:
 			var shade: float = .96 + .06 * _hash(row, roundi(x * 100.), 37)
-			_ledge_block(b, x, x + w - GAP, z, z + .545 - GAP, height - .22, height + .02, TOP_COL * shade)
+			_ledge_block(
+				b, x, x + w - GAP, z, z + .545 - GAP, height - .22, height + .02, TOP_COL * shade
+			)
 			x += w
 	for i in b.v.size():
 		b.v[i].y -= height
@@ -909,7 +861,9 @@ static func ledge(tiles: Vector2, height: float) -> ArrayMesh:
 	return mesh
 
 
-static func _ledge_block(b: Buf, x: float, end: float, z: float, back: float, low: float, high: float, tint: Color) -> void:
+static func _ledge_block(
+	b: Buf, x: float, end: float, z: float, back: float, low: float, high: float, tint: Color
+) -> void:
 	var a := Vector3(x, high, z)
 	var c := Vector3(end, high, z)
 	var d := Vector3(end, high, back)

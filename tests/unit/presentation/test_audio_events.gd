@@ -167,7 +167,8 @@ func test_variant_deaths_all_use_their_own_three_takes() -> void:
 		assert_eq(cue.voice_group, &"enemy_down")
 	assert_eq(used.size(), 50)
 	assert_eq(
-		AudioEvents.elite_cue(WorldReader.KIND_BREAKER, WorldReader.STATE_WINDUP, true), &"elite_raise"
+		AudioEvents.elite_cue(WorldReader.KIND_BREAKER, WorldReader.STATE_WINDUP, true),
+		&"elite_raise"
 	)
 
 

@@ -677,7 +677,11 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	add_child(kit)
 	# In parts (StageKit.queue_build), then the shadows and the shards after them.
 	var displayed := _placements
-	if prop_style == &"hanging_market" and ArtLayers.has(ArtLayers.SCENERY) and ViewPrefs.effects_density != "low":
+	if (
+		prop_style == &"hanging_market"
+		and ArtLayers.has(ArtLayers.SCENERY)
+		and ViewPrefs.effects_density != "low"
+	):
 		displayed = StoryScenery.market_variant(_placements)
 	kit.queue_build(_queue, displayed, wall_specs.size(), palette["cover"], mood, geometry, tex)
 	_queue.add_next(
@@ -689,11 +693,18 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 		District.queue(self, _queue, reader, prop_style, rooms, doors)
 	else:
 		_build_shards(reader, walls, rooms, doors, keep, _placements)
-		if (prop_style in District.STONE_STYLES or prop_style == &"frozen_shore") and ArtLayers.has(ArtLayers.SCENERY) and ViewPrefs.effects_density != "low" and not rooms.is_empty():
+		if (
+			(prop_style in District.STONE_STYLES or prop_style == &"frozen_shore")
+			and ArtLayers.has(ArtLayers.SCENERY)
+			and ViewPrefs.effects_density != "low"
+			and not rooms.is_empty()
+		):
 			var trim := {}
 			var scenery := StoryScenery.new()
 			add_child(scenery)
-			_queue.add_next("outposts", scenery.queue_build.bind(_queue, reader, prop_style, rooms, doors, trim))
+			_queue.add_next(
+				"outposts", scenery.queue_build.bind(_queue, reader, prop_style, rooms, doors, trim)
+			)
 			_queue.add_next("outpost_meshes", StoryDetails.queue_meshes.bind(_queue, trim))
 
 

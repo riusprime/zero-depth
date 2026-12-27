@@ -97,11 +97,11 @@ func _sync_mines(reader: WorldReader) -> void:
 		seen[id] = true
 		var n: Node3D = _mines.get(id)
 		if n == null:
-			n = _mine_parts.make(reader.mine_radius(k),reader.tick())
+			n = _mine_parts.make(reader.mine_radius(k), reader.tick())
 			_mines[id] = n
 			add_child(n)
 		n.position = SimPlane.to_3d(reader.mine_pos(k), 0.0)
-		MineParts.pose(n,reader.tick(),id,reader.mine_fuse(k))
+		MineParts.pose(n, reader.tick(), id, reader.mine_fuse(k))
 	for id in _mines.keys():
 		if not seen.has(id):
 			_mines[id].queue_free()

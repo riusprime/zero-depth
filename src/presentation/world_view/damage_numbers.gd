@@ -222,9 +222,7 @@ static func clear_head(
 ## A hit can start clear of the face, then cross it as the hero walks.
 ## Fade only at the overlap, keeping the throw independent of the hero.
 ## Subtract the ink extent before measuring against the edge of the hood.
-static func face_visibility(
-	d: Vector3, axes: Basis, height: float, digits: int
-) -> float:
+static func face_visibility(d: Vector3, axes: Basis, height: float, digits: int) -> float:
 	var y := absf(axes.y.dot(d)) - 0.32 * height
 	if y >= 0.46:
 		return 1.0

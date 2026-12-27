@@ -205,7 +205,9 @@ func advance(delta: float) -> void:
 	_raise = smoothstep(0.03, ready_by, _progress) if winding else 0.0
 	_snap = 0.0
 	if _strike_s >= 0.0 and not winding:
-		_snap = 1.0 if _strike_end_s < 0.0 else 1.0 - smoothstep(.075, .38, _strike_s - _strike_end_s)
+		_snap = (
+			1.0 if _strike_end_s < 0.0 else 1.0 - smoothstep(.075, .38, _strike_s - _strike_end_s)
+		)
 	var window := _state == WorldReader.STATE_RECOVER and ability
 	_slump = move_toward(_slump, 1.0 if window else 0.0, dt * (8.0 if window else 2.5))
 	var grounded := kind == WorldReader.KIND_CONDUIT and window
@@ -214,9 +216,7 @@ func advance(delta: float) -> void:
 		# Integrate the changing speed. Multiplying it by the elite's age
 		# caused a jump of several revolutions on a late beam or overload.
 		var speed := 0.7 + 6.0 * _raise - 0.6 * _slump
-		_orbit = fposmod(
-			_orbit + dt * speed * (0.32 if ViewPrefs.reduced_motion else 1.0), TAU
-		)
+		_orbit = fposmod(_orbit + dt * speed * (0.32 if ViewPrefs.reduced_motion else 1.0), TAU)
 		_ring_turn = .099 * sin(_orbit)
 	_pose()
 
@@ -349,13 +349,19 @@ func _pounce(swing: float, sway: float, inhale: float, rebound: float, calm: boo
 	spine.position.y = (_rest["body"] as Vector3).y - .135 * low + .013 * inhale
 	spine.rotation = Vector3(.077 * sway + .07 * cut, twist, -.24 * coil - .32 * cut - .109 * hold)
 	parts["head"].rotation = Vector3(0, -.77 * twist, .26 * coil + .12 * hold)
-	parts["blade_r"].rotation = Vector3(-.22 * coil, -.13 * coil + .91 * cut, -.54 * coil + .97 * cut + .55 * swing)
-	parts["blade_l"].rotation = Vector3(.23 * coil, .22 * coil - .93 * cut, -.77 * coil + .60 * cut - .55 * swing)
+	parts["blade_r"].rotation = Vector3(
+		-.22 * coil, -.13 * coil + .91 * cut, -.54 * coil + .97 * cut + .55 * swing
+	)
+	parts["blade_l"].rotation = Vector3(
+		.23 * coil, .22 * coil - .93 * cut, -.77 * coil + .60 * cut - .55 * swing
+	)
 	parts["elbow_r"].rotation.z = .47 * coil + .18 * cut + .15 * hold
 	parts["elbow_l"].rotation.z = .27 * coil + .14 * cut + .30 * hold
 	var stones: Node3D = parts["shards"]
 	stones.rotation.y = -.36 * coil + .23 * cut + (0.0 if calm else .14 * sin(_t * 1.49))
-	stones.position.y = (_rest["shards"] as Vector3).y + .24 * coil - .07 * cut + .114 * rebound + .04 * inhale
+	stones.position.y = (
+		(_rest["shards"] as Vector3).y + .24 * coil - .07 * cut + .114 * rebound + .04 * inhale
+	)
 	stones.scale = Vector3(1, 1, 1 + .20 * coil + .27 * rebound)
 	return low
 
@@ -365,7 +371,9 @@ func _channel(ability: bool, calm: bool, inhale: float, rebound: float) -> float
 	var surge := _snap * (1.0 if ability else .63)
 	var jolt := .65 * surge + .35 * rebound
 	var spine: Node3D = parts["body"]
-	spine.rotation = Vector3(.14 * _slump, -.20 * reach + .14 * surge, -.13 * reach + .16 * jolt - .27 * _slump)
+	spine.rotation = Vector3(
+		.14 * _slump, -.20 * reach + .14 * surge, -.13 * reach + .16 * jolt - .27 * _slump
+	)
 	parts["head"].rotation = Vector3(0, .15 * reach, .09 * reach - .12 * _slump)
 	parts["hem"].rotation.z = .09 * reach - .14 * jolt + .17 * _slump + .035 * inhale
 	parts["staff"].rotation.z = -.27 * reach + .14 * jolt + .09 * _slump

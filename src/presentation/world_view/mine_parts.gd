@@ -83,13 +83,13 @@ func _prepare() -> void:
 	var model := EnemyModels.get_model(&"mine_layer")
 	_metal = ShaderMaterial.new()
 	_metal.shader = FxTextures.shader(HUSK)
-	if model.get("parts",{}).has(&"mine"):
+	if model.get("parts", {}).has(&"mine"):
 		_body = model.parts[&"mine"].mesh
-		_metal.set_shader_parameter(&"skin",model.texture)
+		_metal.set_shader_parameter(&"skin", model.texture)
 	else:
-		_body = ArcCasterAvatar._frustum(0.2,0.13,0.12,8)
-	_metal.set_shader_parameter(&"centre",_body.get_aabb().get_center())
-	_metal.set_shader_parameter(&"extent",_body.get_aabb().size*0.5)
+		_body = ArcCasterAvatar._frustum(0.2, 0.13, 0.12, 8)
+	_metal.set_shader_parameter(&"centre", _body.get_aabb().get_center())
+	_metal.set_shader_parameter(&"extent", _body.get_aabb().size * 0.5)
 	_lamp = CylinderMesh.new()
 	_lamp.bottom_radius = 0.084
 	_lamp.top_radius = 0.041
@@ -108,21 +108,21 @@ func make(radius: float, tick: int) -> Node3D:
 	if _body == null:
 		_prepare()
 	var root := Node3D.new()
-	root.set_meta(&"dropped",tick)
+	root.set_meta(&"dropped", tick)
 	var drop := Node3D.new()
 	drop.name = "Drop"
 	root.add_child(drop)
-	var shell := _piece(drop,"Shell",_body,_metal)
+	var shell := _piece(drop, "Shell", _body, _metal)
 	var box := _body.get_aabb()
-	var unit := 0.39 / maxf(maxf(box.size.x,box.size.z),0.001)
-	shell.scale = Vector3.ONE*unit
-	shell.position.y = -box.position.y*unit - 0.014
-	var cap := _piece(drop,"Lens",_lamp,_beacon)
-	cap.position.y = box.size.y*unit - 0.012
-	var stamp := _piece(root,"Foot",_ground,_stamp)
+	var unit := 0.39 / maxf(maxf(box.size.x, box.size.z), 0.001)
+	shell.scale = Vector3.ONE * unit
+	shell.position.y = -box.position.y * unit - 0.014
+	var cap := _piece(drop, "Lens", _lamp, _beacon)
+	cap.position.y = box.size.y * unit - 0.012
+	var stamp := _piece(root, "Foot", _ground, _stamp)
 	stamp.position.y = 0.032
-	stamp.scale = Vector3(radius,1.0,radius)
-	stamp.set_instance_shader_parameter(&"metres",radius)
+	stamp.scale = Vector3(radius, 1.0, radius)
+	stamp.set_instance_shader_parameter(&"metres", radius)
 	return root
 
 
@@ -142,14 +142,14 @@ static func pose(n: Node3D, tick: int, id: int, fuse: int) -> void:
 	var cap := drop.get_child(1) as MeshInstance3D
 	var stamp := n.get_child(1) as MeshInstance3D
 	var calm := ViewPrefs.reduced_motion
-	var t := clampf(float(tick-int(n.get_meta(&"dropped")))/12.0,0.0,1.0)
-	var bounce := 0.0 if calm or t==1.0 else sin(t*PI)*0.083
-	var flash := 0.0 if calm else 0.34*sin((tick+id%19)*0.147)
+	var t := clampf(float(tick - int(n.get_meta(&"dropped"))) / 12.0, 0.0, 1.0)
+	var bounce := 0.0 if calm or t == 1.0 else sin(t * PI) * 0.083
+	var flash := 0.0 if calm else 0.34 * sin((tick + id % 19) * 0.147)
 	var armed := fuse >= 0
-	var heat := 0.78+float(fuse)*0.00036 if armed else 0.51+flash
-	drop.rotation.y = float(id%31)*0.52+bounce*5.2
+	var heat := 0.78 + float(fuse) * 0.00036 if armed else 0.51 + flash
+	drop.rotation.y = float(id % 31) * 0.52 + bounce * 5.2
 	drop.position.y = bounce
-	shell.set_instance_shader_parameter(&"heat",heat)
-	cap.set_instance_shader_parameter(&"heat",heat)
-	stamp.set_instance_shader_parameter(&"heat",heat)
-	stamp.set_instance_shader_parameter(&"armed",1.0 if armed else 0.0)
+	shell.set_instance_shader_parameter(&"heat", heat)
+	cap.set_instance_shader_parameter(&"heat", heat)
+	stamp.set_instance_shader_parameter(&"heat", heat)
+	stamp.set_instance_shader_parameter(&"armed", 1.0 if armed else 0.0)

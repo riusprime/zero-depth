@@ -75,10 +75,6 @@ void fragment() {
 }
 """
 
-static var _shaders := {}
-static var _textures := {}
-
-
 ## A stepped coronet following the square Keeper cowl. Each row has a lip,
 ## a recessed seat and a bevel, with depth and a closed inner face. The old
 ## oval band vanished inside the corners of this hood at gameplay pitch.
@@ -92,6 +88,9 @@ const BAND := [
 	Vector3(-0.212, 0.143, 0.131),
 	Vector3(-0.219, 0.144, 0)
 ]
+
+static var _shaders := {}
+static var _textures := {}
 
 
 static func crown_mesh(fallen: bool) -> ArrayMesh:
@@ -130,39 +129,79 @@ static func crown_mesh(fallen: bool) -> ArrayMesh:
 	# Point silhouette on both sides. The Fallen sweeps back like broken
 	# battlements. The shorter gold fins leave a gap below the floating ring.
 	for s: float in [-1, 1]:
-		var mirror := Vector3(1,1,s)
-		_fin(cut, Vector3(0.261, 0.169, 0.136) * mirror,
-			Vector3(0.76, 0, 0.65) * mirror, 0.049,
+		var mirror := Vector3(1, 1, s)
+		_fin(
+			cut,
+			Vector3(0.261, 0.169, 0.136) * mirror,
+			Vector3(0.76, 0, 0.65) * mirror,
+			0.049,
 			(Vector3(0.265, 0.303, 0.213) if fallen else Vector3(0.263, 0.331, 0.200)) * mirror,
-			dark, metal, light)
-		_fin(cut, Vector3(0.066, 0.212, 0.204) * mirror, Vector3(0,0,s),
+			dark,
+			metal,
+			light
+		)
+		_fin(
+			cut,
+			Vector3(0.066, 0.212, 0.204) * mirror,
+			Vector3(0, 0, s),
 			0.070 if fallen else 0.055,
 			(Vector3(-0.019, 0.409, 0.295) if fallen else Vector3(0.041, 0.321, 0.286)) * mirror,
-			dark, metal, light)
-		_fin(cut, Vector3(-0.144, 0.21, 0.185) * mirror,
-			Vector3(-0.49, 0, 0.87) * mirror, 0.046,
+			dark,
+			metal,
+			light
+		)
+		_fin(
+			cut,
+			Vector3(-0.144, 0.21, 0.185) * mirror,
+			Vector3(-0.49, 0, 0.87) * mirror,
+			0.046,
 			(Vector3(-0.233, 0.333, 0.229) if fallen else Vector3(-0.211, 0.336, 0.225)) * mirror,
-			dark, metal, light)
-	_fin(cut, Vector3(-0.219, 0.207, 0), Vector3.LEFT, 0.069,
-		Vector3(-0.279, 0.316 if fallen else 0.304, 0), dark, metal, light)
-	_fin(cut, Vector3(0.281, 0.165, 0), Vector3.RIGHT, 0.081,
-		Vector3(0.307, 0.366 if fallen else 0.322, 0), dark, metal, bright)
-	cut.badge(Vector3(0.302,0.184,0),0.065,0.092,light,0.014)
-	cut.badge(Vector3(0.315,0.184,0),0.052,0.074,dark,0.011)
+			dark,
+			metal,
+			light
+		)
+	_fin(
+		cut,
+		Vector3(-0.219, 0.207, 0),
+		Vector3.LEFT,
+		0.069,
+		Vector3(-0.279, 0.316 if fallen else 0.304, 0),
+		dark,
+		metal,
+		light
+	)
+	_fin(
+		cut,
+		Vector3(0.281, 0.165, 0),
+		Vector3.RIGHT,
+		0.081,
+		Vector3(0.307, 0.366 if fallen else 0.322, 0),
+		dark,
+		metal,
+		bright
+	)
+	cut.badge(Vector3(0.302, 0.184, 0), 0.065, 0.092, light, 0.014)
+	cut.badge(Vector3(0.315, 0.184, 0), 0.052, 0.074, dark, 0.011)
 	return cut.mesh()
 
 
 ## Two raked faces, split at a proud ridge. The undercut on one side of
 ## the ridge holds a dark value even with the bright carry lamp in front.
 static func _fin(
-	cut: Cut, root: Vector3, normal: Vector3, width: float, point: Vector3,
-	dark: Color, metal: Color, light: Color
+	cut: Cut,
+	root: Vector3,
+	normal: Vector3,
+	width: float,
+	point: Vector3,
+	dark: Color,
+	metal: Color,
+	light: Color
 ) -> void:
 	var across := normal.cross(Vector3.UP).normalized() * width
 	var inside := root.lerp(point, 0.26)
 	var l := root - across
 	var r := root + across
-	var ridge := root.lerp(point,0.28) + normal * 0.029
+	var ridge := root.lerp(point, 0.28) + normal * 0.029
 	var seat := root + normal * 0.014 + Vector3.DOWN * 0.012
 	var back := root - normal * 0.025
 	cut.tri(l, ridge, point, inside, light)
@@ -182,19 +221,26 @@ static func gem_mesh(fallen: bool) -> ArrayMesh:
 	var high := Color("#FF88D3") if fallen else Color("#FFFBE1")
 	for i in 4:
 		var outer := i == 0 or i == 2
-		var point := [Vector3(0.323,0.184,0), Vector3(0.032,0.199,0.214),
-			Vector3(-0.233,0.185,0), Vector3(0.032,0.199,-0.214)][i] as Vector3
-		var axis := [Vector3.RIGHT,Vector3.BACK,Vector3.LEFT,Vector3.FORWARD][i] as Vector3
+		var point := (
+			[
+				Vector3(0.323, 0.184, 0),
+				Vector3(0.032, 0.199, 0.214),
+				Vector3(-0.233, 0.185, 0),
+				Vector3(0.032, 0.199, -0.214)
+			][i]
+			as Vector3
+		)
+		var axis := [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD][i] as Vector3
 		var tangent := axis.cross(Vector3.UP)
 		var k := 1.0 if i == 0 else (0.50 if outer else 0.43)
 		var w := tangent * (0.033 * k)
 		var h := Vector3.UP * (0.052 * k)
 		var tip := point + axis * (0.023 * k)
 		var base := point - axis * (0.017 * k)
-		var loop := [point+w,point+h,point-w,point-h]
+		var loop := [point + w, point + h, point - w, point - h]
 		for j in 4:
-			cut.tri(loop[j],loop[(j+1)%4],tip,point,high if j in [0,1] else low)
-			cut.tri(loop[j],loop[(j+1)%4],base,point,low)
+			cut.tri(loop[j], loop[(j + 1) % 4], tip, point, high if j in [0, 1] else low)
+			cut.tri(loop[j], loop[(j + 1) % 4], base, point, low)
 	return cut.mesh()
 
 
@@ -207,10 +253,17 @@ static func halo_mesh(inner: float, outer: float, height: float) -> ArrayMesh:
 		var u := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / n)
 		var v := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i + 1) / n)
 		var up := Vector3.UP * height
-		cut.quad(u*outer,v*outer,v*outer+up,u*outer+up,Vector3.ZERO,Color.WHITE)
-		cut.quad(u*inner,v*inner,v*inner+up,u*inner+up,u+v,Color.WHITE)
-		cut.quad(u*inner+up,v*inner+up,v*outer+up,u*outer+up,Vector3.DOWN,Color.WHITE)
-		cut.quad(u*inner,v*inner,v*outer,u*outer,Vector3.UP,Color.WHITE)
+		cut.quad(u * outer, v * outer, v * outer + up, u * outer + up, Vector3.ZERO, Color.WHITE)
+		cut.quad(u * inner, v * inner, v * inner + up, u * inner + up, u + v, Color.WHITE)
+		cut.quad(
+			u * inner + up,
+			v * inner + up,
+			v * outer + up,
+			u * outer + up,
+			Vector3.DOWN,
+			Color.WHITE
+		)
+		cut.quad(u * inner, v * inner, v * outer, u * outer, Vector3.UP, Color.WHITE)
 	return cut.mesh()
 
 

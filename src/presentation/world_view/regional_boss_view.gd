@@ -84,7 +84,9 @@ func _reset(id: StringName) -> void:
 	_route = Fx.ground(self, "Guidance", Fx.ROUTE)
 	_wind = Fx.ground(self, "Wind", Fx.ROUTE)
 	_room = Fx.ground(self, "Resonance", Fx.TOLL)
-	(_room.material_override as ShaderMaterial).set_shader_parameter("noise_tex", ProjectileMeshes.noise())
+	(_room.material_override as ShaderMaterial).set_shader_parameter(
+		"noise_tex", ProjectileMeshes.noise()
+	)
 	_contacts = Fx.footing(self)
 
 
@@ -254,8 +256,12 @@ func _cargo(d: Dictionary, telegraph: Dictionary, player: Vector2, still: bool) 
 			separation = Vector2(offset.x, offset.y).length()
 		box.transparency = 0.76 * (1.0 - smoothstep(0.48, 1.17, separation))
 		_contact(
-			points[i], box.rotation.y, lerpf(0.91, 0.68, descent),
-			descent, lerpf(0.97, 0.54, descent), 0.33 + 0.59 * descent
+			points[i],
+			box.rotation.y,
+			lerpf(0.91, 0.68, descent),
+			descent,
+			lerpf(0.97, 0.54, descent),
+			0.33 + 0.59 * descent
 		)
 		box.visible = true
 

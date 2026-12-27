@@ -171,7 +171,9 @@ static func _chips() -> ArrayMesh:
 		var axis := Vector3(cos(a), 0.08 + 0.13 * (k % 3), sin(a)).normalized()
 		var basis := Basis(Quaternion(Vector3.UP, axis))
 		var size := 1.0 if k % 2 == 0 else 0.68
-		batch.append_from(chip, 0, Transform3D(basis.scaled(Vector3.ONE * size), axis * (0.39 * size)))
+		batch.append_from(
+			chip, 0, Transform3D(basis.scaled(Vector3.ONE * size), axis * (0.39 * size))
+		)
 	return batch.commit()
 
 
@@ -236,7 +238,9 @@ func _process(delta: float) -> void:
 		gem.scale = Vector3.ONE * base * (1.45 if hot else 1.0)
 		var mat: StandardMaterial3D = gem.get_meta(&"mat")
 		mat.emission_energy_multiplier = GEM_ENERGY * (2.0 if hot else 1.0)
-	_ring_mat.albedo_color = Color(RING_COLOR, .83 if ViewPrefs.reduced_motion else 0.6 + 0.35 * absf(sin(_t * 9.0)))
+	_ring_mat.albedo_color = Color(
+		RING_COLOR, .83 if ViewPrefs.reduced_motion else 0.6 + 0.35 * absf(sin(_t * 9.0))
+	)
 	if _dodge_left > 0.0:
 		_dodge_left = maxf(0.0, _dodge_left - delta)
 		var k := 1.0 - _dodge_left / POP_S

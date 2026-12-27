@@ -61,7 +61,9 @@ func test_floor_masks_are_set_per_material_and_share_the_paving_texture() -> voi
 	assert_eq(sun.get_shader_parameter("zd_region"), -3)
 	assert_eq(moon.get_shader_parameter("zd_region"), -2)
 	assert_same(sun.get_shader_parameter("zd_fields"), moon.get_shader_parameter("zd_fields"))
-	for scene: StringName in [&"red_canyon", &"starfall", &"frozen_shore", &"wispwood", &"belfry", &"hanging_market"]:
+	for scene: StringName in [
+		&"red_canyon", &"starfall", &"frozen_shore", &"wispwood", &"belfry", &"hanging_market"
+	]:
 		var m := ShaderMaterial.new()
 		m.shader = sun.shader
 		Light.apply(m, scene)
@@ -126,6 +128,7 @@ func test_every_rig_can_change_dye_after_entering_the_light() -> void:
 			assert_eq(a.under_color, robe.underside)
 			assert_eq(scalp.get_shader_parameter("zd_region"), -3)
 			assert_same(a.cloak.material_override, a.field._cloth[1])
+
 
 func test_hit_and_heat_survive_a_cape_swap_without_contaminating_the_lens() -> void:
 	var actors := ActorViews.new()

@@ -16,7 +16,7 @@ float zd_cloud(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = smoothstep(vec2(0.),vec2(1.),fract(p));
 	return mix(mix(zd_noise(i),zd_noise(i+vec2(1,0)),f.x),
-	           mix(zd_noise(i+vec2(0,1)),zd_noise(i+vec2(1,1)),f.x),f.y);
+		mix(zd_noise(i+vec2(0,1)),zd_noise(i+vec2(1,1)),f.x),f.y);
 }
 
 // Keep only broad pools on moving figures. Tiny leaf shadows and grout
@@ -75,7 +75,8 @@ const PLATE := """
 ## The carried lamp is a fill, so the sun still models the folds. Backfaces
 ## are lining. Silhouette bounce is narrow and cool. Hit and heat readouts
 ## override the bounce, while the visor keeps its independent material.
-const CLOTH := """
+const CLOTH := (
+	"""
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform vec4 dye : source_color = vec4(1.);
@@ -88,7 +89,9 @@ uniform bool cowl = false;
 // Direction of the shoulders in the cloth mesh, hip height, signed pressure.
 uniform vec4 pressure = vec4(0.);
 varying vec3 cut;
-""" + FIELD + """
+"""
+	+ FIELD
+	+ """
 void vertex() {
 	cut = VERTEX;
 	vec3 ink = COLOR.rgb;
@@ -145,12 +148,13 @@ void light() {
 	DIFFUSE_LIGHT += lit;
 }
 """
+)
 
+var style := &""
 var _cloth: Array[ShaderMaterial] = []
 var _hit := Vector4.ZERO
 var _heat := Vector3.ZERO
 var _pressure := Vector4.ZERO
-var style := &""
 
 
 static func apply(material: ShaderMaterial, biome: StringName) -> void:
@@ -195,7 +199,7 @@ func _fit(mesh: MeshInstance3D, source: StandardMaterial3D, edge: float, cowl :=
 	if source.has_meta(&"rest"):
 		var rest: Array = source.get_meta(&"rest")
 		var c: Color = rest[0].srgb_to_linear()
-		mat.set_shader_parameter(&"rest", Vector3(c.r,c.g,c.b) * rest[1])
+		mat.set_shader_parameter(&"rest", Vector3(c.r, c.g, c.b) * rest[1])
 	mesh.material_override = mat
 	_cloth.append(mat)
 
@@ -209,7 +213,7 @@ func set_hit(value: Vector4) -> void:
 
 
 func set_heat(c: Color) -> void:
-	var v := Vector3(c.r,c.g,c.b)
+	var v := Vector3(c.r, c.g, c.b)
 	if _heat == v:
 		return
 	_heat = v

@@ -13,9 +13,10 @@ func add(reader: WorldReader, i: int, id: int, kind: int, entering: bool, out: A
 	if not entering and _last_active.get(id, -1) == st:
 		return
 	_last_active[id] = st
-	if move in [
-		WorldReader.MOVE_SWORD_COMBO, WorldReader.MOVE_MIMIC_COMBO, WorldReader.MOVE_CARD_CAST
-	]:
+	if (
+		move
+		in [WorldReader.MOVE_SWORD_COMBO, WorldReader.MOVE_MIMIC_COMBO, WorldReader.MOVE_CARD_CAST]
+	):
 		_combo(reader, i, move, out)
 		return
 	if reader.boss_strike_index(i) < 0:
@@ -135,12 +136,15 @@ static func _material(reader: WorldReader, i: int, kind: int, move: int) -> Stri
 		WorldReader.KIND_PRISM:
 			if move == WorldReader.MOVE_KNEEL:
 				cue = &"prism_break"
-			elif move in [
-				WorldReader.MOVE_CROSS,
-				WorldReader.MOVE_LANCES,
-				WorldReader.MOVE_PATTERN,
-				WorldReader.MOVE_BOLT_FAN
-			]:
+			elif (
+				move
+				in [
+					WorldReader.MOVE_CROSS,
+					WorldReader.MOVE_LANCES,
+					WorldReader.MOVE_PATTERN,
+					WorldReader.MOVE_BOLT_FAN
+				]
+			):
 				cue = &"prism_lance"
 		WorldReader.KIND_NEMESIS:
 			match reader.boss_attack_id(i):

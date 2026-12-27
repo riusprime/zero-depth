@@ -152,11 +152,18 @@ func draw_fx(layer: VfxLayer) -> void:
 			_hold.touch(k * 4 + 2, &"vx2_big_venom", &"projectile", at, VENOM_ORB_SCALE)
 		elif not crests.compact.has(k):
 			_hold.touch(k * 4 + 3, &"vx2_bolt_ember", &"projectile", at, FIREBALL_SCALE)
-			if k < 6 and k < _ball_to.size() and layer.density >= .75 and ArtLayers.has(ArtLayers.EFFECTS):
+			if (
+				k < 6
+				and k < _ball_to.size()
+				and layer.density >= .75
+				and ArtLayers.has(ArtLayers.EFFECTS)
+			):
 				var back := SimPlane.to_3d((_ball_at[k] - _ball_to[k]).normalized())
 				layer.sprite(&"glow", at, .66, Color(1., .86, .43, .95), 0, 0.)
 				if not ViewPrefs.reduced_motion and not back.is_zero_approx():
-					layer.streak(&"flame", at, at + back * .95, .38, Color(1., .37, .08, .73), k & 3)
+					layer.streak(
+						&"flame", at, at + back * .95, .38, Color(1., .37, .08, .73), k & 3
+					)
 	_hold.end()
 
 
@@ -200,11 +207,22 @@ func _pack_o10(layer: VfxLayer) -> void:
 		var r := float(e[4])
 		match kind:
 			WorldReader.SPELL_FX_NOVA:
-				if layer.density >= .75 and ArtLayers.has(ArtLayers.EFFECTS) and not ViewPrefs.reduced_motion and layer.used(&"ice") < 18:
+				if (
+					layer.density >= .75
+					and ArtLayers.has(ArtLayers.EFFECTS)
+					and not ViewPrefs.reduced_motion
+					and layer.used(&"ice") < 18
+				):
 					var height := sin(PI * u) * minf(.72, r * .27)
 					for i in 6:
 						var spoke := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6. + sd % 11)
-						layer._crystal(c + spoke * r * (.36 + .36 * u), Vector3.UP + spoke * .65, height, height * .32, Color(.48, .9, 1.))
+						layer._crystal(
+							c + spoke * r * (.36 + .36 * u),
+							Vector3.UP + spoke * .65,
+							height,
+							height * .32,
+							Color(.48, .9, 1.)
+						)
 				if not _zones.has("trial"):
 					layer.field(&"frost", c, r * 0.64, fade * 0.52, float(_tick), sd, false, true)
 				if _first_impact(e):
@@ -316,7 +334,14 @@ func _pack_zones(layer: VfxLayer) -> void:
 			WorldReader.SPELL_ZONE_POOL:
 				layer.field(&"venom", c, r, fade, age, sd, false, true)
 				if k < 8 and layer.density >= .75 and ArtLayers.has(ArtLayers.EFFECTS):
-					layer.flat_sprite(&"splash", c + Vector3.UP * .035, r * 1.45, Color(.44, .75, .16, .43 * fade), sd & 3, float(sd % 6))
+					layer.flat_sprite(
+						&"splash",
+						c + Vector3.UP * .035,
+						r * 1.45,
+						Color(.44, .75, .16, .43 * fade),
+						sd & 3,
+						float(sd % 6)
+					)
 			WorldReader.SPELL_ZONE_PUFF:
 				_hold.touch(sd * 4, &"fumes_cloud", &"cloud", c, r * VENOM_FUMES_PER_M)
 			WorldReader.SPELL_ZONE_VINE:

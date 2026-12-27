@@ -5,7 +5,17 @@ const Scenery := preload("res://src/presentation/world_view/region_scenery.gd")
 
 
 func test_all_story_meshes_fit_the_rear_ledge() -> void:
-	for key in [&"ruins", &"night_rocks", &"belfry", &"hanging_market", &"red_canyon", &"starfall", &"wispwood", &"frozen_shore", &"outpost"]:
+	for key in [
+		&"ruins",
+		&"night_rocks",
+		&"belfry",
+		&"hanging_market",
+		&"red_canyon",
+		&"starfall",
+		&"wispwood",
+		&"frozen_shore",
+		&"outpost"
+	]:
 		for variant in 2:
 			var mesh := Detail.new(variant).make(key, variant)
 			assert_eq(mesh.get_surface_count(), 1)
@@ -84,7 +94,17 @@ func test_merged_critical_survives_and_respects_low_density() -> void:
 	var layer := VfxLayer.new()
 	add_child_autofree(layer)
 	for crit in [false, true]:
-		fx.add(Vector3.ZERO, Vector3.RIGHT, Vector3.RIGHT, Color.WHITE, 0, 1., ImpactFx.OTHER, &"", crit)
+		fx.add(
+			Vector3.ZERO,
+			Vector3.RIGHT,
+			Vector3.RIGHT,
+			Color.WHITE,
+			0,
+			1.,
+			ImpactFx.OTHER,
+			&"",
+			crit
+		)
 	assert_eq(fx.live(), 1)
 	layer.begin(3.)
 	fx.draw(layer)

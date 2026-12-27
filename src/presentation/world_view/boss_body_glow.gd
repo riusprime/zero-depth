@@ -13,7 +13,8 @@ extends RefCounted
 const Field := preload("actor_light.gd")
 ## The overlay: `rim` (0..1) lights the side-on facets in `rim_color`; `fill` (0..1) tints the whole body
 ## `fill_color`. Unshaded, so the rim reads the same in every biome's light.
-const OVERLAY_SHADER := """
+const OVERLAY_SHADER := (
+	"""
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back;
 uniform vec4 rim_color : source_color = vec4(1.0, 0.7, 0.35, 1.0);
@@ -21,7 +22,9 @@ uniform float rim : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 fill_color : source_color = vec4(1.0, 0.06, 0.03, 1.0);
 uniform float fill : hint_range(0.0, 1.0) = 0.0;
 uniform float skylight = 0.0;
-""" + Field.FIELD + """
+"""
+	+ Field.FIELD
+	+ """
 void fragment() {
 	float side = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float edge = smoothstep(0.58, 0.95, side) * rim;
@@ -45,6 +48,7 @@ void fragment() {
 	ALPHA = clamp(coverage, 0.0, 1.0);
 }
 """
+)
 ## How strong the rim is at its edge for a full windup.
 const RIM_MAX := 0.9
 ## The weak point's gem: its radius and height (m).

@@ -3,7 +3,8 @@ extends RefCounted
 ## model space so the soil end never slides and all instances share a draw.
 const STYLES := {&"grass_tuft": 0, &"dry_shrub": 1, &"mushroom_cluster": 2}
 const Light := preload("actor_light.gd")
-const SHADER := """
+const SHADER := (
+	"""
 shader_type spatial;
 render_mode cull_back, diffuse_burley;
 uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic;
@@ -12,7 +13,9 @@ uniform bool shading = true;
 uniform float wind = 0.0;
 uniform int flora = 0;
 varying vec3 warmth;
-""" + Light.FIELD + """
+"""
+	+ Light.FIELD
+	+ """
 void vertex() {
 	float h = clamp(VERTEX.y,0.0,1.0);
 	vec2 at = MODEL_MATRIX[3].xz;
@@ -43,6 +46,7 @@ void fragment() {
 	ROUGHNESS = 0.94;
 }
 """
+)
 
 var _wind: Array[ShaderMaterial] = []
 var _moving := false
@@ -56,8 +60,25 @@ static func program(double_sided: bool) -> Shader:
 func finish(id: StringName, source: StandardMaterial3D, shade: bool, style := &"") -> Material:
 	if (
 		ArtLayers.has(ArtLayers.SCENERY)
-		and (STYLES.has(id) or (not style.is_empty() and id in [&"rubble_small", &"debris_low",
-				&"bone_pile", &"boulder_small", &"meteorite", &"star_crystal", &"ice_shard", &"snow_drift"]))
+		and (
+			STYLES.has(id)
+			or (
+				not style.is_empty()
+				and (
+					id
+					in [
+						&"rubble_small",
+						&"debris_low",
+						&"bone_pile",
+						&"boulder_small",
+						&"meteorite",
+						&"star_crystal",
+						&"ice_shard",
+						&"snow_drift"
+					]
+				)
+			)
+		)
 		and source.albedo_texture != null
 		and source.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 		and ViewPrefs.effects_density != "low"

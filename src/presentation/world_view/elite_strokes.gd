@@ -36,7 +36,7 @@ func _edge(p: Vector3, q: Vector3, a: Color, b: Color, start: bool) -> void:
 	c.append(a)
 	c.append(b)
 	if not start:
-		ix.append_array(PackedInt32Array([n-2,n-1,n,n,n-1,n+1]))
+		ix.append_array(PackedInt32Array([n - 2, n - 1, n, n, n - 1, n + 1]))
 
 
 func _broken_ring(radius: float, count: int, color: Color, gold: bool) -> void:
@@ -48,11 +48,11 @@ func _broken_ring(radius: float, count: int, color: Color, gold: bool) -> void:
 			var u := float(k) / 7
 			var w := sin(u * PI)
 			var theta := spacing * (i + u * (.80 + .17 * sin(i * 26.3)))
-			var outward := Vector3(cos(theta),0,sin(theta))
+			var outward := Vector3(cos(theta), 0, sin(theta))
 			var at := outward * r
 			var thickness := (.12 if gold else .29) * w
 			var rim := color.lightened(.31 * w)
-			_edge(at, at - outward * thickness, Color(rim,strength*w), Color(color,0), k==0)
+			_edge(at, at - outward * thickness, Color(rim, strength * w), Color(color, 0), k == 0)
 			if not gold:
 				v[-1].y += .078 * strength * w
 
@@ -66,14 +66,26 @@ func _fissure() -> void:
 			var w := sin(PI * u)
 			var x := lerpf(-.92, .92, u)
 			var z := (.12 * sin(k * 1.7) + .049 * sin(k * 4.11)) * w
-			var at := Vector3(x,0,z)
-			_edge(at, at + Vector3.BACK * (.21 * w * side), Color("#241830"), Color("#9552FF",0), k == 0)
+			var at := Vector3(x, 0, z)
+			_edge(
+				at,
+				at + Vector3.BACK * (.21 * w * side),
+				Color("#241830"),
+				Color("#9552FF", 0),
+				k == 0
+			)
 		for k in 13:
 			var u := k / 12.0
 			var w := sin(PI * u)
 			var z := (.12 * sin(k * 1.7) + .049 * sin(k * 4.11)) * w
-			var at := Vector3(lerpf(-.92,.92,u), .004, z)
-			_edge(at, at + Vector3.BACK * (.06 * w * side), Color("#ECD3FF"), Color("#B370FF",.1), k == 0)
+			var at := Vector3(lerpf(-.92, .92, u), .004, z)
+			_edge(
+				at,
+				at + Vector3.BACK * (.06 * w * side),
+				Color("#ECD3FF"),
+				Color("#B370FF", .1),
+				k == 0
+			)
 
 
 func _sweep(side: float) -> void:
@@ -84,18 +96,23 @@ func _sweep(side: float) -> void:
 			var t := i / 16.0
 			var a := lerpf(-1.18, .99, t)
 			var w := pow(maxf(0, sin(t * PI)), .76)
-			var dir := Vector3(cos(a),0,side * sin(a))
-			var at := dir * (.85 + .09 * w) + Vector3.UP * (.89 + side * (.62 - 1.06*t))
+			var dir := Vector3(cos(a), 0, side * sin(a))
+			var at := dir * (.85 + .09 * w) + Vector3.UP * (.89 + side * (.62 - 1.06 * t))
 			var span := .061 if layer == 1 else .185
 			var tip := Color("#F7E5FF") if layer == 1 else Color("#BC74FF")
-			_edge(at, at + (Vector3.UP * side - dir) * span * w, Color(tip,w),
-					Color("#8542F8",0), i == 0)
+			_edge(
+				at,
+				at + (Vector3.UP * side - dir) * span * w,
+				Color(tip, w),
+				Color("#8542F8", 0),
+				i == 0
+			)
 
 
 func _beam() -> void:
-	for side: int in [-1,1]:
+	for side: int in [-1, 1]:
 		for k in 10:
 			var u := float(k) / 9
 			var w := .52 + .48 * sin(u * PI)
-			var at := Vector3(u * 2 - 1,0,0)
-			_edge(at, at + Vector3.BACK * w * side, Color("#E6FFFB"), Color("#37DDDA",0), k == 0)
+			var at := Vector3(u * 2 - 1, 0, 0)
+			_edge(at, at + Vector3.BACK * w * side, Color("#E6FFFB"), Color("#37DDDA", 0), k == 0)

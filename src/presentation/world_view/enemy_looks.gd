@@ -20,11 +20,15 @@ const HIT := &"zd_hit"
 const GLOW := &"zd_glow"
 const HIT_OFF := Vector4(0, 0, 0, 0)
 const Field := preload("actor_light.gd")
-const _PLATE := """
+const _PLATE := (
+	"""
 	if (zd_region != 0 && zd_hit.a < 0.5) {
-""" + Field.PLATE + """
+"""
+	+ Field.PLATE
+	+ """
 	}
 """
+)
 
 const _LIT_HEAD := """shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
@@ -83,9 +87,10 @@ static func body(
 			+ (_TEX if textured else "")
 			+ _HIT_U
 			+ Field.FIELD
-			+ _FRAG % [
-				" * texture(texture_albedo, UV).rgb" if textured else "", _PLATE, _BODY_EMISSION
-			]
+			+ (
+				_FRAG
+				% [" * texture(texture_albedo, UV).rgb" if textured else "", _PLATE, _BODY_EMISSION]
+			)
 		)
 		var m := _material(&"body", code)
 		m.set_shader_parameter("albedo", albedo)
@@ -135,7 +140,11 @@ static func elite_plate(base: ShaderMaterial) -> ShaderMaterial:
 ## actors can already wear this floor's material. Never change the shared
 ## cached Mesh, base plate or hit uniform, even between matching rooms.
 static func light_armor(avatar, style: StringName, surfaces: Dictionary) -> void:
-	if style.is_empty() or not ArtLayers.has(ArtLayers.ACTORS) or not ArtLayers.has(ArtLayers.LIGHT):
+	if (
+		style.is_empty()
+		or not ArtLayers.has(ArtLayers.ACTORS)
+		or not ArtLayers.has(ArtLayers.LIGHT)
+	):
 		return
 	for node: GeometryInstance3D in avatar.hit_pieces():
 		var part := node as MeshInstance3D

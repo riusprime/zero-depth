@@ -45,19 +45,19 @@ func _bake() -> void:
 				return
 			var data := Resource.new()
 			var sample := PackedVector3Array()
-			for i in range(0,points.size(),113):
+			for i in range(0, points.size(), 113):
 				sample.append(points[i])
 			data.set_meta(&"count", points.size())
 			data.set_meta(&"sample", sample)
 			data.set_meta(&"joints", joints)
-			data.set_meta(&"indices", f.get_buffer(points.size()*16).to_int32_array())
-			data.set_meta(&"weights", f.get_buffer(points.size()*16).to_float32_array())
+			data.set_meta(&"indices", f.get_buffer(points.size() * 16).to_int32_array())
+			data.set_meta(&"weights", f.get_buffer(points.size() * 16).to_float32_array())
 			f.close()
 			var path := "res://assets/models/enemies/" + id + "_weights.res"
 			if ResourceSaver.save(data, path, ResourceSaver.FLAG_COMPRESS) != OK:
 				push_error("Could not save " + path)
 				quit(1)
 				return
-			print("Baked ",path)
+			print("Baked ", path)
 		avatar.free()
 	quit()

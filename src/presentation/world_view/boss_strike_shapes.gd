@@ -395,8 +395,15 @@ func _spears(
 	if ArtLayers.has(ArtLayers.EFFECTS):
 		var dye := Color(0.67, 0.25, 0.06) if form != 2.0 else Color(0.62, 0.065, 0.09)
 		_ground(
-			SimPlane.to_3d(o.center), _dir3(o.axis_u), o.half.x * 2.0, o.half.y * 2.0,
-			BossStrikeMeshes.G_ANCHORS, minf(age / 6.0, 1.0), 0.84 * (1.0 - down), dye, sd
+			SimPlane.to_3d(o.center),
+			_dir3(o.axis_u),
+			o.half.x * 2.0,
+			o.half.y * 2.0,
+			BossStrikeMeshes.G_ANCHORS,
+			minf(age / 6.0, 1.0),
+			0.84 * (1.0 - down),
+			dye,
+			sd
 		)
 	for j in n:
 		var s := -o.half.x + minf(0.55, o.half.x * 2.0) * (j + 0.5)

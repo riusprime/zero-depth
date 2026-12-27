@@ -107,7 +107,7 @@ static func pose(node: MeshInstance3D, since: int, radius: float, fuse: float) -
 	if not node.visible:
 		return
 	# Keep the floor at a constant height for all encounter radii.
-	node.scale = Vector3(radius,1.0,radius)
+	node.scale = Vector3(radius, 1.0, radius)
 	var calm := ViewPrefs.reduced_motion
 	var density := 0.30 if ViewPrefs.effects_density == "low" else 0.58
 	if ViewPrefs.effects_density == "high":
@@ -133,89 +133,92 @@ func build() -> ArrayMesh:
 	mat.render_priority = 1
 	_surface.set_material(mat)
 	var mesh := _surface.commit()
-	mesh.custom_aabb = AABB(Vector3(-1.1,-0.23,-1.1),Vector3(2.2,2.1,2.2))
+	mesh.custom_aabb = AABB(Vector3(-1.1, -0.23, -1.1), Vector3(2.2, 2.1, 2.2))
 	return mesh
 
 
 func _point(pos: Vector3, u: float, light: float) -> void:
-	_surface.set_uv(Vector2(u,light))
+	_surface.set_uv(Vector2(u, light))
 	_surface.add_vertex(pos)
 
 
-func _tri(a: Vector3,b: Vector3,c: Vector3,light: float) -> void:
-	_point(a,0.0,light)
-	_point(b,0.0,light)
-	_point(c,1.0,light)
+func _tri(a: Vector3, b: Vector3, c: Vector3, light: float) -> void:
+	_point(a, 0.0, light)
+	_point(b, 0.0, light)
+	_point(c, 1.0, light)
 
 
 func _jet(i: int) -> void:
 	var phase := i / 9.0
-	_surface.set_uv2(Vector2(0,phase+0.021))
-	var out := Vector3(cos(phase*TAU),0,sin(phase*TAU))
+	_surface.set_uv2(Vector2(0, phase + 0.021))
+	var out := Vector3(cos(phase * TAU), 0, sin(phase * TAU))
 	var wing := out.cross(Vector3.UP)
-	var h := 0.66 + 0.18 * cos(4.93*i)
-	var lean := 0.37 + 0.13 * sin(7.71*i)
+	var h := 0.66 + 0.18 * cos(4.93 * i)
+	var lean := 0.37 + 0.13 * sin(7.71 * i)
 	if i % 3 == 0:
 		h *= 1.81
 		lean *= 0.39
 	var foot := out * 0.13
 	var left := foot - wing * 0.10
 	var right := foot + wing * 0.11
-	var ridge := out * (0.18 + 0.24 * lean) + Vector3.UP*h*0.43
-	var tip := out * lean + wing * (0.09 * cos(3.51*i)) + Vector3.UP*h
-	_point(left,0.0,0.95)
-	_point(right,0.0,0.74)
-	_point(ridge,0.43,0.91)
-	_point(left,0.0,1.0)
-	_point(ridge,0.43,1.12)
-	_point(tip,1.0,0.80)
-	_point(ridge,0.43,0.64)
-	_point(right,0.0,0.58)
-	_point(tip,1.0,0.33)
+	var ridge := out * (0.18 + 0.24 * lean) + Vector3.UP * h * 0.43
+	var tip := out * lean + wing * (0.09 * cos(3.51 * i)) + Vector3.UP * h
+	_point(left, 0.0, 0.95)
+	_point(right, 0.0, 0.74)
+	_point(ridge, 0.43, 0.91)
+	_point(left, 0.0, 1.0)
+	_point(ridge, 0.43, 1.12)
+	_point(tip, 1.0, 0.80)
+	_point(ridge, 0.43, 0.64)
+	_point(right, 0.0, 0.58)
+	_point(tip, 1.0, 0.33)
 
 
 func _seam(i: int) -> void:
-	_surface.set_uv2(Vector2(1,i/22.0))
-	var a := i*TAU/22.0
-	var b := a + (0.74+0.18*sin(i*8.46))*TAU/22.0
-	var ra := Vector3(cos(a),0,sin(a))
-	var rb := Vector3(cos(b),0,sin(b))
-	var floor_y := Vector3.DOWN*0.116
-	var shoulder := 0.91 + 0.035*cos(7.2*i)
-	for pair: Vector4 in [Vector4(0.59,shoulder,0.0,0.5),Vector4(shoulder,1.0,0.5,1.0)]:
-		for corner: int in [0,1,2,2,1,3]:
-			var pos := ra if corner%2==0 else rb
-			_point(floor_y + pos*(pair.x if corner<2 else pair.y),
-					pair.z if corner<2 else pair.w,0.79+0.21*sin(i*3.52))
+	_surface.set_uv2(Vector2(1, i / 22.0))
+	var a := i * TAU / 22.0
+	var b := a + (0.74 + 0.18 * sin(i * 8.46)) * TAU / 22.0
+	var ra := Vector3(cos(a), 0, sin(a))
+	var rb := Vector3(cos(b), 0, sin(b))
+	var floor_y := Vector3.DOWN * 0.116
+	var shoulder := 0.91 + 0.035 * cos(7.2 * i)
+	for pair: Vector4 in [Vector4(0.59, shoulder, 0.0, 0.5), Vector4(shoulder, 1.0, 0.5, 1.0)]:
+		for corner: int in [0, 1, 2, 2, 1, 3]:
+			var pos := ra if corner % 2 == 0 else rb
+			_point(
+				floor_y + pos * (pair.x if corner < 2 else pair.y),
+				pair.z if corner < 2 else pair.w,
+				0.79 + 0.21 * sin(i * 3.52)
+			)
 
 
 func _fissure(i: int) -> void:
-	var phase := i / 12.0 + 0.018*cos(i*7.7)
-	var radial := Vector3(cos(phase*TAU),0,sin(phase*TAU))
+	var phase := i / 12.0 + 0.018 * cos(i * 7.7)
+	var radial := Vector3(cos(phase * TAU), 0, sin(phase * TAU))
 	var width := radial.cross(Vector3.UP)
-	var floor_y := Vector3.DOWN*0.111
-	var a := floor_y + radial*0.94
-	var b := floor_y + radial*0.725 + width*(0.078*cos(i*1.39))
-	var c := floor_y + radial*(0.52+0.10*sin(i*2.35))
-	_surface.set_uv2(Vector2(4,phase))
-	_tri(a,b+width*0.025,b-width*0.009,0.83)
-	_tri(b+width*0.025,b-width*0.009,c,0.56)
+	var floor_y := Vector3.DOWN * 0.111
+	var a := floor_y + radial * 0.94
+	var b := floor_y + radial * 0.725 + width * (0.078 * cos(i * 1.39))
+	var c := floor_y + radial * (0.52 + 0.10 * sin(i * 2.35))
+	_surface.set_uv2(Vector2(4, phase))
+	_tri(a, b + width * 0.025, b - width * 0.009, 0.83)
+	_tri(b + width * 0.025, b - width * 0.009, c, 0.56)
 
 
 func _chip(i: int) -> void:
-	var seed := fposmod(0.618034*i+0.43,1.0)
-	var r := 0.035 + 0.018 * sin(3.64*i)
-	if i%2 == 0:
-		_surface.set_uv2(Vector2(2,seed))
-		var a := Vector3(-1,-1,0)*r
-		var b := Vector3(0.6,-0.5,-1)*r
-		var c := Vector3(0.5,0.1,0.7)*r
-		var d := Vector3(-0.2,1.9,0.1)*r
-		_tri(a,b,c,0.95)
-		_tri(a,b,d,0.15)
-		_tri(a,d,c,0.05)
-		_tri(d,c,b,0.52)
+	var seed := fposmod(0.618034 * i + 0.43, 1.0)
+	var r := 0.035 + 0.018 * sin(3.64 * i)
+	if i % 2 == 0:
+		_surface.set_uv2(Vector2(2, seed))
+		var a := Vector3(-1, -1, 0) * r
+		var b := Vector3(0.6, -0.5, -1) * r
+		var c := Vector3(0.5, 0.1, 0.7) * r
+		var d := Vector3(-0.2, 1.9, 0.1) * r
+		_tri(a, b, c, 0.95)
+		_tri(a, b, d, 0.15)
+		_tri(a, d, c, 0.05)
+		_tri(d, c, b, 0.52)
 	else:
-		_surface.set_uv2(Vector2(3,seed))
-		_tri(Vector3.LEFT*0.018,Vector3.RIGHT*0.017,Vector3.UP*r*3.0,1.0)
-		_tri(Vector3.FORWARD*0.018,Vector3.BACK*0.017,Vector3.UP*r*3.0,1.0)
+		_surface.set_uv2(Vector2(3, seed))
+		_tri(Vector3.LEFT * 0.018, Vector3.RIGHT * 0.017, Vector3.UP * r * 3.0, 1.0)
+		_tri(Vector3.FORWARD * 0.018, Vector3.BACK * 0.017, Vector3.UP * r * 3.0, 1.0)

@@ -216,7 +216,9 @@ static func cowl(actor, profiles: Array, lens_at: Vector3, size: Vector2) -> voi
 		else:
 			cloth.stitch(rim, end, Color.WHITE)
 		rim = end
-	cloth.cap(rim, Vector3.ZERO, Color("#D9D5E1") if ArtLayers.has(ArtLayers.ACTORS) else Color.WHITE)
+	cloth.cap(
+		rim, Vector3.ZERO, Color("#D9D5E1") if ArtLayers.has(ArtLayers.ACTORS) else Color.WHITE
+	)
 	var hood: MeshInstance3D = actor.hood.get_child(0)
 	hood.mesh = cloth.mesh()
 	actor._hood_mat.vertex_color_use_as_albedo = true

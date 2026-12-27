@@ -15,8 +15,7 @@ const SPECS := {
 	{"yaw": 0.0, "height": 2.74, "role": &"landmark", "foot": Vector2(2.12, 2.05)},
 	&"silk_trader":
 	{"yaw": 0.0, "height": 2.85, "role": &"landmark", "foot": Vector2(3.23, 1.97), "tint": 0.0},
-	&"sun_bell":
-	{"yaw": 0.0, "height": 2.96, "role": &"landmark", "foot": Vector2(3.21, 1.62)},
+	&"sun_bell": {"yaw": 0.0, "height": 2.96, "role": &"landmark", "foot": Vector2(3.21, 1.62)},
 	# Architectural silhouettes. Each is independently cut out of its four-piece
 	# sheet and grounded with its front on +Z. Uses its original colour map.
 	&"root_buttress":

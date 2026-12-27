@@ -323,7 +323,10 @@ static func _prism_sheet() -> Texture2D:
 				var ring := absf(p.x + p.y - (.19 + .56 * t))
 				var ray := minf(p.x, p.y) + .13 * absf(maxf(p.x, p.y) - .61 * t)
 				var edge := minf(ring + t * .1, ray)
-				var a := (1.0 - smoothstep(.015, .118, edge)) * (1.0 - smoothstep(.71, .97, maxf(p.x, p.y)))
+				var a := (
+					(1.0 - smoothstep(.015, .118, edge))
+					* (1.0 - smoothstep(.71, .97, maxf(p.x, p.y)))
+				)
 				img.set_pixel(x + (frame % 4) * 48, y + (frame >> 2) * 48, Color(1, 1, 1, a))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)

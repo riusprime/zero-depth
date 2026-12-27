@@ -43,8 +43,22 @@ const HALO_SPIN := 0.5
 ## The jagged hem of the fallen robe: each tooth between two hem points (> 0: a point that much lower; < 0: a slit
 ## torn up that fraction toward the upper ring), and each hem point's own length change.
 const TEETH := [
-	0.018, 0.046, -0.29, 0.025, 0.061, -0.31, 0.062, 0.021,
-	0.051, -0.21, 0.044, 0.033, -0.23, 0.054, 0.017, 0.024
+	0.018,
+	0.046,
+	-0.29,
+	0.025,
+	0.061,
+	-0.31,
+	0.062,
+	0.021,
+	0.051,
+	-0.21,
+	0.044,
+	0.033,
+	-0.23,
+	0.054,
+	0.017,
+	0.024
 ]
 const JITTER := [
 	0.0,
@@ -311,20 +325,20 @@ func _step_cloth(dt: float) -> void:
 		var ty := 0.378 - 0.116 * front * front
 		_top[j] = xf * Vector3(dir.x * 0.193, ty * (1.0 - 0.35 * slump), dir.z * 0.196)
 		var movement := _poncho_at(ring, heading) - _poncho_at(avatar._spring_target, heading)
-		var point: Vector3 = PROF[k] * Vector3(1,1,1 if j <= BACK else -1)
-		var cut := Vector3(point.x,0,point.z)
+		var point: Vector3 = PROF[k] * Vector3(1, 1, 1 if j <= BACK else -1)
+		var cut := Vector3(point.x, 0, point.z)
 		var radius := 0.246 + 0.056 * absf(dir.z) + 0.016 * float(j % 2 == 0)
 		var lift := reach * maxf(0.0, 1.0 - absf(float(j) - 2.0) * 0.46)
-		var waist := dir*radius + Vector3.UP * (0.037+0.065*absf(dir.z))
+		var waist := dir * radius + Vector3.UP * (0.037 + 0.065 * absf(dir.z))
 		waist.y += 0.099 * lift
 		waist.x -= 0.044 * lift
 		_mid[j] = xf * waist + movement * 0.32
 		var amount := 1.0 + 0.34 * slump
-		point = cut*amount + dir * opening + Vector3.UP * (point.y - PlayerAvatar.HIP_Y)
+		point = cut * amount + dir * opening + Vector3.UP * (point.y - PlayerAvatar.HIP_Y)
 		point.y += 0.101 * lift
 		point.x -= 0.087 * lift
 		point.y += float(JITTER[j]) if style == &"fallen" else 0.0
-		_hem_target[j] = xf * point + movement*0.49
+		_hem_target[j] = xf * point + movement * 0.49
 		_hem_target[j].y = maxf(0.038, _hem_target[j].y)
 	if _fresh or dt <= 0.0:
 		if _fresh:
@@ -343,7 +357,7 @@ func _step_cloth(dt: float) -> void:
 	var limit := HEM_MAX * (0.54 if calm else 1.0)
 	for j in COLUMNS:
 		var a := _angle(j)
-		var radial := xf.basis * Vector3(cos(a),0,sin(a))
+		var radial := xf.basis * Vector3(cos(a), 0, sin(a))
 		var tangent := radial.cross(xf.basis.y)
 		var off := _hem_pos[j] - _hem_target[j]
 		for _i in n:
@@ -355,7 +369,7 @@ func _step_cloth(dt: float) -> void:
 				off += radial * (-0.065 - inward)
 				_hem_vel[j] -= radial * minf(0.0, _hem_vel[j].dot(radial))
 			var twist := off.dot(tangent)
-			off += tangent * (clampf(twist,-0.136,0.136) - twist)
+			off += tangent * (clampf(twist, -0.136, 0.136) - twist)
 			if off.length_squared() > limit * limit:
 				off = off.limit_length(limit)
 				_hem_vel[j] *= 0.5

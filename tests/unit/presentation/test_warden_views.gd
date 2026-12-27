@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 extends GutTest
 ## The Twin Wardens' fight apart as the player sees it, each view built from WorldReader only, in TwinsLab's walled
 ## 24 m room: ChargeBurstViews (the end circle of the burst's exact radius where the lane ends, dull while it tracks

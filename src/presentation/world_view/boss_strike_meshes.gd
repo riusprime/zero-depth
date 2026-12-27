@@ -470,9 +470,14 @@ static func blade() -> ArrayMesh:
 		var ring := func(y: float, r: float) -> Array:
 			return [Vector3(r, y, 0), Vector3(0, y, r), Vector3(-r, y, 0), Vector3(0, y, -r)]
 		var levels: Array = [
-			ring.call(-0.10, 0.079), ring.call(0.08, 0.064), ring.call(0.52, 0.037),
-			ring.call(0.555, 0.073), ring.call(0.61, 0.068), ring.call(0.64, 0.045),
-			ring.call(0.707, 0.133), ring.call(0.86, 0.071)
+			ring.call(-0.10, 0.079),
+			ring.call(0.08, 0.064),
+			ring.call(0.52, 0.037),
+			ring.call(0.555, 0.073),
+			ring.call(0.61, 0.068),
+			ring.call(0.64, 0.045),
+			ring.call(0.707, 0.133),
+			ring.call(0.86, 0.071)
 		]
 		var tris := []
 		for l in levels.size() - 1:

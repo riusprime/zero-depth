@@ -251,7 +251,6 @@ void fragment() {
 }
 """
 
-
 ## A ring of sound over the water or a gold opening around the Prism. Both
 ## keep the real torus, so the bell waves can travel down to the ground
 ## while the Prism's strike window remains fixed at its own reach.

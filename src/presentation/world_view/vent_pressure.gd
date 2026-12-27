@@ -143,7 +143,9 @@ static func draw_ports(layer: VfxCore, collar: Collar, tick: int) -> void:
 			if not sparse:
 				var s := 0.51 if collar.spent else 0.32
 				var drift := p + d * (u * 0.21 + 0.052) + Vector3.UP * u * s
-				var xf := layer._facing(drift, s * (0.25 + 0.56 * u), s * (0.61 + u), true, 0.22 - k * 0.44)
+				var xf := layer._facing(
+					drift, s * (0.25 + 0.56 * u), s * (0.61 + u), true, 0.22 - k * 0.44
+				)
 				var tint := Color(HISS, (0.42 if collar.spent else 0.33) * sin(PI * u))
 				layer._put(&"smoke", xf, tint, k, 0.018 + 0.11 * u, k)
 			if collar.warning:

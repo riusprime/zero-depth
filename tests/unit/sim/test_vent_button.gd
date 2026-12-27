@@ -289,10 +289,15 @@ func test_vent_stops_at_walls_and_pressure_cannot_cross_one() -> void:
 	var i := _foe(w, K.CHARGER, Vector2(1.2, 0))
 	var j := _foe(w, K.CHARGER, Vector2(-1.7, 0))
 	var wall := 1.2 + w.actors.radius[i] + 0.04
-	w.set_walls([
-		Obb.make(Vector2(wall + 0.015, 0), Vector2(0.015, 3.0), 0),
-		Obb.make(Vector2(-0.9, 0), Vector2(0.05, 3.0), 0),
-	])
+	(
+		w
+		. set_walls(
+			[
+				Obb.make(Vector2(wall + 0.015, 0), Vector2(0.015, 3.0), 0),
+				Obb.make(Vector2(-0.9, 0), Vector2(0.05, 3.0), 0),
+			]
+		)
+	)
 	Heat.add(w, 72 * M)
 	w.step(_f(0, V))
 	assert_eq(w.blade.k_ids, PackedInt32Array([w.actors.ids[i]]))
@@ -359,7 +364,9 @@ func _piercing_shot(w: World, i: int, hot: bool, graze := false, inward := false
 	var start := line - axis * (sqrt(radius * radius - offset * offset) + 0.02)
 	var tags := SimEvent.TAG_PROJECTILE | (SimEvent.TAG_PIERCE if hot else 0)
 	var p := w.projectiles
-	p.add(w.take_id(), w.actors.ids[0], ActorStore.TEAM_PLAYER, start, axis * 0.27, 0.1, 50, 5, tags)
+	p.add(
+		w.take_id(), w.actors.ids[0], ActorStore.TEAM_PLAYER, start, axis * 0.27, 0.1, 50, 5, tags
+	)
 	if not hot:
 		p.moves = true
 		p.pierce_left[0] = 1

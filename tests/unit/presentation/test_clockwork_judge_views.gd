@@ -245,8 +245,11 @@ func test_the_echo_view_shows_the_whole_path_then_the_ghost_trail() -> void:
 	add_child_autofree(view)
 	view.set_process(false)
 	for pool: MultiMeshInstance3D in [view._ribbon, view._halo, view._glints, view._filings]:
-		assert_eq(pool.physics_interpolation_mode, Node.PHYSICS_INTERPOLATION_MODE_OFF,
-			"the render clock places the echo directly without blending a recycled slot")
+		assert_eq(
+			pool.physics_interpolation_mode,
+			Node.PHYSICS_INTERPOLATION_MODE_OFF,
+			"the render clock places the echo directly without blending a recycled slot"
+		)
 	var r := WorldReader.new(w)
 	for k in 240:  # the player walks a line while it records
 		w.actors.set_pos(0, Vector2(-8.0 + 0.05 * k, 4.0))

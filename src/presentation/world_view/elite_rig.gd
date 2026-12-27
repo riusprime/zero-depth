@@ -37,15 +37,21 @@ const CONDUIT := {
 	"staff": ["body", Vector3(.242, 1.20, -.37)],
 }
 const TIP := {
-	"arm_r": "elbow_r", "arm_l": "elbow_l", "blade_l": "elbow_l", "blade_r": "elbow_r",
-	"leg_l": "knee_l", "leg_r": "knee_r",
+	"arm_r": "elbow_r",
+	"arm_l": "elbow_l",
+	"blade_l": "elbow_l",
+	"blade_r": "elbow_r",
+	"leg_l": "knee_l",
+	"leg_r": "knee_r",
 }
 
 
 static func joints(kind: int) -> Dictionary:
 	match kind:
-		WorldReader.KIND_BREAKER: return BREAKER
-		WorldReader.KIND_RIFT_HUNTER: return HUNTER
+		WorldReader.KIND_BREAKER:
+			return BREAKER
+		WorldReader.KIND_RIFT_HUNTER:
+			return HUNTER
 	return CONDUIT
 
 
@@ -88,14 +94,21 @@ static func attach(avatar: EliteAvatar, arrays: Array) -> void:
 	var targets: Dictionary = asset.get_meta(&"joints")
 	var bones: PackedInt32Array = asset.get_meta(&"indices")
 	var weights: PackedFloat32Array = asset.get_meta(&"weights")
-	var ok := (v.size() == int(asset.get_meta(&"count"))
-			and sample.size() == ceili(float(v.size()) / 113.0)
-			and bones.size() == v.size()*4 and weights.size() == bones.size())
+	var ok := (
+		v.size() == int(asset.get_meta(&"count"))
+		and sample.size() == ceili(float(v.size()) / 113.0)
+		and bones.size() == v.size() * 4
+		and weights.size() == bones.size()
+	)
 	for name: String in targets:
 		var number: int = targets[name]
-		ok = (ok and avatar.parts.has(name) and number >= 0
-				and number < avatar.merged_rig.nodes.size()
-				and avatar.merged_rig.nodes[number] == avatar.parts[name])
+		ok = (
+			ok
+			and avatar.parts.has(name)
+			and number >= 0
+			and number < avatar.merged_rig.nodes.size()
+			and avatar.merged_rig.nodes[number] == avatar.parts[name]
+		)
 	for i in sample.size():
 		ok = ok and sample[i].distance_squared_to(v[i * 113]) < 0.000001
 	if not ok:

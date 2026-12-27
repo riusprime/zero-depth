@@ -94,7 +94,13 @@ func queue_build(
 func _build_room(i: int, focal: Dictionary, entry: int) -> void:
 	var room: Rect2 = _rooms[i]
 	var regional := _biome in BiomeBackdrop.VISTAS
-	if not _low and ArtLayers.has(ArtLayers.SCENERY) and not focal.has(i) and _stories == 0 and _biome != &"hanging_market":
+	if (
+		not _low
+		and ArtLayers.has(ArtLayers.SCENERY)
+		and not focal.has(i)
+		and _stories == 0
+		and _biome != &"hanging_market"
+	):
 		_story(i, room)
 	if not regional:
 		return
@@ -181,7 +187,6 @@ static func market_variant(pieces: Array) -> Array:
 		result[i]["piece"] = &"silk_trader"
 		return result
 	return pieces
-
 
 
 func _story(i: int, room: Rect2) -> void:

@@ -38,6 +38,7 @@ var holds := PackHold.new()
 var _seen := {}  # seed -> bolts asked for it this frame
 ## colors() made once (ElementLooks' storm entries are constants), not for every bolt a frame.
 var _cols := colors()
+var _forks := 0
 
 
 func _init(p_layer: VfxLayer) -> void:
@@ -54,7 +55,6 @@ static func colors() -> Dictionary:
 
 
 ## A frame starts (VfxLayer.begin).
-var _forks := 0
 
 
 func begin(fx: PackFx) -> void:
@@ -90,7 +90,14 @@ func lightning(
 	spark: bool = true
 ) -> void:
 	if _bolt(a, b, fade, sd, width, mix, spark):
-		if spark and _forks < 4 and layer.density >= .75 and not ViewPrefs.reduced_motion and ArtLayers.has(ArtLayers.EFFECTS) and a.distance_squared_to(b) > 2.25:
+		if (
+			spark
+			and _forks < 4
+			and layer.density >= .75
+			and not ViewPrefs.reduced_motion
+			and ArtLayers.has(ArtLayers.EFFECTS)
+			and a.distance_squared_to(b) > 2.25
+		):
 			_forks += 1
 			var span := b - a
 			var side := span.cross(Vector3.UP).normalized() * (-1. if sd & 1 else 1.)
@@ -98,11 +105,20 @@ func lightning(
 			var phase := floori(age / 5.)
 			var tip := root + span.normalized() * .57
 			var reach := .42 + .29 * VfxCore.h(sd, phase)
-			layer.streak(&"bolt", root, tip + side * reach, .24, Color(cold, fade * .74), (sd + phase) & 3)
+			layer.streak(
+				&"bolt", root, tip + side * reach, .24, Color(cold, fade * .74), (sd + phase) & 3
+			)
 			if phase > 0:
 				var prior := .42 + .29 * VfxCore.h(sd, phase - 1)
 				var echo := .27 * (1. - fmod(age, 5.) / 5.)
-				layer.streak(&"bolt", root, tip + side * prior, .32, Color(cold, fade * echo), (sd + phase - 1) & 3)
+				layer.streak(
+					&"bolt",
+					root,
+					tip + side * prior,
+					.32,
+					Color(cold, fade * echo),
+					(sd + phase - 1) & 3
+				)
 		if lit:
 			var on := 0.75 + 0.25 * float((int(age / 3.0) + sd) % 2)
 			layer._light(b + Vector3(0, 0.6, 0), cold, 1.8 * fade * on, 4.0)

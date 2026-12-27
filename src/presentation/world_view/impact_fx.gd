@@ -82,17 +82,12 @@ var _colors := {}
 var _kinds := {}
 var _digest := ""
 var _art := ArtLayers.has(ArtLayers.EFFECTS)
+var _hit_tints := {}
 
 
 ## Live impacts (tests).
 func live() -> int:
 	return _live.size()
-
-
-## The impact of DAMAGE event `e` (the player's, on an enemy): records it and returns [direction on the sim plane
-## (away from the hit), strength, knock (0..1)] for the flinch. a slash's direction leans along the
-## swing (away from the blade's way), its strength FLINCH_SLASH and its knock KNOCK_SLASH (the finisher's more).
-var _hit_tints := {}
 
 
 func death_tint(e: SimEvent, fallback: Color) -> Color:
@@ -102,6 +97,9 @@ func death_tint(e: SimEvent, fallback: Color) -> Color:
 	return fallback.lerp(stamp[1], .82)
 
 
+## The impact of DAMAGE event `e` (the player's, on an enemy): records it and returns [direction on the sim plane
+## (away from the hit), strength, knock (0..1)] for the flinch. a slash's direction leans along the
+## swing (away from the blade's way), its strength FLINCH_SLASH and its knock KNOCK_SLASH (the finisher's more).
 func on_hit(reader: WorldReader, e: SimEvent) -> Array:
 	_check_build(reader)
 	var idx := reader.actor_index(e.target_id)
@@ -196,7 +194,9 @@ func add(
 		_live.pop_front()
 		dropped += 1
 	_seed += 1
-	_live.append([at, dir.normalized(), far, c, tick, strength, kind, _seed * 7919 + 17, fx, [], critical])
+	_live.append(
+		[at, dir.normalized(), far, c, tick, strength, kind, _seed * 7919 + 17, fx, [], critical]
+	)
 	added += 1
 	return true
 
@@ -261,11 +261,24 @@ func draw(layer: VfxCore) -> void:
 			continue
 		var dn := base * (1.0 if shown < FULL else THIN)
 		shown += 1
-		if imp.size() > 10 and imp[10] and shown <= FULL and dn >= .5 and ArtLayers.has(ArtLayers.EFFECTS):
+		if (
+			imp.size() > 10
+			and imp[10]
+			and shown <= FULL
+			and dn >= .5
+			and ArtLayers.has(ArtLayers.EFFECTS)
+		):
 			var u := clampf(age / LIFE_TICKS, 0., 1.)
 			var calm := ViewPrefs.reduced_motion
 			var gold := Color(1.0, .66, .22, (1.0 - u) * (.54 if calm else .93))
-			layer.sprite(&"prism", imp[0], 1.15 if calm else 1.65, gold, 2 if calm else mini(7, int(u * 8)), .22)
+			layer.sprite(
+				&"prism",
+				imp[0],
+				1.15 if calm else 1.65,
+				gold,
+				2 if calm else mini(7, int(u * 8)),
+				.22
+			)
 		last_pieces += _draw_one(layer, imp, clampf(age / LIFE_TICKS, 0.0, 1.0), dn)
 	keep.reverse()
 	_live = keep

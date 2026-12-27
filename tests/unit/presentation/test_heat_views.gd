@@ -346,7 +346,9 @@ func test_final_warning_opens_on_every_rig_and_epic_and_survives_between_blinks(
 		avatar.setup()
 		add_child_autofree(avatar)
 		avatar.light_from_stage(&"ruins")
-		var robes := [&"cream", &"night", &"fallen", &"divine"] if rig == Heroes.Keeper else [&"cream"]
+		var robes := (
+			[&"cream", &"night", &"fallen", &"divine"] if rig == Heroes.Keeper else [&"cream"]
+		)
 		for robe in robes:
 			avatar.set_look(Wardrobe.look(_repo, _repo.get_def(&"robe", robe), &"astral"))
 			var keys := DamageFlashKeys.of(avatar)

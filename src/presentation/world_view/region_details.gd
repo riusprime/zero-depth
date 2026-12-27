@@ -5,6 +5,9 @@ const IVY := ["#476a26", "#74943a", "#a0ae4f", "#597e36", "#366332"]
 const PETAL := ["#be254e", "#eb4071", "#eb6176", "#9d1c40", "#f88b7b"]
 const LINEN := ["#e6be83", "#aa2539", "#157a82", "#f5d6a4", "#d59735"]
 const GOLD := Color("#ffc57a")
+# Perimeter stories are baked into the same single surface as their plinth.
+const ENERGY := 8
+const FIREFLY := 9
 
 
 ## Keep one request per variant across the scenery and the guardian room.
@@ -74,7 +77,9 @@ func _draw(key: StringName, variant: int) -> void:
 			_bell()
 		&"terrace":
 			_terrace()
-		&"ruins", &"red_canyon", &"night_rocks", &"starfall", &"wispwood", &"belfry", &"hanging_market", &"frozen_shore", &"outpost":
+		&"ruins", &"red_canyon", &"night_rocks", &"starfall":
+			_outpost(key, variant)
+		&"wispwood", &"belfry", &"hanging_market", &"frozen_shore", &"outpost":
 			_outpost(key, variant)
 
 
@@ -85,11 +90,6 @@ func _terrace() -> void:
 	block(Vector3(0, -.22, 0), Vector3(4.08, .24, 2.18), STONE, Color("#dbcfc5"))
 	for i in 4:
 		block(Vector3(i - 1.5, -.06, 0), Vector3(.99, .16, 2.13), STONE)
-
-
-# Perimeter stories are baked into the same single surface as their plinth.
-const ENERGY := 8
-const FIREFLY := 9
 
 
 func _outpost(key: StringName, variant: int) -> void:
@@ -118,67 +118,111 @@ func _outpost(key: StringName, variant: int) -> void:
 			for s: float in [-1., 1.]:
 				var foot := Vector3(s * 1.3, .04, 0)
 				rod(foot, foot + Vector3.UP * 2.36, .34, .18, STONE)
-				bead(foot + Vector3.UP * 2.41, Vector3(.16,.3,.16), BRASS, GOLD)
+				bead(foot + Vector3.UP * 2.41, Vector3(.16, .3, .16), BRASS, GOLD)
 			if key == &"night_rocks":
 				var eye := Vector3(0, 1.52, 0)
 				hoop(eye, Vector3.RIGHT, Vector3.UP, .085, BRASS, GOLD, 16)
-				hoop(eye, Vector3(.81,.45,0), Vector3(0,.29,.45), .048, BRASS, GOLD)
+				hoop(eye, Vector3(.81, .45, 0), Vector3(0, .29, .45), .048, BRASS, GOLD)
 				rod(eye - Vector3.UP * .52, eye, .01, .28, ENERGY, blue, 5)
 				rod(eye, eye + Vector3.UP * .52, .28, .01, ENERGY, blue, 5)
 			else:
-				rod(Vector3(-1.7,2.24,0), Vector3(1.7,2.24,0), .13,.13,CEDAR)
-				rod(Vector3(0,.75,0), Vector3(0,2.25,0), .69,.22,BRASS, GOLD, 10)
-				hoop(Vector3(0,.75,0), Vector3.RIGHT*.7,Vector3.BACK*.7,.08,BRASS)
-				bead(Vector3(0,.61,0),Vector3.ONE * .2, BRASS, GOLD)
+				rod(Vector3(-1.7, 2.24, 0), Vector3(1.7, 2.24, 0), .13, .13, CEDAR)
+				rod(Vector3(0, .75, 0), Vector3(0, 2.25, 0), .69, .22, BRASS, GOLD, 10)
+				hoop(Vector3(0, .75, 0), Vector3.RIGHT * .7, Vector3.BACK * .7, .08, BRASS)
+				bead(Vector3(0, .61, 0), Vector3.ONE * .2, BRASS, GOLD)
 		&"frozen_shore", &"outpost", &"hanging_market":
 			var frozen := key == &"frozen_shore"
-			var canvas := ice if frozen else (silk if key == &"hanging_market" else Color("#bc8956"))
+			var canvas := (
+				ice if frozen else (silk if key == &"hanging_market" else Color("#bc8956"))
+			)
 			for z: float in [-.81, .81]:
-				for s: float in [-1.,1.]:
-					rod(Vector3(-.46 + s,0,z),Vector3(-.46,2.04,z),.065,.053,CEDAR)
-			for s: float in [-1.,1.]:
-				quad(WEAVE,canvas,Vector3(-.46,1.98,-.84),Vector3(-.46,1.98,.84),Vector3(-.46+s,.16,.84),Vector3(-.46+s,.16,-.84),Vector2.ZERO,Vector2.ONE,0.,.26)
-			block(Vector3(1.13,.37,-.34),Vector3(.96,.72,.83),CEDAR)
-			for x: float in [.82,1.43]:
-				block(Vector3(x,.38,-.34),Vector3(.09,.76,.87),BRASS)
+				for s: float in [-1., 1.]:
+					rod(Vector3(-.46 + s, 0, z), Vector3(-.46, 2.04, z), .065, .053, CEDAR)
+			for s: float in [-1., 1.]:
+				quad(
+					WEAVE,
+					canvas,
+					Vector3(-.46, 1.98, -.84),
+					Vector3(-.46, 1.98, .84),
+					Vector3(-.46 + s, .16, .84),
+					Vector3(-.46 + s, .16, -.84),
+					Vector2.ZERO,
+					Vector2.ONE,
+					0.,
+					.26
+				)
+			block(Vector3(1.13, .37, -.34), Vector3(.96, .72, .83), CEDAR)
+			for x: float in [.82, 1.43]:
+				block(Vector3(x, .38, -.34), Vector3(.09, .76, .87), BRASS)
 			if frozen:
 				for i in 5:
-					var root := Vector3(.51+i*.29,0,.47)
-					rod(root,root+Vector3(.24,.57+rng.randf(),-.14),.19,.01,TINT,ice,5)
+					var root := Vector3(.51 + i * .29, 0, .47)
+					rod(root, root + Vector3(.24, .57 + rng.randf(), -.14), .19, .01, TINT, ice, 5)
 			else:
-				_lantern(Vector3(-.46,1.44,.81),.69)
+				_lantern(Vector3(-.46, 1.44, .81), .69)
 		&"wispwood", &"starfall":
 			for i in 3:
-				var base := Vector3(float(i-1)*1.13,0,.32 if i==1 else -.25)
-				var h := 1.74 if i==1 else .78 + rng.randf()*.46
-				block(base+Vector3.UP*h*.5,Vector3(.91,h,.91),STONE)
-				rod(base+Vector3.UP*h,base+Vector3.UP*(h+.62),.82,.08,MOSS if key==&"wispwood" else BRASS,Color.WHITE,4)
-				block(base+Vector3(0,h*.61,.46),Vector3(.18,.28,.05),ENERGY,blue)
-				_vine(base+Vector3(.28,h,.46),base+Vector3(.42,.14,.46),.29,true)
-				var tip := base+Vector3(0,h+.5,0)
-				rod(tip,tip+Vector3(.14,.81,0),.24,.006,ENERGY,blue if key==&"wispwood" else Color("#a389ff"),5)
+				var base := Vector3(float(i - 1) * 1.13, 0, .32 if i == 1 else -.25)
+				var h := 1.74 if i == 1 else .78 + rng.randf() * .46
+				block(base + Vector3.UP * h * .5, Vector3(.91, h, .91), STONE)
+				rod(
+					base + Vector3.UP * h,
+					base + Vector3.UP * (h + .62),
+					.82,
+					.08,
+					MOSS if key == &"wispwood" else BRASS,
+					Color.WHITE,
+					4
+				)
+				block(base + Vector3(0, h * .61, .46), Vector3(.18, .28, .05), ENERGY, blue)
+				_vine(base + Vector3(.28, h, .46), base + Vector3(.42, .14, .46), .29, true)
+				var tip := base + Vector3(0, h + .5, 0)
+				rod(
+					tip,
+					tip + Vector3(.14, .81, 0),
+					.24,
+					.006,
+					ENERGY,
+					blue if key == &"wispwood" else Color("#a389ff"),
+					5
+				)
 		&"red_canyon":
 			for i in 6:
-				var p := Vector3(i*.55-1.42,0,-.32)
-				var h := 2.06 if i<2 else rng.randf_range(.43,1.13)
-				rod(p,p+Vector3(.17,h,0),.26,.19,CEDAR)
-				rod(p+Vector3(.17,h,0),p+Vector3(.21,h+.37,0),.19,.005,BARK)
-			rod(Vector3(-1.65,1.71,.04),Vector3(1.65,.18,.09),.14,.14,CEDAR)
+				var p := Vector3(i * .55 - 1.42, 0, -.32)
+				var h := 2.06 if i < 2 else rng.randf_range(.43, 1.13)
+				rod(p, p + Vector3(.17, h, 0), .26, .19, CEDAR)
+				rod(p + Vector3(.17, h, 0), p + Vector3(.21, h + .37, 0), .19, .005, BARK)
+			rod(Vector3(-1.65, 1.71, .04), Vector3(1.65, .18, .09), .14, .14, CEDAR)
 			_banner(variant)
 	# Small flecks share the landmark surface. They stay beyond the wall.
 	for i in 6:
 		var mote := Vector3(rng.randf_range(-1.65, 1.65), rng.randf_range(.85, 2.45), .52)
-		var tint := blue if key in [&"starfall", &"night_rocks", &"wispwood", &"frozen_shore"] else GOLD
+		var tint := (
+			blue if key in [&"starfall", &"night_rocks", &"wispwood", &"frozen_shore"] else GOLD
+		)
 		var size := rng.randf_range(.014, .031)
 		var phase := i * .29
-		quad(FIREFLY, tint, mote + Vector3.UP * size, mote + Vector3.RIGHT * size, mote + Vector3.DOWN * size, mote + Vector3.LEFT * size, Vector2.ZERO, Vector2.ONE, phase, phase)
+		quad(
+			FIREFLY,
+			tint,
+			mote + Vector3.UP * size,
+			mote + Vector3.RIGHT * size,
+			mote + Vector3.DOWN * size,
+			mote + Vector3.LEFT * size,
+			Vector2.ZERO,
+			Vector2.ONE,
+			phase,
+			phase
+		)
 	# Discarded round shield with a raised boss and a snapped spear.
-	var shield := Vector3(side*1.35,.27,.68)
-	rod(shield,shield+Vector3(0,.08,.09),.35,.35,CEDAR)
-	hoop(shield+Vector3(0,.08,.09),Vector3.RIGHT*.35,Vector3(0,.26,-.23),.035,BRASS,GOLD)
-	bead(shield+Vector3(0,.11,.13),Vector3.ONE*.11,BRASS,GOLD)
-	rod(Vector3(-.9,.09,.92), Vector3(.66,.09,.83),.036,.036,BARK)
-	rod(Vector3(.66,.09,.83),Vector3(.99,.09,.81),.092,.002,BRASS)
+	var shield := Vector3(side * 1.35, .27, .68)
+	rod(shield, shield + Vector3(0, .08, .09), .35, .35, CEDAR)
+	hoop(
+		shield + Vector3(0, .08, .09), Vector3.RIGHT * .35, Vector3(0, .26, -.23), .035, BRASS, GOLD
+	)
+	bead(shield + Vector3(0, .11, .13), Vector3.ONE * .11, BRASS, GOLD)
+	rod(Vector3(-.9, .09, .92), Vector3(.66, .09, .83), .036, .036, BARK)
+	rod(Vector3(.66, .09, .83), Vector3(.99, .09, .81), .092, .002, BRASS)
 
 
 func _vine(start: Vector3, end: Vector3, size: float, flowers: bool) -> void:

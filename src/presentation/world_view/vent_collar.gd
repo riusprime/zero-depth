@@ -8,13 +8,6 @@ const SIDES := [-1.0, 1.0]
 
 # Only mesh data is shared. Each viewport has its own moving hinges and fire.
 static var _dies: Array[Mesh] = []
-var _ports: Array[Node3D] = []
-var _fire := StandardMaterial3D.new()
-var _time := 0.0
-var _lift := 0.0
-var _hot := false
-var _stress := 0.0
-var _stall_left := 0.0
 var warning := false
 var spill := 0.0
 var exhale := 0.0
@@ -22,6 +15,13 @@ var spent := false
 var release_left := 0.0
 var brace := 0.0
 var lean := 0.0
+var _ports: Array[Node3D] = []
+var _fire := StandardMaterial3D.new()
+var _time := 0.0
+var _lift := 0.0
+var _hot := false
+var _stress := 0.0
+var _stall_left := 0.0
 
 
 func _init() -> void:
@@ -139,8 +139,13 @@ func exhaust(k: int) -> Vector3:
 static func _rim(side: float, z: float, width: float, h: float) -> Array:
 	var ring := []
 	for p: Vector2 in [
-		Vector2(0, 1), Vector2(0.8, 0.68), Vector2(1, -0.07), Vector2(0.56, -0.78),
-		Vector2(-0.64, -0.78), Vector2(-1, -0.07), Vector2(-0.81, 0.68)
+		Vector2(0, 1),
+		Vector2(0.8, 0.68),
+		Vector2(1, -0.07),
+		Vector2(0.56, -0.78),
+		Vector2(-0.64, -0.78),
+		Vector2(-1, -0.07),
+		Vector2(-0.81, 0.68)
 	]:
 		ring.append(Vector3(-0.13 * z + p.x * width, z * 0.018 + p.y * h, z * side))
 	return ring
@@ -153,11 +158,15 @@ static func _forge(side: float) -> void:
 	var ink := Color("#302937")
 	metal.shell(
 		[
-			_rim(side, 0.012, 0.081, 0.054), _rim(side, 0.073, 0.145, 0.079),
-			_rim(side, 0.092, 0.141, 0.077), _rim(side, 0.258, 0.104, 0.060),
-			_rim(side, 0.281, 0.103, 0.059), _rim(side, 0.303, 0.085, 0.049)
+			_rim(side, 0.012, 0.081, 0.054),
+			_rim(side, 0.073, 0.145, 0.079),
+			_rim(side, 0.092, 0.141, 0.077),
+			_rim(side, 0.258, 0.104, 0.060),
+			_rim(side, 0.281, 0.103, 0.059),
+			_rim(side, 0.303, 0.085, 0.049)
 		],
-		[ink, bronze, ink, bronze, ink], Color("#584358")
+		[ink, bronze, ink, bronze, ink],
+		Color("#584358")
 	)
 	# Two raked vents in the roof of each shoulder, with an unbroken
 	# bronze lip. The open end tapers around a recessed glowing throat.

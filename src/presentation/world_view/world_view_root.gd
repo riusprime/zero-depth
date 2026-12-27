@@ -3,9 +3,7 @@ extends Node3D
 ## The 3D view of one room: stage, actors, the iso camera and occlusion. It reads the sim only through
 ## WorldReader (EI-07); the app calls sync() after every tick.
 
-## Walls fade for the hero and the enemies within this distance of it, at most this many of them (with a
-## crowd, testing every wall against every enemy each frame cost more than the rest of the view; the X-ray
-## silhouettes still show the ones farther off).
+## Limit occlusion checks to nearby actors. Distant enemies retain their X-ray silhouettes.
 const OCCLUSION_RADIUS_M := 10.0
 const OCCLUSION_FOCUS_MAX := 24
 ## The camera's thud as the boss door's slab lands (starting value; none with shake off or reduced
@@ -290,18 +288,15 @@ var profile_sync := false
 var sync_profile := {}
 ## The decorative views at 30 Hz (ViewSchedule); false: every view every tick.
 var half_rate_enabled := true
-## Tests: how many times sync ran.
-var syncs := 0
+var syncs := 0  # Tests: how many times sync ran.
 ## DRAW_CALLS.md: the effect pools with nothing in them leave the renderer (EmptyDrawCull).
 var empty_cull := EmptyDrawCull.new()
-## The particles under the view cast no shadow (ParticleShadowOff).
-var particle_shadows := ParticleShadowOff.new()
+var particle_shadows := ParticleShadowOff.new()  # The particles under the view cast no shadow (ParticleShadowOff).
 var _boss_views_live := false
 var _half_synced := {}
 ## The sim tick of the last sync, so the hero-effects budget moves by the ticks that really passed (-1: none yet).
 var _budget_tick := -1
-## The floor's walls for the occlusion test, indexed once (Occlusion.build_index).
-var _occlusion_index := {}
+var _occlusion_index := {}  # The floor's walls for the occlusion test, indexed once (Occlusion.build_index).
 var _occ_specs: Array = []
 var _wall_query: Object
 

@@ -211,7 +211,9 @@ func _pose(dt: float) -> void:
 		_fingers[i].rotation.z = 0.883 * tuck
 		_fingers[i].scale.z = 1.0 - 0.215 * tuck
 		var casting_hand := i == 0 and _gun and casting > 0.06
-		_sleeves[i].visible = (epic == null or casting_hand) and (_gun or _swing == 0.0) and _slump < 0.85
+		_sleeves[i].visible = (
+			(epic == null or casting_hand) and (_gun or _swing == 0.0) and _slump < 0.85
+		)
 		_sleeves[i].transform = Transform3D(first, at)
 		_elbows[i].transform = Transform3D(first.transposed() * second, Vector3.DOWN * 0.166)
 		_hands[i].transform = Transform3D(second.transposed() * palm, Vector3.DOWN * 0.154)

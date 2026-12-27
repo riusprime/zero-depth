@@ -390,7 +390,9 @@ func _sync_blade(reader: WorldReader) -> void:
 			var slice := ArtLayers.has(ArtLayers.EFFECTS)
 			var mode := 2 if _motion == WorldReader.MOTION_THRUST else 1
 			_ribbon_mat.set_shader_parameter(&"slice_mode", mode if slice else 0)
-			_ribbon_mat.set_shader_parameter(&"distortion", 0.0 if ViewPrefs.reduced_motion else 1.0)
+			_ribbon_mat.set_shader_parameter(
+				&"distortion", 0.0 if ViewPrefs.reduced_motion else 1.0
+			)
 			# The shader now supplies the cutting edge. Retain the plain mesh fallback.
 			_edge.visible = not slice
 		else:

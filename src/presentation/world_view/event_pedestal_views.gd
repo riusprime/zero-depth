@@ -325,16 +325,18 @@ static func _crown_band() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for slot in 8:
 		for i in 12:
-			for corner in [0,1,3,3,2,0]:
+			for corner in [0, 1, 3, 3, 2, 0]:
 				var k := float(i + (1 if corner >= 2 else 0)) / 12.0
-				var a := (slot + .09 + .82*k) * TAU / 8.0
-				var taper := pow(maxf(0.0,sin(k*PI)),.46)
-				var peak := maxf(0.0,1.0-absf(k-.5)*8.0) if slot%2 == 0 else .0
+				var a := (slot + .09 + .82 * k) * TAU / 8.0
+				var taper := pow(maxf(0.0, sin(k * PI)), .46)
+				var peak := maxf(0.0, 1.0 - absf(k - .5) * 8.0) if slot % 2 == 0 else .0
 				var width := .038 * taper + .046 * peak
-				var outside: bool = corner%2 == 1
-				var shade := ELITE.lightened(.47 + .32*peak) if outside else ELITE.darkened(.21)
-				st.set_color(Color(shade,taper))
-				st.add_vertex(Vector3(cos(a),0,sin(a)) * (1.0 + width if outside else .99-width))
+				var outside: bool = corner % 2 == 1
+				var shade := ELITE.lightened(.47 + .32 * peak) if outside else ELITE.darkened(.21)
+				st.set_color(Color(shade, taper))
+				st.add_vertex(
+					Vector3(cos(a), 0, sin(a)) * (1.0 + width if outside else .99 - width)
+				)
 	return st.commit()
 
 
