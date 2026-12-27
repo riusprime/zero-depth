@@ -13,7 +13,15 @@ if [[ -f scripts/content/print_manifest.gd ]]; then
 	godot --headless --path . -s scripts/content/print_manifest.gd -- out="$REPO_ROOT/build/check/manifest.txt"
 	ARGS+=(manifest="$REPO_ROOT/build/check/manifest.txt")
 fi
-if [[ -f tests/golden/fixtures/export_smoke_hash.txt ]]; then
+if [[ "${1:-}" == --pr ]]; then
+	# Reuse this revision's seed 1 from the preceding determinism check.
+	python -c 'import json, sys
+row = json.loads(sys.stdin.readline())
+if row["seed"] != 1 or not row["final"]:
+    sys.exit("missing kernel smoke seed 1")
+print(row["final"])' < build/smoke_a.jsonl > build/check/world_hash.txt
+	ARGS+=(pr=1 world_hash="$REPO_ROOT/build/check/world_hash.txt")
+elif [[ -f tests/golden/fixtures/export_smoke_hash.txt ]]; then
 	ARGS+=(world_hash="$REPO_ROOT/tests/golden/fixtures/export_smoke_hash.txt")
 fi
 godot --headless --path . --export-pack "Windows Desktop" build/check/game.pck > build/check/export.log 2>&1

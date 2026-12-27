@@ -182,7 +182,7 @@ world played 600 ticks gives `native_horde_hash.txt`. Both were recorded from th
 `tests/golden/generate_native_fixtures.gd`). `tests/golden/test_native_fixtures.gd` checks them in every GUT run (the
 debug library) and `scripts/native/check_release.sh` with the release library; a mismatch says "the native core gives
 different results on this compiler/platform" and names the kernel. The first Linux (gcc) run is on the PR into
-`main` (the `verify` workflow's checks job runs both builds); it has not run locally. The goldens re-recorded from
+`main` (the `verify` workflow's `prepare` job runs both builds). The goldens re-recorded from
 the native core at step 54b are listed in PROGRESS "Goldens changed on purpose".
 
 ## 5. The per-kind table

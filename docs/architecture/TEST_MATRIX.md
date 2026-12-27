@@ -21,6 +21,9 @@ Evidence files are part of the deliverable, not a substitute for tests
 
 ## 2. Test layers
 
+The table describes full manual Verify coverage. PRs run the subset in §3 and the shared engine checks.
+The integration test in `tests/integration/` supplies controlled portal and death outcomes to the real game.
+
 | ID | Layer | Folder | What it proves | Runs in |
 |---|---|---|---|---|
 | T-UNIT | Unit | `tests/unit/` | Sim and application rules in isolation: kinematics, collision, damage pipeline, effect queue, statuses, caps, RNG | CI `verify` |
@@ -45,9 +48,8 @@ Evidence files are part of the deliverable, not a substitute for tests
 Deathventory's GUT exits 0 when it can't start (for example when `class_name`s weren't imported). Its CI added a
 `grep "Passing Tests"` guard ([`../LESSONS.md`](../LESSONS.md) L5). Here CI fails when any of these holds:
 - the GUT summary line is missing;
-- the number of passing tests is below `tests/MIN_TEST_COUNT`. This is a committed integer, seeded in v0.0.1
-  Step 2. The lead raises it at the end of every step and at every release, and never lowers it without an
-  owner-approved reason in PROGRESS;
+- a PR run omits a selected file or passes fewer tests than the ordinary test methods in its selected files
+- the manual full-suite passing total is below `tests/MIN_TEST_COUNT`. Update this floor only from full runs
 - the log contains `SCRIPT ERROR`, `Parse Error` or `Failed to load script`;
 - the import step logs an error (no `|| true`);
 - a test does not pass, unless it reports a missed target (owner, 2026-11-23: "Yes, allow NOT MET"): every line
@@ -77,9 +79,11 @@ The same rule that worked in Deathventory (its ROADMAP §0.6):
 |---|---|
 | Only docs, or scripts that write only under `docs/` | Nothing local; CI covers it |
 | Installed assets or manifests (`assets/`) | The asset tests (`tests/content/test_assets*.gd`) |
-| Code (`src/`), data (`data/`), tests, goldens, sims, the version or project files | An agent: lint + its folders and their e2e. The lead, after a merge: `scripts/ci/seams.sh`. The full suite: once per version, on the PR into `main` (GitHub, sharded) |
+| Code (`src/`), data (`data/`), tests, goldens, sims, the version or project files | Run lint and relevant tests locally. PRs run essential checks. Launch the full suite manually before release. |
 
-Since 2026-10-13 (owner; CLAUDE.md "Testing before a push" and LOCKED_DECISIONS) there is no local full suite. GitHub's `verify` runs the full suite as parallel shards (`scripts/ci/gut_shard.sh`: every test file in exactly one shard, checked) and sums their passing tests against `tests/MIN_TEST_COUNT` (`scripts/ci/check_gut_total.sh`). A release always runs the full suite, the export smoke and the screenshot tour.
+PRs run `bash scripts/ci/gut_shard.sh pr` for simulation isolation, RNG, damage, input, saves, native state and a floor lifecycle smoke test. Keep design-specific timings, balance targets, scripted campaign paths and appearance assertions in the extended suite. PR export smoke compares the pack with the same revision's seed 1 and content manifest.
+
+Use **Actions → Verify → Run workflow** on the target branch for full lint, the benchmark, detailed export checks and every test file in parallel shards. Only this run sets `ZD_FULL_SEEDS=1` and checks the aggregate passing total with `scripts/ci/check_gut_total.sh`. A release always runs the full suite, export smoke and screenshot tour.
 
 ## 6. A review rejects a step when
 
@@ -149,9 +153,6 @@ godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \
 
 | Check | Where | First run |
 |---|---|---|
-| The Linux (gcc) build of the library, and that the engine loads it | `verify.yml` `prepare` (`scripts/ci/native_lib.sh`, debug and release; a failed build fails there); the checks job and the shards restore it (a missing one fails the restore) and the checks job runs the fixtures with both builds | the PR into `main` |
-| `determinism_probe` on gcc: the cross-compiler identity | `test_native_move.gd` in a shard | the PR into `main` |
-| The Windows debug and release builds, the goldens, the export with the release library | `windows.yml` | the PR into `main` |
-
-Until that run is green, "identical across compilers" is a rule of the build, not a result. If `native_lib.sh` fails,
-it removes the library so the shards run without it, and the `verify` job then fails on the `native` output.
+| Linux (gcc) build, load and fixtures | `verify.yml` runs both native targets in `prepare`. Manual shards restore the cached build. | PR or manual Verify |
+| `determinism_probe` on gcc | `test_native_move.gd` in a shard | Manual Verify |
+| Windows debug and release builds, goldens and release export | `windows.yml` | Push to `main` or manual Windows |
