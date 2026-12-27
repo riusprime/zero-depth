@@ -541,6 +541,7 @@ func _setup_views(palette: Dictionary) -> void:
 	add_child(rig)
 	add_child(pickups)
 	actors.hero_mood = stage.mood
+	actors.biome_style = stage.prop_style
 	rewards.kit_chest = stage.mood != null  # v0.5.9 Step 5: the owner's chest with the new look
 	add_child(rewards)
 	add_child(shards)
@@ -571,6 +572,7 @@ func _setup_views(palette: Dictionary) -> void:
 	events.setup(reader)
 	add_child(cores)  # v0.6.0 CU
 	add_child(elite_fx)  # v0.9.0 EL
+	elite_fx.impacts = strikes.slams
 	elite_fx.prepare()  # Its rings and sigil made now, not at the first elite
 	add_child(attack_forms)  # v0.6.0 MX3
 	add_child(laser)  # v0.9.0 LZ
@@ -639,6 +641,7 @@ func _setup_effects() -> void:
 		layer.hero_drawers.append(laser.draw_fx)
 		bombs.vfx = layer  # The blasts' element bursts
 		layer.hero_drawers.append(bombs.draw_fx)
+		layer.hero_drawers.append(heat_fx.draw_vent)
 		layer.hero_drawers.append(lances.draw_fx)  # The release's element accent and sparks
 		# The forms' element accents, launches, catches and collapses (HeroFx, VFX_AUDIT.md)
 		for v: Node in [voids, scatter, runes, glaives, seekers, waves, wisps]:

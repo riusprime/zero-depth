@@ -98,6 +98,39 @@ func test_the_views_draw_what_the_sim_has() -> void:
 	assert_eq(v.counts()["arcs"], 0, "the blob landed")
 
 
+func test_a_lava_jet_reads_age_and_radius_and_reuses_its_surface() -> void:
+	var v := CanyonShoreViews.new()
+	add_child_autofree(v)
+	v._vents = [[Vector2(1,2),1.0,720,-1,true,2],[Vector2(-1,4),1.25,0,8,true,9]]
+	v._sync_cones()
+	var first := v._cones[0].get_child(0) as MeshInstance3D
+	var other := v._cones[1].get_child(0) as MeshInstance3D
+	assert_same(first.mesh, other.mesh)
+	assert_true(first.visible, "the inward fissures lead the eruption")
+	assert_true(other.visible, "a skipped render frame still sees the jet")
+	assert_eq(other.scale, Vector3(1.25,1.0,1.25))
+	assert_eq(first.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_eq(first.mesh.get_surface_count(),1)
+	assert_lt(first.mesh.surface_get_array_len(0),640,"one lightweight surface")
+	assert_gt(first.mesh.custom_aabb.end.y,1.56)
+	v._vents[0][2] = 0
+	for since in [0,1,7,18,32,34,35,80,-1]:
+		v._vents[0][3] = since
+		v._sync_cones()
+		assert_same(v._cones[0].get_child(0),first)
+		assert_eq(first.visible,since>=0 and since<35)
+	v._vents[0][2] = 210
+	v._vents[0][3] = 142
+	v._sync_cones()
+	assert_true(first.visible,"successive fuses are still shown after the first eruption")
+	assert_eq(CanyonShoreViews.VentPlume.glow(-1),0.0)
+	assert_eq(CanyonShoreViews.VentPlume.glow(0),1.0)
+	assert_eq(CanyonShoreViews.VentPlume.glow(30),0.0)
+	v._vents.clear()
+	v._sync_cones()
+	assert_eq(v._cones.size(),0)
+
+
 ## Counts the pack spawns instead of playing them.
 class SpawnLog:
 	extends PackFx

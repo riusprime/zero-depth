@@ -19,6 +19,12 @@ extends RefCounted
 const HIT := &"zd_hit"
 const GLOW := &"zd_glow"
 const HIT_OFF := Vector4(0, 0, 0, 0)
+const Field := preload("actor_light.gd")
+const _PLATE := """
+	if (zd_region != 0 && zd_hit.a < 0.5) {
+""" + Field.PLATE + """
+	}
+"""
 
 const _LIT_HEAD := """shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
@@ -33,7 +39,7 @@ const _HIT_U := "instance uniform vec4 zd_hit : instance_index(0);\n"
 const _GLOW_U := "instance uniform float zd_glow : instance_index(1) = -1.0;\n"
 const _FRAG := """
 void fragment() {
-	ALBEDO = albedo.rgb%s;
+	ALBEDO = albedo.rgb%s;%s
 	METALLIC = 0.0;
 	SPECULAR = 0.5;
 	ROUGHNESS = 1.0;
@@ -76,7 +82,10 @@ static func body(
 			head
 			+ (_TEX if textured else "")
 			+ _HIT_U
-			+ _FRAG % [" * texture(texture_albedo, UV).rgb" if textured else "", _BODY_EMISSION]
+			+ Field.FIELD
+			+ _FRAG % [
+				" * texture(texture_albedo, UV).rgb" if textured else "", _PLATE, _BODY_EMISSION
+			]
 		)
 		var m := _material(&"body", code)
 		m.set_shader_parameter("albedo", albedo)
@@ -92,7 +101,7 @@ static func body(
 static func accent(albedo: Color, emission: Color, energy: float) -> ShaderMaterial:
 	var key := "a/%s/%s/%.4f" % [albedo.to_html(), emission.to_html(false), energy]
 	if not _mats.has(key):
-		var m := _material(&"accent", _LIT_HEAD + _GLOW_U + _FRAG % ["", _ACCENT_EMISSION])
+		var m := _material(&"accent", _LIT_HEAD + _GLOW_U + _FRAG % ["", "", _ACCENT_EMISSION])
 		m.set_shader_parameter("albedo", albedo)
 		m.set_shader_parameter("emission", emission)
 		m.set_shader_parameter("emission_energy", energy)
@@ -108,7 +117,7 @@ static func hit_value(on: bool, c: Color, energy: float) -> Vector4:
 	return Vector4(l.r * energy, l.g * energy, l.b * energy, 1.0)
 
 
-## Elite models only. Ordinary bodies and VAT retain their exact shaders.
+## Elite models only. Ordinary bodies and VAT keep their original edges.
 ## Never modify the shared base, even when both use the same texture.
 static func elite_plate(base: ShaderMaterial) -> ShaderMaterial:
 	var key := "elite/%d" % base.get_instance_id()
@@ -120,6 +129,37 @@ static func elite_plate(base: ShaderMaterial) -> ShaderMaterial:
 			m.set_shader_parameter(p, base.get_shader_parameter(p))
 		_mats[key] = m
 	return _mats[key]
+
+
+## Run once per spawn, after RigMerge replaces the live hit pieces. Pooled
+## actors can already wear this floor's material. Never change the shared
+## cached Mesh, base plate or hit uniform, even between matching rooms.
+static func light_armor(avatar, style: StringName, surfaces: Dictionary) -> void:
+	if style.is_empty() or not ArtLayers.has(ArtLayers.ACTORS) or not ArtLayers.has(ArtLayers.LIGHT):
+		return
+	for node: GeometryInstance3D in avatar.hit_pieces():
+		var part := node as MeshInstance3D
+		if part == null:
+			continue
+		if part.material_override != null:
+			part.material_override = _lit_plate(part.material_override, style, surfaces)
+			continue
+		for i in part.get_surface_override_material_count():
+			var source := part.get_surface_override_material(i)
+			if source != null:
+				part.set_surface_override_material(i, _lit_plate(source, style, surfaces))
+
+
+static func _lit_plate(source: Material, style: StringName, surfaces: Dictionary) -> Material:
+	if surfaces.has(source):
+		return surfaces[source]
+	if not source.has_meta(&"projectable_plate"):
+		return source
+	var mat := source.duplicate() as ShaderMaterial
+	Field.apply(mat, style)
+	surfaces[source] = mat
+	surfaces[mat] = mat
+	return mat
 
 
 ## Whether `mat` is one of body()'s plates (it takes the hit flash; tests, tools).
@@ -140,4 +180,6 @@ static func _material(id: StringName, code: String) -> ShaderMaterial:
 		_shaders[key] = s
 	var m := ShaderMaterial.new()
 	m.shader = _shaders[key]
+	if id != &"accent":
+		m.set_meta(&"projectable_plate", true)
 	return m

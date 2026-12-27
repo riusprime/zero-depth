@@ -4,6 +4,7 @@ extends Node3D
 ## tick, and Godot's physics interpolation smooths them between ticks (PRESENTATION_CONTRACTS §2). The horde
 ## critters are CritterCrowd's, and the enemies of EnemyBatch.KINDS the batch's: their roots stay outside the tree.
 const Heroes := preload("heroes/rigs.gd")
+const Field := preload("actor_light.gd")
 const BiomeFoes := preload("biome_foes/avatar.gd")
 ## A constant dark contact disc keeps pale biome outlines off the ground.
 const CONTACT_COLOR := Color("#1A1A22")
@@ -44,6 +45,10 @@ static var batch_enemies := true
 
 ## The floor's lighting mood; with one, the hero carries a small warm light (StageKit.hero_light).
 var hero_mood: BiomeMood
+## The stage's world-space light projection, shared by the hero and the crowds.
+var biome_style := &""
+## One instance material per armor finish per floor, including merged rigs.
+var _lit_plates := {}
 ## How many frames a hit flashes the actor white (PRESENTATION §6, starting value).
 var flash_frames := 3
 var outline_color := Color("#1A1A22")
@@ -389,6 +394,7 @@ func _is_critter_id(id: int) -> bool:
 func _critters() -> CritterCrowd:
 	if critters == null:
 		critters = CritterCrowd.new()
+		critters.biome_style = biome_style
 		add_child(critters)
 	critters.enemy_tint = enemy_tint  # (a kind's look is set by its first critter)
 	critters.role_glow = role_glow_energy
@@ -506,6 +512,14 @@ func _set_flash(node: Node3D, on: bool, id: int = -1) -> void:
 		var rest: Array = tint if not tint.is_empty() else m.get_meta(&"rest", NO_GLOW)  # The role glow
 		m.emission = Color.WHITE if on else rest[0]
 		m.emission_energy_multiplier = 1.6 if on else rest[1]
+	if node.has_meta(&"avatar"):
+		var hero := node.get_meta(&"avatar") as PlayerAvatar
+		if hero != null and hero.field != null:
+			hero.field.set_hit(EnemyLooks.hit_value(
+				on or not tint.is_empty(),
+				Color.WHITE if on or tint.is_empty() else tint[0],
+				1.6 if on or tint.is_empty() else float(tint[1])
+			))
 	if node.has_meta(&"hit_look"):  # An avatar on shared materials takes it per piece
 		(node.get_meta(&"hit_look") as AvatarBase).show_hit(
 			on or not tint.is_empty(),
@@ -548,6 +562,12 @@ func _update_actor(node: Node3D, reader: WorldReader, i: int, parts: Array = [])
 	var show_facing := not spawning or enemy_avatar != null
 	if facing.visible != show_facing:  # Write only what changed
 		facing.visible = show_facing
+	if parts[6] and node.has_meta(&"burrow_rim"):
+		var under := reader.boss_hidden(i)
+		if under != bool(node.get_meta(&"submerged",false)):
+			node.set_meta(&"submerged",under)
+			var rim := node.get_meta(&"burrow_rim") as MeshInstance3D
+			rim.set_instance_shader_parameter(&"submerged",1.0 if under else 0.0)
 	# An enemy's bar shows once it is hurt (a crowd at full health draws none); the hero's always.
 	var bar: Node3D = parts[1]
 	var hp := reader.actor_hp(i)
@@ -560,7 +580,11 @@ func _update_actor(node: Node3D, reader: WorldReader, i: int, parts: Array = [])
 		bar.visible = show_bar
 	if parts[2] != null:  # The elite's bar shows while it is out (gone while it has vanished)
 		var eb := parts[2] as EliteBar
-		var show_elite := not spawning and not reader.elite_vanished(i)
+		var vanished := reader.elite_vanished(i)
+		var feet := node.get_meta(&"elite_feet") as Node3D
+		if feet.visible == vanished:
+			feet.visible = not vanished
+		var show_elite := not spawning and not vanished
 		if eb.visible != show_elite:
 			eb.visible = show_elite
 		eb.set_fraction(float(hp) / maxf(1.0, max_hp))
@@ -610,6 +634,7 @@ func _rebuild_vat_kinds() -> void:
 func _vat_crowd() -> VatCrowd:
 	if vat_crowd == null:
 		vat_crowd = VatCrowd.new()
+		vat_crowd.biome_style = biome_style
 		add_child(vat_crowd)
 	vat_crowd.batch = batch
 	return vat_crowd
@@ -784,8 +809,16 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 	var body_color := ThemePalette.color(&"player_body" if is_player else &"enemy_body")
 	var team_color := ThemePalette.color(&"player_core" if is_player else &"enemy_body")
 	# Critters skip the contact disc and team ring to save two draws per body.
-	if not CritterBodies.is_critter(kind) and not batched:
-		shared_parts.add_rings(root, radius, team_color, CONTACT_COLOR)
+	if EliteAvatar.is_elite_kind(kind):
+		var feet := Node3D.new()
+		feet.name = "EliteFootprint"
+		root.add_child(feet)
+		root.set_meta(&"elite_feet",feet)
+		shared_parts.add_rings(feet, radius, team_color, CONTACT_COLOR)
+	elif not CritterBodies.is_critter(kind) and not batched:
+		var rim := shared_parts.add_rings(root, radius, team_color, CONTACT_COLOR)
+		if kind == WorldReader.KIND_BROOD_MOTHER and not shared_parts.footlight:
+			root.set_meta(&"burrow_rim",rim)
 	# The body turns with the actor's facing (+X is the front).
 	var facing := Node3D.new()
 	root.add_child(facing)
@@ -854,6 +887,8 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 		_ when WorldReader.is_boss_kind(kind):
 			# The bosses: their own models; their HP shows in the HUD's boss bar, not over them.
 			var boss := bosses.take(kind)
+			if ArtLayers.has(ArtLayers.ACTORS):
+				Field.apply(boss.glow_overlay, biome_style)
 			facing.add_child(boss)
 			height = 2.6 * BossModels.SIZE_SCALE
 			root.set_meta(&"enemy_avatar", boss)
@@ -893,10 +928,15 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 			var avatar: PlayerAvatar = Heroes.Reed.new() if reed else hero_rig.new()
 			avatar.setup()
 			avatar.set_look(hero_look)  # The Wardrobe's robe and the run's rune
+			avatar.light_from_stage(biome_style)
+			if avatar.epic != null:
+				height = maxf(height, 1.26 if avatar.epic.halo != null else 1.17)
 			shared_parts.light_keeper(avatar)
+			avatar.refresh_cape_overlay()
 			root.add_child(avatar)
 			root.set_meta(&"avatar", avatar)
-			root.set_meta(&"mats", avatar.body_materials.duplicate())
+			# The Wardrobe can replace the crown and mantle after spawn.
+			root.set_meta(&"mats", avatar.body_materials)
 			var glow := StageKit.hero_light(hero_mood)  # The hero's warm light
 			if glow != null:
 				root.add_child(glow)
@@ -927,6 +967,8 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 		var host: Node3D = facing
 		if root.has_meta(&"enemy_avatar"):
 			host = root.get_meta(&"enemy_avatar")
+			if host is AvatarBase:
+				EnemyLooks.light_armor(host, biome_style, _lit_plates)
 		var stand_in := EnemyShadows.apply(
 			root, facing, host, kind, radius, ViewPrefs.enemy_shadows
 		)

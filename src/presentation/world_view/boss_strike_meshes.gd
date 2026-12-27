@@ -16,6 +16,8 @@ const G_SHADOW := 4.0
 const G_DUST_RING := 5.0
 const G_LIGHT_RING := 6.0
 const G_SKID := 7.0
+## Contact under a whole row of planted weapons. One strip per row.
+const G_ANCHORS := 8.0
 ## The owner's textures the ground quads draw with (sampler -> [texture id, the flag that turns it on]);
 ## the code look stays the fallback while a texture is missing.
 const GROUND_TEX := {
@@ -90,29 +92,84 @@ void vertex() {
 	// Shared lane geometry. Convert the steel shaft into a bent thorn,
 	// or into an iron mooring hook on the Leviathan's failed drag.
 	if(cd.b > 0.5 && cd.b < 1.5){
-		VERTEX.xz *= (lp.y < 0.1) ? 3.15 : ((lp.y < 0.68) ? 1.97 : 0.72);
-		VERTEX.x += max(lp.y,0.0)*max(lp.y,0.0)*(0.19+0.08*cd.g);
+		float y = max(lp.y,0.0);
+		float spur = smoothstep(0.52,0.555,y)*(1.0-smoothstep(0.555,0.64,y));
+		vec2 side = normalize(lp.xz + vec2(0.00001));
+		float taper = (0.026+0.19*(1.0-y)) * (1.0-step(0.99,y));
+		VERTEX.xz = side * (taper + spur*0.037);
+		VERTEX.x += y*y*(0.17+0.28*cd.g) - spur*0.087*max(0.0,-side.x);
+		VERTEX.z += y*(1.0-y)*(cd.g-0.5)*0.63;
 	} else if(cd.b >= 1.5){
-		VERTEX.x += 0.17 * smoothstep(0.7,1.0,lp.y);
+		// Bronze hook and cord, visibly bent back towards the floor.
+		VERTEX.x += 0.31 * smoothstep(0.68,1.0,lp.y);
+		VERTEX.y -= 0.24 * smoothstep(0.86,1.0,lp.y);
 	}
 }
 
 void fragment() {
 	float low = 1.0 - smoothstep(0.0, 0.35, lp.y);
-	ALBEDO = vec3(0.72, 0.7, 0.68);
-	METALLIC = 0.75;
-	ROUGHNESS = 0.32;
-	EMISSION = hot.rgb * cd.r * (low * low * 2.5 + 0.15);
+	// Reconstruct each facet after bending the shared geometry.
+	vec3 face = cross(dFdx(VERTEX),dFdy(VERTEX));
+	if (dot(face,face) > 0.00000000001) {
+		NORMAL = normalize(face) * (dot(face,VIEW) < 0.0 ? -1.0 : 1.0);
+	}
+	float collar = step(0.54,lp.y)*(1.0-step(0.622,lp.y));
+	float blade = smoothstep(0.62,0.68,lp.y);
+	vec3 iron = mix(vec3(0.085,0.054,0.045),vec3(0.62,0.61,0.56),blade);
+	ALBEDO = mix(iron,vec3(0.84,0.37,0.074),collar);
+	METALLIC = 0.44+0.17*blade;
+	ROUGHNESS = 0.49-0.18*blade;
+	float bevel = smoothstep(0.69,0.99,lp.y);
+	EMISSION = hot.rgb * (cd.r * (low * low * 1.2 + 0.06) + 0.16*collar + 0.18*bevel);
 	if(cd.b > 0.5 && cd.b < 1.5){
 		METALLIC = 0.04;
 		ROUGHNESS = 0.8;
-		float thorn = smoothstep(0.53,0.94,lp.y);
-		ALBEDO = mix(vec3(0.117,0.041,0.012),vec3(0.91,0.22,0.041),thorn);
-		EMISSION += hot.rgb * thorn * 0.47;
+		float thorn = smoothstep(0.63,0.91,lp.y);
+		float skin = 0.76+0.24*sin(lp.x*93.0+lp.z*42.0+lp.y*3.0+cd.g*8.0);
+		vec3 bark = mix(vec3(0.092,0.039,0.009),vec3(0.28,0.34,0.045),smoothstep(0.07,0.67,lp.y));
+		vec3 petal = mix(vec3(0.81,0.047,0.021),vec3(0.91,0.57,0.17),cd.g);
+		ALBEDO = mix(bark*skin,petal,thorn);
+		EMISSION = petal * (0.13*collar+thorn*0.29+low*cd.r*0.10);
 	} else if(cd.b >= 1.5){
-		float rope = step(0.5,fract(lp.y*11.0));
-		ALBEDO = lp.y>0.67 ? vec3(0.79,0.376,0.084) : mix(vec3(0.11,0.06,0.027),vec3(0.47,0.195,0.066),rope);
+		float rope = step(0.5,fract(lp.y*7.0+lp.x*1.6));
+		ALBEDO = lp.y>0.62 ? vec3(0.79,0.376,0.084) : mix(vec3(0.16,0.009,0.026),vec3(0.73,0.089,0.042),rope);
 		METALLIC = lp.y>0.67 ? 0.58 : 0.05;
+	}
+}
+"""
+
+## A wedge curved in world space by BossStrikeShapes. UV.x follows the
+## sweep, UV.y crosses it. UV2 packs the attack age and a per-strike offset.
+## Noise follows the owning strike, including hit stop, never shader TIME.
+const SWEEP := """
+shader_type spatial;
+render_mode unshaded, %s, depth_draw_never, cull_disabled, shadows_disabled;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform bool blade;
+uniform float motion = 1.0;
+
+void fragment() {
+	float t = motion * UV2.x;
+	float u = UV.x;
+	float v = UV.y;
+	float base = texture(noise_tex, vec2(u*1.35 - t*0.79, v*0.68 + UV2.y)).r;
+	float fibre = texture(noise_tex, vec2(u*2.7-t, v*4.2 + base*0.42)).r;
+	float cut = v + 0.21*(base-0.5) + 0.045*(fibre-0.5);
+	float taper = smoothstep(0.0,0.22,u) * (1.0-smoothstep(0.9,1.0,u));
+	float crest = 1.0 - smoothstep(0.009,0.076,abs(cut-0.77));
+	if (blade) {
+		float echo = 1.0 - smoothstep(0.0,0.044,abs(cut-0.43-0.15*u));
+		float skirt = smoothstep(0.08,0.8,v) * (1.0-smoothstep(0.7,1.0,v));
+		float wake = mix(skirt*0.29,skirt*0.74,smoothstep(0.31,0.76,fibre));
+		float flare = 1.0 - smoothstep(0.018,0.18,abs(u-0.83));
+		ALBEDO = mix(COLOR.rgb, vec3(1.0,0.91,0.71),crest*0.56) * (1.12+0.58*flare);
+		ALPHA = COLOR.a * taper * min(1.0,crest+echo*0.42+wake);
+	} else {
+		// Tan dust lifts off the outside of the existing floor-coloured grit.
+		float bank = smoothstep(0.04,0.43,v)*(1.0-smoothstep(0.62,1.0,v));
+		float billow = smoothstep(0.22,0.71,0.52*fibre+0.48*base);
+		ALBEDO = COLOR.rgb * (0.53+0.72*base+crest*0.32);
+		ALPHA = COLOR.a * taper * min(1.0,bank*billow+crest*0.28);
 	}
 }
 """
@@ -209,6 +266,8 @@ uniform float motion = 1.0;
 
 varying vec4 cd;
 varying vec3 wp;
+varying float span;
+varying vec2 tile;
 
 // The instance's colour, packed by BossStrikeMeshes.pack (six bits a channel, 0..2).
 vec3 unpack(float v) {
@@ -227,6 +286,8 @@ vec4 cell(sampler2D t, vec2 uv, float k) {
 void vertex() {
 	cd = INSTANCE_CUSTOM;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	span = length(MODEL_MATRIX[0].xyz);
+	tile = VERTEX.xz;
 }
 
 void fragment() {
@@ -257,11 +318,16 @@ void fragment() {
 		float across = abs(uv.y) + (n - 0.5) * 0.5;
 		a = 1.0 - smoothstep(0.55, 1.0, across);
 		c = mix(dark, glow * 2.2, clamp(veins * heat * 1.4 + (1.0 - across) * heat * 0.3, 0.0, 1.0));
-	} else if (p == 2) {  // acid splat: a flat pool in the strike's colour, its shape the owner's splat
+	} else if (p == 2) {  // acid splat: preserve its painted contour, let the wet edge settle
 		if (splat_on > 0.5) {  // the owner's splat's shape and shading, in the pool's colour (not its own neon)
 			vec4 k = cell(splat_tex, UV, sub);
-			a = k.a * 0.9;
-			c = glow * (0.45 + 0.5 * dot(k.rgb, vec3(0.3, 0.59, 0.11)));
+			float film = 0.57 * n2 + 0.43 * n;
+			float lip = 4.0 * k.a * (1.0-k.a);
+			float foam = 1.0 - smoothstep(0.009,0.059,abs(film-0.64));
+			float sheen = (foam*0.48 + lip*0.27) * (0.33+heat);
+			a = k.a * (0.61 + 0.26 * film);
+			c = glow * (0.25 + 0.48 * dot(k.rgb, vec3(0.3, 0.59, 0.11)));
+			c += vec3(0.52,0.67,0.071) * sheen;
 		} else {
 			float d = length(uv) + (n - 0.5) * 0.9;
 			a = (1.0 - smoothstep(0.55, 0.8, d)) * 0.9;
@@ -306,6 +372,16 @@ void fragment() {
 		float ember = clamp((k.r - k.b) * 2.0, 0.0, 1.0);
 		a = k.a * skid_on;
 		c = mix(k.rgb, k.rgb * 0.25, ember * (1.0 - heat));
+	} else if (p == 8) {  // broken soil at each staggered spike base
+		float along = tile.x + 0.5;
+		float rank = along * span / max(0.001,min(0.55,span));
+		float offset = (mod(floor(rank),2.0)-0.5) * 0.67;
+		float side = abs(tile.y*2.0 - offset);
+		float hole = length(vec2((fract(rank)-0.5)*1.5,side));
+		float foot = 1.0-smoothstep(0.046,0.68,hole+(n2-0.5)*0.26);
+		float crack = (1.0-smoothstep(0.22,0.89,abs(uv.y))) * (0.29+0.71*n);
+		a = max(foot,crack*0.62) * (1.0-smoothstep(heat,heat+0.12,along));
+		c = mix(vec3(0.012,0.006,0.009),glow,veins*crack*0.19);
 	} else {  // shadow: a soft dark disc
 		float d = length(uv);
 		a = (1.0 - smoothstep(0.45, 1.0, d)) * 0.7;
@@ -387,13 +463,16 @@ static func rock() -> ArrayMesh:
 	return _rock
 
 
-## A spear one unit tall standing on y = 0 (planted a little below): a four-sided shaft, a broad leaf head, a point.
+## A planted spear. Chamfer the socket, add a stepped collar and a narrow
+## shoulder before the leaf opens out. The same rings form the hook and thorn.
 static func blade() -> ArrayMesh:
 	if _blade == null:
 		var ring := func(y: float, r: float) -> Array:
 			return [Vector3(r, y, 0), Vector3(0, y, r), Vector3(-r, y, 0), Vector3(0, y, -r)]
 		var levels: Array = [
-			ring.call(-0.1, 0.05), ring.call(0.6, 0.04), ring.call(0.7, 0.13), ring.call(0.86, 0.08)
+			ring.call(-0.10, 0.079), ring.call(0.08, 0.064), ring.call(0.52, 0.037),
+			ring.call(0.555, 0.073), ring.call(0.61, 0.068), ring.call(0.64, 0.045),
+			ring.call(0.707, 0.133), ring.call(0.86, 0.071)
 		]
 		var tris := []
 		for l in levels.size() - 1:

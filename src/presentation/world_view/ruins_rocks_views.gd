@@ -58,6 +58,32 @@ const CABLE_Y := 0.86
 const CABLE_R := 0.035
 const CABLE_COLOR := Color("#FFE15A")
 const CABLE_ENERGY := 3.5
+## A dark copper braid with a moving gold highlight. Keep the centre line
+## visible down to the original 0.035 m radius and stop at both post caps.
+const WIRE := """
+shader_type spatial;
+render_mode unshaded, cull_back, shadows_disabled;
+uniform vec4 dye : source_color;
+uniform float energy;
+uniform float clock;
+varying float span;
+varying float along;
+void vertex() {
+	span = length(MODEL_MATRIX[1].xyz);
+	along = (VERTEX.y + 0.5) * span;
+}
+void fragment() {
+	float rim = clamp(dot(NORMAL,VIEW),0.0,1.0);
+	float core = smoothstep(0.18,0.84,rim);
+	float from_end = min(along,span-along);
+	float ferrule = 1.0-smoothstep(0.095,0.16,from_end);
+	float sparks = smoothstep(0.46,0.97,cos(5.3*along-clock*9.1));
+	float twist = smoothstep(-0.15,0.78,sin(along*29.0+UV.x*6.2831853));
+	vec3 copper = vec3(0.059,0.023,0.007);
+	float hot = core * (0.27+0.22*twist+0.26*sparks) * (1.0-0.8*ferrule);
+	ALBEDO = copper + dye.rgb*(0.13+hot*energy);
+}
+"""
 const SPARK_ID := &"vx1_hit_storm"
 const SPARK_SCALE := 0.45
 const SPARK_COLORS := {
@@ -89,17 +115,20 @@ var _settle: Array[float] = []  # per standing rock: frame seconds since it land
 var _rock_base: Array[Basis] = []  # per standing rock: its landed pose
 var _hidden := {}  # lurker id -> was hidden
 var _yelped := {}
-var _cable_mat: StandardMaterial3D
+var _cable_mat := ShaderMaterial.new()
+var _wire := CylinderMesh.new()
 var _rock_mat: StandardMaterial3D  # the owner's rock's look, one for every rock (made with the first)
 
 
 func _ready() -> void:
-	_cable_mat = StandardMaterial3D.new()
-	_cable_mat.albedo_color = CABLE_COLOR
-	_cable_mat.emission_enabled = true
-	_cable_mat.emission = CABLE_COLOR
-	_cable_mat.emission_energy_multiplier = CABLE_ENERGY
-	_cable_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_wire.top_radius = CABLE_R
+	_wire.bottom_radius = CABLE_R
+	_wire.height = 1.0
+	_wire.radial_segments = 8
+	_wire.rings = 1
+	_cable_mat.shader = FxTextures.shader(WIRE)
+	_cable_mat.set_shader_parameter("dye", CABLE_COLOR)
+	_cable_mat.set_shader_parameter("energy", CABLE_ENERGY)
 
 
 ## Live cables drawn now, rocks standing, rocks in the air (tests).
@@ -153,17 +182,13 @@ func _sync_cables(reader: WorldReader, tick: int) -> void:
 		_cables.pop_back().queue_free()
 	while _cables.size() < live.size():
 		var mi := MeshInstance3D.new()
-		var m := CylinderMesh.new()
-		m.top_radius = CABLE_R
-		m.bottom_radius = CABLE_R
-		m.height = 1.0
-		m.radial_segments = 5
-		m.rings = 1
-		mi.mesh = m
+		mi.mesh = _wire
 		mi.material_override = _cable_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		_cables.append(mi)
+	if not live.is_empty():
+		_cable_mat.set_shader_parameter("clock", 0.0 if ViewPrefs.reduced_motion else tick / 60.0)
 	var now := {}
 	for k in live.size():
 		var a: Vector2 = live[k][0]
@@ -172,9 +197,9 @@ func _sync_cables(reader: WorldReader, tick: int) -> void:
 		var b3 := SimPlane.to_3d(b, CABLE_Y)
 		var mi := _cables[k]
 		var span := a3.distance_to(b3)
-		mi.position = (a3 + b3) * 0.5
-		if span > 0.001:
-			mi.basis = Basis(Quaternion(Vector3.UP, (b3 - a3) / span)).scaled(Vector3(1, span, 1))
+		mi.visible = span > 0.001
+		if mi.visible:
+			mi.transform = cable_frame(a3, b3)
 		var key := "%d" % live[k][3] + "|%d" % k
 		now[key] = [a, b]
 		if (tick + k * 7) % SPARK_EVERY == 0:
@@ -189,6 +214,14 @@ func _sync_cables(reader: WorldReader, tick: int) -> void:
 			_spark(ends[0], CABLE_Y)
 			_spark(ends[1], CABLE_Y)
 	_cable_ends = now
+
+
+## Stretch along the wire's own Y, before rotation. Stretching world Y on
+## a horizontal wire leaves a one-metre bar suspended between the posts.
+static func cable_frame(a: Vector3, b: Vector3) -> Transform3D:
+	var axis := b - a
+	var frame := Basis(Quaternion(Vector3.UP, axis.normalized()))
+	return Transform3D(frame.scaled_local(Vector3(1, axis.length(), 1)), (a + b) * 0.5)
 
 
 func _spark(at: Vector2, y: float) -> void:

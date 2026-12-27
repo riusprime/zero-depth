@@ -163,6 +163,42 @@ func test_the_slam_puts_the_fists_on_the_ground_in_front_and_kicks_up_dust() -> 
 	assert_lt(a.slam_amount(), 0.1, "back up after the recovery")
 
 
+func test_dust_is_broken_at_the_rim_and_stays_within_the_slam() -> void:
+	var a: WardenDust = add_child_autofree(WardenDust.new())
+	var b: WardenDust = add_child_autofree(WardenDust.new())
+	assert_same(a.mesh, b.mesh)
+	assert_ne(a.material_override, b.material_override)
+	assert_eq(a.mesh.get_surface_count(), 1)
+	var arrays := a.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var ink: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var reach := 0.0
+	var top := 0.0
+	var transparent := 0
+	for i in points.size():
+		reach = maxf(reach, Vector2(points[i].x, points[i].z).length())
+		top = maxf(top, points[i].y)
+		if ink[i].a < 0.01:
+			transparent += 1
+	assert_between(reach, 0.98, 1.00001)
+	assert_between(top, 0.18, 0.34)
+	assert_gt(transparent, 2 * WardenDust.CLUMPS)
+	var old := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = false
+	a.show_at(0.5 * WardenDust.SECONDS, 3.0)
+	assert_almost_eq(a.scale.x, 3.0 * 0.825, 0.0001)
+	assert_false(b.visible)
+	ViewPrefs.reduced_motion = true
+	b.show_at(0.5 * WardenDust.SECONDS, 3.0)
+	assert_eq(a.scale.x, b.scale.x)
+	assert_lt(b.scale.y, a.scale.y)
+	ViewPrefs.reduced_motion = old
+	a.show_at(WardenDust.SECONDS, 3.0)
+	b.show_at(-1.0, 3.0)
+	assert_false(a.visible)
+	assert_false(b.visible)
+
+
 func test_a_hit_jolts_it_back() -> void:
 	var a := _warden()
 	var t := _run(a, 0, 40, _move())

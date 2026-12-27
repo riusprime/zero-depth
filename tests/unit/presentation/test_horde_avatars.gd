@@ -117,6 +117,9 @@ func test_actor_views_build_every_horde_model() -> void:
 	for k in KINDS.size():
 		w.add_enemy(KINDS[k], Vector2(3 + k, 2))
 	var views := ActorViews.new()
+	# This assertion reads the individual pivot. Other suites may leave
+	# the campaign's batched rendering enabled. Test that path below.
+	views.batching = false
 	add_child_autofree(views)
 	views.sync(WorldReader.new(w))
 	for k in KINDS.size():
@@ -127,6 +130,42 @@ func test_actor_views_build_every_horde_model() -> void:
 		assert_gt(
 			bar.get_parent().position.y, avatar.height, "kind %d: its bar above it" % KINDS[k]
 		)
+
+
+func test_a_wounded_horde_has_a_bar_above_every_model_in_the_crowd() -> void:
+	var old := ViewPrefs.enemy_vat
+	var interpolation := get_tree().physics_interpolation
+	ViewPrefs.enemy_vat = true
+	get_tree().physics_interpolation = false
+	var w := CombatLab.world()
+	var ids: Array[int] = []
+	for k in KINDS.size():
+		ids.append(w.add_enemy(KINDS[k],Vector2(-6.0+k*2.35,4.0)))
+	var views: ActorViews = add_child_autofree(ActorViews.new())
+	views.batching = true
+	views.set_process(false)
+	var reader := WorldReader.new(w)
+	views.sync(reader)
+	for t in w.tuning.spawn_in_ticks + 1:
+		w.step(InputFrame.new())
+	for id in ids:
+		var i := w.actors.index_of(id)
+		w.actors.hp[i] = maxi(1,w.actors.max_hp[i]/3)
+	views.sync(reader)
+	views.bar_chunks.advance(DT)
+	assert_eq(views.batched_count(),KINDS.size())
+	if views.batch != null:
+		views.batch.write_furniture()
+		for id in ids:
+			var body := views.actor_node(id)
+			var avatar: HordeAvatar = body.get_meta(&"enemy_avatar")
+			var bars := views.batch.parts_of(id,EnemyBatch.Part.BAR)
+			assert_eq(bars.size(),1,"one rendered bar for kind %d" % avatar.kind)
+			if bars.size()==1:
+				assert_gt(bars[0].origin.y,avatar.height,"the bar clears the model")
+				assert_almost_eq(bars[0].origin.y,float(body.get_meta(&"bar_y")),0.0001)
+	get_tree().physics_interpolation = interpolation
+	ViewPrefs.enemy_vat = old
 
 
 func test_the_telegraph_view_draws_the_new_styles() -> void:
@@ -181,6 +220,34 @@ func test_horde_visuals_draw_mines_beams_and_tracers() -> void:
 
 
 ## v0.8.0 MI: the owner's models (EnemyModels) replace the Splitter's, Shield Bearer's and Mender's code bodies.
+func test_a_dropped_mine_keeps_the_hopper_shell_and_fixed_radius() -> void:
+	var kit := HordeVisuals.MineParts.new()
+	var a := kit.make(1.72,82)
+	var b := kit.make(2.45,93)
+	add_child_autofree(a)
+	add_child_autofree(b)
+	assert_same(a.get_node("Drop/Shell").mesh,EnemyModels.get_model(&"mine_layer").parts[&"mine"].mesh)
+	assert_same(a.get_node("Drop/Shell").mesh,b.get_node("Drop/Shell").mesh)
+	assert_same(a.get_node("Foot").mesh,b.get_node("Foot").mesh)
+	assert_same(a.get_node("Drop/Lens").material_override,b.get_node("Drop/Lens").material_override)
+	var stamp := a.get_node("Foot") as MeshInstance3D
+	var drop := a.get_node("Drop") as Node3D
+	var old := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = false
+	HordeVisuals.MineParts.pose(a,88,7,-1)
+	assert_gt(drop.position.y,0.06,"slight landing bounce")
+	assert_eq(stamp.position,Vector3(0,0.032,0),"the trigger stays on the floor")
+	assert_eq(stamp.scale,Vector3(1.72,1.0,1.72))
+	HordeVisuals.MineParts.pose(a,105,7,740)
+	assert_eq(drop.position.y,0.0)
+	assert_eq(stamp.scale,Vector3(1.72,1.0,1.72))
+	ViewPrefs.reduced_motion = true
+	HordeVisuals.MineParts.pose(b,99,10,-1)
+	assert_eq(b.get_node("Drop").position.y,0.0)
+	assert_eq(b.get_node("Foot").scale,Vector3(2.45,1.0,2.45))
+	ViewPrefs.reduced_motion = old
+
+
 func test_the_owners_models_replace_three_code_bodies() -> void:
 	for kind: int in KINDS:
 		var a := _avatar(kind)

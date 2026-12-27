@@ -118,10 +118,52 @@ func test_the_heros_hud_bar_shows_the_chunk() -> void:
 	assert_almost_eq(bar.chunk_fraction(), 0.0, 0.001, "then drains")
 
 
+func test_overhead_bars_and_their_trails_stay_above_the_ground_inlay() -> void:
+	var parts := ActorParts.new()
+	var hero := parts.bar_material(ThemePalette.color(&"player_bar")) as StandardMaterial3D
+	var enemy := parts.bar_material(ThemePalette.color(&"enemy_bar")) as StandardMaterial3D
+	var chunks := BarChunks.new()
+	add_child_autofree(chunks)
+	var trail := (chunks.multimesh.mesh as QuadMesh).material as StandardMaterial3D
+	for m: StandardMaterial3D in [hero, enemy, trail]:
+		assert_eq(m.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA)
+		assert_true(m.no_depth_test)
+		assert_gt(m.render_priority, 2, "above the moving front on the floor")
+	assert_gt(enemy.render_priority, trail.render_priority)
+	assert_gt(hero.render_priority, enemy.render_priority)
+	assert_eq(hero.depth_draw_mode, BaseMaterial3D.DEPTH_DRAW_DISABLED)
+	assert_same(parts.bar_material(ThemePalette.color(&"player_bar")), hero)
+
+
 func test_enemy_bars_carry_the_chunk_in_one_multimesh() -> void:
+	var vat := ViewPrefs.enemy_vat
+	ViewPrefs.enemy_vat = false
+	_check_chunks(false)
+	ViewPrefs.enemy_vat = vat
+
+
+func test_individual_bars_share_one_trail_draw_when_the_bodies_use_vat() -> void:
+	var vat := ViewPrefs.enemy_vat
+	ViewPrefs.enemy_vat = true
+	_check_chunks(false)
+	ViewPrefs.enemy_vat = vat
+
+
+func test_crowd_bars_carry_the_same_chunks_without_per_enemy_nodes() -> void:
+	var vat := ViewPrefs.enemy_vat
+	var interpolation := get_tree().physics_interpolation
+	ViewPrefs.enemy_vat = true
+	get_tree().physics_interpolation = false
+	_check_chunks(true)
+	get_tree().physics_interpolation = interpolation
+	ViewPrefs.enemy_vat = vat
+
+
+func _check_chunks(batched: bool) -> void:
 	var w := BossLab.world()
 	var reader := WorldReader.new(w)
 	var views := ActorViews.new()
+	views.batching = batched
 	add_child_autofree(views)
 	var ids: Array[int] = []
 	for k in 6:
@@ -136,16 +178,33 @@ func test_enemy_bars_carry_the_chunk_in_one_multimesh() -> void:
 	views.bar_chunks.advance(DT)
 	assert_eq(views.bar_chunks.drawn(), 12, "two strips a bar, all in the one MultiMesh")
 	assert_true(views.bar_chunks.visible)
-	var bar: Node3D = views.actor_node(ids[0]).get_meta(&"bar")
-	var i0 := w.actors.index_of(ids[0])
-	var frac := float(w.actors.hp[i0]) / w.actors.max_hp[i0]
-	assert_almost_eq(bar.scale.x, frac, 0.001, "the bar shows the HP")
-	assert_almost_eq(views.bar_chunks.trail_of(ids[0]).chunk_size(), 1.0 - frac, 0.001)
-	assert_eq(
-		views.find_children("*", "MultiMeshInstance3D", true, false).size(),
-		1,
-		"one MultiMesh for every bar's chunk"
-	)
+	var meshes := views.find_children("*", "MultiMeshInstance3D", true, false)
+	var trails := meshes.filter(func(node: Node) -> bool: return node is BarChunks)
+	assert_eq(trails.size(), 1, "one shared bar trail mesh with any body renderer")
+	assert_true(trails.has(views.bar_chunks))
+	if batched:
+		assert_eq(views.batched_count(), ids.size())
+		assert_not_null(views.batch)
+		if views.batch == null:
+			return
+		views.batch.write_furniture()
+	elif ViewPrefs.enemy_vat:
+		assert_not_null(views.vat_crowd, "the body and shadow can have their own meshes")
+		assert_gt(meshes.size(), 1)
+	else:
+		assert_eq(meshes.size(), 1, "one MultiMesh for every bar's chunk")
+	for id in ids:
+		var i := w.actors.index_of(id)
+		var frac := float(w.actors.hp[i]) / w.actors.max_hp[i]
+		if batched:
+			var bars := views.batch.parts_of(id, EnemyBatch.Part.BAR)
+			assert_eq(bars.size(), 1, "each charger has a crowd bar")
+			if bars.size() == 1:
+				assert_almost_eq(bars[0].basis.x.x, frac, 0.001, "the crowd bar shows HP")
+		else:
+			var bar: Node3D = views.actor_node(id).get_meta(&"bar")
+			assert_almost_eq(bar.scale.x, frac, 0.001, "the bar shows the HP")
+		assert_almost_eq(views.bar_chunks.trail_of(id).chunk_size(), 1.0 - frac, 0.001)
 	for k in roundi((HealthBarTrail.HOLD_S + HealthBarTrail.DRAIN_S + 0.1) / DT):
 		views.bar_chunks.advance(DT)
 	assert_eq(views.bar_chunks.drawn(), 0, "drained: nothing drawn")

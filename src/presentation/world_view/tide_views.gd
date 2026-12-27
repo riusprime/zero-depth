@@ -85,7 +85,7 @@ var _disc_mat := ShaderMaterial.new()
 var _bubbles := MultiMeshInstance3D.new()
 var _bubble_mat := StandardMaterial3D.new()
 var _rings: Array[MeshInstance3D] = []
-var _ring_mat := StandardMaterial3D.new()
+var _ring_mat := BossSignatureShaders.toll_material(SEA, 0.08, true)
 var _swell := MeshInstance3D.new()
 var _swell_mat := StandardMaterial3D.new()
 var _light := OmniLight3D.new()
@@ -137,11 +137,10 @@ func _init() -> void:
 	_bubbles.multimesh = mm
 	_bubbles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_bubbles)
-	for m: StandardMaterial3D in [_ring_mat, _swell_mat]:
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.albedo_color = Color(SEA, 0.0)
+	_swell_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_swell_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_swell_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_swell_mat.albedo_color = Color(SEA, 0.0)
 	for k in TOLL_RINGS:
 		var ring := MeshInstance3D.new()
 		var torus := TorusMesh.new()
@@ -320,8 +319,8 @@ func _draw_toll(progress: float) -> void:
 		var r := lerpf(0.6, 6.0, local)
 		ring.position = _centre + Vector3(0, lerpf(3.4, 0.2, local), 0)
 		ring.scale = Vector3(r, 1.0, r)
-		(ring.material_override as StandardMaterial3D).albedo_color = Color(
-			SEA, 0.5 * _toll * (1.0 - local)
+		(ring.material_override as ShaderMaterial).set_shader_parameter(
+			"strength", 0.63 * _toll * (1.0 - local)
 		)
 
 

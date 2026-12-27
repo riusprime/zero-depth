@@ -38,9 +38,6 @@ const STICK_TICKS := 4.0
 const SHAFT := Color(0.24, 0.16, 0.11)
 const IRON := Color(0.42, 0.42, 0.45)
 const HOT := Color(1.0, 0.27, 0.12)
-const EGG_SHELL := Color(0.83, 0.86, 0.66)
-const EGG_SPOT := Color(0.35, 0.45, 0.2)
-const EGG_GLOW := Color(0.55, 1.0, 0.25)
 const EGG_SIZE := Vector3(0.62, 0.8, 0.62)
 const PIP_BACK := Color(0.08, 0.06, 0.05, 0.85)
 const PIP_FILL := Color(0.6, 1.0, 0.3, 0.95)
@@ -69,28 +66,7 @@ void fragment() {
 }
 """
 
-const EGG_SHADER := """
-shader_type spatial;
-render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
-uniform vec4 shell : source_color = vec4(0.83, 0.86, 0.66, 1.0);
-uniform vec4 spot : source_color = vec4(0.35, 0.45, 0.2, 1.0);
-uniform vec4 glow_color : source_color = vec4(0.55, 1.0, 0.25, 1.0);
-uniform float glow = 0.0;
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-varying vec3 lp;
-void vertex() {
-	lp = VERTEX;
-}
-void fragment() {
-	float n = texture(noise_tex, vec2(lp.x * 1.7 + lp.z * 0.9, lp.y * 1.3)).r;
-	float veins = 1.0 - smoothstep(0.015, 0.06, abs(n - 0.5));
-	float spots = smoothstep(0.62, 0.7, n);
-	ALBEDO = mix(shell.rgb, spot.rgb, spots);
-	EMISSION = glow_color.rgb * veins * (0.15 + 2.6 * glow);
-	ROUGHNESS = 0.55;
-	SPECULAR = 0.45;
-}
-"""
+const EGG_SHADER := BossShieldView.EGG_SHADER
 
 ## The Gaze's colours, the eye's height (the Hive Lens hovers) and where the beam meets the floor's
 ## height at its far end; the aim line's radius; scorch marks, sparks and the lava's timing.
@@ -337,13 +313,8 @@ func _make_egg() -> Dictionary:
 	root.name = "Egg"
 	var body := MeshInstance3D.new()
 	body.mesh = _egg_mesh
-	var mat := ShaderMaterial.new()
 	# Each egg changes glow independently. Only the immutable shader is shared.
-	mat.shader = FxTextures.shader(EGG_SHADER)
-	mat.set_shader_parameter("shell", EGG_SHELL)
-	mat.set_shader_parameter("spot", EGG_SPOT)
-	mat.set_shader_parameter("glow_color", EGG_GLOW)
-	mat.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
+	var mat := BossShieldView.make_egg_material()
 	body.material_override = mat
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	root.add_child(body)
@@ -642,6 +613,7 @@ func _init_bs2() -> void:
 	_beam_floor.mesh = strip
 	var fm := ShaderMaterial.new()
 	fm.shader = FxTextures.shader(BossSignatureShaders.FLOOR)
+	fm.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
 	fm.set_shader_parameter("color", GAZE)
 	_beam_floor.material_override = fm
 	_beam_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -831,6 +803,7 @@ func _draw_gaze(now: float, still: bool) -> void:
 	_eye_light.light_energy = 0.3 + 1.2 * bright * flicker
 	if g["winding"]:
 		_aim.visible = true
+		BossSignatureShaders.beam_clock(_aim, now, still)
 		_place_cylinder(_aim, eye, to, AIM_RADIUS * (0.6 + 0.4 * p))
 		(_aim.material_override as ShaderMaterial).set_shader_parameter("strength", 0.6 + 1.4 * p)
 		_gaze_ends = [eye, to]
@@ -846,6 +819,8 @@ func _draw_gaze(now: float, still: bool) -> void:
 	else:
 		_beam.visible = true
 		_beam_glow.visible = true
+		BossSignatureShaders.beam_clock(_beam, now, still)
+		BossSignatureShaders.beam_clock(_beam_glow, now, still)
 		_place_cylinder(_beam, eye, to, hw * 0.45 * GAZE_THIN)
 		_place_cylinder(
 			_beam_glow, eye, to, hw * GAZE_THIN * (1.05 + (0.0 if still else 0.08 * sin(now * 1.7)))
@@ -854,6 +829,7 @@ func _draw_gaze(now: float, still: bool) -> void:
 	var from2: Vector2 = g["from"]
 	var to2: Vector2 = g["to"]
 	_beam_floor.visible = true
+	BossSignatureShaders.beam_clock(_beam_floor, now, still)
 	var mid := (from2 + to2) * 0.5
 	var len := Kin.length(to2 - from2)
 	_beam_floor.transform = Transform3D(
@@ -947,6 +923,7 @@ func _draw_lava(now: float) -> void:
 	for k in mini(_lava_rows.size(), _lava_nodes.size()):
 		var row: Array = _lava_rows[k]
 		var m := _lava_nodes[k].material_override as ShaderMaterial
+		m.set_shader_parameter("clock", 0.0 if ViewPrefs.reduced_motion else now / 60.0)
 		var since := now - float(row[1])
 		var left := float(row[2]) - now
 		m.set_shader_parameter("fade", clampf(since / LAVA_FADE_TICKS, 0.0, 1.0))
@@ -986,6 +963,7 @@ func _draw_melt() -> void:
 		)
 		var m := mi.material_override as ShaderMaterial
 		var c := SimPlane.to_3d(row["centre"])
+		m.set_shader_parameter("clock", 0.0 if ViewPrefs.reduced_motion else _tick / 60.0)
 		var e := SimPlane.to_3d(row["exit"])
 		var radius := float(row["radius"])
 		m.set_shader_parameter("centre", Vector2(c.x, c.z))

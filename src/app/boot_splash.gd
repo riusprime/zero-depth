@@ -25,6 +25,7 @@ enum Phase { LOAD, WARM, FADE, TAIL }
 
 const AssetJob := preload("res://src/presentation/asset_job.gd")
 const MAIN := "res://src/app/main.tscn"
+const STUDIO := "res://src/app/studio/review_room.tscn"
 const LOGO := "res://assets/ui/menu/logo.png"
 ## Started once Main is in the tree (BootWarm.start), loaded by path for the reason above.
 const BOOT_WARM := "res://src/app/boot_warm.gd"
@@ -67,6 +68,7 @@ var warm_start := false
 var shown := 0.0
 var _target := 0.0
 var _reading_scene := true
+var _studio := false
 var _task := AssetJob.new()
 var _pending: Array = []
 var _frame: Control = null
@@ -89,6 +91,12 @@ var _fade := 0.0
 
 func _ready() -> void:
 	layer = LAYER
+	if OS.get_cmdline_user_args().has("--studio-review"):
+		_studio = true
+		_build()
+		_last_us = Time.get_ticks_usec()
+		_task.start(_read_scene.bind(_pending, STUDIO), "Studio review")
+		return
 	# Explicit preview launches only. Load by path to leave normal boots
 	# independent of presentation scripts until the background read.
 	if OS.get_cmdline_user_args().has("--art-review"):
@@ -226,8 +234,8 @@ func _process(delta: float) -> void:
 	_glint.modulate.a = (0.66 + 0.34 * sin(_pulse * 4.0)) if phase < Phase.FADE else 0.0
 
 
-static func _read_scene(result: Array) -> void:
-	result.append(ResourceLoader.load(MAIN, "PackedScene"))
+static func _read_scene(result: Array, path := MAIN) -> void:
+	result.append(ResourceLoader.load(path, "PackedScene"))
 
 
 func _poll_load() -> void:
@@ -240,6 +248,15 @@ func _poll_load() -> void:
 		return
 	_reading_scene = false
 	var scene := _pending.pop_back() as PackedScene
+	if _studio:
+		set_process(false)
+		set_process_input(false)
+		if scene == null:
+			push_error("Could not load the Studio review room.")
+			get_tree().quit(1)
+			return
+		get_tree().change_scene_to_packed.call_deferred(scene)
+		return
 	if scene == null:
 		push_warning("BootSplash: the threaded load of %s failed; reading it now" % MAIN)
 		scene = load(MAIN) as PackedScene

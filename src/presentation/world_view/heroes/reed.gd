@@ -56,10 +56,12 @@ func _dyed(part: MeshInstance3D, model: ArrayMesh) -> void:
 	mat.roughness = 0.94
 
 
-func set_look(look: Dictionary) -> void:
-	super.set_look(look)
-	if _wrap != null and not look.is_empty():
-		_dyed(hood.get_child(0), _folded_hat())
+func _dye_hood() -> void:
+	# Its dye is already baked into the hat's vertices. The source stays
+	# white even if a stage shader currently dresses the mesh.
+	if _wrap != null:
+		(hood.get_child(0) as MeshInstance3D).mesh = _folded_hat()
+	_hood_mat.albedo_color = Color.WHITE
 
 
 func _folded_hat() -> ArrayMesh:
@@ -73,7 +75,10 @@ func _folded_hat() -> ArrayMesh:
 		Vector3(-0.393, 0.066, -0.139),
 		Vector3(-0.009, 0.161, -0.441)
 	]
-	var lip := Vector3.DOWN * 0.009
+	# The bound edge stays dark against fire. Keep the gold inlay above
+	# the binding so a glint cannot merge the lit fold into the face.
+	var lip := Vector3.DOWN * 0.021
+	var binding := SHADE.lerp(cloak_color, 0.14)
 	# A small pitched crown breaks the uninterrupted slope of the brim.
 	var fold := Vector3(0.0, -0.041, 0.0)
 	for i in rim.size():
@@ -89,8 +94,8 @@ func _folded_hat() -> ArrayMesh:
 		hat.tri(apex, r, t, Vector3.ZERO, cloak_color)
 		hat.quad(r, u, v, t, Vector3.ZERO, cloak_color)
 		hat.quad(u, v, q, p, Vector3.ZERO, GOLD)
-		hat.quad(a, b, q, p, Vector3.ZERO, cloak_color)
-		hat.quad(a, a + lip, b + lip, b, Vector3.UP * 0.074, GOLD)
+		hat.quad(a, b, q, p, Vector3.ZERO, binding)
+		hat.quad(a, a + lip, b + lip, b, Vector3.UP * 0.074, SHADE)
 		hat.tri(apex + lip, t + lip, r + lip, Vector3.UP, SHADE)
 		hat.quad(r + lip, t + lip, b + lip, a + lip, Vector3.UP, SHADE)
 	return hat.mesh()

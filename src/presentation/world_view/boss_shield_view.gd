@@ -66,13 +66,47 @@ const BOULDER_RIM := 1.09
 const BOULDER_RIM_COLOR := Color("#B8283C")
 const BOULDER_SPIN := 4.0
 
+## One shell for the Brood Mother's lob and the egg it becomes. The lob and
+## the landed mesh use the same local scale. Only the hatch heat changes.
+const EGG_SHADER := """
+shader_type spatial;
+render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+uniform vec4 shell : source_color;
+uniform vec4 spot : source_color;
+uniform vec4 glow_color : source_color;
+uniform float glow = 0.0;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+varying vec3 lp;
+void vertex() {
+	lp = VERTEX;
+	VERTEX.xz *= 1.0 - 0.35 * VERTEX.y;
+}
+void fragment() {
+	vec2 uv = vec2(lp.x + lp.z*0.49, lp.y+lp.z*0.36);
+	float n = texture(noise_tex,uv*0.76 + vec2(0.13,0.44)).r;
+	float fine = texture(noise_tex,uv*1.83 + n*0.12).r;
+	float face = clamp(dot(NORMAL,VIEW),0.0,1.0);
+	float veil = smoothstep(0.12,0.64,face);
+	float fleck = 0.82*n + 0.18*fine;
+	float spots = smoothstep(0.53,0.65,fleck);
+	float veins = 1.0 - smoothstep(0.018,0.060+0.03*glow,abs(fleck-0.545));
+	float cracks = 1.0 - smoothstep(0.018,0.079,abs(fleck-0.36));
+	vec3 glaze = mix(shell.rgb,spot.rgb*0.67,spots);
+	ALBEDO = glaze * (0.25 + 0.75*veil) * (0.64+0.54*fine);
+	EMISSION = glow_color.rgb * (0.044+veil*(0.068+veins*(0.32+2.35*glow)+cracks*glow));
+	ROUGHNESS = 0.38 + 0.21*spots;
+	SPECULAR = 0.48;
+}
+"""
+
 ## Boss id -> {"shell", "rim": MeshInstance3D, "shown": 0..1, "at", "radius"}.
 var _shells := {}
 ## Boss id -> the lobbed shell's node.
 var _lobs := {}
 var _lob_mat := StandardMaterial3D.new()
-## The Brood Mother's eggs: a pale shell glowing acid green.
-var _egg_mat := StandardMaterial3D.new()
+## Immutable and shared by the in-flight eggs. Each landed egg drives its own heat.
+var _egg_mat: ShaderMaterial
+var _egg_mesh: SphereMesh
 var _boulder_mat := StandardMaterial3D.new()
 var _boulder_rim := StandardMaterial3D.new()
 ## The lobs that are boulders (their keys).
@@ -90,10 +124,6 @@ func _init() -> void:
 	_lob_mat.emission_enabled = true
 	_lob_mat.emission = Color("#FF8A4A")
 	_lob_mat.emission_energy_multiplier = 0.8
-	_egg_mat.albedo_color = Color("#E6E2B8")
-	_egg_mat.emission_enabled = true
-	_egg_mat.emission = Color("#9BE05A")
-	_egg_mat.emission_energy_multiplier = 0.9
 	_boulder_mat.albedo_color = Color("#3A3440")
 	_boulder_mat.roughness = 0.95
 	_boulder_mat.metallic_specular = 0.15
@@ -183,13 +213,16 @@ func sync(reader: WorldReader) -> void:
 			_boulders[id] = true
 		if not _lobs.has(id):
 			var n := MeshInstance3D.new()
-			var s := SphereMesh.new()
-			s.radius = 0.28
-			s.height = 0.56
-			s.radial_segments = 8
-			s.rings = 4
-			n.mesh = s
-			n.material_override = _lob_mat if id % LOB_KEYS == 0 else _egg_mat
+			if id % LOB_KEYS == 0:
+				var s := SphereMesh.new()
+				s.radius = 0.28
+				s.height = 0.56
+				s.radial_segments = 8
+				s.rings = 4
+				n.mesh = s
+				n.material_override = _lob_mat
+			else:
+				_egg_in_flight(n)
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(n)
 			_lobs[id] = n
@@ -197,7 +230,35 @@ func sync(reader: WorldReader) -> void:
 		var p := float(lob["progress"]) / 1000.0
 		var from: Vector2 = lob["from"]
 		var to: Vector2 = lob["to"]
-		(_lobs[id] as Node3D).position = SimPlane.to_3d(from.lerp(to, p), 0.8 + 3.2 * p * (1.0 - p))
+		var body := _lobs[id] as Node3D
+		body.position = SimPlane.to_3d(from.lerp(to, p), 0.8 + 3.2 * p * (1.0 - p))
+		if id % LOB_KEYS != 0 and not _boulders.has(id):
+			var turn := 0.0 if ViewPrefs.reduced_motion else p * TAU
+			body.rotation = Vector3(turn, (id % LOB_KEYS) * 1.4, turn * 0.33)
+
+
+func _egg_in_flight(n: MeshInstance3D) -> void:
+	if _egg_mat == null:
+		_egg_mesh = SphereMesh.new()
+		_egg_mesh.radius = 0.5
+		_egg_mesh.height = 1.0
+		_egg_mesh.radial_segments = 14
+		_egg_mesh.rings = 8
+		_egg_mat = make_egg_material()
+	n.name = "LobbedEgg"
+	n.mesh = _egg_mesh
+	n.scale = Vector3(0.56, 0.72, 0.56)
+	n.material_override = _egg_mat
+
+
+static func make_egg_material() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = FxTextures.shader(EGG_SHADER)
+	mat.set_shader_parameter("shell", Color(0.83, 0.86, 0.66))
+	mat.set_shader_parameter("spot", Color(0.35, 0.45, 0.2))
+	mat.set_shader_parameter("glow_color", Color(0.55, 1.0, 0.25))
+	mat.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
+	return mat
 
 
 ## How many shells stand now (tests and the tour).

@@ -76,6 +76,8 @@ var _last_seq := 0
 ## The enemies whose weak side broke this tick (id -> tick), so their hit's number shows orange.
 var _weak := {}
 var _side := 1.0
+## An unbound number demo has no player to protect.
+var _head := Vector3.INF
 ## The cosmetic stream (presentation only, EI-05): the throw's spread and the crit's shake.
 var _rng := RandomNumberGenerator.new()
 ## The screen's right on the floor plane (the iso camera's yaw is fixed: IsoRig.YAW_DEG).
@@ -103,6 +105,7 @@ func prepare() -> void:
 
 func sync(reader: WorldReader) -> void:
 	var player_id := reader.actor_id(0)
+	_head = SimPlane.to_3d(reader.player_pos(), PlayerAvatar.NECK_Y + 0.07)
 	for e in reader.events_since(_last_seq):
 		_last_seq = e.seq
 		if e.kind == SimEvent.Kind.STRESS_BREAK:
@@ -181,6 +184,10 @@ func show_number(
 	l.font_size = px
 	l.modulate = tint if tint.a > 0.0 else (CRIT_COLOR if crit else COLOR)
 	_from[k] = SimPlane.to_3d(at, 1.3 if crit else 1.1)
+	if _head.is_finite() and is_inside_tree():
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			_from[k] = clear_head(_from[k], _head, cam.global_basis, px, len(l.text), crit)
 	_crit[k] = crit
 	_left[k] = CRIT_LIFE_S if crit else LIFE_S
 	_side = -_side
@@ -193,6 +200,37 @@ func show_number(
 	l.visible = true
 	if l is DamageDigits.Number:
 		_batch.layout(l)
+
+
+## Keep the eyes and hat readable in close combat. Work in the billboard's
+## plane, so a hit behind the hero can overlap just as one at their feet can.
+## Lift the launch once. The existing throw then stays put as the hero moves.
+static func clear_head(
+	start: Vector3, head: Vector3, axes: Basis, px: int, digits: int, crit: bool
+) -> Vector3:
+	var d := start - head
+	var y := axes.y.dot(d)
+	if y > 0.80 or y < -0.75:
+		return start
+	var height := px * DamageDigits.METRES * (1.0 + CRIT_POP if crit else 1.0)
+	var half_width := height * 0.30 * digits
+	var x := absf(axes.x.dot(d)) - half_width
+	var cover := (1.0 - smoothstep(0.30, 0.57, x)) * smoothstep(-0.75, -0.24, y)
+	return start + axes.y * (maxf(0.0, 0.44 + 0.48 * height - y) * cover)
+
+
+## A hit can start clear of the face, then cross it as the hero walks.
+## Fade only at the overlap, keeping the throw independent of the hero.
+## Subtract the ink extent before measuring against the edge of the hood.
+static func face_visibility(
+	d: Vector3, axes: Basis, height: float, digits: int
+) -> float:
+	var y := absf(axes.y.dot(d)) - 0.32 * height
+	if y >= 0.46:
+		return 1.0
+	var x := maxf(0.0, absf(axes.x.dot(d)) - 0.30 * height * digits)
+	y = maxf(0.0, y)
+	return lerpf(0.10, 1.0, smoothstep(0.22 * 0.22, 0.46 * 0.46, x * x + y * y))
 
 
 # --- Reads (tests) ------------------------------------------------------------------------------------------
@@ -215,10 +253,11 @@ func shown() -> Array:
 func _process(delta: float) -> void:
 	var frame_start := PerfMarks.start()
 	var active := false
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var axes := cam.global_basis if cam != null else Basis.IDENTITY
+	var protect := cam != null and _head.is_finite()
 	if _batch != null:
-		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-		if cam != null:
-			_batch.axes = cam.global_basis
+		_batch.axes = axes
 	for k in _labels.size():
 		var l: Variant = _labels[k]
 		if not l.visible:
@@ -243,8 +282,15 @@ func _process(delta: float) -> void:
 		if _crit[k]:
 			l.scale = Vector3.ONE * size_at(t, true)
 		l.modulate.a = alpha_at(t, _crit[k]) * (1.0 if _crit[k] else 0.92)
+		if protect:
+			l.modulate.a *= face_visibility(
+				l.position - _head, axes, l.font_size * DamageDigits.METRES * l.scale.x, len(l.text)
+			)
 		if l is DamageDigits.Number:
 			_batch.put(l)
+		else:
+			var edge := DOUBLE_CRIT_EDGE if l.outline_size == DOUBLE_CRIT_EDGE_SIZE else EDGE_COLOR
+			l.outline_modulate.a = edge.a * l.modulate.a
 	if _batch != null:
 		_batch.finish()
 	if not active:

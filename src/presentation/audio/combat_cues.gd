@@ -1,18 +1,18 @@
 extends RefCounted
 ## Sound uses the actual enemy kind, even when two creatures share animation.
 const DEATHS := {
-	WorldReader.KIND_ROOTBINDER: &"enemy_death_cinder_priest",
-	WorldReader.KIND_THORNBACK: &"enemy_death_kiln_beetle",
-	WorldReader.KIND_BRIAR_CHARGER: &"enemy_death_charger",
-	WorldReader.KIND_ACORN_BEETLE: &"enemy_death_dust_mite",
-	WorldReader.KIND_BELL_KEEPER: &"enemy_death_shield_bearer",
-	WorldReader.KIND_CHAIN_WRAITH: &"enemy_death_star_warper",
-	WorldReader.KIND_ECHO_WARDEN: &"enemy_death_warden",
-	WorldReader.KIND_BRASS_TICK: &"enemy_death_lens_drone",
-	WorldReader.KIND_CARPET_RIDER: &"enemy_death_scrap_hound",
-	WorldReader.KIND_GLASSBLOWER: &"enemy_death_frost_spitter",
-	WorldReader.KIND_SLING_NEEDLE: &"enemy_death_needle",
-	WorldReader.KIND_CLAY_SCARAB: &"enemy_death_ice_crab",
+	WorldReader.KIND_ROOTBINDER: &"enemy_death_rootbinder",
+	WorldReader.KIND_THORNBACK: &"enemy_death_thornback",
+	WorldReader.KIND_BRIAR_CHARGER: &"enemy_death_briar_charger",
+	WorldReader.KIND_ACORN_BEETLE: &"enemy_death_acorn_beetle",
+	WorldReader.KIND_BELL_KEEPER: &"enemy_death_bell_keeper",
+	WorldReader.KIND_CHAIN_WRAITH: &"enemy_death_chain_wraith",
+	WorldReader.KIND_ECHO_WARDEN: &"enemy_death_echo_warden",
+	WorldReader.KIND_BRASS_TICK: &"enemy_death_brass_tick",
+	WorldReader.KIND_CARPET_RIDER: &"enemy_death_carpet_rider",
+	WorldReader.KIND_GLASSBLOWER: &"enemy_death_glassblower",
+	WorldReader.KIND_SLING_NEEDLE: &"enemy_death_sling_needle",
+	WorldReader.KIND_CLAY_SCARAB: &"enemy_death_clay_scarab",
 	WorldReader.KIND_CHARGER: &"enemy_death_charger",
 	WorldReader.KIND_WARDEN: &"enemy_death_warden",
 	WorldReader.KIND_NEEDLE: &"enemy_death_needle",
@@ -46,11 +46,11 @@ const DEATHS := {
 	WorldReader.KIND_BREAKER: &"enemy_death_breaker",
 	WorldReader.KIND_RIFT_HUNTER: &"enemy_death_rift_hunter",
 	WorldReader.KIND_CONDUIT: &"enemy_death_conduit",
-	WorldReader.KIND_DIM_NEEDLE: &"enemy_death_needle",
-	WorldReader.KIND_EMBER_CHARGER: &"enemy_death_charger",
-	WorldReader.KIND_FROST_CHARGER: &"enemy_death_charger",
-	WorldReader.KIND_SPLIT_SNIPER: &"enemy_death_sniper",
-	WorldReader.KIND_WIRE_POST: &"enemy_death_wire_weaver",
+	WorldReader.KIND_DIM_NEEDLE: &"enemy_death_dim_needle",
+	WorldReader.KIND_EMBER_CHARGER: &"enemy_death_ember_charger",
+	WorldReader.KIND_FROST_CHARGER: &"enemy_death_frost_charger",
+	WorldReader.KIND_SPLIT_SNIPER: &"enemy_death_split_sniper",
+	WorldReader.KIND_WIRE_POST: &"enemy_death_wire_post",
 }
 
 const CONTACT := {
@@ -78,23 +78,27 @@ const CONTACT := {
 }
 
 const WINDUP := {
-	WorldReader.KIND_ROOTBINDER: &"spell_windup",
-	WorldReader.KIND_THORNBACK: &"shell_rattle",
-	WorldReader.KIND_BRIAR_CHARGER: &"charge_windup",
+	WorldReader.KIND_SWARMER: &"insect_windup",
+	WorldReader.KIND_HATCHLING: &"insect_windup",
+	WorldReader.KIND_MINE_LAYER: &"drone_lock",
+	WorldReader.KIND_STAR_WARPER: &"warp_windup",
+	WorldReader.KIND_ROOTBINDER: &"growth_windup",
+	WorldReader.KIND_THORNBACK: &"growth_windup",
+	WorldReader.KIND_BRIAR_CHARGER: &"growth_windup",
 	WorldReader.KIND_BELL_KEEPER: &"guard_windup",
-	WorldReader.KIND_CHAIN_WRAITH: &"boss_twin_chain",
+	WorldReader.KIND_CHAIN_WRAITH: &"wraith_windup",
 	WorldReader.KIND_ECHO_WARDEN: &"guard_windup",
 	WorldReader.KIND_CARPET_RIDER: &"charge_windup",
 	WorldReader.KIND_GLASSBLOWER: &"ice_charge",
 	WorldReader.KIND_SLING_NEEDLE: &"needle_windup",
 	WorldReader.KIND_CHARGER: &"charge_windup",
-	WorldReader.KIND_EMBER_CHARGER: &"charge_windup",
+	WorldReader.KIND_EMBER_CHARGER: &"fire_windup",
 	WorldReader.KIND_WARDEN: &"guard_windup",
 	WorldReader.KIND_SHIELD_BEARER: &"guard_windup",
 	WorldReader.KIND_NEEDLE: &"needle_windup",
 	WorldReader.KIND_DIM_NEEDLE: &"needle_windup",
-	WorldReader.KIND_SNIPER: &"needle_windup",
-	WorldReader.KIND_SPLIT_SNIPER: &"needle_windup",
+	WorldReader.KIND_SNIPER: &"sniper_lock",
+	WorldReader.KIND_SPLIT_SNIPER: &"sniper_lock",
 	WorldReader.KIND_ARC_CASTER: &"spell_windup",
 	WorldReader.KIND_MENDER: &"spell_windup",
 	WorldReader.KIND_BOMB_DRONE: &"bomb_lob",
@@ -108,26 +112,57 @@ const WINDUP := {
 	WorldReader.KIND_KILN_BEETLE: &"shell_rattle",
 	WorldReader.KIND_SPLITTER: &"shell_rattle",
 	WorldReader.KIND_LENS_DRONE: &"drone_lock",
-	WorldReader.KIND_WIRE_WEAVER: &"drone_lock",
-	WorldReader.KIND_GRAVITY_NODE: &"drone_lock",
+	WorldReader.KIND_WIRE_WEAVER: &"wire_windup",
+	WorldReader.KIND_GRAVITY_NODE: &"warp_windup",
 }
 
 # One release per attack, including a whole fan of projectiles. A second
 # windup starts on the first beat of the bell and the clapper.
 const STRIKES := {
+	WorldReader.KIND_CHARGER: [&"enemy_rush", 1.0],
+	WorldReader.KIND_FROST_CHARGER: [&"enemy_rush", 1.18],
+	WorldReader.KIND_EMBER_CHARGER: [&"enemy_rush", 0.87],
+	WorldReader.KIND_HATCHLING: [&"enemy_rush", 1.31],
+	WorldReader.KIND_SCRAP_HOUND: [&"enemy_rush", 1.26],
+	WorldReader.KIND_WARDEN: [&"enemy_crush", 1.04],
+	WorldReader.KIND_RUBBLE_WARDEN: [&"enemy_crush", 0.77],
+	WorldReader.KIND_ROCK_LURKER: [&"enemy_crush", 0.88],
+	WorldReader.KIND_KILN_BEETLE: [&"enemy_crush", 1.17],
+	WorldReader.KIND_GLACIER_TURTLE: [&"ice_crush", 0.82],
+	WorldReader.KIND_FROST_SPITTER: [&"enemy_rush", 1.46],
+	WorldReader.KIND_SWARMER: [&"enemy_bite", 1.14],
+	WorldReader.KIND_SPLITLING: [&"enemy_bite", 1.37],
+	WorldReader.KIND_SPLITTER: [&"enemy_bite", 0.7],
+	WorldReader.KIND_STAR_WARPER: [&"arc_bolt", 0.68],
 	WorldReader.KIND_ROOTBINDER: [&"rune_erupt", 0.81],
-	WorldReader.KIND_THORNBACK: [&"glaive_throw", 1.24],
-	WorldReader.KIND_BRIAR_CHARGER: [&"blade_thrust", 0.79],
+	WorldReader.KIND_THORNBACK: [&"thorns", 1.11],
+	WorldReader.KIND_BRIAR_CHARGER: [&"enemy_rush", 0.79],
 	WorldReader.KIND_BELL_KEEPER: [&"boss_judge_echo", 1.31],
-	WorldReader.KIND_CHAIN_WRAITH: [&"glaive_throw", 0.72],
+	WorldReader.KIND_CHAIN_WRAITH: [&"boss_twin_chain", 1.29],
 	WorldReader.KIND_ECHO_WARDEN: [&"shield_bash", 0.74],
-	WorldReader.KIND_CARPET_RIDER: [&"wave_fire", 1.15],
-	WorldReader.KIND_GLASSBLOWER: [&"ice_hit", 1.42],
-	WorldReader.KIND_SLING_NEEDLE: [&"glaive_throw", 1.41],
+	WorldReader.KIND_CARPET_RIDER: [&"silk_sweep", 1.42],
+	WorldReader.KIND_GLASSBLOWER: [&"ice_crush", 1.19],
+	WorldReader.KIND_SLING_NEEDLE: [&"enemy_fire", 1.24],
 }
 const FIRST_BEAT := {
 	WorldReader.KIND_BELL_KEEPER: [&"boss_judge_echo", 0.96],
 	WorldReader.KIND_ECHO_WARDEN: [&"shield_bash", 1.02],
+}
+
+# Some attacks keep firing after their first release. Follow actual shots
+# from that owner, leaving space for the first, louder volley.
+const EXTRA_SHOTS := {
+	WorldReader.KIND_GRAFTHEART: [&"thorns", 1.14],
+	WorldReader.KIND_TOLLMASTER: [&"boss_judge_echo", 1.25],
+	WorldReader.KIND_SILK_LEVIATHAN: [&"silk_sweep", 1.13],
+	WorldReader.KIND_TWIN_WARDEN: [&"hive_volley", 0.83],
+	WorldReader.KIND_TWIN_WARDEN_VIOLET: [&"hive_volley", 1.08],
+	WorldReader.KIND_BROOD_MOTHER: [&"brood_spit", 1.09],
+	WorldReader.KIND_PRISM: [&"prism_lance", 1.13],
+	WorldReader.KIND_NEMESIS: [&"boss_laser", 1.31],
+	WorldReader.KIND_ARC_CASTER: [&"arc_bolt", 1.0],
+	WorldReader.KIND_CONDUIT: [&"arc_bolt", 0.89],
+	WorldReader.KIND_LENS_DRONE: [&"arc_bolt", 1.32],
 }
 
 # Form sounds take the place of the generic bolt. Material cues still win,
@@ -143,6 +178,18 @@ const FORM_HITS := {
 	&"wave": &"wave_hit",
 	&"wisps": &"wisp_hit"
 }
+
+
+## Hazard releases can resolve long after the owner attacks.
+## A new floor gets a fresh observer.
+var _pulling := {}
+var _landed := {}
+var _pulsing := {}
+var _erupted := {}
+var _cooling := false
+var _blobs := {}
+var _bursts := {}
+var _had_beetle := true
 
 
 static func projectile_release(reader: WorldReader, blade_wave: bool) -> StringName:
@@ -170,3 +217,57 @@ static func impact(kind: int, projectile: bool, form: StringName = &"") -> Strin
 
 static func windup(kind: int) -> StringName:
 	return WINDUP.get(kind, &"enemy_windup")
+
+
+func pull(reader: WorldReader, i: int, id: int, out: Array) -> void:
+	var strength := reader.gravity_hero_pull(i)
+	if strength <= 0.0:
+		_pulling.erase(id)
+	elif strength >= 0.07 and not _pulling.has(id):
+		out.append([&"warp_windup", reader.actor_pos(i), 0.72, -2.0])
+		_pulling[id] = true
+
+
+func lob(reader: WorldReader, i: int, id: int, voiced: Dictionary, out: Array) -> void:
+	var tg := reader.telegraph_cue(i)
+	if tg.get("shape") != &"lob" or tg.progress < 1000 or _landed.get(id, -1) == reader.tick():
+		return
+	_landed[id] = reader.tick()
+	out.append([&"drone_blast", tg.to, 1.0])
+	voiced[id] = true
+
+
+func scan_floor(reader: WorldReader, kinds: PackedInt32Array, out: Array) -> void:
+	if _cooling or kinds.has(WorldReader.KIND_CINDER_PRIEST):
+		var vents := reader.lava_vents()
+		_cooling = not vents.is_empty()
+		for v: Array in vents:
+			var owner: int = v[5]
+			var age: int = v[3]
+			var pulse: bool = v[2] > 0
+			if pulse and not _pulsing.get(owner, false):
+				out.append([&"fire_windup", v[0], 0.81])
+			_pulsing[owner] = pulse
+			# The post-step reader can be one tick ahead of the damage event.
+			# A cooling vent can still erupt when a beetle bursts on it.
+			if age >= 0 and age <= 1 and _erupted.get(owner, -1) != reader.tick() - age:
+				out.append([&"rune_erupt", v[0], 0.77])
+				_erupted[owner] = reader.tick() - age
+	# Alive on the previous tick is enough. A dying beetle leaves a delayed burst.
+	if _had_beetle or not _bursts.is_empty():
+		var current := {}
+		for row: Array in reader.kiln_bursts():
+			current[row[3]] = row[0]
+		for key: int in _bursts:
+			if not current.has(key):
+				out.append([&"mine_blast", _bursts[key], 1.19, -3.0])
+		_bursts = current
+	_had_beetle = kinds.has(WorldReader.KIND_KILN_BEETLE)
+	if kinds.has(WorldReader.KIND_FROST_SPITTER) or not _blobs.is_empty():
+		var current := {}
+		for row: Array in reader.ice_blobs():
+			current[row[4]] = row[1]
+		for key: int in _blobs:
+			if not current.has(key):
+				out.append([&"ice_crush", _blobs[key], 1.46])
+		_blobs = current

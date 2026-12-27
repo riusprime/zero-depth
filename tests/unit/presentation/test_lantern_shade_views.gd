@@ -269,6 +269,8 @@ func test_wisps_near_you_always_show_their_outline() -> void:
 	var view := ShadeViews.new()
 	add_child_autofree(view)
 	view.set_process(false)
+	assert_eq(view._wisps.physics_interpolation_mode, Node.PHYSICS_INTERPOLATION_MODE_OFF,
+		"the render clock places the live wisps directly")
 	var r := WorldReader.new(w)
 	BossLab.start(w, w.actors.index_of(aid), &"wisp_bloom")
 	var most := 0

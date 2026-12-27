@@ -64,7 +64,7 @@ const INK := {
 		"stain": Color(0.12, 0.11, 0.115, 0.8),
 		"lines": 1.0,
 	},
-	# A flat dark-green fill: the acid is told by its colour, not a painted slime.
+	# A dark-green film. Its small reflective bubbles use the same noise as the splat.
 	Pattern.ACID:
 	{
 		"line": Color(0.07, 0.17, 0.05),
@@ -117,6 +117,9 @@ const LOOK_INK := {
 ## the spear lines' steel scratches; its landing is GreatJavelinViews').
 const MARK_ONLY := {
 	WorldReader.KIND_WARLORD: {WorldReader.MOVE_GREAT_JAVELIN: &"wl_spears"},
+	WorldReader.KIND_GRAFTHEART: {WorldReader.MOVE_BOLT_FAN: &"gh_thorns"},
+	WorldReader.KIND_TOLLMASTER: {WorldReader.MOVE_BOLT_FAN: &"tm_mallet"},
+	WorldReader.KIND_SILK_LEVIATHAN: {WorldReader.MOVE_BOLT_FAN: &"sl_cords"},
 }
 
 ## Look id -> {"pattern", "strike"}.
@@ -309,6 +312,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 uniform vec4 glow : source_color = vec4(1.0, 0.42, 0.18, 1.0);
 uniform vec4 dark : source_color = vec4(0.08, 0.05, 0.04, 1.0);
 uniform int pattern = 0;
+uniform bool refined = false;
 uniform float heat = 0.5;
 uniform float base_alpha = 0.3;
 uniform float motion = 1.0;
@@ -369,13 +373,36 @@ void fragment() {
 		float line = tx.a * smoothstep(0.3, 0.78, tx.r) * ink_lines;
 		float warm = mix(ink_warm.x, ink_warm.y, smoothstep(0.75, 1.0, heat));
 		vec3 lc = mix(ink_line.rgb, ink_hot.rgb * (1.0 + 0.6 * heat), warm);
-		ALBEDO = mix(ink_stain.rgb, lc, line);
 		float stain = base_alpha * ink_stain_k * mix(0.85, 1.0, heat);
+		vec3 bed = ink_stain.rgb;
+		if (refined && (pattern == 2 || ink_lines > 0.0)) {
+			// Keep the floor visible. A charcoal lip and a glint inside
+			// the same fissure give the cut depth without a raised wall.
+			float grain = texture(noise_tex, p * 0.43).r;
+			float shift = texture(noise_tex, p * 0.21 + vec2(t * 0.04, -t * 0.029)).r;
+			stain *= mix(0.55,0.96,grain);
+			bed *= mix(0.56,1.22,grain);
+			if (pattern == 2) {
+				float pond = grain*0.68 + shift*0.32;
+				float fleck = 1.0 - smoothstep(0.008,0.047,abs(pond-0.64));
+				line = max(fleck*smoothstep(0.37,0.79,shift),smoothstep(0.64,0.86,pond)*0.45);
+				lc = mix(vec3(0.12,0.31,0.015),vec3(0.54,0.77,0.085),heat);
+				bed += vec3(0.077,0.11,0.002)*smoothstep(0.35,0.71,pond);
+			} else {
+				float fire = smoothstep(0.27,0.77,shift) * heat;
+				lc += ink_hot.rgb * fire * (pattern == 7 ? 0.66 : 0.39);
+				line *= 0.52+0.48*grain;
+				bed *= 1.0-0.5*tx.a;
+			}
+		}
+		ALBEDO = mix(bed, lc, line);
 		ALPHA = clamp(max(stain, line * mix(0.6, 1.0, heat)), 0.0, 1.0);
 	} else {
 		float n = texture(noise_tex, p * 0.12 + vec2(t * 0.02, 0.0)).r;
 		float m = 0.0;
-		if (pattern == 0) {  // stone: glowing cracks
+		if (tex_on > 0.5) {
+			// The textured path below replaces the procedural fallback.
+		} else if (pattern == 0) {  // stone: glowing cracks
 			vec2 c = cells(p * 1.4);
 			float w = mix(0.05, 0.14, heat);
 			m = 1.0 - smoothstep(w * 0.35, w, c.y - c.x);
@@ -422,6 +449,17 @@ void fragment() {
 			hot = mix(tx.rgb, glow.rgb, 0.45) * (1.0 + heat * 1.6);
 			body = mix(dark.rgb, tx.rgb * 0.5, tex_body);
 			body_alpha *= tex_body_alpha;
+			if (refined) {
+				// Reject the flat tile's painted substrate. Retain the
+				// author's incisions where a passing highlight catches.
+				float worn = texture(noise_tex, p * 0.39 + vec2(t * 0.046,0.0)).r;
+				float glint = smoothstep(0.33,0.77,worn);
+				float sample_weight = pattern == 1 ? 0.28 : 0.51;
+				m *= sample_weight + 0.32*glint;
+				body = mix(dark.rgb,body,pattern == 5 ? 0.77 : 0.27);
+				body_alpha *= 0.59+0.32*n;
+				hot *= 0.55+0.45*glint;
+			}
 		}
 		ALBEDO = mix(body, hot, m);
 		ALPHA = clamp(max(body_alpha, m * mix(0.45, 1.0, heat) * (0.5 + 0.5 * tex_body_alpha)), 0.0, 1.0);
@@ -476,6 +514,7 @@ static func mark_material(look: StringName, heat: float, base_alpha: float) -> S
 	var m := ShaderMaterial.new()
 	m.shader = mark_shader()
 	m.set_shader_parameter("pattern", pattern_of(look))
+	m.set_shader_parameter("refined", ArtLayers.has(ArtLayers.EFFECTS))
 	m.set_shader_parameter("glow", glow_of(look))
 	m.set_shader_parameter("dark", dark_of(look))
 	m.set_shader_parameter("heat", heat)

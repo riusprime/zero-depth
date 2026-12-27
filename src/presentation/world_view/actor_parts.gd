@@ -9,6 +9,9 @@ extends RefCounted
 
 ## The health bar's quad (m).
 const BAR_SIZE := Vector2(ActorViews.BAR_W, 0.07)
+## Draw after translucent cracks, inlays and contact flashes. Keep the hero
+## one layer above enemy bars when the bodies cross in projection.
+const BAR_PRIORITY := 8
 ## The contact disc's alpha (over the outline colour).
 const DISC_ALPHA := 0.55
 
@@ -23,7 +26,7 @@ var _mats := {}
 
 ## The contact disc (a dark disc under the actor) and the team ring decal under `root` (identity never depends on
 ## body hue alone).
-func add_rings(root: Node3D, radius: float, team_color: Color, outline: Color) -> void:
+func add_rings(root: Node3D, radius: float, team_color: Color, outline: Color) -> MeshInstance3D:
 	var contact := MeshInstance3D.new()
 	contact.mesh = _disc(radius + 0.1)
 	contact.material_override = _material(Color(outline, DISC_ALPHA), true, false)
@@ -37,6 +40,7 @@ func add_rings(root: Node3D, radius: float, team_color: Color, outline: Color) -
 	ring.position.y = 0.02
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ring)
+	return ring
 
 
 ## The dazed ring over a stunned Charger at `y` (hidden until it recovers).
@@ -81,7 +85,7 @@ func disc_mesh(radius: float) -> Mesh:
 
 func ring_mesh(radius: float) -> Mesh:
 	if not footlight:
-		return _torus(radius + 0.16, radius + 0.24)
+		return _band(radius + .20)
 	var key := [&"light", radius]
 	if not _meshes.has(key):
 		var plane := PlaneMesh.new()
@@ -129,7 +133,15 @@ func disc_material(outline: Color) -> Material:
 
 func ring_material(team_color: Color) -> Material:
 	if not footlight:
-		return _material(team_color, false, false)
+		var band_key := [&"team_band", team_color]
+		if not _mats.has(band_key):
+			var band := ShaderMaterial.new()
+			band.shader = preload("team_band.gdshader")
+			band.set_shader_parameter(&"team", team_color)
+			band.set_shader_parameter(&"keeper", team_color == ThemePalette.color(&"player_core"))
+			band.render_priority = -4
+			_mats[band_key] = band
+		return _mats[band_key]
 	var key := [&"light", team_color]
 	if not _mats.has(key):
 		var material := ShaderMaterial.new()
@@ -205,6 +217,40 @@ func _contact_texture() -> ImageTexture:
 	return _contact
 
 
+## Thin, flat strip centred exactly on the previous team ring. UV.x
+## is signed distance in metres, UV.y counts four sectors. This keeps
+## the stroke equally thin under a small enemy and a large boss.
+func _band(r: float) -> ArrayMesh:
+	var key := [&"band", r]
+	if _meshes.has(key):
+		return _meshes[key]
+	var sides := 64 if r < 1.4 else 96
+	var xyz := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for i in sides + 1:
+		var u := float(i) / float(sides)
+		var axis := Vector3(cos(u * TAU), 0.0, sin(u * TAU))
+		for x: float in [-.15, .15]:
+			xyz.append(axis * (r + x))
+			normals.append(Vector3.UP)
+			uv.append(Vector2(x, u * 4.0))
+		if i < sides:
+			for j: int in [0, 1, 2, 1, 3, 2]:
+				indices.append(i * 2 + j)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = xyz
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var band := ArrayMesh.new()
+	band.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_meshes[key] = band
+	return band
+
+
 func _torus(inner: float, outer: float) -> TorusMesh:
 	var key := [&"torus", inner, outer]
 	if not _meshes.has(key):
@@ -242,5 +288,10 @@ func _material(c: Color, alpha: bool, billboard: bool) -> StandardMaterial3D:
 			m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 			m.billboard_keep_scale = true
 			m.no_depth_test = true
+			# With opaque rendering, a translucent floor mark was blended on
+			# top of this quad even though the bar ignores depth.
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+			m.render_priority = BAR_PRIORITY + int(c == ThemePalette.color(&"player_bar"))
 		_mats[key] = m
 	return _mats[key]

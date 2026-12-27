@@ -125,9 +125,23 @@ func test_a_boss_telegraph_ducks_the_world_sounds() -> void:
 	d.advance(0.1)
 	d.advance(0.1)
 	assert_lt(AudioServer.get_bus_volume_db(bus), -1.0, "ducked")
-	d.advance(3.0)
-	d.advance(0.5)
-	assert_almost_eq(AudioServer.get_bus_volume_db(bus), 0.0, 0.01, "back up")
+	for k in 13:
+		d.advance(1.0 / 60.0)
+	assert_almost_eq(AudioServer.get_bus_volume_db(bus), 0.0, 0.01, "clear before impact")
+
+
+func test_each_additional_body_recedes_even_if_species_differ() -> void:
+	var m := SfxMixer.new()
+	var d := _director()
+	var first: AudioCueDefinition = d.cues[&"enemy_death_needle"]
+	var second: AudioCueDefinition = d.cues[&"enemy_death_dim_needle"]
+	var level := m.combat_gain(first, 0.0, 0.0)
+	m.note_play(first, 0.0, 0.5)
+	assert_lt(m.combat_gain(second, 0.0, 0.0), level - 3.0)
+	assert_eq(m.combat_gain(second, 0.5, 0.0), level)
+	for id: StringName in [&"enemy_rush", &"drone_blast", &"enemy_crush", &"ice_crush"]:
+		var cue: AudioCueDefinition = d.cues[id]
+		assert_lt(m.combat_gain(cue, 1.0, 18.0), m.combat_gain(cue, 1.0, 0.0) - 12.0)
 
 
 func test_ambience_loops_and_crossfades_on_a_floor_change() -> void:

@@ -6,9 +6,9 @@ extends Node3D
 ## the beam's line):
 ## - the arrival: a gold sigil on the ground where it rises and a burst ring opening out, ARRIVE_S long (no pause, no
 ##   banner);
-## - the Rift Hunter's mark: a violet rift turning on its mark (dim while it follows you, bright once locked);
-## - the Conduit's beam: a bright teal bar along the beam the tick it fires, fading over BEAM_S;
-## - the Breaker's slam: a dust ring opening to the circle's edge, and a thud of the camera (WorldViewRoot: IsoRig.thud,
+## - Rift Hunter: the seam widens on lock, then a pair of crossed cuts meet inside the marked disc.
+## - Conduit: a tapered beam along the firing lane, fading over BEAM_S.
+## - Breaker: the leading dust edge and ground fragments meet the warning, and a thud of the camera (WorldViewRoot: IsoRig.thud,
 ##   none with reduced motion or the shake off) only when the hero stands within THUD_M.
 ## Reduced motion: the same marks, nothing turns or pulses.
 ## The rings and the arrival sigil are pooled
@@ -20,24 +20,17 @@ const DUST_S := 0.45
 const THUD := 0.35
 const THUD_M := 6.0
 const Y := 0.05
+const Strokes := preload("elite_strokes.gd")
+const CUT_S := .24
 const GOLD := Color("#F2C14E")
-const RIFT := Color("#9B5CFF")
 const BEAM := Color("#B8FFF4")
-const DUST := Color("#C9B79A")
 ## The arrival sigil is a MagicArea and the Conduit's beam the pack's; false: the old ones.
 const PACK_SIGILS := true
 const PACK_BEAMS := true
 const SIGIL_R := 1.6
 
-## The rings by use (inner and
-## outer radius, colour), pooled: prepare() makes PREFILL of each at the floor's load, a ring that ends goes back to
-## its pool hidden, and the rings of one use share one mesh.
-const RINGS := {
-	&"arrive": [1.0, 1.25, GOLD],
-	&"dust": [2.6, 3.0, DUST],
-	&"rift": [0.35, 1.0, RIFT],
-}
-const PREFILL := {&"arrive": 1, &"dust": 2, &"rift": 2}
+## One shared mesh per effect, with separate pooled instances for opacity and placement.
+const PREFILL := {&"arrive": 1, &"dust": 2, &"rift": 2, &"cut": 2, &"shaft": 2}
 ## Idle pack beams (the Conduit's, pack_ids) made at the floor's load (WorldViewRoot).
 const PACK_PREFILL := 2
 
@@ -70,9 +63,9 @@ class PooledSigil:
 			get_parent().remove_child(self)
 
 
-## Nodes alive, each [node, seconds left, seconds total, kind &"arrive" | &"beam" | &"dust"].
+## Nodes alive, each [node, seconds left, seconds total, kind, optional radius].
 var _fx: Array = []
-## Idle rings by use (RINGS), and their shared meshes. v0.10.5 PC (owner PERF_PLAYLOG_2: idle pool nodes in
+## Idle rings by use (PREFILL), and their shared meshes. v0.10.5 PC (owner PERF_PLAYLOG_2: idle pool nodes in
 ## the tree cost every frame): the idle rings and the parked sigil wait outside the tree, kept here (freed with the
 ## view).
 var _idle := {}
@@ -81,10 +74,11 @@ var _sigil: PooledSigil = null
 ## The rift marks shown now, by elite id.
 var _marks := {}
 var _arrive_tick := -1
-## Elites seen in their slam's active tick (by id), so one slam makes one ring.
+## Elites seen in their active window, so a held hit only plays once.
 var _slams := {}
+var impacts: GroundSlamViews
+var _warned := {}
 var _thud := false
-var _t := 0.0
 
 
 ## True once for a slam that landed near the hero (WorldViewRoot thuds the camera).
@@ -151,10 +145,14 @@ func sync(reader: WorldReader) -> void:
 	var seen := {}
 	for i in reader.elite_indices():
 		var kind := reader.actor_kind(i)
-		if reader.actor_dead(i):
-			continue
 		var id := reader.actor_id(i)
+		if reader.actor_dead(i):
+			_warned.erase(id)
+			_slams.erase(id)
+			continue
 		var tg := reader.telegraph(i)
+		if tg.get("shape", &"") == &"disc":
+			_warned[id] = tg
 		if kind == WorldReader.KIND_RIFT_HUNTER and tg.get("shape", &"") == &"disc":
 			seen[id] = true
 			_rift(id, tg)
@@ -164,12 +162,18 @@ func sync(reader: WorldReader) -> void:
 			_beam(beam)
 		var striking := reader.actor_state(i) == WorldReader.STATE_ACTIVE
 		var ability := reader.elite_attack(i) == WorldReader.ELITE_ABILITY
-		if kind == WorldReader.KIND_BREAKER and striking and ability and not _slams.has(id):
+		if striking and ability and kind != WorldReader.KIND_CONDUIT and not _slams.has(id):
 			_slams[id] = true
-			var at := reader.actor_pos(i)
-			_dust(at)
-			if at.distance_to(reader.player_pos()) <= THUD_M:
-				_thud = true
+			var last: Dictionary = _warned.get(id, {})
+			var at: Vector2 = last.get("center", reader.actor_pos(i))
+			if kind == WorldReader.KIND_BREAKER:
+				_dust(at, float(last.get("radius", 3.0)))
+				if at.distance_to(reader.player_pos()) <= THUD_M:
+					_thud = true
+			elif kind == WorldReader.KIND_RIFT_HUNTER:
+				_cut(at, float(last.get("radius", 2.2)), reader.actor_facing(i))
+		if tg.is_empty():
+			_warned.erase(id)
 		if beam == null and not (striking and ability):
 			_slams.erase(id)
 	for id in _marks.keys():
@@ -179,7 +183,6 @@ func sync(reader: WorldReader) -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
 	var calm := ViewPrefs.reduced_motion
 	for k in range(_fx.size() - 1, -1, -1):
 		var e: Array = _fx[k]
@@ -199,13 +202,17 @@ func _process(delta: float) -> void:
 				n.scale = Vector3.ONE * (0.6 + 0.6 * u)
 				m.albedo_color.a = 0.85 * (1.0 - u)
 			&"dust":
-				n.scale = Vector3.ONE * lerpf(0.4, 1.0, u)
-				m.albedo_color.a = 0.6 * (1.0 - u)
+				var r: float = e[4] if e.size() > 4 else 1.0
+				var spread := .92 if calm else 1.0 - .68 * (1.0-u) * (1.0-u)
+				n.scale = Vector3.ONE * spread * r
+				m.albedo_color.a = .84 * (1.0 - u)
+			&"cut":
+				var r: float = e[4]
+				var span := .96 if calm else .77 + .23 * smoothstep(.0,.45,u)
+				n.scale = Vector3(r*span, 1.0, r*span)
+				m.albedo_color.a = .95 * (1.0 - smoothstep(.1,1.0,u))
 			_:
 				m.albedo_color.a = 0.9 * (1.0 - u)
-	for n: Node3D in _marks.values():
-		if not calm:
-			n.rotation.y = _t * 2.5
 
 
 func _arrival(at: Vector2) -> void:
@@ -231,6 +238,7 @@ func _arrival(at: Vector2) -> void:
 		_fx.append([sigil, ARRIVE_S, ARRIVE_S, &"arrive"])
 	var ring := _ring_for(&"arrive")
 	ring.position = SimPlane.to_3d(at, Y + 0.01)
+	ring.scale = Vector3.ONE * .35
 	_fx.append([ring, ARRIVE_S, ARRIVE_S, &"dust"])
 
 
@@ -252,9 +260,12 @@ func _rift(id: int, tg: Dictionary) -> void:
 		_marks[id] = n
 	var r: float = tg["radius"]
 	n.position = SimPlane.to_3d(tg["center"], Y + 0.02)
-	n.scale = Vector3(r * 0.55, 1, r * 0.55)
+	var locked := bool(tg.get("locked", false))
+	var size := r * (.62 if locked else .37)
+	n.scale = Vector3(size, 1, size)
+	n.rotation.y = .42 if ViewPrefs.reduced_motion or locked else .16 + .26 * minf(1, float(tg.get("progress", 0)) / 555.0)
 	var m := (n.get_child(0) as GeometryInstance3D).material_override as StandardMaterial3D
-	m.albedo_color = Color(RIFT, 0.9 if tg.get("locked", false) else 0.45)
+	m.albedo_color = Color(Color.WHITE, .95 if locked else .47)
 
 
 func _beam(o: Obb) -> void:
@@ -266,24 +277,32 @@ func _beam(o: Obb) -> void:
 		if pn != null:
 			BossPackHold.beam_place(pn, from, to, o.half.y * 0.7)
 			return
-	var n := Node3D.new()
-	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(o.half.x * 2.0, 0.25, o.half.y * 1.4)
-	mi.mesh = box
-	mi.material_override = _mat(BEAM, 0.9)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.add_child(mi)
+	var n := _ring_for(&"shaft")
+	n.scale = Vector3(o.half.x,1.0,o.half.y)
 	n.position = SimPlane.to_3d(o.center, 0.9)
 	n.rotation = Vector3(0, SimPlane.yaw_of(o.angle), 0)
-	add_child(n)
 	_fx.append([n, BEAM_S, BEAM_S, &"beam"])
 
 
-func _dust(at: Vector2) -> void:
+func _cut(at: Vector2, radius: float, facing: int) -> void:
+	var n := _ring_for(&"cut")
+	n.position = SimPlane.to_3d(at, Y)
+	n.rotation.y = SimPlane.yaw_of(facing)
+	n.scale = Vector3(radius * .77, 1, radius * .77)
+	_fx.append([n, CUT_S, CUT_S, &"cut", radius])
+
+
+func _dust(at: Vector2, radius := 3.0) -> void:
 	var n := _ring_for(&"dust")
 	n.position = SimPlane.to_3d(at, Y)
-	_fx.append([n, DUST_S, DUST_S, &"dust"])
+	n.scale = Vector3.ONE * (.32 * radius / 3.0)
+	_fx.append([n, DUST_S, DUST_S, &"dust", radius / 3.0])
+	if impacts != null and ArtLayers.has(ArtLayers.EFFECTS):
+		var parts := GroundSlamViews.P_CRACK
+		if not ViewPrefs.reduced_motion and ViewPrefs.effects_density != "low":
+			parts |= GroundSlamViews.P_GRIT | GroundSlamViews.P_PLATES | GroundSlamViews.P_MID
+		impacts.slam(SimPlane.to_3d(at), radius,
+				{"parts": parts, "amount": .62, "tint": Color(GOLD, .19)})
 
 
 func _disc(r: float, c: Color, a: float) -> Node3D:
@@ -301,8 +320,7 @@ func _disc(r: float, c: Color, a: float) -> Node3D:
 	return n
 
 
-## A ring of `use` (RINGS) shown, in the view: an idle one from its pool (as new: no turn, no scale, its
-## colour at 0.7), else a new one.
+## Reuse a stroke with neutral transform and fresh opacity, growing the pool only if necessary.
 func _ring_for(use: StringName) -> Node3D:
 	var idle: Array = _idle.get(use, [])
 	if idle.is_empty():
@@ -312,14 +330,13 @@ func _ring_for(use: StringName) -> Node3D:
 		add_child(n)  # (idle outside the tree)
 	n.transform = Transform3D.IDENTITY
 	var m := (n.get_child(0) as GeometryInstance3D).material_override as StandardMaterial3D
-	m.albedo_color = Color(RINGS[use][2] as Color, 0.7)
+	m.albedo_color = Color(Color.WHITE, 0.9)
 	n.visible = true
 	return n
 
 
 func _new_ring(use: StringName) -> Node3D:
-	var spec: Array = RINGS[use]
-	var n := _ring(spec[0], spec[1], spec[2])
+	var n := _stroke(use)
 	n.set_meta(&"ring_use", use)
 	add_child(n)
 	return n
@@ -358,19 +375,17 @@ func _notification(what: int) -> void:
 		_sigil = null
 
 
-func _ring(inner: float, outer: float, c: Color) -> Node3D:
+func _stroke(use: StringName) -> Node3D:
 	var n := Node3D.new()
 	var mi := MeshInstance3D.new()
-	var key := Vector2(inner, outer)
-	if not _meshes.has(key):
-		var torus := TorusMesh.new()
-		torus.inner_radius = inner
-		torus.outer_radius = outer
-		torus.rings = 32
-		_meshes[key] = torus
-	mi.mesh = _meshes[key]
-	mi.scale = Vector3(1, 0.04, 1)
-	mi.material_override = _mat(c, 0.7)
+	if not _meshes.has(use):
+		_meshes[use] = Strokes.new().build(use)
+	mi.mesh = _meshes[use]
+	var ink := _mat(Color.WHITE, .9)
+	ink.vertex_color_use_as_albedo = true
+	ink.vertex_color_is_srgb = true
+	ink.render_priority = 1
+	mi.material_override = ink
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(mi)
 	return n

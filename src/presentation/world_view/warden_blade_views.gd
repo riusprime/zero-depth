@@ -68,17 +68,7 @@ var _clock := 0.0
 
 func _init() -> void:
 	name = "WardenBladeViews"
-	var blade := PrismMesh.new()
-	blade.size = Vector3(0.22, 1.7, 0.05)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = BLADE
-	mat.roughness = 1.0
-	mat.metallic = 0.0
-	mat.metallic_specular = 0.5
-	mat.emission_enabled = true
-	mat.emission = VIOLET
-	mat.emission_energy_multiplier = BLADE_GLOW
-	blade.material = mat
+	var blade := WardenLooks.sword(BLADE, BLADE_GLOW)
 	for k in BLADES:
 		var mi := MeshInstance3D.new()
 		mi.mesh = blade
@@ -195,9 +185,14 @@ func _draw_swords(delta: float) -> void:
 			var at := from.lerp(to, f)
 			var bob := 0.0 if ViewPrefs.reduced_motion or t >= 0.0 else 0.08 * sin(_clock * 4.0 + k)
 			var dir3 := SimPlane.to_3d(along)
-			# The prism's tip is its +Y: point it down the line, tilted toward the floor.
+			# +Y points down the line. Cant the guard around its own
+			# axis before the cut and roll the edge through the stroke.
 			var tip := (dir3 + Vector3(0, -0.35, 0)).normalized()
 			var side := tip.cross(Vector3.UP).normalized()
+			var cant := 0.46 if k % 2 == 0 else -0.46
+			if not ViewPrefs.reduced_motion:
+				cant += 0.77 * smoothstep(0.0, 0.74, f)
+			side = side.rotated(tip, cant)
 			blade.transform = Transform3D(
 				Basis(side, tip, side.cross(tip)), SimPlane.to_3d(at, BLADE_H + bob)
 			)

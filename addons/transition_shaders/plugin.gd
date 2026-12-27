@@ -33,8 +33,8 @@ class ProceduralShaders:
 		# or change the directory for a normal Boost export.
 		if OS.get_environment("ZERO_DEPTH_ART_PREVIEW") == "1" and features.has("zd_parallel"):
 			_profile = ProjectSettings.get_setting(PROFILE)
-			ProjectSettings.set_setting(PROFILE, "Zero Depth Art Preview")
-			print("Art preview profile selected")
+			ProjectSettings.set_setting(PROFILE, "Zero Depth Studio Preview")
+			print("Art preview profile selected (Zero Depth Studio Preview)")
 		if OS.get_environment("ZERO_DEPTH_BAKED_POSES") == "1":
 			_add_poses()
 		var engine := str(Engine.get_version_info()["hash"])

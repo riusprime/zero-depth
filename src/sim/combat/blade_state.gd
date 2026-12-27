@@ -3,11 +3,20 @@ extends RefCounted
 ## The Blade pool's state in play (World.blade; BladeForms), per floor. Copied by WorldSnapshot like every
 ## state class; hashed by BladeForms.hash_into once touched (worlds that never use a Blade card hash as before).
 
+## k_left keeps its saved and hashed movement count. Ordinary slides and old
+## saves have no flags. Only a vent can wait, at most eight active ticks,
+## for a pierced shot to clear the body. Bits 25..28 count these waits.
+const VENT_SLIDE := 1 << 30
+const WATCH_EXIT := 1 << 29
+const ONE_WAIT := 1 << 25
+const MAX_WAITS := 8
+const TICKS_MASK := ONE_WAIT - 1
+
 ## The tick the last dash ended (-1 = none: Counter's window opens there), and the tick of the last slash that
 ## countered (-1 = none: its WHEN_COUNTER hooks fire on that tick only).
 var dash_end := -1
 var counter_tick := -1
-## Enemies pushed by Heavy's hits (parallel arrays): their ids, the way (unit), metres per tick, ticks left.
+## Enemies pushed by hits (parallel arrays): their ids, the way (unit), metres per tick, ticks left and flags.
 var k_ids := PackedInt32Array()
 var k_dirs := PackedVector2Array()
 var k_step := PackedFloat32Array()
@@ -47,6 +56,17 @@ func touched() -> bool:
 		or not o_key.is_empty()
 		or not fx_kind.is_empty()
 	)
+
+
+func knock_ticks_left(j: int) -> int:
+	return k_left[j] & TICKS_MASK
+
+
+func wait_for_exit(j: int) -> bool:
+	if (k_left[j] & (WATCH_EXIT - 1)) >= MAX_WAITS * ONE_WAIT:
+		return false
+	k_left[j] += ONE_WAIT
+	return true
 
 
 func remove_knock(j: int) -> void:

@@ -78,6 +78,7 @@ func _match_robe() -> void:
 	for shoulder in _sleeves:
 		shoulder.visible = epic == null and (_gun or _swing == 0.0) and _slump < 0.85
 	if epic != null and epic.hood_sheen != null:
+		epic.fit_visor()
 		epic.hood_sheen.mesh = (hood.get_child(0) as MeshInstance3D).mesh
 
 
@@ -176,6 +177,8 @@ func _pose(dt: float) -> void:
 	var reaching := _gun and _face_aim and not (_dead or _dashing)
 	_reach = move_toward(_reach, float(reaching), dt * (18.0 if reaching else 5.3))
 	casting = maxf(_reach, offering)
+	if epic != null:
+		epic.reach = casting
 	var xf := _cloak_frame()
 	for i in 2:
 		var side := 1.0 if i == 0 else -1.0
@@ -207,7 +210,8 @@ func _pose(dt: float) -> void:
 		)
 		_fingers[i].rotation.z = 0.883 * tuck
 		_fingers[i].scale.z = 1.0 - 0.215 * tuck
-		_sleeves[i].visible = epic == null and (_gun or _swing == 0.0) and _slump < 0.85
+		var casting_hand := i == 0 and _gun and casting > 0.06
+		_sleeves[i].visible = (epic == null or casting_hand) and (_gun or _swing == 0.0) and _slump < 0.85
 		_sleeves[i].transform = Transform3D(first, at)
 		_elbows[i].transform = Transform3D(first.transposed() * second, Vector3.DOWN * 0.166)
 		_hands[i].transform = Transform3D(second.transposed() * palm, Vector3.DOWN * 0.154)

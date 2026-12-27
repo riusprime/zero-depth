@@ -201,9 +201,22 @@ static func cowl(actor, profiles: Array, lens_at: Vector3, size: Vector2) -> voi
 		cloth.quad(rim[i], rim[j], inner[j], inner[i], rim[i] * 1.5, Color("#746575"))
 	for k in range(1, profiles.size()):
 		var end := mirror(profiles[k])
-		cloth.stitch(rim, end, Color.WHITE)
+		if ArtLayers.has(ArtLayers.ACTORS):
+			# Pinch the brow in toward the face, keep the planes catching
+			# sky light clean and tuck cool shade under the hood's belly.
+			var centre := middle(rim).lerp(middle(end), 0.5)
+			for i in rim.size():
+				var j := (i + 1) % rim.size()
+				var y: float = (rim[i].y + rim[j].y + end[i].y + end[j].y) * 0.25
+				var fold := smoothstep(-0.15, 0.17, y)
+				var tone := Color("#958AA1").lerp(Color("#FFFDF8"), fold)
+				if k == 1:
+					tone = tone.darkened(0.038)
+				cloth.quad(rim[i], rim[j], end[j], end[i], centre, tone)
+		else:
+			cloth.stitch(rim, end, Color.WHITE)
 		rim = end
-	cloth.cap(rim, Vector3.ZERO, Color.WHITE)
+	cloth.cap(rim, Vector3.ZERO, Color("#D9D5E1") if ArtLayers.has(ArtLayers.ACTORS) else Color.WHITE)
 	var hood: MeshInstance3D = actor.hood.get_child(0)
 	hood.mesh = cloth.mesh()
 	actor._hood_mat.vertex_color_use_as_albedo = true

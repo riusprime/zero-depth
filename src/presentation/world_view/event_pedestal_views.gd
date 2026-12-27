@@ -54,6 +54,7 @@ var _ring_mat := StandardMaterial3D.new()
 var _fill_mat := StandardMaterial3D.new()
 var _crowns: Array[MeshInstance3D] = []
 var _crown_mat := StandardMaterial3D.new()
+var _crown_mesh: ArrayMesh
 var _t := 0.0
 
 
@@ -66,7 +67,10 @@ func _init() -> void:
 		m.no_depth_test = false
 	_ring_mat.albedo_color = Color(GUARD, 0.35)
 	_fill_mat.albedo_color = Color(GUARD, 0.8)
-	_crown_mat.albedo_color = Color(ELITE, 0.85)
+	_crown_mat.albedo_color = Color.WHITE
+	_crown_mat.vertex_color_use_as_albedo = true
+	_crown_mat.vertex_color_is_srgb = true
+	_crown_mat.render_priority = -3
 
 
 ## Builds one pedestal per event on the floor (once; pedestals never move).
@@ -293,11 +297,13 @@ func _sync_ring(reader: WorldReader) -> void:
 func _sync_crowns(reader: WorldReader) -> void:
 	var n := 0
 	for i in reader.elite_indices():
-		if reader.actor_dead(i):
+		if reader.actor_dead(i) or reader.elite_vanished(i):
 			continue
 		if n >= _crowns.size():
 			var c := MeshInstance3D.new()
-			c.mesh = arc_mesh(1.0, 0.1, 1.0)
+			if _crown_mesh == null:
+				_crown_mesh = _crown_band()
+			c.mesh = _crown_mesh
 			c.material_override = _crown_mat
 			c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(c)
@@ -310,6 +316,26 @@ func _sync_crowns(reader: WorldReader) -> void:
 		n += 1
 	for j in range(n, _crowns.size()):
 		_crowns[j].visible = false
+
+
+## Eight hammered gold insets on the outer edge of the hostile team band.
+## The gaps expose the team colour and leave room for the threat marks.
+static func _crown_band() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for slot in 8:
+		for i in 12:
+			for corner in [0,1,3,3,2,0]:
+				var k := float(i + (1 if corner >= 2 else 0)) / 12.0
+				var a := (slot + .09 + .82*k) * TAU / 8.0
+				var taper := pow(maxf(0.0,sin(k*PI)),.46)
+				var peak := maxf(0.0,1.0-absf(k-.5)*8.0) if slot%2 == 0 else .0
+				var width := .038 * taper + .046 * peak
+				var outside: bool = corner%2 == 1
+				var shade := ELITE.lightened(.47 + .32*peak) if outside else ELITE.darkened(.21)
+				st.set_color(Color(shade,taper))
+				st.add_vertex(Vector3(cos(a),0,sin(a)) * (1.0 + width if outside else .99-width))
+	return st.commit()
 
 
 ## A flat ring band on the floor (radius r, width w) covering `share` of the turn from the top.

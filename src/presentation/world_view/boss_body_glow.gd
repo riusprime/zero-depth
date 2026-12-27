@@ -10,6 +10,7 @@ extends RefCounted
 ##   game's flat look.
 ## Looks only (EI-07): the overlay's uniforms are the only thing that changes at run time.
 
+const Field := preload("actor_light.gd")
 ## The overlay: `rim` (0..1) lights the side-on facets in `rim_color`; `fill` (0..1) tints the whole body
 ## `fill_color`. Unshaded, so the rim reads the same in every biome's light.
 const OVERLAY_SHADER := """
@@ -20,6 +21,7 @@ uniform float rim : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 fill_color : source_color = vec4(1.0, 0.06, 0.03, 1.0);
 uniform float fill : hint_range(0.0, 1.0) = 0.0;
 uniform float skylight = 0.0;
+""" + Field.FIELD + """
 void fragment() {
 	float side = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float edge = smoothstep(0.58, 0.95, side) * rim;
@@ -28,9 +30,18 @@ void fragment() {
 	// Existing tell and damage colors have priority over reflected sky.
 	float facing = smoothstep(-0.2,0.82,NORMAL.y - 0.46*NORMAL.x);
 	float bounce = smoothstep(0.28,0.86,side)*facing*skylight;
+	vec3 reflected = vec3(0.39,0.65,0.95);
+	if (zd_region != 0 && skylight > 0. && a < 0.16) {
+		vec2 p = (INV_VIEW_MATRIX * vec4(VERTEX,1.)).xz;
+		float up = (mat3(INV_VIEW_MATRIX) * NORMAL).y;
+		vec3 sky = zd_daylight(p,up);
+		float sun = clamp(max(max(sky.r,sky.g),sky.b)-1.0,0.,1.0);
+		reflected = mix(reflected,sky*0.42,0.33+sun*0.63);
+		bounce += skylight*sun*smoothstep(0.08,0.89,up)*0.43;
+	}
 	bounce *= 1.0 - smoothstep(0.0,0.16,max(rim,fill));
 	float coverage = max(a,bounce);
-	ALBEDO = mix(vec3(0.39,0.65,0.95), ALBEDO, a/max(coverage,0.0001));
+	ALBEDO = mix(reflected, ALBEDO, a/max(coverage,0.0001));
 	ALPHA = clamp(coverage, 0.0, 1.0);
 }
 """

@@ -276,6 +276,9 @@ func _init() -> void:
 	wm.set_shader_parameter("core", WISP)
 	(mm.mesh as QuadMesh).material = wm
 	_wisps.multimesh = mm
+	# advance() already places the live wisps for each rendered frame.
+	# A reused slot may be an entirely different wisp on the following tick.
+	_wisps.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_wisps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wisps.extra_cull_margin = 4.0
 	add_child(_wisps)

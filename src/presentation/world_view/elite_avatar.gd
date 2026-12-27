@@ -16,6 +16,7 @@ extends AvatarBase
 ##   for the overload, tilted, the ring slowed, the runes flickering. Its orb fan lifts the staff a little.
 ## A missing model file gives a code-made stand-in (L15: a box body and a glowing accent) so the game still runs.
 
+const Rig := preload("elite_rig.gd")
 const HEIGHTS := {
 	WorldReader.KIND_BREAKER: 2.6,
 	WorldReader.KIND_RIFT_HUNTER: 2.1,
@@ -63,6 +64,7 @@ var _float := 1.0
 var _walk := 0.0
 var _walk_t := 0.0
 var _ring_turn := 0.0
+var _orbit := 0.0
 var _last_at := Vector3.INF
 var _die_t := -1.0
 var _model_scale := 1.0
@@ -104,6 +106,7 @@ func reset_pose() -> void:
 	_walk = 0.0
 	_walk_t = 0.0
 	_ring_turn = 0.0
+	_orbit = 0.0
 	_t = 0.0
 	_hold = 0.0
 	_flinch_t = FLINCH_SECONDS
@@ -158,6 +161,10 @@ func apply_state(s: Dictionary) -> void:
 
 
 func _apply(state: int, pick: int, windup: float, vanished: bool, vulnerable: bool) -> void:
+	# A single active tick can fall between two drawn frames. Still show
+	# the contact pose on the first frame of recovery in that case.
+	if _state == WorldReader.STATE_WINDUP and state == WorldReader.STATE_RECOVER:
+		strike_note(WorldReader.STATE_ACTIVE)
 	_state = state
 	_pick = pick
 	_progress = clampf(windup, 0.0, 1.0)
@@ -192,20 +199,25 @@ func advance(delta: float) -> void:
 	var ability := _pick == WorldReader.ELITE_ABILITY
 	var winding := _state == WorldReader.STATE_WINDUP
 	strike_advance(dt)
-	# The raise follows the windup's progress (the sim's telegraph, not a timer), held up to the hit.
-	_raise = strike_raised(winding, _progress, move_toward(_raise, 0.0, dt * 3.0))
-	_snap = strike_swing()
+	# Follow the warning, even under slows. Finish the downswing *on*
+	# the damaging tick. Only recoil and return continue in frame time.
+	var ready_by := 0.55 if kind == WorldReader.KIND_RIFT_HUNTER else 0.73
+	_raise = smoothstep(0.03, ready_by, _progress) if winding else 0.0
+	_snap = 0.0
+	if _strike_s >= 0.0 and not winding:
+		_snap = 1.0 if _strike_end_s < 0.0 else 1.0 - smoothstep(.075, .38, _strike_s - _strike_end_s)
 	var window := _state == WorldReader.STATE_RECOVER and ability
 	_slump = move_toward(_slump, 1.0 if window else 0.0, dt * (8.0 if window else 2.5))
 	var grounded := kind == WorldReader.KIND_CONDUIT and window
-	_float = move_toward(_float, 0.0 if grounded else 1.0, dt * (6.0 if grounded else 1.5))
+	_float = move_toward(_float, 0.0 if grounded else 1.0, dt * (3.4 if grounded else 1.6))
 	if kind == WorldReader.KIND_CONDUIT:
 		# Integrate the changing speed. Multiplying it by the elite's age
 		# caused a jump of several revolutions on a late beam or overload.
 		var speed := 0.7 + 6.0 * _raise - 0.6 * _slump
-		_ring_turn = fposmod(
-			_ring_turn + dt * speed * (0.32 if ViewPrefs.reduced_motion else 1.0), TAU
+		_orbit = fposmod(
+			_orbit + dt * speed * (0.32 if ViewPrefs.reduced_motion else 1.0), TAU
 		)
+		_ring_turn = .099 * sin(_orbit)
 	_pose()
 
 
@@ -256,68 +268,116 @@ func _pose() -> void:
 	_set_glow(energy * lerpf(0.2, 1.0, _rise) * (1.0 - d))
 
 
-## Set only moving joints. Return the body's X and Z turns and vertical
-## offset together so rise, movement and the death pose cause one write.
+## Secondary motion is separate from the strike silhouette. A hit stop
+## freezes both through AvatarBase. Body turns pivot at the waist, leaving
+## the legs free to support the monster instead of rotating it on its toes.
 func _pose_model(ability: bool, calm: bool) -> Vector3:
-	var pose := Vector3.ZERO
-	var swing := sin(_walk_t) * WALK_SWING * _walk
-	var shift := 0.0 if calm else _walk * (1.0 - _raise) * (1.0 - _snap)
-	var weight := cos(_walk_t) * shift
-	if parts.has("leg_l"):
-		(parts["leg_l"] as Node3D).rotation.z = swing
-		(parts["leg_r"] as Node3D).rotation.z = -swing
-		pose.y += absf(sin(_walk_t)) * 0.03 * _walk
-	match kind:
-		WorldReader.KIND_BREAKER:
-			var arm := parts.get("arm_r") as Node3D
-			if ability:
-				# Up overhead through the windup (held), down into the ground at the hit, held there while stuck.
-				pose.z = -_raise * 0.12 + _snap * 0.22 + _slump * 0.28
-				if arm != null:
-					arm.position = _rest["arm_r"]
-					arm.rotation.z = _raise * 2.5 - _snap * 2.9 - _slump * 0.35
-			elif arm != null:
-				arm.rotation.z = -_raise * 0.6 + _snap * 1.3
-				arm.position.x = (_rest["arm_r"] as Vector3).x - _raise * 0.12 + _snap * 0.25
-			if parts.has("arm_l"):
-				(parts["arm_l"] as Node3D).rotation.z = -swing * 0.5 + _raise * 0.3
-			# Transfer the shoulder over the planted foot. The other hand
-			# trails the hip until the fist takes over for the windup.
-			pose.x = 0.08 * weight
-			pose.z -= 0.055 * shift
-			if arm != null:
-				arm.rotation.z += sin(_walk_t - 0.43) * 0.21 * shift
-		WorldReader.KIND_RIFT_HUNTER:
-			var crouch := _raise if ability else 0.0
-			pose.y -= crouch * 0.18
-			pose.z = crouch * 0.2 - _snap * 0.25 - 0.09 * shift
-			pose.x = 0.075 * weight
-			var blade := Vector3(crouch * 0.4 + _snap * 0.6, 0, crouch * 1.1 - _snap * 1.6)
-			var guard := 0.24 * shift * sin(_walk_t - 0.28)
-			if parts.has("blade_r"):
-				(parts["blade_r"] as Node3D).rotation = blade + Vector3.BACK * guard
-			if parts.has("blade_l"):
-				blade.x = -blade.x
-				(parts["blade_l"] as Node3D).rotation = blade - Vector3.BACK * guard
-			if parts.has("shards"):
-				(parts["shards"] as Node3D).rotation.y = _t * (0.8 if calm else 1.6)
-				(parts["shards"] as Node3D).position.y = (
-					(_rest["shards"] as Vector3).y + (0.0 if calm else sin(_t * 2.0) * 0.03)
-				)
-		WorldReader.KIND_CONDUIT:
-			var bob := 0.0 if calm else sin(_t * 1.8) * 0.06
-			pose.y += (FLOAT_M + bob) * _float
-			pose.z = _slump * 0.35 + _snap * -0.12
-			pose.x = _slump * 0.15
-			if parts.has("staff"):
-				(parts["staff"] as Node3D).rotation.z = (
-					-_raise * (1.0 if ability else 0.45) + _snap * 0.4
-				)
-			if parts.has("ring"):
-				(parts["ring"] as Node3D).rotation.y = _ring_turn
-			if parts.has("shards"):
-				(parts["shards"] as Node3D).rotation.y = -_t * 0.9
-	return pose
+	var walk := _walk * (1.0 - maxf(_slump, maxf(_raise, _snap)))
+	var swing := sin(_walk_t) * WALK_SWING * walk
+	var sway := 0.0 if calm else cos(_walk_t) * walk
+	var inhale := 0.0 if calm else sin(_t * 2.25) * (1.0 - _snap) * (1.0 - _raise)
+	var rebound := 0.0
+	if _strike_s > 0.0 and not calm:
+		rebound = sin(PI * clampf(_strike_s / .22, 0.0, 1.0))
+	if kind == WorldReader.KIND_CONDUIT:
+		return Vector3(0, _channel(ability, calm, inhale, rebound), 0)
+	var bend := 0.0
+	if kind == WorldReader.KIND_BREAKER:
+		bend = _hammer(ability, swing, sway, inhale, rebound)
+	else:
+		bend = _pounce(swing, sway, inhale, rebound, calm)
+	var stride := swing * (.75 if kind == WorldReader.KIND_BREAKER else 1.0)
+	var tuck := bend * (.15 if kind == WorldReader.KIND_BREAKER else .30)
+	parts["leg_l"].rotation = Vector3(tuck * .24, 0, stride + tuck)
+	parts["leg_r"].rotation = Vector3(-tuck * .24, 0, -stride + tuck)
+	parts["knee_l"].rotation.z = -tuck * 1.62 - maxf(0, -swing) * .66
+	parts["knee_r"].rotation.z = -tuck * 1.62 - maxf(0, swing) * .66
+	var step := 0.0 if calm else absf(sin(_walk_t)) * .037 * walk
+	return Vector3(0, step - tuck * .12, 0)
+
+
+func _hammer(ability: bool, swing: float, sway: float, inhale: float, rebound: float) -> float:
+	var spine: Node3D = parts["body"]
+	var arm: Node3D = parts["arm_r"]
+	var elbow: Node3D = parts["elbow_r"]
+	var off: Node3D = parts["arm_l"]
+	var brace := 0.0
+	var turn := 0.0
+	var pitch := 0.0
+	var wind := _raise
+	var hit := _snap
+	if _state == WorldReader.STATE_WINDUP:
+		var down := clampf((_progress - .845) / .155, 0.0, 1.0)
+		hit = down * down * down
+		wind *= 1.0 - hit
+	if ability:
+		# Sit back against the weight, load the right shoulder, then
+		# transfer it past the hip. The fist stays down throughout stun.
+		hit = maxf(hit, _slump)
+		var dip := sin(PI * wind) * (1.0 - hit)
+		brace = .65 * dip + hit
+		turn = -.26 * wind + .29 * hit
+		pitch = .17 * wind - .105 * dip - .345 * hit + .037 * rebound
+		arm.rotation = Vector3(-.21 * wind, .08 * wind, 1.95 * wind + .24 * hit + .54 * swing)
+		elbow.rotation.z = .24 * wind + .16 * dip - .08 * hit
+		off.rotation.z = -.52 * swing + .68 * wind - .34 * hit
+	else:
+		# A short level jab has a different line of action from the slam.
+		brace = .42 * wind + .33 * hit
+		turn = -.34 * wind + .42 * hit
+		pitch = .055 * wind - .24 * hit
+		arm.rotation = Vector3(-.13 * wind, .095 * hit, -.64 * wind + 1.09 * hit + .54 * swing)
+		elbow.rotation.z = .85 * wind + .12 * hit
+		off.rotation.z = -.48 * swing + .53 * wind - .5 * hit
+	spine.rotation = Vector3(.053 * sway - .047 * hit, turn, pitch + .015 * inhale)
+	spine.position.y = (_rest["body"] as Vector3).y - .045 * brace + .012 * inhale
+	parts["head"].rotation = Vector3(0, -turn * .56, -.55 * pitch - .15 * hit)
+	parts["back_slab"].rotation.z = -.04 * wind + .07 * rebound
+	parts["elbow_l"].rotation.z = .19 * wind + .28 * hit + .08 * swing
+	return brace
+
+
+func _pounce(swing: float, sway: float, inhale: float, rebound: float, calm: bool) -> float:
+	# The hunter vanishes two thirds into the charge. Finish coiling while
+	# visible, emerge low with the blades at different heights, uncross.
+	var hold := _slump
+	var coil := _raise
+	var cut := _snap
+	var low := minf(1, coil + .85 * cut + .50 * hold)
+	var spine: Node3D = parts["body"]
+	var twist := -.38 * coil + .33 * cut + .11 * hold
+	spine.position.y = (_rest["body"] as Vector3).y - .135 * low + .013 * inhale
+	spine.rotation = Vector3(.077 * sway + .07 * cut, twist, -.24 * coil - .32 * cut - .109 * hold)
+	parts["head"].rotation = Vector3(0, -.77 * twist, .26 * coil + .12 * hold)
+	parts["blade_r"].rotation = Vector3(-.22 * coil, -.13 * coil + .91 * cut, -.54 * coil + .97 * cut + .55 * swing)
+	parts["blade_l"].rotation = Vector3(.23 * coil, .22 * coil - .93 * cut, -.77 * coil + .60 * cut - .55 * swing)
+	parts["elbow_r"].rotation.z = .47 * coil + .18 * cut + .15 * hold
+	parts["elbow_l"].rotation.z = .27 * coil + .14 * cut + .30 * hold
+	var stones: Node3D = parts["shards"]
+	stones.rotation.y = -.36 * coil + .23 * cut + (0.0 if calm else .14 * sin(_t * 1.49))
+	stones.position.y = (_rest["shards"] as Vector3).y + .24 * coil - .07 * cut + .114 * rebound + .04 * inhale
+	stones.scale = Vector3(1, 1, 1 + .20 * coil + .27 * rebound)
+	return low
+
+
+func _channel(ability: bool, calm: bool, inhale: float, rebound: float) -> float:
+	var reach := _raise * (1.0 if ability else .51)
+	var surge := _snap * (1.0 if ability else .63)
+	var jolt := .65 * surge + .35 * rebound
+	var spine: Node3D = parts["body"]
+	spine.rotation = Vector3(.14 * _slump, -.20 * reach + .14 * surge, -.13 * reach + .16 * jolt - .27 * _slump)
+	parts["head"].rotation = Vector3(0, .15 * reach, .09 * reach - .12 * _slump)
+	parts["hem"].rotation.z = .09 * reach - .14 * jolt + .17 * _slump + .035 * inhale
+	parts["staff"].rotation.z = -.27 * reach + .14 * jolt + .09 * _slump
+	# The collar is forged into the garment. Bank it gently and put the
+	# full accelerating orbit on the free satellites, never on the cloth.
+	parts["ring"].rotation = Vector3(0, _ring_turn, .12 * reach - .08 * jolt)
+	var stones: Node3D = parts["shards"]
+	stones.rotation.y = -_orbit
+	stones.position.y = (_rest["shards"] as Vector3).y + .14 * reach - .34 * _slump + .105 * rebound
+	stones.scale = Vector3.ONE * (1.0 - .18 * reach + .24 * jolt)
+	var bob := 0.0 if calm else sin(_t * 1.8) * .053
+	return (FLOAT_M + bob + .17 * reach + .066 * jolt) * _float + .057 * _slump
 
 
 ## The hit flash and the accent glow are each written to a list of pieces (RigMerge swaps merged
@@ -345,13 +405,12 @@ func _build_model(m: Dictionary) -> void:
 	_model_scale = float(m["scale"])
 	model.scale = Vector3.ONE * _model_scale
 	body.add_child(model)
+	Rig.make_chain(model, kind, parts, _model_scale)
+	for joint: String in parts:
+		_rest[joint] = parts[joint].position
 	var parts_in: Dictionary = m["parts"]
 	for pname: StringName in parts_in:
 		var part: Dictionary = parts_in[pname]
-		var pivot := Node3D.new()
-		pivot.name = String(pname)
-		pivot.position = part["pivot"]
-		model.add_child(pivot)
 		var mi := MeshInstance3D.new()
 		mi.name = "Mesh"
 		mi.mesh = part["mesh"]
@@ -361,10 +420,8 @@ func _build_model(m: Dictionary) -> void:
 		var surfaces: Array = part["surfaces"]
 		for s in surfaces.size():
 			mi.set_surface_override_material(s, base)
-		pivot.add_child(mi)
+		Rig.mount(kind, parts, mi, String(pname), part["pivot"], _model_scale)
 		_hit_pieces.append(mi)
-		parts[String(pname)] = pivot
-		_rest[String(pname)] = pivot.position
 
 
 ## Without the model file, a box body of the elite's height and a glowing accent band.

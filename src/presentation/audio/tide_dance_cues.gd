@@ -5,9 +5,9 @@ extends RefCounted
 ## - a Riptide warning beginning: the Tidecaller's bell (its telegraph), lower;
 ## - its wave running: the Pull's surge of water, higher and quicker;
 ## - a High Tide cast beginning: the Pull's surge, low (the water rising);
-## - the High Tide's water up: the Tidecaller's bell, low;
+## - the High Tide's water up: a deep wave breaking;
 ## - the Maelstrom beginning: the Pull's surge, lowest;
-## - the eye's throw: the boss slam, where the hero stood.
+## - the eye's throw: a shorter crest, where the hero stood.
 ## A Riptide hit and each High Tide step are the hero's own hurt cue already; the water draining has no sound.
 
 ## effect id -> [cue, pitch, whether it sounds at the event's place].
@@ -15,9 +15,9 @@ const CUES := {
 	&"riptide_cast": [&"boss_telegraph_tidecaller", 0.85, false],
 	&"riptide_wave": [&"boss_tide_pull", 1.35, false],
 	&"high_tide_cast": [&"boss_tide_pull", 0.75, false],
-	&"high_tide": [&"boss_telegraph_tidecaller", 0.7, false],
+	&"high_tide": [&"tide_break", 0.75, false],
 	&"maelstrom": [&"boss_tide_pull", 0.6, false],
-	&"maelstrom_throw": [&"boss_slam", 1.15, true],
+	&"maelstrom_throw": [&"tide_break", 1.15, true],
 }
 
 

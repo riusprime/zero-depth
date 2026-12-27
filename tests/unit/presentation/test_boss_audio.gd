@@ -109,3 +109,145 @@ func test_siege_salvo_does_not_double_up_with_generic_fire() -> void:
 	var overlap := _ids(simultaneous.collect(r))
 	assert_has(overlap, &"siege_cannon")
 	assert_has(overlap, &"enemy_fire")
+
+
+func test_creatures_only_hit_on_landing_and_never_repeat_during_hit_stop() -> void:
+	for row in [
+		[&"brood_mother", &"leap", &"brood_impact"],
+		[&"brood_mother", &"burrow", &"brood_impact"],
+		[&"hive_lens", &"dive", &"prism_break"],
+	]:
+		var w := BossLab.world()
+		w.actors.invuln[0] = 9999
+		var i := BossLab.ready_boss(w, row[0], Vector2(6, 0))
+		var r := WorldReader.new(w)
+		var ev := AudioEvents.new()
+		ev.prime(r)
+		BossLab.start(w, i, row[1])
+		var atk := BossAi.attack_of(w, i)
+		var hits := 0
+		for k in 300:
+			w.step(InputFrame.new())
+			var heard := _ids(ev.collect(r))
+			if heard.has(row[2]):
+				hits += 1
+				assert_false(r.boss_hidden(i))
+				assert_eq(r.boss_strike_index(i), 0)
+				if row[1] != &"burrow":
+					assert_eq(r.actor_state_ticks(i), atk.active_ticks - 1)
+				assert_does_not_have(_ids(ev.collect(r)), row[2])
+			if r.actor_state(i) == WorldReader.STATE_RECOVER:
+				break
+		assert_eq(hits, 1, row[1])
+
+
+func test_marker_attacks_and_later_salvos_keep_their_own_sound() -> void:
+	for row in [
+		[&"brood_mother", &"egg_storm", &"brood_egg"],
+		[&"silk_leviathan", &"broadside", &"silk_sweep"],
+		[&"hive_lens", &"petal_bloom", &"hive_volley"],
+		[&"graftheart", &"petal_fan", &"thorns"],
+		[&"tollmaster", &"resonance", &"judge_gavel"],
+	]:
+		var w := BossLab.world()
+		w.actors.invuln[0] = 9999
+		var i := BossLab.ready_boss(w, row[0], Vector2(6, 0))
+		var r := WorldReader.new(w)
+		var ev := AudioEvents.new()
+		ev.prime(r)
+		BossLab.start(w, i, row[1])
+		var atk := BossAi.attack_of(w, i)
+		var heard := []
+		for tick in atk.windup_ticks + atk.active_ticks:
+			w.step(InputFrame.new())
+			heard.append_array(_ids(ev.collect(r)))
+		assert_eq(heard.count(&"boss_telegraph"), 1)
+		assert_eq(heard.count(StringName("boss_telegraph_%s" % row[0])), 1)
+		assert_has(heard, row[2])
+		assert_does_not_have(heard, &"enemy_fire")
+		if row[1] == &"egg_storm":
+			assert_eq(heard.count(row[2]), atk.count)
+		if row[1] == &"broadside":
+			assert_eq(heard.count(row[2]), atk.volleys)
+
+
+func test_sword_combo_accents_match_every_visible_strike() -> void:
+	for amber in [true, false]:
+		var w: World
+		var i: int
+		if amber:
+			var fight := TwinsLab.fight(Vector2(2, 0))
+			w = fight[0]
+			TwinsLab.hush(w, fight[1])
+			i = w.actors.index_of(fight[1])
+		else:
+			w = NemesisLab.world(191)
+			i = FinalLab.body(w)
+		var r := WorldReader.new(w)
+		var ev := AudioEvents.new()
+		ev.prime(r)
+		BossLab.start(w, i, &"sword_combo" if amber else &"nemesis_combo")
+		var atk := BossAi.attack_of(w, i)
+		var cue := &"twin_cut" if amber else &"fallen_cut"
+		var sounded := {}
+		for k in atk.windup_ticks + atk.active_ticks + 45:
+			w.step(InputFrame.new())
+			var hit := _ids(ev.collect(r)).has(cue)
+			var st := r.actor_state_ticks(i)
+			var striking := bool(r.telegraph(i).get("striking", false))
+			assert_eq(hit, striking and not sounded.has(st), "%s tick %d" % [cue, st])
+			if hit:
+				sounded[st] = true
+				assert_does_not_have(_ids(ev.collect(r)), cue)
+			if r.actor_state(i) == WorldReader.STATE_RECOVER:
+				break
+		assert_eq(sounded.size(), atk.count)
+
+
+func test_shared_brass_follows_the_body_and_recedes_in_a_chain() -> void:
+	var pitch := AudioEvents.BRASS_PITCH
+	assert_lt(pitch[WorldReader.KIND_COLOSSUS], pitch[WorldReader.KIND_GATEKEEPER])
+	assert_lt(pitch[WorldReader.KIND_GATEKEEPER], pitch[WorldReader.KIND_BROOD_MOTHER])
+	for kind: int in AudioEvents.BOSS_FLAVOUR:
+		assert_has(pitch, kind)
+	var w := BossLab.world()
+	var i := BossLab.ready_boss(w, &"gatekeeper", Vector2(6, 0))
+	var reader := WorldReader.new(w)
+	var audio := AudioEvents.new()
+	audio.prime(reader)
+	var gains := []
+	for gap in [0, 40, 120]:
+		w.tick += gap
+		w.actors.state[i] = EnemyAi.State.MOVE
+		audio.collect(reader)
+		BossLab.start(w, i, &"fist_slam")
+		for req: Array in audio.collect(reader):
+			if req[0] == &"boss_telegraph":
+				gains.append(req[3])
+			if req[0] == &"boss_telegraph_gatekeeper":
+				assert_eq(req[2], 1.0)
+	assert_eq(gains.size(), 3)
+	assert_lt(gains[1], gains[0] - 5.0)
+	assert_eq(gains[2], gains[0])
+
+
+func test_mimicked_card_blast_and_repeated_arc_have_one_release_per_strike() -> void:
+	for id: StringName in [&"double_slash", &"ember_core"]:
+		var w := NemesisLab.world(191, &"blade", [[id, 3]])
+		var i := FinalLab.body(w)
+		var r := WorldReader.new(w)
+		var ev := AudioEvents.new()
+		ev.prime(r)
+		var atk := NemesisLab.start(w, &"nemesis_card_1")
+		var heard := 0
+		for k in atk.windup_ticks + atk.active_ticks:
+			w.step(InputFrame.new())
+			var tg := r.telegraph(i)
+			var reqs := ev.collect(r)
+			if not tg.get("striking", false):
+				continue
+			var ids := _ids(reqs)
+			assert_eq(ids.count(&"fallen_cut") + ids.count(&"fallen_return"), 1)
+			assert_does_not_have(ids, &"enemy_fire")
+			heard += 1
+		assert_gt(heard, 1 if id == &"double_slash" else 0)

@@ -170,12 +170,12 @@ static func hit_push_bolt(w: World, i: int, pi: int, got: int, from: Vector2, cr
 
 ## Push actor `i` away from `from` by `metres` (half for an elite; none for a boss, a dead actor or
 ## one already sliding).
-static func hit_push(w: World, i: int, from: Vector2, metres: float) -> void:
+static func hit_push(w: World, i: int, from: Vector2, metres: float, vent := false) -> void:
 	if metres <= 0.0 or i <= 0:
 		return
 	if EliteAi.is_elite_kind(w.actors.kinds[i]):
 		metres *= 0.5
-	_knock(w, i, from, metres)
+	_knock(w, i, from, metres, vent)
 
 
 ## Arc `spec` resolved (Attacks._arc, after its hits): Parry Edge cuts, and a slash no blade draws leaves its mark.
@@ -198,7 +198,7 @@ static func on_arc(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 ## merging moves Scatter Blast's push from tick phase 5 to 6 and changes the hash layout. Differences: this one
 ## stores metres per tick per entry (k_step), never appends a dead target, and _advance_knock rejects a gone actor
 ## with i > 0 (the same as PlayerSkill's i >= 0: index 0 is always the player, never a knocked enemy).
-static func _knock(w: World, i: int, from: Vector2, metres: float) -> void:
+static func _knock(w: World, i: int, from: Vector2, metres: float, vent := false) -> void:
 	var a := w.actors
 	var b := w.blade
 	if a.dead[i] == 1 or BossAi.is_boss_kind(a.kinds[i]) or b.k_ids.has(a.ids[i]):
@@ -209,7 +209,46 @@ static func _knock(w: World, i: int, from: Vector2, metres: float) -> void:
 	b.k_dirs.append(away / len if len > 0.0 else Kin.dir(w.swing_angle))
 	var n := table(w).knock_ticks
 	b.k_step.append(metres / n)
-	b.k_left.append(n)
+	b.k_left.append((n | BladeState.VENT_SLIDE) if vent else n)
+
+
+## Both pierce paths place the shot just beyond the exit before knockback.
+## Flag only the vent slides that could catch an outgoing shot. The Judge's
+## fields can slow the shot enough to catch it again several ticks later.
+static func clear_pierce_exit(w: World, i: int, pi: int) -> void:
+	var b := w.blade
+	if b.k_ids.is_empty():
+		return
+	var a := w.actors
+	var j := b.k_ids.find(a.ids[i])
+	if j < 0 or (b.k_left[j] & BladeState.VENT_SLIDE) == 0:
+		return
+	var p := w.projectiles
+	var at := Vector2(p.pos_x[pi], p.pos_y[pi])
+	var next := a.pos(i) + b.k_dirs[j] * b.k_step[j]
+	if Collide.sweep_vs_circle(at, at, p.radius[pi], next, a.radius[i]) != Collide.NO_HIT:
+		b.k_left[j] |= BladeState.WATCH_EXIT
+
+
+## Only defer a step that actually puts the body over a live, outward player
+## shot. Keep the shot's path and lifetime, including later wall/body contacts.
+static func _catches_exit(w: World, i: int, at: Vector2, next: Vector2) -> bool:
+	var p := w.projectiles
+	var r := w.actors.radius[i]
+	for pi in p.size():
+		if p.team[pi] != ActorStore.TEAM_PLAYER or p.life[pi] <= 0:
+			continue
+		var reach := r + p.radius[pi]
+		if absf(p.pos_x[pi] - next.x) > reach or absf(p.pos_y[pi] - next.y) > reach:
+			continue
+		var shot := Vector2(p.pos_x[pi], p.pos_y[pi])
+		if (shot - at).dot(Vector2(p.vel_x[pi], p.vel_y[pi])) <= 0.0:
+			continue
+		if Collide.sweep_vs_circle(shot, shot, p.radius[pi], at, r) != Collide.NO_HIT:
+			continue
+		if Collide.sweep_vs_circle(shot, shot, p.radius[pi], next, r) != Collide.NO_HIT:
+			return true
+	return false
 
 
 ## Every enemy shot touching arc `spec` from `center` facing `angle` is cut (removed; a spark where it was).
@@ -297,11 +336,31 @@ static func _advance_knock(w: World) -> void:
 	for j in range(b.k_ids.size() - 1, -1, -1):
 		var i := w.actors.index_of(b.k_ids[j])
 		if i > 0 and w.actors.dead[i] == 0:
-			w.actors.set_pos(i, w.actors.pos(i) + b.k_dirs[j] * b.k_step[j])
+			var vent := (b.k_left[j] & BladeState.VENT_SLIDE) != 0
+			# The Hive Lens can take control of a moving drone mid-slide.
+			if vent and w.actors.state[i] >= BossSignatures.EGG:
+				b.remove_knock(j)
+				continue
+			var at := w.actors.pos(i)
+			var next := at + b.k_dirs[j] * b.k_step[j]
+			var wall := -1.0
+			if vent and not w.walls.is_empty():
+				# Other motion or new walls can invalidate the original vent cap.
+				wall = w.wall_entry(at, next, w.actors.radius[i])
+				if wall >= 0.0:
+					next = at.lerp(next, wall)
+			if (b.k_left[j] & BladeState.WATCH_EXIT) != 0 and _catches_exit(w, i, at, next):
+				if not b.wait_for_exit(j):
+					b.remove_knock(j)  # No backlog or forced hit on a stalled shot.
+				continue
+			w.actors.set_pos(i, next)
+			if wall >= 0.0:
+				b.remove_knock(j)
+				continue
 			b.k_left[j] -= 1
 		else:
 			b.k_left[j] = 0
-		if b.k_left[j] <= 0:
+		if b.knock_ticks_left(j) <= 0:
 			b.remove_knock(j)
 
 

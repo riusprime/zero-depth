@@ -783,12 +783,22 @@ static func _rebar(ctx: Dictionary, run: Dictionary, a: float, b: float) -> void
 		var mid := base + Vector3.UP * up + lean
 		var bend := _along3(run) * (1.0 if rng.randf() < 0.5 else -1.0)
 		var tip := mid + (bend * rng.randf_range(0.08, 0.15) + Vector3.UP * 0.05)
-		_rod(buf, base, mid, 0.025)
-		_rod(buf, mid, tip, 0.022)
+		# A broken wall tie. Socket it through the cap instead of leaving
+		# a hairline rising out of a grout seam. Share the wall's buffer.
+		var stem := (mid - base).normalized()
+		if ArtLayers.has(ArtLayers.SCENERY):
+			var seat := base + stem * .08
+			_rod(buf, base - stem * .08, seat + stem * .023, .112, RUST.darkened(.28))
+			_rod(buf, seat + stem * .013, seat + stem * .054, .071, RUST.lightened(.14))
+			_rod(buf, seat, mid + stem * .01, .038)
+			_rod(buf, mid, tip, .033, RUST.lightened(.07))
+		else:
+			_rod(buf, base, mid, 0.025)
+			_rod(buf, mid, tip, 0.022)
 
 
 ## A thin square rod from p to q (its four sides and its end), rust coloured.
-static func _rod(b: Buf, p: Vector3, q: Vector3, w: float) -> void:
+static func _rod(b: Buf, p: Vector3, q: Vector3, w: float, finish := RUST) -> void:
 	var d := (q - p).normalized()
 	var side := (
 		d.cross(Vector3.FORWARD if absf(d.z) < 0.9 else Vector3.RIGHT).normalized() * w * 0.5
@@ -798,8 +808,8 @@ static func _rod(b: Buf, p: Vector3, q: Vector3, w: float) -> void:
 	for k in 4:
 		var r0: Vector3 = ring[k]
 		var r1: Vector3 = ring[(k + 1) % 4]
-		_quad(b, p + r0, p + r1, q + r1, q + r0, (r0 + r1).normalized(), RUST)
-	_quad(b, q + ring[0], q + ring[1], q + ring[2], q + ring[3], d, RUST)
+		_quad(b, p + r0, p + r1, q + r1, q + r0, (r0 + r1).normalized(), finish)
+	_quad(b, q + ring[0], q + ring[1], q + ring[2], q + ring[3], d, finish)
 
 
 ## Fallen chunks at a face's base (rule 4).

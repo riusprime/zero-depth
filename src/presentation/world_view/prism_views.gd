@@ -60,7 +60,7 @@ var _shard_flash: MeshInstance3D
 var _shard_light := OmniLight3D.new()
 var _core_light := OmniLight3D.new()
 var _ring := MeshInstance3D.new()
-var _ring_mat := StandardMaterial3D.new()
+var _ring_mat := BossSignatureShaders.toll_material(OPEN, 0.10)
 var _ends: Array = []
 var _hold: BossPackHold = null
 var _avatar: PrismAvatar = null
@@ -98,6 +98,7 @@ func _init() -> void:
 		fl.mesh = strip
 		var fm := ShaderMaterial.new()
 		fm.shader = floor_sh
+		fm.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
 		fm.set_shader_parameter("color", BEAM)
 		fl.material_override = fm
 		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -126,10 +127,6 @@ func _init() -> void:
 	torus.outer_radius = 1.0
 	torus.rings = 40
 	_ring.mesh = torus
-	_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ring_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_ring_mat.albedo_color = Color(OPEN, 0.0)
 	_ring.material_override = _ring_mat
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.name = "WindowRing"
@@ -280,7 +277,7 @@ func _draw(now: float) -> void:
 		_ring.transform = Transform3D(
 			Basis.from_scale(Vector3.ONE * (_radius + 0.5)), SimPlane.to_3d(_at, 0.05)
 		)
-		_ring_mat.albedo_color = Color(OPEN, 0.85 * pulse * (1.0 - 0.6 * p))
+		_ring_mat.set_shader_parameter("strength", 0.85 * pulse * (1.0 - 0.6 * p))
 	else:
 		_core_light.visible = true
 		_core_light.position = centre
@@ -306,6 +303,7 @@ func _draw_arms(c: Dictionary, p: float, now: float, still: bool, flicker: float
 		if c["winding"]:
 			var aim: MeshInstance3D = arm["aim"]
 			aim.visible = true
+			BossSignatureShaders.beam_clock(aim, now, still)
 			_place(aim, a, b, AIM_RADIUS * (0.6 + 0.6 * p))
 			(aim.material_override as ShaderMaterial).set_shader_parameter(
 				"strength", 0.5 + 1.5 * p
@@ -323,10 +321,13 @@ func _draw_arms(c: Dictionary, p: float, now: float, still: bool, flicker: float
 		else:
 			core.visible = true
 			glow.visible = true
+			BossSignatureShaders.beam_clock(core, now, still)
+			BossSignatureShaders.beam_clock(glow, now, still)
 			_place(core, a, b, hw * 0.45)
 			_place(glow, a, b, hw * (1.05 + (0.0 if still else 0.08 * sin(now * 1.7 + k))))
 		var fl: MeshInstance3D = arm["floor"]
 		fl.visible = true
+		BossSignatureShaders.beam_clock(fl, now, still)
 		var len := Kin.length(to2 - from2)
 		var yaw := atan2(-(b - a).z, (b - a).x)
 		fl.transform = Transform3D(
@@ -352,6 +353,7 @@ func _draw_bolt(c: Dictionary) -> void:
 	var a := SimPlane.to_3d(bolt["from"], SHARD_Y)
 	var b := SimPlane.to_3d(bolt["to"], SHARD_Y)
 	_bolt_line.visible = true
+	BossSignatureShaders.beam_clock(_bolt_line, float(_tick), ViewPrefs.reduced_motion)
 	_place(_bolt_line, a, b, BOLT_RADIUS * (1.6 - 0.8 * p))
 	(_bolt_line.material_override as ShaderMaterial).set_shader_parameter("strength", 0.4 + 1.8 * p)
 

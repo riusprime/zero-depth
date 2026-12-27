@@ -39,7 +39,7 @@ var _core: MeshInstance3D
 var _core_mat: StandardMaterial3D
 var _core_light := OmniLight3D.new()
 var _reach := MeshInstance3D.new()
-var _reach_mat := StandardMaterial3D.new()
+var _reach_mat := BossSignatureShaders.toll_material(CORE, 0.05)
 var _marks: Array[MeshInstance3D] = []
 var _mark_on := StandardMaterial3D.new()
 var _mark_off := StandardMaterial3D.new()
@@ -78,6 +78,7 @@ func _init() -> void:
 		fl.mesh = strip
 		var fm := ShaderMaterial.new()
 		fm.shader = floor_sh
+		fm.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
 		fm.set_shader_parameter("color", LANCE)
 		fl.material_override = fm
 		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -103,10 +104,6 @@ func _init() -> void:
 	torus.outer_radius = 1.0
 	torus.rings = 48
 	_reach.mesh = torus
-	_reach_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_reach_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_reach_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_reach_mat.albedo_color = Color(CORE, 0.0)
 	_reach.material_override = _reach_mat
 	_reach.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_reach.name = "CoreReach"
@@ -284,11 +281,13 @@ func _draw_lances(now: float, still: bool, hold: BossPackHold) -> void:
 			WorldReader.LANCE_TRACKING:
 				var aim: MeshInstance3D = r["aim"]
 				aim.visible = true
+				BossSignatureShaders.beam_clock(aim, now, still)
 				_place(aim, a, b, AIM_RADIUS * (0.6 + 0.4 * q))
 				_mat_of(aim).set_shader_parameter("strength", 0.4 + 0.6 * q)
 			WorldReader.LANCE_LOCKED:
 				var lock: MeshInstance3D = r["lock"]
 				lock.visible = true
+				BossSignatureShaders.beam_clock(lock, now, still)
 				_place(lock, a, b, AIM_RADIUS * (1.8 - 0.8 * q))
 				_mat_of(lock).set_shader_parameter("strength", 1.0 + 1.5 * q)
 				_floor(r, lr, hw, 0.25 + 0.55 * q)
@@ -300,6 +299,7 @@ func _draw_lances(now: float, still: bool, hold: BossPackHold) -> void:
 func _floor(r: Dictionary, lr: Dictionary, hw: float, alpha: float) -> void:
 	var fl: MeshInstance3D = r["floor"]
 	fl.visible = true
+	BossSignatureShaders.beam_clock(fl, float(_tick), ViewPrefs.reduced_motion)
 	var from2: Vector2 = lr["from"]
 	var to2: Vector2 = lr["to"]
 	var len := Kin.length(to2 - from2)
@@ -334,6 +334,8 @@ func _strike(
 		var glow: MeshInstance3D = r["glow"]
 		core.visible = true
 		glow.visible = true
+		BossSignatureShaders.beam_clock(core, now, still)
+		BossSignatureShaders.beam_clock(glow, now, still)
 		_place(core, a, b, hw * 0.5)
 		_place(glow, a, b, hw * (1.1 + (0.0 if still else 0.1 * sin(now * 1.9 + k))))
 	_floor(r, lr, hw, 0.9)
@@ -373,7 +375,7 @@ func _draw_kneel(now: float, still: bool, hold: BossPackHold) -> void:
 		_reach.transform = Transform3D(
 			Basis.from_scale(Vector3.ONE * rr), SimPlane.to_3d(_at, 0.05)
 		)
-		_reach_mat.albedo_color = Color(CORE, 0.55 * pulse)
+		_reach_mat.set_shader_parameter("strength", 0.55 * pulse)
 		if hold != null:
 			hold.hold("kneel_pillar", &"bx_pillar_light", SimPlane.to_3d(_at, 0.0), 1.2)
 	if stage >= 1:

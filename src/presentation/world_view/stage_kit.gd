@@ -38,6 +38,7 @@ const FLAME_EMISSION := 1.1
 const LIGHT_HEIGHT := {&"fire_barrel": 1.15, &"brazier_pole": 2.2}
 const FADED_ALPHA := 0.3
 const Cover := preload("stage_cover.gd")
+const Contact := preload("scatter_contact.gd")
 ## WallCalm.prop_finish uses 0 for the wall surface, 1 for stone, 2 for painted props.
 const CUT_COVER := [
 	&"slab_wide",
@@ -79,6 +80,7 @@ var wall_pieces: Array = []
 var fade_with := {}
 ## The decoration MultiMeshes built (one per piece kind per chunk).
 var decor_nodes := 0
+var prop_style := &""
 var shadows := true
 var _light_energy: Array[float] = []
 var _phase: Array[float] = []
@@ -144,6 +146,7 @@ func queue_build(
 				_build_proc.bind(surfaces, owners.slice(from, from + PROC_WALLS_PER_JOB), solid)
 			)
 	var tint := _hue_tint(cover_hue)
+	var marks := Contact.new(mood) if mood != null and ArtLayers.has(ArtLayers.SCENERY) else null
 	var decor := {}
 	var pieces: Array = []
 	var available := {}
@@ -159,13 +162,17 @@ func queue_build(
 			decor[p["piece"]].append(p["xform"])
 			continue
 		pieces.append(p)
+		if marks != null and p["kind"] == &"light":
+			marks.add(id, p["xform"], true)
 	for from in range(0, pieces.size(), PIECES_PER_JOB):
 		q.add_next(
 			"kit",
 			_add_pieces.bind(pieces.slice(from, from + PIECES_PER_JOB), wall_count, tint, mood)
 		)
 	for id: StringName in decor:
-		q.add_next("kit_decor", _add_decor.bind(id, decor[id]))
+		q.add_next("kit_decor", _add_decor.bind(id, decor[id], marks))
+	if marks != null:
+		q.add_next("kit_contact", func() -> void: marks.mount(self))
 
 
 func _add_pieces(pieces: Array, wall_count: int, tint: Color, mood: BiomeMood) -> void:
@@ -198,10 +205,10 @@ func _add_pieces(pieces: Array, wall_count: int, tint: Color, mood: BiomeMood) -
 			_add_light(p["piece"], (p["xform"] as Transform3D).origin, mood)
 
 
-func _add_decor(id: StringName, xforms: Array) -> void:
+func _add_decor(id: StringName, xforms: Array, marks: Contact = null) -> void:
 	var piece := piece_of(id)
 	var mesh := KitModels.decor_mesh(piece["mesh"])
-	var material := _plants.finish(id, piece["material"], _has_shading(mesh))
+	var material := _plants.finish(id, piece["material"], _has_shading(mesh), prop_style)
 	var chunks := {}  # Grid cell -> this piece's transforms in it
 	for xf: Transform3D in xforms:
 		var cell := Vector2i(
@@ -228,6 +235,10 @@ func _add_decor(id: StringName, xforms: Array) -> void:
 		# O89; RenderSwitches.SCATTER_NO_SHADOW: small floor scatter casts no shadow.
 		if RenderSwitches.SCATTER_NO_SHADOW and _tallest(xfs) < RenderSwitches.SCATTER_SHADOW_MAX_M:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if marks != null:
+			var casts := mmi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for xf: Transform3D in xfs:
+				marks.add(id, xf, casts)
 		group.add_child(mmi)
 		decor_nodes += 1
 
@@ -480,6 +491,10 @@ func retune(mood: BiomeMood) -> void:
 
 func set_shadows(on: bool) -> void:
 	shadows = on
+	var contacts := get_node_or_null("ScatterContact") as MeshInstance3D
+	if contacts != null:
+		var ink := contacts.material_override as ShaderMaterial
+		ink.set_shader_parameter(&"projected", 0.0 if GraphicsSettings.shadows == "off" else 1.0)
 	if not on:
 		for k in lights.size():
 			lights[k].shadow_enabled = false

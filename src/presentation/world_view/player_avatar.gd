@@ -27,6 +27,8 @@ extends AvatarBase
 ## shooting and for GUN_AIM_HOLD_TICKS after the last shot, then back to the movement.
 const Stride := preload("heroes/stride.gd")
 const Garment := preload("heroes/garment.gd")
+const Field := preload("actor_light.gd")
+const Collar := preload("vent_collar.gd")
 const GUN_AIM_HOLD_TICKS := 30
 const HIP_Y := 0.42
 const LEG_LEN := 0.42
@@ -94,7 +96,7 @@ const STRIKE_VISOR := 0.8
 ## resting emission (was 2.4): it still reads as lit, and blooms less over the hood and the poncho.
 const VISOR_ENERGY := 1.4
 ## The brightest the heat blink lights the hood and the poncho (emission colour multiplier, warm orange).
-const HEAT_GLOW_ENERGY := 1.6
+const HEAT_GLOW_ENERGY := 0.79
 const FOLLOW_TWIST := 0.36
 const FOLLOW_LEAN := 0.06
 const ACCENT_FINISHER := 1.6
@@ -129,10 +131,13 @@ var epic: EpicRobeView
 var sets_energy := true
 ## The arms and gauntlets, and the Blade in their hands (HeroArms).
 var arms := HeroArms.new()
+var collar: Collar
 var stride: Stride
 var fabric: Garment
 var _style := &""
 var _hood_mat: StandardMaterial3D
+var _cloak_mat: StandardMaterial3D
+var field: Field
 
 var _pelvis := Node3D.new()
 var _head_yaw := Node3D.new()
@@ -241,6 +246,7 @@ func setup() -> void:
 	# The poncho's colour comes from its vertices: cream outside, the shaded cream underneath.
 	cloak = _mesh_piece(self, _cloak_mesh, Color.WHITE)
 	var cm := cloak.material_override as StandardMaterial3D
+	_cloak_mat = cm
 	cm.vertex_color_use_as_albedo = true
 	cm.emission_enabled = true  # on from the start (black) so the heat glow only changes its colour, never the shader
 	cm.emission = Color.BLACK
@@ -252,7 +258,8 @@ func setup() -> void:
 	if ArtLayers.has(ArtLayers.ACTORS):
 		for fabric_mat: StandardMaterial3D in [_hood_mat, cm]:
 			fabric_mat.rim_enabled = true
-			fabric_mat.rim = 0.32 if fabric_mat == _hood_mat else 0.23
+			fabric_mat.rim = 0.105 if fabric_mat == _hood_mat else 0.065
+			fabric_mat.metallic_specular = 0.09
 			fabric_mat.rim_tint = 0.41
 		_visor_mat.roughness = 0.34
 	_leg_root.position.y = HIP_Y
@@ -283,6 +290,8 @@ func setup() -> void:
 		legs.append(pivot)
 	add_child(arms)
 	arms.build(self)
+	collar = Collar.new()
+	add_child(collar)
 	runes = AffinityRunes.new()
 	add_child(runes)
 	add_child(runes.back)
@@ -299,12 +308,28 @@ func set_look(look: Dictionary) -> void:
 	cloak_color = look["cloak"]
 	under_color = look["under"]
 	if _hood_mat != null:
-		_hood_mat.albedo_color = cloak_color
+		_dye_hood()
 	if hood != null:
 		_rebuild_cloak()
 	if runes != null:
 		runes.set_rune(int(look["glyph"]), look["rune"])
 	_set_epic(StringName(look.get("style", &"")))
+	if field != null:
+		field.dress(self)
+
+
+func _dye_hood() -> void:
+	_hood_mat.albedo_color = cloak_color
+
+
+## Capture the finished rig after the subclass has cut and dyed its pieces.
+## Wardrobe silhouettes, character portraits and the hub keep local lights.
+func light_from_stage(style: StringName) -> void:
+	if not ArtLayers.has(ArtLayers.ACTORS) or style.is_empty():
+		return
+	field = Field.new()
+	field.style = style
+	field.dress(self)
 
 
 ## Builds (or drops) the epic robe's pieces for `style` (&"": none) once the model exists.
@@ -325,6 +350,15 @@ func _set_epic(style: StringName) -> void:
 		epic = EpicRobeView.new()
 		add_child(epic)
 		epic.build(self, style)
+		refresh_cape_overlay()
+
+
+## Trials and the hub light the cloth through obstructions. The outer
+## mantle replaces the base poncho, including when a look changes in place.
+func refresh_cape_overlay() -> void:
+	if epic != null:
+		epic.cape.material_overlay = cloak.material_overlay
+		epic.trim.material_overlay = cloak.material_overlay
 
 
 ## What the epic robe's cloth follows: [the cloak frame, the poncho's hem springs (not a copy), the body's
@@ -522,7 +556,9 @@ func advance(delta: float) -> void:
 		if _acc_tick > 0
 		else Vector3.ZERO
 	)
+	collar.advance(dt)
 	_pose(dt)
+	_fit_collar()
 	if stride != null:
 		stride.pose(self)
 	arms.pose(dt, _cloak_frame(), _pelvis.basis, not (_gun or _dead))
@@ -550,7 +586,28 @@ func set_heat_glow(amount: float) -> void:
 	var c := HeatLooks.HOT * (_glow * HEAT_GLOW_ENERGY)
 	c.a = 1.0
 	_hood_mat.emission = c
-	(cloak.material_override as StandardMaterial3D).emission = c
+	_cloak_mat.emission = c
+	if field != null:
+		field.set_heat(c)
+
+
+## One outward gust in the same springs that carry every robe's hem.
+## This is entirely separate from the strike, arm and skill clocks.
+func set_pressure(s: Dictionary, release: bool) -> void:
+	collar.set_state(s, release, _dead)
+	_fit_collar()
+	if release and collar.visible and not ViewPrefs.reduced_motion:
+		for k in _spring_vel.size():
+			var rest := _spring_rest[k]
+			var out := Vector3(rest.x, 0, rest.z).normalized()
+			_spring_vel[k] += collar.basis * (out * 1.49 + Vector3.UP * 0.82)
+
+
+func _fit_collar() -> void:
+	if collar.visible:
+		collar.transform = _cloak_frame()
+	if field != null:
+		field.set_pressure(collar.transform, collar.spill)
 
 
 func heat_glow() -> float:
@@ -708,6 +765,7 @@ func _pose(dt: float) -> void:
 		- _lunge * 0.09
 		- _brace * 0.06
 		- _accent.x * WIND_CROUCH * accent_scale()
+		- collar.brace * 0.052
 	)
 	_pelvis.position = Vector3(0, hip, 0)
 	# Lean: into the movement (hard on a dash), forward when collapsing, a slow idle sway.
@@ -725,6 +783,7 @@ func _pose(dt: float) -> void:
 	var acc_k := accent_scale()
 	var lean := (
 		_lean
+		+ face_dir * collar.lean
 		+ (
 			face_dir
 			* ((_accent.y * STRIKE_LEAN + _accent.z * FOLLOW_LEAN - _accent.x * WIND_LEAN) * acc_k)
@@ -746,6 +805,7 @@ func _pose(dt: float) -> void:
 			- _lunge * 0.12
 			+ _recoil * 0.3
 			+ _cast * CAST_HOOD
+			- collar.lean * 0.72
 			+ (_accent.x * WIND_HOOD - _accent.y * STRIKE_HOOD) * acc_k
 		)
 	)

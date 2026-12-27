@@ -673,6 +673,7 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 		tex["region"] = BiomeBackdrop.VISTAS.find(prop_style) + 1
 	kit = StageKit.new()
 	kit.name = "Kit"
+	kit.prop_style = prop_style
 	add_child(kit)
 	# In parts (StageKit.queue_build), then the shadows and the shards after them.
 	var displayed := _placements

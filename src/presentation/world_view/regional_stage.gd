@@ -48,6 +48,7 @@ static func warm_shaders(style: StringName) -> void:
 	if style in [&"ruins", &"night_rocks"] and ArtLayers.has(ArtLayers.LIGHT):
 		FxTextures.shader(preload("roof_light.gd").SHADER).get_rid()
 	if ArtLayers.has(ArtLayers.SCENERY):
+		FxTextures.shader(preload("scatter_contact.gd").SHADE).get_rid()
 		for double_sided: bool in [true, false]:
 			preload("stage_foliage.gd").program(double_sided).get_rid()
 	var regional := style in COURSES

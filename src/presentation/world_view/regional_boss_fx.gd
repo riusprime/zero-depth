@@ -7,6 +7,26 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 varying vec2 plane;
 void vertex(){ plane=VERTEX.xz; }
 """
+## Shared soft contact for the floor fixtures and falling cargo. No light
+## source is required, so the shape survives on shadow-free settings.
+const CONTACT := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+varying vec2 point;
+varying flat vec3 load_data;
+void vertex() {
+	point = VERTEX.xz;
+	load_data = INSTANCE_CUSTOM.xyz;
+}
+void fragment() {
+	vec2 q = abs(point);
+	float form = mix(length(q),max(q.x,q.y),load_data.x);
+	float ash = 1.0-smoothstep(0.13,0.98,form);
+	float foot = 1.0-smoothstep(0.37,load_data.y,form);
+	ALBEDO = vec3(0.019,0.009,0.017);
+	ALPHA = clamp(0.36*ash+0.46*foot,0.0,1.0)*load_data.z;
+}
+"""
 const RING := """
 uniform vec4 tint : source_color;
 uniform float time_left;
@@ -34,9 +54,12 @@ void fragment() {
 		edge *= step(0.28,fract(a*12.0));
 	}
 	float k = lit ? 1.0 : 0.93;
-	ALBEDO = mix(vec3(0.019,0.013,0.01),c*(1.1 + k*0.68),max(edge,mark));
+	float bevel = smoothstep(0.40,0.90,cos(18.84956*angle+0.6));
+	float notch = (1.0 - smoothstep(0.02,0.033+aa,abs(r-0.893))) * smoothstep(0.23,0.32,d);
+	float gold = max(max(edge,mark),notch*0.77);
+	ALBEDO = mix(vec3(0.019,0.013,0.01),c*(1.03+k*0.41+0.46*bevel),gold);
 	float wash = lit ? (1.0-inside)*0.065 : 0.0;
-	ALPHA = clamp(max(ink*0.94,mark)*k + wash,0.0,1.0);
+	ALPHA = clamp(max(ink*0.94,max(mark,notch*0.72))*k + wash,0.0,1.0);
 }
 """
 const ROUTE := """
@@ -68,6 +91,7 @@ void fragment(){
 ## The room-wide hazard is deliberately not a ring attack. The concentric
 ## lines are pinned to the walls, even when the boss is off centre.
 const TOLL := """
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec2 bell;
 uniform float time;
 uniform vec2 size_m;
@@ -86,9 +110,19 @@ void fragment() {
 	float note = abs(fract((radius-time)*0.245)-0.5);
 	float sound = (1.0-smoothstep(0.011,0.036,note))*smoothstep(1.34,2.1,radius);
 	sound *= (1.0-smoothstep(8.7,13.8,radius))*(0.52+0.48*on_beat);
-	edge = max(edge, sound*0.37);
+	vec2 p = plane*size_m*0.5;
+	float grain = texture(noise_tex,p*0.31).r;
+	float thread = (1.0-smoothstep(0.036,0.11,abs(note-0.073-0.042*grain)));
+	float echo_mask = smoothstep(1.34,2.1,radius)*(1.0-smoothstep(8.7,13.8,radius));
+	edge = max(edge, sound*(0.15+0.31*grain));
+	edge = max(edge,thread*echo_mask*smoothstep(0.41,0.78,grain)*0.22);
+	float along = d.x < d.y ? p.y : p.x;
+	float tang = abs(fract(along * 0.70+0.5)-0.5);
+	float studs = (1.0-smoothstep(0.075,0.106,tang+0.63*abs(rim-0.31)));
+	edge = max(edge,studs*0.83);
 	vec3 hot = vec3(1.0,0.23,0.04);
-	ALBEDO = mix(vec3(0.68,0.041,0.006),hot,edge+0.45*hit);
+	hot = mix(hot,vec3(1.0,0.58,0.17),max(studs,echo*on_beat));
+	ALBEDO = mix(vec3(0.68,0.041,0.006)*(0.54+0.93*grain),hot,edge+0.45*hit);
 	ALPHA = clamp(0.027 + on_beat*0.033 + boost*0.043 + hit*0.12
 		+ edge*(0.62+0.25*on_beat) + exp(-rim*1.91)*0.24,0.0,1.0);
 }
@@ -134,6 +168,26 @@ void fragment(){
 	ROUGHNESS = 0.89;
 }
 """
+
+
+## A single draw can cover both regional fixtures and a volley of cargo.
+static func footing(parent: Node3D) -> MultiMesh:
+	var node := MultiMeshInstance3D.new()
+	node.name = "FixtureContact"
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = PlaneMesh.new()
+	mm.instance_count = 12
+	mm.visible_instance_count = 0
+	node.multimesh = mm
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = FxTextures.shader(CONTACT)
+	node.material_override = mat
+	parent.add_child(node)
+	return mm
 
 
 static func ground(parent: Node3D, label: String, shader: String) -> MeshInstance3D:
