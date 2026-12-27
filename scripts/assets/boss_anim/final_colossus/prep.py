@@ -40,7 +40,7 @@ info["shells"] = len(rows); info["big"] = rows[:40]
 info["small_total"] = sum(r[0] for r in rows[40:])
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "src10.blend"))
 # the delivered file's own JSON chunk: node, material and image entries
-p = r"C:\Users\extri\Desktop\zerodepth\zero-depth-v090\assets\models\bosses\final_boss_colossus.glb"
+p = os.path.abspath(os.path.join(HERE, "..", "..", "..", "assets", "models", "bosses", "final_boss_colossus.glb"))
 with open(p, "rb") as f:
     f.read(12); n, _ = struct.unpack("<II", f.read(8)); j = json.loads(f.read(n))
 info["glb"] = {k: j.get(k) for k in ("nodes", "scenes", "materials", "images", "textures", "samplers", "asset")}

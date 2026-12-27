@@ -22,6 +22,11 @@ void fragment() {
 }
 """
 const FOCUS := [&"wisp_hollow", &"belfry_yoke", &"rug_booth"]
+const LANDMARKS := {
+	&"ruins": &"oath_sentinel",
+	&"belfry": &"sun_bell",
+	&"frozen_shore": &"camp_tent",
+}
 const BACK := [Vector2.DOWN, Vector2.LEFT]
 const SUN := Color("#ffc26c")
 var _rng := RandomNumberGenerator.new()
@@ -35,6 +40,11 @@ var _biome: StringName
 var _special := false
 var _low := false
 var _slot := 0
+var _masonry: Material
+var _tiles := Vector2.ZERO
+var _doors: Array = []
+var _stories := 0
+var _story_seed := 0
 
 
 func build(reader: WorldReader, biome: StringName, rooms: Array, doors: Array) -> void:
@@ -56,7 +66,8 @@ func queue_build(
 	name = "RegionScenery"
 	_biome = biome
 	_rooms = rooms
-	_rng.seed = reader.seed_value() ^ 724517
+	_story_seed = reader.seed_value()
+	_rng.seed = _story_seed ^ 724517
 	_low = ViewPrefs.effects_density == "low"
 	_finish = Craft.material(biome, ViewPrefs.reduced_motion)
 	if biome == &"wispwood":
@@ -66,6 +77,7 @@ func queue_build(
 	excluded.append(reader.boss_room())
 	if reader.curse_room_furnished():
 		excluded.append(reader.event_curse_room())
+	_doors = doors
 	for r: Rect2 in doors:
 		_reserved.append(r.grow(1.18))
 	for i in excluded:
@@ -81,6 +93,11 @@ func queue_build(
 
 func _build_room(i: int, focal: Dictionary, entry: int) -> void:
 	var room: Rect2 = _rooms[i]
+	var regional := _biome in BiomeBackdrop.VISTAS
+	if not _low and ArtLayers.has(ArtLayers.SCENERY) and not focal.has(i) and _stories == 0 and _biome != &"hanging_market":
+		_story(i, room)
+	if not regional:
+		return
 	var count := 0
 	for outward: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.UP, Vector2.RIGHT]:
 		var rear := outward in BACK
@@ -108,7 +125,111 @@ func _build_room(i: int, focal: Dictionary, entry: int) -> void:
 		_fill_wall(i, outward, width, rear)
 
 
+# Reserve a threshold flank for the guardian, a sheltered corner for the
+# expedition. Neither gets a freestanding substitute on an empty wall.
+func _sites(room: Rect2, axis: Vector2, width: float) -> Array[Vector2]:
+	var middle := room.get_center() + axis * room.size * .5
+	var across := axis.orthogonal()
+	var sites: Array[Vector2] = []
+	if _biome == &"ruins":
+		for door: Rect2 in _doors:
+			var delta := door.get_center() - middle
+			if absf(delta.dot(axis)) > door.size.dot(axis.abs()) * .5 + .35:
+				continue
+			var offset := door.size.dot(across.abs()) * .5 + 3.65
+			for side: float in [-1., 1.]:
+				var x := delta.dot(across) + side * offset
+				if absf(x) + 2.33 <= width * .5:
+					sites.append(middle + across * x)
+	elif _biome == &"frozen_shore":
+		var toward := Vector2.LEFT if axis == Vector2.DOWN else Vector2.DOWN
+		var corner := middle + toward * width * .5
+		for wall in _support:
+			if wall.has_point(corner + toward * .15 - axis * 1.5):
+				sites.append(corner - toward * 2.54)
+				break
+	else:
+		for fraction: float in [0., -.22, .22]:
+			sites.append(middle + across * width * fraction)
+	return sites
+
+
+func _dress_site(ledge: MeshInstance3D, key: StringName, model: StringName, dims: Vector3) -> void:
+	if key == &"ruins":
+		_model(ledge, model, Vector3(.14, .02, 0), dims)
+		_model(ledge, &"column_broken", Vector3(-1.48, .02, -.38), Vector3(.87, 1.62, .89))
+		_model(ledge, &"rubble_small", Vector3(-1.47, .02, .53), Vector3(.94, .36, .75))
+		_model(ledge, &"clay_urn", Vector3(1.59, .02, .38), Vector3(.54, .71, .54))
+	elif key == &"frozen_shore":
+		_model(ledge, model, Vector3(-.69, .02, -.09), Vector3(2.42, 1.81, 1.88))
+		_model(ledge, &"crate_stack", Vector3(1.19, .02, -.48), Vector3(1.13, .86, .87))
+		_model(ledge, &"cook_pot", Vector3(.99, .02, .56), Vector3(.71, .62, .72))
+		_model(ledge, &"snow_drift", Vector3(1.72, .02, .17), Vector3(.58, .38, 1.73))
+	else:
+		_model(ledge, model, Vector3(0, .02, 0), dims)
+
+
+# Keep the stall on the trading floor with the same footprint and fade group.
+static func market_variant(pieces: Array) -> Array:
+	for i in pieces.size():
+		if pieces[i]["piece"] != &"spice_stall":
+			continue
+		if KitModels.get_piece(&"silk_trader").is_empty():
+			break
+		var result := pieces.duplicate()
+		result[i] = pieces[i].duplicate()
+		result[i]["piece"] = &"silk_trader"
+		return result
+	return pieces
+
+
+
+func _story(i: int, room: Rect2) -> void:
+	if _stories != 0 or _biome == &"hanging_market":
+		return
+	for k in 2:
+		var axis: Vector2 = BACK[(i + _story_seed + k) & 1]
+		var width := absf(axis.orthogonal().dot(room.size))
+		if width < 5.2:
+			continue
+		for edge in _sites(room, axis, width):
+			if not _fit(i, edge, axis, 4.65, 2.85):
+				continue
+			var group := _anchor(edge, axis)
+			var key := _biome
+			# Seat the plinth above the tallest masonry course, not at floor level.
+			var at := Vector3(0, ProceduralWall.MAX_H + .04, -1.25)
+			var model: StringName = LANDMARKS.get(key, &"")
+			var data := KitModels.get_piece(model) if model != &"" else {}
+			var assembly: MeshInstance3D
+			if _masonry != null:
+				assembly = MeshInstance3D.new()
+				assembly.mesh = ProceduralWall.ledge(_tiles, at.y)
+				assembly.material_override = _masonry
+				assembly.position = at
+				group.add_child(assembly)
+				if data.is_empty():
+					_detail(assembly, key, Vector3.ZERO, 2 + (_story_seed & 1))
+			elif data.is_empty():
+				assembly = _detail(group, key, at, _story_seed & 1)
+			else:
+				assembly = _detail(group, &"terrace", at)
+			if _masonry != null or not data.is_empty():
+				assembly.name = String(key).to_pascal_case()
+				if not data.is_empty():
+					_dress_site(assembly, key, model, data["size"])
+				for child: MeshInstance3D in assembly.get_children():
+					child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					child.visibility_range_end = 42.
+			assembly.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			assembly.visibility_range_end = 42.
+			assembly.extra_cull_margin = .45
+			_stories += 1
+			return
+
+
 func _finish_rooms() -> void:
+	_doors = []
 	_rooms = []
 	_support.clear()
 	_reserved.clear()
@@ -123,12 +244,17 @@ func _align(reader: WorldReader, excluded: PackedInt32Array) -> Dictionary:
 	var kit: StageKit
 	if get_parent():
 		kit = get_parent().get_node_or_null("Kit") as StageKit
+		if kit and kit.masonry and kit.masonry_tiles.x > 0. and kit.masonry_tiles.y > 0.:
+			_masonry = kit.masonry
+			_tiles = kit.masonry_tiles
 	for i in reader.wall_count():
 		var wall := reader.wall(i)
 		if reader.wall_class(i) == 0:
 			_support.append(wall.bounds().grow(.035))
 			continue
 		_reserved.append(wall.bounds().grow(.25))
+		if _biome not in BiomeBackdrop.VISTAS:
+			continue
 		var key := reader.wall_piece(i)
 		if kit == null or i >= kit.wall_pieces.size():
 			continue

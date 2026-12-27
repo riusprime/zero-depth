@@ -1,4 +1,4 @@
-"""Separate four Tripo props on verified empty vertical planes.
+"""Separate grouped Tripo props on verified empty vertical planes.
 
 Run from the root. The default writes only the inspection views in build/.
 Set GODOT to the project engine for the mesh simplifier when installing.
@@ -25,6 +25,7 @@ mi = shared.mi_prep
 SOURCE = Path("art_raw/region_studio/tripo-out")
 KIT = Path("assets/models/kit")
 SHEETS = {
+    "founders": ("oath_sentinel", "silk_trader", "sun_bell"),
     "forest_masonry": ("root_buttress", "ivy_pier", "saffron_stump", "fallen_arch"),
     "bell_court": ("lancet_pier", "bronze_winch", "belfry_yoke", "clapper_cradle"),
     "market_arcade": ("rug_booth", "flower_pier", "spice_baskets", "mosaic_font"),
@@ -53,7 +54,7 @@ def read(path):
     return p, uv, faces, rgb
 
 
-def split(x, faces):
+def split(x, faces, count=4):
     # A vertex gap alone can cross a triangle. Instead merge the projections
     # of whole triangles. Rank only planes with no surface on either side.
     bounds = x[faces]
@@ -66,13 +67,13 @@ def split(x, faces):
     gaps = gaps[np.argsort(-widths[gaps])]
     print("Gaps (centre %, width %):", [(round(float(100*(starts[i]+ends[i]-2*x.min())/(2*np.ptp(x))),2),
         round(float(100*widths[i]/np.ptp(x)),2)) for i in gaps[:9]])
-    if len(gaps) < 3:
-        raise ValueError("No three empty planes. Inspect the combined render before using the sheet.")
-    cuts = np.sort((starts[gaps[:3]] + ends[gaps[:3]]) * .5)
+    if len(gaps) < count - 1:
+        raise ValueError("Not enough empty planes. Inspect the combined render before using the sheet.")
+    cuts = np.sort((starts[gaps[:count - 1]] + ends[gaps[:count - 1]]) * .5)
     groups = np.searchsorted(cuts, bounds)
     if np.any(np.ptp(groups, axis=1)):
         raise ValueError("Geometry crosses the split")
-    parts = [faces[groups[:, 0] == k] for k in range(4)]
+    parts = [faces[groups[:, 0] == k] for k in range(count)]
     if min(map(len, parts)) < 140:
         raise ValueError("A part is too small for a full object")
     return parts
@@ -137,7 +138,9 @@ def prep(sheet, args):
     pic = Path("build") / f"kit-{sheet}.png"
     draw(d, p, faces, colours(faces), (0, 0, 1320, 750), "input")
     proof.save(pic)
-    groups = split(p[:,0], faces)
+    # The projecting awning clears the bell post on an inclined plane.
+    projection = p[:,0] - .12*p[:,1] if sheet == "founders" else p[:,0]
+    groups = split(projection, faces, len(SHEETS[sheet]))
     turns = TURNS.copy()
     for entry in args.turn:
         key, val = entry.split("=")
@@ -179,5 +182,5 @@ if __name__ == "__main__":
         by_id = {row["id"]:row for row in data["models"]}
         by_id.update({row["id"]:row for row in added})
         data["models"] = list(by_id.values())
-        data["region_studio"] = "Tripo 4-up architectural props. See scripts/assets/split_biome_scenery.py for the approved sheets, split verification and orientation."
+        data["region_studio"] = "Tripo grouped architectural props. See scripts/assets/split_biome_scenery.py for the approved sheets, split verification and orientation."
         manifest.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n", encoding="utf-8", newline="\n")

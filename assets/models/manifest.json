@@ -1090,6 +1090,21 @@
       "id": "fruit_dome",
       "path": "assets/models/kit/fruit_dome.glb",
       "sha256": "c3ad7f9e67e315ac27231e2dfc2b274a5be013193d4eae1f597bdd0cfa8cb19e"
+    },
+    {
+      "id": "oath_sentinel",
+      "path": "assets/models/kit/oath_sentinel.glb",
+      "sha256": "b85cac3095b2664583ea303992ef7d0cb3cd768bdb149def7ac2421d3afa05d8"
+    },
+    {
+      "id": "silk_trader",
+      "path": "assets/models/kit/silk_trader.glb",
+      "sha256": "c0ceed1d02394024ee3f9c720b416fbb2e4ba489129dc2831beea36a825b42e7"
+    },
+    {
+      "id": "sun_bell",
+      "path": "assets/models/kit/sun_bell.glb",
+      "sha256": "a91d6703466269f1b388de025490f4bef8988d82410982116d95c39cfe68da06"
     }
   ],
   "textures": [
@@ -1612,5 +1627,5 @@
   "region_art": "Wispwood and Hanging Market each use three props split from an approved Tripo sheet. The other six props are locally modeled. Regional texture atlases and painted backdrops were made with ImageGen. See scripts/shots/biome_trial.",
   "biome_enemies": "Original Tripo art from three enemy batches. Pivots, cut surfaces and VAT motion by scripts/assets/biome_enemy_prep.py and src/presentation/world_view/biome_foes.",
   "region_guardians": "One Tripo model per guardian. Local joint segmentation, skinning and animation clips by scripts/assets/boss_anim/regional_guardians.py.",
-  "region_studio": "Tripo 4-up architectural props. See scripts/assets/split_biome_scenery.py for the approved sheets, split verification and orientation."
+  "region_studio": "Tripo grouped architectural props. See scripts/assets/split_biome_scenery.py for the approved sheets, split verification and orientation."
 }

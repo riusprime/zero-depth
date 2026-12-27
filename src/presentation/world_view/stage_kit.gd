@@ -70,6 +70,8 @@ const PROC_WALLS_PER_JOB := 2
 var lights: Array[OmniLight3D] = []
 ## The procedural walls' meshes built (one per sim wall it draws) and their triangles.
 var proc_nodes := 0
+var masonry: Material
+var masonry_tiles := Vector2.ZERO
 var proc_tris := 0
 ## Per dressed wall index: its pieces.
 var wall_pieces: Array = []
@@ -132,6 +134,8 @@ func queue_build(
 		wall_pieces[i] = []
 	if not proc.is_empty():
 		var solid := _proc_material(wall_tex)
+		masonry = solid
+		masonry_tiles = Vector2(mood.wall_texture_m, mood.wall_top_texture_m)
 		var surfaces: Dictionary = proc.get("surfaces", {})
 		var owners: Array = surfaces.keys()
 		for from in range(0, owners.size(), PROC_WALLS_PER_JOB):

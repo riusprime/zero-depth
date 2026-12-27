@@ -250,6 +250,7 @@ func spawn(
 		"to": opts.get("to", origin),
 		"has_to": opts.has("to"),
 		"own": float(opts.get("own", PLAYER_RADIUS)),
+		"blade_trail": opts.get("blade_trail", false),
 		"seed": _next_seed(),
 	}
 	_push(e)
@@ -540,6 +541,11 @@ func _draw_arc(e: Dictionary, look: Dictionary, age: float) -> void:
 			var a := aim - half + 2.0 * half * f
 			var d := _dir(a)
 			var head := 0.45 + 0.55 * (1.0 - clampf((sweep - f) * 2.0, 0.0, 1.0))
+			# KitView paints the primary edge. Keep its elemental emitters
+			# and all additional attack angles, without a second solid fan.
+			if e.get("blade_trail", false) and is_zero_approx(off):
+				points.append(SimPlane.to_3d(e["origin"] + d * (r_out - thick * .5), BODY_H))
+				continue
 			var mid := SimPlane.to_3d(e["origin"] + d * r_mid, BODY_H)
 			_put(
 				&"arc_core",

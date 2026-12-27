@@ -159,6 +159,21 @@ func retune(mood: BiomeMood) -> void:
 	if ArtLayers.has(ArtLayers.LIGHT) and style in MOTES:
 		dust_mat.color = MOTES[style]
 		dust_mat.scale_max = 1.62
+		if style == &"wispwood" and ArtLayers.has(ArtLayers.SCENERY):
+			# Reuse the camera-local dust emitter for tumbling leaf silhouettes.
+			var blade := QuadMesh.new()
+			blade.size = Vector2(.16, .075)
+			var leaf := StandardMaterial3D.new()
+			leaf.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			leaf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			leaf.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			leaf.vertex_color_use_as_albedo = true
+			leaf.albedo_texture = FxTextures.soft_dot()
+			blade.material = leaf
+			dust.draw_pass_1 = blade
+			dust_mat.angular_velocity_min = -94.
+			dust_mat.angular_velocity_max = 88.
+			dust_mat.angle_max = 360.
 		match style:
 			&"frozen_shore":
 				dust_mat.direction = Vector3(0.35, -1.0, 0.0).normalized()

@@ -877,6 +877,40 @@ class Buf:
 		return arr
 
 
+## A stepped wall cap for the perimeter scenery. Emit at wall height so
+## grime and face UVs match the courses beneath, then return to local space.
+static func ledge(tiles: Vector2, height: float) -> ArrayMesh:
+	var b := Buf.new()
+	b.face_w = tiles.x
+	b.top_w = tiles.y
+	_ledge_block(b, -1.96, 1.96, -1.02, 1.02, height - 1.16, height - .14, RECESS)
+	for row in 4:
+		var x := -2.04
+		var z := -1.09 + row * .545
+		var widths: Array = [ .82, .79, .84, .81, .82 ] if row % 2 == 0 else [ .46, .78, .82, .84, .75, .43 ]
+		for w: float in widths:
+			var shade: float = .96 + .06 * _hash(row, roundi(x * 100.), 37)
+			_ledge_block(b, x, x + w - GAP, z, z + .545 - GAP, height - .22, height + .02, TOP_COL * shade)
+			x += w
+	for i in b.v.size():
+		b.v[i].y -= height
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
+	return mesh
+
+
+static func _ledge_block(b: Buf, x: float, end: float, z: float, back: float, low: float, high: float, tint: Color) -> void:
+	var a := Vector3(x, high, z)
+	var c := Vector3(end, high, z)
+	var d := Vector3(end, high, back)
+	var e := Vector3(x, high, back)
+	_quad(b, a, c, d, e, Vector3.UP, tint)
+	_side(b, a, c, low, Vector3.FORWARD, STEP_FACE)
+	_side(b, c, d, low, Vector3.RIGHT, STEP_FACE)
+	_side(b, d, e, low, Vector3.BACK, STEP_FACE)
+	_side(b, e, a, low, Vector3.LEFT, STEP_FACE)
+
+
 static func _buf(ctx: Dictionary, owner: int) -> Buf:
 	var bufs: Dictionary = ctx["bufs"]
 	if not bufs.has(owner):

@@ -19,6 +19,8 @@ const ROOM_GROUND_MARGIN := 0.8
 const Banks := preload("shore_banks.gd")
 const DressPlan := preload("stage_dress_plan.gd")
 const District := preload("regional_stage.gd")
+const StoryScenery := preload("region_scenery.gd")
+const StoryDetails := preload("region_details.gd")
 ## Shared fallback and regional variations, in world metres.
 const GROUND_TEXTURES := District.GROUND_TEXTURES
 const GROUND_TEXTURE_M := 4.0
@@ -673,7 +675,10 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	kit.name = "Kit"
 	add_child(kit)
 	# In parts (StageKit.queue_build), then the shadows and the shards after them.
-	kit.queue_build(_queue, _placements, wall_specs.size(), palette["cover"], mood, geometry, tex)
+	var displayed := _placements
+	if prop_style == &"hanging_market" and ArtLayers.has(ArtLayers.SCENERY) and ViewPrefs.effects_density != "low":
+		displayed = StoryScenery.market_variant(_placements)
+	kit.queue_build(_queue, displayed, wall_specs.size(), palette["cover"], mood, geometry, tex)
 	_queue.add_next(
 		"kit_shadows", func() -> void: kit.set_shadows(GraphicsSettings.torch_shadows(lighting))
 	)
@@ -683,6 +688,12 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 		District.queue(self, _queue, reader, prop_style, rooms, doors)
 	else:
 		_build_shards(reader, walls, rooms, doors, keep, _placements)
+		if (prop_style in District.STONE_STYLES or prop_style == &"frozen_shore") and ArtLayers.has(ArtLayers.SCENERY) and ViewPrefs.effects_density != "low" and not rooms.is_empty():
+			var trim := {}
+			var scenery := StoryScenery.new()
+			add_child(scenery)
+			_queue.add_next("outposts", scenery.queue_build.bind(_queue, reader, prop_style, rooms, doors, trim))
+			_queue.add_next("outpost_meshes", StoryDetails.queue_meshes.bind(_queue, trim))
 
 
 ## The air round the kit's light props (after the kit has placed them).

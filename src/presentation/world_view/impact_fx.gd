@@ -72,7 +72,7 @@ var merged := 0
 var dropped := 0
 var last_pieces := 0
 ## Live impacts: [hit point (Vector3), direction (Vector3, unit, flat), far side (Vector3), colour, start tick,
-## strength, kind, seed, element kind], and once drawn its flight (_flight).
+## strength, kind, seed, element kind, cached flight, critical].
 var _live: Array = []
 var _seed := 0
 ## The player's bolts at the last sync: id -> [velocity, spec key]; the frame before's while this one is built.
@@ -92,6 +92,16 @@ func live() -> int:
 ## The impact of DAMAGE event `e` (the player's, on an enemy): records it and returns [direction on the sim plane
 ## (away from the hit), strength, knock (0..1)] for the flinch. a slash's direction leans along the
 ## swing (away from the blade's way), its strength FLINCH_SLASH and its knock KNOCK_SLASH (the finisher's more).
+var _hit_tints := {}
+
+
+func death_tint(e: SimEvent, fallback: Color) -> Color:
+	var stamp: Array = _hit_tints.get(e.target_id, [])
+	if stamp.is_empty() or stamp[0] != e.tick:
+		return fallback
+	return fallback.lerp(stamp[1], .82)
+
+
 func on_hit(reader: WorldReader, e: SimEvent) -> Array:
 	_check_build(reader)
 	var idx := reader.actor_index(e.target_id)
@@ -120,6 +130,12 @@ func on_hit(reader: WorldReader, e: SimEvent) -> Array:
 	elif kind == SLASH:
 		c = _key_color(reader, "#melee", reader.step_attack_id())
 		fx = _key_kind("#melee:" + String(reader.step_attack_id()))  # The cut's pack scene is the element's
+	var critical := (e.tags & SimEvent.TAG_CRIT) != 0
+	if ArtLayers.has(ArtLayers.EFFECTS):
+		if fx != &"":
+			_hit_tints[e.target_id] = [e.tick, c]
+		else:
+			_hit_tints.erase(e.target_id)
 	var crit := CRIT_MULT if e.tags & SimEvent.TAG_CRIT else 1.0
 	var s: float = STRENGTH[kind] * crit
 	var y := BOLT_Y if kind == BOLT else SLASH_Y
@@ -128,7 +144,7 @@ func on_hit(reader: WorldReader, e: SimEvent) -> Array:
 		at = SimPlane.to_3d(centre - dir * radius, y)
 	var far := SimPlane.to_3d(centre + dir * radius, y)
 	if kind != SLASH:
-		add(at, SimPlane.to_3d(dir), far, c, e.tick, s, kind, fx)
+		add(at, SimPlane.to_3d(dir), far, c, e.tick, s, kind, fx, critical)
 		return [dir, s, 0.0]
 	var fin := HitFeel.finisher_hit(reader, e)
 	if fin:
@@ -136,7 +152,7 @@ func on_hit(reader: WorldReader, e: SimEvent) -> Array:
 	var tan := slash_tangent(reader.swing_motion(), dir)
 	var face := (-dir).lerp(CAM, CAM_SIDE).normalized()
 	at = SimPlane.to_3d(centre + face * radius * CAM_OUT, y)
-	add(at, SimPlane.to_3d(tan), far, c, e.tick, s, kind, fx)
+	add(at, SimPlane.to_3d(tan), far, c, e.tick, s, kind, fx, critical)
 	var away := (dir + tan * 0.6).normalized()
 	return [away, FLINCH_SLASH * crit, KNOCK_FINISHER if fin else KNOCK_SLASH]
 
@@ -162,7 +178,8 @@ func add(
 	tick: int,
 	strength: float,
 	kind: int,
-	fx: StringName = &""
+	fx: StringName = &"",
+	critical := false
 ) -> bool:
 	for imp: Array in _live:
 		if (
@@ -172,19 +189,21 @@ func add(
 		):
 			imp[5] = maxf(float(imp[5]), strength)
 			imp[6] = mini(int(imp[6]), kind)
+			imp[10] = critical or imp[10]
 			merged += 1
 			return false
 	if _live.size() >= MAX_LIVE:
 		_live.pop_front()
 		dropped += 1
 	_seed += 1
-	_live.append([at, dir.normalized(), far, c, tick, strength, kind, _seed * 7919 + 17, fx])
+	_live.append([at, dir.normalized(), far, c, tick, strength, kind, _seed * 7919 + 17, fx, [], critical])
 	added += 1
 	return true
 
 
 ## After the events of a sync: the player's live bolts (their direction and spec key) for the next sync's hits.
 func track(reader: WorldReader) -> void:
+	_hit_tints.clear()
 	var now := {}
 	var teams := reader.projectile_team_column()
 	for i in teams.size():
@@ -242,6 +261,11 @@ func draw(layer: VfxCore) -> void:
 			continue
 		var dn := base * (1.0 if shown < FULL else THIN)
 		shown += 1
+		if imp.size() > 10 and imp[10] and shown <= FULL and dn >= .5 and ArtLayers.has(ArtLayers.EFFECTS):
+			var u := clampf(age / LIFE_TICKS, 0., 1.)
+			var calm := ViewPrefs.reduced_motion
+			var gold := Color(1.0, .66, .22, (1.0 - u) * (.54 if calm else .93))
+			layer.sprite(&"prism", imp[0], 1.15 if calm else 1.65, gold, 2 if calm else mini(7, int(u * 8)), .22)
 		last_pieces += _draw_one(layer, imp, clampf(age / LIFE_TICKS, 0.0, 1.0), dn)
 	keep.reverse()
 	_live = keep

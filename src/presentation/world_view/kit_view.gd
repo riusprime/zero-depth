@@ -386,6 +386,15 @@ func _sync_blade(reader: WorldReader) -> void:
 		_history.clear()
 		_pivot.reset_physics_interpolation()
 		_claim_ribbon()
+		if _ribbon_on:
+			var slice := ArtLayers.has(ArtLayers.EFFECTS)
+			var mode := 2 if _motion == WorldReader.MOTION_THRUST else 1
+			_ribbon_mat.set_shader_parameter(&"slice_mode", mode if slice else 0)
+			_ribbon_mat.set_shader_parameter(&"distortion", 0.0 if ViewPrefs.reduced_motion else 1.0)
+			# The shader now supplies the cutting edge. Retain the plain mesh fallback.
+			_edge.visible = not slice
+		else:
+			_edge.visible = true
 	if t != _last_t or _history.is_empty():  # hit-stop holds the tick: the trail holds too
 		_history.append([at, yaw, fade * (1.3 if finisher else 1.0)])
 		var keep := sweep + 2 if _motion == WorldReader.MOTION_SPIN else trail_count + 1
@@ -693,10 +702,10 @@ func _build_streak() -> void:
 
 ## A flat fan facing +X (sim angle 0): from the cube's edge out to edge + reach, across +-half_arc. The melee no
 ## longer draws it; UtilityView's guard arc still uses it.
-static func fan_mesh(half_arc: int, own_r: float, reach: float) -> ArrayMesh:
+static func fan_mesh(half_arc: int, own_r: float, reach: float, cut := false) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var half := TAU * half_arc / 4096.0
-	var steps := 16
+	var steps := 32 if cut else 16
 	for k in steps:
 		var a0 := -half + 2.0 * half * k / steps
 		var a1 := -half + 2.0 * half * (k + 1) / steps
@@ -704,6 +713,12 @@ static func fan_mesh(half_arc: int, own_r: float, reach: float) -> ArrayMesh:
 		var i1 := Vector3(cos(a1), 0, -sin(a1)) * own_r
 		var o0 := Vector3(cos(a0), 0, -sin(a0)) * (own_r + reach)
 		var o1 := Vector3(cos(a1), 0, -sin(a1)) * (own_r + reach)
+		if cut:
+			# Flash only. Never narrow a skill preview or enemy telegraph.
+			var u := float(k) / steps
+			var v := float(k + 1) / steps
+			i0 = o0.lerp(i0, .24 * sin(PI * u))
+			i1 = o1.lerp(i1, .24 * sin(PI * v))
 		verts.append_array([i0, o0, o1, i0, o1, i1])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
