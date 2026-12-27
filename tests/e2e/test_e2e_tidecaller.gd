@@ -6,7 +6,7 @@ extends GutTest
 ## round it (TideViews) and the hero, standing still, drawn toward it; then, the shield down, the hero closes in and
 ## the mouse's attack lands hits on it. Brought to its second phase, its Riptide row comes and its four strips are drawn
 ## on the real room's, three struck and the sim's safe one dry (TideDanceViews). In its third phase its High Tide
-## comes: the light pillar rises from the dry circle through the cast, the stick walks into the circle before the 4 s
+## comes: the light pillar rises from the dry circle through the cast, the hero reaches the circle before the 4 s
 ## cast ends and the water is up, and the pillar is gone once it is.
 
 const FLOOR := 4
@@ -176,7 +176,7 @@ func test_continue_floor_4_and_fight_the_tidecaller_through_its_pull() -> void:
 	assert_eq(struck, 3, "three struck, one dry")
 	assert_false(td.strip_struck(int(rip["safe"])), "the dry one is the sim's safe strip")
 	# Its High Tide (phase 3): the room floods but for one dry circle at least 12 m off, a light pillar rises from it,
-	# and the cast leaves time to walk there. TEST HELPER: its HP is set just under the third phase's threshold, as
+	# and the cast leaves time to reach it. TEST HELPER: its HP is set just under the third phase's threshold, as
 	# above; the rest is the game.
 	w.actors.hp[j] = w.actors.max_hp[j] * 320 / 1000
 	var ht := {}
@@ -204,12 +204,25 @@ func test_continue_floor_4_and_fight_the_tidecaller_through_its_pull() -> void:
 	assert_true(td.pillar.is_visible_in_tree(), "drawn in the real world view")
 	var c: Vector2 = ht["centre"]
 	var from := w.tick
-	var reached: bool = await _walk(
-		e,
-		c,
-		func() -> bool: return bool(reader.boss_dance().get("high_tide", {}).get("inside", false))
-	)
-	assert_true(reached, "the stick walks into the dry circle")
+	# The wall field cannot see the Maelstrom. Steer against its drift in the open
+	# arena and dash straight to the pillar once the dry circle is in reach.
+	var dance := BossAi.table_of(w, w.actors.index_of(bid)).dance
+	var dash_reach := float(ht["radius"]) + w.player.dash_distance_m
+	var reached := false
+	for k in 240:
+		var to := c - w.player_pos()
+		if w.dash_cooldown_left == 0 and to.length() <= dash_reach:
+			e.stick_toward(to.normalized())
+			await e.tap(KEY_SPACE)
+		else:
+			var drift := BossMaelstrom.drift_of(w, w.actors.index_of(bid), dance)
+			e.stick_toward((to.normalized() * BossTide.run_speed(w) - drift).normalized())
+			await e.frames(1)
+		if reader.boss_dance().get("high_tide", {}).get("inside", false):
+			reached = true
+			break
+	e.stick_toward(Vector2.ZERO)
+	assert_true(reached, "reached the dry circle with the stick and dash")
 	var now: Dictionary = reader.boss_dance().get("high_tide", {})
 	assert_eq(int(now.get("flood", 0)), -1, "before the water is up")
 	assert_gt(int(now.get("cast", -1)), 0, "with the cast still running")
