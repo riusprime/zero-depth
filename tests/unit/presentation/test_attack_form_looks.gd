@@ -214,7 +214,13 @@ func test_an_element_on_the_blade_draws_its_arc_layer() -> void:
 	_view.sync(reader)
 	assert_eq(_view.effect_count(), 1, "one arc per swing")
 	_view.draw_at(float(reader.tick()))
-	assert_gt(_used(&"arc_core"), 0)
+	assert_gt(_view.particle_pool(&"sparks").used, 0, "the blade still emits ember sparks")
+	if ArtLayers.has(ArtLayers.EFFECTS):
+		assert_true(_view._effects[0]["blade_trail"])
+		assert_eq(_used(&"arc_core"), 0, "KitView already draws the primary edge")
+		_view._effects[0]["blade_trail"] = false
+		_view.draw_at(float(reader.tick()))
+	assert_gt(_used(&"arc_core"), 0, "the fallback draws the arc without a blade trail")
 
 
 func test_an_element_on_the_bolt_rides_each_live_shot() -> void:

@@ -72,6 +72,11 @@ var _flash_next := 0
 var _squares := TelegraphViews.new()
 
 
+## The Bell owns a second telegraph pool, including its detached inlay.
+func idle_pieces() -> Array[Node]:
+	return _squares.idle_pieces()
+
+
 func _init() -> void:
 	name = "JudgeRewindViews"
 	_squares.name = "BellSquares"

@@ -350,3 +350,16 @@ func test_hive_lens_draws_three_live_beams_over_the_floor_then_restores_order() 
 	assert_gt(on_ticks, 10)
 	assert_eq(view.drawn(&"beam"), 0)
 	assert_eq(mat.render_priority, base_priority)
+
+
+func test_bell_inlay_belongs_to_the_rewind_view_until_freed() -> void:
+	var view := JudgeRewindViews.new()
+	var ink := view._squares._inlay
+	if ink != null:
+		assert_true(view.idle_pieces().has(ink))
+		view._squares.draw_extra([_disc()], &"cj_verdict")
+		assert_false(view.idle_pieces().has(ink))
+		view._squares.draw_extra([], &"cj_verdict")
+		assert_true(view.idle_pieces().has(ink))
+	view.free()
+	assert_false(is_instance_valid(ink))

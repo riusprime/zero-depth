@@ -54,17 +54,21 @@ func _walk(w: World, dir: Vector2, ticks: int) -> void:
 		w.step(frame)
 
 
-## Steps n idle ticks; returns the normal enemies that arrived (SPAWN of a live non-boss actor), as actor ids.
-func _spawned(w: World, n: int) -> PackedInt32Array:
-	var out := PackedInt32Array()
+## Check each arrival immediately. The crowd can push the idle player back through the
+## open door and then follow them into the boss room before the observation ends.
+func _count_spawns(w: World, n: int) -> int:
+	var f := w.floor_layout
+	var count := 0
 	for k in n:
 		var before := w.last_event_seq()
 		w.step(InputFrame.new())
 		for e in _events_of(w, SimEvent.Kind.SPAWN, before):
 			var i := w.actors.index_of(e.target_id)
 			if i >= 0 and EnemyAi.is_enemy_kind(w.actors.kinds[i]):
-				out.append(e.target_id)
-	return out
+				assert_ne(f.room_of(w.player_pos()), f.boss_room, "only while the player is out")
+				assert_ne(f.room_of(e.pos), f.boss_room, "never spawn in the boss room")
+				count += 1
+	return count
 
 
 func test_the_boss_dying_reopens_the_door_both_ways() -> void:
@@ -145,20 +149,15 @@ func test_spawns_resume_outside_the_boss_room_only() -> void:
 	var f := w.floor_layout
 	_beat_boss(w)
 	var t0 := w.run_ticks
-	assert_eq(_spawned(w, 1200).size(), 0, "none in the boss room after the boss")
+	assert_eq(_count_spawns(w, 1200), 0, "none in the boss room after the boss")
 	assert_eq(w.run_ticks, t0 + 1200, "the floor's clock keeps running")
 	w.actors.set_pos(0, f.boss_door_outside(2.5))
 	w.vel = Vector2.ZERO
-	var ids := _spawned(w, 1200)
-	assert_gt(ids.size(), 0, "spawns resume once the player is out")
-	for id in ids:
-		var i := w.actors.index_of(id)
-		if i >= 0:
-			assert_ne(f.room_of(w.actors.pos(i)), f.boss_room, "never in the boss room")
+	assert_gt(_count_spawns(w, 1200), 0, "spawns resume once the player is out")
 	# Back in: spawning stops again (enemies already out may follow you in).
 	w.actors.set_pos(0, f.boss_spawn)
 	w.vel = Vector2.ZERO
-	assert_eq(_spawned(w, 900).size(), 0, "none while you stand in the boss room")
+	assert_eq(_count_spawns(w, 900), 0, "none while you stand in the boss room")
 
 
 func test_spawns_resume_at_the_curve_level_for_the_floor_time() -> void:

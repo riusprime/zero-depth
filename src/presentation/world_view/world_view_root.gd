@@ -341,7 +341,7 @@ func idle_pool_nodes() -> int:
 	if pack_fx != null:
 		pieces.append_array(pack_fx.idle_detached())
 		pieces.append_array(pack_fx._parked_batches())
-	for pool: Node in [telegraphs, status_fx, elite_fx, fireballs]:
+	for pool: Node in [telegraphs, status_fx, elite_fx, fireballs, judge_rewind]:
 		if pool != null:
 			pieces.append_array(pool.call(&"idle_pieces"))
 	if actors != null and actors.batch != null:  # The batched enemies' roots, outside the tree on purpose

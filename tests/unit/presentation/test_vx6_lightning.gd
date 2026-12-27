@@ -116,7 +116,8 @@ func test_a_bolt_draws_a_two_layer_ribbon_shell_then_core() -> void:
 func test_a_strike_line_is_a_held_pack_bolt_with_a_spark() -> void:
 	_frame(10.0, func() -> void: _layer.line(&"storm", A, B, 0.8, 0.0, 41))
 	assert_eq(_live(&"vx6_bolt").size(), 1)
-	assert_eq(_layer.used(&"bolt"), 0, "no sprite bolt")
+	var fork := ArtLayers.has(ArtLayers.EFFECTS) and not ViewPrefs.reduced_motion
+	assert_eq(_layer.used(&"bolt"), int(fork), "only the single decorative fork uses a sprite")
 	assert_eq(_live(&"vx1_hit_storm").size(), 1, "the spark at the end")
 	_frame(11.0, func() -> void: _layer.line(&"storm", A, B + Vector3(0.1, 0, 0), 0.7, 1.0, 41))
 	assert_eq(_live(&"vx6_bolt").size(), 1, "the same bolt")

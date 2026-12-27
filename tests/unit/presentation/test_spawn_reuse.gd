@@ -78,20 +78,28 @@ func test_the_shared_pieces_keep_each_actors_look() -> void:
 	var node := views.actor_node(id)
 	var r: float = w.actors.radius[w.actors.index_of(id)]
 	var disc: CylinderMesh
-	var ring: TorusMesh
+	var ring: ArrayMesh
 	for c in node.get_children():
 		if c is MeshInstance3D and (c as MeshInstance3D).mesh is CylinderMesh:
 			disc = (c as MeshInstance3D).mesh
 			var m := (c as MeshInstance3D).material_override as StandardMaterial3D
 			assert_eq(m.albedo_color, Color(views.outline_color, 0.55), "the disc's colour")
 			assert_eq(m.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA, "the disc blends")
-		elif ring == null and c is MeshInstance3D and (c as MeshInstance3D).mesh is TorusMesh:
-			ring = (c as MeshInstance3D).mesh  # The team ring comes before the dazed one
-			var m := (c as MeshInstance3D).material_override as StandardMaterial3D
-			assert_eq(m.albedo_color, ThemePalette.color(&"enemy_body"), "the ring's team colour")
+		elif c is MeshInstance3D and c.mesh == views.shared_parts.ring_mesh(r):
+			ring = c.mesh
+			var m := c.material_override as ShaderMaterial
+			assert_eq(
+				m.get_shader_parameter(&"team"),
+				ThemePalette.color(&"enemy_body"),
+				"the ring's team colour"
+			)
 	assert_almost_eq(disc.top_radius, r + 0.1, 0.0001, "the disc fits the radius")
-	assert_almost_eq(ring.inner_radius, r + 0.16, 0.0001, "the ring fits the radius")
-	assert_almost_eq(ring.outer_radius, r + 0.24, 0.0001)
+	assert_not_null(ring)
+	if ring != null:
+		var vertices: PackedVector3Array = ring.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		# The shader fades out over a 0.15 m margin on each side of the team stripe.
+		assert_almost_eq(vertices[0].length(), r + 0.05, 0.0001, "inner band")
+		assert_almost_eq(vertices[1].length(), r + 0.35, 0.0001, "outer band")
 	var bar := (node.get_meta(&"bar") as Node3D).get_child(0) as MeshInstance3D
 	var bm := bar.material_override as StandardMaterial3D
 	assert_eq(bm.albedo_color, ThemePalette.color(&"enemy_bar"), "the enemy bar's colour")
