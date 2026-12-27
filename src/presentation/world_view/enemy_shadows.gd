@@ -59,6 +59,14 @@ static func apply(
 	proxy.mesh = mesh
 	proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	host.add_child(proxy)
+	# Keep one depth-only caster. Share the existing skin and skeleton so
+	# the proxy follows the planted gauntlet, blades, staff and cloth.
+	if host is EliteAvatar and host.merged_rig != null and host.merged_rig.has_meta(&"weighted"):
+		var live := host.merged_rig.get_child(0) as MeshInstance3D
+		proxy.mesh = live.mesh
+		proxy.skin = live.skin
+		proxy.skeleton = proxy.get_path_to(host.merged_rig)
+		proxy.custom_aabb = live.custom_aabb
 	return proxy
 
 

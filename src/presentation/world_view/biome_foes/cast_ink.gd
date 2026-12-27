@@ -12,6 +12,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 varying float shape;
 uniform vec2 altar;
+uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 varying vec2 offset;
 varying vec2 radii;
 void vertex() {
@@ -28,16 +29,31 @@ void fragment() {
 		float d2 = dot(offset, offset);
 		if (d2 < radii.x || (radii.y > 0.0 && d2 >= radii.y)) discard;
 	}
-	vec2 p = abs(UV * 2.0 - 1.0);
+	vec2 xy = UV * 2.0 - 1.0;
+	vec2 p = abs(xy);
+	float grain = texture(grain_tex,(offset+altar)*0.63).r;
 	float d = p.y;
-	if (shape > 0.5) d = p.x + p.y;
-	if (shape > 1.5) d = abs(length(p) - 0.72) * 3.58;
-	if (shape > 2.5) d = length(p);
+	float glint = 1.0-smoothstep(0.06,0.28,abs(xy.y+0.29));
+	if (shape > 2.5) {
+		d = length(p);
+		glint = 0.0;
+	} else if (shape > 1.5) {
+		// Split the chain link's bright shoulder from its dark underside.
+		float radius = length(p);
+		d = abs(radius-0.72)*3.58;
+		glint = smoothstep(0.21,0.75,xy.x-xy.y) * (1.0-smoothstep(0.025,0.14,abs(radius-0.78)));
+	} else if (shape > 0.5) {
+		// The same little plane now has a taper and a curved leaf vein.
+		float rib = xy.y + (1.0-p.x)*0.18*xy.x;
+		d = p.x*p.x*0.94 + abs(rib);
+		glint = 1.0-smoothstep(0.03,0.19,abs(rib));
+	}
 	float core = 1.0 - smoothstep(0.06, 0.65, d);
 	float edge = 1.0 - smoothstep(0.64, 1.0, d);
 	vec3 dye = pow(COLOR.rgb, vec3(2.4));
 	vec3 hot = mix(dye, vec3(1.0, 0.91, 0.65), core * core * 0.18);
-	ALBEDO = hot * (0.14 + 0.46 * edge + 2.56 * core * core);
+	vec3 enamel = mix(hot,vec3(1.0,0.76,0.42),glint*0.25);
+	ALBEDO = enamel * (0.08 + 0.31*edge + 1.84*core*core + 0.94*glint) * (0.67+0.62*grain);
 	float alpha = shape > 2.5 ? pow(max(1.0 - d, 0.0), 2.0) : (1.0 - smoothstep(0.46, 1.0, d));
 	ALPHA = COLOR.a * alpha;
 }
@@ -61,6 +77,7 @@ func prepare(host: Node3D = null) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = Shader.new()
 	mat.shader.code = SHADER
+	mat.set_shader_parameter("grain_tex", ProjectileMeshes.noise())
 	if surface != null:
 		mat.set_shader_parameter("altar", surface.center)
 	mat.render_priority = 2

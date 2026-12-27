@@ -7,8 +7,8 @@ extends RefCounted
 ##   stream (derived from the world's seed, so no other stream moves): the first begins first_min..first_max ticks of
 ##   floor time in, each next one gap_min..gap_max ticks after the last one's window; each one's size is drawn from
 ##   size_min..size_max (World.surge_at, surge_sizes);
-## - its start: once the floor time reaches it and the hero is not held (held()), a SURGE event (amount: its size) is
-##   the cue for its sound and its HUD line; a surge due while held waits;
+## - its start: once due, room and intensity must allow a new cue. A SURGE event with the size then prompts
+##   the sound and HUD line. A surge due while held waits.
 ## - its window: over duration_ticks (counted only while not held, so a Lockdown or an Overrun pauses it) its members
 ##   arrive evenly, each a critter at a spot around an anchor the ordinary spawner would take (SpawnDirector:
 ##   anchor_points, pack_spots: min_distance_m from the hero, near its room's edges, never the boss room), but never in
@@ -17,7 +17,7 @@ extends RefCounted
 ##   spawner's hard cap_max) a member waits; members still missing when the window ends are dropped (never forced);
 ## - each arrives scaled like any spawn (SpawnDirector.scale_arrival).
 ## Runs inside SpawnDirector.advance (tick phase 9), so never in a sealed arena or Lockdown, nor in the boss fight; the
-## intensity director does not gate it (a surge is the floor's event, not a pack).
+## director can defer the cue. Once announced the window runs independently of intensity.
 
 const STREAM := "ai:surge"
 ## The spots a member may take around its anchor (the anchor and the first ring: SpawnDirector.RING_SPOTS).
@@ -44,35 +44,45 @@ static func started(w: World) -> int:
 
 
 ## SpawnDirector.advance, every tick ordinary spawning runs (after the floor clock counted).
-static func advance(w: World) -> void:
+## Return total alive after this window's arrivals, or -1 when no count has been needed.
+static func advance(w: World, nearby: int = -1, alive: int = -1) -> int:
 	if not enabled(w):
-		return
+		return alive
 	var t := table(w)
 	if w.surge_at.is_empty():
 		plan(w, t)
 	if not running(w):
 		if w.surge_next >= w.surge_at.size() or w.run_ticks < w.surge_at[w.surge_next]:
-			return
-		if held(w):
-			return
+			return alive
+		if held(w) or not Intensity.can_begin_surge(w, nearby):
+			return alive
 		w.surge_t = 0
 		w.surge_spawned = 0
 		var e := w.emit_event(SimEvent.Kind.SURGE, 0, 0, 0, w.player_pos())
 		e.amount = w.surge_sizes[w.surge_next]
 	elif held(w):
-		return
+		return alive
 	else:
 		w.surge_t += 1
 	var size := w.surge_sizes[w.surge_next]
 	var due := mini(size, size * (w.surge_t + 1) / t.duration_ticks)
 	var cap := mini(t.alive_cap, w.spawner.cap_max)
-	while w.surge_spawned < due and WaveDirector.enemies_alive(w) < cap:
+	if w.surge_spawned < due and alive < 0:
+		alive = WaveDirector.enemies_alive(w)
+	while w.surge_spawned < due and alive < cap:
 		if not _spawn_member(w, w.surge_next, w.surge_spawned):
 			break
 		w.surge_spawned += 1
+		alive += 1
 	if w.surge_t >= t.duration_ticks - 1:
+		# Keep each drawn gap even if the cue waited or a sealed room paused the window.
+		var delay := w.run_ticks - (w.surge_at[w.surge_next] + t.duration_ticks - 1)
 		w.surge_t = -1
 		w.surge_next += 1
+		if delay > 0:
+			for k in range(w.surge_next, w.surge_at.size()):
+				w.surge_at[k] += delay
+	return alive
 
 
 ## The floor's surges (World.surge_at in floor ticks, surge_sizes), from the `ai:surge` stream.

@@ -139,6 +139,7 @@ func _sync_swing(reader: WorldReader) -> void:
 			"start": float(_tick - (t - 1)),
 			"life": float(maxi(reader.swing_ticks(), 4)),
 			"half_angle": TAU * float(shape[0]) / 4096.0,
+			"blade_trail": ArtLayers.has(ArtLayers.EFFECTS),
 			"reach": float(shape[1]),
 			"own": float(shape[2]),
 		}

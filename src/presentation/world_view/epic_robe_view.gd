@@ -1,61 +1,64 @@
 class_name EpicRobeView
 extends Node3D
-## v0.9.0 MP2 (owner, PLAN "Owner decisions" MP2: "the epic robe that appears with a ??? and it rsembles the hollow
-## crown one, we might have to change the model a bit and not only color, then another 250 that is like the hollow
-## drown but divine with a halo on the head"; "The Fallen's dark look (Recommended)"; "put very high effort on doing
-## the next one so it looks great buddy (by code) and you also made it with physics"): the two epic robes' pieces,
-## built in code on the hero (PlayerAvatar keeps its hood, legs and rune; the poncho keeps simulating under the robe,
-## which is drawn in its place).
-## - The cloth (both robes): a long, heavy outer cloak open at the front, hung from the shoulders, its upper ring
-##   riding just outside the poncho's own hem springs and its hem a second ring of damped springs (the poncho's
-##   physics, tuned heavier: softer, slower, more inertia, a longer swing), and a shoulder mantle over the seam.
-##   Layered: flat-shaded cloth in vertex-coloured bands (lighter at the shoulders, darker to the hem, a darker
-##   inside), a velvet rim, a fresnel sheen shell over it, and a glowing trim along every edge.
-##   - "fallen" (The Fallen's dark look): near-black, the hem torn into jagged points and slits, the mantle in
-##     pointed lappets, a faint violet ember along the torn edges; a dark spiked crown over the hood (black metal,
-##     a red-violet gem), red-violet eyes glowing in the hood's shadow (the blue visor hidden: owner, 2026-10-24, "if
-##     it has the red eyes it should not have the blue square"), the plain shots violet (ElementLooks), dark smoke wisps
-##     trailing from the hem while moving.
-##   - "divine" (its radiant twin): white and gold, the hem and mantle in rounded scallops with gold trim; a gold
-##     crown of rays with white-hot gems and its own light; a halo floating over the head (a gold band, a bright core
-##     ring above it, a soft glow, beads that show its slow turn, motes circling it, a warm light); gold light
-##     trailing from the hem while moving.
-## Effects: the trails are one fixed-size MultiMesh pool each (TRAIL_CAP puffs at High, half at Medium; one draw);
-## Effects density Low keeps every shape (cloth, crown, eyes, halo rings and glow) and drops the trails, the motes and
-## the lights. Reduced motion stills the halo's turn and bob, the motes and the eyes' flicker, and the trail puffs
-## stop drifting. No piece uses the enemy red or the hostile yellow on the cloth (tests/unit/presentation/
-## test_epic_robes.gd); the divine robe keeps the blue visor. Presentation only (EI-07): it reads the avatar.
+## The Keeper wears either epic robe over its regular animated garment.
+## The hood, visor socket, gait, pose, shot and rune stay on the original
+## rig. The cloak follows a second ring of heavier springs. EpicRobeCut
+## draws the mantle, skirt folds, foil borders, clasp and hanging panel.
+##
+## Fallen hides the blue visor, lights two cut eyes and trails dark wisps.
+## Divine keeps the active visor under a crown of rays and a turning halo.
+## Effects density Low retains all identifying shapes and drops trails,
+## motes and local lights. Reduced motion also stills the halo, glints and
+## drifting puffs. These pieces only read the simulation through the avatar.
 
 const STYLES: Array[StringName] = [&"fallen", &"divine"]
 ## The robe's columns, all round from the front (cloak-frame angles, +Z the right); BACK is the back's middle.
 const COLUMNS := 16
 const BACK := 8
-## The mantle's columns, all round.
-const MANTLE_COLUMNS := 12
-## The robe's waist (its A-line's half-widths front-back and side to side, metres) and the hem's flare out from it.
-const WAIST := Vector2(0.27, 0.31)
-const FLARE := 0.05
-## The hem's springs: the poncho's (PlayerAvatar.SPRING_K, SPRING_C, INERTIA, MAX_OFFSET), tuned heavier.
-const HEM_K := 62.0
-const HEM_C := 5.2
-const HEM_INERTIA := 0.5
-const HEM_DRAG := 1.25
-const HEM_MAX := 0.3
-## The hem's length below the upper ring: the back hangs longest.
-const HEM_BACK := 0.31
-const HEM_FRONT := 0.19
-const TRIM_W := 0.04
+## Keeper-specific half pattern, reflected around the centre seam.
+const PROF := [
+	Vector3(0.315, 0.216, 0.0),
+	Vector3(0.300, 0.250, 0.118),
+	Vector3(0.262, 0.187, 0.243),
+	Vector3(0.136, 0.248, 0.329),
+	Vector3(0.000, 0.202, 0.424),
+	Vector3(-0.141, 0.222, 0.354),
+	Vector3(-0.286, 0.149, 0.307),
+	Vector3(-0.356, 0.186, 0.169),
+	Vector3(-0.444, 0.155, 0.000),
+]
+const HEM_K := 82.0
+const HEM_C := 8.6
+const HEM_INERTIA := 0.34
+const HEM_DRAG := 1.15
+const HEM_MAX := 0.24
+const Pattern := preload("epic_robe_cut.gd")
 ## The trails: puffs in the pool at High (Medium half, Low none), spawned per second while moving.
 const TRAIL_CAP := 40
 const TRAIL_RATE := 55.0
 const MOTES := 10
 ## The halo over the head (hood frame), and its turn (radians a second).
-const HALO_AT := Vector3(-0.03, 0.42, 0.0)
+const HALO_AT := Vector3(-0.043, 0.455, 0.0)
 const HALO_SPIN := 0.5
 ## The jagged hem of the fallen robe: each tooth between two hem points (> 0: a point that much lower; < 0: a slit
 ## torn up that fraction toward the upper ring), and each hem point's own length change.
 const TEETH := [
-	0.06, 0.09, -0.3, 0.12, 0.04, -0.45, 0.1, 0.07, 0.13, -0.3, 0.09, 0.05, -0.42, 0.11, 0.07, 0.08
+	0.018,
+	0.046,
+	-0.29,
+	0.025,
+	0.061,
+	-0.31,
+	0.062,
+	0.021,
+	0.051,
+	-0.21,
+	0.044,
+	0.033,
+	-0.23,
+	0.054,
+	0.017,
+	0.024
 ]
 const JITTER := [
 	0.0,
@@ -79,26 +82,26 @@ const JITTER := [
 const LOOKS := {
 	&"fallen":
 	{
-		"hi": Color("#2C2634"),
-		"mid": Color("#1A161F"),
-		"lo": Color("#0E0B12"),
-		"in": Color("#09070C"),
-		"trim": Color("#7A34C4"),
-		"trim_hot": Color("#B57CFF"),
+		"hi": Color("#66557A"),
+		"mid": Color("#383054"),
+		"lo": Color("#1E1A30"),
+		"in": Color("#161122"),
+		"trim": Color("#653BA6"),
+		"trim_hot": Color("#BF9AFB"),
 		"sheen": Color("#5B3594"),
 		"metal": Color("#1D1923"),
 		"gem": Color("#C23C9E"),
-		"eye": Color("#D040A8"),
+		"eye": Color("#EB3498"),
 		"trail": Color("#4E3B68"),
 	},
 	&"divine":
 	{
 		"hi": Color("#FFFDF8"),
-		"mid": Color("#F1EBDF"),
-		"lo": Color("#E6D6B2"),
-		"in": Color("#D9C9A5"),
-		"trim": Color("#D9A23C"),
-		"trim_hot": Color("#FFF1CF"),
+		"mid": Color("#DFDACC"),
+		"lo": Color("#ABA5A4"),
+		"in": Color("#51404A"),
+		"trim": Color("#A85C27"),
+		"trim_hot": Color("#FFE9C3"),
 		"sheen": Color("#E0B04A"),
 		"metal": Color("#D9A441"),
 		"gem": Color("#FFF6DE"),
@@ -111,6 +114,7 @@ var style := &""
 var avatar: PlayerAvatar
 ## The pieces (tests read them): the cloth and its layers, the head's pieces (under `head`, which follows the hood).
 var cape: MeshInstance3D
+var fabric_mat: StandardMaterial3D
 var sheen: MeshInstance3D
 var trim: MeshInstance3D
 var head := Node3D.new()
@@ -125,7 +129,12 @@ var trail: MultiMeshInstance3D
 var trail_cap := 0
 ## The fresnel sheen laid over the avatar's own hood (freed with this view: dispose()).
 var hood_sheen: MeshInstance3D
+var reach := 0.0
+var _plain_visor: Mesh
+var _divine_lens: ArrayMesh
+var _crown_mat: StandardMaterial3D
 var _look := {}
+var _pattern := Pattern.new()
 var _mesh := ClothMesh.new()
 var _trim_mesh := ClothMesh.new()
 var _trim_mat: ShaderMaterial
@@ -160,25 +169,28 @@ func build(p_avatar: PlayerAvatar, p_style: StringName) -> void:
 	# The cloth: hit-flashed with the body (the avatar's pieces), a velvet rim on it.
 	cape = avatar._body_piece(self, _mesh, Vector3.ZERO, Color.WHITE, true, "Cape")
 	var cm := cape.material_override as StandardMaterial3D
+	fabric_mat = cm
 	cm.vertex_color_is_srgb = true
+	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cm.roughness = 0.9
 	cm.rim_enabled = true
-	cm.rim = 0.55 if style == &"fallen" else 0.35
+	cm.rim = 0.12 if style == &"fallen" else 0.055
+	cm.metallic_specular = 0.085
 	cm.rim_tint = 0.6
 	cape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if style == &"divine":  # radiant: a soft warm-white light of its own (the hit flash comes back to it)
-		cm.set_meta(&"rest", [Color("#FFF2D6"), 0.16])
+		cm.set_meta(&"rest", [Color("#FFF2D6"), 0.024])
 		cm.emission = Color("#FFF2D6")
-		cm.emission_energy_multiplier = 0.16
+		cm.emission_energy_multiplier = 0.024
 	sheen = EpicRobeParts.shell(
-		"Sheen", _mesh, _look["sheen"], 0.55 if style == &"fallen" else 0.4, 3.0
+		"Sheen", _mesh, _look["sheen"], 0.28 if style == &"fallen" else 0.14, 3.0
 	)
 	add_child(sheen)
 	trim = MeshInstance3D.new()
 	trim.name = "Trim"
 	trim.mesh = _trim_mesh
 	_trim_mat = EpicRobeParts.material(&"glow", EpicRobeParts.GLOW_SHADER)
-	_trim_mat.set_shader_parameter(&"energy", 1.1 if style == &"fallen" else 1.6)
+	_trim_mat.set_shader_parameter(&"energy", 0.31 if style == &"fallen" else 0.15)
 	trim.material_override = _trim_mat
 	trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(trim)
@@ -192,13 +204,14 @@ func build(p_avatar: PlayerAvatar, p_style: StringName) -> void:
 	var shell := avatar.hood.get_child(0) as MeshInstance3D
 	if shell != null:
 		hood_sheen = EpicRobeParts.shell(
-			"HoodSheen", shell.mesh, _look["sheen"], 0.6 if style == &"fallen" else 0.35, 2.5
+			"HoodSheen", shell.mesh, _look["sheen"], 0.39 if style == &"fallen" else 0.14, 2.5
 		)
 		shell.add_child(hood_sheen)
 	_build_crown()
 	if style == &"fallen":
 		_build_eyes()
 	else:
+		fit_visor()
 		_build_halo()
 	_build_extras()
 	_follow_head()
@@ -206,8 +219,22 @@ func build(p_avatar: PlayerAvatar, p_style: StringName) -> void:
 	_rebuild()
 
 
-## Called before this view is freed: the sheen it laid on the hood goes too.
+func fit_visor() -> void:
+	if style != &"divine" or avatar.visor.mesh == _divine_lens:
+		return
+	_plain_visor = avatar.visor.mesh
+	if _divine_lens == null:
+		_divine_lens = EpicRobeParts.divine_lens()
+	avatar.visor.mesh = _divine_lens
+
+
+## Restore the exact previous hood and lens when the player changes robe.
 func dispose() -> void:
+	# Wardrobe browsing can replace these pieces hundreds of times.
+	avatar.body_materials.erase(fabric_mat)
+	avatar.body_materials.erase(_crown_mat)
+	if _plain_visor != null:
+		avatar.visor.mesh = _plain_visor
 	if hood_sheen != null and is_instance_valid(hood_sheen):
 		hood_sheen.get_parent().remove_child(hood_sheen)
 		hood_sheen.free()
@@ -276,6 +303,9 @@ static func _poncho_at(ring: Array, a: float) -> Vector3:
 	return (ring[k] as Vector3).lerp(ring[(k + 1) % 8], f - floor(f))
 
 
+## A second hanging ring inherits the live poncho's movement. The direction
+## of a hem point stays attached to its shoulder during a sharp turn, even
+## when the spring on the underlying garment crosses the body's centreline.
 func _step_cloth(dt: float) -> void:
 	var d := avatar.cloth_drive()
 	var xf: Transform3D = d[0]
@@ -284,31 +314,32 @@ func _step_cloth(dt: float) -> void:
 	var dash: float = d[3]
 	var slump: float = d[4]
 	_xf = xf
-	var up := xf.basis.y.normalized()
-	var speed := Vector2(vel.x, vel.z).length()
-	var swing := 0.03 + 0.03 * clampf(speed / PlayerAvatar.WALK_SPEED, 0.0, 1.0) + 0.2 * dash
+	var calm := ViewPrefs.reduced_motion
+	var speed := clampf(Vector2(vel.x, vel.z).length() / PlayerAvatar.WALK_SPEED, 0.0, 1.0)
+	var opening := (0.022 * speed + 0.073 * dash) * (0.52 if calm else 1.0)
 	for j in COLUMNS:
-		var a := _angle(j)
-		var dir := Vector3(cos(a), 0, sin(a))
-		# The neckline: round the shoulders under the hood's rim, dipping to a shallow V at the throat.
+		var k := mini(j, COLUMNS - j)
+		var heading := _angle(j)
+		var dir := Vector3(cos(heading), 0, sin(heading))
 		var front := maxf(0.0, dir.x)
-		var ty := 0.405 - 0.02 * dir.x - 0.13 * front * front * front * front
-		_top[j] = xf * Vector3(dir.x * 0.19, ty * (1.0 - 0.35 * slump), dir.z * 0.215)
-		# The waist ring takes the poncho's own hem springs' motion (pulled in toward the body: the robe's waist),
-		# never inside an A-line round the hips.
-		var p := _poncho_at(ring, a)
-		var rel := p - xf.origin
-		var h := rel.dot(up)
-		var radial := rel - up * h
-		var out_dir := radial.normalized() if radial.length() > 0.01 else xf.basis * dir
-		var line := 1.0 / sqrt(pow(dir.x / WAIST.x, 2.0) + pow(dir.z / WAIST.y, 2.0))
-		var rr := maxf(radial.length() * 0.7, line * (1.0 + 0.35 * slump))
-		_mid[j] = xf.origin + up * (h + 0.02) + out_dir * rr
-		var hang := lerpf(HEM_BACK, HEM_FRONT, (1.0 + dir.x) * 0.5)
-		if style == &"fallen":
-			hang += float(JITTER[j])
-		hang *= 1.0 - 0.55 * slump
-		_hem_target[j] = _mid[j] + out_dir * (FLARE + swing) - up * hang
+		var ty := 0.378 - 0.116 * front * front
+		_top[j] = xf * Vector3(dir.x * 0.193, ty * (1.0 - 0.35 * slump), dir.z * 0.196)
+		var movement := _poncho_at(ring, heading) - _poncho_at(avatar._spring_target, heading)
+		var point: Vector3 = PROF[k] * Vector3(1, 1, 1 if j <= BACK else -1)
+		var cut := Vector3(point.x, 0, point.z)
+		var radius := 0.246 + 0.056 * absf(dir.z) + 0.016 * float(j % 2 == 0)
+		var lift := reach * maxf(0.0, 1.0 - absf(float(j) - 2.0) * 0.46)
+		var waist := dir * radius + Vector3.UP * (0.037 + 0.065 * absf(dir.z))
+		waist.y += 0.099 * lift
+		waist.x -= 0.044 * lift
+		_mid[j] = xf * waist + movement * 0.32
+		var amount := 1.0 + 0.34 * slump
+		point = cut * amount + dir * opening + Vector3.UP * (point.y - PlayerAvatar.HIP_Y)
+		point.y += 0.101 * lift
+		point.x -= 0.087 * lift
+		point.y += float(JITTER[j]) if style == &"fallen" else 0.0
+		_hem_target[j] = xf * point + movement * 0.49
+		_hem_target[j].y = maxf(0.038, _hem_target[j].y)
 	if _fresh or dt <= 0.0:
 		if _fresh:
 			for j in COLUMNS:
@@ -322,15 +353,28 @@ func _step_cloth(dt: float) -> void:
 	var n := ceili(dt / PlayerAvatar.SUB_STEP)
 	var step := dt / n
 	var push := -accel * HEM_INERTIA - vel * HEM_DRAG * (1.0 + dash)
-	for _i in n:
-		for j in COLUMNS:
-			var acc := (_hem_target[j] - _hem_pos[j]) * HEM_K - _hem_vel[j] * HEM_C + push
+	push *= 0.36 if calm else 1.0
+	var limit := HEM_MAX * (0.54 if calm else 1.0)
+	for j in COLUMNS:
+		var a := _angle(j)
+		var radial := xf.basis * Vector3(cos(a), 0, sin(a))
+		var tangent := radial.cross(xf.basis.y)
+		var off := _hem_pos[j] - _hem_target[j]
+		for _i in n:
+			var acc := -off * HEM_K - _hem_vel[j] * HEM_C + push
 			_hem_vel[j] += acc * step
-			_hem_pos[j] += _hem_vel[j] * step
-			var off := _hem_pos[j] - _hem_target[j]
-			if off.length() > HEM_MAX:
-				_hem_pos[j] = _hem_target[j] + off.limit_length(HEM_MAX)
+			off += _hem_vel[j] * step
+			var inward := off.dot(radial)
+			if inward < -0.065:
+				off += radial * (-0.065 - inward)
+				_hem_vel[j] -= radial * minf(0.0, _hem_vel[j].dot(radial))
+			var twist := off.dot(tangent)
+			off += tangent * (clampf(twist, -0.136, 0.136) - twist)
+			if off.length_squared() > limit * limit:
+				off = off.limit_length(limit)
 				_hem_vel[j] *= 0.5
+		_hem_pos[j] = _hem_target[j] + off
+		_hem_pos[j].y = maxf(_hem_pos[j].y, 0.035)
 
 
 ## The hem as drawn: each spring point lifted as a pendulum swung out (the poncho's rule) and kept off the floor.
@@ -338,7 +382,7 @@ func _hem_drawn(j: int) -> Vector3:
 	var p := _hem_pos[j]
 	var off := p - _hem_target[j]
 	p.y += Vector2(off.x, off.z).length_squared() * 1.2
-	p.y = maxf(p.y, 0.025)
+	p.y = maxf(p.y, 0.032)
 	return p
 
 
@@ -348,189 +392,23 @@ func _tooth(j: int, a: Vector3, b: Vector3) -> Vector3:
 	var base := (a + b) * 0.5
 	var mid := (_mid[j] + _mid[k]) * 0.5
 	if style != &"fallen":
-		return base.lerp(mid, 0.12)
+		var scallop := base.lerp(mid, -0.052)
+		scallop.y = maxf(scallop.y, 0.026)
+		return scallop
 	var v: float = TEETH[j]
 	if v < 0.0:
 		return base.lerp(mid, -v)
 	var down := (base - mid).normalized()
 	var p := base + down * v
-	p.y = maxf(p.y, 0.02)
+	p.y = maxf(p.y, 0.024)
 	return p
 
 
 func _rebuild() -> void:
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
-	var tv := PackedVector3Array()
-	var tc := PackedColorArray()
 	var hems: Array[Vector3] = []
 	for j in COLUMNS:
 		hems.append(_hem_drawn(j))
-	var hi: Color = _look["hi"]
-	var mid_c: Color = _look["mid"]
-	var lo: Color = _look["lo"]
-	var centre := Vector3.ZERO
-	for p in _top:
-		centre += p
-	centre /= COLUMNS
-	var neck := _xf.basis.y.normalized()
-	for j in COLUMNS:
-		var k := (j + 1) % COLUMNS
-		var t0 := _top[j]
-		var t1 := _top[k]
-		var m0 := _mid[j]
-		var m1 := _mid[k]
-		var h0 := hems[j]
-		var h1 := hems[k]
-		var tooth := _tooth(j, h0, h1)
-		var torn := style == &"fallen" and float(TEETH[j]) < 0.0
-		var tooth_c := lo.lerp(mid_c, 0.5) if torn else lo
-		_face(verts, normals, colors, [t0, t1, m1], [hi, hi, mid_c])
-		_face(verts, normals, colors, [t0, m1, m0], [hi, mid_c, mid_c])
-		_face(verts, normals, colors, [m0, m1, tooth], [mid_c, mid_c, tooth_c])
-		_face(verts, normals, colors, [m0, tooth, h0], [mid_c, tooth_c, lo])
-		_face(verts, normals, colors, [m1, h1, tooth], [mid_c, lo, tooth_c])
-		# The glowing trim along the hem: h0 -> tooth -> h1.
-		var mm := (m0 + m1) * 0.5
-		_trim_edge(tv, tc, h0, tooth, m0, mm)
-		_trim_edge(tv, tc, tooth, h1, mm, m1)
-		# A dark collar across the neckline (both ways), as the poncho's: no lit inside shows past the hood.
-		verts.append_array([centre, t0, t1, centre, t1, t0])
-		normals.append_array([neck, neck, neck, -neck, -neck, -neck])
-		for _n in 6:
-			colors.append(PlayerAvatar.NECK_SHADE)
-	# The seam down the front, where the robe's two panels meet.
-	var side := _xf.basis.z.normalized() * 0.05
-	_trim_edge(tv, tc, _top[0], _mid[0], _top[0] + side, _mid[0] + side)
-	_trim_edge(tv, tc, _mid[0], hems[0], _mid[0] + side, hems[0] + side)
-	_mantle(verts, normals, colors, tv, tc)
-	_commit(_mesh, verts, normals, colors)
-	_commit(_trim_mesh, tv, PackedVector3Array(), tc)
-	_place_rune()
-
-
-## The affinity's rune on the robe's back (the poncho under it is hidden): flat on the back column's facet, below the
-## mantle, a little out from the cloth (the poncho's rule, PlayerAvatar._place_back_rune).
-func _place_rune() -> void:
-	var runes := avatar.runes
-	if runes == null:
-		return
-	var top := _top[BACK]
-	var low := _mid[BACK]
-	var down := low - top
-	if down.length_squared() < 0.0001:
-		return
-	down = down.normalized()
-	var n := down.cross(_xf.basis.z.normalized()).normalized()
-	runes.back.transform = Transform3D(Basis.looking_at(-n, -down), top.lerp(low, 0.62) + n * 0.016)
-
-
-## The shoulder mantle: a short layer over the shoulders, rigid on them; fallen in pointed lappets (none at the back's
-## middle, where the rune sits), divine in rounded scallops.
-func _mantle(
-	verts: PackedVector3Array,
-	normals: PackedVector3Array,
-	colors: PackedColorArray,
-	tv: PackedVector3Array,
-	tc: PackedColorArray
-) -> void:
-	var slump := avatar.slump_amount()
-	var tops: Array[Vector3] = []
-	var bots: Array[Vector3] = []
-	for j in MANTLE_COLUMNS:
-		var a := TAU * float(j) / float(MANTLE_COLUMNS)
-		var dir := Vector3(cos(a), 0, sin(a))
-		var front := maxf(0.0, dir.x)
-		var y := (0.42 - 0.02 * dir.x - 0.1 * front * front * front * front) * (1.0 - 0.35 * slump)
-		tops.append(_xf * Vector3(dir.x * 0.205, y, dir.z * 0.232))
-		var point := 0.07 if style == &"fallen" and j % 2 == 1 else 0.0
-		var r := 0.3 + point * 0.35
-		var by := (0.26 - point - 0.02 * dir.x - 0.06 * front) * (1.0 - 0.5 * slump)
-		bots.append(_xf * Vector3(dir.x * r, by, dir.z * (r + 0.04)))
-	var hi: Color = _look["hi"]
-	var mid_c: Color = _look["mid"]
-	for j in MANTLE_COLUMNS:
-		var k := (j + 1) % MANTLE_COLUMNS
-		var t0 := tops[j]
-		var t1 := tops[k]
-		var b0 := bots[j]
-		var b1 := bots[k]
-		var notch := (b0 + b1) * 0.5
-		notch = notch.lerp((t0 + t1) * 0.5, 0.26 if style == &"fallen" else 0.12)
-		_face(verts, normals, colors, [t0, t1, notch], [hi, hi, mid_c])
-		_face(verts, normals, colors, [t0, notch, b0], [hi, mid_c, mid_c])
-		_face(verts, normals, colors, [t1, b1, notch], [hi, mid_c, mid_c])
-		_trim_edge(tv, tc, b0, notch, t0, (t0 + t1) * 0.5)
-		_trim_edge(tv, tc, notch, b1, (t0 + t1) * 0.5, t1)
-
-
-## One cloth facet, both sides: the outside in its bands (`cols`), the inside a centimetre in, in the inside colour.
-func _face(
-	verts: PackedVector3Array,
-	normals: PackedVector3Array,
-	colors: PackedColorArray,
-	t: Array,
-	cols: Array
-) -> void:
-	var a: Vector3 = t[0]
-	var b: Vector3 = t[1]
-	var c: Vector3 = t[2]
-	var n := (b - a).cross(c - a)
-	if n.length_squared() < 1e-10:
-		return
-	var avg := (a + b + c) / 3.0
-	var axis := Vector3(0, avg.y, 0)
-	var ca: Color = cols[0]
-	var cb: Color = cols[1]
-	var cc: Color = cols[2]
-	if n.dot(avg - axis) < 0.0:
-		var tmp := b
-		b = c
-		c = tmp
-		var tc := cb
-		cb = cc
-		cc = tc
-		n = -n
-	n = n.normalized()
-	verts.append_array([a, c, b])
-	normals.append_array([n, n, n])
-	colors.append_array([ca, cc, cb])
-	var off := -n * 0.01
-	var inside: Color = _look["in"]
-	verts.append_array([a + off, b + off, c + off])
-	normals.append_array([-n, -n, -n])
-	colors.append_array([inside, inside.lerp(ca, 0.25), inside])
-
-
-## The trim's glowing band along edge a -> b, fading toward the cloth's inner points ia, ib (linear colours: hot at
-## the edge, the trim's colour fading out), a few millimetres out from the cloth.
-func _trim_edge(
-	tv: PackedVector3Array, tc: PackedColorArray, a: Vector3, b: Vector3, ia: Vector3, ib: Vector3
-) -> void:
-	var qa := a + (ia - a).normalized() * TRIM_W
-	var qb := b + (ib - b).normalized() * TRIM_W
-	var out := Vector3(a.x + b.x, 0, a.z + b.z).normalized() * 0.006
-	var hot := (_look["trim_hot"] as Color).srgb_to_linear()
-	var base := (_look["trim"] as Color).srgb_to_linear()
-	var fade := Color(base, 0.0)
-	tv.append_array([a + out, b + out, qb + out, a + out, qb + out, qa + out])
-	tc.append_array([hot, hot, fade, hot, fade, fade])
-
-
-static func _commit(
-	mesh: ClothMesh, v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray
-) -> void:
-	if v.is_empty():
-		mesh.redraw([])
-		return
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = v
-	if not n.is_empty():
-		arrays[Mesh.ARRAY_NORMAL] = n
-	arrays[Mesh.ARRAY_COLOR] = c
-	mesh.redraw(arrays)
+	_pattern.sew(self, _top, _mid, hems)
 
 
 # --- the head: crown, eyes, halo ------------------------------------------------------------------------------------
@@ -552,57 +430,57 @@ func _follow_head() -> void:
 func _build_crown() -> void:
 	var fallen := style == &"fallen"
 	crown = avatar._body_piece(
-		head, EpicRobeParts.crown_mesh(fallen), Vector3.ZERO, _look["metal"], false, "Crown"
+		head, EpicRobeParts.crown_mesh(fallen), Vector3.ZERO, Color.WHITE, true, "Crown"
 	)
 	var m := crown.material_override as StandardMaterial3D
-	m.metallic = 0.7 if fallen else 0.6
-	m.roughness = 0.38 if fallen else 0.3
-	m.rim_enabled = true
-	m.rim = 0.4
-	m.rim_tint = 0.2
-	# Its rest glow (ActorViews' hit flash comes back to it): a faint violet in the black metal, the gold's own light.
-	var rest := [_look["trim"], 0.12] if fallen else [Color("#E8B04A"), 0.45]
+	_crown_mat = m
+	m.vertex_color_is_srgb = true
+	m.metallic = 0.3 if fallen else 0.44
+	m.metallic_specular = 0.31
+	m.roughness = 0.53 if fallen else 0.41
+	# Keep the bright cut metal and the shadowed seat distinct, even behind a ward.
+	var rest := [_look["trim"], 0.046] if fallen else [Color("#E8B04A"), 0.091]
 	m.set_meta(&"rest", rest)
 	m.emission = rest[0]
 	m.emission_energy_multiplier = rest[1]
 	crown.add_child(
-		EpicRobeParts.shell("CrownSheen", crown.mesh, _look["sheen"], 0.7 if fallen else 0.5, 2.0)
+		EpicRobeParts.shell("CrownSheen", crown.mesh, _look["sheen"], 0.31 if fallen else 0.22, 3.2)
 	)
 	gems = MeshInstance3D.new()
 	gems.name = "Gems"
 	gems.mesh = EpicRobeParts.gem_mesh(fallen)
 	var gm := StandardMaterial3D.new()
-	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.albedo_color = _look["gem"]
+	gm.vertex_color_use_as_albedo = true
+	gm.vertex_color_is_srgb = true
+	gm.roughness = 0.29
 	gm.emission_enabled = true
 	gm.emission = _look["gem"]
-	gm.emission_energy_multiplier = 2.2 if fallen else 3.0
+	gm.emission_energy_multiplier = 0.78 if fallen else 0.54
 	gems.material_override = gm
 	gems.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.add_child(gems)
 
 
-## The Fallen's eyes: two slanted slits in the hood's shadow (its only face: the visor is hidden), each with a glow.
+## Pair the rising slits inside the visor recess. Leave breathing room below
+## the brow when seen through the high orthographic camera.
 func _build_eyes() -> void:
 	var c: Color = _look["eye"]
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
-	var x := PlayerAvatar.FACE_X + 0.009
-	for side in [-1.0, 1.0]:
-		var zc: float = side * 0.052
-		# A slanted diamond slit: its inner end lower (a frown), 6.5 cm across, 3 cm tall at its widest.
-		var inner := Vector3(x, 0.07, zc - side * 0.033)
-		var outer := Vector3(x, 0.102, zc + side * 0.033)
-		var top := Vector3(x, 0.106, zc - side * 0.004)
-		var bot := Vector3(x, 0.073, zc + side * 0.004)
-		var front := Vector3(x + 0.005, 0.088, zc)
-		var behind := Vector3(-1, 0.088, zc)
+	var x := avatar.visor.position.x + 0.006
+	for side: float in [-1, 1]:
+		var inner := Vector3(x, -0.024, 0.016 * side)
+		var outer := Vector3(x, 0.037, 0.112 * side)
+		var top := Vector3(x, 0.021, 0.048 * side)
+		var bot := Vector3(x, -0.017, 0.084 * side)
+		var front := Vector3(x + 0.005, 0.003, 0.064 * side)
+		var behind := Vector3(-1, 0.003, 0.064 * side)
 		AvatarBase._tri(verts, normals, inner, top, front, behind)
 		AvatarBase._tri(verts, normals, top, outer, front, behind)
 		AvatarBase._tri(verts, normals, outer, bot, front, behind)
 		AvatarBase._tri(verts, normals, bot, inner, front, behind)
-		var g := EpicRobeParts.glow_quad("EyeGlow", c, 0.17)
-		g.position = Vector3(x + 0.012, 0.088, zc)
+		var g := EpicRobeParts.glow_quad("EyeGlow", c, 0.146)
+		g.position = front + Vector3.RIGHT * 0.008
 		head.add_child(g)
 		eye_glow.append(g)
 	var arrays := []
@@ -615,11 +493,12 @@ func _build_eyes() -> void:
 	eyes.name = "Eyes"
 	eyes.mesh = m
 	var em := StandardMaterial3D.new()
-	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	em.albedo_color = c.lightened(0.35)
+	em.disable_fog = true
+	em.albedo_color = c.lightened(0.13)
+	em.metallic_specular = 0.0
 	em.emission_enabled = true
 	em.emission = c
-	em.emission_energy_multiplier = 2.6
+	em.emission_energy_multiplier = 1.65
 	eyes.material_override = em
 	eyes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.add_child(eyes)
@@ -631,49 +510,39 @@ func _build_halo() -> void:
 	halo = Node3D.new()
 	halo.name = "Halo"
 	halo.position = HALO_AT
-	halo.rotation = Vector3(0, 0, 0.12)  # tipped back a little, over the hood's forward tilt
+	halo.rotation = Vector3(0, 0, 0.06)  # a slight tilt clears the brow
 	head.add_child(halo)
 	var band := MeshInstance3D.new()
 	band.name = "HaloBand"
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.19
-	tm.outer_radius = 0.228
-	tm.rings = 48
-	tm.ring_segments = 8
-	band.mesh = tm
+	band.mesh = EpicRobeParts.halo_mesh(0.244, 0.274, 0.016)
 	var bm := StandardMaterial3D.new()
 	bm.albedo_color = Color("#D9A23C")
-	bm.metallic = 1.0
+	bm.metallic = 0.44
 	bm.roughness = 0.22
 	bm.emission_enabled = true
 	bm.emission = Color("#D9A23C")
-	bm.emission_energy_multiplier = 0.9
+	bm.emission_energy_multiplier = 0.33
 	bm.rim_enabled = true
-	bm.rim = 0.6
+	bm.rim = 0.13
 	band.material_override = bm
 	band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	halo.add_child(band)
 	var core := MeshInstance3D.new()
 	core.name = "HaloCore"
-	var cm := TorusMesh.new()
-	cm.inner_radius = 0.2
-	cm.outer_radius = 0.213
-	cm.rings = 48
-	cm.ring_segments = 6
-	core.mesh = cm
+	core.mesh = EpicRobeParts.halo_mesh(0.253, 0.265, 0.006)
 	var km := StandardMaterial3D.new()
 	km.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	km.albedo_color = Color("#FFF6E0")
 	km.emission_enabled = true
 	km.emission = Color("#FFF3D6")
-	km.emission_energy_multiplier = 4.0
+	km.emission_energy_multiplier = 1.86
 	core.material_override = km
-	core.position.y = 0.02
+	core.position.y = 0.015
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	halo.add_child(core)
 	var beads := MeshInstance3D.new()
 	beads.name = "HaloBeads"
-	beads.mesh = EpicRobeParts.bead_mesh(8, 0.209, 0.022)
+	beads.mesh = EpicRobeParts.bead_mesh(8, 0.259, 0.028)
 	beads.material_override = km
 	beads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	halo.add_child(beads)
@@ -687,9 +556,9 @@ func _build_halo() -> void:
 		EpicRobeParts.material(&"ring", EpicRobeParts.RING_SHADER).duplicate() as ShaderMaterial
 	)
 	gm.set_shader_parameter(&"tint", Color("#FFD98A"))
-	gm.set_shader_parameter(&"ring", 0.25)
-	gm.set_shader_parameter(&"width", 0.07)
-	gm.set_shader_parameter(&"strength", 1.1)
+	gm.set_shader_parameter(&"ring", 0.308)
+	gm.set_shader_parameter(&"width", 0.053)
+	gm.set_shader_parameter(&"strength", 0.54)
 	glow.material_override = gm
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	halo.add_child(glow)
@@ -726,13 +595,13 @@ func _build_extras() -> void:
 	light.shadow_enabled = false
 	if fallen:
 		light.light_color = _look["eye"]
-		light.light_energy = 0.25
+		light.light_energy = 0.096
 		light.omni_range = 0.7
 		light.position = Vector3(PlayerAvatar.FACE_X + 0.12, 0.08, 0)
 	else:
 		light.light_color = Color("#FFE0A0")
-		light.light_energy = 0.7
-		light.omni_range = 1.8
+		light.light_energy = 0.13
+		light.omni_range = 1.12
 		light.position = HALO_AT + Vector3(0, 0.05, 0)
 	head.add_child(light)
 	if halo != null:
@@ -760,9 +629,9 @@ func _place_motes(calm: bool) -> void:
 	var t := 0.0 if calm else _t
 	for i in mm.instance_count:
 		var a := TAU * i / mm.instance_count + t * 0.7
-		var r := 0.235 + 0.035 * sin(i * 1.7 + t * 1.3)
+		var r := 0.290 + 0.031 * sin(i * 1.7 + t * 1.3)
 		var y := 0.03 + 0.035 * sin(i * 2.3 + t * 2.0)
-		var s := 0.035 + 0.015 * sin(i * 3.1 + t * 3.0)
+		var s := 0.023 + 0.010 * sin(i * 3.1 + t * 3.0)
 		mm.set_instance_transform(
 			i, Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(cos(a) * r, y, sin(a) * r))
 		)

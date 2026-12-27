@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 extends GutTest
 ## The Twin Wardens' fight apart as the player sees it, each view built from WorldReader only, in TwinsLab's walled
 ## 24 m room: ChargeBurstViews (the end circle of the burst's exact radius where the lane ends, dull while it tracks
@@ -214,6 +215,57 @@ func test_the_mirror_wall_rises_through_the_cast_and_stands_on_the_readers_arc()
 	assert_not_null(_until(w, r, [view], BossWard.DOWN, 300))
 	_run(w, r, [view], 20)
 	assert_false(view.wall_shown(), "gone at its end")
+
+
+func test_mirror_facets_fit_the_original_arc_and_face_both_sides() -> void:
+	var r := WardenWardViews.WALL_R
+	var h := WardenWardViews.WALL_H
+	var mesh := WardenLooks.arc_wall(910, r, h)
+	assert_same(mesh, WardenLooks.arc_wall(910, r, h))
+	assert_eq(mesh.get_surface_count(), 1)
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var cuts: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	assert_eq(points.size(), cuts.size())
+	var reach := 0.0
+	var inward := 0.0
+	var outward := 0.0
+	var top := 0.0
+	for k in points.size():
+		var p := points[k]
+		reach = maxf(reach, absf(atan2(-p.z, p.x)))
+		if cuts[k].x < 0.5:
+			var dot := Vector3(p.x, 0, p.z).normalized().dot(normals[k])
+			inward = minf(inward, dot)
+			outward = maxf(outward, dot)
+		elif cuts[k].x > 2.5:
+			top = maxf(top, normals[k].y)
+	var end_angle := TAU * 910.0 / WardenLooks.TURN - WardenLooks.SLAB_GAP / (2.0 * r)
+	assert_almost_eq(reach, end_angle, 0.0001)
+	assert_lt(inward, -0.9)
+	assert_gt(outward, 0.9)
+	assert_gt(top, 0.8)
+	assert_almost_eq(mesh.get_aabb().position.y, 0.0, 0.00001)
+
+
+func test_mirror_glass_follows_the_keeper_and_respects_reduced_motion() -> void:
+	var s := _stage(Vector2(6, 0), Vector2(-9, 0), Vector2.ZERO, 1)
+	var w: World = s[0]
+	var r: WorldReader = s[3]
+	var view: WardenWardViews = _view(WardenWardViews)
+	var mat := view._wall_mat
+	BossLab.start(w, _i(w, s[2]), &"mirror_ward")
+	_run(w, r, [view], 20)
+	assert_almost_eq(mat.get_shader_parameter("alpha"), WardenLooks.SLAB_ALPHA * 0.45, 0.0001)
+	assert_not_null(_until(w, r, [view], BossWard.UP, 80))
+	ViewPrefs.reduced_motion = true
+	var held_clock: float = mat.get_shader_parameter("clock")
+	w.actors.set_pos(0, Vector2(0, 7))
+	_run(w, r, [view], 10)
+	assert_eq(mat.get_shader_parameter("clock"), held_clock)
+	assert_eq(mat.get_shader_parameter("keeper"), SimPlane.to_3d(r.player_pos(), 0.75))
+	assert_almost_eq(mat.get_shader_parameter("alpha"), WardenLooks.SLAB_ALPHA, 0.0001)
 
 
 func test_a_returned_shot_flashes_and_flies_back_hostile() -> void:

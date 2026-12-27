@@ -12,9 +12,11 @@ const DISTANT_DB := {
 	&"warnings": -9.0,
 	&"contacts": -7.0,
 	&"enemy_down": -11.0,
+	&"enemy_strike": -13.0,
 	&"enemy_fire": -18.0,
 	&"bomb_lob": -11.0,
 	&"bomb_blast": -13.0,
+	&"drone_blast": -13.0,
 	&"rock_land": -11.0,
 	&"rune_erupt": -10.0,
 	&"arc_bolt": -12.0,
@@ -48,6 +50,12 @@ func is_repeat(cue: AudioCueDefinition, now: float) -> bool:
 func combat_gain(cue: AudioCueDefinition, now: float, distance_m: float) -> float:
 	var far_db: float = DISTANT_DB.get(cue.voice_key(), 0.0)
 	var gain := far_db * smoothstep(2.5, 16.0, distance_m)
+	# Different foes can go down at the same instant. Attenuate each
+	# additional body across species, leaving the first contact audible.
+	if cue.voice_group == &"enemy_down":
+		gain -= 1.5 + 3.5 * active(cue.voice_key(), now)
+	elif cue.voice_group == &"enemy_strike":
+		gain -= 3.0 * active(cue.voice_key(), now)
 	if cue.takes > 1 and cue.id != &"hit_taken":
 		var gap := now - float(_last.get(cue.id, -1.0))
 		# Orbs can fire continuously. Keep the first pulse and tuck the

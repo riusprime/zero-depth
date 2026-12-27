@@ -92,6 +92,7 @@ var drawn := 0
 var shadows_drawn := 0
 ## The batch placing the batched enemies (ActorViews sets it).
 var batch: EnemyBatch
+var biome_style := &""
 ## The body sets by look key and the shadow sets by kind: {mmi, mm, entries [[root, facing, avatar]], buf, stride,
 ## pose, drawn; a rig with more than four drives: dbuf, dtex, mat (its drive texture's floats, the texture)}.
 var _looks := {}
@@ -144,6 +145,8 @@ func _body(look: int, kind: int, tint: Color, glow: float, outline: Color) -> Di
 	var mesh := VatBake.mesh_for(look, tint, glow, outline)
 	var pose := VatBake.pose_for(kind)
 	var mat := VatLooks.material(pose, bool(mesh.get_meta(&"two_sided", false)))
+	if ArtLayers.has(ArtLayers.ACTORS):
+		VatLooks.Field.apply(mat, biome_style)
 	return _new_set(mesh, mat, true, pose)
 
 

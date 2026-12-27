@@ -91,7 +91,7 @@ var _left_s := 0.0
 ## The ward's whole wait to return, as first read after the break (the ring's full turn).
 var _return_total := 0.0
 var _wall: MeshInstance3D
-var _wall_mat: StandardMaterial3D
+var _wall_mat: ShaderMaterial
 var _lane: MeshInstance3D
 var _return_ring: MeshInstance3D
 var _last_seq := 0
@@ -268,7 +268,9 @@ func _draw_wall(delta: float) -> void:
 	_wall.position = SimPlane.to_3d(_violet_at, 0.0)
 	_wall.rotation = Vector3(0.0, SimPlane.yaw_of(_wall_centre), 0.0)
 	_wall.scale = Vector3(1.0, maxf(0.02, _wall_up), 1.0)
-	_wall_mat.albedo_color.a = (0.45 if _casting else 1.0) * WardenLooks.SLAB_ALPHA
+	_wall_mat.set_shader_parameter(&"alpha", (0.45 if _casting else 1.0) * WardenLooks.SLAB_ALPHA)
+	_wall_mat.set_shader_parameter(&"keeper", SimPlane.to_3d(_hero_at, 0.75))
+	_wall_mat.set_shader_parameter(&"clock", _clock)
 	if up:
 		var foot := _violet_at + WardenLooks.dir_of(_wall_centre) * WALL_R
 		hold.put(&"wall", RIPPLE_ID, &"area", WardenLooks.at(SimPlane.to_3d(foot, 0.06), 0.7))

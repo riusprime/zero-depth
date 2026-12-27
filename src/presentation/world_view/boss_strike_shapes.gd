@@ -18,7 +18,7 @@ const DUST_RING_MAX_M := 6.0
 ## The strike kinds whose whole look is the stone slam when their look has one (BossStrikeImpacts.STYLES): the craters,
 ## landings, eruptions and shells, and the Verdict's drop.
 const SLAMMED: Array[StringName] = [&"crater", &"crack_impact", &"eruption", &"shell", &"beam"]
-## The Brood Mother's acid: a dark olive pool, flat, the egg's shell broken on it.
+## The Brood Mother's acid: a dark olive film, the egg's shell broken on it.
 const ACID_POOL := Color(0.3, 0.36, 0.1)
 ## The Siege Engine's rail shot: a dull orange core in a dull ember haze (a cannon's streak, not a white-hot laser).
 const RAIL_CORE := Color(0.95, 0.5, 0.22)
@@ -198,7 +198,7 @@ func _dust_front(
 		_band(&"band_mix", c, r, hgt, Color(col, alpha), 1.0, sd)
 
 
-## An egg's acid: a flat dark olive pool spreading where it burst, the egg's shell broken on it (no glow).
+## An egg's acid darkens as the wet edge settles and shell fragments fall.
 func _splat(
 	c2: Vector2, r: float, age: float, life: float, sd: int, dens: float, still: bool
 ) -> void:
@@ -211,7 +211,7 @@ func _splat(
 		r * 2.5 * grow,
 		r * 2.5 * grow,
 		BossStrikeMeshes.G_SPLAT,
-		0.0,
+		clampf(1.0 - age / 27.0, 0.0, 1.0),
 		fade,
 		ACID_POOL,
 		sd
@@ -334,50 +334,41 @@ func _arc(s: Dictionary, age: float, life: float, dens: float, still: bool) -> v
 	var a1: float = g[4]
 	var sd: int = s["seed"]
 	var steel: bool = s["kind"] == &"steel_arc" and s.get("look", &"") != &"wl_bash"  # the Shield Bash scrapes dust
-	var sweep := clampf(age / 7.0, 0.0, 1.0)
+	var sweep := clampf(age / BossStrikeImpacts.SWEEP_TICKS, 0.0, 1.0)
 	var fade := _fade(age, life, 12.0)
-	var head := lerpf(a0, a1, sweep)
-	var steps := 18
+	var tail := smoothstep(BossStrikeImpacts.SWEEP_TICKS, life + 2.0, age) * 0.86
+	var steps := 14 if dens <= 0.4 else 24
 	var out: Array = arc_add if steel else arc_mix
-	for k in steps:
-		var t0 := float(k) / steps
-		var t1 := float(k + 1) / steps
-		var b0 := lerpf(a0, a1, t0)
-		var b1 := lerpf(a0, a1, t1)
-		if b0 > head:
-			break
-		b1 = minf(b1, head)
-		var trail0 := clampf(1.0 - (head - b0) / maxf(absf(a1 - a0), 0.01) * 0.8, 0.15, 1.0)
-		var trail1 := clampf(1.0 - (head - b1) / maxf(absf(a1 - a0), 0.01) * 0.8, 0.15, 1.0)
-		var rr := lerpf(r0, r1, 0.92)
-		var hgt := 0.9 if steel else 0.45
-		var col := Color(1.0, 0.85, 0.6) if steel else dust
-		var p0 := SimPlane.to_3d(c + Vector2(cos(b0), sin(b0)) * rr)
-		var p1 := SimPlane.to_3d(c + Vector2(cos(b1), sin(b1)) * rr)
-		var q0 := SimPlane.to_3d(c + Vector2(cos(b0), sin(b0)) * lerpf(r0, r1, 0.55))
-		var q1 := SimPlane.to_3d(c + Vector2(cos(b1), sin(b1)) * lerpf(r0, r1, 0.55))
-		var a_0 := (0.85 if steel else 0.35) * fade * trail0
-		var a_1 := (0.85 if steel else 0.35) * fade * trail1
-		# A curved wall at the reach and a skirt toward the boss: the swing's sweep of dust (or steel).
-		(
-			out
-			. append_array(
-				[
-					[p0 + Vector3.UP * 0.05, Color(col, a_0)],
-					[p1 + Vector3.UP * 0.05, Color(col, a_1)],
-					[p1 + Vector3.UP * hgt, Color(col, 0.0)],
-					[p0 + Vector3.UP * 0.05, Color(col, a_0)],
-					[p1 + Vector3.UP * hgt, Color(col, 0.0)],
-					[p0 + Vector3.UP * hgt, Color(col, 0.0)],
-					[q0 + Vector3.UP * 0.06, Color(col, 0.0)],
-					[q1 + Vector3.UP * 0.06, Color(col, 0.0)],
-					[p1 + Vector3.UP * 0.05, Color(col, a_1 * 0.6)],
-					[q0 + Vector3.UP * 0.06, Color(col, 0.0)],
-					[p1 + Vector3.UP * 0.05, Color(col, a_1 * 0.6)],
-					[p0 + Vector3.UP * 0.05, Color(col, a_0 * 0.6)],
-				]
-			)
-		)
+	var col := Color(1.0, 0.54, 0.15) if steel else dust
+	if s.get("look", &"") == &"nm_slash":
+		col = Color(0.71, 0.19, 1.0)
+	elif s.get("look", &"") == &"tm_sweep":
+		col = Color(1.0, 0.72, 0.28)
+	# Roll from heel to tip in lockstep with the kick-up. Keep a sharp
+	# running edge and a narrowing tail, instead of an upright wall.
+	var data := Vector2(age / life, _h(sd, 7))
+	var prev_in: Array
+	var prev_out: Array
+	for k in steps + 1:
+		var t := float(k) / steps
+		var along := lerpf(tail, sweep, t)
+		var b := lerpf(a0, a1, along)
+		var d := Vector2(cos(b), sin(b))
+		var belly := sin(t * PI)
+		var reach := r1 - r0
+		var tip := r1 - reach * (0.03 + 0.07 * (1.0 - t))
+		var span := minf(1.45 if steel else 1.12, reach * 0.51)
+		var base := tip - span * (0.12 + 0.88 * belly)
+		var lift := 0.085 + (0.32 if steel else 0.16) * belly
+		if not still:
+			lift += (0.10 if steel else 0.22) * belly * (1.0 - fade)
+		var ink := Color(col, fade * (0.98 if steel else 0.71) * lerpf(0.47, 1.0, t))
+		var a := [SimPlane.to_3d(c + d * base, 0.067), ink, Vector2(t, 0.0), data]
+		var z := [SimPlane.to_3d(c + d * tip, lift), ink, Vector2(t, 1.0), data]
+		if k > 0:
+			out.append_array([prev_in, a, z, prev_in, z, prev_out])
+		prev_in = a
+		prev_out = z
 	if steel:
 		return
 	var n := int(round(6.0 * dens))
@@ -399,8 +390,23 @@ func _spears(
 	var n := maxi(1, int(o.half.x * 2.0 / 0.55))
 	var heat := clampf(1.0 - age / 40.0, 0.0, 1.0)
 	var down := 0.0 if after < 0.0 else clampf(after / life, 0.0, 1.0)
+	# Individual contact sockets share one pass per row. The stagger is
+	# encoded in the same 0.55 m spacing and documented alternating order.
+	if ArtLayers.has(ArtLayers.EFFECTS):
+		var dye := Color(0.67, 0.25, 0.06) if form != 2.0 else Color(0.62, 0.065, 0.09)
+		_ground(
+			SimPlane.to_3d(o.center),
+			_dir3(o.axis_u),
+			o.half.x * 2.0,
+			o.half.y * 2.0,
+			BossStrikeMeshes.G_ANCHORS,
+			minf(age / 6.0, 1.0),
+			0.84 * (1.0 - down),
+			dye,
+			sd
+		)
 	for j in n:
-		var s := -o.half.x + 0.55 * (j + 0.5)
+		var s := -o.half.x + minf(0.55, o.half.x * 2.0) * (j + 0.5)
 		var side := (1.0 if j % 2 == 0 else -1.0) * o.half.y * (0.2 + 0.35 * _h(sd, j))
 		var at := o.center + o.axis_u * s + o.axis_v * side
 		var delay := 6.0 * float(j) / n  # the thrust runs out from the boss
@@ -414,12 +420,23 @@ func _spears(
 		if e <= 0.01:
 			continue
 		var hgt := (1.1 + 0.6 * _h(sd + 1, j)) * maxf(o.half.y / 0.5, 0.6)
-		if form > 0.0:
+		if form == 1.0:
+			# The whole row shares a direction. Its spurs alternate heavy
+			# and short, so a bramble doesn't read as a rack of spears.
+			hgt = (0.63 + 0.82 * _h(sd + 6, j)) * (0.81 if j % 3 == 2 else 1.0)
+		elif form == 2.0:
 			hgt = minf(hgt, 1.11 + 0.4 * _h(sd + 6, j))
 		var lean := (0.12 + 0.18 * _h(sd + 2, j)) * signf(side)
 		var axis := _dir3(o.axis_u)
-		var b := Basis(axis, lean) * Basis(Vector3.UP, TAU * _h(sd + 3, j))
-		b = b * Basis.from_scale(Vector3(1.3, hgt, 1.3))
+		var yaw := TAU * _h(sd + 3, j)
+		if form > 0.0:
+			# The plant grows out with the thrust. Hooks bend back toward
+			# their mooring, instead of pointing randomly down each row.
+			yaw = SimPlane.yaw_of(o.angle) + (PI if form == 2.0 else 0.0)
+			yaw += (_h(sd + 3, j) - 0.5) * (1.38 if form == 1.0 else 0.68)
+		var b := Basis(axis, lean) * Basis(Vector3.UP, yaw)
+		var width := 0.83 + hgt * 0.36 if form == 1.0 else 1.3
+		b = b * Basis.from_scale(Vector3(width, hgt, width))
 		var base := SimPlane.to_3d(at) - Vector3.UP * hgt * (1.0 - e)
 		put(&"blade", Transform3D(b, base), STEEL, Color(heat, _h(sd + 4, j), form, 0.0))
 
@@ -464,7 +481,9 @@ func _beam(s: Dictionary, o: Obb, age: float, after: float, life: float, sd: int
 		var haze := clampf(1.0 - age / life, 0.0, 1.0)
 		_tube(a, b, 0.4, Color(RAIL_HAZE, 0.16 * haze), 0.7, sd + 2)
 	var heat := clampf(1.0 - age / (life + 20.0), 0.0, 1.0) if rail else fade
-	var mid := SimPlane.to_3d(o.center)
+	# The hot seam starts at the same muzzle as the beam. A shorter
+	# opening frame must not float halfway down the complete lane.
+	var mid := a.lerp(tip, 0.5)
 	_ground(
 		mid,
 		_dir3(o.axis_u),

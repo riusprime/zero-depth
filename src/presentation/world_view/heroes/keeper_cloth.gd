@@ -60,6 +60,8 @@ static func sew(actor, cage, dye: Color, under: Color, cast: float, dash: float)
 	var outer := []
 	var inner := []
 	var collar := []
+	var shoulder := []
+	var lit := ArtLayers.has(ArtLayers.ACTORS)
 	for i in 8:
 		var trail: float = [0.0, 0.14, 0.45, 0.83, 1.0, 0.83, 0.45, 0.14][i]
 		var lift: float = [0.103, 0.198, 0.007, 0.0, 0, 0, 0, 0][i] * cast
@@ -69,6 +71,12 @@ static func sew(actor, cage, dye: Color, under: Color, cast: float, dash: float)
 		)
 		if i == 1:
 			point.x += 0.037 * cast
+		if lit:
+			# One ridge per broad facet. It lifts when the casting hand
+			# reaches and follows the original springs on a turn or dash.
+			var ridge: Vector3 = NECK[i].lerp(point, 0.30 if i % 2 == 0 else 0.34)
+			var slope := Vector3(ridge.x, 0, ridge.z).normalized()
+			shoulder.append(ridge + slope * (0.027 if i % 2 == 0 else 0.002))
 		outer.append(point)
 		var lining: Vector3 = cage.vertex(i, 1.0, INSIDE[i].lerp(LINING[i], opening))
 		lining += wind * 0.88 + Vector3.UP * lift * 0.071
@@ -78,7 +86,16 @@ static func sew(actor, cage, dye: Color, under: Color, cast: float, dash: float)
 		var j := (i + 1) % 8
 		var fold := dye.lerp(under, 0.483 if i % 2 == 0 else 0.206)
 		cage.panel(collar[i], collar[j], inner[j], inner[i], fold.darkened(0.127 * (1.0 - opening)))
-		cage.panel(
-			NECK[i], NECK[j], outer[j], outer[i], dye.lerp(under, 0.217 if i in [1, 3, 5] else 0.0)
-		)
-	cage.end(actor, NECK[4], outer[4])
+		var felt := dye.lerp(under, 0.217 if i in [1, 3, 5] else 0.0)
+		if lit:
+			var inside := felt * Color("#BEB8CB")
+			cage.panel(NECK[i], NECK[j], shoulder[j], shoulder[i], inside)
+			cage.panel(shoulder[i], shoulder[j], outer[j], outer[i], felt)
+		else:
+			cage.panel(NECK[i], NECK[j], outer[j], outer[i], felt)
+	# The rune rests on the long, lower facet. Extend that plane to neck
+	# height so the new shoulder ridge doesn't clip the top of its glyph.
+	var nape: Vector3 = NECK[4]
+	if lit:
+		nape = (shoulder[4] - outer[4] * 0.30) / 0.70
+	cage.end(actor, nape, outer[4])

@@ -48,6 +48,24 @@ func setup() -> void:
 	_rebuild_cloak()
 
 
+## Only the Summoner's and Engineer's small fittings. The materials are
+## already per-piece. Their rest emission and flashing remain independent.
+func _body_piece(
+	parent: Node3D, mesh: Mesh, at: Vector3, c: Color, vertex_colors := false, piece_name := ""
+) -> MeshInstance3D:
+	var piece := super._body_piece(parent, mesh, at, c, vertex_colors, piece_name)
+	if ArtLayers.has(ArtLayers.ACTORS):
+		var mat := piece.material_override as StandardMaterial3D
+		match piece_name:
+			"Setting", "Vent", "Bearing", "Axle", "Link", "Knuckle", "Spanner", "Crescent":
+				mat.metallic = 0.29
+				mat.roughness = 0.53
+			"Diamond", "Echo0", "Echo1", "Inlay":
+				mat.roughness = 0.28
+				mat.metallic_specular = 0.69
+	return piece
+
+
 ## A visual gesture on the model, independent of input, weapons or skill state.
 func play_flourish() -> void:
 	_in_combat = false

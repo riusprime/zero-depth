@@ -19,6 +19,11 @@ uniform sampler2D textile:source_color,filter_linear_mipmap_anisotropic;
 uniform float wind;
 void vertex() {
 	float t = UV2.y;
+	if (UV2.x > 8.5) {
+		float loop = TIME * wind * .83 + t * 5.0;
+		VERTEX.xy += vec2(.23 * sin(loop), .41 * cos(loop * 1.53)) * wind;
+		t = 0.;
+	}
 	float phase = TIME * 1.77 + dot(MODEL_MATRIX[3].xz, vec2(0.71,0.31)) + VERTEX.x * 2.92;
 	VERTEX.z += wind * t * (0.117 * sin(phase) + 0.045 * cos(phase*1.65));
 	VERTEX.y += wind * t * 0.049 * sin(phase-1.42);
@@ -42,7 +47,11 @@ void fragment() {
 	bool metal = abs(piece - 2.) < .25;
 	METALLIC = metal ? .39 : .0;
 	ROUGHNESS = metal ? .46 : .88;
-	if (piece > 6.5) EMISSION = 2.7 * dye;
+	if (piece > 6.5) {
+		float power = 2.7;
+		if (piece > 7.5) power = 1.15 + wind * .55 * sin(TIME * 1.8 + UV.y * 4.8);
+		EMISSION = power * dye;
+	}
 }
 """
 var rng := RandomNumberGenerator.new()

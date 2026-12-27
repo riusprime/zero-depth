@@ -1,9 +1,8 @@
 class_name ActorViews
 extends Node3D
-## One node per live actor and projectile, keyed by entity id. Transforms are written right after each sim
-## tick, and Godot's physics interpolation smooths them between ticks (PRESENTATION_CONTRACTS §2). The horde
-## critters are CritterCrowd's, and the enemies of EnemyBatch.KINDS the batch's: their roots stay outside the tree.
+## Actor transforms follow interpolated sim ticks. CritterCrowd and EnemyBatch own the batched actors.
 const Heroes := preload("heroes/rigs.gd")
+const Field := preload("actor_light.gd")
 const BiomeFoes := preload("biome_foes/avatar.gd")
 ## A constant dark contact disc keeps pale biome outlines off the ground.
 const CONTACT_COLOR := Color("#1A1A22")
@@ -21,9 +20,7 @@ const GREY_SATURATION := 0.3
 const CAST_GREY := &"cast_grey"
 ## A body material's rest emission without a role glow: [colour, energy] (flashable's dark white).
 const NO_GLOW := [Color.WHITE, 0.0]
-## Saturated enemy plates emit a fraction of their albedo so warm lighting
-## does not erase role colours. Flashes and status tints take priority.
-## See docs/roadmap/v0.8.0/evidence/N1_FIXES.md for the measured line-up.
+## Keep saturated role plates visible under biome tint and dim light.
 const ROLE_GLOW := 0.45
 ## Extra albedo for the darker imported plates, preserving painted highlights.
 const MODEL_LIFT := {
@@ -38,36 +35,24 @@ const MODEL_LIFT := {
 
 ## The role glow's energy the views build with (ROLE_GLOW; the line-up shot script sweeps it, 0 = none).
 static var role_glow_energy := ROLE_GLOW
-## Whether the EnemyBatch.KINDS enemies are batched (no node of theirs in the tree); off, each has its node tree in
-## the tree as before (the frame probe's before/after switch, --ab=no_batch).
+## Enable EnemyBatch for supported kinds.
 static var batch_enemies := true
 
 ## The floor's lighting mood; with one, the hero carries a small warm light (StageKit.hero_light).
 var hero_mood: BiomeMood
-## How many frames a hit flashes the actor white (PRESENTATION §6, starting value).
-var flash_frames := 3
+var biome_style := &""  # The stage's world-space light projection, shared by the hero and the crowds.
+var flash_frames := 3  # How many frames a hit flashes the actor white (PRESENTATION §6, starting value).
 var outline_color := Color("#1A1A22")
-## The look of new player bolts (ItemVisuals sets it from the items owned).
-var bolt_look := {}
-## The heat tier (HeatLooks.TIER_*) read each sync; a new player bolt takes its colour
-## (HeatLooks.attack_color: the bolt's own below Hot, orange at Hot, red at Overclock) and keeps it while it flies.
-var heat_tier := HeatLooks.TIER_COOL
-## The floor's raised tops (floor 1's arrival altar, the final approach's, the Foundry's slabs); an actor over one
-## is drawn on its top (RaisedGround.height_at), not sunk into it.
-var grounds: Array[RaisedGround] = []
-## Visual offsets for enemies held by a crane, keyed by actor ID.
-var hoisted := {}
-## The biome's cast on enemies (BiomeLook.enemy_tint): their grey and bone parts pulled toward its colour
-## by its alpha (0: none). Red parts (the role-coloured parts, EnemyPalettes, all at or over
-## GREY_SATURATION), rings and bars keep their colours, so identity never changes (PRESENTATION §3).
-var enemy_tint := Color(0, 0, 0, 0)
-## The damage chunks on the bars over enemies and the hero (one MultiMesh for all).
-var bar_chunks: BarChunks
+var bolt_look := {}  # The look of new player bolts (ItemVisuals sets it from the items owned).
+var heat_tier := HeatLooks.TIER_COOL  # Attack colour tier for newly created projectiles.
+var grounds: Array[RaisedGround] = []  # Raised surfaces used for grounding actors.
+var hoisted := {}  # Visual offsets for enemies held by a crane, keyed by actor ID.
+var enemy_tint := Color(0, 0, 0, 0)  # Biome colour cast for neutral enemy materials.
+var bar_chunks: BarChunks  # The damage chunks on the bars over enemies and the hero (one MultiMesh for all).
 ## The hero's robe and rune (a Wardrobe.look dictionary; {}: Cream, no rune), set before the hero shows.
 var hero_look := {}
 var hero_rig: GDScript = Heroes.Keeper
-## Updated by WorldViewRoot each tick.
-var cull: ScreenCull
+var cull: ScreenCull  # Updated by WorldViewRoot each tick.
 ## The enemy VAT pilot: the crowd drawing the VatCrowd.KINDS enemies while ViewPrefs.enemy_vat is on
 ## (null until the first).
 var vat_crowd: VatCrowd
@@ -76,34 +61,27 @@ var vat_crowd: VatCrowd
 var batch: EnemyBatch
 ## This view's own batching switch (null: the shared batch_enemies; the probe's twin sets false).
 var batching: Variant = null
-## The plain shots (ShotViews: their nodes hang under this view).
-var shots := ShotViews.new(self)
+var shots := ShotViews.new(self)  # The plain shots (ShotViews: their nodes hang under this view).
 ## CritterCrowd batches without nodes. Flash, hold_flash and set_tint address critters by id.
 var critters: CritterCrowd
 ## The disc, rings and bar every actor wears, shared per size and colour (a spawn builds none of them).
 var elites := preload("res://src/presentation/world_view/elite_reserve.gd").new()
 var bosses := BossAvatars.new()
 var shared_parts := ActorParts.new()
+var _lit_plates := {}  # One instance material per armor finish per floor, including merged rigs.
 var _actors := {}
 var _flash := {}
-## Frame seconds an actor's flash is held lit and uncounted, by id.
-var _flash_hold := {}
-## A steady glow per actor id (e.g. burning), shown when not flashing: [color, energy].
-var _tint := {}
+var _flash_hold := {}  # Frame seconds an actor's flash is held lit and uncounted, by id.
+var _tint := {}  # A steady glow per actor id (e.g. burning), shown when not flashing: [color, energy].
 ## The red rim every enemy wears for a moment when the danger tier rises (the hero never does).
 var _rise := TierRiseFlash.new()
-## The glow state last written to each actor's body materials, by id ([true] lit, [false] rest, or
-## [false, colour, energy] a tint), so an unchanged one is not written again every tick (a burning horde's ~10
-## materials each, every tick).
-var _shown := {}
-## Whether each enemy model was animating at the last sync (the hysteresis's state), by id.
-var _anim_on := {}
+var _shown := {}  # Last emission by ID. Cache [lit] or [false, colour, energy] to skip redundant writes.
+var _anim_on := {}  # Whether each enemy model was animating at the last sync (the hysteresis's state), by id.
 ## Each actor node's parts, read once from its metas (get_meta every sync was most of actors.update), by
 ## id: [facing, bar (null for a batched enemy), elite bar or null, dazed or null, hero avatar or null, enemy avatar or
 ## null, is a boss, the yaw last written (INF: write it), the blob shadow or null, batched (EnemyBatch draws it)].
 var _parts := {}
-## The switches' values the actors were built with (a flip rebuilds them).
-var _vat_on := ViewPrefs.enemy_vat
+var _vat_on := ViewPrefs.enemy_vat  # The switches' values the actors were built with (a flip rebuilds them).
 var _batch_on := batch_enemies
 ## The Siege Engine's ammo cart's actor id (-1 none): a warden body in the sim, drawn as a cart by SiegeCartViews.
 var _cart_id := -1
@@ -263,12 +241,7 @@ func sync(reader: WorldReader) -> void:
 	shots.sync(reader)
 
 
-## The hero and the enemies judder under 60 fps: the views sync once a frame, so on a frame that
-## ran two ticks or more the physics interpolation's previous place was the last sync's, two ticks or more back: the
-## node was drawn a tick or more behind, then caught up on the next frame. Its previous place is set to the tick
-## before the latest (`before`, LatchedReader.actor_pos_before), so it is drawn between the last two ticks as on a
-## one-tick frame. Nothing when `before` is null (a one-tick frame: the last sync's place is that tick's) or is where
-## the node already stands (the ticks already made that its previous place: a still actor costs nothing).
+## When a frame spans multiple ticks, interpolate from the penultimate tick to avoid visible jumps.
 func _start_from_tick_before(node: Node3D, before: Variant) -> void:
 	if before == null:
 		return
@@ -287,9 +260,7 @@ func _grounded(at: Vector2) -> Vector3:
 	return p
 
 
-## ScreenCull applies the same hysteresis to animation and interpolation.
-## When an enemy returns, catch up the pose and reset interpolation to avoid
-## a slide from its last visible position. EnemyBatch handles its own rows.
+## Catch up animation when the enemy returns to the visible area.
 func _animate_if_seen(
 	node: Node3D, id: int, pos: Vector2, hero: Vector2, batched: bool = false, avatar: Node = null
 ) -> void:
@@ -389,6 +360,7 @@ func _is_critter_id(id: int) -> bool:
 func _critters() -> CritterCrowd:
 	if critters == null:
 		critters = CritterCrowd.new()
+		critters.biome_style = biome_style
 		add_child(critters)
 	critters.enemy_tint = enemy_tint  # (a kind's look is set by its first critter)
 	critters.role_glow = role_glow_energy
@@ -469,11 +441,7 @@ func _refresh_rise() -> void:
 			_set_flash(_actors.get(id), false, id)
 
 
-## Only the emission colour and energy change here, never emission_enabled or another feature flag: those pick the
-## material's shader, and switching it compiles a new shader variant (and frees it again when no material uses
-## it), which stalled the frame on every hit (docs/roadmap/v0.2.0/evidence/DAMAGE_LAG.md). Flashable materials
-## are built with emission on at energy 0 (flashable()).
-## An actor's materials are written only when its glow state changes (_shown), whatever writes them.
+## Update flash emission only when it changes. Restore the saved material state when the flash ends.
 func _set_flash(node: Node3D, on: bool, id: int = -1) -> void:
 	var tint: Array = _tint_of(id, node)
 	if id >= 0:
@@ -506,6 +474,16 @@ func _set_flash(node: Node3D, on: bool, id: int = -1) -> void:
 		var rest: Array = tint if not tint.is_empty() else m.get_meta(&"rest", NO_GLOW)  # The role glow
 		m.emission = Color.WHITE if on else rest[0]
 		m.emission_energy_multiplier = 1.6 if on else rest[1]
+	if node.has_meta(&"avatar"):
+		var hero := node.get_meta(&"avatar") as PlayerAvatar
+		if hero != null and hero.field != null:
+			hero.field.set_hit(
+				EnemyLooks.hit_value(
+					on or not tint.is_empty(),
+					Color.WHITE if on or tint.is_empty() else tint[0],
+					1.6 if on or tint.is_empty() else float(tint[1])
+				)
+			)
 	if node.has_meta(&"hit_look"):  # An avatar on shared materials takes it per piece
 		(node.get_meta(&"hit_look") as AvatarBase).show_hit(
 			on or not tint.is_empty(),
@@ -548,6 +526,12 @@ func _update_actor(node: Node3D, reader: WorldReader, i: int, parts: Array = [])
 	var show_facing := not spawning or enemy_avatar != null
 	if facing.visible != show_facing:  # Write only what changed
 		facing.visible = show_facing
+	if parts[6] and node.has_meta(&"burrow_rim"):
+		var under := reader.boss_hidden(i)
+		if under != bool(node.get_meta(&"submerged", false)):
+			node.set_meta(&"submerged", under)
+			var rim := node.get_meta(&"burrow_rim") as MeshInstance3D
+			rim.set_instance_shader_parameter(&"submerged", 1.0 if under else 0.0)
 	# An enemy's bar shows once it is hurt (a crowd at full health draws none); the hero's always.
 	var bar: Node3D = parts[1]
 	var hp := reader.actor_hp(i)
@@ -560,7 +544,11 @@ func _update_actor(node: Node3D, reader: WorldReader, i: int, parts: Array = [])
 		bar.visible = show_bar
 	if parts[2] != null:  # The elite's bar shows while it is out (gone while it has vanished)
 		var eb := parts[2] as EliteBar
-		var show_elite := not spawning and not reader.elite_vanished(i)
+		var vanished := reader.elite_vanished(i)
+		var feet := node.get_meta(&"elite_feet") as Node3D
+		if feet.visible == vanished:
+			feet.visible = not vanished
+		var show_elite := not spawning and not vanished
 		if eb.visible != show_elite:
 			eb.visible = show_elite
 		eb.set_fraction(float(hp) / maxf(1.0, max_hp))
@@ -610,6 +598,7 @@ func _rebuild_vat_kinds() -> void:
 func _vat_crowd() -> VatCrowd:
 	if vat_crowd == null:
 		vat_crowd = VatCrowd.new()
+		vat_crowd.biome_style = biome_style
 		add_child(vat_crowd)
 	vat_crowd.batch = batch
 	return vat_crowd
@@ -684,11 +673,7 @@ func _drop_missing(nodes: Dictionary, alive: Dictionary) -> void:
 				node.queue_free()
 
 
-## Pulls an actor's grey and bone body materials (saturation under GREY_SATURATION, untextured) toward
-## `tint` by its alpha. Each avatar builds its own materials, so no other actor or biome is touched.
-## A pulled grey is marked (CAST_GREY): a strong cast (a biome version's own colour) can leave it saturated enough to
-## pass for a role plate, and role_glow would then light it all over in flat colour (a textured base's white
-## multiplier glowed lavender on the Dim Needle's legs and underside).
+## Tint untextured grey materials per avatar. CAST_GREY keeps saturated tints out of role glow.
 static func tint_greys(node: Node3D, tint: Color) -> void:
 	if tint.a <= 0.0:
 		return
@@ -700,9 +685,7 @@ static func tint_greys(node: Node3D, tint: Color) -> void:
 		m.albedo_color = grey_tinted(m.albedo_color, tint)
 
 
-## A body colour under the biome's cast (tint_greys' rule: a grey, under GREY_SATURATION, is pulled toward
-## `tint` by its alpha; any other colour, or no cast, comes back as it was). HordeAvatar picks its shared materials
-## with it.
+## HordeAvatar uses this same saturation threshold and alpha blend for shared materials.
 static func grey_tinted(c: Color, tint: Color) -> Color:
 	if tint.a <= 0.0 or c.s >= GREY_SATURATION:
 		return c
@@ -725,9 +708,7 @@ static func lift_model(node: Node3D, kind: int) -> void:
 			m.albedo_color = Color(m.albedo_color * k, m.albedo_color.a)
 
 
-## A normal kind's role-coloured materials glow `energy` of their own colour (ROLE_GLOW) at rest;
-## the rest state is kept on the material (meta "rest") for the flash to come back to. Kinds outside EnemyPalettes
-## (bosses, the hero) and grey or textured materials keep none.
+## Store role emission on normal enemy plates so flash can restore it. Skip greys and textures.
 static func role_glow(node: Node3D, kind: int, energy: float) -> void:
 	if energy <= 0.0 or not EnemyPalettes.KIND_IDS.has(kind):
 		return
@@ -784,8 +765,16 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 	var body_color := ThemePalette.color(&"player_body" if is_player else &"enemy_body")
 	var team_color := ThemePalette.color(&"player_core" if is_player else &"enemy_body")
 	# Critters skip the contact disc and team ring to save two draws per body.
-	if not CritterBodies.is_critter(kind) and not batched:
-		shared_parts.add_rings(root, radius, team_color, CONTACT_COLOR)
+	if EliteAvatar.is_elite_kind(kind):
+		var feet := Node3D.new()
+		feet.name = "EliteFootprint"
+		root.add_child(feet)
+		root.set_meta(&"elite_feet", feet)
+		shared_parts.add_rings(feet, radius, team_color, CONTACT_COLOR)
+	elif not CritterBodies.is_critter(kind) and not batched:
+		var rim := shared_parts.add_rings(root, radius, team_color, CONTACT_COLOR)
+		if kind == WorldReader.KIND_BROOD_MOTHER and not shared_parts.footlight:
+			root.set_meta(&"burrow_rim", rim)
 	# The body turns with the actor's facing (+X is the front).
 	var facing := Node3D.new()
 	root.add_child(facing)
@@ -854,6 +843,8 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 		_ when WorldReader.is_boss_kind(kind):
 			# The bosses: their own models; their HP shows in the HUD's boss bar, not over them.
 			var boss := bosses.take(kind)
+			if ArtLayers.has(ArtLayers.ACTORS):
+				Field.apply(boss.glow_overlay, biome_style)
 			facing.add_child(boss)
 			height = 2.6 * BossModels.SIZE_SCALE
 			root.set_meta(&"enemy_avatar", boss)
@@ -893,10 +884,15 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 			var avatar: PlayerAvatar = Heroes.Reed.new() if reed else hero_rig.new()
 			avatar.setup()
 			avatar.set_look(hero_look)  # The Wardrobe's robe and the run's rune
+			avatar.light_from_stage(biome_style)
+			if avatar.epic != null:
+				height = maxf(height, 1.26 if avatar.epic.halo != null else 1.17)
 			shared_parts.light_keeper(avatar)
+			avatar.refresh_cape_overlay()
 			root.add_child(avatar)
 			root.set_meta(&"avatar", avatar)
-			root.set_meta(&"mats", avatar.body_materials.duplicate())
+			# The Wardrobe can replace the crown and mantle after spawn.
+			root.set_meta(&"mats", avatar.body_materials)
 			var glow := StageKit.hero_light(hero_mood)  # The hero's warm light
 			if glow != null:
 				root.add_child(glow)
@@ -927,6 +923,8 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 		var host: Node3D = facing
 		if root.has_meta(&"enemy_avatar"):
 			host = root.get_meta(&"enemy_avatar")
+			if host is AvatarBase:
+				EnemyLooks.light_armor(host, biome_style, _lit_plates)
 		var stand_in := EnemyShadows.apply(
 			root, facing, host, kind, radius, ViewPrefs.enemy_shadows
 		)

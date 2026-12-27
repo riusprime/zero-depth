@@ -1302,6 +1302,7 @@ CAUSE_ELITE_RIFT_HUNTER_SLASH,The Rift Hunter stepped out of its rift and cut yo
 CAUSE_ELITE_CONDUIT_ORBS,The Conduit's orbs caught you.,Los orbes del Conducto te alcanzaron.
 CAUSE_ELITE_CONDUIT_BEAM,The Conduit's beam burned through you.,El rayo del Conducto te atravesó.
 CAPTION_ELITE_ARRIVE,[An elite arrives],[Llega una élite]
+CAPTION_ELITE_RAISE,[The Breaker raises its fists],[El Quebrantador alza los puños]
 CAPTION_ELITE_SLAM,[A heavy slam],[Un golpe pesado]
 CAPTION_ELITE_RIFT,[A rift tears open],[Se abre una grieta]
 CAPTION_ELITE_SLASH,[Blades slash],[Cuchillas cortan]
@@ -1955,6 +1956,9 @@ UI_OPTIONS_STAY,Keep editing,Seguir editando
 CAPTION_TELEGRAPH_COLOSSUS,[Colossus winds up with a deep rumble],[El Coloso se prepara con un retumbo grave]
 CAPTION_TELEGRAPH_PRISM,[Prism charges with a rising chime],[El Prisma carga con un tintineo ascendente]
 CAPTION_TELEGRAPH_NEMESIS,[Nemesis prepares to strike],[Némesis se prepara para atacar]
+CAPTION_TELEGRAPH_GRAFTHEART,[Graftheart's roots crack],[Crujen las raíces del Corazón Injertado]
+CAPTION_TELEGRAPH_TOLLMASTER,[The Tollmaster's bell swings],[Oscila la campana del Campanero]
+CAPTION_TELEGRAPH_SILK_LEVIATHAN,[The Silk Leviathan's sails snap],[Restallan las velas del Leviatán de Seda]
 HERO_CELL_FOUND,"Power cell   ·   Move near a rig to power it","Celda   ·   Acércate para cargar la máquina"
 HERO_CELL_ON,"Powered   ·   Machine now fires lightning","Con energía   ·   La máquina ahora lanza rayos"
 HERO_BOMB_GUIDE,"Rune Bomb   ·   Roll through machines. Tap again to blast.","Bomba rúnica   ·   Cruza máquinas. Pulsa de nuevo para detonar."

@@ -14,6 +14,9 @@ const BUS_NAMES := {&"sfx": "SFX", &"ui": "UI", &"ambience": "Ambience"}
 ## How far the sfx bus drops under a ducking cue, and how fast it moves (dB per second). Starting values.
 const DUCK_DB := -9.0
 const DUCK_RATE_DB := 60.0
+## After the brass attack, restore the world over 150 ms. Longer material
+## tails on the UI bus must leave a short windup's actual strike audible.
+const WARNING_DUCK_S := 0.25
 ## Ambience crossfade length on a floor change (seconds, starting value).
 const AMBIENCE_FADE_S := 1.5
 const SILENT_DB := -60.0
@@ -299,7 +302,7 @@ func play(
 			gain_db += _rng.randf_range(-1.25, 0.85)
 	policy.note_play(cue, _now, seconds)
 	if cue.duck:
-		_duck_until = maxf(_duck_until, _now + seconds)
+		_duck_until = maxf(_duck_until, _now + minf(seconds, WARNING_DUCK_S))
 	if id == &"ui_confirm" or id == &"ui_back":
 		_ui_quiet_until = _now + UI_MOVE_QUIET_S
 	if cue.caption_key != &"":

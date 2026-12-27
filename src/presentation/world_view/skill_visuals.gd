@@ -262,7 +262,7 @@ func _show_sweep(s: Dictionary, reader: WorldReader, tick: int) -> void:
 
 func _fan(at: Vector2, angle: int, half: int, reach: float, reader: WorldReader) -> void:
 	var n := MeshInstance3D.new()
-	n.mesh = KitView.fan_mesh(half, reader.player_radius(), reach)
+	n.mesh = KitView.fan_mesh(half, reader.player_radius(), reach, ArtLayers.has(ArtLayers.EFFECTS))
 	n.position = SimPlane.to_3d(at, 0.06)
 	n.rotation = Vector3(0, SimPlane.yaw_of(angle), 0)
 	_add(n, fx_color().lerp(HOT, 0.35), 0.3, &"cleave", FX_TICKS, _glow_template)
@@ -347,6 +347,10 @@ func _use_ribbon(c: Color) -> void:
 		if _ribbon_mat == null:
 			_ribbon_mat = BladePack.trail_material()
 		_ribbon_on = true
+		_ribbon_mat.set_shader_parameter(
+			&"slice_mode", 1 if ArtLayers.has(ArtLayers.EFFECTS) else 0
+		)
+		_ribbon_mat.set_shader_parameter(&"distortion", 0.0 if ViewPrefs.reduced_motion else 1.0)
 		_sweep.material_override = _ribbon_mat
 	if c != _ribbon_tint:
 		_ribbon_tint = c

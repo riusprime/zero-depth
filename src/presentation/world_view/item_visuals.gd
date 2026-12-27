@@ -157,7 +157,7 @@ func _add_fx(n: MeshInstance3D, mat: StandardMaterial3D, grow: float) -> void:
 func _flash_arc(reader: WorldReader, angle: int, step: int, c: Color) -> void:
 	var shape := reader.swing_shape(step)
 	var n := MeshInstance3D.new()
-	n.mesh = KitView.fan_mesh(shape[0], shape[2] + 0.2, shape[1])
+	n.mesh = KitView.fan_mesh(shape[0], shape[2] + 0.2, shape[1], ArtLayers.has(ArtLayers.EFFECTS))
 	n.position = SimPlane.to_3d(reader.player_pos(), 0.45)
 	n.rotation = Vector3(0, SimPlane.yaw_of(angle), 0)
 	_add_fx(n, _unshaded(c, 0.45), 0.0)

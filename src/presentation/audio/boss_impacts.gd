@@ -13,6 +13,63 @@ func add(reader: WorldReader, i: int, id: int, kind: int, entering: bool, out: A
 	if not entering and _last_active.get(id, -1) == st:
 		return
 	_last_active[id] = st
+	if (
+		move
+		in [WorldReader.MOVE_SWORD_COMBO, WorldReader.MOVE_MIMIC_COMBO, WorldReader.MOVE_CARD_CAST]
+	):
+		_combo(reader, i, move, out)
+		return
+	if reader.boss_strike_index(i) < 0:
+		return
+	if move == WorldReader.MOVE_BURROW and reader.boss_hidden(i):
+		return  # The track and lock stages each reset to tick zero underground.
+	var cue := _material(reader, i, kind, move)
+	if cue == &"":
+		cue = attack_cue(move)
+	if cue == &"":
+		return
+	var at := reader.actor_pos(i)
+	if move in [WorldReader.MOVE_MARKS, WorldReader.MOVE_GRID]:
+		at = _marker(reader.telegraph(i), at, reader.player_pos())
+	elif move == WorldReader.MOVE_VERDICT:
+		at = reader.boss_echo(i).get("verdict", {}).get("center", at)
+	out.append([cue, at, 1.0])
+
+
+## The same hit edges and positions used by the sword and card effects.
+## A mixed card gets one release. Its ground burst takes precedence.
+static func _combo(reader: WorldReader, i: int, move: int, out: Array) -> void:
+	var tg := reader.telegraph(i)
+	if not tg.get("striking", false):
+		return
+	var at := reader.actor_pos(i)
+	var cue := &"twin_cut" if move == WorldReader.MOVE_SWORD_COMBO else &"fallen_cut"
+	if move == WorldReader.MOVE_CARD_CAST:
+		cue = &"boss_laser"
+		for item: Dictionary in tg.get("strike_items", []):
+			if item.shape == &"disc":
+				cue = &"fallen_return"
+				at = item.center
+				break
+			if item.shape == &"arc":
+				cue = &"fallen_cut"
+	out.append([cue, at, 1.0])
+
+
+## A grid makes a single sound on a volley, from the closest impact.
+static func _marker(tg: Dictionary, fallback: Vector2, hero: Vector2) -> Vector2:
+	var nearest := INF
+	for mark: Dictionary in tg.get("items", []):
+		if mark.get("progress", 0) < 1000 or not mark.has("center"):
+			continue
+		var d := hero.distance_squared_to(mark.center)
+		if d < nearest:
+			nearest = d
+			fallback = mark.center
+	return fallback
+
+
+static func _material(reader: WorldReader, i: int, kind: int, move: int) -> StringName:
 	var cue := &""
 	match kind:
 		WorldReader.KIND_GATEKEEPER:
@@ -23,6 +80,48 @@ func add(reader: WorldReader, i: int, id: int, kind: int, entering: bool, out: A
 			)
 		WorldReader.KIND_LANTERN_SHADE:
 			cue = &"shade_wisps" if move == WorldReader.MOVE_PATTERN else &"shade_reap"
+		WorldReader.KIND_BROOD_MOTHER:
+			match move:
+				WorldReader.MOVE_BROOD, WorldReader.MOVE_MARKS:
+					cue = &"brood_egg"
+				WorldReader.MOVE_LEAP, WorldReader.MOVE_BURROW:
+					cue = &"brood_impact"
+				WorldReader.MOVE_PATTERN:
+					cue = &"brood_spit"
+		WorldReader.KIND_WARLORD:
+			cue = &"warlord_lance"
+			if move in [WorldReader.MOVE_SWEEP, WorldReader.MOVE_CHARGE]:
+				cue = &"warlord_bash"
+			elif reader.boss_attack_id(i) in [&"shield_wall", &"shield_wall_cross"]:
+				cue = &"warlord_bash"
+		WorldReader.KIND_HIVE_LENS:
+			if move in [WorldReader.MOVE_PATTERN, WorldReader.MOVE_DEPLOY]:
+				cue = &"hive_volley"
+			elif move in [WorldReader.MOVE_LEAP, WorldReader.MOVE_SLAM_RING]:
+				cue = &"prism_break"
+		WorldReader.KIND_FOUNDRY:
+			if move == WorldReader.MOVE_SLAM_RING:
+				cue = &"boss_floor_burst"
+		WorldReader.KIND_TIDECALLER:
+			if move in [WorldReader.MOVE_SLAM_RING, WorldReader.MOVE_MARKS]:
+				cue = &"tide_break"
+			elif move == WorldReader.MOVE_PATTERN:
+				cue = &"boss_tide_pull"
+		WorldReader.KIND_CLOCKWORK_JUDGE:
+			if move in [WorldReader.MOVE_VERDICT, WorldReader.MOVE_SLAM_RING]:
+				cue = &"judge_gavel"
+			elif move == WorldReader.MOVE_PATTERN:
+				cue = &"boss_judge_echo"
+		WorldReader.KIND_TWIN_WARDEN, WorldReader.KIND_TWIN_WARDEN_VIOLET:
+			match move:
+				WorldReader.MOVE_SWEEP:
+					cue = &"twin_cut"
+				WorldReader.MOVE_CHARGE:
+					cue = &"warlord_bash"
+				WorldReader.MOVE_LEAP, WorldReader.MOVE_SLAM_RING:
+					cue = &"prism_break"
+				WorldReader.MOVE_CROSSFIRE, WorldReader.MOVE_PATTERN:
+					cue = &"hive_volley"
 		WorldReader.KIND_SIEGE_ENGINE:
 			if move in [WorldReader.MOVE_GRID, WorldReader.MOVE_MARKS, WorldReader.MOVE_SLAM_RING]:
 				cue = &"siege_explosion"
@@ -35,7 +134,17 @@ func add(reader: WorldReader, i: int, id: int, kind: int, entering: bool, out: A
 			elif move == WorldReader.MOVE_COMBO and not reader.boss_combo_final(i):
 				cue = &"colossus_fist"
 		WorldReader.KIND_PRISM:
-			if move in [WorldReader.MOVE_CROSS, WorldReader.MOVE_LANCES]:
+			if move == WorldReader.MOVE_KNEEL:
+				cue = &"prism_break"
+			elif (
+				move
+				in [
+					WorldReader.MOVE_CROSS,
+					WorldReader.MOVE_LANCES,
+					WorldReader.MOVE_PATTERN,
+					WorldReader.MOVE_BOLT_FAN
+				]
+			):
 				cue = &"prism_lance"
 		WorldReader.KIND_NEMESIS:
 			match reader.boss_attack_id(i):
@@ -43,13 +152,9 @@ func add(reader: WorldReader, i: int, id: int, kind: int, entering: bool, out: A
 					cue = &"fallen_sever"
 				&"fallen_return":
 					cue = &"fallen_return"
-	if cue == &"":
-		if entering:
-			cue = attack_cue(move)
-	elif reader.boss_strike_index(i) < 0:
-		return
-	if cue != &"":
-		out.append([cue, reader.actor_pos(i), 1.0])
+			if move == WorldReader.MOVE_MIMIC_SHOTS:
+				cue = &"boss_laser"
+	return cue
 
 
 ## The sound of a boss attack's active phase, by its move.

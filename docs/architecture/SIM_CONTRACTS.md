@@ -235,6 +235,11 @@ var pressed: int          # bitmask of buttons pressed since the previous tick
   (`World.seed_value`) when a build-up reaches its peak, and draws two numbers from it: the peak's length, then the
   quiet's. No stream is stored (the cycle count is state), so the draws replay exactly after a resume and never move
   any other stream. A sub-stream of `ai` like `ai:room:k`; not in EI-05's list either (flagged with `map:ice`, D13).
+- **Campaign pack choices.** The floor seed derives `ai:pressure:<cycle>` for the preference,
+  `ai:preference:<run_ticks>` for using it on a pack and `ai:pack:<run_ticks - 1>` for approach, shape and
+  handedness. These draws have no shared cursor. Only the current preference must survive a resume. The ordinary
+  kind still draws from the AI stream, the initial anchor and a variable size from the map stream, and each eligible
+  pairing row from the AI stream. Surges keep their own plan and member streams.
 - **The Starbound streams (v0.10.5 W3-P10b (owner W7)).** `Starbound` derives, from the floor's seed
   (`World.seed_value`), `loot:starbound:<loop>:<floor>:<reward id>` (one per regular altar: its chance of a Starbound
   card, then which of the five by weight; `Starbound.offer_card`, a pure function, so the e2e can read it before the
@@ -2994,21 +2999,19 @@ as before.
   state: `BUILD_UP` → `PEAK` at `peak_level` (one stream `ai:intensity:<cycle>` derived from the world's seed draws
   the peak's length in `peak_ticks_min..max`, then the quiet's in `quiet_ticks_min..max`); `PEAK` → `PULL_BACK` when
   its timer ends (timer = `pull_back_max_ticks`); `PULL_BACK` → `QUIET` once at most `pull_back_enemies` alive enemies
-  are within `pull_back_radius_m`, or on its timeout; `QUIET` → `BUILD_UP` (`cycle + 1`) once its drawn length has
-  passed and `level ≤ relax_level`, or at the latest `quiet_ticks_max` after it began (then `level` drops to
-  `relax_level`). Gate: in `PULL_BACK` and `QUIET` `SpawnDirector.advance` sends no pack (`Intensity.sending`; the
-  interval clock runs down to 0 and waits; the enemies out stay); in `BUILD_UP` the next interval is the curve's ×
-  `build_interval_permille` (`Intensity.interval`, the ramp toward the peak); `PEAK` keeps the curve's. The cap, the
-  mix, the pack, the tier, the curve, the curses, Deep and the catch-up are untouched: the director changes when, not
-  what or how strong. The player gets no cue (owner: "the enemies are the real indicator"); `WorldReader.
-  has_intensity`, `intensity` (0..1000), `intensity_mode`, `intensity_timer` exist for the dev panel (F10's Tools page:
-  `DevPanel.intensity_text`).
+  are within `pull_back_radius_m`, or on its timeout. Quiet ends on its timer and advances the cycle. Pull back
+  and Quiet hold ordinary packs while the interval clock runs down to zero. Existing enemies fight on. The
+  floor curve, tier scaling, caps, curses and catch-up still apply. Peak uses the curve's base interval.
+  Players see the enemies themselves. The F10 Tools page reads `WorldReader.has_intensity`, `intensity`,
+  `intensity_mode` and `intensity_timer`. The same panel uses `intensity_style`, `intensity_extra` and
+  `intensity_refill_ticks` for the preference, whole secondary points spent and available, and remaining taper.
   **v0.10.5 O4 (owner D46, "Read your state live").** The quiet ends on its drawn time (it no longer waits for
   `level ≤ relax_level`; on its end `level` drops to `relax_level` at most), and the first pack of the build-up waits
   one build-up interval (`spawn_cd`). Every director tick `Intensity.count_kills` adds the kills since `kill_seen` to
   the current one-second slot of `kill_ring` (`KILL_SLOTS` = 10; `ring_ticks` counts the ticks counted: only live
   ticks outside `QUIET`; the first read only syncs), then `read_standing` sets `standing`: `STRUGGLING` when HP <
-  `struggle_hp_permille` of max, or with a full window, at least `slow_min_alive` enemies alive and window kills <
+  `struggle_hp_permille` of max, or with a full window, at least `slow_min_alive` living enemies within
+  `pull_back_radius_m` and window kills <
   `slow_kill_permille` of the expected (`cap_now × expected_kill_permille / 1000`); `STRONG` when HP >
   `strong_hp_permille` and (no full window yet, or kills ≥ the expected); else `BETWEEN`. Struggling: `BUILD_UP` peaks
   at `struggle_peak_level`, the `PEAK` timer runs `struggle_peak_speed` ticks a tick, a `QUIET` begun while struggling
@@ -3016,6 +3019,33 @@ as before.
   `pack_max`) − `struggle_pack_cut`, at least 1 (`Intensity.pack_size`). The new fields are hashed and snapshotted
   (`ADDED_SINCE_V05`: an older save starts with an empty window); `WorldReader.intensity_standing`; the dev panel adds
   "struggling" or "strong".
+- **Local pressure.** During Build-up, `CombatPressure` supplements the direct gains. Extra close bodies contribute
+  at most a sixth of the usual close rate. Every six ticks the director can inspect a committed attack within the
+  recovery radius and a rotating slice of at most 32 projectiles. Check up to 24 ticks of a damaging hostile
+  trajectory, bounded by its remaining life, and reject outgoing or obstructed trajectories. A qualifying attack
+  and a qualifying shot share a 30-tick cooldown. Skip that gain on ticks with a hit, dash save or close enemy.
+  A real hit prevented by dash immunity has a separate 45-tick cooldown. A kill beyond the close radius through
+  16 m requires recent danger and can contribute once in 30 ticks. Only a hit or close enemy resets the calm
+  clock. The combined allowance resets as Quiet ends. None of these signals changes the result of a hit.
+- **Crowded recovery.** Return to the usual Build-up interval over `refill_ticks` only if more than
+  `pull_back_enemies` remain nearby as Quiet ends. A clear cancels the taper. A strong standing with a full
+  recent-kill window bypasses the taper. A live surge in a crowded Build-up sets an interval floor halfway
+  between the usual and initial refill factors. A new surge waits through
+  Pull back, Quiet and crowded Peak. Room holds still pause a running window. A late start or a pause shifts later
+  starts by the lost time so the scheduled gaps survive. A running surge never pauses for intensity alone.
+- **Ordinary campaign packs.** With both curve and intensity present, the eligible mix stays phase- and
+  roster-filtered. Local roles within 12 m in the same room bias positive weights. At a doorway only the radius
+  applies. A non-Mixed regional preference can add a bonus on 333 per mille of packs before saturation. Excess
+  control, support or projectile pressure reduces the corresponding chance, including authored partners.
+  Choose an approach from at most six existing anchors. Favor timely approaches on a tactical draw.
+  Avoid filling the widest gap when at least four directions are occupied and another sampled option exists.
+  Keep the hero's minimum distance, wall clearance and room boundaries. A blocked formation falls back to rings.
+  If the original anchor holds more members, use it.
+  Boss rooms, arenas, Overrun and Lockdown rooms are excluded. The reserved modes keep their own spawners.
+- **Continuation.** The current style, refill ticks, extra gain and three ready ticks live in `IntensityState`.
+  Each named addition in `OPTIONAL_FIELDS` defaults to zero on older compatible runs. Other missing fields still
+  fail restore. The updated next-surge times already live in the saved floor plan. See the
+  [campaign specs and seeded checks](../roadmap/v0.15.0/PROGRESS.md).
 - **Boss phase gates (v0.5.5 DS, owner D7: mechanics HP can't skip).** Every boss has three phases at 1000 / 660 /
   330 ‰ of max HP (data). Damage on a boss stops at the next phase's threshold (`BossGates.clamp_damage` in
   `Damage._apply`, so a hit, a DoT tick or a burst all stop there; only the world's own hits, owner 0 such as the dev

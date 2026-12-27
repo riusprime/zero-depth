@@ -41,6 +41,40 @@ func test_a_double_crit_number_is_bigger_ice_white_with_a_thin_ink_edge() -> voi
 	assert_lt(double.outline_size, crit.outline_size, "a thin edge")
 
 
+func test_close_numbers_leave_space_for_the_hero_in_each_camera_direction() -> void:
+	var head := Vector3(3.0, 1.35, -1.7)
+	for yaw in [0.0, PI * 0.25, PI, -PI * 0.5]:
+		var axes := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -0.67)
+		var origin := head - axes.z * 1.8
+		var shifted := DamageNumbers.clear_head(origin, head, axes, 69, 2, true)
+		assert_gt(axes.y.dot(shifted - head), 0.60, "space for the pop")
+		assert_almost_eq(axes.x.dot(shifted - head), 0.0, 0.0001)
+		assert_almost_eq(axes.z.dot(shifted - head), -1.8, 0.0001)
+		for offset in [axes.x * 2.0, axes.y, -axes.y]:
+			var distant: Vector3 = origin + offset
+			assert_eq(DamageNumbers.clear_head(distant, head, axes, 86, 4, true), distant)
+		var near := origin + axes.x * 0.7
+		assert_eq(DamageNumbers.clear_head(near, head, axes, 37, 1, false), near)
+		var big := DamageNumbers.clear_head(near, head, axes, 86, 4, true)
+		assert_gt(axes.y.dot(big - head), 0.65, "a wide crit still overlaps")
+
+
+func test_a_walking_hero_can_pass_under_a_thrown_crit_without_dragging_it() -> void:
+	var axes := Basis(Vector3.UP, PI * 0.25) * Basis(Vector3.RIGHT, -0.65)
+	var d := axes.x * 0.118 - axes.y * 0.22
+	assert_lt(DamageNumbers.face_visibility(d, axes, 0.345, 2), 0.15)
+	assert_eq(DamageNumbers.face_visibility(d + axes.x, axes, 0.345, 2), 1.0)
+	assert_eq(DamageNumbers.face_visibility(d - axes.y, axes, 0.345, 2), 1.0)
+	var edge := DamageNumbers.face_visibility(axes.x * 0.56, axes, 0.345, 2)
+	assert_gt(edge, 0.10)
+	assert_lt(edge, 1.0)
+	for px in [37, 69, 86]:
+		var crit: bool = px > 37
+		var start := DamageNumbers.clear_head(Vector3.ZERO, Vector3.ZERO, axes, px, 2, crit)
+		var h: float = px * 0.005 * (1.6 if crit else 1.0)
+		assert_eq(DamageNumbers.face_visibility(start, axes, h, 2), 1.0, "starts at full opacity")
+
+
 func test_batched_digits_follow_the_label_pool_through_reuse_and_expiry() -> void:
 	var n := _numbers()
 	n.prepare()

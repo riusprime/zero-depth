@@ -5,24 +5,25 @@ const IDS := [
 	WorldReader.KIND_GRAFTHEART, WorldReader.KIND_TOLLMASTER, WorldReader.KIND_SILK_LEVIATHAN
 ]
 const WINDUP := {
-	&"graftheart": [&"shell_rattle", 0.79],
-	&"tollmaster": [&"boss_telegraph_clockwork_judge", 0.81],
-	&"silk_leviathan": [&"boss_tide_pull", 1.14],
+	&"graftheart": &"boss_telegraph_graftheart",
+	&"tollmaster": &"boss_telegraph_tollmaster",
+	&"silk_leviathan": &"boss_telegraph_silk_leviathan",
 }
 const RELEASE := {
 	&"thorn_lance": [&"rune_erupt", 0.89],
-	&"petal_fan": [&"shade_wisps", 1.32],
+	&"petal_fan": [&"thorns", 0.87],
 	&"seed_snare": [&"rune_erupt", 0.71],
 	&"root_fork": [&"rune_erupt", 1.12],
 	&"mallet_drop": [&"gate_slam", 1.13],
 	&"bell_sweep": [&"boss_twin_chain", 0.92],
 	&"bell_peal": [&"boss_judge_echo", 1.23],
-	&"resonance": [&"boss_telegraph_tidecaller", 0.68],
+	&"resonance": [&"judge_gavel", 0.71],
 	&"mallet_cascade": [&"gate_slam", 1.26],
-	&"broadside": [&"elite_slash", 0.77],
+	# Finish the first sweep before the third fan even at the lowest jitter.
+	&"broadside": [&"silk_sweep", 0.93],
 	&"cargo_rain": [&"container_break", 0.73],
 	&"mooring": [&"boss_twin_chain", 0.71],
-	&"crosswind": [&"boss_tide_pull", 1.42],
+	&"crosswind": [&"silk_sweep", 1.11],
 }
 const SUCCESS := {
 	&"graftheart": [&"container_break", 0.78],
@@ -54,14 +55,13 @@ func scan(reader: WorldReader, i: int, id: int, voiced: Dictionary, out: Array) 
 		return
 	if d.state == &"windup":
 		if not d.volley.is_empty() and before.get("volley", {}).is_empty():
-			var alert := &"shell_rattle" if d.id == &"graftheart" else &"boss_tide_pull"
+			var alert := &"growth_windup" if d.id == &"graftheart" else &"wire_windup"
 			out.append([alert, d.pos, 1.31, -4.0])
 		if d.volley.get("ticks", -1) == 0 and before.get("volley", {}).get("ticks", -1) != 0:
-			var shot := &"shade_wisps" if d.id == &"graftheart" else &"elite_slash"
+			var shot := &"thorns" if d.id == &"graftheart" else &"silk_sweep"
 			out.append([shot, d.pos, 1.16, -2.0])
 		if changed:
-			var cue: Array = WINDUP[d.id]
-			out.append([cue[0], d.pos, cue[1], -3.0])
+			out.append([WINDUP[d.id], d.pos, 1.0])
 		if d.pulse_tick >= 0 and d.pulse_tick != before.get("pulse_tick", -1):
 			var cue: Array = SUCCESS[d.id]
 			out.append([cue[0], at, 0.87])

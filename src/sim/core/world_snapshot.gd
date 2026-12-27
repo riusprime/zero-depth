@@ -466,6 +466,9 @@ static func _apply_object(obj: Object, data: Dictionary, kept: Dictionary, where
 			if obj is Interactables and f == &"devices":
 				obj.devices.clear()  # A floor saved before the optional combat props.
 				continue
+			if obj is IntensityState and f in IntensityState.OPTIONAL_FIELDS:
+				obj.set(f, 0)  # Full pace, no secondary gains or cooldowns in earlier runs.
+				continue
 			if obj is FinalFight and f in [&"shadow_next", &"shadow_casts"]:
 				obj.set(f, 0)  # A run saved before The Fallen learned its own two casts.
 				continue

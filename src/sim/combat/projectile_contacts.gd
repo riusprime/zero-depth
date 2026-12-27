@@ -72,6 +72,8 @@ static func apply(
 				pp.begin(&"proj.pierce")
 			var hot := Heat.pierce(w, i, best_actor, a)
 			var through := not hot and ProjectileMoves.pierce(w, i, best_actor, a)
+			if hot or (through and projectiles.life[i] > 0):
+				BladeForms.clear_pierce_exit(w, best_actor, i)
 			if pp != null:
 				pp.end(&"proj.pierce")
 			if hot:

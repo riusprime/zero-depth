@@ -8,7 +8,7 @@ extends Node3D
 ## - Warlord: spear lines thrust up rows of spears along the lanes (they stand while the lanes do, then retract); the
 ##   lunge leaves a scorched skid with sparks behind it; the shield bash a dust arc with chips; the javelin rain plants
 ##   javelins.
-## - Brood Mother: an egg's circle gets the egg's shadow growing as it falls, then a flat olive acid pool with the
+## - Brood Mother: an egg's circle gets the egg's shadow growing as it falls, then a wet olive acid pool with the
 ##   shell broken on it; a leap and a burrow slam the floor with acid flecks among the chips; a brood hatches out of
 ##   acid pools.
 ## - Hive Lens: the focus beam fires as a 3D beam down the locked lanes; the lens flare is a light shockwave ring; a
@@ -78,6 +78,7 @@ const SLAM_SLOTS := 24
 var vfx: VfxCore
 ## The strikes' stone impacts (BossStrikeImpacts): faceted chunks of the floor, grit, dust and cracks.
 var slams := GroundSlamViews.new(SLAM_SLOTS)
+var burrow_wake := preload("burrow_wake.gd").new()
 ## The Siege Engine's rail streak, laid down behind the shot in the owner's tiles.
 var streak := RailStreakViews.new()
 ## Live strikes: {"look", "kind", "tick", "end" (-1 while sustained), "aid", "seed", "glow", "glow_i", and the
@@ -102,6 +103,7 @@ var _bell_half := 0.0
 var _pools := {}
 var _swoosh_add := MeshInstance3D.new()
 var _swoosh_mix := MeshInstance3D.new()
+var _beam_mat: ShaderMaterial
 var _glow_mats: Array[ShaderMaterial] = []
 ## Reduced motion as last written into the glow materials (-1: not yet).
 var _still_set := -1
@@ -115,12 +117,12 @@ func _init() -> void:
 	_pool(&"blade", BossStrikeMeshes.blade(), _mat(BossStrikeMeshes.BLADE), true)
 	_pool(&"band_add", BossStrikeMeshes.band(), _glow(BossStrikeMeshes.GLOW % "blend_add"), false)
 	_pool(&"band_mix", BossStrikeMeshes.band(), _glow(BossStrikeMeshes.GLOW % "blend_mix"), false)
-	var beam := _glow(BossStrikeMeshes.GLOW % "blend_add")
+	_beam_mat = _glow(BossStrikeMeshes.GLOW % "blend_add")
 	var strip := FxTextures.get_tex("fx_beam")  # The Focus Beam in the owner's beam strip
 	if strip != null:
-		beam.set_shader_parameter("beam_tex", strip)
-		beam.set_shader_parameter("tex_on", 1.0)
-	_pool(&"beam", BossStrikeMeshes.tube(), beam, false)
+		_beam_mat.set_shader_parameter("beam_tex", strip)
+		_beam_mat.set_shader_parameter("tex_on", 1.0)
+	_pool(&"beam", BossStrikeMeshes.tube(), _beam_mat, false)
 	var ground := _glow(BossStrikeMeshes.GROUND)
 	ground.render_priority = 1  # over the telegraph's fill of the same lanes (both transparent)
 	BossStrikeMeshes.set_ground_textures(ground)  # The owner's ground textures
@@ -130,17 +132,12 @@ func _init() -> void:
 		mi.name = pair[1]
 		mi.mesh = ImmediateMesh.new()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.vertex_color_use_as_albedo = true
-		m.no_depth_test = false
-		if pair[2]:
-			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		var m := _glow(BossStrikeMeshes.SWEEP % ("blend_add" if pair[2] else "blend_mix"))
+		m.set_shader_parameter("blade", pair[2])
 		mi.material_override = m
 		add_child(mi)
 	add_child(slams)
+	add_child(burrow_wake)
 	add_child(streak)
 	_shapes.rail_streak = streak.installed
 
@@ -199,6 +196,7 @@ func sync(reader: WorldReader) -> void:
 		_bell_primed = false
 	_tick = reader.tick()
 	_incoming.clear()
+	burrow_wake.begin()
 	var alive := {}
 	for i in reader.boss_indices():
 		var kind := reader.actor_kind(i)
@@ -208,6 +206,8 @@ func sync(reader: WorldReader) -> void:
 		var move := reader.boss_move(i)
 		var state := reader.actor_state(i)
 		var hidden := reader.boss_hidden(i)
+		if hidden and kind == WorldReader.KIND_BROOD_MOTHER and move == WorldReader.MOVE_BURROW:
+			burrow_wake.push(reader.actor_pos(i), reader.actor_radius(i), _tick, slams)
 		var prev: Dictionary = _last.get(aid, {})
 		var look := BossStrikeLooks.look_for(kind, move)
 		if look != &"":
@@ -219,6 +219,7 @@ func sync(reader: WorldReader) -> void:
 		elif prev.has("disc") and prev.get("move", -1) == move:
 			now["disc"] = prev["disc"]
 		_last[aid] = now
+	burrow_wake.finish()
 	for aid in _last.keys():
 		if not alive.has(aid):
 			_last.erase(aid)
@@ -575,10 +576,18 @@ func _draw(now: float) -> void:
 		for m in _glow_mats:
 			m.set_shader_parameter("motion", 0.0 if still else 1.0)
 	var dens: float = DENSITY.get(ViewPrefs.effects_density, 1.0)
+	var focus := false
 	for s in _strikes:
+		if s.get("look") == &"hl_beam":
+			focus = true
 		var age := now - float(s["tick"])
 		var after := now - float(s["end"]) if int(s["end"]) >= 0 else -1.0
 		_shapes.strike(s, age, after, dens, still)
+	# Draw the Lens above its scorch and inlay (1, 2). Keep world depth
+	# testing and the usual order for other attacks using the tube pool.
+	var priority := 3 if focus else 0
+	if _beam_mat.render_priority != priority:
+		_beam_mat.render_priority = priority
 	for f: Array in _incoming:
 		_shapes.falling(f)
 	for p: Dictionary in _pools.values():
@@ -600,6 +609,8 @@ func _emit(mi: MeshInstance3D, verts: Array) -> void:
 	for v: Array in verts:
 		im.surface_set_color(v[1])
 		im.surface_set_normal(Vector3.UP)
+		im.surface_set_uv(v[2])
+		im.surface_set_uv2(v[3])
 		im.surface_add_vertex(v[0])
 	im.surface_end()
 

@@ -5,43 +5,68 @@ extends Node3D
 ## - a Kiln Beetle's burst waiting: the pack's enemy fire patch growing over its fuse (VfxLayer.field &"fire", hostile:
 ##   zone_fire_foe_a/b) inside the pack's fire ring at its full radius (VfxLayer.ring &"fire": ring_fire); its blow is
 ##   the pack's explosion (explosion_fire_a, vfx_explosion_01) at its size;
-## - a lava vent: a low basalt cone (the Hazard Lockdown's vent stand-in, smaller) over the pack's enemy fire patch,
-##   dim at rest and brightening through its pulse, with the pack's fire ring closing in (the pulse the priest's staff
-##   keeps time with); its eruption is the pack's light pillar in fire colours (bx_pillar_light, pillar_area_vfx_01)
-##   with a small explosion at its foot (explosion_fire_b, vfx_explosion_03);
+## - a lava vent: a low, broken basalt cone over the pack's enemy fire patch,
+##   dim at rest. Molten cracks travel inward from the true danger edge in
+##   time with the priest's staff. A fan of molten stone erupts from the throat and
+##   showers cinders onto the existing warning footprint.
 ## - a Frost Spitter's throw: the blue arc from the spitter to the landing (VfxLayer.line &"frost", ice_area's frost
 ##   line, in short pieces along the lob) and the landing ring (VfxLayer.ring &"frost": ring_frost), through its windup
 ##   and the flight; the blob itself is the pack's frost orb (vx2_small_frost) riding the arc; its landing the pack's
 ##   frost burst (burst_frost). The slick it leaves is the Frost Charger's (VariantViews: zone_frost);
-## - a Glacier Turtle's shell breaking: the pack's shatter (burst_shatter) at the turtle; each chunk an ice block (the
-##   Hazard Lockdown's ice stand-in, small) on a frost patch (VfxLayer.field &"frost").
+## - a Glacier Turtle's shell breaking: the pack's shatter (burst_shatter) at the turtle; each chunk a fractured
+##   shard of the shell on a frost patch (VfxLayer.field &"frost").
 ## Nothing here decides.
 
 ## The kinds this view draws something for (the spitters' arcs, the turtles' shells).
 const KINDS := [WorldReader.KIND_FROST_SPITTER, WorldReader.KIND_GLACIER_TURTLE]
 const VENT_MAT := Color("#3A2420")
 const ICE_MAT := Color("#7FB8E0")
+const MINERAL := """
+shader_type spatial;
+render_mode cull_back;
+uniform vec4 dye : source_color;
+uniform bool ice;
+instance uniform float pulse = 0.0;
+varying vec3 local;
+void vertex() { local = VERTEX; }
+void fragment() {
+	float r = length(local.xz);
+	float h = local.y;
+	if (ice) {
+		// Darken the foot, catching frost only on exposed breaks.
+		float light = smoothstep(-0.2,0.12,h);
+		float snow = smoothstep(0.11,0.179,h+local.x*0.16);
+		float rim = pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),2.7);
+		float seam = 1.0-smoothstep(0.004,0.015,abs(h+local.z*0.46+local.x*0.42-0.017));
+		ALBEDO = mix(dye.rgb*(0.23+0.79*light),vec3(0.83,0.97,1.0),snow+0.18*seam);
+		EMISSION = dye.rgb*(0.23*light+rim*0.63+0.19*seam+0.26*snow);
+		ROUGHNESS = 0.28+0.58*snow;
+	} else {
+		// The dark inner throat and undercut catch light from the fuse.
+		float lip = 1.0-smoothstep(0.104,0.19,r);
+		float pit = 1.0-smoothstep(0.078,0.12,r);
+		float bevel = smoothstep(0.025,0.129,h);
+		float seam = 1.0-smoothstep(0.003,0.026,abs(r+h*0.86-0.329));
+		ALBEDO = dye.rgb*(0.55+1.23*bevel+0.58*seam);
+		EMISSION = mix(vec3(0.34,0.031,0.003),vec3(3.21,0.78,0.042),pulse*pulse)
+			* (lip*(1.12-pit*0.80)+seam*0.23+bevel*0.041);
+		ROUGHNESS = 0.86;
+	}
+}
+"""
 const BLAST_ID := &"explosion_fire_a"
 ## The pack blast's spawn scale (it was radius * 0.6,
 ## 1.5 for the 2.5 m burst). The true danger area is still the ground ring across the fuse, not this visual.
 const BLAST_SCALE := 0.6
-const ERUPT_FOOT_ID := &"explosion_fire_b"
+const VentPlume := preload("vent_plume.gd")
 ## The explosions leave out their smoke cloud (it hung for seconds over the floor).
 const NO_SMOKE: Array = ["Smoke"]
-const PILLAR_ID := &"bx_pillar_light"
-const PILLAR_COLORS := {
-	&"primary": Color(1.0, 0.62, 0.22),
-	&"secondary": Color(1.0, 0.32, 0.08),
-	&"tertiary": Color(0.45, 0.08, 0.02)
-}
 const BLOB_ID := &"vx2_small_frost"
 const LAND_ID := &"burst_frost"
 const SHATTER_ID := &"burst_shatter"
 ## The arc's peak over its length, and its pieces.
 const ARC_RISE := 0.35
 const ARC_PIECES := 8
-## Ticks a vent's eruption counts as just now (a frame may skip the very tick).
-const ERUPT_NEW_TICKS := 3
 
 ## The effects layer (WorldViewRoot sets it; null: no patches) and the pack (null: no one-shots).
 var vfx: VfxCore = null
@@ -57,8 +82,10 @@ var _ice: Array[MeshInstance3D] = []
 var _seen_bursts := {}
 var _seen_blobs := {}
 var _orbs := {}
-var _erupted := {}
+var _plume_mesh: ArrayMesh
 var _shells := {}
+var _vent_mesh: ArrayMesh
+var _ice_mesh: ArrayMesh
 
 
 func sync(reader: WorldReader) -> void:
@@ -66,7 +93,6 @@ func sync(reader: WorldReader) -> void:
 	_sync_bursts(reader.kiln_bursts())
 	_vents = reader.lava_vents()
 	_sync_cones()
-	_sync_eruptions()
 	_sync_blobs(reader.ice_blobs())
 	_chunks = reader.ice_chunks()
 	_sync_ice()
@@ -114,9 +140,7 @@ func draw_fx(layer: VfxCore) -> void:
 		var pulse := float(v[2]) / 1000.0
 		var sd: int = int(v[5]) * 16 + 7
 		var rest := 0.3 if v[4] else 0.15
-		vl.field(&"fire", c, float(v[1]), rest + 0.7 * pulse, _tick, sd, true)
-		if pulse > 0.0:
-			vl.ring(&"fire", c, float(v[1]) * lerpf(1.8, 1.0, pulse), pulse, _tick, sd)
+		vl.field(&"fire", c, float(v[1]), rest + 0.28 * pulse, _tick, sd, true)
 	for a: Array in _arcs:
 		_arc(vl, a[0], a[1], float(a[2]), 0.45 + 0.55 * float(a[3]) / 1000.0, int(a[4]))
 	for b: Array in _blobs:
@@ -174,46 +198,85 @@ func _sync_bursts(now: Array) -> void:
 	_bursts = now
 
 
+## A single lit mesh and material per type. Feet stay on the original fire
+## and frost patches. The pulse follows the priest's existing fuse.
+func _mineral(dye: Color, ice: bool) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = FxTextures.shader(MINERAL)
+	mat.set_shader_parameter("ice", ice)
+	mat.set_shader_parameter("dye", dye)
+	return mat
+
+
+## Connect two irregular rings. Low basalt shoulder, broken lip and an
+## inset throat for fire. A broad keel and a tilted cut for the shell ice.
+static func mineral_mesh(ice: bool) -> ArrayMesh:
+	var rings := []
+	var n := 7 if ice else 10
+	for i in n:
+		var az := TAU * i / n
+		var axis := Vector3(cos(az), 0.0, sin(az))
+		var chip := 0.5 + 0.5 * sin(i * 19.7 + 4.3)
+		var flake := 0.5 + 0.5 * cos(i * 5.3 - 1.1)
+		if ice:
+			rings.append(
+				[
+					axis * (0.13 + 0.05 * chip) - Vector3.UP * 0.2,
+					axis * (0.17 + 0.055 * flake) - Vector3.UP * (0.095 + 0.03 * chip),
+					axis * (0.13 + 0.04 * chip) + Vector3.UP * (0.025 + 0.07 * flake),
+					axis * (0.07 + 0.035 * chip) + Vector3(0.054, 0.152 + axis.x * 0.046, -0.02)
+				]
+			)
+		else:
+			rings.append(
+				[
+					axis * (0.39 + 0.11 * flake) - Vector3.UP * 0.16,
+					axis * (0.33 + 0.055 * chip) - Vector3.UP * (0.037 + 0.054 * flake),
+					axis * (0.19 + 0.073 * flake) + Vector3.UP * (0.064 + 0.064 * chip),
+					axis * (0.141 + 0.027 * chip) + Vector3.UP * (0.12 + 0.04 * flake)
+				]
+			)
+	var tris := []
+	var core := Vector3(0.054, 0.152, -0.02) if ice else Vector3(0, 0.028, 0)
+	for i in n:
+		var a: Array = rings[i]
+		var b: Array = rings[(i + 1) % n]
+		for k in 3:
+			tris.append([a[k], b[k], a[k + 1]])
+			tris.append([b[k], b[k + 1], a[k + 1]])
+		tris.append([a[3], b[3], core])
+	return AvatarBase.flat_mesh(tris, Vector3(0, -0.10, 0))
+
+
 func _sync_cones() -> void:
 	while _cones.size() > _vents.size():
 		_cones.pop_back().queue_free()
 	while _cones.size() < _vents.size():
 		var mi := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 0.16
-		c.bottom_radius = 0.5
-		c.height = 0.32
-		c.radial_segments = 7
-		mi.mesh = c
-		var m := StandardMaterial3D.new()
-		m.albedo_color = VENT_MAT
-		m.roughness = 0.85
-		mi.material_override = m
+		if _vent_mesh == null:
+			_vent_mesh = mineral_mesh(false)
+			_vent_mesh.surface_set_material(0, _mineral(VENT_MAT, false))
+			_plume_mesh = VentPlume.new().build()
+		mi.mesh = _vent_mesh
+		var plume := MeshInstance3D.new()
+		plume.mesh = _plume_mesh
+		plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		plume.visible = false
+		mi.add_child(plume)
 		add_child(mi)
 		_cones.append(mi)
 	for k in _vents.size():
 		_cones[k].position = SimPlane.to_3d(_vents[k][0], 0.16)
-
-
-func _sync_eruptions() -> void:
-	var seen := {}
-	for v: Array in _vents:
-		var id: int = v[5]
-		seen[id] = true
-		var since: int = v[3]
-		if since < 0 or since > ERUPT_NEW_TICKS:
-			continue
-		var at_tick := int(_tick) - since
-		if int(_erupted.get(id, -1)) == at_tick:
-			continue
-		_erupted[id] = at_tick
-		if pack_fx != null:
-			var c := SimPlane.to_3d(v[0], 0.0)
-			pack_fx.spawn(PILLAR_ID, c, float(v[1]), PILLAR_COLORS)
-			pack_fx.spawn(ERUPT_FOOT_ID, c, float(v[1]) * 0.5, {}, -1.0, 1.0, NO_SMOKE)
-	for id in _erupted.keys():
-		if not seen.has(id):
-			_erupted.erase(id)
+		_cones[k].rotation.y = float(_vents[k][5]) * 1.3
+		var since := int(_vents[k][3])
+		var pulse := maxf(float(_vents[k][2]) / 1000.0, VentPlume.glow(since))
+		_cones[k].set_instance_shader_parameter("pulse", pulse)
+		VentPlume.pose(
+			_cones[k].get_child(0) as MeshInstance3D,
+			since,
+			float(_vents[k][1]),
+			float(_vents[k][2]) / 1000.0
+		)
 
 
 func _sync_blobs(now: Array) -> void:
@@ -250,15 +313,10 @@ func _sync_ice() -> void:
 		_ice.pop_back().queue_free()
 	while _ice.size() < _chunks.size():
 		var mi := MeshInstance3D.new()
-		var p := PrismMesh.new()
-		p.size = Vector3(0.45, 0.4, 0.45)
-		mi.mesh = p
-		var m := StandardMaterial3D.new()
-		m.albedo_color = ICE_MAT
-		m.emission_enabled = true
-		m.emission = ICE_MAT
-		m.emission_energy_multiplier = 0.35
-		mi.material_override = m
+		if _ice_mesh == null:
+			_ice_mesh = mineral_mesh(true)
+			_ice_mesh.surface_set_material(0, _mineral(ICE_MAT, true))
+		mi.mesh = _ice_mesh
 		add_child(mi)
 		_ice.append(mi)
 	for k in _chunks.size():

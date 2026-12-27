@@ -75,7 +75,7 @@ func _build_world() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#AEB6D8")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.43
 	var we := WorldEnvironment.new()
 	we.environment = env
 	viewport.add_child(we)
@@ -84,11 +84,12 @@ func _build_world() -> void:
 	cam.fov = 30.0
 	cam.transform = Transform3D(Basis(), EYE).looking_at(AIM, Vector3.UP)
 	viewport.add_child(cam)
-	# A warm key from the front left, a cool fill from the right, a moonlight rim from behind.
+	# Keep room for the facets on Cream and Divine under all three lights.
+	# This viewport composites onto the menu without the map's tonemapper.
 	for l: Array in [
-		[Vector3(3.0, 3.0, -2.0), Color("#FFF1E0"), 1.1],
-		[Vector3(2.0, 0.5, 3.0), Color("#9FB4F2"), 0.45],
-		[Vector3(-3.0, 2.5, 0.5), Color("#DCE4FF"), 0.9],
+		[Vector3(3.0, 3.0, -2.0), Color("#FFF1E0"), 0.76],
+		[Vector3(2.0, 0.5, 3.0), Color("#9FB4F2"), 0.33],
+		[Vector3(-3.0, 2.5, 0.5), Color("#DCE4FF"), 0.61],
 	]:
 		var d := DirectionalLight3D.new()
 		d.light_color = l[1]

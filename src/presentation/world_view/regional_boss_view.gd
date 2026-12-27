@@ -22,6 +22,8 @@ var _wind: MeshInstance3D
 var _room: MeshInstance3D
 var _flights: Array[MeshInstance3D] = []
 var _bundles: Array[MeshInstance3D] = []
+var _contacts: MultiMesh
+var _prints := 0
 
 
 func _init() -> void:
@@ -45,6 +47,7 @@ static func prepare_shaders() -> void:
 	for code: String in [
 		Fx.GROUND + Fx.ROUTE,
 		Fx.GROUND + Fx.TOLL,
+		Fx.CONTACT,
 		Fx.GROUND + Beacon.FLOOR,
 		Beacon.COLUMN,
 		Fx.GROUND + Fx.RING,
@@ -81,13 +84,18 @@ func _reset(id: StringName) -> void:
 	_route = Fx.ground(self, "Guidance", Fx.ROUTE)
 	_wind = Fx.ground(self, "Wind", Fx.ROUTE)
 	_room = Fx.ground(self, "Resonance", Fx.TOLL)
+	(_room.material_override as ShaderMaterial).set_shader_parameter(
+		"noise_tex", ProjectileMeshes.noise()
+	)
+	_contacts = Fx.footing(self)
 
 
 func _model(parent: Node3D, label: String, mesh: Mesh) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.name = label
 	part.mesh = mesh
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if label != "Base" and not label.begins_with("Cargo"):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(part)
 	return part
 
@@ -131,6 +139,7 @@ func show_state(d: Dictionary, player: Vector2, tick: int, telegraph: Dictionary
 	_route.visible = false
 	_wind.visible = false
 	_room.visible = false
+	_prints = 0
 	var live: bool = d.attack == ACTION[_id] and d.state == &"windup"
 	var stunned: bool = d.stun > 0 or d.state == &"stunned"
 	var points: PackedVector2Array = d.spots
@@ -150,6 +159,7 @@ func show_state(d: Dictionary, player: Vector2, tick: int, telegraph: Dictionary
 		if not site.base.visible:
 			continue
 		site.base.position = SimPlane.to_3d(pos)
+		_contact(pos, 0.0, clampf(radius * 0.80, 0.55, 1.05), 0.0, 0.62, 0.71)
 		var done: bool = (d.solved & (1 << k)) != 0 and (live or stunned)
 		var next: bool = live and k == d.active
 		var candidate: bool = next or (live and _id == TREE and d.window)
@@ -196,6 +206,7 @@ func show_state(d: Dictionary, player: Vector2, tick: int, telegraph: Dictionary
 			Fx.tie(site.cable, Y * start, to, _id == TREE)
 		if next and _id != TREE and not over:
 			_guide(player, pos, radius, tint, tick, still)
+	_contacts.visible_instance_count = _prints
 	if _id == BELL and d.attack == &"resonance" and not stunned:
 		_resonance(d, progress, live, still)
 	if _id == MANTA and d.wind != Vector2.ZERO and not stunned and not still:
@@ -244,7 +255,26 @@ func _cargo(d: Dictionary, telegraph: Dictionary, player: Vector2, still: bool) 
 			var offset := camera.global_basis.inverse() * (box.global_position - eyes)
 			separation = Vector2(offset.x, offset.y).length()
 		box.transparency = 0.76 * (1.0 - smoothstep(0.48, 1.17, separation))
+		_contact(
+			points[i],
+			box.rotation.y,
+			lerpf(0.91, 0.68, descent),
+			descent,
+			lerpf(0.97, 0.54, descent),
+			0.33 + 0.59 * descent
+		)
 		box.visible = true
+
+
+func _contact(
+	pos: Vector2, yaw: float, size_m: float, square: float, softness: float, alpha: float
+) -> void:
+	if _prints >= _contacts.instance_count:
+		return
+	var frame := Basis(Vector3.UP, yaw).scaled_local(Vector3(size_m, 1, size_m))
+	_contacts.set_instance_transform(_prints, Transform3D(frame, SimPlane.to_3d(pos, 0.028)))
+	_contacts.set_instance_custom_data(_prints, Color(square, softness, alpha, 0))
+	_prints += 1
 
 
 ## Either pod works. The centre of each pool is collinear with the pod and

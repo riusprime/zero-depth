@@ -32,6 +32,28 @@ func test_jobs_run_in_order_with_follow_ups_right_after_their_job() -> void:
 	assert_true(q.ms.has("b1"), "each job timed")
 
 
+func test_review_slices_use_the_owner_and_keep_inserted_jobs_in_order() -> void:
+	_log.clear()
+	var q := ViewBuildQueue.new()
+	q.add_worker(
+		"first",
+		func() -> void:
+			assert_eq(OS.get_thread_caller_id(), OS.get_main_thread_id())
+			_note("first")
+			q.add_next_draw("draw", _note.bind("draw"))
+	)
+	q.add("last", _note.bind("last"))
+	assert_false(q.run_owner_slice(0.0))
+	assert_eq(_log, ["first"] as Array[String])
+	assert_false(q.run_owner_slice(1000.0))
+	assert_eq(_log, ["first", "draw"] as Array[String])
+	assert_true(q.run_owner_slice(1.0))
+	assert_eq(_log, ["first", "draw", "last"] as Array[String])
+	assert_eq(q.size(), 3)
+	assert_true(q.done())
+	assert_true(q._jobs.is_empty())
+
+
 func test_camera_draw_finishes_the_frame_before_next_attachment() -> void:
 	_log.clear()
 	var q := ViewBuildQueue.new()

@@ -1,37 +1,16 @@
 # gdlint: disable=max-public-methods
 class_name PlayerAvatar
 extends AvatarBase
-## The player's hooded wanderer (owner, 2026-10-07; docs/art/main-character-sheet.png, the primary reference): a
-## forward-tipped hood that tapers from a wide, square back to a shield-shaped front (flat top, a point at the
-## chin), a recessed black face of the same shape with a centred landscape cyan visor; a diamond poncho (its hem
-## corners point front, back, left and right; the front corner hangs lowest, a V-neck notch sits under the chin)
-## about twice the hood's width; two chunky charcoal legs with lighter boot blocks. Presentation only (EI-07):
-## sync() reads the sim through WorldReader once per tick, advance() animates in frame time, and nothing here feeds
-## back into the sim. The poncho's hem points are damped springs in this node's frame (which never rotates), so
-## they lag behind acceleration and turns, stream back on a dash and settle when the wanderer stops.
-## +X is the front and +Z the right in every local frame; the sim (x, y) maps to 3D (x, h, -y) as in SimPlane.
-## The body follows each melee combo step: the slashes twist the head and poncho one way, then the other;
-## the thrust leans into the stab; the finisher spins the whole wanderer once, low and leaning into its lunge.
-## The skills have their own poses,
-## timed from the skill's sim ticks (WorldReader.skill_state):
-## - Lunge Cleave: a low lunge (front leg reaching, back leg trailing, body pitched into the lunge, the poncho
-##   streaming) with the head and poncho wound back to the arc's starting side; over the lunge's last ticks the body
-##   whips through the cleave's arc (SkillVisuals.cleave_progress: the same sweep the cleave is drawn with), lands
-##   on the far side on the hit tick and recovers over SKILL_RECOVER_TICKS;
-## - Scatter Blast: a braced, wide, low stance square to the aim, kicked back by the recoil (lean and hood thrown
-##   back, peaking on the blast's tick and easing out over the sim's recoil step-back) while the legs ride the real
-##   step back.
+## Keeper rig, hood and diamond poncho. See docs/art/KEEPER_AND_WALL_GEOMETRY.md for design notes.
 
-## The body faces the movement, not the aim ("we have him running backwards most of the
-## time"). It turns to the aim only while an attack needs it: the Blade during a swing or a skill, the Gun while
-## shooting and for GUN_AIM_HOLD_TICKS after the last shot, then back to the movement.
-const Stride := preload("heroes/stride.gd")
+const Stride := preload("heroes/stride.gd")  # Face movement except while aiming and for GUN_AIM_HOLD after firing.
 const Garment := preload("heroes/garment.gd")
+const Field := preload("actor_light.gd")
+const Collar := preload("vent_collar.gd")
 const GUN_AIM_HOLD_TICKS := 30
 const HIP_Y := 0.42
 const LEG_LEN := 0.42
-## Leg centres sit this far either side of the middle: a gap about one leg wide between them.
-const LEG_GAP := 0.115
+const LEG_GAP := 0.115  # Leg centres sit this far either side of the middle: a gap about one leg wide between them.
 const LEG_W := 0.13
 const NECK_Y := 0.91
 ## Hem points: the four diamond corners (front, right, back, left) and a fold point between each pair.
@@ -41,15 +20,12 @@ const PlayerCloakMesh := preload("res://src/presentation/world_view/player_cloak
 const HEM_FRONT := Vector2(0.32, 0.36)
 const HEM_SIDE := Vector2(0.5, 0.39)
 const HEM_BACK := Vector2(0.34, 0.37)
-## The hood tips forward, as in the sheet's side view.
-const HOOD_TILT := 0.1
-## The hood's open front and the face plate recessed behind it (hood-local x).
-const HOOD_HALF_LEN := 0.25
+const HOOD_TILT := 0.1  # The hood tips forward, as in the sheet's side view.
+const HOOD_HALF_LEN := 0.25  # The hood's open front and the face plate recessed behind it (hood-local x).
 const HOOD_FRONT_SCALE := 0.82
 const HOOD_MID_Y := 0.015
 const FACE_X := HOOD_HALF_LEN - 0.02
-## The face's point, below the hood's bottom (hood-local y).
-const CHIN_Y := -0.3
+const CHIN_Y := -0.3  # The face's point, below the hood's bottom (hood-local y).
 ## Walking speed the gait is tuned for (the sim's 6 m/s) and the stride (metres per full two-step cycle).
 const WALK_SPEED := 6.0
 const STRIDE := 1.25
@@ -69,20 +45,11 @@ const CLEAVE_WIND := -1.15
 const CLEAVE_WHIP := 1.05
 const LUNGE_LEAN := 0.34
 const RECOIL_LEAN := 0.3
-## The body's accent, a quick kick back from the aim and a flick
-## of the head toward the casting side, gone in about CAST_SECONDS; reduced motion drops it (HeroCastFx keeps the
-## spark). Shots faster than that keep it up instead of stacking (it is set, never added).
-const CAST_SECONDS := 0.13
+const CAST_SECONDS := 0.13  # Brief kick toward the cast, repeated only once per accent period.
 const CAST_LEAN := 0.07
 const CAST_TWIST := 0.14
 const CAST_HOOD := 0.09
-## An accent
-## on every combo step, timed to the sim's swing ticks (the hit on its active tick, the blade's sweep, the recovery)
-## and run on in frame time between syncs: a wind-up (the hips drop, the body draws back and the head and poncho wind
-## further back) up to the hit, the swing (the body drives into the aim, the hood pitches in, the visor flares) from
-## the hit through the sweep, and a follow-through (the head carries on past the arc's end, then settles) over the
-## recovery. The finisher's is ACCENT_FINISHER bigger. Reduced motion: no follow-through (no overshoot). Added on top
-## of the existing swing pose (radians and metres at full). Starting values.
+## The swing accent follows the sim hit tick, sweeping through the hit and fading during recovery.
 const WIND_CROUCH := 0.05
 const WIND_LEAN := 0.12
 const WIND_TWIST := 0.32
@@ -90,11 +57,10 @@ const WIND_HOOD := 0.12
 const STRIKE_LEAN := 0.2
 const STRIKE_HOOD := 0.16
 const STRIKE_VISOR := 0.8
-## The visor's
-## resting emission (was 2.4): it still reads as lit, and blooms less over the hood and the poncho.
+## Resting visor emission limits bloom on the hood.
 const VISOR_ENERGY := 1.4
 ## The brightest the heat blink lights the hood and the poncho (emission colour multiplier, warm orange).
-const HEAT_GLOW_ENERGY := 1.6
+const HEAT_GLOW_ENERGY := 0.79
 const FOLLOW_TWIST := 0.36
 const FOLLOW_LEAN := 0.06
 const ACCENT_FINISHER := 1.6
@@ -103,36 +69,31 @@ const TELEPORT_SPEED := 40.0
 
 const CLOAK_COLOR := Color("#EBDCCB")
 const HOOD_COLOR := Color("#EBDCCB")
-## The poncho's underside: the same cream in shade.
-const UNDER_COLOR := Color("#C9B8A6")
-## The poncho's inside at the neck, deep in the hood's shadow.
-const NECK_SHADE := Color("#1E1F24")
+const UNDER_COLOR := Color("#C9B8A6")  # The poncho's underside: the same cream in shade.
+const NECK_SHADE := Color("#1E1F24")  # The poncho's inside at the neck, deep in the hood's shadow.
 const FACE_COLOR := Color("#15161A")
 const LEG_COLOR := Color("#3A3D44")
 const BOOT_COLOR := Color("#50535B")
 
-## Parts, read by tests and by ActorViews (flash materials).
-var hood: Node3D
+var hood: Node3D  # Parts, read by tests and by ActorViews (flash materials).
 var visor: MeshInstance3D
 var face: MeshInstance3D
 var cloak: MeshInstance3D
 var legs: Array[Node3D] = []
-## The robe worn (the Wardrobe's colour; Cream by default), the hood the same colour; the blue core (the
-## visor) never changes. And the rune affinity's marks (AffinityRunes: the circle under the feet, the glyph on the
-## cloak's back; none for None).
-var cloak_color := CLOAK_COLOR
+var cloak_color := CLOAK_COLOR  # Wardrobe colour and optional back rune. The visor stays cyan.
 var under_color := UNDER_COLOR
 var runes: AffinityRunes
-## An epic robe's pieces (EpicRobeView: The Fallen's or the divine; null for a colour robe).
-var epic: EpicRobeView
+var epic: EpicRobeView  # An epic robe's pieces (EpicRobeView: The Fallen's or the divine; null for a colour robe).
 ## False for a stand-in that only shows a robe (the Wardrobe's preview): its epic robe leaves the shots' colour alone.
 var sets_energy := true
-## The arms and gauntlets, and the Blade in their hands (HeroArms).
-var arms := HeroArms.new()
+var arms := HeroArms.new()  # The arms and gauntlets, and the Blade in their hands (HeroArms).
+var collar: Collar
 var stride: Stride
 var fabric: Garment
+var field: Field
 var _style := &""
 var _hood_mat: StandardMaterial3D
+var _cloak_mat: StandardMaterial3D
 
 var _pelvis := Node3D.new()
 var _head_yaw := Node3D.new()
@@ -162,8 +123,7 @@ var _dead := false
 var _gun := false
 var _last_shot_tick := -1000000
 var _face_aim := false
-## The skill pose targets from the last sync: the lunge (0..1), the cleave's sweep (0..1, -1 when
-## not cleaving), the brace (0..1) and the recoil kick (0..1).
+## Last synced targets for lunge, sweep, brace and recoil.
 var _lunge_target := 0.0
 var _cleave_p := -1.0
 var _brace_target := 0.0
@@ -183,8 +143,7 @@ var _lean := Vector3.ZERO
 var _lunge := 0.0
 var _brace := 0.0
 var _recoil := 0.0
-## The cast accent (1 on a shot, easing to 0).
-var _cast := 0.0
+var _cast := 0.0  # The cast accent (1 on a shot, easing to 0).
 ## The swing accent's clock (swing ticks, run on in frame time up to one tick past the last sync's), the
 ## step's hit tick, sweep and length, whether it is the finisher, and the accent now: (wind, strike, follow), 0..1.
 var _acc_clock := 0.0
@@ -241,12 +200,22 @@ func setup() -> void:
 	# The poncho's colour comes from its vertices: cream outside, the shaded cream underneath.
 	cloak = _mesh_piece(self, _cloak_mesh, Color.WHITE)
 	var cm := cloak.material_override as StandardMaterial3D
+	_cloak_mat = cm
 	cm.vertex_color_use_as_albedo = true
 	cm.emission_enabled = true  # on from the start (black) so the heat glow only changes its colour, never the shader
 	cm.emission = Color.BLACK
 	_hood_mat.emission_enabled = true
 	_hood_mat.emission = Color.BLACK
 	cm.vertex_color_is_srgb = true
+	# A quiet cloth edge in the existing passes. Leave emission entirely
+	# to the heat, hit and visor logic, including their recovery states.
+	if ArtLayers.has(ArtLayers.ACTORS):
+		for fabric_mat: StandardMaterial3D in [_hood_mat, cm]:
+			fabric_mat.rim_enabled = true
+			fabric_mat.rim = 0.105 if fabric_mat == _hood_mat else 0.065
+			fabric_mat.metallic_specular = 0.09
+			fabric_mat.rim_tint = 0.41
+		_visor_mat.roughness = 0.34
 	_leg_root.position.y = HIP_Y
 	add_child(_leg_root)
 	for side in [-1.0, 1.0]:
@@ -275,6 +244,8 @@ func setup() -> void:
 		legs.append(pivot)
 	add_child(arms)
 	arms.build(self)
+	collar = Collar.new()
+	add_child(collar)
 	runes = AffinityRunes.new()
 	add_child(runes)
 	add_child(runes.back)
@@ -283,20 +254,34 @@ func setup() -> void:
 	_set_epic(_style)
 
 
-## Robe and rune from a Wardrobe.look dictionary ({} keeps Cream and no rune): the robe's colours (the
-## cloak and hood outside, the cloak's underside) and the rune affinity's marks (glyph 0: none) in its colour.
+## Apply Wardrobe.look colours and marks. An empty look keeps Cream without a rune.
 func set_look(look: Dictionary) -> void:
 	if look.is_empty():
 		return
 	cloak_color = look["cloak"]
 	under_color = look["under"]
 	if _hood_mat != null:
-		_hood_mat.albedo_color = cloak_color
+		_dye_hood()
 	if hood != null:
 		_rebuild_cloak()
 	if runes != null:
 		runes.set_rune(int(look["glyph"]), look["rune"])
 	_set_epic(StringName(look.get("style", &"")))
+	if field != null:
+		field.dress(self)
+
+
+func _dye_hood() -> void:
+	_hood_mat.albedo_color = cloak_color
+
+
+## Capture the dyed rig for map lighting. Portraits and the hub keep their own lighting.
+func light_from_stage(style: StringName) -> void:
+	if not ArtLayers.has(ArtLayers.ACTORS) or style.is_empty():
+		return
+	field = Field.new()
+	field.style = style
+	field.dress(self)
 
 
 ## Builds (or drops) the epic robe's pieces for `style` (&"": none) once the model exists.
@@ -317,6 +302,15 @@ func _set_epic(style: StringName) -> void:
 		epic = EpicRobeView.new()
 		add_child(epic)
 		epic.build(self, style)
+		refresh_cape_overlay()
+
+
+## Trials and the hub light the cloth through obstructions. The outer
+## mantle replaces the base poncho, including when a look changes in place.
+func refresh_cape_overlay() -> void:
+	if epic != null:
+		epic.cape.material_overlay = cloak.material_overlay
+		epic.trim.material_overlay = cloak.material_overlay
 
 
 ## What the epic robe's cloth follows: [the cloak frame, the poncho's hem springs (not a copy), the body's
@@ -420,9 +414,7 @@ func _set_accent_clock(s: Dictionary, st: int) -> void:
 	_acc_fin = bool(s.get("finisher", false))
 
 
-## The swing accent at swing time `tf` (ticks, fractional) of a step hitting on `active`, sweeping
-## `sweep` ticks and `ticks` long: (wind-up, swing, follow-through), each 0..1; `calm` (reduced motion) drops the
-## follow-through. Before the swing and after it: zero.
+## Sample the swing windup, sweep and follow-through at the given tick.
 static func swing_accent(tf: float, active: int, sweep: int, ticks: int, calm: bool) -> Vector3:
 	if tf <= 0.0 or tf > float(ticks) + 1.0:
 		return Vector3.ZERO
@@ -514,7 +506,9 @@ func advance(delta: float) -> void:
 		if _acc_tick > 0
 		else Vector3.ZERO
 	)
+	collar.advance(dt)
 	_pose(dt)
+	_fit_collar()
 	if stride != null:
 		stride.pose(self)
 	arms.pose(dt, _cloak_frame(), _pelvis.basis, not (_gun or _dead))
@@ -542,7 +536,28 @@ func set_heat_glow(amount: float) -> void:
 	var c := HeatLooks.HOT * (_glow * HEAT_GLOW_ENERGY)
 	c.a = 1.0
 	_hood_mat.emission = c
-	(cloak.material_override as StandardMaterial3D).emission = c
+	_cloak_mat.emission = c
+	if field != null:
+		field.set_heat(c)
+
+
+## One outward gust in the same springs that carry every robe's hem.
+## This is entirely separate from the strike, arm and skill clocks.
+func set_pressure(s: Dictionary, release: bool) -> void:
+	collar.set_state(s, release, _dead)
+	_fit_collar()
+	if release and collar.visible and not ViewPrefs.reduced_motion:
+		for k in _spring_vel.size():
+			var rest := _spring_rest[k]
+			var out := Vector3(rest.x, 0, rest.z).normalized()
+			_spring_vel[k] += collar.basis * (out * 1.49 + Vector3.UP * 0.82)
+
+
+func _fit_collar() -> void:
+	if collar.visible:
+		collar.transform = _cloak_frame()
+	if field != null:
+		field.set_pressure(collar.transform, collar.spill)
 
 
 func heat_glow() -> float:
@@ -700,6 +715,7 @@ func _pose(dt: float) -> void:
 		- _lunge * 0.09
 		- _brace * 0.06
 		- _accent.x * WIND_CROUCH * accent_scale()
+		- collar.brace * 0.052
 	)
 	_pelvis.position = Vector3(0, hip, 0)
 	# Lean: into the movement (hard on a dash), forward when collapsing, a slow idle sway.
@@ -717,6 +733,7 @@ func _pose(dt: float) -> void:
 	var acc_k := accent_scale()
 	var lean := (
 		_lean
+		+ face_dir * collar.lean
 		+ (
 			face_dir
 			* ((_accent.y * STRIKE_LEAN + _accent.z * FOLLOW_LEAN - _accent.x * WIND_LEAN) * acc_k)
@@ -738,6 +755,7 @@ func _pose(dt: float) -> void:
 			- _lunge * 0.12
 			+ _recoil * 0.3
 			+ _cast * CAST_HOOD
+			- collar.lean * 0.72
 			+ (_accent.x * WIND_HOOD - _accent.y * STRIKE_HOOD) * acc_k
 		)
 	)
@@ -920,9 +938,7 @@ static func _mesh_from(tris: Array, centre: Vector3, mesh: ArrayMesh = null) -> 
 	return mesh
 
 
-## The hood: a six-sided box, narrow at the top, widest at a belt a little below the middle and bevelled in under
-## it, that tapers slightly toward the open front; under the face its bottom is cut back. Closed at the back; the
-## dark face sits in the front opening. +X is the front; the node tips it forward.
+## Six-sided hood with a tapered front and a recessed face. The rig tips the +X front forward.
 static func _hood_mesh() -> ArrayMesh:
 	var back := _hood_ring(-HOOD_HALF_LEN, 1.0)
 	var front := _hood_ring(HOOD_HALF_LEN, HOOD_FRONT_SCALE)

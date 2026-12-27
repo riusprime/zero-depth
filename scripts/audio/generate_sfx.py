@@ -16,17 +16,20 @@ import zlib
 
 import numpy as np
 
+import encounter_layers
 import sound_layers
 from form_sounds import ORB_REPEATS
 
-GENERATOR_VERSION = 9
+GENERATOR_VERSION = 10
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
 AMB_SECONDS = 10.0
 LICENCE = (
     "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem, Assetsmith and the field recordists "
-    "(scripts/audio/foley/README.md). Boss door opening and impact supplied by Rius. "
+    "(scripts/audio/foley/README.md). New encounter layers from Zero Depth's original Sound "
+    "Room recordings and CC0 field recordings (scripts/audio/foley/encounter_sources.json). "
+    "Boss door opening and impact supplied by Rius. "
     "Music recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition."
 )
 
@@ -54,7 +57,10 @@ def s_prism_ray(r):
     phase = 382*t + 1.7*np.sin(6*t) + .36*np.sin(67*t)
     glass = .23*np.sin(phase*4 + 8*t) + .17*np.sin(phase*5 - 8*t)
     pulse = .48*np.sin(phase + .63*np.sin(phase*2)) + .29*np.sin(phase/2)
-    return (.8 + .2*np.cos(12*t)) * (glass + pulse + .46*loop_noise(r, n, 355, 2410, .6))
+    # Let the beam breathe. The cross's bright attack comes from prism_lance.
+    air = loop_noise(r, n, 330, 1890, .62)
+    bed = loop_noise(r, n, 106, 384, .38)
+    return (.82 + .18*np.cos(6*t)) * (.56*glass + .68*pulse + .53*air) + .47*bed
 
 
 def s_laser_loop(r):
@@ -357,12 +363,16 @@ def render_all():
             # Match the loudest 40 ms of rapid repeats without amplifying
             # individual transients past the peak ceiling.
             x = sound_layers.level(x) * SFX_PEAK
-            if sid in sound_layers.MULTI:
+            if sid in sound_layers.MULTI or sid in encounter_layers.TRACKS:
                 power = np.cumsum(np.r_[0., x * x])
                 width = n_of(.04)
                 hot = np.sqrt(np.max(power[width:] - power[:-width]) / width)
                 # Sustained magic overlaps more densely than the attack.
                 ceiling = -11.5 if i < count else (-17.5 if sid == "bolt_fire" else -18.5)
+                if sid.startswith("enemy_death_"):
+                    ceiling = -14.
+                elif sid.startswith("boss_telegraph"):
+                    ceiling = -12.5
                 x *= min(1., 10 ** (ceiling / 20) / hot)
             pcm = to_pcm16(x)
             if pcm[0] or pcm[-1] or not np.any(pcm):

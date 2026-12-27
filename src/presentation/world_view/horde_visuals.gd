@@ -1,42 +1,29 @@
 class_name HordeVisuals
 extends Node3D
 ## What the horde kinds show besides their models and telegraphs, read through WorldReader (EI-07):
-## - each mine on the floor: a dark disc with a blinking red light inside a faint ring of the circle that arms it (an
+## - each mine on the floor: the hopper's spiked shell and a hot lens inside a toothed idle radius (an
 ##   armed mine's filling circle is its layer's telegraph, TelegraphViews);
 ## - each Mender's heal beam: a pale-green ray from its crystal to the ally it heals, pulsing;
 ## - each Sniper's shot: a bright tracer down its line that fades in TRACER_S.
 
 const TRACER_S := 0.18
-const MINE_RING_ALPHA := 0.45
+const MineParts := preload("mine_parts.gd")
 const BEAM_W := 0.06
 ## The Mender's heal beam is the pack's (the old box where its family is full); false: the box.
 const PACK_BEAMS := true
 const PACK_BEAM_HALF_W := 0.12
-## The mines' blinking light, bright to dim (v0.8.0 Step FS: parsed once, not every frame).
-const MINE_LIGHT_HI := Color("#FF2A22")
-const MINE_LIGHT_LO := Color("#5A0E0B")
 
 var _mines := {}
+var _mine_parts := MineParts.new()
 var _beams := {}
 var _hold: BossPackHold = null
 var _tracers: Array = []
 var _states := {}
 var _t := 0.0
-var _ring_mat := StandardMaterial3D.new()
-var _mine_mat := StandardMaterial3D.new()
-var _light_mat := StandardMaterial3D.new()
 var _beam_mat := StandardMaterial3D.new()
 
 
 func _ready() -> void:
-	var hot := ThemePalette.color(&"telegraph_hostile")
-	_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ring_mat.albedo_color = Color(hot, MINE_RING_ALPHA)
-	_mine_mat.albedo_color = Color("#24272D")
-	_mine_mat.roughness = 1.0
-	_light_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_light_mat.albedo_color = MINE_LIGHT_HI
 	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_beam_mat.albedo_color = Color(HordeAvatar.MEND, 0.8)
@@ -78,8 +65,6 @@ func sync(reader: WorldReader) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var light := 0.5 + 0.5 * sin(_t * 10.0)
-	_light_mat.albedo_color = MINE_LIGHT_HI.lerp(MINE_LIGHT_LO, light)
 	_beam_mat.albedo_color = Color(HordeAvatar.MEND, 0.55 + 0.35 * sin(_t * 14.0))
 	for k in range(_tracers.size() - 1, -1, -1):
 		var tr_node: MeshInstance3D = _tracers[k][0]
@@ -112,44 +97,15 @@ func _sync_mines(reader: WorldReader) -> void:
 		seen[id] = true
 		var n: Node3D = _mines.get(id)
 		if n == null:
-			n = _make_mine(reader.mine_radius(k))
+			n = _mine_parts.make(reader.mine_radius(k), reader.tick())
 			_mines[id] = n
 			add_child(n)
 		n.position = SimPlane.to_3d(reader.mine_pos(k), 0.0)
-		(n.get_node("Ring") as Node3D).visible = reader.mine_fuse(k) < 0
+		MineParts.pose(n, reader.tick(), id, reader.mine_fuse(k))
 	for id in _mines.keys():
 		if not seen.has(id):
 			_mines[id].queue_free()
 			_mines.erase(id)
-
-
-func _make_mine(r: float) -> Node3D:
-	var root := Node3D.new()
-	var body := MeshInstance3D.new()
-	body.mesh = ArcCasterAvatar._frustum(0.2, 0.13, 0.08, 8)
-	body.material_override = _mine_mat
-	root.add_child(body)
-	var light := MeshInstance3D.new()
-	var lb := BoxMesh.new()
-	lb.size = Vector3(0.07, 0.04, 0.07)
-	light.mesh = lb
-	light.material_override = _light_mat
-	light.position.y = 0.1
-	root.add_child(light)
-	var ring := MeshInstance3D.new()
-	ring.name = "Ring"
-	var torus := TorusMesh.new()
-	torus.inner_radius = r - 0.05
-	torus.outer_radius = r
-	torus.rings = 48
-	ring.mesh = torus
-	ring.scale = Vector3(1, 0.05, 1)
-	ring.position.y = 0.03
-	ring.material_override = _ring_mat
-	root.add_child(ring)
-	for c in root.get_children():
-		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return root
 
 
 func _beam(id: int, from: Vector2, to: Vector2) -> void:

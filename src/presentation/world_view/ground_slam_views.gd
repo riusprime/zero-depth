@@ -576,11 +576,16 @@ static func flash_mesh() -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	var ring := 14
+	var chiseled := ArtLayers.has(ArtLayers.EFFECTS)
 	for k in ring:
 		var a0 := TAU * k / ring
 		var a1 := TAU * (k + 1) / ring
 		var r0 := 0.8 + 0.25 * VfxCore.h(k, 91)
 		var r1 := 0.8 + 0.25 * VfxCore.h((k + 1) % ring, 91)
+		if chiseled:
+			# A short fractured flash inside the same hit area. Warning meshes are separate.
+			r0 *= 1.0 if k % 2 == 0 else 0.54
+			r1 *= 0.54 if k % 2 == 0 else 1.0
 		verts.append_array(
 			[
 				Vector3.ZERO,

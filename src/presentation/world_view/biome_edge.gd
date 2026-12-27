@@ -51,6 +51,7 @@ render_mode cull_disabled;
 uniform vec4 deep : source_color = vec4(0.08, 0.16, 0.26, 1.0);
 uniform vec4 shallow : source_color = vec4(0.16, 0.3, 0.42, 1.0);
 uniform float motion = 1.0;
+uniform bool glints = false;
 // v0.9.5 BG: the biome's Deep image under the shimmer (BiomeBackdrop sets these; bd_mix 0 = the old sea).
 uniform sampler2D bd_tex : source_color, repeat_enable, filter_linear_mipmap;
 uniform vec2 bd_focus = vec2(0.0);
@@ -78,6 +79,14 @@ void fragment() {
 	vec3 sea_col = mix(deep.rgb, shallow.rgb, clamp(0.5 + a * 0.12, 0.0, 1.0));
 	vec2 bd_uv = (world.xz - bd_focus * (1.0 - bd_parallax)) / bd_tile + bd_drift * TIME;
 	ALBEDO = mix(sea_col, texture(bd_tex, bd_uv).rgb * bd_bright, bd_mix);
+	if (glints) {
+		// The same two waves meet under the ice shelf. Keep the faceted
+		// surface and its existing texture read. No screen sample or light.
+		float line = 1.0 - smoothstep(0.03,0.46,abs(a*0.68 + b));
+		float crest = smoothstep(0.12,1.36,a-b) * line;
+		ALBEDO *= vec3(0.81,1.12,1.22);
+		ALBEDO += vec3(0.036,0.14,0.156) * crest;
+	}
 	ROUGHNESS = 0.3;
 	SPECULAR = 0.45;
 }
@@ -317,6 +326,9 @@ func _build_water(layout: Dictionary, edge_color: Color) -> void:
 	mat.set_shader_parameter("deep", edge_color.darkened(0.55))
 	mat.set_shader_parameter("shallow", edge_color.darkened(0.25))
 	mat.set_shader_parameter("motion", 0.0 if ViewPrefs.reduced_motion else 1.0)
+	mat.set_shader_parameter(
+		"glints", ArtLayers.has(ArtLayers.WATER) and ViewPrefs.effects_density != "low"
+	)
 	water.material_override = mat
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)

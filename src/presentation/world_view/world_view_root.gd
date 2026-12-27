@@ -3,9 +3,7 @@ extends Node3D
 ## The 3D view of one room: stage, actors, the iso camera and occlusion. It reads the sim only through
 ## WorldReader (EI-07); the app calls sync() after every tick.
 
-## Walls fade for the hero and the enemies within this distance of it, at most this many of them (with a
-## crowd, testing every wall against every enemy each frame cost more than the rest of the view; the X-ray
-## silhouettes still show the ones farther off).
+## Limit occlusion checks to nearby actors. Distant enemies retain their X-ray silhouettes.
 const OCCLUSION_RADIUS_M := 10.0
 const OCCLUSION_FOCUS_MAX := 24
 ## The camera's thud as the boss door's slab lands (starting value; none with shake off or reduced
@@ -290,18 +288,15 @@ var profile_sync := false
 var sync_profile := {}
 ## The decorative views at 30 Hz (ViewSchedule); false: every view every tick.
 var half_rate_enabled := true
-## Tests: how many times sync ran.
-var syncs := 0
+var syncs := 0  # Tests: how many times sync ran.
 ## DRAW_CALLS.md: the effect pools with nothing in them leave the renderer (EmptyDrawCull).
 var empty_cull := EmptyDrawCull.new()
-## The particles under the view cast no shadow (ParticleShadowOff).
-var particle_shadows := ParticleShadowOff.new()
+var particle_shadows := ParticleShadowOff.new()  # The particles under the view cast no shadow (ParticleShadowOff).
 var _boss_views_live := false
 var _half_synced := {}
 ## The sim tick of the last sync, so the hero-effects budget moves by the ticks that really passed (-1: none yet).
 var _budget_tick := -1
-## The floor's walls for the occlusion test, indexed once (Occlusion.build_index).
-var _occlusion_index := {}
+var _occlusion_index := {}  # The floor's walls for the occlusion test, indexed once (Occlusion.build_index).
 var _occ_specs: Array = []
 var _wall_query: Object
 
@@ -346,7 +341,7 @@ func idle_pool_nodes() -> int:
 	if pack_fx != null:
 		pieces.append_array(pack_fx.idle_detached())
 		pieces.append_array(pack_fx._parked_batches())
-	for pool: Node in [telegraphs, status_fx, elite_fx, fireballs]:
+	for pool: Node in [telegraphs, status_fx, elite_fx, fireballs, judge_rewind]:
 		if pool != null:
 			pieces.append_array(pool.call(&"idle_pieces"))
 	if actors != null and actors.batch != null:  # The batched enemies' roots, outside the tree on purpose
@@ -541,6 +536,7 @@ func _setup_views(palette: Dictionary) -> void:
 	add_child(rig)
 	add_child(pickups)
 	actors.hero_mood = stage.mood
+	actors.biome_style = stage.prop_style
 	rewards.kit_chest = stage.mood != null  # v0.5.9 Step 5: the owner's chest with the new look
 	add_child(rewards)
 	add_child(shards)
@@ -571,6 +567,7 @@ func _setup_views(palette: Dictionary) -> void:
 	events.setup(reader)
 	add_child(cores)  # v0.6.0 CU
 	add_child(elite_fx)  # v0.9.0 EL
+	elite_fx.impacts = strikes.slams
 	elite_fx.prepare()  # Its rings and sigil made now, not at the first elite
 	add_child(attack_forms)  # v0.6.0 MX3
 	add_child(laser)  # v0.9.0 LZ
@@ -639,6 +636,7 @@ func _setup_effects() -> void:
 		layer.hero_drawers.append(laser.draw_fx)
 		bombs.vfx = layer  # The blasts' element bursts
 		layer.hero_drawers.append(bombs.draw_fx)
+		layer.hero_drawers.append(heat_fx.draw_vent)
 		layer.hero_drawers.append(lances.draw_fx)  # The release's element accent and sparks
 		# The forms' element accents, launches, catches and collapses (HeroFx, VFX_AUDIT.md)
 		for v: Node in [voids, scatter, runes, glaives, seekers, waves, wisps]:

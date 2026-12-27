@@ -25,7 +25,7 @@ static func apply(w: World, run: RunState, repo: ContentRepository) -> void:
 	var bosses := ContentCompiler.compile_bosses(repo)
 	run.scale_bosses(bosses)
 	w.set_boss_tables(bosses)
-	w.spawner = ContentCompiler.compile_floor_spawning(repo, run.floor_index)
+	w.spawner = BiomeCompiler.floor_spawning(repo, run)
 	w.set_item_tables(ContentCompiler.compile_items(repo))
 	w.set_combo_tables(ContentCompiler.compile_combos(repo))
 	w.reward_table = ContentCompiler.compile_rewards(repo.get_def(&"rewards", &"floor"))

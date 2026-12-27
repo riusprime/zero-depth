@@ -143,6 +143,29 @@ func test_the_hands_hold_the_hilt_and_the_tip_stays_on_the_slash_through_every_c
 	assert_eq(motions.size(), 4, "both slashes, the thrust and the finisher's spin")
 
 
+func test_a_vent_and_its_recoil_leave_the_sword_gripped_through_all_four_swings() -> void:
+	for step in 4:
+		var w := _world_at(step)
+		Heat.enable(w, ContentCompiler.compile_heat(_repo.get_def(&"heat", &"overclock")))
+		Heat.add(w, 95 * HeatTable.MILLI)
+		var r := WorldReader.new(w)
+		var v := _views()
+		var kit: KitView = v[0]
+		var a: PlayerAvatar = v[1]
+		a.set_pressure(r.heat_state(), false)
+		_draw(r, kit, a)
+		w.step(InputFrame.make(Vector2i.ZERO, 0, 100, 0, InputFrame.PRIMARY))
+		var fired := false
+		while r.swing_tick() > 0:
+			if r.swing_tick() == 2 and not fired:
+				fired = Heat.vent(w)
+				a.set_pressure(r.heat_state(), fired)
+			_draw(r, kit, a)
+			_assert_gripped(r, kit, a, "vent step %d tick %d" % [step, r.swing_tick()])
+			w.step(InputFrame.new())
+		assert_true(fired)
+
+
 func test_the_hands_hold_it_through_the_lunge_cleave() -> void:
 	var w := _cleave_world()
 	var r := WorldReader.new(w)

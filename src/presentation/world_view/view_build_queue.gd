@@ -223,6 +223,21 @@ func run_all() -> void:
 	_release()
 
 
+## A tool that owns its view throughout construction can split run_all()
+## across frames. No handover to new workers. Like run_all(), never mix
+## this with step() on the same queue. Even a zero budget runs one job.
+func run_owner_slice(budget_ms: float) -> bool:
+	var deadline := Time.get_ticks_usec() + int(1000.0 * budget_ms)
+	while _next < _jobs.size():
+		var j := _jobs[_next]
+		_run(j)
+		if j.get("draw", false) or Time.get_ticks_usec() >= deadline:
+			break
+	if done():
+		_release()
+	return done()
+
+
 ## The jobs that ran are dropped. A job is a Callable that may bind this queue (WorldViewRoot's
 ## pack warm-up, StageKit's kit) and the view's reader: kept, they made a cycle (queue -> job -> queue) that held the
 ## reader, and so the floor's whole World, after its view was freed.

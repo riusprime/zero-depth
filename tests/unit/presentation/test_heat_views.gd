@@ -4,11 +4,28 @@ extends GutTest
 ## blade shifting toward orange and white, and the vent ring at the sim's radius. Every change is a material parameter,
 ## never a shader (the damage-flash rule).
 
+const Heroes := preload("res://src/presentation/world_view/heroes/rigs.gd")
+const DT := 1.0 / 60.0
+
 var _repo: ContentRepository
+var _calm: bool
+var _density: String
 
 
 func before_all() -> void:
 	_repo = ContentRepository.load_all()
+
+
+func before_each() -> void:
+	_calm = ViewPrefs.reduced_motion
+	_density = ViewPrefs.effects_density
+	ViewPrefs.reduced_motion = false
+	ViewPrefs.effects_density = "high"
+
+
+func after_each() -> void:
+	ViewPrefs.reduced_motion = _calm
+	ViewPrefs.effects_density = _density
 
 
 func _world(enemies: Array = [Vector2(1.2, 0)]) -> World:
@@ -185,7 +202,7 @@ func test_a_vent_draws_its_ring_at_the_sim_radius_and_overheat_steams() -> void:
 	w.step(InputFrame.make(Vector2i(0, 127), 0, 300, 0, InputFrame.VENT))
 	fx.sync(r)
 	assert_eq(fx.fx_count_of(&"ring"), 1, "the blast ring")
-	assert_eq(fx.fx_count_of(&"blast"), 1, "and its flash disc")
+	assert_eq(fx.fx_count_of(&"blast"), 1, "and the reflected wake")
 	assert_almost_eq(
 		fx.ring_radius(), Heat.vent_radius_m(w), 1e-6, "grows to the blast's real radius"
 	)
@@ -318,3 +335,176 @@ func test_ember_bursts_share_one_mesh_and_drain_without_losing_a_newer_burst() -
 	assert_eq(fx._ember_mesh.visible_instance_count, 0)
 	assert_eq(fx.fx_count(), 0)
 	assert_false(fx.is_processing())
+
+
+func test_final_warning_opens_on_every_rig_and_epic_and_survives_between_blinks() -> void:
+	var w := _world([])
+	var r := WorldReader.new(w)
+	for rig: GDScript in Heroes.LINEUP:
+		var avatar: PlayerAvatar = rig.new()
+		avatar.sets_energy = false
+		avatar.setup()
+		add_child_autofree(avatar)
+		avatar.light_from_stage(&"ruins")
+		var robes := (
+			[&"cream", &"night", &"fallen", &"divine"] if rig == Heroes.Keeper else [&"cream"]
+		)
+		for robe in robes:
+			avatar.set_look(Wardrobe.look(_repo, _repo.get_def(&"robe", robe), &"astral"))
+			var keys := DamageFlashKeys.of(avatar)
+			_set_heat(w, 74)
+			avatar.set_pressure(r.heat_state(), false)
+			assert_false(avatar.collar.visible)
+			_set_heat(w, 75)
+			avatar.set_pressure(r.heat_state(), false)
+			var hood: ShaderMaterial = avatar.hood.get_child(0).material_override
+			var robe_mesh := avatar.epic.cape if avatar.epic else avatar.cloak
+			var shell: ShaderMaterial = robe_mesh.material_override
+			assert_true(hood.get_shader_parameter(&"cowl"))
+			assert_false(shell.get_shader_parameter(&"cowl"))
+			assert_eq(hood.get_shader_parameter(&"pressure"), Vector4.ZERO)
+			for k in 10:
+				avatar.advance(DT)
+			var low := avatar.collar.nozzle(0)
+			assert_true(avatar.collar.visible)
+			assert_false(avatar.collar.warning)
+			_set_heat(w, 90)
+			avatar.set_pressure(r.heat_state(), false)
+			for k in 10:
+				avatar.advance(DT)
+			assert_true(avatar.collar.warning)
+			assert_gt(avatar.collar.nozzle(0).y, low.y + 0.08)
+			assert_gt(avatar.collar.nozzle(0).distance_to(avatar.collar.nozzle(1)), 0.80)
+			var seam: Vector4 = shell.get_shader_parameter(&"pressure")
+			assert_eq(seam, hood.get_shader_parameter(&"pressure"))
+			assert_gt(seam.w, 0.7)
+			assert_eq(avatar.heat_glow(), 0.0, "the raised vents can speak without a light pulse")
+			assert_eq(DamageFlashKeys.of(avatar), keys)
+			avatar.set_pressure({}, false)
+			assert_false(avatar.collar.visible)
+			assert_eq(hood.get_shader_parameter(&"pressure"), Vector4.ZERO)
+			assert_eq(shell.get_shader_parameter(&"pressure"), Vector4.ZERO)
+
+
+func _views(r: WorldReader) -> HeatVisuals:
+	var actors: ActorViews = add_child_autofree(ActorViews.new())
+	var kit: KitView = add_child_autofree(KitView.new())
+	var fx: HeatVisuals = add_child_autofree(HeatVisuals.new(kit, actors))
+	actors.sync(r)
+	fx.sync(r)
+	return fx
+
+
+func test_real_vent_shows_twin_jets_and_a_single_open_wave_that_does_not_follow_the_hero() -> void:
+	var w := _world([])
+	var r := WorldReader.new(w)
+	var fx := _views(r)
+	var layer: VfxLayer = add_child_autofree(VfxLayer.new())
+	layer.hero_drawers.append(fx.draw_vent)
+	var hero := fx._avatar(r)
+	_set_heat(w, 95)
+	fx.sync(r)
+	for k in 12:
+		hero.advance(DT)
+	assert_true(hero.collar.warning)
+	w.step(InputFrame.make(Vector2i.ZERO, 0, 300, 0, InputFrame.VENT))
+	fx.sync(r)
+	var state := w.state_hash()
+	var vel := hero._spring_vel.duplicate()
+	fx.sync(r)
+	assert_eq(hero._spring_vel, vel, "rendering twice never repeats the kick")
+	assert_eq(fx.fx_count_of(&"ring"), 1)
+	assert_false(hero.collar.warning)
+	var ring: MeshInstance3D = fx._fx[1][0]
+	var origin := ring.position
+	assert_lt(ring.scale.x, fx.ring_radius() * 0.25)
+	var nearest := 1.0
+	for p: Vector3 in ring.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		nearest = minf(nearest, Vector2(p.x, p.z).length())
+	assert_gt(nearest, 0.6, "open air in the middle")
+	for k in 8:
+		hero.advance(DT)
+		fx._process(DT)
+	hero.position += Vector3.RIGHT
+	layer.begin(8.0)
+	layer.finish()
+	assert_eq(layer.used(&"steam"), 2, "one actual steam jet on each shoulder")
+	assert_gt(layer.used(&"smoke"), 2)
+	assert_eq(layer.lights_on(), 0, "no additional local flare")
+	assert_eq(ring.position, origin)
+	assert_almost_eq(ring.scale.x, Heat.vent_radius_m(w), 0.001)
+	layer.hero_budget = HeroFxBudget.new()
+	layer.hero_budget.cap = 0
+	layer.begin(8.0)
+	layer.finish()
+	assert_eq(layer.used(&"steam"), 0, "texture detail respects the shared hero cap")
+	assert_true(ring.visible, "the open front stays readable")
+	assert_true(hero.collar.visible)
+	assert_eq(w.state_hash(), state)
+	for k in 17:
+		hero.advance(DT)
+		fx._process(DT)
+	assert_false(hero.collar.visible)
+	assert_eq(fx.fx_count(), 0)
+	assert_false(ring.visible)
+	var count := fx.get_child_count()
+	fx._blast(r.heat_state())
+	assert_eq(fx.get_child_count(), count)
+	assert_same(ring, fx._fx[1][0])
+
+
+func test_vent_warning_respects_reduced_motion_and_the_hud_stall_gate() -> void:
+	ViewPrefs.reduced_motion = true
+	ViewPrefs.effects_density = "low"
+	var w := _world([])
+	var r := WorldReader.new(w)
+	var fx := _views(r)
+	var a := fx._avatar(r)
+	a.light_from_stage(&"ruins")
+	_set_heat(w, 98)
+	fx.sync(r)
+	var pose := a.collar._ports[0].transform
+	for k in 50:
+		a.advance(DT)
+		assert_eq(a.collar._ports[0].transform, pose)
+		assert_eq(a.collar.lean, 0.0)
+	assert_true(a.collar.warning)
+	assert_eq(a.heat_glow(), HeatVisuals.BLINK_STEADY)
+	w.item_mods.meltdown_damage_permille = 100
+	fx.sync(r)
+	assert_false(a.collar.warning)
+	assert_eq(a.heat_glow(), 0.0)
+	Heat.add(w, 9 * HeatTable.MILLI)
+	fx.sync(r)
+	assert_eq(a.collar.release_left, 0.0, "automatic Meltdown has no manual release pose")
+	assert_false(a.collar.spent)
+	w.item_mods.meltdown_damage_permille = 0
+	Heat.add(w, 100 * HeatTable.MILLI)
+	fx.sync(r)
+	assert_true(a.collar.spent)
+	assert_false(a.collar.warning)
+	assert_lt(a.field._pressure.w, 0.0, "cool ash at stall replaces the red seam")
+	assert_eq(a.collar.brace, 0.0)
+	assert_eq(a.collar.lean, 0.0)
+	var other := _world([])
+	_set_heat(other, 67)
+	var view := _views(WorldReader.new(other))
+	var hero := view._avatar(WorldReader.new(other))
+	var vel := hero._spring_vel.duplicate()
+	assert_true(Heat.vent(other))
+	view.sync(WorldReader.new(other))
+	assert_eq(hero._spring_vel, vel, "no cloth kick")
+	assert_eq(hero.collar.brace, 0.0)
+	assert_almost_eq(view._fx[1][0].scale.x, Heat.vent_radius_m(other), 0.001)
+
+
+func test_joining_late_does_not_vent_again_from_a_saved_timestamp() -> void:
+	var w := _world([])
+	_set_heat(w, 85)
+	assert_true(Heat.vent(w))
+	for i in 30:
+		w.step(InputFrame.new())
+	var r := WorldReader.new(w)
+	var view := _views(r)
+	assert_eq(view.fx_count(), 0)
+	assert_false(view._avatar(r).collar.visible)

@@ -11,6 +11,7 @@ extends Node3D
 ## Sprite pools: texture, atlas frames (columns, rows), blend (true: additive light, false: matter), wobble, capacity,
 ## the noise texture the wobble and the dissolve read.
 const POOLS := {
+	&"prism": ["fx_prism_break", Vector2(4, 2), true, 0.0, 16, "fx_fire_noise"],
 	&"flame": ["fx_flame_shapes", Vector2(2, 2), true, 0.10, 320, "fx_fire_noise"],
 	&"blast": ["fx_explosion_burst", Vector2(2, 2), true, 0.0, 64, "fx_fire_noise"],
 	&"smoke": ["fx_smoke_puffs", Vector2(2, 2), false, 0.0, 192, "fx_fire_noise"],
@@ -42,7 +43,7 @@ const POOLS := {
 	&"muzzle": ["fx_muzzle_flash", Vector2(2, 2), true, 0.0, 48, "fx_fire_noise"],
 }
 ## The sheets made in code when the owner's PNG isn't installed (V45's manifest: "fallback": "code").
-const CODE_TEX: Array[String] = ["fx_soft_glow", "fx_energy_ring"]
+const CODE_TEX: Array[String] = ["fx_soft_glow", "fx_energy_ring", "fx_prism_break"]
 ## The pools whose sheet is a texture request: they are made only once it is installed.
 const OPTIONAL_POOLS: Array[StringName] = [&"shard", &"drop", &"fork", &"muzzle"]
 ## Floor-mark textures: the texture and its atlas cell (-1: the whole texture; the splatter sheet is 2 x 2).
@@ -311,9 +312,32 @@ static func _tex(id: String) -> Texture2D:
 ## The code-made sheet of `id` (CODE_TEX), made once per run: white, the shape in its alpha.
 ## - fx_soft_glow: a soft round halo falling off smoothly to nothing at its edge;
 ## - fx_energy_ring: a bright thin ring with a softer glow either side and faint wisps breaking it up.
+static func _prism_sheet() -> Texture2D:
+	# Eight frames of a hollow diamond splitting into four tapered rays.
+	var img := Image.create(192, 96, false, Image.FORMAT_RGBA8)
+	for frame in 8:
+		var t := float(frame) / 7.0
+		for y in 48:
+			for x in 48:
+				var p := (Vector2(x, y) - Vector2(23.5, 23.5)).abs() / 24.0
+				var ring := absf(p.x + p.y - (.19 + .56 * t))
+				var ray := minf(p.x, p.y) + .13 * absf(maxf(p.x, p.y) - .61 * t)
+				var edge := minf(ring + t * .1, ray)
+				var a := (
+					(1.0 - smoothstep(.015, .118, edge))
+					* (1.0 - smoothstep(.71, .97, maxf(p.x, p.y)))
+				)
+				img.set_pixel(x + (frame % 4) * 48, y + (frame >> 2) * 48, Color(1, 1, 1, a))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 static func _code_tex(id: String) -> Texture2D:
 	var key := "code/" + id
 	if _mark_cache.has(key):
+		return _mark_cache[key]
+	if id == "fx_prism_break":
+		_mark_cache[key] = _prism_sheet()
 		return _mark_cache[key]
 	var n := 64 if id == "fx_soft_glow" else 128
 	var img := Image.create(n, n, true, Image.FORMAT_RGBA8)

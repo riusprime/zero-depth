@@ -3,7 +3,7 @@ extends GutTest
 ## hidden intensity rises on hits (by their share of max HP), on kills beside the hero and while enemies are close;
 ## it drains only after the calm time with no hit and no enemy close. BUILD_UP → PEAK at the threshold (3-5 s) →
 ## PULL_BACK (no new packs) → QUIET (10-20 s, from the `ai:intensity:<cycle>` stream; no new packs) → BUILD_UP. The
-## director only gates when packs come: what arrives and how strong is unchanged. Off without its table.
+## director governs timing. Local pressure can bias the mix. Strength still follows the floor. Off without its table.
 
 const LONG := 1 << 24
 const KIND := ActorStore.Kind
@@ -306,6 +306,25 @@ func test_the_reader_shows_it() -> void:
 	assert_eq(r.intensity_mode(), M.PEAK)
 	assert_eq(DevPanel.intensity_text(r), "intensity 512 PEAK 2.0 s")
 	assert_eq(DevPanel.intensity_text(WorldReader.new(_world(11, false))), "")
+	w.intensity.mode = M.BUILD_UP
+	w.intensity.timer = 0
+	w.intensity.style = RegionalPressure.Style.CROSSFIRE
+	w.intensity.secondary_gain = 12999
+	w.intensity.refill_left = 90
+	var before := w.state_hash()
+	assert_eq(
+		DevPanel.intensity_text(r),
+		"intensity 512 BUILD_UP\nmix CROSSFIRE  extra 12/30  refill 1.5 s"
+	)
+	assert_eq(w.state_hash(), before)
+	w.intensity.refill_left = 0
+	w.intensity.style = RegionalPressure.Style.MIXED
+	assert_eq(DevPanel.intensity_text(r), "intensity 512 BUILD_UP\nmix MIXED  extra 12/30")
+	w.spawner.intensity = null
+	assert_eq(r.intensity_style(), RegionalPressure.Style.NONE)
+	assert_eq(r.intensity_extra(), Vector2i.ZERO)
+	assert_eq(r.intensity_refill_ticks(), 0)
+	assert_eq(DevPanel.intensity_text(r), "")
 
 
 func test_the_snapshot_keeps_it() -> void:

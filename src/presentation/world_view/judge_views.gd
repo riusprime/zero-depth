@@ -133,6 +133,9 @@ func _init() -> void:
 	_ribbon.multimesh = _segments(0.06, _glow_mat(GOLD, 0.8, 0.8))
 	_halo.multimesh = _segments(0.24, _glow_mat(GOLD, 0.45, 0.2))
 	for mmi: MultiMeshInstance3D in [_ribbon, _halo]:
+		# The echo is sampled on the render clock in advance(). Interpolating
+		# pooled slots again blends unrelated trail segments across frames.
+		mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 	var glint := SphereMesh.new()
@@ -142,6 +145,7 @@ func _init() -> void:
 	glint.rings = 4
 	glint.material = _glow_mat(GOLD, 1.0, 0.7)
 	_glints.multimesh = _multi(glint, MAX_POINTS)
+	_glints.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_glints.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_glints)
 	_build_ghosts()
@@ -149,6 +153,7 @@ func _init() -> void:
 	filing.size = Vector3(0.06, 0.02, 0.14)
 	filing.material = _glow_mat(GOLD, 0.9, 0.9)
 	_filings.multimesh = _multi(filing, MAX_POINTS * FILINGS_PER)
+	_filings.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_filings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_filings)
 	_light.light_color = GOLD

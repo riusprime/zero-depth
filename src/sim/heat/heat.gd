@@ -20,6 +20,9 @@ const TIER_OVERHEAT := 3
 const EFFECT_VENT := &"heat_vent"
 const EFFECT_MELTDOWN := &"meltdown"
 const EFFECT_OVERCLOCK := &"overclock_heat"
+## Manual pressure relief slides a nearby foe a little farther than a
+## combo finisher (0.45 m). Fall off to zero in the outer third.
+const VENT_PUSH_M := 0.60
 ## ProcLedger codes (after Engines' codes; appended, never renumbered: they are hashed).
 const CODE_OVERCLOCK_BURN := 48
 const CODE_MELTDOWN := 49
@@ -142,6 +145,11 @@ static func attacker_mult(
 ## engine; the attack adds its heat once per root.
 static func on_hit(w: World, i: int, root: int, tags: int, effect_id: StringName) -> void:
 	var s := w.heat
+	# Both the modified and plain blast arrive here after a landed hit.
+	# Meltdown and any child attacks carry their own effect ids.
+	if effect_id == EFFECT_VENT and s != null and s.vent_tick == w.tick:
+		_vent_push(w, i, s.vent_pos, s.vent_radius)
+		return
 	if s == null or not is_attack(tags, effect_id):
 		return
 	var a := w.actors
@@ -331,6 +339,41 @@ static func vent_damage(w: World, heat: int, share: int = 1000) -> int:
 		w.heat.table.vent_damage_permille * (1000 + w.item_mods.vent_damage_bonus_permille) / 1000
 	)
 	return maxi(1, heat * per / 1000 * share / 1000)
+
+
+## Reuse the normal hit slide, including its non-stacking rule and saved
+## timeline. Only a surviving, mobile enemy inside the pressure front moves.
+static func _vent_push(w: World, i: int, center: Vector2, radius: float) -> void:
+	var a := w.actors
+	var kind := a.kinds[i]
+	if (
+		a.dead[i] != 0
+		or a.teams[i] != ActorStore.TEAM_ENEMY
+		or not EnemyAi.is_enemy_kind(kind)
+		or BossAi.is_boss_kind(kind)
+		or EliteAi.is_elite_kind(kind)
+		or kind == ActorStore.Kind.WIRE_POST
+		or StarfallKinds.is_node(kind)
+		or a.state[i] >= BossSignatures.EGG  # Scripted eggs, siege cart and lattice drones (EnemyAi).
+		or RuinsRocks.hidden(w, i)
+	):
+		return
+	var at := a.pos(i)
+	var away := at - center
+	var d := Kin.length(away)
+	if d >= radius:
+		return
+	var metres := VENT_PUSH_M * minf(1.0, 3.0 * (radius - d) / radius)
+	if not w.walls.is_empty():
+		if not w.sees(center, at):
+			return
+		# The slide is applied just after normal collision resolution.
+		# Clip the full impulse up front, even against a very thin wall.
+		var dir := away / d if d > 0.0 else Kin.dir(w.swing_angle)
+		var hit := w.wall_entry(at, at + dir * metres, a.radius[i])
+		if hit >= 0.0:
+			metres *= hit
+	BladeForms.hit_push(w, i, center, metres, true)
 
 
 ## A heat blast around the player (a vent, or a Meltdown): `heat` points' damage to every enemy in the disc.

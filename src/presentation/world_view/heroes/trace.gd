@@ -28,8 +28,7 @@ static func make() -> ShaderMaterial:
 
 static func apply(avatar: PlayerAvatar, trace: Material) -> void:
 	avatar.cloak.material_overlay = trace
-	if avatar.epic != null:
-		avatar.epic.cape.material_overlay = trace
+	avatar.refresh_cape_overlay()
 	for part: Node in avatar.hood.get_children():
 		if part is MeshInstance3D:
 			part.material_overlay = trace

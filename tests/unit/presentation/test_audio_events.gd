@@ -154,3 +154,112 @@ func test_materials_and_biome_deaths_follow_the_enemy_that_was_hit() -> void:
 		assert_has(ids, cases[kind][0])
 		assert_has(ids, cases[kind][1])
 		assert_false(_ids(events.collect(reader)).has(cases[kind][1]))
+
+
+func test_variant_deaths_all_use_their_own_three_takes() -> void:
+	var used := {}
+	for kind: int in AudioEvents.DEATHS:
+		var id: StringName = AudioEvents.DEATHS[kind]
+		assert_false(used.has(id), String(id))
+		used[id] = true
+		var cue := load("res://data/audio/cues/%s.tres" % id) as AudioCueDefinition
+		assert_eq(cue.takes, 3)
+		assert_eq(cue.voice_group, &"enemy_down")
+	assert_eq(used.size(), 50)
+	assert_eq(
+		AudioEvents.elite_cue(WorldReader.KIND_BREAKER, WorldReader.STATE_WINDUP, true),
+		&"elite_raise"
+	)
+
+
+func test_a_drone_blast_belongs_to_the_landing_and_does_not_play_twice() -> void:
+	var w := CombatLab.world()
+	var id := w.add_enemy(WorldReader.KIND_BOMB_DRONE, Vector2(6, 0))
+	var i := w.actors.index_of(id)
+	var reader := WorldReader.new(w)
+	var ev := AudioEvents.new()
+	ev.prime(reader)
+	var threw := false
+	var heard := false
+	for tick in 300:
+		w.step(InputFrame.new())
+		var reqs := ev.collect(reader)
+		for req: Array in reqs:
+			if req[0] == &"bomb_lob":
+				threw = true
+			if req[0] == &"drone_blast":
+				var tg := reader.telegraph_cue(i)
+				assert_true(threw)
+				assert_eq(tg.get("progress", -1), 1000)
+				assert_eq(req[1], tg.get("to"))
+				assert_does_not_have(_ids(reqs), &"enemy_fire")
+				assert_does_not_have(_ids(ev.collect(reader)), &"drone_blast")
+				heard = true
+		if heard:
+			break
+	assert_true(heard)
+
+
+func test_a_gravity_well_only_sounds_when_the_hero_enters_its_pull() -> void:
+	var w := CombatLab.world()
+	var id := w.add_enemy(WorldReader.KIND_GRAVITY_NODE, Vector2(10, 0))
+	EnemyAi.enter_state(w.actors, w.actors.index_of(id), EnemyAi.State.MOVE)
+	var reader := WorldReader.new(w)
+	var ev := AudioEvents.new()
+	ev.prime(reader)
+	w.actors.set_pos(0, Vector2(8, 0))
+	assert_has(_ids(ev.collect(reader)), &"warp_windup")
+	assert_does_not_have(_ids(ev.collect(reader)), &"warp_windup")
+	ev.prime(reader)
+	assert_does_not_have(_ids(ev.collect(reader)), &"warp_windup")
+
+
+func test_frost_blob_and_kiln_burst_sound_at_their_delayed_contacts() -> void:
+	var w := CombatLab.world()
+	var reader := WorldReader.new(w)
+	var events := AudioEvents.new()
+	var enemy := w.add_enemy(WorldReader.KIND_FROST_SPITTER, Vector2(6, 0))
+	var beetle := w.add_enemy(WorldReader.KIND_KILN_BEETLE, Vector2(4, 4))
+	EnemyAi.enter_state(w.actors, w.actors.index_of(enemy), EnemyAi.State.MOVE)
+	w.actors.cd[w.actors.index_of(enemy)] = 0
+	events.prime(reader)
+	CanyonShore.on_death(w, w.actors.index_of(beetle))
+	var heard := []
+	var blob := Vector2.INF
+	for tick in 160:
+		w.step(InputFrame.new())
+		var blobs := reader.ice_blobs()
+		if not blobs.is_empty():
+			blob = blobs[0][1]
+		for req: Array in events.collect(reader):
+			heard.append(req[0])
+			if req[0] == &"ice_crush":
+				assert_eq(req[1], blob)
+				assert_true(blobs.is_empty())
+			if req[0] == &"mine_blast":
+				assert_eq(req[1], Vector2(4, 4))
+				assert_true(reader.kiln_bursts().is_empty())
+	assert_eq(heard.count(&"mine_blast"), 1)
+	assert_eq(heard.count(&"ice_crush"), 1)
+
+
+func test_a_vent_warns_then_bursts_on_the_actual_post_step_read() -> void:
+	var w := CombatLab.world()
+	var reader := WorldReader.new(w)
+	var events := AudioEvents.new()
+	var id := w.add_enemy(WorldReader.KIND_CINDER_PRIEST, Vector2(5, 0))
+	EnemyAi.enter_state(w.actors, w.actors.index_of(id), EnemyAi.State.MOVE)
+	events.prime(reader)
+	var heard := []
+	for tick in 260:
+		w.step(InputFrame.new())
+		var calls := events.collect(reader)
+		heard.append_array(_ids(calls))
+		for req: Array in calls:
+			if req[0] == &"rune_erupt":
+				var vent: Array = reader.lava_vents()[0]
+				assert_eq(req[1], vent[0])
+				assert_lte(int(vent[3]), 1)
+				assert_does_not_have(_ids(events.collect(reader)), &"rune_erupt")
+	assert_eq(heard.count(&"fire_windup"), 1)
+	assert_eq(heard.count(&"rune_erupt"), 1)

@@ -42,20 +42,29 @@ static func add_partners(
 	anchor: Vector2,
 	room: int,
 	ticks: int,
-	open_kinds: PackedInt32Array
+	open_kinds: PackedInt32Array,
+	area: PackComposition = null
 ) -> int:
 	var added := 0
 	var pt := t.pairings
 	for r in rows_for(w, t, lead_kind, open_kinds):
-		if w.rng_ai.range_int(0, 999) >= pt.chance[r]:
+		# Still draw once per eligible row, even with no slack left.
+		var chance := pt.chance[r]
+		if area != null:
+			var role := PackComposition.role_of(pt.partner[r])
+			chance = maxi(1, chance * area.saturation(role) / 100) if chance > 0 else 0
+		if w.rng_ai.range_int(0, 999) >= chance or added >= room:
 			continue
-		var spots := spots_for(w, pt.placement[r], pt.count[r], anchor)
+		var spots := spots_for(w, pt.placement[r], mini(pt.count[r], room - added), anchor, area)
 		var fired := false
 		for q in spots:
 			if added >= room:
 				break
 			w.add_enemy(pt.partner[r], q)
 			SpawnDirector.scale_arrival(w, w.actors.size() - 1, ticks)
+			if area != null:
+				area.taken.append(q)
+				area.counts[PackComposition.role_of(pt.partner[r])] += 1
 			added += 1
 			fired = true
 		if fired and not w.pairs_seen.has(r):
@@ -64,13 +73,15 @@ static func add_partners(
 
 
 ## Up to `count` valid spots for `placement` around `anchor`, hero-relative.
-static func spots_for(w: World, placement: int, count: int, anchor: Vector2) -> PackedVector2Array:
+static func spots_for(
+	w: World, placement: int, count: int, anchor: Vector2, area: PackComposition = null
+) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var p := w.player_pos()
 	var away := anchor - p
 	away = away.normalized() if Kin.length(away) > 0.001 else Vector2.RIGHT
 	if placement == PairingTable.Place.FAR_SIDE:
-		var q := _far_side(w, anchor)
+		var q := _far_side(w, anchor, area)
 		if q != Vector2.INF:
 			out.append(q)
 		return out
@@ -86,32 +97,52 @@ static func spots_for(w: World, placement: int, count: int, anchor: Vector2) -> 
 			_:  # FLANKING: a side per partner, ±90° from the hero's line
 				var side := Vector2(-away.y, away.x)
 				base = (side if k % 2 == 0 else -side) * FLANK_M
-		var q := _valid(w, anchor, base, out)
+		var q := _valid(w, anchor, base, out, area)
 		if q != Vector2.INF:
 			out.append(q)
 	return out
 
 
-## The anchor's room's spawn point farthest from the hero (not in the boss room).
-static func _far_side(w: World, anchor: Vector2) -> Vector2:
+## The far side of the anchor's room. Keep two candidates during the existing point scan
+## so a blocked far wall can cost at most two extra clearance tests.
+static func _far_side(w: World, anchor: Vector2, area: PackComposition) -> Vector2:
 	var p := w.player_pos()
-	var home := w.floor_layout.room_of(anchor) if w.floor_layout != null else -1
+	var f := w.floor_layout
+	var home := f.room_of(anchor) if f != null else -1
+	if f != null and home == f.boss_room:
+		return Vector2.INF
 	var best := Vector2.INF
+	var second := Vector2.INF
 	var best_d := -1.0
+	var second_d := -1.0
 	for q in w.spawn_points:
-		if w.floor_layout != null:
-			var qr := w.floor_layout.room_of(q)
-			if qr != home or qr == w.floor_layout.boss_room:
-				continue
-		var d := Kin.length(q - p)
+		if f != null and f.room_of(q) != home:
+			continue
+		var d := (q - p).length_squared()
+		if d <= second_d or (area != null and not area.partner_fits(w, q)):
+			continue
 		if d > best_d:
+			second_d = best_d
+			second = best
 			best_d = d
 			best = q
-	return best
+		elif d > second_d:
+			second_d = d
+			second = q
+	if area == null:
+		return best
+	if best != Vector2.INF and SpawnDirector.spot_ok(w, best, home, w.spawner.min_distance_m):
+		return best
+	if second != Vector2.INF and SpawnDirector.spot_ok(w, second, home, w.spawner.min_distance_m):
+		return second
+	return Vector2.INF
 
 
 ## `anchor + base`, nudged until it is a walkable spot of the anchor's room clear of the hero; INF when none is.
-static func _valid(w: World, anchor: Vector2, base: Vector2, taken: PackedVector2Array) -> Vector2:
+static func _valid(
+	w: World, anchor: Vector2, base: Vector2, taken: PackedVector2Array, area: PackComposition
+) -> Vector2:
+	var min_hero_m := w.spawner.min_distance_m if area != null else w.spawner.min_distance_m * 0.5
 	var len_b := Kin.length(base)
 	var ang := Kin.angle_of(base)
 	var home := w.floor_layout.room_of(anchor) if w.floor_layout != null else -1
@@ -122,8 +153,9 @@ static func _valid(w: World, anchor: Vector2, base: Vector2, taken: PackedVector
 				continue
 			var q := anchor + Kin.dir(ang + turn) * d
 			if (
-				SpawnDirector.spot_ok(w, q, home, w.spawner.min_distance_m * 0.5)
-				and not _crowded(q, taken)
+				not _crowded(q, taken)
+				and (area == null or area.partner_fits(w, q))
+				and SpawnDirector.spot_ok(w, q, home, min_hero_m)
 			):
 				return q
 	return Vector2.INF

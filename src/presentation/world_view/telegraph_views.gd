@@ -8,8 +8,8 @@ extends Node3D
 ## A telegraph with a "style" gets a mark on top of its shape: an Arc Caster's bolt a bright core line down
 ## each lane, its rune an inner ring with turning spokes, a Bomb Drone's bomb a cross-hair and the bomb itself flying
 ## from the drone ("from") to the circle's centre as the circle fills.
-## A Sniper's line ("snipe") carries the bolt's bright core; a Shield Bearer's bash ("bash") two chevrons
-## pointing down its lane; a Mine Layer's armed mines ("mine") a spiked star in each filling circle.
+## A Sniper's line ("snipe") carries the bolt's bright core. A Shield Bearer's bash ("bash") has two
+## chevrons down its lane. Four fuses converge over each of a Mine Layer's armed mines ("mine").
 ## A flood's standing lanes carry a style too: the Warlord's spears a row of spear heads down each lane,
 ## the Foundry's molten floor its crust alone under a dull ember edge (fixed colours; nothing toggles emission).
 ## A telegraph with "tracked" is drawn as a dull red outline (no
@@ -18,8 +18,8 @@ extends Node3D
 ## A telegraph
 ## with "ground": false (the Arc Caster's, Lens Drone's and Bomb Drone's fireball windups and lobs) is not drawn here.
 ## Nor are the melee kinds' lanes and discs, the Sniper's line ("snipe"), the Shield
-## Bearer's bash ("bash") or the Needle's lanes; their avatars tell the windup. Among normal enemies only the Arc
-## Caster's rune and the Mine Layer's mines reach this view; the bosses' markers are unchanged.
+## Bearer's bash ("bash") or the Needle's lanes. Their avatars tell the windup. The Arc Caster's rune,
+## the Mine Layer's mines and regional ground attacks share this view with elite and boss warnings.
 ## The Gatekeeper's shock lanes (a `row_lanes` marks telegraph) are drawn as cracked ground
 ## instead of flat red: while they track the player, faint dark cracks along each lane (the dark outline kept);
 ## once locked, the ground darkens and the cracks darken, a faint warm glow in them at the top of each pulse until
@@ -147,6 +147,13 @@ var worked := 0
 var _regional := RegionalCasts.new()
 var _surface: ArrivalWarnings
 var _projection: RunicWarnings
+## An optional interior engraving. Never replace the sim's boundary, tracked
+## outline, thin aim ray or the separate reconstruction on elevated ground.
+var _inlay: RunicWarnings
+## Only tone down the generic wash when this whole cue fitted in the batch.
+var _etched := false
+var _etched_fill: StandardMaterial3D
+var _etched_flash: StandardMaterial3D
 var _nodes := {}
 var _extra: Array[Node3D] = []
 var _pool := {}  # "shape|style" -> the idle telegraphs (hidden)
@@ -183,6 +190,9 @@ func _prepare_materials() -> void:
 	if _materials_ready:
 		return
 	_materials_ready = true
+	if ArtLayers.has(ArtLayers.EFFECTS):
+		_inlay = RunicWarnings.new(true)
+		_inlay.set_surface(_surface)
 	var c := ThemePalette.color(&"telegraph_hostile")
 	for m: StandardMaterial3D in [_fill_mat, _edge_mat, _safe_mat]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -207,6 +217,11 @@ func _prepare_materials() -> void:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_dull_mat.albedo_color = Color(c.darkened(0.45), 0.85)
 	_flash_fill_mat.albedo_color = Color(c.lightened(0.15), FLASH_ALPHA.y)
+	if _inlay != null:
+		_etched_fill = _fill_mat.duplicate()
+		_etched_fill.albedo_color.a = 0.24
+		_etched_flash = _flash_fill_mat.duplicate()
+		_etched_flash.albedo_color.a = FLASH_ALPHA.y * 0.50
 	_flash_edge_mat.albedo_color = Color(c.lightened(0.55), 1.0)
 	var crack := Shader.new()
 	crack.code = CRACK_SHADER
@@ -229,6 +244,13 @@ func _process(delta: float) -> void:
 		a = lerpf(FLASH_ALPHA.x, FLASH_ALPHA.y, wave)
 		heat = lerpf(CRACK_LOCK_HEAT.x, CRACK_LOCK_HEAT.y, wave)
 	_flash_fill_mat.albedo_color.a = a
+	if _etched_flash != null:
+		_etched_flash.albedo_color.a = a * 0.50
+	var lock_glow := inverse_lerp(FLASH_ALPHA.x, FLASH_ALPHA.y, a)
+	if _inlay != null:
+		_inlay.set_lock_glow(lock_glow)
+	if _projection != null:
+		_projection.set_lock_glow(lock_glow)
 	_crack_lock_mat.set_shader_parameter("heat", heat)
 	var motion := 0.0 if ViewPrefs.reduced_motion else 1.0
 	for look: StringName in _looks_live:  # The looks drawn now, not every prepared one
@@ -241,11 +263,22 @@ func _process(delta: float) -> void:
 ## [fill, edge] materials for a telegraph: a tracking one has no fill and the dull edge, a locked one
 ## the flash; any other the usual pair.
 func _mats(tg: Dictionary) -> Array:
+	if _etched and _inlay.advances:
+		# The inlay draws the progress or the full locked flash. Do not
+		# double the fill on either branch. Keep the true outline opaque.
+		return [null, _flash_edge_mat if tg.get("locked", false) else _edge_mat]
 	if not tg.get("tracked", false):
-		return [_fill_mat if _look == &"" else _look_pair(_look)[0], _edge_mat]
+		var fill := _etched_fill if _etched else _fill_mat
+		return [fill if _look == &"" else _look_pair(_look)[0], _edge_mat]
 	if tg.get("locked", false):
-		return [_flash_fill_mat if _look == &"" else _look_pair(_look)[1], _flash_edge_mat]
+		return [_locked_fill(), _flash_edge_mat]
 	return [null, _dull_mat]
+
+
+func _locked_fill() -> Material:
+	if _look != &"":
+		return _look_pair(_look)[1]
+	return _etched_flash if _etched else _flash_fill_mat
 
 
 ## v0.8.0 AV part 2: [windup fill, lock flash] of `look`, made on first use.
@@ -276,16 +309,23 @@ func set_arrival_altar(altar: AltarStage) -> void:
 	_surface = ArrivalWarnings.new(altar)
 	add_child(_surface)
 	_regional.ink.set_surface(_surface)
+	if _projection != null:
+		_projection.set_surface(_surface)
+	if _inlay != null:
+		_inlay.set_surface(_surface)
 
 
 ## Opt in per room. Special attacks keep their original, move-specific tells.
 func use_runic_marks() -> void:
 	if _projection == null:
 		_projection = RunicWarnings.new()
+		_projection.set_surface(_surface)
 		add_child(_projection)
 
 
 func sync(reader: WorldReader) -> void:
+	if _inlay != null:
+		_inlay.begin()
 	if _projection != null:
 		_projection.begin()
 	if _surface != null:
@@ -297,6 +337,7 @@ func sync(reader: WorldReader) -> void:
 		_regional.begin(reader, asked.size())
 	if asked.is_empty() and _nodes.is_empty() and not reader.any_boss():
 		_regional.finish()
+		_finish_inlay()
 		threats = 0  # Nothing shows and nothing can start: no work this frame
 		if not _looks_live.is_empty():
 			_looks_live = {}
@@ -316,8 +357,10 @@ func sync(reader: WorldReader) -> void:
 				_regional.begin(reader, asked.size())
 				casting = true
 			_regional.note(reader, i, tg)
-		if not tg.get("ground", true):
-			continue  # A body or air cue ("cast", "lob") draws nothing on the ground
+		# Crossing Wave and The Fallen's recalled attacks send progress alone.
+		# Their own views draw them. They still count toward the threat budget.
+		if not tg.get("ground", true) or not tg.has("shape"):
+			continue
 		var id := reader.actor_id(i)
 		seen[id] = true
 		_show(reader, id, i, tg)
@@ -334,12 +377,26 @@ func sync(reader: WorldReader) -> void:
 		if not seen.has(id):
 			_put_back(_nodes[id])
 			_nodes.erase(id)
+	_finish_inlay()
+
+
+func _finish_inlay() -> void:
+	if _inlay == null:
+		return
+	if _inlay.used == 0:
+		if _inlay.get_parent() == self:
+			remove_child(_inlay)
+	elif _inlay.get_parent() == null:
+		add_child(_inlay)
 
 
 ## Telegraph `tg` of actor index i under key `id` (its node reused, or taken from the pool when its shape changes).
 func _show(reader: WorldReader, id: int, i: int, tg: Dictionary) -> void:
 	var n: Node3D = _nodes.get(id)
-	if _projection != null and not is_aim_line(reader, i, tg) and _projection.project(tg):
+	var kind := reader.actor_kind(i)
+	var look := look_of(reader, i, tg)
+	var ray := is_aim_line(reader, i, tg)
+	if _projection != null and not ray and _projection.project(tg, kind, look):
 		if n != null:
 			_put_back(n)
 			_nodes.erase(id)
@@ -350,11 +407,16 @@ func _show(reader: WorldReader, id: int, i: int, tg: Dictionary) -> void:
 			_put_back(n)
 		n = _take(tg["shape"], style)
 		_nodes[id] = n
-	_look = look_of(reader, i, tg)
+	_look = look
 	if _look != &"":
 		_looks_live[_look] = true
-	_aim_line = is_aim_line(reader, i, tg)
+	_aim_line = ray
+	var aim_half := 0.0
+	if ray:
+		aim_half = AIM_HALF.y if tg.get("locked", false) else AIM_HALF.x
+	_etched = _inlay != null and _inlay.project(tg, kind, look, aim_half)
 	_update(n, tg)
+	_etched = false
 	_aim_line = false
 	if _look != &"" and not tg.get("tracked", false):  # a windup's fill warms as it fills
 		var heat := lerpf(0.15, 0.85, float(tg["progress"]) / 1000.0)
@@ -369,9 +431,11 @@ func _show(reader: WorldReader, id: int, i: int, tg: Dictionary) -> void:
 ## a view that owns an instance of this one calls it in place of sync. The nodes are kept in `_extra`, reused frame
 ## to frame and returned to the pool when `tgs` shrinks.
 func draw_extra(tgs: Array, look: StringName) -> void:
+	if _inlay != null:
+		_inlay.begin()
 	if _surface != null:
 		_surface.clear()
-	_looks_live = {} if tgs.is_empty() else {look: true}
+	_looks_live = {} if tgs.is_empty() or look == &"" else {look: true}
 	_look = look
 	while _extra.size() > tgs.size():
 		_put_back(_extra.pop_back())
@@ -382,9 +446,12 @@ func draw_extra(tgs: Array, look: StringName) -> void:
 			_extra[k] = _take(tg["shape"], &"")
 		if k >= _extra.size():
 			_extra.insert(k, _take(tg["shape"], &""))
+		_etched = _inlay != null and _inlay.project(tg, -1, look)
 		_update(_extra[k], tg)
+		_etched = false
 		if _surface != null:
 			_surface.project(_extra[k])
+	_finish_inlay()
 	_look = &""
 
 
@@ -449,6 +516,8 @@ func _put_back(n: Node3D) -> void:
 ## The idle telegraphs outside the tree (ShaderWarmup draws them once at the load).
 func idle_pieces() -> Array[Node]:
 	var out: Array[Node] = []
+	if is_instance_valid(_inlay) and _inlay.get_parent() == null:
+		out.append(_inlay)
 	var batch: Variant = _regional.ink.batch_view
 	if is_instance_valid(batch) and batch.get_parent() == null:
 		out.append(batch)
@@ -459,9 +528,12 @@ func idle_pieces() -> Array[Node]:
 	return out
 
 
-## How many idle telegraphs wait outside the tree (tests, scripts/checks/pool_node_count.gd).
+## Count pooled telegraphs, independent of shared regional and inlay draws.
 func idle_outside() -> int:
-	return idle_pieces().size()
+	var count := 0
+	for pool: Array in _pool.values():
+		count += pool.size()
+	return count
 
 
 func _notification(what: int) -> void:
@@ -631,10 +703,10 @@ func _update_style(n: Node3D, tg: Dictionary) -> void:
 				sigil.scale = Vector3.ONE * r * 2.3
 				var sm := sigil.material_override as ShaderMaterial
 				sm.set_shader_parameter("alpha", 0.35 + 0.65 * p)
-				sm.set_shader_parameter("turn", p * PI * 0.5)
+				sm.set_shader_parameter("turn", 0.0 if ViewPrefs.reduced_motion else p * PI * 0.5)
 				return  # the deco stays empty: the sigil is the rune's mark
 			_sector(pts, c, r * 0.6 - EDGE * 0.5, r * 0.6, 0.0, TAU)
-			var turn := p * PI * 0.5
+			var turn := 0.0 if ViewPrefs.reduced_motion else p * PI * 0.5
 			for k in 6:
 				var ang := turn + TAU * k / 6.0
 				var d := Vector2(cos(ang), sin(ang))
@@ -675,17 +747,15 @@ func _update_style(n: Node3D, tg: Dictionary) -> void:
 		&"mine":
 			var r: float = tg["radius"]
 			for c: Vector2 in tg["centers"]:
+				# Four separate fuses fold into the primed mine. Keep its middle
+				# open so the physical trigger is visible down to the last frame.
+				var tip := 0.16 if ViewPrefs.reduced_motion else lerpf(0.42, 0.16, p)
 				for k in 4:
-					var ang := TAU * k / 8.0 + p * PI
+					var ang := TAU * k / 4.0
 					var d := Vector2(cos(ang), sin(ang))
-					var sd := Vector2(-d.y, d.x) * EDGE * 0.4
-					_quad(
-						pts,
-						c - d * r * 0.3 - sd,
-						c + d * r * 0.3 - sd,
-						c + d * r * 0.3 + sd,
-						c - d * r * 0.3 + sd
-					)
+					var side := Vector2(-d.y, d.x) * r * 0.085
+					var back := c + d * r * (tip + 0.17)
+					_quad(pts, c + d * r * tip, back - side, back - d * r * 0.05, back + side)
 		&"spears":  # A molten row has no marks: its crust is the look, its edge the dull ember
 			for o: Obb in tg["obbs"]:
 				_flood_marks(pts, o)
@@ -695,15 +765,17 @@ func _update_style(n: Node3D, tg: Dictionary) -> void:
 	_emit(deco, pts, mat)
 
 
-## A standing spear lane's marks: spear heads every 0.7 m along it.
+## A standing spear lane's marks. Leave room for the rising blades.
 func _flood_marks(pts: Array, o: Obb) -> void:
 	var u := o.axis_u
 	var v := o.axis_v
 	var a := o.center - u * o.half.x
-	for k in maxi(1, int(o.half.x * 2.0 / 0.7)):
-		var c := a + u * (0.35 + 0.7 * k)
-		var w := v * minf(o.half.y, 0.22)
-		_quad(pts, c - u * 0.3, c - w, c + u * 0.3, c + w)
+	var count := maxi(1, int(o.half.x * 2.0 / 1.10))
+	var gap := o.half.x * 2.0 / count
+	for k in count:
+		var c := a + u * (gap * (0.5 + k))
+		var w := v * minf(o.half.y * 0.45, 0.14)
+		_quad(pts, c - u * gap * 0.18 - w, c + u * gap * 0.22, c - u * gap * 0.18 + w, c)
 
 
 # --- boss shapes -------------------------------------------------------------------------------------
@@ -845,7 +917,7 @@ func _update_marks(n: Node3D, tg: Dictionary) -> void:
 			flash_e.append_array(e)
 		else:
 			dull.append_array(e)
-	_emit(fill, flash_f, _flash_fill_mat if _look == &"" else _look_pair(_look)[1])
+	_emit(fill, flash_f, _locked_fill())
 	_emit(fill, crack_lock, _crack_lock_mat)
 	_emit(fill, crack_track, _crack_track_mat)
 	_emit(edge, flash_e, _flash_edge_mat)

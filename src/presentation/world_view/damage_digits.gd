@@ -34,7 +34,8 @@ void vertex() {
         VERTEX = vec3(point, 0.0);
         UV = rects[id].xy + UV * rects[id].zw;
         if (outline) {
-            COLOR = id >= thin_start ? thin_edge : edge;
+            vec4 ink = id >= thin_start ? thin_edge : edge;
+            COLOR = vec4(ink.rgb, ink.a * COLOR.a);
         }
     }
 }

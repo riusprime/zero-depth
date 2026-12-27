@@ -16,6 +16,7 @@
     {"id": "fx_steam_puffs", "use": "VfxCore steam pool: the Foundry's vent", "tint": "multiply", "fallback": "smoke puffs", "status": "installed"},
     {"id": "fx_crystal_shatter", "use": "VfxCore shatter pool: the final boss's crystal burst", "tint": "art", "fallback": "the code shards", "status": "installed"},
     {"id": "fx_soft_glow", "use": "VfxCore glow pool (VX): the soft halo every layered hero effect has", "tint": "multiply", "fallback": "code: a smooth radial falloff (VfxCore.CODE_TEX)", "status": "fallback"},
+    {"id": "fx_prism_break", "use": "VfxCore prism break pool", "tint": "multiply", "fallback": "VfxCore._prism_sheet generates a four by two atlas", "status": "fallback"},
     {"id": "fx_energy_ring", "use": "VfxCore ring pool (VX): flashes' rings, the Halo cast ring, the Void collapse, the Glaive catch", "tint": "multiply", "fallback": "code: a thin bright ring with wisps (VfxCore.CODE_TEX)", "status": "fallback"},
     {"id": "fx_ember_sparks", "use": "VfxCore ember pool (VX): Fire's embers; the menu backdrop's sparks", "tint": "art", "fallback": "spark pool embers", "status": "installed"},
     {"id": "fx_frost_burst", "use": "VfxCore flake pool (VX): Frost's crystalline impact burst; the frost burst floor mark", "tint": "multiply", "fallback": "none (the frost mark and ice crystals stay)", "status": "installed"},

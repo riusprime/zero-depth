@@ -1170,6 +1170,7 @@ class_name BiomeDefinition extends Resource
 @export var palette: Dictionary           # token -> Color; keys from docs/art/ART_DIRECTION.md §2
 @export var props: Array[PropDefinition]  # rocks, grass, trees, fences, barrels; mesh + placement rules
 @export var enemy_weights: Dictionary     # enemy_id -> weight for this biome's encounter fill
+@export var pressure_weights: PackedInt32Array  # optional ordinary pack tendencies
 @export var hazard_flavour: StringName    # mild flavour only, e.g. &"ice_edge"; never a difficulty step
 @export var template_tags: PackedStringArray
 @export var mood: BiomeMood               # v0.5.9: the lighting mood StageView lights the floor with
@@ -1177,6 +1178,11 @@ class_name BiomeDefinition extends Resource
 @export var look: BiomeLook               # v0.7.5 NB1: own dressing, edge and enemy cast; null = hand-written look
 ```
 
+- **Regional pressure.** When supplied, `pressure_weights` contains six positive integers totaling 100 in the
+  order Hunt, Crossfire, Swarm, Siege, Unstable ground and Mixed. An empty table disables regional weighting.
+  `BiomeCompiler.floor_spawning` copies the active biome's weights into the floor's spawn table. The choice is
+  independent of its guardian. A repeated non-Mixed weight drops to one third, rounded down with a minimum of one.
+  See [campaign defaults](../roadmap/v0.15.0/PLAN.md).
 - **The Codex (v0.7.5 CX)** lists every biome definition on its Biomes page (`CodexCatalog`), drawn as a small
   landscape in the biome's `palette`, so a new biome shows there with no code. Its `desc_key` (`BIOME_<ID>_DESC`,
   en and es) is the page's line; the shipped biomes, enemies and bosses each have one
@@ -1349,6 +1355,11 @@ F10) the tables live with the run and the spawner (there is no `data/threat/scal
   `struggle_peak_intensity` (600, at most `peak_intensity`: `intensity_order`), `struggle_peak_speed` (2, 1..10),
   `struggle_quiet_permille` (1500, 1000..5000), `struggle_pack_cut` (1, 0..10); starting values. The quiet now ends on
   its drawn time (SIM_CONTRACTS §11).
+  The slow-kill minimum uses living enemies inside the pull-back radius. `secondary_gain_limit` (30, range 0–1000)
+  caps the combined secondary gains for each Build-up. `refill_interval_permille` (560, range 100–1000) and
+  `refill_seconds` (2, positive, at least one tick) control the crowded return after Quiet. An empty area keeps
+  the regular Build-up factor. So does a strong clear confirmed over the full kill window. See
+  [the simulation rules](SIM_CONTRACTS.md).
 
 - **`CatchUpDefinition`** (v0.5.5 DS, owner D4 and D7; `data/scaling/catch_up.tres`, category `scaling`, id
   `catch_up`): the hidden catch-up's numbers, all per mille ([`SIM_CONTRACTS.md`](SIM_CONTRACTS.md) §11):

@@ -1,0 +1,470 @@
+{
+  "stage_trumpet": {
+    "from_s": 0,
+    "to_s": 0.52,
+    "wav_sha256": "5420c5a3b2ee5f71222e7647e04d9594af94df2943fe490f3d68e38023fe8162",
+    "name": "Freesound - Trumpet - staccato - E#5 (Sum_SHTrumpet_stac_F4_v3_rr1.wav) by sgossner",
+    "page": "https://freesound.org/people/sgossner/sounds/374092/",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "preview": "https://cdn.freesound.org/previews/374/374092_2475994-hq.mp3",
+    "sha256": "31613483ef35c16dc66928aa2f97c6010d50717f4ca80ecb3d8d2657488a7508"
+  },
+  "stage_belfry": {
+    "from_s": 1.055,
+    "to_s": 3.257,
+    "wav_sha256": "d67cc1aae90981b3f63d258aa15de55806e52660b4d03f16849ac9b0bec3b1be",
+    "name": "Freesound - Church Bell.wav by Kalomina",
+    "page": "https://freesound.org/people/Kalomina/sounds/611469/",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "preview": "https://cdn.freesound.org/previews/611/611469_13526313-hq.mp3",
+    "sha256": "d0c9a36ceb719f062d0132662d7b55593f13e2ec2acb73a052f6c4571a4b697e"
+  },
+  "stage_wind_key": {
+    "from_s": 0.215,
+    "to_s": 1.67,
+    "wav_sha256": "7144844ed6746587968f307bcf1c047fb69055ced848bb19beace7a38754697b",
+    "name": "Freesound - Clock Wind.wav by adeluc4",
+    "page": "https://freesound.org/people/adeluc4/sounds/125320/",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "preview": "https://cdn.freesound.org/previews/125/125320_2266204-hq.mp3",
+    "sha256": "f3a9de7254a2e6433794789f881c5495c80cd1b46ec39576c0beee80e239e8d0"
+  },
+  "stage_winch": {
+    "from_s": 0.025,
+    "to_s": 1.99,
+    "wav_sha256": "3f7974e4051b8bd050b8c633e4a5a0a606e1431f5298f6e9766c0a932714f297",
+    "name": "Freesound - Big Metal Chain by qubodup",
+    "page": "https://freesound.org/people/qubodup/sounds/199282/",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "preview": "https://cdn.freesound.org/previews/199/199282_71257-hq.mp3",
+    "sha256": "b4c54baeb2afa941a08e1621b609a4b91c0a428cc1e73c9e7a03aabc727ccb00"
+  },
+  "stage_snarl": {
+    "from_s": 4.364,
+    "to_s": 4.963,
+    "wav_sha256": "a16976a63138c6e12fc62ce33921c39ec3ffe1210ec92d0d800d935faec63931",
+    "name": "Freesound - Dog Growling Snarling Grumbling by qubodup",
+    "page": "https://freesound.org/people/qubodup/sounds/122183/",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "preview": "https://cdn.freesound.org/previews/122/122183_71257-hq.mp3",
+    "sha256": "cd49ef0f47cc5b487727c29863c994824fbbc66e1945d3e4fd3b0979fe2c4687"
+  },
+  "stage_hound": {
+    "from_s": 5.48,
+    "to_s": 6.42,
+    "wav_sha256": "57fce9c941e98671227ea6a518f5f34cebf24826c8a570f5af788f3ffa84f632",
+    "name": "Freesound - Dog Growling Snarling Grumbling by qubodup",
+    "page": "https://freesound.org/people/qubodup/sounds/122183/",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "preview": "https://cdn.freesound.org/previews/122/122183_71257-hq.mp3",
+    "sha256": "cd49ef0f47cc5b487727c29863c994824fbbc66e1945d3e4fd3b0979fe2c4687"
+  },
+  "stage_wings": {
+    "from_s": 3.391,
+    "to_s": 4.24,
+    "wav_sha256": "9a9e0ae9b98f79a53e6cbe57f7c486e36382ef3907e65a38d4d850cfaf324a62",
+    "name": "Freesound - moth1.wav by HYPERBLOODHELL",
+    "page": "https://freesound.org/people/HYPERBLOODHELL/sounds/693457/",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "preview": "https://cdn.freesound.org/previews/693/693457_5524115-hq.mp3",
+    "sha256": "86d883b0081c4e077d491b1b8db496404e8d20cbc51334a308bafc199ad4174a"
+  },
+  "stage_growl": {
+    "from_s": 0.051,
+    "to_s": 1.385,
+    "wav_sha256": "ee6630c3d1cdf48ba7287e54fa15505fd8d1cdde493ed371e6b16f5d6958917d",
+    "name": "Freesound - Dragon: Snarl, Roar + Attack by Breviceps",
+    "page": "https://freesound.org/people/Breviceps/sounds/466830/",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "preview": "https://cdn.freesound.org/previews/466/466830_9159316-hq.mp3",
+    "sha256": "60dfcebe20ba0565fba6fad4d71c8944c569445d760c9af0a06b86d175909d83"
+  },
+  "stage_bellow": {
+    "from_s": 1.805,
+    "to_s": 3.055,
+    "wav_sha256": "d03ae27602d20ae363ea5f3fbfadfb65f5b3987320e98946d80ee0b5aa0369c2",
+    "name": "Freesound - Dragon: Snarl, Roar + Attack by Breviceps",
+    "page": "https://freesound.org/people/Breviceps/sounds/466830/",
+    "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "preview": "https://cdn.freesound.org/previews/466/466830_9159316-hq.mp3",
+    "sha256": "60dfcebe20ba0565fba6fad4d71c8944c569445d760c9af0a06b86d175909d83"
+  },
+  "stage_brass": {
+    "from_s": 0.253,
+    "to_s": 1.165,
+    "wav_sha256": "e00790a09f9954eef156dbc16811a56baab34bd6fa4a96c03a856c4dea70067a",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "ii_horns/music-4s-875ba2a0235c.wav",
+    "original_sha256": "49ff805f364423374f278c53d4ff2555d9fea8ccf97d787d67f01c44bf56ec64",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_aftershock": {
+    "from_s": 0.33,
+    "to_s": 1.83,
+    "wav_sha256": "2c4943058adef42296e6914cf28ae5cf937fc36a3df24b392b46f405dee2fe47",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "ii_foundation/music-4s-a6c6045bbed6.wav",
+    "original_sha256": "d161f329ae301e520f1dfcfe42ae55f10a40c80d40632c8550328fda7ae1c7b2",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_pressure": {
+    "from_s": 0.022,
+    "to_s": 1.357,
+    "wav_sha256": "e3df52682fb8a8e6539f5c4662f667e1a49d1c62f9c7e1219f0e9140a6737e76",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "ii_pressure/music-4s-33e5d5b1d703.wav",
+    "original_sha256": "5c6c9a979ded6d723d53780818d59d534a26224e44fa0047e4803d3f638af283",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_surge": {
+    "from_s": 1.923,
+    "to_s": 3.994,
+    "wav_sha256": "af9d12ecedef4e1c4c5f1e04fda3f0d1763f30200dac889410cef0c4405976d4",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "ii_surge/music-4s-29d514a21034.wav",
+    "original_sha256": "b503c529d3036e025de67bf30ecc02f6660d724dd9b13721145d3f588c57b238",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_ice": {
+    "from_s": 0.079,
+    "to_s": 1.682,
+    "wav_sha256": "0b804c93c8064b2c7db884aeaf070bc774712aa82ca9da94647b245a4ac7c869",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "ii_ice/music-4s-10ae1b2dfaaf.wav",
+    "original_sha256": "0745f089b0b479f844c96956a22224086879aca0a6f25cc7aa45ae2fbdc65925",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_arc": {
+    "from_s": 0.063,
+    "to_s": 0.892,
+    "wav_sha256": "26319ff9fa61b7a90e848a1b530140956e82d1eb05cc9eb9b8ec30f55b9b10e8",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "ii_field/music-4s-218c59409f8d.wav",
+    "original_sha256": "f77c4dae139e718162d544e7a3df013659f511cddf804279f2620a9aa55f1837",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_cloth": {
+    "from_s": 1.989,
+    "to_s": 2.833,
+    "wav_sha256": "5360273df6be709cc87335f9d6cc9cd56f7e76ed3cfac273f12b241c4e19be59",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "steel/music-28s-91d7aa3105db.wav",
+    "original_sha256": "c604ae5645179045b9f6ce1461ab130a5bec1efefb73d6e72937f8e624c8f877",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_links": {
+    "from_s": 0.215,
+    "to_s": 1.092,
+    "wav_sha256": "0e7fc4b89298219bacf52b706d24422506cc0d0b22f271447b0d6bfc7a97d64f",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "steel/music-28s-91d7aa3105db.wav",
+    "original_sha256": "c604ae5645179045b9f6ce1461ab130a5bec1efefb73d6e72937f8e624c8f877",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_strike": {
+    "from_s": 6.006,
+    "to_s": 6.66,
+    "wav_sha256": "c512d4944c40b2b93d9acaa6c065d31a70cc8f262d9428b1ae2d049b377bfb83",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "steel/music-28s-91d7aa3105db.wav",
+    "original_sha256": "c604ae5645179045b9f6ce1461ab130a5bec1efefb73d6e72937f8e624c8f877",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_blade": {
+    "from_s": 10.308,
+    "to_s": 11.44,
+    "wav_sha256": "65ef113df25bf972a9ae388d05016506a3fa547c196e7cb5dac615a1e16c3a53",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "steel/music-28s-91d7aa3105db.wav",
+    "original_sha256": "c604ae5645179045b9f6ce1461ab130a5bec1efefb73d6e72937f8e624c8f877",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_splinters": {
+    "from_s": 17.986,
+    "to_s": 18.806,
+    "wav_sha256": "a2b0d4e3a2295fdb317d702f49105e6db7331bdc9ab4e48049673cc6dd8eb37f",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "steel/music-28s-91d7aa3105db.wav",
+    "original_sha256": "c604ae5645179045b9f6ce1461ab130a5bec1efefb73d6e72937f8e624c8f877",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_plate": {
+    "from_s": 19.987,
+    "to_s": 20.659,
+    "wav_sha256": "acfab9ea63f3a6be21a0703ba65e744ca052a01aefb831478133589370afba75",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "steel/music-28s-91d7aa3105db.wav",
+    "original_sha256": "c604ae5645179045b9f6ce1461ab130a5bec1efefb73d6e72937f8e624c8f877",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_latch": {
+    "from_s": 21.981,
+    "to_s": 22.657,
+    "wav_sha256": "4d9aaf22b6353ab80b83ab1a3c40d8951792500fa677195346c75f5b592d26fc",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "steel/music-28s-91d7aa3105db.wav",
+    "original_sha256": "c604ae5645179045b9f6ce1461ab130a5bec1efefb73d6e72937f8e624c8f877",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_crunch": {
+    "from_s": 0.381,
+    "to_s": 0.572,
+    "wav_sha256": "ea7b67a310eb297e00845f23836a610da0a3762356999884a9c649b69a81ba5d",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "crush/music-9s-2c2137ffe6e3.wav",
+    "original_sha256": "08868b82268b11ec3175899b0c1290d0e000869d16a7a0c988e3686eda38939d",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_click": {
+    "from_s": 0.161,
+    "to_s": 0.285,
+    "wav_sha256": "8da2008273e2a5412c69651b02bdad3fb0bbd946bd547cc6984cade37ae30c15",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "bow/music-9s-a7f1f6504fad.wav",
+    "original_sha256": "744bbbaffce58ce743e54eef37891c8799a1567c17ad00ca5b7b796bf2435290",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_cut": {
+    "from_s": 3.359,
+    "to_s": 3.821,
+    "wav_sha256": "7e002c02a82addbfa1a7bc50b1ec7694ea0f87ee6c4960d015b9e07abe732c81",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "edge/music-9s-bea933cc19b7.wav",
+    "original_sha256": "be20da9e9926f197271bea2f36579ea90a396378f2071db10d53610d54721f31",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_hook": {
+    "from_s": 0.28,
+    "to_s": 0.985,
+    "wav_sha256": "9cb2440c64b993fb39f4c4763a0f3f2635581f8d151c82e5c9e5f85e80c6c305",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "chain/music-9s-8e69ba66d778.wav",
+    "original_sha256": "6635f45ae52de4d4ad26b499e7e7c94328dd886ba367f06f877b6a097aee3a82",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_ratchet": {
+    "from_s": 4.519,
+    "to_s": 5.984,
+    "wav_sha256": "071656165109127ed1e6b294340a8b62eaf20b3821839e117d6ada488331b7c5",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "chain/music-9s-8e69ba66d778.wav",
+    "original_sha256": "6635f45ae52de4d4ad26b499e7e7c94328dd886ba367f06f877b6a097aee3a82",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_flame": {
+    "from_s": 0.235,
+    "to_s": 1.989,
+    "wav_sha256": "04a1e14a0a61f265155928929775b5a766e7803c8bb39a8fef070bb4c411b28d",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "flame/music-9s-13f3e881fb55.wav",
+    "original_sha256": "8f17ac58b8ad77b6f297555e7c5230ed12c8aee8d53eef28b702aa5ea41e4ac8",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_splash": {
+    "from_s": 0.216,
+    "to_s": 1.251,
+    "wav_sha256": "e150250b82a26020ef604746f664246ec7cd79b850fc53ac58d0a19e25493e85",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "liquid/music-9s-337eb5ce2402.wav",
+    "original_sha256": "e51f0632c41f35f7ab324e3ad1c0ff22c8359dea5a12fba8d7c30a531ec70ddd",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_insect": {
+    "from_s": 0.006,
+    "to_s": 0.95,
+    "wav_sha256": "d989d812cea97cfa47265ce2018f727f34a712b5abc3b20051e11b217a3ae51c",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "wild/music-28s-02fa21e0affd.wav",
+    "original_sha256": "1fa91aaca60e0eeb09851305a487b57cfe88ce12c06905d6e0ba96f0b0df9c0b",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_breath": {
+    "from_s": 16.011,
+    "to_s": 16.445,
+    "wav_sha256": "d63eba3117ddd139dce2df93b8f069d43ecce0bc23eeb97142da838201fe6231",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "wild/music-28s-02fa21e0affd.wav",
+    "original_sha256": "1fa91aaca60e0eeb09851305a487b57cfe88ce12c06905d6e0ba96f0b0df9c0b",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_clicks": {
+    "from_s": 18.003,
+    "to_s": 18.44,
+    "wav_sha256": "ba245954b93fb96aaf59a05aa3824307d66f7f54ce9954ac38c550b23e26b080",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "wild/music-28s-02fa21e0affd.wav",
+    "original_sha256": "1fa91aaca60e0eeb09851305a487b57cfe88ce12c06905d6e0ba96f0b0df9c0b",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_dry": {
+    "from_s": 20.017,
+    "to_s": 20.704,
+    "wav_sha256": "dd3f4808c190aaa46cb728875d9cac59ae4229fb1efd1c867868d36d90698e0a",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "wild/music-28s-02fa21e0affd.wav",
+    "original_sha256": "1fa91aaca60e0eeb09851305a487b57cfe88ce12c06905d6e0ba96f0b0df9c0b",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_flutter": {
+    "from_s": 4.004,
+    "to_s": 4.834,
+    "wav_sha256": "d6718f28eafd67db754d0e92c5d385674d99291916c9b0fb0c6a77349786ede3",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "wild/music-28s-02fa21e0affd.wav",
+    "original_sha256": "1fa91aaca60e0eeb09851305a487b57cfe88ce12c06905d6e0ba96f0b0df9c0b",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_pulse": {
+    "from_s": 20.025,
+    "to_s": 20.447,
+    "wav_sha256": "593f104deac0df0729a03765a4b327ec02945b08c16e1ffb92e1b366520ee247",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "foley/music-28s-2c8459642cd6.wav",
+    "original_sha256": "c17dc77c92f19136e36b16474153e9605829d8c5504a8e29333fbcd90a026c14",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_mechanism": {
+    "from_s": 1.989,
+    "to_s": 2.48,
+    "wav_sha256": "ae87b29ce91f9b1c1e0c6694b00f3b597734252e31db5f548df7a5c9d17c35aa",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "foley/music-28s-2c8459642cd6.wav",
+    "original_sha256": "c17dc77c92f19136e36b16474153e9605829d8c5504a8e29333fbcd90a026c14",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_chime": {
+    "from_s": 4.012,
+    "to_s": 4.691,
+    "wav_sha256": "d51fe93cc23e9a0dda029a571b9c1a1002bf7827b23302584b6d76ad73de9f02",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "foley/music-28s-2c8459642cd6.wav",
+    "original_sha256": "c17dc77c92f19136e36b16474153e9605829d8c5504a8e29333fbcd90a026c14",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_iron": {
+    "from_s": 15.994,
+    "to_s": 16.5,
+    "wav_sha256": "e3828af9f72ad3e8d7fb057257ab5fb77efe2a18bb9ecfda948550f86ad6137e",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "foley/music-28s-2c8459642cd6.wav",
+    "original_sha256": "c17dc77c92f19136e36b16474153e9605829d8c5504a8e29333fbcd90a026c14",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_drum": {
+    "from_s": 0,
+    "to_s": 1.205,
+    "wav_sha256": "772ec15119e20acdf2e517bc4ef9b4811a6841f86c7d609cd99764d340505e74",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "omen/music-39s-5ab9aa18441e.wav",
+    "original_sha256": "b5a5173627f95f4e7fc6492e07124b78358bbf42945817064f57290c09d5484e",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_horn": {
+    "from_s": 2.93,
+    "to_s": 4.475,
+    "wav_sha256": "3609df9de0337d9ca2eaee40383943aeed28dffad1015fc8e4d5777b1ce14997",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "omen/music-39s-5ab9aa18441e.wav",
+    "original_sha256": "b5a5173627f95f4e7fc6492e07124b78358bbf42945817064f57290c09d5484e",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_clock": {
+    "from_s": 26.995,
+    "to_s": 27.295,
+    "wav_sha256": "02b63a6d0dd5196f4450ea22bebea3b0e500bc216b213dadd3138d4275e681f3",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "omen/music-39s-5ab9aa18441e.wav",
+    "original_sha256": "b5a5173627f95f4e7fc6492e07124b78358bbf42945817064f57290c09d5484e",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_wind": {
+    "from_s": 21.109,
+    "to_s": 22.875,
+    "wav_sha256": "53a0993aae64cff18fe5bcce6870dbad4c2e9fbfff2336a2f219f3ef0fba5611",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "omen/music-39s-5ab9aa18441e.wav",
+    "original_sha256": "b5a5173627f95f4e7fc6492e07124b78358bbf42945817064f57290c09d5484e",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_crack": {
+    "from_s": 17.989,
+    "to_s": 19.608,
+    "wav_sha256": "48ca2dbb5365b91c3331ffbd196158b9017231f168f699a3444e68d8ce69a766",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "mass/music-36s-806cb0756558.wav",
+    "original_sha256": "8d097ab133a880b5f1c51d4c98a8ea9c807ff85a9de30f274481377e171225e3",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_floor": {
+    "from_s": 23.973,
+    "to_s": 25.409,
+    "wav_sha256": "105e5279214d798d92cfc70081e0503de40f041852f0d22eb2ae3ce343bca4e4",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "mass/music-36s-806cb0756558.wav",
+    "original_sha256": "8d097ab133a880b5f1c51d4c98a8ea9c807ff85a9de30f274481377e171225e3",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_steam": {
+    "from_s": 24.397,
+    "to_s": 25.469,
+    "wav_sha256": "51d891d64a8fc6a72ba72e0d3db02ba4a9df050dadf29cdbbc4e73700d20e808",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "mass/music-36s-806cb0756558.wav",
+    "original_sha256": "8d097ab133a880b5f1c51d4c98a8ea9c807ff85a9de30f274481377e171225e3",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_vortex": {
+    "from_s": 31.952,
+    "to_s": 33.355,
+    "wav_sha256": "60cea4382c06a55cc83268db5b781fb2681c0deb21d0c2e134d77ae4a8b35b4e",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "mass/music-36s-806cb0756558.wav",
+    "original_sha256": "8d097ab133a880b5f1c51d4c98a8ea9c807ff85a9de30f274481377e171225e3",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_drag": {
+    "from_s": 6.375,
+    "to_s": 7.596,
+    "wav_sha256": "7ee3353da25ac4a2d0b15ad699bdbb23abb30d0a1bafb306d8b5be556b1f4273",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "mass/music-36s-806cb0756558.wav",
+    "original_sha256": "8d097ab133a880b5f1c51d4c98a8ea9c807ff85a9de30f274481377e171225e3",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_string": {
+    "from_s": 0.162,
+    "to_s": 0.822,
+    "wav_sha256": "51985531578fc2ad57adacc4a4c7c5f14fdaaf522f647e917a3907eaf1dcbb54",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "arc/music-28s-e4c08f4cd7dd.wav",
+    "original_sha256": "3ae1a2a9e2a39ec57669ff9b2c4137f959081b0f0b82b6795124f949810827ee",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_lash": {
+    "from_s": 1.023,
+    "to_s": 1.348,
+    "wav_sha256": "f40f4ebc4e1ce03376a20272f72be3cdb5ef50d337f63b7bb39bdf261e44fbb6",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "arc/music-28s-e4c08f4cd7dd.wav",
+    "original_sha256": "3ae1a2a9e2a39ec57669ff9b2c4137f959081b0f0b82b6795124f949810827ee",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_fragments": {
+    "from_s": 6.102,
+    "to_s": 7.503,
+    "wav_sha256": "3682ff564e0a7ed0da2b5ca85fad8683113950cde1db5bb3aad5a85f02a30c76",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "arc/music-28s-e4c08f4cd7dd.wav",
+    "original_sha256": "3ae1a2a9e2a39ec57669ff9b2c4137f959081b0f0b82b6795124f949810827ee",
+    "source": "Original generated recording, OpenAI Sound"
+  },
+  "stage_air": {
+    "from_s": 20.173,
+    "to_s": 21.157,
+    "wav_sha256": "d07d1b337fcbd381d3b8943c33da4dd1c2308f63ab046e4729e2dd5b5f5cc045",
+    "session": "Zero Depth sound study, 25 Dec 2026",
+    "tape": "arc/music-28s-e4c08f4cd7dd.wav",
+    "original_sha256": "3ae1a2a9e2a39ec57669ff9b2c4137f959081b0f0b82b6795124f949810827ee",
+    "source": "Original generated recording, OpenAI Sound"
+  }
+}

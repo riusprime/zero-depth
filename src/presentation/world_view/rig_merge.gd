@@ -58,6 +58,12 @@ static func merge(avatar: AvatarBase, kind: int, captured: Dictionary = {}) -> D
 	# Bake the proxy from the standing originals before hiding their meshes.
 	if elite and ViewPrefs.enemy_shadows == "proxy":
 		EnemyShadows.proxy_mesh(kind, avatar)
+	# Skin in the standing bind pose, including when a reserve is built
+	# underground. Restore its rise after the skin is bound.
+	var original := Transform3D.IDENTITY
+	if elite:
+		original = avatar.body.transform
+		avatar.body.transform = Transform3D.IDENTITY
 	var spec := avatar.rig_spec()
 	var keep := {}
 	for k in spec["keep"]:
@@ -72,6 +78,8 @@ static func merge(avatar: AvatarBase, kind: int, captured: Dictionary = {}) -> D
 	for c in avatar.get_children():
 		_walk(c, -1, Transform3D.IDENTITY, has_piece, keep, bones, parents, rels, pieces)
 	if pieces.is_empty():
+		if elite:
+			avatar.body.transform = original
 		return {}
 	var sets: Array = spec["sets"]
 	var body_ids := {}
@@ -112,6 +120,11 @@ static func merge(avatar: AvatarBase, kind: int, captured: Dictionary = {}) -> D
 	rig.bind_nodes(bones)
 	avatar.merged_rig = rig
 	var entry := _meshes_for(avatar, kind, groups, pieces, rels, bones.size(), captured)
+	if elite:
+		avatar.body.transform = original
+		rig.update_bones()
+		if entry.get("weighted", false):
+			rig.set_meta(&"weighted", true)
 	var skin: Skin = entry["skin"]
 	var built: Array = entry["meshes"]
 	var surfaces := 0
@@ -133,11 +146,11 @@ static func merge(avatar: AvatarBase, kind: int, captured: Dictionary = {}) -> D
 		mi.skin = skin
 		mi.skeleton = NodePath("..")
 		mi.custom_aabb = mesh.get_aabb().grow(CULL_GROW)
-		if elite:  # The rest pose starts below ground during the rise.
+		if elite:  # Include the sunken entrance and the full overhead sweep.
 			var rise := Vector3.UP * (avatar as EliteAvatar).height * 0.6
-			mi.custom_aabb = mi.custom_aabb.merge(
-				AABB(mi.custom_aabb.position + rise, mi.custom_aabb.size)
-			)
+			mi.custom_aabb = mi.custom_aabb.grow(0.7)
+			mi.custom_aabb.position -= rise
+			mi.custom_aabb.size += rise
 		surfaces += mats.size()
 		var first: MeshInstance3D = firsts[gkey]
 		for pname in [EnemyLooks.HIT, EnemyLooks.GLOW]:
@@ -232,9 +245,13 @@ static func _meshes_for(
 					else mi.mesh.surface_get_arrays(part[1])
 				)
 				parts.append([arrays, rels[part[2]], part[2]])
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _combine(parts))
+			var combined := _combine(parts)
+			if avatar is EliteAvatar and groups.size() == 1 and g["order"].size() == 1:
+				EliteAvatar.Rig.attach(avatar, combined)
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, combined)
 		built.append(mesh)
 	entry = {"layout": layout, "check": check, "meshes": built, "skin": skin}
+	entry["weighted"] = avatar.merged_rig.has_meta(&"weighted")
 	_cache[ckey] = entry
 	return entry
 

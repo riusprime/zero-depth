@@ -2,7 +2,7 @@ class_name ChargeBurstViews
 extends Node3D
 ## The burst at the end of a boss's charge (any boss whose charge bursts), drawn from WorldReader (EI-07: where it
 ## ends, when it locks and when it bursts are the sim's, BossChargeBurst).
-## - Through the wind-up: a plain red-orange ring of the burst's exact radius where the lane ends (the telegraph's
+## - Through the wind-up: a red-orange ring of the burst's exact radius where the lane ends (the telegraph's
 ##   "burst"), the floor inside it darkened and cracked as the slam will crack it. It follows the aim, dull and slowly
 ##   pulsing, while the aim tracks; once the aim locks it flashes white-hot and pulses fast, like every other
 ##   telegraph's lock.
@@ -16,7 +16,7 @@ extends Node3D
 ## Every slot is built hidden at the start. Reduced motion stills the pulse. Nothing here decides.
 
 const SLOTS := 4
-## The danger circle (a unit disc; the node's scale is the radius): a plain ring in the tint, dull while `locked` is 0
+## The danger circle (a unit disc; the node's scale is the radius): an inset ring in the tint, dull while `locked` is 0
 ## and pulsing fast and flashing white-hot once it is 1, over the floor darkened and cracked as the slam will crack it
 ## (GroundSlamViews' dark crack lines), darkening further from the middle out with `fill` (an armed burst counting
 ## down).
@@ -30,22 +30,62 @@ uniform float locked = 0.0;
 uniform float flash = 0.0;
 uniform float fill = 0.0;
 uniform float clock = 0.0;
+uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D cracks_tex : source_color, filter_linear_mipmap;
+uniform bool cracks_on = false;
+varying vec2 stone;
+varying float radius_m;
+void vertex() {
+	stone = (MODEL_MATRIX * vec4(VERTEX,1.0)).xz;
+	radius_m = length(MODEL_MATRIX[0].xyz);
+}
 
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0;
 	float r = length(q);
-	float a = atan(q.y, q.x) / 6.2831853;
-	float edge = smoothstep(0.05, 0.0, abs(r - 0.94));
+	float a = atan(q.y, q.x + 0.000001) / 6.2831853;
+	float grain = texture(grain_tex,stone*0.33).r;
 	float pulse = 0.8 + 0.2 * sin(clock * (5.0 + 8.0 * locked));
-	float ring = edge * (0.55 + 0.45 * locked) * pulse + edge * flash;
 	float w = a * 9.0 + 0.18 * sin(r * 13.0 + a * 21.0) + 0.1 * sin(r * 29.0);
-	float crack = smoothstep(0.07, 0.0, abs(fract(w) - 0.5) - 0.012 * (1.0 - r)) * smoothstep(0.12, 0.3, r);
-	float inside = step(r, 0.9);
-	float dark = (0.16 + 0.5 * crack + 0.22 * step(r, fill)) * inside;
-	vec3 hot = mix(tint.rgb * (0.8 + 0.3 * locked), vec3(1.0, 0.95, 0.85), clamp(flash, 0.0, 1.0));
-	vec3 ground = mix(vec3(0.07, 0.06, 0.06), vec3(1.0, 0.95, 0.85), 0.5 * flash * inside);
-	ALBEDO = mix(ground, hot, clamp(ring * 2.0, 0.0, 1.0));
-	ALPHA = clamp(alpha * (ring + dark + 0.25 * flash * inside), 0.0, 0.92) * step(r, 1.0);
+	float crack = (1.0-smoothstep(0.014,0.075,abs(fract(w)-0.5))) * smoothstep(0.12,0.3,r);
+	if (cracks_on) {
+		vec4 tx = texture(cracks_tex,clamp(UV,vec2(0.004),vec2(0.996))*0.5);
+		crack = max(crack*0.25,tx.a*smoothstep(0.32,0.78,tx.r));
+	}
+
+	// Continuous seam in metres. Only the inner stone can chip away.
+	float inset = (1.0-r)*radius_m;
+	float aa = clamp(0.58*fwidth(inset),0.008,0.054);
+	float seam = 1.0-smoothstep(0.061-aa,0.061+aa,inset);
+	float chip = texture(grain_tex,stone*0.88+vec2(0.43,0.16)).r;
+	float cut = inset - (grain*0.19+chip*0.14-0.165)*smoothstep(0.06,0.23,inset);
+	float kerf = 1.0-smoothstep(0.025,0.080+aa,abs(cut-0.112));
+	// Sixteen short detents step inward. Broken flanks reflect the lock
+	// towards the pressure cracks, leaving the central countdown exposed.
+	float tooth = abs(fract(a*16.0+0.5)-0.5);
+	float shoulder = 1.0-smoothstep(0.074,0.16,tooth);
+	float joint = 1.0-smoothstep(0.014,0.058,tooth);
+	float seat = 0.162+0.096*shoulder;
+	float bevel = (1.0-smoothstep(0.013,0.042+aa,abs(cut-seat))) * (1.0-joint);
+	float glint = bevel * (0.25+0.75*shoulder) * smoothstep(0.19,0.69,chip);
+	float split = abs(fract(a*23.0+grain*0.54+chip*0.23+cut*0.19)-0.5);
+	float hair = (1.0-smoothstep(0.013,0.061,split)) * smoothstep(0.23,0.68,grain);
+	float bank = 1.0-smoothstep(0.11,0.44+0.23*chip,cut);
+	float pressure = max(hair,crack)*bank + joint*shoulder*bank*0.59;
+
+	float inside = step(r,0.9);
+	float dark = (0.081 + 0.118*grain + 0.44*crack + 0.20*step(r,fill))*inside;
+	float heat = (0.66+0.34*locked)*pulse;
+	vec3 ember = mix(tint.rgb,vec3(1.50,0.31,0.072),0.34+0.36*locked);
+	vec3 hot = mix(ember,vec3(1.53,0.95,0.57),flash);
+	vec3 ground = mix(vec3(0.07,0.06,0.06),vec3(1.0,0.95,0.85),0.42*flash*inside);
+	float ash = 1.0-smoothstep(0.019,0.064,abs(r-0.738-0.103*grain));
+	ground += hot*(0.4*ash*grain+0.41*crack*step(r,fill));
+	ground = mix(ground,vec3(0.023,0.008,0.005),kerf*0.93);
+	ground += hot*(0.07*bank+0.73*glint+pressure*0.75)*(heat+0.38*flash);
+	float shade = dark+0.19*flash*inside+kerf*0.70+bank*0.09+0.55*glint+0.62*pressure;
+	ALBEDO = mix(ground,hot*(0.74+0.32*heat+0.28*grain),seam);
+	ALPHA = alpha * clamp(max(seam*(0.88+0.11*locked),shade),0.0,0.97) * step(r,1.0);
 }
 """
 
@@ -196,6 +236,11 @@ func _circle() -> MeshInstance3D:
 	var m := ShaderMaterial.new()
 	m.shader = _shader
 	m.set_shader_parameter("tint", WardenLooks.DANGER)
+	m.set_shader_parameter("grain_tex", ProjectileMeshes.noise())
+	var cracks := BossStrikeMeshes.texture("fx_ground_cracks")
+	if cracks != null:
+		m.set_shader_parameter("cracks_tex", cracks)
+		m.set_shader_parameter("cracks_on", true)
 	m.render_priority = -1
 	var mi := MeshInstance3D.new()
 	var plane := PlaneMesh.new()

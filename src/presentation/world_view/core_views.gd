@@ -28,6 +28,7 @@ var _dodge_tick := -1
 var _dodge_left := 0.0
 var _steal_tick := -1
 var _burst: MeshInstance3D
+var _burst_mat := glow_material(Color.WHITE, 1.65)
 var _burst_left := 0.0
 var _hero := Vector3.ZERO
 
@@ -53,13 +54,11 @@ func _init() -> void:
 	_dodge.name = "Dodge"
 	_stun.name = "Stun"
 	_burst = MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.5
-	s.height = 1.0
-	s.radial_segments = 8
-	s.rings = 4
-	_burst.mesh = s
+	_burst.mesh = _chips()
+	_burst_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_burst.material_override = _burst_mat
 	_burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_burst.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_burst.visible = false
 	add_child(_burst)
 
@@ -99,7 +98,20 @@ func sync(reader: WorldReader) -> void:
 			_gems[id] = gem
 		var boss := reader.actor_core_boss(i)
 		var r := reader.actor_radius(i)
-		gem.position = SimPlane.to_3d(reader.actor_pos(i), maxf(2.6, r * 2.2) if boss else 1.35 + r)
+		var kind := reader.actor_kind(i)
+		# A carried core travels out of sight with its owner. Keep its slot
+		# alive so surfacing never counts as a drop or a new pickup.
+		var vanished := (
+			(kind == WorldReader.KIND_RIFT_HUNTER and reader.elite_vanished(i))
+			or (boss and reader.boss_hidden(i))
+		)
+		gem.visible = not vanished
+		var h := maxf(2.6, r * 2.2) if boss else 1.35 + r
+		if EliteAvatar.HEIGHTS.has(kind):
+			# Leave the jewel between the model and the nameplate. It used
+			# to pass through the collar and the Breaker's lifted fist.
+			h = float(EliteAvatar.HEIGHTS[kind]) + .36
+		gem.position = SimPlane.to_3d(reader.actor_pos(i), h)
 		var staggered := (
 			reader.actor_core_staggered(i) or (boss and reader.actor_steal_ticks(i) > 0)
 		)
@@ -116,7 +128,7 @@ func sync(reader: WorldReader) -> void:
 			var rr := r + 0.25 + RING_MAX_M * frac
 			ring.scale = Vector3(rr, 1.0, rr)
 			ring.position = SimPlane.to_3d(reader.actor_pos(i), 0.06)
-			ring.visible = true
+			ring.visible = not vanished
 		elif ring != null:
 			ring.visible = false
 	var gone := Vector3.INF
@@ -130,11 +142,13 @@ func sync(reader: WorldReader) -> void:
 				_rings.erase(id)
 	if reader.steal_tick() != _steal_tick:
 		_steal_tick = reader.steal_tick()
-		if _steal_tick >= 0:
-			_burst.material_override = glow_material(card_color(reader, reader.steal_card()), 3.0)
+		# A view joining mid-fight can read an old steal. Only a gem
+		# we actually saw leave has a burst, at its last position.
+		if _steal_tick >= 0 and gone != Vector3.INF:
+			_burst.position = gone
+			_burst_mat.emission = card_color(reader, reader.steal_card())
 			_burst_left = BURST_S
-			_burst.visible = gone != Vector3.INF
-			_burst.position = gone if gone != Vector3.INF else _hero
+			_pose_burst()
 	if reader.dodge_tick() != _dodge_tick:
 		_dodge_tick = reader.dodge_tick()
 		if _dodge_tick >= 0:
@@ -144,6 +158,31 @@ func sync(reader: WorldReader) -> void:
 	_stun.text = tr("HUD_STUNNED")
 	_stun.visible = reader.stun_ticks() > 0
 	_stun.position = _hero + Vector3(0, 2.3, 0)
+
+
+## Scatter faceted chips cut like the carried crystal. The open centre
+## leaves the hero and the dropped card visible at melee distance.
+static func _chips() -> ArrayMesh:
+	var chip := RewardViews.bipyramid(4, 0.027, 0.105, 0.061)
+	var batch := SurfaceTool.new()
+	batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 8:
+		var a := TAU * k / 8.0 + 0.11 * (k % 2)
+		var axis := Vector3(cos(a), 0.08 + 0.13 * (k % 3), sin(a)).normalized()
+		var basis := Basis(Quaternion(Vector3.UP, axis))
+		var size := 1.0 if k % 2 == 0 else 0.68
+		batch.append_from(
+			chip, 0, Transform3D(basis.scaled(Vector3.ONE * size), axis * (0.39 * size))
+		)
+	return batch.commit()
+
+
+func _pose_burst() -> void:
+	var k := 1.0 - _burst_left / BURST_S
+	var fade := 0.85 * (1.0 - smoothstep(0.20, 1.0, k))
+	_burst_mat.albedo_color = Color(_burst_mat.emission, fade)
+	_burst.scale = Vector3.ONE * (1.24 if ViewPrefs.reduced_motion else 0.4 + 2.2 * k)
+	_burst.visible = _burst_left > 0.0
 
 
 func _make_gem(c: Color) -> Node3D:
@@ -195,11 +234,13 @@ func _process(delta: float) -> void:
 		var gem: Node3D = _gems[id]
 		var hot: bool = gem.get_meta(&"hot")
 		var base: float = gem.get_meta(&"base")
-		gem.rotation.y = _t * (3.0 if hot else 1.2)
+		gem.rotation.y = 0.0 if ViewPrefs.reduced_motion else _t * (3.0 if hot else 1.2)
 		gem.scale = Vector3.ONE * base * (1.45 if hot else 1.0)
 		var mat: StandardMaterial3D = gem.get_meta(&"mat")
 		mat.emission_energy_multiplier = GEM_ENERGY * (2.0 if hot else 1.0)
-	_ring_mat.albedo_color = Color(RING_COLOR, 0.6 + 0.35 * absf(sin(_t * 9.0)))
+	_ring_mat.albedo_color = Color(
+		RING_COLOR, .83 if ViewPrefs.reduced_motion else 0.6 + 0.35 * absf(sin(_t * 9.0))
+	)
 	if _dodge_left > 0.0:
 		_dodge_left = maxf(0.0, _dodge_left - delta)
 		var k := 1.0 - _dodge_left / POP_S
@@ -208,6 +249,4 @@ func _process(delta: float) -> void:
 		_dodge.visible = _dodge_left > 0.0
 	if _burst_left > 0.0:
 		_burst_left = maxf(0.0, _burst_left - delta)
-		var k := 1.0 - _burst_left / BURST_S
-		_burst.scale = Vector3.ONE * (0.4 + 2.2 * k)
-		_burst.visible = _burst_left > 0.0
+		_pose_burst()

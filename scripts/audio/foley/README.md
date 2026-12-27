@@ -1,10 +1,10 @@
-# Source recordings for sound bank 8
+# Source recordings for sound bank 10
 
 These edited sources are inputs for [sound_layers.py](../sound_layers.py). The shipped game plays rendered mixes. The .gdignore file keeps the raw library out of Godot imports. No downloads or additional decoders are required to rebuild the mixes.
 
 ## Sources and license
 
-The 96 source clips in this directory are released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+The original 96 source clips are released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 | Creator | Packs | Examples |
 | --- | --- | --- |
@@ -32,13 +32,29 @@ These 22 excerpts come from nine CC0 Freesound recordings. Each `field_` entry i
 | mnslugger20 | [9mm_gunshot.wav](https://freesound.org/people/mnslugger20/sounds/244138/) | field_pistol |
 | qubodup | [Shotgun Shots](https://freesound.org/people/qubodup/sounds/184418/) | field_scatter1–3 |
 
-The stone and firearm mixes keep the recordings’ natural reflections and sharp onsets. They skip the additional room effect and saturation. Keeper Orbs use a short filtered gunshot under the magical tail, with a softer attack during continuous fire.
+The stone and firearm mixes keep the recordings’ natural reflections and sharp onsets. Keeper Orbs use a short filtered gunshot under the magical tail, with a softer attack during continuous fire.
+
+## Encounter layers
+
+[encounter_sources.json](encounter_sources.json) documents all 51 new `stage_` cuts, the source files, exact edit points and SHA-256 hashes. The game uses 42 cuts of original OpenAI Sound recordings from the Zero Depth Sound Room session of 25 December 2026. These include the brass and low pressure studies, weapons, cloth, steam and mechanisms. The remaining nine cuts come from seven [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) public recordings.
+
+| Creator | Recording | Local stems |
+|---|---|---|
+| sgossner | [Trumpet staccato](https://freesound.org/people/sgossner/sounds/374092/) | stage_trumpet |
+| Kalomina | [Church Bell](https://freesound.org/people/Kalomina/sounds/611469/) | stage_belfry |
+| adeluc4 | [Clock Wind](https://freesound.org/people/adeluc4/sounds/125320/) | stage_wind_key |
+| qubodup | [Big Metal Chain](https://freesound.org/people/qubodup/sounds/199282/) | stage_winch |
+| qubodup | [Dog growls](https://freesound.org/people/qubodup/sounds/122183/) | stage_snarl, stage_hound |
+| HYPERBLOODHELL | [Moth](https://freesound.org/people/HYPERBLOODHELL/sounds/693457/) | stage_wings |
+| Breviceps | [Dragon snarl and roar](https://freesound.org/people/Breviceps/sounds/466830/) | stage_growl, stage_bellow |
+
+[encounter_layers.py](../encounter_layers.py) stores three independent parts of a boss attack. The high call signals danger. A second cue identifies the boss. The actual impact follows the simulation's landing or strike markers, allowing cancellation during the warning. Low impacts combine a pressure recording with a quieter pitched copy and an optional aftershock. The Colossus carries a low metal ring to separate its final blow from the Gatekeeper's loose rubble. Each creature has a dedicated defeat recipe with three alternate takes. Rendered assets have short, tapered decays before room reflections.
 
 ## Mixing
 
 The recipes combine contacts, movement, debris and short room reflections offline. Longer magical sounds sustain the spectrum of an object using overlapping, randomized grains. The generator tapers each one-shot after filtering to avoid a hard edge.
 
-The bank gives 87 cues at least three takes each. New windups distinguish a charge, a needle shot, heavy armour, a spell and a general attack. The creaking hinge is retired from the mix. Long close-enemy sounds use a loop of two overlapping breaths.
+See the `takes` setting in each cue for its alternate count. Windups distinguish charges, needles, heavy armour, snipers, wires, spells, wings, flame, roots, ice, shifting gravity and chains. Long close-enemy sounds use a loop of two overlapping breaths.
 
 [form_sounds.py](../form_sounds.py) prints the nine equipped gun forms and the Blade. Each shot layers recorded textures, damped resonances and moving noise into one file. The mix keeps material hits for armour, stone and ice. Other targets use the attack's contact under the same shared limit. The Lance's draw is a seamless loop whose gain and pitch follow the charge. The Laser plays its discharge when the shot fires and a quieter loop while held.
 

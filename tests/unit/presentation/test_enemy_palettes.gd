@@ -356,9 +356,12 @@ func test_a_colour_blind_mode_still_recolours_the_ring_not_the_palette() -> void
 			if not n is MeshInstance3D:
 				continue
 			var mi := n as MeshInstance3D
-			var mo := mi.material_override as StandardMaterial3D
-			if mi.mesh is TorusMesh and mi.get_parent() == node and mo != null:
-				ring_ok = ring_ok or mo.albedo_color == team
+			var mo := mi.material_override as ShaderMaterial
+			if (
+				mo != null
+				and mo.shader == preload("res://src/presentation/world_view/team_band.gdshader")
+			):
+				ring_ok = ring_ok or mo.get_shader_parameter(&"team") == team
 		assert_true(ring_ok, "kind %d: the team ring takes the mode's enemy colour" % KINDS[k])
 		if KINDS[k] == WorldReader.KIND_ARC_CASTER:  # the owner's model: its own colour
 			continue

@@ -1,7 +1,7 @@
 class_name EpicRobeParts
 extends RefCounted
 ## The epic robes' made-in-code parts for EpicRobeView: the crown, gem and halo-bead meshes (flat-shaded,
-## the hood's frame), and the layered materials (a fresnel sheen shell, the trim's additive glow, the halo's ring glow,
+## the hood's frame), and the layered materials (a fresnel sheen shell, foil trim, the halo's ring glow,
 ## the trail's camera-facing sprites) with their shaders and textures, each made once. Presentation only (EI-07).
 
 const SHEEN_SHADER := """
@@ -10,23 +10,32 @@ render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float strength = 0.5;
 uniform float power = 3.0;
-uniform float push = 0.004;
+uniform float push = 0.001;
 void vertex() {
 	VERTEX += NORMAL * push;
 }
 void fragment() {
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), power);
-	ALBEDO = tint.rgb * f * strength;
+	ALBEDO = tint.rgb;
+	ALPHA = f * strength;
 }
 """
 
 const GLOW_SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode cull_disabled, diffuse_burley;
 uniform float energy = 1.5;
 uniform float pulse = 1.0;
+void vertex() {
+	vec3 ink = COLOR.rgb;
+	COLOR.rgb = mix(ink/12.92,pow((ink+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),ink));
+}
 void fragment() {
-	ALBEDO = COLOR.rgb * COLOR.a * energy * pulse;
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.59;
+	METALLIC = 0.28;
+	SPECULAR = 0.22;
+	EMISSION = COLOR.rgb * energy * pulse;
 }
 """
 
@@ -43,7 +52,9 @@ void fragment() {
 	float glow = exp(-d * d);
 	float core = exp(-d * d * 16.0);
 	float inner = exp(-r * r * 30.0) * 0.18;
-	ALBEDO = tint.rgb * (glow * 0.55 + core * 0.9 + inner) * strength * smoothstep(0.5, 0.4, r);
+	// Transparent SubViewports need coverage for the menu composite.
+	ALBEDO = tint.rgb;
+	ALPHA = (glow * 0.55 + core * 0.9 + inner) * strength * (1.0 - smoothstep(0.4, 0.5, r));
 }
 """
 
@@ -64,131 +75,215 @@ void fragment() {
 }
 """
 
+## A stepped coronet following the square Keeper cowl. Each row has a lip,
+## a recessed seat and a bevel, with depth and a closed inner face. The old
+## oval band vanished inside the corners of this hood at gameplay pitch.
+const Cut := preload("heroes/cut.gd")
+const BAND := [
+	Vector3(0.271, 0.114, 0),
+	Vector3(0.268, 0.127, 0.136),
+	Vector3(0.128, 0.159, 0.197),
+	Vector3(-0.035, 0.160, 0.201),
+	Vector3(-0.149, 0.153, 0.188),
+	Vector3(-0.212, 0.143, 0.131),
+	Vector3(-0.219, 0.144, 0)
+]
+
 static var _shaders := {}
 static var _textures := {}
 
 
-## The crown in the hood's frame (+X the front): a band round the hood's top, flaring a little, and its points:
-## fallen nine jagged spikes (the front tallest, every other one short), divine twelve slender rays (long and short).
 static func crown_mesh(fallen: bool) -> ArrayMesh:
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var seg := 24
-	var y0 := 0.12
-	var y1 := 0.185
-	var rx := 0.255
-	var rz := 0.142
-	var centre := Vector3(0, (y0 + y1) * 0.5, 0)
-	for k in seg:
-		var a0 := TAU * k / seg
-		var a1 := TAU * (k + 1) / seg
-		var lo0 := Vector3(cos(a0) * rx, y0, sin(a0) * rz)
-		var lo1 := Vector3(cos(a1) * rx, y0, sin(a1) * rz)
-		var hi0 := Vector3(cos(a0) * rx * 1.06, y1, sin(a0) * rz * 1.08)
-		var hi1 := Vector3(cos(a1) * rx * 1.06, y1, sin(a1) * rz * 1.08)
-		AvatarBase._tri(verts, normals, lo0, hi0, hi1, centre)
-		AvatarBase._tri(verts, normals, lo0, hi1, lo1, centre)
-		# The band's inside (a thin wall: the inner ring 1.2 cm in), facing in.
-		var in0 := Vector3(lo0.x * 0.93, y0, lo0.z * 0.9)
-		var in1 := Vector3(lo1.x * 0.93, y0, lo1.z * 0.9)
-		var ih0 := Vector3(hi0.x * 0.93, y1, hi0.z * 0.9)
-		var ih1 := Vector3(hi1.x * 0.93, y1, hi1.z * 0.9)
-		var far := Vector3(cos(a0 + PI) * 2.0, centre.y, sin(a0 + PI) * 2.0)
-		AvatarBase._tri(verts, normals, in0, ih0, ih1, far)
-		AvatarBase._tri(verts, normals, in0, ih1, in1, far)
-		# The band's top rim.
-		var above := Vector3(0, y1 - 0.2, 0)
-		AvatarBase._tri(verts, normals, hi0, ih0, ih1, above)
-		AvatarBase._tri(verts, normals, hi0, ih1, hi1, above)
-	var points := 9 if fallen else 12
-	for i in points:
-		var a := TAU * i / points
-		var front := (1.0 + cos(a)) * 0.5
-		var h := 0.0
-		var w := 0.0
-		if fallen:
-			h = (0.1 + 0.13 * front * front) * (1.0 if i % 2 == 0 else 0.6)
-			w = 0.046
-		else:
-			h = (0.16 if i % 2 == 0 else 0.09) * (0.78 + 0.22 * front)
-			w = 0.026
-		spike(
-			verts,
-			normals,
-			Vector3(cos(a) * rx * 1.06, y1 - 0.004, sin(a) * rz * 1.08),
-			a,
-			h,
-			w,
-			fallen
+	var cut := Cut.new()
+	var dark := Color("#281E3A") if fallen else Color("#79412E")
+	var metal := Color("#544769") if fallen else Color("#D58A35")
+	var light := Color("#9677AB") if fallen else Color("#F7C56A")
+	var bright := Color("#CAA5E8") if fallen else Color("#FFEBB8")
+	var seat := Cut.mirror(BAND)
+	var last := seat
+	var middle := Vector3.UP * 0.177
+	for step: Array in [
+		[1.018, 0.009, dark],
+		[1.012, 0.018, light],
+		[1.032, 0.059, metal],
+		[1.052, 0.067, light],
+		[1.046, 0.079, bright],
+		[0.945, 0.079, metal],
+		[0.877, 0.000, dark],
+		[1.000, 0.000, dark],
+	]:
+		var row := []
+		for p: Vector3 in seat:
+			row.append(Vector3(p.x * step[0], p.y + step[1], p.z * step[0]))
+		for i in row.size():
+			var j := (i + 1) % row.size()
+			var inside := middle
+			if step[0] == 0.877:
+				inside = (row[i] + row[j]) - middle
+			elif step[0] == 1.0:
+				inside = (seat[i] + seat[j]) * 0.5 + Vector3.UP
+			elif step[0] == 0.945:
+				inside = (row[i] + row[j]) * 0.5 + Vector3.DOWN
+			cut.quad(last[i], last[j], row[j], row[i], inside, step[2])
+		last = row
+	# Point silhouette on both sides. The Fallen sweeps back like broken
+	# battlements. The shorter gold fins leave a gap below the floating ring.
+	for s: float in [-1, 1]:
+		var mirror := Vector3(1, 1, s)
+		_fin(
+			cut,
+			Vector3(0.261, 0.169, 0.136) * mirror,
+			Vector3(0.76, 0, 0.65) * mirror,
+			0.049,
+			(Vector3(0.265, 0.303, 0.213) if fallen else Vector3(0.263, 0.331, 0.200)) * mirror,
+			dark,
+			metal,
+			light
 		)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return m
+		_fin(
+			cut,
+			Vector3(0.066, 0.212, 0.204) * mirror,
+			Vector3(0, 0, s),
+			0.070 if fallen else 0.055,
+			(Vector3(-0.019, 0.409, 0.295) if fallen else Vector3(0.041, 0.321, 0.286)) * mirror,
+			dark,
+			metal,
+			light
+		)
+		_fin(
+			cut,
+			Vector3(-0.144, 0.21, 0.185) * mirror,
+			Vector3(-0.49, 0, 0.87) * mirror,
+			0.046,
+			(Vector3(-0.233, 0.333, 0.229) if fallen else Vector3(-0.211, 0.336, 0.225)) * mirror,
+			dark,
+			metal,
+			light
+		)
+	_fin(
+		cut,
+		Vector3(-0.219, 0.207, 0),
+		Vector3.LEFT,
+		0.069,
+		Vector3(-0.279, 0.316 if fallen else 0.304, 0),
+		dark,
+		metal,
+		light
+	)
+	_fin(
+		cut,
+		Vector3(0.281, 0.165, 0),
+		Vector3.RIGHT,
+		0.081,
+		Vector3(0.307, 0.366 if fallen else 0.322, 0),
+		dark,
+		metal,
+		bright
+	)
+	cut.badge(Vector3(0.302, 0.184, 0), 0.065, 0.092, light, 0.014)
+	cut.badge(Vector3(0.315, 0.184, 0), 0.052, 0.074, dark, 0.011)
+	return cut.mesh()
 
 
-## One crown point at `at` on the band (angle `a` round it): a four-sided pyramid `h` tall and `w` wide, leaning
-## out; fallen ones bend a little sideways at the tip (a jagged, hand-forged look).
-static func spike(
-	verts: PackedVector3Array,
-	normals: PackedVector3Array,
-	at: Vector3,
-	a: float,
-	h: float,
-	w: float,
-	fallen: bool
+## Two raked faces, split at a proud ridge. The undercut on one side of
+## the ridge holds a dark value even with the bright carry lamp in front.
+static func _fin(
+	cut: Cut,
+	root: Vector3,
+	normal: Vector3,
+	width: float,
+	point: Vector3,
+	dark: Color,
+	metal: Color,
+	light: Color
 ) -> void:
-	var radial := Vector3(cos(a), 0, sin(a))
-	var tangent := Vector3(-sin(a), 0, cos(a))
-	var base := [
-		at + tangent * w * 0.5,
-		at + radial * w * 0.3,
-		at - tangent * w * 0.5,
-		at - radial * w * 0.3,
-	]
-	var lean := 0.22 if fallen else 0.12
-	var tip := at + Vector3.UP * h + radial * h * lean
-	if fallen:
-		tip += tangent * h * 0.12 * (1.0 if int(round(a * 10.0)) % 2 == 0 else -1.0)
-	var centre := at + Vector3.UP * h * 0.25
-	for k in 4:
-		AvatarBase._tri(verts, normals, base[k], base[(k + 1) % 4], tip, centre)
+	var across := normal.cross(Vector3.UP).normalized() * width
+	var inside := root.lerp(point, 0.26)
+	var l := root - across
+	var r := root + across
+	var ridge := root.lerp(point, 0.28) + normal * 0.029
+	var seat := root + normal * 0.014 + Vector3.DOWN * 0.012
+	var back := root - normal * 0.025
+	cut.tri(l, ridge, point, inside, light)
+	cut.tri(r, ridge, point, inside, metal)
+	cut.tri(l, seat, ridge, inside, metal)
+	cut.tri(r, seat, ridge, inside, dark)
+	cut.tri(l, back, point, inside, dark)
+	cut.tri(r, back, point, inside, metal)
+	cut.quad(l, back, r, seat, point, dark)
 
 
-## The crown's gems (hood frame): fallen one large red-violet stone at the front and two small at the sides; divine
-## a white-hot stone at the base of every long ray. Octahedra.
+## The central stone is proud of the bezel. The mirrored stones are sunk
+## directly into the flat sides instead of hovering over a circular band.
 static func gem_mesh(fallen: bool) -> ArrayMesh:
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var rx := 0.255 * 1.03 + 0.008
-	var rz := 0.142 * 1.04 + 0.008
-	var spots := []
-	if fallen:
-		spots = [[0.0, 0.026], [0.9, 0.015], [-0.9, 0.015]]
-	else:
-		for i in 6:
-			spots.append([TAU * i / 6.0, 0.017 if i > 0 else 0.026])
-	for s: Array in spots:
-		var a: float = s[0]
-		var r: float = s[1]
-		var c := Vector3(cos(a) * rx, 0.146, sin(a) * rz)
-		var out := Vector3(cos(a), 0, sin(a)) * r * 0.7
-		var side := Vector3(-sin(a), 0, cos(a)) * r * 0.75
-		var up := Vector3.UP * r
-		var ring := [c + side, c + up, c - side, c - up]
-		for k in 4:
-			AvatarBase._tri(verts, normals, ring[k], ring[(k + 1) % 4], c + out, c)
-			AvatarBase._tri(verts, normals, ring[k], ring[(k + 1) % 4], c - out * 0.4, c)
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return m
+	var cut := Cut.new()
+	var low := Color("#9C2589") if fallen else Color("#E79637")
+	var high := Color("#FF88D3") if fallen else Color("#FFFBE1")
+	for i in 4:
+		var outer := i == 0 or i == 2
+		var point := (
+			[
+				Vector3(0.323, 0.184, 0),
+				Vector3(0.032, 0.199, 0.214),
+				Vector3(-0.233, 0.185, 0),
+				Vector3(0.032, 0.199, -0.214)
+			][i]
+			as Vector3
+		)
+		var axis := [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD][i] as Vector3
+		var tangent := axis.cross(Vector3.UP)
+		var k := 1.0 if i == 0 else (0.50 if outer else 0.43)
+		var w := tangent * (0.033 * k)
+		var h := Vector3.UP * (0.052 * k)
+		var tip := point + axis * (0.023 * k)
+		var base := point - axis * (0.017 * k)
+		var loop := [point + w, point + h, point - w, point - h]
+		for j in 4:
+			cut.tri(loop[j], loop[(j + 1) % 4], tip, point, high if j in [0, 1] else low)
+			cut.tri(loop[j], loop[(j + 1) % 4], base, point, low)
+	return cut.mesh()
+
+
+## Flat sun-disc, with a bright inset on the upper surface. Sixteen
+## planes meet the facets on the diadem, even at the wardrobe distance.
+static func halo_mesh(inner: float, outer: float, height: float) -> ArrayMesh:
+	var cut := Cut.new()
+	var n := 16
+	for i in n:
+		var u := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / n)
+		var v := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i + 1) / n)
+		var up := Vector3.UP * height
+		cut.quad(u * outer, v * outer, v * outer + up, u * outer + up, Vector3.ZERO, Color.WHITE)
+		cut.quad(u * inner, v * inner, v * inner + up, u * inner + up, u + v, Color.WHITE)
+		cut.quad(
+			u * inner + up,
+			v * inner + up,
+			v * outer + up,
+			u * outer + up,
+			Vector3.DOWN,
+			Color.WHITE
+		)
+		cut.quad(u * inner, v * inner, v * outer, u * outer, Vector3.UP, Color.WHITE)
+	return cut.mesh()
+
+
+## A split-wing Keeper lens. All three prisms share the original visor's
+## heat, firing and slump material. The gaps stay black at gameplay pitch.
+static func divine_lens() -> ArrayMesh:
+	var cut := Cut.new()
+	for s: float in [-1, 1]:
+		var shape := [
+			Vector2(0.038 * s, 0.020),
+			Vector2(0.112 * s, 0.032),
+			Vector2(0.091 * s, -0.009),
+			Vector2(0.042 * s, -0.021)
+		]
+		cut.shell(
+			[Cut.plate(shape, Vector3.LEFT * 0.005), Cut.plate(shape, Vector3.RIGHT * 0.007)],
+			[Color.WHITE]
+		)
+	cut.badge(Vector3.ZERO, 0.024, 0.048, Color.WHITE, 0.011)
+	return cut.mesh()
 
 
 ## `count` small diamonds round a ring of `r` (the halo's beads), each `s` across.
@@ -227,7 +322,7 @@ static func material(key: StringName, code: String) -> ShaderMaterial:
 	return m
 
 
-## A fresnel sheen shell over `mesh` (pushed a few millimetres out along its normals): `c` at the grazing edges.
+## A fresnel sheen shell over `mesh`, pushed one millimetre along its normals.
 static func shell(n: String, mesh: Mesh, c: Color, strength: float, power: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = n

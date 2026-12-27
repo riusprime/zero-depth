@@ -1,8 +1,6 @@
 class_name AttackFormCanvas
 extends Node3D
-## The drawing half of AttackFormView (docs/design/MODIFIER_ENGINE.md §4): the MultiMesh pools per
-## form layer and particle kind, the budget, spawn() for any spec, and the per-form layouts. Timing is sim ticks;
-## nothing here reads the sim (AttackFormView feeds it from WorldReader) or decides an outcome (EI-07).
+## Draw AttackFormView specs using tick-based pools and budgets. See docs/design/MODIFIER_ENGINE.md §4.
 
 const DENSITIES: Array[String] = ["low", "medium", "high"]
 const DENSITY_PARTICLES := {"low": 0.25, "medium": 0.55, "high": 1.0}
@@ -29,13 +27,11 @@ const STREAK_SEGMENTS := 9
 const ORBIT_TURN := 0.09
 const HOME_TURN := 0.035
 const TRAVEL_FADE_FROM := 0.8  # A travelling ring fades out over its flight's last fifth
-## A waiting mine's ground ring (metres; G12 Mine).
-const MINE_RING_M := 0.45
+const MINE_RING_M := 0.45  # A waiting mine's ground ring (metres; G12 Mine).
 const RING_STAGGER := 4.0
 const FLASH_TICKS := 8
 const LANDING_TICKS := 12
-## AttackSpec.Trigger numbers the hooks' reads carry (a test pins them).
-const TRIGGER_ON_HIT := 0
+const TRIGGER_ON_HIT := 0  # AttackSpec.Trigger numbers the hooks' reads carry (a test pins them).
 const TRIGGER_ON_NTH := 2
 const PLAYER_RADIUS := 0.35
 ## A trigger's cast sigil (its small ring) and a cast slash's own edge, from the point where it fires.
@@ -75,8 +71,7 @@ const PARTICLE_MESH := {
 	&"smear": &"quad"
 }
 
-## How long a landing lasts when the VfxLayer draws it (the smoke needs time to rise).
-const VFX_LANDING_TICKS := 70.0
+const VFX_LANDING_TICKS := 70.0  # How long a landing lasts when the VfxLayer draws it (the smoke needs time to rise).
 ## A culled effect's reach past its size: a burst's light (VfxLayer: to 3r + 2 m), a ring's (r + 3).
 const CULL_BURST_X := 3.0
 const CULL_PAD_M := 3.0
@@ -115,8 +110,7 @@ var cast_forms := {}
 ## VfxLayer bursts merged into a live one, and the oldest dropped (BurstBudget), since the view began.
 var bursts_merged := 0
 var bursts_dropped := 0
-## The hero's effect budget (HeroFxBudget), also the effects layer's for the frame.
-var budget := HeroFxBudget.new()
+var budget := HeroFxBudget.new()  # The hero's effect budget (HeroFxBudget), also the effects layer's for the frame.
 var _mesh_soft := 0
 var _part_soft := 0
 ## Live effects: {look, origin, angle, start, life, to, seed, own, kind, size, color}.
@@ -138,15 +132,13 @@ var _last_chain := -1
 var _last_seq := 0
 var _player := Vector2.ZERO
 var _looks := {}
-## The digest and tier _looks holds looks for, and whether this sync has checked it.
-var _looks_sig := ""
+var _looks_sig := ""  # The digest and tier _looks holds looks for, and whether this sync has checked it.
 var _looks_checked := false
 ## MX2's live lingering forms this frame ({kind: ring / zone / lob / orbit, look, the sim's numbers}).
 var _live_forms: Array[Dictionary] = []
 var _bomb_looks := {}
 var _last_blast := -1
-## AttackFormView._sync_casts: the newest cast mark drawn (its tick, and how many of that tick).
-var _cast_tick := -1
+var _cast_tick := -1  # AttackFormView._sync_casts: the newest cast mark drawn (its tick, and how many of that tick).
 var _cast_n := 0
 ## Currently drawn pools, the live bolt's pools, the kept effects (swapped, not rebuilt), a live bolt's points.
 var _active_pools: Array[AttackFormPool] = []
@@ -250,6 +242,7 @@ func spawn(
 		"to": opts.get("to", origin),
 		"has_to": opts.has("to"),
 		"own": float(opts.get("own", PLAYER_RADIUS)),
+		"blade_trail": opts.get("blade_trail", false),
 		"seed": _next_seed(),
 	}
 	_push(e)
@@ -540,6 +533,11 @@ func _draw_arc(e: Dictionary, look: Dictionary, age: float) -> void:
 			var a := aim - half + 2.0 * half * f
 			var d := _dir(a)
 			var head := 0.45 + 0.55 * (1.0 - clampf((sweep - f) * 2.0, 0.0, 1.0))
+			# KitView paints the primary edge. Keep its elemental emitters
+			# and all additional attack angles, without a second solid fan.
+			if e.get("blade_trail", false) and is_zero_approx(off):
+				points.append(SimPlane.to_3d(e["origin"] + d * (r_out - thick * .5), BODY_H))
+				continue
 			var mid := SimPlane.to_3d(e["origin"] + d * r_mid, BODY_H)
 			_put(
 				&"arc_core",

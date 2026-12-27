@@ -8,7 +8,7 @@ extends RefCounted
 ## - a ward going up: the rune burst, lower (the Mirror Ward) and the same for the whole ward; the whole ward breaking
 ##   under his charge: the stress break;
 ## - a shot the Mirror Ward turns back: the guard block, higher; a swing it blocks and pushes back: the shield bash;
-## - a shadow sword cutting: the elite's slash, higher;
+## - a shadow sword cutting: a lighter form of the Wardens' own cut;
 ## - the rifts opening: the portal opening; him going in: the blink out; the exit marked: the timer beep; him coming
 ##   out: the blink in.
 ## The ward fading and the rifts closing have no sound.
@@ -16,13 +16,13 @@ extends RefCounted
 ## effect id -> [cue, pitch, whether it sounds at the event's place].
 const CUES := {
 	&"charge_burst_armed": [&"mine_arm", 0.9, true],
-	&"charge_burst": [&"bomb_blast", 0.85, true],
+	&"charge_burst": [&"drone_blast", 0.85, true],
 	&"warden_dash": [&"dash", 0.75, false],
 	&"warden_ward_up": [&"rune_burst", 0.8, false],
 	&"warden_ward_break": [&"stress_break", 1.0, false],
 	&"warden_reflect": [&"guard_block", 1.3, true],
 	&"warden_block": [&"shield_bash", 1.1, false],
-	&"warden_sword_cut": [&"elite_slash", 1.2, true],
+	&"warden_sword_cut": [&"twin_cut", 1.2, true],
 	&"warden_rift_open": [&"portal_open", 0.9, false],
 	&"warden_rift_enter": [&"blink_out", 0.8, false],
 	&"warden_rift_mark": [&"timer_beep", 0.9, true],

@@ -23,6 +23,7 @@ extends RefCounted
 ## flash (the Warden's cracks, the Arc Caster's crystal, the Bomb Drone's fuse). Flags, not new mode numbers.
 ## Presentation only (EI-07).
 
+const Field := preload("actor_light.gd")
 ## The joint chain is followed up to VatBake.MAX_CHAIN (32) joints.
 const _POSE := """
 uniform sampler2D zd_pose : filter_nearest;
@@ -161,11 +162,17 @@ const _ONE_SIDED := """
 	if (!FRONT_FACING && zd_one_sided > 0.5) {
 		discard;
 	}"""
-const _BODY_FRAGMENT := """
+const _BODY_FRAGMENT := (
+	"""
 	ALBEDO = zd_albedo;
 	METALLIC = 0.0;
 	SPECULAR = zd_unshaded > 0.5 ? 0.0 : 0.5;
 	ROUGHNESS = 1.0;
+	if (zd_region != 0 && zd_mode < 0.5 && zd_shown < 0.5 && zd_unshaded < 0.5) {
+"""
+	+ Field.PLATE
+	+ """
+	}
 	EMISSION = zd_mode > 2.5 || (zd_mode > 0.5 && zd_mode < 1.5)
 		? zd_emit * zd_glow
 		: (zd_mode > 1.5 ? vec3(0.0) : mix(zd_emit, zd_hit, zd_shown));
@@ -188,6 +195,7 @@ const _BODY_FRAGMENT := """
 	}
 }
 """
+)
 ## The textured variant (the owner's models: their plates are textured, their accents are not), the
 ## map sampled for every fragment, outside the branch, so its mip level is never read from a neighbour that skipped it.
 const _TEX := "uniform sampler2D zd_tex : source_color, filter_linear_mipmap, repeat_enable;\n"
@@ -243,6 +251,7 @@ static func body_shader(pose: Dictionary, two_sided: bool) -> Shader:
 		(
 			head
 			+ (_TEX if tex != null else "")
+			+ Field.FIELD
 			+ _POSE
 			+ _BODY_VARYINGS
 			+ _DRIVES

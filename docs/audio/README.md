@@ -1,6 +1,6 @@
 # Audio: how the sounds are made, played and replaced
 
-Sound bank 4 mixes CC0 recordings offline with original processing. See the [source credits and
+Sound bank 10 mixes CC0 recordings and the project's original Sound Room recordings offline. See the [source credits and
 mixing notes](../../scripts/audio/foley/README.md). Biome ambience and accessibility loops remain
 procedural. Rius supplied the two boss door recordings. See [SFX_NEEDS.md](SFX_NEEDS.md) for cue rules.
 
@@ -8,7 +8,8 @@ procedural. Rius supplied the two boss door recordings. See [SFX_NEEDS.md](SFX_N
 
 | What | Where |
 |---|---|
-| Every sound, what it plays on, and which moments borrow another sound | [`SOUND_LIST.md`](SOUND_LIST.md) |
+| Historical v0.12 cue inventory | [`SOUND_LIST.md`](SOUND_LIST.md) |
+| Hostile sound layers and their source credits | [Encounter recipes](../../scripts/audio/encounter_layers.py), [source edits](../../scripts/audio/foley/encounter_sources.json) |
 | The generator (NumPy) | `scripts/audio/generate_sfx.py` |
 | Sound effects | `assets/audio/sfx/<id>.wav` (mono, 44.1 kHz, 16-bit, peak at most −1 dBFS) |
 | Alternate takes | `assets/audio/takes/<id>_<number>.wav` |
@@ -40,7 +41,13 @@ Drop a file named like the cue id (`.wav` or `.ogg`) in either folder:
 
 A single override replaces every take of a cue. Ambience overrides are named by biome and looped
 over their full length. For a permanent change, edit the recipe in `scripts/audio/sound_layers.py`
-and regenerate. The two door files are preserved by the generator.
+or its encounter and form modules and regenerate. The two door files are preserved by the generator.
+
+## Hostile sounds
+
+`combat_cues.gd` holds enemy attack and defeat mappings. Hazard cues follow the actual eruption, landing and pull edges. `boss_impacts.gd` uses each boss's strike index or the visible sword and card hit flags. `regional_boss_cues.gd` separates cancelled attacks from successful releases. Repeated projectiles use one release per owner per tick, with a single nearest generic shot for the remaining shooters.
+
+The shared two-note brass call shifts by boss, from four semitones lower on the Colossus to three higher on the Prism and Hive Lens. The call recedes by up to 6 dB for attacks chained within 1.95 seconds. Each boss's own warning keeps its authored level. The warning ducks the world for up to 250 ms, then releases over 150 ms. Overlapping defeat sounds recede by 3.5 dB per additional body across species, with the original four-voice cap. Nearby enemy strikes share two voices. These policies use the presentation clock and read state only.
 
 ## The blade
 
