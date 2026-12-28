@@ -2,7 +2,7 @@
 # Runs one shard of the GUT suite, so GitHub can run the suite as parallel jobs (owner, 2026-10-13: the full run
 # "takes a lot of time"; CLAUDE.md "Testing before a push"). Every test_*.gd under tests/ belongs to exactly one
 # shard; `--check` proves it.
-# Usage: bash scripts/ci/gut_shard.sh <shard> | --check | --matrix
+# Usage: bash scripts/ci/gut_shard.sh pr | <shard> | --check | --matrix
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -25,6 +25,19 @@ sim_files() {
 
 files_of() {
 	case "$1" in
+	# A subset of the manual shards, never an additional entry in SHARDS.
+	pr)
+		printf '%s\n' \
+			tests/arch/test_sim_purity.gd \
+			tests/unit/app/test_native_core.gd \
+			tests/unit/app/test_region_save_compatibility.gd \
+			tests/unit/application/test_input_latch.gd \
+			tests/unit/application/test_refused_saves.gd \
+			tests/unit/application/test_run_saves.gd \
+			tests/unit/sim/test_damage.gd \
+			tests/unit/sim/test_rng_stream.gd \
+			tests/integration/test_floor_lifecycle.gd
+		;;
 	sim_a) sim_files '[ab]*' | grep -v '/test_boss_beats.gd$'; sim_files 'core_theft' ;;
 	sim_b) sim_files 'boss_beats' ;;
 	sim_c) sim_files '[cd]*' | grep -Ev '/test_(curses|core_theft|collectibles)\.gd$' ;;
@@ -81,4 +94,17 @@ set -e
 	echo "gut_shard: GUT exited $GUT_EXIT" >&2
 	exit "$GUT_EXIT"
 }
-bash scripts/ci/check_gut_log.sh "build/gut_$SHARD.log" <(echo 1)
+if [[ "$SHARD" == pr ]]; then
+	# Check actual file headers as well as the summary. A skipped file must not
+	# silently turn the remaining tests green, even when the suite grows.
+	sed -E 's/\x1B\[[0-9;]*[mK]//g; s/\r$//' build/gut_pr.log \
+		| awk '/^= Run Summary/ {summary=1} !summary && /^res:\/\/tests\/.*\.gd$/ {print}' \
+		| sort > build/gut_pr.files
+	diff -u <(files_of pr) build/gut_pr.files
+	# These files use ordinary, non-parameterized GUT methods.
+	IFS=, read -ra paths <<< "$LIST"
+	grep -h '^func test_' "${paths[@]#res://}" | wc -l > build/gut_pr.minimum
+	bash scripts/ci/check_gut_log.sh build/gut_pr.log build/gut_pr.minimum
+else
+	bash scripts/ci/check_gut_log.sh "build/gut_$SHARD.log" <(echo 1)
+fi

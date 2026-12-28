@@ -69,10 +69,12 @@ library beside them) and `SHA256SUMS.txt`. A player needs nothing else: unzip an
 ## CI
 
 In `.github/workflows/`:
-- **Verify** (each PR into `main`, or by hand; ubuntu): lint and format, the Godot and GUT pins, every test file in
-  exactly one shard; the native library built with gcc (debug and release) and checked against the recorded MSVC
-  results; the hitch probe, a kernel smoke (20 seeds, run twice, identical), the bench (informational) and an export
-  smoke; the full suite in six parallel shards, whose total must reach `tests/MIN_TEST_COUNT`.
+- **Verify on PRs into `main`** checks changed GDScripts, Godot and GUT versions, import, native debug and release
+  fixtures, hitch recovery and two identical 20-seed runs. It checks the exported pack against this revision and runs
+  the essential GUT files in one process. Run that subset locally with `bash scripts/ci/gut_shard.sh pr`.
+- **Extended Verify** runs from **Actions → Verify → Run workflow**. Select the branch to test. This runs full lint,
+  the shared checks, the benchmark, the detailed export checks and all GUT shards with extended seeds. Each test
+  file must appear exactly once and the passing total must reach `tests/MIN_TEST_COUNT`. Run this before release.
 - **Windows** (each push to `main`, or by hand): the native library built with MSVC, the golden replays and native
   results (cross-OS determinism), the release library checked, the release export, a zip audit (no tests, docs or
   scripts inside; the release library present), and the zip uploaded as an artifact for playtests.

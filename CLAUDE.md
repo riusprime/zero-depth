@@ -128,10 +128,9 @@ session on this proyect gets them"):
   pushes. The seams are the tests where separate changes meet: content, arch, goldens, application, debug (the dev
   panel's folder list), the every-card soak, and the run/save/menu/dev-panel e2e. When a cross-step bug
   gets past the seams, add the test that caught it to `seams.sh`.
-- **The PR into `main`** runs the full suite once on GitHub, as parallel shards (`scripts/ci/gut_shard.sh`; every
-  test file is in exactly one shard, and the `verify` job sums them against `tests/MIN_TEST_COUNT`). A red shard is
-  fixed on the branch, and only that shard's files are re-run locally before the push.
-- **`tests/MIN_TEST_COUNT`** is raised from the green `verify` total of the PR.
+- **The PR into `main`** runs the essential suite (`bash scripts/ci/gut_shard.sh pr`). Run affected tests locally.
+- **Actions → Verify → Run workflow** runs every file in exactly one shard with extended seeds.
+  Update **`tests/MIN_TEST_COUNT`** from the green manual full-suite total only.
 - **A release** runs everything (ROADMAP §0.4).
 
 Supersedes the "one full run per wave" rule (owner, 2026-10-09).

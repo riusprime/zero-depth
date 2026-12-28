@@ -30,17 +30,19 @@ func _initialize() -> void:
 	if _args.get("expect_pack", "0") == "1":
 		_check(packed, "running inside the exported pack (run from outside the project folder)")
 	_check(ResourceLoader.exists("res://src/app/main.tscn"), "the main scene ships")
-	var engineer := load("res://src/app/character_trial/engineer_play.gd") as Script
-	_check(
-		engineer != null and engineer.can_instantiate(), "Engineer supports staged floor arrival"
-	)
 	_check_world_run()
 	_check_content()
-	_check_spanish()
-	_check_boss_models()
-	_check_regions()
 	_check_audio()
-	_check_art_and_trials()
+	if not _args.has("pr"):
+		var engineer := load("res://src/app/character_trial/engineer_play.gd") as Script
+		_check(
+			engineer != null and engineer.can_instantiate(),
+			"Engineer supports staged floor arrival"
+		)
+		_check_spanish()
+		_check_boss_models()
+		_check_regions()
+		_check_art_and_trials()
 	if packed:
 		_check(
 			not DirAccess.dir_exists_absolute("res://docs/art/hall"),
@@ -119,7 +121,8 @@ func _check_regions() -> void:
 func _check_audio() -> void:
 	var repo := ContentRepository.load_all()
 	var cues := repo.all_of(&"audio_cues")
-	_check(cues.size() > 40, "audio cues: %d" % cues.size())
+	if not _args.has("pr"):
+		_check(cues.size() > 40, "audio cues: %d" % cues.size())
 	var missing: Array[String] = []
 	for c: AudioCueDefinition in cues:
 		var s: AudioStream = (
