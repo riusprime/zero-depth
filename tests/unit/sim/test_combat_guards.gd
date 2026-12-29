@@ -150,3 +150,64 @@ func test_all_seeker_steering_combinations_with_a_generic_extra_modifier() -> vo
 				assert_eq(v, Vector2.ZERO)
 			elif age == lap + hold and lap + hold > 0:
 				assert_almost_eq(v.length(), float(p.speed[0]), 0.001)
+
+
+func test_seek_uses_the_same_exact_distance_and_row_order_as_further_jumps() -> void:
+	var source := Vector2(2, 0)
+	var other := Vector2(1, 0)
+	for y: float in [0.0002, 0.0]:
+		var lower := Vector2(3, y)
+		for excluded: int in [-1, 1, 2]:
+			var w := MX.world(&"gun", [], [[lower, 99], [other, 99]])
+			var spec := AttackSpec.new()
+			spec.reach_m = 1.5
+			var ctx := AttackContext.make(source, 0, 3, w.take_root(), SimEvent.TAG_CHAIN, &"")
+			ctx.exclude = excluded
+			assert_true(Attacks._seek(w, spec, ctx))
+			var second := excluded == 1 or (excluded < 0 and y != 0.0)
+			assert_eq(w.chain_to, other if second else lower)
+			assert_eq(w.actors.hp[1 if second else 2], 99)
+
+
+func test_source_less_hits_leave_every_stack_and_proc_mark_for_the_next_chain() -> void:
+	var w := MX.world(&"gun", [], [[Vector2.RIGHT, 99]])
+	w.item_mods.shock_chain = 1
+	w.item_mods.shock_threshold = 4
+	w.item_mods.shock_ticks = 40
+	var root := w.take_root()
+	var start := w.state_hash()
+	var seq := w.last_event_seq()
+	var dash := SimEvent.TAG_DASH | SimEvent.TAG_PROJECTILE | SimEvent.TAG_CHAIN
+	for tags: int in [0, SimEvent.TAG_AREA, dash]:
+		assert_eq(Engines.source_of(tags, &""), Engines.SRC_NONE)
+		Engines.on_hit(w, 1, root, tags, &"")
+	assert_eq(w.state_hash(), start)
+	assert_eq(w.last_event_seq(), seq)
+	assert_eq(w.engine_bolt_hits, 0)
+	Engines.on_hit(w, 1, root, SimEvent.TAG_CHAIN, &"")
+	assert_eq(w.actors.shock_stacks[1], 1)
+	assert_eq(w.actors.shock_t[1], 40)
+	Engines.on_hit(w, 1, root, SimEvent.TAG_CHAIN, &"")
+	assert_eq(w.actors.shock_stacks[1], 1, "same root still cannot feed twice")
+
+
+func test_area_overclock_and_vent_push_remain_separate_on_named_blasts() -> void:
+	for effect: StringName in [&"", Heat.EFFECT_VENT, Heat.EFFECT_MELTDOWN]:
+		var w := CombatLab.world()
+		Heat.enable(w, HeatTable.new())
+		Heat.add(w, 80 * HeatTable.MILLI)
+		w.heat.vent_tick = w.tick
+		w.heat.vent_pos = Vector2.ZERO
+		w.heat.vent_radius = 2.5
+		w.add_enemy(K.CHARGER, Vector2.RIGHT)
+		w.actors.hp[1] = 100
+		w.actors.max_hp[1] = 100
+		w.actors.invuln[1] = 0
+		var owner := w.actors.ids[0]
+		var tags := SimEvent.TAG_AREA | SimEvent.TAG_PROJECTILE
+		var got := Damage.hit(
+			w, 1, 8, owner, owner, w.take_root(), tags, Vector2.ZERO, Vector2.RIGHT, effect
+		)
+		assert_eq(got, 10 if effect == &"" else 8, str(effect))
+		assert_eq(Heat.points(w), 80)
+		assert_eq(w.blade.k_ids.has(w.actors.ids[1]), effect == Heat.EFFECT_VENT, str(effect))

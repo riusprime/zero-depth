@@ -257,12 +257,14 @@ static func _sweep(
 	var ids := PackedInt32Array()
 	var a := w.actors
 	var last := a.size() if all else scan.size()
+	var x := a.pos_x
+	var y := a.pos_y
 	var side := dir.orthogonal()
 	for j in range(1 if all else 0, last):  # every actor (phase 4 runs before the tick's grid)
 		var i := j if all else scan[j]
 		if a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1 or seen.has(i):
 			continue
-		var s := _actor_contact(from, to, side, r, a.pos(i), a.radius[i])
+		var s := _actor_contact(from, to, side, r, Vector2(x[i], y[i]), a.radius[i])
 		if s < 0.0 or s >= wall:
 			continue
 		var at := ts.size()  # nearest first; a tie keeps the lower index
@@ -427,7 +429,7 @@ static func _near_span(
 	for i in range(1, a.size()):
 		if a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1:
 			continue
-		var p := a.pos(i)
+		var p := Vector2(a.pos_x[i], a.pos_y[i])
 		var pad := r + AIM_MARGIN_M + a.radius[i]
 		if p.x >= lo.x - pad and p.x <= hi.x + pad and p.y >= lo.y - pad and p.y <= hi.y + pad:
 			out.append(i)

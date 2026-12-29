@@ -44,7 +44,10 @@ static func target_mult(w: World, target: int, from: Vector2) -> Array[int]:
 		w.loop_shield_half_arc > 0
 		and EnemyAi.is_enemy_kind(a.kinds[target])
 		and from != a.pos(target)
-		and Kin.angle_diff(Kin.angle_of(from - a.pos(target)), a.facing[target]) <= w.loop_shield_half_arc
+		and (
+			Kin.angle_diff(Kin.angle_of(from - a.pos(target)), a.facing[target])
+			<= w.loop_shield_half_arc
+		)
 	):
 		return [w.loop_shield_permille, SimEvent.TAG_ARMOURED]  # SHIELDED's guarded front
 	return [1000, 0]
@@ -75,6 +78,8 @@ static func hit(
 		w.last_hit_crit = false
 		return 0
 	var target_id := a.ids[target]
+	var from_player := owner_id == a.ids[0]
+	var outgoing := from_player and target != 0
 	# An Overkill splash is already scaled; so is a Shatter shard (half of a scaled hit)
 	var splash := (
 		effect_id == Stats.EFFECT_OVERKILL
@@ -87,15 +92,15 @@ static func hit(
 		or (w.powers != null and PowerCombat.pre_scaled(effect_id))
 	)  # A pair burst is already scaled; v0.10.5 W3-P10b/e: so are a Starbound jump and burst, a star
 	# (so is the City's Heart's shock ring: it deals its own number)
-	var was_frozen := a.frozen_t[target] > 0 and owner_id == a.ids[0]  # Shatter breaks what was frozen
+	var was_frozen := a.frozen_t[target] > 0 and from_player  # Shatter breaks what was frozen
 	var was_hot := a.burn_stacks[target] > 0  # Thermal Shock reads it before this hit's own statuses
 	var raw := amount
-	if w.stress != null and owner_id == a.ids[0] and target != 0:  # A struck weak side, before crit
+	if w.stress != null and outgoing:  # A struck weak side, before crit
 		amount = StressMarks.on_hit(w, target, amount, tags, from, at, effect_id)
 	# The hit before any of this target's multipliers (after the damage stat and the crit, without its
 	# weak side): an Arc Jump and a Starfall star are sized from it, so the next target applies only its own.
 	var carried := amount
-	if owner_id == a.ids[0] and target != 0 and not splash:  # Damage stats, crit (Stats)
+	if outgoing and not splash:  # Damage stats, crit (Stats)
 		var stressed := amount
 		var out := Stats.outgoing(w, amount, tags)
 		amount = out[0]
@@ -110,12 +115,13 @@ static func hit(
 			tags |= SimEvent.TAG_EXECUTE
 	if w.item_mods.chill_bonus_permille > 0:
 		amount = amount * Engines.attacker_mult(w, target, owner_id) / 1000  # Engines: Cold Snap.
-	if target != 0 and owner_id == a.ids[0]:  # Resonance
+	if outgoing:  # Resonance
 		amount = amount * ModifierRuntime.resonance_mult(w, target, owner_id) / 1000
-	var heat := Heat.attacker_mult(w, target, owner_id, tags, effect_id)  # Heat: Overclock.
-	if heat != 1000:
-		amount = amount * heat / 1000
-		tags |= SimEvent.TAG_OVERCLOCK
+	if effect_id == &"" and w.heat != null:  # Overclock applies to the weapon and its own area hits.
+		var heat := Heat.attacker_mult(w, target, owner_id, tags, effect_id)
+		if heat != 1000:
+			amount = amount * heat / 1000
+			tags |= SimEvent.TAG_OVERCLOCK
 	if not splash and (was_hot or was_frozen):  # Heat sync, Frostbite
 		var el := ElementLevelsFsf.attacker_mult(w, target, owner_id)
 		if el != 1000:
@@ -123,7 +129,7 @@ static func hit(
 	if w.pair_mask != 0:  # Sepsis, +20 % on an enemy deep in poison and bleed
 		amount = amount * ElementPairs.attacker_mult(w, target, owner_id) / 1000
 	var element := ElementStack.NONE
-	if w.pair_table != null and target != 0 and owner_id == a.ids[0]:  # v0.10.5 W3-P1, P2
+	if w.pair_table != null and outgoing:  # v0.10.5 W3-P1, P2
 		element = ElementStack.of_id(effect_id)
 		if element != ElementStack.NONE:
 			amount = ElementStack.scale(amount, ElementStack.mult(w, target, element))
@@ -139,7 +145,7 @@ static func hit(
 	if amount <= 0 or a.invuln[target] > 0:
 		return 0
 	if target == 0 and w.dash_iframes_active():
-		if owner_id > 0 and owner_id != a.ids[0]:
+		if owner_id > 0 and not from_player:
 			if w.powers != null and (tags & SimEvent.TAG_MELEE) != 0:
 				PowerGuard.evaded(w, owner_id)
 			CombatPressure.on_evade(w)
@@ -164,9 +170,9 @@ static func hit(
 	):  # The turtle's shell
 		h.tags |= SimEvent.TAG_BLOCKED
 		return 0
-	if target == 0 and owner_id != a.ids[0] and Curses.dodges(w, owner_id, at):  # Rooted
+	if target == 0 and not from_player and Curses.dodges(w, owner_id, at):  # Rooted
 		return 0
-	if target == 0 and owner_id != a.ids[0] and ModifierRuntime.absorb(w):  # Aether Shell
+	if target == 0 and not from_player and ModifierRuntime.absorb(w):  # Aether Shell
 		return 0
 	if element == ElementStack.STORM:
 		ElementStack.on_hit(w, target, element)
@@ -174,12 +180,12 @@ static func hit(
 	# Acid Bite strips directional armour. An outright block still holds.
 	if (
 		w.trial_spells != null
-		and owner_id == a.ids[0]
+		and from_player
 		and m[1] & SimEvent.TAG_ARMOURED
 		and w.trial_spells.ports.stripped(target_id, w.tick)
 	):
 		m = [1000, 0]
-	if owner_id == a.ids[0] and boss:
+	if from_player and boss:
 		var c := BossChallenge.hit_mult(w, target)  # BX: ranged armour, the weak point.
 		m = [m[0] * c[0] / 1000, m[1] | c[1]]
 		c = BossShade.hit_mult(w, target)  # The Lantern Shade's 40 % in the dark, 150 % in a lit pool
@@ -201,10 +207,10 @@ static func hit(
 			m = [m[0] * lp / 1000, m[1] | SimEvent.TAG_ARMOURED]
 	h.tags |= m[1]
 	var scaled := amount * m[0] / 1000
-	if mu[1] != 0 and owner_id == a.ids[0] and target != 0:
+	if mu[1] != 0 and outgoing:
 		h.tags |= mu[1]  # Weak to its form or element, or resists it (Matchups)
 		scaled = Matchups.scale(scaled, mu[0])
-	if owner_id == a.ids[0] and target != 0 and (boss or EliteAi.is_elite_kind(a.kinds[target])):
+	if outgoing and (boss or EliteAi.is_elite_kind(a.kinds[target])):
 		scaled = Constellations.scale(scaled, Constellations.hunt_permille(w, target))
 	if target == 0 and scaled > 0:
 		# Armour; times the held weapon's damage taken (the Blade's -25 %), one rounding.
@@ -214,11 +220,11 @@ static func hit(
 			taken = taken * shield / 1000
 		if taken != 1000:
 			scaled = maxi(1, (scaled * taken + 500) / 1000)
-		if w.affinity != null and owner_id != a.ids[0] and Affinities.ward_blocks(w):
+		if w.affinity != null and not from_player and Affinities.ward_blocks(w):
 			h.tags |= SimEvent.TAG_BLOCKED  # A5 Guardian's ward takes the hit
 			return 0
-		var took := Aegis.absorb(w, scaled) if owner_id != a.ids[0] else 0
-		if w.trial_spells != null and owner_id != a.ids[0]:
+		var took := Aegis.absorb(w, scaled) if not from_player else 0
+		if w.trial_spells != null and not from_player:
 			took += w.trial_spells.ports.absorb(w.tick, scaled - took)
 		if took > 0:  # The bubble takes what it can
 			h.tags |= SimEvent.TAG_GUARDED
@@ -226,22 +232,23 @@ static func hit(
 			ItemProcs.on_shield_absorb(w)  # Items: Phase Strike.
 	var got := 0
 	if scaled > 0:
-		if owner_id == a.ids[0] and target != 0 and not w.boss_fight.fl_tk_code.is_empty():
+		if outgoing and not w.boss_fight.fl_tk_code.is_empty():
 			FallenTheft.on_hit(w, target, from)
 		got = _apply(
 			w, target, scaled, source_id, owner_id, root_id, h.tags, at, h.seq, 1, effect_id
 		)
-		if h.tags & SimEvent.TAG_CRIT and owner_id == a.ids[0] and target != 0 and not splash:
+		if h.tags & SimEvent.TAG_CRIT and outgoing and not splash:
 			Starfall.on_crit(w, target, carried, root_id)  # Every 5th crit calls a star
 	if got > 0 and target == 0 and w.powers != null and (h.tags & SimEvent.TAG_MELEE) != 0:
 		PowerGuard.struck(w, owner_id)
-	if got > 0 and target != 0 and owner_id == a.ids[0]:
+	if got > 0 and outgoing:
 		if w.powers != null and effect_id == &"" and proc_pct >= 100:
 			PowerCombat.on_hit(w, target, carried, got, h.tags, effect_id, proc_pct, at)
 		if w.pair_mask != 0 and was_hot and was_frozen and a.dead[target] == 0:
 			ElementPairs.thermal_shock(w, target, scaled, h.tags, effect_id)  # X1
 		Engines.on_hit(w, target, root_id, h.tags, effect_id)  # Engines: stacks.
-		Heat.on_hit(w, target, root_id, h.tags, effect_id)  # Heat: gain, Overclock embers.
+		if w.heat != null and (effect_id == &"" or effect_id == Heat.EFFECT_VENT):
+			Heat.on_hit(w, target, root_id, h.tags, effect_id)
 		if was_frozen:
 			ElementLevelsFsf.shatter(w, target, scaled, h.tags, effect_id)  # Frost Lv 3
 			if not w.spell_slots.is_empty():
@@ -331,7 +338,19 @@ static func share(
 static func abyss_timeout(w: World, boss: int, amount: int) -> void:
 	if w.player_dead() or amount <= 0:
 		return
-	_apply(w, 0, amount, boss, boss, w.take_root(), SimEvent.TAG_AREA, w.player_pos(), -1, 0, &"abyss_timeout")
+	_apply(
+		w,
+		0,
+		amount,
+		boss,
+		boss,
+		w.take_root(),
+		SimEvent.TAG_AREA,
+		w.player_pos(),
+		-1,
+		0,
+		&"abyss_timeout"
+	)
 	if w.player_dead():
 		w.killer_attack = AbyssState.Move.CONSUMPTION
 

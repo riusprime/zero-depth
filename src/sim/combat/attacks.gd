@@ -618,10 +618,13 @@ static func _seek(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 	var best := -1
 	var reach := ElementLevelsFsf.fork_reach(w, spec)  # Lightning Lv 2, Fork
 	var best_d := reach
+	var x := a.pos_x
+	var y := a.pos_y
 	for j in w.aoe_candidates(ctx.origin, reach):  # A superset, ascending
 		if j == ctx.exclude or a.teams[j] == ActorStore.TEAM_PLAYER or a.dead[j] == 1:
 			continue
-		var d := Kin.length(a.pos(j) - ctx.origin)
+		var delta := Vector2(x[j], y[j]) - ctx.origin
+		var d := sqrt(float(delta.x) * delta.x + float(delta.y) * delta.y)
 		if d <= best_d and (best < 0 or d < best_d):
 			best = j
 			best_d = d
@@ -648,8 +651,14 @@ static func _chain(w: World, spec: AttackSpec, ctx: AttackContext, first: int) -
 		hit.append(ctx.exclude)
 	var from := a.pos(first)
 	var landed := 0
-	var reach := ElementLevelsFsf.fork_reach(w, spec)  # Lightning Lv 2, Fork
-	for n in ElementLevelsFsf.fork_chains(w, spec):
+	# Re-read after the first hit. Reach and jump count refer to the same Fork card.
+	var fork := ElementLevelsFsf.fork_card(w, spec)
+	var reach := spec.reach_m
+	var jumps := spec.chains
+	if fork != null:
+		reach += fork.el_fork_range_m
+		jumps += fork.el_fork_chains
+	for n in jumps:
 		var next := -1
 		var nd := reach
 		if w.pair_mask != 0:  # Cold Circuit jumps to a frozen enemy first

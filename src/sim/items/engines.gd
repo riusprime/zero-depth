@@ -136,6 +136,8 @@ static func on_hit(w: World, i: int, root: int, tags: int, effect_id: StringName
 		return
 	var m := w.item_mods
 	var src := source_of(tags, effect_id)
+	if src == SRC_NONE:
+		return
 	var burn := 0
 	var shock := 0
 	var bleed := 0
