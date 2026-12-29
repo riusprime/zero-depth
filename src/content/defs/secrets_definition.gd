@@ -6,13 +6,12 @@ extends ContentDef
 ## The share of floors (per mille) with a rune puzzle: three pillars before a sealed dead end (starting value 30 %).
 @export var rune_permille := 300
 ## The share of floors with a cracked wall
-## before a dead end and the Skill hits it takes; containers a room at most, their drop chance, the heals' share of
+## before a dead end, containers a room at most, their drop chance, the heals' share of
 ## the drops and the shards' range; explosive barrels: the share of rooms with one, at most per room, the fuse (ticks),
 ## the blast's radius (m) and its damage to enemies and to the hero.
 ## The cracked wall chance (per mille) by floor index, floor 1 first; a later
 ## floor or loop uses the last entry.
 @export var crack_floor_permille := PackedInt32Array([1000, 350, 750, 0, 0])
-@export var crack_hits := 3
 @export var containers_max := 2
 @export var container_drop_permille := 150
 @export var container_heal_permille := 500
@@ -45,9 +44,7 @@ func validate() -> Array[ValidationIssue]:
 		_check_permille(issues, "purple_floor_permille", v)
 	for f in ["container_drop_permille", "container_heal_permille", "barrel_room_permille"]:
 		_check_permille(issues, f, int(get(f)))
-	for f in [
-		"crack_hits", "barrel_fuse_ticks", "barrel_radius_m", "barrel_damage", "barrel_hero_damage"
-	]:
+	for f in ["barrel_fuse_ticks", "barrel_radius_m", "barrel_damage", "barrel_hero_damage"]:
 		check_positive(issues, f, float(get(f)))
 	if containers_max < 0 or barrels_max < 0 or container_shards_min > container_shards_max:
 		issues.append(

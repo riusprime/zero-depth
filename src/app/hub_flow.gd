@@ -124,6 +124,7 @@ static func _activate(main: Main, hub: HubSession) -> void:
 	hub.trials_requested.connect(_enter_trials.bind(main))
 	main.audio.set_ambience(HubSession.BIOME)
 	main.audio.music.menu()
+	hub.present_returns(main.loads.cover)
 	hub.process_mode = Node.PROCESS_MODE_INHERIT
 
 

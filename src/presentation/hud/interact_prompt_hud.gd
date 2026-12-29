@@ -17,8 +17,19 @@ func _init() -> void:
 
 
 func sync(reader: WorldReader) -> void:
+	if reader.reveal_tick() >= 0:
+		_prompt.bottom_margin = get_viewport_rect().size.y * 0.145
+		if reader.reveal_tick() >= WorldReader.REVEAL_SKIP:
+			_prompt.show_prompt(reader, tr(&"UI_SWAP_SKIP"))
+		else:
+			_prompt.hide_prompt()
+		return
+	_prompt.bottom_margin = 0.0
 	var key := reader.interact_prompt_key()
 	if key == &"":
+		if reader.crack_in_reach():
+			_prompt.show_prompt(reader, tr(&"CRACK_DASH"), false, Color.WHITE, true, &"dash")
+			return
 		_prompt.hide_prompt()
 		return
 	var args := reader.interact_prompt_args()  # v0.9.0 SH, HF: a shrine's cost, the fountain's heal

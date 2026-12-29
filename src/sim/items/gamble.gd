@@ -266,6 +266,7 @@ static func interact(w: World) -> bool:
 	var failed := fails(w, w.gamble_uses)
 	w.gamble_uses += 1
 	if failed:  # Paid, no stat
+		RunPowers.deposit(w, RunPowers.DIE_BANK, RunPowers.copies(w, RunPowers.Kind.CHARM))
 		w.gamble_fail_tick = w.tick
 		w.emit_event(SimEvent.Kind.GAMBLE_FAIL, w.gamble_id, w.gamble_id, w.gamble_id, w.gamble_pos)
 		return false

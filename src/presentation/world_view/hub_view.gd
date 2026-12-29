@@ -38,12 +38,19 @@ shader_type spatial;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
 uniform vec4 glow : source_color = vec4(0.17, 0.77, 0.89, 1.0);
 uniform float energy = 3.2;
+uniform float shine = 0.0;
+uniform float front = -0.8;
+varying float cut;
+void vertex() {
+	cut = VERTEX.x + VERTEX.z * 0.45;
+}
 void fragment() {
 	vec3 c = texture(albedo_tex, UV).rgb;
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	float groove = 1.0 - smoothstep(0.1, 0.24, lum);
 	ALBEDO = mix(c, glow.rgb * 0.35, groove * 0.7);
-	EMISSION = glow.rgb * groove * energy;
+	float sweep = shine * (1.0 - smoothstep(0.0, 0.15, abs(cut - front)));
+	EMISSION = glow.rgb * groove * energy + vec3(1.0, 0.96, 0.78) * sweep * (0.38 + groove);
 	ROUGHNESS = 0.85;
 }
 """
@@ -69,6 +76,7 @@ var machine := HubMachine.new()
 var stations := {}
 var runes: Array[MeshInstance3D] = []
 var rune_glows: Array[Dictionary] = []
+var lit_material: ShaderMaterial
 var gate: Node3D
 var gate_seal: Node3D
 var alcove: Node3D
@@ -84,7 +92,6 @@ var _walk_tick := 0
 var _walk_cam := Vector3.ZERO
 var _walk_told := false
 var _rune_dark: Material
-var _rune_lit: ShaderMaterial
 var _t := 0.0
 ## Seconds into the Runic Stone's pulse (-1: none) and whether its veins are lit.
 var _pulse_t := -1.0
@@ -433,8 +440,8 @@ func set_runes(lit: Array) -> void:
 	for i in runes.size():
 		var on := i < lit.size() and bool(lit[i])
 		runes[i].set_meta(&"lit", on)
-		if _rune_lit != null:  # The owner's stone, its grooves glowing
-			runes[i].material_override = _rune_lit if on else _rune_dark
+		if lit_material != null:  # The owner's stone, its grooves glowing
+			runes[i].material_override = lit_material if on else _rune_dark
 		else:
 			(runes[i].material_override as StandardMaterial3D).emission_energy_multiplier = (
 				2.6 if on else 0.0
@@ -604,12 +611,12 @@ func _build_runes() -> void:
 	var slate := HubProps.stone(HubProps.STONE_DARK)
 	if not model.is_empty():
 		_rune_dark = model["material"]
-		_rune_lit = ShaderMaterial.new()
-		_rune_lit.shader = HubProps._shader(RUNE_SHADER)
+		lit_material = ShaderMaterial.new()
+		lit_material.shader = HubProps._shader(RUNE_SHADER)
 		var mat := model["material"] as BaseMaterial3D
 		if mat != null and mat.albedo_texture != null:
-			_rune_lit.set_shader_parameter(&"albedo_tex", mat.albedo_texture)
-		_rune_lit.set_shader_parameter(&"glow", HubProps.BLUE)
+			lit_material.set_shader_parameter(&"albedo_tex", mat.albedo_texture)
+		lit_material.set_shader_parameter(&"glow", HubProps.BLUE)
 	for i in points.size():
 		var p: Vector2 = points[i]
 		var g: MeshInstance3D

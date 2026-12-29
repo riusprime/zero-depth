@@ -43,6 +43,7 @@ const BY_KIND := {
 	WorldReader.KIND_ROCK_LURKER: BossStrikeLooks.Pattern.STONE,
 	WorldReader.KIND_STONE_THROWER: BossStrikeLooks.Pattern.STONE,
 	WorldReader.KIND_RIFT_HUNTER: BossStrikeLooks.Pattern.VOID,
+	WorldReader.KIND_FAULT_REGENT: BossStrikeLooks.Pattern.VOID,
 	WorldReader.KIND_STAR_WARPER: BossStrikeLooks.Pattern.VOID,
 	WorldReader.KIND_FROST_SPITTER: BossStrikeLooks.Pattern.WATER,
 	WorldReader.KIND_CONDUIT: BossStrikeLooks.Pattern.LIGHT,

@@ -191,6 +191,13 @@ func set_sealed(sealed: bool) -> void:
 	_apply()
 
 
+func form_at(frame: int) -> void:
+	var value := smoothstep(7.0, 63.0, frame)
+	if rise != value:
+		rise = value
+		_apply()
+
+
 func is_sealed() -> bool:
 	return _sealed
 
@@ -207,6 +214,8 @@ static func flash_color() -> Color:
 
 
 func _process(delta: float) -> void:
+	if not visible:
+		return
 	_t += delta
 	if not _sealed and rise < 1.0:
 		rise = minf(1.0, rise + delta / RISE_SECONDS)

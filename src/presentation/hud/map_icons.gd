@@ -10,7 +10,15 @@ const CURSE := Color("#C44DFF")
 const SKULL_EYES := Color("#120A0C")
 
 ## The icon kinds that are plain filled silhouettes (the door runes wear these).
-const SILHOUETTES: Array[StringName] = [&"chest", &"shop", &"altar", &"shrine", &"event", &"curse"]
+const SILHOUETTES: Array[StringName] = [
+	&"chest",
+	&"shop",
+	&"altar",
+	&"shrine",
+	&"event",
+	&"curse",
+	&"shrine_fusion",
+]
 
 
 ## The kind's base colour.
@@ -24,6 +32,8 @@ static func color_of(kind: StringName) -> Color:
 			return MinimapStyle.ALTAR
 		&"shrine":
 			return MinimapStyle.SHRINE
+		&"shrine_fusion":
+			return Color("#EDB779")
 		&"curse":
 			return CURSE
 		_:
@@ -92,6 +102,36 @@ static func fill_polys(kind: StringName, s: float) -> Array[PackedVector2Array]:
 				)
 			)
 			out.append(_rect(Vector2(-s * 0.6, s * 0.7), Vector2(s * 0.6, s * 0.95)))
+		&"shrine_fusion":  # Two opposing sockets under a single moon-white crystal.
+			for side: float in [-1.0, 1.0]:
+				(
+					out
+					. append(
+						PackedVector2Array(
+							[
+								Vector2(s * side, -s * 0.6),
+								Vector2(s * side * 0.55, -s * 0.12),
+								Vector2(s * side * 0.55, s * 0.23),
+								Vector2(s * side * 0.05, s * 0.6),
+								Vector2(s * side * 0.05, s * 0.99),
+								Vector2(s * side, s * 0.46),
+							]
+						)
+					)
+				)
+			(
+				out
+				. append(
+					PackedVector2Array(
+						[
+							Vector2(0, -s),
+							Vector2(s * 0.4, -s * 0.38),
+							Vector2(0, s * 0.24),
+							Vector2(-s * 0.4, -s * 0.38),
+						]
+					)
+				)
+			)
 		&"curse":  # an almond eye
 			var eye := PackedVector2Array()
 			for j in 10:
@@ -107,6 +147,8 @@ static func fill_polys(kind: StringName, s: float) -> Array[PackedVector2Array]:
 ## The colour of shape `i` of a silhouette kind: the plinth and the shop's counter are a shade darker.
 static func tone_of(kind: StringName, i: int) -> Color:
 	var c := color_of(kind)
+	if kind == &"shrine_fusion" and i == 2:
+		return Color("#F2F4FF")
 	if kind == &"altar" and i == 0:
 		return c.darkened(0.15)
 	if kind == &"shop" and i == 0:
@@ -123,11 +165,14 @@ static func has(kind: StringName) -> bool:
 			&"chest_poor",
 			&"shop",
 			&"boss",
+			&"ascension",
+			&"loop",
 			&"portal",
 			&"portal_deep",
 			&"portal_sealed",
 			&"altar",
 			&"shrine",
+			&"shrine_fusion",
 			&"event",
 			&"event_spent",
 			&"curse",
@@ -173,6 +218,9 @@ static func draw(ci: CanvasItem, kind: StringName, p: Vector2, s: float) -> void
 				Rect2(p + Vector2(-s * 0.22, s * 0.2), Vector2(s * 0.44, s * 0.65)),
 				Color(0.08, 0.05, 0.14)
 			)
+		&"shrine_fusion":
+			_glow(ci, p, s, color_of(kind))
+			_fill(ci, kind, p, s)
 		&"boss":  # a skull: the cranium, the jaw, two dark eyes
 			var c := MinimapStyle.BOSS
 			_glow(ci, p, s * 1.1, c)
@@ -188,6 +236,30 @@ static func draw(ci: CanvasItem, kind: StringName, p: Vector2, s: float) -> void
 					SKULL_EYES,
 					maxf(1.2, s * 0.1)
 				)
+		&"loop":
+			var c := Color("#6BF2BC")
+			_glow(ci, p, s, c)
+			var steps := PackedVector2Array()
+			for i in 41:
+				var a := TAU * float(i) / 40.0
+				steps.append(p + s * Vector2(1.38 * sin(a), 0.58 * sin(a * 2.0)))
+			ci.draw_polyline(steps, MinimapStyle.SHADOW, s * 0.4 + 2.0, true)
+			ci.draw_polyline(steps, c, maxf(1.2, s * 0.37), true)
+		&"ascension":
+			var c := Color("#FFDB91")
+			_glow(ci, p, s, c)
+			_shape(
+				ci,
+				PackedVector2Array(
+					[
+						p + Vector2.UP * s * 1.5,
+						p + Vector2(s, s * 0.9),
+						p + Vector2(0, s * 0.52),
+						p + Vector2(-s, s * 0.9)
+					]
+				),
+				c
+			)
 		&"portal", &"portal_deep", &"portal_sealed":  # a standing ring, its core lit while open
 			var c := MinimapStyle.PORTAL_OPEN
 			var rim := MinimapStyle.PORTAL_OPEN

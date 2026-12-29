@@ -113,7 +113,7 @@ static func slabs(w: World) -> Array[Obb]:
 		out.append(f.rune_door_wall)
 	if f.crack_wall != null:  # v0.9.0 DX
 		out.append(f.crack_wall)
-	if w.purple != null:  # The Deep gate's footprint, a barrier once the runes are awakened
+	if w.purple != null:  # Old saves may still contain this barrier
 		out.append(Routes.deep_gate_collider(f))
 	return out
 

@@ -310,9 +310,40 @@ func test_the_colossus_scales_with_the_loop() -> void:
 	# v0.9.5 BH1 (Q2): each boss draws its own +-8 % spread, so the loops are compared without their catch-up m
 	var base1 := hp1 * 1000 / w1.catch_up.boss
 	var base2 := hp2 * 1000 / w2.catch_up.boss
-	assert_gt(
-		base2, base1 * (t.loop_boss_hp_permille / 1000) - 4, "its HP × the loop's boss factor (F7)"
-	)
+	assert_almost_eq(base2, base1 * t.loop_boss_hp_permille / 1000, 5)
+
+
+func test_all_final_bodies_keep_their_own_meter_and_loop_easing() -> void:
+	for loop in [1, 2, 5, 9]:
+		var w := _arena(78, loop)
+		var run := FinalLab.run_state(78, &"blade", loop)
+		var defs := ContentCompiler.compile_final_bosses(_repo(), run.table)
+		var floor_pm := 1000 + run.table.boss_hp_per_floor_permille * (run.floor_index - 1)
+		var loop_pm := run.loop_permille(run.table.loop_boss_hp_permille)
+		var scaled := floor_pm * loop_pm / 1000
+		FinalLab.past_rise(w)
+		for second in 6:
+			w.final_fight.dps_acc = 500
+			w.final_fight.close_second()
+		w.step(InputFrame.new())
+		for phase in 3:
+			var i := FinalLab.body(w)
+			var t := BossAi.table_of(w, i)
+			var label := "%s, loop %d" % [t.id, loop]
+			assert_eq(w.final_fight.phase, phase, label)
+			var base := defs[phase].hp
+			assert_eq(t.hp, base if t.mimic else base * scaled / 1000, label)
+			assert_true(w.final_fight.paced, label)
+			var dps := w.final_fight.pace_dps
+			assert_gt(dps, 0, label)
+			var live := FinalPace.hp_for(dps, t, FinalPace.ease_permille(w))
+			assert_eq(w.actors.max_hp[i], live, label)
+			if phase < 2:
+				FinalLab.end_segment(w)
+				FinalLab.through_shatter(w)
+		FinalLab.hit(w, w.actors.hp[FinalLab.body(w)] * 10)
+		w.step(InputFrame.new())
+		assert_true(w.final_fight.won)
 
 
 # --- Saves --------------------------------------------------------------------------------------------------------

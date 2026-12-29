@@ -60,7 +60,10 @@ func _open_portal(w: World) -> void:
 	w.actors.invuln[bi] = 0
 	Damage.hit(w, bi, 999999, 0, 0, 1, 0, w.actors.pos(bi), w.actors.pos(bi))
 	CombatLab.idle(w, 1)
-	assert_eq(w.boss_flow.state, BossFlow.State.OPEN, "the portal opened")
+	assert_eq(w.boss_flow.state, BossFlow.State.OPEN, "boss defeated")
+	assert_eq(w.boss_flow.reveal_tick, 0)
+	CombatLab.idle(w, Ascension.length_ticks(Ascension.can_loop(w)))
+	assert_eq(w.boss_flow.reveal_tick, -1, "control returns before the walk")
 	w.actors.set_pos(0, f.portal_front_point())
 
 
@@ -132,10 +135,11 @@ func test_p2_the_loop_device_stands_apart_and_adds_nothing_solid() -> void:
 				Vector2.ZERO,
 				"seed %d: no wall on the pad" % seed_value
 			)
+		assert_eq(w.solids.find(Solids.Kind.LOOP_DEVICE, 0), -1, "no invisible Loop device")
 		assert_eq(
 			w.walls.size(),
-			f.walls.size() + 1,
-			"seed %d: the layout's walls and the gate's footprint only" % seed_value
+			f.walls.size(),
+			"seed %d: no gate footprint before the kill" % seed_value
 		)
 
 
@@ -288,25 +292,27 @@ func test_loop_bosses_are_not_eased_and_scale_up() -> void:
 	)
 
 
-## v0.8.0 LS (owner Q6): enemies and bosses alike, HP x6 and damage x1.2 per loop, compounding; v0.10.5 O5b: HP
-## x3.5 a loop (the loop rules carry the rest); the x100 cap holds HP from loop 5 (3.5^4 = 150), damage stays small.
+## Ordinary monsters reach the ×100 ceiling at Loop 5. Bosses grow more slowly and hit it at Loop 9.
 func test_q6_loop_factors_from_the_data() -> void:
 	var r := RunState.start(1, _run_table())
 	assert_eq(r.table.loop_enemy_hp_permille, 3500)
-	assert_eq(r.table.loop_boss_hp_permille, 3500)
+	assert_eq(r.table.loop_boss_hp_permille, 1850)
 	assert_eq(r.table.loop_enemy_damage_permille, 1200)
 	assert_eq(r.table.loop_boss_damage_permille, 1200)
 	var hp := []
+	var bosses := []
 	var dmg := []
 	for l in range(1, 6):
 		hp.append(r.loop_permille(r.table.loop_enemy_hp_permille, l))
 		dmg.append(r.loop_permille(r.table.loop_enemy_damage_permille, l))
+	for l in range(1, 11):
+		bosses.append(r.loop_permille(r.table.loop_boss_hp_permille, l))
+	assert_eq(bosses, [1000, 1850, 3422, 6330, 11710, 21663, 40076, 74140, 100000, 100000])
 	assert_eq(hp, [1000, 3500, 12250, 42875, 100000], "HP x3.5 per loop, capped at x100")
 	assert_eq(dmg, [1000, 1200, 1440, 1728, 2073], "damage x1.2 per loop")
 
 
-## v0.8.0 LS (owner Q6): on loop 2 and loop 3's floor 1, an enemy and a boss have HP x3.5 / x12.25 (O5b) and
-## damage x1.2 / x1.44 of loop 1's unscaled floor-1 tables, after floor 1's own ease (EP3).
+## Both retain the same damage multipliers and respect the first floor’s own easing.
 func test_q6_loops_2_and_3_scale_an_enemy_and_a_boss() -> void:
 	var repo := _repo()
 	var base_e := CombatLab.tables()
@@ -314,7 +320,7 @@ func test_q6_loops_2_and_3_scale_an_enemy_and_a_boss() -> void:
 	var r := RunState.start(1, _run_table())
 	var hp_ease := SpawnTable.per_floor(r.table.enemy_hp_floor_permille, 1)  # EP3: floor 1 is eased
 	var dmg_ease := SpawnTable.per_floor(r.table.enemy_damage_floor_permille, 1)
-	for c: Array in [[2, 3500, 1200], [3, 12250, 1440]]:
+	for c: Array in [[2, 3500, 1200, 1850], [3, 12250, 1440, 3422]]:
 		r.loop = c[0]
 		r.loop_floors = 3 * (c[0] - 1)
 		var e := CombatLab.tables()
@@ -331,7 +337,7 @@ func test_q6_loops_2_and_3_scale_an_enemy_and_a_boss() -> void:
 		)
 		var b := ContentCompiler.compile_bosses(repo)
 		r.scale_bosses(b, 1)
-		assert_eq(b[0].hp, base_b[0].hp * c[1] / 1000, "loop %d boss HP" % c[0])
+		assert_eq(b[0].hp, base_b[0].hp * c[3] / 1000, "loop %d boss HP" % c[0])
 		assert_eq(
 			b[0].attacks[0].damage,
 			base_b[0].attacks[0].damage * c[2] / 1000,

@@ -8,6 +8,7 @@ extends RefCounted
 ##   robes; the run's end: the fastest true ending per weapon, and the recap's "new record" lines and loop bonus.
 ## A tweaked run (the dev panel's balance edits) banks and unlocks nothing, as the Codex and the achievements.
 
+const HallRunes := preload("res://src/application/hall_runes.gd")
 const UNLOCK_VOID := {
 	"id": &"unlock_void",
 	"glyph": &"gate",
@@ -124,6 +125,8 @@ static func _records(main: Main, recap: Dictionary) -> void:
 ## then the boss hints (boss_hints, v0.11.0 O2).
 static func observe(main: Main) -> void:
 	main.achievement_tracker.observe(main.driver.reader)
+	if main.driver.reader.final_fight() and not _tweaked(main):
+		LoopAccess.observe(main.profile, main.driver.reader)
 	bank_finds(main)
 	boss_hints(main)
 
@@ -163,6 +166,7 @@ static func bank_finds(main: Main) -> void:
 		RuneFragments.add_collectibles(main.run)
 		var def := main.codex_catalog().collectible(id)
 		if def != null:
+			HallRunes.record(main.profile, main.codex_catalog().collectibles, id, true)
 			main.toast.push(CollectibleBook.toast_of(def))
 		archive_reward(main, main.view.actors.actor_node(main.driver.reader.actor_id(0)))
 		main.profile.save_file()

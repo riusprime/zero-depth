@@ -122,9 +122,17 @@ func test_find_the_shrine_win_fail_and_spend_it_with_keyboard_and_pad() -> void:
 	assert_null(hud.find_child("GambleFailed", true, false), "no line")
 	assert_eq(shrine.price_label.text, "57", "the price still rises after a miss")
 	# Use 3 fails, uses 4 and 5 win: the third win spends the shrine.
+	# Nearby enemies can shove the hero clear of the counter during a long
+	# roll. Return with movement input before trying to pay for each spin.
 	for k in 3:
+		if not Gamble.in_reach(w):
+			assert_true(await e.walk_to(front, 0.35), "walk back after knockback")
+		assert_true(Gamble.in_reach(w))
 		await e.tap(KEY_E)
 		await e.frames(int((GambleRoll.SPIN_S + GambleRoll.HOLD_S + GambleRoll.FLY_S) * 60.0) + 8)
+	if not Gamble.in_reach(w):
+		assert_true(await e.walk_to(front, 0.35), "return to inspect the spent shrine")
+		await e.frames(2)
 	assert_eq([w.gamble_uses, w.gamble_wins], [5, 3], "five tries, three wins")
 	assert_eq(w.shards, 1000 - 25 - 38 - 57 - 86 - 129, "every try was paid")
 	assert_eq(_total(w), 3, "three stats")

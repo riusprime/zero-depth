@@ -25,6 +25,8 @@ signal training_requested
 signal trials_requested
 signal archive_changed
 
+const HallRunes := preload("res://src/application/hall_runes.gd")
+const HallReveal := preload("res://src/presentation/world_view/hall_reveal.gd")
 const HUB_ID := &"rune_ring"
 ## The light the hub is drawn in (its biome's mood and palette).
 const BIOME := &"ruins"
@@ -51,6 +53,7 @@ var held := false
 var overlay: MenuPanel
 ## The hero is walking into the portal (the hub holds; input is ignored but for a press that skips it).
 var walking := false
+var reveal: HallReveal
 ## The content and the profile the Wardrobe reads and writes (its robe and affinity).
 var repo: ContentRepository
 var portal_actors := BuildPicker.PortalActors.new()
@@ -98,6 +101,7 @@ func setup(
 	var q := ViewBuildQueue.new()
 	queue_setup(q, p_repo, p_profile, stores, p_ui)
 	q.run_all()
+	present_returns()
 
 
 ## The covered game path uses the same jobs as setup(). The session and
@@ -252,8 +256,14 @@ func show_collectibles() -> void:
 	var colors: Array[Color] = []
 	for d in collectibles:
 		colors.append(d.color)
-	view.show_found(CollectibleBook.found_flags(profile, collectibles), colors)
-	view.set_runes(flags.states(hub).get(&"runes", []))
+	var found := CollectibleBook.found_flags(profile, collectibles)
+	view.show_found(found, colors)
+	var lit: Array = flags.states(hub).get(&"runes", [])
+	if hub.rune_flag == "count:collectibles:%d":
+		var count := found.count(true)
+		for i in lit.size():
+			lit[i] = i < count
+	view.set_runes(lit)
 	var waits := (
 		keystone != null and layout.gate_open and not CollectibleBook.found(profile, keystone.id)
 	)
@@ -291,6 +301,7 @@ func trials_ready() -> bool:
 func _bank_find(def: CollectibleDefinition) -> void:
 	if not CollectibleBook.record(profile, def.id):
 		return
+	HallRunes.record(profile, collectibles, def.id, false)
 	var rules := MetaProgress.definition(repo)
 	MetaProgress.bank(profile, rules.collectible if rules != null else 0)
 	_found = def
@@ -308,7 +319,53 @@ func _take_keystone() -> void:
 	_bank_find(keystone)
 
 
+## Called only for a real visit, after building or resuming a parked hall. A title
+## preload, teardown or interrupted visit must not consume any outstanding discovery.
+func present_returns(cover: LoadingCover = null) -> void:
+	if reveal != null:
+		return
+	var batch := HallRunes.pending(profile, collectibles, view.runes.size())
+	if batch.is_empty():
+		set_process(false)
+		return
+	reveal = HallReveal.new()
+	reveal.struck.connect(_rune_note)
+	reveal.begin(view, hud, batch, cover)
+	_sync_hold()
+	set_process(true)
+
+
+func _rune_note(_id: StringName, _slot: int, pitch: float) -> void:
+	cue_requested.emit(&"shard_collect", null, pitch)
+
+
+func _process(delta: float) -> void:
+	if reveal != null and not held and overlay == null and reveal.advance(delta):
+		finish_reveal()
+
+
+func finish_reveal() -> void:
+	if reveal == null:
+		return
+	reveal.finish()
+	HallRunes.acknowledge(profile, reveal.batch)
+	reveal = null
+	set_process(false)
+	_sync_hold()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if reveal != null and not held and overlay == null:
+		get_viewport().set_input_as_handled()
+		var confirm := event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept")
+		var click: bool = (
+			event is InputEventMouseButton
+			and event.pressed
+			and event.button_index == MOUSE_BUTTON_LEFT
+		)
+		if confirm or click or event.is_action_pressed(&"pause"):
+			finish_reveal()
+		return
 	if walking:  # Every input is the walk's; a press of interact or accept skips it
 		get_viewport().set_input_as_handled()
 		if event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
@@ -488,7 +545,7 @@ func close_overlay() -> void:
 
 func _sync_hold() -> void:
 	var on := held or overlay != null or walking
-	driver.paused = on
+	driver.paused = on or reveal != null
 	driver.latch.drop_presses()
 	hud.visible = not on
 

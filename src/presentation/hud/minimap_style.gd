@@ -36,9 +36,9 @@ const OVERRUN := Color("#FF2E6A")
 const ARENA := Color("#FFB020")
 const PORTAL_OPEN := Color("#4DA3FF")
 const PORTAL_SEALED := Color(0.55, 0.60, 0.70, 0.8)
-## The Deep portal, violet in a red ring (the gate's own colours).
+## The Void portal echoes the pink-violet rim on the gate.
 const PORTAL_DEEP := Color("#8B3DFF")
-const PORTAL_DEEP_RIM := Color("#FF2A3D")
+const PORTAL_DEEP_RIM := Color("#FD97FF")
 
 ## The corner map draws a panel behind itself (false since v0.5.5 A5: no black background).
 const CORNER_PANEL := false

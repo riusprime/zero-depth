@@ -1,8 +1,7 @@
 class_name GambleIcons
 extends RefCounted
-## The gamble shrine's stat symbols and lines, drawn with CanvasItem calls, no external art. Each icon
-## is a list of shapes in a unit box (0..1, y down), like ItemIcons: {"t": "line"|"loop"|"poly", "pts", "w"} or
-## {"t": "circle", "c", "r", "w" (0 = filled)}; "dark": true draws it in DARK.
+## The Fortune Shrine's eight painted symbols share IDs with their results.
+## These tints and translated lines also feed the permanent stat list.
 
 const DARK := Color(0.05, 0.06, 0.09)
 ## The shrine's core colour (its glow, the stats panel's rim).
@@ -37,10 +36,15 @@ static func color(id: StringName) -> Color:
 
 ## The translated line for `value` of stat `id` (HP for max_hp, per mille otherwise): "+6 % melee damage".
 static func line(ci: Object, id: StringName, value: int) -> String:
-	var key: String = KEYS.get(id, "UI_GAMBLE_MAX_HP")
+	if not KEYS.has(id):
+		return ""
+	var key: String = KEYS[id]
 	if id == &"max_hp":
 		return ci.tr(key) % value
-	return ci.tr(key) % percent(value)
+	var amount := percent(value)
+	if TranslationServer.get_locale().begins_with("es"):
+		amount = amount.replace(".", ",")
+	return ci.tr(key) % amount
 
 
 ## Per mille as a percent string: 60 -> "6", 5 -> "0.5", 125 -> "12.5".

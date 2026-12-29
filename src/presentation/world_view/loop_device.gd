@@ -130,6 +130,8 @@ static func flash_color() -> Color:
 
 
 func _process(delta: float) -> void:
+	if not visible:
+		return
 	if _flare > 0.0:
 		_flare = maxf(0.0, _flare - delta)
 	_face_camera()

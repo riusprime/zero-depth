@@ -4,6 +4,8 @@ extends GutTest
 ## panel, the Portal Machine's build screen starts a run, the run's end offers Restart (one press) or the hub, Esc
 ## in the hub pauses it, and the hub never touches a run's save.
 
+const IdleDeath := preload("res://tests/support/idle_death.gd")
+
 
 func after_each() -> void:
 	E2e.center_sticks()
@@ -21,15 +23,6 @@ func _rows(menu: Node) -> Array:
 		if c is Button:
 			out.append(String(c.name))
 	return out
-
-
-func _wait_for_end(e: E2e, main: Main) -> EndPanel:
-	for k in 4000:
-		await e.frames(1)
-		var p := main.get_node_or_null("UI/EndPanel")
-		if p != null:
-			return p
-	return null
 
 
 func test_the_small_menu() -> void:
@@ -232,7 +225,7 @@ func test_after_a_run_restart_in_one_press_or_the_hub() -> void:
 	var main: Main = await e.boot()
 	await e.start_from_menu()
 	var seed_before := e.world().seed_value
-	var panel := await _wait_for_end(e, main)
+	var panel := await IdleDeath.wait_for_end(e)
 	assert_not_null(panel, "standing still, you die")
 	if panel == null:
 		return
@@ -244,7 +237,7 @@ func test_after_a_run_restart_in_one_press_or_the_hub() -> void:
 	assert_null(main.get_node_or_null("UI/EndPanel"), "one press restarts")
 	assert_true(main.is_playing())
 	assert_eq(e.world().seed_value, seed_before + 1, "a new run, the next seed")
-	panel = await _wait_for_end(e, main)
+	panel = await IdleDeath.wait_for_end(e)
 	assert_not_null(panel)
 	if panel == null:
 		return

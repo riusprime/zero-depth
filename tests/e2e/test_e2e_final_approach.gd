@@ -99,6 +99,7 @@ func test_the_ascension_portal_opens_the_approach_and_two_pylons_wake_the_coloss
 	assert_true(reader.final_approach(), "C25: not straight into the arena: the approach")
 	assert_true(reader.final_arena(), "the final world")
 	assert_null(w.final_fight, "no fight yet")
+	assert_false(LoopAccess.earned(main.profile), "crossing the portal earns no Loop access")
 	assert_not_null(main.view.approach_view, "the approach is drawn")
 	assert_eq(main.view.approach_view.altar.look.color, AltarStage.VIOLET, "the purple altar")
 	assert_eq(main.view.approach_view.pylons.size(), 2, "two pylons")
@@ -137,6 +138,7 @@ func test_the_ascension_portal_opens_the_approach_and_two_pylons_wake_the_coloss
 		reader.approach_state(), WorldReader.APPROACH_BUILDUP, "the second starts the buildup"
 	)
 	assert_eq(_played(main, &"pylon_lock"), 2)
+	assert_false(LoopAccess.earned(main.profile), "the second pylon is still the approach")
 	var spun := 0.0
 	var frames := 0
 	while w.final_fight == null and frames < FinalApproach.BUILDUP_TICKS + 60:
@@ -145,6 +147,7 @@ func test_the_ascension_portal_opens_the_approach_and_two_pylons_wake_the_coloss
 		frames += 1
 	assert_gt(spun, 0.0, "the purple runes spun")
 	assert_not_null(w.final_fight, "C32: the encounter began")
+	assert_true(LoopAccess.earned(main.profile), "the first tick in combat counts")
 	assert_true(reader.approach_walls_up(), "the walls of light rose")
 	await e.frames(3)
 	assert_true(main.view.approach_view.walls_up, "and are drawn")

@@ -113,7 +113,12 @@ func _last_floor_world(seed_value: int) -> World:
 		r.finish_floor(w)
 	var last := _floor_world(r)
 	last.boss_flow.state = BossFlow.State.OPEN
-	last.boss_flow.ascend_open = true
+	assert_eq(last.solids.find(Solids.Kind.LOOP_DEVICE, 0), -1, "no invisible device")
+	Ascension.begin(last)
+	CombatLab.idle(last, Ascension.length_ticks(true) - 1)
+	assert_eq(last.solids.find(Solids.Kind.LOOP_DEVICE, 0), -1, "wait for the camera to return")
+	CombatLab.idle(last, 1)
+	assert_eq(last.boss_flow.reveal_tick, -1)
 	return last
 
 
@@ -165,7 +170,7 @@ func test_the_loop_device_is_solid_and_stepping_to_it_still_enters() -> void:
 	assert_gte(closest, w.actors.radius[0] + Ascension.LOOP_HALF_M - 0.05)
 
 
-func test_the_ascension_portal_is_solid_and_walking_into_it_still_enters() -> void:
+func test_the_ascension_portal_catches_a_walk_before_the_gate_plane() -> void:
 	var w := _last_floor_world(11)
 	var f := w.floor_layout
 	var n := Kin.dir(f.portal_angle)

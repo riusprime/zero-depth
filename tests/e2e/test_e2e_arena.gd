@@ -2,14 +2,7 @@ extends GutTest
 ## The arena's ending through real input (PLAN v0.1.0 Step 5): stand still, die, see why, restart; or go back to
 ## the menu. The HUD shows the wave.
 
-
-func _wait_for_end(e: E2e, main: Main) -> EndPanel:
-	for k in 4000:
-		await e.frames(1)
-		var p := main.get_node_or_null("UI/EndPanel")
-		if p != null:
-			return p
-	return null
+const IdleDeath := preload("res://tests/support/idle_death.gd")
 
 
 func test_die_see_the_cause_and_restart() -> void:
@@ -19,7 +12,7 @@ func test_die_see_the_cause_and_restart() -> void:
 	await e.frames(60)
 	assert_not_null(main.get_node_or_null("UI/Hud"), "the HUD is up")
 	var seed_before := e.world().seed_value
-	var panel := await _wait_for_end(e, main)
+	var panel := await IdleDeath.wait_for_end(e)
 	assert_not_null(panel, "standing still, you die")
 	if panel == null:
 		return
@@ -47,7 +40,7 @@ func test_after_dying_the_hub_row_goes_to_the_hub() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
 	await e.start_from_menu()
-	var panel := await _wait_for_end(e, main)
+	var panel := await IdleDeath.wait_for_end(e)
 	assert_not_null(panel)
 	await e.tap(KEY_DOWN)
 	await e.tap(KEY_ENTER)

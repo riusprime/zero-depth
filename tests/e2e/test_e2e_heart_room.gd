@@ -3,8 +3,8 @@ extends GutTest
 ## learned all ten Runic Stone lines (r11 known: a labelled TEST HELPER writes them) starts a run; as
 ## test_e2e_final_approach, a labelled TEST HELPER moves the run to its last floor and F10's Restart floor rebuilds it,
 ## the dev panel (God, Kill boss) stands in for the floor's boss, and the Ascension portal opens the final approach.
-## There the ring's cracked wall hides the heart room (unseen); the stick walks up to it and Q (the Blade's Lunge
-## Cleave) breaks it in three uses; the room comes into sight (its rune slab carved), E by the pedestal takes the
+## There the ring's cracked wall hides the heart room (unseen); the stick walks up to it and one dash
+## opens the way; the room comes into sight (its rune slab carved), E by the pedestal takes the
 ## City's Heart (its Codex entry unlocks), and by the sealed door no prompt shows but its rune line does.
 
 const LEG_FRAMES := 7000
@@ -109,23 +109,14 @@ func test_break_into_the_heart_room_and_take_the_city_heart() -> void:
 	var b := w.breakables
 	var goal := CrackLab.before_wall(w, 1.4)
 	var to_wall := (f.door_centers[f.crack_door] - goal).normalized()
-	var uses := 0
-	while b.crack_broken == 0 and uses < 6:
-		assert_true(await e.walk_to(goal, 0.5), "walked up to the cracked wall")
-		var wait := 0
-		while not PlayerSkill.ready(w) and wait < 400:
-			await e.frames(5)
-			wait += 5
-		e.stick_toward(to_wall)  # face it
-		await e.frames(4)
-		e.stick_toward(Vector2.ZERO)
-		await e.frames(2)
-		await e.tap(KEY_Q)
-		await e.frames(40)
-		uses += 1
-	assert_eq(b.crack_broken, 1, "Q broke it")
-	assert_eq(uses, 3, "in three Skill uses")
-	await e.frames(2)
+	assert_true(await e.walk_to(goal, 0.45), "walked up to the wall")
+	assert_eq(b.crack_broken, 0, "approach did not open the secret")
+	e.stick_toward(to_wall)
+	await e.frames(3)
+	await e.tap(KEY_SPACE)
+	e.stick_toward(Vector2.ZERO)
+	await e.frames(42)
+	assert_eq(b.crack_broken, 1, "one dash opened the wall")
 	assert_true(view.revealed, "the heart room comes into sight")
 	assert_gt(view.glyphs_carved, 20, "its rune slab is carved")
 	assert_true(view.heart.visible, "the City's Heart on its pedestal")
@@ -147,4 +138,4 @@ func test_break_into_the_heart_room_and_take_the_city_heart() -> void:
 	assert_eq(hud.interact.prompt_text(), "", "no prompt at the sealed door")
 	assert_true(reader.heart_door_sealed(), "it stays sealed")
 	assert_true(view.bubble.is_open(), "its rune line shows")
-	gut.p("HEART_E2E| uses=%d glyphs=%d" % [uses, view.glyphs_carved])
+	gut.p("HEART_E2E| uses=%d glyphs=%d" % [1, view.glyphs_carved])

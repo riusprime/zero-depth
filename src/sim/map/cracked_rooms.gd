@@ -1,7 +1,7 @@
 class_name CrackedRooms
 extends RefCounted
 ## v0.9.0 DX (owner W §4 C: "Certain walls, statues, or props contain subtle visual clues indicating that they can be
-## destroyed. Breaking them reveals hidden spaces"; Q23: the Skill breaks them, the hidden room unseen until then): the
+## destroyed. Breaking them reveals hidden spaces"; Q23: a dash breaks them, the hidden room unseen until then): the
 ## floor's cracked wall, chosen after the floor, its rooms' kinds, the timed door and the rune puzzle are set
 ## (Breakables.setup), from the rooms already generated, so the floor's walls and draws stay as they were:
 ## - on chance_permille of the floors (a draw from the `map:cracked_wall` sub-stream of the floor seed), one dead-end

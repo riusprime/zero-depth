@@ -20,6 +20,7 @@ var hidden := PackedInt32Array()
 var _floor_key := ""
 var _rewards_key := PackedInt64Array()
 var _portal_open := false
+var _loop_open := false
 var _door_sealed := false
 
 
@@ -58,6 +59,9 @@ func update(reader: WorldReader) -> bool:
 	var rewards := _rewards_signature(reader)
 	if rewards != _rewards_key:
 		_rewards_key = rewards
+		changed = true
+	if reader.loop_device_active() != _loop_open:
+		_loop_open = reader.loop_device_active()
 		changed = true
 	if reader.portal_active() != _portal_open or reader.boss_door_sealed() != _door_sealed:
 		_portal_open = reader.portal_active()
@@ -116,6 +120,7 @@ func _reset(rooms: int) -> void:
 	current = -1
 	_rewards_key.clear()
 	_portal_open = false
+	_loop_open = false
 	_door_sealed = false
 
 

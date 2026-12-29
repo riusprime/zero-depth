@@ -9,6 +9,8 @@ extends GutTest
 ##    walks to the purple dais, E awakens it, the dev panel's Kill boss stands in for the fight, the stick walks into
 ##    the Purple Portal: the profile records it, a toast says the Void is unlocked, and floor 3 offers the Void.
 
+const IdleDeath := preload("res://tests/support/idle_death.gd")
+
 const LEG_FRAMES := 7000
 const PURPLE_SEED := 1
 const EARNED := 4
@@ -43,15 +45,6 @@ func _continue(e: E2e, main: Main) -> void:
 	await e.landed()
 
 
-func _wait_for_end(e: E2e, main: Main) -> EndPanel:
-	for k in 4000:
-		await e.frames(1)
-		var p := main.get_node_or_null("UI/EndPanel")
-		if p != null:
-			return p
-	return null
-
-
 func test_a_run_banks_fragments_and_the_station_sells_a_robe() -> void:
 	var repo := ContentRepository.load_all()
 	var night: RobeDefinition = repo.get_def(&"robe", &"night")
@@ -67,7 +60,7 @@ func test_a_run_banks_fragments_and_the_station_sells_a_robe() -> void:
 	assert_null(main.view.get_node_or_null("GroundControls"))
 	assert_false(main.codex.is_unlocked(&"lore", &"doorstep"))
 	assert_eq(main.run.fragments_done, EARNED, "with floor 1's fragments")
-	var panel := await _wait_for_end(e, main)
+	var panel := await IdleDeath.wait_for_end(e)
 	assert_not_null(panel, "standing still, you die")
 	if panel == null:
 		return

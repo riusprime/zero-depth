@@ -42,7 +42,18 @@ func _init() -> void:
 	for l: Label in [_title, _none]:
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_title)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 6)
+	var gem := TextureRect.new()
+	gem.texture = AstralCardArt.icon(&"lucky_red")
+	gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gem.custom_minimum_size = Vector2(26, 26)
+	top.add_child(gem)
+	top.add_child(_title)
+	col.add_child(top)
 	col.add_child(_none)
 	_rows.add_theme_constant_override("separation", 4)
 	col.add_child(_rows)

@@ -28,6 +28,7 @@ var shake_enabled := true
 ## axis (radians) and a zoom (1 = none, above 1 closer). None with shake off or reduced motion, like the shake.
 var flourish_roll := 0.0
 var flourish_zoom := 1.0
+var reveal_zoom := 1.0
 var _shake := 0.0
 var _shake_seed := 0
 ## The kick (see KICK_SECONDS).
@@ -73,7 +74,7 @@ func _process(delta: float) -> void:
 	if dist > dead_zone_m:
 		var want := position + offset * ((dist - dead_zone_m) / dist)
 		position = position.lerp(want, clampf(delta * smoothing, 0.0, 1.0))
-	camera.size = view_size / flourish_zoom
+	camera.size = view_size / (flourish_zoom * reveal_zoom)
 	camera.rotation.z = flourish_roll
 	_shake = maxf(0.0, _shake - delta * 2.5)
 	_shake_seed += 1

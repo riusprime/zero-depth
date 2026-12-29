@@ -80,6 +80,16 @@ func show_station(name_key: StringName, prompt_key: StringName, reader: WorldRea
 		_prompt.hide_prompt()
 
 
+func begin_runes(total: int, reader: WorldReader) -> void:
+	_hint.text = tr("HUB_NEW_RUNE") if total == 1 else tr("HUB_NEW_RUNES") % total
+	show_station(&"HUB_ARCHIVE", &"HUB_SKIP_REVEAL", reader)
+
+
+func end_runes() -> void:
+	_hint.text = "HUB_HINT"
+	show_station(&"", &"")
+
+
 ## The prompt shown now ("" when none).
 func prompt_text() -> String:
 	return _prompt.text()

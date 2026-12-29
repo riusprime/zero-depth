@@ -5,9 +5,8 @@ extends RefCounted
 ## values, so a world built without content gets the same floor. Setup copies the numbers play needs into Breakables
 ## itself (they ride the save with it); this object is not kept.
 
-## This floor's cracked wall chance (per mille; FloorPlan.secret_rules picks it by floor), and the Skill hits it takes.
+## This floor's cracked wall chance (per mille; FloorPlan.secret_rules picks it by floor).
 var crack_permille := 250
-var crack_hits := 3
 ## Breakable containers (crates, urns, barrels): at most this many a room, and the chance (per mille) one breaks open on
 ## a few shards or a heal orb; of those, the share (per mille) that are a heal; the shards' range.
 var containers_max := 2

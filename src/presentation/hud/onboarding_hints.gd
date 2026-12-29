@@ -75,7 +75,9 @@ func observe(reader: WorldReader) -> void:
 	if store == null or not store.enabled():
 		return
 	var choosing := reader.choosing() and not reader.swapping()
-	_panel_open = reader.choosing() or reader.shop_open() or reader.event_open()
+	_panel_open = (
+		reader.choosing() or reader.shop_open() or reader.event_open() or reader.fusion_open()
+	)
 	if _was_choosing and not choosing and store.due(&"build"):
 		if not reader.build()["slots"].is_empty():
 			_enqueue(&"build")

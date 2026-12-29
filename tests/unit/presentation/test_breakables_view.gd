@@ -1,11 +1,5 @@
 extends GutTest
-## v0.9.0 DX (owner W §4 C: "subtle visual clues"; §5; Q23: no hint text, the hidden room unseen until the wall breaks;
-## Q29b hidden rune markings): the destructibles' view on a whole floor's view (WorldViewRoot, the biome's kit). The
-## cracked wall stands in its doorway with faint cracks that darken with each Skill hit (code stand-ins without the
-## owner's models); its room's ground, own walls and reward are out of sight and the minimap leaves it out; broken, the
-## rubble shows, the room comes into sight and the wall_break sound plays; a container breaks into chips with the
-## container_break sound; a lit barrel's fuse blinks faster with the barrel_fuse sound, then blows in a flash with the
-## barrel_blast sound and a camera thud; a faint rune marking lies beside each secret's doorway.
+## World, map, sound and prompt all agree on the exact moment of discovery.
 
 
 func _view(w: World) -> WorldViewRoot:
@@ -29,16 +23,11 @@ func test_the_cracked_wall_its_room_and_the_markings() -> void:
 	assert_not_null(bv, "the view is built")
 	assert_true(bv.wall.visible, "the wall stands")
 	assert_false(bv.rubble.visible, "no rubble yet")
-	# v0.10.5 (the 1.1 s freeze as the runes first shone): the runes are drawn from the load, at alpha 0 (unseen), and
-	# the wall's pieces are marked for the load's shader warm-up, so nothing of it compiles mid-play.
-	var runes := bv._runes
-	assert_eq(runes.size(), 4, "a rune on each face")
-	for r: Node in runes:
-		var mi := r as MeshInstance3D
-		assert_true(mi.is_visible_in_tree(), "drawn from the load")
-		assert_eq(
-			(mi.material_override as StandardMaterial3D).albedo_color.a, 0.0, "at alpha 0: unseen"
-		)
+	assert_eq(bv.stone.multimesh.mesh.get_surface_count(), 1)
+	assert_eq(bv.stone.multimesh.visible_instance_count, 1)
+	assert_true(bv.stone.is_visible_in_tree())
+	assert_eq(bv.fall, 0.0)
+	assert_false(bv._throat.visible, "no beacon from a distance")
 	assert_true(
 		bv.wall.get_parent().has_meta(ShaderWarmup.WARM_META), "the wall and rubble warmed at load"
 	)
@@ -46,7 +35,6 @@ func test_the_cracked_wall_its_room_and_the_markings() -> void:
 		assert_true(
 			n.has_meta(ShaderWarmup.WARM_META), "the hidden room's %s warmed at load" % n.name
 		)
-	assert_almost_eq(bv.crack_shade, BreakablesView.CRACK_BASE, 0.001, "the cracks are faint")
 	assert_false(bv.revealed)
 	var held := 0
 	for n in v.stage.hidden_nodes:
@@ -67,16 +55,31 @@ func test_the_cracked_wall_its_room_and_the_markings() -> void:
 	assert_true(near, "one near the cracked wall")
 	var cues := AudioEvents.new()
 	cues.prime(reader)
+	var hint: InteractPromptHud = add_child_autofree(InteractPromptHud.new())
+	hint.sync(reader)
+	assert_false(reader.crack_in_reach())
+	CrackLab.face_wall(w, 1.1)
+	bv._process(0.5)
+	assert_true(bv._throat.visible, "the recessed stone catches the light up close")
+	assert_true(reader.crack_in_reach())
+	hint.sync(reader)
+	assert_eq(hint.prompt_text(), tr("CRACK_DASH"))
+	assert_eq(hint._prompt._action, &"dash", "the glyph follows dash remapping")
 	CrackLab.skill(w)
 	v.sync()
-	assert_gt(bv.crack_shade, BreakablesView.CRACK_BASE, "a Skill hit darkens the cracks")
-	assert_true(bv.wall.visible, "still whole")
-	assert_has(
-		_ids(cues.collect(reader)), &"rock_hit", "a solid stone impact before the wall breaks"
-	)
-	CrackLab.skill(w)
-	CrackLab.skill(w)
+	assert_true(bv.wall.visible)
+	assert_false(_ids(cues.collect(reader)).has(&"wall_break"))
+	CrackLab.dash(w)
 	v.sync()
+	hint.sync(reader)
+	assert_false(reader.crack_in_reach())
+	assert_eq(hint.prompt_text(), "")
+	bv._process(0.18)
+	if not ViewPrefs.reduced_motion:
+		assert_between(bv.fall, 0.19, 0.5)
+	bv._process(0.8)
+	assert_eq(bv.fall, 1.0)
+	assert_false(bv._throat.visible)
 	assert_true(_ids(cues.collect(reader)).has(&"wall_break"), "it breaks with a crash")
 	assert_false(bv.wall.visible, "the wall is gone")
 	assert_true(bv.rubble.visible, "rubble in its place")
@@ -176,24 +179,24 @@ func _check_container_setup(reader: WorldReader, stage: StageView) -> void:
 	assert_eq(view.fuse_glow[3], 1.0)
 
 
-func test_device_models_include_shrines_walls_and_only_the_kit_fortune_body() -> void:
+func test_device_models_skip_baked_masonry_and_include_the_kit_fortune_body() -> void:
 	var w := World.new(5, PlayerTable.starting_values(), Vector2.DOWN)
 	var reader := WorldReader.new(w)
 	var stage := StageView.new()
 	add_child_autofree(stage)
 	assert_true(FloorDevices.model_ids(reader, stage).is_empty())
 	w.breakables = Breakables.new()
-	w.breakables.crack_max = 3
+	w.breakables.crack_max = 1
 	w.shrine = ShrineState.new()
 	w.shrine.entry = 0
 	w.shrine.kind = ShrineTable.Kind.BLOOD
 	w.shrine.fountain_entry = 1
 	stage.prop_style = &"belfry"
-	var regional := [&"shrine_blood", &"cracked_wall", &"cracked_wall_broken"]
+	var regional := [&"shrine_blood"]
 	assert_eq(Array(FloorDevices.model_ids(reader, stage)), regional)
 	stage.prop_style = &"ruins"
 	w.shrine.kind = ShrineTable.Kind.CHAOS
-	var plain := [&"shrine_chaos", &"healing_fountain", &"cracked_wall", &"cracked_wall_broken"]
+	var plain := [&"shrine_chaos", &"healing_fountain"]
 	assert_eq(Array(FloorDevices.model_ids(reader, stage)), plain)
 	w.shrine = null
 	w.breakables = null
