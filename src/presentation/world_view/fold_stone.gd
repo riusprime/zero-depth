@@ -167,6 +167,88 @@ func _split(pos: Vector3, size: Vector3, turn: Basis, dye: Color) -> void:
 			_phase = 0.0
 
 
+## Violet spines grow out of the stone. The pale tip is one continuous
+## gradient on each facet, so even the smallest chips keep a shaded root.
+func _spine(at: Vector3, axis: Basis, h: float, w: float, tip: Color) -> void:
+	var shoulder := h * random.randf_range(0.42, 0.65)
+	var root := PackedVector3Array()
+	var belt := PackedVector3Array()
+	var top := at + axis * (Y * h + X * w * random.randf_range(-0.49, 0.49))
+	for i in 5:
+		var theta := -TAU * i / 5.0
+		var rim := Vector3(cos(theta), 0.0, sin(theta)) * w
+		root.append(at + axis * (rim * 0.54))
+		belt.append(at + axis * (rim + Y * shoulder))
+	for i in 5:
+		var j := (i + 1) % 5
+		var dye := Color("#7743A5").lerp(tip, random.randf_range(0.04, 0.38))
+		_paint(dye.darkened(0.39), 0.12, 0.34)
+		_tri(root[i], root[j], belt[i])
+		_paint(dye.darkened(0.18), 0.14, 0.43)
+		_tri(root[j], belt[j], belt[i])
+		var normal := (belt[j] - belt[i]).cross(top - belt[i])
+		_tool.set_normal(normal.normalized())
+		_paint(dye.lerp(tip, 0.21), 0.54, 0.42)
+		_tool.add_vertex(belt[i])
+		_paint(tip, random.randf_range(1.38, 1.94), 0.27)
+		_tool.add_vertex(top)
+		_paint(dye.lightened(0.06), 0.31, 0.46)
+		_tool.add_vertex(belt[j])
+
+
+## A luminous upright crystal and several shorter, splayed purple facets.
+## Local +Z points into the room. Tail chips stay low and close to the foot.
+func geode(at: Vector3, frame: Basis, h: float, tall := false) -> void:
+	var radius := h * 0.213
+	var rise := h * (1.36 if tall else 1.0)
+	var rose := Color("#FF319C").lerp(PALE, random.randf_range(0.0, 0.21))
+	var lean := frame * Basis(X, 0.13) * Basis(Z, random.randf_range(-0.15, 0.15))
+	_spine(at, lean, rise * 1.37, radius * 1.23, rose)
+	for i in 4:
+		var sign_x := -1.0 if i % 2 == 0 else 1.0
+		var delta := Vector3(sign_x * 0.85, 0.0, 0.27 if i < 2 else 1.0) * radius
+		var tilt := random.randf_range(0.39, 0.76)
+		var rot := frame * Basis(Z, -sign_x * tilt) * Basis(X, 0.19 if i < 2 else 0.62)
+		var size := random.randf_range(0.66, 1.04) * (rise if i < 2 else h * 0.46)
+		var dye := Color("#EC59C8") if i == 1 else Color("#BD52EE")
+		_spine(at + frame * delta, rot, size, radius * (0.9 if i < 2 else 0.71), dye)
+	for i in 4:
+		var dx := (-1.0 if i % 2 == 0 else 1.0) * random.randf_range(0.48, 0.98)
+		var pos := at + frame * Vector3(dx * h, 0.0, radius * random.randf_range(0.21, 1.22))
+		var size := h * random.randf_range(0.27, 0.44)
+		var dye := CUT if i != 1 else Color("#BC77AE")
+		shard(pos, Vector3(size, size * 0.78, size), frame, dye, 0.27, 4)
+
+
+## A torn face has a tapering, recessed core with uneven dark banks.
+func _fault(at: Vector3, frame: Basis, height: float, width: float) -> void:
+	var elbow := random.randf_range(-0.14, 0.14)
+	var points := [
+		Vector2(0.17, 0.0),
+		Vector2(-0.08, 0.18),
+		Vector2(0.01, 0.39),
+		Vector2(elbow, 0.53),
+		Vector2(-0.06, 0.76),
+		Vector2(0.04, 1.0)
+	]
+	var stone := PackedVector3Array()
+	for i in points.size():
+		var p: Vector2 = points[i]
+		var at_y := at + frame * (X * (p.x * width) + Y * (p.y * height))
+		var w := 0.017 if i in [0, 5] else random.randf_range(0.023, 0.061)
+		var row := PackedVector3Array()
+		for q: Vector2 in [
+			Vector2(-1, 0), Vector2(-0.29, 0.024), Vector2(0.21, 0.021), Vector2(1, 0)
+		]:
+			row.append(at_y + frame * (X * (q.x * w) + Z * q.y))
+		if i > 0:
+			for k in 3:
+				_paint(PALE if k == 1 else CUT, 1.34 if k == 1 else 0.18, 0.41)
+				_tri(stone[k], stone[k + 1], row[k])
+				_tri(stone[k + 1], row[k + 1], row[k])
+		stone = row
+
+
 ## A different silhouette for each real collision footprint. The cut blocks
 ## fill the footprint. A tilted coursing and chipped apron break their outline.
 func obstacle(wall: Array) -> Array:
@@ -199,18 +281,10 @@ func obstacle(wall: Array) -> Array:
 			var rot := turn * Basis(X, random.randf_range(-0.078, 0.078))
 			pillar(pos + Y * h * 0.5, Vector3(span * 0.98, h, depth), rot, dye, 0.25)
 			if col == seam and h > 1.0:
-				# A stepped sliver of underlying light in the fractured face.
 				for side: int in [-1, 1]:
-					var anchor := pos + Y * h * 0.49
-					var inner := anchor + rot * (X * span * 0.16 + Z * depth * 0.5 * side)
-					pillar(inner, Vector3(0.042, h * 0.67, 0.04), rot, LAVA, 2.4)
-					pillar(
-						inner + Y * 0.13 - rot * X * 0.11,
-						Vector3(0.21, 0.045, 0.04),
-						rot,
-						PALE,
-						0.81
-					)
+					var face := rot * Basis(Y, PI if side < 0 else 0.0)
+					var foot := pos + Y * h * 0.5 - rot * Y * h * 0.5
+					_fault(foot + face * Z * depth * 0.5, face, h - 0.05, span)
 		for side: int in [-1, 1]:
 			var size := minf(minf(span * 0.86, ext.y * 1.10), 0.85)
 			var off := X * (span * random.randf_range(-0.18, 0.18))
@@ -220,6 +294,15 @@ func obstacle(wall: Array) -> Array:
 			shard(base, rock, tilt, SLATE.lerp(CUT, 0.38), 0.17)
 			var chips := side * size * 0.31
 			shard(base + turn * (X * chips + Z * chips), rock * 0.42, turn, GLASS)
+	# One fan on a visible corner. Bound the chips by the real footprint
+	# even on the thin diagonal blockers in designed rooms.
+	if height > 0.7 and ext.x > 0.41 and ext.y > 0.23:
+		var side := 1.0 if (turn * Z).dot(X + Z) >= 0.0 else -1.0
+		var face := turn * Basis(Y, PI if side < 0.0 else 0.0)
+		var size := minf(0.56, minf(ext.x * 0.73, ext.y * 1.11))
+		var off := random.randf_range(-0.38, 0.38) * ext.x
+		var tall := height > 1.34 and ext.x > 0.78 and ext.y > 0.45
+		geode(center + face * (X * off + Z * (ext.y - 0.015)), face, size, tall)
 	return pack()
 
 
@@ -275,13 +358,22 @@ func updraft() -> Array:
 ## above the lower spires. A luminous breach sits in the middle.
 func city() -> Array:
 	var inverted := Basis(X, PI)
-	pillar(-Y * 0.5, Vector3(3.55, 0.76, 2.8), Basis.IDENTITY, SLATE)
+	pillar(-Y * 0.61, Vector3(3.55, 0.76, 2.8), Basis.IDENTITY, SLATE)
+	for x in 4:
+		for z in 3:
+			var corner := x in [0, 3] and z in [0, 2]
+			if corner and (x + z) % 3 == 2:
+				continue
+			var h := random.randf_range(0.12, 0.24)
+			var slab := Vector3((x - 1.5) * 0.88, -0.225 + h * 0.5, (z - 1.0) * 0.91)
+			var dye := SLATE.lerp(CUT, random.randf_range(0.2, 0.46))
+			pillar(slab, Vector3(0.862, h, 0.889), Basis.IDENTITY, dye, 0.21)
 	pillar(-Y * 2.65, Vector3(1.16, 4.93, 1.1), inverted, LAVA, 3.2)
 	pillar(-Y * 5.41, Vector3(0.79, 0.21, 0.77), inverted, PALE, 3.4)
 	for i in 12:
 		var a := i * TAU / 12
 		var foot := Vector3(cos(a) * 1.42, 0.0, sin(a) * 1.1)
-		var h := random.randf_range(1.54, 6.84)
+		var h := random.randf_range(1.54, 5.86)
 		var breadth := random.randf_range(0.44, 0.77)
 		var dye := SLATE.lerp(GLASS, random.randf())
 		pillar(foot - Y * (h * 0.5), Vector3(breadth, h, breadth), inverted, dye, 0.41)
@@ -290,14 +382,16 @@ func city() -> Array:
 			pillar(end, Vector3(0.22, 0.58, 0.22), inverted, CUT, 0.47)
 			pillar(end - Y * 0.39, Vector3(0.19, 0.05, 0.19), inverted, PALE, 2.7)
 	shard(Vector3(-0.76, -0.26, 0.08), Vector3(1.97, 3.23, 1.9), inverted, SLATE, 0.43)
-	for i in 19:
-		if i == 14:
-			continue
-		var yaw := smoothstep(7.0, 12.0, float(i)) * PI * 0.48
-		var corner := Vector3(1.84, -0.09, 0.0)
-		var step := Vector3(minf(i, 9) * 0.36, -i * 0.145, -maxf(i - 9, 0) * 0.4)
-		var drop := -Y * 0.56 + X * 0.3 if i > 14 else Vector3.ZERO
-		pillar(corner + step + drop, Vector3(0.43, 0.22, 1.27), Basis(Y, yaw), SLATE, 0.48)
+	var step := Vector3(1.84, -0.09, 0.0)
+	for i in 20:
+		var yaw := smoothstep(5.0, 13.0, float(i)) * PI * 0.48
+		var frame := Basis(Y, yaw)
+		if i not in [14, 15]:
+			var loose := i > 15
+			var drop := -Y * 0.52 + X * 0.23 if loose else Vector3.ZERO
+			var rot := frame * Basis(X, -0.07 if loose else 0.0)
+			pillar(step + drop, Vector3(0.39, 0.19, 1.18), rot, CUT, 0.49)
+		step += frame.x * 0.383 - Y * 0.141
 	return pack()
 
 
@@ -324,14 +418,48 @@ func spire() -> Array:
 	return pack()
 
 
+## A sheared boulder and a few of the pieces torn from its waist. The
+## narrow core is a separate ring inside the rock, visible from every yaw.
 func fracture() -> Array:
-	var turn := Basis(X, PI - 0.37) * Basis(Z, 0.17)
-	shard(-Y * 0.2, Vector3(2.51, 2.03, 1.76), turn, GLASS, 0.16, 5)
-	shard(-Y * 0.56 + X * 0.71, Vector3(1.13, 1.85, 1.47), turn, SLATE, 0.38, 5)
-	shard(-Y * 0.85 - X * 1.02, Vector3(0.93, 1.34, 0.91), turn, SLATE, 0.57, 5)
-	shard(X * 0.08 + Y * 0.26, Vector3(1.74, 0.94, 1.63), turn, CUT, 0.22, 4)
-	shard(-Y * 1.01 + X * 1.58, Vector3(0.49, 0.73, 0.58), turn, SLATE, 0.11, 5)
-	shard(-Y * 1.33 - X * 1.53, Vector3(0.21, 0.31, 0.32), turn, LAVA, 1.4, 4)
+	var axis := Basis(Z, -0.31) * Basis(X, -0.45)
+	var directions := PackedVector3Array()
+	for i in 9:
+		var theta := -TAU * i / 9
+		var point := Vector3(cos(theta) * 1.13, 0.0, sin(theta))
+		directions.append(point * random.randf_range(0.82, 1.22))
+	var last := PackedVector3Array()
+	var base := PackedVector3Array()
+	for j in 7:
+		var radius: float = [0.53, 0.86, 0.94, 0.965, 0.99, 0.89, 0.59][j]
+		var y: float = [-1.56, -1.31, -0.80, -0.77, -0.73, -0.33, -0.13][j]
+		var ring := PackedVector3Array()
+		for i in directions.size():
+			var p := directions[i] * radius
+			if j in [2, 3, 4]:
+				p.y = y + 0.072 * sin(4.0 * i) + 0.09 * p.x
+			else:
+				p.y = y + random.randf_range(-0.15, 0.15)
+				p.x += random.randf_range(-0.15, 0.18)
+			ring.append(axis * p)
+		if j == 0:
+			base = ring
+		else:
+			if j in [3, 4]:
+				_paint(Color("#DC80FF"), 1.69, 0.33)
+			else:
+				_paint(SLATE.lerp(GLASS, 0.61 if j < 3 else 0.13), 0.11, 0.28 if j < 3 else 2.28)
+			_join(last, ring)
+		last = ring
+	_paint(CUT, 0.19, 2.39)
+	_caps(base, last)
+	for i in 5:
+		var theta := 4.65 * i
+		var at := Vector3(cos(theta) * 1.57, -1.1 + sin(i * 3.1), sin(theta) * 1.18)
+		var rot := Basis(X, PI + theta * 0.14)
+		var size := Vector3(0.59, 0.68, 0.51) * random.randf_range(0.45, 1.34)
+		_phase = 1.0 + i
+		shard(at, size, rot, SLATE, 0.42, 5)
+		_phase = 0.0
 	return pack()
 
 
@@ -339,8 +467,8 @@ func fracture() -> Array:
 ## carry every fragment for the whole floor in one draw.
 func tide() -> Array:
 	for i in 168:
-		var dust := i >= 34
-		var r := random.randf_range(0.016, 0.041) if dust else random.randf_range(0.09, 0.46)
+		var dust := i >= 27
+		var r := random.randf_range(0.018, 0.038) if dust else random.randf_range(0.083, 0.34)
 		_tool.set_color(Color.WHITE)
 		_tool.set_uv(Vector2(random.randf(), float(dust)))
 		var top := Y * random.randf_range(0.76, 2.1) * r

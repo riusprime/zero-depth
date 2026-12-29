@@ -202,7 +202,7 @@ vec3 masonry(vec2 uv_stone, vec3 n, vec3 tint) {
 		return (0.12 + field.b*0.39 + wear*0.34) * (violet+mineral) * tint;
 	}
 	if (stone_style == -6) {
-		vec3 basalt = mix(vec3(0.28,0.18,0.43), vec3(0.89,0.68,1.21), is_top);
+		vec3 basalt = mix(vec3(0.28,0.18,0.43), vec3(0.69,0.43,0.82), is_top);
 		float bevel = smoothstep(0.56, 0.72, field.b);
 		return (0.19 + wear * 0.16 + field.r * 0.21 + bevel * 0.18) * basalt * tint;
 	}

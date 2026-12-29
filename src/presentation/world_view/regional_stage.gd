@@ -36,6 +36,8 @@ const COURSES := {
 ## On completely rough paving the glossy lobe contributes very little.
 ## Select the cheaper program before warm-up and keep the original for ice.
 static func ground_program(style: StringName) -> Shader:
+	if style == &"void":
+		return preload("fold_floor.gdshader")
 	if ArtLayers.has(ArtLayers.SURFACES) and (style in STONE_STYLES or style in COURSES):
 		return FxTextures.shader(
 			Ground.code.replace(

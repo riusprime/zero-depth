@@ -21,7 +21,7 @@ void fragment() {
 	float face = clamp(dot(n, VIEW) * 1.24, 0.0, 1.0);
 	float h = clamp(1.0 + local.y * 0.125, 0.0, 1.0);
 	float t = time_s * 0.061;
-	float u = dot(local.xz, vec2(0.223, -0.164));
+	float u = dot(local.xz, vec2(0.223, -0.164)) + 0.12 * h * (1.0 - h);
 	float drift = texture(clouds, phase + vec2(u * 0.55, h * 0.29 - t * 0.7), 2.3).r;
 	vec2 current = vec2(u * 1.65 + drift * 0.068, h * 0.23 - 1.33 * t);
 	float split = texture(clouds, current + phase.yx, 1.57).r;
@@ -33,5 +33,5 @@ void fragment() {
 	vec3 light = vec3(0.34, 0.041, 0.96) * (0.57 + 0.76 * drift);
 	light += vec3(0.56, 0.16, 0.92) * shaft * (0.9 + 1.96 * sparks);
 	ALBEDO = light * ebb;
-	ALPHA = haze * strength * 0.85;
+	ALPHA = haze * strength * 0.205;
 }

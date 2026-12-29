@@ -6,9 +6,9 @@ const Abyss := preload("fold_abyss.gdshader")
 const Tide := preload("fold_tide.gdshader")
 const Updraft := preload("fold_updraft.gdshader")
 const CLOUDS := "res://assets/textures/vfx/fx_void_noise.png"
-const WELL_M := 28.0
+const WELL_M := 26.0
 const DEPTH := -11.8
-const PARALLAX := 0.41
+const PARALLAX := 0.776
 
 var fighting := false
 var clock := 0.0
@@ -50,6 +50,52 @@ static func cover(walls: Array, placements: Array, seed_value: int) -> Dictionar
 		var stones := Stone.new()
 		stones.random.seed = seed_value * 7919 + owner * 37 + 777
 		surfaces[owner] = [stones.obstacle(walls[owner])]
+	return surfaces
+
+
+## The low growth along the room side is part of the owning wall mesh.
+## It follows the wall's reveal and fade. Leave every approach clear.
+static func rims(
+	walls: Array, placements: Array, rooms: Array, blocked: Array, keep: Array, seed_value: int
+) -> Dictionary:
+	var surfaces := {}
+	var clear := keep.duplicate()
+	for p: Dictionary in placements:
+		if p.kind == &"light":
+			clear.append(SimPlane.to_sim((p.xform as Transform3D).origin))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 7919 + 20491
+	for owner in walls.size():
+		var wall: Array = walls[owner]
+		if not ProceduralWall.handles(wall):
+			continue
+		var frame := StageDresser._frame(wall)
+		var count := floori(float(frame.length) / 3.3)
+		var stones: Stone
+		for i in count:
+			var along := ((i + rng.randf_range(0.22, 0.78)) / count - 0.5) * float(frame.length)
+			var base: Vector3 = frame.center + frame.axis * along
+			for side: int in [-1, 1]:
+				var yaw := float(frame.yaw) + (0.0 if side > 0 else PI)
+				var facing := Basis(Vector3.UP, yaw)
+				var at := base + facing.z * (0.5 * float(frame.depth) + 0.133)
+				var q := SimPlane.to_sim(at)
+				if not StageDresser._near_any_rect(q, rooms, 0.0):
+					continue
+				if StageDresser._near_any_rect(q, blocked, StageDresser.DOOR_CLEAR):
+					continue
+				if StageDresser._near_any_point(q, clear, StageDresser.KEEP_CLEAR):
+					continue
+				if rng.randf() > 0.76:
+					continue
+				if stones == null:
+					stones = Stone.new()
+					stones.random.seed = seed_value * 7919 + owner * 37 + 213
+				var front := SimPlane.to_sim(facing.z).dot(ShardDressing.TO_CAMERA)
+				var h := rng.randf_range(0.48, 0.63) if front > 0 else rng.randf_range(0.36, 0.43)
+				stones.geode(at, facing, h)
+		if stones != null:
+			surfaces[owner] = [stones.pack()]
 	return surfaces
 
 
@@ -100,13 +146,13 @@ static func layout(ground: Array, bounds: Rect2, seed_value: int) -> Dictionary:
 	# floor, so silhouettes appear in gaps between rooms as well as outside.
 	for tier in 2:
 		var city := tier == 0
-		var cell := 15.0 if city else 6.1
+		var cell := 13.5 if city else 5.85
 		var rect := bounds.grow(21.0)
 		var grid: Array = out.citadels
 		var shape := 0
 		for row in ceili(rect.size.y / cell):
 			for col in ceili(rect.size.x / cell):
-				if rng.randf() > (0.89 if city else 0.55):
+				if rng.randf() > (0.84 if city else 0.69):
 					continue
 				var jitter := Vector2(rng.randf(), rng.randf()) * 0.58 + Vector2.ONE * 0.21
 				var p := rect.position + (Vector2(col, row) + jitter) * cell
@@ -123,15 +169,15 @@ static func layout(ground: Array, bounds: Rect2, seed_value: int) -> Dictionary:
 				var dims := Vector3.ONE * size
 				if not city:
 					shape += 1
-					if shape % 5 < 2:
+					if shape % 7 < 2:
 						grid = out.spires
 						dims *= Vector3(0.72, 0.97, 0.72)
-					elif shape % 5 == 2:
+					elif shape % 7 == 2:
 						grid = out.isles
 						dims *= Vector3(0.82, 0.84, 0.82)
 					else:
 						grid = out.rafts
-						dims *= Vector3(0.84, 0.69, 0.78)
+						dims *= Vector3(0.8, 0.74, 0.84)
 				var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(dims)
 				grid.append(Transform3D(basis, SimPlane.to_3d(p, y)))
 	_upwellings(out, ground, rng)
@@ -156,8 +202,8 @@ static func _upwellings(out: Dictionary, ground: Array, rng: RandomNumberGenerat
 		var mat := Basis.from_scale(Vector3(w, h, w))
 		source.y = -0.29
 		out.plumes.append(Transform3D(mat, source))
-		skip = rng.randi_range(2, 5)
-		if rng.randf() >= 0.68:
+		skip = rng.randi_range(3, 7)
+		if rng.randf() >= 0.41:
 			continue
 		var at := source + forward * rng.randf_range(0.56, 1.55)
 		at += right * rng.randf_range(-1.35, 1.35)
@@ -224,8 +270,8 @@ static func _mesh(arr: Array) -> ArrayMesh:
 	return mesh
 
 
-## All the blockers share two materials. Advance both even while an occluding
-## rock switches from solid to transparent over the hero.
+## Share the clock with the ground currents and both states of cover, even
+## while an occluding rock switches from solid to transparent over the hero.
 func set_cover(mats: Array[ShaderMaterial]) -> void:
 	_materials.append_array(mats)
 	_update(0.0)

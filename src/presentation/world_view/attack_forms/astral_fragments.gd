@@ -12,6 +12,7 @@ static var _shapes := {}
 
 var time := 0.0
 var density := 1.0
+var opacity := 1.0
 var keeper := Vector3.ZERO
 var _meshes: Array[MultiMesh] = []
 var _materials: Array[ShaderMaterial] = []
@@ -116,6 +117,7 @@ static func around(angle: float) -> Vector3:
 func emit(
 	kind: int, p: Vector3, basis: Basis, tint: Color, factor: float, key := 0, turns := 0.0
 ) -> void:
+	tint.a *= opacity
 	var i := _used[kind]
 	if i >= CAPACITY[kind] or tint.a <= 0.01 or factor < 0.02:
 		return

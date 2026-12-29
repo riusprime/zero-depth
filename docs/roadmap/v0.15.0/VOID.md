@@ -6,13 +6,13 @@ This is the implementation record for section 6 of [The long run](LONG_RUN.md).
 
 Awakening the purple dais adds a second exit when the boss falls. A late awakening opens it independently. The player chooses by stepping inside. An exit that opens around the hero waits for them to leave and return. Blue restores the original schedule. Purple sends the **next numbered floor** to The Void with the Deep threat, enemy scaling, event rules, bonus chest and curse-free epic altar applied once.
 
-The first opportunity follows the existing roll on floors 2 and 3. Every non-final Void floor offers another dais. Each return must be earned. Floor 5 keeps its boss and ending. The final arena retains the journey history and its own difficulty. A saved legacy Deep floor keeps its biome and gate walls through its exit. The Gun’s Void form remains independent.
+The first opportunity follows the existing roll on floors 2 and 3. Every non-final Void floor offers another dais. Each return must be earned. Every fresh Void floor, including Floor 5, ends at the [Heart of the Abyss](ABYSS.md). The first clear grants the Gun’s Void form. The Floor 5 decision and separate final arena retain the journey history and their own difficulty. A saved legacy Deep floor keeps its biome and gate walls through its exit.
 
 ## Regional encounters
 
 The first ordinary pack on floor 1 is a single local skirmisher. Later packs favor an eligible local lead after two shared leads. Full roles, closed rows and blocked spawn points retain their normal limits. A Rock Lurker is never forced as an opener.
 
-| Biome | Signature pair | Local variant | Combat read | Shared / signature / variant |
+| Biome | Signature foes | Local variant | Combat read | Shared / signature / variant |
 |---|---|---|---|---|
 | Ruins | Wire Weaver, Scrap Hound | Rubble Warden | Bronze and stone. The Warden sheds seven shoulder and back stones into its slow zone. | 125 / 34 / 33 |
 | Night Rocks | Rock Lurker, Stone Thrower | Dim Needle | Cold blue armor, amber accents and ambushes near cover. | 141 / 27 / 48 |
@@ -22,7 +22,7 @@ The first ordinary pack on floor 1 is a single local skirmisher. Later packs fav
 | The Wispwood | Rootbinder, Thornback | Briar Charger | Green plates, thorns and a charge that can snag at walls. | 103 / 36 / 30 |
 | The Silent Belfry | Bell Keeper, Chain Wraith | Echo Warden | Bell metal and delayed follow-up strikes. | 123 / 33 / 20 |
 | The Hanging Market | Carpet Rider, Glassblower | Sling Needle | Bright cloth, glass and angled volleys. | 136 / 37 / 21 |
-| The Void | Obsidian Stalker, Abyssal Knight | Rift Sentry | Pounce, delayed twin fists and a split diamond that fires three bolts. | 0 / 130 / 42 |
+| The Void | Obsidian Stalker, Abyssal Knight, Rift Ray, Hollow Bloom, Gloam Weaver | Rift Sentry | Pounce, twin fists, straight dive, an open-centered ring, crossed shards and a three-bolt fan. | 0 / 131 / 41 |
 
 These are actor counts from `test_regional_roster.gd`. At two depths per biome it samples 30 packs each and exercises arenas, Overrun, lockdowns and Chaos shrines. Seeds are 411 plus depth. Depths are 1 and 4, or 2 and 4 in The Void. Each region also had 18 swarm members, one elite and 12 authored boss summons, counted separately. The Void uses Abyss Motes for its swarm. The fixture removes actors between probes, so these numbers describe roster coverage rather than difficulty.
 
@@ -36,12 +36,30 @@ At tick 78 of the Starfall encounter in `fold_sweep.gd`, the Gravity Node’s pu
 
 ## Landscape and controls
 
-The Void uses square stone paving and carved cover in the playable area. Broken basalt contains a recessed violet seam with small floating fragments. Inverted stairs, rough pillars and rising light sit beneath the rim. They dim during a fight and stop moving with reduced motion. The player's collision and the existing cover fade are unchanged. Floor controls on darker biomes have a narrow mineral edge, warm on Red Canyon. The stone recess, icons and bindings use the same cut mask.
+On 29 December the owner chose the darker Void. Near-black square paving carries tapering, branching violet currents through angular fractures. Recessed seams split the basalt and rose crystal fans grow beside the wall and cover. Broken stairs, floating rocks, rough pillars and light rising from a swirling black abyss sit below the rim. Combat dims the reflections. Reduced motion stops the environmental clock, and low effects remove loose drifting particles. The merchant’s plum canopy and pink finials frame a warm counter. Door beacons retain their amber light.
+
+The paving runs in world space so the seams continue across room boundaries and revealed secrets. The floor retains the same collision and cover fade. Tall spines hug the wall, with a lower limit on camera-facing obstructions. Floor controls on darker biomes have a narrow mineral edge, warm on Red Canyon. The stone recess, icons and bindings use the same cut mask.
+
+## Heart presentation
+
+The [Heart encounter](ABYSS.md) drives every cast from the same world-reader snapshot as the HUD. The seal raises a ring at the playable radius. Matching cuts in the tiled surface and its underside open the abyss around the island. On victory the rim sinks into the paving before the burst. Broken tile traces remain level with the exit floor.
+
+- In **close combat**, the player’s silhouette cuts through stone, the black core and its tilted disk. Pulse and spiral shots use physical crystal bodies. Nearby threats keep a rim behind a stair or obelisk. The directions on the floor preview only the next volley.
+- The dotted outer radius of a **gravitational well** shows the extent of the pull. The burning center marks the damaging area. The beam warns at its locked width and leaves a fading scar along its last heading. Its rotating stream, smoke and local refraction sit above this ground cue.
+- During **Consumption**, the gold diamonds separate from the runes, leave spent pedestals, and follow the positions of their simulated flights. An absorbed hit curls up into the disk. Gold eruptions follow individual core arrivals. The opening and rupture are visible even when the camera and decorative motion are still.
+- Both the first **reward** and repeat clears use the recorded burst and gift ticks. The full burst sends a wide tilted wave and 36 tumbling basalt pieces out from the core. The pieces disappear before the gift, including on skip. The Low setting removes that extra layer, the refraction and shot trails. Reduced motion also freezes the decorative orbit and leaves the timing, crystal transfers, warning widths and shots intact.
+
+The Playground reserves a hidden arena because its boss picker can add the Heart after the room opens. Removing the boss clears its effects so a second placement can begin elsewhere on the same tick. The Training Room skips these pools. Campaign floors prepare them for a planned or restored Heart.
+
+The four device VAT tables are `abyss_vault`, `abyss_obelisk`, `abyss_rim` and `abyss_relic`. The latter shares its joints across the gold core, crystal, spiral orb and three masonry shots. In `test_device_vat.gd` their reference meshes measured 5,160, 4,514, 4,164 and 533 vertices respectively. The greatest sampled displacement from the animated rig was 1.29 mm or less. `test_abyss_art.gd` also exercises an actual guardian, forecast and shot counts, absorption, lock width, well radius, the hero’s viewing gap and low and reduced settings.
 
 ## Evidence and reproduction
 
 Godot 4.8 stable, Windows, Vulkan, RTX 3060, 1600 × 900. These are editor viewport samples with a fixed 60 Hz simulation. Release frame pacing and cold loads need the Boost player.
 
+- The darker pass used seed 42 on Void Floor 3 and the `fold_starts.gd` room walk. At room 13, with camera size 17, the median RGB in the clear 305 × 162 tile sample starting at pixel (557, 185) was (19, 3, 43). A similar stretch of the owner reference measured (19, 5, 42). This compares paving brightness, with no implication of matched geometry. The review also checked camera size 9.2, low effects, reduced motion, Knight warnings, the shop and gate movement. The reduced-motion clock remained fixed.
+- The Void shader recording staged 54 views including 35 Heart states. It schedules attacks and HP thresholds for reproducibility. A separate viewport check held six poses for three 21-frame windows each. Only the arena effects switched between High, Low and High again, with 11 settling frames before each sample. Second High medians ranged from 1.795 to 2.074 ms. The first wells sample reached 10.31 ms and the second measured 1.81 ms. At victory tick 124, High drew 36 drifting stones. Low and reduced motion drew none. At tick 158 the reward was visible with the burst gone.
+- The table above was rerun with the six native Void foes. The following performance samples and travel timings predate the dark pass and the new boss. Recheck them on the final build.
 - `fold_review.gd` measured the same paused room in alternating 21-frame windows. Median GPU time was 2.43 ms with both gates, 2.29–2.30 ms with refraction off and 2.28 ms with both gates hidden. The lens added one draw. Overdraw debug frames changed across 4.24% of the screen with both portals enabled. Two matched lens toggles showed no channel change above 15/255 in either hero sample or the blue gate sample.
 - The mean displayed luma in Starfall’s first sampled room rose from 33.3 to 61.3 on a 0–255 scale. At equal exposure of 1.05, Wispwood measured 59.0 and The Void 43.2. The calculation uses 0.2126 R + 0.7152 G + 0.0722 B on the saved RGB pixels.
 - `fold_sweep.gd` samples 45 frames per view. Repeated Void cliff medians were 1.85–2.39 ms with the rising light and suspended rock added. The active pack sample ranged from 3.02 to 5.41 ms across runs. Concurrent test activity produced occasional 11–14 ms p90 readings across several regions. Use an isolated player for a release budget.
@@ -58,6 +76,7 @@ Use an imported development checkout and a private profile. Run these with the e
 ```powershell
 $dest = 'D:/zerodepth/v015-work/void/repro'
 $flags = @('--path', '.', '--fixed-fps', '60', '--audio-driver', 'Dummy', '--windowed', '--resolution', '1600x900')
+& $env:GODOT @flags -s res://scripts/shots/long_run_shaders.gd -- void "$dest/heart" normal --boost-graphics
 & $env:GODOT @flags -s res://scripts/shots/fold_review.gd -- gates $dest
 & $env:GODOT @flags -s res://scripts/shots/fold_sweep.gd -- starfall $dest 'ruins,night_rocks,red_canyon,frozen_shore,wispwood,belfry,hanging_market,void'
 & $env:GODOT @flags -s res://scripts/shots/fold_starts.gd -- starfall "$dest/first" 'red_canyon,night_rocks,ruins,wispwood,belfry,hanging_market,frozen_shore'

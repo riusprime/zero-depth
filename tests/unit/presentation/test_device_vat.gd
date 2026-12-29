@@ -3,6 +3,10 @@ extends GutTest
 const Figures := preload("res://src/presentation/world_view/attack_forms/power_figures.gd")
 const PropRig := preload("res://src/presentation/world_view/prop_vat.gd")
 const Masonry := preload("res://src/presentation/world_view/crack_relief.gd")
+const Relic := preload("res://src/presentation/world_view/abyss/relic.gd")
+const Rim := preload("res://src/presentation/world_view/abyss/rim.gd")
+const Vault := preload("res://src/presentation/world_view/abyss/vault.gd")
+const Obelisk := preload("res://src/presentation/world_view/abyss/obelisk.gd")
 const Gate := preload("res://src/presentation/world_view/fold_gate.gd")
 const Rig := preload("res://src/presentation/world_view/forge_relief.gd")
 const ForgeView := preload("res://src/presentation/world_view/forge_view.gd")
@@ -54,6 +58,27 @@ func test_fortune_lands_on_the_actual_roll_and_opposed_faces_total_seven() -> vo
 		assert_eq(Figures.Die.PIPS[roll - 1].size(), roll)
 		assert_eq(face, -Figures.Die.FACES[6 - roll])
 		assert_true((Figures.Die.face_up(roll) * face).is_equal_approx(Vector3.UP))
+
+
+func test_broken_shell_and_consumption_anchors_match_the_animated_reference() -> void:
+	for rig in [Vault, Obelisk, Rim, Relic]:
+		_verify_poses(rig.KEY, rig.build, rig.BOUNDS)
+	var table := PropRig.prepare(Obelisk.KEY, Obelisk.build)
+	var rest := _envelope(table, Vector4(1, 0, 0, 0))
+	var open := _envelope(table, Vector4(1, 1, 0, 0))
+	var spent := _envelope(table, Vector4(1, 1, 1, 0))
+	assert_gt(rest.end.y, 2.6)
+	assert_gt(open.end.y, 1.95)
+	assert_lt(open.end.x, 1.15)
+	assert_lt(spent.end.y, 0.82)
+	assert_ne(Obelisk.KEY, Vault.KEY)
+
+
+func _envelope(table: Dictionary, drives: Vector4) -> AABB:
+	var area := AABB()
+	for point: Vector3 in VatVerify.eval_vertices(table.pose, table.mesh, drives, 0):
+		area = area.expand(point)
+	return area
 
 
 func test_void_clasps_fit_the_sliding_stone_and_match_the_reference() -> void:

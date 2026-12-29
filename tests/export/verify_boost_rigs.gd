@@ -9,10 +9,18 @@ const PropRig := preload("res://src/presentation/world_view/prop_vat.gd")
 const Forge := preload("res://src/presentation/world_view/forge_relief.gd")
 const Masonry := preload("res://src/presentation/world_view/crack_relief.gd")
 const Gate := preload("res://src/presentation/world_view/fold_gate.gd")
+const Rim := preload("res://src/presentation/world_view/abyss/rim.gd")
+const Relic := preload("res://src/presentation/world_view/abyss/relic.gd")
+const Vault := preload("res://src/presentation/world_view/abyss/vault.gd")
+const Obelisk := preload("res://src/presentation/world_view/abyss/obelisk.gd")
+const DEVICES := [Forge, Masonry, Gate, Rim, Relic, Vault, Obelisk]
 const Figures := preload("res://src/presentation/world_view/attack_forms/power_figures.gd")
 const FOLD := [
 	WorldReader.KIND_VOID_STALKER,
 	WorldReader.KIND_VOID_SENTRY,
+	WorldReader.KIND_VOID_RAY,
+	WorldReader.KIND_VOID_BLOOM,
+	WorldReader.KIND_VOID_WEAVER,
 	WorldReader.KIND_VOID_KNIGHT,
 	WorldReader.KIND_FAULT_REGENT,
 ]
@@ -49,10 +57,10 @@ func _verify() -> void:
 	if not OS.has_feature("release") or not ViewPrefs.enemy_vat:
 		_errors.append("The release player must have enemy VAT enabled.")
 	_check_actors()
-	for rig in [Forge, Masonry, Gate] + Figures.RIGS:
+	for rig in DEVICES + Figures.RIGS:
 		var model := PropRig.prepare(rig.KEY, rig.build)
 		_check_model(model.mesh, model.pose)
-	if _models.size() != FOLD.size() + 3 + Figures.RIGS.size():
+	if _models.size() != FOLD.size() + DEVICES.size() + Figures.RIGS.size():
 		_errors.append("Duplicated or missing model registration.")
 	var report := {
 		"version": ProjectSettings.get_setting("application/config/version"),

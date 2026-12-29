@@ -37,6 +37,8 @@ var _ball_at := PackedVector2Array()
 var _ball_spell := PackedInt32Array()
 var _seen_tick := -1
 var _seen_n := 0
+var _scale := 1.0
+var _glow := 1.0
 
 
 func _init() -> void:
@@ -46,7 +48,11 @@ func _init() -> void:
 	add_child(crests)
 
 
-func sync(reader: WorldReader) -> void:
+func sync(reader: WorldReader, budget: HeroFxBudget = null) -> void:
+	_scale = budget.spell_scale if budget != null else 1.0
+	_glow = budget.spell_gain if budget != null else 1.0
+	crests.opacity = _glow
+	_shapes.opacity = _glow
 	var fx := reader.spell_fx()
 	var tick := reader.tick()
 	_zones = reader.spell_zones()
@@ -141,6 +147,9 @@ func draw_fx(layer: VfxLayer) -> void:
 		return
 	_hold.fx = layer.pack_fx
 	_hold.begin()
+	if _scale < 0.01:
+		_hold.end()
+		return
 	_pack_o10(layer)
 	_pack_casts(layer)
 	if _zones.has("trial"):
@@ -149,9 +158,9 @@ func draw_fx(layer: VfxLayer) -> void:
 	for k in _ball_at.size():
 		var at := SimPlane.to_3d(_ball_at[k], BALL_M)
 		if k < _ball_spell.size() and _ball_spell[k] == WorldReader.SPELL_VENOM_ORB:
-			_hold.touch(k * 4 + 2, &"vx2_big_venom", &"projectile", at, VENOM_ORB_SCALE)
+			_held(k * 4 + 2, &"vx2_big_venom", &"projectile", at, VENOM_ORB_SCALE)
 		elif not crests.compact.has(k):
-			_hold.touch(k * 4 + 3, &"vx2_bolt_ember", &"projectile", at, FIREBALL_SCALE)
+			_held(k * 4 + 3, &"vx2_bolt_ember", &"projectile", at, FIREBALL_SCALE)
 			if (
 				k < 6
 				and k < _ball_to.size()
@@ -165,6 +174,16 @@ func draw_fx(layer: VfxLayer) -> void:
 						&"flame", at, at + back * .95, .38, Color(1., .37, .08, .73), k & 3
 					)
 	_hold.end()
+
+
+## Held particles keep the actual flight. PackHold owns the instance materials
+## and PackFx restores their intensity when a pooled effect is reused.
+func _held(
+	key: int, id: StringName, family: StringName, at: Vector3, size: float, colors := {}
+) -> Node3D:
+	var node := _hold.touch(key, id, family, at, size * _scale, colors)
+	PackFx.set_glow(node, _glow)
+	return node
 
 
 ## Keep the impact flag on the live cast. A long run can retire thousands
@@ -204,7 +223,7 @@ func _pack_o10(layer: VfxLayer) -> void:
 		var fade := 1.0 - u * u
 		var sd := O10_SEED + int(e[6])
 		var c := SimPlane.to_3d(e[1], 0.0)
-		var r := float(e[4])
+		var r := float(e[4]) * _scale
 		match kind:
 			WorldReader.SPELL_FX_NOVA:
 				if (
@@ -251,15 +270,17 @@ func _pack_casts(layer: VfxLayer) -> void:
 		var fade := 1.0 - u * u
 		var sd := int(e[6])
 		var c := SimPlane.to_3d(e[1], 0.0)
-		var r := float(e[4])
+		var r := float(e[4]) * _scale
 		match kind:
 			WorldReader.SPELL_FX_SHATTER:
-				layer.burst(&"shatter", c, 1.2, u, sd)
+				layer.burst(&"shatter", c, 1.2 * _scale, u, sd)
 			WorldReader.SPELL_FX_SPIT:
 				_fly(fx, sd, &"vx2_small_venom", e, CHEST_M, u, &"vx1_hit_venom", {})
 			WorldReader.SPELL_FX_ZAP:
 				var a := SimPlane.to_3d(e[1], 1.0)
-				layer.line(&"storm", a, SimPlane.to_3d(e[2], CHEST_M), fade, float(_tick), sd)
+				layer.line(
+					&"storm", a, SimPlane.to_3d(e[2], CHEST_M), fade * _glow, float(_tick), sd
+				)
 			WorldReader.SPELL_FX_STRIKE:
 				layer.burst_hide = BLAST_HIDE
 				layer.burst(&"fire", c, minf(1.64, r * 0.58), u, sd + O10_SEED)
@@ -291,11 +312,11 @@ func _fly(
 	var t := minf(1.0, u * 1.6)
 	if t >= 1.0:
 		if hit != &"" and _first_impact(e):
-			fx.spawn(hit, b, 1.0)
+			fx.spawn(hit, b, _scale)
 		return
 	# Flying casts use negative serials. The positive slots are split
 	# between persistent zones (0, 1) and moving balls (2, 3).
-	var n := _hold.touch(-sd, id, &"projectile", a.lerp(b, t), 0.7, cols)
+	var n := _held(-sd, id, &"projectile", a.lerp(b, t), 0.7, cols)
 	if n != null and a.distance_to(b) > 0.1 and n.is_inside_tree():
 		n.look_at(b, Vector3.UP)
 
@@ -314,14 +335,14 @@ func _pack_zones(layer: VfxLayer) -> void:
 		var fade := clampf(left * 4.0, 0.0, 1.0)
 		match kinds[k]:
 			WorldReader.SPELL_ZONE_BLIZZARD:
-				layer.field(&"frost", c, r, fade, age, sd, false, true)  # (calm: the hero's own)
+				layer.field(&"frost", c, r * _scale, fade * _glow, age, sd, false, true)
 			WorldReader.SPELL_ZONE_FIRE:
 				if _zones.spell[k] == WorldReader.SPELL_BURNING_GROUND:
 					continue
 				layer.mark(sd * VfxLayer.MARK_KINDS, &"scorch", c, r * 1.1, VfxLayer.SCORCH)
-				layer._light_merged(c + Vector3.UP, VfxLayer.WARM, 1.7 * fade, r + 2.0, 2.5)
+				layer._light_merged(c + Vector3.UP, VfxLayer.WARM, 1.7 * fade * _glow, r + 2.0, 2.5)
 			WorldReader.SPELL_ZONE_METEOR_MARK:
-				_hold.touch(
+				_held(
 					sd * 4 + 1,
 					&"p10l_meteor_head",
 					&"projectile",
@@ -330,24 +351,24 @@ func _pack_zones(layer: VfxLayer) -> void:
 				)
 			WorldReader.SPELL_ZONE_ORB:
 				var orb_size := 0.53 if _zones.has("trial") else 0.8
-				_hold.touch(sd * 4, &"vx2_big_storm", &"projectile", c + Vector3.UP, orb_size)
+				_held(sd * 4, &"vx2_big_storm", &"projectile", c + Vector3.UP, orb_size)
 			WorldReader.SPELL_ZONE_POOL:
-				layer.field(&"venom", c, r, fade, age, sd, false, true)
+				layer.field(&"venom", c, r * _scale, fade * _glow, age, sd, false, true)
 				if k < 8 and layer.density >= .75 and ArtLayers.has(ArtLayers.EFFECTS):
 					layer.flat_sprite(
 						&"splash",
 						c + Vector3.UP * .035,
 						r * 1.45,
-						Color(.44, .75, .16, .43 * fade),
+						Color(.44, .75, .16, .43 * fade * _glow),
 						sd & 3,
 						float(sd % 6)
 					)
 			WorldReader.SPELL_ZONE_PUFF:
-				_hold.touch(sd * 4, &"fumes_cloud", &"cloud", c, r * VENOM_FUMES_PER_M)
+				_held(sd * 4, &"fumes_cloud", &"cloud", c, r * VENOM_FUMES_PER_M)
 			WorldReader.SPELL_ZONE_VINE:
-				_hold.touch(sd * 4, &"status_poison_bubble", &"status", c + Vector3.UP * 0.4, 1.6)
+				_held(sd * 4, &"status_poison_bubble", &"status", c + Vector3.UP * 0.4, 1.6)
 				if int(_zones["level"][k]) >= 3:
 					var p := c + Vector3(0.45, 0.3, 0.0)
-					_hold.touch(sd * 4 + 1, &"status_poison_bubble", &"status", p, 1.2)
+					_held(sd * 4 + 1, &"status_poison_bubble", &"status", p, 1.2)
 			WorldReader.SPELL_ZONE_HEMO:
-				_hold.touch(sd * 4, &"vx7_bleed_drips", &"status", c + Vector3.UP * 1.6, 1.0, bleed)
+				_held(sd * 4, &"vx7_bleed_drips", &"status", c + Vector3.UP * 1.6, 1.0, bleed)

@@ -448,6 +448,7 @@ func _horde(actors: ActorViews, kind: int) -> void:
 	h.enemy_tint = actors.enemy_tint
 	h.role_glow = ActorViews.role_glow_energy
 	h.setup(kind)
+	VariantLooks.Outfit.mount(h, kind)
 	h.set_process(false)
 	add_child(h)
 	RigMerge.merge(h, kind)  # The merged body draws on a skinned variant of its shaders
@@ -461,6 +462,7 @@ func _charger(actors: ActorViews, kind: int) -> void:
 	c.enemy_tint = actors.enemy_tint
 	c.role_glow = ActorViews.role_glow_energy
 	c.setup(kind)
+	VariantLooks.Outfit.mount(c, kind)
 	c.set_process(false)
 	add_child(c)
 	RigMerge.merge(c, kind)

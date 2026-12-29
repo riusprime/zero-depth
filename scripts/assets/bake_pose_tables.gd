@@ -7,7 +7,11 @@ const Forge := preload("res://src/presentation/world_view/forge_relief.gd")
 const Masonry := preload("res://src/presentation/world_view/crack_relief.gd")
 const Gate := preload("res://src/presentation/world_view/fold_gate.gd")
 const Figures := preload("res://src/presentation/world_view/attack_forms/power_figures.gd")
-const DEVICE_RIGS := [Forge, Masonry, Gate] + Figures.RIGS
+const Relic := preload("res://src/presentation/world_view/abyss/relic.gd")
+const Rim := preload("res://src/presentation/world_view/abyss/rim.gd")
+const Vault := preload("res://src/presentation/world_view/abyss/vault.gd")
+const Obelisk := preload("res://src/presentation/world_view/abyss/obelisk.gd")
+const DEVICE_RIGS := [Forge, Masonry, Gate, Vault, Obelisk, Rim, Relic] + Figures.RIGS
 const DEST := "res://build/pose-tables"
 
 

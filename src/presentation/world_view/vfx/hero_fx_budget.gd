@@ -44,6 +44,36 @@ var skipped := 0
 ## The hero effects' opacity now (settle()) and the threats it last saw.
 var alpha := 1.0
 var threats := 0
+## Only the player's spells and forge read these factors. Never change hostile or HUD opacity.
+var absorption := 0.0
+var spell_gain := 1.0
+var spell_scale := 1.0
+var _victory := 0.0
+
+
+## Reuse the arena snapshot. Its clock works on Continue, skipped frames and paused play.
+## A missed deadline restarts Consumption's timer with the crystals still exposed.
+func focus_heart(scene: Dictionary, dt: float) -> void:
+	var age := float(scene.get("age", 0))
+	match scene.get("state", &""):
+		&"consume":
+			absorption = 1.0 if scene.get("retry_remaining", 0) > 0 else smoothstep(0, 12, age)
+			_victory = 0.0
+		&"rupture":
+			absorption = 1.0 - smoothstep(0, 18, age)
+			_victory = 0.0
+		&"victory":
+			absorption = smoothstep(0, 12, age)
+			_victory = smoothstep(0, 15, age)
+		&"cleared":
+			# The simulation held its fields still during victory. Ease back into play.
+			absorption = move_toward(absorption, 0.0, dt * 3.0)
+			_victory = move_toward(_victory, 0.0, dt * 3.0)
+		_:
+			absorption = 0.0
+			_victory = 0.0
+	spell_gain = (1.0 - 0.71 * absorption) * (1.0 - _victory)
+	spell_scale = (1.0 - 0.5 * absorption) * (1.0 - _victory)
 
 
 ## The cap at `density` (unknown: High's).

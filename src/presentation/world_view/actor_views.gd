@@ -49,8 +49,7 @@ var grounds: Array[RaisedGround] = []  # Raised surfaces used for grounding acto
 var hoisted := {}  # Visual offsets for enemies held by a crane, keyed by actor ID.
 var enemy_tint := Color(0, 0, 0, 0)  # Biome colour cast for neutral enemy materials.
 var bar_chunks: BarChunks  # The damage chunks on the bars over enemies and the hero (one MultiMesh for all).
-## The hero's robe and rune (a Wardrobe.look dictionary; {}: Cream, no rune), set before the hero shows.
-var hero_look := {}
+var hero_look := {}  # Wardrobe robe and rune, empty for Cream.
 var hero_rig: GDScript = Heroes.Keeper
 var cull: ScreenCull  # Updated by WorldViewRoot each tick.
 ## Shared VAT enemies, allocated on first use.
@@ -677,6 +676,8 @@ func _drop_missing(nodes: Dictionary, alive: Dictionary) -> void:
 static func tint_greys(node: Node3D, tint: Color) -> void:
 	if tint.a <= 0.0:
 		return
+	if not node.has_meta(&"elite") and not node.has_meta(&"boss"):
+		tint = EnemyPalettes.Swatch.frame(tint)
 	for m: StandardMaterial3D in node.get_meta(&"mats", []):
 		if m.albedo_texture != null and not m.has_meta(&"enemy_tex"):
 			continue
@@ -764,14 +765,15 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 	var root := Node3D.new()
 	var body_color := ThemePalette.color(&"player_body" if is_player else &"enemy_body")
 	var team_color := ThemePalette.color(&"player_core" if is_player else &"enemy_body")
-	# Critters skip the contact disc and team ring to save two draws per body.
+	# Critters skip two draws. The Heart owns its ring so it can fade on victory.
+	var team_ring := not batched and kind != WorldReader.KIND_HEART_OF_THE_ABYSS
 	if WorldReader.is_elite_kind(kind):
 		var feet := Node3D.new()
 		feet.name = "EliteFootprint"
 		root.add_child(feet)
 		root.set_meta(&"elite_feet", feet)
 		shared_parts.add_rings(feet, radius, team_color, CONTACT_COLOR)
-	elif not CritterBodies.is_critter(kind) and not batched:
+	elif team_ring and not CritterBodies.is_critter(kind):
 		var rim := shared_parts.add_rings(root, radius, team_color, CONTACT_COLOR)
 		if kind == WorldReader.KIND_BROOD_MOTHER and not shared_parts.footlight:
 			root.set_meta(&"burrow_rim", rim)
@@ -918,8 +920,8 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 			_batch()
 		_vat_crowd().add(root, facing, vat_avatar, outline_color, not blob, id if batched else -1)
 	elif not is_player:
+		VariantLooks.Outfit.live(root, p_kind)
 		RigMerge.merge_actor(root, kind)  # The enemy's pieces become one skinned mesh
-		# Its parts cast nothing; one stand-in shaped like it (or a blob) casts its shadow.
 		var host: Node3D = facing
 		if root.has_meta(&"enemy_avatar"):
 			host = root.get_meta(&"enemy_avatar")

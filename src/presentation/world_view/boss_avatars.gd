@@ -42,6 +42,8 @@ func take(kind: int) -> BossAvatar:
 ## A new, not yet set up avatar for boss `kind` (a WorldReader boss kind).
 static func of_kind(kind: int) -> BossAvatar:
 	match kind:
+		WorldReader.KIND_HEART_OF_THE_ABYSS:
+			return preload("abyss/heart_avatar.gd").new()
 		WorldReader.KIND_GRAFTHEART, WorldReader.KIND_TOLLMASTER, WorldReader.KIND_SILK_LEVIATHAN:
 			return preload("regional_guardian_avatar.gd").new(kind)
 		WorldReader.KIND_GATEKEEPER:

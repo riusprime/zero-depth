@@ -109,7 +109,7 @@ func sync(reader: WorldReader) -> void:
 	if _sb_pool != null:
 		_sb_pool.sync(_tick)
 	if _spell_pool != null or reader.spell_count() > 0:
-		_spell_fx().sync(reader)  # v0.11.0 O10, O11: every spell
+		_spell_fx().sync(reader, budget)
 
 
 func _draw_build_attacks(now: float) -> void:

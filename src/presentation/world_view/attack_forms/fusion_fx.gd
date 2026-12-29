@@ -32,6 +32,9 @@ var _still := false
 var _compact := false
 var _accent := false
 var _left := 0
+var _focus := 0.0
+var _size := 1.0
+var _gain := 1.0
 
 
 ## Allocate only the acquired recipe's pools while the shrine responds, or during a continued
@@ -76,6 +79,11 @@ func aligned(reader: WorldReader) -> Array[Dictionary]:
 
 
 func draw(host: AttackFormCanvas, marks: Array[Dictionary]) -> void:
+	_size = host.budget.spell_scale
+	if _size < 0.01:
+		return
+	_focus = host.budget.absorption
+	_gain = host.budget.spell_gain
 	_host = host
 	_low = ViewPrefs.effects_density == "low"
 	_still = ViewPrefs.reduced_motion
@@ -160,6 +168,17 @@ func _pool(layer: StringName) -> AttackFormPool:
 func _piece(layer: StringName, p: Vector3, basis: Basis, tint: Color) -> void:
 	if _left <= 0:
 		return
+	if _gain < 1.0:
+		# Opaque forged facets use alpha for their pulse, not their coverage.
+		tint.a *= _gain
+		tint = tint.darkened(0.52 * (1.0 - _gain))
+		match layer:
+			&"rail", &"arc", &"seam":
+				# Adjacent pieces must still meet at the endpoints of the path.
+				basis.y *= _size
+				basis.z *= _size
+			_:
+				basis = basis.scaled(Vector3.ONE * _size)
 	if _host._put_in(_pool(layer), Transform3D(basis, p), tint):
 		_left -= 1
 
@@ -516,6 +535,15 @@ func _fin(m: Dictionary) -> void:
 	var p := SimPlane.to_3d(m.a)
 	var dir := _dir(m)
 	var size := 1.0 if surfing else _ease(float(m.left) / 42.0) * _ease((age + 3.0) / 12.0)
+	# Sink old planted ice into the paving. A travelling fin keeps its true position.
+	if _focus > 0.0:
+		if not surfing:
+			size *= 1.0 - 0.59 * _focus
+			p.y -= 0.063 * _focus
+		if _accent:
+			size *= 1.0 - _focus
+		if size * _size < 0.015:
+			return
 	# Anchor each lean and silhouette to its planting site. Once lifted it banks with the wave.
 	var seed_index := int(m.n) if surfing else roundi(p.x * 23.0 + p.z * 41.0)
 	var variance := _wobble(seed_index)
@@ -540,7 +568,8 @@ func _fin(m: Dictionary) -> void:
 		var track := side * (0.23 + 0.11 * r) * (1 if k == 0 else -1)
 		if k == 2:
 			track = Vector3.ZERO
-		var q := p + (track - dir * (0.28 + r * 0.28) if surfing else track - dir * 0.09) * size
+		var offset := track - dir * (0.28 + r * 0.28) if surfing else track - dir * 0.09
+		var q := p + offset * (size * _size)
 		q.y *= 0.57
 		var h := (0.49 + 0.32 * r) if surfing else (0.16 + 0.21 * r)
 		var b := _axis(dir, 0.31 * size, h * size, 0.23 * size)
@@ -611,10 +640,11 @@ func _mill(m: Dictionary) -> void:
 		b = Basis(Vector3.RIGHT, 0.46) * b
 		_piece(&"teeth", p, b, Color(ICE, 0.92 if returning else 0.64))
 		var bevel := _axis(shaft, diameter * 0.56, 0.31 * scale, diameter * 0.56)
-		_piece(&"crystal", p - Vector3.UP * 0.12, bevel, Color.WHITE)
+		_piece(&"crystal", p - Vector3.UP * (0.12 * _size), bevel, Color.WHITE)
 		if int(m.n) > 1:
 			var second := _axis(-shaft, diameter * 0.76, 0.18 * scale, diameter * 0.76)
-			_piece(&"teeth", p + Vector3.UP * 0.14, Basis(Vector3.RIGHT, -0.5) * second, ICE)
+			var crown := p + Vector3.UP * (0.14 * _size)
+			_piece(&"teeth", crown, Basis(Vector3.RIGHT, -0.5) * second, ICE)
 		return
 	_light(p, shaft, diameter, diameter, Color(ICE, 0.28 * scale))
 	if not _compact:

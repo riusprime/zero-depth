@@ -74,6 +74,8 @@ func test_the_playground_from_the_menu() -> void:
 	assert_eq(w.floor_layout.room_cells[0].size, Vector2i(4, 4))
 	assert_null(main.run, "not a run: nothing is saved or recorded")
 	assert_null(main.view.gate, "no gate is drawn: the room has none")
+	assert_not_null(main.view.abyss, "the boss picker can add the Heart after the room opens")
+	assert_true(main.view.fireballs.abyss_owned)
 	assert_not_null(main.get_node_or_null("UI/DpsMeter"), "the DPS meter")
 
 	# F1: the panel, and the sim waits.
@@ -122,6 +124,7 @@ func test_the_playground_from_the_menu() -> void:
 	await _press(main, "Biome_frozen_shore")
 	assert_eq(main.view.stage.prop_style, &"frozen_shore", "redrawn")
 	assert_not_null(w.ice, "with ice")
+	assert_not_null(main.view.abyss, "the redrawn room also accepts the Heart")
 	assert_eq(w.actors.size(), 2, "the dummy stays")
 
 	# Spawn: the Boss tool places a boss where the click was.

@@ -117,7 +117,7 @@ try {
         '--rendering-method', 'forward_plus', '--quit-after', '36000'
     )
     Invoke-TransitionRecording
-    foreach ($script in 'fold_review.gd', 'fold_detail.gd', 'long_run_shaders.gd', 'review_sequence.gd', 'hall_return_review.gd', 'ending_review.gd') {
+    foreach ($script in 'fold_review.gd', 'fold_detail.gd', 'heart_shaders.gd', 'long_run_shaders.gd', 'review_sequence.gd', 'hall_return_review.gd', 'ending_review.gd') {
         Copy-Item -LiteralPath (Join-Path $root "scripts/shots/$script") -Destination $job
     }
     Invoke-LongRunRecording

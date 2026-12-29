@@ -225,8 +225,18 @@ func _build_edge(reader: WorldReader) -> void:
 	edge.queue_build(
 		_queue, look, _ground_rects, reader.floor_bounds(), palette["edge"], reader.seed_value()
 	)
-	if look.edge == &"fold" and kit != null and not kit.fold_materials.is_empty():
-		_queue.add_next("fold_cover", func() -> void: edge.fold.set_cover(kit.fold_materials))
+	if look.edge == &"fold":
+		_queue.add_next("fold_cover", _connect_fold)
+
+
+## The same clock drives the stone, the current beneath the tiles and the abyss.
+func _connect_fold() -> void:
+	var materials: Array[ShaderMaterial] = []
+	if kit != null:
+		materials.append_array(kit.fold_materials)
+	if floor_material != null:
+		materials.append(floor_material)
+	edge.fold.set_cover(materials)
 
 
 func _mat(c: Color, unshaded := false) -> StandardMaterial3D:

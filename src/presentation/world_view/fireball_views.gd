@@ -504,6 +504,8 @@ var vfx: VfxCore
 var pack_fx: PackFx = null
 ## IDs tagged by ShotViews when the Needle fires. Expire with the other shot data.
 var needle_ids := {}
+## A Heart arena draws its own posed projectile meshes, without a second generic ball.
+var abyss_owned := false
 ## False (WorldViewRoot): one draw a frame, by draw_lights (in VfxLayer.finish: the lights are this
 ## frame's) or _process, not in sync at fraction 1.0 as well; true (tests, the shot tool) draws in sync too.
 var draw_on_sync := true
@@ -610,6 +612,8 @@ func sync(reader: WorldReader) -> void:
 			if needle_ids.is_empty() or not needle_ids.has(ids[i]):
 				continue
 			key = &"arc_plasma"
+		if abyss_owned and preload("abyss/salvo.gd").LOOKS.has(key):
+			continue
 		if key == WorldReader.DIM_LOOK and reader.projectile_dark(i):  # Dark until near
 			key = DIM_DARK_LOOK
 		var id := ids[i]
