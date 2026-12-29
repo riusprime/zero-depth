@@ -30,6 +30,7 @@ const REPORT := "user://packed_rigs.json"
 var _errors: Array[String] = []
 var _tables := {}
 var _models := {}
+var _age := 0
 
 
 func _ready() -> void:
@@ -37,9 +38,6 @@ func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		print("PACKED RIGS boot")
 		_verify.call_deferred()
-
-
-var _age := 0
 
 
 func _process(_delta: float) -> void:
