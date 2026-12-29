@@ -61,7 +61,11 @@ static func level(w: World, at: int) -> int:
 
 ## Even a form normally limited to one can be improved after forging it.
 static func cap(w: World, at: int) -> int:
-	return w.fusions[at + PRIMARY_LEVEL] + BASE_UPGRADES + CardLevels.overlevel_room(w)
+	var steps := BASE_UPGRADES + CardLevels.overlevel_room(w)
+	# Each Roost step recruits one more feather. There is no 33rd mark in the field.
+	if w.fusions[at] == FusionRecipes.Recipe.STORM_ROOST:
+		steps = mini(steps, FusionArsenal.FEATHER_LIMIT - FusionArsenal.BASE_FEATHERS)
+	return w.fusions[at + PRIMARY_LEVEL] + steps
 
 
 ## A fusion begins its own upgrade track at the stored primary's invested level. A stage

@@ -9,6 +9,7 @@ const GRIND_TICKS := 12
 const FEATHER_TIME := 245
 const BOLT_GAP := 5
 const JUMP_M := 7.8
+const BASE_FEATHERS := 3
 const FEATHER_LIMIT := 32
 
 
@@ -106,7 +107,7 @@ static func volley(w: World, pi: int, at: int) -> void:
 	var power := 1000 + 100 * charge
 	var flock := w.forge.add(R.STORM_ROOST, &"flock", Vector2.ZERO, Vector2.ZERO, t, power, 0.0)
 	flock.n = w.tick
-	flock.target = 3 + gain
+	flock.target = BASE_FEATHERS + gain
 	flock.hits.append(p.ids[pi])
 
 

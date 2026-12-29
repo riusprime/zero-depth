@@ -64,6 +64,8 @@ static func interact(w: World) -> bool:
 	w.consume_buffered(InputFrame.INTERACT)
 	if not w.shop.rolled:
 		restock(w)
+	else:
+		Rewards.refresh_legacy_stock(w)
 	w.shop.open = true
 	_note(w, ShopState.Action.OPEN, 0)
 	return true

@@ -111,6 +111,33 @@ func test_roost_allows_a_boss_to_carry_and_chain_multiple_feathers() -> void:
 		assert_gt(hits[2].tick - hits[0].tick, 5)
 
 
+func test_roost_retires_exactly_when_the_last_feather_can_join_the_chain() -> void:
+	var w := F.world(&"gun", ROOST)
+	w.loot_pacing = RunContentCompiler.compile_loot_pacing(
+		W.repo().get_def(&"loot_pacing", &"pacing")
+	)
+	w.loop = 60
+	var code := W.item(w, &"gun_seekers")
+	F.fuse(w, R.STORM_ROOST)
+	for n in 28:
+		assert_true(BuildSlots.take(w, code))
+	assert_true(CardLevels.can_take(w, code))
+	assert_eq(Offers.info(w, code).level, 30)
+	assert_eq(Offers.info(w, code).max_level, 30)
+	assert_true(BuildSlots.take(w, code))
+	assert_false(CardLevels.can_take(w, code))
+	assert_false(ItemPool.available(w, true).has(code))
+	assert_false(Shop.can_apply(w, code))
+	assert_false(BuildSlots.take(w, code))
+	assert_eq(Offers.info(w, code).fusion.upgrades, 29)
+	_boss(w, Vector2(3.2, 0))
+	W.run(w, 1, 0, W.S)
+	var flocks := F.marks(w, &"flock")
+	assert_false(flocks.is_empty())
+	for flock in flocks:
+		assert_eq(flock.target, FusionArsenal.FEATHER_LIMIT)
+
+
 func test_choir_hold_redirects_the_wisps_then_launches_one_round_along_release_aim() -> void:
 	var w := F.world(&"gun", CHOIR, [[Vector2(0, 4), 5000]])
 	F.fuse(w, R.FURNACE_CHOIR)

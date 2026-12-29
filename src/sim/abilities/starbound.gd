@@ -99,6 +99,14 @@ static func offer_permille(w: World) -> int:
 	return by[mini(w.loop - FROM_LOOP, by.size() - 1)]
 
 
+## The same hard limits apply when a cancelled altar is reopened.
+static func can_take(w: World, k: int) -> bool:
+	var t := table(w, k)
+	if t == null or (k == RISING_EDGE and Stats.maxed_doubles(w)):
+		return false
+	return k != ECHO_CAST or stacks(w, k) * t.amount < 1000 * t.cap
+
+
 ## The Starbound card (its index) reward i's offer gets, or -1. Pure: its own named stream for this altar, drawn the
 ## same however often it is asked (the e2e reads it before opening the altar).
 static func offer_card(w: World, i: int) -> int:
@@ -111,11 +119,7 @@ static func offer_card(w: World, i: int) -> int:
 		return -1
 	var wts := PackedInt32Array()
 	for k in w.starbound_tables.size():
-		var t := w.starbound_tables[k]
-		var full := k == ECHO_CAST and stacks(w, k) * t.amount >= 1000 * t.cap
-		if k == RISING_EDGE and Stats.maxed_doubles(w):
-			full = true
-		wts.append(0 if full else t.weight)
+		wts.append(w.starbound_tables[k].weight if can_take(w, k) else 0)
 	return Offers.pick(rng, wts)
 
 

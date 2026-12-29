@@ -344,6 +344,7 @@ static func apply(base: World, snap: Dictionary) -> String:
 			return "World.%s: pending in the snapshot, missing in the base" % f
 	if upgraded_gate >= 0:
 		base.flood_nav()
+	Rewards.after_restore(base)
 	return ""
 
 
