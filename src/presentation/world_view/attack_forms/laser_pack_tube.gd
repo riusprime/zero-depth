@@ -13,6 +13,7 @@ var _path := PackedVector2Array()
 var _points := PackedVector3Array()
 var _lengths := PackedFloat32Array()
 var _length := 0.0
+var _crowd := -1.0
 
 
 func _init() -> void:
@@ -53,6 +54,14 @@ func trace(path: PackedVector2Array) -> void:
 		_lengths.append(_length)
 	if _length >= 0.01:
 		_build()
+
+
+## Update a small uniform when the loadout or visible lanes change. Path and hit width stay exact.
+func converge(crowd: float) -> void:
+	if _crowd == crowd:
+		return
+	_crowd = crowd
+	material.set_shader_parameter(&"crowd", crowd)
 
 
 func lay(

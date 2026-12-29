@@ -122,7 +122,7 @@ func test_a_duplicate_levels_the_card_up_without_a_slot() -> void:
 	assert_eq([CardLevels.level(w, k), w.mod_slots.size()], [2, 1], "level 2, the same one slot")
 	assert_ne(w.state_hash(), h, "the level is hashed")
 	var s := Modifiers.bolt(w)
-	assert_eq(s.share_permille, 900, "v0.9.5 CLV: Twin's lane share is 900 at level 2")
+	assert_eq(s.share_permille, 600, "three lanes at level 2")
 	assert_eq(int((Wand.read(w)["cards"] as Array)[0]["level"]), 2, "the wand reads the level")
 
 
@@ -136,7 +136,7 @@ func test_levels_stop_at_the_cap_and_the_card_leaves_the_offers() -> void:
 	for n in 6:
 		BuildSlots.take(w, k)
 	assert_eq(CardLevels.level(w, k), 3, "Twin has three levels")
-	assert_eq(Modifiers.bolt(w).share_permille, 750, "Lv 3")
+	assert_eq(Modifiers.bolt(w).share_permille, 550, "Lv 3")
 	assert_does_not_have(ItemPool.available(w), k, "at its cap it's no longer offered")
 	assert_false(Shop.can_apply(w, k))
 	var old := _it(w, &"gun_pierce")  # a one-level card
@@ -150,7 +150,7 @@ func test_each_gun_card_grows_with_its_level() -> void:
 		&"gun_big_shot": [&"damage_mul_permille", 1800, 1800],
 		# v0.8.0 MR (O91): Rapid Fire's ramp cap grows (its base rate doesn't); Twin's lane share and Spread's +1
 		&"gun_rapid_fire": [&"ramp_cap_permille", 900, 900],
-		&"gun_twin": [&"share_permille", 700, 750],  # v0.9.5 CLV: 700, 900, 750
+		&"gun_twin": [&"share_permille", 700, 550],
 		&"gun_pierce": [&"pierce", 4, 4],
 		&"gun_ricochet": [&"bounces", 3, 3],
 		&"gun_spiral": [&"damage_mul_permille", 1200, 1200],
@@ -202,7 +202,7 @@ func test_levels_travel_with_the_carry_and_a_snapshot() -> void:
 	RunCarry.apply(next, carry)
 	Abilities.start_floor(next)
 	assert_eq(CardLevels.level(next, k), 3, "into the next floor")
-	assert_eq(Modifiers.bolt(next).share_permille, 750)
+	assert_eq(Modifiers.bolt(next).share_permille, 550)
 	for t in 30:
 		w.step(AttackScenario.frame(t))
 	var snap := w.to_snapshot()

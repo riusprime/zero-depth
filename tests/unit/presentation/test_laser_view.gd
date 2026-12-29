@@ -265,3 +265,102 @@ func test_two_elements_share_a_continuous_beam_with_a_separate_halo() -> void:
 	assert_eq(mat.get_shader_parameter(&"hot"), ElementLooks.core(&"ember"))
 	assert_eq(mat.get_shader_parameter(&"body"), ElementLooks.core(&"ember"))
 	assert_eq(mat.get_shader_parameter(&"edge"), ElementLooks.core(&"frost"))
+
+
+func test_twin_seven_keeps_eight_distinct_beams_on_low_even_when_they_converge() -> void:
+	var density := ViewPrefs.effects_density
+	for effects in ["high", "low"]:
+		ViewPrefs.effects_density = effects
+		var w := _world([&"gun_twin", &"gun_homing"])
+		w.loop = 5
+		w.loot_pacing = RunContentCompiler.compile_loot_pacing(
+			W.repo().get_def(&"loot_pacing", &"pacing")
+		)
+		assert_true(CardLevels.set_level(w, W.item(w, &"gun_twin"), 7))
+		var r := WorldReader.new(w)
+		W.run(w, int(LaserWeight.DRAW_TICKS), 0, W.S)
+		_view.sync(r)
+		assert_eq(_view.shown, 8)
+		for j in 8:
+			assert_true(_view.tubes[j].visible)
+			assert_eq(_view.tubes[j].material.get_shader_parameter(&"crowd"), 1.0)
+		W.run(w, WorldReader.LANCE_GLOW_TICKS, 0, 0)
+		_view.sync(r)
+		assert_eq(_view.shown, 0)
+		var solo := _world([&"gun_homing"])
+		W.run(solo, int(LaserWeight.DRAW_TICKS), 0, W.S)
+		_view.sync(WorldReader.new(solo))
+		assert_eq(_view.shown, 1)
+		assert_eq(_view.tubes[0].material.get_shader_parameter(&"crowd"), 0.0)
+	ViewPrefs.effects_density = density
+
+
+func test_loop_five_held_fire_keeps_every_unmerged_orb_visible_and_counts_combined_lanes() -> void:
+	var density := ViewPrefs.effects_density
+	ViewPrefs.effects_density = "low"
+	var w := W.world(&"gun")
+	var repo := W.repo()
+	w.wand_table = WandCompiler.from_repo(repo)
+	w.slot_table = WandCompiler.slots(repo, w.item_tables)
+	w.loot_pacing = RunContentCompiler.compile_loot_pacing(repo.get_def(&"loot_pacing", &"pacing"))
+	w.loop = 5
+	w.floor_index = 5
+	w.run_floor = 25
+	for id: StringName in [&"gun_twin", &"gun_rapid_fire", &"gun_homing"]:
+		assert_true(BuildSlots.take(w, W.item(w, id)), "takes %s" % id)
+	assert_true(CardLevels.set_level(w, W.item(w, &"gun_twin"), 7))
+	for n in 31:
+		Stats.add_card(w, Stats.Stat.ATTACK_SPEED, Stats.Rarity.EPIC)
+	for i in 12:
+		w.add_dummy(Kin.dir((2 * i - 11) * 70 & 4095) * 5.0, .45, 999999)
+	var r := WorldReader.new(w)
+	var pulses := HeroPulseViews.new()
+	add_child_autofree(pulses)
+	var per := PackedInt32Array()
+	var drawn := {}
+	var requested := 0
+	var casts := 0
+	var executed := 0
+	var shots := 0
+	var peak := 0
+	var max_per_tick := 0
+	var lanes := ShotCap.shots(Modifiers.bolt(w))
+	assert_eq(lanes, 8)
+	for t in 360:
+		var old := w.shot_cd
+		W.run(w, 1, 0, W.S)
+		pulses.sync(r)
+		var fresh := 0
+		for id in r.projectile_ids_column():
+			if not drawn.has(id):
+				fresh += 1
+				drawn[id] = true
+		if w.shot_cd > old:
+			casts += 1
+			requested += lanes
+		if fresh > 0:
+			executed += 1
+		assert_eq(pulses.count(), r.projectile_count())
+		per.append(fresh)
+		shots += fresh
+		if t >= 60:
+			shots -= per[t - 60]
+		peak = maxi(peak, shots)
+		max_per_tick = maxi(max_per_tick, fresh)
+	var hits := W.events(w, SimEvent.Kind.DAMAGE).size()
+	(
+		gut
+		. p(
+			(
+				"L5 low, 6 s. %d requested casts, %d executed. %d lanes, %d combined, %d drawn, %d hits, peak %d/s"
+				% [casts, executed, requested, requested - drawn.size(), drawn.size(), hits, peak]
+			)
+		)
+	)
+	assert_gt(casts, 0)
+	assert_eq(executed, casts)
+	assert_gt(requested, drawn.size())
+	assert_gt(hits, 0)
+	assert_lte(max_per_tick, w.slot_table.shots_per_attack_max)
+	assert_lte(peak, w.slot_table.shots_per_second_max)
+	ViewPrefs.effects_density = density

@@ -212,7 +212,10 @@ func test_l4_homing_keeps_the_players_aim_and_skips_enemies_behind_it() -> void:
 	)
 	var bent := _kind(_trace(w, AIM_NORTH), &"main")
 	assert_almost_eq(
-		float(Kin.angle_diff(_angle(bent[0]), AIM_NORTH)), 0.0, BEND_MAX, "it leaves along the aim"
+		float(Kin.angle_diff(_angle(bent[0]), AIM_NORTH)),
+		0.0,
+		float(BEND_MAX),
+		"it leaves along the aim"
 	)
 	W.run(w, 2, 0, W.S, AIM_NORTH)
 	assert_eq(_total(w, 1), SHOT, "and the curve hits it")
@@ -657,13 +660,13 @@ func test_o1d_twin_homing_on_a_pack_gives_each_ray_its_own_enemies() -> void:
 
 func test_o1d_three_rays_share_two_enemies_without_overlapping() -> void:
 	var w := _world([&"gun_twin", &"gun_homing"], [Vector2(5.0, 1.5), Vector2(5.0, -1.5)])
-	CardLevels.set_level(w, W.item(w, &"gun_twin"), 3)
+	CardLevels.set_level(w, W.item(w, &"gun_twin"), 2)
 	var beams := _trace(w, 0)
 	var lanes := {}
 	for b in beams:
 		if b["kind"] == LaserMods.K_MAIN:
 			lanes[int(b["lane"])] = true
-	assert_eq(lanes.size(), 3, "three rays (Lv 3 and up)")
+	assert_eq(lanes.size(), 3, "three rays (Lv 2)")
 	for li: int in lanes:
 		assert_gt(_lane_hits(beams, li).size(), 0, "ray %d meets a target" % li)
 
@@ -729,7 +732,7 @@ func test_o1f_rays_that_share_a_target_keep_twins_share() -> void:
 	for h: Dictionary in hits:
 		assert_eq(h["amount"], share, "each deals 70 % (Twin Lv 1)")
 	var three := _world([&"gun_twin", &"gun_homing"], [Vector2(5.0, 1.5), Vector2(5.0, -1.5)])
-	CardLevels.set_level(three, W.item(three, &"gun_twin"), 3)
+	CardLevels.set_level(three, W.item(three, &"gun_twin"), 2)
 	var own := {}
 	for b in _kind(_trace(three, 0), &"main"):
 		own[int(b["lane"])] = bool(b["own"])
@@ -754,7 +757,7 @@ func test_o1f_twin_homing_on_a_pack_is_at_least_homing_alone() -> void:
 		var twin := _world([&"gun_twin", &"gun_homing"], at)
 		W.run(twin, 2, 0, W.S)
 		var three := _world([&"gun_twin", &"gun_homing"], at)
-		CardLevels.set_level(three, W.item(three, &"gun_twin"), 3)
+		CardLevels.set_level(three, W.item(three, &"gun_twin"), 2)
 		W.run(three, 2, 0, W.S)
 		var d := [0, 0, 0]
 		for k in range(1, at.size() + 1):
@@ -762,7 +765,7 @@ func test_o1f_twin_homing_on_a_pack_is_at_least_homing_alone() -> void:
 			d[1] += _total(twin, k)
 			d[2] += _total(three, k)
 		assert_gte(d[1], d[0], "Twin Lv 1 %d vs Homing alone %d" % [d[1], d[0]])
-		assert_gte(d[2], d[0], "Twin Lv 3 %d vs Homing alone %d" % [d[2], d[0]])
+		assert_gte(d[2], d[0], "Twin Lv 2 %d vs Homing alone %d" % [d[2], d[0]])
 
 
 func test_o1f_echo_strikes_an_own_ray_at_half_of_its_full_damage() -> void:
@@ -793,3 +796,105 @@ func _nearest_on(legs: Array, p: Vector2) -> Vector2:
 			d = p.distance_to(q)
 			best = q
 	return best
+
+
+## Campaign pacing supplies four extra levels by Loop 5. The targets sit on a broad
+## arc so incidental path crossings and scripted sharing are tested separately.
+func _late_twin(at: Array, echo := false, level := 7) -> World:
+	var ids: Array = [&"gun_twin", &"gun_homing"]
+	if echo:
+		ids.append(&"gun_echo")
+	var w := _world(ids, at)
+	w.loot_pacing = RunContentCompiler.compile_loot_pacing(
+		W.repo().get_def(&"loot_pacing", &"pacing")
+	)
+	w.loop = 5
+	CardLevels.set_level(w, W.item(w, &"gun_twin"), level)
+	return w
+
+
+func _arc_targets(n: int) -> Array:
+	var at := []
+	for i in n:
+		at.append(Kin.dir((2 * i - n + 1) * 100 & 4095) * 6.5)
+	return at
+
+
+func test_loop_five_twin_assigns_eight_actual_lanes_and_uses_actual_contacts() -> void:
+	for n in [0, 1, 3, 8]:
+		var positions := _arc_targets(n)
+		var w := _late_twin(positions)
+		var spec := Modifiers.bolt(w)
+		var before := w.state_hash()
+		assert_eq([spec.twin, spec.share_permille], [7, 440])
+		var beams := _trace(w, 0)
+		var routes := LaserHoming.routes(w, spec, w.player_pos(), 0, 8)
+		var counts := {}
+		var rays := {}
+		for b in beams:
+			if b["kind"] == LaserMods.K_MAIN:
+				rays[b["lane"]] = true
+		assert_eq(rays.size(), 8, "%d targets, eight simulated lanes" % n)
+		for lane in 8:
+			var targets: PackedInt32Array = routes[lane]["ids"]
+			assert_eq(targets.size(), 1 if n > 0 else 0)
+			if not targets.is_empty():
+				counts[targets[0]] = int(counts.get(targets[0], 0)) + 1
+		assert_eq(counts.size(), n, "all available targets get a lane")
+		if n == 3:
+			var split := counts.values()
+			split.sort()
+			assert_eq(split, [2, 3, 3])
+		assert_eq(w.state_hash(), before, "tracing and assigning are reads")
+		var hits := Laser._contacts(beams)
+		W.run(w, 2, 0, W.S)
+		var dealt := 0
+		for i in range(1, n + 1):
+			assert_eq(_hits(w, i).size(), int(hits.get(i, 0)), "one contact per lane")
+			assert_gt(_total(w, i), 0, "reachable target %d of %d" % [i, n])
+			dealt += _total(w, i)
+		if n == 1:
+			assert_eq(_hits(w, 1).size(), 8, "eight lanes actually converge")
+			assert_eq(dealt, 8 * (SHOT * 440 / 1000), "shared-target damage is bounded")
+		if n == 8:
+			assert_gte(dealt, SHOT * 8, "independent first contacts get full damage")
+		gut.p(
+			(
+				"Twin Lv7, %d targets, %d lanes, %d contacts, %d damage"
+				% [n, rays.size(), hits.values().reduce(func(a, b): return a + b, 0), dealt]
+			)
+		)
+
+
+func test_late_twin_overlevels_improve_shared_damage_and_echo_once_per_target() -> void:
+	var previous := SHOT
+	for level in range(1, 8):
+		var w := _late_twin([Vector2(5, 0)], true, level)
+		W.run(w, 2, 0, W.S)
+		var count := _hits(w, 1).size()
+		var direct := _total(w, 1)
+		assert_eq(count, level + 1, "level %d" % level)
+		assert_gt(direct, previous, "one more lane improves real damage")
+		previous = direct
+		var share := Laser.contact_share(Modifiers.bolt(w), count)
+		var pending := WorldSnapshot.take(w)
+		var resumed := _late_twin([Vector2(5, 0)], true, level)
+		assert_eq(WorldSnapshot.apply(resumed, pending), "")
+		assert_eq(resumed.state_hash(), w.state_hash())
+		W.run(w, 26, 0, 0)
+		W.run(resumed, 26, 0, 0)
+		assert_eq(resumed.state_hash(), w.state_hash(), "resume between shot and echo")
+		assert_eq(_hits(w, 1).size(), count + 1, "one replay hit after the shared volley")
+		assert_eq(_total(w, 1) - direct, (SHOT / 2) * count * share / 1000)
+		assert_eq(w.mx.lz_echo_lane.size(), 0)
+
+
+func test_late_twin_echo_does_not_cross_a_solid_wall() -> void:
+	var w := _late_twin([Vector2(5.5, 0)], true)
+	w.add_wall_now(Obb.make(Vector2(2.5, 0.0), Vector2(0.25, 4.5), 0))
+	var beams := _kind(_trace(w, 0), &"main")
+	assert_eq(beams.size(), 8, "no target in sight, straight fan")
+	for b in beams:
+		assert_true(bool(b["wall"]))
+	W.run(w, 28, 0, W.S)
+	assert_eq(_total(w, 1), 0, "the echo follows the clipped legs")

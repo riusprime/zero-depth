@@ -47,7 +47,7 @@ func _last_damage_tags(w: World) -> int:
 func test_every_kind_has_a_weakness_and_a_resistance_in_data() -> void:
 	var defs := _repo.all_of(&"enemies")
 	assert_eq(
-		defs.size(), 46, "every enemy kind in data/enemies (test_enemy_validation counts them)"
+		defs.size(), 50, "every enemy kind in data/enemies (test_enemy_validation counts them)"
 	)
 	for def: EnemyDefinition in defs:
 		assert_ne(def.weak_to, &"", "%s weak_to" % def.id)
@@ -62,7 +62,7 @@ func test_every_kind_has_a_weakness_and_a_resistance_in_data() -> void:
 	)
 
 
-## 46 enemies divided across nine forms and elements gives five or six uses per matchup.
+## 50 enemies divided across nine forms and elements gives five or six uses per matchup.
 func test_the_matrix_is_intransitive() -> void:
 	var weak := {}
 	var resists := {}

@@ -1,8 +1,8 @@
 class_name Starbound
 extends RefCounted
-## The Starbound cards,
-## a card kind offered from loop 2 only, with both weapons, no level cap (each pick adds a stack; World.starbound,
-## run-long, saved and hashed) and never in the shop. Their numbers are content (StarboundTable, per stack):
+## Starbound cards appear at regular altars from Loop 2. Each copy grants one saved stack, two with Supernova.
+## Echo Cast leaves the pool at three guaranteed repeats. Rising Edge leaves when every hit is already a
+## maximum double crit without a temporary buff. Their numbers come from StarboundTable.
 ## - the offer: a regular altar's offer gets one Starbound card with RewardTable.starbound_permille's chance for
 ##   the loop (20 % at loop 2, 30 % from loop 3), in place of one of its cards; drawn from a named stream of its own
 ##   per altar ("loot:starbound:<loop>:<floor>:<reward id>", derived from the floor's seed), so the loop-1 loot
@@ -13,21 +13,17 @@ extends RefCounted
 ##   (the first: of the hit before the struck enemy's own multipliers, W3-P10k). A jump hits but never jumps again
 ##   (EFFECT_ARC_JUMP: an already-scaled hit, Damage.hit, that feeds no status; each target applies its own
 ##   multipliers).
-## - B2 Rising Edge: each crit of yours adds amount crit damage a stack, at most cap a stack, until the room is
-##   cleared (Stats.crit_mult adds it past the crit-damage cap).
+## - B2 Rising Edge: each crit of yours adds amount crit damage a stack, up to cap a stack.
+##   A crit renews the three-second window (Stats.crit_mult adds it past the crit-damage cap).
 ## - B3 Echo Cast: a root weapon attack repeats (the Gun Echo path: ModifierRuntime.queue_again, the REPEAT bit, a
 ##   repeat never repeats) with amount x stacks per mille: each whole 1000 a sure repeat, the rest the chance of one
 ##   more (one draw on "combat:starbound_echo:<tick>:<launch>"), at most cap repeats; the Blade's steps too.
-## - B4 Fervour: each kill of yours adds amount haste a stack, at most cap a stack, until the room is cleared
+## - B4 Fervour: each kill of yours adds amount haste a stack and renews its own three-second window
 ##   (AttackRate adds it to the raw bonus, so it counts toward the overflow past the curve too).
 ## - B5 Detonation: an enemy you kill bursts for amount x stacks per mille of its max HP to the enemies within reach_m
 ##   of it (bosses and elites take share_permille of it); a burst that kills sets off the next; at most
 ##   BURSTS_PER_TICK bursts a tick, the rest dropped with one LIMIT event (EFFECT_BURST_CAP).
 ## - C6 Supernova (Constellations.SUPERNOVA): every stack counts twice (stacks(), the one read all five use).
-## "The room is cleared": no living enemy in the hero's room (FloorLayout.room_of, its rect grown by
-## Arenas.ROOM_MARGIN_M), with no arena or Lockdown sealed; checked each tick while a counter is above 0 (advance).
-## W3-P10k: between rooms (a corridor, a doorway) no living enemy within CORRIDOR_CLEAR_M of the hero nor in a room
-## whose grown rect holds the hero, so a walk down a corridor away from the fight resets the counters too.
 ## The view (V1-V3) reads the bursts and jumps of World.starbound_fx_* (never hashed). Integer maths; no randomness
 ## but the named streams above (EI-05).
 
@@ -45,9 +41,8 @@ const EFFECT_BURST_CAP := &"starbound_burst_cap"
 const BURSTS_PER_TICK := 24
 ## W3-P10k: Arc Jump remembers this many roots that already jumped (one chain a root; its hits come close together).
 const JUMP_ROOTS_MAX := 16
-## W3-P10k: a hero between rooms (a corridor) has cleared the room once no living enemy is within this many metres
-## (a starting value), nor in a room whose edge (grown by Arenas.ROOM_MARGIN_M) the hero stands in (a doorway).
-const CORRIDOR_CLEAR_M := 10.0
+## Measured in live simulation steps. Choices and hit stop can advance World.tick while combat is frozen.
+const CHAIN_TICKS := 3 * SimTick.TICKS_PER_SECOND
 ## W3-P10k: Echo Cast's merged damage is kept within this (an int32 shot's damage).
 const ECHO_CARRY_MAX := 1 << 30
 ## Echo Cast's first repeat this many ticks after the attack (0.17 s), each next ModifierRuntime.REPEAT_GAP_TICKS later.
@@ -73,12 +68,15 @@ static func picks(w: World, k: int) -> int:
 	return w.starbound[k] if k >= 0 and k < w.starbound.size() else 0
 
 
+## Effective stacks per copy. A first pick must preview Supernova too.
+static func copy_size(w: World) -> int:
+	return 2 if Constellations.has(w, Constellations.SUPERNOVA) else 1
+
+
 ## Card k's stacks in play: its picks, twice with Supernova. Every rule reads this.
 static func stacks(w: World, k: int) -> int:
 	var n := picks(w, k)
-	if n > 0 and Constellations.has(w, Constellations.SUPERNOVA):
-		return n * 2
-	return n
+	return n * copy_size(w) if n > 0 else 0
 
 
 ## Card k is taken (BuildSlots, the pick): one more stack.
@@ -112,8 +110,12 @@ static func offer_card(w: World, i: int) -> int:
 	if rng.range_int(0, 999) >= chance:
 		return -1
 	var wts := PackedInt32Array()
-	for t in w.starbound_tables:
-		wts.append(t.weight)
+	for k in w.starbound_tables.size():
+		var t := w.starbound_tables[k]
+		var full := k == ECHO_CAST and stacks(w, k) * t.amount >= 1000 * t.cap
+		if k == RISING_EDGE and Stats.maxed_doubles(w):
+			full = true
+		wts.append(0 if full else t.weight)
 	return Offers.pick(rng, wts)
 
 
@@ -155,6 +157,7 @@ static func on_player_hit(
 ) -> void:
 	if tags & SimEvent.TAG_CRIT and stacks(w, RISING_EDGE) > 0:
 		w.starbound_crits = mini(w.starbound_crits + 1, _count_cap(w, RISING_EDGE))
+		w.starbound_crit_ticks = CHAIN_TICKS + 1  # advance() spends this tick, then 180 more remain.
 	var direct := (
 		effect_id == &""
 		and proc_pct >= 100
@@ -222,6 +225,7 @@ static func _nearest(w: World, from: Vector2, reach: float, skip: PackedInt32Arr
 static func on_kill(w: World, i: int, root: int) -> void:
 	if stacks(w, FERVOUR) > 0:
 		w.starbound_kills = mini(w.starbound_kills + 1, _count_cap(w, FERVOUR))
+		w.starbound_kill_ticks = CHAIN_TICKS + 1
 	var n := stacks(w, DETONATION)
 	var t := table(w, DETONATION)
 	if n <= 0 or t == null:
@@ -347,42 +351,18 @@ static func _count_cap(w: World, k: int) -> int:
 	return (t.cap + t.amount - 1) / t.amount
 
 
-## Tick phase 9 (after the arenas): a cleared room resets Rising Edge's crits and Fervour's kills.
+## The refresh tick counts even at maximum stacks. Expire only after processing all hits this step.
 static func advance(w: World) -> void:
-	if (w.starbound_crits > 0 or w.starbound_kills > 0) and room_cleared(w):
-		w.starbound_crits = 0
-		w.starbound_kills = 0
-
-
-## No living enemy in the hero's room, and no arena or Lockdown sealed. W3-P10k: between rooms, no living enemy within
-## CORRIDOR_CLEAR_M of the hero nor in a room whose grown rect holds the hero (a doorway).
-static func room_cleared(w: World) -> bool:
-	if w.arenas.sealed() or (w.lockdown != null and w.lockdown.sealed()):
-		return false
-	var a := w.actors
-	var rects: Array[Rect2] = []
-	var near := -1.0
-	var me := w.player_pos()
-	var whole := w.floor_layout == null or w.floor_layout.rooms.is_empty()
-	if not whole:
-		var room := w.floor_layout.room_of(me)
-		if room >= 0:
-			rects.append(w.floor_layout.rooms[room].grow(Arenas.ROOM_MARGIN_M))
-		else:
-			near = CORRIDOR_CLEAR_M
-			for r in w.floor_layout.rooms:
-				if r.grow(Arenas.ROOM_MARGIN_M).has_point(me):
-					rects.append(r.grow(Arenas.ROOM_MARGIN_M))
-	for i in range(1, a.size()):
-		if a.dead[i] != 0 or a.teams[i] == ActorStore.TEAM_PLAYER:
-			continue
-		var p := a.pos(i)
-		if whole or (near >= 0.0 and Kin.length(p - me) <= near + a.radius[i]):
-			return false
-		for r in rects:
-			if r.has_point(p):
-				return false
-	return true
+	if w.starbound_crits > 0:
+		w.starbound_crit_ticks = maxi(0, w.starbound_crit_ticks - 1)
+		if w.starbound_crit_ticks == 0 or w.player_dead():
+			w.starbound_crits = 0
+			w.starbound_crit_ticks = 0
+	if w.starbound_kills > 0:
+		w.starbound_kill_ticks = maxi(0, w.starbound_kill_ticks - 1)
+		if w.starbound_kill_ticks == 0 or w.player_dead():
+			w.starbound_kills = 0
+			w.starbound_kill_ticks = 0
 
 
 ## The view's log: a burst at `from` or a jump from `from` to `to`, this tick (the oldest dropped past FX_MAX).
@@ -404,9 +384,12 @@ static func hash_into(w: World, h: StateHasher) -> void:
 		h.add_int(v)
 	h.add_ints(w.starbound_jump_roots)  # v0.10.5 W3-P10k
 	h.add_int(w.starbound_echo_carry)
+	if w.starbound_crit_ticks != 0 or w.starbound_kill_ticks != 0:
+		h.add_int(w.starbound_crit_ticks)
+		h.add_int(w.starbound_kill_ticks)
 
 
-## For the HUD and the pick (WorldReader.starbound): each card's id, picks, stacks in play, and the room counters.
+## For the HUD and the pick (WorldReader.starbound): each card's id, picks, stacks in play, and the active chains.
 static func read(w: World) -> Dictionary:
 	var cards: Array[Dictionary] = []
 	for k in w.starbound_tables.size():
@@ -422,8 +405,11 @@ static func read(w: World) -> Dictionary:
 		)
 	return {
 		"cards": cards,
-		"crits": w.starbound_crits,
-		"kills": w.starbound_kills,
+		"crits": mini(w.starbound_crits, _count_cap(w, RISING_EDGE)),
+		"kills": mini(w.starbound_kills, _count_cap(w, FERVOUR)),
+		"crit_ticks": mini(CHAIN_TICKS, w.starbound_crit_ticks),
+		"kill_ticks": mini(CHAIN_TICKS, w.starbound_kill_ticks),
+		"ticks_per_second": SimTick.TICKS_PER_SECOND,
 		"crit_bonus": crit_bonus(w),
 		"haste_bonus": haste_bonus(w),
 	}

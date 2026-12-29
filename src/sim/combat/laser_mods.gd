@@ -326,7 +326,7 @@ static func plan(w: World, spec: AttackSpec, origin: Vector2, angle: int) -> Arr
 			leg["impact"] = k == legs.size() - 1 and bool(leg["wall"])
 			out.append(leg)
 		if li == centre:
-			_extras(w, m, origin, base, path, r, wmul, li, out)
+			_extras(w, spec, m, origin, base, path, r, wmul, li, out)
 	return out
 
 
@@ -354,7 +354,7 @@ static func _path(w: World, spec: AttackSpec, m: int, way: Dictionary, r: float)
 	var hd := ang
 	var remain := spec.reach_m  # the straight run's length left (Homing: set where the curve ends)
 	var traveled := 0.0
-	var bounced := false
+	var bounces := 1 + spec.ricochet_extra if bounce else 0
 	var k := 0
 	var scan := PackedInt32Array()
 	while (k < pts.size() or remain > 0.01) and legs.size() < MAX_LEGS:
@@ -389,13 +389,13 @@ static func _path(w: World, spec: AttackSpec, m: int, way: Dictionary, r: float)
 		pos = leg["to"]
 		out["heading"] = hd
 		if leg["wall"]:
-			if not bounce or bounced:
+			if bounces <= 0:
 				break
 			var box: Obb = w.walls[leg["wall_k"]]
 			var n := _normal(box, pos, r)
 			hd = Kin.angle_of(dir - n * (2.0 * dir.dot(n)))
 			pos += n * 0.03
-			bounced = true
+			bounces -= 1
 			if on_curve:  # the rest of the curve is dropped: straight on for what the reach has left
 				remain = maxf(0.0, spec.reach_m - traveled)
 			pts = PackedVector2Array()
@@ -472,6 +472,7 @@ static func _normal(box: Obb, p: Vector2, r: float) -> Vector2:
 
 static func _extras(
 	w: World,
+	spec: AttackSpec,
 	m: int,
 	origin: Vector2,
 	base: int,
@@ -485,10 +486,11 @@ static func _extras(
 	var hd: int = path["heading"]
 	if m & HALO:
 		var span := deg(param(w, "halo_turn_deg"))
-		for k in range(-1, 2):
-			var d := Kin.dir((hd + k * span) & 4095)
+		var n := 3 + spec.fan_extra
+		for k in n:
+			var d := Kin.dir((hd - span + 2 * k * span / (n - 1)) & 4095)
 			var b := ray(w, tip, d, mm(param(w, "halo_len_mm")), r, Laser.ALL, path["seen"])  # past what it hit
-			_tag(b, K_HALO, lane, param(w, "halo_share"), wmul)
+			_tag(b, K_HALO, lane, spec.fan_value(param(w, "halo_share")), wmul)
 			out.append(b)
 	if m & RING:
 		var ring_r := mm(param(w, "ring_mm"))
@@ -510,12 +512,13 @@ static func _extras(
 		var at: Vector2 = path["first_at"]
 		var fh: int = path["first_heading"]
 		var span := deg(param(w, "split_deg"))
-		for s in [-1, 1]:
-			var d := Kin.dir((fh + s * span) & 4095)
+		var n := 2 + spec.split_extra
+		for k in n:
+			var d := Kin.dir((fh - span + 2 * k * span / (n - 1)) & 4095)
 			var b := ray(
 				w, at, d, mm(param(w, "split_mm")), r, Laser.ALL, {int(path["first"]): true}
 			)
-			_tag(b, K_SPLIT, lane, param(w, "split_share"), wmul)
+			_tag(b, K_SPLIT, lane, spec.split_value(param(w, "split_share")), wmul)
 			out.append(b)
 
 
@@ -556,8 +559,7 @@ static func after_shot(
 ) -> void:
 	var s := w.mx
 	if m & ECHO and dmg > 0:
-		var e := maxi(1, dmg * param(w, "echo_share") / 1000)
-		_echo_store(w, beams, e, maxi(1, full * param(w, "echo_share") / 1000))
+		_echo_store(w, beams, maxi(1, full * param(w, "echo_share") / 1000))
 	if m & MINE:
 		if s.lz_mine_next == 0 or w.tick >= s.lz_mine_next:
 			s.lz_mine_next = w.tick + ticks(param(w, "mine_every_ms"))
@@ -568,7 +570,8 @@ static func after_shot(
 				s.lz_mine_dmg.remove_at(0)
 			s.lz_mine_at.append(tip)
 			s.lz_mine_born.append(w.tick)
-			s.lz_mine_dmg.append(maxi(1, milli * param(w, "mine_share") / 1000000))
+			var share := Modifiers.bolt(w).mine_value(param(w, "mine_share"))
+			s.lz_mine_dmg.append(maxi(1, (milli * share + 500000) / 1000000))
 
 
 ## The view's copy of the shot just fired (WorldReader.beams draws it for its glow; it decides nothing): each path's
@@ -601,7 +604,7 @@ static func _tip(beams: Array[Dictionary]) -> Vector2:
 	return tip
 
 
-static func _echo_store(w: World, beams: Array[Dictionary], dmg: int, full: int) -> void:
+static func _echo_store(w: World, beams: Array[Dictionary], full: int) -> void:
 	var s := w.mx
 	var due := w.tick + ticks(param(w, "echo_delay_ms"))
 	var groups := 0
@@ -621,7 +624,8 @@ static func _echo_store(w: World, beams: Array[Dictionary], dmg: int, full: int)
 		s.lz_echo_from.append(b["from"])
 		s.lz_echo_to.append(b["to"])
 		s.lz_echo_r.append(float(b["wmul"]) * spec_radius(w) / 1000.0)
-		s.lz_echo_dmg.append(full if bool(b.get("own", false)) else dmg)
+		s.lz_echo_dmg.append(full)
+		s.lz_echo_lane.append(int(b["lane"]))
 
 
 static func spec_radius(w: World) -> float:
@@ -634,50 +638,68 @@ static func _echo_remove(s: ModifierState, k: int) -> void:
 	s.lz_echo_to.remove_at(k)
 	s.lz_echo_r.remove_at(k)
 	s.lz_echo_dmg.remove_at(k)
+	s.lz_echo_lane.remove_at(k)
 
 
-## The waiting strikes whose tick has come: each hits every enemy on its leg (once for its shot).
+## An Echo follows the recorded geometry. Count contacts again because enemies move while
+## the echo waits. Multiple legs on one target are one contact per lane, then all lanes
+## on that target give one combined replay hit. No extra proc rolls for the overlap.
 static func _echo_strikes(w: World, spec: AttackSpec) -> void:
 	var s := w.mx
-	var k := 0
-	var seen := {}
-	var root := -1
-	while k < s.lz_echo_due.size():
-		if s.lz_echo_due[k] > w.tick:
+	if s.lz_echo_due.is_empty() or s.lz_echo_due[0] > w.tick:
+		return
+	var root := w.take_root()
+	var a := w.actors
+	while not s.lz_echo_due.is_empty() and s.lz_echo_due[0] <= w.tick:
+		var due := s.lz_echo_due[0]
+		var seen := {}
+		var falloff := {}
+		var total := {}
+		var contacts := {}
+		var starts := {}
+		var k := 0
+		while k < s.lz_echo_due.size() and s.lz_echo_due[k] == due:
+			var lane := s.lz_echo_lane[k]
+			var from := s.lz_echo_from[k]
+			var to := s.lz_echo_to[k]
+			var side := (to - from).orthogonal() / maxf(Kin.length(to - from), 0.000001)
+			var ts: Array[float] = []
+			var ids: Array[int] = []
+			for i in range(1, a.size()):
+				var key := Vector2i(lane, i)
+				if a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1 or seen.has(key):
+					continue
+				var t := _actor_contact(from, to, side, s.lz_echo_r[k], a.pos(i), a.radius[i])
+				if t < 0.0:
+					continue
+				seen[key] = true
+				var at := ts.size()
+				while at > 0 and ts[at - 1] > t:
+					at -= 1
+				ts.insert(at, t)
+				ids.insert(at, i)
+			var f: int = falloff.get(lane, 1000)
+			for i in ids:
+				if not starts.has(i):
+					starts[i] = from
+				contacts[i] = int(contacts.get(i, 0)) + 1
+				total[i] = int(total.get(i, 0)) + maxi(1, s.lz_echo_dmg[k] * f / 1000)
+				f = Laser.falloff_next(w, f)
+			falloff[lane] = f
 			k += 1
-			continue
-		if root < 0:
-			root = w.take_root()
-		var due: int = s.lz_echo_due[k]
-		var from: Vector2 = s.lz_echo_from[k]
-		var to: Vector2 = s.lz_echo_to[k]
-		var side := (to - from).orthogonal() / maxf(Kin.length(to - from), 0.000001)
-		var c := AttackContext.make(
-			from, 0, s.lz_echo_dmg[k], root, SimEvent.TAG_AREA, spec.effect_id
-		)
-		c.secondary = true
-		var a := w.actors
-		var ts: Array[float] = []
-		var ids: Array[int] = []
-		for i in range(1, a.size()):
-			if a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1 or seen.has(due * 100000 + i):
-				continue
-			var t := _actor_contact(from, to, side, s.lz_echo_r[k], a.pos(i), a.radius[i])
-			if t < 0.0:
-				continue
-			seen[due * 100000 + i] = true
-			var at := ts.size()  # nearest first along the strike (the falloff runs down it)
-			while at > 0 and ts[at - 1] > t:
-				at -= 1
-			ts.insert(at, t)
-			ids.insert(at, i)
-		var f := 1000
-		var base: int = s.lz_echo_dmg[k]
-		for i in ids:
-			c.damage = maxi(1, base * f / 1000)
-			f = Laser.falloff_next(w, f)
-			Laser.hit(w, spec, c, i, from, a.pos(i), false)
-		_echo_remove(s, k)
+		for i: int in total:
+			var share := Laser.contact_share(spec, int(contacts[i]))
+			var dmg := maxi(1, int(total[i]) * share / 1000)
+			var c := AttackContext.make(starts[i], 0, dmg, root, SimEvent.TAG_AREA, spec.effect_id)
+			c.secondary = true
+			Laser.hit(w, spec, c, i, starts[i], a.pos(i), false)
+		# Remove once per column, avoiding quadratic shifts on a long eight-lane curve.
+		s.lz_echo_due = s.lz_echo_due.slice(k)
+		s.lz_echo_from = s.lz_echo_from.slice(k)
+		s.lz_echo_to = s.lz_echo_to.slice(k)
+		s.lz_echo_r = s.lz_echo_r.slice(k)
+		s.lz_echo_dmg = s.lz_echo_dmg.slice(k)
+		s.lz_echo_lane = s.lz_echo_lane.slice(k)
 
 
 ## The mines: one expires after mine_life_ms; an enemy on it sets it off, a mine_mm burst of its stored damage.

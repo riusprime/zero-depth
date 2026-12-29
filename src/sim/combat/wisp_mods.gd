@@ -66,6 +66,8 @@ static func is_card(id: StringName) -> bool:
 
 ## Card `m` stands on the wisps `s` (WandCompile.run): its id is noted.
 static func note_card(s: AttackSpec, m: ModifierTable) -> void:
+	if m.id == &"gun_twin":
+		s.pattern_extras = maxi(0, m.twin_lanes() - 2)
 	if not s.modifier_ids.has(String(m.id)):
 		s.modifier_ids.append(String(m.id))
 
@@ -89,9 +91,9 @@ static func count(w: World, spec: AttackSpec) -> int:
 	var m := mask(spec)
 	var n := spec.wisps
 	if m & HALO != 0:
-		n = param(w, "halo_wisps")
+		n = param(w, "halo_wisps") + spec.fan_extra
 	if m & TWIN != 0:
-		n += param(w, "twin_wisps")
+		n += param(w, "twin_wisps") + spec.pattern_extras
 	return n
 
 
@@ -104,7 +106,7 @@ static func radius_m(w: World, spec: AttackSpec) -> float:
 static func share(w: World, spec: AttackSpec, dmg: int) -> int:
 	if mask(spec) & HALO == 0:
 		return dmg
-	return maxi(1, (dmg * param(w, "halo_share") + 500) / 1000)
+	return maxi(1, (dmg * spec.fan_value(param(w, "halo_share")) + 500) / 1000)
 
 
 ## The whole damage `milli` thousandths deal now; the rest waits in ModifierState.pm_carry (the Seekers'

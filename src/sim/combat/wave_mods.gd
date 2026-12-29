@@ -332,7 +332,7 @@ static func _bend(w: World, pi: int, k: int) -> void:
 static func _stop(w: World, pi: int, k: int) -> void:
 	var s := w.mx
 	var p := w.projectiles
-	var hold := ticks(param(w, "mine_hold_ms"))
+	var hold := Attacks.projectile_spec(w, pi).mine_value(ticks(param(w, "mine_hold_ms")))
 	p.vel_x[pi] = 0.0
 	p.vel_y[pi] = 0.0
 	p.life[pi] = hold
@@ -387,15 +387,16 @@ static func on_end(w: World, spec: AttackSpec, pi: int, at: Vector2) -> void:
 		return
 	s.wm_kind[k] |= F_SPLIT
 	var ang: int = s.wm_ang[k]
-	var dmg := share(p.damage[pi], param(w, "split_share"))
+	var dmg := share(p.damage[pi], spec.split_value(param(w, "split_share")))
 	var turn := SimTick.ANGLE_UNITS * param(w, "split_deg") / 360
 	var life_ticks := maxi(
 		1, roundi(mm(param(w, "split_len_mm")) / maxf(speed(w, spec, mask(spec)), 0.001))
 	)
 	var wide: int = s.wm_w[k] * param(w, "split_wide") / 1000
 	var r := p.radius[pi]
-	for side in 2:
-		var a := (ang + (turn if side == 0 else -turn)) & 4095
+	var n := 2 + spec.split_extra
+	for side in n:
+		var a := (ang + turn - 2 * turn * side / (n - 1)) & 4095
 		var j := _add(w, K_OPEN | F_SMALL | F_NOFOLLOW, 0, at, w.tick, dmg, a, w.take_root())
 		if j >= 0:
 			s.wm_r[j] = int(round(r * 1000.0))

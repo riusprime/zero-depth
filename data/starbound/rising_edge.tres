@@ -7,5 +7,5 @@ script = ExtResource("1_star")
 name_key = &"STARBOUND_RISING_EDGE"
 desc_key = &"STARBOUND_RISING_EDGE_DESC"
 amount = 3.0
-cap = 150.0
+cap = 45.0
 id = &"starbound_rising_edge"

@@ -19,7 +19,8 @@ extends Node3D
 
 ## Halo with Twin draws seven; Ring's lightning rings (the Void's and the Glaive's look, the same
 ## ARC_FRONT).
-const WISPS_MAX := 8
+const WISPS_MAX := 24  # The overlevel pool grows only when equipped.
+const PREWARM := 8
 const ARCS_MAX := 12
 const ARC_U := 0.7
 const ARC_FRONT := 0.754
@@ -101,7 +102,12 @@ func _init() -> void:
 	quad.size = Vector2.ONE
 	_mat = ShaderMaterial.new()
 	_mat.shader = _shader
-	for k in WISPS_MAX:
+	_ensure_pool(PREWARM, quad)
+	_make_arcs()
+
+
+func _ensure_pool(count: int, quad: QuadMesh) -> void:
+	for k in range(_orbs.size(), count):
 		_orbs.append(_glow(quad))
 		_charge.append(0.0)
 		_fired.append(-100.0)
@@ -115,7 +121,6 @@ func _init() -> void:
 				&"fade", TRAIL_FADE * (1.0 - float(j) / float(TRAIL_N + 1))
 			)
 			_trail.append(g)
-	_make_arcs()
 
 
 func _glow(quad: QuadMesh) -> MeshInstance3D:
@@ -190,6 +195,8 @@ func sync(reader: WorldReader) -> void:
 		quiet = false
 	var was := wisps
 	wisps = mini(ws.size(), WISPS_MAX)
+	if wisps > _orbs.size():
+		_ensure_pool(wisps, _orbs[0].mesh as QuadMesh)
 	_hero = reader.player_pos()
 	places.clear()
 	for k in wisps:
@@ -221,7 +228,7 @@ func _process(delta: float) -> void:
 ## The orbs and their trails, round the hero's place of the last sync (the trail is never left in the world).
 func _place(changed: bool = true) -> void:
 	trail_shown = 0
-	for k in WISPS_MAX:
+	for k in _orbs.size():
 		var on := k < wisps
 		if changed:
 			_orbs[k].visible = on

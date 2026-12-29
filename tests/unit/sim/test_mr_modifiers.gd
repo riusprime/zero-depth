@@ -84,35 +84,37 @@ func test_twin_copies_and_share_by_level() -> void:
 	var d := _plain_bolt_damage()
 	var w := W.world(&"gun", [&"gun_twin"])
 	var got := []
-	# v0.9.5 CLV: Twin has 3 levels: 2 copies at 70 %, 2 at 90 %, 3 at 75 %
+	# Each Twin level adds a real lane. Total damage grows with diminishing gain.
 	for lvl in range(1, 4):
 		_at(w, &"gun_twin", lvl)
 		var s := Modifiers.bolt(w)
 		got.append([s.twin + 1, s.share_permille])
-	assert_eq(got, [[2, 700], [2, 900], [3, 750]])
+	assert_eq(got, [[2, 700], [3, 600], [4, 550]])
 	W.run(w, 1, 0, W.S)
 	var m := _mine(w)
-	assert_eq(m.size(), 3, "level 3: three copies")
+	assert_eq(m.size(), 4, "level 3: four copies")
 	var p := w.projectiles
 	var turns := []
 	for i in m:
-		assert_eq(p.damage[i], maxi(1, (d * 750 + 500) / 1000), "each copy 75 %")
+		assert_eq(p.damage[i], maxi(1, (d * 550 + 500) / 1000), "each copy 55 %")
 		turns.append(Kin.angle_of(Vector2(p.vel_x[i], p.vel_y[i])))
 	turns.sort()  # 0 (straight), then one fanned left (+), then one fanned right (just under a full turn)
-	assert_eq(turns[0], 0, "the middle copy flies straight")
-	assert_almost_eq(turns[1], GunForms.TWIN_FAN, 1, "one fans one way")
-	assert_almost_eq(4096 - turns[2], GunForms.TWIN_FAN, 1, "the other the other way")
+	assert_eq(turns.slice(0, 2), [0, 0], "the centre pair flies straight")
+	assert_almost_eq(turns[2], GunForms.TWIN_FAN, 1, "one fans one way")
+	assert_almost_eq(4096 - turns[3], GunForms.TWIN_FAN, 1, "the other the other way")
 	var kinds := []
 	for i in m:
 		kinds.append(p.second_of(i))
 	assert_eq(
-		kinds, [ProjectileStore.SECONDARY, 0, ProjectileStore.SECONDARY], "the middle is primary"
+		kinds,
+		[ProjectileStore.SECONDARY, 0, ProjectileStore.SECONDARY, ProjectileStore.SECONDARY],
+		"one primary in the middle pair"
 	)
 
 
 func test_twin_two_copies_fly_side_by_side() -> void:
 	var w := W.world(&"gun", [&"gun_twin"])
-	_at(w, &"gun_twin", 2)  # v0.9.5 CLV: two copies at levels 1-2 (level 3 fans three)
+	_at(w, &"gun_twin", 1)
 	W.run(w, 1, 0, W.S)
 	var m := _mine(w)
 	assert_eq(m.size(), 2)

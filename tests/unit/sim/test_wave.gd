@@ -148,7 +148,7 @@ func test_twin_fires_side_by_side_waves_at_its_share_and_backfire_one_behind() -
 	var twin := W.item(w, &"gun_twin")
 	CardLevels.set_level(w, twin, 3)  # v0.9.5 CLV: Twin tops out at level 3
 	W.run(w, 1, 0, W.S)
-	assert_eq(_waves(w).size(), 3, "Lv 3: three")
+	assert_eq(_waves(w).size(), 4, "Lv 3: four")
 	var b := _world([&"gun_backfire"], [Vector2(-4.0, 0.0), Vector2(4.0, 0.0)])
 	_one(b)
 	assert_eq(_dealt(b, 2)[0], 1, "the wave ahead")

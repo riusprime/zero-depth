@@ -117,6 +117,29 @@ func test_gamble_damage_wins_add() -> void:
 	assert_eq(Stats.value(w, Stats.Stat.DAMAGE), 1200, "1 + 0.06 + 0.06 + 0.08")
 
 
+func test_capped_additive_and_multiplicative_picks_preview_only_the_remaining_gain() -> void:
+	var w := _world()
+	for s in [
+		Stats.Stat.ONRUSH,
+		Stats.Stat.OVERKILL,
+		Stats.Stat.HOARDER,
+		Stats.Stat.REFLEX,
+		Stats.Stat.FAST_HANDS,
+		Stats.Stat.HEAT_SHIELD
+	]:
+		var t := Stats.table(w, s)
+		Stats.grow(w, s)
+		var cut := Stats.MODE[s] == Stats.CUT
+		w.stat_values[s] = t.cap + 10 if cut else t.cap - 10
+		var code := Offers.stat_code(s, Stats.Rarity.EPIC)
+		var amount := int(Offers.info(w, code)["amount"])
+		assert_eq(amount, (10000 + (t.cap + 10) / 2) / (t.cap + 10) if cut else 10)
+		assert_eq(int(CardForecast.of(w, code)["new"]), t.cap)
+		Stats.add_card(w, s, Stats.Rarity.EPIC)
+		assert_eq(Stats.value(w, s), t.cap)
+		assert_true(Stats.at_cap(w, s))
+
+
 func test_caps_hold() -> void:
 	var w := _world()
 	for k in 40:

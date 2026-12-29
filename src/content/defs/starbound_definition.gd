@@ -1,17 +1,12 @@
 class_name StarboundDefinition
 extends ContentDef
-## A Starbound card,
-## the loop-only card kind. It is offered from loop 2 in a regular altar's pick (RewardsDefinition.starbound_permille),
-## works with both weapons, has no level cap (each pick adds a stack) and is never in the shop. The id names the card
-## and its rule (Starbound, one per id in CARDS order); the numbers are per stack:
-## - starbound_arc_jump: `amount` jumps a stack, to the nearest enemy within `reach_m` this chain hasn't hit, each at
-##   `share` percent of the hit before;
-## - starbound_rising_edge: + `amount` percent crit damage a crit, at most `cap` percent, until the room is cleared;
-## - starbound_echo_cast: + `amount` percent repeat chance (past 100 %: sure, and the rest a chance of one more), at
-##   most `cap` repeats (a count, not percent);
-## - starbound_fervour: + `amount` percent haste a kill, at most `cap` percent, until the room is cleared;
-## - starbound_detonation: a kill bursts for `amount` percent of the enemy's max HP within `reach_m`; bosses and
-##   elites take `share` percent of it.
+## Starbound cards stack and appear at regular altars from Loop 2. A capped
+## Echo Cast and a permanently capped Rising Edge leave the offer pool.
+## Arc Jump adds an enemy per stack and carries a share of the previous hit.
+## Rising Edge adds crit damage per crit, with a 3 s window renewed by crits.
+## Fervour adds haste per kill, with a separate 3 s window renewed by kills.
+## Echo Cast adds repeat chance up to the configured number of repeats.
+## Detonation scales with victim HP and uses a separate share against bosses and elites.
 
 ## The cards in the sim's order (Starbound's indices). Appended, never renumbered.
 const CARDS: Array[StringName] = [

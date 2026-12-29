@@ -9,6 +9,7 @@ const MARGIN := Vector2(14, 9)
 
 var _reader: WorldReader
 var _title := Label.new()
+var _combat := Label.new()
 var _grid := GridContainer.new()
 var _locale := ""
 var _shown: Array = []
@@ -26,6 +27,12 @@ func _init() -> void:
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_title)
+	_combat.name = "CombatStats"
+	_combat.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_combat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudStyle.style_label(_combat, 16)
+	_combat.add_theme_color_override("font_color", HudStyle.A_TEXT)
+	col.add_child(_combat)
 	_grid.columns = 2
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_grid.add_theme_constant_override("h_separation", 28)
@@ -54,6 +61,7 @@ func place_bottom_left(bottom: float) -> void:
 func sync(reader: WorldReader) -> void:
 	_reader = reader
 	var taken := reader.stat_cards_taken()
+	_combat.text = CardGain.combat(self, reader.combat_stats())
 	if taken == _shown and TranslationServer.get_locale() == _locale:
 		return
 	_shown = taken

@@ -33,6 +33,10 @@ static func value_at(gain: Dictionary, t: float) -> int:
 ## The line, translated through `ci`, with the new number at `value` (value_at).
 static func text(ci: Object, gain: Dictionary, value: int) -> String:
 	var old := int(gain.get("old", 0))
+	if gain.has("per_event"):
+		return ci.tr("STARBOUND_CAP") % [percent(ci, old), percent(ci, value)]
+	if int(gain.get("starbound", -1)) == WorldReader.STARBOUND_ARC_JUMP:
+		return ci.tr("STARBOUND_JUMPS") % [old, value]
 	match int(gain.get("kind", WorldReader.GAIN_NONE)):
 		WorldReader.GAIN_LEVEL:
 			if old <= 0:
@@ -68,3 +72,87 @@ static func gives_damage(gain: Dictionary) -> bool:
 ## The damage that card gives, per mille (the bucket's new - old).
 static func damage_gain(gain: Dictionary) -> int:
 	return int(gain.get("dmg_new", 0)) - int(gain.get("dmg_old", 0))
+
+
+## Use the same split on cards, the pause summary and the Build page. A chance of 150%
+## means all direct hits crit and half of those hits deal the double multiplier.
+static func critical(ci: Object, stats: Dictionary, compact := false) -> String:
+	var first: String = (
+		ci.tr("UI_COMBAT_CRIT") % [percent(ci, int(stats["hits"])), multiplier(int(stats["mult"]))]
+	)
+	var second: String = (
+		ci.tr("UI_COMBAT_DOUBLE")
+		% [percent(ci, int(stats["double"])), multiplier(int(stats["double_mult"]))]
+	)
+	return first + ("\n" if compact else "   ·   ") + second
+
+
+static func seconds(ticks: int) -> String:
+	var time := String.num(ticks / 60.0, 2)
+	return time.replace(".", ",") if TranslationServer.get_locale().begins_with("es") else time
+
+
+static func ability_face(ci: Object, face: Dictionary) -> void:
+	var gain: Dictionary = face["gain"]
+	if not gain.has("detail"):
+		return
+	var args: Array = gain["args"].duplicate()
+	if gain.has("cooldown"):
+		args.append(seconds(int(gain["cooldown"])))
+	face["form_line"] = ci.tr(gain["detail"]) % args
+	face["form_color"] = AstralCardArt.ACCENT
+
+
+static func multiplier(permille: int) -> String:
+	var factor := String.num(permille / 1000.0, 3)
+	return (
+		"×"
+		+ (factor.replace(".", ",") if TranslationServer.get_locale().begins_with("es") else factor)
+	)
+
+
+static func combat(ci: Object, stats: Dictionary) -> String:
+	return (
+		critical(ci, stats) + "   ·   " + ci.tr("UI_COMBAT_RATE") % multiplier(int(stats["rate"]))
+	)
+
+
+static func wand_face(ci: Object, face: Dictionary) -> void:
+	var gain: Dictionary = face["gain"]
+	if not gain.has("detail"):
+		return
+	var args := []
+	if gain.has("shot_limit"):
+		args.append(int(gain["shot_limit"]))
+	if gain.has("count"):
+		args.append(int(gain["count"]))
+	if gain.has("share"):
+		args.append(percent(ci, int(gain["share"])))
+	for factor: int in gain.get("factors", []):
+		args.append(multiplier(factor))
+	var line: String = ci.tr(gain["detail"]) % args
+	if gain.has("extra"):
+		var bonus: Variant = gain.get("bonus", 0)
+		if gain.has("recovery"):
+			bonus = seconds(int(gain["recovery"]))
+		if gain.has("bonus_pct"):
+			bonus = percent(ci, int(gain["bonus_pct"]))
+		line += "\n" + ci.tr(gain["extra"]) % bonus
+	face["form_line"] = line
+	if not face.has("form_color"):
+		face["form_color"] = AstralCardArt.ACCENT
+
+
+static func stat_face(ci: Object, face: Dictionary) -> void:
+	var gain: Dictionary = face["gain"]
+	if gain.has("crit"):
+		face["form_line"] = critical(ci, gain["crit"], true)
+	elif gain.has("heal"):
+		face["form_line"] = ci.tr("UI_GAIN_HEAL") % int(gain["heal"])
+	elif gives_damage(gain):
+		face["sentence"] = ci.tr("UI_GAIN_CONVERSION")
+	elif damage_gain(gain) > 0:
+		face["form_line"] = ci.tr("UI_GAIN_HASTE_DAMAGE") % GambleIcons.percent(damage_gain(gain))
+	else:
+		return
+	face["form_color"] = AstralCardArt.ACCENT

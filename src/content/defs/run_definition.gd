@@ -44,11 +44,10 @@ const LOOP_RULE_IDS: Array[StringName] = [
 ##   compounding (loop 3 = the factor twice), never past loop_scale_cap_permille; on top of the floor's own scaling;
 ## - threat T + loop_threat per loop past the first (Curses.threat: the curses' and Deep's threat, shown as T);
 ## - the hidden catch-up's caps (enemies' and the boss's) + loop_catch_up_cap_permille per loop past the first.
-## Enemies and bosses alike, HP ×6 and damage ×1.2 per loop (was enemy
-## HP ×4 / damage ×2, boss HP ×2 / damage ×1.5), so HP outgrows the player's build and damage only a little.
-@export var loop_enemy_hp_permille := 6000
+## Regular enemies reach the HP cap in Loop 5. Bosses reach it in Loop 9.
+@export var loop_enemy_hp_permille := 3500
 @export var loop_enemy_damage_permille := 1200
-@export var loop_boss_hp_permille := 6000
+@export var loop_boss_hp_permille := 1850
 @export var loop_boss_damage_permille := 1200
 @export var loop_scale_cap_permille := 100000
 @export var loop_threat := 2
@@ -61,8 +60,7 @@ const LOOP_RULE_IDS: Array[StringName] = [
 ## The rules a loop may add (LoopRules.POOL ids;
 ## one drawn per loop past the first, without repeats; empty: loops add none) and their numbers (starting values):
 ## SWIFT's enemy speed, LEAN_MENDING's heal-orb chance and heal, SHIELDED's front multiplier and half-arc, and
-## POINT_BLANK's bolt speed and keep distance, all per mille but the arc. v0.10.5 O5b also lowered the HP steps above
-## to ×3.5 (was ×6): the rules carry part of a loop's difficulty.
+## POINT_BLANK's bolt speed and keep distance, all per mille but the arc.
 @export var loop_rules: Array[StringName] = []
 @export var loop_swift_permille := 1200
 @export var loop_heal_chance_permille := 500

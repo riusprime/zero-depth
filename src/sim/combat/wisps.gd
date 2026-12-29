@@ -72,7 +72,7 @@ static func shot_milli(w: World, spec: AttackSpec) -> int:
 	var dmg := PlayerBuild.bolt_damage(w, Attacks.bolt_base_damage(spec))
 	var milli := dmg * spec.wisp_permille
 	if WispMods.mask(spec) & WispMods.HALO != 0:
-		milli = milli * WispMods.param(w, "halo_share") / 1000
+		milli = milli * spec.fan_value(WispMods.param(w, "halo_share")) / 1000
 	return milli
 
 
@@ -94,6 +94,9 @@ static func advance(w: World) -> void:
 	var spec := Modifiers.bolt(w)
 	var n := WispMods.count(w, spec)
 	var period := maxi(1, spec.wisp_ticks)
+	if FurnaceChoir.feeding(w):
+		WispMods.advance(w, spec, n)
+		return
 	for k in n:
 		if wait(w, k, n, period) != 0:
 			continue

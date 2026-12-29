@@ -1,7 +1,8 @@
 extends GutTest
 ## v0.10.5 O5b (owner P13; docs/roadmap/v0.10.5/O5_LOOPS.md M1-M5): each loop past the first adds one rule, drawn on a
 ## named stream of the run seed without repeats, saved with the run, set on each floor's world, and changing what it
-## names (speed, heal orbs, elite rooms, a guarded front, ranged enemies). The HP step a loop is ×3.5.
+## names (speed, heal orbs, elite rooms, a guarded front, ranged enemies).
+## HP grows by ×3.5 for ordinary enemies and ×1.85 for bosses.
 
 
 func _run_table() -> RunTable:
@@ -22,7 +23,7 @@ func test_the_content_has_five_rules_and_the_lower_hp_step() -> void:
 		var def: RunDefinition = SharedContent.repo().get_def(&"run", id)
 		assert_eq(def.loop_rules, LoopRules.POOL, "%s: the five rules" % id)
 		assert_eq(def.loop_enemy_hp_permille, 3500, "%s: enemies ×3.5 a loop (was ×6)" % id)
-		assert_eq(def.loop_boss_hp_permille, 3500, "%s: bosses ×3.5 a loop" % id)
+		assert_eq(def.loop_boss_hp_permille, 1850, "%s: bosses ×1.85 a loop" % id)
 		assert_eq(def.validate().size(), 0)
 	var bad := RunDefinition.new()
 	bad.loop_rules = [&"nope"] as Array[StringName]

@@ -147,6 +147,8 @@ func run(s: AttackSpec, from: int) -> AttackSpec:
 		if m.is_trigger():
 			_cut(s, m, i)
 			break
+		if (m.base_rank > 1 or m.extra_ranks > 0) and s.has_tag(&"projectile"):
+			s.note_pattern(m)
 		if s.beam_hold > 0 and LaserMods.is_card(m.id):  # The Laser's cards are LaserMods'
 			if not s.modifier_ids.has(String(m.id)):
 				s.modifier_ids.append(String(m.id))

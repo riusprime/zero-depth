@@ -100,6 +100,7 @@ var lz_echo_from := PackedVector2Array()
 var lz_echo_to := PackedVector2Array()
 var lz_echo_r := PackedFloat32Array()
 var lz_echo_dmg := PackedInt32Array()
+var lz_echo_lane := PackedInt32Array()
 ## LaserMods.record; view-only, not hashed, like cast_*: they decide nothing: the last lance's paths for
 ## its glow (WorldReader.beams): the tick it fired (-1: none), each path's from and to, and 4 ints a path (kind, lane,
 ## width per mille, flags).
@@ -341,6 +342,7 @@ func lz_clear() -> void:
 	lz_echo_to = PackedVector2Array()
 	lz_echo_r = PackedFloat32Array()
 	lz_echo_dmg = PackedInt32Array()
+	lz_echo_lane = PackedInt32Array()
 
 
 ## Drops the view's record of the last lance.
@@ -601,6 +603,8 @@ func hash_into(h: StateHasher) -> void:
 		h.add_int(lz_mine_next)
 		for arr: PackedInt32Array in [lz_mine_born, lz_mine_dmg, lz_echo_due, lz_echo_dmg]:
 			h.add_ints(arr)
+		if not lz_echo_lane.is_empty():
+			h.add_ints(lz_echo_lane)
 		h.add_f32s(lz_echo_r)
 		for arr: PackedVector2Array in [lz_mine_at, lz_echo_from, lz_echo_to]:
 			h.add_int(arr.size())

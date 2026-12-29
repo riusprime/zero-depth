@@ -108,6 +108,8 @@ static func is_card(id: StringName) -> bool:
 
 ## Card `m` stands on the Seekers `s` (WandCompile.run): its id is noted.
 static func note_card(s: AttackSpec, m: ModifierTable) -> void:
+	if m.id == &"gun_twin":
+		s.pattern_extras = maxi(0, m.twin_lanes() - 2)
 	if not s.modifier_ids.has(String(m.id)):
 		s.modifier_ids.append(String(m.id))
 
@@ -131,6 +133,17 @@ static func milli_of(dmg: int, permille: int) -> int:
 	return dmg * permille
 
 
+## Thousandths per dart. A delayed Mine dart takes its stored power when released.
+static func dart_milli(w: World, spec: AttackSpec, dmg: int, m: int) -> int:
+	var sh := spec.share_permille if spec.share_permille > 0 else 1000
+	var power := milli_of(dmg, sh) * damage_permille(w, m) / 1000
+	if m & HALO:
+		power = spec.fan_value(power)
+	if m & MINE:
+		power = spec.mine_value(power)
+	return power
+
+
 ## The whole damage a dart of `milli` thousandths deals now; the rest waits in ModifierState.sk_carry,
 ## so a run of 2.25-damage darts deals 9 over four (exact on average, deterministic). A short carry deals 0.
 static func take(w: World, milli: int) -> int:
@@ -147,8 +160,8 @@ static func count(w: World, spec: AttackSpec, m: int) -> int:
 	elif m & RAPID != 0 and m & BIG == 0:
 		n = param(w, "rapid_count")
 	if m & TWIN != 0:
-		n *= param(w, "twin_mult")
-	return n
+		n = n * param(w, "twin_mult") + spec.pattern_extras
+	return n + (spec.fan_extra if m & HALO else 0)
 
 
 ## The dart angles (offsets from the aim): the plain fan of count() darts, or Halo's even circle (the first at the aim).
@@ -472,7 +485,7 @@ static func on_hit(w: World, pi: int, target: int) -> void:
 		return
 	s.sk_kind[k] |= F_SPLIT
 	var ang := Kin.angle_of(Vector2(p.vel_x[pi], p.vel_y[pi]))
-	var n := param(w, "split_count")
+	var n := param(w, "split_count") + spec.split_extra
 	var turn := SimTick.ANGLE_UNITS * param(w, "split_deg") / 360
 	for c in n:
 		var a := ang
@@ -486,7 +499,7 @@ static func on_hit(w: World, pi: int, target: int) -> void:
 			0,
 			from,
 			w.tick,
-			_milli_of_dart(s, k, p.damage[pi]) * param(w, "split_share") / 1000,
+			_milli_of_dart(s, k, p.damage[pi]) * spec.split_value(param(w, "split_share")) / 1000,
 			a,
 			w.take_root()
 		)

@@ -120,6 +120,8 @@ func glowing() -> bool:
 
 ## The line "+24 % damage" for a taken stat: its card sentence on the added-up amounts.
 static func total_line(ci: Object, e: Dictionary) -> String:
+	if e.has("hp_max"):
+		return ci.tr("UI_CARD_MAX_HP_VALUE") % int(e["hp_max"])
 	var fmt: String = ci.tr(e["desc_key"])
 	var args := [GambleIcons.percent(int(e["amount"]))]
 	if fmt.count("%s") > 1:

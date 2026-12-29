@@ -5,6 +5,7 @@ extends RefCounted
 ## - MULT stats: value x (1000 + amount) / 1000, never over the cap (max HP, area, move speed, shard gain, pickup
 ##   range; base 1000 = x1); an additive table (StatTable.additive: damage, attack speed, Glass
 ##   Cannon) adds instead, value + amount within the cap;
+##   health cards compound within each track and add their gains to the same core HP.
 ## - CUT stats: value x (1000 - amount) / 1000, never under the cap (cooldowns, armour = damage taken);
 ## - ADD stats: value + amount (crit chance and crit damage in per mille points on top of the player's base, capped
 ##   in total; regen in per mille of max HP per second).
@@ -167,22 +168,84 @@ static func add_card(w: World, s: int, rarity: int) -> void:
 	var t := table(w, s)
 	if t != null:
 		var r := clampi(rarity, 0, t.amounts.size() - 1)
+		var amount := card_amount(w, s, r)  # Count previous rewards before recording this one.
+		add_amount(w, s, amount, r if s == Stat.MAX_HP else -1)
 		w.stat_cards.append(Offers.stat_code(s, r))  # The shop can sell it back
-		add_amount(w, s, card_amount(w, s, r))
 		if s != Stat.LIFESPROUT:
 			_side(w, t, s, t.side[r] if r < t.side.size() else 0)
 
 
 ## What a card of stat `s` at `rarity` adds now: its amount, but for Lifesprout only the first card
-## adds the amount and every further card its side amount.
+## adds the amount and every further card its side amount. HP diminishes per track.
 static func card_amount(w: World, s: int, rarity: int) -> int:
 	var t := table(w, s)
 	if t == null:
 		return 0
 	var r := clampi(rarity, 0, t.amounts.size() - 1)
+	if s == Stat.MAX_HP:
+		var legendary := r == Rarity.LEGENDARY
+		return hp_reward(w, t.amounts[r], hp_picks(w.stat_cards, legendary) + 1, legendary)
 	if s == Stat.LIFESPROUT and value(w, s) > 0:
 		return t.side[r] if r < t.side.size() else 0
 	return t.amounts[r]
+
+
+## Ordinary cards share a counter. Boss Vitality has its own. Read the actual
+## pickup ledger for both, including the unmodified rewards from older saves.
+static func hp_picks(cards: PackedInt32Array, legendary := true) -> int:
+	if legendary:
+		return cards.count(Offers.stat_code(Stat.MAX_HP, Rarity.LEGENDARY))
+	var n := 0
+	for r in Rarity.LEGENDARY:
+		n += cards.count(Offers.stat_code(Stat.MAX_HP, r))
+	return n
+
+
+## Each track keeps its first two full rewards. A rebuild also preserves all
+## cards earned before the diminishing return was introduced.
+static func hp_reward(w: World, base: int, pick: int, legendary := true) -> int:
+	var legacy := w.legacy_hp_rewards if legendary else w.legacy_hp_ordinary
+	if pick <= maxi(2, legacy):
+		return base
+	return maxi(1, (base * 2 + pick / 2) / pick)
+
+
+## x = new ordinary card factor, y = new legendary card factor. Each track grows
+## on its own. Both contribute to the same core HP, so alternating the two does
+## not multiply one track's gains by the other. Legacy cards stay in the base.
+static func _hp_tracks(w: World, pending := -1) -> Vector2i:
+	var t := table(w, Stat.MAX_HP)
+	var factors := Vector2i(1000, 1000)
+	if t == null:
+		return factors
+	var counts := Vector2i.ZERO
+	var previous := Vector2i(w.legacy_hp_ordinary, w.legacy_hp_rewards)
+	for i in w.stat_cards.size() + int(pending >= 0):
+		var r := pending
+		if i < w.stat_cards.size():
+			var code := w.stat_cards[i]
+			if Offers.stat_of(code) != Stat.MAX_HP:
+				continue
+			r = clampi(Offers.rarity_of(code), 0, t.amounts.size() - 1)
+		var track := int(r == Rarity.LEGENDARY)
+		counts[track] += 1
+		if counts[track] > previous[track]:
+			var rate := hp_reward(w, t.amounts[r], counts[track], track == 1)
+			factors[track] += (factors[track] * rate + 500) / 1000
+	return factors
+
+
+## Preserve the exact old stat when replaying a migrated card. Shrine bonuses
+## and Glass Cannon remain multiplicative outside the two reward tracks.
+static func hp_step(w: World, v: int, amount: int, rarity: int) -> int:
+	var legendary := rarity == Rarity.LEGENDARY
+	var legacy := w.legacy_hp_rewards if legendary else w.legacy_hp_ordinary
+	if hp_picks(w.stat_cards, legendary) < legacy:
+		return (v * (1000 + amount) + 500) / 1000
+	var tracks := _hp_tracks(w)
+	var before := tracks.x + tracks.y - 1000
+	var add := (tracks[int(legendary)] * amount + 500) / 1000
+	return v + (v * add + before / 2) / before
 
 
 ## A rule card's second number: Glass Cannon cuts the max HP stat (never under its limit), Hoarder raises
@@ -205,15 +268,18 @@ static func _side(w: World, t: StatTable, s: int, a: int) -> void:
 
 
 ## Moves stat `s` by `a` per mille (a card's amount, or a gamble win's) within its cap.
-static func add_amount(w: World, s: int, a: int) -> void:
+static func add_amount(w: World, s: int, a: int, pending_rarity := -1) -> void:
 	var t := table(w, s)
 	if t == null:
 		return
 	grow(w, s)
-	var before_hp := max_hp(w)
-	w.stat_values[s] = stepped(t, s, w.stat_values[s], a, cap_of(w, s, t))
+	var before_hp := max_hp(w) if s == Stat.MAX_HP else 0
+	if s == Stat.MAX_HP and pending_rarity >= 0:
+		w.stat_values[s] = hp_step(w, w.stat_values[s], a, pending_rarity)
+	else:
+		w.stat_values[s] = stepped(t, s, w.stat_values[s], a, cap_of(w, s, t))
 	if s == Stat.MAX_HP:
-		var gain := max_hp(w) - before_hp
+		var gain := max_hp_at(w, w.stat_values[s], pending_rarity) - before_hp
 		# Twin of _side's Glass Cannon push, without its floor of 1 (see there; audit G-17).
 		w.actors.max_hp[0] += gain
 		w.actors.hp[0] = mini(w.actors.max_hp[0], w.actors.hp[0] + maxi(0, gain))
@@ -242,6 +308,9 @@ static func stepped(t: StatTable, s: int, v: int, a: int, cap := -1) -> int:
 		CUT:
 			v = (v * (1000 - a) + 500) / 1000
 			return maxi(v, c) if c > 0 else v
+	# Crit has a separate effective cap that includes base and external bonuses.
+	if c > 0 and s != Stat.CRIT_CHANCE and s != Stat.CRIT_DAMAGE:
+		return mini(v + a, c)
 	return v + a
 
 
@@ -273,6 +342,10 @@ static func at_cap(w: World, s: int) -> bool:
 	var cap := cap_of(w, s, t)  # The loop's
 	if cap <= 0:
 		return false
+	if s == Stat.CRIT_CHANCE:
+		return crit_chance(w) >= cap
+	if s == Stat.CRIT_DAMAGE and maxed_doubles(w):
+		return true
 	match MODE[s]:
 		MULT:
 			return value(w, s) >= cap
@@ -302,9 +375,19 @@ static func max_hp(w: World) -> int:
 	return max_hp_at(w, value(w, Stat.MAX_HP))
 
 
-## max_hp() with the max HP stat at `v` (CardForecast's after-card number).
-static func max_hp_at(w: World, v: int) -> int:
-	var base := ((w.player.hp + w.floor_hp_bonus) * v + 500) / 1000  # The floors' growth
+## Free floor HP beyond Loop 1 grows unmodified by new health cards. Derive
+## the pre-card multiplier from the recorded modifiers to retain the effect
+## of old rewards and all other sources on every floor.
+static func max_hp_at(w: World, v: int, pending_rarity := -1) -> int:
+	var late_hp := (
+		maxi(0, w.floor_hp_bonus - w.floor_hp_core_cap) if w.floor_hp_core_cap >= 0 else 0
+	)
+	var scaled := (w.player.hp + w.floor_hp_bonus) * v
+	if late_hp > 0:
+		var tracks := _hp_tracks(w, pending_rarity)
+		var factor := tracks.x + tracks.y - 1000
+		scaled -= late_hp * (v - (v * 1000 + factor / 2) / factor)
+	var base := (scaled + 500) / 1000
 	var cut := Curses.max_hp_permille(w)  # Glass Heart
 	if cut != 1000:
 		base = maxi(1, (base * cut + 500) / 1000)
@@ -317,31 +400,52 @@ static func max_hp_at(w: World, v: int) -> int:
 # --- Damage ----------------------------------------------------------------------------------------------------
 ## Crit chance now, per mille (base + cards, at most the cap; the loop's, cap_of).
 static func crit_chance(w: World) -> int:
+	return crit_chance_at(w, value(w, Stat.CRIT_CHANCE))
+
+
+static func crit_chance_at(w: World, stat_v: int) -> int:
 	var cap := cap_of(w, Stat.CRIT_CHANCE, table(w, Stat.CRIT_CHANCE))
-	var c := total(w, Stat.CRIT_CHANCE) + Curses.crit_chance(w)  # Glass Heart
+	var c := total_at(w, Stat.CRIT_CHANCE, stat_v) + Curses.crit_chance(w)  # Glass Heart
 	return mini(c, cap) if cap > 0 else c
 
 
 ## A crit's multiplier now, per mille (base 1500 + cards, at most the cap; the loop's, cap_of).
 static func crit_mult(w: World) -> int:
+	return crit_mult_at(w, value(w, Stat.CRIT_DAMAGE))
+
+
+static func crit_mult_at(w: World, stat_v: int) -> int:
 	var cap := cap_of(w, Stat.CRIT_DAMAGE, table(w, Stat.CRIT_DAMAGE))
-	var c := total(w, Stat.CRIT_DAMAGE)
+	var c := total_at(w, Stat.CRIT_DAMAGE, stat_v)
 	var capped := mini(c, cap) if cap > 0 else c
 	return capped + Starbound.crit_bonus(w)  # Rising Edge, past the cap
+
+
+## Only permanent effects retire further crit-damage offers. Rising Edge can expire.
+static func maxed_doubles(w: World) -> bool:
+	if double_crit_chance(w) < 1000:
+		return false
+	var permanent := crit_mult(w) - Starbound.crit_bonus(w)
+	return doubled(permanent) == DOUBLE_CRIT_MAX
 
 
 ## A double crit's multiplier now, per mille: the crit multiplier twice, at most
 ## DOUBLE_CRIT_MAX (x10).
 static func double_crit_mult(w: World) -> int:
-	var m := crit_mult(w)
+	return doubled(crit_mult(w))
+
+
+static func doubled(m: int) -> int:
 	return mini(m * m / 1000, DOUBLE_CRIT_MAX)
 
 
 ## The chance now that a hit is a double crit, per mille (crit chance past 100 %; 0 in loop 1).
 static func double_crit_chance(w: World) -> int:
-	if w.loop < 2:
-		return 0
-	return clampi(crit_chance(w) - 1000, 0, 1000)
+	return double_chance_at(w, crit_chance(w))
+
+
+static func double_chance_at(w: World, chance: int) -> int:
+	return clampi(chance - 1000, 0, 1000) if w.loop >= 2 else 0
 
 
 ## A hit the player owns, before the target's multipliers (Damage.hit): x damage, then the crit roll. Returns

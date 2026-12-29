@@ -200,7 +200,7 @@ func test_releases_wait_the_period_then_charge_again() -> void:
 	assert_eq(W.events(w, SimEvent.Kind.LANCE).size(), 2)
 
 
-func test_twin_fires_two_balls_and_three_at_level_three_at_its_share() -> void:
+func test_twin_fires_two_balls_and_four_at_level_three_at_its_share() -> void:
 	var w := _world([&"gun_twin"], [Vector2(5.0, 0.0)], false, 1.2)
 	_charge_release(w, 72, 2)
 	assert_eq(w.projectiles.size(), 2, "Lv 1: two balls")
@@ -209,12 +209,12 @@ func test_twin_fires_two_balls_and_three_at_level_three_at_its_share() -> void:
 	var five := _world([&"gun_twin"], [])
 	CardLevels.set_level(five, W.item(five, &"gun_twin"), 3)
 	_charge_release(five, 72, 2)
-	assert_eq(five.projectiles.size(), 3, "Lv 3: three balls")
+	assert_eq(five.projectiles.size(), 4, "Lv 3: four balls")
 	var vy := []
-	for k in 3:
+	for k in 4:
 		vy.append(signf(snappedf(five.projectiles.vel_y[k], 0.001)))
 	vy.sort()
-	assert_eq(vy, [-1.0, 0.0, 1.0], "fanned: one straight, one either side")
+	assert_eq(vy, [-1.0, 0.0, 0.0, 1.0], "parallel pair and flanks")
 	assert_eq(W.events(five, SimEvent.Kind.LANCE).size(), 1, "one release")
 
 

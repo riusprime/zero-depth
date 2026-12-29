@@ -113,7 +113,12 @@ static func build_modifiers_of(w: World, codes: PackedInt32Array) -> Array[Modif
 				over = CardLevels.overlevel_now(w, code)
 			var to := form if AttackSlots.category(w, code) == AttackSlots.FORM else out
 			for m in w.item_tables[code].modifiers:
-				to.append(m.at(lvl).overlevelled(over))
+				var extra := (
+					CardLevels.overlevels(w, code) if over > 1000 or m.id == &"gun_twin" else 0
+				)
+				to.append(m.at(lvl).overlevelled(over, extra))
+			if not w.fusions.is_empty():
+				Fusions.add_element(w, code, to)
 	form.append_array(out)
 	return form
 
@@ -182,7 +187,10 @@ static func compile_for(w: World, mods: Array[ModifierTable]) -> AttackBook:
 	for k in w.player.combo.size():
 		b.add(BladeForms.settle(wand.spec(base_step(w, k)), wand.max_depth))  # Finisher+'s carry
 	BladeWave.compile(w, b, wand.max_depth)  # The finisher's slash wave, carrying its payload
-	b.add(wand.spec(base_bolt(w)))
+	var shot := wand.spec(base_bolt(w))
+	if not w.fusions.is_empty():
+		LiveRail.tune(w, shot)
+	b.add(shot)
 	var sk := _base_skill(w)
 	if sk != null:
 		b.add(wand.spec(sk))
