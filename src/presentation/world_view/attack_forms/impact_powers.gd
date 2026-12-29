@@ -2,6 +2,7 @@ extends RefCounted
 ## Physical accents for four powers. The combat reader owns the anchors, path, ages and
 ## clipping. Every visible event receives its shape before any secondary pieces or sparks.
 
+const Hood := preload("../heroes/hood_clearance.gd")
 const Meshes := preload("impact_meshes.gd")
 const CAP := 192
 const LINK_LIMIT := 7
@@ -28,6 +29,7 @@ const PALE := Color("#FFF2BC")
 
 ## The shared canvas sends only the visual remainder of this tick.
 var fraction := 0.0
+var labels: Hood
 var links_combined := 0
 var links_thinned := 0
 var _pools := {}
@@ -294,6 +296,8 @@ func _seal(m: Dictionary, t: float, pass_index: int) -> void:
 	var fade := 1.0 - smoothstep(0.83, 1.0, t)
 	var strike := 0.0 if _quiet else 1.0 - smoothstep(0.0, 0.15, t)
 	var size := (0.50 + r * 0.20 + 0.15 * strike) * (0.39 + 0.61 * fade)
+	if pass_index == 0 and labels != null and labels.strength > 0.0:
+		p += labels.shift(p, Vector2.ONE * (size * .55))
 	if pass_index == 0:
 		var up := Vector3(0.62, 0.76, 0.62).normalized()
 		var right := Vector3(1, 0, -1).normalized().rotated(up, 0.15 * turn)

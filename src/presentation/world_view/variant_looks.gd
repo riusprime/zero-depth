@@ -9,6 +9,7 @@ extends RefCounted
 
 ## How far a variant's grey parts are pulled toward its body colour (ActorViews.grey_tinted: their light kept).
 const Gear := preload("biome_foes/variant_gear.gd")
+const Outfit := preload("regional_gear/mount.gd")
 const VERSION_CAST := 0.8
 const Crust := preload("warden_crust.gd")
 

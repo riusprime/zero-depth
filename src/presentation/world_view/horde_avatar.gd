@@ -575,6 +575,8 @@ func _build_model(m: Dictionary) -> void:
 	var tex: Texture2D = m["texture"]
 	var base := _body_material(Color.WHITE, tex)
 	var role := _body_material(_col(&"body"), tex)
+	if tex != null:
+		base = EnemyPalettes.Swatch.painted(kind, enemy_tint, _col(&"body"), tex, base)
 	model = Node3D.new()
 	model.name = "Model"
 	_model_scale = float(m["scale"])
@@ -938,7 +940,14 @@ func _eye(parent: Node3D, size: Vector3, at: Vector3) -> void:
 ## This kind's colour in `slot` under the active palette.
 func _col(slot: StringName) -> Color:
 	if CritterBodies.is_critter(kind):  # A critter wears its biome's colours, not a role's
-		if _is_model:  # The owner's model: the family's crimson (the Swarmer's)
+		if (
+			kind
+			in [
+				WorldReader.KIND_BRASS_TICK, WorldReader.KIND_CLAY_SCARAB, WorldReader.KIND_CAVE_BAT
+			]
+		):
+			return CritterBodies.color(kind, slot)
+		if _is_model:  # The other models use the family palette.
 			return _look_color(WorldReader.KIND_SWARMER, slot)
 		return CritterBodies.color(kind, slot)
 	return _look_color(kind, slot)

@@ -46,11 +46,13 @@ const SHOT_REACH_M := 2.5
 const SHOT_LINE_REACH_M := 4.0
 
 ## P-9: the pieces the effects layer draws instead (hidden under the new look).
+const Hood := preload("heroes/hood_clearance.gd")
 const VFX_DRAWN: Array[String] = ["embers", "drips", "crystals", "sparks"]
 
 ## False hides the burn embers (frame_probe --ab=no_burn_fx measures their cost).
 static var burn_embers := true
 var actors: ActorViews
+var labels: Hood
 ## In dense arena fights keep status identities on the pack, with full counts on marked opponents.
 var compact_crowds := false
 ## The new look's effects layer (null: the boxes and rings as before).
@@ -102,6 +104,8 @@ var _scratch := {}
 
 func _init(p_actors: ActorViews) -> void:
 	actors = p_actors
+	if actors != null:
+		labels = actors.shared_parts.contrast.labels
 	_box.size = Vector3.ONE
 	_prism.size = Vector3(0.12, 0.3, 0.12)
 	_shell.radius = 0.5
@@ -191,6 +195,8 @@ func sync(reader: WorldReader) -> void:
 			v["right"] = _right
 			v["basis"] = basis
 			v["layer"] = vfx
+		if i != 0 and labels != null:
+			(v["badges"] as StatusBadges).clear_head(labels)
 		v["r"] = r
 		_on[id] = v
 	for id in _views.keys():

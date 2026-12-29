@@ -201,7 +201,8 @@ const _BODY_FRAGMENT := (
 const _TEX := "uniform sampler2D zd_tex : source_color, filter_linear_mipmap, repeat_enable;\n"
 const _TEX_ALBEDO := (
 	"vec3 zd_tx = texture(zd_tex, UV).rgb;\n"
-	+ "\tALBEDO = zd_albedo * (zd_mode > 0.5 ? vec3(1.0) : zd_tx);"
+	+ "\tALBEDO = zd_mode < -0.5 ? zd_dye(zd_tx, zd_albedo)\n"
+	+ "\t\t: zd_albedo * (zd_mode > 0.5 ? vec3(1.0) : zd_tx);"
 )
 
 static var _shaders := {}
@@ -251,11 +252,13 @@ uniform vec4 zd_second : source_color = vec4(1.0, 0.67, 0.06, 1.0);
 		)
 	var kind := int(pose.get("horde_kind", -1))
 	var critter := CritterBodies.is_critter(kind)
-	var ice := kind == WorldReader.KIND_ICE_CRAB
+	var ice := (
+		kind in [WorldReader.KIND_ICE_CRAB, WorldReader.KIND_BRASS_TICK, WorldReader.KIND_CAVE_BAT]
+	)
 	if critter:
 		head += "#define ZD_CRITTER\n"
 	if ice:
-		# Frozen Shore's blue fog lifts the shell to the same value as shaded snow.
+		# Moonlit and icy shells use a blue edge without the warm gold cast.
 		head = head.replace("blend_mix", "fog_disabled, blend_mix")
 		head += "#define ZD_ICE_CRAB\n"
 	if two_sided:
@@ -270,7 +273,7 @@ uniform vec4 zd_second : source_color = vec4(1.0, 0.67, 0.06, 1.0);
 		id,
 		(
 			head
-			+ (_TEX if tex != null else "")
+			+ (_TEX + EnemyLooks.PIGMENT if tex != null else "")
 			+ Field.FIELD
 			+ _POSE
 			+ _BODY_VARYINGS

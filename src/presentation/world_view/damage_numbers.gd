@@ -13,6 +13,7 @@ extends Node3D
 ## drifts up a little and vanishes, shrinking, over its last CRIT_VANISH. Colours unchanged (readability). Reduced
 ## motion: no shake and no arc, a short straight rise. Starting values.
 
+const Hood := preload("heroes/hood_clearance.gd")
 const POOL := 40
 const LIFE_S := 0.75
 const CRIT_LIFE_S := 0.8
@@ -64,6 +65,7 @@ const STYLES := {
 	RESISTED_SIZE: EDGE_SIZE,
 	DOUBLE_CRIT_SIZE: DOUBLE_CRIT_EDGE_SIZE
 }
+var labels: Hood
 var _batch: DamageDigits
 var _labels: Array = []  # DamageDigits.Number, or Label3D on the fallback path
 ## Per label: seconds left, start position, crit, the throw (sideways in metres along the screen, peak height).
@@ -284,6 +286,10 @@ func _process(delta: float) -> void:
 			l.modulate.a *= face_visibility(
 				l.position - _head, axes, l.font_size * DamageDigits.METRES * l.scale.x, len(l.text)
 			)
+		if labels != null and labels.strength > 0.0:
+			var height: float = l.font_size * DamageDigits.METRES * l.scale.x
+			var half := Vector2(.31 * height * len(l.text), .37 * height)
+			l.modulate.a *= labels.number_opacity(l.position, half)
 		if l is DamageDigits.Number:
 			_batch.put(l)
 		else:

@@ -17,8 +17,8 @@ extends RefCounted
 const Cut := preload("biome_foes/carving.gd")
 const ACCENTS := {
 	WorldReader.KIND_ACORN_BEETLE: Color("#9bbc48"),
-	WorldReader.KIND_BRASS_TICK: Color("#ffd270"),
-	WorldReader.KIND_CLAY_SCARAB: Color("#21c3bd"),
+	WorldReader.KIND_BRASS_TICK: Color("#c2b9db"),
+	WorldReader.KIND_CLAY_SCARAB: Color("#f0ba6c"),
 }
 const KINDS: Array[int] = [
 	WorldReader.KIND_ACORN_BEETLE,
@@ -46,10 +46,10 @@ const HEIGHTS := {
 ## [body, trim, grey, eye] per kind (starting values).
 const COLORS := {
 	WorldReader.KIND_ACORN_BEETLE: ["#BE7431", "#744333", "#372134", "#FF4731"],
-	WorldReader.KIND_BRASS_TICK: ["#4F656E", "#BA702D", "#2B2939", "#FF5D27"],
+	WorldReader.KIND_BRASS_TICK: ["#887e9f", "#c5b7cd", "#343144", "#dbbafa"],
 	WorldReader.KIND_CLAY_SCARAB: ["#B6452B", "#FFE2AC", "#492538", "#FF432D"],
 	WorldReader.KIND_DUST_MITE: ["#75431F", "#3A2318", "#2C2019", "#FF5A3A"],
-	WorldReader.KIND_CAVE_BAT: ["#7E6BA8", "#A390C8", "#5A4E72", "#FF3A4A"],
+	WorldReader.KIND_CAVE_BAT: ["#4f99ca", "#86d9ec", "#364c68", "#FF3A4A"],
 	WorldReader.KIND_EMBER_FLEA: ["#FF8A30", "#7A2E14", "#4A2A20", "#FFC24A"],
 	WorldReader.KIND_ICE_CRAB: ["#2C6DA6", "#123F66", "#24384A", "#FF4A5A"],
 	WorldReader.KIND_STAR_MOTE: ["#FFDD78", "#A898FF", "#5A5470", "#FFF4C8"],

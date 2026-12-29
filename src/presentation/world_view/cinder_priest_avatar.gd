@@ -32,13 +32,13 @@ const MODEL_ID := &"cinder_priest"
 const HEIGHT := 1.75
 const DEATH_SECONDS := 0.9
 const SPAWN_SECONDS := 0.6
-## Its colours (the art list's ranged violet, the family's charcoal and greys; the ember crystal, the gem visor).
-const ROLE := Color("#8A50D8")
+## Firebrick vestments under the ember crystal and golden visor.
+const ROLE := Color("#b4512d")
 const TRIM := Color("#2A2630")
 const GREY := Color("#5A5560")
 const BONE := Color("#D9CDB8")
 const EMBER := Color("#FF7A2E")
-const GEM := Color("#C090FF")
+const GEM := Color("#ffd179")
 ## Its look: role (the plates), base (a multiplier on the frame and bone: WHITE as delivered), gem (the visor), ember
 ## (the staff's crystal).
 const LOOKS := {

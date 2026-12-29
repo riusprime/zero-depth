@@ -196,7 +196,7 @@ static func _meshes_for(
 	bone_count: int,
 	captured: Dictionary
 ) -> Dictionary:
-	var layout := ""
+	var layout := String(avatar.get_meta(VariantLooks.Outfit.PROFILE, &""))
 	for gkey: Array in groups:
 		var g: Dictionary = groups[gkey]
 		layout += "|%s:" % [gkey]

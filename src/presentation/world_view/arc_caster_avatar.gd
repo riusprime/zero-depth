@@ -308,13 +308,15 @@ func _build_frames() -> void:
 	_frame("arm_l_l", arm_l)
 
 
-## Retain violet on the visor and crystal. The cloth picks up each region's
-## enamel with a little of its original violet left in, like the other shared
-## models. Unlit previews and the alternate-palette studies keep their authoring.
+## Retain the caster's violet on the visor and crystal. Keep that pigment
+## out of the cloth in the desert, canyon and cool blue caverns.
 func _robe_color() -> Color:
 	if enemy_tint.a == 0.0 or EnemyPalettes.active != EnemyPalettes.SHIPPED:
 		return COLOR
-	return _look_color(KIND, &"body").lerp(COLOR, 0.2)
+	var robe := _look_color(KIND, &"body")
+	if EnemyPalettes.Swatch.region(enemy_tint) in [&"cinder", &"glass", &"shade"]:
+		return robe
+	return robe.lerp(COLOR, 0.2)
 
 
 ## The owner's model: each part's mesh in its frame (its pivot at the frame's origin), its surfaces on the base / role

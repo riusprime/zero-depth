@@ -57,6 +57,10 @@ The [shader](../../../src/presentation/world_view/heroes/combat_cloth.gdshader) 
 
 The replay counts visible, masked and suppressed passes separately. A mask counts a conservative danger area, even if the projectile misses the visible cloth. [The focused tests](../../../tests/unit/presentation/test_combat_cloth.gd) cover all four rigs, custom projectiles, mixed hostile and friendly shots, pauses, changes of robe, death and Trials.
 
+[Hood clearance](../../../src/presentation/world_view/heroes/hood_clearance.gd) uses the posed hood and camera axes once per busy frame. Enemy status badges and Passing Sentence seals can move radially within their own billboard plane. Drifting enemy damage numbers fade while crossing the hood. Neither adjustment changes the HP anchor, weapon, warning, shot position or hit area. The [focused checks](../../../tests/unit/presentation/test_hood_clearance.gd) cover quiet scenes, camera projection, the icon and count moving together, number opacity and the unchanged link geometry.
+
+Two pairs of 180-tick captures at 1600 × 900 compared both builds, first with crowd contrast enabled and disabled, then with and without label clearance. The same 36, 50, 112 and 162 tick samples were inspected at native size. The Live Rail frame at 112 exposed a seal over the hood in the first pair. The second pair moved that seal aside while retaining the two projected shot cutouts. Both pairs retained the same simulation checkpoints and threat counts.
+
 ## Independent controls
 
 A fixed-camera 960 × 540 A/B render used the original and updated laser shaders on the same isolated beam, with bloom enabled. Of the 1,555,200 RGB channels, 31,263 were above 170. All bytes matched. With the new crowd factor set to 1, the central light changed while the unshared length retained its bright core. In the 180-tick comparison with eight live lanes, dark rails and Passing Sentence, all four simulation checkpoints matched the pre-adjustment pilot. The gameplay rendering sweep below uses the actual first-run graphics settings.
@@ -78,3 +82,57 @@ Under the old merged rounding, Twin 5 and 6 both produced 46.332 in that last co
 The no-render preflight ran the 480-tick sequence twice per build. Both attempts matched simulation checkpoints. The hazard audit rejected 67 Live Rail and 62 Storm Roost strikes when the view was deliberately absent from the sample. The negative control establishes that unchanged damage and correct replay hashes alone cannot pass the rendered visibility checks.
 
 A six-script Godot 4.8 headless pass completed 37 tests with 3,011 assertions. It covered the four rigs, campaign wardrobe, Trials silhouette, shader warmup, stress controls and the [first-encounter loss and Continue path](INTERACTIONS.md) after extracting the shared idle-death helper. A subsequent meter-only pass completed all four controls with 69 assertions, including the hidden Seeker and hidden fireball checks.
+
+
+## Integrated regional verification
+
+The three render cadences used a single development snapshot with the new Ruins enemy motions, attack accents, fitted shells, VAT and hero protection active. Every result below refers to this staged floor on Godot 4.8 stable, Windows, Forward+, 1600 × 900. The two builds ran under low effects density, high effects density and high density with reduced motion. The renderer kept TAA, high shadows and enemy VAT enabled, with glow and ambient occlusion off. These settings are shared across the three profiles.
+
+| Check | Live Rail | Storm Roost |
+| --- | ---: | ---: |
+| Triggered primaries | 8 | 30 |
+| Lanes or dart copies requested | 64 | 480 |
+| Visible lane launches or emitted darts | 64 | 234 |
+| Copies folded by per-attack limit | 0 | 120 |
+| Further copies folded by rolling 60-tick limit | 0 | 126 |
+| Direct contacts | 186 | 580 |
+| Direct damage | 9,608 | 4,255 |
+| Total damage dealt | 58,382 | 21,389 |
+| Total damage taken | 327 | 131 |
+| Kills | 4 | 0 |
+
+All nine runs of each build matched at each of their nine simulation checkpoints, including the initial state. No primary action was lost. Storm Roost peaked at exactly 40 emitted darts in a sliding 60-tick window. Its 246 folded copies contributed to volleys using the damage carry described above.
+
+| Peak observed / allowance | Low | High | Reduced motion |
+| --- | ---: | ---: | ---: |
+| Attack meshes | 281 / 384 | 707 / 1,024 | 706 / 1,024 |
+| Fusion share | 256 / 256 | 682 / 682 | 682 / 682 |
+| Attack particles | 20 / 300 | 60 / 1,200 | 60 / 1,200 |
+| Hero sprites | 60 / 60 | 160 / 160 | 160 / 160 |
+| Shared sprites | 234 / 2,000 | 281 / 2,000 | 206 / 2,000 |
+| Shared lights | 10 / 10 | 10 / 10 | 10 / 10 |
+
+Each peak is the maximum of individual rendered samples after tick 60. The figures can come from different frames. Across all profiles the active Seeker layer peaked at 28 of 48, decals at 3 of 64, and cached attack effects at 20 of 256. The dedicated live bolt allowance is 32 on low and 96 on high and reduced. Neither of these two builds needed that path. On a single crowded frame up to 117 repeated link samples shared a shape, 79 secondary strokes went undrawn, 24 nearby light requests merged and 17 status lights yielded. Hero detail reached 15 dimmed and 30 skipped sprites on low and 40 dimmed and 57 skipped on high and reduced. No whole bursts were dropped. The 160-entry transient power pool filled for one tick per Storm Roost replay. The reader also emits ongoing combat state, which brought the maximum combined list to 168. A separate simulation probe located both early removals at tick 104 of Storm Roost. They were Passing Sentence share flashes 199 and 200, each with one tick remaining of its ten-tick life. The replay retained every damage event and finished with the same hash.
+
+Across 7,200 view syncs, there were 47,394 cue observations, 6,771 ground checks, 40,623 avatar windup checks, 85,506 hostile shot checks and 43,347 Seeker checks. Of the latter, 41,303 used their javelin and 2,044 used the needle fallback. On render frames including interpolation the meter also verified 133,305 enemy projectile edges. No strike began without an observed tell. No hero, avatar, ground cue, projectile, edge, dart or laser lane was missing. No monitored budget or damage reconciliation failed.
+
+The cloth pass ran on 6,450 syncs, including 2,181 with cutouts for enemy shots. It yielded entirely on 438 further syncs. These counts describe the active protective layer. The base hero continues to render throughout. The 54 saved frames at 60 Hz include uncluttered aiming, the central collision and the vent. Seals and grouped arcs remain dense during the peak collision, and active projectiles can legitimately cross the hood.
+
+The frozen run had the new Ruins enemy behavior and fittings. A subsequent studio pass adjusted parts on the Wispwood, Starfall, Belfry and Hanging Market models. These do not participate in this Ruins replay.
+
+## Separate timing pass
+
+The other Godot jobs paused for one six-case timing pass on an Intel Core i7-10700K and an NVIDIA GeForce RTX 3060. The private development renderer used the same Ruins fixture and graphics settings at 1600 × 900. Each row covers 420 samples, from ticks 61 through 480, with one simulation step per frame. The main column gives the median, 95th and 99th percentiles in milliseconds. Simulation, sync, rendering CPU, rendering GPU and draw calls use the 95th percentile. The final count measures frames slower than 16.67 ms.
+
+| Build and effects | Frame p50 / p95 / p99 | Sim | Sync | Render CPU | GPU | Draws | Over 16.67 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rail low | 12.02 / 15.41 / 51.49 | 2.22 | 4.75 | 1.26 | 6.71 | 620 | 9 |
+| Rail high | 13.47 / 18.56 / 58.09 | 2.29 | 4.86 | 1.52 | 8.06 | 786 | 66 |
+| Rail reduced | 12.57 / 17.79 / 58.95 | 2.28 | 4.77 | 1.54 | 7.85 | 783 | 52 |
+| Roost low | 14.23 / 26.86 / 30.95 | 11.62 | 6.39 | 1.36 | 6.29 | 624 | 112 |
+| Roost high | 15.88 / 29.34 / 34.92 | 11.79 | 6.93 | 1.88 | 7.09 | 758 | 180 |
+| Roost reduced | 15.63 / 29.29 / 35.64 | 12.02 | 7.00 | 1.91 | 7.27 | 754 | 170 |
+
+All six runs retained their verified final state, damage, shot counts and kills. These counters come from a fixed-step development replay. They exclude HUD, audio and loading, and include the harness overhead. Single-run percentiles describe this machine and encounter.
+
+The slowest Rail frames repeated near ticks 107, 160 and 404 at all three settings. On high, the worst frame took 85.83 ms and included 40.96 ms of simulation, 18.08 ms of view sync and 5.76 ms of measured GPU time. Roost had more frequent slow simulation frames. These profiles exceed a steady 60 FPS frame budget in dense combat. Peak reported static and video memory were 1,208 and 2,025 MiB respectively.

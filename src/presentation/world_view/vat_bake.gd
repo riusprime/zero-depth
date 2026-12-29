@@ -62,6 +62,7 @@ static func clear_cache() -> void:
 	_poses.clear()
 	_kind_keys.clear()
 	_meshes.clear()
+	VariantLooks.Outfit.clear_cache()
 
 
 ## The legs' loop (s) for horde `kind` (0: no gait).
@@ -85,6 +86,12 @@ static func reference_avatar(kind: int, tint: Color, role_glow: float) -> HordeA
 ## A reference avatar of any VAT `kind` (reference_avatar's, or a ChargerAvatar for the Charger and
 ## the Hatchling).
 static func reference_of(kind: int, tint: Color, role_glow: float) -> AvatarBase:
+	var a := _reference_body(kind, tint, role_glow)
+	VariantLooks.Outfit.mount(a, kind)
+	return a
+
+
+static func _reference_body(kind: int, tint: Color, role_glow: float) -> AvatarBase:
 	var look := kind
 	if VatCrowd.VARIANT_KINDS.has(kind):
 		kind = WorldReader.body_kind(kind)
@@ -527,9 +534,12 @@ static func _mesh_input(avatar: Node3D, request := Callable()) -> Dictionary:
 		var look := surface_look(mi, s)
 		any_two = any_two or bool(look[2])
 		p["look"] = look
-		p["arrays"] = (
-			request.call(mi.mesh, s) if request.is_valid() else mi.mesh.surface_get_arrays(s)
-		)
+		if mi.mesh.has_meta(VariantLooks.Outfit.ARRAYS):
+			p["arrays"] = mi.mesh.get_meta(VariantLooks.Outfit.ARRAYS)
+		elif request.is_valid():
+			p["arrays"] = request.call(mi.mesh, s)
+		else:
+			p["arrays"] = mi.mesh.surface_get_arrays(s)
 		p.erase("node")
 	return {"parts": parts, "two": any_two, "textured": HordeVat.texture(avatar) != null}
 
@@ -675,8 +685,9 @@ static func surface_look(mi: MeshInstance3D, s: int) -> Array:
 	var a := albedo.srgb_to_linear()
 	var e := emission.srgb_to_linear()
 	var k := 1.0 if accent else energy
+	var mode := -1.0 if m.has_meta(&"dye_cloth") else (1.0 if accent else 0.0)
 	return [
-		[a.r, a.g, a.b, 1.0 if accent else 0.0],
+		[a.r, a.g, a.b, mode],
 		[e.r * k, e.g * k, e.b * k, 0.0],
 		code.contains("cull_disabled"),
 	]

@@ -17,6 +17,7 @@ extends RefCounted
 ## `a` (saturated role colours), `b` (muted, weathered role colours on the plates, closer to the kit's worn look) and
 ## `c` (grey bodies, the role colour only on the trims and the glowing eye). Starting values.
 
+const Swatch := preload("regional_gear/swatch.gd")
 const CURRENT := &"current"
 const CANDIDATES: Array[StringName] = [&"a", &"b", &"c"]
 const SLOTS: Array[StringName] = [&"body", &"trim", &"grey", &"eye"]
@@ -158,7 +159,7 @@ const VERSIONS := {
 	WorldReader.KIND_EMBER_CHARGER: ["#2A120E", "#FF6A1C", "#1E1412", "#FFD040"],
 	WorldReader.KIND_FROST_CHARGER: ["#5FB4F0", "#E4F6FF", "#4A6A8C", "#B4FAFF"],
 	WorldReader.KIND_SPLIT_SNIPER: ["#7A16C8", "#C070FF", "#2A1E40", "#FFA0F4"],
-	WorldReader.KIND_DIM_NEEDLE: ["#2E2862", "#4C3E96", "#24222E", "#C8D6FF"],
+	WorldReader.KIND_DIM_NEEDLE: ["#315477", "#65A8C6", "#263F54", "#C6F0FF"],
 	WorldReader.KIND_RUBBLE_WARDEN: ["#6E8AA4", "#B4521E", "#3E4A56", "#FFB040"],
 }
 
@@ -166,8 +167,8 @@ const VERSIONS := {
 ## stay on the base kind's palette, including when a player changes palettes.
 const ARMOUR_CAST := {
 	WorldReader.KIND_BRIAR_CHARGER: Color("#799856", 0.63),
-	WorldReader.KIND_ECHO_WARDEN: Color("#c08a54", 0.69),
-	WorldReader.KIND_SLING_NEEDLE: Color("#c77a59", 0.62),
+	WorldReader.KIND_ECHO_WARDEN: Color("#8773a6", 0.56),
+	WorldReader.KIND_SLING_NEEDLE: Color("#c38950", 0.52),
 }
 
 ## The owner's G2 pick (2026-10-14: "Color palette A"). `current` (the pre-v0.8.0 red and grey) stays in the table.
@@ -196,16 +197,21 @@ static func color_of(id: StringName, slot: StringName, palette: StringName = &""
 	return Color(String(row[k]))
 
 
-## Shared armour shifts toward this floor's enamel. Keep a role-coloured
-## secondary plate, a visible eye and enough saturation to retain role light.
-## Named skins, critters, summons and authored regional models keep their art.
-## The cast already belongs to the VAT look key so equal rigs share one mesh.
+## Authored district casts select a role-specific enamel. Keep the neutral
+## preview and every alternate player palette usable on the same rigs.
 static func regional(kind: int, slot: StringName, cast: Color) -> Color:
 	var base := color(kind, slot)
-	if cast.a <= 0.0 or active != SHIPPED or not KIND_IDS.has(kind):
+	if cast.a <= 0.0 or active != SHIPPED:
 		return base
-	if kind == WorldReader.KIND_HATCHLING or kind == WorldReader.KIND_LENS_DRONE:
+	if slot == &"body" and kind == WorldReader.KIND_ECHO_WARDEN:
+		return Color("#83739c")
+	if slot == &"body" and kind == WorldReader.KIND_SLING_NEEDLE:
+		return Color("#c6763b")
+	if not KIND_IDS.has(kind):
 		return base
+	var district := Swatch.region(cast)
+	if district != &"":
+		return Swatch.enamel(district, ROLES[KIND_IDS[kind]], slot, base)
 	if slot != &"body" and slot != &"trim":
 		return base
 	var strength := minf(0.73, 1.55 * cast.a)

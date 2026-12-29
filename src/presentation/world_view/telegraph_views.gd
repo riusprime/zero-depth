@@ -350,7 +350,7 @@ func sync(reader: WorldReader) -> void:
 		if tg.is_empty():
 			continue
 		threats += 1  # Every windup counts, on the ground or told by its avatar
-		if RegionalCasts.KINDS.has(reader.actor_kind(i)):
+		if tg.has(&"regional_motion") or RegionalCasts.KINDS.has(reader.actor_kind(i)):
 			_regional.prepare(self)
 			if not casting:
 				_regional.begin(reader, asked.size())
@@ -466,9 +466,10 @@ func count() -> int:
 
 ## The floor's load (WorldViewRoot): POOL_N hidden telegraphs of each PREPARED pair, and every boss look's
 ## materials, so a floor's first windups make no node, mesh or material.
-func prepare(in_fold := false) -> void:
+func prepare(in_fold := false, tint := Color.TRANSPARENT) -> void:
 	_prepare_materials()
 	_regional.prepare(self)
+	_regional.accents.prepare(EnemyPalettes.Swatch.region(tint))
 	if in_fold:
 		_regional.fold.prepare()
 	for look: StringName in BossStrikeLooks.LOOKS:
@@ -520,6 +521,7 @@ func idle_pieces() -> Array[Node]:
 	if is_instance_valid(_inlay) and _inlay.get_parent() == null:
 		out.append(_inlay)
 	out.append_array(_regional.fold.idle_pieces())
+	out.append_array(_regional.accents.idle_pieces())
 	var batch: Variant = _regional.ink.batch_view
 	if is_instance_valid(batch) and batch.get_parent() == null:
 		out.append(batch)

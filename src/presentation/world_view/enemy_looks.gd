@@ -39,6 +39,19 @@ uniform vec4 emission : source_color;
 uniform float emission_energy;
 """
 const _TEX := "uniform sampler2D texture_albedo : source_color, filter_linear_mipmap, repeat_enable;\n"
+## Saturated paint on the original fabric and beetle texture keeps its
+## highlights and creases. Neutral stitching, metal and bone retain their
+## source color. Both the individual and VAT shaders sample the atlas once.
+const PIGMENT := """
+vec3 zd_dye(vec3 paint, vec3 tint) {
+	float light = max(max(paint.r, paint.g), paint.b);
+	float dark = min(min(paint.r, paint.g), paint.b);
+	float chroma = (light - dark) / (light + 0.0001);
+	float mask = smoothstep(0.42, 0.76, chroma) * smoothstep(0.009, 0.065, light);
+	vec3 thread = tint * light * 0.94 + vec3(dark * 0.08);
+	return mix(paint, thread, mask);
+}
+"""
 const _HIT_U := "instance uniform vec4 zd_hit : instance_index(0);\n"
 const _GLOW_U := "instance uniform float zd_glow : instance_index(1) = -1.0;\n"
 const _FRAG := """
@@ -99,6 +112,27 @@ static func body(
 		m.set_shader_parameter("emission", rest)
 		m.set_shader_parameter("emission_energy", rest_energy)
 		_mats[key] = m
+	return _mats[key]
+
+
+## The imported Splitter labels only the scarf as a role surface. Its hood,
+## cape and rider carry painted orange in the base map. Mark those plates for
+## VAT transfer without changing the model, the shared source or the eye mask.
+static func painted(tint: Color, tex: Texture2D) -> ShaderMaterial:
+	var key := "cloth/%s/%d" % [tint.to_html(), tex.get_instance_id()]
+	if not _mats.has(key):
+		var head := _LIT_HEAD.replace("stencil_mode write, compare_always, 1;\n", "")
+		var frag := _FRAG.replace(
+			"albedo.rgb%s", "zd_dye(texture(texture_albedo, UV).rgb, albedo.rgb)"
+		)
+		var code := head + _TEX + PIGMENT + _HIT_U + Field.FIELD + (frag % [_PLATE, _BODY_EMISSION])
+		var mat := _material(&"cloth", code)
+		mat.set_meta(&"dye_cloth", true)
+		mat.set_shader_parameter("texture_albedo", tex)
+		mat.set_shader_parameter("albedo", tint)
+		mat.set_shader_parameter("emission", Color.BLACK)
+		mat.set_shader_parameter("emission_energy", 0.0)
+		_mats[key] = mat
 	return _mats[key]
 
 

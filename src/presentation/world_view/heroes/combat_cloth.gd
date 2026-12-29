@@ -7,6 +7,7 @@ const SHADER := preload("combat_cloth.gdshader")
 const CLEAR := Vector4(0, 0, 0, -1)
 const SLOTS := [&"shot_a", &"shot_b", &"shot_c"]
 
+var labels := preload("hood_clearance.gd").new()
 var _hero: PlayerAvatar
 var _shell: MeshInstance3D
 var _hood: ShaderMaterial
@@ -30,6 +31,7 @@ static func sample() -> ShaderMaterial:
 
 func bind_hero(avatar: PlayerAvatar) -> void:
 	_hide()
+	labels.strength = 0.0
 	_hero = avatar
 	_shell = avatar.hood.get_child(0) as MeshInstance3D
 	_weight = 0.0
@@ -39,6 +41,7 @@ func bind_hero(avatar: PlayerAvatar) -> void:
 ## Called after the actor pass and before hostile shots are routed. A slow release prevents
 ## flicker at the edge of a crowd. Pauses and repeated presentation syncs never advance it.
 func begin(reader: WorldReader, nearby: int) -> bool:
+	labels.strength = 0.0
 	if nearby < 3 and _weight == 0.0:
 		return false
 	if not is_instance_valid(_shell) or reader.player_hp() <= 0 or reader.outcome() != 0:
@@ -53,6 +56,7 @@ func begin(reader: WorldReader, nearby: int) -> bool:
 	if _weight <= 0.0:
 		_hide()
 		return false
+	labels.track(_hero.hood, _weight)
 	_at = reader.player_pos()
 	_used = 0
 	return true

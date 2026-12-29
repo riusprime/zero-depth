@@ -417,9 +417,17 @@ func body_looks() -> Array[ShaderMaterial]:
 ## cast pulls a grey plate toward enemy_tint and a role-coloured one rests at role_glow of its own colour, as
 ## ActorViews.tint_greys and role_glow did to the avatar's own materials.
 func shared_body(p_kind: int, c: Color, tex: Texture2D, two_sided := false) -> ShaderMaterial:
-	var albedo := ActorViews.grey_tinted(c, enemy_tint)
+	var albedo := ActorViews.grey_tinted(c, EnemyPalettes.Swatch.frame(enemy_tint))
 	var rest: Array = ActorViews.NO_GLOW
-	if role_glow > 0.0 and EnemyPalettes.KIND_IDS.has(p_kind) and ActorViews.role_glows(albedo):
+	# A white atlas multiplier can become saturated under a district cast.
+	# Only the authored role plate should emit. Keep leather and metal shaded.
+	var frame := c == Color.WHITE and tex != null
+	if (
+		not frame
+		and role_glow > 0.0
+		and EnemyPalettes.KIND_IDS.has(p_kind)
+		and ActorViews.role_glows(albedo)
+	):
 		rest = [Color(albedo, 1.0), role_glow]
 	elif CritterBodies.is_critter(p_kind) and float(CritterBodies.GLOW[p_kind]) > 0.0:  # v0.11.0 F2
 		if tex == null or c != Color.WHITE:  # (an owner's model: its plates, not its charcoal frame)

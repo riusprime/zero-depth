@@ -208,9 +208,10 @@ func setup() -> void:
 	_eye_mat.emission = eye
 	_eye_mat.emission_energy_multiplier = 2.4
 	_eye_mat.set_meta(SoloVat.GLOW, EYE + 1)  # a VAT Warden's eye glows at its EYE drive
-	_crack_mat.albedo_color = CRACK_COLOR
+	var crack := EnemyPalettes.Swatch.cracks(look_kind, enemy_tint, CRACK_COLOR)
+	_crack_mat.albedo_color = crack
 	_crack_mat.emission_enabled = true
-	_crack_mat.emission = CRACK_COLOR
+	_crack_mat.emission = crack
 	_crack_mat.emission_energy_multiplier = _crack
 	var m := EnemyModels.get_model(MODEL)
 	has_model = not m.is_empty()

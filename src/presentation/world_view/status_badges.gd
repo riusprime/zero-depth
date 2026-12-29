@@ -7,6 +7,7 @@ extends RefCounted
 ## snowflake on a dark disc), in each status's own colour. Presentation only (EI-07): StatusVisuals hands the stacks.
 
 ## The statuses with a badge, in the row's order.
+const Hood := preload("heroes/hood_clearance.gd")
 const ORDER: Array[StringName] = [&"burn", &"bleed", &"poison", &"shock", &"frost"]
 const ICON_PX := 32
 ## Sizes (m): the icon, the gap to its count, a badge's width (icon and count), and the row's height over the bar.
@@ -28,6 +29,8 @@ var _bar_y := 1.3
 ## update that would lay out the same row writes nothing.
 var _shown_key := PackedInt32Array()
 var _shown_right := Vector3.INF
+var _half_width := 0.0
+var _offset := Vector3.ZERO
 
 
 func _init(root: Node3D, bar_y: float) -> void:
@@ -53,6 +56,8 @@ func update(stacks: Dictionary, right: Vector3, compact := false) -> void:
 	_shown_key = key
 	_shown_right = local_right
 	var step := ICON_M + GAP_M if compact else BADGE_M
+	_half_width = on.size() * .5 * step
+	_offset = Vector3.ZERO
 	var left0 := -(on.size() - 1) * 0.5 * step
 	for s: StringName in badges:
 		if not on.has(s):
@@ -87,6 +92,26 @@ func update(stacks: Dictionary, right: Vector3, compact := false) -> void:
 			label.text = TranslationServer.translate(&"STATUS_STACK_COUNT") % n
 		label.visible = true
 		label.position = icon.position + local_right * (ICON_M * 0.5 + GAP_M)
+
+
+## Offset the icon and count together. A cached row stays untouched outside
+## a crowd. Return to the exact original anchor once the player moves away.
+func clear_head(guard: Hood) -> void:
+	if _half_width == 0.0 or (guard.strength <= 0.0 and _offset == Vector3.ZERO):
+		return
+	var xf := _root.global_transform if _root.is_inside_tree() else Transform3D.IDENTITY
+	var at := xf * Vector3(0, _bar_y + RISE_M, 0)
+	var move := guard.shift(at, Vector2(_half_width, .17))
+	var target := xf.basis.inverse() * move if move != Vector3.ZERO else Vector3.ZERO
+	if target.is_equal_approx(_offset):
+		return
+	for entry: Dictionary in badges.values():
+		var icon := entry.icon as Sprite3D
+		if icon.visible:
+			icon.position += target - _offset
+			if entry.label != null:
+				(entry.label as Label3D).position += target - _offset
+	_offset = target
 
 
 ## The count badge `status` shows (0: hidden).

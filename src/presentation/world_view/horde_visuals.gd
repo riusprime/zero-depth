@@ -21,6 +21,7 @@ var _tracers: Array = []
 var _states := {}
 var _t := 0.0
 var _beam_mat := StandardMaterial3D.new()
+var _pulse := preload("regional_gear/attack_cues.gd").new()
 
 
 func _ready() -> void:
@@ -35,6 +36,7 @@ func sync(reader: WorldReader) -> void:
 	if _hold != null:
 		_hold.begin()
 	var beams := {}
+	_pulse.batch.used = 0
 	# Only a Mender (its beam) or a Sniper (its tracer) is read here.
 	for i in reader.indices_of_kinds(
 		[WorldReader.KIND_MENDER, WorldReader.KIND_SNIPER, WorldReader.KIND_SPLIT_SNIPER]
@@ -45,13 +47,21 @@ func sync(reader: WorldReader) -> void:
 			var j := reader.actor_index(reader.actor_heal_target(i))
 			if j >= 0:
 				beams[id] = true
-				_beam(id, reader.actor_pos(i), reader.actor_pos(j))
+				var from := reader.actor_pos(i)
+				var to := reader.actor_pos(j)
+				_beam(id, from, to)
+				var key := reader.regional_motion(i)
+				if key != &"":
+					if _pulse.batch.used == 0:
+						_pulse.begin(reader.tick(), reader.player_pos(), false, false)
+					_pulse.mend(key, from, to)
 		elif WorldReader.body_kind(kind) == WorldReader.KIND_SNIPER:
 			var st := reader.actor_state(i)
 			if st == WorldReader.STATE_ACTIVE and _states.get(id, st) != st:
 				for lane in reader.sniper_lines(i):  # A Split Sniper's line and branches
 					_tracer(lane)
 			_states[id] = st
+	_pulse.batch.finish(self)
 	for id in _beams.keys():
 		if not beams.has(id):
 			_beams[id].queue_free()
@@ -61,6 +71,12 @@ func sync(reader: WorldReader) -> void:
 	for id in _states.keys():  # bounded: forget snipers that are gone
 		if reader.actor_index(id) < 0:
 			_states.erase(id)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for piece in _pulse.idle_pieces():
+			piece.free()
 
 
 func _process(delta: float) -> void:
