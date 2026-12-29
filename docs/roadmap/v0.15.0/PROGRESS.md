@@ -14,7 +14,24 @@ The release includes both the [earlier campaign director](PLAN.md) and the [appr
 |---|---|---|---|---|
 | 29 Dec 2026 | 0 · Handoff | `5e927f65` | Verified the archived tree against the migration session’s final production merge. Its 25 changed files cover profile selection, migration protection, scripts and docs. | Compare the release player with the Tuned player on identical settings. |
 | 29 Dec 2026 | 1 · Icon inventory | `6b9af78d` | [Artwork ledger](ART.md) covers 251 painted images and 75 existing atlas entries. | Validate the actual HUD and release pack. |
+| 29 Dec 2026 | 2 · Decisions | `b57488e9` | [Interactions](INTERACTIONS.md) covers the four heroes, personalized dash controls, both endings, 500-floor summaries, controller focus and actual damage. [Hall return](../../design/HALL_RETURN.md) records the collectible order. | Watch the deal, Lucky Red and both reveal sequences at game speed. |
+| 29 Dec 2026 | 3 · Progression | `3ae6025d` | [Rate and card audit](PROGRESSION.md) includes actual attacks, double crits, HP, overlevel benefits, four builds and matched Loop 1 controls. | Judge feel on a fresh game and a heavily invested build. |
+| 29 Dec 2026 | 4 · Integration | `890ff9d9` | [Forge rules](../../design/FUSIONS.md) and [the interactions](INTERACTIONS.md) cover single-use merges, reloading, reserve slots and the ending sequence. | Verify actual packed rigs and the release player's merge animation. |
+| 29 Dec 2026 | 5 · Powers | `ae6d2f49` | [12 standalone powers](POWERS.md), [10 combinations](../../design/FUSIONS.md), [new impact effects](../../design/IMPACT_POWERS.md), both languages, passive progress and gain readouts. | Record the crowded-room timing and inspect hazard visibility. |
+| 29 Dec 2026 | 6 · World | `71a01d8b` | [The Void](VOID.md), Starfall, both portals, regional rosters, the Regent and Warden. A final door and shop check covered 35/35 tests and 2,978 assertions. | Check the latest animated clasps and shop counter at gameplay zoom. The optional Starfall elite is deferred. |
 | 29 Dec 2026 | 5 · Sound | `c7274139` | Rebuilt the complete sound library in an isolated folder and compared the manifest and all 580 recordings. | Recheck levels with the whole attack mix in a crowded room. |
+
+The stage commits split the diff by topic. The gameplay simulation, reader and scene interfaces form a single release. Apply steps 2 through 7 together. Use the complete branch for building and the production base as the fallback. The archived Boost player remains playable independently.
+
+### Verification status
+
+- [Endurance](ENDURANCE.md) records a 92:58.88 headless campaign and a second pass in the complete scene. All 603 state checks matched through death, recap and Hall. [Crowd test](STRESS.md) explains the independent render and visibility checks.
+- The initial mixed job stopped during both shader capture and the regression suite. It produced no accepted suite total or archive pair. Subsequent runs keep heavy graphics recording and full tests separate.
+- The Tripo CLI has a costed dry run only. The shrine and enemy assets are articulated local models derived from the reviewed references. No uploaded models or paid retries are included.
+
+## Goldens changed on purpose
+
+- **Hall collision and 300-tick play.** `tests/unit/sim/test_focal_pieces_sim.gd` keeps the historical `FLOORS` and `WISPWOOD` values and adds `OPEN_GATES` and `OPEN_WISPWOOD` for newly generated floors. A new floor no longer includes a solid portal in the room before the boss dies. The old collider could obstruct the player before the gate existed. A restored legacy floor retains its original collision until exit. For each of six combinations of run draw and hall palette, the fixture locates the historical gate at the expected index, checks every other wall in order and runs the same 300 inputs against both versions. All six old hashes and end positions still match. The new hashes include the shorter wall list. See the [interaction checks](INTERACTIONS.md) for entry and reveal behavior.
 
 ## Earlier campaign director work
 

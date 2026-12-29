@@ -3,6 +3,25 @@ extends GutTest
 ## and sha256, and the files on disk match it exactly, both ways. v0.5.9: the kit pieces and its ground textures too.
 
 const MANIFEST := "res://assets/models/manifest.json"
+const Rigs := preload("res://src/presentation/world_view/biome_foes/avatar.gd")
+const Export := preload("res://scripts/assets/bake_pose_tables.gd")
+const FOLD := {
+	WorldReader.KIND_VOID_STALKER: "void_stalker",
+	WorldReader.KIND_VOID_SENTRY: "void_sentry",
+	WorldReader.KIND_VOID_KNIGHT: "void_knight",
+	WorldReader.KIND_FAULT_REGENT: "fault_regent",
+}
+const DEVICES := [
+	"fusion_altar",
+	"fractured_wall",
+	"void_clasps",
+	"rune_beetle",
+	"spectral_gauntlet",
+	"crossfire_barrel",
+	"salvo_casket",
+	"treasure_rocket",
+	"cinder_die",
+]
 
 ## v0.9.0 MI2 (owner 2026-10-22: "here are new models and textures"): his v0.9.0 models are listed by the ids the
 ## art list and the views use, each within its triangle budget (scripts/assets/mi2_prep.py's), and the three elites are
@@ -147,6 +166,39 @@ func test_the_enemy_and_device_models_are_delivered() -> void:
 	for id: StringName in EnemyModels.SPECS:
 		assert_has(ids, id, "%s is delivered" % id)
 	assert_has(ids, &"loop_device")
+
+
+## Authored directly as articulated geometry. Verify the actual runtime mesh and
+## the identity used to look up its packed pose table in the Windows export.
+func test_built_in_models_have_unique_exported_animation_tables() -> void:
+	var keys := []
+	for kind: int in FOLD:
+		var id: String = FOLD[kind]
+		var spec: Array = Rigs.MODELS[kind]
+		assert_eq(String(spec[1]), id)
+		assert_eq(spec[0], Rigs.Facets)
+		assert_true(kind in SoloVat.KINDS and VatCrowd.supports(kind))
+		var mesh := VatBake.mesh_for(kind, Color.TRANSPARENT, 0.0, Color.BLACK)
+		_check_model(mesh, VatBake.pose_for(kind), id)
+		keys.append(id)
+	var devices := []
+	for rig in Export.DEVICE_RIGS:
+		var model := Export.PropRig.prepare(rig.KEY, rig.build)
+		_check_model(model.mesh, model.pose, rig.KEY)
+		assert_false(rig.KEY in keys)
+		keys.append(rig.KEY)
+		devices.append(rig.KEY)
+	assert_eq(devices.size(), DEVICES.size(), "every articulated prop has a ledger entry")
+	for id: String in DEVICES:
+		assert_has(devices, id, "%s is delivered" % id)
+
+
+func _check_model(mesh: ArrayMesh, pose: Dictionary, key: String) -> void:
+	assert_eq(mesh.get_surface_count(), 1, key)
+	assert_gt(mesh.surface_get_array_len(0), 0, key)
+	assert_eq(pose.key, key)
+	assert_not_null(pose.texture, key)
+	assert_gt(pose.data.size(), 0, key)
 
 
 func test_the_kit_models_are_the_ids_the_dresser_asks_for() -> void:

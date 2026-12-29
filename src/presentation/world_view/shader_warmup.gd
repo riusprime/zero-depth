@@ -40,6 +40,7 @@ const FRAMES := 3
 const MAX_WAIT := 600
 const ActorBakes := preload("actor_bakes.gd")
 const AstralFragments := preload("attack_forms/astral_fragments.gd")
+const Powers := preload("attack_forms/power_warmup.gd")
 const SpellCrests := preload("attack_forms/spell_crests.gd")
 const RegionalShot := preload("biome_foes/regional_shot.gd")
 const SCAN_US := 1600
@@ -65,6 +66,7 @@ const HORDE_KINDS: Array[int] = [
 	WorldReader.KIND_EMBER_FLEA,
 	WorldReader.KIND_ICE_CRAB,
 	WorldReader.KIND_STAR_MOTE,
+	WorldReader.KIND_VOID_MOTE,
 ]
 
 ## Only the first set of material handles needs separate draws. Every
@@ -74,6 +76,7 @@ static var _primed_first := false
 ## The proxies made (tests): from the view's hidden pieces, from the first-use materials, and horde enemies.
 var hidden_proxies := 0
 var lazy_proxies := 0
+var power_proxies := 0
 ## The proxies made from the views' warm_looks() (tests; counted in hidden_proxies too).
 var look_proxies := 0
 var enemies := 0
@@ -126,6 +129,7 @@ static func build(
 	var first: Array[Material] = []
 	q.add_next("warm_first", _first_use.bind(q, ThemePalette.color(&"player_core"), first))
 	q.add_next_surface("warm_first_draw", w._draw_materials.bind(first))
+	Powers.queue_samples(q, w._draw_powers)
 	w._queue_enemies(q, actors)
 	if not boss_kinds.is_empty():
 		q.add_next("warm_boss", queue_bosses.bind(q, boss_kinds, prepared))
@@ -173,6 +177,8 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_camera) and get_viewport().get_camera_3d() == _camera:
 		_frames += 1
 	if _frames > FRAMES or _waited > MAX_WAIT or not is_instance_valid(_camera):
+		if power_proxies > 0 and _frames > FRAMES:
+			Powers.mark_drawn()
 		finished.emit()
 		queue_free()
 
@@ -327,6 +333,7 @@ static func _material_id(mi: MeshInstance3D) -> int:
 static func _first_use(q: ViewBuildQueue, hero: Color, out: Array[Material]) -> void:
 	var mats: Array[Material] = [
 		EliteBar.bar_material(),
+		preload("heroes/combat_cloth.gd").sample(),
 		# Prepare the noise texture, ribbon shader and first hostile dart before
 		# play. The slot budget and the actual material tint stay per cast.
 		BladePack.trail_material(),
@@ -358,6 +365,12 @@ static func _request(mats: Array[Material]) -> void:
 	for material in mats:
 		if material != null:
 			material.get_rid()
+
+
+func _draw_powers() -> void:
+	for sample in Powers.samples():
+		_add(sample)
+		power_proxies += 1
 
 
 func _draw_spells(samples: Array[MultiMesh], pieces: Array) -> void:
@@ -396,6 +409,8 @@ static func _bare(s: Shader) -> ShaderMaterial:
 static func queue_actor_bakes(q: ViewBuildQueue, actors: ActorViews) -> void:
 	if actors == null or not RenderSwitches.SHADER_WARMUP:
 		return
+	# Assemble before first_sync, which may restore an equipped build on Continue.
+	Powers.queue_parts(q)
 	var batch := ActorBakes.new(
 		actors.enemy_tint, actors.outline_color, ActorViews.role_glow_energy
 	)
