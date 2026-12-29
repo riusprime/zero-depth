@@ -120,3 +120,31 @@ func test_a_taken_drop_is_pulled_into_the_hero_and_its_instance_goes() -> void:
 static func _f32(x: float) -> float:
 	var a := PackedFloat32Array([x])
 	return a[0]
+
+
+func test_staged_crystals_keep_the_original_cluster_and_outline() -> void:
+	var material := ShardViews.gem_material()
+	for n in range(2, ShardViews.DROP_GEMS_MAX + 1):
+		var expected := ShardMesh.baked(
+			ShardMesh.cluster(material, n, ShardViews.DROP_HEIGHT, ShardViews.DROP_SPREAD, 1)
+		)
+		var pair := ShardViews.drop_meshes(n, 0)
+		assert_eq(expected.get_child_count(), 2)
+		for piece: MeshInstance3D in expected.get_children():
+			var index := 0 if piece.material_override == material else 1
+			var before := piece.mesh.surface_get_arrays(0)
+			var after := pair[index].surface_get_arrays(0)
+			assert_eq(pair[index].get_surface_count(), 1)
+			assert_true(before[Mesh.ARRAY_VERTEX] == after[Mesh.ARRAY_VERTEX], "same placed facets")
+			assert_eq(before[Mesh.ARRAY_COLOR].size(), after[Mesh.ARRAY_COLOR].size())
+			var errors := 0
+			for i in before[Mesh.ARRAY_VERTEX].size():
+				var normal: Vector3 = before[Mesh.ARRAY_NORMAL][i]
+				var color: Color = before[Mesh.ARRAY_COLOR][i]
+				# The original path packed and unpacked each normal an extra time.
+				if normal.distance_to(after[Mesh.ARRAY_NORMAL][i]) > 0.0004:
+					errors += 1
+				if absf(color.r - after[Mesh.ARRAY_COLOR][i].r) > 1.001 / 255.0:
+					errors += 1
+			assert_eq(errors, 0, "matching painted facets and surface orientation")
+		expected.free()

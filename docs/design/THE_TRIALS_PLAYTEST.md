@@ -248,10 +248,10 @@ All 80 GDScript files checked in this pass also passed `gdformat --check` and `g
 
 ## Reproducing the checks
 
-Run from the project root with Godot 4.7.2, imported assets and the project’s native extension. The commands below use the console executable and a separate save directory. Local `build/` outputs are diagnostic files.
+Run from the project root with Godot 4.8 stable, imported assets and the project’s native extension. The commands below use the console executable and a separate save directory. Local `build/` outputs are diagnostic files.
 
 ```powershell
-$godot = Join-Path $env:USERPROFILE 'Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe'
+$godot = (Resolve-Path '../Tools/4.8/Godot_v4.8-stable_win64_console.exe').Path
 $env:APPDATA = Join-Path (Get-Location).Path 'build/trial-runtime'
 $env:LOCALAPPDATA = $env:APPDATA
 & $godot --headless --path . --log-file build/trials5-storm-import.log --import

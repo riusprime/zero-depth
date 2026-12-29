@@ -1,7 +1,7 @@
 # Ported from riusprime/deathventory@1d697803:scripts/export_windows.ps1. Changes: artifact names (game.*).
 <#
 .SYNOPSIS
-    Exports the game for Windows x86-64 using Godot 4.7.2.
+    Exports Zero Depth for Windows x86-64 using Godot 4.8.
 
 .DESCRIPTION
     Automates the export of the Windows Desktop preset, packages the executable
@@ -36,7 +36,7 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
 Set-Location $RepoRoot
 
-Write-Host "=== Windows x86-64 Export ==="
+Write-Host "=== Zero Depth 4.8 Windows x86-64 Export ==="
 Write-Host "Repository root: $RepoRoot"
 Write-Host "Preset name:     $PresetName"
 Write-Host "Output dir:      $OutputDir"
@@ -59,23 +59,11 @@ if (-not (Test-Path $PresetsFile)) {
     exit 1
 }
 
-# 3. Clean any existing build artifacts
-if (Test-Path $ExePath) { Remove-Item $ExePath -Force }
-if (Test-Path $PckPath) { Remove-Item $PckPath -Force }
-if (Test-Path $ArchivePath) { Remove-Item $ArchivePath -Force }
-Get-ChildItem -Path $ResolvedOutputDir -Filter "*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force
-if (Test-Path $ChecksumsPath) { Remove-Item $ChecksumsPath -Force }
-
-# 4. Locate Godot binary (CI sets GODOT_CONSOLE to the console wrapper, called by its own name)
+# 3. Locate Godot binary (CI sets GODOT_CONSOLE to the console wrapper, called by its own name)
 $GodotBin = $env:GODOT_CONSOLE
 
-# On Windows, prefer the console executable (*console.exe) for full CLI output and logging
-$ConsoleExe = Get-ChildItem -Path "$env:USERPROFILE\godot" -Filter "*console.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $GodotBin -and $ConsoleExe) {
-    $GodotBin = $ConsoleExe.FullName
-}
+# Give an explicitly selected portable editor precedence over a global install.
 
-# Check environment variables
 if (-not $GodotBin -and $env:GODOT -and (Test-Path $env:GODOT)) {
     if ($env:GODOT.EndsWith(".exe")) {
         $GodotBin = $env:GODOT
@@ -89,6 +77,10 @@ if (-not $GodotBin -and $env:GODOT -and (Test-Path $env:GODOT)) {
 }
 
 # Check for Godot executables in standard setup-godot directories
+if (-not $GodotBin) {
+    $ConsoleExe = Get-ChildItem -Path "$env:USERPROFILE\godot" -Filter "*console.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($ConsoleExe) { $GodotBin = $ConsoleExe.FullName }
+}
 if (-not $GodotBin -or -not (Test-Path $GodotBin)) {
     $GodotExe = Get-ChildItem -Path "$env:USERPROFILE\godot" -Filter "Godot*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($GodotExe) {
@@ -109,15 +101,41 @@ if (-not $GodotBin) {
 }
 
 Write-Host "Using Godot binary: $GodotBin"
+$version = (& $GodotBin --version | Select-Object -Last 1)
+if ($LASTEXITCODE -ne 0 -or $version -notmatch '^4\.8\.stable\.') {
+    throw "Expected Godot 4.8 stable, got $version"
+}
+
+# 4. Clean build artifacts after validating the engine pin.
+if (Test-Path $ExePath) { Remove-Item $ExePath -Force }
+if (Test-Path $PckPath) { Remove-Item $PckPath -Force }
+if (Test-Path $ArchivePath) { Remove-Item $ArchivePath -Force }
+Get-ChildItem -Path $ResolvedOutputDir -Filter "*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force
+if (Test-Path $ChecksumsPath) { Remove-Item $ChecksumsPath -Force }
 
 if ($RecordShaders) {
     & (Join-Path $ScriptDir 'prepare_windows_shaders.ps1') -GodotBin $GodotBin -PresetName $PresetName
 }
 
+# Preserve both logs in build/windows. The ZIP is assembled from an explicit
+# allowlist and contains none of the logs. Godot can report errors with exit 0.
+function Confirm-GodotStage([string]$Label, [int]$ExitCode, [string]$StdOut, [string]$StdErr) {
+    Write-Host "$Label exited with code $ExitCode"
+    foreach ($log in $StdOut, $StdErr) {
+        Write-Host "=== $log ==="
+        Get-Content -LiteralPath $log | Write-Host
+    }
+    if ($ExitCode -ne 0 -or (Select-String -LiteralPath $StdOut,$StdErr -Pattern '\bERROR:|Failed to load script' -Quiet)) {
+        throw "$Label failed. See $StdOut and $StdErr."
+    }
+}
+
 # These rows are cheap to regenerate and must always match the current animation code.
+$BakeOut = Join-Path $ResolvedOutputDir "godot_bake_stdout.log"
+$BakeErr = Join-Path $ResolvedOutputDir "godot_bake_stderr.log"
 $BakeArgs = "--headless --path `"$RepoRoot`" -s scripts/assets/bake_pose_tables.gd"
-$Bake = Start-Process -FilePath $GodotBin -ArgumentList $BakeArgs -WindowStyle Hidden -Wait -PassThru
-if ($Bake.ExitCode -ne 0) { throw "Enemy pose bake failed (code $($Bake.ExitCode))" }
+$Bake = Start-Process -FilePath $GodotBin -ArgumentList $BakeArgs -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $BakeOut -RedirectStandardError $BakeErr
+Confirm-GodotStage 'Enemy pose bake' $Bake.ExitCode $BakeOut $BakeErr
 
 # 5. Run Godot export
 $ExportMode = if ($Debug) { "--export-debug" } else { "--export-release" }
@@ -136,28 +154,18 @@ try {
     $env:ZERO_DEPTH_BAKED_POSES = $PreviousPoseFlag
 }
 
-Write-Host "Godot export exited with code: $GodotExit"
-
-if (Test-Path $StdOutLog) {
-    Write-Host "=== Godot stdout ==="
-    Get-Content $StdOutLog | Write-Host
-    Remove-Item $StdOutLog -Force
-}
-if (Test-Path $StdErrLog) {
-    Write-Host "=== Godot stderr ==="
-    Get-Content $StdErrLog | Write-Host
-    Remove-Item $StdErrLog -Force
+Confirm-GodotStage 'Windows export' $GodotExit $StdOutLog $StdErrLog
+if (!(Select-String -LiteralPath $StdOutLog -Pattern 'Bundled [1-9][0-9]* enemy pose tables' -Quiet)) {
+    throw "Missing baked poses. Check the transition_shaders plugin and $StdOutLog."
 }
 
-if ($GodotExit -ne 0) {
-    Write-Error "Godot export failed with exit code $GodotExit"
-    exit $GodotExit
-}
-
-# 6. Verify build outputs
-if (-not (Test-Path $ExePath)) {
-    Write-Error "Export failed: $ExePath was not produced."
-    exit 1
+# 6. Both Windows presets require a separate pack and the matching native library.
+$TargetMode = if ($Debug) { "debug" } else { "release" }
+$NativePath = Join-Path $ResolvedOutputDir "zd_native.windows.template_$TargetMode.x86_64.dll"
+foreach ($path in @($ExePath, $PckPath, $NativePath)) {
+    if (!(Test-Path -LiteralPath $path -PathType Leaf) -or !(Get-Item -LiteralPath $path).Length) {
+        throw "Export failed to produce $path"
+    }
 }
 
 Write-Host "Export binary produced: $ExePath"
@@ -208,5 +216,5 @@ Write-Host ("  {0}: {1}" -f $ArchiveName, $ArchiveHash)
 
 $ChecksumLines | Out-File -FilePath $ChecksumsPath -Encoding utf8 -Force
 Write-Host "Checksums written to $ChecksumsPath"
-Write-Host "=== Windows Export Complete ==="
+Write-Host "=== Zero Depth 4.8 Windows Export Complete ==="
 exit 0

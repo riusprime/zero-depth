@@ -1,73 +1,158 @@
-ZERO DEPTH 090    /    WINDOWS BOOST TEMPLATE
+ZERO DEPTH  /  GODOT 4.8 WINDOWS BOOST TEMPLATE
 
-This is a custom Windows x64 export template based on the official Godot
-4.7.2 stable source. The build uses Vulkan and keeps the OpenGL driver,
-omits Direct3D 12 and preserves the AccessKit build option. Testing used
-Vulkan Forward+ on the machine described in the report. The separate
-rendering thread remains experimental. It is enabled by the zd_parallel
-feature on Windows Boost exports. A stock editor or the Windows Desktop
-export uses ordinary threading. The launcher Play Safe.cmd passes
---render-thread safe to the Boost executable.
+The Windows Boost preset uses a custom x86-64 release template. Vulkan,
+native OpenGL and AccessKit are enabled. This build omits Direct3D 12
+and ANGLE. Use the stock Godot 4.8 stable editor for imports and export.
+The zd_parallel export feature enables separate rendering. The launcher
+Play Safe.cmd selects --render-thread safe on the same patched executable.
 
-UPSTREAM SOURCE AND CREDITS
+SUPPORT AND CHECKS
 
-Godot Engine and contributors. See Licenses for terms and notices.
-https://github.com/godotengine/godot/releases/tag/4.7.2-stable
-Base commit ed1daf0bf001b61586d9930840f2f1394092c079
+Godot 4.8 stable is a supported upstream branch as of 28 December 2026.
+This project maintains the six changes below. The separate render thread
+remains experimental for Zero Depth. Check upstream status when updating.
+https://docs.godotengine.org/en/stable/about/release_policy.html
 
-The included patches target that version. The first two adapt the
-changes from the linked proposals to its rendering server implementation.
+The template compiled and passed standalone version, driver and binary
+checks. Verify gameplay and performance separately on the packaged player.
+Run the following checks from the directory containing the standalone
+template. The adjacent manifest records all patch and source file hashes.
 
-1. XenuIsWatching, schedule tick and pre-draw work on the render thread
+    .\ZeroDepth.exe --version
+    .\ZeroDepth.exe --help
+    Get-FileHash .\ZeroDepth.exe -Algorithm SHA256
+
+Expected version 4.8.stable.custom_build.6b1d9928d
+Expected size 63,733,248 bytes
+Expected SHA-256
+5a60ad5f60d951690cabac17b0d96cd805671edcaab7577d04a753e305250591
+
+For play, use the matching packaged folder with the PCK and native DLL.
+The first command launches Boost. The second selects safe threading.
+
+    .\ZeroDepth.exe
+    .\ZeroDepth.exe --render-thread safe
+
+SOURCE AND PATCHES
+
+Godot Engine and contributors
+https://github.com/godotengine/godot/releases/tag/4.8-stable
+Base commit 6b1d9928daae3867beddb1110a99468b4b09cf34
+
+The first five patches carry over from the original Boost template. The
+sixth targets 4.8 stable. Together they change nine engine source files.
+
+1. XenuIsWatching adapted for Boost. Queue tick and pre-draw work on the
+   renderer thread so that these operations follow other queued work.
    https://github.com/godotengine/godot/pull/125355
 
-2. aberguecio, snapshot queued image updates so later writes cannot
-   invalidate a pending upload. This proposal is experimental.
+2. aberguecio adapted for Boost. Snapshot images submitted for queued 2D
+   texture updates to protect pending uploads from subsequent writes.
+   This upstream proposal is experimental.
    https://github.com/godotengine/godot/pull/125324
 
-3. Trevor Davenport, transfer device ownership back to the main thread
-   after the rendering worker exits, before the device is destroyed
+3. Trevor Davenport. After the render worker exits, return device ownership
+   to the main thread before teardown.
    https://github.com/godotengine/godot/pull/126350
 
-PROJECT-SPECIFIC CHANGES
+4. Local particle visibility change. Send the GPUParticles3D activity
+   check and update request in one renderer command. The command captures
+   the particle RID by value and does not retain the scene node.
 
-4. godot-particle-visibility.patch moves the activity check and the update
-   request for a newly visible GPUParticles3D into the same renderer command.
-   It retains the particle RID by value and does not capture the scene node.
-   In standard threading the same helper runs immediately. The three
-   preceding patches are upstream work. This fourth patch is local.
+5. Local motion-vector initialization. Enable the advanced Forward+ shader
+   group at registration for zd_parallel. This avoids double initialization
+   during a concurrent first draw with temporal AA. The same change applies
+   to Play Safe and prepares the group even if TAA is off.
 
-5. godot-motion-init.patch enables the Forward+ advanced shader group for
-   zd_parallel exports as soon as the renderer registers its variants.
-   The game uses motion vectors for temporal AA. If the first draw enabled
-   that group while other threads were preparing materials, Godot could
-   overwrite a set of already initialized shader handles. Early selection
-   keeps the same shader programs and avoids the observed double creation.
-   This local change also applies to Play Safe.cmd. If TAA is turned off,
-   the export still prepares the advanced group at launch.
+6. Loading on the 4.8 Windows player. Defer Vulkan optimization of
+   specialized graphics shaders until first use.
+   Limit large initial RGBA8 color transfers to one 8 MiB strip per
+   loading worker in flight. A private graphics-family queue keeps an
+   exclusive image in the same family as the draw. Only the loading
+   worker waits before reusing its own staging buffer.
+   Under zd_parallel, leave the render worker available for its command
+   queue when there are at least four workers. A blocked shader cache
+   request can take priority over pending pipeline work.
 
-BUILD FROM A SEPARATE CLEAN ENGINE CHECKOUT
+For a diagnostic control set ZERO_DEPTH_RENDER_PUMP=0 or
+ZERO_DEPTH_VARIANT_FIRST=0 in a private test shell before launching this
+player. The first disables the renderer reservation, the second the queue
+promotion. Neither changes project settings or saved profiles.
 
-Copy all five .patch files into the root of that checkout, then run
+REBUILD IN AN ISOLATED CHECKOUT
 
-    git rev-parse HEAD
-    git apply --check godot-125355.patch godot-125324.patch godot-126350.patch godot-particle-visibility.patch godot-motion-init.patch
-    git apply godot-125355.patch godot-125324.patch godot-126350.patch godot-particle-visibility.patch godot-motion-init.patch
+Use an x64 Visual Studio developer PowerShell with Python 3.14 and
+SCons 4.11.1. The recorded build used Python 3.14.2, Visual Studio 2026
+Insiders MSVC 14.52.37025 and Windows SDK 10.0.26100.0. Start in an empty
+directory outside the game and outside any actively used engine checkout.
+Set $recipe to the absolute directory containing this file and the patches.
+
+    $ErrorActionPreference = 'Stop'
+    git -c core.autocrlf=false clone --depth 1 --branch 4.8-stable --single-branch https://github.com/godotengine/godot.git Godot
+    if ($LASTEXITCODE) { throw 'Clone failed' }
+    Set-Location Godot
+    $manifest = Get-Content -Raw (Join-Path $recipe 'godot-template.json') | ConvertFrom-Json
+    if ((git rev-parse HEAD) -ne $manifest.source) { throw 'Wrong engine commit' }
+    $patches = foreach ($entry in $manifest.patches.PSObject.Properties) {
+        $file = Join-Path $recipe $entry.Name
+        if ((Get-FileHash $file).Hash -ne $entry.Value) { throw "Patch hash mismatch for $file" }
+        $file
+    }
+    git apply --check @patches
+    if ($LASTEXITCODE) { throw 'Patch check failed' }
+    git apply @patches
+    if ($LASTEXITCODE) { throw 'Patch application failed' }
     git diff --check
-    python misc/scripts/install_accesskit.py
-    scons platform=windows target=template_release arch=x86_64 production=yes optimize=speed vulkan=yes d3d12=no use_static_cpp=yes accesskit=yes debug_symbols=no progress=no
+    if ($LASTEXITCODE) { throw 'Engine diff failed' }
+    git apply --reverse --check @patches
+    if ($LASTEXITCODE) { throw 'Patch verification failed' }
 
-Use a Windows x64 Visual Studio developer environment. This build used
-SCons 4.11.1, the installed MSVC 14.5 toolchain, and AccessKit 0.22.3.
-The local build selected the Insiders toolchain via vcvars64.bat. A
-different toolchain or environment can produce a different binary hash.
-The AccessKit archive SHA-256 for this build was
-41b30b1382d03b225b6f7e8721269a32557a68065804f3797bdffc34a3273498
+The build needs AccessKit 0.23.1. Keep the dependency directory local
+to this build. Install into a fresh folder in the checkout's parent.
 
-Copy bin/godot.windows.template_release.x86_64.exe to
-build/templates/ZeroDepth.exe in the separate game project. Preserve the
-.gdignore files in build/templates and build/parallel. Export using the
-Windows Boost preset in Godot 4.7.2 stable. The supplied template matches
-the executable used for the release checks. Its SHA-256 and the patch
-hashes are in godot-template.json. No changes to the Godot editor or
-installed export templates are necessary.
+    $env:LOCALAPPDATA = (New-Item -ItemType Directory -Path ../Local).FullName
+    $deps = New-Item -ItemType Directory -Path ../Local/Godot/build_deps
+    $zip = Join-Path $deps.FullName 'accesskit-c-0.23.1.zip'
+    Invoke-WebRequest 'https://github.com/godotengine/godot-accesskit-c-static/releases/download/0.23.1/accesskit-c-0.23.1.zip' -OutFile $zip
+    if ((Get-FileHash $zip).Hash -ne 'b9b42ccf2443c880afdb69057347c0d359e10865e29c35bff92ef7a4981ec3f7') { throw 'AccessKit hash mismatch' }
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $deps.FullName)
+    Rename-Item -LiteralPath (Join-Path $deps.FullName 'accesskit-c-0.23.1') -NewName accesskit
+    [IO.File]::WriteAllText((Join-Path $deps.FullName 'accesskit/version'), '0.23.1')
+
+For regular Visual Studio installations, build with the following command.
+The manifest records the exact options used. With this private dependency
+directory the ANGLE SDK is absent and SCons disables ANGLE automatically.
+An ANGLE dependency warning is expected. An AccessKit warning needs review.
+
+    $options = $manifest.flags
+    python -m SCons -j7 @options
+    if ($LASTEXITCODE) { throw 'Template build failed' }
+
+For the Visual Studio 2026 Insiders installation used here, open a developer
+prompt initialized with VC/Auxiliary/Build/vcvars64.bat. In PowerShell,
+replace the SCons invocation above with the following command. The helper
+uses SCons 4.11.1 internals to select that prompt's Insiders installation
+for one process. It leaves Godot and the installed compiler tools unchanged.
+
+    python (Join-Path $recipe 'InsidersSCons.py') -j7 @options
+    if ($LASTEXITCODE) { throw 'Template build failed' }
+
+Verify the rebuilt engine with --version and --help from outside the game.
+Expect 4.8.stable.custom_build with revision 6b1d9928d. Build timestamps,
+local paths and compiler versions can affect the executable hash. Preserve
+the upstream commit as HEAD when compiling. Engine version and revision
+participate in shader cache keys. Recheck all patches on every new tag.
+
+STAGING
+
+Copy bin/godot.windows.template_release.x86_64.exe into the isolated
+game checkout as build/templates/ZeroDepth.exe. Keep the .gdignore files
+in the template and export folders. Verify the SHA-256 using the adjacent
+manifest. For an intentional rebuild, review and record the actual hash
+before accepting the replacement.
+
+Use the matching native DLLs, 4.8 editor and shader recording. Build fresh
+pose tables and export the Windows Boost preset. Keep ZeroDepth.exe,
+ZeroDepth.pck, the release DLL, the safe launcher and the corresponding
+Godot, AccessKit and godot-cpp notices together. Never replace a live 4.7.2
+executable or mix the old player's files with this build.

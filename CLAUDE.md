@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-A real-time, low-poly isometric action roguelike in **Godot 4.7 (3D)**. The simulation is a deterministic 2D plane
+A real-time, low-poly isometric action roguelike in **Godot 4.8 (3D)**. The simulation is a deterministic 2D plane
 stepped at 60 Hz, and a fixed orthographic iso camera draws it. The game is called **Zero Depth** (owner, 2026-10-26; the same in Spanish).
-`config/name` and `export_presets.cfg` carry it; `UserDirMigration` copies the saves from the pre-name folder.
+`config/name` and `export_presets.cfg` carry it. This comparison build disables automatic pre-name save import to keep every profile isolated.
 
 The owner is **Rius**. They decide what the game is; you build it, prove it and report honestly. The process
 copies what worked in the owner's previous game, Deathventory ("DV"). The rules exist because of what didn't:
@@ -10,8 +10,7 @@ copies what worked in the owner's previous game, Deathventory ("DV"). The rules 
 
 ## Start every session here
 
-Read [AGENTS.md](AGENTS.md) first. Boost is the baseline on `main` for every version from v0.14.1 onward. Follow the [build matrix](docs/boost/README.md) for native changes and Windows releases. The v0.14.1 checkpoint is complete. Use its handoff for maintenance and the next approved plan for new milestone work.
-
+Read [AGENTS.md](AGENTS.md) first. Use the [4.8 setup guide](docs/boost/GODOT_4_8.md) for this comparison checkout. Preserve its local changes and isolated profile. Boost is the baseline on `main` for every version from v0.14.1 onward. Follow the [build matrix](docs/boost/README.md) for native changes and Windows releases. The v0.14.1 checkpoint is complete. Use its handoff for maintenance and the next approved plan for new milestone work.
 
 1. Read this file, then [`docs/roadmap/ROADMAP.md`](docs/roadmap/ROADMAP.md) §0 (the pickup protocol).
 2. Open the active version's `docs/roadmap/vX.Y.Z/PLAN.md` and `PROGRESS.md`. Start from PROGRESS's
@@ -110,27 +109,24 @@ Deathventory once shipped an agent-written "human playtest" and a smoke test wit
 | Installed assets or manifests (`assets/`) | The asset tests |
 | Code (`src/`), data (`data/`), tests, goldens, sims, the version or project files | An agent: lint + the tests of the folders it touched and their e2e. The lead, after merging agents' branches: `bash scripts/ci/seams.sh` (the seams: 760 tests in 1,997 s with the native build, on 2026-11-23, owner's PC; it was 3,185 s before v0.11.1), then push. **No local full suite** |
 
-**The native library is required** (the sim runs only in C++, `native/README.md`): `verify.sh`, `seams.sh` and
-`gut_shard.sh` build it first (`scripts/native/ensure.sh`); a GUT run without it stops before its first test with
-one error that says how to build it.
+**The native library is required.** The simulation runs in C++. For a local test run, `verify.sh`, `seams.sh` and
+`gut_shard.sh` prepare the library with `scripts/native/ensure.sh`. CI can reuse a registered build.
+GUT stops before the first test if the library is missing. See [native setup](native/README.md).
 
-**The full suite runs once per version, on GitHub** (owner, 2026-10-13: "does the full run suite make sense for every
-change? … just testing what the changes need to be tested right?"; then "make those changes statement so every
-session on this proyect gets them"):
+**Pull requests into `main` run essential checks.** Launch the extended suite manually before release. See the [test matrix](docs/architecture/TEST_MATRIX.md) for the coverage and failure conditions.
+
 - **Agents** test what they changed: lint, the test folders they touched, and the e2e that reach their change.
-- **Seed loops** (`Seeds.count(1000)`, `tests/support/seeds.gd`) run 200 seeds on a developer machine and in seams,
-  and the full 1,000 in the GitHub full suite (`ZD_FULL_SEEDS=1`; owner, 2026-11-10: "if 200 is enough go for it").
+- **Seed loops** in [Seeds](tests/support/seeds.gd) use at most 200 seeds locally and on pull requests by default. Manual Verify sets `ZD_FULL_SEEDS=1` for the requested loop count, including all 1,000 for `Seeds.count(1000)`.
 - **e2e tests start a run directly** (`Main.quick_start`, set by `E2e.boot`; owner, 2026-11-10: "yes skip them"). A
   test about the hub, the portal, the arrival or the run flow sets `e.real_start = true` before `boot()`.
 - **Batch e2e files into one Godot process:** the first run start in a process costs about 30 s, later ones about
   6 s (`docs/roadmap/v0.11.1/evidence/E2E_FIXED_COST.md`).
-- **The lead**, after merging branches, runs `scripts/ci/seams.sh` from a clean worktree, fixes what breaks, and
-  pushes. The seams are the tests where separate changes meet: content, arch, goldens, application, debug (the dev
+- **The lead** runs `scripts/ci/seams.sh` from a clean worktree after merging production branches and fixes what breaks before pushing. The seams are the tests where separate changes meet: content, arch, goldens, application, debug (the dev
   panel's folder list), the every-card soak, and the run/save/menu/dev-panel e2e. When a cross-step bug
   gets past the seams, add the test that caught it to `seams.sh`.
-- **The PR into `main`** runs the essential suite (`bash scripts/ci/gut_shard.sh pr`). Run affected tests locally.
-- **Actions → Verify → Run workflow** runs every file in exactly one shard with extended seeds.
-  Update **`tests/MIN_TEST_COUNT`** from the green manual full-suite total only.
+- **Pull requests** run `bash scripts/ci/gut_shard.sh pr` and the shared engine checks. Verify checks the changed GDScripts, imports the project, checks both native builds and compares the exported pack with the same revision. Run the affected tests locally even when they fall outside the nine selected GUT files.
+- **Actions → Verify → Run workflow** on the target branch runs full lint, the shared checks, the benchmark, detailed export checks and fourteen parallel GUT shards with extended seeds. Each test file belongs to exactly one shard.
+- Update **`tests/MIN_TEST_COUNT`** only from a passing manual full-suite total.
 - **A release** runs everything (ROADMAP §0.4).
 
 Supersedes the "one full run per wave" rule (owner, 2026-10-09).
@@ -145,7 +141,7 @@ they are taking way too long". Cloud machines have 4 CPUs and Godot runs at half
   each report back, rather than one long step.
 - **Test only what the change reaches.** Run the touched tests first and the e2e that reach the change. The slow
   seed-loop tests (for example `tests/unit/sim/test_curse_room.gd`, about 14 min) run only when the step changes
-  that system. Otherwise GitHub runs them.
+  that system. Manual Verify covers them before release.
 - **Few shots.** One shot per biome, or per thing the owner will look at. Before/after pairs only when asked.
 - **No timing on a busy machine.** Frame times and load probes here are noise. Run a probe once to catch a gross stall,
   and mark the target `NOT YET RUN (owner hardware)` rather than re-running it.
@@ -162,12 +158,13 @@ they are taking way too long". Cloud machines have 4 CPUs and Godot runs at half
 ## Commands
 
 ```bash
-bash scripts/native/ensure.sh                                         # the native library, REQUIRED: build (debug) + import twice (native/README.md)
-godot --headless --path . --editor --import --quit                     # import (after clone / new class_name)
-bash scripts/verify.sh                                                 # import + full suite + CI guards
+bash scripts/native/ensure.sh debug                                   # build, register and import on a new clone
+bash scripts/native/import.sh                                         # refresh imports after adding classes or assets
+bash scripts/verify.sh res://tests/unit/app                            # import and test an affected folder
 bash scripts/ci/seams.sh                                               # the lead's check after a merge (no full suite locally)
-bash scripts/ci/gut_shard.sh <sim_a|sim_b|sim_c|e2e|presentation|rest> # one shard of the full suite, as GitHub runs it
-godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
+bash scripts/ci/gut_shard.sh pr                                       # run the essential PR files in one process
+bash scripts/ci/gut_shard.sh --matrix                                 # print the fourteen manual Verify shard names
+bash scripts/ci/gut_shard.sh e2e_a                                    # run one shard locally
 godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit/sim -ginclude_subdirs -gexit   # one folder
 godot --headless --path . -s scripts/checks/hitch_probe.gd             # real-time hitch rule
 godot --headless --path . -s scripts/bench/sim_bench.gd                # bench → paste into evidence
@@ -178,38 +175,38 @@ bash scripts/native/check_release.sh                                   # the rel
 godot --path . -- --perf-log[=light]; python scripts/perf/summarize_perf.py <csv>   # log normal play, F9 marks (docs/process/PERF_LOG.md)
 ```
 
-Also: `godot --headless --path . -s scripts/content/build_patch_notes.gd` (after editing patch notes) and
-`bash scripts/ci/export_smoke.sh` (export + smoke, run from outside the project folder).
+After editing patch notes, run `godot --headless --path . -s scripts/content/build_patch_notes.gd`. Run `bash scripts/ci/export_smoke.sh` from the repository root for detailed export checks. The script runs the pack from a separate directory. The `--pr` variant needs the same revision’s `build/smoke_a.jsonl` from the kernel smoke step.
 
 ## The owner's PC (local sessions)
 
+This checkout targets the [Godot 4.8 Boost evaluation](docs/boost/GODOT_4_8.md). Its engine, template, DLLs, shader groups and save directory belong together. The Windows comparison workspace supplies an isolated editor and an entry point called `Edit 4.8 Tuned.cmd`.
+
 The owner also runs Claude Code on their own PC (i7-10700K, RTX 3060), from the latest pull of the session branch.
-- **Setup, once:** Godot `4.7.2` (the version `scripts/setup_toolchain.sh` pins) on the `PATH` as `godot`, Python 3,
+- **Setup, once:** Godot `4.8` (the version `scripts/setup_toolchain.sh` pins) on the `PATH` as `godot`, Python 3,
   `pip install -r requirements-dev.txt`. For model prep, also `pip install meshoptimizer==0.2.30a0 xatlas==0.0.11 scipy`.
 - **Windows:** run the bash scripts from Git Bash, and Godot natively, not in WSL, so it uses the GPU.
   `scripts/verify.ps1` and `scripts/export_windows.ps1` are the PowerShell scripts.
 - **Several heavy jobs at once** (owner, 2026-10-22: "since we dont have the limitations of the cloud session in my PC you
   can run multiple at a time"): the "one heavy job at a time" rule is for cloud machines. Here, run test shards and shots
-  in parallel, each with its own `APPDATA` folder (Windows keeps `user://` there) so saves don't collide.
+  in parallel with private `APPDATA` and `LOCALAPPDATA` directories for each process. Run paired benchmarks one at a time.
 - **Shots** render on the GPU: drop the `xvfb-run` wrapper. **Timing** measured here is real evidence; name the
   machine.
 - **`.claude/settings.json`** (tracked) allows the project's own commands without a prompt: godot, lint, `scripts/`,
   git on `claude/` branches. It denies force-push, pushing to `main` and `reset --hard`. Personal settings go in
   `.claude/settings.local.json`, which is not tracked.
-- **Before switching machines,** the lead pushes everything and updates "Where we are". Agent branches and worktrees
-  stay on the machine that made them.
+- **Before switching machines,** update "Where we are" and preserve the local migration changes. Keep this evaluation local until the owner authorizes publication. For production work, hand off the approved session branch.
 
 ## Toolchain in a cloud session
 
-- `bash scripts/setup_toolchain.sh` (from v0.0.1 Step 2) installs the pinned Godot `4.7.x`, its export templates
-  and `gdtoolkit`.
+- On Linux, `bash scripts/setup_toolchain.sh` installs the pinned Godot 4.8 editor and gdtoolkit. Pass `--templates` to install matching export templates too.
+- On Windows use the [portable toolchain](docs/boost/GODOT_4_8.md). Set `GODOT` and `GODOT_CONSOLE` to the same 4.8 console executable. For raw `godot` commands, use that executable or put a matching `godot` on PATH.
 - If the environment's network policy blocks a download, say so, and rely on CI for that check. A check that
   didn't run locally is reported as "not run locally (reason)", never as passed.
 - The owner may register the setup script as a SessionStart hook, so every session starts ready.
 
 ## Commits and branches
 
-- Work on a session branch cut from `origin/main`. `main` changes only through a merged PR.
+- Continue the 4.8 evaluation on `feature/godot-4-8-frame-pacing` with its local changes intact. Use a separate session branch from `origin/main` for production work. `main` changes only through an approved pull request.
 - **One commit per PLAN step:** `vX.Y.Z Step N: <player-facing outcome>`. Docs-only commits start with `Docs:`.
   An unfinished session ends with a `WIP:` commit and a PROGRESS History line.
 - Commit each `.uid` file with its script. **Never stage `.uid` or `.import` files you didn't cause.** Review

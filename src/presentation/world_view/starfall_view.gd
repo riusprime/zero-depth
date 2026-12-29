@@ -93,8 +93,7 @@ func _init() -> void:
 		_meteor_tails.append(_line(meteor_tail, tail_mat))
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(2.0, 2.0)
-	var shader := Shader.new()
-	shader.code = BombView.RING_SHADER
+	var shader := FxTextures.shader(BombView.RING_SHADER)
 	for k in MAX_DRAWN:
 		var m := ShaderMaterial.new()
 		m.shader = shader

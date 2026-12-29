@@ -183,23 +183,30 @@ func _init() -> void:
 	_init_bs2()
 
 
-## One render worker owns these temporary materials. Loading shader text alone still
-## leaves the first material assignment on the frame that introduces the effect.
-static func prepare_materials(kinds: PackedInt32Array) -> void:
+## Assign each shader to a temporary material before the effect uses it.
+## Hand the serial worker small groups. Submitting all regional programs
+## together can tie up the following draw while their pipelines finish.
+static func queue_materials(q: ViewBuildQueue, kinds: PackedInt32Array) -> void:
 	var codes: Array[String] = [BossShieldView.SHELL_SHADER]
 	if kinds.has(WorldReader.KIND_BROOD_MOTHER):
 		codes.append(EGG_SHADER)
 	if kinds.has(WorldReader.KIND_FOUNDRY):
 		codes.append(BossSignatureShaders.LAVA)
 		codes.append(BossSignatureShaders.MELT)
+	for kind in kinds:
+		if RegionalView.encounter_id(kind) != &"":
+			codes.append_array(RegionalView.shader_sources())
+			break
+	const BATCH := 2
+	for start in range(0, codes.size(), BATCH):
+		q.add_render("boss_materials", _prepare_materials.bind(codes.slice(start, start + BATCH)))
+
+
+static func _prepare_materials(codes: Array[String]) -> void:
 	for code in codes:
 		var sample := ShaderMaterial.new()
 		sample.shader = FxTextures.shader(code)
 		sample.get_rid()
-	for kind in kinds:
-		if RegionalView.encounter_id(kind) != &"":
-			RegionalView.prepare_shaders()
-			break
 
 
 func prepare(kinds: PackedInt32Array) -> void:

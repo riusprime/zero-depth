@@ -6,11 +6,10 @@ workflow, written down. `CLAUDE.md` holds the rules; this is how the lead applie
 
 ## 1. Pick up
 
-1. Run `bash scripts/dev/session_start.sh` (the SessionStart hook runs it for you). It prints the branch and the
-   active `PROGRESS.md` "Where we are" block.
+1. Run `bash scripts/dev/session_start.sh` (the SessionStart hook runs it for you). It reports the branch, game version, engine and profile. During the local 4.8 comparison it points to the [engine guide](../boost/GODOT_4_8.md).
 2. Read `CLAUDE.md`, then the active `PLAN.md` owner lines (O##), steps table and decisions (D##), and
    `docs/OWNER_TODO.md` §1–2. Read them by section (`grep -n` then a range); don't load them whole.
-3. Work on the session branch the owner named (v0.8.0: `claude/lucid-fermat-9wv2tf`). `git pull` first.
+3. Confirm the target with `git status --short --branch`. Preserve the 4.8 working tree and all uncommitted changes. Follow [the handoff](../../AGENTS.md) for branching.
 
 ## 2. When the owner asks for something
 
@@ -49,15 +48,15 @@ A follow-up goes to a fresh agent, unless the agent's history is short.
 
 ## 4. Merging an agent's branch
 
-Use a clean worktree, never the checkout you edit in:
+For this local 4.8 evaluation, keep all changes in the isolated checkout. Review the shared diff and avoid switching the working tree. A new worktree at the base commit will omit local changes.
+
+For production work, use a separate clean worktree based on the agreed session branch. Inspect existing files with `git status --short --branch` before any merge. Confirm the branch, commit and scope before running the following commands. Set `session_branch` and `agent_commit` to the agreed branch name and reviewed commit.
 
 ```bash
-git worktree add ../zd-merge claude/lucid-fermat-9wv2tf     # once; afterwards just reuse it
+git fetch origin "${session_branch:?set the session branch}"
+git worktree add -b lead-merge ../zd-merge "origin/$session_branch"
 cd ../zd-merge
-git clean -fdq -- scripts tests src assets                   # stray .uid/.import files block checkouts
-git fetch origin claude/lucid-fermat-9wv2tf
-git checkout -B lead-merge origin/claude/lucid-fermat-9wv2tf
-git merge --no-ff <agent head SHA> -m "Merge v0.8.0 Step <id>: <outcome>"
+git merge --no-ff "${agent_commit:?set the reviewed commit}"
 ```
 
 **Conflicts:**
@@ -65,7 +64,7 @@ git merge --no-ff <agent head SHA> -m "Merge v0.8.0 Step <id>: <outcome>"
   `python3 scripts/ci/union_merge.py <files>`. Then run `python3 scripts/ci/union_merge.py --dupes <PLAN.md>`: a step
   row that appears twice keeps the newer one (usually "Done"), and you delete the other.
 - **Translations** (`locale/*.translation`): `git checkout --theirs`, then
-  `godot --headless --path . --editor --import --quit`.
+  `bash scripts/native/import.sh`.
 - **Credits** (`data/credits/licences.tres`): rebuild with `godot --headless --path . -s scripts/content/build_credits.gd`.
 - **Code and data:** read both sides and merge by hand. If you can't merge them, ask the owner.
 
@@ -75,7 +74,7 @@ git merge --no-ff <agent head SHA> -m "Merge v0.8.0 Step <id>: <outcome>"
    History line: `- <date> (lead): <id> merged (<merge SHA>), seams on <SHA>: <passing>/<total> (<time> s).`
 2. If seams fail, find which step broke it, fix it (yourself or the agent), and run seams again. When a cross-step bug
    gets past seams, add the test that caught it to `seams.sh`.
-3. Push: `git push origin HEAD:claude/lucid-fermat-9wv2tf`. Then update the "Where we are" block in PROGRESS.
+3. Push to the agreed session branch only when publication is authorized. Keep the 4.8 evaluation local until the owner requests publication. Then update the "Where we are" block in PROGRESS.
 4. Tell the owner in plain words what changed in the game, what's still open and their questions (D##). Send the
    agent's shots.
 

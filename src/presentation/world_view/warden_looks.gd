@@ -187,9 +187,7 @@ const SLAB_W := 0.62
 const SLAB_T := 0.16
 const SLAB_GAP := 0.07
 
-static var _disc: Shader
 static var _sword: ArrayMesh
-static var _strip: Shader
 static var _plane: PlaneMesh
 static var _fields := {}
 static var _arcs := {}
@@ -252,15 +250,10 @@ static func plane() -> PlaneMesh:
 	return _plane
 
 
-## A hidden floor mesh under `parent` wearing its own copy of `code`'s shader.
+## Each floor mesh owns its material. Disc and strip programs can be shared.
 static func floor_mesh(parent: Node3D, disc: bool, tint: Color) -> MeshInstance3D:
-	if _disc == null:
-		_disc = Shader.new()
-		_disc.code = DISC_SHADER
-		_strip = Shader.new()
-		_strip.code = STRIP_SHADER
 	var m := ShaderMaterial.new()
-	m.shader = _disc if disc else _strip
+	m.shader = FxTextures.shader(DISC_SHADER if disc else STRIP_SHADER)
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
 	m.render_priority = -1

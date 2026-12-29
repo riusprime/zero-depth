@@ -173,8 +173,7 @@ func _material(shader: Shader, layer: int) -> ShaderMaterial:
 func setup(parent: Node3D, styles: Dictionary, capacity: int) -> bool:
 	if styles.size() != 5 or not _load_font(styles):
 		return false
-	var shader := Shader.new()
-	shader.code = CODE
+	var shader := FxTextures.shader(CODE)
 	var material := _material(shader, 1)
 	material.next_pass = _material(shader, 0)
 	instances.transform_format = MultiMesh.TRANSFORM_3D

@@ -641,17 +641,19 @@ func _build_contact_shadows() -> void:
 
 ## The covered path can start this CPU work while the detached effect
 ## pools are being built. Direct callers enqueue the exact same bake below.
-func start_dress(reader: WorldReader) -> int:
+func start_dress(reader: WorldReader) -> ViewBuildQueue.AssetJob:
 	if reader.final_arena() or mood == null or not KitModels.has_structure():
-		return -1
+		return null
 	_dress_plan = DressPlan.new(reader, mood, look, prop_style, prop_style in COURSES)
-	return WorkerThreadPool.add_task(_dress_plan.bake, true, "dress")
+	var job := ViewBuildQueue.AssetJob.new()
+	job.start(_dress_plan.bake, "dress")
+	return job
 
 
 func _build_kit(reader: WorldReader) -> void:
 	if _dress_plan == null:
 		_dress_plan = DressPlan.new(reader, mood, look, prop_style, prop_style in COURSES)
-		_queue.add_next_worker("dress", _dress_plan.bake)
+		_queue.add_next_isolated("dress", _dress_plan.bake)
 	_queue.add_next("kit_nodes", _build_kit_nodes.bind(reader))
 
 
@@ -688,17 +690,15 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 		"kit_shadows", func() -> void: kit.set_shadows(GraphicsSettings.torch_shadows(lighting))
 	)
 	_queue.add_next("kit_hidden", _hide_kit_walls)  # v0.9.0 TD
+	# Kit registration submits pipelines for the last walls. Avoid queuing
+	# the fog and particle shaders behind that burst on the same draw.
+	_queue.add_next_graphics("kit_surfaces")
 	_queue.add_next("atmosphere", _build_atmosphere.bind(rooms, reader.hidden_rooms()))
 	if prop_style in BiomeBackdrop.VISTAS:
 		District.queue(self, _queue, reader, prop_style, rooms, doors)
 	else:
 		_build_shards(reader, walls, rooms, doors, keep, _placements)
-		if (
-			(prop_style in District.STONE_STYLES or prop_style == &"frozen_shore")
-			and ArtLayers.has(ArtLayers.SCENERY)
-			and ViewPrefs.effects_density != "low"
-			and not rooms.is_empty()
-		):
+		if District.has_outposts(prop_style) and not rooms.is_empty():
 			var trim := {}
 			var scenery := StoryScenery.new()
 			add_child(scenery)
@@ -847,9 +847,10 @@ func _build_shards(
 		"start": reader.floor_start_pos(),
 		"seed": reader.seed_value(),
 	}
-	# The placement is pure work (ShardDressing reads only the dictionary), on a worker; then each
-	# room's crystals are baked and added in a job of their own.
-	_queue.add_next_worker("shards_place", _place_shards)
+	# Placement and facet generation can occupy a pool worker for hundreds
+	# of milliseconds while the renderer needs the pool to finish a frame.
+	# Keep them on one dedicated thread, then upload one room per job.
+	_queue.add_next_isolated("shards_place", _place_shards)
 	_queue.add_next("shards", _build_shard_rooms)
 
 

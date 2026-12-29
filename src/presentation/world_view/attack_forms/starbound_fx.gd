@@ -29,7 +29,7 @@ func _init() -> void:
 	name = "StarboundFx"
 	var flat := PlaneMesh.new()
 	flat.size = Vector2.ONE * 2.0
-	var shader := BombView._shader(BombView.RING_SHADER)
+	var shader := FxTextures.shader(BombView.RING_SHADER)
 	for k in BURSTS:
 		var m := ShaderMaterial.new()
 		m.shader = shader

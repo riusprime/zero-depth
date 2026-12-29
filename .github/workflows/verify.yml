@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8.0"
   # Use the same seed budget as local verification. Manual Verify runs all 1,000.
   ZD_FULL_SEEDS: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
 
@@ -59,7 +59,7 @@ jobs:
       - name: Godot version is pinned
         run: |
           godot --version
-          godot --version | grep -q "^${GODOT_VERSION}.stable"
+          [[ "$(godot --version)" == "${GODOT_VERSION%.0}.stable."* ]]
 
       - name: Cache the imported assets
         uses: actions/cache@v4
@@ -99,13 +99,7 @@ jobs:
       # A fresh native build already registered the library and checked both imports.
       - name: Import with cached native library
         if: steps.native-bin.outputs.cache-hit == 'true'
-        run: |
-          mkdir -p build
-          godot --headless --path . --editor --import --quit > build/import_1.log 2>&1 || true
-          godot --headless --path . --editor --import --quit 2>&1 | tee build/import.log
-          if sed -E 's/\x1B\[[0-9;]*[mK]//g' build/import.log | grep -E "^(ERROR|SCRIPT ERROR)"; then
-            echo "Import reported errors"; exit 1
-          fi
+        run: bash scripts/native/import.sh build/import.log
 
       - name: Native fixtures (gcc, debug and release library against the recorded MSVC values)
         run: |

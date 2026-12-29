@@ -25,7 +25,7 @@ ribbons, the size in metres, the file written, its size and sha256 (pasted into 
 
 Run from the repo root:  python scripts/assets/o17_prep_rock_lurker.py   (GODOT=<godot executable>; not -I where
 numpy and the rest live in the user site-packages)
-Needs numpy, Pillow, scipy and Godot 4.7 (gd_unwrap.gd; gd_simplify.gd without the meshoptimizer package).
+Needs numpy, Pillow, scipy and Godot 4.8 (gd_unwrap.gd; gd_simplify.gd without the meshoptimizer package).
 """
 
 import hashlib

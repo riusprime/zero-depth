@@ -68,8 +68,6 @@ void fragment() {
 }
 """
 
-static var _shaders := {}
-
 ## What the last sync showed (tests read them): bombs in flight, blasts drawn, and the last blast's look.
 var bombs := 0
 var blasts := 0
@@ -109,7 +107,7 @@ func _init() -> void:
 		var s := MeshInstance3D.new()
 		s.mesh = quad
 		var sm := ShaderMaterial.new()
-		sm.shader = _shader(SPARK_SHADER)
+		sm.shader = FxTextures.shader(SPARK_SHADER)
 		s.material_override = sm
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		s.visible = false
@@ -120,7 +118,7 @@ func _init() -> void:
 	var tex := FxTextures.get_tex("blast_ring")
 	for k in BLASTS_MAX:
 		var m := ShaderMaterial.new()
-		m.shader = _shader(RING_SHADER)
+		m.shader = FxTextures.shader(RING_SHADER)
 		m.set_shader_parameter(&"has_tex", 1.0 if tex != null else 0.0)
 		if tex != null:
 			m.set_shader_parameter(&"ring_tex", tex)
@@ -134,7 +132,7 @@ func _init() -> void:
 		_ring_mat.append(m)
 	for k in ARCS_MAX:
 		var m := ShaderMaterial.new()
-		m.shader = _shader(RING_SHADER)
+		m.shader = FxTextures.shader(RING_SHADER)
 		m.set_shader_parameter(&"has_tex", 0.0)
 		m.set_shader_parameter(&"u", ARC_U)
 		m.set_shader_parameter(&"core", AttackFormLooks.ground_safe(BeamLooks.core(&"lightning")))
@@ -147,14 +145,6 @@ func _init() -> void:
 		add_child(r)
 		_arcs.append(r)
 		_arc_mat.append(m)
-
-
-static func _shader(code: String) -> Shader:
-	if not _shaders.has(code):
-		var s := Shader.new()
-		s.code = code
-		_shaders[code] = s
-	return _shaders[code]
 
 
 ## The bomb's body: a low-poly faceted ball (flat shaded iron) with a brass band and a fuse stub.

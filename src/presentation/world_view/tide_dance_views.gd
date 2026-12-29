@@ -205,10 +205,8 @@ var _hollow := false
 func _init() -> void:
 	name = "TideDanceViews"
 	var noise := ProjectileMeshes.noise()
-	var strip := Shader.new()
-	strip.code = STRIP_SHADER
-	var band := Shader.new()
-	band.code = TideWaveViews.BAND_SHADER
+	var strip := FxTextures.shader(STRIP_SHADER)
+	var band := FxTextures.shader(TideWaveViews.BAND_SHADER)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE
 	var wall_mesh := TideWaveViews.wave_mesh()
@@ -226,15 +224,13 @@ func _init() -> void:
 		wm.render_priority = 0
 		_walls.append(_mesh(wall_mesh, wm))
 		_wall_mats.append(wm)
-	var flood := Shader.new()
-	flood.code = FLOOD_SHADER
+	var flood := FxTextures.shader(FLOOD_SHADER)
 	_flood_mat = _material(flood, noise)
 	_flood_mat.set_shader_parameter("sea", SEA)
 	_flood_mat.set_shader_parameter("deep", DEEP)
 	_flood_mat.set_shader_parameter("foam", FOAM)
 	_flood = _mesh(plane, _flood_mat)
-	var dry := Shader.new()
-	dry.code = DRY_SHADER
+	var dry := FxTextures.shader(DRY_SHADER)
 	var disc := PlaneMesh.new()
 	disc.size = Vector2.ONE * 2.0
 	_dry_mat = _material(dry, null)

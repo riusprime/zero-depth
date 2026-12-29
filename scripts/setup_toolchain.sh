@@ -4,7 +4,7 @@
 # Usage: bash scripts/setup_toolchain.sh [--templates]
 # If a download is blocked by the network policy, this fails loudly; report checks as "not run locally".
 set -euo pipefail
-GODOT_VERSION="4.7.2"
+GODOT_VERSION="4.8"
 DEST="${GODOT_HOME:-/opt/godot}"
 BIN="$DEST/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
 BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"

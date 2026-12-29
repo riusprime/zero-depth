@@ -179,11 +179,15 @@ played) each kernel is called once, directly (`nav`, `think`, `move`, `collide`,
 `sweep_one`), plus the probe),
 and its outputs and the columns it writes are hashed (`tests/golden/fixtures/native_kernels_hash.txt`); the same
 world played 600 ticks gives `native_horde_hash.txt`. Both were recorded from the owner's Windows build (MSVC,
-`tests/golden/generate_native_fixtures.gd`). `tests/golden/test_native_fixtures.gd` checks them in every GUT run (the
-debug library) and `scripts/native/check_release.sh` with the release library; a mismatch says "the native core gives
-different results on this compiler/platform" and names the kernel. The first Linux (gcc) run is on the PR into
-`main` (the `verify` workflow's `prepare` job runs both builds). The goldens re-recorded from
-the native core at step 54b are listed in PROGRESS "Goldens changed on purpose".
+`tests/golden/generate_native_fixtures.gd`).
+
+On pull requests into `main` and manual Verify runs, the `prepare` job builds or restores both Linux targets
+for the [Godot 4.8 extension](../../native/README.md). It checks the debug library with
+`scripts/checks/native_fixtures.gd` and the release library with `scripts/native/check_release.sh`. A mismatch
+names the kernel. Manual Verify also runs `tests/golden/test_native_fixtures.gd` and
+`tests/unit/app/test_native_move.gd` in GUT. See the [test matrix](TEST_MATRIX.md#73-native-ci-coverage)
+for Windows coverage. The goldens re-recorded from the native core at step 54b are listed in PROGRESS
+"Goldens changed on purpose".
 
 ## 5. The per-kind table
 
@@ -344,8 +348,8 @@ From the code and the native core's rows in
 5. **The projectile steering pre-pass runs `ProjectileMoves.steer` on every projectile** when any projectile has a
    behaviour or a Gravity Node stands, not only on the rows with a behaviour.
 6. **The cross-compiler fixtures are per kernel, not one `selftest_hash()`:** `native_kernels_hash.txt` and
-   `native_horde_hash.txt` (step 54b; "The fixtures" in §4), recorded from the Windows build. Whether the Linux build
-   gives the same values is first known from the PR's CI.
+   `native_horde_hash.txt` (step 54b; "The fixtures" in §4), recorded from the Windows build. Verify compares Linux results
+   with both recorded fixtures on pull requests into `main` and on manual runs.
 7. **The GDScript actor grid stays**; no native `actors_near`.
 8. **No decision-rate change**, as the design recommended: the walk plan stays every 8 ticks, staggered by id. The
    flood runs whole on its `PERIOD` tick (one bounded flood about 0.2 ms native against 4–8 ms in GDScript, by the

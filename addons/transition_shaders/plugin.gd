@@ -33,8 +33,8 @@ class ProceduralShaders:
 		# or change the directory for a normal Boost export.
 		if OS.get_environment("ZERO_DEPTH_ART_PREVIEW") == "1" and features.has("zd_parallel"):
 			_profile = ProjectSettings.get_setting(PROFILE)
-			ProjectSettings.set_setting(PROFILE, "Zero Depth Studio Preview")
-			print("Art preview profile selected (Zero Depth Studio Preview)")
+			ProjectSettings.set_setting(PROFILE, "Zero Depth Studio Preview 4.8 Tuned")
+			print("Art preview profile selected (Zero Depth Studio Preview 4.8 Tuned)")
 		if OS.get_environment("ZERO_DEPTH_BAKED_POSES") == "1":
 			_add_poses()
 		var engine := str(Engine.get_version_info()["hash"])
@@ -81,9 +81,16 @@ class ProceduralShaders:
 
 	func _add_poses() -> void:
 		var root := "res://build/pose-tables/"
-		var keys := FileAccess.get_file_as_string(root + "index.txt").split("\n", false)
+		var keys := FileAccess.get_file_as_string(root + "index.txt").replace("\r", "").split(
+			"\n", false
+		)
 		for key in keys:
-			if key.is_valid_identifier():
-				var bytes := FileAccess.get_file_as_bytes(root + key + ".rows")
-				add_file("res://.godot/zero_depth/poses/" + key + ".rows", bytes, false)
+			if not key.is_valid_identifier():
+				push_error("Invalid baked pose key " + key)
+				return
+			var bytes := FileAccess.get_file_as_bytes(root + key + ".rows")
+			if bytes.is_empty():
+				push_error("Missing baked pose table " + key)
+				return
+			add_file("res://.godot/zero_depth/poses/" + key + ".rows", bytes, false)
 		print("Bundled %d enemy pose tables" % keys.size())

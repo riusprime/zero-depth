@@ -1,5 +1,7 @@
 # Roadmap
 
+> Local engineering work · [Godot 4.8 Boost migration](../boost/GODOT_4_8.md). The release history and game version remain unchanged.
+
 > Current checkpoint · [v0.14.1 Boost](../boost/README.md) · [Measurements and limitations](../boost/MEASUREMENTS.md) · [Development handoff](../../AGENTS.md)
 
 This is the development guide for the game: how a session picks the work up, how versions are numbered and
@@ -11,12 +13,12 @@ passes, not on a calendar.
 ## 0. How to pick this up (read first)
 
 1. Read [`../../CLAUDE.md`](../../CLAUDE.md), then this whole file.
-2. The v0.14.1 release is complete. Its [Boost guide](../boost/README.md) and [release notes](../patch-notes/v0.14.1.md) serve as its record. Start maintenance from current main. For the next approved milestone, follow the plan process below.
+2. The v0.14.1 release is complete. Its [Boost guide](../boost/README.md) and [release notes](../patch-notes/v0.14.1.md) serve as its record. Start production maintenance from current main. Continue the isolated [4.8 evaluation](../boost/GODOT_4_8.md) in its existing checkout with all local changes intact. For the next approved milestone, follow the plan process below.
    Find the **active version** in the status line above and in §4. Open `docs/roadmap/vX.Y.Z/`.
    - **No folder yet:** you are that version's lead. Do Phase 0 (§0.2).
    - **Folder exists:** read `PLAN.md`, then `PROGRESS.md`. Take the first step that isn't in the Done table and
      isn't blocked by a gate.
-3. Work on a session branch cut from `origin/main`. Commit the PLAN first if you wrote it.
+3. For production work, use a session branch cut from `origin/main`. The 4.8 evaluation uses `feature/godot-4-8`. Commit the PLAN first if you wrote it.
 
 ### 0.1 Roles
 

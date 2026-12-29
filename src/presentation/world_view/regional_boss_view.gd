@@ -42,9 +42,9 @@ static func encounter_id(kind: int) -> StringName:
 	return &""
 
 
-## Called on the serial load worker. These are the exact resources used by Fx and Beacon.
-static func prepare_shaders() -> void:
-	for code: String in [
+## Keep rehearsal sources identical to the ones used by Fx and Beacon.
+static func shader_sources() -> Array[String]:
+	return [
 		Fx.GROUND + Fx.ROUTE,
 		Fx.GROUND + Fx.TOLL,
 		Fx.CONTACT,
@@ -53,10 +53,7 @@ static func prepare_shaders() -> void:
 		Fx.GROUND + Fx.RING,
 		Fx.CABLE,
 		Fx.GROUND + Fx.VOLLEY,
-	]:
-		var sample := ShaderMaterial.new()
-		sample.shader = FxTextures.shader(code)
-		sample.get_rid()
+	]
 
 
 ## The puzzle can start with two live targets. Keep both hidden until show_state places them.

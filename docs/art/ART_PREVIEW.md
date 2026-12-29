@@ -1,19 +1,19 @@
 # Art preview for Zero Depth 0.14.1 Boost
 
-This local branch continues from `origin/main` at `0ba5a804`. The first playable color study is preserved at `7cf12c3f`. The combined preview covers the eight campaign biomes. Keep the public release number and the default Boost profile until a release is requested. Treat this branch as a candidate for review. Bring it forward selectively if other gameplay or sound work has landed.
+The eight-biome art pass is part of the current gameplay tree. The first playable color study is preserved at `7cf12c3f`. The comparisons in this document describe the original preview. For the current engine use the [Godot 4.8 guide](../boost/GODOT_4_8.md).
 
 The biggest changes are on the four ground treatments for Ruins, Night Rocks, Red Canyon and Starfall, the canopy in Wispwood and the new scenery library. Silent Belfry and Hanging Market keep their existing window and awning compositions. Frozen Shore has its own ice and water response. The final performance table compares the full build with the released game. It includes a late-wave stall and a separate check of that moment.
 
-## Play and compare
+## Original art preview package
 
 - Use the **Art Preview** folder in Builds. Run `ZeroDepth.exe` to play all seven layers. Run `Choose Visual Layers.cmd` to choose a look before starting. Use `Play Safe.cmd` if the threaded renderer is unstable.
 - The ten numbered launchers in Checkpoints use real room entrance saves. Pick a look, choose **Play with this look**, then **Continue** at the title. Each slot under `Checkpoints/Profiles` retains progress. A missing run is initialized from its seed. Move a slot folder to a safe place with the game closed if you want to begin that encounter again.
-- The packaged preview uses `%APPDATA%/Zero Depth Art Preview`. The editor and a plain Boost export still share the normal Boost profile. For isolated development, launch the editor from a shell with disposable process-local `APPDATA` and `LOCALAPPDATA`. Avoid editing a real save for testing.
+- The original package used `%APPDATA%/Zero Depth Art Preview`. The 4.8 preview uses `%APPDATA%/Zero Depth Studio Preview 4.8 Tuned`. The 4.8 editor and regular comparison player share `%APPDATA%/Zero Depth 4.8 Tuned`. For isolated development, launch the editor from a shell with disposable process-local `APPDATA` and `LOCALAPPDATA`. Avoid editing a real save for testing.
 - Open `Compare.html` in the matching Reports folder. Numbers 1–8 select a map, arrow keys step through encounters and B, S and A show the reference, split and combined frame. The first three maps also offer the generated target as a clearly labeled reference. `Cover.html` shows the two actual frames side by side. **Ruins → Cover close-up → Compare first preview** in the main report isolates the same pair of repeated concrete blocks that prompted the prop work.
 
 ## Editor and release builds
 
-The local project directory is `ZeroDepth-Art-Preview` on `codex/biome-lighting`. Keep the main `ZeroDepth` checkout available for independent development. Open the art branch's `project.godot` in Godot 4.7.2 stable with the matching debug GDExtension. F5 runs all layers. Open `src/app/art_review.tscn` and use F6 for the layer selector. The scene uses the existing menu artwork and fonts. It lets the loader warm the chosen materials only after a choice. Starting the normal game bypasses the selector. No action map or save field was added.
+Open the Tuned project in Godot 4.8 stable with the matching debug extension. F5 runs all layers. Open `src/app/art_review.tscn` and use F6 for the layer selector. The loader warms the chosen materials after selection. The separate preview profile is `Zero Depth Studio Preview 4.8 Tuned`.
 
 The regular editor run and the Boost release have different runtime costs. Use the [Boost guide](../boost/README.md) for native dependencies, custom Windows template and pose tables. Art, shader and GDScript edits need an export to update a packaged player. They do not require a native rebuild. Native changes require rebuilding both DLLs and restarting the editor.
 
@@ -53,7 +53,7 @@ The compressed Godot meshes and source masks are checked in. Editing their gener
 ```
 
 - The 1024² stone field packs slate facets, lunar pools, staggered paving and broken sunlight. The second field packs Red Canyon strata and light plus Starfall planes and seams. Use lossless imports with mipmaps. Coordinate changes must also update the roof openings and the placement checks.
-- `shade` refreshes the 27 reduced stage models from their current geometry. The offline baker traces 24 local rays per vertex. A packed stream check preserves position, normal, tangent and UV data exactly on Godot 4.7.2. A future mesh layout change must be handled explicitly. If a full source model changed, follow the original extraction, Blender simplification and packing sequence first.
+- `shade` refreshes the 27 reduced stage models from their current geometry. The offline baker traces 24 local rays per vertex. Check the packed position, normal, tangent and UV streams before accepting newly baked meshes. The baker stops if the mesh layout changes. When source models or importer versions change, follow the [full 4.8 extraction, Blender simplification and packing sequence](../boost/GODOT_4_8.md#scenery-after-an-importer-change) first.
 - Edit `scenery_builder.gd`, `ruin_sets.gd` and `mineral_sets.gd` for the cover library. Each alternative has one normalized surface. Placement, collision, wall ownership and fading remain the original game's. The 16 industrial pieces cover six slab silhouettes, three wide obstructions, three pillars and four stacks. Red Canyon, Starfall, Frozen Shore and Night Rocks share the other 19 designs across five families. Rotation is inherited. Variation reduces visible repetition but the library is finite. `--original-props` bypasses those substitutions without disabling the other scenery changes.
 - The model sheets in the local report show the actual packaged meshes in a separate studio lighting rig. Gameplay frames use only the room lighting. No new external models, paid generations or Tripo credits were needed.
 
@@ -74,13 +74,11 @@ The selected change preserves the approved light placement and the authored ice 
 
 ## Shader and packaging handoff
 
-The original 648 Vulkan groups remain byte-identical to Boost. The companion archive adds **63** portable Godot shader groups. The export plugin includes **711** groups after deduplication and 38 enemy pose tables. The Windows template and native release library are byte-identical to the released Boost files. This is a game-data change.
-
-- Use the exact Godot 4.7.2 revision `ed1daf0bf001b61586d9930840f2f1394092c079` for these archives. Re-record for a different engine. Never include a GPU driver's pipeline cache, a user profile or a saved run. The matching engine can still need device-specific work on first use.
-- For an incremental update, collect the existing supplemental groups and any new `*.vulkan.cache` files in a clean shader_cache folder with the same relative structure. Check duplicate paths before merging. The following command **replaces** the supplement from that union and skips groups already present in the base zip. Do not pass an isolated delta alone.
+For Godot 4.8, record the current art and gameplay passes again with the matching editor. The [Boost export guide](../boost/README.md) describes the two archives, their hash and the checks before packaging. The original preview's 711 groups belong to that earlier build.
 
 ```powershell
-& ./scripts/pack_windows_shaders.ps1 -Source $CombinedCache -EngineHash ed1daf0bf001b61586d9930840f2f1394092c079 -Art
+$GodotBin = (Resolve-Path '../Tools/4.8/Godot_v4.8-stable_win64_console.exe').Path
+pwsh -File scripts/prepare_windows_shaders.ps1 -GodotBin $GodotBin -PresetName 'Windows Boost'
 ```
 
 - The source of a private recording can differ from a packaged profile. Inspect the active `user://` directory before collection. Verify the base and supplemental paths, the GDSC signatures, export log and packaged profile. Do not carry private override files into a playable build.

@@ -28,8 +28,6 @@ const PACK_FLARE_SHARE := 0.4
 const FLARE_SECONDS := 0.1
 const FADE_SECONDS := 0.12
 
-static var _shader: Shader
-
 var kit: KitView
 ## Sparks started and cuts flared (tests).
 var started := 0
@@ -58,16 +56,14 @@ func _ready() -> void:
 func _build() -> void:
 	if not _slots.is_empty():
 		return
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = HeroCastFx.SPARK
+	var shader := FxTextures.shader(HeroCastFx.SPARK)
 	var core := ImpactFx.HERO.lerp(Color.WHITE, 0.6)
 	var tint := ThemePalette.color(&"player_core").lerp(ImpactFx.HERO, 0.5)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	for k in POOL:
 		var m := ShaderMaterial.new()
-		m.shader = _shader
+		m.shader = shader
 		m.set_shader_parameter("core", core)
 		m.set_shader_parameter("tint", tint)
 		var node := MeshInstance3D.new()

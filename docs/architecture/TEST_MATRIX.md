@@ -6,23 +6,18 @@ Evidence files are part of the deliverable, not a substitute for tests
 
 ## 1. Toolchain and commands
 
-- **Engine:** Godot `4.7.x`, pinned (EI-01). **Tests:** GUT `9.7.1`, vendored in `addons/gut/`.
-- **Import** (run once after a clone and after adding `class_name`s):
-  `godot --headless --path . --editor --import --quit`
-- **Full suite** (always with `--fixed-fps 60`, so physics frames are deterministic in every test):
-  `godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gjunit_xml_file=build/gut.xml -gexit`
-- **Hitch probe** (real time, so it runs **without** `--fixed-fps`, as its own CI step):
-  `godot --headless --path . -s scripts/checks/hitch_probe.gd`
-- **Local wrappers:** `bash scripts/verify.sh` and `pwsh scripts/verify.ps1`. Both import first, then run the
-  suite with the same summary guards as CI (§3).
-- **Lint:** `gdformat --check src scripts tests` and `gdlint src scripts tests`, with gdtoolkit pinned in
-  `requirements-dev.txt`.
-- **Sims and bench** are `SceneTree` scripts run with `godot --headless --path . -s <script> -- key=value …`.
+- Use **Godot 4.8 stable** and the vendored **GUT 9.7.1** in `addons/gut/`. In the commands below, `godot` means the matching editor. On Windows, follow the [portable setup](../boost/GODOT_4_8.md) to set `GODOT` and `GODOT_CONSOLE`.
+- On a fresh checkout, `bash scripts/native/ensure.sh all` builds both native targets, registers the extension and imports the project. Run `bash scripts/native/import.sh` after adding global classes or assets.
+- Run `bash scripts/ci/gut_shard.sh pr` for the essential tests. Use `bash scripts/ci/gut_shard.sh --matrix` to list the fourteen shards for manual Verify. The `pr` subset draws from those shards.
+- For an affected folder use `bash scripts/verify.sh res://tests/unit/app` or `pwsh -File scripts/verify.ps1 -TestDirectory res://tests/unit/app`. Both import first and run GUT at `--fixed-fps 60`. For the full release checks, use manual Verify (§5).
+- Run the real-time hitch probe separately with `godot --headless --path . -s scripts/checks/hitch_probe.gd`. Omit `--fixed-fps` for this probe.
+- Install the pinned gdtoolkit from `requirements-dev.txt`. Full lint runs `gdformat --check src scripts tests` and `gdlint src scripts tests`.
+- Sims and benchmarks use `godot --headless --path . -s <script> -- key=value …`.
 
 ## 2. Test layers
 
-The table describes full manual Verify coverage. PRs run the subset in §3 and the shared engine checks.
-The integration test in `tests/integration/` supplies controlled portal and death outcomes to the real game.
+The table covers manual Verify and the separate platform workflows. Pull requests run the subset in §5
+and the shared engine checks. See §3 for how Verify detects incomplete runs.
 
 | ID | Layer | Folder | What it proves | Runs in |
 |---|---|---|---|---|
@@ -31,31 +26,28 @@ The integration test in `tests/integration/` supplies controlled portal and deat
 | T-GOLDEN | Replay goldens | `tests/golden/` | A recorded `InputFrame` log reproduces its checkpoint hashes. Few goldens, at milestones only | CI `verify` **and** `windows` (EI-11) |
 | T-HITCH | Hitch rules | `tests/unit/sim/test_hitch_rules.gd` + `scripts/checks/hitch_probe.gd` | The unit test: `project.godot` holds 60 ticks and 4 max steps; a press latched before several back-to-back ticks is consumed exactly once. The probe (real time): a 250 ms `_process` stall is followed by at most 4 sim ticks in the next frame | CI `verify` |
 | T-E2E | Real-input e2e | `tests/e2e/` | Boots `main.tscn` and drives it **only** through `Input.parse_input_event` + `Input.flush_buffered_events()` + `await physics_frame`, under `--fixed-fps 60`. No direct calls into game objects, no writes to private state | CI `verify` |
+| T-INTEGRATION | Floor lifecycle | `tests/integration/test_floor_lifecycle.gd` | The real game resumes a save, advances one floor and restarts after death. Controlled portal and damage outcomes exercise wall geometry, simulation, view teardown and saves. | PR and manual Verify |
 | T-CONTENT | Content | `tests/content/` | Every definition validates. References resolve. Pool limits hold. Rooms re-bake identically | CI `verify` |
 | T-LOCALE | Locale coverage | `tests/content/test_locale_coverage.gd` | Every key has `en` and `es`; every `tr()` literal exists | CI `verify` |
-| T-GEN | Generation properties | `tests/gen/` | N seeds per biome produce valid, deterministic floors with no fallback storms | CI (200 per biome); `nightly.yml` (10,000 per biome), both from v0.3.0 |
+| T-GEN | Generation properties | `tests/unit/sim/test_floor_generator.gd` | Seeded floors are deterministic, complete and reachable. | Manual Verify |
 | T-PARITY | Forecast parity | `tests/unit/presentation/` | Telegraph areas and preview numbers equal the resolved outcome (EI-07) | CI `verify` |
-| T-FUZZ | Chain fuzz | `tests/unit/effects/test_chain_fuzz.gd` | 200 random loadouts of 10–30 stacks: zero `LIMIT` events, ≤ 256 events per tick | CI `verify` (from v0.2.0) |
+| T-FUZZ | Chain stress | `tests/unit/sim/test_combos.gd` | A 5,000-tick run with all 24 items repeats and stays below the event watchdog. The separate target of 200 random 10–30-stack loadouts with zero `LIMIT` events and at most 256 events per tick has no dedicated test file here. | Manual Verify runs the all-item test |
 | T-SAVE | Save round-trip | `tests/unit/sim/test_world_snapshot.gd`, `tests/unit/application/test_run_saves.gd`, `tests/e2e/test_e2e_saves.gd` | Save → load → continue gives the same hashes (and 600 more ticks stay equal). A bad save is kept and reported. Hashed state is always snapshotted (the guard) | CI `verify` (from v0.4.0) |
-| T-EXPORT | Export smoke | `tests/export/export_smoke.gd` | The exported pack holds the project's content (same manifest hash), loads Spanish, runs a 600-tick `World` (an encounter from v0.1.0), and doesn't ship GUT | CI `verify` |
-| T-BENCH | Bench | `scripts/bench/` | Sim tick cost against the budget in [`ARCHITECTURE.md`](ARCHITECTURE.md) §13 | Each version; result in `evidence/` |
+| T-EXPORT | Export smoke | `tests/export/export_smoke.gd` | The pack matches the content manifest and a 600-tick world hash, loads its audio and excludes tests, GUT and the gallery. Manual Verify also checks Spanish, the Engineer, boss models, regions, art and The Trials. | PR and manual Verify |
+| T-BENCH | Bench | `scripts/bench/` | Sim tick cost against the budget in [`ARCHITECTURE.md`](ARCHITECTURE.md) §13 | Informational in manual Verify. Keep the result in `evidence/` for each version. |
 | T-SIM | Balance sims (**retired**) | — (v0.5.5 EC removed `scripts/sims/scorecard.gd`, `scripts/sim/tuning_sim.gd`, the bots `tests/support/score_*.gd`, `run_bot.gd`, `tuning_run.gd` and `tests/unit/scorecard/`) | None. Owner, 2026-10-08: "From now on not run bot tests, because they do not represent reality". Tests that assert a balance band measured by bots (death rates, TTK, fight lengths) left the suite; scripted drivers (`FightBot`, the boss-fight drivers) stay only to prove a mechanic works (a boss takes hits and dies, a hit has a readable cause, replays match). Balance is judged by the owner's play (LOCKED_DECISIONS 2026-10-08) | Retired v0.5.5 |
 | T-SHOTS | Screenshot tour | `scripts/shots/` | Every screen renders in en and es at the tested resolutions. It needs a real renderer, never `--headless` | CI `shots` (xvfb) and each release; evidence |
-| T-CI | CI self-checks | `.github/workflows/` | Versions match the pins. The minimum test count holds. No `SCRIPT ERROR` or `Parse Error` in the log | CI |
+| T-CI | CI self-checks | `.github/workflows/` | Versions match the pins. GUT logs satisfy the selection and test count checks in §3. | PR and manual Verify |
 
 ## 3. CI guards against a green run that tested nothing
 
-Deathventory's GUT exits 0 when it can't start (for example when `class_name`s weren't imported). Its CI added a
-`grep "Passing Tests"` guard ([`../LESSONS.md`](../LESSONS.md) L5). Here CI fails when any of these holds:
-- the GUT summary line is missing;
-- a PR run omits a selected file or passes fewer tests than the ordinary test methods in its selected files
-- the manual full-suite passing total is below `tests/MIN_TEST_COUNT`. Update this floor only from full runs
-- the log contains `SCRIPT ERROR`, `Parse Error` or `Failed to load script`;
-- the import step logs an error (no `|| true`);
-- a test does not pass, unless it reports a missed target (owner, 2026-11-23: "Yes, allow NOT MET"): every line
-  under it in the run summary is a pending whose message starts with `NOT MET`, followed by the numbers. The shard
-  lists those misses and they don't count toward `tests/MIN_TEST_COUNT`; any other pending, a failure, a risky test or
-  a skipped script fails the run.
+GUT can exit successfully even if a test file fails to load ([earlier incident](../LESSONS.md) L5).
+Verify checks both the process status and the logs.
+
+- A failing import, an import error in the log, a nonzero GUT exit, a missing summary, a script error, a parse error, a GUT error or a failed script load fails the run.
+- For `pr`, the sorted GUT file headers must match the nine selected files exactly. The passing count must reach the number of ordinary `func test_` methods in those files.
+- For manual Verify, `bash scripts/ci/gut_shard.sh --check` proves that every `test_*.gd` file belongs to exactly one shard. Each shard needs a passing test. The combined passing count must reach `tests/MIN_TEST_COUNT`. Update that minimum only from a green manual full-suite result.
+- `scripts/ci/check_gut_log.sh` allows a pending result only for a reported missed target starting with `NOT MET` and its measurements (owner, 2026-11-23). These results do not count as passing. Any other pending result, failure, risky test or skipped script fails the run.
 
 ## 4. Proof each kind of change needs
 
@@ -79,11 +71,12 @@ The same rule that worked in Deathventory (its ROADMAP §0.6):
 |---|---|
 | Only docs, or scripts that write only under `docs/` | Nothing local; CI covers it |
 | Installed assets or manifests (`assets/`) | The asset tests (`tests/content/test_assets*.gd`) |
-| Code (`src/`), data (`data/`), tests, goldens, sims, the version or project files | Run lint and relevant tests locally. PRs run essential checks. Launch the full suite manually before release. |
+| Code (`src/`), data (`data/`), tests, goldens, sims, the version or project files | Run lint and relevant tests locally. After merging branches, run `bash scripts/ci/seams.sh`. PRs run essential checks. Launch the full suite manually before release. |
 
-PRs run `bash scripts/ci/gut_shard.sh pr` for simulation isolation, RNG, damage, input, saves, native state and a floor lifecycle smoke test. Keep design-specific timings, balance targets, scripted campaign paths and appearance assertions in the extended suite. PR export smoke compares the pack with the same revision's seed 1 and content manifest.
+Pull requests into `main` check formatting and lint for changed GDScripts under `src`, `scripts` and `tests`.
+The `prepare` job checks the engine and GUT versions, import, native debug and release fixtures, real-time hitch recovery and two identical runs of seeds 1–20. For `bash scripts/ci/export_smoke.sh --pr`, the exported pack must match the same revision’s manifest and the seed 1 result in `build/smoke_a.jsonl`. Then `bash scripts/ci/gut_shard.sh pr` runs the essential files in one process. These cover simulation isolation, RNG, damage, input, saves, native state and the floor lifecycle. Configurable seed loops default to at most 200 seeds locally and on pull requests.
 
-Use **Actions → Verify → Run workflow** on the target branch for full lint, the benchmark, detailed export checks and every test file in parallel shards. Only this run sets `ZD_FULL_SEEDS=1` and checks the aggregate passing total with `scripts/ci/check_gut_total.sh`. A release always runs the full suite, export smoke and screenshot tour.
+Use **Actions → Verify → Run workflow** on the target branch before release. This runs the shared engine checks, full lint, the informational benchmark and detailed export smoke with the recorded `tests/golden/fixtures/export_smoke_hash.txt`. Fourteen parallel shards cover every GUT file, including design-specific timing, balance, campaign and appearance checks. Only manual Verify sets `ZD_FULL_SEEDS=1` in CI and sums passing tests with `scripts/ci/check_gut_total.sh`. A release also needs the separate screenshot tour.
 
 ## 6. A review rejects a step when
 
@@ -134,9 +127,7 @@ godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \
   -gdir=res://tests/unit/native,res://tests/unit/app -ginclude_subdirs -gexit; echo "exit $?"
 ```
 - `tests/unit/app` and `tests/unit/native` are both in `scripts/ci/seams.sh` (since step 54b).
-- **Every rule test runs native:** the sim has one path, so `tests/unit/sim` and the e2e tests exercise the kernels
-  as they are. The pre-run hook `tests/support/native_move_hook.gd` and the `ZD_NATIVE_*` variables are gone (step
-  54b); the one hook left, `tests/support/native_required_hook.gd`, only stops a run that has no library.
+- **Every rule test runs native.** The simulation tests and end-to-end tests exercise the kernels directly. `tests/support/native_required_hook.gd` stops GUT if the extension is missing. `ZD_NATIVE_PREBUILT=1` lets a prepared checkout reuse its native libraries.
 - **Run the parts together.** Each kernel passed alone before the lead first ran them all on together; an exit crash
   appeared only with two test files in one process ([`../LESSONS.md`](../LESSONS.md) L25). After a merge, run the
   native, presentation, arch and golden folders in one process.
@@ -144,15 +135,15 @@ godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \
 ### 7.2 A run is judged by its exit code and its totals
 
 - **The totals:** GUT exits 0 when it cannot start a test file (a parse error, an unimported `class_name`), so a run
-  passes only when its summary shows every test passing and the count is right (§3, `scripts/ci/check_gut_log.sh`).
+  passes only when its summary meets the count and missed-target rules in §3 (`scripts/ci/check_gut_log.sh`).
 - **The exit code:** an engine crash while quitting (a segfault, exit 139) comes after the summary, which still reads
   all passed. Only the exit code shows it. `seams.sh` fails on GUT's exit code; a hand-run command must print it
   (`echo "exit $?"`).
 
-### 7.3 What runs only on GitHub
+### 7.3 Native CI coverage
 
-| Check | Where | First run |
+| Check | Where | Trigger |
 |---|---|---|
 | Linux (gcc) build, load and fixtures | `verify.yml` runs both native targets in `prepare`. Manual shards restore the cached build. | PR or manual Verify |
-| `determinism_probe` on gcc | `test_native_move.gd` in a shard | Manual Verify |
+| `determinism_probe` on gcc | `tests/unit/app/test_native_move.gd` in the `rest` shard | Manual Verify |
 | Windows debug and release builds, goldens and release export | `windows.yml` | Push to `main` or manual Windows |

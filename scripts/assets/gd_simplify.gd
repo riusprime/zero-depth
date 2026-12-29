@@ -7,7 +7,7 @@ extends SceneTree
 ## Out: uint32 index count M, M uint32 indices into the same vertices, then a float32 -1 (the error: neither route
 ## reports it to a script).
 ## Two routes, the first the build has:
-## - SurfaceTool.generate_lod(nd_threshold, target_index_count) (deprecated, still in 4.7.2): meshopt_simplify on
+## - SurfaceTool.generate_lod(nd_threshold, target_index_count) (deprecated): meshopt_simplify on
 ##   positions only, aimed at the exact target, with no error limit (as mi_prep's own meshoptimizer call). It always
 ##   locks the mesh's open borders (measured 2026-10-22 on a 60 x 60 open grid, 6,962 triangles to 500, 1,234 and
 ##   5,000: exactly the target each time, every border vertex kept): a caller's "don't lock" is not honoured;

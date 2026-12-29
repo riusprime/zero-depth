@@ -3,12 +3,17 @@
 param(
     [Parameter(Mandatory)][string]$Source,
     [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$EngineHash,
-    [switch]$Art
+    [switch]$Art,
+    [string]$OutputDirectory,
+    # Limit the base ZIP when a second -Art run will package the remainder.
+    [ValidateRange(0, 98)][int]$BaseLimitMiB = 0
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$from = (Resolve-Path -LiteralPath $Source).Path
+if ($Art -and $BaseLimitMiB) { throw 'Set the size limit on the first pass only' }
+$from = (Resolve-Path -LiteralPath $Source).Path.TrimEnd('\','/')
 $root = Join-Path (Split-Path -Parent $PSScriptRoot) 'addons/transition_shaders'
+if ($OutputDirectory) { $root = (Resolve-Path -LiteralPath $OutputDirectory).Path }
 $target = Join-Path $root "vulkan-$EngineHash.zip"
 $shared = @{}
 if ($Art) {
@@ -19,7 +24,8 @@ if ($Art) {
     $target = Join-Path $root "vulkan-$EngineHash-art.zip"
 }
 $temporary = "$target.$([guid]::NewGuid().ToString('N')).tmp"
-$archive = [System.IO.Compression.ZipFile]::Open($temporary, [System.IO.Compression.ZipArchiveMode]::Create)
+$output = [IO.File]::Open($temporary, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+$archive = [IO.Compression.ZipArchive]::new($output, [IO.Compression.ZipArchiveMode]::Create)
 $total = 0
 try {
     foreach ($file in Get-ChildItem -LiteralPath $from -Filter '*.vulkan.cache' -File -Recurse | Sort-Object FullName) {
@@ -33,6 +39,7 @@ try {
         $stream = $item.Open()
         try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
         $total++
+        if ($BaseLimitMiB -and $output.Position -ge ($BaseLimitMiB * 1MB)) { break }
     }
 } finally {
     $archive.Dispose()

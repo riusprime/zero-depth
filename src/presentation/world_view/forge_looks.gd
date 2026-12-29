@@ -162,22 +162,13 @@ void fragment() {
 }
 """
 
-static var _shaders := {}
 static var _plinth: ArrayMesh
-
-
-static func shader(code: String) -> Shader:
-	if not _shaders.has(code.hash()):
-		var s := Shader.new()
-		s.code = code
-		_shaders[code.hash()] = s
-	return _shaders[code.hash()]
 
 
 ## A hidden floor mesh (`size` across) under `parent`, on its own material of `code`, sorted at `priority`.
 static func floor_mesh(parent: Node3D, code: String, size: float, priority: int) -> MeshInstance3D:
 	var m := ShaderMaterial.new()
-	m.shader = shader(code)
+	m.shader = FxTextures.shader(code)
 	m.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
 	m.render_priority = priority
 	var plane := PlaneMesh.new()
@@ -194,7 +185,7 @@ static func floor_mesh(parent: Node3D, code: String, size: float, priority: int)
 ## A hidden slab (plinth_mesh on its own SLAB_SHADER material) under `parent`.
 static func slab(parent: Node3D) -> MeshInstance3D:
 	var m := ShaderMaterial.new()
-	m.shader = shader(SLAB_SHADER)
+	m.shader = FxTextures.shader(SLAB_SHADER)
 	m.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
 	m.set_shader_parameter("height", PLINTH_H)
 	var mi := MeshInstance3D.new()

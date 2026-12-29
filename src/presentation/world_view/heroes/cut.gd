@@ -19,9 +19,11 @@ func _init() -> void:
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 
-func mesh() -> ArrayMesh:
+## Append to an existing mesh when a model uses several material layers.
+## Reading a temporary GPU surface back to the CPU stalls every frame in flight.
+func mesh(into: ArrayMesh = null) -> ArrayMesh:
 	_st.index()
-	return _st.commit()
+	return _st.commit(into)
 
 
 func attach(actor: PlayerAvatar, parent: Node3D, label: String, at := Z) -> MeshInstance3D:

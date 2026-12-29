@@ -1,5 +1,7 @@
 # Handover: Zero Depth, after the first v0.12.5 playtest
 
+> Archived milestone. For current local development use the [Godot 4.8 setup](boost/GODOT_4_8.md). The original branch state and performance figures below belong to the earlier milestone.
+
 Written 2026-12-16 by the v0.12.5 lead session, for a new session that knows nothing about this project.
 Read this first. Then read [`../CLAUDE.md`](../CLAUDE.md), whose rules win over this file, and
 [`process/LEAD_PLAYBOOK.md`](process/LEAD_PLAYBOOK.md).
@@ -48,20 +50,8 @@ what they meant and say how you read it. They like being shown pictures and bein
 
 ## 3. This PC
 
-Windows 11, i7-10700K, RTX 3060. Use Git Bash. Godot and the Python tools are **not** on the PATH:
+Use [the 4.8 Windows instructions](boost/GODOT_4_8.md) for the current editor path, native toolchain and isolated QA profiles. The local comparison launcher opens the matching editor and project. A fresh Git checkout needs its own native build and imports.
 
-```bash
-cd /c/Users/extri/Desktop/zerodepth/zero-depth-v090
-export PATH=$PWD/build/bin:/c/Users/extri/AppData/Local/Python/pythoncore-3.14-64/Scripts:/c/Users/extri/AppData/Local/Python/pythoncore-3.14-64:$PATH
-export APPDATA=<a scratch folder>      # keeps test saves away from the owner's; give each agent its own
-```
-
-`build/bin/godot` is a small wrapper round
-`C:/Users/extri/Downloads/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe`. `build/` is git-ignored.
-
-- **The C++ library can be built here.** `scons` is in that `Scripts` folder. Agents in November reported it missing,
-  and several evidence notes repeat that; it was only missing from the PATH. `bash scripts/native/build.sh all` took
-  33 s on 2026-12-16 and both libraries are current.
 - **After a merge, import before testing:** `godot --headless --path . --editor --import --quit`, twice. A stale class
   cache makes test files fail to compile, and the run can still look green.
 - **Check the number of tests that ran, not only the exit code.** The test runner can exit 0 having run nothing.

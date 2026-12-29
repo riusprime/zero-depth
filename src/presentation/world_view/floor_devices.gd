@@ -7,15 +7,49 @@ extends RefCounted
 ## reads them); this holds the one place that decides what a floor gets and how it is wired.
 
 
+## Snapshot the required model names here so the worker never reads the live view.
+static func model_ids(reader: WorldReader, stage: StageView) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	var regional := stage.prop_style in InteractionLooks.REGIONS
+	var shrine := reader.shrine()
+	if not shrine.is_empty():
+		if shrine["has_shrine"]:
+			var blood := int(shrine["kind"]) == WorldReader.SHRINE_BLOOD
+			ids.append(&"shrine_blood" if blood else &"shrine_chaos")
+		if shrine["has_fountain"] and not regional:
+			ids.append(&"healing_fountain")
+	if reader.has_timed_door():
+		ids.append(TimedDoorView.MODEL_DOOR)
+		ids.append(TimedDoorView.MODEL_SWITCH)
+	if reader.has_rune_puzzle():
+		ids.append(RuneAlignmentView.MODEL_PILLAR)
+		ids.append(RuneAlignmentView.MODEL_MURAL)
+	if reader.has_lockdowns() or reader.overrun()["active"]:
+		ids.append(LockdownView.MODEL_SEAL)
+	if reader.has_purple_runes():
+		ids.append(PurpleRuneView.MODEL_DAIS)
+	if reader.has_cracked_wall():
+		ids.append(BreakablesView.MODEL_WALL)
+		ids.append(BreakablesView.MODEL_WALL_BROKEN)
+	if not regional:
+		for i in reader.breakable_count():
+			var id: StringName = BreakablesView.MODELS[reader.breakable_kind(i)]
+			if not ids.has(id):
+				ids.append(id)
+	if stage.mood != null and reader.has_gamble():
+		ids.append(GambleShrineView.FORTUNE_ID)
+	return ids
+
+
 static func enqueue(q: ViewBuildQueue, root: WorldViewRoot, palette: Dictionary) -> void:
-	q.add("device_portals", _portals.bind(root))
-	q.add("device_doors", _doors.bind(root, palette))
-	q.add("device_puzzles", _puzzles.bind(root, palette))
-	q.add("device_shrines", _shrines.bind(root, palette))
-	q.add("device_breakables", _breakables.bind(root, palette))
-	q.add("device_relics", _relics.bind(root))
-	q.add("device_vendors", _vendors.bind(root))
-	q.add("device_arrival", _arrival.bind(root))
+	q.add_surface("device_portals", _portals.bind(root))
+	q.add_surface("device_doors", _doors.bind(root, palette))
+	q.add_surface("device_puzzles", _puzzles.bind(root, palette))
+	q.add_surface("device_shrines", _shrines.bind(root, palette))
+	q.add_surface("device_breakables", _breakables.bind(root, palette))
+	q.add_surface("device_relics", _relics.bind(root))
+	q.add_surface("device_vendors", _vendors.bind(root))
+	q.add_surface("device_arrival", _arrival.bind(root))
 
 
 static func _portals(root: WorldViewRoot) -> void:

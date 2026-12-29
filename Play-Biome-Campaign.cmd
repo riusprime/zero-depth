@@ -1,11 +1,9 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set "engine=%GODOT_EXE%"
-if not defined engine set "engine=%USERPROFILE%\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe"
-if not exist "%engine%" for %%G in (godot.exe godot4.exe) do if not "%%~$PATH:G"=="" set "engine=%%~$PATH:G"
-if not exist "%engine%" (
-    echo Set GODOT_EXE to the path of Godot 4.7.2.
+call "%~dp0scripts\find_godot.cmd"
+if errorlevel 1 (
+    echo Set GODOT_EXE to the path of Godot 4.8 stable.
     pause
     exit /b 1
 )

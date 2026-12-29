@@ -68,7 +68,7 @@ Priority: **P1** changes the game most · **P2** worth doing soon · **P3** nice
   [`roadmap/v0.9.0/PLAYTEST.md`](roadmap/v0.9.0/PLAYTEST.md) (branch `claude/world-combat-v090`, then its PR into
   `main`). The v0.8.0 items below are older.
 
-Get it: `git fetch origin && git switch claude/lucid-fermat-9wv2tf && git pull`, open in Godot 4.7.2, Play.
+For the current evaluation, open `Edit 4.8.cmd` in the comparison workspace and press F5 after import. See [4.8 setup](boost/GODOT_4_8.md).
 Shortcut to every fight: Main menu → **F10** → **Playground** (top bar) → **F1**. Every number: **F10**.
 
 - [ ] **Enemies chasing:** do they now follow you round walls and through doors? Does the Warden's red circle and

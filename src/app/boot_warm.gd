@@ -59,4 +59,6 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	ViewWarmup.finish_common()  # Main going (the game quits): nothing frees the caches while the worker fills them
+	# A direct quit can bypass the normal window-close cancellation.
+	ViewWarmup.stop_boot()
+	ViewWarmup.finish_common()

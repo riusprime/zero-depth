@@ -113,11 +113,9 @@ func _build_pass() -> void:
 	extra_cull_margin = 16384.0
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var forward := RenderingServer.get_current_rendering_method() == "forward_plus"
-	var shader := Shader.new()
-	shader.code = (
+	_mat.shader = FxTextures.shader(
 		SHADER % [NORMALS_UNIFORM if forward else "", NORMALS_FN if forward else DEPTH_ONLY_FN]
 	)
-	_mat.shader = shader
 	_mat.render_priority = 100
 	material_override = _mat
 

@@ -196,3 +196,75 @@ func test_queued_actor_bakes_preserve_mesh_data_and_hand_off_bosses() -> void:
 	assert_true(w.is_inside_tree())
 	ViewPrefs.enemy_vat = old_vat
 	ViewPrefs.enemy_shadows = old_shadows
+
+
+func test_retained_programs_have_distinct_modes_and_no_per_floor_resources() -> void:
+	const Programs := preload("res://src/presentation/world_view/floor_programs.gd")
+	var seen := {}
+	var keys: Array[StringName] = []
+	var styles := Programs.HALL_STYLES + Programs.STYLES
+	for style: Array in styles:
+		for option: Dictionary in style:
+			for key: StringName in option:
+				if not keys.has(key):
+					keys.append(key)
+	for style: Array in styles:
+		var material := Programs.sample(style)
+		for option: Dictionary in style:
+			for key: StringName in option:
+				assert_eq(material.get(key), option[key], String(key))
+		var values := []
+		for key: StringName in keys:
+			values.append(material.get(key))
+		assert_false(seen.has(values), "each program needs at most one sample")
+		seen[values] = true
+		assert_null(material.next_pass)
+		for slot in BaseMaterial3D.TEXTURE_MAX:
+			assert_null(material.get_texture(slot), "texture slots must stay empty")
+	assert_true(seen.size() > 0)
+
+
+func test_regional_programs_warm_once_per_queue_in_small_groups() -> void:
+	const Region := preload("res://src/presentation/world_view/regional_boss_view.gd")
+	var one := ViewBuildQueue.new()
+	var both := ViewBuildQueue.new()
+	var kinds := PackedInt32Array([WorldReader.KIND_GRAFTHEART])
+	BossSignatureViews.queue_materials(one, kinds)
+	kinds.append(WorldReader.KIND_GRAFTHEART)
+	BossSignatureViews.queue_materials(both, kinds)
+	assert_gt(one.size(), 1)
+	assert_eq(one.size(), both.size())
+	one.run_all()
+	both.run_all()
+	for code: String in Region.shader_sources():
+		assert_true(FxTextures._shaders.has(code))
+	assert_true(both.done())
+
+
+func test_pack_prefill_collects_the_last_requested_scene_before_first_use() -> void:
+	var scenes := PackFx._scenes
+	var requested := PackFx._requested
+	var queued := PackFx._queued
+	var mode := PackFx._background_reads
+	var path := PackFx.scene_path_of(&"explosion_fire_a")
+	PackFx._scenes = {}
+	PackFx._requested = {}
+	PackFx._queued = {path: true}
+	PackFx._background_reads = true
+	assert_false(PackFx.scenes_ready(&"explosion_fire_a"))
+	var q := ViewBuildQueue.new()
+	q.add("effects", PackPrefill.wait_for_reads.bind(q))
+	while not q.step(1.0):
+		await get_tree().process_frame
+	assert_false(PackFx.requests_queued())
+	assert_true(PackFx.scenes_ready(&"explosion_fire_a"))
+	assert_true(PackFx._scenes.has(path))
+	var result := PackFx.scene_at(path)
+	assert_not_null(result)
+	assert_eq(PackFx.background_workers(), 0)
+	PackFx.finish_reads()
+	assert_same(PackFx.scene_at(path), result)
+	PackFx._scenes = scenes
+	PackFx._requested = requested
+	PackFx._queued = queued
+	PackFx._background_reads = mode

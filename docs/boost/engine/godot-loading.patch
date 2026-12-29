@@ -1,0 +1,451 @@
+diff --git a/core/object/worker_thread_pool.cpp b/core/object/worker_thread_pool.cpp
+index 87be597b89ffb42f6481e80c6d71e1866f3deca6..86342db301f8b60245528b9b0014796baa0e0706 100644
+--- a/core/object/worker_thread_pool.cpp
++++ b/core/object/worker_thread_pool.cpp
+@@ -30,6 +30,7 @@
+ 
+ #include "worker_thread_pool.h"
+ 
++#include "core/config/project_settings.h"
+ #include "core/object/class_db.h"
+ #include "core/object/message_queue.h"
+ #include "core/object/script_language.h"
+@@ -486,6 +487,19 @@ void WorkerThreadPool::_unlock_unlockable_mutexes() {
+ }
+ 
+ void WorkerThreadPool::_wait_collaboratively(ThreadData *p_caller_pool_thread, Task *p_task) {
++	// Only the idle render command pump may opt out of taking general pool work.
++	// Real task dependencies still use the normal collaborative wait.
++	bool reserve_render_pump = false;
++	if (p_task == ThreadData::YIELDING && this == singleton && p_caller_pool_thread->current_task &&
++			p_caller_pool_thread->current_task->is_pump_task &&
++			p_caller_pool_thread->current_task->description == "Rendering Server pump task") {
++		static const bool enabled = ProjectSettings::get_singleton() &&
++				ProjectSettings::get_singleton()->has_custom_feature("zd_parallel") &&
++				OS::get_singleton()->get_environment("ZERO_DEPTH_RENDER_PUMP") != "0" &&
++				OS::get_singleton()->get_processor_count() >= 4;
++		reserve_render_pump = enabled;
++	}
++
+ 	// Keep processing tasks until the condition to stop waiting is met.
+ 
+ 	while (true) {
+@@ -536,7 +550,11 @@ void WorkerThreadPool::_wait_collaboratively(ThreadData *p_caller_pool_thread, T
+ 				}
+ 			}
+ 
+-			if (p_caller_pool_thread->pool->task_queue.first()) {
++			// Check live capacity under task_mutex. All runlevel changes wake this
++			// thread and restore the stock queue drain before scripting shutdown.
++			const bool commands_only = reserve_render_pump && runlevel == RUNLEVEL_NORMAL &&
++					pump_task_count == 1 && threads.size() >= 4 && threads.size() > max_low_priority_threads + 1;
++			if (!commands_only && p_caller_pool_thread->pool->task_queue.first()) {
+ 				task_to_process = task_queue.first()->self();
+ 				if ((p_task == ThreadData::YIELDING || p_caller_pool_thread->has_pump_task == true) && task_to_process->is_pump_task) {
+ 					task_to_process = nullptr;
+@@ -547,7 +565,9 @@ void WorkerThreadPool::_wait_collaboratively(ThreadData *p_caller_pool_thread, T
+ 			}
+ 
+ 			if (!task_to_process) {
+-				p_caller_pool_thread->awaited_task = p_task;
++				// Do not consume a worker wakeup in _notify_threads. CommandQueueMT
++				// wakes the pump directly via notify_yield_over under the same mutex.
++				p_caller_pool_thread->awaited_task = commands_only ? nullptr : p_task;
+ 
+ 				if (this == singleton) {
+ 					_unlock_unlockable_mutexes();
+@@ -724,8 +744,30 @@ bool WorkerThreadPool::is_group_task_completed(GroupID p_group) const {
+ 
+ void WorkerThreadPool::wait_for_group_task_completion(GroupID p_group) {
+ #ifdef THREADS_ENABLED
++	// Only service an actual wait. Queuing a batch of hidden surfaces can
++	// otherwise leave a small shader cache read behind every pipeline.
++	static const bool expedite_cached_group = ProjectSettings::get_singleton() && ProjectSettings::get_singleton()->has_custom_feature("zd_parallel") &&
++			OS::get_singleton()->get_environment("ZERO_DEPTH_VARIANT_FIRST") != "0";
+ 	task_mutex.lock();
+ 	Group **groupp = groups.getptr(p_group);
++	if (expedite_cached_group && this == singleton && groupp && runlevel == RUNLEVEL_NORMAL &&
++			task_queue.first() && task_queue.first()->self()->description == "PipelineCompilation") {
++		const uint32_t claimed = (*groupp)->index.get();
++		uint32_t remaining = (*groupp)->max - MIN(claimed, (*groupp)->max);
++		// Workers claim elements from one atomic index. Move only this group's
++		// queued high-priority slots. Active tasks and all other queue ordering,
++		// wakeups, completion and destruction follow the normal paths.
++		for (SelfList<Task> *elem = task_queue.first(); remaining && elem;) {
++			SelfList<Task> *next = elem->next();
++			const Task *task = elem->self();
++			if (task->group == *groupp && !task->low_priority && task->description == "LoadVariantFromCache") {
++				task_queue.remove(elem);
++				task_queue.add(elem);
++				remaining--;
++			}
++			elem = next;
++		}
++	}
+ 	task_mutex.unlock();
+ 	if (!groupp) {
+ 		ERR_FAIL_MSG("Invalid Group ID.");
+diff --git a/drivers/vulkan/rendering_device_driver_vulkan.cpp b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+index 138adf0e91ed6f06146dfd540b48f5784be5a72b..026376700929d481b3bcea45410b454a01f9678d 100644
+--- a/drivers/vulkan/rendering_device_driver_vulkan.cpp
++++ b/drivers/vulkan/rendering_device_driver_vulkan.cpp
+@@ -36,6 +36,7 @@
+ #include "core/templates/fixed_vector.h"
+ #include "drivers/vulkan/vulkan_hooks.h"
+ 
++#include <mutex>
+ #include <thirdparty/misc/smolv.h>
+ 
+ #if defined(SWAPPY_FRAME_PACING_ENABLED)
+@@ -3183,6 +3184,27 @@ void RenderingDeviceDriverVulkan::semaphore_free(SemaphoreID p_semaphore) {
+ 
+ // ----- QUEUE FAMILY -----
+ 
++// ZD48 bounded texture upload trial.
++uint32_t zd48_vulkan_upload_rows(RDD *p_driver, RDD::CommandQueueFamilyID p_family);
++uint32_t zd48_vulkan_upload_rows(RDD *p_driver, RDD::CommandQueueFamilyID p_family) {
++	if (!p_family || p_driver->get_capabilities().device_family != RDD::DEVICE_VULKAN) {
++		return 0;
++	}
++	VkPhysicalDevice gpu = (VkPhysicalDevice)p_driver->get_resource_native_handle(RDD::DRIVER_RESOURCE_PHYSICAL_DEVICE, {});
++	if (!gpu) {
++		return 0;
++	}
++	uint32_t count = 0;
++	vkGetPhysicalDeviceQueueFamilyProperties(gpu, &count, nullptr);
++	if (p_family.id > count) {
++		return 0;
++	}
++	LocalVector<VkQueueFamilyProperties> families;
++	families.resize(count);
++	vkGetPhysicalDeviceQueueFamilyProperties(gpu, &count, families.ptr());
++	return p_family.id <= count ? families[(uint32_t)p_family.id - 1].minImageTransferGranularity.height : 0;
++}
++
+ RDD::CommandQueueFamilyID RenderingDeviceDriverVulkan::command_queue_family_get(BitField<CommandQueueFamilyBits> p_cmd_queue_family_bits, RenderingContextDriver::SurfaceID p_surface) {
+ 	// Pick the queue with the least amount of bits that can fulfill the requirements.
+ 	VkQueueFlags picked_queue_flags = VK_QUEUE_FLAG_BITS_MAX_ENUM;
+@@ -4310,6 +4332,33 @@ static VkShaderStageFlagBits RD_STAGE_TO_VK_SHADER_STAGE_BITS[RDD::SHADER_STAGE_
+ 	VK_SHADER_STAGE_INTERSECTION_BIT_KHR,
+ };
+ 
++// Material setup requests every enabled variant. Many never become a
++// specialized pipeline. Keep their decoded modules and build re-spirv's
++// analysis only when a pipeline actually needs specialization constants.
++// Different pipeline workers can request one stage at the same time.
++struct RenderingDeviceDriverVulkan::DeferredSpirv {
++	Vector<uint8_t> module;
++	respv::Shader analysis;
++	std::once_flag ready;
++
++	explicit DeferredSpirv(const Vector<uint8_t> &p_module) :
++			module(p_module) {}
++
++	const respv::Shader &get() {
++		std::call_once(ready, [this]() {
++			analysis.parse(module.ptr(), module.size(), true);
++			// With inlining, the optimizer reads the words owned by the
++			// analysis. Keep the original module if it still borrows them.
++			if (analysis.empty() || !analysis.inlinedSpirvWords.empty()) {
++				analysis.extSpirvWords = nullptr;
++				analysis.extSpirvWordCount = 0;
++				module.clear();
++			}
++		});
++		return analysis;
++	}
++};
++
+ RDD::ShaderID RenderingDeviceDriverVulkan::shader_create_from_container(const Ref<RenderingShaderContainer> &p_shader_container, const Vector<ImmutableSampler> &p_immutable_samplers) {
+ 	ShaderReflection shader_refl = p_shader_container->get_shader_reflection();
+ 	ShaderInfo shader_info;
+@@ -4407,7 +4456,9 @@ RDD::ShaderID RenderingDeviceDriverVulkan::shader_create_from_container(const Re
+ 	VkShaderModule vk_module;
+ 	PackedByteArray decoded_spirv;
+ 	const bool use_respv = (RESPV_ENABLED == 1) && !shader_container_format.get_debug_info_enabled();
+-	const bool store_respv = use_respv && !shader_refl.specialization_constants.is_empty();
++	// Only graphics pipeline creation accesses these modules. Other
++	// pipeline types use Vulkan specialization constants directly.
++	const bool store_respv = use_respv && shader_refl.pipeline_type == PIPELINE_TYPE_RASTERIZATION && !shader_refl.specialization_constants.is_empty();
+ 	const int64_t stage_count = shader_refl.stages_vector.size();
+ 	shader_info.vk_stages_create_info.reserve(stage_count);
+ 	shader_info.original_stage_size.reserve(stage_count);
+@@ -4452,18 +4503,15 @@ RDD::ShaderID RenderingDeviceDriverVulkan::shader_create_from_container(const Re
+ 
+ 		shader_info.original_stage_size.push_back(decoded_spirv.size());
+ 
+-		if (use_respv) {
+-			const bool inline_data = store_respv || (RESPV_ONLY_INLINE_SHADERS_WITH_SPEC_CONSTANTS == 0);
++		if (store_respv) {
++			shader_info.respv_stage_shaders.push_back(std::make_shared<DeferredSpirv>(decoded_spirv));
++		} else if (use_respv && shader_refl.specialization_constants.is_empty()) {
++			const bool inline_data = RESPV_ONLY_INLINE_SHADERS_WITH_SPEC_CONSTANTS == 0;
+ 			respv::Shader respv_shader(decoded_spirv.ptr(), decoded_spirv.size(), inline_data);
+ 			if (respv_shader.empty()) {
+ #if RESPV_VERBOSE
+ 				print_line("re-spirv failed to parse the shader, skipping optimization.");
+ #endif
+-				if (store_respv) {
+-					shader_info.respv_stage_shaders.push_back(respv::Shader());
+-				}
+-			} else if (store_respv) {
+-				shader_info.respv_stage_shaders.push_back(respv_shader);
+ 			} else {
+ 				std::vector<uint8_t> respv_optimized_data;
+ 				if (respv::Optimizer::run(respv_shader, nullptr, 0, respv_optimized_data)) {
+@@ -4498,6 +4546,11 @@ RDD::ShaderID RenderingDeviceDriverVulkan::shader_create_from_container(const Re
+ 			break;
+ 		}
+ 
++		if (store_respv) {
++			// Let the next stage allocate without copying the shared module.
++			decoded_spirv.clear();
++		}
++
+ 		VkPipelineShaderStageCreateInfo create_info = {};
+ 		create_info.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+ 		create_info.stage = RD_STAGE_TO_VK_SHADER_STAGE_BITS[shader_refl.stages_vector[i]];
+@@ -6206,7 +6259,8 @@ RDD::PipelineID RenderingDeviceDriverVulkan::render_pipeline_create(
+ 
+ 		if (p_specialization_constants.size()) {
+ 			bool use_pipeline_spec_constants = true;
+-			if ((i < shader_info->respv_stage_shaders.size()) && !shader_info->respv_stage_shaders[i].empty()) {
++			const respv::Shader *specializer = i < shader_info->respv_stage_shaders.size() ? &shader_info->respv_stage_shaders[i]->get() : nullptr;
++			if (specializer && !specializer->empty()) {
+ #if RECORD_PIPELINE_STATISTICS
+ 				uint64_t respv_start_time = OS::get_singleton()->get_ticks_usec();
+ #endif
+@@ -6222,7 +6276,7 @@ RDD::PipelineID RenderingDeviceDriverVulkan::render_pipeline_create(
+ #if RESPV_DONT_REMOVE_DEAD_CODE
+ 				respv_options.removeDeadCode = false;
+ #endif
+-				if (respv::Optimizer::run(shader_info->respv_stage_shaders[i], respv_spec_constants.ptr(), respv_spec_constants.size(), respv_optimized_data, respv_options)) {
++				if (respv::Optimizer::run(*specializer, respv_spec_constants.ptr(), respv_spec_constants.size(), respv_optimized_data, respv_options)) {
+ #if RESPV_VERBOSE
+ 					String spec_constants;
+ 					for (uint32_t j = 0; j < p_specialization_constants.size(); j++) {
+@@ -6232,7 +6286,7 @@ RDD::PipelineID RenderingDeviceDriverVulkan::render_pipeline_create(
+ 						}
+ 					}
+ 
+-					print_line(vformat("re-spirv transformed the shader from %d bytes to %d bytes with constants %s (%d).", shader_info->respv_stage_shaders[i].inlinedSpirvWords.size() * sizeof(uint32_t), respv_optimized_data.size(), spec_constants, p_shader.id));
++					print_line(vformat("re-spirv transformed the shader from %d bytes to %d bytes with constants %s (%d).", specializer->inlinedSpirvWords.size() * sizeof(uint32_t), respv_optimized_data.size(), spec_constants, p_shader.id));
+ #endif
+ 
+ 					// Create the shader module with the optimized output.
+diff --git a/drivers/vulkan/rendering_device_driver_vulkan.h b/drivers/vulkan/rendering_device_driver_vulkan.h
+index d123f3123969043494a42a10351348af215c28e4..69b1ce12ddc798daa36cd48d417edfe8cf922f48 100644
+--- a/drivers/vulkan/rendering_device_driver_vulkan.h
++++ b/drivers/vulkan/rendering_device_driver_vulkan.h
+@@ -42,6 +42,7 @@
+ #define _DEBUG
+ #endif
+ #endif
++#include <memory>
+ #include <thirdparty/re-spirv/re-spirv.h>
+ #include <thirdparty/vulkan/vk_mem_alloc.h>
+ 
+@@ -485,12 +486,13 @@ public:
+ 	/**** SHADER ****/
+ 	/****************/
+ private:
++	struct DeferredSpirv;
+ 	struct ShaderInfo {
+ 		String name;
+ 		VkShaderStageFlags vk_push_constant_stages = 0;
+ 		TightLocalVector<VkPipelineShaderStageCreateInfo> vk_stages_create_info;
+ 		TightLocalVector<VkDescriptorSetLayout> vk_descriptor_set_layouts;
+-		TightLocalVector<respv::Shader> respv_stage_shaders;
++		TightLocalVector<std::shared_ptr<DeferredSpirv>> respv_stage_shaders;
+ 		TightLocalVector<Vector<uint8_t>> spirv_stage_bytes;
+ 		TightLocalVector<uint64_t> original_stage_size;
+ 		VkPipelineLayout vk_pipeline_layout = VK_NULL_HANDLE;
+diff --git a/servers/rendering/renderer_rd/shader_rd.cpp b/servers/rendering/renderer_rd/shader_rd.cpp
+index 26ad9fc1d63bc320fce0a4688f942816a8f20f7b..2e0db833f281a52d0b5afea6fd0e7fdfc6b3b4ac 100644
+--- a/servers/rendering/renderer_rd/shader_rd.cpp
++++ b/servers/rendering/renderer_rd/shader_rd.cpp
+@@ -35,6 +35,7 @@
+ #include "core/io/dir_access.h"
+ #include "core/io/file_access.h"
+ #include "core/object/worker_thread_pool.h"
++#include "core/config/project_settings.h"
+ #include "core/os/os.h"
+ #include "core/string/string_builder.h"
+ #include "core/version.h"
+@@ -697,7 +698,7 @@ bool ShaderRD::_load_from_cache(Version *p_version, int p_group) {
+ 	// Set before spawning the group task. If a cached shader fails to load, this will be set to `false`, allowing the recompiled shader to be resaved to the cache.
+ 	p_version->group_loaded_from_cache.write[p_group] = true;
+ 
+-	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &ShaderRD::_load_variant_from_cache, compile_data, variant_count, -1, true, "LoadVariantFromCache");
++	WorkerThreadPool::GroupID group_task = WorkerThreadPool::get_singleton()->add_template_group_task(this, &ShaderRD::_load_variant_from_cache, compile_data, variant_count, variant_count == 1 ? 1 : -1, true, "LoadVariantFromCache");
+ 	p_version->group_compilation_tasks.write[p_group] = group_task;
+ 
+ 	return true;
+diff --git a/servers/rendering/rendering_device.cpp b/servers/rendering/rendering_device.cpp
+index eceb8b7ab6746bab452cf902dd053fed9d5bf97b..47434355329552122501630b30e65edc80ba15c3 100644
+--- a/servers/rendering/rendering_device.cpp
++++ b/servers/rendering/rendering_device.cpp
+@@ -2196,6 +2196,163 @@ Error RenderingDevice::_texture_initialize(RID p_texture, uint32_t p_layer, cons
+ 	uint32_t pixel_size = get_image_format_pixel_size(texture->format);
+ 	uint32_t block_size = get_compressed_image_format_block_byte_size(texture->format);
+ 
++	// Bounded Vulkan texture uploads on the background loader.
++#ifdef VULKAN_ENABLED
++	// Keep the initial data path unchanged except for large, immutable color textures
++	// on asset threads. Texture updates and render-thread staging follow other rules.
++	if (required_size > (32U << 20) && !Thread::is_main_thread() && Thread::get_caller_id() != render_thread_id &&
++			!p_immediate_flush && texture->draw_tracker == nullptr && texture->transfer_worker_index < 0 &&
++			texture->type == TEXTURE_TYPE_2D && layer_count == 1 && texture->depth == 1 &&
++			texture->samples == TEXTURE_SAMPLES_1 && !texture->is_subsampled && !texture->is_discardable &&
++			texture->width > 0 && texture->height > 0 && texture->width <= 16384 && texture->height <= 16384 &&
++			(texture->format == DATA_FORMAT_R8G8B8A8_UNORM || texture->format == DATA_FORMAT_R8G8B8A8_SRGB) &&
++			p_dst_layout == RDD::TEXTURE_LAYOUT_COPY_DST_OPTIMAL && driver->get_capabilities().device_family == RDD::DEVICE_VULKAN &&
++			driver->api_trait_get(RDD::API_TRAIT_TEXTURE_DATA_ROW_PITCH_STEP) == 1 &&
++			driver->api_trait_get(RDD::API_TRAIT_HONORS_PIPELINE_BARRIERS) &&
++			driver->api_trait_get(RDD::API_TRAIT_TEXTURES_REQUIRE_LAYOUT_TRANSITIONS)) {
++		extern uint32_t zd48_vulkan_upload_rows(RDD *, RDD::CommandQueueFamilyID);
++		constexpr uint32_t chunk_bytes = 8U << 20;
++		const uint32_t granule = zd48_vulkan_upload_rows(driver, main_queue_family);
++		if (granule > 0 && granule <= chunk_bytes / (texture->width * 4U)) {
++			// This worker is private, not in transfer_worker_pool. The renderer cannot
++			// block on its mutex and the pool will not retain a larger staging buffer.
++			TransferWorker scratch;
++			scratch.index = UINT32_MAX;
++			MutexLock own_scratch(scratch.thread_mutex);
++			// Use a private virtual queue from the graphics family. The image
++			// is exclusive and no cross-family ownership transfer is recorded.
++			// Lock only around the driver's virtual queue accounting, never
++			// while copying or waiting. Presentation keeps its own semaphores.
++			static Mutex queue_allocation_mutex;
++			RDD::CommandQueueID upload_queue;
++			bool submit_failed = false;
++			bool unretired = false;
++			auto upload = [&]() -> bool {
++				{
++					MutexLock allocate(queue_allocation_mutex);
++					upload_queue = driver->command_queue_create(main_queue_family);
++				}
++				if (!upload_queue) {
++					return false;
++				}
++				scratch.staging_buffer = driver->buffer_create(chunk_bytes, RDD::BUFFER_USAGE_TRANSFER_FROM_BIT, RDD::MEMORY_ALLOCATION_TYPE_CPU, 0);
++				if (!scratch.staging_buffer) {
++					return false;
++				}
++				scratch.command_fence = driver->fence_create();
++				if (!scratch.command_fence) {
++					return false;
++				}
++				scratch.command_pool = driver->command_pool_create(main_queue_family, RDD::COMMAND_BUFFER_TYPE_PRIMARY);
++				if (!scratch.command_pool) {
++					return false;
++				}
++				scratch.command_buffer = driver->command_buffer_create(scratch.command_pool);
++				if (!scratch.command_buffer) {
++					return false;
++				}
++
++				uint32_t mip_width = texture->width;
++				uint32_t mip_height = texture->height;
++				uint32_t offset = 0;
++				const uint8_t *source = p_data.ptr();
++				for (uint32_t mip = 0; mip < texture->mipmaps; ++mip) {
++					const uint32_t pitch = mip_width * 4U;
++					const uint32_t limit = chunk_bytes / pitch;
++					const uint32_t strip_rows = limit - limit % granule;
++					for (uint32_t y = 0; y < mip_height;) {
++						const uint32_t rows = MIN(strip_rows, mip_height - y);
++						const uint32_t bytes = pitch * rows;
++						if (offset > required_size || bytes > required_size - offset || !driver->command_buffer_begin(scratch.command_buffer)) {
++							return false;
++						}
++						scratch.recording = true;
++						{
++							uint8_t *mapped = driver->buffer_map(scratch.staging_buffer);
++							if (!mapped) {
++								return false;
++							}
++							memcpy(mapped, source + offset, bytes);
++							driver->buffer_unmap(scratch.staging_buffer);
++						}
++						if (offset == 0) {
++							RDD::TextureBarrier begin;
++							begin.texture = texture->driver_id;
++							begin.dst_access = RDD::BARRIER_ACCESS_COPY_WRITE_BIT;
++							begin.prev_layout = RDD::TEXTURE_LAYOUT_UNDEFINED;
++							begin.next_layout = p_dst_layout;
++							begin.subresources = texture->barrier_range();
++							driver->command_pipeline_barrier(scratch.command_buffer, RDD::PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, RDD::PIPELINE_STAGE_COPY_BIT, {}, {}, begin, {});
++						}
++						// A whole-width strip at buffer offset zero meets transfer alignment.
++						RDD::BufferTextureCopyRegion region;
++						region.row_pitch = pitch;
++						region.texture_subresource.aspect = RDD::TEXTURE_ASPECT_COLOR;
++						region.texture_subresource.mipmap = mip;
++						region.texture_subresource.layer = p_layer;
++						region.texture_offset = Vector3i(0, y, 0);
++						region.texture_region_size = Vector3i(mip_width, rows, 1);
++						driver->command_copy_buffer_to_texture(scratch.command_buffer, scratch.staging_buffer, texture->driver_id, p_dst_layout, region);
++						{
++							_end_transfer_worker(&scratch);
++							// Only the loading worker retires the submitted strip.
++							if (driver->command_queue_execute_and_present(upload_queue, {}, scratch.command_buffer, {}, scratch.command_fence, {}) != OK) {
++								submit_failed = true;
++								return false;
++							}
++							if (driver->fence_wait(scratch.command_fence) != OK) {
++								unretired = true;
++								return false;
++							}
++							if (!driver->command_pool_reset(scratch.command_pool)) {
++								return false;
++							}
++						}
++						offset += bytes;
++						y += rows;
++					}
++					mip_width = MAX(1U, mip_width >> 1);
++					mip_height = MAX(1U, mip_height >> 1);
++				}
++				return offset == required_size;
++			};
++			const bool complete = upload();
++			// A failed device wait gives no right to reuse or free in-flight
++			// memory. Do not retry the transfer against an unhealthy device.
++			ERR_FAIL_COND_V_MSG(unretired, FAILED, "Vulkan did not retire the loading transfer.");
++			if (upload_queue) {
++				MutexLock release(queue_allocation_mutex);
++				driver->command_queue_free(upload_queue);
++			}
++			if (scratch.command_pool) {
++				driver->command_pool_free(scratch.command_pool);
++			}
++			if (scratch.command_fence) {
++				driver->fence_free(scratch.command_fence);
++			}
++			if (scratch.staging_buffer) {
++				driver->buffer_free(scratch.staging_buffer);
++			}
++			ERR_FAIL_COND_V_MSG(submit_failed, FAILED, "Vulkan rejected the loading transfer.");
++			if (complete) {
++				// Like an immediately flushed worker, all writes have completed. Only
++				// the final sampling barrier is handed to the render queue.
++				RDD::TextureBarrier ready;
++				ready.texture = texture->driver_id;
++				ready.src_access = RDD::BARRIER_ACCESS_COPY_WRITE_BIT;
++				ready.prev_layout = p_dst_layout;
++				ready.next_layout = RDD::TEXTURE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
++				ready.subresources = texture->barrier_range();
++				scratch.texture_barriers.push_back(ready);
++				_flush_barriers_for_transfer_worker(&scratch);
++				return OK;
++			}
++			// On setup failure, any submitted strips have already retired and no sampling
++			// barrier is pending. The stock UNDEFINED transition discards partial data.
++		}
++	}
++#endif
++
+ 	// The algorithm operates on two passes, one to figure out the total size the staging buffer will require to allocate and another one where the copy is actually performed.
+ 	uint32_t staging_worker_offset = 0;
+ 	uint32_t staging_local_offset = 0;

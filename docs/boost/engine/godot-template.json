@@ -1,6 +1,6 @@
 {
-  "tag": "4.7.2-stable",
-  "source": "ed1daf0bf001b61586d9930840f2f1394092c079",
+  "tag": "4.8-stable",
+  "source": "6b1d9928daae3867beddb1110a99468b4b09cf34",
   "flags": [
     "platform=windows",
     "target=template_release",
@@ -19,10 +19,38 @@
     "godot-125324.patch": "aa7b18dff9cebebf9a8862279762d2100c3607dd462e7d99d33d94ed792861ed",
     "godot-126350.patch": "b340a7fcde94d2db1bf554c2379b4c1239cae9fa06cdf088d083a2bcaeea7e14",
     "godot-particle-visibility.patch": "7beb9109dbb578fe7866c4c1dfc9970fd521a8153a5f46e07031e9712e74a1f3",
-    "godot-motion-init.patch": "aedd1a9636e6bdf162bd494acdc655b381743c6c4d02b93cc48e450548ed7e98"
+    "godot-motion-init.patch": "aedd1a9636e6bdf162bd494acdc655b381743c6c4d02b93cc48e450548ed7e98",
+    "godot-loading.patch": "bb6d4972fb24aed6d8c04448d123ba10f217aa720023ef23bd738046d51a7bb2"
   },
-  "sha256": "4e4a5a7690b34c44138f5e1329c1133d6e3f23f539831bd418c1f2a8291ee8b6",
-  "size": 68503040,
-  "seconds": 36.09,
-  "date": "2026-12-23T09:20:33.974506+00:00"
+  "sha256": "5a60ad5f60d951690cabac17b0d96cd805671edcaab7577d04a753e305250591",
+  "size": 63733248,
+  "seconds": 67.96,
+  "date": "2026-12-28T22:28:00.4706590Z",
+  "toolchain": {
+    "python": "3.14.2",
+    "scons": "4.11.1",
+    "msvc": "14.52.37025",
+    "windows_sdk": "10.0.26100.0",
+    "jobs": 4,
+    "accesskit": "0.23.1",
+    "accesskit_sha256": "b9b42ccf2443c880afdb69057347c0d359e10865e29c35bff92ef7a4981ec3f7",
+    "insiders_launcher_sha256": "d1a93cf84d5e6279f9ddaec2ef7a2a431aa58563a2179965206bafc5b94c01c0"
+  },
+  "patched_files": {
+    "scene/3d/gpu_particles_3d.cpp": "1d3aeb855fc4422ebb1b5baf87120cbd799c2a643baa8d05403341bbdee51e05",
+    "servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp": "1d99061b2f38d44dbc604138ec99a98dfbc1d3c250f6d4abdbfe4a8b78515a8b",
+    "servers/rendering/rendering_server_default.cpp": "8e3409d95f77ee0c30988aeb64bb02ed2e6c46771c750b80ae8c5070ade575c8",
+    "servers/rendering/rendering_server_default.h": "78fbbab74cc9eb5f806696d22f015f85b0c0f944c37480d3a7e441a6e5585fab",
+    "core/object/worker_thread_pool.cpp": "9b2dd9241923d1d7def17ec41fa0487c3342b0cf3d24c327a2ae5066417e6583",
+    "drivers/vulkan/rendering_device_driver_vulkan.cpp": "754292d4c48e804402de9b7695a7c861232166c5180ae706a449b5da510902c2",
+    "drivers/vulkan/rendering_device_driver_vulkan.h": "c7e490dd12090d55af1258f484958d9411dabe1e9e423f74fe02f9663b90e11f",
+    "servers/rendering/renderer_rd/shader_rd.cpp": "0b5bec2c767dc6c89a5b96b18312a7bee075e697e6f56f7bc3282b09973dc1c1",
+    "servers/rendering/rendering_device.cpp": "0e7454a8bf45236286d7b8ac35231a5c44295008c0d7924c6716657a457f643e"
+  },
+  "windows_drivers": [
+    "vulkan",
+    "opengl3",
+    "dummy"
+  ],
+  "build_kind": "Incremental release build from the first five patches. The elapsed time excludes the base build."
 }

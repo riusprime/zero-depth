@@ -25,7 +25,14 @@ static var _stop_models := Semaphore.new()
 ## `all_bosses` loads every model for the Playground. `kit` means the floor is dressed from
 ## the kit (a biome mood; with the biome's wall textures). `biome`: the floor's (StageView.prop_style).
 ## `shop`: the floor has the biome's shop stall.
-static func warm(all_bosses: bool, kit: bool, biome: StringName, shop: bool) -> void:
+static func warm(
+	all_bosses: bool,
+	kit: bool,
+	biome: StringName,
+	shop: bool,
+	curse_altar := false,
+	device_ids: Array[StringName] = []
+) -> void:
 	# The arena's echo pool reads only the five ghosts used by FallenLooks.
 	# Its three real bodies use the normal encounter warm-up before first sync.
 	if all_bosses:
@@ -35,10 +42,44 @@ static func warm(all_bosses: bool, kit: bool, biome: StringName, shop: bool) -> 
 	if kit:
 		_kept = StageView.wall_textures(biome).values()
 		_kept.append_array(StageView.District.surface_textures(biome))
+		# The first camera queues hundreds of pipelines. Request the programs
+		# needed at mount before a late shader load can wait behind them.
+		ContactShadows.program().get_rid()
+		BossStrikeLooks.mark_shader().get_rid()
+		FxTextures.shader(preload("damage_digits.gd").CODE).get_rid()
+		FxTextures.shader(preload("biome_foes/cast_ink.gd").SHADER).get_rid()
+		for code: String in [
+			TelegraphViews.CRACK_SHADER, RuinsRocksViews.WIRE, HeroCastFx.SPARK, HeroCastFx.SWIRL
+		]:
+			FxTextures.shader(code).get_rid()
 		StageView.District.warm_shaders(biome)
 		VfxCore.warm()  # the effects layer's sheets and floor marks (a floor with a mood has the layer)
 	if shop:
 		ShopModels.get_model(ShopModels.vendor_id(biome))
+	# ModelLibrary reads the GLB surface back once. Keep that read on the
+	# same serialized model worker as the other shop assets, before setup.
+	if curse_altar:
+		ShopModels.get_model(EventPedestalViews.CURSE_MODEL_ID)
+	warm_devices(device_ids)
+
+
+## A Warden can scatter these even without a dungeon floor. Read both on
+## the model worker before the first hit that sheds rubble.
+static func warm_arena_effects() -> void:
+	VfxCore.warm()
+	KitModels.get_piece(VariantViews.ROCK_MODEL)
+	KitModels.get_piece(VariantViews.CHIP_MODEL)
+
+
+## Use the same serialized worker as the other shop reads, including split doors and barrels.
+static func warm_devices(ids: Array[StringName]) -> void:
+	for id in ids:
+		if id in [TimedDoorView.MODEL_DOOR, BreakablesView.MODELS[WorldReader.BREAKABLE_EXPLOSIVE]]:
+			ShopModels.parts(id)
+		else:
+			ShopModels.get_model(id)
+		if id == BreakablesView.MODEL_WALL:
+			FxTextures.texture_at(BreakablesView.SHINE_TEXTURE)
 
 
 ## The part of warm() no floor's choice changes (the enemies, the devices, the kit's
@@ -119,7 +160,6 @@ static func _warm_shared(kit: bool, shop: bool, boot := false) -> void:
 
 
 static func _warm_hall(prefetch: Callable) -> void:
-	HubView.warm_materials()
 	for id in KitModels.HALL_PIECES:
 		KitModels.get_piece(id)
 	_warm_kit(false, true)

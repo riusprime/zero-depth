@@ -40,7 +40,7 @@ const BUTTON_BITS := {
 	&"skill": InputFrame.SKILL,
 }
 const DEADZONE := 0.2
-## Pad buttons added to Godot's built-in UI actions (v0.2.0 PLAN L3). Godot 4.7's default `ui_accept` holds only
+## Pad buttons added to Godot's built-in UI actions (v0.2.0 PLAN L3). The original keyboard-only `ui_accept` held
 ## Enter, Kp Enter and Space, so pad A (Xbox) / Cross (PS), both JOY_BUTTON_A, pressed nothing in the menus. The
 ## built-in `ui_up/down/left/right` already hold the d-pad and the left stick, so focus moved but never fired.
 const UI_PAD := {

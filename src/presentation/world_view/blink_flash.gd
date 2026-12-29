@@ -82,8 +82,7 @@ func _init() -> void:
 	cyl.cap_bottom = false
 	cyl.radial_segments = 16
 	column.mesh = cyl
-	_column_mat.shader = Shader.new()
-	_column_mat.shader.code = COLUMN_SHADER
+	_column_mat.shader = FxTextures.shader(COLUMN_SHADER)
 	_column_mat.set_shader_parameter("col", BLUE)
 	_column_mat.set_shader_parameter("core", BLUE_CORE)
 	_column_mat.set_shader_parameter("height", COLUMN_H)
@@ -92,8 +91,7 @@ func _init() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2.6, 2.6)
 	pool.mesh = plane
-	_pool_mat.shader = Shader.new()
-	_pool_mat.shader.code = POOL_SHADER
+	_pool_mat.shader = FxTextures.shader(POOL_SHADER)
 	_pool_mat.set_shader_parameter("col", BLUE)
 	pool.material_override = _pool_mat
 	pool.position.y = 0.03

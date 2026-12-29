@@ -92,8 +92,6 @@ void fragment() {
 ## The lock's flash (s).
 const FLASH_S := 0.18
 
-static var _shader: Shader
-
 ## The charges' ground slams.
 var slams := GroundSlamViews.new()
 ## True once a frame with nothing to show drew it all hidden: later frames return at once.
@@ -230,11 +228,8 @@ func shown() -> int:
 
 ## A hidden danger circle (radius 1; the node's scale is the radius) wearing its own CIRCLE_SHADER material.
 func _circle() -> MeshInstance3D:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = CIRCLE_SHADER
 	var m := ShaderMaterial.new()
-	m.shader = _shader
+	m.shader = FxTextures.shader(CIRCLE_SHADER)
 	m.set_shader_parameter("tint", WardenLooks.DANGER)
 	m.set_shader_parameter("grain_tex", ProjectileMeshes.noise())
 	var cracks := BossStrikeMeshes.texture("fx_ground_cracks")

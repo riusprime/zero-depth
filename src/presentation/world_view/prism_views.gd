@@ -68,10 +68,8 @@ var _avatar: PrismAvatar = null
 
 func _init() -> void:
 	name = "PrismViews"
-	var beam_sh := Shader.new()
-	beam_sh.code = BossSignatureShaders.BEAM
-	var floor_sh := Shader.new()
-	floor_sh.code = BossSignatureShaders.FLOOR
+	var beam_sh := FxTextures.shader(BossSignatureShaders.BEAM)
+	var floor_sh := FxTextures.shader(BossSignatureShaders.FLOOR)
 	for k in MAX_ARMS:
 		var arm := {
 			"core": _cylinder(beam_sh, BEAM, 1.0),

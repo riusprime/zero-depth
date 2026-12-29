@@ -12,10 +12,11 @@ config_version=5
 
 config/name="Zero Depth"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Zero Depth 090 Boost"
+config/migrate_legacy_saves=false
+config/custom_user_dir_name="Zero Depth 4.8 Tuned"
 config/version="0.14.1"
 run/main_scene="res://src/app/boot.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
+config/features=PackedStringArray("4.8", "Forward Plus")
 run/flush_stdout_on_print=true
 boot_splash/bg_color=Color(0.027451, 0.035294, 0.07451, 1)
 boot_splash/image="res://assets/ui/menu/boot_splash.png"
@@ -29,6 +30,7 @@ file_logging/max_log_files=10
 [display]
 
 window/size/viewport_width=1920
+window/size/enable_toggle_fullscreen_shortcut=false
 window/size/viewport_height=1080
 window/size/window_width_override=1600
 window/size/window_height_override=900

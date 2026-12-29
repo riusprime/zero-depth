@@ -13,6 +13,9 @@ const KEY_FILES: Array[String] = ["profile.json", "saves/run.save"]
 
 ## The one call from main: uses the real user folder.
 static func run_for_user_dir() -> int:
+	# Isolated comparison builds must start independently of any pre-name player data.
+	if not bool(ProjectSettings.get_setting("application/config/migrate_legacy_saves", true)):
+		return OK
 	var new_dir := OS.get_user_data_dir()
 	return migrate(new_dir.get_base_dir().path_join(OLD_FOLDER), new_dir)
 

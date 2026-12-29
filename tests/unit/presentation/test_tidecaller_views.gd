@@ -249,3 +249,26 @@ func test_the_tide_view_follows_the_reader() -> void:
 		view.sync(r)
 		view.advance(DT)
 	assert_lt(view.strength(), 0.05, "gone after the tide")
+
+
+func test_tide_rings_fade_independently_across_views() -> void:
+	var first := TideViews.new()
+	var next := TideViews.new()
+	assert_same(first._disc_mat.shader, next._disc_mat.shader)
+	assert_ne(first._disc_mat, next._disc_mat)
+	assert_ne(first._bubbles.multimesh, next._bubbles.multimesh)
+	var materials := []
+	for view: TideViews in [first, next]:
+		for ring in view._rings:
+			var mat := ring.material_override as ShaderMaterial
+			assert_false(mat in materials)
+			materials.append(mat)
+			assert_true(mat.get_shader_parameter("water"))
+			assert_eq(mat.get_shader_parameter("tint"), TideViews.SEA)
+			assert_same(ring.mesh, view._rings[0].mesh)
+	assert_eq(materials.size(), 2 * TideViews.TOLL_RINGS)
+	var original: Variant = materials[1].get_shader_parameter("strength")
+	materials[0].set_shader_parameter("strength", 0.123)
+	assert_eq(materials[1].get_shader_parameter("strength"), original)
+	first.free()
+	next.free()
