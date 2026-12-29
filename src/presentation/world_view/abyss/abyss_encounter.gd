@@ -25,6 +25,8 @@ static func mount(q: ViewBuildQueue, host: Node3D, stage: StageView) -> Node3D:
 	arena.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	host.add_child(arena)
 	q.add("abyss_ring", arena.island.build.bind(arena, stage))
+	q.add("abyss_plaza", arena.island.pavers.build.bind(arena))
+	q.add("abyss_arcade", arena.island.arcades.build.bind(arena))
 	q.add("abyss_obelisks", arena.anchors.build.bind(arena))
 	q.add("abyss_ruptures", arena.bursts.build.bind(arena))
 	q.add("abyss_salvo", arena.shots.build.bind(arena))
@@ -69,8 +71,9 @@ func _process(delta: float) -> void:
 
 
 func _frame(fraction: float) -> void:
+	island.draw(scene, hero, clock, fraction)
 	anchors.feed(scene, hero, clock, fraction)
 	bursts.draw(hero, clock, fraction)
 	shots.draw(scene, clock, fraction)
-	wells.draw(scene, clock, fraction)
+	wells.draw(scene, clock, fraction, hero)
 	ray.draw(scene, hero, clock, fraction)

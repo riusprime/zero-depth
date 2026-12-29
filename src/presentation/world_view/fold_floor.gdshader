@@ -106,6 +106,31 @@ vec3 current(vec2 p, float grain) {
 	return vec3(glow, bed + shell * window + bank, wash);
 }
 
+// The four anchor roads lead into the missing paving. The straight courses
+// cleave and turn toward the vortex. Moving light follows the rock fracture,
+// travelling inwards from the foundation of each obelisk.
+vec3 breach(vec2 m, float r, float stone, float flow, float pressure) {
+	vec2 folded = abs(m);
+	vec2 road = folded.x > folded.y ? m.xy : vec2(m.y,-m.x);
+	float sign_x = sign(road.x);
+	float along = abs(road.x);
+	float rise = smoothstep(0.0, 7.3, 12.5 - along);
+	float s = along * 0.83;
+	vec3 cut = abs(fract(s*vec3(0.81,1.79,4.0) + vec3(0.21,0.07,0.28)) - 0.5) - 0.25;
+	float fault = sign_x * road.y + rise * rise * 2.4 + dot(cut,vec3(1.59,0.53,0.178));
+	float limb = fault - (1.3 + cut.x) * max(0.0,10.01 - along);
+	float seam = min(abs(fault), abs(limb) + smoothstep(2.34,4.1,abs(road.y)) * 0.32);
+	float side = 0.41 + 0.31 * sin(s*2.7 + 0.34*sin(s*1.14) + flow);
+	float travel = exp2(-abs(fract(along * 0.141 + flow * 0.41) - 0.5) * 9.0);
+	float flicker = 0.16 + 0.23 * side + travel * (0.32 + pressure * 0.64);
+	float spine = exp2(-seam*38.0) + exp2(-seam*9.8)*0.43 + exp2(-seam*2.6)*0.24;
+	float mouth = 1.0 - smoothstep(5.9,10.6,r);
+	float cracks = stone * (0.08 + side * 0.14 + 0.19 * travel) * mouth;
+	float fault_light = spine * flicker * (1.0 - smoothstep(12.1,13.4,along));
+	vec3 hue = mix(vec3(0.27,0.034,0.61), vec3(0.47,0.048,0.74), pressure);
+	return hue * (cracks + fault_light) * (0.73 + 0.81*pressure);
+}
+
 void fragment() {
 	vec2 p = world_point;
 	if (beyond_ring(p)) {
@@ -113,6 +138,11 @@ void fragment() {
 	}
 	vec4 mask = texture(ground_texture, vec2(p.x - 0.08 * p.y, p.y) / 32.0);
 	vec2 cell = p / 0.92;
+	vec2 chamber = p - abyss_extent.xy;
+	bool heart = abyss_fault.x > 0.0 && dot(chamber,chamber) < abyss_stage.x*abyss_stage.x;
+	if (heart) {
+		cell = chamber / abyss_fault.x;
+	}
 	vec2 tile = fract(cell);
 	vec2 inset = min(tile, 1.0 - tile);
 	float edge = min(inset.x, inset.y);
@@ -138,6 +168,11 @@ void fragment() {
 	if (abyss_stage.x > 0.0) {
 		vec2 delta = p - abyss_extent.xy;
 		float remaining = abyss_stage.x - length(delta);
+		if (heart && art_light) {
+			vec2 local = chamber * (0.92 / abyss_fault.x);
+			vec3 cracks = breach(local, length(local), joint, time_s, abyss_fault.z);
+			EMISSION += cracks * (1.0 - abyss_fault.w) * strength;
+		}
 		float cut_light = exp2(-abs(remaining) * 7.3);
 		float lip = exp2(-abs(remaining) * 58.0);
 		float dark = smoothstep(-0.15, 0.46, remaining) * abyss_stage.y;

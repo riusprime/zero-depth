@@ -49,6 +49,7 @@ func sample(reader: WorldReader, scene: Dictionary) -> void:
 	if scene.is_empty() or not scene.sealed or scene.state in [&"consume", &"rupture"]:
 		return
 	var hero := reader.player_pos()
+	_lanes.set_shader_parameter(&"floor_hero", SimPlane.to_3d(hero))
 	_haze.set_shader_parameter(&"hero_xz", Vector2(hero.x, -hero.y))
 	var latched := reader as LatchedReader
 	var ids := reader.projectile_ids_column()

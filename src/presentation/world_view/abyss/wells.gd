@@ -42,11 +42,12 @@ static func appearance(pit: Dictionary, fraction: float) -> Vector4:
 	return Vector4(core, Art.fraction(age, wind), opened, alive)
 
 
-func draw(scene: Dictionary, time: float, fraction: float) -> void:
+func draw(scene: Dictionary, time: float, fraction: float, hero: Vector3) -> void:
 	var shown := 0
 	var count := 0
 	_flow.set_shader_parameter(&"time_s", time)
-	if scene.sealed and scene.state not in [&"consume", &"rupture"]:
+	if scene.sealed and not scene.wells.is_empty() and scene.state not in [&"consume", &"rupture"]:
+		_flow.set_shader_parameter(&"floor_hero", hero)
 		for pit: Dictionary in scene.wells:
 			if shown >= CAP:
 				break

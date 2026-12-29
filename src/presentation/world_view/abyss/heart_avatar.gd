@@ -38,7 +38,7 @@ func _accent() -> Color:
 
 
 func _weak_point_at() -> Vector3:
-	return UP * Art.HEIGHT
+	return UP * Art.crown(_story)
 
 
 func _build() -> void:
@@ -164,7 +164,8 @@ func _pose(_dt: float) -> void:
 	var reveal := 1.0
 	var close := 0.0
 	var remnant := 0.0
-	var crown := Vector3.UP * Art.HEIGHT
+	var scale_m := Art.magnification(_story)
+	var crown := Vector3.UP * Art.crown(_story)
 	var bright := 1.0
 	match state:
 		&"approach":
@@ -208,7 +209,7 @@ func _pose(_dt: float) -> void:
 			if not reduced:
 				crown += UP * sin(PI * flight) * 0.48
 				crown += Art.SCREEN.x * sin(PI * flight) * 0.82
-			reveal = 1.0 - close * 0.983 + 0.156 * remnant
+			reveal = 1.0 - close * 0.983 + 0.156 * remnant / scale_m
 			reveal *= 1.0 - smoothstep(gift - 3.0, gift + 1.0, age)
 			bright = 1.0 - smoothstep(gift - 1.0, gift + 1.0, age)
 			stress = 0.78 * sin(before * PI)
@@ -220,7 +221,7 @@ func _pose(_dt: float) -> void:
 	globe.visible = reveal > 0.003
 	ruin.visible = close < 0.985
 	var breath := 0.0 if reduced else 0.013 * sin(heat * 2.78)
-	var r := Art.RADIUS * maxf(0.001, reveal) * (1.0 + breath - 0.12 * contraction)
+	var r := Art.RADIUS * scale_m * maxf(0.001, reveal) * (1.0 + breath - 0.12 * contraction)
 	globe.scale = Vector3.ONE * r
 	weak_core.position = crown
 	var theta := TILT
@@ -244,7 +245,7 @@ func _pose(_dt: float) -> void:
 	_optic.set_shader_parameter(&"step_time", heat)
 	_optic.set_shader_parameter(&"proximity", minf(1.0, pull + stress * 0.19))
 	var shrink := maxf(0.004, reveal * (1.0 - 0.226 * opening + 0.13 * release))
-	var frame := Art.SCREEN * Basis.from_scale(Vector3.ONE * shrink)
+	var frame := Art.SCREEN * Basis.from_scale(Vector3.ONE * shrink * scale_m)
 	var drives := Vector4(orbit, split, pull, loose)
 	var light := 0.48 + 0.41 * split + 0.49 * stress + 0.39 * release
 	PropRig.set_pose(ruin, 0, Transform3D(frame, crown), drives, light)

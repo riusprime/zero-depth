@@ -27,5 +27,9 @@ void fragment() {
 	vec3 warm = mix(vec3(1.89,0.094,0.022),vec3(2.13,0.24,0.51),spec.x);
 	vec3 inner = mix(warm,vec3(0.54,0.21,1.56),sharp);
 	ALBEDO = warm * (corona * (0.96 - 0.31 * spec.y)) + inner * tongue * (1.0 - blocked);
-	ALPHA = spec.z * (1.0 - smoothstep(0.78,1.0,r)) * mix(1.0,0.61 * near_hero,blocked);
+	// Keep the moving physical shot identifiable behind a tilted socket or
+	// an arc of the shell. Its outline remains the danger colour and size.
+	float diamond = 1.0 - smoothstep(0.21,0.43,r + (1.0 - lobe) * 0.18);
+	ALBEDO += inner * diamond * blocked * (0.32 + 0.31 * lobe);
+	ALPHA = spec.z * (1.0 - smoothstep(0.78,1.0,r)) * mix(1.0,0.28 + 0.46*near_hero,blocked);
 }

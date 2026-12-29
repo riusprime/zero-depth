@@ -10,8 +10,12 @@ const Figures := preload("res://src/presentation/world_view/attack_forms/power_f
 const Relic := preload("res://src/presentation/world_view/abyss/relic.gd")
 const Rim := preload("res://src/presentation/world_view/abyss/rim.gd")
 const Vault := preload("res://src/presentation/world_view/abyss/vault.gd")
+const Paver := preload("res://src/presentation/world_view/abyss/paver.gd")
+const Causeway := preload("res://src/presentation/world_view/abyss/causeway.gd")
 const Obelisk := preload("res://src/presentation/world_view/abyss/obelisk.gd")
-const DEVICE_RIGS := [Forge, Masonry, Gate, Vault, Obelisk, Rim, Relic] + Figures.RIGS
+const DEVICE_RIGS := (
+	[Forge, Masonry, Gate, Vault, Obelisk, Rim, Relic, Paver, Causeway] + Figures.RIGS
+)
 const DEST := "res://build/pose-tables"
 
 

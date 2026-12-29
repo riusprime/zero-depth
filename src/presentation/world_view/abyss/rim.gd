@@ -7,7 +7,7 @@ const KEY := "abyss_rim"
 const SECTORS := 12
 const TEETH := 5
 const RADIUS := 13.0
-const BOUNDS := AABB(Vector3(-16, -5, -16), Vector3(32, 7, 32))
+const BOUNDS := AABB(Vector3(-21, -6, -21), Vector3(42, 9, 42))
 const Y := Vector3.UP
 const Z := Vector3.BACK
 

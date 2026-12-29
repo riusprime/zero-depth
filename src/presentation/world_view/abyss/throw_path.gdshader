@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, blend_mix;
+render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled, blend_mix;
+#include "floor_clarity.gdshaderinc"
 uniform float time_s = 0.0;
 varying vec2 field;
 varying flat vec4 spec;
@@ -35,4 +36,5 @@ void fragment() {
 	// have left the muzzle. Preserve its direction without erasing a gap.
 	float amount = mix(0.54,0.76,marked) * (1.0 - spec.z * (0.34 - 0.14 * marked));
 	ALPHA = amount * ramp * min(1.0, glow + fog + fresh * strip);
+	ALPHA *= floor_visibility(VERTEX, SCREEN_UV, FRAGCOORD.z, VIEW_MATRIX);
 }

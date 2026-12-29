@@ -8,7 +8,6 @@ const SHELL := preload("rupture.gdshader")
 const SHARD := preload("cinder.gdshader")
 const THREAD := preload("strand.gdshader")
 const BOUNDS := AABB(Vector3(-20, -4, -20), Vector3(40, 17, 40))
-const HEART := Vector3.UP * Art.HEIGHT
 const MAX_CUES := 20
 const MAX_CHIPS := 192
 const EJECTA := 36
@@ -35,6 +34,7 @@ var _live: Array[Dictionary] = []
 var _last := -1
 var _now := 0
 var _fragments := 0
+var _crown := Vector3.ZERO
 
 
 func build(host: Node3D) -> void:
@@ -60,6 +60,7 @@ func hear(reader: WorldReader, scene: Dictionary) -> void:
 	if scene.is_empty() or (not scene.active and _live.is_empty()):
 		_last = reader.last_event_seq()
 		return
+	_crown = Vector3.UP * Art.crown(scene)
 	if scene.state in [&"victory", &"cleared"]:
 		# Skipping the interlude jumps over the normal fade. Stop the
 		# bloom on the gift frame even on repeat clears or early skips.
@@ -74,11 +75,11 @@ func hear(reader: WorldReader, scene: Dictionary) -> void:
 			continue
 		if _now - e.tick > 8:
 			continue
-		var point := SimPlane.to_3d(e.pos - scene.center, Art.HEIGHT)
+		var point := SimPlane.to_3d(e.pos - scene.center, _crown.y)
 		if e.effect_id == &"abyss_absorb":
 			point.y = SimPlane.CORE_HEIGHT
 		elif e.effect_id == &"abyss_anchor":
-			point.y = 1.48
+			point.y = 1.48 * Art.socket_scale(scene)
 		elif e.effect_id in [&"abyss_gift", &"abyss_timeout"]:
 			point = SimPlane.to_3d(reader.player_pos() - scene.center, 0.81)
 		elif e.effect_id == &"abyss_burst" and scene.age >= scene.gift_tick:
@@ -124,10 +125,10 @@ func draw(hero: Vector3, time: float, sub: float) -> void:
 		var swallow: bool = cue.key == &"abyss_absorb"
 		if swallow:
 			var start := at
-			at = at.lerp(HEART, u * u)
+			at = at.lerp(_crown, u * u)
 			if not calm:
 				at += Vector3(at.z, 0.89, -at.x) * sin(PI * u) * 0.49
-			var goal := at.lerp(HEART, 0.47 + 0.53 * u)
+			var goal := at.lerp(_crown, 0.47 + 0.53 * u)
 			if start.distance_squared_to(goal) > 0.02:
 				var energy := 0.63 * (1.0 - u * u)
 				var arc := Art.beam(start.lerp(at, 0.43), goal)
@@ -177,7 +178,7 @@ func _eject(u: float, phase: float) -> void:
 		var theta := i * 2.39996 + phase + lift * 0.63
 		var variation := sin(1.37 * i + phase)
 		var d := Vector3(cos(theta), 0.0, sin(theta))
-		var p := HEART + d * (0.63 + lift * (6.47 + variation * 2.64))
+		var p := _crown + d * (0.63 + lift * (6.47 + variation * 2.64))
 		p.y = maxf(0.096, p.y + sin(PI * u) * (0.43 + 2.01 * sin(i * 3.48)) - u * u * 1.72)
 		var radius := (0.24 + 0.13 * cos(i * 1.96)) * fade
 		var axis := Basis(Vector3.UP, theta + 6.32 * u) * Basis(Vector3.RIGHT, variation + 4.13 * u)

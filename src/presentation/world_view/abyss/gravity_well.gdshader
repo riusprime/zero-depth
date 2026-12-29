@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, blend_mix;
+render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled, blend_mix;
+#include "floor_clarity.gdshaderinc"
 
 uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
 uniform float time_s = 0.0;
@@ -60,4 +61,5 @@ void fragment() {
 	float draw_a = hot + veil + 0.61 * rim;
 	ALBEDO = field;
 	ALPHA = clamp(mix(warn_a, draw_a, spec.z) + tint + outer, 0.0, 1.0) * spec.w;
+	ALPHA *= floor_visibility(VERTEX, SCREEN_UV, FRAGCOORD.z, VIEW_MATRIX);
 }

@@ -6,15 +6,19 @@ const Masonry := preload("res://src/presentation/world_view/crack_relief.gd")
 const Relic := preload("res://src/presentation/world_view/abyss/relic.gd")
 const Rim := preload("res://src/presentation/world_view/abyss/rim.gd")
 const Vault := preload("res://src/presentation/world_view/abyss/vault.gd")
+const Paver := preload("res://src/presentation/world_view/abyss/paver.gd")
+const Causeway := preload("res://src/presentation/world_view/abyss/causeway.gd")
 const Obelisk := preload("res://src/presentation/world_view/abyss/obelisk.gd")
 const Gate := preload("res://src/presentation/world_view/fold_gate.gd")
 const Rig := preload("res://src/presentation/world_view/forge_relief.gd")
 const ForgeView := preload("res://src/presentation/world_view/forge_view.gd")
 
 
-func _verify_poses(key: String, build: Callable, bounds: AABB, tolerance := 0.003) -> void:
+func _verify_poses(
+	key: String, build: Callable, bounds: AABB, tolerance := 0.003, look := ""
+) -> void:
 	var model := PropRig.make_reference(key, build) as PropRig
-	var table := PropRig.prepare(key, build)
+	var table := PropRig.prepare(key, build, look)
 	var mesh: ArrayMesh = table.mesh
 	assert_eq(mesh.get_surface_count(), 1)
 	assert_not_null(table.pose.texture)
@@ -38,7 +42,7 @@ func _verify_poses(key: String, build: Callable, bounds: AABB, tolerance := 0.00
 	assert_true(bounds.encloses(envelope), "%s %s" % [key, envelope])
 	print(
 		"Device VAT ",
-		key,
+		key + ("/" + look if not look.is_empty() else ""),
 		" vertices ",
 		mesh.surface_get_array_len(0),
 		" worst displacement ",
@@ -61,7 +65,7 @@ func test_fortune_lands_on_the_actual_roll_and_opposed_faces_total_seven() -> vo
 
 
 func test_broken_shell_and_consumption_anchors_match_the_animated_reference() -> void:
-	for rig in [Vault, Obelisk, Rim, Relic]:
+	for rig in [Vault, Obelisk, Rim, Relic, Paver, Causeway]:
 		_verify_poses(rig.KEY, rig.build, rig.BOUNDS)
 	var table := PropRig.prepare(Obelisk.KEY, Obelisk.build)
 	var rest := _envelope(table, Vector4(1, 0, 0, 0))
@@ -72,6 +76,16 @@ func test_broken_shell_and_consumption_anchors_match_the_animated_reference() ->
 	assert_lt(open.end.x, 1.15)
 	assert_lt(spent.end.y, 0.82)
 	assert_ne(Obelisk.KEY, Vault.KEY)
+
+
+func test_displaced_bridge_and_stairs_use_their_own_mesh_and_existing_pose_table() -> void:
+	for rig in [Causeway, Paver]:
+		var variant := "foot" if rig == Causeway else "arcade"
+		var plain := PropRig.prepare(rig.KEY, rig.build)
+		var dressed := PropRig.prepare(rig.KEY, rig.build.bind(true), variant)
+		assert_ne(plain.mesh, dressed.mesh)
+		assert_same(plain.pose.texture, dressed.pose.texture)
+		_verify_poses(rig.KEY, rig.build.bind(true), rig.BOUNDS, 0.003, variant)
 
 
 func _envelope(table: Dictionary, drives: Vector4) -> AABB:

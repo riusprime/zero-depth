@@ -47,7 +47,12 @@ func _run(host: SceneTree) -> bool:
 		return false
 	_actor = _w.actors.index_of(_z.actor_id)
 	await _pose(_z.length - _z.age + 3, "circle")
-	if _actor < 1 or _view.island.rim.multimesh.visible_instance_count < 1:
+	if (
+		_actor < 1
+		or _view.island.rim.multimesh.visible_instance_count < 1
+		or _view.island.pavers.loose < 1
+		or _view.island.arcades.feet.multimesh.visible_instance_count < 4
+	):
 		return false
 	if not await _groups():
 		return false
@@ -94,7 +99,7 @@ func _beam() -> bool:
 
 func _pose(steps: int, name: String) -> void:
 	_host.call("_step", steps)
-	_host.call("_focus", _center, 20.0)
+	_host.call("_focus", _center, _z.arena_radius * 1.48)
 	await _host.call("_save", "heart-" + name, 3)
 	_samples += 1
 

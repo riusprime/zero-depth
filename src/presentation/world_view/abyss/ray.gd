@@ -10,7 +10,6 @@ const POINT := preload("focal_point.gdshader")
 const LENS := preload("deflection.gdshader")
 const SHARD := preload("cinder.gdshader")
 const BOUNDS := AABB(Vector3(-20, -3, -20), Vector3(40, 13, 40))
-const SOURCE := Vector3.UP * Art.HEIGHT
 const HEIGHT := Vector3.UP * SimPlane.CORE_HEIGHT
 const FLAKES := 46
 var path: MeshInstance3D
@@ -74,7 +73,7 @@ func draw(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 	var yaw := SimPlane.yaw_of(ray.angle)
 	var aim := Basis(Vector3.UP, yaw)
 	var dir := aim.x
-	var muzzle := origin + dir * 1.64 + HEIGHT
+	var muzzle := origin + dir * (float(s.radius) + 0.09) + HEIGHT
 	var tip := origin + dir * span + HEIGHT
 	var p := origin + dir * (span * 0.5) + Vector3.UP * 0.049
 	var axes := Basis.from_scale(Vector3(span * 0.5, 1.0, r * 2.5))
@@ -84,6 +83,7 @@ func draw(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 	if held or firing:
 		intensity = 1.0
 	var levels := Vector4(intensity, float(held), float(firing), float(spent))
+	_path.set_shader_parameter(&"floor_hero", hero)
 	_path.set_shader_parameter(&"stage", levels)
 	_path.set_shader_parameter(&"turn", float(ray.turn))
 	_path.set_shader_parameter(&"age", u)
@@ -106,7 +106,7 @@ func draw(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 	var bloom := Vector4(intensity, 0.0, float(held), float(firing))
 	Art.put(flares, 0, Transform3D(Basis.from_scale(Vector3.ONE * focus), muzzle), bloom)
 	flares.multimesh.visible_instance_count = 1
-	var spout := Art.beam(SOURCE, muzzle)
+	var spout := Art.beam(Vector3.UP * Art.crown(s), muzzle)
 	Art.put(shafts, 0, spout, Vector4(0.86 * r, 0.0, intensity, 1.0))
 	Art.put(shafts, 1, spout, Vector4(0.76 * r, 1.0, intensity, 1.0))
 	shafts.multimesh.visible_instance_count = 2

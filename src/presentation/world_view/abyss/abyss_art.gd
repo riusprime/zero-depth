@@ -9,6 +9,7 @@ const SCREEN := Basis(
 )
 const HEIGHT := 2.67
 const RADIUS := 1.34
+const MAGNIFICATION := 1.58
 const OFF := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 const SAFE := Vector3(10000.0, 0.0, 10000.0)
 const GRAIN := "res://assets/textures/vfx/fx_void_noise.png"
@@ -58,6 +59,20 @@ const FIRELIGHT := """
 		EMISSION += sun * power * (0.25 + 0.86 * incidence) * exp2(-3.2 * fall);
 	}
 """
+
+
+## A preview restore can carry the compact encounter. Scale the complete
+## assembly and its attachment points from that actor's own contact radius.
+static func magnification(s: Dictionary) -> float:
+	return clampf(float(s.get("radius", 2.45)) / 1.55, 1.0, MAGNIFICATION)
+
+
+static func crown(s: Dictionary) -> float:
+	return HEIGHT * magnification(s)
+
+
+static func socket_scale(s: Dictionary) -> float:
+	return float(s.anchor_radius) / 1.15
 
 
 static func optical(source: Shader, priority: int, guard := false) -> ShaderMaterial:

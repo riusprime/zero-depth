@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, blend_mix;
+render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled, blend_mix;
+#include "floor_clarity.gdshaderinc"
 
 uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
 uniform float time_s = 0.0;
@@ -53,4 +54,5 @@ void fragment() {
 		ALBEDO = vec3(0.57,0.09,0.85) * (crack * spots + 0.20 * bank) * fade;
 		ALPHA = ash * fade;
 	}
+	ALPHA *= floor_visibility(VERTEX, SCREEN_UV, FRAGCOORD.z, VIEW_MATRIX);
 }

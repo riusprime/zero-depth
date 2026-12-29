@@ -3,6 +3,7 @@ extends GutTest
 const Encounter := preload("res://src/presentation/world_view/abyss/abyss_encounter.gd")
 const Avatar := preload("res://src/presentation/world_view/abyss/heart_avatar.gd")
 const Art := preload("res://src/presentation/world_view/abyss/abyss_art.gd")
+const Pit := preload("res://src/presentation/world_view/abyss/sinkhole.gd")
 const HERO := Vector2(3.0, -4.0)
 var _calm := false
 var _density := ""
@@ -33,11 +34,13 @@ func _record(state: StringName, age := 0, attack := &"") -> Dictionary:
 		"consumed": 0,
 		"broken": 0,
 		"anchors":
-		PackedVector2Array([Vector2.RIGHT * 9, Vector2.DOWN * 9, Vector2.LEFT * 9, Vector2.UP * 9]),
-		"radius": 1.55,
-		"anchor_radius": 1.15,
-		"arena_radius": 13.0,
-		"rect": Rect2(-18.0, -18.0, 36.0, 36.0),
+		PackedVector2Array(
+			[Vector2.RIGHT * 12.5, Vector2.DOWN * 12.5, Vector2.LEFT * 12.5, Vector2.UP * 12.5]
+		),
+		"radius": 2.45,
+		"anchor_radius": 1.35,
+		"arena_radius": 18.0,
+		"rect": Rect2(-22.0, -22.0, 44.0, 44.0),
 		"need": 2,
 		"remaining": 270,
 		"duration": 450,
@@ -156,17 +159,25 @@ func test_ring_yields_the_rectangular_room_and_consumption_survives_a_restore() 
 	)
 	layout.edge = BiomeEdge.new()
 	layout.add_child(layout.edge)
-	var r := Rect2(-18.0, -18.0, 36.0, 36.0)
+	var r := Rect2(-22.0, -22.0, 44.0, 44.0)
 	layout.edge.build(&"fold", [r], r, Color.INDIGO, 42)
 	var view := _court(layout)
 	var rim := view.island
 	view.feed(_record(&"approach"), HERO)
 	assert_eq(rim.aperture.y, 0.0)
 	assert_eq(rim.rim.multimesh.visible_instance_count, 0)
+	assert_true(rim.pavers.cracks.visible)
+	assert_true(rim.pavers.ledge.visible)
+	assert_true(rim.pavers.shadow.visible)
+	assert_eq(rim.tiles.get_shader_parameter(&"abyss_fault"), rim.fault)
+	assert_eq(rim.basement.get_shader_parameter(&"abyss_fault"), rim.fault)
+	assert_eq(rim.arcades.spans.multimesh.visible_instance_count, 0)
+	assert_eq(rim.arcades.feet.multimesh.visible_instance_count, 4)
+	assert_eq(view.anchors.light.multimesh.visible_instance_count, 0)
 	var s := _record(&"consume", 260)
 	s.broken = 1
 	s.crystals = [
-		{"index": 0, "age": 20, "length": 45, "pos": Vector2(7.23, 0), "from": Vector2(9, 0)}
+		{"index": 0, "age": 20, "length": 45, "pos": Vector2(7.23, 0), "from": Vector2(12.5, 0)}
 	]
 	view.feed(s, HERO)
 	assert_eq(rim.aperture.y, 1.0)
@@ -175,8 +186,10 @@ func test_ring_yields_the_rectangular_room_and_consumption_survives_a_restore() 
 	assert_eq(rim.basement.get_shader_parameter(&"abyss_stage"), rim.aperture)
 	assert_eq(rim.tiles.get_shader_parameter(&"abyss_stage"), rim.aperture)
 	assert_eq(rim.rim.multimesh.visible_instance_count, 12)
+	assert_eq(rim.arcades.spans.multimesh.visible_instance_count, 7)
+	assert_true(rim.arcades.backdrop.visible)
 	assert_eq(view.anchors.stones.multimesh.visible_instance_count, 4)
-	assert_eq(view.anchors.light.multimesh.visible_instance_count, 4)
+	assert_eq(view.anchors.light.multimesh.visible_instance_count, 3)
 	assert_eq(view.anchors.keys.multimesh.visible_instance_count, 1)
 	assert_eq(view.anchors.links.multimesh.visible_instance_count, 4)
 	s.crystals = []
@@ -191,12 +204,116 @@ func test_ring_yields_the_rectangular_room_and_consumption_survives_a_restore() 
 	assert_between(rim.seal, 0.01, 0.99)
 	view.feed(_record(&"victory", 111), HERO)
 	assert_eq(rim.scar, 1.0)
+	assert_false(rim.pavers.cracks.visible)
+	assert_false(rim.pavers.ledge.visible)
+	assert_false(rim.pavers.shadow.visible)
+	assert_eq(rim.fault, Vector4.ZERO)
 	assert_eq(rim.tiles.get_shader_parameter(&"abyss_scar"), 1.0)
 	assert_eq(rim.rim.multimesh.visible_instance_count, 0)
 	assert_eq(rim.aperture.y, 0.0)
 	assert_eq(view.anchors.links.multimesh.visible_instance_count, 0)
 	view.feed({}, HERO)
 	assert_false(view.visible)
+
+
+func test_floor_starts_broken_outside_the_target_and_only_dash_objectives_get_markers() -> void:
+	var a := _make_body()
+	var view := _court()
+	var s := _record(&"idle")
+	a.feed(s, HERO)
+	view.feed(s, HERO)
+	var blocks := view.island.pavers
+	assert_almost_eq(a.globe.scale.x, 1.34 * 1.58, 0.0001)
+	assert_almost_eq(a.globe.position.y, 2.67 * 1.58, 0.0001)
+	assert_gt(float(Pit.LIP.min()), a.globe.scale.x)
+	assert_between(float(Pit.LIP.min()), 2.45, 2.51)
+	assert_gt(float(Pit.LIP.max()) - float(Pit.LIP.min()), 0.61)
+	assert_lt(blocks.ledge.mesh.get_aabb().position.y, -3.0)
+	assert_eq(blocks.paving.multimesh.visible_instance_count, blocks.stones.size())
+	assert_gt(blocks.loose, 12)
+	for stone in blocks.stones:
+		assert_gte(stone.origin.length(), Pit.CUT - 0.001)
+	for slab in blocks.fragments:
+		assert_gte(slab.origin.length(), 2.50)
+	assert_eq(view.anchors.light.multimesh.visible_instance_count, 0)
+	s.state = &"consume"
+	view.feed(s, HERO)
+	assert_eq(view.anchors.light.multimesh.visible_instance_count, 4)
+	s.state = &"rupture"
+	s.exposed = 170
+	view.feed(s, HERO)
+	assert_eq(view.anchors.light.multimesh.visible_instance_count, 0)
+	var original := _record(&"idle")
+	original.radius = 1.55
+	original.arena_radius = 13.0
+	original.anchor_radius = 1.15
+	view.feed(original, HERO)
+	a.feed(original, HERO)
+	assert_almost_eq(a.globe.scale.x, 1.34, 0.0001)
+	assert_almost_eq(blocks.cell, 0.92 * 13.0 / 18.0, 0.0001)
+
+
+func test_masonry_renews_below_the_floor_and_falls_into_the_heart_on_a_curved_path() -> void:
+	var view := _court()
+	view.feed(_record(&"idle"), HERO)
+	var blocks := view.island.pavers
+	var piece := blocks.stones[8]
+	piece.detached = true
+	var fresh := blocks._pose(blocks.paving, 8, piece, 0.0)
+	var seat := blocks._pose(blocks.paving, 8, piece, 0.21)
+	var rising := blocks._pose(blocks.paving, 8, piece, 0.59)
+	var turning := blocks._pose(blocks.paving, 8, piece, 0.82)
+	var caught := blocks._pose(blocks.paving, 8, piece, 0.999)
+	assert_lt(fresh.origin.y, -0.61)
+	assert_lt(fresh.basis.x.length(), 0.001)
+	assert_lt(caught.basis.x.length(), 0.001)
+	assert_lt(SimPlane.to_sim(seat.origin).distance_to(SimPlane.to_sim(piece.origin)), 0.001)
+	assert_gt(rising.origin.y, seat.origin.y + 0.33)
+	assert_gt(turning.origin.y, rising.origin.y)
+	assert_gt(absf(SimPlane.to_sim(turning.origin).angle_to(SimPlane.to_sim(rising.origin))), 0.4)
+	assert_lt(SimPlane.to_sim(turning.origin).length(), SimPlane.to_sim(seat.origin).length())
+	assert_lt(caught.origin.distance_to(Vector3.UP * 2.67 * 1.58), 0.07)
+
+
+func test_gravity_reversal_ray_alignment_release_and_the_implosion_obey_combat_state() -> void:
+	var view := _court()
+	view.feed(_record(&"idle"), HERO)
+	var blocks := view.island.pavers
+	var steady := blocks.loose
+	var meal := _record(&"consume", 110)
+	for i in 115:
+		view.clock += 1.0 / 60.0
+		view.feed(meal, HERO)
+	assert_eq(blocks.consume, 1.0)
+	assert_gt(blocks.loose, steady)
+	assert_gt(blocks.flow, 3.8)
+	var exposed := _record(&"rupture", 39)
+	exposed.exposed = 73
+	view.feed(exposed, HERO)
+	assert_eq(blocks.fall, 1.0)
+	var s := _record(&"lock", 17, &"ray")
+	s.ray = {"from": s.center, "angle": 725, "length": 18.0, "half": 0.41, "turn": 1, "sweep": 341}
+	view.feed(s, HERO)
+	assert_eq(blocks.align, 1.0)
+	assert_eq(blocks.release, 0.0)
+	s.state = &"fire"
+	view.feed(s, HERO)
+	assert_gt(blocks.release, 0.9)
+	var t := blocks.flow
+	ViewPrefs.reduced_motion = true
+	view.clock += 0.041
+	view.feed(meal, HERO)
+	assert_eq(blocks.flow, t)
+	assert_eq(blocks.ruins.multimesh.visible_instance_count, 0)
+	ViewPrefs.reduced_motion = false
+	ViewPrefs.effects_density = "low"
+	view.feed(meal, HERO)
+	assert_eq(blocks.ruins.multimesh.visible_instance_count, 3)
+	view.feed(_record(&"victory", 74), HERO)
+	assert_between(blocks.dive, 0.35, 0.99)
+	view.feed(_record(&"victory", 106), HERO)
+	assert_eq(blocks.paving.multimesh.visible_instance_count, 0)
+	assert_eq(blocks.ruins.multimesh.visible_instance_count, 0)
 
 
 func test_live_guardian_comes_from_the_warmed_boss_stock() -> void:
@@ -403,7 +520,7 @@ func test_ray_warns_at_the_real_width_and_the_final_swept_heading() -> void:
 	var view := _court()
 	var s := _record(&"lock", 17, &"ray")
 	s.center = Vector2(-4, 17)
-	s.ray = {"from": s.center, "angle": 725, "length": 13.0, "half": 0.41, "turn": 1, "sweep": 341}
+	s.ray = {"from": s.center, "angle": 725, "length": 18.0, "half": 0.41, "turn": 1, "sweep": 341}
 	view.feed(s, HERO)
 	var beam := view.ray
 	assert_true(beam.path.visible)
@@ -413,7 +530,7 @@ func test_ray_warns_at_the_real_width_and_the_final_swept_heading() -> void:
 	var lane := beam.path.global_transform
 	assert_lt((lane * Vector3.LEFT).distance_to(origin), 0.0001)
 	assert_lt(
-		(lane * Vector3.RIGHT).distance_to(origin + Vector3.RIGHT.rotated(Vector3.UP, yaw) * 13),
+		(lane * Vector3.RIGHT).distance_to(origin + Vector3.RIGHT.rotated(Vector3.UP, yaw) * 18),
 		0.0001
 	)
 	assert_almost_eq(lane.basis.z.length() * 0.4, float(s.ray.half), 0.0001)

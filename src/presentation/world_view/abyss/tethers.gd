@@ -10,7 +10,6 @@ const GLYPH := preload("keystone.gdshader")
 const SOCKETS := 4
 const MOTES := 13
 const BOUNDS := AABB(Vector3(-16, -3, -16), Vector3(32, 12, 32))
-const HEIGHT := Vector3.UP * Art.HEIGHT
 var stones: MultiMeshInstance3D
 var keys: MultiMeshInstance3D
 var links: MultiMeshInstance3D
@@ -47,11 +46,14 @@ func build(host: Node3D) -> void:
 	_thread.set_shader_parameter(&"clouds", FxTextures.texture_at(Art.GRAIN))
 	_glyph = Art.optical(GLYPH, -3)
 	links = Art.batch(host, "Tethers", Art.tube(30), _thread, SOCKETS, BOUNDS)
-	light = Art.batch(host, "Footings", Art.plate(), _glyph, SOCKETS + 1, BOUNDS)
+	light = Art.batch(host, "Footings", Art.plate(), _glyph, SOCKETS, BOUNDS)
 
 
 func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 	var age := float(s.age) + sub
+	var scale_m := Art.socket_scale(s)
+	var crown := Art.crown(s)
+	var focus := Pillar.CORE * scale_m
 	var consuming: bool = s.state == &"consume"
 	var risen := 1.0
 	if s.state == &"rise":
@@ -88,8 +90,9 @@ func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 			var d: Vector2 = s.anchors[i] - s.center
 			var base := SimPlane.to_3d(d)
 			var broken := (int(s.broken) & (1 << i)) != 0
-			var angle := 0.46 + 0.24 * sin(i * 3.14 + 0.4)
-			var xf := Transform3D(Basis(Vector3.UP, angle), base)
+			var angle := PI * 0.5 * i
+			var stone := Basis(Vector3.UP, angle) * Basis.from_scale(Vector3.ONE * scale_m)
+			var xf := Transform3D(stone, base)
 			var shattered := 1.0 if broken else 0.0
 			var spin := fposmod(t * 0.59 + i * 0.23, 1.0)
 			var drives := Vector4(risen, maxf(opened, shattered), shattered, spin)
@@ -100,8 +103,8 @@ func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 			bars += 1
 			if broken or not s.sealed:
 				continue
-			var above := base + Vector3.UP * lerpf(Pillar.TIP, Pillar.CORE, opened)
-			var receiver := HEIGHT * (0.52 + 0.48 * risen)
+			var above := base + Vector3.UP * lerpf(Pillar.TIP * scale_m, focus, opened)
+			var receiver := Vector3.UP * crown * (0.52 + 0.48 * risen)
 			var strand := Art.beam(above, receiver)
 			var radius := 0.128 + 0.091 * opened
 			var signal_strength := (0.27 if low else 0.4) + opened * 0.42
@@ -110,39 +113,33 @@ func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 			Art.put(links, active, strand, args)
 			active += 1
 			if consuming:
-				var point := base + Vector3.UP * (Pillar.CORE + sin(spin * TAU * 2.0) * 0.078)
+				var point := base + Vector3.UP * (focus + sin(spin * TAU * 2.0) * 0.078)
 				_fire(beads, point, spin, opened * (1.0 + pulse * 0.21))
 				beads += 1
 				if not ViewPrefs.reduced_motion:
 					sparks = _motes(sparks, point, t + phase, opened, low)
-				var ground := base + Vector3.UP * 0.036
+				var ground := base + Vector3.UP * 0.079
 				var ring := Basis.from_scale(Vector3.ONE * (float(s.anchor_radius) / 0.767))
 				var mark := Vector4(1, 0.57 + 0.21 * pulse, pulse, 0.63)
 				Art.put(light, foot, Transform3D(ring, ground), mark)
 				foot += 1
-	if bool(s.sealed):
-		var origin := Transform3D(
-			Basis.from_scale(Vector3.ONE * (float(s.radius) / 0.767)), Vector3.UP * 0.034
-		)
-		var vulnerable := 1.0 if int(s.exposed) > 0 else 0.0
-		var setting := Vector4(vulnerable, 0.43 + 0.51 * vulnerable, 0.0, 1.0)
-		Art.put(light, foot, origin, setting)
-		foot += 1
 	if consuming:
 		for item: Dictionary in s.crystals:
 			var u := Art.fraction(float(item.age) + sub, float(item.length))
-			var height := lerpf(Pillar.CORE, Art.HEIGHT, u * u)
+			var height := lerpf(focus, crown, u * u)
 			if not ViewPrefs.reduced_motion:
 				height += sin(u * PI) * 0.57
 			var p := SimPlane.to_3d(item.pos - s.center, height)
 			var spin := fposmod(t * 0.79 + 0.16 * item.index, 1.0)
-			var turn := Basis(Vector3.BACK, sin(u * PI) * 0.53)
+			var turn := (
+				Basis(Vector3.BACK, sin(u * PI) * 0.53) * Basis.from_scale(Vector3.ONE * scale_m)
+			)
 			var lift := Transform3D(turn, p)
 			PropRig.set_pose(keys, flights, lift, Vector4(spin, 0.21, 0.0, 0.0), 1.62)
 			flights += 1
 			_fire(beads, p, spin, 1.24)
 			beads += 1
-			var tail := SimPlane.to_3d(item.from - s.center, Pillar.CORE)
+			var tail := SimPlane.to_3d(item.from - s.center, focus)
 			tail = tail.lerp(p, u * 0.64)
 			if tail.distance_squared_to(p) > 0.003 and active < SOCKETS:
 				var args := Vector4(1.0, 1.0, 1.23, 0.17)

@@ -3,10 +3,15 @@ extends RefCounted
 ## During the frozen victory sequence the wall sinks back into broken
 ## paving before the burst. The whole exit floor is restored before play.
 const Art := preload("abyss_art.gd")
+const Fracture := preload("fracture.gd")
+const Arcades := preload("arcades.gd")
 const Rim := preload("rim.gd")
 const PropRig := preload("../prop_vat.gd")
 const FOUNDATION := preload("dais_base.gdshader")
 const FLOOR := preload("../fold_floor.gdshader")
+var pavers := Fracture.new()
+var arcades := Arcades.new()
+var fault := Vector4.ZERO
 var rim: MultiMeshInstance3D
 var tiles: ShaderMaterial
 var basement: ShaderMaterial
@@ -38,6 +43,8 @@ func build(host: Node3D, stage: StageView) -> void:
 
 func feed(s: Dictionary, hero: Vector3) -> void:
 	var present := not s.is_empty()
+	if not present:
+		_field(Vector4.ZERO)
 	var bound := present and bool(s.sealed)
 	var lift := 0.0
 	if bound:
@@ -84,6 +91,24 @@ func feed(s: Dictionary, hero: Vector3) -> void:
 			_present(r, lift, dim, warning)
 	if bound or sinking:
 		(rim.material_override as ShaderMaterial).set_shader_parameter(&"abyss_hero", hero)
+
+
+func draw(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
+	var real_floor := tiles != null
+	pavers.draw(s, hero, time, sub, real_floor)
+	arcades.draw(s, hero, time, seal, pavers.pressure, real_floor)
+	if real_floor and pavers.cracks.visible:
+		_field(Vector4(pavers.cell, Fracture.CELLS, pavers.pressure, pavers.dive))
+	else:
+		_field(Vector4.ZERO)
+
+
+func _field(value: Vector4) -> void:
+	if fault != value:
+		fault = value
+		if tiles != null:
+			tiles.set_shader_parameter(&"abyss_fault", value)
+			basement.set_shader_parameter(&"abyss_fault", value)
 
 
 func _present(r: float, lift: float, phase: float, warning: float) -> void:
