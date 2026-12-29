@@ -88,6 +88,53 @@ func test_the_warmup_goes_after_a_few_frames_with_its_camera() -> void:
 	assert_true(w.is_queued_for_deletion(), "gone after its frames")
 
 
+func test_power_pass_draws_behind_the_cover_and_owns_only_its_samples() -> void:
+	var v := _view()
+	var root: Node3D = v[0]
+	var cam: Camera3D = v[1]
+	var original := ShaderWarmup._layer(&"ShaderWarmup", cam)
+	autofree(original)
+	var q := ViewBuildQueue.new()
+	var old := ShaderWarmup.Powers._shown
+	ShaderWarmup.Powers._shown = false
+	ShaderWarmup.Powers.build()
+	original._draw_power_pass(root, q)
+	var effects := root.get_parent().get_node("PowerWarmup") as ShaderWarmup
+	assert_not_null(effects)
+	assert_eq(original.power_proxies, 0)
+	assert_eq(original.get_child_count(), 0)
+	assert_eq(effects.power_proxies, 9)
+	assert_eq(effects.get_child_count(), effects.power_proxies)
+	assert_lt(effects.global_transform.basis.get_scale().x, 0.01)
+	assert_false(effects.is_processing())
+	for part: Node3D in effects.get_children():
+		assert_false(part.is_visible_in_tree())
+	q.run_all()
+	assert_true(effects.is_processing())
+	for part: Node3D in effects.get_children():
+		assert_true(part.is_visible_in_tree())
+	for i in ShaderWarmup.FRAMES:
+		effects._process(1.0 / 60.0)
+	assert_false(ShaderWarmup.Powers._shown)
+	effects._process(1.0 / 60.0)
+	assert_true(effects.is_queued_for_deletion())
+	assert_true(ShaderWarmup.Powers._shown)
+	assert_false(original.is_queued_for_deletion())
+	ShaderWarmup.Powers._shown = old
+
+
+func test_synchronous_tool_keeps_power_samples_under_the_main_warmup() -> void:
+	var v := _view()
+	var original := ShaderWarmup._layer(&"ShaderWarmup", v[1])
+	autofree(original)
+	var q := ViewBuildQueue.new()
+	ShaderWarmup.Powers.build()
+	original._queue_powers(v[0], q)
+	assert_eq(original.power_proxies, 9)
+	assert_eq(original.get_child_count(), original.power_proxies)
+	assert_true(q.done())
+
+
 func test_the_msaa_switch_leaves_a_tools_own_viewport_alone() -> void:
 	var vp := SubViewport.new()
 	vp.msaa_3d = Viewport.MSAA_4X
