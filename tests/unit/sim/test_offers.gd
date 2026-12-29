@@ -71,24 +71,25 @@ func test_full_slots_offer_level_ups_or_the_utility() -> void:
 
 
 func test_the_mix_by_source() -> void:
-	var counts := {
-		RewardStore.Kind.ALTAR: [0, 0, 0, 0, 0, 0], RewardStore.Kind.CHEST: [0, 0, 0, 0, 0, 0]
-	}
+	var counts := {RewardStore.Kind.ALTAR: {}, RewardStore.Kind.CHEST: {}}
 	for s in 120:
 		var w := _world(1000 + s)
 		for kind in counts:
 			for c in _roll(w, kind):
-				var row: Array = counts[kind]
-				row[Offers.type_of(c)] += 1
-				if Offers.type_of(c) == Offers.STAT:
-					row[3 + Offers.rarity_of(c)] += 1
-	var altar: Array = counts[RewardStore.Kind.ALTAR]
-	var chest: Array = counts[RewardStore.Kind.CHEST]
-	gut.p("altar [mod, ability, stat, common, rare, epic] %s; chest %s" % [altar, chest])
+				var row: Dictionary = counts[kind]
+				var family := Offers.type_of(c)
+				row[family] = int(row.get(family, 0)) + 1
+				if family == Offers.STAT and Offers.rarity_of(c) >= Stats.Rarity.RARE:
+					row["rare_or_epic"] = int(row.get("rare_or_epic", 0)) + 1
+	var altar: Dictionary = counts[RewardStore.Kind.ALTAR]
+	var chest: Dictionary = counts[RewardStore.Kind.CHEST]
+	gut.p("altar %s, chest %s" % [altar, chest])
+	assert_gt(int(altar.get(Offers.POWER, 0)), 0, "ordinary altars can include a triggered passive")
+	assert_false(chest.has(Offers.POWER), "a single-card chest keeps its original draw")
 	assert_gt(altar[Offers.STAT], altar[Offers.MOD] * 3, "stat cards are most altar cards")
 	assert_gt(chest[Offers.MOD], altar[Offers.MOD], "mods come mostly from chests")
-	var altar_rare: float = float(altar[4] + altar[5]) / maxi(1, altar[Offers.STAT])
-	var chest_rare: float = float(chest[4] + chest[5]) / maxi(1, chest[Offers.STAT])
+	var altar_rare := float(altar["rare_or_epic"]) / maxi(1, altar[Offers.STAT])
+	var chest_rare := float(chest["rare_or_epic"]) / maxi(1, chest[Offers.STAT])
 	assert_gt(chest_rare, altar_rare + 0.15, "chests roll more rare and epic stat cards")
 
 

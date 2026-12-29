@@ -75,7 +75,8 @@ var shrine_hud := ShrineHud.new()
 ## The difficulty phase's name, and the line announcing a new phase or a new enemy kind.
 var phase_hud := PhaseHud.new()
 var starbound_hud := StarboundHud.new()  # The Starbound buff row, above the combo row
-var stat_row := StatCardRow.new()  # The stat cards taken, above the Starbound row
+var stat_row := StatCardRow.new()
+var power_row := PowerRow.new()
 ## The shop's prompt and panel.
 var shop := ShopHud.new()
 ## The boss door's interact prompt.
@@ -101,6 +102,7 @@ var theft_hud := FallenTheftHud.new()
 var still := HudStill.new()
 var buffer_queue: ViewBuildQueue
 var swap := SwapPanel.new()
+var fusion := preload("res://src/presentation/hud/fusion_panel.gd").new()
 var _corner := Vitals.new()
 var _hp_bar := _corner._hp_bar
 var _wave := HudStyle.label(22, true)
@@ -112,7 +114,8 @@ var _gate := Label.new()
 var _card_mode := &""
 var _preview_item := -1
 var _last_seq := 0
-var _items_shown := -1
+var _items_shown := PackedInt32Array()
+var _fusions_shown := -1
 # Rewards: the shard counter, the interact prompt by an altar or chest, the 3-card pick.
 var _shards := Label.new()
 var _shard_box := HBoxContainer.new()
@@ -197,6 +200,7 @@ func _init() -> void:
 	_combos.offset_bottom = 0.0
 	add_child(starbound_hud)
 	add_child(stat_row)
+	add_child(power_row)
 	add_child(notices)  # The ticker under the top plate
 	_gate.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_gate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -236,9 +240,14 @@ func _init() -> void:
 	add_child(build_hud)  # v0.6.0 MX2
 	build_hud.anchor = _hp_frame
 	add_child(swap)  # Last, over the pick and the shop; its answer is input
+	add_child(fusion)
+	fusion.picked.connect(_pick.picked.emit)
 	flights.squares = ability_squares  # Where a picked card's icon flies
 	flights.build = build_hud
+	flights.spells = spell_squares
 	flights.items = _items
+	flights.stats = stat_row
+	flights.powers = power_row
 	flights.plate = _hp_frame
 	add_child(flights)
 	add_child(still)
@@ -261,6 +270,7 @@ func _ready() -> void:
 		_combos,
 		starbound_hud,
 		stat_row,
+		power_row,
 		depths_tag,
 		boss_bar,
 		heat_meter,
@@ -324,6 +334,7 @@ func sync(reader: WorldReader) -> void:
 		_sync_combos(reader)
 		starbound_hud.sync(reader)  # v0.10.5 W3-P10b
 		stat_row.sync(reader)
+		power_row.sync(reader)
 		PerfMarks.add(&"hud.pickups", t)
 	else:
 		var wave := [&"HUD_WAVE", maxi(reader.wave_number(), 1), reader.wave_count()]
@@ -386,6 +397,7 @@ func sync(reader: WorldReader) -> void:
 	PerfMarks.add(&"hud.build", t)
 	t = PerfMarks.start()
 	swap.sync(reader)
+	fusion.sync(reader)
 	swap.input_enabled = not _landing  # v0.8.0 N11 fix: no answer to a Swap hidden under the arrival (it would be lost)
 	shop.panel.input_enabled = not reader.swapping()  # the shop waits under the swap
 	PerfMarks.add(&"hud.swap", t)
@@ -408,7 +420,10 @@ func _sync_floor_lines(reader: WorldReader) -> void:
 	if _changed(&"floor", [floor_index, deep, _biome_key, loop]):
 		_floor.text = (
 			loop_prefix(self, loop)
-			+ tr("HUD_FLOOR_DEEP" if deep else "HUD_FLOOR") % [floor_index, tr(_biome_key)]
+			+ (
+				tr("HUD_FLOOR_DEEP" if deep and _biome_key != "BIOME_VOID" else "HUD_FLOOR")
+				% [floor_index, tr(_biome_key)]
+			)
 		)  # "Loop 2 · Floor 1 · <biome>" past the first loop
 		if deep:
 			_floor.add_theme_color_override("font_color", DEEP_TEXT)
@@ -458,7 +473,8 @@ func _word_floor_card() -> void:
 		return
 	var floor_index: int = _floor_card_args[0]
 	var shards_lost: int = _floor_card_args[2]
-	var card_key := "HUD_FLOOR_CARD_DEEP" if _floor_card_args[1] else "HUD_FLOOR_CARD"
+	var legacy_deep: bool = _floor_card_args[1] and _biome_key != "BIOME_VOID"
+	var card_key := "HUD_FLOOR_CARD_DEEP" if legacy_deep else "HUD_FLOOR_CARD"
 	_floor_card_title.text = loop_prefix(self, _floor_card_args[3]) + tr(card_key) % floor_index
 	_floor_card_biome.text = tr(_biome_key)
 	_floor_card_shards.text = tr("HUD_SHARDS_HALVED") % shards_lost if shards_lost > 0 else ""
@@ -613,7 +629,7 @@ func _gate_note(reader: WorldReader) -> String:
 			var near := reader.player_pos().distance_to(reader.boss_door_center()) <= BOSS_WARN_M
 			if near and d < 0.0:
 				return tr("HUD_BOSS_AHEAD")
-	return tr("GATE_SEALED") if reader.at_gate() else ""
+	return tr("GATE_SEALED") if not reader.ascension_floor() and reader.at_gate() else ""
 
 
 func _build_floor_card() -> void:
@@ -715,7 +731,7 @@ func _sync_rewards(reader: WorldReader) -> void:
 			_shard_pulse = SHARD_PULSE_S
 		_shards_shown = n
 		_shards.text = str(n)
-	var i := reader.reward_in_reach() if not reader.choosing() else -1
+	var i := reader.reward_in_reach() if not reader.choosing() and reader.reveal_tick() < 0 else -1
 	if i >= 0:
 		var price := reader.reward_price(i)
 		var line := ""
@@ -784,9 +800,10 @@ func _sync_items(reader: WorldReader) -> void:
 	if _card_mode == &"":
 		_card.hide_card()
 	var owned := reader.items_owned()
-	if owned.size() == _items_shown:
+	if owned == _items_shown and reader.fusion_count() == _fusions_shown:
 		return
-	_items_shown = owned.size()
+	_items_shown = owned.duplicate()
+	_fusions_shown = reader.fusion_count()
 	for c in _items.get_children():
 		_items.remove_child(c)  # out of the row now: queue_free alone leaves it drawn and laid out this frame
 		c.queue_free()
@@ -936,4 +953,4 @@ func _stack_top_centre() -> void:
 ## The bottom-right rows, bottom to top: the stat cards, the buffs, the combos, the carried items, then the
 ## ability squares and the spell squares (the owner's order: the biggest at the bottom).
 func _corner_rows() -> Array:
-	return [stat_row, starbound_hud, _combos, _items, ability_squares, spell_squares]
+	return [stat_row, power_row, starbound_hud, _combos, _items, ability_squares, spell_squares]

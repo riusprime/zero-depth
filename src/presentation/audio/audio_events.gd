@@ -10,13 +10,11 @@ const CRIT_PITCH := 1.13  # A crit's hit is pitched up, so it rings sharper.
 const CRIT_DB := 3.5
 ## The impact's 308 ms attack at 1.035x reaches its peak 298 ms later, on the camera shake.
 const DOOR_IMPACT_LEAD_TICKS := 18
-## The impact is the last tower cue. Crossing the threshold seals it silently.
-## Rune and timed doors keep their spatial cues.
+## The tower falls silent after impact. Other doors keep their spatial cues.
 const DOOR_OPEN := [&"boss_door_opening", null, 1.06, 12.0, &"BossDoor"]
 const DOOR_IMPACT := [&"boss_door_impact", null, 1.035, 16.0, &"BossDoor"]
 ## A horde surge's cue is the ambush sound at this pitch (lower, so it reads as a different call).
 const SURGE_PITCH := 0.75
-
 const BOSS_FLAVOUR := {
 	WorldReader.KIND_GATEKEEPER: &"boss_telegraph_gatekeeper",
 	WorldReader.KIND_BROOD_MOTHER: &"boss_telegraph_brood_mother",
@@ -114,14 +112,15 @@ var _timed_switches := 0
 ## The rune pillars' last press ticks and whether the puzzle was solved, for their cues' edges.
 var _rune_presses := PackedInt32Array()
 var _rune_solved := false
-## The cracked wall's last hit and break, and each prop's broken / fuse marks, for their cues' edges.
-var _crack_hit := -1
+## The dash that breaks the wall and the prop fuse and break markers.
 var _crack_broken := false
 var _props := PackedInt32Array()
 var _purple_lit := false  # Whether the purple runes were awake, for their cue's edge.
 ## The Lockdown sealed and the count opened, and the last strike's landing tick, for their cues' edges.
 var _lock := [-1, 0, -1]
 var _devices := preload("res://src/presentation/audio/room_device_cues.gd").new()
+var _fusion := preload("fusion_cues.gd").new()
+var _powers := preload("power_cues.gd").new()
 var _regional := preload("regional_boss_cues.gd").new()
 var _lance_charge := 0.0  # Charge just before release, and the Laser's cooldown edge during hit-stop.
 var _laser_shot := false
@@ -162,12 +161,13 @@ func prime(reader: WorldReader) -> void:
 	_timed_switches = switch_mask(reader)
 	_rune_presses = rune_presses(reader)
 	_rune_solved = reader.rune_solved()
-	_crack_hit = reader.crack_hit_tick()
 	_crack_broken = reader.crack_broken()
 	_props = prop_marks(reader)
 	_purple_lit = reader.purple_lit()
 	_lock = lockdown_marks(reader)
 	_devices.prime(reader)
+	_fusion.prime(reader)
+	_powers.prime(reader)
 	_regional.prime(reader)
 	_lance_charge = reader.lance_charge()
 	_laser_shot = reader.shot_fired() and reader.beam_firing()
@@ -187,7 +187,6 @@ func prime(reader: WorldReader) -> void:
 	_scan_projectiles(reader, [])
 
 
-## The sounds this tick asks for.
 func collect(reader: WorldReader) -> Array:
 	var out: Array = []
 	_scan_actors(reader, out)
@@ -210,6 +209,8 @@ func collect(reader: WorldReader) -> Array:
 	_breakables(reader, out)
 	_lockdown(reader, out)  # v0.9.0 LK
 	_devices.collect(reader, out)
+	_fusion.collect(reader, out)
+	_powers.collect(reader, out)
 	_shrines(reader, out)  # v0.9.0 SH, HF
 	_elite_arrival(reader, out)  # v0.9.0 EL
 	return out
@@ -258,15 +259,11 @@ static func lockdown_marks(reader: WorldReader) -> Array:
 	return [int(d["sealed"]), (d["cleared"] as PackedInt32Array).size(), int(d["landed_tick"])]
 
 
-## Wall hits, final breaks, container breaks and explosive barrels use distinct cues.
+## A single dash shatters the wall. Debris hits come from combat.
 func _breakables(reader: WorldReader, out: Array) -> void:
 	if reader.has_cracked_wall():
-		var at := reader.crack_door_center()
 		if reader.crack_broken() and not _crack_broken:
-			out.append([&"wall_break", at, 1.0])
-		elif reader.crack_hit_tick() != _crack_hit:
-			out.append([&"rock_hit", at, 1.0])
-		_crack_hit = reader.crack_hit_tick()
+			out.append([&"wall_break", reader.crack_door_center(), 1.0])
 		_crack_broken = reader.crack_broken()
 	var marks := prop_marks(reader)
 	for i in marks.size():
@@ -309,6 +306,11 @@ func _rune_puzzle(reader: WorldReader, out: Array) -> void:
 func _purple_runes(reader: WorldReader, out: Array) -> void:
 	if reader.purple_lit() and not _purple_lit:
 		out.append([&"purple_runes", reader.purple_dais_pos(), 1.0])
+		if (
+			reader.gate_open(WorldReader.ROUTE_DEEP)
+			and reader.portal_form_progress(WorldReader.ROUTE_NORMAL) > 0.0
+		):
+			out.append([&"deep_portal_open", reader.deep_portal_pos(), 1.0])
 	_purple_lit = reader.purple_lit()
 
 
@@ -482,7 +484,7 @@ func _events(reader: WorldReader, out: Array) -> void:
 					var dk: int = _kinds[e.target_id]
 					out.append([DEATHS[dk], e.pos, 1.0])
 			SimEvent.Kind.PICKUP:
-				out.append([&"item_pickup", null, 1.0])
+				_fusion.pickup(e, out)
 			SimEvent.Kind.COMBO_UNLOCKED, SimEvent.Kind.PAIR_ON:  # A pair shares the combo's chime
 				out.append([&"combo_unlock", null, 1.0])
 			SimEvent.Kind.BOSS_DEFEATED:
@@ -498,9 +500,7 @@ func _events(reader: WorldReader, out: Array) -> void:
 			SimEvent.Kind.BOSS_DOOR_OPENING:
 				out.append(DOOR_OPEN)
 			SimEvent.Kind.PORTAL_OPENED:
-				out.append([&"portal_open", null, 1.0])
-				if e.amount == 1:  # The Deep gate opened beside it
-					out.append([&"deep_portal_open", e.pos, 1.0])
+				_powers.portal(reader, e, out)
 			SimEvent.Kind.FLOOR_EXIT:  # The hero goes into the portal (the blink's whoosh, lower)
 				out.append([&"blink_out", null, 0.7])
 			SimEvent.Kind.SKILL_USED:  # The build skill, by its kind
@@ -511,8 +511,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 				pass
 			SimEvent.Kind.SHOP_BUY:  # A purchase, the heal or a reroll
 				out.append([&"shop_buy", null, 1.0])
-			SimEvent.Kind.GAMBLE_FAIL:  # The shrine's fizzle (Vent's cold click, lower)
-				out.append([&"gamble_fail", e.pos, 1.0])  # Its own crack
+			SimEvent.Kind.GAMBLE_FAIL:
+				_powers.loss(reader, e, out)
 			SimEvent.Kind.HEAL:  # A Mender's beam lands a heal on an ally
 				if e.target_id != player_id:
 					out.append([&"mender_heal", e.pos, 1.0])
@@ -713,6 +713,8 @@ static func elite_arrive_tick(reader: WorldReader) -> int:
 ## beam `elite_beam`), the punch (`shield_bash`) and the orb fan (`arc_bolt`).
 static func elite_cue(kind: int, st: int, ability: bool) -> StringName:
 	if st == WorldReader.STATE_WINDUP:
+		if ability and kind == WorldReader.KIND_FAULT_REGENT:
+			return &"stone_grind"
 		if ability and kind == WorldReader.KIND_BREAKER:
 			return &"elite_raise"
 		if ability and kind == WorldReader.KIND_RIFT_HUNTER:
@@ -725,7 +727,7 @@ static func elite_cue(kind: int, st: int, ability: bool) -> StringName:
 	if not ability:
 		return &"arc_bolt" if kind == WorldReader.KIND_CONDUIT else &"shield_bash"
 	match kind:
-		WorldReader.KIND_BREAKER:
+		WorldReader.KIND_BREAKER, WorldReader.KIND_FAULT_REGENT:
 			return &"elite_slam"
 		WorldReader.KIND_RIFT_HUNTER:
 			return &"elite_slash"
@@ -956,9 +958,7 @@ func _event_rooms(reader: WorldReader, out: Array) -> void:
 		_done_tick = reader.event_done_tick()
 
 
-## A Tidecaller wave leaving its wall whooshes once (the tide's cue, pitched up), where it leaves; the
-## marks of
-## waves that are gone are dropped.
+## Sound each Tidecaller wave at its source once, then release the spent cue.
 func _waves(reader: WorldReader, out: Array) -> void:
 	var live := {}
 	for wv in reader.boss_waves():

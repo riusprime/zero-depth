@@ -67,6 +67,7 @@ var _duck_until := 0.0
 var _duck_db := 0.0
 var _door_trim_db := 0.0
 var _ambience_id := &""
+var _fold_fight := false
 var _amb_players: Array[AudioStreamPlayer] = []
 var _amb_target: Array[float] = [SILENT_DB, SILENT_DB]
 var _amb_active := 0
@@ -143,6 +144,7 @@ func setup(p_profile: ProfileStore) -> void:
 func attach(reader: WorldReader, biome: StringName) -> void:
 	finish_warm()
 	_reader = reader
+	_fold_fight = false
 	if _listener != null:
 		_listener.position = SimPlane.to_3d(reader.player_pos(), LISTENER_HEIGHT)
 		_listener.make_current()
@@ -240,6 +242,11 @@ func sync(reader: WorldReader = null) -> void:
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
 	_set_lance_draw(_reader.lance_charge())
 	proximity.update(_reader)
+	if _ambience_id == &"void" and _reader.tick() % 10 == 0:
+		_fold_fight = (
+			_reader.room_sealed(_reader.floor_room_of(_reader.player_pos()))
+			or _reader.boss_door_sealed()
+		)
 	set_heat_hiss(HeatLooks.glow_share(_reader.heat_state()))
 	var rolling := SiegeCues.rolling(_reader)  # The ammo cart's fuse, louder, while it rolls
 	hold(SiegeCues.ROLL_CUE, rolling, SiegeCues.ROLL_GAIN_DB, SiegeCues.ROLL_PITCH)
@@ -280,7 +287,10 @@ func advance(delta: float) -> void:
 	var step := (0.0 - SILENT_DB) * delta / AMBIENCE_FADE_S
 	for k in _amb_players.size():
 		var p := _amb_players[k]
-		var target := maxf(SILENT_DB, _amb_target[k] + _door_trim_db)
+		var fold_trim := (
+			-5.0 if _ambience_id == &"void" and _fold_fight and k == _amb_active else 0.0
+		)
+		var target := maxf(SILENT_DB, _amb_target[k] + _door_trim_db + fold_trim)
 		p.volume_db = move_toward(p.volume_db, target, step)
 		if p.playing and _amb_target[k] <= SILENT_DB and p.volume_db <= SILENT_DB:
 			p.stop()

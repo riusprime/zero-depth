@@ -30,18 +30,18 @@ const SHEETS := [
 	},
 ]
 const ICONS := {
-	&"thorn_guard": &"combo_sword",
-	&"pilgrims_thread": &"starbound_arc_jump",
-	&"storm_quill": &"gun_rapid_fire",
-	&"first_light": &"starbound_echo_cast",
-	&"dusk_mirror": &"echo_slash",
-	&"ruby_heart": &"glass_heart",
-	&"glass_star": &"const_glass_sky",
-	&"storm_dial": &"adrenaline",
-	&"void_boots": &"blink",
-	&"iron_vow": &"bulwark",
-	&"spark_engine": &"engineer_02",
-	&"choir_bell": &"starbound_fervour",
+	&"thorn_guard": &"thorn_guard",
+	&"pilgrims_thread": &"pilgrims_thread",
+	&"storm_quill": &"storm_quill",
+	&"first_light": &"first_light",
+	&"dusk_mirror": &"dusk_mirror",
+	&"ruby_heart": &"ruby_heart",
+	&"glass_star": &"glass_star",
+	&"storm_dial": &"storm_dial",
+	&"void_boots": &"void_boots",
+	&"iron_vow": &"iron_vow",
+	&"spark_engine": &"spark_engine",
+	&"choir_bell": &"choir_bell",
 	&"fireball": &"ember_core",
 	&"frost_nova": &"frost_core",
 	&"ball_lightning": &"storm_core",
@@ -117,27 +117,27 @@ const ICONS := {
 	&"red_thread": &"engineer_tether",
 	&"close_knit": &"close_quarters",
 	&"sever": &"whirl",
-	&"extra_projectile": &"gun_twin",
+	&"extra_projectile": &"extra_projectile",
 	&"max_hp": &"max_hp",
 	&"damage": &"damage",
-	&"spell_cooldown": &"fast_hands",
-	&"dash_cooldown": &"reflex",
-	&"move_speed": &"swift_feet",
-	&"luck": &"hoarder",
-	&"spell_damage": &"const_prism",
+	&"spell_cooldown": &"spell_cooldown",
+	&"dash_cooldown": &"dash_cooldown",
+	&"move_speed": &"move_speed",
+	&"luck": &"luck",
+	&"spell_damage": &"spell_damage",
 	&"attack_speed": &"attack_speed",
 	&"crit_chance": &"crit_chance",
-	&"crit_damage": &"executioner",
-	&"armour": &"aegis",
-	&"regen": &"lifesprout",
-	&"area": &"wide_arc",
-	&"starfire": &"starbound_detonation",
-	&"royal_edge": &"starbound_rising_edge",
-	&"equinox": &"const_twin_star",
-	&"ironheart": &"heat_shield",
-	&"twin_fangs": &"double_slash",
-	&"hunters_eye": &"const_hunters_sky",
-	&"timeweaver": &"const_supernova",
+	&"crit_damage": &"crit_damage",
+	&"armour": &"armour",
+	&"regen": &"regen",
+	&"area": &"area",
+	&"starfire": &"starfire",
+	&"royal_edge": &"royal_edge",
+	&"equinox": &"equinox",
+	&"ironheart": &"ironheart",
+	&"twin_fangs": &"twin_fangs",
+	&"hunters_eye": &"hunters_eye",
+	&"timeweaver": &"timeweaver",
 }
 
 static var _paintings := {}
@@ -153,6 +153,11 @@ static func icon(id: StringName) -> Texture2D:
 	var path := 0 if id == spell else 1 + mutations_of(spell).find(id)
 	var sheet: Dictionary = SHEETS[path]
 	if not AstralCardArt.has_icon(sheet.id):
+		# The direct painting is an exact match for each of the 25 spell roots.
+		# A mutation without its sheet can still use its own legacy symbol.
+		var direct := StringName("spell_" + String(spell))
+		if path == 0 and AstralCardArt.has_icon(direct):
+			return AstralCardArt.icon(direct)
 		return AstralCardArt.icon(ICONS[id])
 	var row := slot / 5
 	var col := slot % 5

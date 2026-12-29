@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/spell_definition.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+name_key = &"SPELL_SECOND_HAND"
+desc_key = &"SPELL_SECOND_HAND_DESC"
+level_keys = Array[StringName]([&"SPELL_SECOND_HAND_LV1", &"SPELL_SECOND_HAND_LV2", &"SPELL_SECOND_HAND_LV3", &"SPELL_SECOND_HAND_LV4", &"SPELL_SECOND_HAND_LV5"])
+element = &"neutral"
+element_card = &""
+affinity = &""
+weight = 3
+cooldown_s = 14.0
+reach_m = 16.0
+damage = PackedInt32Array(35, 38, 42, 46, 50)
+radius_m = PackedFloat32Array(1.15, 1.2, 1.25, 1.3, 1.35)
+count = PackedInt32Array(4, 6, 8, 10, 12)
+seconds = PackedFloat32Array(3, 3, 3, 3, 3)
+stacks = 0
+id = &"spell_second_hand"

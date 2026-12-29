@@ -157,7 +157,7 @@ func test_the_pull_draws_toward_the_path_at_most_one_metre_a_second() -> void:
 
 func test_three_voids_never_stack_their_pull() -> void:
 	var w := _world([&"gun_twin"], [Vector2(3.2, 0.9)])
-	CardLevels.set_level(w, W.item(w, &"gun_twin"), 5)
+	CardLevels.set_level(w, W.item(w, &"gun_twin"), 2)
 	W.run(w, 1, 0, W.S)
 	var over := false
 	var most := 0.0
@@ -228,12 +228,12 @@ func test_bosses_and_elites_feel_no_pull() -> void:
 	assert_eq(VoidShots.pull_permille(b, 1), 1000)
 
 
-func test_twin_throws_two_voids_and_three_at_level_three_at_its_share() -> void:
+func test_twin_throws_two_voids_and_four_at_level_three_at_its_share() -> void:
 	var w := _world([&"gun_twin"], [])
 	var twin := W.item(w, &"gun_twin")
 	for lvl in [1, 2, 3]:
 		CardLevels.set_level(w, twin, lvl)
-		assert_eq(ShotCap.shots(Modifiers.bolt(w)), 3 if lvl == 3 else 2, "Twin Lv %d" % lvl)
+		assert_eq(ShotCap.shots(Modifiers.bolt(w)), lvl + 1, "Twin Lv %d" % lvl)
 	CardLevels.set_level(w, twin, 1)
 	W.run(w, 2, 0, W.S)
 	var dmg := []

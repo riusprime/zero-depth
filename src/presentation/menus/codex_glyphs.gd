@@ -21,12 +21,41 @@ static func color(page: StringName) -> Color:
 
 ## The shapes of an enemy (by behaviour id) or a boss (by id).
 static func shapes(page: StringName, key: StringName) -> Array:
-	# A variant: its base's; a signature its own (not its base's)
+	# The two halves of the Void Sentry are its identifying feature, even
+	# though it shares the Needle's ranged positioning and timing contract.
+	if key == &"void_sentry" and page != &"bosses":
+		return _enemy(key)
 	return _boss(key) if page == &"bosses" else _enemy(BehaviourSchemas.VARIANT_OF.get(key, key))
 
 
 static func _enemy(behaviour: StringName) -> Array:
 	match behaviour:
+		&"void_stalker":
+			return [
+				_poly([[0.08, 0.26], [0.46, 0.4], [0.18, 0.61], [0.08, 0.83], [0.1, 0.53]]),
+				_poly([[0.92, 0.26], [0.54, 0.4], [0.82, 0.61], [0.92, 0.83], [0.9, 0.53]]),
+				_poly([[0.26, 0.42], [0.5, 0.15], [0.74, 0.42], [0.5, 0.81]]),
+				_poly([[0.33, 0.4], [0.5, 0.48], [0.67, 0.4], [0.5, 0.64]], true),
+			]
+		&"void_sentry":
+			return [
+				_poly([[0.5, 0.04], [0.8, 0.44], [0.5, 0.33], [0.2, 0.44]]),
+				_poly([[0.5, 0.96], [0.8, 0.56], [0.5, 0.67], [0.2, 0.56]]),
+				_poly([[0.5, 0.4], [0.64, 0.5], [0.5, 0.6], [0.36, 0.5]]),
+			]
+		&"void_knight":
+			return [
+				_poly([[0.26, 0.19], [0.5, 0.08], [0.74, 0.19], [0.56, 0.37], [0.44, 0.37]]),
+				_poly([[0.3, 0.42], [0.7, 0.42], [0.5, 0.95]]),
+				_poly([[0.04, 0.5], [0.23, 0.44], [0.31, 0.69], [0.12, 0.77]]),
+				_poly([[0.96, 0.5], [0.77, 0.44], [0.69, 0.69], [0.88, 0.77]]),
+				_poly([[0.43, 0.49], [0.57, 0.49], [0.5, 0.66]], true),
+			]
+		&"void_mote":
+			return [
+				_poly([[0.22, 0.34], [0.78, 0.34], [0.5, 0.87]]),
+				_poly([[0.3, 0.26], [0.5, 0.09], [0.7, 0.26]]),
+			]
 		&"charger", &"hatchling":
 			var s := 1.0 if behaviour == &"charger" else 0.7
 			return [

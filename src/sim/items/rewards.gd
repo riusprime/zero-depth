@@ -323,6 +323,9 @@ static func _take(w: World, i: int, k: int, replace: int) -> void:
 		SimEvent.Kind.PICKUP, w.rewards.ids[i], w.actors.ids[0], w.actors.ids[0], at
 	)
 	e.amount = idx
+	if w.rewards.kind[i] == RewardStore.Kind.CHEST:
+		var n := RunPowers.copies(w, RunPowers.Kind.FLEET)
+		RunPowers.deposit(w, RunPowers.ROCKET_BANK, n * 3)
 	Offers.apply(w, idx, replace)  # An item (mod), an ability or a stat card
 	Curses.on_pick(w, w.rewards.ids[i], k)  # The cursed card brings its curse
 

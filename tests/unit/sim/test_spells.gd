@@ -1,8 +1,7 @@
 extends GutTest
 ## v0.11.0 O10 (owner Q17-Q20; docs/roadmap/v0.11.0/SPELLS.md): the spell slots and the first spells with the shipped
-## data. The offer (no element card: no spell; an element card held: its spell, about SpellRules.offer_permille of the
-## regular altars, its own stream so the loot stream is untouched; the rune affinity doubles its weight, measured over
-## many seeded offers), the 4 slots and the Replace when full, the cooldown runner, the densest pack, each spell's Lv 1
+## data. Check neutral offers with no element, independent loot streams and
+## rune affinity across seeds, four slots, replacement, cooldowns, dense packs and the first level of each spell
 ## (Frost Nova's freeze and push within 3.5 m, Fireball's 3 m burst and burn on the densest pack, Sky Strike's 3 bolts
 ## each jumping once), the level-up by taking it again (Lv 3 in loop 1, Lv 5 from loop 2), the hash, the snapshot and
 ## the carry. Crit is off (crit_chance_permille = 0) so the numbers are exact.
@@ -47,6 +46,23 @@ func _spell_in(offer: PackedInt32Array) -> int:
 	return n
 
 
+func test_fast_hands_reduces_the_actual_spell_period_and_shows_its_cooldown_floor() -> void:
+	var w := _world([&"frost_core"], [[Vector2(2, 0), 99999]])
+	_take(w, Spells.FROST_NOVA)
+	Stats.add_card(w, Stats.Stat.FAST_HANDS, Stats.Rarity.RARE)
+	W.run(w, 1)
+	assert_eq(w.spell_cd[0], 619, "12 s at -14% rounded to the closest tick")
+	assert_eq(Spells.read(w)["slots"][0]["cooldown_total"], 619)
+	assert_eq(Stats.cooldown(w, 720), 720, "utility and movement unaffected")
+	for j in 8:
+		Stats.add_card(w, Stats.Stat.FAST_HANDS, Stats.Rarity.EPIC)
+	assert_true(Stats.at_cap(w, Stats.Stat.FAST_HANDS))
+	assert_eq(Spells.read(w)["slots"][0]["cooldown_total"], 288, "40% remaining")
+	w.spell_cd[0] = 0
+	W.run(w, 1)
+	assert_eq(w.spell_cd[0], 288)
+
+
 func test_the_three_spells_compile_with_their_numbers() -> void:
 	var w := _world()
 	assert_true(Spells.enabled(w))
@@ -65,13 +81,22 @@ func test_the_three_spells_compile_with_their_numbers() -> void:
 		assert_eq(t.level_keys.size(), 5)
 
 
-func test_no_element_card_no_spell_is_ever_offered() -> void:
+func test_no_element_card_offers_only_neutral_spells() -> void:
+	var eligible := PackedInt32Array([Spells.RUNE_BEETLE, Spells.FAULT_LINE, Spells.SECOND_HAND])
+	var seen := {}
 	for s in 120:
 		var w := _world([], [], 500 + s)
-		assert_true(Spells.pool(w).is_empty(), "no element card: an empty pool")
+		assert_eq(Spells.pool(w), eligible)
 		var id := w.add_reward(RewardStore.Kind.ALTAR, Vector2(100, 100), 0)
-		assert_eq(Spells.offer_card(w, w.rewards.index_of(id)), -1)
-		assert_eq(_spell_in(Offers.roll(w, w.rewards.index_of(id))), 0, "seed %d: none" % s)
+		var k := Spells.offer_card(w, w.rewards.index_of(id))
+		assert_true(k < 0 or eligible.has(k), "only neutrals qualify without an element")
+		if k >= 0:
+			seen[k] = true
+		var rolled := Offers.roll(w, w.rewards.index_of(id))
+		assert_eq(_spell_in(rolled), int(k >= 0))
+		if k >= 0:
+			assert_true(rolled.has(Offers.spell_code(k)))
+	assert_eq(seen.size(), 3)
 
 
 func test_an_element_card_held_offers_its_spell_from_its_own_stream() -> void:
@@ -82,7 +107,10 @@ func test_an_element_card_held_offers_its_spell_from_its_own_stream() -> void:
 		var plain := _world([&"ember_core"], [], 2000 + s)
 		plain.spell_rules = null
 		var fire := PackedInt32Array([Spells.FIREBALL, Spells.BURNING_GROUND, Spells.METEOR])
-		assert_eq(Spells.pool(w), fire, "Fire: its three spells (O11)")
+		var eligible := (
+			fire + PackedInt32Array([Spells.RUNE_BEETLE, Spells.FAULT_LINE, Spells.SECOND_HAND])
+		)
+		assert_eq(Spells.pool(w), eligible, "Fire grants only its own three alongside neutrals")
 		var id := w.add_reward(RewardStore.Kind.ALTAR, Vector2(100, 100), 0)
 		var i := w.rewards.index_of(id)
 		var predicted := Spells.offer_card(w, i)
@@ -92,7 +120,7 @@ func test_an_element_card_held_offers_its_spell_from_its_own_stream() -> void:
 		if predicted >= 0:
 			got += 1
 			assert_true(offer.has(Offers.spell_code(predicted)))
-			assert_true(fire.has(predicted), "a Fire spell")
+			assert_true(eligible.has(predicted), "a Fire or neutral spell")
 			assert_eq(offer.size(), w.reward_table.offer_size, "in place of a card")
 		plain.add_reward(RewardStore.Kind.ALTAR, Vector2(100, 100), 0)
 		Offers.roll(plain, 0)
@@ -101,11 +129,11 @@ func test_an_element_card_held_offers_its_spell_from_its_own_stream() -> void:
 		)
 		var chest := w.add_reward(RewardStore.Kind.CHEST, Vector2(90, 90), 0)
 		assert_eq(_spell_in(Offers.roll(w, w.rewards.index_of(chest))), 0, "never a chest")
-	gut.p("Fireball offered at %d / %d altars" % [got, rolls])
+	gut.p("Spell offered at %d / %d altars" % [got, rolls])
 	assert_between(got, rolls * 28 / 100, rolls * 42 / 100, "about 35 %")
 
 
-## O11: Fire's three spells against Frost's and Lightning's six (each weight 10).
+## Fire competes with Frost and Lightning at weight 10 and three neutral spells at weight 3.
 func test_the_rune_affinity_raises_its_spells_weight() -> void:
 	var fire := [Spells.FIREBALL, Spells.BURNING_GROUND, Spells.METEOR]
 	var counts := {false: [0, 0], true: [0, 0]}  # [fire, the others]
@@ -120,9 +148,11 @@ func test_the_rune_affinity_raises_its_spells_weight() -> void:
 				counts[aff][0 if fire.has(k) else 1] += 1
 	gut.p("spell offers [Fire, others], no affinity %s; Ember %s" % [counts[false], counts[true]])
 	var fb := float(counts[false][0]) / float(counts[false][1])
-	assert_between(fb, 0.38, 0.62, "no affinity: the Fire three about half the other six (3 : 6)")
+	assert_between(
+		fb, 0.33, 0.55, "three Fire cards at weight 10 vs six elemental and three neutral, 30 to 69"
+	)
 	var fe := float(counts[true][0]) / float(counts[true][1])
-	assert_between(fe, 0.8, 1.25, "Ember: the Fire three weigh ×2 (6 : 6)")
+	assert_between(fe, 0.70, 1.12, "Ember doubles Fire weight, 60 to 69")
 	var w := _world([&"ember_core"])
 	_affinity(w, &"ember")
 	assert_eq(Spells.weight_of(w, Spells.table(w, Spells.FIREBALL)), 20, "10 × 2000 ‰")

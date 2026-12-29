@@ -135,10 +135,13 @@ func sync(reader: WorldReader) -> void:
 	_drawn = {}
 	_packed.clear()
 	var lance := reader.lance_active()
+	var forged := AttackFormView.forged_shots(reader) if forms != null else PackedInt32Array()
 	for i in LatchedReader.shots(reader, 0):
 		if reader.projectile_look(i) != "":
 			continue
 		var id := reader.projectile_id(i)
+		if not forged.is_empty() and forged.has(id):
+			continue  # The forged copper shell already draws the shot at its collision radius
 		var p := reader.projectile_pos(i)
 		_now[id] = p
 		_vel[id] = reader.projectile_vel(i)

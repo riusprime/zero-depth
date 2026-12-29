@@ -82,6 +82,14 @@ func test_pages_switch_and_list_the_data() -> void:
 	assert_eq(tab.get_node(tab.focus_neighbor_bottom), first, "and down from it, the first tile")
 
 
+func test_each_void_native_has_an_emblem_matching_its_silhouette() -> void:
+	var shapes := [CodexGlyphs.shapes(&"enemies", &""), CodexGlyphs.shapes(&"enemies", &"needle")]
+	for key in [&"void_stalker", &"void_knight", &"void_sentry", &"void_mote"]:
+		var icon := CodexGlyphs.shapes(&"enemies", key)
+		assert_false(shapes.has(icon), String(key))
+		shapes.append(icon)
+
+
 func test_regional_boss_tiles_have_their_own_emblem_and_fight_totals() -> void:
 	var store := CodexStore.new(ProfileStore.new(""))
 	var ids := [&"graftheart", &"tollmaster", &"silk_leviathan"]

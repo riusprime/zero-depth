@@ -34,10 +34,13 @@ static func apply(
 		if best_actor >= 0 and not mirrored and not Bomb.touches(w, i):  # A bomb's touch bursts it, no hit
 			if pp != null:
 				pp.begin(&"proj.damage")
+			if w.powers != null and best_actor > 0:
+				PowerSalvos.touch(w, i)
 			w.hit_spec = Attacks.projectile_spec(w, i)  # The bolt's own spec feeds
 			w.hit_proc_permille = SecondaryProc.of_projectile(w, i)  # A secondary's
 			if projectiles.owner[i] == actors.ids[0]:
 				Matchups.arm(w, best_actor, w.hit_spec)  # The bolt's form and elements
+			var frost := not w.fusions.is_empty() and FusionArsenal.icy(w, best_actor)
 			var got := Damage.hit(
 				w,
 				best_actor,
@@ -67,6 +70,11 @@ static func apply(
 			SeekerMods.on_hit(w, i, best_actor)  # Pierce notes it, Ring, Split
 			WispMods.on_hit(w, i, best_actor, a + v * best_t)  # A wisp's shot rings
 			# The forms' on-hit work is a proc too, so the profile counts it under proj.procs
+			if not w.fusions.is_empty() and FusionArsenal.contact(w, i, best_actor, got, frost):
+				if pp != null:
+					pp.end(&"proj.procs")
+				Attacks.on_projectile_end(w, i, a + v * best_t)
+				return true
 			if pp != null:
 				pp.end(&"proj.procs")
 				pp.begin(&"proj.pierce")
@@ -99,6 +107,8 @@ static func apply(
 			return false
 		if pp != null:
 			pp.begin(&"proj.end")
+		if w.powers != null and best_actor < 0 and best_wall >= 0:
+			PowerSalvos.embed_projectile(w, i, best_wall, a + v * best_t)
 		Attacks.on_projectile_end(w, i, a + v * best_t)  # ON_END, Flame Trail
 		if not projectiles.cause.is_empty():  # A javelin sticks where it stopped
 			BossSignatures.on_shot_end(w, i, a + v * best_t, best_actor >= 0)

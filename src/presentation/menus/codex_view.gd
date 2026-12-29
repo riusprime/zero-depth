@@ -41,6 +41,7 @@ const SECTION_KEYS := {
 	&"utilities": "UI_CODEX_SECTION_UTILITIES",
 	&"abilities": "UI_CODEX_SECTION_ABILITIES",
 	&"passives": "UI_CODEX_SECTION_PASSIVES",
+	&"spells": "UI_RECAP_SPELLS",
 	&"starbound": "STARBOUND_KIND",  # v0.10.5 W3-P10f
 	&"constellations": "CONSTELLATION_KIND",
 	&"relics": "UI_CODEX_SECTION_RELICS",  # v0.11.0 O14b
@@ -586,6 +587,14 @@ func _show(e: Dictionary) -> void:
 	section_label.text = section_text
 	desc_label.text = tr("UI_CODEX_LOCKED") if locked else desc_of(self, e)
 	var mu := "" if locked else matchup_text(self, e)  # An enemy's "Weak to / Resists"
+	if not locked and e.has("ingredients"):
+		var parts: Array = e.ingredients
+		mu = (
+			"%s  +  %s\n%s  ·  %s"
+			% [tr(parts[0]), tr(parts[1]), tr("FUSION_UPGRADE"), tr(e.gain_key)]
+		)
+	if not locked and e.has("unit"):
+		mu = tr("POWER_PER_CARD") % (tr(e.gain_key) % e.unit)
 	matchup_label.text = mu  # On its own lines, in the accent
 	matchup_label.visible = mu != ""
 	counts_label.text = "" if locked else counts_text(e)

@@ -1,13 +1,10 @@
 class_name SpellDefinition
 extends ContentDef
-## An
-## elemental spell, the card family that sits in the 4 spell slots beside the wand and casts by itself on its own
-## cooldown (Spells). Holding its element's card (`element_card`, an item id) puts it in the run's offers; the run's
-## rune affinity `affinity` (a wardrobe affinity id, or empty) raises its offer weight (SpellRulesDefinition). Taking it
-## again levels it (Lv 1-3, Lv 4-5 from loop 2). The id names the spell and its rule (Spells, one per id in SPELLS
-## order). Per-level lists hold 5 entries, Lv 1 first. all fifteen rows; what each field means for each
-## spell is SIM_CONTRACTS §8p's (`seconds` is how long it lasts, Frost Nova's freeze; `count` its balls, bolts,
-## shards, zap targets, heads or marks; `period_s` its pulse; the `bonus_*` fields its Lv 5 extra).
+## Automatic spells share four slots. Holding an element card unlocks its
+## matching spells. Neutral campaign spells are independently eligible.
+## Each row stores five levels. Levels four and five open from Loop 2.
+## Durations are in seconds, sizes in metres and speeds in metres per second.
+## Second Hand uses damage as the percentage replayed after merging hits.
 
 ## The spells in the sim's order (Spells' indices; SPELLS.md's rows F1-F3, B1-B3, L1-L3, V1-V3, X1-X3). Appended,
 ## never renumbered.
@@ -29,11 +26,19 @@ const SPELLS: Array[StringName] = [
 	&"spell_leech",
 ]
 ## The five elements a spell can belong to (Spells.ELEMENT_* order).
+const NEUTRAL: Array[StringName] = [
+	&"spell_rune_beetle",
+	&"spell_fault_line",
+	&"spell_second_hand",
+]
 const ELEMENTS: Array[StringName] = [&"frost", &"fire", &"lightning", &"venom", &"bleed"]
 const LEVELS := 5
 ## Per spell, the fields it needs beyond damage and radius_m ("seconds", "count" and "heal_cap" per level, the rest
 ## single numbers > 0).
 const NEEDS := {
+	&"spell_rune_beetle": ["count", "speed_mps"],
+	&"spell_fault_line": ["count", "speed_mps"],
+	&"spell_second_hand": ["count", "seconds"],
 	&"spell_blizzard": ["seconds", "period_s", "bonus_seconds"],
 	&"spell_frost_nova": ["seconds", "push_m", "bonus_damage"],
 	&"spell_ice_lances": ["count", "pierce", "jump_m"],
@@ -111,7 +116,7 @@ func category() -> StringName:
 
 func validate() -> Array[ValidationIssue]:
 	var issues := super.validate()
-	if not SPELLS.has(id):
+	if not SPELLS.has(id) and not NEUTRAL.has(id):
 		issues.append(ValidationIssue.new(&"unknown", resource_path, "unknown spell %s" % id))
 	if String(name_key).is_empty() or String(desc_key).is_empty():
 		issues.append(
@@ -119,11 +124,18 @@ func validate() -> Array[ValidationIssue]:
 		)
 	if level_keys.size() != LEVELS:
 		issues.append(ValidationIssue.new(&"size", resource_path, "level_keys needs 5 keys"))
-	if not ELEMENTS.has(element):
+	if NEUTRAL.has(id):
+		if element != &"neutral" or element_card != &"":
+			issues.append(
+				ValidationIssue.new(
+					&"element", resource_path, "neutral spell cannot require an element card"
+				)
+			)
+	elif not ELEMENTS.has(element):
 		issues.append(
 			ValidationIssue.new(&"unknown", resource_path, "element is one of %s" % [ELEMENTS])
 		)
-	if String(element_card).is_empty():
+	if not NEUTRAL.has(id) and String(element_card).is_empty():
 		issues.append(ValidationIssue.new(&"missing", resource_path, "element_card is required"))
 	if weight <= 0:
 		issues.append(ValidationIssue.new(&"not_positive", resource_path, "weight must be > 0"))

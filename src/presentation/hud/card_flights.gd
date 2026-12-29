@@ -10,6 +10,9 @@ extends Control
 ## Under reduced motion nothing flies.
 
 var squares: AbilitySquares
+var spells: SpellSquares
+var powers: PowerRow
+var stats: StatCardRow
 var build: BuildHud
 var items: Control
 var plate: Control
@@ -41,10 +44,34 @@ func launch(reader: WorldReader, code: int, from: Rect2) -> CardFly:
 ## The HUD rect (global px) card `code` landed in (see the class comment).
 func slot_rect_for(reader: WorldReader, code: int) -> Rect2:
 	var info := reader.card_info(code)
+	var owned_rect := _card_square(info)
+	if owned_rect.has_area():
+		return owned_rect
+	return _item_slot(reader, code, info)
+
+
+func _card_square(info: Dictionary) -> Rect2:
 	if int(info["type"]) == WorldReader.CARD_ABILITY and squares != null:
 		var sq := squares.rect_of(&"blink")
 		if sq.size.x > 0.0 and (info["id"] == &"blink" or info["id"] == &"aegis"):
 			return sq
+	if int(info["type"]) == WorldReader.CARD_SPELL and spells != null:
+		for k in spells.slot_count():
+			if spells.spell_id(k) == info.id:
+				var pos := spells.rect_of(k)
+				return Rect2(spells.global_position + pos.position, pos.size)
+	var tile: Control
+	if int(info.type) == WorldReader.CARD_POWER and powers != null:
+		tile = powers.tile(info.id)
+	if int(info.type) == WorldReader.CARD_STAT and stats != null:
+		tile = stats.tile(info.id)
+	if tile != null:
+		var r := tile.get_global_rect()
+		return Rect2(r.position, r.size.max(tile.get_combined_minimum_size()))
+	return Rect2()
+
+
+func _item_slot(reader: WorldReader, code: int, info: Dictionary) -> Rect2:
 	if build != null and build.is_visible_in_tree():
 		var slots: Array = reader.build()["slots"]
 		for k in slots.size():

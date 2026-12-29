@@ -4,21 +4,27 @@ extends RefCounted
 ## SpellRulesDefinition (CONTENT_SCHEMA §9: seconds to ticks once, speeds to metres a tick).
 
 
-## The spells the content ships, in SpellDefinition.SPELLS order (each keeps its index there). `items`: the world's
-## compiled items (a spell's element card becomes an item index; -1 when absent, so it is never offered).
+## Keep elemental IDs 0–14 and reserve 15–24 for Trials. Neutral campaign
+## IDs begin at 25. A neutral row has no element item prerequisite.
 static func compile(repo: ContentRepository, items: Array[ItemTable]) -> Array[SpellTable]:
 	var out: Array[SpellTable] = []
-	for k in SpellDefinition.SPELLS.size():
-		var def: SpellDefinition = repo.get_def(&"spells", SpellDefinition.SPELLS[k])
+	var roster := SpellDefinition.SPELLS + SpellDefinition.NEUTRAL
+	for k in roster.size():
+		var def: SpellDefinition = repo.get_def(&"spells", roster[k])
 		if def == null:
 			continue
 		var t := SpellTable.new()
 		t.id = def.id
-		t.spell = k
+		var neutral := k >= SpellDefinition.SPELLS.size()
+		t.spell = Spells.RUNE_BEETLE + k - SpellDefinition.SPELLS.size() if neutral else k
 		t.name_key = def.name_key
 		t.desc_key = def.desc_key
 		t.level_keys = def.level_keys.duplicate()
-		t.element = maxi(0, SpellDefinition.ELEMENTS.find(def.element))
+		t.element = (
+			Spells.ELEMENT_NEUTRAL
+			if neutral
+			else maxi(0, SpellDefinition.ELEMENTS.find(def.element))
+		)
 		for i in items.size():
 			if items[i].id == def.element_card:
 				t.element_item = i

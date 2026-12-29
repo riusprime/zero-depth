@@ -237,6 +237,13 @@ func _levels(reader: WorldReader) -> void:
 		var id: StringName = a.get("id", &"")
 		if catalog.has(&"cards", id):
 			store.raise_to(&"cards", id, &"level", maxi(1, int(a.get("level", 1))))
+	for slot: Dictionary in reader.spells().slots:
+		if catalog.has(&"cards", slot.id):
+			store.raise_to(&"cards", slot.id, &"level", slot.level)
+	var powers := reader.power_cards_taken()
+	for id: StringName in powers:
+		if catalog.has(&"cards", id):
+			store.raise_to(&"cards", id, &"level", powers[id])
 
 
 func _death(killer_kind: int) -> void:

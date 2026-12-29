@@ -1,0 +1,113 @@
+extends RefCounted
+## Positional accents for the forged actions. Releases and ordinary contacts retain their own
+## form audio. Choose one onset per family, even when Twin lays several rows on the same tick.
+## [bank id, pitch, gain in dB, minimum ticks between onsets]. No enemy warning groups.
+const SOUNDS := {
+	&"rail_pulse": [&"forge_rail", 1.0, 0.0, 9],
+	&"moon": [&"guard_block", 1.42, -10.0, 7],
+	&"moon_burst": [&"forge_moon", 1.0, 0.0, 4],
+	&"swallow": [&"forge_horizon", 1.0, 0.0, 5],
+	&"eclipse": [&"blade_wave", 0.66, -4.5, 9],
+	&"crack": [&"stone_spikes", 0.83, -6.5, 12],
+	&"eruption": [&"forge_earth", 1.0, 0.0, 8],
+	&"mill": [&"forge_mill", 1.0, 0.0, 8],
+	&"mill_lift": [&"glaive_throw", 1.37, -8.0, 8],
+	&"spike": [&"shield_bash", 1.34, -8.0, 10],
+	&"crest": [&"forge_stroke", 1.0, 0.0, 7],
+	&"fin": [&"ice_hit", 1.37, -8.0, 9],
+	&"surge": [&"forge_tide", 1.0, 0.0, 16],
+	&"seal": [&"guard_block", 0.98, -6.5, 10],
+	&"seal_break": [&"forge_seal", 1.0, 0.0, 6],
+	&"rune_gather": [&"wisp_cast", 0.72, -7.0, 8],
+	&"feather": [&"glaive_hit", 1.39, -8.0, 6],
+	&"fork": [&"forge_roost", 0.87, 0.0, 5],
+	&"offering": [&"wisp_fire", 0.74, -5.0, 4],
+	&"choir_burst": [&"forge_choir", 1.0, 0.0, 10],
+}
+## Inset the first card, inset the second and strike when the metal arms meet.
+## The VAT's 1.38 s clip reaches peak light at 0.485 of the clip.
+const FORGE := [
+	[12, &"guard_block", 0.84, -5.5],
+	[23, &"guard_block", 1.06, -6.0],
+	[40, &"forge_strike", 1.0, 0.0],
+	[44, &"shard_collect", 1.49, 2.0],
+]
+
+var _open := false
+var _made := -1
+var _step := 0
+var _at := Vector2.ZERO
+var _onsets := {}
+var _spare := {}
+var _last := {}
+
+
+func prime(reader: WorldReader) -> void:
+	_made = -1
+	_open = reader.fusion_open()
+	_onsets.clear()
+	_last.clear()
+	_marks(reader, [])  # Attaching mid-flight never replays an impact or a spent shrine.
+
+
+func pickup(e: SimEvent, out: Array) -> void:
+	if not String(e.effect_id).begins_with("fusion_"):
+		out.append([&"item_pickup", null, 1.0])
+		return
+	_made = e.tick
+	_at = e.pos
+	_step = 0
+	out.append([&"lance_charge", _at, 0.78, -4.0])
+
+
+func collect(reader: WorldReader, out: Array) -> void:
+	var opened := reader.fusion_open()
+	if opened != _open:
+		_open = opened
+		if opened:
+			out.append([&"ui_confirm", null, 0.84, -3.0])
+		elif _made < 0:
+			out.append([&"ui_back", null, 1.0, -3.0])
+	while _made >= 0:
+		var step: Array = FORGE[_step]
+		if reader.tick() - _made < int(step[0]):
+			break
+		out.append([step[1], _at, step[2], step[3]])
+		_step += 1
+		if _step >= FORGE.size():
+			_made = -1
+	_marks(reader, out)
+
+
+func _marks(reader: WorldReader, out: Array) -> void:
+	var marks := reader.fusion_effects()
+	if marks.is_empty():
+		_onsets.clear()
+		return
+	var stages := 0
+	var left := 2
+	var now := reader.tick()
+	_spare.clear()
+	for m in marks:
+		var kind: StringName = m.kind
+		if kind == &"choir":
+			stages = m.n
+		if m.left != m.span or not SOUNDS.has(kind) or _spare.has(kind):
+			continue
+		_spare[kind] = true
+		if left <= 0 or _onsets.has(kind):
+			continue
+		var cue: Array = SOUNDS[kind]
+		if now - int(_last.get(kind, -100)) < int(cue[3]):
+			continue
+		var pitch: float = cue[1]
+		if kind == &"fork":
+			pitch += 0.105 * mini(5, m.n)
+		elif kind == &"offering":
+			pitch += 0.12 * mini(6, stages)
+		out.append([cue[0], m.b if kind == &"fork" else m.a, pitch, cue[2]])
+		_last[kind] = now
+		left -= 1
+	var old := _onsets
+	_onsets = _spare
+	_spare = old

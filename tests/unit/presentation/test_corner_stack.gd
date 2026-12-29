@@ -24,6 +24,8 @@ func _full_build() -> World:
 	for s in 12:
 		Stats.add_card(w, s, s % 3)
 	Stats.add_card(w, Stats.Stat.DAMAGE, 0)
+	for k in RunPowers.IDS.size():
+		RunPowers.take(w, k)
 	Offers.apply(w, Offers.spell_code(Spells.FROST_NOVA))
 	return w
 
@@ -59,6 +61,7 @@ func test_a_full_build_stacks_in_order_without_overlap_at_both_sizes() -> void:
 		assert_gt(hud.item_icon_count(), 10, "many items")
 		assert_gt(hud.ability_squares.shown().size(), 2, "the abilities")
 		assert_true(hud.spell_squares.visible, "a spell")
+		assert_eq(hud.power_row.get_child_count(), 9)
 		var floor_y := size.y - Hud.BOTTOM_LINE
 		var prev_top := floor_y + 1.0
 		for k in rows.size():
@@ -93,7 +96,10 @@ func test_a_row_that_empties_closes_the_gap() -> void:
 
 func test_the_cooldown_squares_use_the_new_icon_set() -> void:
 	assert_eq(AbilitySquares.card_icon(&"dash"), &"kinetic_dash")
-	assert_eq(AbilitySquares.card_icon(&"lunge_cleave"), &"lunge_step")
+	assert_eq(AbilitySquares.card_icon(&"lunge_cleave"), &"lunge_cleave")
+	assert_ne(AstralCardArt.icon(&"lunge_cleave"), AstralCardArt.icon(&"lunge_step"))
+	assert_eq(AbilitySquares.card_icon(&"skill"), &"scatter_blast")
+	assert_ne(AstralCardArt.icon(&"scatter_blast"), AstralCardArt.icon(&"unknown"))
 	assert_eq(AbilitySquares.card_icon(&"blink"), &"blink")
 	for id: StringName in [
 		&"combo_sword", &"pulse_gun", &"blink", &"aegis", &"dash", &"lunge_cleave"

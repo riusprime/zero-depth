@@ -25,10 +25,11 @@ static func _v(st: SurfaceTool, p: Vector3, c: Color, strength: float) -> void:
 
 ## A pointed crest rolling back over a slate-coloured trailing face. The
 ## cuts go to zero at different places so the floor shows through.
-static func crest() -> ArrayMesh:
+static func crest(half_arc: float = PI) -> ArrayMesh:
 	var st := _start()
 	var tint := [Color("#57728D"), Color("#9BAFC4"), Color("#FFF7E9"), Color("#E7F5FF")]
 	var weight := [0.0, 0.53, 1.0, 0.08]
+	var sector := half_arc < PI - 0.0001
 	var step := TAU / LOBES
 	for i in LOBES:
 		var first := step * i + 0.088 * sin(i * 2.17)
@@ -49,6 +50,15 @@ static func crest() -> ArrayMesh:
 				_point(a, 1.0, 0.008)
 			]
 			var strength := 0.18 + 0.82 * curl
+			# Pressure Valve channels the same crest through the next attack's
+			# cone. Use the unwrapped angle so neither lip wraps at the seam.
+			if sector:
+				var turns := [a - w * 0.75, a - w * 0.23, a, a]
+				for k in 4:
+					var v: Vector3 = now[k]
+					var angle := (clampf(turns[k] / TAU, 0.0, 1.0) * 2.0 - 1.0) * half_arc
+					now[k] = _point(angle, Vector2(v.x, v.z).length(), v.y)
+				strength *= smoothstep(0.0, 0.19, minf(a, TAU - a))
 			if j > 0:
 				for n in 3:
 					var m := n + 1

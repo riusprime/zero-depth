@@ -127,6 +127,7 @@ BIOME_NIGHT_ROCKS,Night Rocks,Rocas Nocturnas
 BIOME_RED_CANYON,Red Canyon,Cañón Rojo
 BIOME_FROZEN_SHORE,Frozen Shore,Costa Helada
 BIOME_STARFALL,Starfall,Caída Estelar
+BIOME_VOID,The Void,El Vacío
 BIOME_WISPWOOD,The Wispwood,El Bosque de Ánimas
 BIOME_BELFRY,The Silent Belfry,El Campanario Silente
 BIOME_HANGING_MARKET,The Hanging Market,El Mercado Colgante
@@ -511,7 +512,11 @@ STAT_OVERKILL_DESC,Kills splash %s%% of extra damage nearby,Las bajas salpican u
 STAT_HOARDER,Hoarder,Acaparador
 STAT_HOARDER_DESC,"+%s%% damage per 100 shards, +%s%% shards","+%s %% de daño por cada 100 fragmentos, +%s %% de fragmentos"
 STAT_FAST_HANDS,Fast Hands,Manos rápidas
-STAT_FAST_HANDS_DESC,-%s%% ability cooldowns,-%s %% de recarga de habilidades
+STAT_FAST_HANDS_DESC,-%s%% auto spell cooldowns,-%s %% de recarga de hechizos automáticos
+UI_PICK_AEGIS,Absorbs %d HP · %s s,Absorbe %d PV · %s s
+UI_SPELL_BASE_CHANGE,Base hit %d → %d,Daño base %d → %d
+UI_PICK_BLINK,Charges %d · %s s,Cargas %d · %s s
+UI_PICK_SWORD,Damage %d%% · reach %d%%,Daño %d %% · alcance %d %%
 STAT_LIFESPROUT,Lifesprout,Brote vital
 STAT_LIFESPROUT_DESC,Disabled for now. It gave kills a %s%% chance of a heal orb (+%s%% per extra card),Desactivada por ahora. Daba a las bajas un %s %% de orbes de curación (+%s %% por carta extra)
 STAT_VENT_MEND,Vent Mend,Purga sanadora
@@ -748,14 +753,15 @@ HUD_FLOOR_DEEP,Floor %d · Deep · %s,Piso %d · Profundo · %s
 HUD_FLOOR_CARD_DEEP,Floor %d · Deep,Piso %d · Profundo
 HUD_SHARDS_HALVED,-%d shards,-%d fragmentos
 HUD_MAX_HP_GROWN,Max HP +%d,Vida máxima +%d
-HUD_PORTALS_OPEN,Two portals are open.,Hay dos portales abiertos.
+HUD_PORTALS_OPEN,Blue leads onward. Purple enters the Void.,El azul te lleva al siguiente piso. El morado conduce al Vacío.
 REWARD_OPEN_EPIC_ALTAR,Open,Abrir
 REWARD_OPEN_DROP,Take,Tomar
 PICK_TITLE_EPIC_ALTAR,Epic altar · choose one,Altar épico · elige uno
 UI_RECAP_ROUTE,Route: %s,Ruta: %s
 ROUTE_NORMAL,Normal,Normal
 ROUTE_DEEP,Deep,Profundo
-CAPTION_DEEP_PORTAL,[A deeper portal rumbles open],[Un portal más profundo se abre con un rugido]
+ROUTE_VOID,Void,Vacío
+CAPTION_DEEP_PORTAL,[The Void gate rumbles open],[El portal al Vacío se abre con un rugido]
 PHASE_CALM,Calm,Calma
 PHASE_STIR,They stir,Se agitan
 PHASE_HUNT,The hunt,La cacería
@@ -838,7 +844,7 @@ ITEM_GUN_BIG_SHOT_DESC,"Bigger, stronger, slower shots.","Disparos más grandes,
 ITEM_GUN_RAPID_FIRE,Rapid Fire,Fuego Rápido
 ITEM_GUN_RAPID_FIRE_DESC,"Smaller, weaker shots that fire faster the longer you hold.",Disparos pequeños y débiles que aceleran si mantienes.
 ITEM_GUN_TWIN,Twin,Gemelo
-ITEM_GUN_TWIN_DESC,"Fire twice, side by side.","Disparas dos veces, lado a lado."
+ITEM_GUN_TWIN_DESC,Each level adds another shot.,Cada nivel añade otro disparo.
 ITEM_GUN_RING,Ring,Anillo
 ITEM_GUN_RING_DESC,Your shot becomes a lightning ring.,Tu disparo se vuelve un anillo de rayos.
 ITEM_GUN_LASER,Laser,Láser
@@ -865,7 +871,7 @@ ITEM_GUN_PIERCE_DESC,Your shots pass through enemies.,Tus disparos atraviesan a 
 ITEM_GUN_RICOCHET,Ricochet,Rebote
 ITEM_GUN_RICOCHET_DESC,Your shots bounce off walls.,Tus disparos rebotan en las paredes.
 ITEM_GUN_HOMING,Homing,Teledirigido
-ITEM_GUN_HOMING_DESC,Your shots curve toward enemies.,Tus disparos persiguen a los enemigos.
+ITEM_GUN_HOMING_DESC,Shots track enemies. One level.,Disparos teledirigidos. Un nivel.
 ITEM_GUN_SPIRAL,Spiral,Espiral
 ITEM_GUN_SPIRAL_DESC,Your shots corkscrew.,Tus disparos avanzan en espiral.
 ITEM_GUN_MINE,Mine,Mina
@@ -1026,6 +1032,7 @@ BOSS_HIVE_LENS_DESC,A floating eye.,Un ojo flotante.
 BOSS_FOUNDRY_DESC,A walking furnace.,Un horno andante.
 BIOME_RUINS_DESC,Broken halls of old stone under a cold light.,Salones rotos de piedra antigua bajo una luz fría.
 BIOME_FROZEN_SHORE_DESC,A moonlit shore locked in ice.,Una costa helada bajo la luna.
+BIOME_VOID_DESC,An inverted citadel crumbling into a hungry abyss.,Una ciudadela invertida se desmorona sobre un abismo insaciable.
 BIOME_STARFALL_DESC,Floating islands over a field of stars.,Islas flotantes sobre un campo de estrellas.
 BIOME_NIGHT_ROCKS_DESC,Dark stone fields under a night sky.,Campos de piedra oscura bajo un cielo nocturno.
 BIOME_RED_CANYON_DESC,Sun-baked red rock and narrow passes.,Roca roja tostada por el sol y pasos estrechos.
@@ -1229,7 +1236,40 @@ UI_GAIN_LEVEL_NEW,New · Level %d,Nuevo · Nivel %d
 UI_GAIN_HP,%d → %d HP,%d → %d PV
 UI_GAIN_ARROW,%s → %s,%s → %s
 UI_GAIN_PERCENT,%s%%,%s %%
-UI_GAIN_HASTE_DAMAGE,+%s%% damage (attack speed past its top),+%s %% de daño (velocidad de ataque más allá de su tope)
+UI_GAIN_HASTE_DAMAGE,+%s%% damage,+%s %% de daño
+UI_GAIN_CONVERSION,At this loop's limit every 2% excess speed gives 1% damage.,En el límite del bucle cada 2 % de velocidad sobrante da 1 % de daño.
+UI_GAIN_HEAL,Heal %d HP,Recuperas %d PV
+UI_CARD_MAX_HP_VALUE,%d max HP,%d PV máximos
+UI_COMBAT_CRIT,Crit %s %s,Crítico %s %s
+UI_COMBAT_DOUBLE,Double %s %s,Doble %s %s
+UI_COMBAT_RATE,Rate %s,Ritmo %s
+UI_TWIN_LANES,%d lanes at %s each,%d líneas al %s cada una
+UI_TWIN_BEAMS,%d beams · %s each if all converge,%d rayos · %s cada uno al converger
+UI_TWIN_SEEKERS,%d darts per volley,%d dardos por salva
+UI_TWIN_WISPS,%d orbiting wisps,%d fuegos fatuos en órbita
+UI_TWIN_RUNES,%d pulses · 0.2 s apart,"%d pulsos cada 0,2 s"
+UI_NEXT_MULT,Power %s → %s,Potencia %s → %s
+UI_NEXT_SHARE,Effect %s → %s,Efecto %s → %s
+UI_NEXT_RADIUS,Trap radius %s → %s,Radio de trampa %s → %s
+UI_NEXT_DURATION,Hold time %s → %s,Duración %s → %s
+UI_NEXT_PIERCE,+%d pierce,+%d perforación
+UI_NEXT_BOUNCE,+%d bounces,+%d rebotes
+UI_NEXT_MARK,Marks return in %s s,Las marcas vuelven en %s s
+UI_NEXT_AREA,+%s width,+%s de anchura
+UI_NEXT_REACH,+%s reach,+%s de alcance
+UI_NEXT_TIME,+%s duration,+%s de duración
+UI_NEXT_SECONDARY,+%s follow-up damage,+%s de daño adicional
+UI_NEXT_ELEMENT,Element %s → %s,Elemento %s → %s
+UI_NEXT_FROST_BITE,+%s vs frozen targets,+%s contra enemigos congelados
+UI_NEXT_SHATTER,%d shards at %s each,%d esquirlas al %s cada una
+UI_NEXT_SPLIT,%d split shots,%d disparos al dividirse
+UI_NEXT_HALO,%d in the volley,%d en la salva
+UI_NEXT_ARCS,%d extra jumps,%d saltos más
+UI_NEXT_BOLTS,%d shots,%d disparos
+UI_NEXT_REPEATS,%d repeats,%d repeticiones
+UI_NEXT_HIT,%s of base damage,%s del daño base
+UI_NEXT_HOOK,Follow-up hit %s,Golpe adicional al %s
+UI_FORECAST_NUMBERS_LASER,%s beams · %s each on separate targets · %s combined on one,%s rayos · %s cada uno por separado · %s al converger
 UI_CURSE_ALTAR_OPEN,Touch,Tocar
 ITEM_GUN_THREADLINE,Threadline,Hilo Conector
 ITEM_GUN_THREADLINE_DESC,Shots fired close together are linked by a cutting thread.,Los disparos seguidos quedan unidos por un hilo cortante.
@@ -1292,6 +1332,10 @@ ELITE_BREAKER,The Breaker,El Quebrantador
 ELITE_BREAKER_DESC,"A slow armoured brute. Step out of its slam, then hit it while its fist is stuck.","Un bruto acorazado y lento. Sal de su golpe al suelo y pégale mientras tiene el puño atascado."
 ELITE_RIFT_HUNTER,The Rift Hunter,El Cazador de Grietas
 ELITE_RIFT_HUNTER_DESC,"It marks where you stand and steps out of the rift there. Keep moving, then strike during its pause.","Marca donde estás y sale de la grieta allí. Sigue moviéndote y golpéale durante su pausa."
+ELITE_FAULT_REGENT,The Fault Regent,El Regente de la Falla
+ELITE_FAULT_REGENT_DESC,"Two slabs fall in tandem. Step through the gap and strike while the crown is lowered.","Dos losas caen a la vez. Atraviesa el hueco y ataca mientras baja la corona."
+CAUSE_ELITE_FAULT_REGENT_FIST,The Fault Regent struck you down.,El puño del Regente de la Falla te derribó.
+CAUSE_ELITE_FAULT_REGENT_CRUSH,A slab from the Fault Regent crushed you.,Te aplastó una losa del Regente de la Falla.
 ELITE_CONDUIT,The Conduit,El Conducto
 ELITE_CONDUIT_DESC,"A floating caster. Sidestep its locked beam, then close in while it lies overloaded.","Un lanzador flotante. Esquiva su rayo fijado y acércate mientras yace sobrecargado."
 CAUSE_ELITE_BREAKER_CONTACT,You ran into the Breaker.,Chocaste contra el Quebrantador.
@@ -1343,13 +1387,13 @@ AFFINITY_GUARDIAN_COST,You pick up 20% fewer run shards.,Recoges un 20 % menos d
 UI_RECAP_FRAGMENTS,Rune Fragments: +%d (now %d),Fragmentos de Runa: +%d (ahora %d)
 UI_UNLOCK_TOAST,FORM UNLOCKED,FORMA DESBLOQUEADA
 UI_CHARACTER_TOAST,CHARACTER UNLOCKED,PERSONAJE DESBLOQUEADO
-UNLOCK_VOID_NAME,The Void,El Vacío
-UNLOCK_VOID_DESC,You travelled through the purple Deep portal. The Void form now joins the offers.,Cruzaste el portal profundo púrpura. La forma Vacío ya aparece en las ofertas.
+UNLOCK_VOID_NAME,Void gun form,Forma Vacío del arma
+UNLOCK_VOID_DESC,You crossed the purple gate. Your gun can now roll the Void form.,Cruzaste el portal morado. Ya puedes conseguir la forma Vacío para tu arma.
 PROGRESSION_BALANCE,Rune Fragments: %d,Fragmentos de Runa: %d
 PROGRESSION_ROBES_INTRO,Robes for the hero's cloak. A look only: no robe changes a run.,Túnicas para la capa del héroe. Solo el aspecto: ninguna cambia la partida.
 PROGRESSION_PRICE,%d fragments,%d fragmentos
 PROGRESSION_OWNED,owned,tuya
-PROGRESSION_VOID_LOCKED,The Void form: travel through the purple Deep portal to unlock it.,La forma Vacío: cruza el portal profundo púrpura para desbloquearla.
+PROGRESSION_VOID_LOCKED,Cross the purple gate to unlock the Void gun form.,Cruza el portal morado para desbloquear la forma Vacío del arma.
 PROGRESSION_VOID_OPEN,The Void form: unlocked.,La forma Vacío: desbloqueada.
 PROGRESSION_BOUGHT,%s bought. Wear it at the Wardrobe.,Túnica %s comprada. Póntela en el Vestidor.
 PROGRESSION_SHORT,Not enough Rune Fragments for %s.,No tienes Fragmentos de Runa suficientes para la túnica %s.
@@ -1371,7 +1415,7 @@ COLLECTIBLE_SAND_SHELL_LORE,"It runs out, then starts again.",Se agota y vuelve 
 COLLECTIBLE_BROKEN_SHACKLE,Broken Shackle,Grillete Roto
 COLLECTIBLE_BROKEN_SHACKLE_LORE,The bars gave way. So did this.,Los barrotes cedieron. Esto también.
 COLLECTIBLE_VIOLET_EYE,Violet Eye,Ojo Violeta
-COLLECTIBLE_VIOLET_EYE_LORE,It saw the deep road before you did.,Vio el camino profundo antes que tú.
+COLLECTIBLE_VIOLET_EYE_LORE,It saw the Void before you did.,Vio el Vacío antes que tú.
 COLLECTIBLE_BLOOD_COIN,Blood Coin,Moneda de Sangre
 COLLECTIBLE_BLOOD_COIN_LORE,Paid in full. Paid in you.,Pagada entera. Pagada contigo.
 COLLECTIBLE_DRY_CHALICE,Dry Chalice,Cáliz Seco
@@ -1422,7 +1466,7 @@ ACH_SWORD_UNBOUND_NAME,Sword Unbound,Espada liberada
 ACH_SWORD_UNBOUND_DESC,Beat the Hollow Crown as the Keeper.,Vence a la Corona Hueca con el Custodio.
 BUILD_BLADE_LOCKED,Defeat the Hollow Crown as the Keeper,Vence a la Corona Hueca con el Custodio
 FORMCARD_OFF,Does nothing on this form,No hace nada con esta forma
-FORMCARD_LASER_TWIN,Two lances fire side by side,Dos lanzas se disparan lado a lado
+FORMCARD_LASER_TWIN,Beams share damage where they meet.,Los rayos comparten el daño al coincidir.
 FORMCARD_LASER_PIERCE,The lance already pierces every enemy,La lanza ya atraviesa a todos los enemigos
 FORMCARD_LASER_HALO,"The lance's end fans 3 short lances (3 m, 40 %)","El final de la lanza abre 3 lanzas cortas (3 m, 40 %)"
 FORMCARD_LASER_RING,A 1.4 m lightning ring bursts at the lance's tip (50 %),"Un anillo de rayos de 1,4 m estalla en la punta de la lanza (50 %)"
@@ -1435,7 +1479,7 @@ FORMCARD_LASER_RAPID_FIRE,"Fires 30 % more often, -20 % damage a shot","Dispara 
 FORMCARD_LASER_SPLIT,"The first enemy hit forks the lance in 2 (4 m, 50 %)","El primer enemigo golpeado bifurca la lanza en 2 (4 m, 50 %)"
 FORMCARD_LASER_MINE,"The tip drops a mine every 1.0 s (1.5 m burst, up to 4)","La punta suelta una mina cada 1,0 s (1,5 m, hasta 4)"
 FORMCARD_LASER_SPIRAL,"Each lance swings a little side to side (12 degrees)","Cada lanza oscila un poco de lado a lado (12 grados)"
-FORMCARD_VOID_TWIN,Two voids per cast,Dos vacíos por lanzamiento
+FORMCARD_VOID_TWIN,Throw another void.,Lanzas otro vacío.
 FORMCARD_VOID_RING,"When it ends, it collapses in a 3 m lightning ring (60 %)","Al terminar, colapsa en un anillo de rayos de 3 m (60 %)"
 FORMCARD_VOID_BACKFIRE,A second void opens straight behind you,Un segundo vacío se abre justo a tu espalda
 FORMCARD_VOID_RICOCHET,The void bounces off walls and keeps drifting,El vacío rebota en las paredes y sigue a la deriva
@@ -1446,7 +1490,7 @@ FORMCARD_VOID_RAPID_FIRE,"Smaller voids every 0.4 s, half the life, -30 % damage
 FORMCARD_VOID_SPLIT,"When it ends, it splits into 2 to 4 mini voids (40 %)","Al terminar, se divide en 2 a 4 minivacíos (40 %)"
 FORMCARD_VOID_MINE,"The void stops at the aim point, widens and holds for 3 s","El vacío se detiene en el objetivo, se ensancha y aguanta 3 s"
 FORMCARD_VOID_ORBIT,The void circles you once (2.5 m) before flying out,"El vacío te rodea una vez (2,5 m) antes de salir"
-FORMCARD_LANCE_TWIN,Two lances per charge,Dos lanzas por carga
+FORMCARD_LANCE_TWIN,Release another lance.,Sueltas otra lanza.
 FORMCARD_LANCE_HALO,A full charge fires 6 lances around you (50 % each),Una carga completa lanza 6 lanzas a tu alrededor (50 %)
 FORMCARD_LANCE_RING,A 2 m lightning ring bursts where the lance ends (50 %),Un anillo de rayos de 2 m estalla donde acaba la lanza (50 %)
 FORMCARD_LANCE_BACKFIRE,Also fires a lance behind you (50 %),También lanza una lanza a tu espalda (50 %)
@@ -1456,7 +1500,7 @@ FORMCARD_LANCE_ECHO,A ghost lance repeats the line 0.4 s later (50 %),"Una lanza
 FORMCARD_LANCE_BIG_SHOT,"Twice as wide, +60 % damage, +0.3 s to charge","El doble de ancha, +60 % de daño, +0,3 s de carga"
 FORMCARD_LANCE_RAPID_FIRE,"Charges 40 % faster, -30 % damage","Carga un 40 % más rápido, -30 % de daño"
 FORMCARD_LANCE_SPLIT,"Each enemy pierced spits 2 shards sideways (25 %, 3 m)","Cada enemigo atravesado lanza 2 esquirlas al lado (25 %, 3 m)"
-FORMCARD_RUNE_EXPLOSION_TWIN,"A second, smaller shield (70 %) follows 0.2 s later","Un segundo escudo menor (70 %) llega 0,2 s después"
+FORMCARD_RUNE_EXPLOSION_TWIN,A smaller burst follows after 0.2 s.,"Otra explosión menor tras 0,2 s."
 FORMCARD_RUNE_EXPLOSION_RING,"The edge holds as a lightning ring for 0.8 s, hitting again","El borde se queda 0,8 s como anillo de rayos y golpea de nuevo"
 FORMCARD_RUNE_EXPLOSION_RICOCHET,"At full size the shield shrinks back, hitting again (50 %)","Al llegar al tamaño máximo, el escudo se encoge y golpea (50 %)"
 FORMCARD_RUNE_EXPLOSION_HOMING,The burst is cast on the nearest enemy within 6 m,La explosión se lanza sobre el enemigo más cercano a 6 m
@@ -1465,7 +1509,7 @@ FORMCARD_RUNE_EXPLOSION_BIG_SHOT,"5 m radius, +60 % damage, every 1.5 s","Radio 
 FORMCARD_RUNE_EXPLOSION_RAPID_FIRE,"2.5 m radius, -30 % damage, every 0.7 s","Radio de 2,5 m, -30 % de daño, cada 0,7 s"
 FORMCARD_RUNE_EXPLOSION_SPLIT,"Each enemy hit throws 2 rune shards outward (25 %, 4 m)","Cada enemigo golpeado lanza 2 esquirlas rúnicas (25 %, 4 m)"
 FORMCARD_RUNE_EXPLOSION_MINE,Leaves a rune trap (4 s); an enemy sets off a 2 m burst,Deja una trampa rúnica (4 s); un enemigo causa una explosión de 2 m
-FORMCARD_GLAIVE_TWIN,Two discs per throw,Dos discos por lanzamiento
+FORMCARD_GLAIVE_TWIN,Throw another disc.,Lanzas otro disco.
 FORMCARD_GLAIVE_SWIRL,The disc swirls at random on its way,El disco gira al azar en su trayecto
 FORMCARD_GLAIVE_HALO,4 discs fly out in a cross and come back (50 % each),4 discos salen en cruz y vuelven (50 % cada uno)
 FORMCARD_GLAIVE_RING,The disc carries a 1 m lightning ring around itself (40 %),El disco lleva un anillo de rayos de 1 m (40 %)
@@ -1478,7 +1522,7 @@ FORMCARD_GLAIVE_RAPID_FIRE,"A smaller, faster disc every 0.45 s, -30 % damage","
 FORMCARD_GLAIVE_SPLIT,On its first hit it sheds 2 small discs (30 %),En el primer impacto suelta 2 discos pequeños (30 %)
 FORMCARD_GLAIVE_MINE,At its far point it spins in place for 1.2 s,"En su punto más lejano gira en el sitio 1,2 s"
 FORMCARD_GLAIVE_ORBIT,The disc circles you once (2.5 m) before flying out,"El disco te rodea una vez (2,5 m) antes de salir"
-FORMCARD_SEEKERS_TWIN,"6 darts per volley, 60 % each","6 dardos por salva, 60 % cada uno"
+FORMCARD_SEEKERS_TWIN,Double the darts. Further levels add one.,Duplicas los dardos. Cada mejora añade uno.
 FORMCARD_SEEKERS_HALO,"The darts leave in all directions, then turn to targets",Los dardos salen en todas direcciones y luego buscan
 FORMCARD_SEEKERS_RING,Each dart's hit makes a 1 m lightning ring (30 %),Cada impacto crea un anillo de rayos de 1 m (30 %)
 FORMCARD_SEEKERS_PIERCE,A dart goes through its target and seeks 2 more,Un dardo atraviesa su objetivo y busca 2 más
@@ -1489,7 +1533,7 @@ FORMCARD_SEEKERS_RAPID_FIRE,"5 small darts, -35 % damage each","5 dardos pequeñ
 FORMCARD_SEEKERS_SPLIT,"On a hit, a dart splits in 2 that seek others (35 %)","Al impactar, el dardo se divide en 2 que buscan otros (35 %)"
 FORMCARD_SEEKERS_MINE,"Darts hang in the air for 0.6 s, then dive together","Los dardos quedan 0,6 s en el aire y se lanzan a la vez"
 FORMCARD_SEEKERS_ORBIT,Darts circle you once (2.5 m) before launching,"Los dardos te rodean una vez (2,5 m) antes de lanzarse"
-FORMCARD_WAVE_TWIN,Two waves per cast,Dos oleadas por lanzamiento
+FORMCARD_WAVE_TWIN,Cast another wave.,Lanzas otra oleada.
 FORMCARD_WAVE_BACKFIRE,A second wave rolls out behind you,Una segunda oleada sale a tu espalda
 FORMCARD_WAVE_RICOCHET,The wave reflects off one wall and rolls on,La oleada se refleja en una pared y sigue
 FORMCARD_WAVE_HOMING,The wave bends toward the biggest group in front,La oleada se curva hacia el grupo mayor al frente
@@ -1499,7 +1543,7 @@ FORMCARD_WAVE_RAPID_FIRE,"2 m wide, every 0.55 s, -30 % damage","2 m de ancho, c
 FORMCARD_WAVE_SPLIT,At the end of its run it splits into 2 waves at 45 degrees,Al final de su recorrido se divide en 2 oleadas a 45 grados
 FORMCARD_WAVE_MINE,The wave stops 4 m out and churns in place for 1.5 s,"La oleada se detiene a 4 m y se agita en el sitio 1,5 s"
 FORMCARD_WAVE_SPIRAL,The wave snakes left and right as it rolls,La oleada serpentea a izquierda y derecha al avanzar
-FORMCARD_WISPS_TWIN,A fourth wisp joins the circle,Un cuarto fuego fatuo se une al círculo
+FORMCARD_WISPS_TWIN,An extra wisp joins the circle.,Añades un fuego fatuo al círculo.
 FORMCARD_WISPS_HALO,"6 wisps circle you, 60 % damage each","6 fuegos fatuos te rodean, 60 % de daño cada uno"
 FORMCARD_WISPS_RING,A wisp's hit makes a 1 m lightning ring,El impacto de un fuego fatuo crea un anillo de rayos de 1 m
 FORMCARD_WISPS_PIERCE,The wisps' shots pass through enemies,Los disparos de los fuegos fatuos atraviesan enemigos
@@ -1548,7 +1592,7 @@ LORE_SHARDS_TITLE,Shards,Fragmentos
 LORE_SHARDS,Shards are what the Depths shed when something dies in them. Everyone down here trades in endings.,Los fragmentos son lo que las Profundidades sueltan cuando algo muere en ellas. Aquí abajo todos comercian con finales.
 LORE_CURSES_TITLE,Curses,Maldiciones
 LORE_CURSES,A curse is a bargain the Depths keep for you. The price never changes; only how much you can afford.,Una maldición es un trato que las Profundidades guardan por ti. El precio nunca cambia; solo lo que puedes pagar.
-LORE_DEEP_TITLE,The Deep,Lo Profundo
+LORE_DEEP_TITLE,The Void,El Vacío
 LORE_DEEP,The violet gate leads where the light gives up. The rewards are real. So is everything else.,La puerta violeta lleva adonde la luz se rinde. Las recompensas son reales. Todo lo demás también.
 LORE_RUNES_TITLE,Runes,Runas
 LORE_RUNES,"The runes are the city's last memories, carved where it could not forget them. Gather them and it remembers you.","Las runas son los últimos recuerdos de la ciudad, grabados donde no podía olvidarlos. Reúnelas y te recordará."
@@ -1715,13 +1759,17 @@ CONST_PICK_HINT,Yours for the rest of the run,Tuya para el resto de la partida
 STARBOUND_ARC_JUMP,Arc Jump,Salto de arco
 STARBOUND_ARC_JUMP_DESC,Hits jump to a nearby enemy. +1 jump per stack.,Los golpes saltan a un enemigo cercano. +1 salto por acumulación.
 STARBOUND_RISING_EDGE,Rising Edge,Filo creciente
-STARBOUND_RISING_EDGE_DESC,Crits raise your crit damage until the room is cleared.,Los críticos aumentan tu daño crítico hasta limpiar la sala.
+STARBOUND_RISING_EDGE_DESC,+3% crit damage per crit for 3 s. Crits refresh it. Up to +45% per stack.,+3 % de daño crítico por crítico durante 3 s. Cada crítico renueva el tiempo. Máx. +45 % por acumulación.
+STARBOUND_PER_CRIT,+%s crit damage per crit for 3 s. Crits refresh it.,+%s de daño crítico por crítico durante 3 s. Cada crítico renueva el tiempo.
+STARBOUND_PER_KILL,+%s attack speed per kill for 3 s. Kills refresh it.,+%s de velocidad de ataque por baja durante 3 s. Cada baja renueva el tiempo.
+STARBOUND_CAP,Cap +%s → +%s,Máx. +%s → +%s
+STARBOUND_JUMPS,Jumps %d → %d,Saltos %d → %d
 STARBOUND_ECHO_CAST,Echo Cast,Eco de lanzamiento
-STARBOUND_ECHO_CAST_DESC,+25 % chance to repeat an attack.,+25 % de probabilidad de repetir un ataque.
+STARBOUND_ECHO_CAST_DESC,+25% repeat chance per stack. Every 100% guarantees a repeat. Max 3.,+25 % de probabilidad por acumulación. Cada 100 % garantiza una repetición. Máx. 3.
 STARBOUND_FERVOUR,Fervour,Fervor
-STARBOUND_FERVOUR_DESC,Kills raise your attack speed until the room is cleared.,Las bajas aumentan tu velocidad de ataque hasta limpiar la sala.
+STARBOUND_FERVOUR_DESC,+2% attack speed per kill for 3 s. Kills refresh it. Up to +60% per stack.,+2 % de velocidad de ataque por baja durante 3 s. Cada baja renueva el tiempo. Máx. +60 % por acumulación.
 STARBOUND_DETONATION,Detonation,Detonación
-STARBOUND_DETONATION_DESC,Killed enemies burst for a share of their max HP.,Los enemigos abatidos estallan con parte de su vida máxima.
+STARBOUND_DETONATION_DESC,Kills burst for 20% of the victim’s max HP per stack. Half against elites and bosses.,Las bajas estallan por un 20 % de su vida máx. por acumulación. La mitad contra élites y jefes.
 CONST_PRISM,Prism,Prisma
 CONST_PRISM_DESC,"One extra element slot. Duelist instead reduces element falloff.","Una ranura elemental más. El Duelista reduce la penalización elemental."
 CONST_TWIN_STAR,Twin Star,Estrella gemela
@@ -1735,7 +1783,7 @@ CONST_METEOR_DESC,Every 5th attack calls a meteor. Starfall with Fire Lv 3.,Cada
 CONST_DEEP_WOUNDS,Deep Wounds,Heridas profundas
 CONST_DEEP_WOUNDS_DESC,"Bleed, venom and burn stack higher and hurt more.","El sangrado, el veneno y las quemaduras se acumulan más y duelen más."
 CONST_SUPERNOVA,Supernova,Supernova
-CONST_SUPERNOVA_DESC,Starbound cards count twice.,Las cartas Estelares cuentan doble.
+CONST_SUPERNOVA_DESC,Each Starbound card grants two stacks. Echo Cast still caps at 3 repeats.,Cada carta estelar da dos acumulaciones. Eco de lanzamiento sigue con un máximo de 3 repeticiones.
 CONST_HUNTERS_SKY,Hunter's Sky,Cielo del cazador
 CONST_HUNTERS_SKY_DESC,+50 % damage to elites and bosses.,+50 % de daño a élites y jefes.
 UI_BOSS_HINTS,Boss hints,Pistas de jefe
@@ -1747,6 +1795,14 @@ ENEMY_EMBER_FLEA,Ember Flea,Pulga de Brasa
 ENEMY_EMBER_FLEA_DESC,"A glowing flea that hops in short arcs. It leaves a spark when it dies.","Una pulga ardiente que salta en arcos cortos. Deja una chispa al morir."
 ENEMY_ICE_CRAB,Ice Crab,Cangrejo de Hielo
 ENEMY_ICE_CRAB_DESC,"A flat crab with an ice shell. It slides a little when it stops.","Un cangrejo plano de caparazón de hielo. Resbala un poco al pararse."
+ENEMY_VOID_STALKER,Obsidian Stalker,Acechador de obsidiana
+ENEMY_VOID_STALKER_DESC,It marks a landing spot and pounces. Leave the circle before it springs.,Marca el punto de aterrizaje y se abalanza sobre él. Sal del círculo antes de que salte.
+ENEMY_VOID_SENTRY,Rift Sentry,Centinela de la grieta
+ENEMY_VOID_SENTRY_DESC,The diamond splits to fire three shards. Sidestep the narrow fan as the two halves part.,El rombo se abre y dispara tres esquirlas. Muévete de lado cuando se separen las dos mitades.
+ENEMY_VOID_KNIGHT,Abyssal Knight,Caballero abisal
+ENEMY_VOID_KNIGHT_DESC,Two floating fists mark the ground before they slam down. The gap between them is safe.,Dos puños flotantes marcan el suelo antes de golpearlo. El hueco entre ellos es seguro.
+ENEMY_VOID_MOTE,Abyss Mote,Mota del abismo
+ENEMY_VOID_MOTE_DESC,A sliver of living obsidian. Swarms rise from the abyss.,Una esquirla de obsidiana viva. Emergen del abismo en enjambres.
 ENEMY_STAR_MOTE,Star Mote,Mota Estelar
 ENEMY_STAR_MOTE_DESC,"A tiny floating star with a tail. They come in drifts.","Una estrella diminuta que flota con su cola. Llegan a bandadas."
 CAUSE_DUST_MITE,Dust Mites swarmed you.,Los Ácaros de Polvo te rodearon.
@@ -1776,7 +1832,7 @@ SPELL_SKY_STRIKE_LV1,"3 bolts, each jumps once.","3 rayos, cada uno salta una ve
 SPELL_SKY_STRIKE_LV2,4 bolts.,4 rayos.
 SPELL_SKY_STRIKE_LV3,More damage.,Más daño.
 SPELL_SKY_STRIKE_LV4,5 bolts.,5 rayos.
-SPELL_SKY_STRIKE_LV5,"6 bolts, more damage; each stuns for 0.3 s.","6 rayos, más daño; cada uno aturde 0,3 s."
+SPELL_SKY_STRIKE_LV5,6 bolts stun for 0.3 s each.,"6 rayos que aturden 0,3 s."
 SPELL_BLIZZARD,Blizzard,Ventisca
 SPELL_BLIZZARD_DESC,"Every 12 s, by itself: a 4 m storm settles on the densest pack for 4 s, hitting every 0.5 s and chilling everything inside.","Cada 12 s, por sí sola: una tormenta de 4 m cae sobre el grupo más denso durante 4 s, golpea cada 0,5 s y enfría todo lo que hay dentro."
 SPELL_BLIZZARD_LV1,A 4 m storm for 4 s that chills.,Una tormenta de 4 m durante 4 s que enfría.
@@ -1847,6 +1903,54 @@ SPELL_BLOOD_THORNS_LV2,More damage.,Más daño.
 SPELL_BLOOD_THORNS_LV3,A second ring a beat later.,Un segundo anillo un instante después.
 SPELL_BLOOD_THORNS_LV4,More damage.,Más daño.
 SPELL_BLOOD_THORNS_LV5,The thorns stay 2 s as a wall.,Las espinas se quedan 2 s como un muro.
+POWER_BELLRINGER,Bellringer,Campanero
+POWER_BELLRINGER_DESC,Rest your weapon for 1.5 s. Your next hit sends out shockwaves for 40% damage each. Charging counts.,"Descansa el arma 1,5 s. Tu próximo golpe genera ondas que infligen un 40% de daño cada una. Cargar cuenta."
+POWER_BELLRINGER_GAIN,Shockwaves ×%d,Ondas ×%d
+POWER_CROSSFIRE,Crossfire,Fuego cruzado
+POWER_CROSSFIRE_DESC,Attack 8 times with gaps under 1 s to summon side barrels for 2 s. Each barrel fires from a different angle.,"Ataca 8 veces con menos de 1 s entre ataques. Durante 2 s, cañones laterales disparan desde distintos ángulos."
+POWER_CROSSFIRE_GAIN,Side barrels ×%d,Cañones laterales ×%d
+POWER_WALL_OF_NEEDLES,Wall of Needles,Muro de agujas
+POWER_WALL_OF_NEEDLES_DESC,Missed shots lodge needles in walls. Your next hit calls them back through the target. Cover stops them.,Los disparos fallidos clavan agujas en las paredes. Tu próximo golpe las atrae a través del objetivo. Los obstáculos las frenan.
+POWER_WALL_OF_NEEDLES_GAIN,Store up to %d needles,Hasta %d agujas
+POWER_PASSING_SENTENCE,Passing Sentence,Sentencia en cadena
+POWER_PASSING_SENTENCE_DESC,Hit different foes within 2 s. A quarter of your direct damage also hits the previous foes.,Golpea a distintos enemigos en 2 s. Los anteriores también reciben la cuarta parte del daño directo.
+POWER_PASSING_SENTENCE_GAIN,Previous targets ×%d,Objetivos anteriores ×%d
+POWER_PRESSURE_VALVE,Pressure Valve,Válvula de presión
+POWER_PRESSURE_VALVE_DESC,Vent just before overheating. Your next attacks spend one blast each to push enemies with a wide jet of steam.,Ventila justo antes de sobrecalentarte. Tus próximos ataques gastan una descarga cada uno para empujar con vapor.
+POWER_PRESSURE_VALVE_GAIN,Steam blasts ×%d,Descargas de vapor ×%d
+POWER_FIELD_HOSPITAL,Field Hospital,Hospital de campaña
+POWER_FIELD_HOSPITAL_DESC,Stand inside a healing orb’s sanctuary to block ordinary bullets. Taking the heal closes the shelter.,"Quédate en el refugio de un orbe de curación para bloquear balas normales. Al recogerlo, el refugio desaparece."
+POWER_FIELD_HOSPITAL_GAIN,Bullets blocked per second ×%d,Balas bloqueadas por segundo ×%d
+POWER_DRAW_CUT,Draw Cut,Corte al paso
+POWER_DRAW_CUT_DESC,Dodge a melee swing at the last moment. Slash within 1 s to pass the attacker and strike from behind.,Esquiva un golpe cuerpo a cuerpo en el último instante. Ataca en 1 s para cruzar al enemigo y cortar por la espalda.
+POWER_DRAW_CUT_GAIN,Spectral slashes ×%d,Cortes espectrales ×%d
+POWER_TREASURE_FLEET,Treasure Fleet,Flota del tesoro
+POWER_TREASURE_FLEET_DESC,Opening a chest banks rockets for your next weapon hit. Unfired rockets travel with you.,Cada cofre guarda cohetes para tu próximo golpe de arma. Los cohetes sin disparar viajan contigo.
+POWER_TREASURE_FLEET_GAIN,Rockets per chest ×%d,Cohetes por cofre ×%d
+POWER_BAD_LUCK_CHARM,Bad Luck Charm,Amuleto de mala suerte
+POWER_BAD_LUCK_CHARM_DESC,Lose at the Fortune Shrine to bank dice. Your next hit on a boss or elite rolls each die for 1–6 strikes.,"Al perder en el Santuario de la Fortuna, guardas dados. El próximo golpe a un jefe o élite desata de 1 a 6 ataques por dado."
+POWER_BAD_LUCK_CHARM_GAIN,Dice per loss ×%d,Dados por derrota ×%d
+SPELL_RUNE_BEETLE,Rune Beetle,Escarabajo rúnico
+SPELL_RUNE_BEETLE_DESC,Every 12 s a stone beetle rolls into enemies. The first element you apply coats its shell.,"Cada 12 s, un escarabajo de piedra arrolla enemigos. El primer elemento que aplicas recubre su caparazón."
+SPELL_RUNE_BEETLE_LV1,2 targets · 1 element,2 objetivos · 1 elemento
+SPELL_RUNE_BEETLE_LV2,3 targets · 1 element,3 objetivos · 1 elemento
+SPELL_RUNE_BEETLE_LV3,4 targets · 1 element,4 objetivos · 1 elemento
+SPELL_RUNE_BEETLE_LV4,4 targets · 2 elements,4 objetivos · 2 elementos
+SPELL_RUNE_BEETLE_LV5,5 targets · 2 elements,5 objetivos · 2 elementos
+SPELL_FAULT_LINE,Fault Line,Falla sísmica
+SPELL_FAULT_LINE_DESC,"Every 10 s a crack seeks the densest pack, follows edges around cover and erupts.","Cada 10 s, una grieta busca el grupo más denso, bordea los obstáculos y estalla."
+SPELL_FAULT_LINE_LV1,1 crack · 1 turn · 1.8 m,"1 grieta · 1 giro · 1,8 m"
+SPELL_FAULT_LINE_LV2,2 cracks · 2 turns · 1.9 m,"2 grietas · 2 giros · 1,9 m"
+SPELL_FAULT_LINE_LV3,2 cracks · 3 turns · 2 m,2 grietas · 3 giros · 2 m
+SPELL_FAULT_LINE_LV4,3 cracks · 4 turns · 2.2 m,"3 grietas · 4 giros · 2,2 m"
+SPELL_FAULT_LINE_LV5,4 cracks · 5 turns · 2.4 m,"4 grietas · 5 giros · 2,4 m"
+SPELL_SECOND_HAND,Second Hand,Manecilla espectral
+SPELL_SECOND_HAND_DESC,Every 14 s record 3 s of weapon hits. A ghostly hand strikes the marks in reverse. Close hits merge.,"Cada 14 s, registra 3 s de impactos de arma. Una mano golpea las marcas en orden inverso. Los impactos cercanos se suman."
+SPELL_SECOND_HAND_LV1,4 marks · 35% damage,4 marcas · 35% de daño
+SPELL_SECOND_HAND_LV2,6 marks · 38% damage,6 marcas · 38% de daño
+SPELL_SECOND_HAND_LV3,8 marks · 42% damage,8 marcas · 42% de daño
+SPELL_SECOND_HAND_LV4,10 marks · 46% damage,10 marcas · 46% de daño
+SPELL_SECOND_HAND_LV5,12 marks · 50% damage,12 marcas · 50% de daño
 SPELL_HEMORRHAGE,Hemorrhage,Hemorragia
 SPELL_HEMORRHAGE_DESC,"Every 12 s, by itself: marks the enemy with the most HP within 10 m. After 3 s, all its bleed deals its damage at once and spreads to enemies within 3 m.","Cada 12 s, por sí sola: marca al enemigo con más vida a 10 m. A los 3 s, todo su sangrado hace su daño de golpe y se extiende a los enemigos a 3 m."
 SPELL_HEMORRHAGE_LV1,"One mark, spreads 3 m.","Una marca, se extiende 3 m."
@@ -2333,3 +2437,97 @@ TR_ARENA_CURSE_PAID,Curse lifted   ·   Epic or better,Maldición rota   ·   É
 TR_ARENA_LIT,Lantern light,Luz de farol
 TR_ARENA_GRACE,Breach open,Defensa rota
 TR_ARENA_SHIFT,The gates are moving,Los portales se desplazan
+UI_RECAP_DEALT,Damage dealt  %s,Daño infligido  %s
+UI_RECAP_TAKEN,Damage taken  %s,Daño recibido  %s
+UI_RECAP_PARTIAL,Damage recorded since this run was resumed.,Daño registrado desde que se reanudó esta partida.
+UI_RECAP_ROUTE_TITLE,Your route,Tu recorrido
+UI_RECAP_BUILD_TITLE,Final build,Equipo final
+UI_RECAP_STOP,Last,Último
+UI_RECAP_PREV,Earlier,Anteriores
+UI_RECAP_NEXT,Later,Siguientes
+UI_RECAP_WAND,Weapons,Armas
+UI_RECAP_SPELLS,Spells,Hechizos
+UI_RECAP_PASSIVES,Passives,Pasivas
+UI_RECAP_ASTRAL,Other powers,Otros poderes
+UI_RECAP_PAIRS,Synergies,Sinergias
+UI_RECAP_EFFECTIVE,%d effective stacks,%d acumulaciones efectivas
+UI_RECAP_STORY,Read inscription,Leer inscripción
+CAUSE_VOID_STALKER,An Obsidian Stalker pounced on you.,Un acechador de obsidiana saltó sobre ti.
+CAUSE_VOID_SENTRY,A Rift Sentry pierced you.,Un centinela de la grieta te atravesó.
+CAUSE_VOID_KNIGHT,An Abyssal Knight crushed you.,Un caballero abisal te aplastó.
+CAUSE_VOID_MOTE,Abyss Motes swarmed you.,Las motas del abismo te rodearon.
+FUSION_PROMPT,"Use the Fusion Shrine","Usar el altar de fusión"
+FUSION_TITLE,"Fusion Shrine","Altar de fusión"
+FUSION_INTRO,"One free fusion. Keep both levels and free one slot.","Una fusión gratis. Conserva ambos niveles y libera un hueco."
+FUSION_BOOK,"Recipes","Recetas"
+FUSION_READY,"%d ready","%d disponibles"
+FUSION_AWAIT,"Find both cards to use this recipe. You can come back before leaving this floor.","Consigue ambas cartas para esta receta. Puedes volver antes de salir del piso."
+FUSION_MISSING,"Equip both cards to fuse them.","Equipa ambas cartas para fusionarlas."
+FUSION_NEED_GUN,"Requires the Gun.","Requiere la pistola."
+FUSION_NEED_BLADE,"Requires the Blade.","Requiere la espada."
+FUSION_INACTIVE,"Both cards need to be active in your wand.","Las dos cartas deben estar activas en tu varita."
+FUSION_EMBEDDED,"A fused card cannot be fused again.","Una carta fusionada no admite otra fusión."
+FUSION_REORDER,"Move the ingredients before the first Trigger to keep the attack chain intact.","Coloca las dos cartas antes del primer activador para mantener la cadena de ataques."
+FUSION_OVERFULL,"Your old wand exceeds its current limit. Make room before fusing.","Tu varita antigua supera el límite actual. Haz sitio antes de fusionar."
+FUSION_WAND,"Wand","Varita"
+FUSION_REPLACES,"Breaks %s","Deshace %s"
+FUSION_PRESERVE,"Keep %s and both levels","Conserva %s y ambos niveles"
+FUSION_FREE,"Free slot %d · %s","Libera el hueco %d · %s"
+FUSION_KEEP_COUNTS,"Spells %d  ·  Pairs %d  ·  Triggers %d","Hechizos %d  ·  Parejas %d  ·  Activadores %d"
+FUSION_KEEP,"Unchanged","Sin cambios"
+FUSION_UPGRADE,"Next level","Siguiente nivel"
+FUSION_EMPTY,"Missing","Falta"
+FUSION_PICK,"Choose %s","Elegir %s"
+FUSION_MATCH,"Add %s","Añadir %s"
+FUSION_CONFIRM,"Fuse cards","Fusionar cartas"
+FUSION_LEAVE,"Leave","Salir"
+FUSION_HINT,"Arrows or D-pad to browse  ·  Click, Enter or A to select  ·  Esc or B to go back","Flechas o cruceta para explorar  ·  Clic, Intro o A para elegir  ·  Esc o B para volver"
+FUSION_PINNED,"Choose the partner for %s","Elige la pareja de %s"
+FUSION_LOCKED,"Confirm this permanent fusion","Confirma la fusión permanente"
+FUSION_LIVE_RAIL_NAME,"Live Rail","Riel eléctrico"
+FUSION_LIVE_RAIL_DESC,"Fire a lighter beam every 1.8 s. Hit its rail within 2 s to shock nearby enemies.","Lanza un rayo más ligero cada 1,8 s. Golpea su riel en 2 s para electrocutar a los enemigos cercanos."
+FUSION_LIVE_RAIL_UP,"Each rail shocks one more target.","Cada riel electrocuta a un objetivo más."
+FUSION_EARTHBREAKER_NAME,"Earthbreaker","Rompesuelos"
+FUSION_EARTHBREAKER_DESC,"Heavy swings carve cracks. Your finisher erupts them all. Crossed cracks erupt twice.","Los tajos pesados abren grietas. El remate las hace estallar todas. Las que se cruzan estallan dos veces."
+FUSION_EARTHBREAKER_UP,"Cracks erupt 0.1 m farther on each side.","Las grietas abarcan 0,1 m más por cada lado."
+FUSION_HARVEST_MOON_NAME,"Harvest Moon","Luna de cosecha"
+FUSION_HARVEST_MOON_DESC,"Plant mines on the outward flight. Steer the returning disc through them to set off a chain reaction.","El disco deja minas al salir. Guíalo sobre ellas a la vuelta para detonarlas en cadena."
+FUSION_HARVEST_MOON_UP,"Plant one more mine per disc.","Cada disco coloca una mina más."
+FUSION_EVENT_HORIZON_NAME,"Event Horizon","Horizonte de sucesos"
+FUSION_EVENT_HORIZON_DESC,"Swallow ordinary enemy shots. On collapse, the well fires shards and turns captured shots against enemies.","Absorbe proyectiles comunes. Al colapsar, el pozo lanza esquirlas y devuelve los disparos capturados."
+FUSION_EVENT_HORIZON_UP,"Launch two more shards per collapse.","Cada colapso lanza dos esquirlas más."
+FUSION_ICE_MILL_NAME,"Ice Mill","Molino de hielo"
+FUSION_ICE_MILL_DESC,"Blades grind inside frozen enemies and chilled bosses. Swing again to recall them through the pack.","Las cuchillas trituran a enemigos congelados y jefes helados. Ataca de nuevo para que vuelvan atravesando al grupo."
+FUSION_ICE_MILL_UP,"Recall blades in a 0.2 m wider path.","Las cuchillas vuelven por una senda 0,2 m más ancha."
+FUSION_RETURN_STROKE_NAME,"Return Stroke","Contralanzada"
+FUSION_RETURN_STROKE_DESC,"A fully charged lance plants a spike. Move before it echoes back toward you to sweep a second path.","La lanza a plena carga clava una púa. Muévete antes de que su eco vuelva hacia ti para barrer otra trayectoria."
+FUSION_RETURN_STROKE_UP,"Widen the returning crest by 0.2 m.","La cresta de vuelta se ensancha 0,2 m."
+FUSION_CALVING_TIDE_NAME,"Calving Tide","Marea glaciar"
+FUSION_CALVING_TIDE_DESC,"Leave ice fins behind each wave. Send the next wave through them to carry a surge of ice.","Cada oleada deja aletas de hielo. Atraviésalas con la siguiente para arrastrar una avalancha."
+FUSION_CALVING_TIDE_UP,"Carry one more ice fin per crest.","Cada cresta arrastra una aleta más."
+FUSION_SEAL_OF_RUIN_NAME,"Seal of Ruin","Sello de ruina"
+FUSION_SEAL_OF_RUIN_DESC,"Leave seals at the blast edge. Enemies crossing them trigger inward bursts. Recast to gather unused seals.","Deja sellos en el borde. Al pisarlos, los enemigos provocan una explosión hacia dentro. Relanza para recoger los restantes."
+FUSION_SEAL_OF_RUIN_UP,"Place one more seal per burst.","Cada estallido coloca un sello más."
+FUSION_STORM_ROOST_NAME,"Storm Roost","Nido de tormentas"
+FUSION_STORM_ROOST_DESC,"Lodge feathers in foes. Strike a marked enemy to send lightning between feathers, even on a lone boss.","Clava plumas en los enemigos. Golpea a uno marcado para enlazar las plumas con rayos, incluso en un jefe solitario."
+FUSION_STORM_ROOST_UP,"Lightning reaches one more feather.","El rayo alcanza una pluma más."
+FUSION_FURNACE_CHOIR_NAME,"Furnace Choir","Coro de ascuas"
+FUSION_FURNACE_CHOIR_DESC,"Hold fire to feed one growing orb with your wisps. Release to launch it or keep firing until it fills.","Mantén el disparo para alimentar un orbe con tus fuegos fatuos. Suelta para lanzarlo o espera a que se llene."
+FUSION_FURNACE_CHOIR_UP,"Add one more charge stage to the orb.","El orbe gana una fase de carga."
+UI_GAMBLE_MISS,No prize,Sin premio
+FUSION_READY_ONE,"1 ready","1 disponible"
+CRACK_DASH,Dash into the crack,Usa el impulso contra la grieta
+HUB_NEW_RUNE,"New rune discovered","Nueva runa descubierta"
+HUB_NEW_RUNES,"%d new runes discovered","%d runas nuevas descubiertas"
+HUB_SKIP_REVEAL,"Skip reveal","Omitir presentación"
+POWER_PER_CARD,%s per card,%s por carta
+POWER_TITLE,Passive powers,Poderes pasivos
+POWER_BANK,Stored ×%d,En reserva ×%d
+POWER_VENT,Vent now,Ventila ya
+POWER_COUNTER,Ready,Listo
+POWER_AVAILABLE,%d of %d,%d de %d
+CAPTION_ASCENSION_OPEN,[The Ascension gate rings open],[Suena el portal de Ascensión al abrirse]
+CAPTION_LOOP_DEVICE_OPEN,[The loop device turns],[Gira el dispositivo de bucle]
+UI_CHARM_DIE,No prize · 1 die saved,Sin premio · +1 dado
+UI_CHARM_DICE,No prize · %d dice saved,Sin premio · +%d dados
+UI_TWIN_SEEKERS_MERGED,"Up to %d darts · power of %d","Hasta %d dardos · potencia de %d"

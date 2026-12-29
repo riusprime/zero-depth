@@ -5,11 +5,9 @@ extends RefCounted
 ## tests/unit/sim/test_card_pool_reach.gd (no dead cards, the pool size) and scripts/checks/card_pool.gd (the
 ## frequency table for evidence).
 ##
-## A distinct card is an ability (a new one or its level-ups: one card), a stat-card kind (its three rarities: one
-## card) or a mod. A run's candidate pool is what its build can ever be offered: every ability but the other
-## build's start weapon, every stat card with a weight, every mod whose weapon the build has. v0.10.5 O1: no planned
-## abilities are left (Arc Field, Frost Nova and Flame Trail shipped, then retired and deleted).
-
+## This survey samples the base ability, stat, modifier and passive pools. Count one
+## row per definition, combining levels and stat rarities. Element-gated spells,
+## Starbound and legendary rewards have separate eligibility surveys.
 const BUILDS: Array[StringName] = [&"blade", &"gun"]
 const PLANNED_ABILITIES: Array[StringName] = []
 const POOL_MIN := 40
@@ -58,6 +56,7 @@ static func world(
 	var w := World.new(seed_value, t)
 	w.set_item_tables(ContentCompiler.compile_items(repo))
 	w.reward_table = ContentCompiler.compile_rewards(repo.get_def(&"rewards", &"floor"))
+	w.gamble_table = ContentCompiler.compile_gamble(repo.get_def(&"gamble", &"shrine"))
 	w.ability_tables = ContentCompiler.compile_abilities(repo)
 	w.stat_tables = ContentCompiler.compile_stat_cards(repo)
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))
@@ -68,14 +67,18 @@ static func world(
 	return w
 
 
-## A card code's pool key: "ability:<id>", "stat:<id>" or "mod:<id>".
+## Keep each reward family distinct. Only modifiers index item_tables directly.
 static func key(w: World, code: int) -> String:
 	match Offers.type_of(code):
 		Offers.ABILITY:
 			return "ability:%s" % w.ability_tables[Offers.ability_of(code)].id
 		Offers.STAT:
 			return "stat:%s" % w.stat_tables[Offers.stat_of(code)].id
-	return "mod:%s" % w.item_tables[code].id
+		Offers.MOD:
+			return "mod:%s" % w.item_tables[code].id
+		Offers.POWER:
+			return "power:%s" % RunPowers.IDS[Offers.power_of(code)]
+	return "unlisted:%d" % code
 
 
 ## The build's candidate pool, sorted: [keys of cards in the data, keys of planned abilities not yet in it].
@@ -98,6 +101,9 @@ static func pool(repo: ContentRepository, build: StringName) -> Array[PackedStri
 			continue  # v0.6.5 WN5b: a retired v0.6 card is never offered
 		if t.requires_weapon == 0 or (t.requires_weapon & w.player.weapons) != 0:
 			have.append("mod:%s" % t.id)
+	for k in RunPowers.IDS.size():
+		if RunPowers.can_take(w, k):
+			have.append("power:%s" % RunPowers.IDS[k])
 	have.sort()
 	var planned := PackedStringArray()
 	var in_data := PackedStringArray()  # v0.6.5 WN5b: a retired ability is in the data, not planned

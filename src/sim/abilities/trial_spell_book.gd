@@ -1,7 +1,7 @@
 class_name TrialSpellBook
 extends RefCounted
-## Only the court extends the spell table. The first fifteen ids remain the campaign's,
-## so the shared slot, cooldown, damage attribution and view code can read either set.
+## Both modes keep elemental IDs 0–14. The court adds 15–24 and excludes the
+## campaign-only neutral spells at 25–27 when building its local spell table.
 
 const CINDER_WHEEL := 15
 const FURNACE_WALL := 16
@@ -64,6 +64,11 @@ const NEW_SPELLS := [
 
 
 static func install(w: World) -> void:
+	# Trials uses spell ID as its dense array index and has no neutral slots.
+	w.spell_tables = w.spell_tables.duplicate()
+	for i in range(w.spell_tables.size() - 1, -1, -1):
+		if Spells.neutral(w.spell_tables[i].spell):
+			w.spell_tables.remove_at(i)
 	for row: Array in NEW_SPELLS:
 		var t := SpellTable.new()
 		t.spell = row[1]

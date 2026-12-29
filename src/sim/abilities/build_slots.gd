@@ -70,7 +70,8 @@ static func level_at(w: World, s: int) -> int:
 	var code := w.mod_slots[s]
 	if Offers.type_of(code) == Offers.ABILITY:
 		return Abilities.level_of(w, Offers.ability_of(code))
-	return CardLevels.level(w, code)
+	var at := Fusions.primary_at(w, code) if not w.fusions.is_empty() else -1
+	return Fusions.level(w, at) if at >= 0 else CardLevels.level(w, code)
 
 
 ## Taking `code` now needs a swap: a modifier you don't hold, with every slot full. never when it replaces a
@@ -100,14 +101,14 @@ static func can_replace(w: World, code: int, s: int) -> bool:
 static func sync(w: World) -> void:
 	var out := PackedInt32Array()
 	for c in w.mod_slots:
-		if _maybe_modifier(w, c) and held(w, c) and not out.has(c):
+		if _maybe_modifier(w, c) and held(w, c) and not out.has(c) and not Fusions.embedded(w, c):
 			out.append(c)
 	for idx in w.ability_owned:
 		var c := Offers.ability_code(idx)
 		if is_modifier(w, c) and not out.has(c):
 			out.append(c)
 	for idx in w.items_owned:
-		if is_modifier(w, idx) and not out.has(idx):
+		if is_modifier(w, idx) and not out.has(idx) and not Fusions.embedded(w, idx):
 			out.append(idx)
 	if out != w.mod_slots:
 		w.mod_slots = out
@@ -150,6 +151,12 @@ static func drop(w: World, s: int) -> void:
 ## its slot, whatever `replace` says (the pick card said so: Offers.info "replaces"). a Secondary or
 ## Element card at its limit needs `replace` to be one of its category's slots (can_replace).
 static func take(w: World, code: int, replace: int = -1) -> bool:
+	if not w.fusions.is_empty():
+		if Fusions.embedded(w, code):
+			return false
+		var at := Fusions.primary_at(w, code)
+		if at >= 0:
+			return Fusions.upgrade(w, at)
 	var cat_slot := AttackSlots.replaces(w, code)
 	if cat_slot >= 0:
 		return _replace(w, code, cat_slot)
@@ -188,6 +195,8 @@ static func _apply(w: World, code: int) -> void:
 			Curses.add(w, Offers.curse_of(code))  # The trade-off curse, drawback and upside
 		Offers.STARBOUND:
 			Starbound.take(w, Offers.starbound_of(code))  # One more stack, no slot
+		Offers.POWER:
+			RunPowers.take(w, Offers.power_of(code))
 		Offers.SPELL:
 			Spells.take(w, Offers.spell_of(code))  # A spell slot, not the wand
 	sync(w)

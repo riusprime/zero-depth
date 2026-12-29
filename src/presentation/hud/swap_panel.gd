@@ -315,6 +315,10 @@ func _refresh() -> void:
 	_title.set_text(title)
 	_hint.text = tr("UI_SWAP_HINT")
 	_hint2.text = tr("UI_SWAP_HINT_MORE")
+	if _focus >= 0 and _focus < n and _mode in [Mode.CHOOSE, Mode.LEAVE]:
+		var old: Dictionary = shown.cards[_focus]
+		if old.has("fusion"):
+			_hint2.text = tr("FUSION_REPLACES") % tr(old.name_key)
 	_style_skip(_focus == SKIP)
 
 

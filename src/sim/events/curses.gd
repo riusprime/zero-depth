@@ -260,7 +260,7 @@ static func on_pick(w: World, reward_id: int, k: int) -> void:
 
 
 # --- v0.6.0 CU: the trade-off curses' hooks ---------------------------------------------------------------------
-## Rooted: the dash button does nothing.
+## Rooted prevents movement and proc effects. A press at a crack can still open it.
 static func no_dash(w: World) -> bool:
 	return has(w, Effect.NO_DASH)
 

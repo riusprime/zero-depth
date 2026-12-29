@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/spell_definition.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+name_key = &"SPELL_RUNE_BEETLE"
+desc_key = &"SPELL_RUNE_BEETLE_DESC"
+level_keys = Array[StringName]([&"SPELL_RUNE_BEETLE_LV1", &"SPELL_RUNE_BEETLE_LV2", &"SPELL_RUNE_BEETLE_LV3", &"SPELL_RUNE_BEETLE_LV4", &"SPELL_RUNE_BEETLE_LV5"])
+element = &"neutral"
+element_card = &""
+affinity = &""
+weight = 3
+cooldown_s = 12.0
+reach_m = 12.0
+damage = PackedInt32Array(21, 24, 28, 31, 37)
+radius_m = PackedFloat32Array(0.23, 0.23, 0.23, 0.23, 0.23)
+count = PackedInt32Array(2, 3, 4, 4, 5)
+speed_mps = 12.0
+stacks = 0
+id = &"spell_rune_beetle"

@@ -4,7 +4,7 @@ extends RefCounted
 ## hold 5 entries (Lv 1 first); seconds as ticks, speed in m a tick. Read-only in play (loadout).
 
 var id := &""
-## Its index (SpellDefinition.SPELLS order; Spells.FROST_NOVA ..).
+## Stable ID. The neutral range follows the reserved Trials IDs.
 var spell := 0
 var name_key := &""
 var desc_key := &""

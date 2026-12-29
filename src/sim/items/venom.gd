@@ -21,6 +21,8 @@ static func add(w: World, i: int, n: int, root: int) -> void:
 	if a.poison_stacks[i] == 0:
 		a.poison_cd[i] = m.poison_period_ticks
 		ElementLevels.on_poison_start(w, i)  # Contagion's first jump
+	if w.powers != null:
+		PowerMagic.coat(w, &"venom")
 	a.poison_stacks[i] = mini(a.poison_stacks[i] + n, ElementLevels.poison_cap(w))
 	a.poison_t[i] = m.poison_ticks
 	var e := w.emit_event(SimEvent.Kind.STATUS_APPLY, a.ids[0], a.ids[0], a.ids[i], a.pos(i))
