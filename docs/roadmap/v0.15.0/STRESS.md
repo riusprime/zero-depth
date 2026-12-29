@@ -194,3 +194,22 @@ The same instrumented developer replay used the final constructor, ordinary pref
 | Roost 452 | 3 | 10.40 → 0.64 ms | 43.04 → 31.05 ms |
 
 The final hashes, shot totals and warning checks matched the ordinary controls. Among the 39 non-timing and non-memory fields on 840 matched frames, only the primitive counts for Roost 396, 402 and 422 differed, exactly as in the reserve trial. No extra scenes or effects were requested. The six expensive Rail volleys remained above 50 ms. Rail 160 spent 42.13 ms in simulation, up from 33.28 ms. Other CPU activity continued during these checks. These paired traces confirm that the material cache reduces the cost of repeatedly creating bolts while the full player still needs separate measurement.
+
+## Windows Boost export
+
+The isolated player used the `run6` executable, pack and native DLL whose hashes are recorded in [QA](QA.md). The QA copies of the battle and meter scripts matched the source files byte for byte. The main thread recorded each completed simulation tick before beginning the next, with one update and one sync per frame. The timed window covers ticks 61 through 480 of each case with no screenshot readback. The CPU and GPU component figures overlap. The comparison used an i7-10700K, RTX 3060, Forward+, 1600 × 900, TAA, high shadows, no ambient occlusion and no glow. Reduced motion keeps the High effect density. The Windows build did not expose a static memory counter.
+
+| Build | Effects | Frame p50 / p95 / p99 in ms | Peak in ms | Over 16.67 ms | Over 33.33 ms | GPU p95 in ms |
+|---|---|---|---:|---:|---:|---:|
+| Live Rail | Low | 11.57 / 14.95 / 41.04 | 53.27 | 8 | 6 | 6.85 |
+| Live Rail | High | 11.56 / 16.65 / 43.32 | 57.15 | 21 | 6 | 7.57 |
+| Live Rail | Reduced | 10.77 / 16.21 / 43.05 | 55.78 | 19 | 6 | 7.43 |
+| Storm Roost | Low | 12.63 / 21.10 / 24.73 | 26.90 | 54 | 0 | 5.73 |
+| Storm Roost | High | 14.21 / 23.67 / 27.70 | 32.04 | 97 | 0 | 6.49 |
+| Storm Roost | Reduced | 13.57 / 22.62 / 26.95 | 29.78 | 76 | 0 | 6.54 |
+
+All six cases passed the state, combat and shot checks. Live Rail produced 64 lanes in eight actions. Storm Roost had 480 requested darts, 234 emitted, 120 folded at launch and 126 combined at the rolling limit. No primary actions were lost. All six matched the corresponding development evidence. No other Zero Depth player ran during the 99 overlap checks. For the raw results, see `QA/LateBuildTrials/heavyD/summary.md`, `report.json`, the six CSVs in the trial profile and `QA/Quiet/heavyD-cpu.json`. The earlier `heavyC` trial used `run4` and reached the same final states with six frames above 33.33 ms per Live Rail test and zero per Storm Roost test.
+
+**Residual cost.** The two synthetic Loop 5 builds do not sustain 60 FPS throughout the encounter. High Live Rail crossed 33.33 ms on ticks 107, 160, 301, 354, 404 and 457. Its longest frame had 32.64 ms of combat and 13.46 ms of view synchronization, with a reported GPU time of 5.53 ms on tick 107. Those volleys remain expensive even with low effects. High Storm Roost had more frequent smaller misses with no frames beyond 33.33 ms. The real campaign is a separate measurement.
+
+**Rejected measurements.** The first isolated probe specified a user-directory entry scene which Godot interpreted as a project path. Its replacement launched the existing art selector and switched to the empty test stage before warmup. The second probe sampled work in a render callback. The separate render thread could signal during the next gameplay tick and five out of six counts came back at 479 frames. All six were discarded. The main-thread observer checks every tick ordinal, refuses missing or repeated syncs and recorded 480 updates for each case. The production files and controls stayed unchanged.

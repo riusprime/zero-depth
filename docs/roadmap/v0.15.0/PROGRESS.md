@@ -12,7 +12,7 @@ The isolated development branch is `feature/v0.15.0-long-run`. Its Git base is `
 
 The release includes both the [earlier campaign director](PLAN.md) and the [approved feedback plan](LONG_RUN.md). Treat the numbers in the original proposal as tuning targets. The implementation and measurement records below take precedence for the current build.
 
-| Date | Stage | Local change | Evidence | Risk and next check |
+| Date | Stage | Local change | Evidence | Risk or next check at that stage |
 |---|---|---|---|---|
 | 29 Dec 2026 | 0 · Handoff | `5e927f65` | Verified the archived tree against the migration session’s final production merge. Its 25 changed files cover profile selection, migration protection, scripts and docs. | Compare the release player with the Tuned player on identical settings. |
 | 29 Dec 2026 | 1 · Icon inventory | `6b9af78d` | [Artwork ledger](ART.md) covers 251 painted images and 75 existing atlas entries. | Validate the actual HUD and release pack. |
@@ -29,14 +29,17 @@ The release includes both the [earlier campaign director](PLAN.md) and the [appr
 | 29 Dec 2026 | 7 · The Heart | `8c306102`, `c4e9f19c`, `5a4d7506` | [Arena, first clear, dash, director and Continue](ABYSS_SIM.md). Both thresholds, one HP bar, six curses, repeat timeouts and the first Gun Void grant. | Repeat the seed in the release build. |
 | 29 Dec 2026 | 7 · The broken court | `c8a03a82`, `5e8aa04e`, `7178587d` | [One handcrafted arena](ABYSS.md), 18 m combat radius, a larger Heart and a jagged gap from arrival. Measured 64 anchor traversals and a full sweep. | Watch the floor motion in play and keep foreground effects clear. |
 | 29 Dec 2026 | 7 · Level limits | `17e8bc34`, `0236e93f`, `ac282f95` | Fortune receipts, HP, crit odds, rate and conversion match the actual build. Reopening a reward or shop preserves usable cards and refreshes exhausted ones. Checked 220 tests with 23,217 assertions. | Verify the new choices during the campaign replay. |
-
-The stage commits split the diff by topic. The gameplay simulation, reader and scene interfaces form a single release. Apply steps 2 through 7 together. Use the complete branch for building and the production base as the fallback. The archived Boost player remains playable independently.
 | 29 Dec 2026 | 7 · Presentation | `3e4e95c2`, `a0197191`, `e6faf1ce` | Corrected the final volley, exposed the shaft under the Heart, retained both source materials for lightning bolts and updated both languages. | Recheck the six expensive Rail frames in Windows Boost. |
 | 29 Dec 2026 | 7 · Run evidence | `aebcb0c2` | The campaign driver now banks the same relics as the scene. All 21 floor exits and 697 timed samples match. | Measure the real-time Windows player on the same inputs. |
 | 29 Dec 2026 | 7 · Release candidate | `fd483f3b` | [Windows evidence](QA.md) covers 17 Vulkan sessions, 829 groups, 61 packed pose tables, 22 combined rigs and both 20-seed batches. | Validate Continue and live testing on this exact PCK. |
+| 29 Dec 2026 | 7 · Release-only shader groups | `d94678fe4` | The first paired launch trials uncovered 12 missing programs and two other captures added two new programs. The [expanded inventory](QA.md) covers 887 groups and passed 11 recording checks. The new pack passed both rig and content validation. | Verify the paired cold and warm runs with the updated pack. |
+| 29 Dec 2026 | 7 · First floor | `654572d98` | A separate hidden power batch reduced the first-use spike. The [four isolated trials](PACING.md) and 91 focused tests passed. | Confirm against the packed game at both frame limits. |
 | 29 Dec 2026 | 7 · Playable cases | `3ea67f63` and the Windows QA follow-up | [All 11 Continue launches](QA.md) and two packed two-Void routes passed. The two test languages agree on all six wall checks and both victory lengths. | Use the complete campaign for uninterrupted play. |
+| 29 Dec 2026 | 7 · Packed performance | `654572d98` | All [60 game loads](PACING.md) stayed under 100 ms per update. All six [combat stress cases](STRESS.md) matched the simulation. | First entry costs up to 0.93 s more in the tested group medians. Live Rail still has six expensive volleys. |
+| 29 Dec 2026 | 7 · Distribution | `944d19802` | [Personal play](../../boost/PLAYTESTS.md) persists on D: across builds. Private practice commands and the verified 16-file Windows ZIP are separate. | Recheck a blank and pre-existing Windows account in synthetic tests. |
 
-### Verification status
+The stage commits split the diff by topic. The gameplay simulation, reader and scene interfaces form a single release. Apply steps 2 through 7 together. Use the complete branch for building and the production base as the fallback. The archived Boost player remains playable independently.
+### Verification history
 
 - [Endurance](ENDURANCE.md) records a 92:58.88 headless campaign and a second pass in the complete scene. All 603 state checks matched through death, recap and Hall. [Crowd test](STRESS.md) explains the independent render and visibility checks.
 - The initial mixed job stopped during both shader capture and the regression suite. It produced no accepted suite total or archive pair. Subsequent runs keep heavy graphics recording and full tests separate.

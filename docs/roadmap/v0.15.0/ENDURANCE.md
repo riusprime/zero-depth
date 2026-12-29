@@ -16,7 +16,15 @@ The first three floors had identical controls and exits to the previous campaign
 | Combat | 5,415 kills, 12,176 gun cooldown increases, 85,980 player-owned projectile spawns, zero missed launches and zero projectile-cap frames. |
 | End delay | The final 44 ticks added zero live time, zero kills and zero damage. Damage dealt stayed at 27,265,826 and damage taken at 5,251. |
 
-Before the interface run, freeze the 655 regularly spaced comparisons, all 21 exits and one busy 600-tick window on each visit. Pick the first largest nearby hostile count among the 600-simulation-tick observations. Clamp each window to the visit with 60 ticks to spare. Reapplying that rule to the earlier witness reproduced all 21 original intervals.
+The recorded baseline fixes the 655 regularly spaced comparisons, all 21 exits and one busy 600-tick window per visit. Each window uses the first highest nearby hostile count among the 600-simulation-tick observations and stays inside the visit with 60 ticks to spare. Reapplying that rule to the earlier witness reproduced all 21 original intervals.
+
+## Current full-scene rehearsal
+
+The headless `PilotScene5` run went from the real title screen, Hall and Gun selection through the 102-minute campaign to the defeat screen and back to the Hall. Its 655 periodic states, 21 exits, 36 Heart transitions and 2,003 decisions agreed with the two recorded witnesses. The interface driver used the regular player's input path with no development invulnerability, intervention, forced cards or staged damage. Godot completed the rehearsal in 70 min 22 s of wall time. Graphics and audio were disabled.
+
+The returned build had 63 entries across eight rows. It contained 10 weapon and ability entries, four spells, 31 passives, ten Astral entries and eight pairs. The 31st passive requires a fourth passive row. A previous checker expected seven rows for a different build. The replacement calculates the rows from each group and the ten-column grid. All eight first cards, their displayed detail lines, 90 English and Spanish keys and 70 unique art references were checked. The expanded headless square had room for all eight rows. The 16:9 player must also demonstrate focus scrolling. The updated checker has 18 tests including the 30, 31, 40 and 41 passive boundaries.
+
+The QA records are in `progression/endurance/rendered/PilotScene5` under the D: verification folder. See `evidence.md`, `heart_trace.json`, `input_receipts.json`, `route_compare.json` and `recap_review.json`. The two independent headless reference logs are unchanged.
 
 ## Earlier campaign before the matchup correction
 
