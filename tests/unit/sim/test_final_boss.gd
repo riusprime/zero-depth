@@ -66,6 +66,7 @@ func test_the_floors_boss_indices_stay_as_they_were() -> void:
 			&"graftheart",
 			&"tollmaster",
 			&"silk_leviathan",
+			&"heart_of_the_abyss",  # Append after the thirteen saved floor bosses.
 		],
 		"the final bodies are in their own category, so every saved boss index means what it did"
 	)
