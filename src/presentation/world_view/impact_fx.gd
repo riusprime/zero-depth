@@ -100,7 +100,23 @@ func death_tint(e: SimEvent, fallback: Color) -> Color:
 ## The impact of DAMAGE event `e` (the player's, on an enemy): records it and returns [direction on the sim plane
 ## (away from the hit), strength, knock (0..1)] for the flinch. a slash's direction leans along the
 ## swing (away from the blade's way), its strength FLINCH_SLASH and its knock KNOCK_SLASH (the finisher's more).
-func on_hit(reader: WorldReader, e: SimEvent) -> Array:
+func on_hit(reader: WorldReader, e: SimEvent, recent: Variant = null) -> Array:
+	# The reader and impact pool stay in the same frame throughout HitFeel.sync.
+	# A noncritical radial pulse has the same point, strength and direction on
+	# every repeat. It merges into the same row unless that row was evicted.
+	var radial := (
+		recent != null
+		and (e.tags & (SimEvent.TAG_PROJECTILE | SimEvent.TAG_MELEE)) == 0
+		and (e.tags & (SimEvent.TAG_CRIT | SimEvent.TAG_DOUBLE_CRIT)) == 0
+		and not _bolts.has(e.source_id)
+	)
+	if radial and recent.has(e.target_id):
+		var previous: Array = recent[e.target_id]
+		if previous[0] == e.tick and previous[1] == dropped:
+			merged += 1
+			if ArtLayers.has(ArtLayers.EFFECTS):
+				_hit_tints.erase(e.target_id)
+			return previous[2]
 	_check_build(reader)
 	var idx := reader.actor_index(e.target_id)
 	var centre := reader.actor_pos(idx) if idx >= 0 else e.pos
@@ -144,7 +160,10 @@ func on_hit(reader: WorldReader, e: SimEvent) -> Array:
 	var far := SimPlane.to_3d(centre + dir * radius, y)
 	if kind != SLASH:
 		add(at, SimPlane.to_3d(dir), far, c, e.tick, s, kind, fx, critical, double_crit)
-		return [dir, s, 0.0]
+		var result := [dir, s, 0.0]
+		if radial and idx >= 0:
+			recent[e.target_id] = [e.tick, dropped, result]
+		return result
 	var fin := HitFeel.finisher_hit(reader, e)
 	if fin:
 		s *= FINISHER_MULT

@@ -464,6 +464,10 @@ func result() -> Dictionary:
 		"budgets": budgets(),
 		"bursts_merged_total": view.attack_forms.bursts_merged,
 		"bursts_dropped_total": view.attack_forms.bursts_dropped,
+		"armour_weak_sparks_merged": view.hit_feel.merged_sparks,
+		"impact_rows_added": view.hit_feel.impacts.added,
+		"impact_rows_merged": view.hit_feel.impacts.merged,
+		"impact_rows_dropped": view.hit_feel.impacts.dropped,
 		"power_sync_samples": powers,
 		"fusion_sync_samples": fusions,
 	}

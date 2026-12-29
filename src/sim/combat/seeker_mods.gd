@@ -29,10 +29,14 @@ const RAPID := 128
 const SPLIT := 256
 const MINE := 512
 const ORBIT := 1024
+## Only these three alter the dart before ordinary steering.
+const HALO_KEY := &"halo_shot"
+const MINE_KEY := &"gun_mine"
+const ORBIT_KEY := &"orbit_rounds"
 ## The cards by bit.
 const CARD_IDS: Array[StringName] = [
 	&"gun_twin",
-	&"halo_shot",
+	HALO_KEY,
 	&"gun_ring",
 	&"gun_pierce",
 	&"gun_ricochet",
@@ -40,8 +44,8 @@ const CARD_IDS: Array[StringName] = [
 	&"gun_big_shot",
 	&"gun_rapid_fire",
 	&"split_shot",
-	&"gun_mine",
-	&"orbit_rounds",
+	MINE_KEY,
+	ORBIT_KEY,
 ]
 const CARD_BITS: Array[int] = [
 	TWIN, HALO, RING, PIERCE, RICOCHET, ECHO, BIG, RAPID, SPLIT, MINE, ORBIT
@@ -335,7 +339,17 @@ static func steer(w: World, pi: int) -> bool:
 	var k := row_of(s, p.ids[pi])
 	if k < 0 or s.sk_kind[k] & F_CHILD:
 		return false
-	var m := mask(Attacks.projectile_spec(w, pi))
+	var spec := Attacks.projectile_spec(w, pi)
+	if spec == null or spec.seekers <= 0:
+		return false
+	var mods := spec.modifier_ids
+	var m := HALO if mods.has(HALO_KEY) else 0
+	if mods.has(MINE_KEY):
+		m |= MINE
+	if mods.has(ORBIT_KEY):
+		m |= ORBIT
+	if m == 0:
+		return false
 	var lap := lap_ticks(w, m)
 	var hold := hold_ticks(w, m)
 	var t: int = w.tick - s.sk_born[k]
@@ -379,12 +393,13 @@ static func pick(w: World, pi: int) -> int:
 	var rid: int = s.sk_id[k]
 	# The enemies this dart already hit, read from the hit list once (one pass, not one per enemy near it: with
 	# many darts and hits the per-enemy scans were most of the projectile phase)
-	var hit := {}
-	for q in s.sk_hit_row.size():
-		if s.sk_hit_row[q] == rid:
-			hit[s.sk_hit_actor[q]] = true
-	if not child and hit.is_empty():
+	var q := s.sk_hit_row.find(rid)
+	if q < 0 and not child:
 		return NO_PICK
+	var hit := {}
+	while q >= 0:
+		hit[s.sk_hit_actor[q]] = true
+		q = s.sk_hit_row.find(rid, q + 1)
 	var at := Vector2(p.pos_x[pi], p.pos_y[pi])
 	var skip: int = s.sk_aux[k] - 1 if child else -1
 	var rank: int = s.sk_aux2[k] if child else 0

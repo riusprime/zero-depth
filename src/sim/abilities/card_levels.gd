@@ -63,7 +63,11 @@ static func level(w: World, idx: int) -> int:
 
 ## W3-P3: the level item `idx`'s ops compile at (at most its max_level: Modifiers, the element rows, the catch-up's P).
 static func base_level(w: World, idx: int) -> int:
-	return mini(level(w, idx), max_level(w, idx))
+	# level() preserves old overlevels on one-pick cards. For base effects
+	# all paths clamp the held value to the same maximum.
+	if idx < 0 or idx >= w.card_levels.size() or not w.items_owned.has(idx):
+		return 1
+	return clampi(w.card_levels[idx], 1, max_level(w, idx))
 
 
 ## W3-P3: item `idx`'s overlevels now (its level past max_level; 0 in loop 1).

@@ -655,9 +655,14 @@ static func _chain(w: World, spec: AttackSpec, ctx: AttackContext, first: int) -
 		if w.pair_mask != 0:  # Cold Circuit jumps to a frozen enemy first
 			next = ElementPairs.frozen_target(w, from, reach, hit)
 		if next < 0:
+			var x := a.pos_x
+			var y := a.pos_y
 			for j in w.enemies_near(from, reach):
-				var d := Kin.length(a.pos(j) - from)
-				if not hit.has(j) and d <= nd and (next < 0 or d < nd):
+				if hit.has(j):
+					continue
+				var delta := Vector2(x[j], y[j]) - from
+				var d := sqrt(float(delta.x) * delta.x + float(delta.y) * delta.y)
+				if d <= nd and (next < 0 or d < nd):
 					next = j
 					nd = d
 		if next < 0:
@@ -855,9 +860,11 @@ static func _landed(
 		or spec.form == AttackSpec.Form.BOLT
 		or spec.form == AttackSpec.Form.BEAM
 	)
-	if ctx.depth > 0 or not direct:
+	if not spec.status_ids.is_empty() and (ctx.depth > 0 or not direct):
 		_feed(w, spec, ctx, i)  # An ability's own attack (not a projectile) feeds here; MX4: any
 		# root attack in a lingering or round form too (Shock Circles' rings, Vent's blast)
+	if spec.hooks.is_empty():
+		return
 	_run(w, spec, AttackSpec.Trigger.ON_HIT, ctx, at, i, nth)
 	if w.actors.dead[i] == 1:
 		_run(w, spec, AttackSpec.Trigger.ON_KILL, ctx, at, i, nth)

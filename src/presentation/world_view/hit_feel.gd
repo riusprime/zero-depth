@@ -46,6 +46,8 @@ var rig: IsoRig
 var impacts := ImpactFx.new()
 ## Flinches started (tests).
 var flinches := 0
+## Redundant armour and weak-point glints at exactly the same enemy contact.
+var merged_sparks := 0
 ## The view's hit-stop (WorldViewRoot hands it the blade view, KitView, as `hit_stop.kit`).
 var hit_stop := HitStop.new()
 ## The hero's blink through its hurt i-frames.
@@ -80,7 +82,10 @@ func sync(reader: WorldReader) -> void:
 		_swing_serial += 1
 	_last_swing_t = st
 	_last_step = reader.combo_step()
-	for e in reader.events_since(_last_seq):
+	var events := reader.events_since(_last_seq)
+	var pulses: Variant = {} if events.size() > ImpactFx.MAX_LIVE else null
+	var sparks: Variant = {} if pulses != null and pack_fx != null else null
+	for e in events:
 		_last_seq = e.seq
 		match e.kind:
 			SimEvent.Kind.DAMAGE:
@@ -97,7 +102,7 @@ func sync(reader: WorldReader) -> void:
 					if (e.tags & SimEvent.TAG_DOT) == 0:
 						hurt_blink.on_hit(e.tick)
 				elif player_hit(e, player_id):
-					var hit := impacts.on_hit(reader, e)
+					var hit := impacts.on_hit(reader, e, pulses)
 					_flinch(e.target_id, hit[0], hit[1], hit[2])
 					if e.tags & SimEvent.TAG_MELEE:  # A Blade hit holds the views a moment
 						hit_stop.on_blade_hit(
@@ -118,9 +123,11 @@ func sync(reader: WorldReader) -> void:
 				elif e.tags & (SimEvent.TAG_BLOCKED | SimEvent.TAG_GUARDED):
 					_spark(HitPack.GUARD, e.pos, Color(0.85, 0.9, 1.0), SCALE_GUARD, 4, 0.08)
 				elif e.tags & SimEvent.TAG_ARMOURED:
-					_spark(HitPack.GUARD, e.pos, Color(0.45, 0.45, 0.48), SCALE_ARMOUR, 3, 0.07)
+					if not _repeated_spark(sparks, e, player_id, SimEvent.TAG_ARMOURED):
+						_spark(HitPack.GUARD, e.pos, Color(0.45, 0.45, 0.48), SCALE_ARMOUR, 3, 0.07)
 				elif e.tags & SimEvent.TAG_WEAK_SPOT:
-					_spark(HitPack.WEAK, e.pos, Color(1.0, 0.92, 0.55), SCALE_WEAK, 6, 0.09)
+					if not _repeated_spark(sparks, e, player_id, SimEvent.TAG_WEAK_SPOT):
+						_spark(HitPack.WEAK, e.pos, Color(1.0, 0.92, 0.55), SCALE_WEAK, 6, 0.09)
 			SimEvent.Kind.KILL:
 				if e.target_id != player_id:
 					_burst(
@@ -136,6 +143,19 @@ func sync(reader: WorldReader) -> void:
 	hurt_blink.sync(reader, actors)
 	_track_fleas(reader)
 	impacts.track(reader)
+
+
+## Chained pulses can request dozens of identical scenes for one contact.
+## Blocked, guarded, deflected and exposed hits never pass through here.
+func _repeated_spark(seen: Variant, e: SimEvent, player_id: int, kind: int) -> bool:
+	if seen == null or e.owner_id != player_id or e.target_id == player_id:
+		return false
+	var key := [e.tick, e.target_id, e.pos, kind]
+	if seen.has(key):
+		merged_sparks += 1
+		return true
+	seen[key] = true
+	return false
 
 
 ## A DAMAGE event that is the player's hit on an enemy (not a damage-over-time tick).

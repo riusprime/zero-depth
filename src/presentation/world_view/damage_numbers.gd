@@ -105,20 +105,73 @@ func prepare() -> void:
 		_batch = batch
 
 
+func _first_visible(events: Array[SimEvent], player_id: int) -> int:
+	var count := 0
+	for i in range(events.size() - 1, -1, -1):
+		var e := events[i]
+		if _shows_number(e, player_id):
+			count += 1
+			if count == POOL:
+				return e.seq
+	return 0
+
+
+static func _shows_number(e: SimEvent, player_id: int) -> bool:
+	return (
+		e.kind == SimEvent.Kind.DAMAGE
+		and e.amount > 0
+		and e.owner_id == player_id
+		and e.target_id != player_id
+		and ((e.tags & SimEvent.TAG_DOT) == 0 or e.effect_id == SimEvent.EFFECT_EXSANGUINATE)
+	)
+
+
+func _next_slot() -> int:
+	if _labels.size() < POOL:
+		_labels.append(null)
+		_left.append(0.0)
+		_from.append(Vector3.ZERO)
+		_crit.append(false)
+		_throw.append(Vector2.ZERO)
+		_next = _labels.size() - 1
+	else:
+		_next = (_next + 1) % POOL
+	return _next
+
+
+func _next_throw() -> Vector2:
+	_side = -_side
+	return Vector2(
+		_side * THROW_OUT_M * _rng.randf_range(1.0 - SPREAD, 1.0 + SPREAD),
+		THROW_UP_M * _rng.randf_range(1.0 - SPREAD, 1.0 + SPREAD)
+	)
+
+
 func sync(reader: WorldReader) -> void:
 	var player_id := reader.actor_id(0)
 	_head = SimPlane.to_3d(reader.player_pos(), PlayerAvatar.NECK_Y + 0.07)
-	for e in reader.events_since(_last_seq):
+	# The last POOL displays overwrite every earlier slot before this frame draws.
+	# Keep the sides, RNG advances and weak-side consumption in event order.
+	var events := reader.events_since(_last_seq)
+	var first := 0
+	if events.size() > POOL and (_batch != null or _labels.size() == POOL):
+		first = _first_visible(events, player_id)
+	for e in events:
 		_last_seq = e.seq
 		if e.kind == SimEvent.Kind.STRESS_BREAK:
 			_weak[e.target_id] = e.tick
 			continue
-		if e.kind != SimEvent.Kind.DAMAGE or e.owner_id != player_id or e.target_id == player_id:
+		if not _shows_number(e, player_id):
 			continue
-		if e.effect_id == SimEvent.EFFECT_EXSANGUINATE and e.amount > 0:  # The burst, in deep red
+		var burst := e.effect_id == SimEvent.EFFECT_EXSANGUINATE
+		if e.seq < first:
+			_next_slot()
+			_next_throw()
+			if not burst:
+				_weak.erase(e.target_id)
+			continue
+		if burst:
 			show_number(e.pos, e.amount, false, EXSANGUINATE_COLOR)
-			continue
-		if e.tags & SimEvent.TAG_DOT or e.amount <= 0:
 			continue
 		var weak := int(_weak.get(e.target_id, -1)) == e.tick
 		var crit := (e.tags & SimEvent.TAG_CRIT) != 0
@@ -153,16 +206,7 @@ func show_number(
 	at: Vector2, amount: int, crit: bool, tint := Color(0, 0, 0, 0), size := 0, double := false
 ) -> void:
 	set_process(true)
-	if _labels.size() < POOL:
-		_labels.append(null)
-		_left.append(0.0)
-		_from.append(Vector3.ZERO)
-		_crit.append(false)
-		_throw.append(Vector2.ZERO)
-		_next = _labels.size() - 1
-	else:
-		_next = (_next + 1) % POOL
-	var k := _next
+	var k := _next_slot()
 	var px := size if size > 0 else (CRIT_SIZE if crit else SIZE)
 	var edge := DOUBLE_CRIT_EDGE_SIZE if double else EDGE_SIZE
 	var l: Variant = _labels[k]
@@ -192,11 +236,7 @@ func show_number(
 			_from[k] = clear_head(_from[k], _head, cam.global_basis, px, len(l.text), crit)
 	_crit[k] = crit
 	_left[k] = CRIT_LIFE_S if crit else LIFE_S
-	_side = -_side
-	_throw[k] = Vector2(
-		_side * THROW_OUT_M * _rng.randf_range(1.0 - SPREAD, 1.0 + SPREAD),
-		THROW_UP_M * _rng.randf_range(1.0 - SPREAD, 1.0 + SPREAD)
-	)
+	_throw[k] = _next_throw()
 	l.position = _from[k]
 	l.scale = Vector3.ONE * (1.0 + CRIT_POP if crit else 1.0)
 	l.visible = true
