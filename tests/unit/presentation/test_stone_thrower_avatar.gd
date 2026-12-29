@@ -254,11 +254,11 @@ func test_a_missing_model_falls_back_to_a_code_body_on_the_same_joints() -> void
 	t = _attack(a, t, WorldReader.STATE_WINDUP, 40)
 	assert_true(a.rock_lifted(), "it still lifts a rock")
 	assert_eq(a.vat_texture(), null, "no colour map")
-	assert_eq(
-		RuinsRocksViews.new()._boulder().has_meta(&"owner_rock"),
-		false,
-		"the views fly the kit's boulder"
-	)
+	var view := RuinsRocksViews.new()
+	add_child_autofree(view)
+	var boulder := view._boulder()
+	view.add_child(boulder)
+	assert_false(boulder.has_meta(&"owner_rock"), "the views fly the kit's boulder")
 
 
 func test_the_vat_bake_matches_the_live_pose() -> void:

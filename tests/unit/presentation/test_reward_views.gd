@@ -162,17 +162,24 @@ func test_the_pick_panel_shows_the_offer_with_rarity_frames() -> void:
 	var common := []
 	var rare := -1
 	for k in w.item_tables.size():
+		# A stale offer is replaced on approach. Give the panel three live cards.
+		if not ItemPool.usable(w, k) or not CardLevels.can_take(w, k):
+			continue
 		if w.item_tables[k].rarity == ItemTable.RARE:
 			rare = k
-		elif common.size() < 2:
+		elif w.item_tables[k].rarity == ItemTable.COMMON and common.size() < 2:
 			common.append(k)
 	assert_gt(rare, -1, "the data has a rare item")
+	assert_eq(common.size(), 2)
+	if rare < 0 or common.size() != 2:
+		return
 	# v0.8.0 N7 (owner O61): only an altar offers a choice now (a chest deals one card: test_reward_cards.gd).
 	w.add_reward(RewardStore.Kind.ALTAR, Vector2(1, 0), 0)
 	# Force the offer so a rare item is in it (the draw itself is tested in the sim).
 	w.rewards.set_offer(0, PackedInt32Array([common[0], rare, common[1]]))
 	_open(w)
 	var r := WorldReader.new(w)
+	assert_eq(r.choice_items(), PackedInt32Array([common[0], rare, common[1]]))
 	var p := PickPanel.new()
 	add_child_autofree(p)
 	p.sync(r)

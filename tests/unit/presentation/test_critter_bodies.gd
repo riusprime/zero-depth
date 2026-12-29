@@ -59,7 +59,12 @@ func test_each_body_is_its_own() -> void:
 		var pose := VatBake.pose_for(kind)
 		var code := VatLooks.material(pose).shader.code
 		assert_eq(code.contains("#define ZD_CRITTER"), kind != WorldReader.KIND_SWARMER)
-		assert_eq(code.contains("fog_disabled"), kind == WorldReader.KIND_ICE_CRAB)
+		var clear_shell: bool = (
+			kind
+			in [WorldReader.KIND_ICE_CRAB, WorldReader.KIND_BRASS_TICK, WorldReader.KIND_CAVE_BAT]
+		)
+		assert_eq(code.contains("fog_disabled"), clear_shell)
+		assert_eq(code.contains("#define ZD_ICE_CRAB"), clear_shell)
 		var key := "%d / %.3v" % [mesh.surface_get_array_len(0), mesh.get_aabb().size]
 		assert_false(bodies.has(key), "kind %d: a body of its own (%s)" % [kind, key])
 		bodies[key] = kind

@@ -182,7 +182,10 @@ func test_the_same_rig_gets_distinct_armour_on_all_eight_maps_in_the_vat_and_liv
 			var biome: BiomeDefinition = repo.get_def(&"biomes", id)
 			var cast := biome.look.enemy_tint
 			var coat := EnemyPalettes.regional(kind, &"body", cast)
-			if kind == WorldReader.KIND_ARC_CASTER:
+			if (
+				kind == WorldReader.KIND_ARC_CASTER
+				and id not in [&"red_canyon", &"hanging_market", &"night_rocks", &"wispwood"]
+			):
 				coat = coat.lerp(ArcCasterAvatar.COLOR, 0.2)
 			var baked := VatBake.reference_of(kind, cast, ActorViews.ROLE_GLOW)
 			assert_true(_albedos(baked).has(coat.to_html()), "%s %d VAT" % [id, kind])

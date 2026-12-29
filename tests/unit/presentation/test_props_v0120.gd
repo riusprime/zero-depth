@@ -59,7 +59,7 @@ func test_every_hazard_is_the_owners_with_the_codes_hot_parts() -> void:
 		add_child_autofree(v)
 		v.setup(reader, b)
 		assert_true(v.hazard_uses_model, "%s: the owner's %s" % [b, v.hazard_id])
-		if b in InteractionLooks.REGIONS:
+		if b in InteractionLooks.REGIONS or b == &"void":
 			var impact := v.get_node_or_null("Hazard/Impact") as MeshInstance3D
 			assert_not_null(impact, "%s: regional impact" % b)
 			if impact != null:

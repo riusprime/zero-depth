@@ -314,7 +314,9 @@ func _robe_color() -> Color:
 	if enemy_tint.a == 0.0 or EnemyPalettes.active != EnemyPalettes.SHIPPED:
 		return COLOR
 	var robe := _look_color(KIND, &"body")
-	if EnemyPalettes.Swatch.region(enemy_tint) in [&"cinder", &"glass", &"shade"]:
+	# Mixing in violet desaturates the forest robe enough to be mistaken
+	# for a metal plate by the live and baked tint passes.
+	if EnemyPalettes.Swatch.region(enemy_tint) in [&"cinder", &"glass", &"shade", &"briar"]:
 		return robe
 	return robe.lerp(COLOR, 0.2)
 

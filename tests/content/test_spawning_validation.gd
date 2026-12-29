@@ -29,10 +29,10 @@ func test_the_shipped_floor_is_valid_and_compiles() -> void:
 	assert_eq(t.hp_tier_permille[1], 1100)
 	assert_eq(t.damage_tier_permille[1], 1050)
 	assert_eq(t.interval_tier_permille[1], 900)
-	assert_eq(t.kinds.size(), 38, "eleven shared, nine variants and eighteen signatures")
+	assert_eq(t.kinds.size(), 41, "eleven shared, nine variants and twenty-one signatures")
 	var own := PackedByteArray()
-	own.resize(38)
-	for slot in range(11, 38):
+	own.resize(41)
+	for slot in range(11, 41):
 		own[slot] = 1
 	assert_eq(t.biome_only, own)
 	assert_eq(t.packs.size(), t.kinds.size(), "a pack per mix row (0 = the floor's draw)")

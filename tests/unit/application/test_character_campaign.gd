@@ -234,7 +234,7 @@ func test_bottom_corner_displays_the_action_recast_and_charge() -> void:
 			assert_eq(bar._slots[2].pips, 3)
 			assert_true(bar._slots[2].cooling)
 		else:
-			assert_eq(bar._slots[1].icon, &"onrush")
+			assert_eq(bar._slots[1].icon, &"engineer_ram")
 			assert_eq(bar._slots[2].icon, &"engineer_bomb")
 			assert_eq(bar._slots[0].pips, 2)
 			w.machine.carrying = true

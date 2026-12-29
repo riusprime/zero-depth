@@ -20,8 +20,27 @@ const UNCLASSED := [
 	&"mirror_ward",
 	&"whole_ward",
 ]
+## Damage here is per projectile, well tick or beam tick. The last entry is
+## the first failed anchor timer. Repeat penalties are verified in the fight.
+const HEART_HITS := {
+	&"cosmic_pulse": [&"small", 14],
+	&"gravitational_wells": [&"small", 17],
+	&"oblivion_ray": [&"big", 24],
+	&"orbital_barrage": [&"medium", 23],
+	&"accretion_disk": [&"small", 13],
+	&"consumption": [&"big", 18],
+}
 ## Per boss, the slow readable attacks BP left as they were: [id, telegraph seconds].
 const KEPT_SLOW := {
+	&"heart_of_the_abyss":
+	[
+		[&"cosmic_pulse", 1.05],
+		[&"gravitational_wells", 1.5],
+		[&"oblivion_ray", 1.5],
+		[&"orbital_barrage", 1.25],
+		[&"accretion_disk", 1.2],
+		[&"consumption", 1.0]
+	],
 	&"gatekeeper": [[&"rock_rings", 0.8], [&"shock_lanes", 2.0]],  # v0.11.0 F5: 2.0 s (was 1.35), it still locks 0.55 s
 	&"warlord": [[&"shield_wall", 0.8], [&"spear_lines", 1.6]],
 	&"brood_mother": [[&"egg_storm", 1.6], [&"burrow", 1.0]],
@@ -82,6 +101,10 @@ func test_every_boss_hit_kills_the_base_hero_in_its_class_hits() -> void:
 				assert_eq(atk.hit_class, &"", where + ": no class of its own")
 				continue
 			assert_true(BossSchemas.HIT_CLASSES.has(atk.hit_class), where + ": classed")
+			if def.id == &"heart_of_the_abyss":
+				assert_eq([atk.hit_class, atk.damage], HEART_HITS.get(atk.id, []), where)
+				seen += 1
+				continue
 			var band: Array = BossSchemas.HIT_CLASSES.get(atk.hit_class, [0, 0])
 			var n := BossSchemas.hits_to_kill(hp, atk.damage)
 			assert_between(
@@ -94,8 +117,8 @@ func test_every_boss_hit_kills_the_base_hero_in_its_class_hits() -> void:
 	assert_eq(
 		seen,
 		# NB1: Tidecaller 7; NB2: Twin Wardens 5; NB3: Judge 6; NB4: Shade 8; BH2: +1; O3: facet_lances; v0.11.0 O5: +6
-		136,  # 123 existing attacks, four per regional guardian and Tollmaster's bell_peal
-		"every classed attack of the thirteen floor bosses and the three Hollow Crown bodies"
+		142,  # The Heart adds six individual attacks to the original 136.
+		"every classed attack of the fourteen floor bosses and the three Hollow Crown bodies"
 	)
 
 
@@ -114,6 +137,11 @@ func test_loop_scaling_still_applies_on_top() -> void:
 			var a0 := base[b].attacks[k]
 			var a1 := one[b].attacks[k]
 			var a2 := two[b].attacks[k]
+			if a0.move == BossAttackTable.Move.ABYSS_CONSUMPTION:
+				assert_eq(
+					[a1.damage, a2.damage], [18, 18], "the first missed timer stays recoverable"
+				)
+				continue
 			# v0.9.0 FV: +10 % a floor (was +20 %), the loop's ×1.2 on top
 			assert_eq(a1.damage, a0.damage * 1100 / 1000, "%s floor 2: ×1.1" % a0.id)
 			assert_eq(a2.damage, a0.damage * 1320 / 1000, "%s loop 2: ×1.2 more (O11)" % a0.id)
@@ -132,12 +160,21 @@ func test_a_big_attack_is_followed_by_its_punish_window() -> void:
 			bigs += 1
 			var where := "%s %s" % [def.id, atk.id]
 			assert_eq(String(atk.follow_up), "", where + ": no follow-up skips the window")
+			if def.id == &"heart_of_the_abyss":
+				var rupture := atk.id == &"consumption"
+				assert_false(atk.opens_weak_point, "the director handles vulnerability")
+				assert_eq(t.attacks[k].recover_ticks, 300 if rupture else 150, where)
+				if rupture:
+					assert_eq(AbyssState.WEAK_PM, 1500)
+				else:
+					assert_eq(atk.id, &"oblivion_ray")
+				continue
 			assert_true(atk.opens_weak_point, where + ": its window opens the weak point")
 			var rec := t.attacks[k].recover_ticks
 			assert_between(rec, BossSchemas.PUNISH_MIN_TICKS, BossSchemas.PUNISH_MAX_TICKS, where)
 	assert_eq(
 		bigs,
-		22,  # Seed Snare and Resonance add two major recovery windows
+		24,  # Includes the Heart's beam recovery and rupture.
 		(
 			"N2: the Colossus's leap_slam_3, The Fallen's three card casts; NB1: the Shell Slam;"
 			+ " NB2: the Shield Bash; NB3: the Gavel Slam; NB4: the Lantern Sweep;"

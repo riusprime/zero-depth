@@ -22,6 +22,8 @@ const DEVICES := [
 	"abyss_relic",
 	"abyss_rim",
 	"abyss_obelisk",
+	"abyss_paver",
+	"abyss_causeway",
 	"rune_beetle",
 	"spectral_gauntlet",
 	"crossfire_barrel",
