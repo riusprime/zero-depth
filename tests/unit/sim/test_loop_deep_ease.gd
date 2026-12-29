@@ -87,8 +87,8 @@ func test_loop_2_alone_and_deep_alone_are_unchanged() -> void:
 			assert_eq(ba[k].hp, bb[k].hp, "loop %d route %d boss HP %d" % [c[0], c[1], k])
 
 
-## Loop 2's Deep floor boss: HP and every attack's damage x0.9 of the uneased numbers (integer per mille, so within
-## one point of rounding).
+## Loop 2's Deep floor boss has 90% HP and attack damage within one point of rounding.
+## The Heart's timeout always uses a fixed percentage of player HP.
 func test_loop_2_deep_bosses_are_ten_percent_weaker() -> void:
 	var eased := _bosses(_run(2, Routes.Route.DEEP))
 	var none_run := _run(2, Routes.Route.DEEP)
@@ -100,5 +100,9 @@ func test_loop_2_deep_bosses_are_ten_percent_weaker() -> void:
 		assert_almost_eq(float(eased[k].hp), plain[k].hp * 0.9, plain[k].hp * 0.002 + 1.0)
 		for a in plain[k].attacks.size():
 			var d := plain[k].attacks[a].damage
+			if plain[k].attacks[a].move == BossAttackTable.Move.ABYSS_CONSUMPTION:
+				assert_eq(d, 18)
+				assert_eq(eased[k].attacks[a].damage, d, "the timeout stays a percentage")
+				continue
 			assert_almost_eq(float(eased[k].attacks[a].damage), d * 0.9, d * 0.002 + 1.0)
 	assert_lt(eased[0].hp, plain[0].hp, "the boss is weaker")

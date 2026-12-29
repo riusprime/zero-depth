@@ -51,6 +51,8 @@ The stage commits split the diff by topic. The gameplay simulation, reader and s
 
 ## Goldens changed on purpose
 
+- **Counters and consumption.** `test_matchups.gd` counts all 53 enemy records and still requires five or six targets and five or six resistances per attack type. The Ray and Bloom now have distinct combinations. Both `test_loop_deep_ease.gd` and `test_routes.gd` verify Consumption as a fixed first penalty of 18% max HP. Attacks with absolute damage retain the full floor and loop checks.
+
 - **Saved boss order and enemy flags.** The original thirteen boss IDs remain at indices 0 through 12. `test_final_boss.gd` now requires the Heart at index 13, after Silk Leviathan. The three bodies in the separate finale still use their own table. `test_enemy_kind_lookups.gd` includes the Rift Ray in the set of charging enemies and reports specific kind IDs if any fast lookup diverges.
 
 - **Hall collision and 300-tick play.** `tests/unit/sim/test_focal_pieces_sim.gd` keeps the historical `FLOORS` and `WISPWOOD` values and adds `OPEN_GATES` and `OPEN_WISPWOOD` for newly generated floors. A new floor no longer includes a solid portal in the room before the boss dies. The old collider could obstruct the player before the gate existed. A restored legacy floor retains its original collision until exit. For each of six combinations of run draw and hall palette, the fixture locates the historical gate at the expected index, checks every other wall in order and runs the same 300 inputs against both versions. All six old hashes and end positions still match. The new hashes include the shorter wall list. See the [interaction checks](INTERACTIONS.md) for entry and reveal behavior.

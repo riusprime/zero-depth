@@ -261,6 +261,10 @@ func test_deep_scaling_composes_with_the_floor_once() -> void:
 			)
 			for a in bd[k].attacks.size():
 				var d0 := bosses0[k].attacks[a].damage
+				if bosses0[k].attacks[a].move == BossAttackTable.Move.ABYSS_CONSUMPTION:
+					assert_eq(bn[k].attacks[a].damage, 18)
+					assert_eq(bd[k].attacks[a].damage, 18, "Deep never scales a percentage penalty")
+					continue
 				assert_eq(bd[k].attacks[a].damage, d0 * (boss_dmg * 1250 / 1000) / 1000)
 		# About ×1.25 of the normal floor, never ×1.25².
 		var ratio := float(ed[0].hp) / float(en[0].hp)

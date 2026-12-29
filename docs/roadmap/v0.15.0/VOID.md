@@ -28,6 +28,10 @@ These are actor counts from `test_regional_roster.gd`. At two depths per biome i
 
 Breaker, Rift Hunter and Conduit remain shared. The Fault Regent replaces an existing Void elite slot on a one-in-three room roll. Its two slabs orbit, lock into parallel strips, then collapse after 1.6 seconds. The gap accounts for the hero’s radius. During recovery the Regent takes ×1.45 damage for 1.4 seconds. It gives the usual elite credit and reward.
 
+### Which attacks work on Void enemies
+
+The Rift Ray is vulnerable to Storm and resists Wave. The Hollow Bloom is vulnerable to Glaive and resists Storm. This gives each of the six native enemies a distinct combination. Across all 53 enemy records each of the nine attack types is strong against five or six enemies and resisted by five or six. The three extra natives originally repeated the Sentry's Laser and Frost pairing and made some counters more common. The updated table restores the same balance range as before.
+
 ## Starfall elite decision
 
 Keep Starfall’s three shared elites for v0.15.0. In the roster sample, 54 of 214 ordinary enemies were Star Warpers or Gravity Nodes, matching Red Canyon and Frozen Shore for the highest signature count. Only five were Split Snipers. If the region feels too familiar, check how often the sniper appears in ordinary play first.
