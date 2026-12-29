@@ -381,6 +381,12 @@ func sync(reader: WorldReader) -> void:
 	lockdown_hud.sync(reader)  # v0.9.0 LK
 	shrine_hud.sync(reader)  # v0.9.0 SH, HF
 	phase_hud.sync(reader)  # v0.4.0 TU
+	if boss_bar.visible:
+		overrun_hud.hide()
+		lockdown_hud.hide()
+		shrine_hud.hide()
+	if boss_bar.heart_active:
+		phase_hud.hide()
 	_stack_top_centre()  # v0.10.5 W3-O20
 	PerfMarks.add(&"hud.rooms", t)
 	t = PerfMarks.start()
@@ -388,7 +394,7 @@ func sync(reader: WorldReader) -> void:
 	PerfMarks.add(&"hud.shop", t)
 	t = PerfMarks.start()
 	boss_door.sync(reader)  # v0.8.0 BD
-	interact.sync(reader)  # v0.9.0 IX
+	interact.sync(reader, boss_bar.can_skip_heart)
 	objective_hints.sync(reader)  # v0.11.0 O2
 	PerfMarks.add(&"hud.prompts", t)
 	t = PerfMarks.start()
@@ -452,9 +458,16 @@ func show_floor(
 	shards_lost: int = 0,
 	loop: int = 1,
 	hp_gained: int = 0,
-	rule: StringName = &""
+	rule: StringName = &"",
+	announce := true
 ) -> void:
 	_biome_key = biome_key
+	if not announce:
+		_floor_card_left = 0.0
+		_floor_card.hide()
+		if _reader != null:
+			_sync_floor_lines(_reader)
+		return
 	_floor_card_args = [floor_index, deep, shards_lost, loop, hp_gained, rule]
 	_word_floor_card()
 	_floor_card_shards.visible = shards_lost > 0

@@ -121,7 +121,10 @@ func _ready() -> void:
 	ui.add_child(toast)  # v0.7.5 AC
 	# A toast waits while a load's cover is shut; and through the floor's arrival.
 	toast.hold = func() -> bool:
-		return loads.cover.shut() or (driver != null and driver.reader.arriving())
+		return (
+			loads.cover.shut()
+			or (driver != null and (driver.reader.arriving() or driver.reader.boss_alive()))
+		)
 	hint_store = HintStore.new(profile)  # v0.7.5 SM
 	hints.setup(hint_store)
 	ui.add_child(hints)
@@ -449,6 +452,7 @@ func _floor_nodes(plan: FloorPlan, staged := false) -> Dictionary:
 	var biome := plan.biome
 	var resume := plan.resume
 	LoopAccess.prepare(profile, world, plan.calm, not MetaHooks._tweaked(self))
+	MetaHooks.heart(self, world, true)
 	saves.begin_floor(world, run, _stage_seed, resume.get("rooms", PackedByteArray()))
 	_tweaked_run_check()
 	if resume.is_empty() and plan.arena_def == null:  # The final arena isn't a Codex biome
@@ -492,15 +496,7 @@ func _floor_live(nodes: Dictionary, reveal := true) -> void:
 	audio.paused_source = _sim_paused
 	_hud = FloorHud.build(self, nodes.get("hud"))
 	CharacterFlow.attach(self, nodes.get("fixtures"))
-	_hud.show_floor(
-		run.floor_index,
-		String(biome.name_key),
-		run.is_deep() and not run.final_fight,  # The arena keeps Floor 5 in its history only.
-		driver.reader.shards_left_behind() if resume.is_empty() else 0,  # v0.5.5 EC (Q-S4)
-		run.loop,  # "Loop 2 · Floor 1"
-		RunCarry.hp_grown(run) if resume.is_empty() else 0,  # "Max HP +15"
-		LoopRules.newest(run) if resume.is_empty() else &""  # "New rule: …"
-	)
+	FloorHud.arrival(self, String(biome.name_key), resume.is_empty())
 	_ended_ticks = 0
 	driver.ticked.connect(_on_tick.bind(driver))
 	driver.frame_ticked.connect(_on_frame.bind(driver))  # The HUD reads once a frame
@@ -525,7 +521,8 @@ func _on_frame(from: SimDriver) -> void:
 func _on_tick(from: SimDriver) -> void:
 	if from != driver or _hud == null:
 		return  # a stage that already ended, ticking once more before it's freed
-	saves.after_tick(driver.world, run, _stage_seed)  # A first entry into a room saves
+	MetaHooks.heart(self, driver.world)
+	saves.after_tick(driver.world, run, _stage_seed)
 	codex_recorder.observe(driver.reader)  # v0.7.5 CX
 	MetaHooks.observe(self)  # The achievements; the collectibles taken, into the profile
 	hints.observe(driver.reader)  # v0.7.5 SM
@@ -548,7 +545,7 @@ func _on_tick(from: SimDriver) -> void:
 ## Carry the build into the next floor, loop or final arena.
 func _next_floor() -> void:
 	var looped := driver.reader.ascension_choice() == WorldReader.ASCEND_LOOP
-	MetaHooks.finish_floor(self)  # RunState.finish_floor, then the Purple Portal's unlock
+	MetaHooks.finish_floor(self)
 	if looped:
 		_record_ascension(run.loop)
 	var from := Time.get_ticks_usec()

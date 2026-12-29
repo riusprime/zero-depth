@@ -11,7 +11,7 @@ const CLEARED_SECONDS := 4.0
 
 var title := HudStyle.label(30, true)
 var progress := HudStyle.label(18)
-var _cleared_seen := 0
+var _cleared_seen := -1
 var _cleared_overrun := false
 var _left := 0.0
 
@@ -37,6 +37,10 @@ func sync(reader: WorldReader) -> void:
 		visible = false
 		return
 	var cleared: PackedInt32Array = a["cleared"]
+	# Restored rooms are history. Announce only a clear witnessed on this floor.
+	if _cleared_seen < 0 or cleared.size() < _cleared_seen:
+		_cleared_seen = cleared.size()
+		_left = 0.0
 	if cleared.size() > _cleared_seen:
 		_cleared_seen = cleared.size()
 		_cleared_overrun = cleared[cleared.size() - 1] == int(a["overrun"])

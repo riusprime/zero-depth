@@ -319,6 +319,17 @@ BUILD_GUN_DESC,Shoot enemies from afar.,Dispara a los enemigos desde lejos.
 BUILD_DAMAGE,Damage %s,Daño %s
 BUILD_TAKEN,Damage taken %s,Daño recibido %s
 BUILD_HINT,Left / Right to choose · Enter or A to start · Esc or B to go back,Izquierda / Derecha para elegir · Intro o A para empezar · Esc o B para volver
+CAPTION_ABYSS_PULSE,[The Heart gathers a pulse],[El Corazón prepara un pulso]
+CAPTION_ABYSS_WELL,[Gravity tears the floor],[La gravedad rasga el suelo]
+CAPTION_ABYSS_RAY,[The Oblivion Ray is charging],[El Rayo del Olvido empieza a cargarse]
+CAPTION_ABYSS_LOCK,[Ray locked],[El rayo fija su objetivo]
+CAPTION_ABYSS_COLUMNS,[Stone rises into orbit],[Las rocas entran en órbita]
+CAPTION_ABYSS_DISK,[A spiral of orbs is forming],[Se forma una espiral de orbes]
+CAPTION_ABYSS_CONSUME,[The Heart draws you in],[El Corazón te atrae]
+CAPTION_ABYSS_ANCHOR,[A gold crystal breaks free],[Se libera un cristal dorado]
+CAPTION_ABYSS_TIMEOUT,[Gravity crushes you],[La gravedad te aplasta]
+CAPTION_ABYSS_RUPTURE,[The shell cracks open],[Se abre la coraza]
+CAPTION_ABYSS_GIFT,[The fragment sings],[El fragmento canta]
 CAPTION_PLAYER_DEATH,[Your core shuts down],[Tu núcleo se apaga]
 CAPTION_COMBO_UNLOCK,[Combo chime],[Campanilla de combo]
 CAPTION_DASH_REFUND,[Dash ready],[Impulso listo]
@@ -1388,12 +1399,12 @@ UI_RECAP_FRAGMENTS,Rune Fragments: +%d (now %d),Fragmentos de Runa: +%d (ahora %
 UI_UNLOCK_TOAST,FORM UNLOCKED,FORMA DESBLOQUEADA
 UI_CHARACTER_TOAST,CHARACTER UNLOCKED,PERSONAJE DESBLOQUEADO
 UNLOCK_VOID_NAME,Void gun form,Forma Vacío del arma
-UNLOCK_VOID_DESC,You crossed the purple gate. Your gun can now roll the Void form.,Cruzaste el portal morado. Ya puedes conseguir la forma Vacío para tu arma.
+UNLOCK_VOID_DESC,A fragment of the Heart is yours. Your gun can now take the Void form.,Has absorbido un fragmento del Corazón. Tu arma ya puede adoptar la forma Vacío.
 PROGRESSION_BALANCE,Rune Fragments: %d,Fragmentos de Runa: %d
 PROGRESSION_ROBES_INTRO,Robes for the hero's cloak. A look only: no robe changes a run.,Túnicas para la capa del héroe. Solo el aspecto: ninguna cambia la partida.
 PROGRESSION_PRICE,%d fragments,%d fragmentos
 PROGRESSION_OWNED,owned,tuya
-PROGRESSION_VOID_LOCKED,Cross the purple gate to unlock the Void gun form.,Cruza el portal morado para desbloquear la forma Vacío del arma.
+PROGRESSION_VOID_LOCKED,Defeat the Heart of the Abyss to unlock the Void gun form.,Derrota al Corazón del Abismo para desbloquear la forma Vacío del arma.
 PROGRESSION_VOID_OPEN,The Void form: unlocked.,La forma Vacío: desbloqueada.
 PROGRESSION_BOUGHT,%s bought. Wear it at the Wardrobe.,Túnica %s comprada. Póntela en el Vestidor.
 PROGRESSION_SHORT,Not enough Rune Fragments for %s.,No tienes Fragmentos de Runa suficientes para la túnica %s.
@@ -1795,6 +1806,12 @@ ENEMY_EMBER_FLEA,Ember Flea,Pulga de Brasa
 ENEMY_EMBER_FLEA_DESC,"A glowing flea that hops in short arcs. It leaves a spark when it dies.","Una pulga ardiente que salta en arcos cortos. Deja una chispa al morir."
 ENEMY_ICE_CRAB,Ice Crab,Cangrejo de Hielo
 ENEMY_ICE_CRAB_DESC,"A flat crab with an ice shell. It slides a little when it stops.","Un cangrejo plano de caparazón de hielo. Resbala un poco al pararse."
+ENEMY_VOID_RAY,Rift Ray,Mantarraya de la grieta
+ENEMY_VOID_RAY_DESC,It folds its wings before a straight dive. Step out of the marked path.,Pliega las alas antes de lanzarse en línea recta. Sal de la trayectoria marcada.
+ENEMY_VOID_BLOOM,Hollow Bloom,Flor hueca
+ENEMY_VOID_BLOOM_DESC,Its petals open into a deadly ring. Stay close to its heart or leave the ring.,Sus pétalos se abren en un anillo letal. Acércate a su centro o sal del anillo.
+ENEMY_VOID_WEAVER,Gloam Weaver,Tejedora del ocaso
+ENEMY_VOID_WEAVER_DESC,Two shards cross where you stood. Move sideways once the bows draw back.,Dos esquirlas se cruzan donde estabas. Muévete de lado cuando tense los arcos.
 ENEMY_VOID_STALKER,Obsidian Stalker,Acechador de obsidiana
 ENEMY_VOID_STALKER_DESC,It marks a landing spot and pounces. Leave the circle before it springs.,Marca el punto de aterrizaje y se abalanza sobre él. Sal del círculo antes de que salte.
 ENEMY_VOID_SENTRY,Rift Sentry,Centinela de la grieta
@@ -1980,7 +1997,7 @@ CAUSE_DIM_NEEDLE,A Dim Needle's dark bolts got you.,Los proyectiles oscuros de u
 CAUSE_EMBER_CHARGER,An Ember Charger ran you down.,Un Embestidor de Ascuas te arrolló.
 CAUSE_FROST_CHARGER,A Frost Charger ran you down.,Un Embestidor de Escarcha te arrolló.
 CAUSE_SPLIT_SNIPER,A Split Sniper's shot took you down.,El disparo de un Francotirador Bífido te abatió.
-CAUSE_EMBER_TRAIL,An Ember Charger's fire burned you.,El fuego de un Embestidor de Ascuas te quemó.
+CAUSE_EMBER_TRAIL,You stood in a burning trail.,Te alcanzó un rastro de fuego.
 ENEMY_WIRE_WEAVER,Wire Weaver,Tejedor de Cables
 ENEMY_WIRE_WEAVER_DESC,"Plants two posts and strings a live cable between them that hurts and blocks your way. Break a post to drop its cable, or kill the Weaver.","Clava dos postes y tiende entre ellos un cable vivo que hiere y te corta el paso. Rompe un poste para tirar su cable, o mata al Tejedor."
 ENEMY_WIRE_POST,Cable Post,Poste de Cable
@@ -2099,6 +2116,13 @@ ENEMY_GLASSBLOWER,Glassblower,Soplador de Vidrio
 ENEMY_GLASSBLOWER_DESC,"Blows a globe that bursts into a fan of glass. Land a direct hit while it charges to break the globe early.","Infla una esfera que estalla en un abanico de vidrio. Dale un golpe directo mientras carga para romperla antes."
 BOSS_GRAFTHEART,The Graftheart,El Corazón Injertado
 BOSS_GRAFTHEART_DESC,"An ancient bloom with a heart of bark. Lure its thorn through a seed pod and strike while the roots hold it.","Una flor ancestral con corazón de corteza. Guía su espina por una vaina y ataca mientras las raíces la sujetan."
+BOSS_HEART_OF_THE_ABYSS,Heart of the Abyss,Corazón del Abismo
+BOSS_HEART_OF_THE_ABYSS_DESC,"A star that devours its own ruins. Dash into the golden crystals to tear them loose. The Heart will swallow them and crack open.","Una estrella que devora sus propias ruinas. Usa el impulso contra los cristales dorados para soltarlos. El Corazón los devorará y se abrirá."
+UI_ABYSS_BREAK,Dash into gold crystals,Impúlsate contra los cristales dorados
+UI_ABYSS_FALL,Crystals falling into the Heart,El Corazón absorbe los cristales
+UI_ABYSS_OPEN,Heart exposed,Corazón vulnerable
+UI_ABYSS_RETRY,Time’s up · Keep breaking crystals,Sin tiempo · Sigue rompiendo cristales
+UI_ABYSS_GIFT,A fragment of the Abyss,Un fragmento del Abismo
 BOSS_TOLLMASTER,The Tollmaster,El Campanero
 BOSS_TOLLMASTER_DESC,"A bell that shakes the tower apart. Step onto each lit chime in time to silence it.","Una campana que sacude la torre. Pisa cada placa iluminada a tiempo para silenciarla."
 BOSS_SILK_LEVIATHAN,The Silk Leviathan,El Leviatán de Seda
@@ -2452,6 +2476,15 @@ UI_RECAP_ASTRAL,Other powers,Otros poderes
 UI_RECAP_PAIRS,Synergies,Sinergias
 UI_RECAP_EFFECTIVE,%d effective stacks,%d acumulaciones efectivas
 UI_RECAP_STORY,Read inscription,Leer inscripción
+CAUSE_ABYSS_PULSE,The Heart’s cosmic pulse swept you away.,El pulso cósmico del Corazón te arrastró.
+CAUSE_ABYSS_WELL,A gravity well pulled you into the abyss.,Un pozo gravitatorio te arrastró al abismo.
+CAUSE_ABYSS_RAY,The Heart’s ray of oblivion caught you.,El rayo del olvido del Corazón te alcanzó.
+CAUSE_ABYSS_BARRAGE,The Heart hurled a ruin into you.,El Corazón te aplastó con un fragmento de las ruinas.
+CAUSE_ABYSS_SPIRAL,The Heart’s accretion disk tore you apart.,El disco de acreción del Corazón te hizo pedazos.
+CAUSE_ABYSS_CONSUMPTION,The Heart consumed you before you broke the crystals.,El Corazón te devoró antes de que rompieras los cristales.
+CAUSE_VOID_RAY,A Rift Ray cut you down.,Una mantarraya de la grieta te atravesó.
+CAUSE_VOID_BLOOM,A Hollow Bloom caught you in its ring.,El anillo de una flor hueca te alcanzó.
+CAUSE_VOID_WEAVER,A Gloam Weaver pierced you.,Una tejedora del ocaso te atravesó.
 CAUSE_VOID_STALKER,An Obsidian Stalker pounced on you.,Un acechador de obsidiana saltó sobre ti.
 CAUSE_VOID_SENTRY,A Rift Sentry pierced you.,Un centinela de la grieta te atravesó.
 CAUSE_VOID_KNIGHT,An Abyssal Knight crushed you.,Un caballero abisal te aplastó.

@@ -81,6 +81,15 @@ func push(a: Dictionary) -> void:
 		_next()
 
 
+## A story unlock belongs to its reveal. Keep any held or queued
+## achievements in order and resume them after the reveal.
+func announce(a: Dictionary) -> void:
+	if not _current.is_empty():
+		_queue.push_front(_current)
+	_queue.push_front(a)
+	_next()
+
+
 func _next() -> void:
 	_current = {} if _queue.is_empty() else _queue.pop_front()
 	_t = 0.0

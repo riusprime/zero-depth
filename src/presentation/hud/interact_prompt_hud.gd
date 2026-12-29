@@ -16,7 +16,16 @@ func _init() -> void:
 	add_child(_prompt)
 
 
-func sync(reader: WorldReader) -> void:
+func set_device(pad: bool) -> void:
+	_prompt.pad_active = pad
+	_prompt.joy_name = Input.get_joy_name(0) if pad else ""
+
+
+func sync(reader: WorldReader, can_skip_heart := false) -> void:
+	if can_skip_heart:
+		_prompt.bottom_margin = get_viewport_rect().size.y * 0.145
+		_prompt.show_prompt(reader, tr(&"UI_SWAP_SKIP"))
+		return
 	if reader.reveal_tick() >= 0:
 		_prompt.bottom_margin = get_viewport_rect().size.y * 0.145
 		if reader.reveal_tick() >= WorldReader.REVEAL_SKIP:

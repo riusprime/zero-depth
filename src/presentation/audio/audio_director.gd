@@ -456,7 +456,8 @@ func _build_caption() -> void:
 	panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	panel.offset_bottom = -24
+	# Leave the lower strip to the Heat gauge and its Vent control.
+	panel.offset_bottom = -78
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.03, 0.04, 0.06, 0.72)
 	bg.set_content_margin_all(6)

@@ -65,7 +65,7 @@ static func heart(main: Main, w: World, arriving := false) -> void:
 		main.profile.save_file()
 	if z.state == AbyssState.Mode.CLEARED or z.age >= z.gift_tick():
 		if MetaProgress.take_heart_toast(main.profile):
-			main.toast.push(UNLOCK_VOID.duplicate())
+			main.toast.announce(UNLOCK_VOID.duplicate())
 			main.profile.save_file()
 
 

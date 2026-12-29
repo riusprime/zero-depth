@@ -27,7 +27,7 @@ static func build(main: Main, prepared: Hud = null) -> Hud:
 	MetaHooks.archive_reward(main, main.view.actors.actor_node(main.driver.reader.actor_id(0)))
 	main.vent_lesson = VentLesson.new(main, hud.heat_meter)
 	hud.kit_hud.follow_device(main.hints, main.driver.reader)
-	hud.ability_squares.pad_active = main.hints.device == InputRebind.PAD
+	set_device(hud, main.hints.device == InputRebind.PAD)
 	main.driver.add_child(main.vent_lesson)
 	if main.run.floor_index == 1 and main.run.loop == 1:
 		var marks := GroundControls.new(
@@ -40,3 +40,27 @@ static func build(main: Main, prepared: Hud = null) -> Hud:
 	hud.swap.moved.connect(main.driver.latch.queue_wand_move)  # And its reorders and inserts.
 	hud.sync(main.driver.reader)
 	return hud
+
+
+## A prepared HUD may have detected a connected but inactive pad.
+## Initialize all three action labels from the last input before exposing it.
+static func set_device(hud: Hud, pad: bool) -> void:
+	hud.ability_squares.pad_active = pad
+	hud.boss_bar.heart.pad_active = pad
+	hud.boss_bar.heart.joy_name = Input.get_joy_name(0) if pad else ""
+	hud.interact.set_device(pad)
+
+
+static func arrival(main: Main, biome_key: String, fresh: bool) -> void:
+	var reader := main.driver.reader
+	var run := main.run
+	main._hud.show_floor(
+		run.floor_index,
+		biome_key,
+		run.is_deep() and not run.final_fight,
+		reader.shards_left_behind() if fresh else 0,
+		run.loop,
+		RunCarry.hp_grown(run) if fresh else 0,
+		LoopRules.newest(run) if fresh else &"",
+		fresh or reader.arriving()
+	)

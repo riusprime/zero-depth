@@ -16,6 +16,7 @@ extends RefCounted
 ##   shimmer).
 
 const NONE := &""
+const ABSORB := &"absorb"
 const PHASE_SHIFT := &"phase_shift"
 const VULNERABLE := &"vulnerable"
 const INVULNERABLE := &"invulnerable"
@@ -42,6 +43,7 @@ const BREATH_HZ := 0.8
 
 ## tone -> [colour (null: the HP colour), pulse Hz (0: still), how far toward white it pulses, darken].
 const LOOKS := {
+	ABSORB: [VIOLET, BREATH_HZ, 0.26, 0.0],
 	PHASE_SHIFT: [PALE, BREATH_HZ, 0.35, 0.0],
 	VULNERABLE: [HOT, SHIMMER_HZ, 0.55, 0.0],
 	INVULNERABLE: [STEEL, 0.0, 0.0, 0.0],

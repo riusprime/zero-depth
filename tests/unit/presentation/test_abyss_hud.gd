@@ -1,0 +1,175 @@
+extends GutTest
+
+const S := AbyssState.Mode
+var _locale := ""
+var _calm := false
+var _bar: BossBar
+var _reader: WorldReader
+var _w: World
+var _i := -1
+var _heart: AbyssState
+
+
+func before_each() -> void:
+	_locale = TranslationServer.get_locale()
+	_calm = HudStyle.reduced_motion
+	_bar = add_child_autofree(BossBar.new())
+	_w = BossLab.world()
+	_i = BossLab.ready_boss(_w, &"heart_of_the_abyss", Vector2(6, 0))
+	_heart = _w.boss_fight.abyss
+	_reader = WorldReader.new(_w)
+
+
+func after_each() -> void:
+	TranslationServer.set_locale(_locale)
+	HudStyle.reduced_motion = _calm
+
+
+func test_one_bar_counts_down_monotonically_through_both_breaks() -> void:
+	var last := 1.0
+	for hp in [100, 92, 70, 70, 52, 35, 35, 18, 1, 0]:
+		var state := S.IDLE
+		if hp in [70, 35]:
+			AbyssAnchors.begin(_w, _i, _heart)
+			state = S.CONSUME
+		elif hp == 0:
+			state = S.VICTORY
+		_heart.phase = 2 if hp <= 35 else (1 if hp <= 70 else 0)
+		_heart.shift(state, 300)
+		_w.bosses.phase[BossAi.entry_of(_w, _i)] = _heart.phase
+		_w.actors.hp[_i] = _w.actors.max_hp[_i] * hp / 100
+		_bar.sync(_reader)
+		assert_true(_bar.visible)
+		assert_eq(_bar.boss_name(), tr("BOSS_HEART_OF_THE_ABYSS"))
+		assert_eq(_bar.phase_text(), "")
+		assert_false(_bar.get_node("PhaseLine").visible)
+		assert_eq(_bar.shield_pips(), 0)
+		assert_almost_eq(_bar.hp_fraction(), hp / 100.0, 0.001)
+		for k in 6:
+			_bar.hp_bar()._process(1.0 / 60)
+			assert_lte(_bar.shown_fraction(), last)
+			last = _bar.shown_fraction()
+	_w.actors.dead[_i] = 1
+	_bar.sync(_reader)
+	assert_false(_bar.visible)
+	assert_false(_bar.heart_active)
+	assert_true(_bar.get_node("PhaseLine").visible)
+
+
+func test_countdown_counts_detachments_not_only_arrivals() -> void:
+	for calm in [false, true]:
+		HudStyle.reduced_motion = calm
+		for phase in 2:
+			_heart.phase = phase
+			AbyssAnchors.begin(_w, _i, _heart)
+			_heart.remaining = 175
+			_heart.broken = 8
+			_bar.sync(_reader)
+			var cue := _bar.heart
+			assert_true(cue.visible)
+			assert_true(cue.glyph.visible)
+			assert_true(cue.urgent)
+			assert_eq(cue.tally.text, "1/%d" % (phase + 2))
+			assert_eq(_bar.tone(), BossBarTones.ABSORB)
+			var paused := cue.timer.text
+			for k in 5:
+				_bar._process(0.1)
+				_bar.sync(_reader)
+			assert_eq(cue.timer.text, paused)
+			_heart.remaining = 1
+			_heart.broken = 10 if phase == 0 else 11
+			_heart.consumed = 8
+			_bar.sync(_reader)
+			assert_false(cue.timer.visible, "the last good dash stops the clock")
+			assert_false(cue.glyph.visible)
+			assert_eq(cue.instruction.text, tr(&"UI_ABYSS_FALL"))
+			assert_eq(cue.tally.text, "2/2" if phase == 0 else "3/3")
+			_heart.shift(S.RUPTURE, 300)
+			_heart.exposed = 300
+			_bar.sync(_reader)
+			assert_eq(_bar.tone(), BossBarTones.VULNERABLE)
+			assert_eq(cue.instruction.text, tr(&"UI_ABYSS_OPEN"))
+			assert_false(cue.tally.visible)
+			assert_true(cue.timer.visible)
+			_heart.exposed = 0
+
+
+func test_translated_live_action_and_controller_bindings_fit() -> void:
+	_heart.phase = 1
+	AbyssAnchors.begin(_w, _i, _heart)
+	_heart.remaining = 901
+	var cue := _bar.heart
+	for locale in ["en", "es"]:
+		TranslationServer.set_locale(locale)
+		for device in ["", "Xbox Controller", "Wireless Controller"]:
+			cue.pad_active = device != ""
+			cue.joy_name = device
+			_bar.sync(_reader)
+			assert_eq(cue.instruction.text, tr(&"UI_ABYSS_BREAK"))
+			assert_eq(cue.timer.text, "15.1 s" if locale == "en" else "15,1 s")
+			var expected := InteractPrompt.glyph_spec(&"dash", device != "", device)
+			assert_eq(cue.glyph.spec, expected)
+			assert_lte(cue._used, BossBar.BAR.x)
+			assert_gt(_bar.bottom(), _bar.position.y + cue.position.y + cue.size.y)
+			assert_lt(cue.glyph.position.x + cue.glyph.size.x, cue.instruction.position.x)
+			assert_lt(cue.instruction.position.x + cue.instruction.size.x, cue.tally.position.x)
+			assert_lt(cue.tally.position.x + cue.tally.size.x, cue.timer.position.x)
+		var h := _reader.abyss()
+		h["retry_remaining"] = 60
+		cue.sync(h, BossBar.BAR.x)
+		assert_eq(cue.instruction.text, tr(&"UI_ABYSS_RETRY"))
+		assert_lte(cue._used, BossBar.BAR.x)
+
+
+func test_victory_skip_uses_the_action_and_first_clear_gets_the_fragment() -> void:
+	var prompt := InteractPromptHud.new()
+	add_child_autofree(prompt)
+	for first in [true, false]:
+		_heart.first_clear = first
+		_heart.shift(S.VICTORY, 180 if first else 75)
+		_bar.sync(_reader)
+		assert_false(_bar.can_skip_heart)
+		assert_false(_bar.heart.visible)
+		_heart.age = _heart.burst_tick()
+		_bar.sync(_reader)
+		assert_true(_bar.can_skip_heart)
+		prompt.sync(_reader, _bar.can_skip_heart)
+		assert_eq(prompt.prompt_text(), tr(&"UI_SWAP_SKIP"))
+		assert_eq(_bar.heart.visible, first)
+		if first:
+			assert_eq(_bar.heart.instruction.text, tr(&"UI_ABYSS_GIFT"))
+
+
+func test_continue_inside_the_heart_keeps_the_objective_clear() -> void:
+	var hud := Hud.new()
+	add_child_autofree(hud)
+	AbyssAnchors.begin(_w, _i, _heart)
+	var hints := OnboardingHints.new()
+	add_child_autofree(hints)
+	var store := HintStore.new(ProfileStore.new(""))
+	hints.setup(store)
+	hints.begin_floor(4, _reader)
+	hud.sync(_reader)
+	hud.show_floor(4, "BIOME_VOID", true, 0, 1, 0, &"", false)
+	for pad in [false, true, false]:
+		FloorHud.set_device(hud, pad)
+		hud.sync(_reader)
+		var cue := hud.boss_bar.heart
+		assert_true(cue.is_visible_in_tree())
+		assert_eq(hud.ability_squares.pad_active, pad)
+		assert_eq(cue.pad_active, pad)
+		assert_eq(cue.glyph.spec, InteractPrompt.glyph_spec(&"dash", pad, cue.joy_name))
+		assert_eq(hud.interact._prompt.pad_active, pad)
+		assert_false(hud.phase_hud.visible)
+		assert_false(hud.floor_card_showing())
+		assert_false(hud.overrun_hud.visible)
+		assert_false(hints.showing())
+		assert_true(store.due(&"codex"))
+	hints.set_covered(true)
+	hints.set_covered(false)
+	assert_true(store.due(&"codex"))
+	_w.actors.dead[_i] = 1
+	hints.observe(_reader)
+	assert_eq(hints.current_id(), &"codex")
+	assert_true(hints.showing())
+	assert_false(store.due(&"codex"))

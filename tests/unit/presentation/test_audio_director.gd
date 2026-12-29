@@ -15,6 +15,18 @@ func _director() -> AudioDirector:
 	return d
 
 
+func test_boss_captions_remain_above_heat_and_vent() -> void:
+	var d := _director()
+	d.captions_forced = 1
+	var panel := d._caption_layer.get_node("CaptionPanel") as PanelContainer
+	var heat := HeatMeter.new()
+	add_child_autofree(heat)
+	d.show_caption(&"CAPTION_LOW_HP")
+	await wait_process_frames(2)
+	assert_true(panel.is_visible_in_tree())
+	assert_lt(panel.get_global_rect().end.y, heat.get_global_rect().position.y)
+
+
 func _cue(id: StringName, voices: int, cooldown: float) -> AudioCueDefinition:
 	var c := AudioCueDefinition.new()
 	c.id = id
