@@ -74,6 +74,8 @@ func test_a_find_in_a_run_is_kept_and_the_hub_shows_it() -> void:
 	assert_eq(
 		main.run.fragments_done, fragments + main.run.fragment_table.collectible, "its fragment"
 	)
+	assert_not_null(main.view.actors.actor_node(main.driver.reader.actor_id(0)))
+	assert_eq(main.achievements.stat(&"archive:secrets"), 1)
 	var toast := main.toast
 	assert_true(
 		toast.current_id() == &"blood_coin" or toast.queued_ids().has(&"blood_coin"),

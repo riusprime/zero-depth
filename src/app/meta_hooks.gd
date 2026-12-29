@@ -184,7 +184,11 @@ static func bank_finds(main: Main) -> void:
 		if def != null:
 			HallRunes.record(main.profile, main.codex_catalog().collectibles, id, true)
 			main.toast.push(CollectibleBook.toast_of(def))
-		archive_reward(main, main.view.actors.actor_node(main.driver.reader.actor_id(0)))
+		# A headless replay can bank a find before any actor views exist.
+		var hero: Node3D
+		if is_instance_valid(main.view):
+			hero = main.view.actors.actor_node(main.driver.reader.actor_id(0))
+		archive_reward(main, hero)
 		main.profile.save_file()
 
 

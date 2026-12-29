@@ -67,6 +67,45 @@ func _session(profile: ProfileStore, cover: LoadingCover = null) -> HubSession:
 	return session
 
 
+func test_run_find_before_a_view_still_banks_once_and_cannot_reappear() -> void:
+	var p := CountingProfile.new("unused")
+	var main: Main = autofree(Main.new())
+	main.profile = p
+	main.tuning = DevTuning.new()
+	main.achievements = AchievementStore.new(p)
+	main.codex = CodexStore.new(p)
+	main.codex_catalog(_repo)
+	main.driver = autofree(SimDriver.new())
+	main.run = SaveLab.run_state(7, 3, &"blade", Routes.Route.DEEP, _repo)
+	main.run.fragment_table = MetaProgress.compile_table(_repo)
+	var w := SaveLab.build_floor(main.run, &"", _repo)
+	main.driver.setup(w)
+	assert_null(main.view)
+	var eye := w.collect.ids.find("violet_eye")
+	assert_gte(eye, 0)
+	if eye < 0:
+		return
+	w.boss_flow.arrive_left = 0
+	Collectibles.advance(w)
+	assert_gte(w.collect.shown_tick[eye], 0)
+	w.actors.set_pos(0, w.collect.pos[eye])
+	Collectibles.advance(w)
+	assert_gte(w.collect.taken_tick[eye], 0)
+	var before := main.run.fragments_done
+	MetaHooks.bank_finds(main)
+	MetaHooks.bank_finds(main)
+	assert_true(CollectibleBook.found(p, &"violet_eye"))
+	assert_eq(main.run.collected_run.count(&"violet_eye"), 1)
+	assert_eq(main.run.collected.count(&"violet_eye"), 1)
+	assert_eq(main.run.fragments_done, before + main.run.fragment_table.collectible)
+	assert_eq(main.achievements.stat(&"archive:secrets"), 1)
+	assert_eq(main.toast.current_id(), &"violet_eye")
+	assert_eq(_pending(p).size(), 1)
+	assert_eq(p.writes, 1)
+	var next := SaveLab.build_floor(main.run, &"", _repo)
+	assert_true(next.collect == null or not next.collect.ids.has("violet_eye"))
+
+
 func test_legacy_and_in_hall_discoveries_do_not_pause_or_replay() -> void:
 	var p := CountingProfile.new("unused")
 	assert_true(CollectibleBook.record(p, _defs[10].id, 8))
