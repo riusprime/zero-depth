@@ -100,6 +100,20 @@ static func lining() -> ArrayMesh:
 				stone.slab(anchor - at * 0.16 + Y * 0.2, long * 0.44, tilt, SIDE)
 				var point := anchor - Y * 0.41 * span
 				stone.seed_crystal(point, 0.059, span * 0.47, VEIN)
+		# Torn roots of the paving, visible below the overhangs. Lengths and
+		# angles vary so this deeper course never draws a continuous ring.
+		if i in [3, 10, 11, 14, 17, 18, 19, 21, 22, 24, 26, 27, 30]:
+			var normal := start.lerp(end, 0.5).normalized()
+			var length := 0.39 + 0.23 * cos(1.69 * i)
+			var depth := 1.24 + 0.71 * sin(1.12 * i)
+			var side := normal.cross(Y)
+			var root := normal * (0.46 * f + 0.54 * g - 0.26) - Y * depth
+			var turn := Basis(side, -0.22 + 0.48 * cos(i * 3.9))
+			var local := turn * Basis(normal, Y, side)
+			stone.slab(root, Vector3(0.68, length, 0.33), local, SIDE)
+			if i in [11, 18, 21, 26]:
+				var fang := root - normal * 0.27 - Y * (length * 0.48) + side * 0.09
+				stone.flint(fang, Vector3(0.34, 0.72, 0.52), i + 81, MID)
 		if i in LOST:
 			var p := start.lerp(end, 0.47) * (f + 0.14)
 			var size := Vector3(0.65, 0.48, 0.71)

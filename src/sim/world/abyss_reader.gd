@@ -58,6 +58,7 @@ static func read(w: World) -> Dictionary:
 		"active": z.active(),
 		"sealed": z.sealed(),
 		"actor_id": z.actor_id,
+		"altar_id": w.legendary_id,
 		"phase": z.phase,
 		"state": AbyssState.STATES[z.state],
 		"age": z.age,

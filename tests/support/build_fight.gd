@@ -6,7 +6,7 @@ extends RefCounted
 ## fight of a build, headless at 60 Hz. Shared by scripts/checks/build_fights.gd and
 ## tests/unit/application/test_balance_tools.gd.
 ##
-## The arena: the Playground's World (PlaygroundScenario: one walled 4 x 4-cell room, floor 1's tables, every wand slot,
+## The arena uses PlaygroundScenario (one walled 5 x 6 cell room, floor 1's tables, every wand slot,
 ## no spawning, rewards or catch-up), the hero unhurtable (PlaygroundApi.god; the dummies never shoot anyway).
 ## - PACK: 12 dummies (PlaygroundApi.place_dummy_now) of `pack_hp` each (default: the Charger's floor-1 HP) in a fixed
 ##   4 x 3 grid ahead of the hero (Gun: 4.5-8.1 m out, 1.2 m apart; Blade: 1.6-4.3 m out, 0.9 m apart). A dead one

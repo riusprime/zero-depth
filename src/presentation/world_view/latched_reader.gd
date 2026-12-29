@@ -37,6 +37,8 @@ const ALL_PLAYER := 128
 ## Off only for the frame probe's before/after (--ab=no_kind_memo): every call asks the sim.
 static var keep_kinds := true
 
+## IDs hidden only after a completed Heart volley. Old and newly fired shots may share a slot.
+var swallowed := {}
 var _shots := 0
 var _active := {}
 ## What this sync shows (set by `settle`).
@@ -277,6 +279,8 @@ static func shots(reader: WorldReader, kind: int) -> PackedInt32Array:
 		for i in reader.projectile_count():
 			if reader.projectile_team(i) != 0:
 				continue
+			if latched != null and latched.swallowed.has(reader.projectile_id(i)):
+				continue
 			if kind == ALL_PLAYER:
 				result.append(i)
 				continue
@@ -314,8 +318,11 @@ func _route_shots() -> void:
 	_routes[ALL_PLAYER] = PackedInt32Array()
 	var by_spec := {}
 	var teams := projectile_team_column()
+	var exclude := not swallowed.is_empty()
 	for i in _route_count:
 		if teams[i] != 0:
+			continue
+		if exclude and swallowed.has(projectile_id(i)):
 			continue
 		_routes[ALL_PLAYER].append(i)
 		var key := projectile_spec_key(i)

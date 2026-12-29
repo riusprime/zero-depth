@@ -288,17 +288,18 @@ func sync(reader: WorldReader) -> void:
 		var g := clampf((_tick - float(_born[id]) + 1.0) / GROW_TICKS, 0.0, 1.0)
 		g = 1.0 - (1.0 - g) * (1.0 - g)
 		growth = g
-		var size := body_size(float(v["aura"]))
+		var fade := float(v.get("fade", 1.0))
+		var size := body_size(float(v["aura"])) * fade
 		var moved := _moved(id, p)
 		sizes.append(size)
 		moving.append(moved)
 		_drawn[id] = size * g
-		_place_shot(voids, p, dir, float(v["aura"]), id, g * size, moved)
+		_place_shot(voids, p, dir, float(v["aura"]) * fade, id, g * size, moved)
 		voids += 1
 	for k in range(voids, VOIDS_MAX):
 		_hide_shot(k)
 	hold.end()
-	_collapse_gone()
+	_collapse_gone(reader as LatchedReader)
 	_place_collapses()
 	_place_arcs(rings)  # Ring
 
@@ -440,14 +441,15 @@ func _hide_shot(k: int) -> void:
 
 
 ## Each shot that left since the last sync collapses where it was last seen (the oldest go past COLLAPSE_MAX).
-func _collapse_gone() -> void:
+func _collapse_gone(reader: LatchedReader) -> void:
 	for id: int in _born.keys():
 		if _seen.has(id):
 			continue
 		var last: Vector2 = _last_at.get(id, Vector2.ZERO)
 		var size := float(_drawn.get(id, 1.0))
 		# [place, tick, the pack's flash plays, the size it was drawn at, orbit]
-		_gone.append([last, _tick, _pack_collapse(last), size, _orbit(id)])
+		if reader == null or not reader.swallowed.has(id):
+			_gone.append([last, _tick, _pack_collapse(last), size, _orbit(id)])
 		_born.erase(id)
 		_last_at.erase(id)
 		_prev.erase(id)

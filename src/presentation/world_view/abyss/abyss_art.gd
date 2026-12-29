@@ -93,7 +93,9 @@ static func optical(source: Shader, priority: int, guard := false) -> ShaderMate
 	return mat
 
 
-static func stencil(node: MultiMeshInstance3D, focus := -1.0, orbit := false) -> void:
+static func stencil(
+	node: MultiMeshInstance3D, focus := -1.0, orbit := false, paving := false
+) -> void:
 	var mat := node.material_override as ShaderMaterial
 	var original := mat.shader.code
 	var head := "void fragment() {"
@@ -109,6 +111,18 @@ static func stencil(node: MultiMeshInstance3D, focus := -1.0, orbit := false) ->
 		#ifdef ZD_CRITTER"""
 		)
 	)
+	if paving:
+		# The side toward the disk catches light only after a stone lifts.
+		# Paving at rest retains the dark value of the walkable surface.
+		var facets := """
+	float lit = max(dot(NORMAL, normalize(vec3(0.39,0.84,-0.65))),0.0);
+	float lifting = smoothstep(0.32,0.90,zd_glow);
+	float seam = edge_light*edge_light;
+	EMISSION += vec3(0.17,0.066,0.29) * lifting * (0.13 + 0.58*lit + 0.42*seam);
+	float flint = smoothstep(1.28,1.81,zd_glow);
+	EMISSION += vec3(0.33,0.12,0.74) * flint * (0.30 + 0.54*lit + 0.48*seam);
+"""
+		shaded = shaded.replace("#ifdef ZD_CRITTER", facets + "\n#ifdef ZD_CRITTER")
 	if focus >= 0.0:
 		var vertex_head := "varying vec3 zd_jewel_position;\nuniform float zd_focus=0.0;\n"
 		shaded = shaded.replace("void vertex() {", vertex_head + "void vertex() {")

@@ -71,7 +71,12 @@ func test_the_playground_from_the_menu() -> void:
 	assert_not_null(main.playground, "in the Playground")
 	var w := _e.world()
 	assert_eq(w.floor_layout.room_count(), 1, "one room")
-	assert_eq(w.floor_layout.room_cells[0].size, Vector2i(4, 4))
+	assert_eq(w.floor_layout.room_cells[0].size, Vector2i(5, 6))
+	var span := w.floor_layout.rooms[0].size
+	var heart := w.boss_tables[BossLab.table_index(w, &"heart_of_the_abyss")]
+	var diameter := heart.attacks[AbyssState.Move.CONSUMPTION].radius_m * 2.0
+	assert_eq(diameter, 36.0)
+	assert_gte(minf(span.x, span.y), diameter, "the ring fits between the inner wall faces")
 	assert_null(main.run, "not a run: nothing is saved or recorded")
 	assert_null(main.view.gate, "no gate is drawn: the room has none")
 	assert_not_null(main.view.abyss, "the boss picker can add the Heart after the room opens")

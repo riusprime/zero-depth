@@ -229,7 +229,7 @@ func test_floor_starts_broken_outside_the_target_and_only_dash_objectives_get_ma
 	assert_between(float(Pit.LIP.min()), 2.45, 2.51)
 	assert_gt(float(Pit.LIP.max()) - float(Pit.LIP.min()), 0.61)
 	assert_lt(blocks.ledge.mesh.get_aabb().position.y, -3.0)
-	assert_eq(blocks.paving.multimesh.visible_instance_count, blocks.stones.size())
+	assert_eq(blocks.paving.multimesh.visible_instance_count, blocks.stones.size() + Pit.LIP.size())
 	assert_gt(blocks.loose, 12)
 	for stone in blocks.stones:
 		assert_gte(stone.origin.length(), Pit.CUT - 0.001)
@@ -423,7 +423,7 @@ func test_calving_tide_keeps_its_motion_but_leaves_the_gold_crystals_clear() -> 
 	FusionLab.fuse(w, FusionRecipes.Recipe.CALVING_TIDE)
 	for kind in [&"fin", &"surge"]:
 		var m := w.forge.add(
-			FusionRecipes.Recipe.CALVING_TIDE, kind, Vector2.LEFT, Vector2.RIGHT, 208, 5, 0.36
+			FusionRecipes.Recipe.CALVING_TIDE, kind, Vector2(8, 0), Vector2(10, 0), 208, 5, 0.36
 		)
 		m.left = 112
 	var reader := WorldReader.new(w)

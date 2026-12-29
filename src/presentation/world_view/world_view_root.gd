@@ -3,6 +3,7 @@ extends Node3D
 ## The 3D view of one room: stage, actors, the iso camera and occlusion. It reads the sim only through
 ## WorldReader (EI-07); the app calls sync() after every tick.
 
+const LastVolley := preload("abyss/last_volley.gd")
 ## Limit occlusion checks to nearby actors. Distant enemies retain their X-ray silhouettes.
 const OCCLUSION_RADIUS_M := 10.0
 const OCCLUSION_FOCUS_MAX := 24
@@ -198,7 +199,6 @@ var bombs: BombView = _part(BombView)
 var starfall: StarfallView = _part(StarfallView)
 ## The Void shots in flight, travelling lensing spheres, and the enemies leaning into them.
 var voids: VoidView = _part(VoidView)
-## The Wave's rolling bands; the wisps circling the hero.
 var waves: WaveView = _part(WaveView)
 var wisps: WispsView = _part(WispsView)
 ## The Lance's charge glow and aim line, its release flash; the Scatter's pellets and cone.
@@ -385,7 +385,7 @@ func queue_pools(
 ) -> void:
 	# The views read through a LatchedReader: they sync once a frame, and it shows them what lasted one
 	# tick in a tick they did not sync on (a Gun shot, an enemy's one-tick strike).
-	reader = LatchedReader.new(p_reader)
+	reader = LastVolley.for_floor(p_reader, reserve_heart, encounter_bosses)
 	# Load the boss, kit and shop models alongside the stage. Only the
 	# final arena and Playground need the three final bodies.
 	q.add_render(
@@ -434,8 +434,7 @@ func queue_stage(
 	# Prepare models before sync, including when a save resumes inside a boss room.
 	var bosses: Array[BossAvatar] = []
 	var kinds := reader.floor_boss_kinds() if encounter_bosses.is_empty() else encounter_bosses
-	var planned := kinds.has(WorldReader.KIND_HEART_OF_THE_ABYSS)
-	if planned or reserve_heart or not reader.abyss().is_empty():
+	if reader is LastVolley:
 		abyss = preload("abyss/abyss_encounter.gd").mount(q, self, stage)
 		fireballs.abyss_owned = true
 	if not kinds.is_empty():
@@ -578,6 +577,7 @@ func _setup_events() -> void:
 	add_child(bombs)  # v0.9.0 BM
 	add_child(starfall)  # v0.10.5 W3-P10e
 	add_child(voids)  # v0.9.0 VP
+	waves.budget = attack_forms.budget
 	add_child(waves)  # v0.9.0 AF3
 	add_child(wisps)  # v0.9.0 AF3
 	add_child(lances)  # v0.9.0 AF1

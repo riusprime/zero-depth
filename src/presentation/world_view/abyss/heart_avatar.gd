@@ -142,7 +142,7 @@ func advance(delta: float) -> void:
 		elif _story.attack == &"ray" and _story.state in [&"charge", &"target", &"lock"]:
 			stress = 0.79
 		heat += dt * (1.0 + 1.64 * stress + 0.37 * accelerated)
-		orbit = fposmod(orbit + dt * (0.008 + 0.023 * accelerated + 0.052 * stress), 1.0)
+		orbit = fposmod(orbit + dt * (0.021 + 0.023 * accelerated + 0.052 * stress), 1.0)
 		loose = fposmod(loose + dt * (0.049 + 0.053 * accelerated + 0.19 * stress), 1.0)
 	_pose(dt)
 

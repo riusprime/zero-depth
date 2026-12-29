@@ -35,6 +35,7 @@ var _left := 0
 var _focus := 0.0
 var _size := 1.0
 var _gain := 1.0
+var _retired := {}
 
 
 ## Allocate only the acquired recipe's pools while the shrine responds, or during a continued
@@ -57,6 +58,10 @@ func prepare(host: AttackFormCanvas, reader: WorldReader) -> void:
 ## The flight simulation samples projectiles before movement. Align visuals to their
 ## post-movement positions without mutating any borrowed mark or holding a sim column.
 func aligned(reader: WorldReader) -> Array[Dictionary]:
+	if reader is LatchedReader:
+		_retired = (reader as LatchedReader).swallowed
+	elif not _retired.is_empty():
+		_retired = {}
 	var marks := reader.fusion_effects()
 	var changed := false
 	for i in marks.size():
@@ -69,7 +74,7 @@ func aligned(reader: WorldReader) -> Array[Dictionary]:
 			marks = marks.duplicate()
 			changed = true
 		var current := m.duplicate()
-		if pi < ids.size() and ids[pi] == m.target:
+		if pi < ids.size() and ids[pi] == m.target and not _retired.has(m.target):
 			current.a = reader.projectile_pos(pi)
 			current.b = current.a - reader.projectile_vel(pi)
 		else:
@@ -121,10 +126,8 @@ func draw(host: AttackFormCanvas, marks: Array[Dictionary]) -> void:
 					_shard(m)
 				&"eclipse":
 					_burst(m, Color("#B478FF"))
-				&"fin", &"surge":
-					_fin(m)
-				&"ice_break":
-					_burst(m, ICE)
+				&"fin", &"surge", &"ice_break":
+					_calving(m)
 				&"seal", &"rune_gather":
 					_seal(m)
 				&"seal_break":
@@ -527,6 +530,26 @@ func _shard(m: Dictionary) -> void:
 		var q := p - dir * (0.33 + 0.18 * t)
 		_piece(&"spark", q, _axis(dir, power, 0.083, 0.086), tint.srgb_to_linear())
 		_light(p, dir, power, power * 0.64, Color(tint, 0.26 * gain))
+
+
+## Sink overlapping ice and impact crowns into the open pit. The travelling fins
+## stay on their actual paths up to contact, with their brightest accents gone.
+func _calving(m: Dictionary) -> void:
+	if _retired.has(m.target):
+		return
+	var rim := _host.budget.chasm(m.a)
+	if rim > 0.0:
+		if rim >= 0.99 and (_accent or m.kind != &"surge"):
+			return
+		var moving: bool = m.kind == &"surge" and not _accent
+		_size *= 1.0 - (0.53 if moving else 1.0) * rim
+		_gain *= 1.0 - (0.77 if moving else 1.0) * rim
+	if m.kind == &"ice_break":
+		_burst(m, ICE)
+	else:
+		_fin(m)
+	_size = _host.budget.spell_scale
+	_gain = _host.budget.spell_gain
 
 
 func _fin(m: Dictionary) -> void:
