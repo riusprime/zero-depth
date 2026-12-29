@@ -95,6 +95,14 @@ static func build(reader: WorldReader) -> Array[Dictionary]:
 		var row := _entry(stat.id, stat.name_key, &"UI_RECAP_PASSIVES", stat.count, true)
 		row["stat"] = stat
 		cards.append(row)
+	for stat in reader.gamble_stat_count():
+		var wins := reader.gamble_stacks(stat)
+		if wins <= 0:
+			continue
+		var terms := reader.gamble_terms(stat)
+		var row := _entry(terms.id, &"UI_RECAP_FORTUNE", &"UI_RECAP_FORTUNE", wins, true)
+		row["fortune"] = terms
+		cards.append(row)
 	for bound: Dictionary in reader.starbound()["cards"]:
 		if bound.picks > 0:
 			var key := String(bound.id).to_upper()

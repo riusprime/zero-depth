@@ -52,12 +52,17 @@ static func line(ci: Object, id: StringName, value: int) -> String:
 static func prize(
 	ci: Object, reader: WorldReader, stat: int, stacks := 1, receipt := false
 ) -> String:
-	var id := reader.gamble_stat_id(stat)
-	var card := reader.gamble_stat_card(stat)
+	var terms := reader.gamble_terms(stat)
+	if terms.card == &"max_hp" and receipt and reader.gamble_receipt_hp() >= 0:
+		return line(ci, terms.id, reader.gamble_receipt_hp())
+	return summary(ci, terms, stacks)
+
+
+static func summary(ci: Object, terms: Dictionary, stacks: int) -> String:
+	var id: StringName = terms.id
+	var card: StringName = terms.card
 	if card == &"":
-		return line(ci, id, stacks * reader.gamble_amount(stat))
-	if card == &"max_hp" and receipt and reader.gamble_receipt_hp() >= 0:
-		return line(ci, id, reader.gamble_receipt_hp())
+		return line(ci, id, stacks * int(terms.amount))
 	var key: String = KEYS[id]
 	match card:
 		&"max_hp":
@@ -68,7 +73,7 @@ static func prize(
 			key = "UI_GAMBLE_DAMAGE"
 		&"regen":
 			key = "UI_GAMBLE_REGEN_RATE"
-	var amount := percent(reader.gamble_stat_rate(stat))
+	var amount := percent(int(terms.rate))
 	if TranslationServer.get_locale().begins_with("es"):
 		amount = amount.replace(".", ",")
 	var text := ci.tr(key) % amount

@@ -125,6 +125,39 @@ func test_effective_crit_split_and_multipliers_match_on_cards_build_and_pause() 
 	assert_string_contains(high["form_line"], "×10", "double cap")
 
 
+func test_paused_and_finished_runs_show_effective_crit_and_converted_haste() -> void:
+	var w := _world()
+	var reader := WorldReader.new(w)
+	for i in 12:
+		Stats.add_card(w, Stats.Stat.CRIT_CHANCE, 2)
+	var crit := reader.stat_cards_taken()[0]
+	assert_gt(crit.amount, 750)
+	assert_eq(crit.crit.hits, 750)
+	assert_eq(crit.crit.double, 0)
+	assert_eq(StatCardRow.total_line(self, crit), CardGain.critical(self, reader.combat_stats()))
+	assert_false(reader.stat_cards_taken(false)[0].has("crit"))
+	w.loop = 3
+	Stats.add_card(w, Stats.Stat.ATTACK_SPEED, 0)
+	w.stat_values[Stats.Stat.ATTACK_SPEED] = AttackRate.allowance(w) + 60
+	var haste := reader.stat_cards_taken()[1]
+	var cards := RunRecap.build(reader)
+	var pause: StatCardsPanel = add_child_autofree(StatCardsPanel.new())
+	var details: RunDetails = add_child_autofree(RunDetails.new({"build": cards}))
+	assert_eq(haste.damage, 30)
+	assert_eq(haste.rate, reader.combat_stats().rate)
+	for lang in ["en", "es"]:
+		TranslationServer.set_locale(lang)
+		pause.sync(reader)
+		var described := 0
+		for e in cards:
+			if not e.has("stat"):
+				continue
+			assert_string_contains(details._description(e), pause.total_text(e.id))
+			described += 1
+		assert_eq(described, 2)
+		assert_string_contains(pause.total_text(haste.id), tr("UI_GAIN_HASTE_DAMAGE") % "3")
+
+
 func test_late_health_shows_actual_total_after_floor_growth_in_both_languages() -> void:
 	var w := _world()
 	w.floor_hp_core_cap = 60

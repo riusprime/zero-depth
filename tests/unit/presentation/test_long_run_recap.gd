@@ -77,6 +77,37 @@ func test_long_history_is_paged_and_the_build_is_focusable() -> void:
 	assert_true(p.details._detail.text.contains("7"))
 
 
+func test_fortune_wins_retain_their_own_rows_and_terms_across_a_language_change() -> void:
+	var repo := ContentRepository.load_all()
+	var w := World.new(9, PlayerTable.starting_values())
+	w.stat_tables = ContentCompiler.compile_stat_cards(repo)
+	w.player.hp = 100
+	Stats.add_card(w, Stats.Stat.MAX_HP, 0)
+	Gamble.grant(w, GambleTable.Stat.MAX_HP)
+	Gamble.grant(w, GambleTable.Stat.MAX_HP)
+	Gamble.grant(w, GambleTable.Stat.SHOT)
+	var cards := RunRecap.build(WorldReader.new(w))
+	var details: RunDetails = add_child_autofree(RunDetails.new({"build": cards}))
+	w.gamble_stacks.clear()
+	var locale := TranslationServer.get_locale()
+	for lang in ["en", "es"]:
+		TranslationServer.set_locale(lang)
+		var found := 0
+		for row in cards:
+			if not row.has("fortune"):
+				continue
+			assert_eq(row.group, &"UI_RECAP_FORTUNE")
+			assert_true(AstralCardArt.has_icon(row.id))
+			var line := details._description(row)
+			if row.id == &"max_hp":
+				assert_string_contains(line, tr("UI_GAMBLE_HP_RATE") % "8" + " ×2")
+			else:
+				assert_string_contains(line, tr("UI_GAMBLE_DAMAGE") % "6")
+			found += 1
+		assert_eq(found, 2)
+	TranslationServer.set_locale(locale)
+
+
 func test_all_spell_and_fortune_icons_resolve_to_painted_images() -> void:
 	var squares := SpellSquares.new()
 	var fallback := AstralCardArt.icon(&"unknown")

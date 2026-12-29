@@ -87,7 +87,7 @@ func sync(reader: WorldReader) -> void:
 			if _icons[k].texture == null:
 				_icons[k].texture = AstralCardArt.icon(id)
 			_counts[k].text = str(n)
-			_timers[k].text = _timer_text(sb, card)
+			_timers[k].text = _timer_text(reader, sb, card)
 			_timers[k].visible = not _timers[k].text.is_empty()
 
 
@@ -103,7 +103,7 @@ func timer_text(card: int) -> String:
 	return _timers[k].text if k >= 0 and _boxes[k].visible else ""
 
 
-func _timer_text(sb: Dictionary, card: int) -> String:
+func _timer_text(reader: WorldReader, sb: Dictionary, card: int) -> String:
 	if card == WorldReader.STARBOUND_ECHO_CAST:
 		return ""
 	var rising := card == WorldReader.STARBOUND_RISING_EDGE
@@ -112,4 +112,14 @@ func _timer_text(sb: Dictionary, card: int) -> String:
 	var hz := maxi(1, int(sb["ticks_per_second"]))
 	var tenths := (10 * left + hz - 1) / hz
 	var separator := "," if TranslationServer.get_locale().begins_with("es") else "."
-	return "+%s%%  %d%s%d s" % [GambleIcons.percent(amount), tenths / 10, separator, tenths % 10]
+	var time := "%d%s%d s" % [tenths / 10, separator, tenths % 10]
+	if rising:
+		return "+%s%%  %s" % [CardGain.local_percent(amount), time]
+	var gain := reader.fervour_gain(amount)
+	var gains := PackedStringArray()
+	if gain.x > 0:
+		gains.append(tr("UI_FERVOUR_RATE") % CardGain.local_percent(gain.x))
+	if gain.y > 0:
+		gains.append(tr("UI_FERVOUR_POWER") % CardGain.local_percent(gain.y))
+	gains.append(time)
+	return "  ".join(gains)

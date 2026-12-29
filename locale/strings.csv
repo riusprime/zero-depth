@@ -1258,6 +1258,9 @@ UI_CARD_MAX_HP_VALUE,%d max HP,%d PV máximos
 UI_COMBAT_CRIT,Crit %s %s,Crítico %s %s
 UI_COMBAT_DOUBLE,Double %s %s,Doble %s %s
 UI_COMBAT_RATE,Rate %s,Ritmo %s
+UI_FERVOUR_RATE,+%s%% rate,+%s%% ritmo
+UI_FERVOUR_POWER,+%s%% damage,+%s%% daño
+UI_RECAP_FORTUNE,Fortune Shrine,Santuario de la Fortuna
 UI_TWIN_LANES,%d lanes at %s each,%d líneas al %s cada una
 UI_TWIN_BEAMS,%d beams · %s each if all converge,%d rayos · %s cada uno al converger
 UI_TWIN_SEEKERS,%d darts per volley,%d dardos por salva

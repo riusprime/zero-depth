@@ -16,6 +16,7 @@ const GROUP_ORDER := [
 	&"UI_RECAP_WAND",
 	&"UI_RECAP_SPELLS",
 	&"UI_RECAP_PASSIVES",
+	&"UI_RECAP_FORTUNE",
 	&"UI_RECAP_ASTRAL",
 	&"UI_RECAP_PAIRS"
 ]
@@ -224,6 +225,8 @@ func _build(cards: Array) -> void:
 
 
 func _description(e: Dictionary) -> String:
+	if e.has("fortune"):
+		return tr(e.group) + "   ·   " + GambleIcons.summary(self, e.fortune, e.level)
 	var name_text := tr(e.name_key)
 	var number := "×%d" % e.level if e.copies else tr("UI_WAND_LEVEL") % e.level
 	var text := "%s   ·   %s" % [name_text, number]
@@ -374,7 +377,9 @@ class Emblem:
 		flat = true
 		focus_mode = Control.FOCUS_ALL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		if e.has("fusion"):
+		if e.has("fortune"):
+			rim = GambleIcons.CORE
+		elif e.has("fusion"):
 			rim = GOLD
 		elif e.group == &"UI_RECAP_SPELLS":
 			rim = ICE

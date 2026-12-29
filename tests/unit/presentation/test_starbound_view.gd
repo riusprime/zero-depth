@@ -171,6 +171,35 @@ func test_both_languages_show_the_effective_chain_after_a_starbound_pick() -> vo
 	TranslationServer.set_locale(locale)
 
 
+func test_fervour_separates_rate_from_the_damage_above_the_loop_allowance() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	var row: StarboundHud = add_child_autofree(StarboundHud.new())
+	var id := WorldReader.STARBOUND_FERVOUR
+	_take(w, Starbound.FERVOUR, 2)
+	Stats.grow(w, Stats.Stat.ATTACK_SPEED)
+	w.stat_values[Stats.Stat.ATTACK_SPEED] = AttackRate.allowance(w)
+	_hit(w, w.add_dummy(Vector2(2, 0), 0.3, 10), 100)
+	var locale := TranslationServer.get_locale()
+	for lang in ["en", "es"]:
+		TranslationServer.set_locale(lang)
+		w.stat_values[Stats.Stat.ATTACK_SPEED] = AttackRate.allowance(w)
+		row.sync(r)
+		assert_eq(r.fervour_gain(r.starbound().haste_bonus), Vector2i(0, 20))
+		assert_string_contains(row.timer_text(id), tr("UI_FERVOUR_POWER") % "2")
+		assert_false(row.timer_text(id).contains(tr("UI_FERVOUR_RATE") % "4"))
+		w.stat_values[Stats.Stat.ATTACK_SPEED] -= 20
+		var gain := r.fervour_gain(r.starbound().haste_bonus)
+		assert_gt(gain.x, 0)
+		assert_eq(gain.y, 10)
+		row.sync(r)
+		assert_string_contains(
+			row.timer_text(id), tr("UI_FERVOUR_RATE") % CardGain.local_percent(gain.x)
+		)
+		assert_string_contains(row.timer_text(id), tr("UI_FERVOUR_POWER") % "1")
+	TranslationServer.set_locale(locale)
+
+
 func test_timer_shows_the_actual_bonus_and_never_displays_zero_while_refreshable() -> void:
 	var w := _world()
 	var reader := WorldReader.new(w)

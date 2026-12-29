@@ -3736,6 +3736,16 @@ func gamble_stat_rate(stat: int) -> int:
 	return Gamble.gamble_permille(_w, stat)
 
 
+## Detached terms for the recap and the live panel, translated by their views.
+func gamble_terms(stat: int) -> Dictionary:
+	return {
+		"id": gamble_stat_id(stat),
+		"card": gamble_stat_card(stat),
+		"amount": gamble_amount(stat),
+		"rate": gamble_stat_rate(stat),
+	}
+
+
 ## The nominal total before any card scaling, in the same unit.
 func gamble_bonus(stat: int) -> int:
 	return Gamble.bonus(_w, stat)
@@ -4022,7 +4032,9 @@ func card_info(code: int) -> Dictionary:
 ## The stat cards taken this run, one entry per stat in the order first taken: {"id", "kind" (Stats.Stat), "name_key",
 ## "desc_key", "count" (cards of it), "amount" (their amounts added up, per mille) and "side" (a rule card's second
 ## number added up)}. Derived from the cards list and the stat tables, so it adds no sim state.
-func stat_cards_taken() -> Array[Dictionary]:
+## Detail screens also receive the effective rate and crit split. The small
+## in-play icon row only needs counts, so it skips the combat calculation.
+func stat_cards_taken(details := true) -> Array[Dictionary]:
 	var hp_pick := Vector2i.ZERO
 	var out: Array[Dictionary] = []
 	var at := {}
@@ -4058,7 +4070,24 @@ func stat_cards_taken() -> Array[Dictionary]:
 			amount = Stats.hp_reward(_w, amount, hp_pick[track], track == 1)
 		e["amount"] = int(e["amount"]) + amount
 		e["side"] = int(e["side"]) + (t.side[r] if r < t.side.size() else 0)
+	if details:
+		_attach_combat_totals(out, at)
 	return out
+
+
+func _attach_combat_totals(out: Array[Dictionary], at: Dictionary) -> void:
+	var crit := Stats.Stat.CRIT_CHANCE
+	var mult := Stats.Stat.CRIT_DAMAGE
+	var speed := Stats.Stat.ATTACK_SPEED
+	if at.has(crit) or at.has(mult):
+		var split := CardForecast.critical(_w, Stats.crit_chance(_w), Stats.crit_mult(_w))
+		for s in [crit, mult]:
+			if at.has(s):
+				out[at[s]]["crit"] = split.duplicate()
+	if at.has(speed):
+		var entry: Dictionary = out[at[speed]]
+		entry["rate"] = AttackRate.weapon_rate(_w)
+		entry["damage"] = Stats.haste_damage_at(_w, Stats.value(_w, speed))
 
 
 ## Snapshot copies of timed effects and persistent anchors for the active floor.
@@ -4178,6 +4207,21 @@ func starbound() -> Dictionary:
 
 
 ## Starbound card k's numbers ({} for none): its id, reach (m), amount and cap.
+## Rate and damage the live chain contributes to this weapon, with the
+## same curse, form, loop allowance and rounding as the current shot.
+func fervour_gain(raw: int) -> Vector2i:
+	if raw <= 0:
+		return Vector2i.ZERO
+	var current := Stats.value(_w, Stats.Stat.ATTACK_SPEED)
+	# Both forecasts add the current kill chain. Back it out once for the
+	# comparison without changing the live counter or the player's stats.
+	var rate := (
+		AttackRate.weapon_rate_at(_w, current) - AttackRate.weapon_rate_at(_w, current - raw)
+	)
+	var damage := Stats.haste_damage_at(_w, current) - Stats.haste_damage_at(_w, current - raw)
+	return Vector2i(rate, damage)
+
+
 func starbound_table(k: int) -> Dictionary:
 	var t := Starbound.table(_w, k)
 	if t == null:

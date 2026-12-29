@@ -46,7 +46,7 @@ static func text(ci: Object, gain: Dictionary, value: int) -> String:
 			return ci.tr("UI_GAIN_HP") % [old, value]
 		WorldReader.GAIN_PERMILLE:
 			if gives_damage(gain):
-				return ci.tr("UI_GAIN_HASTE_DAMAGE") % GambleIcons.percent(damage_gain(gain))
+				return ci.tr("UI_GAIN_HASTE_DAMAGE") % local_percent(damage_gain(gain))
 			return ci.tr("UI_GAIN_ARROW") % [percent(ci, old), percent(ci, value)]
 	return ""
 
@@ -57,7 +57,12 @@ static func final_text(ci: Object, gain: Dictionary) -> String:
 
 
 static func percent(ci: Object, permille: int) -> String:
-	return ci.tr("UI_GAIN_PERCENT") % GambleIcons.percent(permille)
+	return ci.tr("UI_GAIN_PERCENT") % local_percent(permille)
+
+
+static func local_percent(permille: int) -> String:
+	var p := GambleIcons.percent(permille)
+	return p.replace(".", ",") if TranslationServer.get_locale().begins_with("es") else p
 
 
 ## An attack-speed card whose rate no longer rises (past the curve's top) but whose damage does.
