@@ -14,8 +14,8 @@ func test_the_shipped_enemies_are_valid_and_compile() -> void:
 	var repo := ContentRepository.load_all()
 	assert_eq(
 		repo.count(&"enemies"),
-		50,
-		"14 shared kinds plus a surge critter, a variant and two signatures for each of 9 biomes"
+		53,
+		"14 shared + 9 critters + 9 variants + 16 signatures across eight regions + 5 in the Void"
 	)
 	for def: EnemyDefinition in repo.all_of(&"enemies"):
 		assert_eq(def.validate(), [], String(def.id))
@@ -268,7 +268,11 @@ func test_each_biome_has_its_roster_and_variant() -> void:
 		&"red_canyon": [&"ember_charger", [&"kiln_beetle", &"cinder_priest"]],
 		&"frozen_shore": [&"frost_charger", [&"frost_spitter", &"glacier_turtle"]],
 		&"starfall": [&"split_sniper", [&"star_warper", &"gravity_node"]],
-		&"void": [&"void_sentry", [&"void_stalker", &"void_knight"]],
+		&"void":
+		[
+			&"void_sentry",
+			[&"void_stalker", &"void_knight", &"void_ray", &"void_bloom", &"void_weaver"]
+		],
 		&"wispwood": [&"briar_charger", [&"rootbinder", &"thornback"]],
 		&"belfry": [&"echo_warden", [&"bell_keeper", &"chain_wraith"]],
 		&"hanging_market": [&"sling_needle", [&"carpet_rider", &"glassblower"]],
@@ -280,7 +284,7 @@ func test_each_biome_has_its_roster_and_variant() -> void:
 			assert_has(b.core_ids, c, "%s: the shared core" % id)
 		assert_eq(b.core_ids.size(), 4, "%s: the core of four" % id)
 		assert_eq(b.variant_id, want[id][0], "%s: its variant" % id)
-		assert_eq(Array(b.signature_ids), want[id][1], "%s: its two signatures" % id)
+		assert_eq(Array(b.signature_ids), want[id][1], "%s: its full signature roster" % id)
 		var kinds := VariantCompiler.roster_kinds(repo, b)
 		var want_kinds := PackedInt32Array(
 			[ContentCompiler.compile_enemy(repo.get_def(&"enemies", b.variant_id)).kind]

@@ -115,6 +115,7 @@ palette = {
 }
 template_tags = PackedStringArray("ruins")
 critter_id = &"dust_mite"
+ordinary_motion = &"rubble"
 pressure_weights = PackedInt32Array(20, 10, 10, 20, 10, 30)
 core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
 signature_ids = Array[StringName]([&"wire_weaver", &"scrap_hound"])

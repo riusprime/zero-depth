@@ -1,10 +1,13 @@
 extends RefCounted
-## The three obsidian shapes share the crowd's bone grids. X/Z travel is a
+## The obsidian shapes share the crowd's bone grids. X/Z travel is a
 ## rendered leap toward a locked landing. Only VoidStrikes moves the actor.
 const STALKER := WorldReader.KIND_VOID_STALKER
 const KNIGHT := WorldReader.KIND_VOID_KNIGHT
 const REGENT := WorldReader.KIND_FAULT_REGENT
 const SENTRY := WorldReader.KIND_VOID_SENTRY
+const RAY := WorldReader.KIND_VOID_RAY
+const BLOOM := WorldReader.KIND_VOID_BLOOM
+const WEAVER := WorldReader.KIND_VOID_WEAVER
 const X := 0
 const Z := 1
 const BANK := 2
@@ -71,7 +74,46 @@ static func rows_for(kind: int, body: Node3D, joints: Dictionary) -> Array:
 		var parent := 3
 		var text := String(key)
 		var side := -1.0 if text.ends_with("_l") or key == &"base" else 1.0
-		if key == &"top" or key == &"base":
+		if text.begins_with("wing_"):
+			rows.append([LEG, parent, null, SoloVat.turn(U, -side, at)])
+			rows.append([RAISE, rows.size() - 1, frame, SoloVat.turn(R, -side)])
+		elif text.begins_with("tail_"):
+			var idx := int(text.right(1))
+			if idx > 0:
+				var previous: Node3D = joints[StringName("tail_%d" % (idx - 1))]
+				parent = int(parents[previous.name])
+				at.origin -= parents[previous] as Vector3
+				frame.reparent(previous, false)
+			rows.append([LEG + 1 + idx, parent, frame, SoloVat.turn(U, 1.0, at)])
+		elif text.begins_with("petal_"):
+			var idx := int(text.right(1))
+			var axis := frame.position.cross(U).normalized()
+			var drive := RAISE if idx % 2 == 0 else LEG
+			rows.append([SPIN, parent, null, SoloVat.turn(U)])
+			rows.append([drive, rows.size() - 1, frame, SoloVat.turn(axis, -1.0, at)])
+		elif key == &"bud":
+			rows.append([OPEN, parent, null, SoloVat.slide(U * 0.6, frame.position)])
+			rows.append([SPIN, rows.size() - 1, frame, SoloVat.turn(U, -1.0)])
+		elif text.begins_with("socket_"):
+			var extension := SoloVat.stretch_by(Vector3(1, 1, 0.28), B * 1.96, at)
+			rows.append([OPEN, parent, frame, extension])
+		elif text.begins_with("bow_"):
+			rows.append([OPEN, parent, null, SoloVat.slide(B * side * 0.83, frame.position)])
+			rows.append([RAISE, rows.size() - 1, frame, SoloVat.turn(R, side * 0.49)])
+		elif text.begins_with("strut_") or text.begins_with("toe_"):
+			var k := int(text.get_slice("_", 1))
+			var tripod := (k + (1 if side < 0 else 0)) % 2
+			var drive := LEG + 3 * tripod
+			if text.begins_with("strut_"):
+				rows.append([drive, parent, null, SoloVat.turn(U, side, at)])
+				rows.append([drive + 1, rows.size() - 1, frame, SoloVat.turn(R, -side)])
+			else:
+				var upper: Node3D = joints[StringName(text.replace("toe_", "strut_"))]
+				parent = int(parents[upper.name])
+				at.origin -= parents[upper] as Vector3
+				frame.reparent(upper, false)
+				rows.append([drive + 2, parent, frame, SoloVat.turn(R, side, at)])
+		elif key == &"top" or key == &"base":
 			rows.append([OPEN, parent, null, SoloVat.slide(U * side * 0.41, frame.position)])
 			rows.append([SPIN, rows.size() - 1, frame, SoloVat.turn(U, side)])
 		elif key == &"core":
@@ -193,6 +235,41 @@ func pose(a, dt: float) -> void:
 				var swing := sin(gait + PI * n) * speed * 0.24 * amt
 				d[LEG + 2 * n] = -0.18 * lean + swing + 0.12 * brace + wave * 0.029
 				d[LEG + 2 * n + 1] = -0.24 * brace + minf(0, swing) - 0.06
+		RAY:
+			var diving: bool = a._state == WorldReader.STATE_ACTIVE
+			var sweep := 1.0 if diving else smoothstep(0.42, 0.99, wind)
+			var flap := sin(float(a._wave_phase) + gait * 0.1) * (1.0 - sweep) * amt
+			d[LEG] = sweep * 0.91 + 0.09 * speed
+			d[RAISE] = 0.085 + 0.22 * flap + (0.32 if diving else brace * 0.91)
+			d[PITCH] += 0.149 * brace - 0.205 * contact - 0.026 * flap
+			d[BANK] = 0.214 * bank * amt
+			d[MASK] *= 0.35
+			for k in 4:
+				d[LEG + 1 + k] = (
+					sin(float(a._wave_phase) * 1.36 - k * 0.74) * 0.148 * amt * (1.0 - sweep)
+				)
+			lift = 0.69 + 0.071 * wave + 0.18 * brace - 0.17 * contact
+		BLOOM:
+			var flower := smoothstep(0.25, 0.96, wind)
+			d[SPIN] = float(a._t) * 0.51 * amt + 0.41 * flower
+			d[RAISE] = -0.024 + 0.025 * wave + 0.86 * flower + 0.19 * contact
+			d[LEG] = -0.071 + 0.059 * wave + brace * 0.493 - 0.068 * contact
+			d[OPEN] = 0.055 + 0.039 * wave + 0.37 * flower - 0.08 * contact
+			lift = 0.557 + 0.051 * wave + 0.056 * flower - 0.112 * contact
+		WEAVER:
+			var draw := smoothstep(0.0, 0.64, wind)
+			d[RAISE] = 0.123 + 0.088 * wave + 0.427 * draw - 0.35 * contact
+			d[OPEN] = 0.036 + 0.024 * wave + 0.418 * draw - 0.023 * contact
+			d[PITCH] += 0.096 * draw - 0.15 * contact
+			for k in 2:
+				var stroke := gait + PI * k
+				var stride := speed * (1.0 - draw) * amt
+				var height := maxf(0.0, sin(stroke)) * stride
+				var drive := LEG + 3 * k
+				d[drive] = cos(stroke) * stride * 0.216
+				d[drive + 1] = height * 0.226 + 0.118 * draw - 0.081 * contact
+				d[drive + 2] = height * 0.24 + 0.207 * draw - 0.119 * contact
+			lift = 0.017 + speed * 0.013 + 0.009 * wave - 0.053 * draw + 0.034 * contact
 		SENTRY:
 			d[OPEN] = 0.033 + 0.359 * brace + 0.022 * wave - 0.034 * contact
 			d[SPIN] = (float(a._t) * (0.25 if ViewPrefs.reduced_motion else 1.06)) + brace * 1.7

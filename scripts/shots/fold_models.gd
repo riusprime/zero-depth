@@ -6,8 +6,8 @@ const Foes := preload("res://src/presentation/world_view/biome_foes/avatar.gd")
 const Rig := preload("res://src/presentation/world_view/biome_foes/fold_motion.gd")
 const Forge := preload("res://src/presentation/world_view/forge_view.gd")
 const PropRig := preload("res://src/presentation/world_view/prop_vat.gd")
-const KINDS := [Rig.STALKER, Rig.SENTRY, Rig.KNIGHT, Rig.REGENT]
-const NAMES := ["stalker", "sentry", "knight", "regent"]
+const KINDS := [Rig.STALKER, Rig.SENTRY, Rig.KNIGHT, Rig.RAY, Rig.BLOOM, Rig.WEAVER, Rig.REGENT]
+const NAMES := ["stalker", "sentry", "knight", "ray", "bloom", "weaver", "regent"]
 var _studio := Node3D.new()
 var _crowd := VatCrowd.new()
 var _actors: Array[Foes] = []
@@ -37,11 +37,11 @@ func _run() -> void:
 	_rig.camera.make_current()
 	_light()
 	_studio.add_child(_altar)
-	_altar.setup({"pos": SimPlane.to_sim(_x * -3.0), "used_tick": -1}, &"")
+	_altar.setup({"pos": SimPlane.to_sim(_x * -7.02), "used_tick": -1}, &"")
 	_altar.set_process(false)
 	for i in KINDS.size():
 		var obj := Node3D.new()
-		obj.position = (i * 1.94 - 1.22) * _x
+		obj.position = (i * 2.37 - 4.82) * _x
 		obj.visible = KINDS[i] != Rig.REGENT
 		_studio.add_child(obj)
 		var heading := Node3D.new()
@@ -56,12 +56,12 @@ func _run() -> void:
 		a._state = WorldReader.STATE_MOVE
 		a.advance(1.0 / 60)
 		_crowd.add(obj, heading, a, Color.BLACK, true)
-	_rig.view_size = 4.65
+	_rig.view_size = 9.55
 	_rig.snap_to(Vector3.UP * 0.8)
 	await _grab("roster")
 	_rig.view_size = 17.0
 	await _grab("play-scale")
-	_rig.view_size = 4.7
+	_rig.view_size = 9.55
 	for a in _actors:
 		a._state = WorldReader.STATE_WINDUP
 		a._wind = 0.42
@@ -108,8 +108,10 @@ func _portraits() -> void:
 		var a := _actors[i]
 		var body := a.get_parent().get_parent() as Node3D
 		body.show()
-		_rig.view_size = [1.65, 1.93, 2.55, 3.35][i]
-		var centre := body.position + Vector3.UP * float([0.49, 0.96, 0.93, 1.19][i])
+		_rig.view_size = [1.65, 1.93, 2.55, 3.03, 2.1, 2.33, 3.35][i]
+		var centre := (
+			body.position + Vector3.UP * float([0.49, 0.96, 0.93, 0.69, 0.72, 0.65, 1.19][i])
+		)
 		_rig.snap_to(centre)
 		for j in 3:
 			(a.get_parent() as Node3D).rotation.y = [-1.34, 0.19, 2.35][j]

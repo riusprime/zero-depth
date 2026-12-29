@@ -10,6 +10,9 @@ const KNIGHT := WorldReader.KIND_VOID_KNIGHT
 const REGENT := WorldReader.KIND_FAULT_REGENT
 const Regent := preload("regent_cast.gd")
 const SENTRY := WorldReader.KIND_VOID_SENTRY
+const RAY := WorldReader.KIND_VOID_RAY
+const BLOOM := WorldReader.KIND_VOID_BLOOM
+const WEAVER := WorldReader.KIND_VOID_WEAVER
 const GOLD := Color("#FFB041")
 const HOT := Color("#FFDDA3")
 const AMETHYST := Color("#AC59FF")
@@ -149,6 +152,15 @@ func draw(
 		if tg.has("obbs"):
 			Regent.cast(self, ink, origin, tg.obbs, p, age, few)
 		return
+	if kind == BLOOM:
+		_corolla(ink, tg, p, age, few)
+		return
+	if kind == RAY:
+		_dive(ink, tg.obb, p, age, few)
+		return
+	if kind == WEAVER:
+		_nocks(ink, tg.obbs, p, age, few)
+		return
 	if kind == SENTRY:
 		_volley(ink, origin, tg.obbs, p, age)
 		return
@@ -251,3 +263,84 @@ func _volley(ink: Ink, origin: Vector2, lanes: Array, p: float, age: float) -> v
 		var scale := Vector3(0.14, 0.26 + 0.15 * p, 0.14) * fade
 		chips.place(SimPlane.to_3d(at, height), turn * Basis.from_scale(scale), 0.84)
 		ink.halo(at, 0.32, height, Color(GOLD, 0.82 * fade), Ink.GLOW)
+
+
+## A rising perimeter of real obsidian petals. Keep its entire footprint
+## inside the annulus, including the last frame before it shatters.
+func _corolla(ink: Ink, tg: Dictionary, p: float, age: float, few: bool) -> void:
+	var count := 8 if few else 16
+	var impact := maxf(0, age)
+	var fade := smoothstep(0.0, 0.28, p) * (1.0 - impact)
+	if fade <= 0.01:
+		return
+	var inner: float = tg.inner
+	var outer: float = tg.outer
+	var band := outer - inner
+	var calm := ViewPrefs.reduced_motion
+	var hit := 0.0 if calm else sin(PI * impact)
+	for k in count:
+		var alt := k % 2 == 0
+		var turn := k * TAU / count
+		if not calm:
+			turn += (1.0 if alt else -1.0) * (p * 0.53 + impact * 0.21)
+		var radius := inner + band * (0.25 if alt else 0.75)
+		var at: Vector2 = tg.center + Vector2.from_angle(turn) * radius
+		var height := 0.1 + (0.09 if calm else (0.21 * p + 0.33 * hit))
+		var length := (0.144 + 0.39 * p + 0.13 * hit) * fade
+		var basis := Basis(Vector3.UP, turn) * Basis(Vector3.BACK, 0.43 if alt else -0.215)
+		var size := Vector3(0.241 * fade, length, 0.251 * fade)
+		chips.place(SimPlane.to_3d(at, height), basis * Basis.from_scale(size), 0.12 + p * 0.67)
+		ink.halo(
+			at, 0.28 + 0.17 * p, 0.082, Color(GOLD if alt else AMETHYST, fade * 0.87), Ink.GLOW
+		)
+		if not few:
+			var offset := Vector2.from_angle(turn) * minf(band * 0.18, 0.32)
+			ink.mark(
+				at - offset, at + offset, 0.37 * fade, 0.095, Color(HOT, fade * 0.73), Ink.LEAF
+			)
+
+
+func _dive(ink: Ink, lane: Obb, p: float, age: float, few: bool) -> void:
+	var from := lane.center - lane.axis_u * lane.half.x
+	var fade := smoothstep(0.0, 0.17, p) * (1.0 - maxf(0.0, age))
+	if fade < 0.025:
+		return
+	var steps := clampi(ceili(lane.half.x * (0.83 if few else 1.75)), 1, 8)
+	var progress := 0.5 if ViewPrefs.reduced_motion else p * 0.87
+	for k in steps:
+		var t := (k + 0.12 + progress) / steps
+		var mid := from + lane.axis_u * (lane.half.x * t * 2.0)
+		for side: float in [-1, 1]:
+			var at := mid + lane.axis_v * side * lane.half.y * 0.58
+			var scale := Vector3(0.125, 0.32, 0.137) * fade
+			var turn := Basis(Vector3.UP, lane.axis_u.angle() - side * 0.66)
+			var tip := turn * Basis(Vector3.BACK, -1.19)
+			chips.place(SimPlane.to_3d(at, 0.143), tip * Basis.from_scale(scale), 0.32 + 0.64 * p)
+			if not few:
+				ink.halo(at, 0.216, 0.107, Color(AMETHYST, fade * 0.63), Ink.GLOW)
+
+
+## The two bows keep separate nocks. A blocked socket has neither a glint
+## nor a dart. A short faceted release folds into the projectile mesh.
+func _nocks(ink: Ink, lanes: Array, p: float, age: float, few: bool) -> void:
+	var pulse := maxf(0, age)
+	var fade := smoothstep(0.0, 0.22, p) * (1.0 - pulse)
+	if fade < 0.01:
+		return
+	for lane: Obb in lanes:
+		var from := lane.center - lane.axis_u * lane.half.x
+		var spin := 0.0 if ViewPrefs.reduced_motion else 1.65 * p + 0.43 * pulse
+		var aim := Basis(Vector3.UP, lane.axis_u.angle())
+		var turn := aim * Basis(Vector3.RIGHT, spin) * Basis(Vector3.BACK, -PI * 0.5)
+		var at := from + lane.axis_u * (0.27 * (1.0 - p) + 0.81 * pulse)
+		var center := SimPlane.to_3d(at, 0.61 + 0.08 * (1.0 - p))
+		var reach := 0.222 + 0.263 * p
+		var taper := Vector3(0.182, reach, 0.193) * fade
+		chips.place(center, turn * Basis.from_scale(taper), 0.76 + 0.24 * p)
+		if not few:
+			for k in 3:
+				var angle := k * TAU / 3.0 + spin
+				var orbit := Vector3(0.0, sin(angle), cos(angle)) * (0.082 + (1.0 - p) * 0.207)
+				var size := Vector3.ONE * 0.101 * fade
+				chips.place(center + aim * orbit, turn * Basis.from_scale(size), 0.26)
+		ink.halo(at, 0.4, center.y, Color(HOT, fade * 0.86), Ink.GLOW)

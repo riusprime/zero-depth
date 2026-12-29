@@ -4,7 +4,12 @@ extends "fold_review.gd"
 
 const Foes := preload("res://src/presentation/world_view/biome_foes/avatar.gd")
 const HAND := [
-	ActorStore.Kind.VOID_STALKER, ActorStore.Kind.VOID_SENTRY, ActorStore.Kind.VOID_KNIGHT
+	ActorStore.Kind.VOID_STALKER,
+	ActorStore.Kind.VOID_SENTRY,
+	ActorStore.Kind.VOID_KNIGHT,
+	ActorStore.Kind.VOID_RAY,
+	ActorStore.Kind.VOID_BLOOM,
+	ActorStore.Kind.VOID_WEAVER,
 ]
 
 
@@ -24,10 +29,16 @@ func _region() -> void:
 	var north := Vector2(-1, 1).normalized()
 	var sideways := Vector2(1, 1).normalized()
 	for i in HAND.size():
-		_world.add_enemy(HAND[i], hero + north * 3.75 + sideways * (i - 1) * 2.45)
+		var row := 3.75 if i < 3 else 1.65
+		var at := hero + north * row + sideways * ((i % 3) - 1) * 2.45
+		if i >= 3 and i % 3 == 1:
+			at -= north * 0.19
+		if _world.add_enemy(HAND[i], at) <= 0:
+			push_error("Missing native actor " + str(HAND[i]))
+			_failed = true
 	for tick in 139:
 		_step(1)
-		_focus(hero + north * 2.36, 7.15)
+		_focus(hero + north * 2.36, 10.1)
 		if tick in [12, 31, 48, 63, 81, 117, 136]:
 			await _save("details-%d" % tick, 6)
 			if tick in [31, 63, 136]:

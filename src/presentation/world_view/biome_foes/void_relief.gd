@@ -11,7 +11,34 @@ const FIRE := Color("#FCBBFF")
 const R := Vector3.RIGHT
 const U := Vector3.UP
 const B := Vector3.BACK
+const MESHES := {
+	&"void_stalker": preload("res://assets/models/enemies/void_stalker.res"),
+	&"void_knight": preload("res://assets/models/enemies/void_knight.res"),
+	&"void_sentry": preload("res://assets/models/enemies/void_sentry.res"),
+}
 static var _fist: ArrayMesh
+
+
+## Build a live rig only for the first bake or a non-batched actor. Each joint
+## has a local origin, a dyed layer and/or an emissive layer for attack tells.
+static func plates(key: StringName) -> Dictionary:
+	var parts: Dictionary = MESHES[key].get_meta(&"plates")
+	var rig := {}
+	for name: StringName in parts:
+		var data: Array = parts[name]
+		var row := [data[0], null, null]
+		for layer in [1, 2]:
+			if data[layer] == null:
+				continue
+			var surface := ArrayMesh.new()
+			surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data[layer])
+			row[layer] = surface
+		rig[name] = row
+	if key == &"void_stalker":
+		var heart := Cut.new()
+		heart.badge(Vector3(0.324, -0.047, -0.007), 0.053, 0.07, FIRE, 0.044)
+		rig[&"body"][2] = heart.mesh()
+	return rig
 
 
 ## The same stone comes out of the Knight's arms and down on the marked ground.
@@ -131,52 +158,7 @@ func _leg(tag: String, hip: Vector3, knee: Vector3, ankle: Vector3, toe: Vector3
 	_lance(ankle - knee + U * 0.017, ankle.lerp(toe, 0.32) - knee, toe - knee, r * 0.47, 0.89, PLUM)
 
 
-func void_stalker() -> void:
-	joint(&"body", Vector3(0, 0.47, 0), true)
-	solid.turn(
-		[
-			Vector4(-0.227, 0.051, 0.042, 0.144),
-			Vector4(-0.075, 0.292, 0.195, 0.008),
-			Vector4(0.062, 0.365, 0.217, -0.015),
-			Vector4(0.174, 0.237, 0.114, -0.06)
-		],
-		[ABYSS, GLASS, PLUM],
-		6
-	)
-	_lance(
-		Vector3(0.256, 0.116, 0),
-		Vector3(-0.066, 0.207, 0),
-		Vector3(-0.492, 0.43, 0),
-		0.153,
-		1.0,
-		PLUM
-	)
-	_heart(Vector3(0.284, -0.087, 0), 0.74)
-	_mask(Vector3(0.284, 0.137, 0), 0.77)
-	for s: float in [-1, 1]:
-		var side := "l" if s < 0 else "r"
-		joint(StringName("pauldron_" + side), Vector3(0.095, 0.55, s * 0.147), true)
-		_lance(
-			Vector3(0.234, -0.08, 0),
-			Vector3(0.025, 0.07, 0.092 * s),
-			Vector3(-0.431, 0.237, 0.19 * s),
-			0.163,
-			0.89,
-			PLUM
-		)
-		for f: float in [-1, 1]:
-			var tag := ("front_" if f == 1 else "rear_") + side
-			_leg(
-				tag,
-				Vector3(f * 0.176, 0.475, s * 0.098),
-				Vector3(f * 0.275, 0.352, s * 0.278),
-				Vector3(f * 0.361, 0.112, s * 0.321),
-				Vector3(f * 0.455, 0, s * 0.335),
-				0.084
-			)
-
-
-func void_knight() -> void:
+func _regent_armor() -> void:
 	joint(&"body", Vector3(0, 0.963, 0), true)
 	solid.turn(
 		[
@@ -234,7 +216,7 @@ func void_knight() -> void:
 ## A heavier, crowned body on the Knight's pivots. A fan of broken gold
 ## pillars catches the light from behind as the mask turns and bows.
 func fault_regent() -> void:
-	void_knight()
+	_regent_armor()
 	solid = pieces[&"mask"][1]
 	glow = Cut.new()
 	pieces[&"mask"][2] = glow
@@ -269,24 +251,219 @@ func _leg_guard(fist_key: StringName) -> void:
 	solid.badge(R * 0.079, 0.12, 0.164, BRASS, 0.06)
 
 
-func void_sentry() -> void:
-	joint(&"core", Vector3(0, 0.44, 0), true)
-	solid.badge(Z, 0.055, 0.068, PORCELAIN, 0.055)
-	glow.badge(Z, 0.101, 0.096, Color.WHITE, 0.103)
+## A four-sided, ridged carapace. Use real thickness, even where plates
+## overlap, so a wing bank presents an edge rather than a paper silhouette.
+static func _gem(
+	cut: Cut, at: Vector3, a: Vector3, b: Vector3, crown: Vector3, tones: Array
+) -> void:
+	var edge := [at + a, at + b, at - a, at - b]
+	for k in 4:
+		var dye: Color = tones[k % tones.size()]
+		cut.tri(edge[k], edge[(k + 1) % 4], at + crown, at, dye)
+		cut.tri(edge[k], edge[(k + 1) % 4], at - crown, at, dye.darkened(0.27))
+
+
+func void_ray() -> void:
+	joint(&"body", Vector3.ZERO, true)
+	# Keel and folded prow. The white face rides above a separate open jaw.
+	_gem(solid, -R * 0.029, R * 0.51, B * 0.218, U * 0.142, [GLASS, ABYSS, PLUM, GLASS])
+	_gem(
+		solid,
+		Vector3(0.074, 0.093, 0),
+		R * 0.49 - U * 0.105,
+		B * 0.221,
+		U * 0.155,
+		[PLUM, GLASS, GLASS, RIDGE.darkened(0.21)]
+	)
+	_gem(
+		solid,
+		Vector3(0.293, -0.084, 0),
+		R * 0.269 - U * 0.067,
+		B * 0.134,
+		U * 0.064,
+		[GLASS, ABYSS]
+	)
+	glow.badge(Vector3(0.435, -0.043, 0), 0.07, 0.064, FIRE, 0.067)
+	joint(&"mask", Vector3(0.365, 0.099, 0))
+	_gem(
+		solid,
+		Z,
+		Vector3(0.239, -0.126, 0),
+		B * 0.074,
+		U * 0.079 + R * 0.04,
+		[PORCELAIN, Color("#FCF7FF"), Color("#B5A7D7"), PORCELAIN]
+	)
 	for s: float in [-1, 1]:
-		joint(&"top" if s > 0 else &"base", Vector3(0, 0.44 + s * 0.104, 0), true)
-		var lip := Cut.section(Vector4(0, 0.223, 0.223, 0), 4)
-		var outer := Cut.section(Vector4(0.012 * s, 0.228, 0.228, 0), 4)
-		var inner := Cut.section(Vector4(0, 0.184, 0.184, 0), 4)
-		var inset := Cut.section(Vector4(0.018 * s, 0.17, 0.17, 0), 4)
-		var tip := Vector3(0, s * 0.336, 0)
-		var mid := tip * 0.2
-		for i in 4:
-			var j := (i + 1) % 4
-			var tone: Color = [RIDGE, GLASS, PLUM, RIDGE.lightened(0.18)][i]
-			solid.tri(outer[i], outer[j], tip, mid, tone)
-			glow.quad(lip[i], lip[j], outer[j], outer[i], mid, GLINT)
-			solid.quad(lip[i], lip[j], inner[j], inner[i], mid, RIDGE)
-			var inside: Vector3 = (inner[i] + inner[j]) * 0.56 + U * s * 0.015
-			glow.quad(inner[i], inner[j], inset[j], inset[i], inside, FIRE)
-		solid.cap(inset, mid, ABYSS)
+		var arm := B * s
+		joint(&"wing_l" if s < 0 else &"wing_r", arm * 0.114, true)
+		var base := R * 0.33 - arm * 0.041 - U * 0.032
+		var elbow := R * 0.28 + arm * 0.367 - U * 0.044
+		var tip := -R * 0.315 + arm * 1.058 + U * 0.075
+		var back := -R * 0.411 + arm * 0.416 - U * 0.028
+		var rim := [base, elbow, tip, back, -R * 0.291 - arm * 0.05]
+		var ridge := R * 0.074 + arm * 0.423 + U * 0.096
+		var keel := ridge - U * 0.202
+		var inner := (ridge + keel) * 0.5
+		var colours := [GLASS, PLUM, Color("#643882"), GLASS, ABYSS]
+		for k in rim.size():
+			var next := (k + 1) % rim.size()
+			solid.tri(rim[k], rim[next], ridge, inner, colours[k])
+			solid.tri(rim[k], rim[next], keel, inner, ABYSS if k % 2 == 0 else GLASS)
+		var arc := ridge + U * 0.005
+		var fold := elbow.lerp(tip, 0.15) + U * 0.033
+		var dark := [arc.lerp(base, 0.74), fold, arc.lerp(tip, 0.45), arc]
+		solid.quad(dark[0], dark[1], dark[2], dark[3], inner, NIGHT)
+		var center := Cut.middle(dark)
+		for k in 4:
+			glow.tri(
+				center.lerp(dark[k], 0.78) + U * 0.009,
+				center.lerp(dark[(k + 1) % 4], 0.78) + U * 0.009,
+				center + U * 0.032,
+				inner,
+				FIRE
+			)
+	# Each segment rotates about the end of the last one.
+	for k in 4:
+		joint(StringName("tail_%d" % k), -R * (0.312 + k * 0.211) + U * (0.019 + 0.042 * k))
+		var span := -R * (0.166 if k == 3 else 0.118) + U * (0.064 if k == 3 else 0.023)
+		_gem(
+			solid,
+			span,
+			span,
+			B * (0.074 - k * 0.009),
+			U * (0.087 - k * 0.012),
+			[PLUM if k != 3 else RIDGE, GLASS, ABYSS, PLUM]
+		)
+
+
+func void_bloom() -> void:
+	joint(&"body", Z, true)
+	solid.turn(
+		[
+			Vector4(-0.385, 0.006, 0.006, 0),
+			Vector4(-0.122, 0.156, 0.156, 0),
+			Vector4(-0.038, 0.121, 0.121, 0),
+			Vector4(0.06, 0.265, 0.265, 0),
+			Vector4(0.141, 0.123, 0.123, 0)
+		],
+		[ABYSS, GLASS, PLUM, NIGHT],
+		8
+	)
+	_gem(glow, U * 0.137, R * 0.122, B * 0.122, U * 0.122, [FIRE])
+	for k in 4:
+		var rim := R.rotated(U, k * PI / 2)
+		glow.taper(rim * 0.102 - U * 0.068, rim * 0.167 - U * 0.128, 0.017, 0.009, GLINT)
+		glow.taper(rim * 0.167 - U * 0.128, rim * 0.043 - U * 0.33, 0.009, 0.002, GLINT)
+	joint(&"bud", U * 0.459)
+	_gem(
+		solid,
+		Z,
+		R * 0.154,
+		B * 0.154,
+		U * 0.267,
+		[PORCELAIN, Color("#BFAEDA"), Color("#F7F1FF"), Color("#BD9EE2")]
+	)
+	# The outside petals open first. Each socket is an actual hinge along
+	# the tangent of its own pentagon, not a scale around the flower centre.
+	for k in 10:
+		var tall := k % 2 == 0
+		var dir := R.rotated(U, TAU * k / 10.0)
+		var edge := dir.cross(U)
+		var socket := dir * (0.068 if tall else 0.116) - U * 0.018
+		joint(StringName("petal_%d" % k), socket, true)
+		var arc := U * (0.352 if tall else 0.107) + dir * (0.219 if tall else 0.276)
+		var tip := U * (0.698 if tall else 0.266) + dir * (0.228 if tall else 0.537)
+		var section := edge * (0.153 if tall else 0.191)
+		var norm := (U * arc.dot(dir) - dir * arc.y).normalized()
+		var hi := arc + norm * 0.075
+		var lo := arc - norm * 0.102
+		var rim := [-dir * 0.048, arc + section, tip, arc - section]
+		for j in 4:
+			var m := (j + 1) % 4
+			var dye: Color = [GLASS, PLUM, Color("#7A4A9D"), ABYSS][j]
+			solid.tri(rim[j], rim[m], hi, arc, dye)
+			solid.tri(rim[j], rim[m], lo, arc, ABYSS if j % 3 == 0 else GLASS)
+		var start: Vector3 = rim[0]
+		var lift := norm * 0.008
+		var glint := hi.lerp(tip, 0.32 if tall else 0.18)
+		var foot := hi.lerp(start, 0.64)
+		for s: float in [-1, 1]:
+			var lip := hi.lerp(arc + section * s, 0.17 if tall else 0.105)
+			glow.tri(foot + lift, lip + lift, hi + norm * 0.019, arc, FIRE)
+			glow.tri(glint + lift, lip + lift, hi + norm * 0.019, arc, GLINT)
+
+
+func void_weaver() -> void:
+	var chest := Vector3(-0.02, 0.508, 0)
+	joint(&"body", chest, true)
+	solid.turn(
+		[
+			Vector4(-0.337, 0.023, 0.021, 0.152),
+			Vector4(-0.112, 0.328, 0.321, 0.016),
+			Vector4(0.134, 0.321, 0.343, -0.02),
+			Vector4(0.233, 0.188, 0.223, -0.075)
+		],
+		[ABYSS, GLASS, PLUM],
+		8
+	)
+	solid.bulb(Vector3(0.102, 0.168, 0), Vector3(0.202, 0.2, 0.205), NIGHT, 7)
+	_heart(Vector3(0.323, -0.12, 0), 0.96)
+	joint(&"mask", chest + R * 0.083 + U * 0.288)
+	_gem(solid, Z, Vector3(0.307, -0.077, 0), B * 0.294, U * 0.172, [PLUM, GLASS, RIDGE, PLUM])
+	_gem(
+		solid,
+		R * 0.162 + U * 0.061,
+		Vector3(0.18, -0.161, 0),
+		B * 0.07,
+		U * 0.055 + R * 0.063,
+		[PORCELAIN, Color("#B5A7D7"), PORCELAIN, Color("#FFF3FF")]
+	)
+	for s: float in [-1, 1]:
+		var side := "l" if s < 0 else "r"
+		var out := B * s
+		# A telescoping scapula keeps the bows attached through the full draw.
+		joint(StringName("socket_" + side), chest + U * 0.11 + out * 0.18)
+		solid.taper(-out * 0.014, out * 0.392, 0.086, 0.046, ABYSS)
+		solid.taper(out * 0.315, out * 0.452, 0.054, 0.047, RIDGE)
+		solid.taper(out * 0.343, out * 0.422, 0.062, 0.064, PLUM)
+		joint(StringName("bow_" + side), chest + U * 0.11 + out * 0.292, true)
+		_bow(out)
+		for k in 3:
+			var front := 1.0 - k
+			var hip := chest + out * (0.18 if k != 1 else 0.245) + R * (0.205 * front) - U * 0.036
+			var elbow := hip + out * (0.21 + 0.065 * (k % 2)) + R * 0.213 * front - U * 0.103
+			var knee := elbow + out * 0.071 + R * 0.064 * front + U * 0.053
+			var foot := knee + out * (0.219 - 0.045 * front) + R * 0.212 * front
+			foot.y = 0.012
+			joint(StringName("strut_%d_%s" % [k, side]), hip)
+			solid.taper(Z, elbow - hip, 0.062, 0.039, GLASS)
+			solid.taper(elbow - hip, knee - hip, 0.042, 0.065, PLUM)
+			joint(StringName("toe_%d_%s" % [k, side]), knee)
+			_lance(U * 0.039, (foot - knee) * 0.149, foot - knee, 0.068, 0.79, GLASS)
+
+
+func _bow(out: Vector3) -> void:
+	# The horn and its shaft taper along the same bend. A gemstone sits in
+	# the socket, facing both the hero and the overhead camera.
+	var hub := out * 0.423 + U * 0.11 + R * 0.036
+	var mid := out * 0.201 + U * 0.112
+	solid.taper(Z, mid, 0.047, 0.081, GLASS)
+	solid.taper(mid, hub, 0.081, 0.054, PLUM)
+	var rows := []
+	for slice: Vector4 in [
+		Vector4(0.548, -0.061, 0.008, 0.008),
+		Vector4(0.419, 0.159, 0.142, 0.091),
+		Vector4(0.321, 0.317, 0.094, 0.06),
+		Vector4(0.229, 0.442, 0.057, 0.041),
+		Vector4(0.111, 0.573, 0.031, 0.021),
+		Vector4(0.001, 0.666, 0.002, 0.003)
+	]:
+		var at := slice.x * out + U * slice.y + R * 0.042
+		var rim := (out * 0.82 + U * 0.572) * slice.z
+		rows.append([at + rim, at + R * slice.w, at - rim, at - R * slice.w])
+	solid.shell(rows, [ABYSS, GLASS, PLUM, PLUM, RIDGE], Color("#784E93"))
+	var crest := hub + R * 0.103 + U * 0.011
+	var axis := out * 0.059 - U * 0.095
+	var crosswise := U * 0.046 + out * 0.068
+	_gem(solid, crest, axis * 1.34, crosswise * 1.32, R * 0.041, [NIGHT])
+	_gem(glow, crest + R * 0.031, axis, crosswise, R * 0.036, [GLINT, FIRE])

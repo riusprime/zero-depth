@@ -150,6 +150,7 @@ palette = {
 hazard_flavour = &"starglow"
 template_tags = PackedStringArray("starfall")
 critter_id = &"star_mote"
+ordinary_motion = &"orbit"
 pressure_weights = PackedInt32Array(10, 25, 5, 5, 25, 30)
 core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
 signature_ids = Array[StringName]([&"star_warper", &"gravity_node"])

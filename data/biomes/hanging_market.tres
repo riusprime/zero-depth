@@ -108,6 +108,7 @@ palette = {
 hazard_flavour = &"cargo"
 template_tags = PackedStringArray("hanging_market")
 critter_id = &"clay_scarab"
+ordinary_motion = &"glass"
 pressure_weights = PackedInt32Array(20, 20, 10, 10, 10, 30)
 core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
 signature_ids = Array[StringName]([&"carpet_rider", &"glassblower"])

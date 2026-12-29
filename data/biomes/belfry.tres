@@ -107,6 +107,7 @@ palette = {
 hazard_flavour = &"weight"
 template_tags = PackedStringArray("belfry")
 critter_id = &"brass_tick"
+ordinary_motion = &"toll"
 pressure_weights = PackedInt32Array(10, 15, 10, 20, 15, 30)
 core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
 signature_ids = Array[StringName]([&"bell_keeper", &"chain_wraith"])

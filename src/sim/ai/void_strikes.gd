@@ -90,3 +90,112 @@ static func strike(w: World, i: int, t: EnemyTable, p: Vector2, pr: float) -> vo
 		if AttackShapes.disc_touches(center, t.strike_radius_m, p, pr):
 			EnemyAi.hit_player(w, i, t.damage, SimEvent.TAG_AREA, center)
 			return  # Both fists are one cast. A single hero can only take one hit.
+
+
+## Three attacks that commit to a point as soon as the tell starts. Use
+## the normal lock columns so they resume on the same lane after Continue.
+static func lock_crossing(w: World, i: int, t: EnemyTable) -> void:
+	var a := w.actors
+	var origin := a.pos(i)
+	a.lock_x[i] = origin.x
+	a.lock_y[i] = origin.y
+	if a.kinds[i] == K.VOID_RAY:
+		# The native charge already clips to walls. Shorten it at a shop or
+		# other solid as well. A fixed heading makes a sidestep sufficient.
+		var end := _landing(w, origin, a.lock_a[i], a.lock_len[i] + a.radius[i], a.radius[i], 0.0)
+		a.lock_len[i] = Kin.length(end - origin)
+	elif a.kinds[i] == K.VOID_WEAVER:
+		var target := w.player_pos() - origin
+		a.lock_a[i] = Kin.angle_of(target)
+		a.lock_len[i] = Kin.length(target)
+		a.pick[i] = 0
+		for k in 2:
+			if _open(w, origin, _socket(a, i, t, k), t.bolt_radius_m):
+				a.pick[i] |= 1 << k
+
+
+static func _open(w: World, start: Vector2, dest: Vector2, r: float) -> bool:
+	return w.wall_entry(start, dest, r) < 0.0 and not w.solids.blocks(start, dest, r)
+
+
+## The Ray's native step is shorter than its radius. Stop if a new obstacle
+## closes the lane. The native contact pass still owns the single hit.
+static func dive_step(w: World, i: int) -> void:
+	var a := w.actors
+	var old := Vector2(a.lock_x[i], a.lock_y[i])
+	var next := a.pos(i)
+	if not _open(w, old, next, a.radius[i]):
+		a.set_pos(i, old)
+		a.lock_len[i] = 0.0
+		return
+	a.lock_x[i] = next.x
+	a.lock_y[i] = next.y
+
+
+static func _socket(a: ActorStore, i: int, t: EnemyTable, k: int) -> Vector2:
+	var side := (a.lock_a[i] + (1024 if k == 1 else -1024)) & 4095
+	return Vector2(a.lock_x[i], a.lock_y[i]) + Kin.dir(side) * t.root_spread_m
+
+
+## Both the warning and the shot use this same origin and quantized heading.
+## A shutter can cancel a bow, but opening one can never add an untold shot.
+static func _weave(w: World, i: int, t: EnemyTable) -> Array[Obb]:
+	var a := w.actors
+	var origin := Vector2(a.lock_x[i], a.lock_y[i])
+	var aim := origin + Kin.dir(a.lock_a[i]) * a.lock_len[i]
+	var lanes: Array[Obb] = []
+	for k in 2:
+		if (a.pick[i] & (1 << k)) == 0:
+			continue
+		var from := _socket(a, i, t, k)
+		var r := t.bolt_radius_m
+		if not _open(w, origin, from, r):
+			continue
+		var angle := Kin.angle_of(aim - from)
+		var length := EnemyAi.clear_run(w, from, angle, t.bolt_life_ticks * t.bolt_speed, r)
+		if length > r:
+			lanes.append(AttackShapes.lane(from, angle, length, r))
+	return lanes
+
+
+static func crossing(w: World, i: int, progress: int) -> Dictionary:
+	var a := w.actors
+	var t := w.enemy_table(a.kinds[i])
+	var out := {"ground": true, "progress": progress}
+	if a.kinds[i] == K.VOID_BLOOM:
+		(
+			out
+			. merge(
+				{
+					"shape": &"ring",
+					"center": Vector2(a.lock_x[i], a.lock_y[i]),
+					"inner": t.strike_radius_m,
+					"outer": t.slam_radius_m,
+				}
+			)
+		)
+	else:
+		out.merge({"shape": &"lanes", "obbs": _weave(w, i, t)})
+	return out
+
+
+static func release(w: World, i: int, t: EnemyTable, p: Vector2, pr: float) -> void:
+	var a := w.actors
+	if a.state_t[i] != 0:
+		return
+	if a.kinds[i] == K.VOID_BLOOM:
+		var center := Vector2(a.lock_x[i], a.lock_y[i])
+		if AttackShapes.ring_touches(center, t.strike_radius_m, t.slam_radius_m, p, pr):
+			EnemyAi.hit_player(w, i, t.damage, SimEvent.TAG_AREA, center)
+		return
+	for lane in _weave(w, i, t):
+		w.queue_projectile(
+			a.ids[i],
+			ActorStore.TEAM_ENEMY,
+			lane.center - lane.axis_u * lane.half.x,
+			lane.axis_u * t.bolt_speed,
+			EnemyAi.powered(w, i, t.damage),
+			t.bolt_radius_m,
+			t.bolt_life_ticks,
+			SimEvent.TAG_PROJECTILE
+		)

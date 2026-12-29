@@ -83,6 +83,9 @@ func test_all_runtime_materials_load_without_the_editor_or_source_assets() -> vo
 		"enemies/void_stalker",
 		"enemies/void_sentry",
 		"enemies/void_knight",
+		"enemies/void_ray",
+		"enemies/void_bloom",
+		"enemies/void_weaver",
 		"enemies/void_mote",
 		"elites/fault_regent"
 	]:

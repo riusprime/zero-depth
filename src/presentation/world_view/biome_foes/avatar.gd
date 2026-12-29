@@ -1,6 +1,6 @@
 extends AvatarBase
 ## Shared rigs for the cut models and their hand-built fallbacks. Each pose
-## writes the same ten drives to the live pivots or the VAT crowd.
+## writes the same drives to the live pivots or the VAT crowd.
 const Motion := preload("motion.gd")
 const Forest := preload("wispwood.gd")
 const Tower := preload("belfry.gd")
@@ -11,6 +11,9 @@ const FoldMotion := preload("fold_motion.gd")
 
 ## [builder, pattern, height for bar and spawn sink, tell colour]
 const MODELS := {
+	WorldReader.KIND_VOID_RAY: [Facets, &"void_ray", 1.12, Color("#FF6FEF")],
+	WorldReader.KIND_VOID_BLOOM: [Facets, &"void_bloom", 1.44, Color("#FD84FF")],
+	WorldReader.KIND_VOID_WEAVER: [Facets, &"void_weaver", 1.29, Color("#DF60FF")],
 	WorldReader.KIND_VOID_STALKER: [Facets, &"void_stalker", 0.9, Color("#C862FF")],
 	WorldReader.KIND_VOID_KNIGHT: [Facets, &"void_knight", 1.87, Color("#D264FF")],
 	WorldReader.KIND_FAULT_REGENT: [Facets, &"fault_regent", 2.84, Color("#FFB561")],
@@ -78,7 +81,7 @@ func setup() -> void:
 		_drives.resize(FoldMotion.DRIVES.size())
 	else:
 		_drives.resize(Motion.DRIVES.size())
-	# The Fold rigs are authored in Facets. They have no imported mesh.
+	# Fold cuts carry vertex dyes directly. Only the regional models use a texture atlas.
 	var model: Dictionary = {} if _fold != null else EnemyModels.get_model(info[1])
 	has_model = not model.is_empty()
 	if vat:
@@ -126,18 +129,20 @@ func _imported(model: Dictionary, coat: StandardMaterial3D) -> void:
 		skin.mesh = part["mesh"]
 		skin.scale = Vector3.ONE * factor
 		skin.extra_cull_margin = 0.5
+		var dye := EnemyPalettes.Swatch.coat_for(kind, key, coat, body_materials)
 		for i in skin.mesh.get_surface_count():
-			skin.set_surface_override_material(
-				i, accent if part["surfaces"][i] == &"glow" else coat
-			)
+			skin.set_surface_override_material(i, accent if part["surfaces"][i] == &"glow" else dye)
 		pivot.add_child(skin)
 
 
 func _local(info: Array, coat: StandardMaterial3D) -> void:
 	if not _patterns.has(kind):
-		var maker: Bench = info[0].new()
-		maker.call(info[1])
-		_patterns[kind] = maker.finish()
+		if Facets.MESHES.has(info[1]):
+			_patterns[kind] = Facets.plates(info[1])
+		else:
+			var maker: Bench = info[0].new()
+			maker.call(info[1])
+			_patterns[kind] = maker.finish()
 	for key: StringName in _patterns[kind]:
 		var data: Array = _patterns[kind][key]
 		var size := 1.21 if kind == WorldReader.KIND_FAULT_REGENT else 1.0
@@ -150,7 +155,8 @@ func _local(info: Array, coat: StandardMaterial3D) -> void:
 			surface.emission = Color("#ADD0FF")
 			surface.emission_energy_multiplier = 0.12
 			body_materials.append(surface)
-		_mount(pivot, data[1], surface, size)
+		if data[1] != null:
+			_mount(pivot, data[1], surface, size)
 		if data[2] != null:
 			_mount(pivot, data[2], accent, size)
 

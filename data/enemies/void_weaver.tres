@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/enemy_definition.gd" id="2_enm"]
+
+[sub_resource type="Resource" id="Resource_atk"]
+script = ExtResource("1_atk")
+id = &"cross_stitch"
+shape = 4
+shape_params = {
+"speed_mps": 9.6,
+"radius_m": 0.17,
+"range_m": 13,
+"spread_m": 1.13
+}
+telegraph_seconds = 1
+active_seconds = 0.0167
+recovery_seconds = 0.57
+damage = 11
+
+[resource]
+script = ExtResource("2_enm")
+name_key = &"ENEMY_VOID_WEAVER"
+desc_key = &"ENEMY_VOID_WEAVER_DESC"
+behaviour_id = &"void_weaver"
+behaviour_params = {
+"attack_range_m": 10.4,
+"cooldown_seconds": 2.95,
+"keep_min_m": 4.7,
+"keep_max_m": 6.9
+}
+hp = 35
+radius_m = 0.42
+move_speed_mps = 3.25
+attacks = Array[ExtResource("1_atk")]([SubResource("Resource_atk")])
+stress_tags = PackedStringArray("guard", "bleed")
+weak_to = &"venom"
+resists = &"gun_lance"
+weak_permille = 1250
+resist_permille = 750
+shards = 4
+id = &"void_weaver"

@@ -3,7 +3,7 @@ extends GutTest
 const Foes := preload("res://src/presentation/world_view/biome_foes/avatar.gd")
 const Rig := preload("res://src/presentation/world_view/biome_foes/fold_motion.gd")
 const Relief := preload("res://src/presentation/world_view/biome_foes/void_relief.gd")
-const NEW := [Rig.STALKER, Rig.SENTRY, Rig.KNIGHT]
+const NEW := [Rig.STALKER, Rig.SENTRY, Rig.KNIGHT, Rig.RAY, Rig.BLOOM, Rig.WEAVER]
 var _saved := false
 var _calm := false
 
@@ -59,16 +59,16 @@ func test_every_new_actor_is_batched_flashes_and_holds_its_pose() -> void:
 	var reader := WorldReader.new(w)
 	views.sync(reader)
 	views.vat_crowd._process(0.0)
-	assert_eq(views.vat_crowd.count(), 3)
+	assert_eq(views.vat_crowd.count(), NEW.size())
 	assert_eq(views.critters.count(), 1)
-	var mote := reader.actor_id(4)
+	var mote := reader.actor_id(NEW.size() + 1)
 	assert_true(views.critters.has(mote))
 	views.flash(mote)
 	views.critters.advance(1.0 / 60)
 	var instance := views.critters.instance_of(mote)
 	assert_false(instance.is_empty())
 	assert_lt(instance.color.a, 0.0, "The mote's VAT instance flashes without an avatar node.")
-	for i in range(1, 4):
+	for i in range(1, NEW.size() + 1):
 		var id := reader.actor_id(i)
 		var a: AvatarBase = views.actor_node(id).get_meta(&"enemy_avatar")
 		assert_true(a.get(&"vat"))
@@ -96,6 +96,14 @@ func test_crystal_separates_fists_vanish_and_stalker_leaves_ground() -> void:
 			a._fold.landing = Vector2(3.2, 0)
 			a.advance(1.0 / 60)
 			match kind:
+				Rig.RAY:
+					assert_gt(a._drives[Rig.LEG], 0.52, "wings fold for the dive")
+					assert_gt(a._drives[Rig.RAISE], 0.72)
+				Rig.BLOOM:
+					assert_gt(a._drives[Rig.LEG], 0.3, "the outer five open")
+					assert_gt(a._drives[Rig.RAISE], 0.55, "the crown opens")
+				Rig.WEAVER:
+					assert_gt(a._drives[Rig.OPEN], 0.39, "bows extend to match the cast")
 				Rig.KNIGHT:
 					assert_lt(a._drives[Rig.FIST], 0.002)
 					a._state = WorldReader.STATE_ACTIVE

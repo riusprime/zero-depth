@@ -39,6 +39,8 @@ const KEEP_AWAY: Array[int] = [
 	ActorStore.Kind.ROOTBINDER,
 	ActorStore.Kind.CHAIN_WRAITH,
 	ActorStore.Kind.GLASSBLOWER,
+	ActorStore.Kind.VOID_RAY,
+	ActorStore.Kind.VOID_WEAVER,
 ]
 ## Aimed windups stop tracking the player this many ticks before they fire (starting value, as the bosses').
 const COMMIT_TICKS := 12
@@ -177,6 +179,7 @@ static func _slow_flags(kind: int) -> int:
 		base == ActorStore.Kind.CHARGER
 		or base == ActorStore.Kind.HATCHLING
 		or base == ActorStore.Kind.SWARMER
+		or base == ActorStore.Kind.VOID_RAY
 	)
 	f |= F_CHARGES if charges else 0
 	return f
@@ -326,7 +329,7 @@ static func _plan_relocation(w: World, i: int) -> void:
 
 
 ## The Mender: keeps its patient (pick) while it is alive, hurt and within heal_range_m, else looks for
-## the most hurt ally in range every MEND_SCAN_TICKS; heals it heal_amount every heal_period_ticks (HEAL event).
+## an injured ally on its scan tick. The local rule can change target priority or pass the beam on.
 static func _mend(w: World, i: int) -> void:
 	var a := w.actors
 	var t := w.enemy_table(a.kinds[i])
@@ -334,13 +337,13 @@ static func _mend(w: World, i: int) -> void:
 	if j >= 0 and (a.dead[j] == 1 or a.hp[j] >= a.max_hp[j] or not _near(a, i, j, t.heal_range_m)):
 		j = -1
 	if j < 0 and (w.tick + a.ids[i]) % w.tuning.ai_mend_scan_ticks == 0:
-		j = _patient(w, i, t.heal_range_m)
+		j = _patient(w, i, t.heal_range_m, t.regional_motion)
 	if j < 0:
 		a.pick[i] = 0
 		return
 	if a.pick[i] != a.ids[j]:
 		a.pick[i] = a.ids[j]
-		a.cd[i] = t.heal_period_ticks  # a new beam takes a full period to land its first heal
+		a.cd[i] = RegionalAttacks.first_heal(w, t)
 	if a.cd[i] > 0:
 		return
 	a.cd[i] = t.heal_period_ticks
@@ -349,6 +352,8 @@ static func _mend(w: World, i: int) -> void:
 	var e := w.emit_event(SimEvent.Kind.HEAL, a.ids[i], a.ids[i], a.ids[j], a.pos(j))
 	e.amount = add
 	e.amount_applied = add
+	if t.regional_motion != &"":
+		RegionalAttacks.healed(w, i, j, t)
 
 
 static func _near(a: ActorStore, i: int, j: int, r: float) -> bool:
@@ -356,20 +361,25 @@ static func _near(a: ActorStore, i: int, j: int, r: float) -> bool:
 	return absf(d.x) <= r and absf(d.y) <= r and Kin.length(d) <= r
 
 
-## The most hurt (lowest HP share) normal enemy within r of Mender i, other than itself; -1 when none is hurt.
-static func _patient(w: World, i: int, r: float) -> int:
+## Lowest HP share by default. Orbit can pass the beam to a different wounded ally.
+static func _patient(w: World, i: int, r: float, motion := &"", skip := -1) -> int:
 	var a := w.actors
 	var best := -1
-	var best_share := 1000
+	var best_score := INF
 	for j in range(1, a.size()):
-		if j == i or a.dead[j] == 1 or a.hp[j] >= a.max_hp[j] or not is_enemy_kind(a.kinds[j]):
+		if j == i or j == skip or a.dead[j] == 1 or a.hp[j] >= a.max_hp[j]:
 			continue
-		if BossAi.is_boss_kind(a.kinds[j]) or not _near(a, i, j, r):
+		if (
+			not is_enemy_kind(a.kinds[j])
+			or BossAi.is_boss_kind(a.kinds[j])
+			or not _near(a, i, j, r)
+		):
 			continue
 		var share := a.hp[j] * 1000 / maxi(1, a.max_hp[j])
-		if share < best_share:
+		var score := RegionalAttacks.priority(w, j, motion, share)
+		if score < best_score:
 			best = j
-			best_share = share
+			best_score = score
 	return best
 
 
@@ -548,6 +558,8 @@ static func fire_wave(w: World, i: int, t: EnemyTable, pat: BulletPatternTable, 
 	var burst := pat.kind == BulletPatternTable.Kind.BURST
 	var target := Vector2(a.lock_x[i], a.lock_y[i])
 	var origin := target if burst else a.pos(i)
+	if burst and k == 0 and RegionalAttacks.terrain(t.regional_motion):
+		RegionalAttacks.patch(w, i, t, target)
 	var r := 0.0 if burst else a.radius[i] + pat.radius_m + BulletPatterns.MUZZLE_M
 	BulletPatterns.fire(w, i, pat, k, origin, a.lock_a[i], r, powered(w, i, t.damage))
 
@@ -565,6 +577,8 @@ static func _resolve_horde(w: World, i: int, t: EnemyTable, p: Vector2, pr: floa
 			Mines.drop(w, i)
 		ActorStore.Kind.FROST_SPITTER:  # Its ice blob leaves (CanyonShore)
 			CanyonShore.throw_blob(w, i)
+		ActorStore.Kind.VOID_BLOOM, ActorStore.Kind.VOID_WEAVER:
+			VoidStrikes.release(w, i, t, p, pr)
 		ActorStore.Kind.VOID_STALKER, ActorStore.Kind.VOID_KNIGHT:
 			VoidStrikes.strike(w, i, t, p, pr)
 		ActorStore.Kind.STAR_WARPER:  # It blinks onto its star and strikes round it
@@ -763,7 +777,7 @@ static func telegraph(w: World, i: int, with_lanes := true) -> Dictionary:
 	var progress := clampi(a.state_t[i] * 1000 / maxi(1, a.windup[i]), 0, 1000)
 	if BiomeAttacks.owns(a.kinds[i]):
 		return BiomeAttacks.warning(w, i, w.enemy_table(a.kinds[i]), progress, with_lanes)
-	if a.kinds[i] == ActorStore.Kind.CARPET_RIDER:
+	if a.kinds[i] in [ActorStore.Kind.CARPET_RIDER, ActorStore.Kind.VOID_RAY]:
 		return {"shape": &"lane", "ground": true, "obb": charge_lane(w, i), "progress": progress}
 	var pat := pattern_of(w, i)
 	if pat != null:  # No ground line; the body's own windup
@@ -818,6 +832,8 @@ static func telegraph(w: World, i: int, with_lanes := true) -> Dictionary:
 				"radius": d[1],
 				"progress": progress
 			}
+		ActorStore.Kind.VOID_BLOOM, ActorStore.Kind.VOID_WEAVER:
+			return VoidStrikes.crossing(w, i, progress)
 		ActorStore.Kind.VOID_STALKER, ActorStore.Kind.VOID_KNIGHT:
 			return VoidStrikes.warning(w, i, progress)
 		ActorStore.Kind.STAR_WARPER:  # The star and the disc its strike covers

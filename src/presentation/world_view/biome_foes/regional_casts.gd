@@ -26,6 +26,9 @@ const KINDS := {
 	Fold.KNIGHT: true,
 	Fold.REGENT: true,
 	Fold.SENTRY: true,
+	Fold.RAY: true,
+	Fold.BLOOM: true,
+	Fold.WEAVER: true,
 }
 const BARK := Color("#ba5921")
 const SAP := Color("#dae749")
@@ -36,6 +39,7 @@ const SUN := Color("#ffe671")
 const BASE := 0.083
 const TAIL := 16
 
+var accents := preload("../regional_gear/attack_cues.gd").new()
 var ink := Ink.new()
 var fold := Fold.new()
 var _host: Node3D
@@ -50,7 +54,12 @@ var _crowded_until := -1
 
 
 func live() -> bool:
-	return not _pending.is_empty() or not _impacts.is_empty() or ink.count > 0
+	return (
+		not _pending.is_empty()
+		or not _impacts.is_empty()
+		or ink.count > 0
+		or accents.batch.used > 0
+	)
 
 
 func prepare(host: Node3D) -> void:
@@ -79,6 +88,7 @@ func begin(reader: WorldReader, warnings := 0) -> void:
 		_crowded_until = now + TAIL
 	_crowded = now <= _crowded_until
 	_few = _still or now <= _few_until or ViewPrefs.effects_density == "low"
+	accents.begin(now, fold.hero, _few, _crowded)
 	# Consume the sim's actual state transition. The first toll and first
 	# echo go straight to another windup without visiting ACTIVE.
 	for id: int in _pending.keys():
@@ -93,6 +103,9 @@ func begin(reader: WorldReader, warnings := 0) -> void:
 			# Some releases only last a tick. If a render frame skipped it,
 			# recover a completed tell, never a cancelled glass shot.
 			var late: bool = state == WorldReader.STATE_RECOVER and row.p >= 0.86
+			# Shade can lose a cast if the hero crossed behind the attacker.
+			if row.get("key", &"") == &"shade":
+				late = false
 			if row.kind == Fold.STALKER and state == WorldReader.STATE_ACTIVE:
 				# A door can close across a leap. Contact at an unreachable mark
 				# would show a false hit even though the simulation cancelled it.
@@ -108,11 +121,16 @@ func begin(reader: WorldReader, warnings := 0) -> void:
 		var age := float(now - row.start) / (9.0 if _still else float(TAIL))
 		if age >= 1.0:
 			_impacts.remove_at(slot)
+		elif row.has("key"):
+			accents.draw(ink, row, age)
 		else:
 			_paint(row.kind, row.tg, row.origin, 1.0, age)
 
 
 func note(reader: WorldReader, i: int, tg: Dictionary) -> void:
+	if tg.has(&"regional_motion"):
+		accents.note(reader, i, tg, _pending, ink)
+		return
 	var k := reader.actor_kind(i)
 	if not KINDS.has(k):
 		return
@@ -145,6 +163,7 @@ func note(reader: WorldReader, i: int, tg: Dictionary) -> void:
 
 func finish() -> void:
 	fold.finish(_host)
+	accents.batch.finish(_host)
 	if ink.batch == null or ink.batch.visible_instance_count == ink.count:
 		return
 	# Keep the shared batch ready for a cast, outside the tree when idle.
@@ -170,7 +189,7 @@ func _paint(k: int, tg: Dictionary, origin: Vector2, p: float, age: float) -> vo
 			_rush(tg.obb, p, age, k == RIDER)
 		GLASS, THORN, SLING:
 			_fan(origin, tg.obbs, p, age, k)
-		Fold.STALKER, Fold.KNIGHT, Fold.SENTRY, Fold.REGENT:
+		Fold.STALKER, Fold.KNIGHT, Fold.SENTRY, Fold.REGENT, Fold.RAY, Fold.BLOOM, Fold.WEAVER:
 			if (k == Fold.REGENT or k == Fold.KNIGHT) and _host.is_inside_tree():
 				var cam := _host.get_viewport().get_camera_3d()
 				if cam != null:

@@ -145,3 +145,55 @@ func test_the_sentry_bolts_carry_their_own_cut_silhouette_and_return_to_the_pool
 	var again := projectiles.make(Casts.SENTRY)
 	assert_same(bolt, again)
 	again.free()
+
+
+func test_more_native_casts_have_depth_and_respect_the_telegraph() -> void:
+	var v := TelegraphViews.new()
+	add_child_autofree(v)
+	var cast: Casts = v._regional.fold
+	var chips := RecordedBatch.new()
+	cast.chips = chips
+	v.prepare(true)
+	var ink: Ink = v._regional.ink
+	for kind: int in [Casts.RAY, Casts.BLOOM, Casts.WEAVER]:
+		var w := CombatLab.world()
+		var x := 2.5 if kind == Casts.BLOOM else 5.0
+		w.add_enemy(kind, Vector2(x, 0))
+		CombatLab.until(
+			w,
+			func(world: World) -> bool: return world.actors.state[1] == WorldReader.STATE_WINDUP,
+			210
+		)
+		var tell := WorldReader.new(w).telegraph(1)
+		assert_true(tell.get("ground", false))
+		for few in [false, true]:
+			cast.clear()
+			cast.draw(ink, kind, tell, w.actors.pos(1), 0.88, -1.0, few)
+			assert_gte(chips.used, 2)
+			for j in chips.used:
+				var point := chips.points[j]
+				assert_gt(point.y, 0.05)
+				assert_gt(absf(chips.axes[j].determinant()), 0.00001)
+				if kind == Casts.BLOOM:
+					var r := SimPlane.to_sim(point).distance_to(tell.center)
+					assert_between(r, float(tell.inner), float(tell.outer))
+				elif kind == Casts.RAY:
+					var box: Obb = tell.obb
+					var delta := SimPlane.to_sim(point) - box.center
+					assert_lt(absf(delta.dot(box.axis_v)), box.half.y)
+					assert_lt(absf(delta.dot(box.axis_u)), box.half.x)
+			cast.clear()
+			cast.draw(ink, kind, tell, w.actors.pos(1), 1.0, 1.0, few)
+			assert_eq(chips.used, 0)
+
+
+func test_weaver_bolts_cannot_reuse_a_sentry_silhouette() -> void:
+	var shots := Shot.new()
+	var fork := shots.make(Casts.WEAVER) as MeshInstance3D
+	var crystal := shots.make(Casts.SENTRY) as MeshInstance3D
+	assert_not_null(fork)
+	assert_not_same(fork.mesh, crystal.mesh)
+	assert_true(shots.recycle(fork))
+	assert_same(fork, shots.make(Casts.WEAVER))
+	fork.free()
+	crystal.free()
