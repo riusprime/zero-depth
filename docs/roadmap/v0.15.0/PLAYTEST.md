@@ -23,7 +23,7 @@ Start with **08** for the full boss entrance, **09** for the dash puzzle or **10
 
 The three Heart saves share one encounter. The full fight uses one health bar. When it reaches 70% and 35%, try shooting the core. Shots should disappear into it. Dash through two crystals on the first break and three on the second. A gold burst confirms each success. Each rupture gives you five seconds of extra damage. File a timing issue if the final successful dash fails because the crystal is still in flight.
 
-The Gun Void form unlock belongs to the profile that clears the fight. To keep it on a campaign, clear the Heart in that campaign. The ten practice sessions stay separate. Leaving early and starting a new example creates a new copy. To check Continue across application restarts, use the regular Play Preview campaign.
+The Gun Void form unlock belongs to the profile that clears the fight. To keep it on a campaign, clear the Heart in that campaign. The ten practice sessions stay separate. With a fresh profile you may see introductory hints and achievement messages on a late floor. Leaving early and starting a new example creates a new copy. To check Continue across application restarts, use the regular Play Preview campaign.
 
 ## Try a complete run
 

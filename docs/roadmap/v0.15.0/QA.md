@@ -27,6 +27,38 @@ The stock 4.8 console binary loaded the exported pack in a separate directory. I
 
 All 27 reduced scenery meshes passed with 45,996 triangles. The crate faded and restored without affecting its neighbor. The Tuned comparison's old validation assumed that migration was always disabled. That assumption rejected the production profile in the first attempt. A correction briefly shadowed the scene tree's root in the external test. The final rerun checked migration enabled for the production name, the exact private data path on D:, and absence of a legacy folder inside the fresh session. All diagnostics were clean. No player or migration code changed for this test.
 
+## Ten practice saves
+
+The private player passed eleven launches on ten independent snapshots. Each copied the sample through the preview launcher's directory logic, checked the source hash, used the real Continue button and inspected a living hero on the expected floor. Screenshots from the launched player were 2560 × 1440. Each example has no personal history, so late examples can show first-time hints and achievement notices. All checks wait for the real splash to finish before checking the VAT preference. An early attempt checked the static default before loading the profile. That result was discarded.
+
+| Snapshot | Player observation |
+|---|---|
+| 01 | Wave and Frost entered the real Fusion Shrine panel. Calving Tide appeared only after confirmation and the number of occupied slots fell from four to three. |
+| 02 | Two independent copies arrived in Silent Belfry at tick 13,778 with 428 HP. Waiting left the choice open. Walking into blue led to Starfall. Purple led to the Void. Both arrived with 439 HP. Only the purple choice had the Deep floor flag. |
+| 03–04 | The Void entry and active Starfall overrun restored with 439 and 620 HP. |
+| 05–06 | The two Hollow Arena approaches restored alive on Floor 5 of Loops 1 and 3. Neither had summoned the final boss. |
+| 07 | The Loop 3 Ruins fight resumed at 777 HP. |
+| 08–10 | All three restores showed the correct Abyss state and one visible boss health bar. Broken Anchors resumed with a live dash prompt and a decreasing timer. The late save restored the exposed disk. All three kept 239 HP. |
+
+The probe used normal input through the driver for walking and interaction and the Fusion panel's own selection callbacks. Frame readback and fixed simulation timing keep these recordings separate from frame-rate measurements. The three chaptered clips contain 350, 146 and 143 frames respectively, captured in the actual player and encoded at 60 fps for review.
+
+## Two consecutive Void floors
+
+The packed player ran two staged crossing tests from a private Floor 2 save, once in English and again from a round-tripped snapshot in Spanish. Both produced the same two Heart victories, six arrival records, route flags, structural wall and collision counts. Each had 25 screenshots at 2560 × 1440. The comparison stages positions, boss damage, chest availability and the two deaths. It exercises normal cooldowns, swept dash contact, crystal flight, portal selection, rewards, covered floor loads and restarts. It does not measure fight difficulty.
+
+| Arrival | Route | Structural wall nodes | Collision walls |
+|---|---|---:|---:|
+| Wispwood · Floor 2 | Starting snapshot | 122 | 210 |
+| Void · Floor 3 | Purple | 194 | 463 |
+| Void · Floor 4 | Purple | 193 | 577 |
+| Ruins · Floor 5 | Blue | 170 | 525 |
+| Red Canyon · Floor 1 | First restart | 95 | 411 |
+| Hanging Market · Floor 1 | Second restart | 96 | 172 |
+
+Every arrival accepted the first movement input, had a current gameplay camera and drew structural geometry. The first Heart played its 180-tick ending. The next played its 75-tick version. Both blocked oversized hits at each threshold and consumed two and then three distinct dash-released cores without a timeout. The epic altar excluded curses. A staged ordinary chest offered one, and it carried forward. The recap showed the two consecutive Void entries and the normal fifth floor.
+
+The first external crossing attempt directly mounted a level while an off-duty Hall camera remained in the tree. It also staged damage at the room entrance before the Heart had risen. Its grey captures and failed hit were discarded. The final adapter uses the real title's Continue flow, steps inside the court and waits for both the shell and invulnerability to clear before applying damage. The release executable and pack stayed unchanged.
+
 ## Evidence map
 
 | Check | Relative path under the local workspace |
@@ -37,9 +69,11 @@ All 27 reduced scenery meshes passed with 45,996 triangles. The crate faded and 
 | Pack creation | `logs/boost-c.log` |
 | Actual character and prop extraction | `QA/RigTrials/run3/report.json` |
 | Content, scenery, seed comparison and profile path | `QA/PackCheck/qa-boost-stage-verifyC/review.json` |
+| Continue checks, screenshots and recorded interactions | `QA/ExampleRuns/shotsB/summary.json`, `handoff/Zero-Depth-Windows.mp4` |
+| Consecutive Void visits, Spanish restore and both restarts | `QA/Crossings/crossingB/summary.json` |
 | Private playable preview | `delivery/run3/ZeroDepth-090-Boost/Play Preview.cmd` |
 | Heart, regional gallery and reveals | `handoff/index.html` |
 
 ## Release gates still open
 
-The Continue examples, consecutive Void route, complete regression suite, paired timing and rendered endurance campaign require their own checks. The [109-minute campaign replay](ENDURANCE.md) used the headless engine. Its scene outcomes and sampled state do not measure display performance.
+The complete regression suite, paired timing and rendered endurance campaign require their own checks. The [109-minute campaign replay](ENDURANCE.md) used the headless engine. Its scene outcomes and sampled state do not measure display performance.

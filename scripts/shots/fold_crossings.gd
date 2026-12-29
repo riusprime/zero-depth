@@ -144,16 +144,26 @@ func _break_anchors(z: AbyssState, how_many: int) -> void:
 
 func _clear_heart(z: AbyssState) -> void:
 	var a := _world.actors
-	_step(_world.tuning.boss_intro_ticks + 2)
+	# The doorway seals before the hero reaches the larger court's inner edge.
+	_put(z.center + Vector2(9.5, 0.0))
+	for tick in _world.tuning.boss_intro_ticks + 45:
+		var index := a.index_of(z.actor_id)
+		if index > 0 and not z.protected() and a.invuln[index] == 0:
+			break
+		_step(1)
+	_check(not z.protected(), "Heart did not finish rising")
+	if _failed:
+		return
 	for j in 3:
 		var actor := a.index_of(z.actor_id)
 		_check(actor > 0 and a.dead[actor] == 0, "missing Heart")
 		if _failed:
 			return
 		var id := a.ids[0]
-		Damage.hit(
+		var amount := Damage.hit(
 			_world, actor, 9999999, id, id, _world.take_root(), 0, _world.player_pos(), z.center
 		)
+		print("CROSSING_HIT ", j, " hit ", amount, " state ", z.state, " need ", z.need)
 		if j < 2:
 			_break_anchors(z, j + 2)
 			if _failed:
@@ -269,6 +279,7 @@ func _walls(label: String, expected: int, in_void: bool) -> void:
 	await _save(label + "-edge", 14)
 	_focus(_world.player_pos(), width)
 	_main.ui.show()
+	_check(camera.is_current(), "3D camera inactive at " + label)
 	var stats := _main.view.stage.structural_wall_stats()
 	_check(stats.nodes > 0 and stats.tris > 0, "no drawn structural walls at " + label)
 	print(
