@@ -76,3 +76,28 @@ func test_an_unchanged_bolt_writes_nothing_and_a_hidden_one_draws_nothing() -> v
 	b._process(0.016)
 	assert_false((b.get_child(0) as MeshInstance3D).visible)
 	assert_false((b.get_child(1) as MeshInstance3D).visible)
+
+
+func test_pool_growth_keeps_the_sources_but_each_bolt_owns_its_colour_and_line() -> void:
+	var one := _bolt()
+	var two := _bolt()
+	var sources: Array[ShaderMaterial] = []
+	var colours: Array[Color] = []
+	for path in ZdBolt.MATERIALS:
+		assert_true(ResourceLoader.has_cached(path), "retained between pool misses")
+		var source := load(path) as ShaderMaterial
+		sources.append(source)
+		colours.append(source.get_shader_parameter(&"primary_color"))
+	two.set_ends(B, A, 3)
+	one.primary_color = Color.RED
+	one.set_ends(A, B, 47)
+	var fresh := _bolt()
+	for layer in 2:
+		assert_not_same(one._mats[layer], two._mats[layer])
+		assert_not_same(one._mats[layer], sources[layer])
+		assert_eq(_param(one, layer, &"primary_color"), Color.RED)
+		assert_eq(_param(two, layer, &"primary_color"), two.primary_color)
+		assert_eq(_param(fresh, layer, &"primary_color"), fresh.primary_color)
+		assert_eq(_param(one, layer, &"bolt_seed"), 47)
+		assert_eq(_param(two, layer, &"bolt_seed"), 3)
+		assert_eq(sources[layer].get_shader_parameter(&"primary_color"), colours[layer])
