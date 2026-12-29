@@ -114,6 +114,56 @@ func _rewards() -> void:
 	_check(false, "no eligible chest")
 
 
+func _break_anchors(z: AbyssState, how_many: int) -> void:
+	_check(z.state == AbyssState.Mode.CONSUME and z.need == how_many, "missing threshold")
+	if _failed:
+		return
+	for j in how_many:
+		# Stage position, but let the real dash and crystal cooldown run.
+		for tick in 201:
+			if _world.dash_cooldown_left <= 0:
+				break
+			_step(1)
+		_check(_world.dash_cooldown_left <= 0, "dash did not recharge")
+		if _failed:
+			return
+		var angle := j * 1024
+		_put(z.anchor(_world, j) - Kin.dir(angle) * 1.73)
+		var frame := InputFrame.new()
+		frame.aim_angle = angle
+		frame.pressed = InputFrame.DASH
+		_tick(frame)
+		_step(_world.player.dash_ticks + 2)
+		_check(AbyssAnchors.count(z.broken) == j + 1, "crystal stayed attached")
+		if _failed:
+			return
+	_step(z.rules(_world).active_ticks + 1)
+	_check(z.state == AbyssState.Mode.RUPTURE, "Heart stayed closed")
+	_check(AbyssAnchors.count(z.consumed) == how_many and z.failures == 0, "missing crystal")
+
+
+func _clear_heart(z: AbyssState) -> void:
+	var a := _world.actors
+	_step(_world.tuning.boss_intro_ticks + 2)
+	for j in 3:
+		var actor := a.index_of(z.actor_id)
+		_check(actor > 0 and a.dead[actor] == 0, "missing Heart")
+		if _failed:
+			return
+		var id := a.ids[0]
+		Damage.hit(
+			_world, actor, 9999999, id, id, _world.take_root(), 0, _world.player_pos(), z.center
+		)
+		if j < 2:
+			_break_anchors(z, j + 2)
+			if _failed:
+				return
+	_check(z.state == AbyssState.Mode.VICTORY, "death did not trigger")
+	print("CROSSING_HEART ", _main.run.floor_index, " first ", z.first_clear, " ticks ", z.length)
+	_step(z.length + 2)
+	_check(z.state == AbyssState.Mode.CLEARED, "victory did not resolve")
+
+
 func _travel(route: int) -> void:
 	var f := _world.floor_layout
 	var b := _world.boss_flow
@@ -127,6 +177,12 @@ func _travel(route: int) -> void:
 	_put(f.boss_door_inside(BossFlow.ENTRY_DEPTH_M + 1.2))
 	_step(4)
 	_check(b.state == BossFlow.State.FIGHT, "boss room did not seal")
+	var z := _world.boss_fight.abyss
+	_check((z != null) == _main.run.is_void(), "unexpected guardian")
+	if z != null:
+		_clear_heart(z)
+	if _failed:
+		return
 	var a := _world.actors
 	for i in range(1, a.size()):
 		if a.dead[i] == 0 and a.teams[i] == ActorStore.TEAM_ENEMY:
@@ -134,6 +190,8 @@ func _travel(route: int) -> void:
 			Damage.hit(_world, i, 9999999, 0, 0, _world.take_root(), 0, a.pos(i), a.pos(i))
 	_step(2)
 	_check(b.state == BossFlow.State.OPEN, "boss gate did not open")
+	if _failed:
+		return
 	var pos := f.deep_portal_pos if route == PURPLE else f.portal_pos
 	var n := Kin.dir(f.deep_portal_angle if route == PURPLE else f.portal_angle)
 	var start := pos + n * (BossFlow.EXIT_DEPTH_M + 0.79)

@@ -164,6 +164,15 @@ func _pair() -> void:
 
 ## Reuse a single dressed, generated room and camera per weapon. Restore the complete arrival
 ## snapshot between takes so no previous mark, damage, shot, cooldown or blessing leaks across.
+func _film_biome() -> StringName:
+	match _only:
+		"ice":
+			return &"frozen_shore"
+		"night":
+			return &"night_rocks"
+	return &"ruins"
+
+
 func _terrain(weapon: StringName, biome_id: StringName) -> void:
 	var repo := W.repo()
 	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)

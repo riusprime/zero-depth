@@ -1,6 +1,6 @@
 extends "fusion_review.gd"
 ## Play all ten forged attacks at one simulation tick per frame. Use -- out=FOLDER
-## only=normal|ice|low --film. Omit --film for a headless check of the same inputs.
+## only=normal|ice|low|night --film. Omit --film for a headless check of the same inputs.
 ## Actors, projectiles and the character are staged before play. The crossing
 ## beam, steering, release timing and Blade strikes use normal player controls.
 
@@ -27,11 +27,12 @@ var _angle := 0
 
 
 func _render() -> void:
+	TranslationServer.set_locale("en")
 	InputDefaults.apply()
 	ViewPrefs.reduced_motion = _only == "low"
 	ViewPrefs.effects_density = "low" if _only == "low" else "high"
 	_viewport.size = Vector2i(1600, 900)
-	var biome := &"frozen_shore" if _only == "ice" else &"ruins"
+	var biome := _film_biome()
 	for weapon: StringName in [&"gun", &"blade"]:
 		await _terrain(weapon, biome)
 	_viewport.free()
@@ -56,6 +57,10 @@ func _play(w: World, c: Vector2, recipe: int) -> void:
 	_seen = {}
 	_angle = 0
 	var title := String(FusionRecipes.id(recipe))
+	# A snapshot reuses actor IDs. Remount between takes so the previous
+	# cast's frozen silhouettes and retiring projectiles cannot enter this one.
+	if _film.recording and recipe not in [R.LIVE_RAIL, R.EARTHBREAKER]:
+		_mount(w, _film_biome())
 	_view.rig.view_size = 16.8
 	_view.rig.camera.size = 16.8
 	_view.rig.snap_to(SimPlane.to_3d(c, 0.41))
@@ -72,8 +77,16 @@ func _play(w: World, c: Vector2, recipe: int) -> void:
 			for side: int in [-1, 0, 1]:
 				var id := _foe(w, start + Vector2(3.15, 1.72 * side), ActorStore.Kind.NEEDLE)
 				w.actors.frozen_t[w.actors.index_of(id)] = 150
+		R.RETURN_STROKE:
+			# Send the spear across the view. A foreground arch obscures the old
+			# landing point on the south-east side of the practice room.
+			start = c - Vector2(3.84, 3.84)
+			var victim := _foe(w, c + Vector2(1.57, 1.57), ActorStore.Kind.BREAKER)
+			w.actors.frozen_t[w.actors.index_of(victim)] = 148
 		R.FURNACE_CHOIR:
 			start = c - Vector2(1.93, 0)
+			var victim := _foe(w, c + Vector2(2.4, 0), ActorStore.Kind.CHARGER)
+			w.actors.frozen_t[w.actors.index_of(victim)] = 86
 		R.SEAL_OF_RUIN:
 			start = c
 		R.LIVE_RAIL:
@@ -117,6 +130,7 @@ func _fire(recipe: int, c: Vector2) -> void:
 				_w.queue_projectile(owner, ActorStore.TEAM_ENEMY, p, (c - p) * 0.12, 4, 0.13, 70, 2)
 			await _run(67)
 		R.RETURN_STROKE:
+			_angle = 512
 			await _run(76, W.S)
 			await _run(26, 0, Vector2i(36, 119))
 			await _run(55)

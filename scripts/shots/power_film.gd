@@ -1,7 +1,7 @@
 extends "impact_power_review.gd"
 ## Observe each phase of a controlled encounter, one combat tick per rendered
 ## frame. The camera, enemies and effect pools come from the rendered game.
-## See review_sequence.gd. Run with -- out=FOLDER only=normal|ice|low --film.
+## See review_sequence.gd. Run with -- out=FOLDER only=normal|ice|low|night --film.
 
 const Reel := preload("review_sequence.gd")
 var _film := Reel.new()
@@ -12,6 +12,7 @@ var _failed := false
 
 
 func _render() -> void:
+	TranslationServer.set_locale("en")
 	InputDefaults.apply()
 	ViewPrefs.reduced_motion = _only == "low"
 	ViewPrefs.effects_density = "low" if _only == "low" else "high"
@@ -19,7 +20,7 @@ func _render() -> void:
 	var repo := W.repo()
 	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
 	var run := RunState.start(42, ContentCompiler.compile_run(def), &"gun")
-	var biome := &"frozen_shore" if _only == "ice" else &"ruins"
+	var biome := _film_biome()
 	run.floor_index = 3
 	run.routes = PackedInt32Array([0, 0, 0])
 	run.biome_order[2] = def.biomes.find(biome)
@@ -36,7 +37,7 @@ func _render() -> void:
 	_focus = _playground(_w)
 	_w.actors.set_pos(0, _focus - Vector2(3.2, 0))
 	_w.aim_angle = 0
-	var spots := [Vector2(1.86, 0), Vector2(0, 2.4), Vector2(0.37, -3.36), Vector2(2.6, 1.83)]
+	var spots := [Vector2(1.86, 0), Vector2(0, 2.4), Vector2(-2.31, -3.51), Vector2(2.6, 1.83)]
 	var kinds := [
 		ActorStore.Kind.CHARGER,
 		ActorStore.Kind.SWARMER,
@@ -91,6 +92,9 @@ func _rhythm() -> void:
 	PowerCombat.primary(_w, 0, false)
 	_hit(_w, _victims[0])
 	await _frames(64)
+	# Keep the solo passes independent. Restore the complete loadout
+	# for the last, deliberately crowded volley.
+	_w.power_counts[K.BELL] = 0
 	_film.begin(_out, "needles")
 	for i in 4:
 		RunPowers.take(_w, K.NEEDLES)
@@ -104,7 +108,8 @@ func _rhythm() -> void:
 	for i in [3, 0, 1, 2]:
 		_hit(_w, _victims[i])
 		await _frames(16)
-	await _frames(100)
+	await _frames(108)
+	_w.power_counts[K.SENTENCE] = 0
 	_film.begin(_out, "fault")
 	await _frames(16)
 	_cast(Spells.FAULT_LINE)
@@ -151,6 +156,9 @@ func _barrage() -> void:
 	await _frames(18)
 	_hit(_w, _victims[0])
 	await _frames(164)
+	for i in 3:
+		RunPowers.take(_w, K.BELL)
+		RunPowers.take(_w, K.SENTENCE)
 	_film.begin(_out, "overlap")
 	RunPowers.deposit(_w, RunPowers.ROCKET_BANK, 27)
 	RunPowers.deposit(_w, RunPowers.DIE_BANK, 4)

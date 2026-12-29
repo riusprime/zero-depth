@@ -1,8 +1,8 @@
 extends SceneTree
-## Renderer checks for the gate pair and the three neighbouring palettes. The review runs through
+## Renderer checks for the gate pair and neighbouring palettes. The review runs through
 ## the normal floor builder, driver and world view. Saves, unlocks and settings stay in memory.
 ## --fixed-fps 60 -s scripts/shots/fold_review.gd -- gates D:/path/to/frames
-## Other studies are void, starfall and wispwood. Append "low" or "calm" to test accessibility.
+## Studies include void, starfall, wispwood and night_rocks. Append "low" or "calm".
 
 var _main: Main
 var _repo: ContentRepository
@@ -22,7 +22,10 @@ func _review() -> void:
 	var args := OS.get_cmdline_user_args()
 	if (
 		args.size() < 2
-		or args[0] not in ["gates", "void", "starfall", "wispwood", "warden", "regent"]
+		or (
+			args[0]
+			not in ["gates", "void", "starfall", "wispwood", "night_rocks", "warden", "regent"]
+		)
 	):
 		push_error("Supply a study and output directory")
 		quit(2)
