@@ -217,11 +217,13 @@ static func lockdown_table(repo: ContentRepository) -> LockdownTable:
 
 
 ## The boss room built for boss `boss` (an index into `bosses`; -1 = none): its 4 x 4 arena (Main and the labs).
-static func boss_arena(bosses: Array[BossTable], boss: int) -> BossArenaSpec:
+static func boss_arena(bosses: Array[BossTable], boss: int, legacy_heart := false) -> BossArenaSpec:
 	if boss < 0:
 		return null
 	var t := bosses[boss]
-	return BossArenaSpec.make(t.arena_cells, t.arena_template, boss)
+	var spec := BossArenaSpec.make(t.arena_cells, t.arena_template, boss)
+	spec.heart_court = t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS and not legacy_heart
+	return spec
 
 
 ## The RunDefinition id a payload's run was started with. Compile it for run_from.

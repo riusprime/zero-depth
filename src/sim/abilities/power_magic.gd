@@ -109,7 +109,7 @@ static func _nearest(
 	for i in range(1, a.size()):
 		if not Spells.target(w, i) or seen.has(a.ids[i]):
 			continue
-		var d := (a.pos(i) - from).length_squared()
+		var d := Spells.target_distance_squared(w, i, from)
 		if d < d2 and w.wall_entry(from, a.pos(i), r) < 0.0:
 			best = i
 			d2 = d

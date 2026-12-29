@@ -54,7 +54,7 @@ func _restore(payload: Dictionary) -> FloorPlan:
 
 func _enter(w: World) -> void:
 	w.boss_flow.arrive_left = 0
-	w.actors.set_pos(0, w.floor_layout.boss_spawn + Vector2(6.0, 0.0))
+	w.actors.set_pos(0, w.floor_layout.boss_spawn + Vector2(9.5, 0.0))
 	CombatLab.idle(w, w.tuning.boss_intro_ticks + 2)
 	assert_true(w.boss_flow.door_sealed())
 	assert_true(w.boss_alive())
@@ -131,7 +131,7 @@ func test_free_summon_cannot_bypass_the_room_or_grant_from_a_lab() -> void:
 	assert_eq(lab.boss_fight.abyss.center, center + Vector2(0, 6))
 	var rect: Rect2 = AbyssReader.read(lab).rect
 	assert_eq(rect.get_center(), lab.boss_fight.abyss.center)
-	assert_eq(rect.size, Vector2(26.0, 26.0))
+	assert_eq(rect.size, Vector2(36.0, 36.0))
 	CombatLab.idle(lab, lab.tuning.boss_intro_ticks + 2)
 	_final_hit(lab)
 	var main := Main.new()
@@ -158,15 +158,38 @@ func test_all_void_visits_get_the_heart_and_a_clear_center_with_four_anchors() -
 		assert_true(state.rect.has_point(state.center))
 		assert_eq(state.rect.get_center(), state.center)
 		assert_eq(w.floor_layout.boss_spawn, state.center)
-		assert_gte(minf(state.rect.size.x, state.rect.size.y), 26.0)
+		assert_lt(Kin.length(state.rect.size - Vector2(44, 44)), 0.0001)
 		for j in 4:
 			var anchor: Vector2 = state.anchors[j]
-			assert_eq(anchor, state.center + Kin.dir(j * 1024) * 9.0)
+			assert_eq(anchor, state.center + Kin.dir(j * 1024) * 12.5)
 			assert_lt(w.wall_entry(state.center, anchor, w.player.radius_m), 0.0)
 			assert_false(w.solids.blocks(state.center, anchor, w.player.radius_m))
 		var saved := _restore(_save(plan))
 		assert_eq(saved.world.state_hash(), w.state_hash())
 		assert_eq(WorldReader.new(saved.world).abyss(), state)
+
+
+func test_original_heart_restore_never_resizes_a_new_world_from_the_same_repository() -> void:
+	var plan := _plan()
+	var index := plan.world.boss_flow.boss_index
+	var old := plan.world.boss_tables[index]
+	var other := ContentCompiler.compile_bosses(_repo)[index]
+	assert_false(AbyssState.restore_geometry(other, null))
+	assert_false(AbyssState.restore_geometry(other, {"arena_radius": 18.0}))
+	assert_true(AbyssState.restore_geometry(old, {"arena_radius": 13.0}))
+	var lock := AbyssState.Move.CONSUMPTION
+	var pulse := AbyssState.Move.PULSE
+	assert_eq(old.arena_cells, Vector2i(3, 3))
+	assert_eq(old.radius_m, 1.55)
+	assert_eq(old.attacks[lock].radius_m, 13.0)
+	assert_eq(old.attacks[lock].distance_m, 9.0)
+	assert_eq(old.attacks[pulse].length_m, 12.0)
+	for current: BossTable in [other, ContentCompiler.compile_bosses(_repo)[index]]:
+		assert_eq(current.arena_cells, Vector2i(4, 5))
+		assert_eq(current.radius_m, 2.45)
+		assert_eq(current.attacks[lock].radius_m, 18.0)
+		assert_eq(current.attacks[lock].distance_m, 12.5)
+		assert_eq(current.attacks[pulse].length_m, 15.5)
 
 
 func test_pre_heart_void_save_keeps_the_old_live_body_and_next_void_is_upgraded() -> void:

@@ -308,12 +308,15 @@ func _floor_world(
 	# Floors 4-5 draw a boss not yet met
 	var pools := RunContentCompiler.compile_boss_pools(repo, run.table.floors)
 	var boss := RunContentCompiler.floor_boss(run, biome, bosses, pools)
+	var legacy_heart := false
 	if biome_id == &"void" and not resume.is_empty():
 		# A Void visit saved before the Heart keeps its original boss room and live encounter.
 		var saved: Dictionary = resume.get("world", {}).get("world", {}).get(&"boss_fight", {})
 		if saved.get(&"abyss") == null:
 			boss = FloorShape.boss(run, pools, run.floor_index)
-	var arena := RunSaver.boss_arena(bosses, boss)
+		elif boss >= 0:
+			legacy_heart = AbyssState.restore_geometry(bosses[boss], saved[&"abyss"])
+	var arena := RunSaver.boss_arena(bosses, boss, legacy_heart)
 	# A resumed floor must use the same blockers the saved spawn and item positions used.
 	var old := not resume.is_empty() and int(resume.get("room_revision", 0)) == 0
 	# A Continue must keep existing charges, aim locks, mine fuses and pending attack clocks.

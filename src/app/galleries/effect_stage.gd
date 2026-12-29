@@ -86,7 +86,7 @@ func _ready() -> void:
 func _build() -> void:
 	var r: Dictionary = entry.get("recipe", {})
 	var build_id: StringName = r.get("build", &"gun")
-	var cells := Vector2i(4, 4) if r.has("boss") else Vector2i(2, 2)
+	var cells := PlaygroundScenario.CELLS if r.has("boss") else Vector2i(2, 2)
 	world = PlaygroundScenario.build(catalog.repo, build_id, catalog.biome, cells, false)
 	api = PlaygroundApi.new(world)
 	api.god = true
@@ -111,7 +111,7 @@ func _build() -> void:
 		fx.camera = view.rig.camera
 		view.add_child(fx)
 	elif world.boss_fight.abyss != null:
-		width = 17.0
+		width = 24.0
 		focus = world.boss_fight.abyss.center
 	elif r.has("boss"):
 		width = VIEW_M[&"boss"]

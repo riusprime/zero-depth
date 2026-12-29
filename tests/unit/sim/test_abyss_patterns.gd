@@ -37,7 +37,7 @@ func test_proposals_have_walkable_routes_at_close_middle_and_rim() -> void:
 			z.phase = phase
 			w.bosses.phase[0] = phase
 			for turn in [0, 546, 1024, 2791]:
-				for distance in [1.92, 6.0, 12.55]:
+				for distance in [2.82, 8.5, 17.55]:
 					w.actors.set_pos(0, Kin.dir(turn) * distance)
 					for slot in z.data(w).phase_attacks[phase]:
 						z.quiet()
@@ -50,17 +50,55 @@ func test_proposals_have_walkable_routes_at_close_middle_and_rim() -> void:
 						assert_false(path.is_empty(), note)
 						if not path.is_empty():
 							assert_eq(path[0], w.player_pos())
-							assert_lte(Kin.length(path[-1]), 13.0 - w.player.radius_m + 0.001)
+							assert_lte(Kin.length(path[-1]), 18.0 - w.player.radius_m + 0.001)
 						checks += 1
 	assert_eq(checks, 336)
 
 
-func test_every_cast_has_a_real_walk_only_solution_at_melee_and_midrange() -> void:
+func test_every_ranged_attack_can_actually_hit_a_stationary_hero_at_the_rim() -> void:
+	for slot in [M.PULSE, M.SPIRAL, M.BARRAGE, M.RAY]:
+		var w := _arena(2, 5)
+		var z := w.boss_fight.abyss
+		w.actors.set_pos(0, z.center + Vector2(17.55, 0.0))
+		_aim(w, z, slot)
+		var a := z.data(w).attacks[slot]
+		var first_contact := a.lock_ticks
+		if slot != M.RAY:
+			# Follow one advertised radial lane, or the center round of the barrage.
+			var j := 1 if slot == M.BARRAGE else 0
+			if slot != M.BARRAGE:
+				w.actors.set_pos(0, z.center + Kin.dir(z.launch_angles[j]) * 17.55)
+			var travel := Kin.length(w.player_pos() - z.launch_pos[j])
+			assert_lt(travel, a.length_m)
+			first_contact = a.windup_ticks + ceili(travel / a.speed)
+		CombatLab.idle(w, z.length - 1)
+		assert_eq(w.damage_taken, 0)
+		CombatLab.idle(w, first_contact - z.age + 3)
+		assert_gt(w.damage_taken, 0, String(AbyssState.ATTACKS[slot]))
+
+
+func test_melee_hero_on_a_launch_point_gets_a_gap_before_projectiles_exist() -> void:
+	for slot in [M.PULSE, M.SPIRAL, M.BARRAGE]:
+		var w := _arena(2, 5)
+		var z := w.boss_fight.abyss
+		_aim(w, z, slot)
+		var first := z.launch_at.count(z.first_launch)
+		w.actors.set_pos(0, z.launch_pos[0])
+		CombatLab.idle(w, z.length)
+		assert_eq(z.state, S.FIRE)
+		assert_eq(z.next_launch, first)
+		var queued := w.pending_projectiles_of(z.actor_id)
+		var live := w.projectiles.team.count(ActorStore.TEAM_ENEMY)
+		assert_between(live + queued, 1, first - 1)
+		assert_eq(w.damage_taken, 0)
+
+
+func test_every_cast_has_a_real_walk_only_solution_at_melee_midrange_and_rim() -> void:
 	for phase in 3:
 		var w := _arena(phase, 5)
 		var z := w.boss_fight.abyss
 		for slot in z.data(w).phase_attacks[phase]:
-			for distance in [1.92, 6.5]:
+			for distance in [2.82, 8.5, 17.55]:
 				w = _arena(phase, 5)
 				z = w.boss_fight.abyss
 				w.actors.set_pos(0, Vector2(distance, 0.0))

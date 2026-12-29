@@ -175,11 +175,17 @@ func validate() -> Array[ValidationIssue]:
 	WarlordRules.validate(self, issues)  # The Warlord's banner and duel
 	LatticeRules.validate(self, issues)  # The Hive Lens's drones, burnt glass and Lattice
 	BeatRules.validate(self, issues)  # The fight's rhythm
+	# The Heart reserves a fixed 44 m square. Its nominal 4 x 5 footprint
+	# spans five rows on the standard 11 x 9 m grid.
+	var fixed_heart := id == &"heart_of_the_abyss" and arena_cells == Vector2i(4, 5)
 	if (
-		arena_cells.x < 1
-		or arena_cells.y < 1
-		or arena_cells.x > BossSchemas.ARENA_MAX_CELLS
-		or arena_cells.y > BossSchemas.ARENA_MAX_CELLS
+		not fixed_heart
+		and (
+			arena_cells.x < 1
+			or arena_cells.y < 1
+			or arena_cells.x > BossSchemas.ARENA_MAX_CELLS
+			or arena_cells.y > BossSchemas.ARENA_MAX_CELLS
+		)
 	):
 		issues.append(
 			ValidationIssue.new(

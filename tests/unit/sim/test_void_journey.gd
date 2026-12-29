@@ -56,7 +56,7 @@ func _complete_heart(w: World) -> void:
 		Damage.hit(w, i, 9999999, 0, 0, w.take_root(), 0, z.center, z.center)
 		assert_eq(z.need, n)
 		for j in n:
-			w.actors.set_pos(0, z.center + Kin.dir(j * 1024) * 6.0)
+			w.actors.set_pos(0, z.center + Kin.dir(j * 1024) * (z.rules(w).distance_m - 3.0))
 			w.dash_cooldown_left = 0
 			var dash := InputFrame.new()
 			dash.pressed = InputFrame.DASH

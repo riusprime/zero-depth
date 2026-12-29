@@ -59,7 +59,7 @@ const INT_FIELDS: Array[StringName] = [
 var table := 0
 var actor_id := 0
 var center := Vector2.ZERO
-var arena_radius := 13.0
+var arena_radius := 18.0
 var phase := 0
 var state := Mode.APPROACH
 var age := 0
@@ -102,6 +102,27 @@ static func prepare(w: World, index: int, location: Vector2) -> void:
 	z.center = location
 	z.arena_radius = z.rules(w).radius_m
 	w.boss_fight.abyss = z
+
+
+## FloorPlan compiles fresh BossTable and BossAttackTable instances for each
+## world. Only those private instances change here. A pre-expansion Continue
+## must reconstruct its original wall grid, projectile paths and crystal routes.
+static func restore_geometry(t: BossTable, saved: Variant) -> bool:
+	if not saved is Dictionary or saved.get(&"arena_radius") != 13.0:
+		return false
+	if t.kind != ActorStore.Kind.HEART_OF_THE_ABYSS:
+		return false
+	t.arena_cells = Vector2i(3, 3)
+	t.radius_m = 1.55
+	t.attacks[Move.PULSE].length_m = 12.0
+	t.attacks[Move.BARRAGE].length_m = 16.0
+	t.attacks[Move.SPIRAL].length_m = 12.0
+	t.attacks[Move.RAY].length_m = 13.0
+	var rules := t.attacks[Move.CONSUMPTION]
+	rules.radius_m = 13.0
+	rules.distance_m = 9.0
+	rules.inner_radius_m = 1.15
+	return true
 
 
 ## A summoner's lure may attract the attack. The walk check and entry rim

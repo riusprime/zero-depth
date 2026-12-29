@@ -10,8 +10,8 @@ const K := ActorStore.Kind.HEART_OF_THE_ABYSS
 
 func _world(ready := true) -> World:
 	var w := BossLab.world()
-	w.bosses.arena = Rect2(-15, -15, 30, 30)
-	w.actors.set_pos(0, Vector2(6, 0))
+	w.bosses.arena = Rect2(-22, -22, 44, 44)
+	w.actors.set_pos(0, Vector2(9.5, 0))
 	w.actors.invuln[0] = 0
 	w.spawn_boss(BossLab.table_index(w, ID), Vector2.ZERO)
 	if ready:
@@ -55,7 +55,7 @@ func _copies(w: World, ticks := 60) -> void:
 func _deliver(w: World) -> void:
 	var z := w.boss_fight.abyss
 	for j in z.need:
-		w.actors.set_pos(0, Kin.dir(j * 1024) * 6.0)
+		w.actors.set_pos(0, Kin.dir(j * 1024) * (z.rules(w).distance_m - 3.0))
 		w.vel = Vector2.ZERO
 		w.dash_cooldown_left = 0
 		_step(w, InputFrame.DASH, j * 1024)
@@ -79,19 +79,19 @@ func test_compiled_identity_and_unsealed_entry() -> void:
 	assert_eq(z.data(w).speed, 0.0)
 	assert_eq(z.data(w).attacks[M.RAY].lock_ticks, 30)
 	assert_eq(z.rules(w).recover_ticks, 300)
-	w.actors.set_pos(0, Vector2(14, 0))
+	w.actors.set_pos(0, Vector2(19, 0))
 	CombatLab.idle(w, 90)
 	assert_eq(z.state, S.APPROACH)
 	assert_false(z.sealed())
 	assert_eq(_hit(w), 0)
-	w.actors.set_pos(0, Vector2(12, 0))
+	w.actors.set_pos(0, Vector2(17, 0))
 	CombatLab.idle(w, 1)
 	assert_eq(z.state, S.RISE)
 	assert_eq(_hit(w), 0)
-	assert_false(w.blink_may_land(w.player_pos(), Vector2(13.5, 0)))
+	assert_false(w.blink_may_land(w.player_pos(), Vector2(18.5, 0)))
 	_step(w, InputFrame.DASH)
 	CombatLab.idle(w, 12)
-	assert_lte(w.player_pos().x, 13.0 - w.player.radius_m + 0.001)
+	assert_lte(w.player_pos().x, 18.0 - w.player.radius_m + 0.001)
 	assert_eq(w.actors.pos(1), z.center)
 	assert_eq(_events(w, SimEvent.Kind.STATUS_APPLY, &"abyss_rise"), 1)
 
@@ -265,7 +265,7 @@ func test_blink_constrained_dashes_last_crystal_in_flight_and_exact_exposure() -
 	assert_eq(z.broken, 1)
 	assert_eq(z.consumed, 0)
 	CombatLab.idle(w, 46)
-	w.actors.set_pos(0, Vector2(0, 7.3))
+	w.actors.set_pos(0, Vector2(0, 10.8))
 	w.player.dash_ticks = 0
 	z.remaining = 1
 	_step(w, InputFrame.DASH, 1024)

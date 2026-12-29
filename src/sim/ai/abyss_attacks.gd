@@ -5,7 +5,7 @@ extends RefCounted
 
 const S := AbyssState.Mode
 const M := AbyssState.Move
-const REACH := 2.1
+const MUZZLE_OFFSET := 0.55
 const MAX_PULL := 0.30
 
 
@@ -47,6 +47,7 @@ static func _add(z: AbyssState, at: Vector2, angle: int, tick: int) -> void:
 static func _pulse(w: World, z: AbyssState, a: BossAttackTable) -> void:
 	var n := mini(18, a.count + z.phase * 2)
 	var slots := n + 6
+	var muzzle := z.data(w).radius_m + MUZZLE_OFFSET
 	var waves := mini(3, 1 + z.phase + int(w.loop >= 3))
 	for k in waves:
 		var tick := z.clock + a.windup_ticks + k * a.gap_ticks
@@ -57,35 +58,39 @@ static func _pulse(w: World, z: AbyssState, a: BossAttackTable) -> void:
 			if j >= slots * 2 / 3 and j < slots * 2 / 3 + 2:
 				continue
 			var angle := (aim + j * 4096 / slots) & 4095
-			_add(z, z.center + Kin.dir(angle) * REACH, angle, tick)
+			_add(z, z.center + Kin.dir(angle) * muzzle, angle, tick)
 
 
 static func _barrage(w: World, z: AbyssState, a: BossAttackTable) -> void:
 	var groups := mini(4, 1 + z.phase + int(w.loop >= 2))
+	var inner := z.data(w).radius_m + 0.95
 	var hand := 1 if z.series % 2 == 0 else -1
 	var side := Kin.dir((z.heading + 1024) & 4095)
 	for k in groups:
 		var tick := z.clock + a.windup_ticks + k * a.gap_ticks
 		for j in a.count:
 			var orbit := (z.heading + hand * (850 + 340 * j)) & 4095
-			var start := z.center + Kin.dir(orbit) * (2.5 + 0.4 * j)
+			var start := z.center + Kin.dir(orbit) * (inner + 0.4 * j)
 			var mark := w.player_pos() + side * ((j - 1) * 1.65)
 			_add(z, start, Kin.angle_of(mark - start), tick)
 		hand = -hand
 
 
 static func _spiral(w: World, z: AbyssState, a: BossAttackTable) -> void:
+	var muzzle := z.data(w).radius_m + MUZZLE_OFFSET
 	var groups := 5 + z.phase + mini(2, w.loop - 1)
 	for k in groups:
 		var tick := z.clock + a.windup_ticks + k * a.gap_ticks
 		for j in a.count:
 			var angle := (z.heading + 400 + j * 4096 / a.count + k * a.spread) & 4095
-			_add(z, z.center + Kin.dir(angle) * REACH, angle, tick)
+			_add(z, z.center + Kin.dir(angle) * muzzle, angle, tick)
 
 
 ## Keep an open inner route to the melee target and an outer walking lane.
 static func _wells(w: World, z: AbyssState) -> void:
-	var radius := clampf(Kin.length(w.player_pos() - z.center), 4.8, z.arena_radius - 3.2)
+	var radius := clampf(
+		Kin.length(w.player_pos() - z.center), z.data(w).radius_m + 3.25, z.arena_radius - 3.2
+	)
 	for j in 1 + z.phase:
 		var turn := 0 if j == 0 else (1060 if j == 1 else -1060)
 		var heading := (z.heading + turn) & 4095

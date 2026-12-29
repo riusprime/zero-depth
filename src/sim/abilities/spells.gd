@@ -368,12 +368,23 @@ static func target(w: World, i: int) -> bool:
 	)
 
 
+## The enlarged Heart's visible body is a spell target at its near surface.
+## Ordinary targets and the original smaller arena keep their center checks.
+static func target_distance_squared(w: World, i: int, at: Vector2) -> float:
+	var offset := w.actors.pos(i) - at
+	var z := w.boss_fight.abyss
+	if z != null and z.arena_radius > 13.0 and z.actor_id == w.actors.ids[i]:
+		var edge := maxf(0.0, Kin.length(offset) - w.actors.radius[i])
+		return edge * edge
+	return offset.length_squared()
+
+
 ## The living enemies within `reach` of `at`, ascending.
 static func enemies_within(w: World, at: Vector2, reach: float) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var r2 := reach * reach
 	for j in w.aoe_candidates(at, reach):
-		if target(w, j) and (w.actors.pos(j) - at).length_squared() <= r2:
+		if target(w, j) and target_distance_squared(w, j, at) <= r2:
 			out.append(j)
 	return out
 
@@ -704,7 +715,7 @@ static func nearest(w: World, at: Vector2, reach: float, skip: PackedInt32Array)
 	for j in enemies_within(w, at, reach):
 		if skip.has(w.actors.ids[j]):
 			continue
-		var d := (w.actors.pos(j) - at).length_squared()
+		var d := target_distance_squared(w, j, at)
 		if best < 0 or d < best_d:
 			best = j
 			best_d = d
@@ -716,7 +727,7 @@ static func nearest_n(w: World, at: Vector2, reach: float, n: int) -> PackedInt3
 	var picked := PackedInt32Array()
 	var dists := PackedFloat32Array()
 	for j in enemies_within(w, at, reach):
-		var d := (w.actors.pos(j) - at).length_squared()
+		var d := target_distance_squared(w, j, at)
 		var k := 0
 		while k < picked.size() and dists[k] <= d:
 			k += 1

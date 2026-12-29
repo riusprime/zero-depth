@@ -28,6 +28,8 @@ func _fight(hero: StringName, near := 6.0, cycle := 1) -> World:
 	var w := plan.world
 	w.boss_flow.arrive_left = 0
 	w.actors.set_pos(0, w.floor_layout.boss_spawn + Vector2(near, 0.0))
+	if hero == H.SPIRIT:
+		(w as H.Hero).hunt.reset(w.player_pos())
 	CombatLab.idle(w, w.tuning.boss_intro_ticks + 2)
 	assert_true(w.boss_flow.door_sealed())
 	return w
@@ -154,7 +156,7 @@ func test_longest_recharge_and_every_live_curse_still_allow_both_late_loop_event
 			_gate(w)
 			var z := w.boss_fight.abyss
 			assert_eq(w.dash_cooldown_left, 150)
-			assert_between(z.duration, 900, 1400)
+			assert_between(z.duration, 900, 1650)
 			Curses.on_ability_use(w)
 			var left := _walk(w, 1 if second else 0, not second)
 			assert_gte(left, 30, String(hero))
@@ -187,7 +189,7 @@ func test_rooted_can_deliver_all_five_without_motion_credit_or_invulnerability()
 
 
 func test_lure_may_take_aim_but_the_hero_must_enter_before_the_seal() -> void:
-	var w := _fight(H.SPIRIT, 13.5) as H.Hero
+	var w := _fight(H.SPIRIT, 18.5) as H.Hero
 	var z := w.boss_fight.abyss
 	assert_eq(z.state, S.APPROACH)
 	w.skill.at = z.center + Vector2(0, 3)
@@ -206,7 +208,7 @@ func test_lure_may_take_aim_but_the_hero_must_enter_before_the_seal() -> void:
 
 func test_live_gun_blade_spirits_and_machine_hits_are_absorbed_without_farming() -> void:
 	for hero: StringName in HEROES:
-		var w := _fight(hero, 2.2)
+		var w := _fight(hero, 3.1)
 		var z := w.boss_fight.abyss
 		var i := w.actors.index_of(z.actor_id)
 		Offers.apply(w, Offers.power_code(RunPowers.Kind.SENTENCE))
@@ -218,7 +220,7 @@ func test_live_gun_blade_spirits_and_machine_hits_are_absorbed_without_farming()
 		var primary := InputFrame.SHOOT if hero == &"gun" else InputFrame.PRIMARY
 		for t in 180:
 			var frame := InputFrame.make(
-				Vector2i.ZERO, 2048, 225, primary, primary if t % 18 == 0 else 0
+				Vector2i.ZERO, 2048, 310, primary, primary if t % 18 == 0 else 0
 			)
 			w.step(frame)
 		var count := 0
@@ -232,6 +234,61 @@ func test_live_gun_blade_spirits_and_machine_hits_are_absorbed_without_farming()
 		assert_eq(w.actors.hp[i], hp)
 		assert_true(w.powers.links.is_empty(), String(hero))
 		assert_true(w.powers.tasks.is_empty(), String(hero))
+
+
+func test_spell_range_starts_at_the_new_surface_and_real_casts_connect() -> void:
+	for k: int in [Spells.RUNE_BEETLE, Spells.FAULT_LINE, Spells.SECOND_HAND]:
+		var w := _fight(&"gun")
+		var t := Spells.table(w, k)
+		var z := w.boss_fight.abyss
+		var i := w.actors.index_of(z.actor_id)
+		var reach := t.reach_m + w.actors.radius[i]
+		var inside := z.center + Vector2(reach - 0.03, 0)
+		var outside := z.center + Vector2(reach + 0.03, 0)
+		assert_true(Spells.enemies_within(w, inside, t.reach_m).has(i))
+		assert_false(Spells.enemies_within(w, outside, t.reach_m).has(i))
+		w.actors.set_pos(0, outside)
+		Offers.apply(w, Offers.spell_code(k))
+		assert_false(PowerMagic.cast(w, t, 1))
+		# Second Hand's outermost legal position is inside its full reach.
+		w.actors.set_pos(0, z.center + Vector2(minf(17.55, reach - 0.03), 0))
+		var hp := w.actors.hp[i]
+		w.step(InputFrame.new())
+		assert_gt(w.spell_cd[0], 0, String(t.id))
+		if k == Spells.SECOND_HAND:
+			PowerMagic.record(w, z.center, 30)
+		CombatLab.idle(w, 200)
+		assert_lt(w.actors.hp[i], hp, String(t.id))
+
+
+func test_original_heart_and_other_targets_keep_center_range() -> void:
+	var w := _fight(&"gun")
+	var z := w.boss_fight.abyss
+	var i := w.actors.index_of(z.actor_id)
+	var at := z.center + Vector2(12.03, 0)
+	z.arena_radius = 13.0
+	assert_false(Spells.enemies_within(w, at, 12.0).has(i))
+	assert_true(Spells.enemies_within(w, at, 12.06).has(i))
+	w.boss_fight.abyss = null
+	assert_false(Spells.enemies_within(w, at, 12.0).has(i))
+	assert_true(Spells.enemies_within(w, at, 12.06).has(i))
+
+
+func test_anchor_gun_and_close_blade_can_actually_hit_the_open_heart() -> void:
+	for hero: StringName in [&"gun", &"blade"]:
+		var near := 12.5 if hero == &"gun" else 3.1
+		var w := _fight(hero, near)
+		var z := w.boss_fight.abyss
+		var i := w.actors.index_of(z.actor_id)
+		var hp := w.actors.hp[i]
+		var primary := InputFrame.SHOOT if hero == &"gun" else InputFrame.PRIMARY
+		for t in 100:
+			w.step(
+				InputFrame.make(
+					Vector2i.ZERO, 2048, roundi(near * 100), primary, primary if t % 18 == 0 else 0
+				)
+			)
+		assert_lt(w.actors.hp[i], hp, String(hero))
 
 
 func test_automatic_spell_impacts_and_pending_second_hand_get_absorption_only() -> void:
