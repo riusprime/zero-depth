@@ -14,9 +14,20 @@ const REGIONS := {
 	&"hanging_market": &"glass",
 }
 const FAMILIES: Array[int] = [
-	K.CHARGER, K.NEEDLE, K.SWARMER, K.WARDEN, K.ARC_CASTER, K.SNIPER,
-	K.BOMB_DRONE, K.MINE_LAYER, K.MENDER, K.SHIELD_BEARER, K.SPLITTER,
-	K.SPLITLING, K.HATCHLING, K.LENS_DRONE
+	K.CHARGER,
+	K.NEEDLE,
+	K.SWARMER,
+	K.WARDEN,
+	K.ARC_CASTER,
+	K.SNIPER,
+	K.BOMB_DRONE,
+	K.MINE_LAYER,
+	K.MENDER,
+	K.SHIELD_BEARER,
+	K.SPLITTER,
+	K.SPLITLING,
+	K.HATCHLING,
+	K.LENS_DRONE
 ]
 
 
@@ -59,7 +70,9 @@ func test_only_the_fourteen_shared_actors_get_the_eight_authored_attacks() -> vo
 				assert_eq(t.charge_turn, prior.charge_turn)
 				assert_eq(t.active_ticks, prior.active_ticks)
 				assert_eq(t.charge_distance_m, prior.charge_distance_m)
-				assert_eq(NativeKindTable.hooks_of(t.kind, t), NativeKindTable.hooks_of(t.kind, prior))
+				assert_eq(
+					NativeKindTable.hooks_of(t.kind, t), NativeKindTable.hooks_of(t.kind, prior)
+				)
 		assert_eq(changed, 0 if biome.id == &"void" else 14)
 
 
@@ -139,7 +152,9 @@ func test_menders_keep_one_visible_beam_with_local_choices() -> void:
 			&"glass":
 				expected = 5
 		assert_eq(reader.regional_motion(1), motion)
-		var found := CombatLab.until(w, func(_g: World) -> bool: return reader.actor_heal_target(1) > 0, 60)
+		var found := CombatLab.until(
+			w, func(_g: World) -> bool: return reader.actor_heal_target(1) > 0, 60
+		)
 		assert_gte(found, 0, motion)
 		assert_eq(reader.actor_heal_target(1), a.ids[expected], motion)
 		var before := a.hp[expected]
