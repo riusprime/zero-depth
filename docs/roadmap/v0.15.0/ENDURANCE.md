@@ -1,8 +1,28 @@
 # v0.15.0 · Campaign endurance
 
+## Revised enemy counters
+
+The new seed 42 campaign reached **102:42.98** of active play. Two independent 4.8 headless launches with the same four input scripts and earned Loop profile agreed on every one of 400,616 input frames, 846 sampled states, 21 exit hashes and 4,714 recorded events excluding process measurements. The run lasted 369,779 active ticks. The time under threat was 313,677 ticks, or **87:07.95**. No safety floor, extra cards, forced rewards or invulnerability were used.
+
+The first three floors had identical controls and exits to the previous campaign. After the Ray and Bloom changed matchups, the first divergent state sample on the Void floor was at frame 62,882, with four more damage dealt. The next 18 controls files and exit hashes differ from the earlier rehearsal. Preserve those earlier files for compatibility. Use the independent runs `HeartRun5` and `HeartRun6` for current Windows validation.
+
+| Check | Result |
+|---|---|
+| Route | Gun, 20 floor clears, one Void, three Loop portals, defeat in the Loop 4 Hollow Arena to Prism Lance, 1,088 maximum HP and 6,874 shards. |
+| Heart | 36 recorded state transitions, both crystal events. At local tick 14,944 the Heart died and unlocked the Void attack. The scene cleared at 15,124. |
+| Decisions | 2,003 normalized events including 247 interactions, 262 actions, 222 pickups and one Calving Tide fusion. |
+| Shop | 24 purchases totaling 3,916 listed shards, nine rerolls for 180 shards and one heal. |
+| Rewards | 159 of 161 multi-card panels and 38 of 52 one-card panels accepted. Nine passes protected a fusion, three rejected a swap, two had mixed reasons and two were Glass Cannon. These are controller choices, not a balance verdict. |
+| Combat | 5,415 kills, 12,176 gun cooldown increases, 85,980 player-owned projectile spawns, zero missed launches and zero projectile-cap frames. |
+| End delay | The final 44 ticks added zero live time, zero kills and zero damage. Damage dealt stayed at 27,265,826 and damage taken at 5,251. |
+
+Before the interface run, freeze the 655 regularly spaced comparisons, all 21 exits and one busy 600-tick window on each visit. Pick the first largest nearby hostile count among the 600-simulation-tick observations. Clamp each window to the visit with 60 ticks to spare. Reapplying that rule to the earlier witness reproduced all 21 original intervals.
+
+## Earlier campaign before the matchup correction
+
 **The enlarged Heart campaign reached 109:35.87 of live play.** The Gun entered the Void, earned the first-clear reward, took three Loop portals and returned to the Hollow Arena after Loop 4. The player killed the Colossus and died to the Prism’s turning Cross (`CAUSE_PRISM_BEAM`) with 0/778 HP and 5,206 shards. The separate estimate for time under threat reached **93:42.93**.
 
-The current run covers the regional attack changes, the six ordinary Void natives and the [18 m Heart fight](ABYSS_SIM.md#seed-42-and-continue-evidence). The earlier runs at the end of this page used other builds. All dates and times below use UTC on 29 December 2026.
+The earlier run covers the regional attack changes, the six ordinary Void natives and the [18 m Heart fight](ABYSS_SIM.md#seed-42-and-continue-evidence). The earlier runs at the end of this page used other builds. All dates and times below use UTC on 29 December 2026.
 
 | Current pass | Scope | Result |
 |---|---|---|
@@ -103,7 +123,7 @@ The first direct harness tracked Heart and Loop unlocks but omitted the game’s
 
 The table shows hash prefixes. Both original mismatches remain on disk. A second simulator calls `MetaHooks.bank_finds` on each tick with collectible state. The callback also runs before a visual actor exists. Its hero lookup now checks the optional view. Discovery, toasts, fragments, achievement records, the Hall ledger and archive rewards still run. The focused archive checks passed 20 tests and 415 assertions, including a real Blood Coin pickup with a mounted actor and a Violet Eye pickup without one.
 
-## Reproducing the current pass
+## Reproducing the previous pass
 
 The private artifacts stay under `D:/zerodepth/v015-work/progression/endurance/`. The retail project contains no QA autoload. Each player test gets a new directory on D and its own copy of the earned profile. The launcher preserves the game’s custom user-folder name. The test selects visible UI controls, including shrine confirmation and shop availability checks, with ordinary gameplay inputs. Only the accelerated scene uses fixed display callbacks of 15 Hz. Physics remains at 60 Hz. Headless measurements cannot verify rendering, GPU budgets or audible playback.
 
