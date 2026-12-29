@@ -32,6 +32,7 @@ const HEIGHTS := {
 	&"red_canyon": 1.7,
 	&"frozen_shore": 1.7,
 	&"starfall": 1.8,
+	&"void": 1.8,
 	&"wispwood": 1.7,
 	&"belfry": 1.6,
 	&"hanging_market": 1.7
@@ -79,7 +80,7 @@ func setup(p_biome: StringName) -> void:
 		mi.mesh = model["mesh"]
 		if model["material"] != null:
 			mi.material_override = model["material"]
-			if biome in InteractionLooks.REGIONS:
+			if biome == &"void" or biome in InteractionLooks.REGIONS:
 				mi.material_override = InteractionLooks.tinted(model["material"], biome)
 		_body.add_child(mi)
 		_eye_color = SALE_GLOW
@@ -91,7 +92,7 @@ func setup(p_biome: StringName) -> void:
 				_build_trader()
 			&"frozen_shore":
 				_build_fisher()
-			&"starfall":
+			&"starfall", &"void":
 				_build_astral()
 			_:
 				_build_scavenger()
@@ -215,7 +216,7 @@ func step(delta: float) -> void:
 	_eye_mat.emission = glow_color
 	_eye_mat.albedo_color = glow_color
 	_eye_mat.emission_energy_multiplier = glow
-	if biome == &"starfall":
+	if biome == &"starfall" or biome == &"void":
 		_hover.position.y = 0.0 if calm else sin(_t * 1.4) * 0.06
 		if _orbit != null and not calm:
 			_orbit.rotation.y += delta * 0.9
@@ -386,19 +387,20 @@ func _build_fisher() -> void:
 	_head.position = Vector3(0.04, 1.4, 0)
 
 
-## Starfall: a floating cloaked astral merchant, a star-map cape, small crystals orbiting it.
+## Starfall and Void share the floating merchant, cape and orbiting crystals.
 func _build_astral() -> void:
-	_eye_color = Color("#F0E0FF")
-	var cloak := _mat(Color("#2A2148"))
-	var trim := _mat(Color("#D4B062"), 0.6)
+	var abyss := biome == &"void"
+	_eye_color = Color("#A777EB" if abyss else "#F0E0FF")
+	var cloak := _mat(Color("#231733" if abyss else "#2A2148"))
+	var trim := _mat(Color("#DEBBFF" if abyss else "#D4B062"), 0.6)
 	var star := _mat(Color("#E9C8FF"), 0.0, Color("#E9C8FF"), 1.4)
 	var crystal := _mat(Color("#E9C8FF"), 0.0, Color("#C060F0"), 1.2)
-	var void_mat := _mat(Color("#120E22"))
+	var mask := _mat(Color("#EFE3FF" if abyss else "#120E22"))
 	var lift := 0.35
 	_part(RewardViews.prism(8, 0.3, 0.42, 0.8, lift, 0.2, 113), cloak)  # the cloak flares down to a point
 	_part(RewardViews.bipyramid(8, 0.3, 0.02, 0.3), cloak, Vector3(0, lift + 0.02, 0))
 	_part(RewardViews.prism(8, 0.3, 0.22, 0.42, lift + 0.8, 0.3, 127), cloak)
-	_part(RewardViews.prism(8, 0.43, 0.43, 0.04, lift + 0.76, 0.2, 131), trim)  # the cloak's gold band
+	_part(RewardViews.prism(8, 0.43, 0.43, 0.04, lift + 0.76, 0.2, 131), trim)  # the cloak's band
 	# The star-map cape: a wide panel down its back, dotted with stars.
 	_part(
 		_cube(Vector3(0.05, 0.95, 0.66)), cloak, Vector3(-0.3, lift + 0.6, 0), Vector3(0, 0, 0.12)
@@ -413,9 +415,9 @@ func _build_astral() -> void:
 			Vector3(0.1, lift + 0.85, 0.3 * side),
 			Vector3(0.2 * side, 0, -0.3)
 		)
-	# The head: a deep hood with a void inside and two pale eyes, a gold circlet.
+	# The hood frames a pale mask on the Void merchant.
 	_head_part(RewardViews.prism(6, 0.19, 0.04, 0.42, -0.14, 0.4, 137), cloak)
-	_head_part(_cube(Vector3(0.06, 0.18, 0.2)), void_mat, Vector3(0.12, 0.0, 0))
+	_head_part(_cube(Vector3(0.06, 0.18, 0.2)), mask, Vector3(0.12, 0.0, 0))
 	for side in [-1.0, 1.0]:
 		_head_part(_cube(Vector3(0.03, 0.035, 0.04)), _eye_mat, Vector3(0.155, 0.03, 0.05 * side))
 	_head_part(RewardViews.prism(8, 0.2, 0.2, 0.03, 0.12, 0.0, 0), trim)

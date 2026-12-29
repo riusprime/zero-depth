@@ -115,6 +115,8 @@ static func _windup_start(w: World, i: int) -> void:
 	if t.windup_max_ticks > t.windup_ticks:
 		a.windup[i] = w.rng_enemy.range_int(t.windup_ticks, t.windup_max_ticks)
 	match EnemyAi.behaviour_of(a.kinds[i]):
+		ActorStore.Kind.VOID_STALKER, ActorStore.Kind.VOID_KNIGHT:
+			VoidStrikes.lock(w, i, t)
 		ActorStore.Kind.STAR_WARPER:
 			var star := StarfallKinds.mark_spot(w, i)
 			a.lock_x[i] = star.x

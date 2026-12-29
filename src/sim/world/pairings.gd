@@ -24,10 +24,11 @@ static func rows_for(
 	var pt := t.pairings
 	if pt == null:
 		return out
+	var family: int = EnemyAi.VARIANT_BASE.get(lead_kind, lead_kind)
 	for r in pt.size():
-		if pt.lead[r] != lead_kind or w.floor_index < pt.from_floor[r]:
+		if pt.lead[r] != family or w.floor_index < pt.from_floor[r]:
 			continue
-		if not open_kinds.has(pt.partner[r]):
+		if SpawnDirector.Region.partner(pt.partner[r], open_kinds) < 0:
 			continue
 		out.append(r)
 	return out
@@ -49,9 +50,10 @@ static func add_partners(
 	var pt := t.pairings
 	for r in rows_for(w, t, lead_kind, open_kinds):
 		# Still draw once per eligible row, even with no slack left.
+		var partner := SpawnDirector.Region.partner(pt.partner[r], open_kinds)
 		var chance := pt.chance[r]
 		if area != null:
-			var role := PackComposition.role_of(pt.partner[r])
+			var role := PackComposition.role_of(partner)
 			chance = maxi(1, chance * area.saturation(role) / 100) if chance > 0 else 0
 		if w.rng_ai.range_int(0, 999) >= chance or added >= room:
 			continue
@@ -60,11 +62,11 @@ static func add_partners(
 		for q in spots:
 			if added >= room:
 				break
-			w.add_enemy(pt.partner[r], q)
+			w.add_enemy(partner, q)
 			SpawnDirector.scale_arrival(w, w.actors.size() - 1, ticks)
 			if area != null:
 				area.taken.append(q)
-				area.counts[PackComposition.role_of(pt.partner[r])] += 1
+				area.counts[PackComposition.role_of(partner)] += 1
 			added += 1
 			fired = true
 		if fired and not w.pairs_seen.has(r):

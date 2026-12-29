@@ -143,8 +143,8 @@ vec3 cover_finish(vec2 uv_stone, vec3 n, vec4 light_mask) {
 		return stone * vec3(1.30,0.69,0.49) + 0.37 * base + sunlit * vec3(0.89,0.43,0.12);
 	}
 	if (stone_style == -5) {
-		vec3 inlay = vec3(0.20,0.96,1.37) * sky * (0.44 + light_mask.a);
-		return base * vec3(0.97,0.77,1.16) + stone * inlay;
+		vec3 inlay = vec3(1.28,0.58,1.41) * sky * (0.48 + light_mask.a);
+		return base * vec3(1.12,0.77,1.19) + stone * inlay;
 	}
 	vec3 sun = vec3(1.97,1.15,0.43) * (0.62 + 0.62*light_mask.a);
 	return stone + (0.31 + grain) * sky * sun;
@@ -174,7 +174,7 @@ vec3 masonry(vec2 uv_stone, vec3 n, vec3 tint) {
 		} else if (stone_style == -4) {
 			gain += vec3(1.12,0.95,0.61)*(0.25+sky)*(0.5+light_mask.g);
 		} else {
-			gain += vec3(0.46,0.94,1.10)*(0.25+sky)*(0.54+light_mask.a);
+			gain += vec3(1.14,0.76,1.16)*(0.25+sky)*(0.54+light_mask.a);
 		}
 		return tint * gain;
 	}
@@ -197,9 +197,14 @@ vec3 masonry(vec2 uv_stone, vec3 n, vec3 tint) {
 		return (0.17 + field.r*0.52 + wear*0.39) * rust * tint;
 	}
 	if (stone_style == -5) {
-		vec3 violet = vec3(0.61,0.54,0.91) + vec3(0.41,0.75,0.71) * is_top;
-		vec3 mineral = vec3(0.16,1.08,1.32)*light_mask.a;
+		vec3 violet = vec3(0.73,0.46,0.89) + vec3(0.91,0.69,0.91) * is_top;
+		vec3 mineral = vec3(1.24,0.49,1.25)*light_mask.a;
 		return (0.12 + field.b*0.39 + wear*0.34) * (violet+mineral) * tint;
+	}
+	if (stone_style == -6) {
+		vec3 basalt = mix(vec3(0.28,0.18,0.43), vec3(0.89,0.68,1.21), is_top);
+		float bevel = smoothstep(0.56, 0.72, field.b);
+		return (0.19 + wear * 0.16 + field.r * 0.21 + bevel * 0.18) * basalt * tint;
 	}
 	float value = mix(0.42, block, mix(face_contrast, top_contrast, is_top));
 	float lip = smoothstep(0.58, 0.78, block);

@@ -2,6 +2,7 @@ extends RefCounted
 ## Extra strokes on top of the original warning, plus a short contact and
 ## release. All edges still come from TelegraphViews and stay fully visible.
 const Ink := preload("cast_ink.gd")
+const Fold := preload("fold_casts.gd")
 const ROOT := WorldReader.KIND_ROOTBINDER
 const THORN := WorldReader.KIND_THORNBACK
 const BRIAR := WorldReader.KIND_BRIAR_CHARGER
@@ -21,6 +22,10 @@ const KINDS := {
 	RIDER: true,
 	GLASS: true,
 	SLING: true,
+	Fold.STALKER: true,
+	Fold.KNIGHT: true,
+	Fold.REGENT: true,
+	Fold.SENTRY: true,
 }
 const BARK := Color("#ba5921")
 const SAP := Color("#dae749")
@@ -32,6 +37,7 @@ const BASE := 0.083
 const TAIL := 16
 
 var ink := Ink.new()
+var fold := Fold.new()
 var _host: Node3D
 var _pending := {}
 var _impacts: Array[Dictionary] = []
@@ -54,6 +60,8 @@ func prepare(host: Node3D) -> void:
 
 func begin(reader: WorldReader, warnings := 0) -> void:
 	ink.count = 0
+	fold.clear()
+	fold.hero = reader.player_pos()
 	var now := reader.tick()
 	if now < _tick or now - _tick > TAIL:
 		_pending.clear()
@@ -85,6 +93,12 @@ func begin(reader: WorldReader, warnings := 0) -> void:
 			# Some releases only last a tick. If a render frame skipped it,
 			# recover a completed tell, never a cancelled glass shot.
 			var late: bool = state == WorldReader.STATE_RECOVER and row.p >= 0.86
+			if row.kind == Fold.STALKER and state == WorldReader.STATE_ACTIVE:
+				# A door can close across a leap. Contact at an unreachable mark
+				# would show a false hit even though the simulation cancelled it.
+				if reader.actor_pos(i).distance_squared_to(row.tg.center) > 0.35:
+					_pending.erase(id)
+					continue
 			if state == WorldReader.STATE_ACTIVE or winding or (late and row.kind != GLASS):
 				row.start = now
 				_impacts.append(row)
@@ -115,7 +129,7 @@ func note(reader: WorldReader, i: int, tg: Dictionary) -> void:
 	if row.is_empty():
 		row = {"kind": k, "beat": reader.actor_spell(i), "facing": -1}
 		_pending[id] = row
-	if k == SLING and not tg.has("obbs"):
+	if (k == SLING or k == Fold.SENTRY) and not tg.has("obbs"):
 		# The Sling's body cue has no lanes. Only query them on first
 		# sight and when the shooter actually changes aim.
 		var facing := reader.actor_facing(i)
@@ -130,6 +144,7 @@ func note(reader: WorldReader, i: int, tg: Dictionary) -> void:
 
 
 func finish() -> void:
+	fold.finish(_host)
 	if ink.batch == null or ink.batch.visible_instance_count == ink.count:
 		return
 	# Keep the shared batch ready for a cast, outside the tree when idle.
@@ -155,6 +170,13 @@ func _paint(k: int, tg: Dictionary, origin: Vector2, p: float, age: float) -> vo
 			_rush(tg.obb, p, age, k == RIDER)
 		GLASS, THORN, SLING:
 			_fan(origin, tg.obbs, p, age, k)
+		Fold.STALKER, Fold.KNIGHT, Fold.SENTRY, Fold.REGENT:
+			if (k == Fold.REGENT or k == Fold.KNIGHT) and _host.is_inside_tree():
+				var cam := _host.get_viewport().get_camera_3d()
+				if cam != null:
+					var back := cam.global_basis.z
+					fold.camera_shift = SimPlane.to_sim(back) / maxf(back.y, 0.21)
+			fold.draw(ink, k, tg, origin, p, age, _few)
 
 
 ## The caster plaits a vine along each crossing lane. Forked thorns lift

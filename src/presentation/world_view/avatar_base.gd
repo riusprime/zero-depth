@@ -429,7 +429,8 @@ func shared_body(p_kind: int, c: Color, tex: Texture2D, two_sided := false) -> S
 
 ## The body's colour in `slot` (EnemyPalettes): look_kind's when set, else `body_kind`'s.
 func _look_color(body_kind: int, slot: StringName) -> Color:
-	return EnemyPalettes.color(look_kind if look_kind >= 0 else body_kind, slot)
+	var look := look_kind if look_kind >= 0 else body_kind
+	return EnemyPalettes.regional(look, slot, enemy_tint)
 
 
 ## An opaque body material.

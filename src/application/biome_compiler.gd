@@ -13,7 +13,7 @@ static func floor_spawning(
 		var def: RunDefinition = repo.get_def(&"run", run.table.id)
 		var region := run.biome_of()
 		if def != null and region >= 0 and region < def.biomes.size():
-			biome = repo.get_def(&"biomes", def.biomes[region])
+			biome = repo.get_def(&"biomes", run.biome_id(def.biomes))
 	if biome != null:
 		t.pressure_weights = biome.pressure_weights.duplicate()
 	return t

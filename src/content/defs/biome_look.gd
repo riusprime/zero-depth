@@ -6,7 +6,7 @@ extends Resource
 ## StageView, StageDresser and ActorViews read it, the sim never does. A biome without one (Ruins, Night Rocks,
 ## Red Canyon) keeps its hand-written look unchanged.
 
-const EDGES: Array[StringName] = [&"", &"water", &"stars", &"islands"]
+const EDGES: Array[StringName] = [&"", &"water", &"stars", &"islands", &"fold"]
 ## v0.8.0 MI (owner O78/O79: "the ones that not fit by context like the car should not go in every biome"; "every
 ## biome get's their new assets generated in the way we meant to do it"): the piece roles a floor is dressed with.
 ## Designed rooms name these roles (data/room_layouts) and the dresser maps the kit names the generator's vignettes

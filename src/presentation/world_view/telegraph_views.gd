@@ -466,9 +466,11 @@ func count() -> int:
 
 ## The floor's load (WorldViewRoot): POOL_N hidden telegraphs of each PREPARED pair, and every boss look's
 ## materials, so a floor's first windups make no node, mesh or material.
-func prepare() -> void:
+func prepare(in_fold := false) -> void:
 	_prepare_materials()
 	_regional.prepare(self)
+	if in_fold:
+		_regional.fold.prepare()
 	for look: StringName in BossStrikeLooks.LOOKS:
 		_look_pair(look)
 	for pair: Array in PREPARED:
@@ -517,6 +519,7 @@ func idle_pieces() -> Array[Node]:
 	var out: Array[Node] = []
 	if is_instance_valid(_inlay) and _inlay.get_parent() == null:
 		out.append(_inlay)
+	out.append_array(_regional.fold.idle_pieces())
 	var batch: Variant = _regional.ink.batch_view
 	if is_instance_valid(batch) and batch.get_parent() == null:
 		out.append(batch)

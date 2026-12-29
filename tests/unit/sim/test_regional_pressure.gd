@@ -18,9 +18,9 @@ func _world() -> World:
 	return w
 
 
-func test_all_eight_tables_validate_and_bad_weights_fail_closed() -> void:
+func test_all_nine_tables_validate_and_bad_weights_fail_closed() -> void:
 	var regions := _repo().all_of(&"biomes")
-	assert_eq(regions.size(), 8)
+	assert_eq(regions.size(), 9)
 	for b: BiomeDefinition in regions:
 		assert_eq(b.pressure_weights.size(), 6, String(b.id))
 		assert_eq(b.pressure_weights[S.MIXED - 1], 30, String(b.id))

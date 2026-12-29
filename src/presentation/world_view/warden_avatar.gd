@@ -612,9 +612,9 @@ func _pose() -> void:
 
 
 ## The rig's transform (the body's: the lift, the surge, the roll, the pitch and the sway) from the drives `d`.
-func _body_xf(d: PackedFloat32Array) -> Transform3D:
+func _body_xf(d: PackedFloat32Array, lift: float = _lift) -> Transform3D:
 	return (
-		Transform3D(Basis.IDENTITY, Vector3(d[SURGE], _lift, 0.0))
+		Transform3D(Basis.IDENTITY, Vector3(d[SURGE], lift, 0.0))
 		* SoloVat.at(ROLL_AT)
 		* Transform3D(Basis(Vector3.RIGHT, d[ROLL]), Vector3.ZERO)
 		* SoloVat.at(-ROLL_AT)

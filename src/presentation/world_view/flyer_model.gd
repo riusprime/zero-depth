@@ -26,14 +26,23 @@ extends RefCounted
 const KINDS := {
 	WorldReader.KIND_CAVE_BAT: &"cave_bat",
 	WorldReader.KIND_STAR_MOTE: &"star_mote",
+	WorldReader.KIND_VOID_MOTE: &"star_mote",
 }
 const BAT_H := 0.2
 const MOTE_H := 0.25
-const MODEL_H := {WorldReader.KIND_CAVE_BAT: BAT_H, WorldReader.KIND_STAR_MOTE: MOTE_H}
+const MODEL_H := {
+	WorldReader.KIND_CAVE_BAT: BAT_H,
+	WorldReader.KIND_STAR_MOTE: MOTE_H,
+	WorldReader.KIND_VOID_MOTE: MOTE_H
+}
 ## The height (m) each turns, tumbles and shrinks about (the bat's body, the star's middle).
 const BAT_MID_Y := 0.1
 const MOTE_MID_Y := 0.112
-const MID_Y := {WorldReader.KIND_CAVE_BAT: BAT_MID_Y, WorldReader.KIND_STAR_MOTE: MOTE_MID_Y}
+const MID_Y := {
+	WorldReader.KIND_CAVE_BAT: BAT_MID_Y,
+	WorldReader.KIND_STAR_MOTE: MOTE_MID_Y,
+	WorldReader.KIND_VOID_MOTE: MOTE_MID_Y
+}
 ## The bat's beat (Hz) idle and at a full flight, with reduced motion; the downstroke's share of the beat (the clock
 ## runs 0.5 / DOWN_SHARE through it). Starting values.
 const IDLE_FLAP_HZ := 3.2
@@ -98,7 +107,7 @@ static func takes(kind: int) -> bool:
 ## The gait clock's rate (rad a second) at phase `ph` (0..1), pace `walk`, clock `t`: the bat's beat (faster through
 ## the downstroke, lingering at the idle glide), the mote's spin (none with reduced motion).
 static func gait_rate(kind: int, walk: float, calm: bool, ph: float, t: float) -> float:
-	if kind == WorldReader.KIND_STAR_MOTE:
+	if kind == WorldReader.KIND_STAR_MOTE or kind == WorldReader.KIND_VOID_MOTE:
 		return 0.0 if calm else TAU * SPIN_HZ
 	if calm:
 		return TAU * CALM_FLAP_HZ
@@ -193,7 +202,7 @@ static func energy(
 	kind: int, t: float, rise: float, die_t: float, flinch: float, calm: bool
 ) -> float:
 	var e := 1.5 * lerpf(0.2, 1.0, rise)
-	var mote := kind == WorldReader.KIND_STAR_MOTE
+	var mote := kind == WorldReader.KIND_STAR_MOTE or kind == WorldReader.KIND_VOID_MOTE
 	if die_t >= 0.0:
 		var d := clampf(die_t / HordeAvatar.DEATH_SECONDS, 0.0, 1.0)
 		return e * (1.0 - d) * ((1.0 + 3.0 * sin(d * PI)) if mote else 1.0)

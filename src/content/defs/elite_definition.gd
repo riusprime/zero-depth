@@ -3,8 +3,8 @@ extends ContentDef
 ## v0.9.0 EL (owner Q26: "Your three (Recommended)"; G1 docs/roadmap/v0.9.0/ELITES.md rows E1-E3, "ok go for those"):
 ## an elite archetype (data/elites/<id>.tres, category `elites`): a miniboss-like enemy with its own model, one special
 ## ability (telegraph, strike, a punish window) and a plain attack between abilities. `archetype` picks the behaviour
-## the sim runs (EliteAi): breaker, rift_hunter or conduit. Every number is a starting value, scaled with the
-## floor and its danger tier like every enemy (RunState.scale_enemies, SpawnDirector.scale_arrival).
+## the sim runs (EliteAi). Breaker, Rift Hunter, Conduit and Fault Regent all scale with the floor and its danger
+## tier like every enemy (RunState.scale_enemies, SpawnDirector.scale_arrival).
 ## - The ability: every ability_every_seconds (start to start), a windup of ability_windup_seconds (at least
 ##   MIN_ABILITY_TELEGRAPH_SECONDS: ELITES.md E0, "always shows at least 0.8 s before the hit"), of which the first
 ##   ability_track_seconds follow the player (0: none), then the hit (ability_damage) in its shape: the Breaker's disc
@@ -20,6 +20,8 @@ extends ContentDef
 ## - Walking: toward the player (keep_min_m 0) or keeping keep_min_m..keep_max_m away, circling.
 
 const ARCHETYPES: Array[StringName] = [&"breaker", &"rift_hunter", &"conduit"]
+## Regional elites replace an existing draw. The shared weights retain their original order.
+const REGIONAL: Array[StringName] = [&"fault_regent"]
 const MIN_ABILITY_TELEGRAPH_SECONDS := 0.8
 
 @export var name_key: StringName
@@ -61,7 +63,7 @@ func validate() -> Array[ValidationIssue]:
 	var p := resource_path
 	if String(name_key).is_empty():
 		issues.append(ValidationIssue.new(&"missing", p, "name_key is required"))
-	if not ARCHETYPES.has(archetype):
+	if not ARCHETYPES.has(archetype) and not REGIONAL.has(archetype):
 		issues.append(
 			ValidationIssue.new(&"unknown_behaviour", p, "unknown archetype %s" % archetype)
 		)
@@ -103,6 +105,12 @@ func validate() -> Array[ValidationIssue]:
 		&"rift_hunter":
 			check_positive(issues, "ability_radius_m", ability_radius_m)
 			check_positive(issues, "ability_range_m", ability_range_m)
+		&"fault_regent":
+			check_positive(issues, "ability_radius_m", ability_radius_m)
+			check_positive(issues, "ability_half_width_m", ability_half_width_m)
+			check_positive(issues, "ability_range_m", ability_range_m)
+			if basic_damage > 0:
+				check_positive(issues, "basic_range_m", basic_range_m)
 		&"conduit":
 			check_positive(issues, "ability_half_width_m", ability_half_width_m)
 			check_positive(issues, "ability_range_m", ability_range_m)

@@ -256,7 +256,9 @@ func test_a_missing_model_falls_back_to_the_code_body() -> void:
 func test_the_vat_bake_matches_the_live_pose() -> void:
 	assert_true(VatCrowd.supports(KIND), "drawn by the VAT crowd")
 	assert_true(SoloVat.is_solo(KIND))
-	assert_true(SoloVat.vat_avatar_of(KIND) is ArcCasterAvatar, "its own avatar")
+	var preview := SoloVat.vat_avatar_of(KIND)
+	assert_true(preview is ArcCasterAvatar, "its own avatar")
+	preview.free()
 	for calm: bool in [false, true]:
 		ViewPrefs.reduced_motion = calm
 		var pose := VatBake.pose_for(KIND)

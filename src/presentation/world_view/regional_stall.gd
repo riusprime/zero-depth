@@ -50,6 +50,7 @@ const DYES := {
 	&"wispwood": ["#678147", "#D9AC5E", 0.401],
 	&"belfry": ["#553344", "#C78E48", 0.43],
 	&"hanging_market": ["#237D7B", "#F4D597", 0.26],
+	&"void": ["#744DA2", "#DEBBFF", 0.355],
 }
 const BRASS := Color("#af783a")
 const Y := Vector3.UP
@@ -98,6 +99,20 @@ static func dress(stall: MeshInstance3D, biome: StringName, glow: Material) -> v
 					)
 			&"belfry":
 				hardware.gear(at + Y * 0.139, 0.178, BRASS, X, 8)
+			&"void":
+				# A split basalt finial around a lilac core. Both ride the bracket's single draw.
+				var stone := Color("#67408D")
+				hardware.lathe(at, [[0.048, 0.063], [0.225, 0.176]], stone, Y, 4, 0.32)
+				hardware.lathe(
+					at,
+					[[0.224, 0.081], [0.273, 0.139], [0.322, 0.081]],
+					Color(colors[1]),
+					Y,
+					4,
+					0.0,
+					1.65
+				)
+				hardware.lathe(at, [[0.321, 0.176], [0.537, 0.012]], stone, Y, 4, 0.32)
 			_:
 				hardware.oval(at + Y * 0.117, 0.332, 0.087, Color("#37ac9c"))
 	_stock(hardware, colors)

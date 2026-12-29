@@ -38,17 +38,17 @@ static func compile(def: EnemyDefinition, t: EnemyTable) -> void:
 			t.chunk_damage = int(bp["chunk_damage"])
 
 
-## A curve's phase per actor kind (`phase_of`) gains every biome's signature enemy at the Warden's phase (the last of
-## the shared core to open), so a signature opens on any floor of its biome once the core has; every floor's curve
-## names the Warden, so a signature never comes before its floor.
+## Regional leads open on the Charger's phase. Heavier signatures wait for
+## the Warden. Night Rocks opens with its Dim Needle, so neither the rock
+## ambush nor the siege thrower is forced on a fresh hero.
 static func inherit_phases(repo: ContentRepository, phase_of: Dictionary) -> void:
 	var warden: int = ContentCompiler.ENEMY_KINDS[&"warden"]
-	if not phase_of.has(warden):
-		return
+	var charger: int = ContentCompiler.ENEMY_KINDS[&"charger"]
 	for b: BiomeDefinition in repo.all_of(&"biomes"):
 		for id: StringName in b.signature_ids:
 			var def: EnemyDefinition = repo.get_def(&"enemies", id)
 			if def != null and ContentCompiler.ENEMY_KINDS.has(def.behaviour_id):
 				var kind: int = ContentCompiler.ENEMY_KINDS[def.behaviour_id]
-				if not phase_of.has(kind):
-					phase_of[kind] = phase_of[warden]
+				var base := charger if kind in SpawnDirector.Region.INTRO else warden
+				if phase_of.has(base) and not phase_of.has(kind):
+					phase_of[kind] = phase_of[base]

@@ -7,10 +7,8 @@ extends RefCounted
 ## - The dais is one shared interactable (Interactables.Kind.PURPLE_DAIS, DAIS_REACH_M; the prompt "Awaken", FA's
 ##   pylons' string). One press awakens the runes for good: the entry is disabled, its state 1, `lit` set.
 ## - Awakened, the floor has earned the Purple Portal (earn): BossFlow.routes is set, so the boss's death opens the
-##   Deep gate beside the gate (BossFlow.PORTAL_OPENED amount 1), and the Deep gate's footprint (placed at build by
-##   Routes.place_deep_gate, as before) stands as a barrier from then on, as the gate's does (World.add_barrier; the
-##   hero is in the purple room, never the boss room, when it is added). Awakened after the boss died, the Deep gate
-##   opens at once. Unawakened, the floor has no Deep gate at all.
+##   Void gate beside the normal gate (BossFlow.PORTAL_OPENED amount 1). A late awakening starts
+##   forming it then. No gate wall is installed. A route is chosen only by walking through it.
 ## - A floor needs a spot for the Deep gate to hold the runes (setup is a no-op without one).
 ## The views read the dais, lit and lit_tick (the runes lighting in turn, the vibration, the `purple_runes` sound).
 
@@ -21,7 +19,7 @@ var entry := -1
 ## 1 once awakened, and the tick it was (-1 not yet).
 var lit := 0
 var lit_tick := -1
-## 1 while the Deep gate's footprint stands as a barrier in World.walls.
+## Kept for older snapshots that already have a Deep gate barrier in World.walls.
 var wall_up := 0
 
 
@@ -60,14 +58,15 @@ static func avoid_spots(w: World) -> PackedVector2Array:
 	return out
 
 
-## v0.9.0 DP (owner Q26b: "never in floor 1, 50% of appearing in floor 2 if does not appear, then warrantee on the
-## next floor"): run `run`'s current floor's chance (per mille) of a purple-rune room: `per_floor`'s entry for the
-## floor within the loop (SecretsDefinition.purple_floor_permille), while the loop has had none yet (RunState.
-## purple_floors: one a loop, the lead's reading); 0 on a floor that offers no Deep gate (the loop's last) and on a
-## world built without a run.
+## The first dais per loop follows SecretsDefinition.purple_floor_permille.
+## A non-final Void room supplies another dais so a second entry can be
+## earned. Returning through blue resumes the ordinary once-per-loop rule.
 static func chance(run: RunState, per_floor: PackedInt32Array) -> int:
 	if not Routes.offers_choice(run):
 		return 0
+	# Inside the Void every non-final floor offers a fresh chance to earn the next entry.
+	if run.is_void():
+		return 1000
 	for f in run.purple_floors:
 		if f > run.loop_floors:
 			return 0
@@ -87,13 +86,9 @@ static func press(w: World, i: int) -> void:
 	earn(w)
 
 
-## The floor has earned the Purple Portal: the boss opens the Deep gate beside the gate, whose footprint stands.
+## Activation unlocks the second exit. It leaves movement and the blue gate alone.
 static func earn(w: World) -> void:
 	w.boss_flow.routes = true
-	if w.purple == null or w.purple.wall_up == 0:
-		w.add_barrier(Routes.deep_gate_collider(w.floor_layout))
-	if w.purple != null:
-		w.purple.wall_up = 1
 
 
 ## Whether the floor's runes are awakened.

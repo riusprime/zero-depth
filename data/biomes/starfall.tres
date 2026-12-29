@@ -22,19 +22,19 @@ wall_fill_lump_m = 1.6
 wall_fill_noise = 0.6
 wall_tint_noise = 0.6
 wall_fill_shade = 0.76
-sun_color = Color(0.78, 0.793, 1, 1)
-sun_energy = 0.62
+sun_color = Color(0.988, 0.82, 1, 1)
+sun_energy = 0.84
 sun_pitch_deg = -52.0
 sun_yaw_deg = 150.0
-ambient_color = Color(0.346, 0.362, 0.683, 1)
-ambient_energy = 0.375
-void_color = Color(0.018, 0.012, 0.045, 1)
-exposure = 1.067
+ambient_color = Color(0.674, 0.502, 0.827, 1)
+ambient_energy = 0.52
+void_color = Color(0.093, 0.033, 0.142, 1)
+exposure = 1.05
 ssao_radius = 3.0
 ssao_light_affect = 0.6
-ssao_intensity = 6.0
+ssao_intensity = 4.65
 contact_radius = 0.9
-contact_strength = 0.67
+contact_strength = 0.53
 ssil_enabled = true
 ssil_intensity = 1.0
 fog_density = 0.0
@@ -42,8 +42,8 @@ fog_color = Color(0.3, 0.2, 0.52, 1)
 fog_height = 0.0
 fog_height_density = 0.0
 volumetric_enabled = true
-volumetric_density = 0.02
-volumetric_albedo = Color(0.8, 0.74, 1, 1)
+volumetric_density = 0.014
+volumetric_albedo = Color(1, 0.621, 0.929, 1)
 volumetric_height = 3.0
 volumetric_light_energy = 1.4
 volumetric_sun_energy = 0.0
@@ -51,16 +51,16 @@ glow_intensity = 0.75
 warm_light_color = Color(1, 0.462, 0.752, 1)
 warm_light_energy = 6.0
 warm_light_range = 7.45
-vignette = 0.465
+vignette = 0.285
 hero_light_energy = 1.8
 hero_light_range = 5.0
 glow_threshold = 1.0
 glow_bloom = 0.0
-grade_shadows = Color(0.293, 0.247, 0.58, 1)
-grade_highlights = Color(0.75, 0.91, 1, 1)
-grade_strength = 0.396
-contrast = 1.143
-saturation = 1.089
+grade_shadows = Color(0.44, 0.23, 0.62, 1)
+grade_highlights = Color(1, 0.815, 0.936, 1)
+grade_strength = 0.30
+contrast = 1.054
+saturation = 1.046
 glow_spread = 0.8
 
 [sub_resource type="Resource" id="Resource_surface"]
@@ -141,10 +141,10 @@ desc_key = &"BIOME_STARFALL_DESC"
 palette = {
 "accent": Color(0.41960785, 0.30980393, 0.627451, 1),
 "ambient": Color(0.89411765, 0.8627451, 1, 1),
-"cover": Color(0.23137255, 0.2, 0.34509805, 1),
-"edge": Color(0.16862746, 0.12156863, 0.33333334, 1),
-"ground": Color(0.49411765, 0.46666667, 0.6117647, 1),
-"ground_alt": Color(0.52156866, 0.49411765, 0.6392157, 1),
+"cover": Color(0.303, 0.219, 0.41, 1),
+"edge": Color(0.295, 0.137, 0.390, 1),
+"ground": Color(0.562, 0.451, 0.661, 1),
+"ground_alt": Color(0.599, 0.483, 0.724, 1),
 "outline": Color(0.101960786, 0.101960786, 0.13333334, 1)
 }
 hazard_flavour = &"starglow"

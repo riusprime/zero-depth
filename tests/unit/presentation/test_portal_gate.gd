@@ -11,10 +11,14 @@ const UNIFORMS := [
 	"color_light",
 	"edge_color",
 	"swirl_speed",
+	"step_time",
+	"proximity",
+	"darkness",
 	"energy",
 	"burn",
 	"fade",
-	"rim_color"
+	"rim_color",
+	"hero_offset",
 ]
 
 
@@ -22,6 +26,26 @@ func _gate() -> PortalGate:
 	var g := PortalGate.new()
 	add_child_autofree(g)
 	return g
+
+
+func test_blue_current_and_floor_advance_in_sync_unless_motion_is_reduced() -> void:
+	var previous := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = false
+	var g := _gate()
+	g.setup(Vector2.ZERO, 0)
+	g.set_sealed(false)
+	g.set_growth(1.0)
+	g._process(0.1)
+	var before: float = g.portal_material.get_shader_parameter("step_time")
+	g._process(0.1)
+	var after: float = g.portal_material.get_shader_parameter("step_time")
+	assert_gt(after, before, "the blue vortex turns")
+	assert_eq(g.glow_material.get_shader_parameter("step_time"), after)
+	ViewPrefs.reduced_motion = true
+	g._process(0.1)
+	assert_eq(g.portal_material.get_shader_parameter("step_time"), after)
+	assert_eq(g.glow_material.get_shader_parameter("step_time"), after)
+	ViewPrefs.reduced_motion = previous
 
 
 func test_setup_places_and_turns_the_gate() -> void:
@@ -57,7 +81,7 @@ func test_portal_shader_has_the_expected_uniforms() -> void:
 	assert_eq(shader.get_mode(), Shader.MODE_SPATIAL)
 	for u in UNIFORMS:
 		assert_true(shader.code.contains("uniform") and shader.code.contains(" %s" % u), u)
-	assert_true(shader.code.contains("TIME"), "the swirl animates")
+	assert_true(shader.code.contains("step_time * swirl_speed"), "the current drives the swirl")
 	var listed := shader.get_shader_uniform_list().map(
 		func(d: Dictionary) -> String: return d["name"]
 	)

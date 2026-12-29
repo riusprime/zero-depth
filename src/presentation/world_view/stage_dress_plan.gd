@@ -50,6 +50,8 @@ func _init(
 	for i in reader.floor_door_count():
 		doors.append(reader.floor_door_rect(i))
 	keep = [reader.portal_pos()]
+	if reader.ascension_floor():
+		keep.append(reader.loop_device_pos())
 	if reader.floor_receiver():  # Nothing stands on the hero's receiver
 		keep.append(reader.floor_start_pos())
 	for i in reader.reward_count():
@@ -62,6 +64,9 @@ func _init(
 		keep.append(reader.purple_dais_pos())
 	if reader.has_shrines() and reader.shrine()["has_fountain"]:  # Nor on the fountain
 		keep.append(reader.shrine()["fountain_pos"])
+	var forge := reader.fusion_shrine()
+	if not forge.is_empty():
+		keep.append(forge.pos)
 	var dressing := {
 		"walls": walls,
 		"rooms": rooms,
@@ -108,6 +113,8 @@ func bake() -> void:
 	var t0 := Time.get_ticks_usec()  # v0.8.0 N10 (option A; N15, D53: the only wall style)
 	_proc_input["cuts"] = StageDresser.niches(placements)
 	geometry = ProceduralWall.build(_proc_input)
+	if _dressing["biome"] == &"void":
+		geometry.fold = preload("fold_backdrop.gd").cover(walls, placements, _dressing.seed)
 	wall_build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 

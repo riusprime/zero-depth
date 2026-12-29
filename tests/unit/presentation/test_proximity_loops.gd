@@ -75,7 +75,7 @@ func test_the_choice_does_not_depend_on_the_order_the_sim_lists_things() -> void
 	assert_eq(ids, [10, 11], "the lowest ids of equal distance")
 
 
-func test_the_four_cues_are_loops_that_validate() -> void:
+func test_the_proximity_cues_are_loops_that_validate() -> void:
 	var repo := ContentRepository.load_all()
 	for cat in ProximityLoops.CATEGORIES:
 		var cue: AudioCueDefinition = repo.get_def(&"audio_cues", ProximityLoops.CUE_OF[cat])

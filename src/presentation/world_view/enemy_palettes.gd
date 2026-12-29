@@ -196,6 +196,27 @@ static func color_of(id: StringName, slot: StringName, palette: StringName = &""
 	return Color(String(row[k]))
 
 
+## Shared armour shifts toward this floor's enamel. Keep a role-coloured
+## secondary plate, a visible eye and enough saturation to retain role light.
+## Named skins, critters, summons and authored regional models keep their art.
+## The cast already belongs to the VAT look key so equal rigs share one mesh.
+static func regional(kind: int, slot: StringName, cast: Color) -> Color:
+	var base := color(kind, slot)
+	if cast.a <= 0.0 or active != SHIPPED or not KIND_IDS.has(kind):
+		return base
+	if kind == WorldReader.KIND_HATCHLING or kind == WorldReader.KIND_LENS_DRONE:
+		return base
+	if slot != &"body" and slot != &"trim":
+		return base
+	var strength := minf(0.73, 1.55 * cast.a)
+	var plate := slot == &"body"
+	var amount := strength if plate else strength * 0.45
+	var hue := lerp_angle(base.h * TAU, cast.h * TAU, amount) / TAU
+	var chroma := maxf(0.42, lerpf(base.s, cast.s, amount))
+	var value := lerpf(base.v, cast.v, amount * (0.9 if plate else 0.4))
+	return Color.from_hsv(wrapf(hue, 0.0, 1.0), chroma, value, base.a)
+
+
 ## True when the active palette gives the Splitter / Splitling and the Mender their own eye slit.
 static func eyes_on_all(palette: StringName = &"") -> bool:
 	var p: Dictionary = TABLE.get(palette if palette != &"" else active, TABLE[CURRENT])

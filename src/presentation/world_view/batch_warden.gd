@@ -10,6 +10,7 @@ extends RefCounted
 ## The Warden's fields in its row (zd_avatar.h W_*), from W_CRACK on.
 const W_CRACK := 43
 const W_DUST_T := 63
+const W_LIFT := 64
 const W_SLAM_R := 62
 const W_PIV := 66
 const W_VD := 99
@@ -156,6 +157,7 @@ static func hold(
 		var crust: Node3D = root.get_meta(&"crust")
 		facing.remove_child(crust)
 		(h[BatchHeld.TURN] as Node3D).add_child(crust)
+		crust.set_process(false)
 	BatchHeld.follow(h)
 	return h
 
@@ -169,6 +171,10 @@ static func show(h: Array, batch: EnemyBatch, id: int, k: int) -> void:
 		return
 	BatchHeld.place(h, batch, id)
 	var avatars := batch.avatars
+	var root: Node3D = h[BatchHeld.ROOT]
+	if root.has_meta(&"crust"):
+		var crust: VariantLooks.Crust = root.get_meta(&"crust")
+		crust.batch_pose(avatars, k)
 	if avatars.on:
 		var t := avatars.row_value(k, W_DUST_T)
 		if t >= 0.0 or w.dust.visible:

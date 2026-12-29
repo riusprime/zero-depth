@@ -33,6 +33,100 @@ const RING_SPOTS: Array[int] = [1, 6, 12]
 const PACK_CLEARANCE_M := 0.9
 
 
+class Region:
+	## Each regional variant occupies its own family's slot. Only the regional pair and
+	## the local variant receive a turn at the front of a formation. The floor curve,
+	## cap, threat and placement checks remain the sole authority on legal arrivals.
+	const K := ActorStore.Kind
+	const MAX_SHARED := 2
+	const INTRO := [
+		K.SCRAP_HOUND,
+		K.DIM_NEEDLE,
+		K.KILN_BEETLE,
+		K.FROST_SPITTER,
+		K.STAR_WARPER,
+		K.THORNBACK,
+		K.CHAIN_WRAITH,
+		K.CARPET_RIDER,
+		K.VOID_STALKER
+	]
+
+	## Only substitute a variant once its row opens. Custom tables missing that row
+	## or compiled enemy keep the shared kind. The Void has a fully native pool.
+	static func allows(w: World, t: SpawnTable, row: int, ticks: int) -> bool:
+		var kind := t.kinds[row]
+		if w.roster_kinds.has(kind):
+			return true
+		if w.roster_kinds.has(K.VOID_STALKER):
+			return false
+		if row < t.biome_only.size() and t.biome_only[row] != 0:
+			return false
+		for variant in w.roster_kinds:
+			if EnemyAi.VARIANT_BASE.get(variant, -1) != kind:
+				continue
+			var slot := t.kinds.find(variant)
+			if slot >= 0 and t.row_open(slot, ticks) and w.enemy_table(variant) != null:
+				return false
+		return true
+
+	## Authored partner requests are by family. Resolve them against the same open
+	## rows as the leader. A locked row can never join through a pairing.
+	static func partner(kind: int, open: PackedInt32Array) -> int:
+		if open.has(kind):
+			return kind
+		for candidate in open:
+			if EnemyAi.VARIANT_BASE.get(candidate, -1) == kind:
+				return candidate
+		return -1
+
+	## One legal lead on the first pack and after two shared leads. Avoid repeating
+	## control/support or a hidden ambusher as a guaranteed lead. Until a safer row
+	## opens normal weighted draws continue, including the authored ambush chance.
+	static func weights_for(
+		w: World,
+		t: SpawnTable,
+		open: PackedInt32Array,
+		weights: PackedInt32Array,
+		area: PackComposition = null
+	) -> PackedInt32Array:
+		if w.roster_kinds.is_empty() or t.curve == null:
+			return weights
+		var count := w.intensity.regional_packs if area != null else 0
+		if count > 0 and count <= MAX_SHARED:
+			return weights
+		var adjusted := PackedInt32Array()
+		adjusted.resize(weights.size())
+		var best := 0
+		for k in open.size():
+			var kind := t.kinds[open[k]]
+			if weights[k] <= 0 or not w.roster_kinds.has(kind) or kind == K.ROCK_LURKER:
+				continue
+			var role := PackComposition.role_of(kind)
+			if area != null and area.saturation(role) <= 45:
+				continue
+			var priority := 1
+			if area != null and count == 0:
+				if kind in INTRO:
+					priority = 2
+			elif area != null and kind != w.intensity.regional_last:
+				priority = 2
+			if priority > best:
+				adjusted.fill(0)
+				best = priority
+			if priority == best:
+				adjusted[k] = weights[k]
+		return adjusted if best > 0 else weights
+
+	## Count only landed packs, never a skipped interval, a surge or a boss add.
+	## The saved value is one plus the shared streak. Zero means no local yet.
+	static func landed(w: World, kind: int) -> void:
+		if w.roster_kinds.has(kind):
+			w.intensity.regional_packs = 1
+			w.intensity.regional_last = kind
+		elif w.intensity.regional_packs > 0:
+			w.intensity.regional_packs = mini(MAX_SHARED + 1, w.intensity.regional_packs + 1)
+
+
 static func advance(w: World) -> void:
 	var t := w.spawner
 	if t == null or w.player_dead():
@@ -128,15 +222,14 @@ static func anchor_points(w: World, ordinary_only := false) -> PackedVector2Arra
 static func unlocked(w: World, t: SpawnTable, ticks: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for k in t.kinds.size():
-		if t.row_open(k, ticks) and w.enemy_table(t.kinds[k]) != null and in_roster(w, t, k):
+		if t.row_open(k, ticks) and w.enemy_table(t.kinds[k]) != null and in_roster(w, t, k, ticks):
 			out.append(k)
 	return out
 
 
-## Whether mix row k may spawn on this floor's biome (always, unless it is a biome's own kind that this
-## floor's roster lacks).
-static func in_roster(w: World, t: SpawnTable, k: int) -> bool:
-	return k >= t.biome_only.size() or t.biome_only[k] == 0 or w.roster_kinds.has(t.kinds[k])
+## A local variant takes the shared row's place when its curve opens.
+static func in_roster(w: World, t: SpawnTable, k: int, ticks := -1) -> bool:
+	return Region.allows(w, t, k, w.run_ticks if ticks < 0 else ticks)
 
 
 ## Up to `count` spots for a pack around `anchor`, in ring order (the anchor first): each in the anchor's room (on a
@@ -202,7 +295,8 @@ static func _spawn_pack(w: World, t: SpawnTable, ticks: int, room: int) -> void:
 		area.preference = RegionalPressure.for_pack(w)
 		area.read_area(w)
 		area.adjust_weights(t, open, weights)
-	var pick := w.rng_ai.pick_weighted(weights)
+		weights = Region.weights_for(w, t, open, weights, area)
+	var pick := Offers.pick(w.rng_ai, weights)  # Regional lead rows may mask out the rest.
 	if pick < 0:
 		return
 	var entry := open[pick]
@@ -216,6 +310,13 @@ static func _spawn_pack(w: World, t: SpawnTable, ticks: int, room: int) -> void:
 		size = mini(size, t.pack_cap_now(ticks))
 	size = Intensity.pack_size(w, t, entry, size)  # One smaller while the hero struggles
 	size = Elites.escort_size(w, size)  # ELITES.md E0: one smaller beside a room's elite
+	if (
+		campaign
+		and w.run_floor == 1
+		and w.intensity.regional_packs == 0
+		and w.roster_kinds.has(kind)
+	):
+		size = 1  # Show the local creature alone before a group can rush a new player.
 	size = mini(size, room)
 	var spots: PackedVector2Array
 	if area != null:
@@ -232,6 +333,8 @@ static func _spawn_pack(w: World, t: SpawnTable, ticks: int, room: int) -> void:
 				anchor = pts[first]
 	else:
 		spots = pack_spots(w, anchor, size)
+	if area != null and not spots.is_empty():
+		Region.landed(w, kind)
 	for k in spots.size():
 		w.add_enemy(kind, spots[k])
 		scale_arrival(w, w.actors.size() - 1, ticks)

@@ -14,8 +14,8 @@ func test_the_shipped_enemies_are_valid_and_compile() -> void:
 	var repo := ContentRepository.load_all()
 	assert_eq(
 		repo.count(&"enemies"),
-		46,
-		"14 shared kinds plus a surge critter, a variant and two signatures for each of 8 biomes"
+		50,
+		"14 shared kinds plus a surge critter, a variant and two signatures for each of 9 biomes"
 	)
 	for def: EnemyDefinition in repo.all_of(&"enemies"):
 		assert_eq(def.validate(), [], String(def.id))
@@ -227,6 +227,7 @@ func test_the_horde_critters_compile_to_one_rule_set() -> void:
 			&"red_canyon": &"ember_flea",
 			&"frozen_shore": &"ice_crab",
 			&"starfall": &"star_mote",
+			&"void": &"void_mote",
 			&"wispwood": &"acorn_beetle",
 			&"belfry": &"brass_tick",
 			&"hanging_market": &"clay_scarab",
@@ -267,6 +268,7 @@ func test_each_biome_has_its_roster_and_variant() -> void:
 		&"red_canyon": [&"ember_charger", [&"kiln_beetle", &"cinder_priest"]],
 		&"frozen_shore": [&"frost_charger", [&"frost_spitter", &"glacier_turtle"]],
 		&"starfall": [&"split_sniper", [&"star_warper", &"gravity_node"]],
+		&"void": [&"void_sentry", [&"void_stalker", &"void_knight"]],
 		&"wispwood": [&"briar_charger", [&"rootbinder", &"thornback"]],
 		&"belfry": [&"echo_warden", [&"bell_keeper", &"chain_wraith"]],
 		&"hanging_market": [&"sling_needle", [&"carpet_rider", &"glassblower"]],

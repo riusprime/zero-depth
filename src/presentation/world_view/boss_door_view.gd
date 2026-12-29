@@ -21,6 +21,7 @@ extends Node3D
 ## thicker than the frame keeps the one frame in the middle, as before.
 
 const SLAB_HEIGHT := 2.2
+const Fold := preload("fold_gate.gd")
 const HeroTrace := preload("heroes/trace.gd")
 ## Limit the depth pass to the ground covered by the arch in the isometric view.
 const TRACE_RADIUS := 7.5
@@ -59,6 +60,7 @@ var landed := false
 var seal_material := StandardMaterial3D.new()
 ## 0 = shut, 1 = sunk into the floor.
 var open_amount := 0.0
+var _clasps: MultiMeshInstance3D
 var _target := 0.0
 var _sealed := false
 var _spent := false
@@ -175,6 +177,8 @@ func _build_model(model: Dictionary, width: float, half_thick: float, biome: Str
 			lintel = li
 	slab = _part(parts[&"slab"], "Slab", Vector3.ZERO, stretch, self)
 	# The lining: from the front frame's inner face to the back one's, tucked under both.
+	if biome == &"void":
+		_clasps = Fold.attach(slab)
 	var inner := front_x + x1
 	if two and inner < 0.0:
 		_line(-inner * 2.0 + LINING_TUCK * 2.0, width, biome)
@@ -383,6 +387,8 @@ func _apply() -> void:
 		var rest := 0.0 if from_model else _slab_h * 0.5  # The model's slab is pivoted on the floor
 		slab.position = Vector3(0, rest - open_amount * (_slab_h + 0.05), 0)
 		slab.visible = open_amount < 0.999
+		if _clasps != null:
+			Fold.follow(_clasps, open_amount)
 
 
 func _box(size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EliteDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/elite_definition.gd" id="1_elite"]
+
+[resource]
+script = ExtResource("1_elite")
+name_key = &"ELITE_FAULT_REGENT"
+desc_key = &"ELITE_FAULT_REGENT_DESC"
+archetype = &"fault_regent"
+hp = 520
+radius_m = 0.81
+move_speed_mps = 1.65
+shards = 12
+contact_damage = 0
+ability_every_seconds = 6.1
+ability_windup_seconds = 1.6
+ability_damage = 34
+ability_radius_m = 2.64
+ability_half_width_m = 0.76
+ability_range_m = 7.6
+ability_recover_seconds = 1.4
+ability_vulnerable_permille = 1450
+basic_damage = 22
+basic_every_seconds = 2.1
+basic_windup_seconds = 0.85
+basic_recover_seconds = 0.58
+basic_range_m = 1.38
+id = &"fault_regent"

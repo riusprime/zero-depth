@@ -29,6 +29,7 @@ const KINDS: Array[int] = [
 	WorldReader.KIND_EMBER_FLEA,
 	WorldReader.KIND_ICE_CRAB,
 	WorldReader.KIND_STAR_MOTE,
+	WorldReader.KIND_VOID_MOTE,
 ]
 ## The body's top (m, for the health bar), flying or floating bodies included.
 const HEIGHTS := {
@@ -40,6 +41,7 @@ const HEIGHTS := {
 	WorldReader.KIND_EMBER_FLEA: 0.3,
 	WorldReader.KIND_ICE_CRAB: 0.22,
 	WorldReader.KIND_STAR_MOTE: 0.66,
+	WorldReader.KIND_VOID_MOTE: 0.66,
 }
 ## [body, trim, grey, eye] per kind (starting values).
 const COLORS := {
@@ -51,6 +53,7 @@ const COLORS := {
 	WorldReader.KIND_EMBER_FLEA: ["#FF8A30", "#7A2E14", "#4A2A20", "#FFC24A"],
 	WorldReader.KIND_ICE_CRAB: ["#2C6DA6", "#123F66", "#24384A", "#FF4A5A"],
 	WorldReader.KIND_STAR_MOTE: ["#FFDD78", "#A898FF", "#5A5470", "#FFF4C8"],
+	WorldReader.KIND_VOID_MOTE: ["#4C3484", "#BF8BFF", "#312040", "#F8BFFF"],
 }
 ## The plates' rest glow (emission energy of their own colour, as ActorViews.ROLE_GLOW): what a critter on a
 ## dark floor is lit by; none where the body is darker than its bright floor.
@@ -63,6 +66,7 @@ const GLOW := {
 	WorldReader.KIND_EMBER_FLEA: 0.5,
 	WorldReader.KIND_ICE_CRAB: 0.0,
 	WorldReader.KIND_STAR_MOTE: 0.55,
+	WorldReader.KIND_VOID_MOTE: 0.31,
 }
 ## The gait loop's rate per kind (loops a second of frame time): the scuttle, the flap, the flea's kick, the claws'
 ## snap, the tail's sway.
@@ -75,6 +79,7 @@ const GAIT_HZ := {
 	WorldReader.KIND_EMBER_FLEA: 2.5,
 	WorldReader.KIND_ICE_CRAB: 4.0,
 	WorldReader.KIND_STAR_MOTE: 1.6,
+	WorldReader.KIND_VOID_MOTE: 1.6,
 }
 ## The gait loop's samples in the VAT bake (HordeVat.GRIDS).
 const GAIT_SAMPLES := 24
@@ -116,7 +121,7 @@ static func build(a: HordeAvatar) -> void:
 			_build_flea(a)
 		WorldReader.KIND_ICE_CRAB:
 			_build_crab(a)
-		WorldReader.KIND_STAR_MOTE:
+		WorldReader.KIND_STAR_MOTE, WorldReader.KIND_VOID_MOTE:
 			_build_mote(a)
 
 
@@ -141,7 +146,7 @@ static func body_move_v(kind: int, t: float, slide: float, calm: bool) -> Vector
 		WorldReader.KIND_ICE_CRAB:
 			if slide >= 0.0:
 				return Vector3(sin(clampf(slide, 0.0, 1.0) * PI) * SLIDE_M, 0.0, 0.0)
-		WorldReader.KIND_STAR_MOTE:
+		WorldReader.KIND_STAR_MOTE, WorldReader.KIND_VOID_MOTE:
 			return Vector3(
 				0.0,
 				MOTE_FLOAT_M + (0.0 if calm else sin(t * 2.4) * 0.05),
@@ -172,7 +177,7 @@ static func pose_parts(a: HordeAvatar, phase: float) -> void:
 		WorldReader.KIND_ICE_CRAB:
 			(p["claw_l"] as Node3D).rotation.y = 0.3 + s * 0.3
 			(p["claw_r"] as Node3D).rotation.y = -0.3 - s * 0.3
-		WorldReader.KIND_STAR_MOTE:
+		WorldReader.KIND_STAR_MOTE, WorldReader.KIND_VOID_MOTE:
 			(p["tail"] as Node3D).rotation.y = s * 0.45
 
 
@@ -189,7 +194,7 @@ static func joints(a: HordeAvatar) -> Array:
 			return [[p["legs"], g]]
 		WorldReader.KIND_ICE_CRAB:
 			return [[p["claw_l"], g], [p["claw_r"], g]]
-		WorldReader.KIND_STAR_MOTE:
+		WorldReader.KIND_STAR_MOTE, WorldReader.KIND_VOID_MOTE:
 			return [[p["tail"], g]]
 	return []
 

@@ -7,8 +7,8 @@ extends GutTest
 ## no purple runes and its boss opens the gate alone; the stick walks into it. Floor 2 holds the purple-rune room
 ## (asserted below): the stick walks to the dais, the shared prompt reads "Awaken", E awakens it: the runes light one
 ## after another while the camera vibrates. The boss then opens the violet Purple Portal beside the gate; the stick
-## walks into it, and floor 3 is a Deep floor (its card says so, its enemies are ×1.25 on top of the floor, its epic
-## altar stands, the violet haze, T + 1).
+## walks into it, and floor 3 is The Void (its card says so, its enemies are ×1.25 on top of the floor, its epic
+## altar stands, the dedicated cliff and abyss replace the old haze, T + 1).
 
 ## Run seed SEED: floor 2 holds the purple runes (found with SaveLab.floor_world(SEED, 2), asserted below).
 const SEED := 1
@@ -144,7 +144,7 @@ func test_awaken_the_purple_runes_and_the_boss_opens_the_purple_portal() -> void
 	assert_true(Routes.is_deep(w3), "a Deep floor")
 	assert_true(
 		(main.get_node("UI/Hud") as Hud).floor_card_text().begins_with(
-			tr("HUD_FLOOR_CARD_DEEP") % 3
+			(tr("HUD_FLOOR_CARD") % 3) + " " + tr("BIOME_VOID")
 		),
 		"the card says so"
 	)
@@ -157,13 +157,102 @@ func test_awaken_the_purple_runes_and_the_boss_opens_the_purple_portal() -> void
 			w3.enemy_table(b.kind).hp, maxi(1, SpawnTable.scale(b.hp, hp_pm)), "×1.25 on the floor"
 		)
 	await e.frames(2)
-	assert_true(main.view.stage.deep, "the violet haze")
-	assert_null(w3.purple, "one purple room a loop: none on floor 3")
-	assert_false(main.driver.reader.has_deep_portal(), "so floor 3 offers no Purple Portal")
+	assert_eq(main.view.stage.prop_style, &"void")
+	assert_not_null(main.view.stage.edge.fold, "the dedicated abyss replaces the old haze")
+	assert_false(main.view.stage.deep, "no second violet haze over the native sky")
+	assert_true(main.run.is_void())
+	assert_eq(main.run_biome_id(), &"void")
+	assert_not_null(w3.purple, "a fresh rune puzzle for a consecutive visit")
+	assert_false(main.driver.reader.has_deep_portal(), "the second visit must be earned again")
 	gut.p(
 		(
 			"PURPLE_E2E| seed=%d room=%d cells=%d vibration_peak=%.2f"
 			% [SEED, f2.purple_room, f2.room_cell_count(f2.purple_room), peak]
 		)
 	)
+	assert_eq(get_errors().size(), 0, "no engine or script error")
+
+
+func test_continue_inside_the_void_and_restart_the_floor_then_the_run() -> void:
+	var run := SaveLab.run_state(42, 3, &"gun")
+	run.routes[2] = Routes.Route.DEEP
+	run.purple_floors.append(2)
+	var w := SaveLab.build_floor(run)
+	var store := RunSaveStore.new("")
+	assert_true(store.write(RunSaver.payload_of(w, run, run.run_seed, PackedByteArray())))
+	var e := E2e.new(self)
+	e.real_start = true
+	var main: Main = await e.boot(null, store, run.run_seed)
+	var focus := main.get_viewport().gui_get_focus_owner()
+	assert_eq(focus.name if focus != null else &"", &"Continue")
+	await e.tap(KEY_ENTER)
+	await e.loaded()
+	assert_true(await e.landed())
+	assert_eq(main.run_biome_id(), &"void")
+	assert_not_null(main.view.stage.edge.fold)
+	assert_eq(main.run.routes, run.routes)
+	var before := e.world()
+	await e.tap(KEY_F10)
+	var panel := main.get_node_or_null("UI/DevMasterPanel") as DevMasterPanel
+	assert_not_null(panel)
+	if panel == null:
+		return
+	var restart: Button
+	for button: Button in panel.find_children("*", "Button", true, false):
+		if button.text == "UI_DEVM_RESTART":
+			restart = button
+	assert_not_null(restart)
+	if restart == null:
+		return
+	restart.grab_focus()
+	await e.tap(KEY_ENTER)
+	await e.frames(4)
+	assert_true(await e.landed())
+	assert_ne(e.world(), before)
+	assert_eq(main.run.floor_seed(), run.floor_seed())
+	assert_eq(main.run_biome_id(), &"void")
+	assert_not_null(main.view.stage.edge.fold)
+	assert_eq(Curses.threat(e.world()), 1)
+	assert_not_null(e.world().purple)
+	await e.tap(KEY_ESCAPE)
+	await e.tap(KEY_DOWN)  # Resume to Build
+	await e.tap(KEY_DOWN)  # Build to Restart run
+	await e.tap(KEY_ENTER)
+	await e.loaded()
+	assert_true(await e.landed())
+	assert_eq(main.run.floor_index, 1)
+	assert_ne(main.run_biome_id(), &"void")
+	assert_eq(main.run.routes, PackedInt32Array([Routes.Route.NORMAL]))
+	assert_false(main.run.is_void())
+	assert_false(main.driver.reader.has_deep_portal())
+	assert_eq(Curses.threat(e.world()), 0)
+	assert_eq(get_errors().size(), 0, "no engine or script error")
+
+
+func test_continue_after_void_five_keeps_the_route_off_the_final_arena_card() -> void:
+	var repo := SharedContent.repo()
+	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
+	var run := SaveLab.run_state(42, 5, &"gun")
+	for f in range(3, 6):
+		run.routes[f - 1] = Routes.Route.DEEP
+		run.purple_floors.append(f - 1)
+	run.final_fight = true
+	var plan := FloorPlan.next_floor(run, def.biomes, {}, false)
+	plan.repo = repo
+	plan.stage_seed = run.run_seed
+	plan.build()
+	assert_eq(plan.err, "")
+	var store := RunSaveStore.new("")
+	assert_true(store.write(RunSaver.payload_of(plan.world, run, run.run_seed, PackedByteArray())))
+	var e := E2e.new(self)
+	e.real_start = true
+	var main: Main = await e.boot(null, store, run.run_seed)
+	await e.tap(KEY_ENTER)
+	await e.loaded()
+	assert_true(main.driver.reader.final_arena())
+	assert_true(main.run.is_void(5), "the journey remembers the fifth floor")
+	assert_eq(main.run_biome_id(), run.table.final_arena)
+	var hud := main.get_node("UI/Hud") as Hud
+	var arena := (tr("HUD_FLOOR_CARD") % 5) + " " + tr("FINAL_ARENA")
+	assert_true(hud.floor_card_text().begins_with(arena), hud.floor_card_text())
 	assert_eq(get_errors().size(), 0, "no engine or script error")

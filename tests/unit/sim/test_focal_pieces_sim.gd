@@ -38,6 +38,37 @@ const WISPWOOD := {
 		"217f0a9d5344dc80a3b5983ad4623fcdc68fc70f0f6afeb7d97a126e79f338d2"
 	],
 }
+## New runs no longer spawn an invisible collision at the unformed gate.
+## Pin the same seeds, palettes and ticks with that single solid removed.
+const OPEN_GATES := {
+	&"ruins":
+	[
+		"369bd0464c88d8e212ef62f67b5693fa0eccb02216168220aae7f81ac744d0cd",
+		"3d9134ea844facb436626967fee4ee33aa1ec61999d550bd52d890a96e37782e"
+	],
+	&"starfall":
+	[
+		"429479a1dcc3c7d7399339d6e44cf6fc3e5c73b5cd8dfd5648927f2bc77312f0",
+		"918ebe57e85889190df6c23e22b321ffbf684c53f4bf95a49c8af36b360eb8bb"
+	],
+	&"night_rocks":
+	[
+		"9bde0bc02996c855a8343655808ddbf60afa31f8ce7ce262adf1f7dffa6d65be",
+		"6757e1ff256ab97ae31e87a1d7ba5c9bbfcd803dc18a34157dd11c0ddbea2e4f"
+	],
+}
+const OPEN_WISPWOOD := {
+	&"starfall":
+	[
+		"a619773619a425159e8ef54e40bb39bf5bf619b482d79b4633ae30b393f00c8a",
+		"63c7dcd07bea9304ffd6d704819cfd9c0ea76c6b8e911d0b396349999ff0c454"
+	],
+	&"night_rocks":
+	[
+		"08fb5234d41fa969e5ce6f2d9d0390b3957c2a781f1bddd888b22564fc115493",
+		"f685d7aa474c196f1f806ff9f58a0a25f065d1b735266d0b67864eac904f5d20"
+	],
+}
 ## The arch's legs as the hall's palette lays them (scripts/content/room_purposes.gd FOCAL_ARCH): each leg's
 ## footprint and the legs' centres each side of the arch's.
 const LEG := Vector2(1.52, 2.0)
@@ -45,21 +76,42 @@ const LEG_AT := 2.07
 const ARCH_BIOMES: Array[StringName] = [&"ruins", &"night_rocks"]
 
 
-static func _walls_sha(w: World) -> String:
+static func _wall_keys(w: World) -> PackedStringArray:
 	var keys := PackedStringArray()
 	for o in w.walls:
 		keys.append(FloorLayout.piece_key(o))
-	return "|".join(keys).sha256_text()
+	return keys
 
 
-func _assert_hall(w: World, want: Array, label: String) -> void:
+func _assert_hall(w: World, want: Array, label: String) -> Vector2:
 	assert_true(w.floor_layout.room_purpose.has(&"hall"), "%s: the floor lays a hall" % label)
-	var walls := _walls_sha(w)
+	var walls := "|".join(_wall_keys(w)).sha256_text()
 	var bot := FightBot.new(5)
 	for t in TICKS:
 		w.step(SaveLab.frame(w, bot))
 	assert_eq(walls, want[0], "%s: the same walls" % label)
 	assert_eq(w.state_hash(), want[1], "%s: the same play" % label)
+	return w.player_pos()
+
+
+func _assert_gate_pair(
+	run: RunState, palette: StringName, historical: Array, fresh: Array, label: String
+) -> void:
+	var w := SaveLab.build_floor(run, palette)
+	var layout := w.floor_layout
+	var keys := _wall_keys(w)
+	var slot := layout.walls.size()
+	var gate := FloorScenario.gate_collider(layout)
+	var expected := _assert_hall(w, fresh, label)
+	# Continue on a pre-Void floor keeps the original wall indices and play.
+	run.void_from_floor = run.run_floor() + 1
+	var restored := SaveLab.build_floor(run, palette)
+	var previous := _wall_keys(restored)
+	assert_eq(previous.size(), keys.size() + 1)
+	assert_eq(previous[slot], FloorLayout.piece_key(gate))
+	previous.remove_at(slot)
+	assert_eq(previous, keys, "all other collision geometry is unchanged")
+	assert_eq(_assert_hall(restored, historical, "legacy " + label), expected)
 
 
 func test_a_hall_floor_plays_as_measured() -> void:
@@ -72,11 +124,14 @@ func test_a_hall_floor_plays_as_measured() -> void:
 		var room := def.biomes[run.biome_of()]
 		assert_eq(room, &"wispwood" if WISPWOOD.has(palette) else &"frozen_shore")
 		var current: Array = WISPWOOD.get(palette, want.slice(1))
-		_assert_hall(SaveLab.build_floor(run, palette), current, "%s / %s" % [room, palette])
+		var fresh: Array = OPEN_WISPWOOD.get(palette, OPEN_GATES[palette])
+		_assert_gate_pair(run, palette, current, fresh, "%s / %s" % [room, palette])
 		# A continued five-biome campaign keeps the draw from its save.
 		var saved := SaveLab.run_state(want[0], 2)
 		saved.biome_order = RunState.start(want[0], old, &"blade").biome_order
-		_assert_hall(SaveLab.build_floor(saved, palette), want.slice(1), "saved / %s" % palette)
+		_assert_gate_pair(
+			saved, palette, want.slice(1), OPEN_GATES[palette], "saved / %s" % palette
+		)
 
 
 ## The arch's two legs on a seeded hall floor of `biome`: [leg, leg, the hall's room rect].

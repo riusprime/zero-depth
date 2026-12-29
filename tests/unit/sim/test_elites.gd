@@ -68,7 +68,8 @@ func test_the_numbers_are_the_approved_rows() -> void:
 	for t in CombatLab.tables():
 		if EliteAi.is_elite_kind(t.kind):
 			by[t.kind] = t
-	assert_eq(by.size(), 3, "three archetypes")
+	assert_eq(by.size(), 4, "three shared archetypes and the Void elite")
+	assert_eq(Elites.KINDS, [K.BREAKER, K.RIFT_HUNTER, K.CONDUIT])
 	var b: EnemyTable = by[K.BREAKER]
 	assert_eq(
 		[b.hp, b.elite.contact_damage, b.elite.damage, b.elite.basic_damage], [600, 0, 32, 25]
@@ -98,7 +99,7 @@ func test_the_numbers_are_the_approved_rows() -> void:
 
 
 func test_every_telegraph_shows_at_least_0_8_s() -> void:
-	for kind in Elites.KINDS:
+	for kind in Elites.KINDS + [K.FAULT_REGENT]:
 		var e := _table(kind)
 		assert_gte(e.windup_ticks, 48, "kind %d's ability" % kind)
 		if e.basic_damage > 0:

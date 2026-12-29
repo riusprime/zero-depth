@@ -53,6 +53,7 @@ glow_spread = 0.25
 
 [sub_resource type="Resource" id="Resource_look"]
 script = ExtResource("4_look")
+enemy_tint = Color(0.92, 0.33, 0.115, 0.43)
 pools = {
 &"cover_square": {
 &"mesa_chunk": 3,

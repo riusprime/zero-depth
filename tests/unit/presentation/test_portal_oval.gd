@@ -195,6 +195,42 @@ func test_reduced_motion_fades_the_full_oval_in_without_motes() -> void:
 	assert_false(g.motes.emitting, "no motes")
 
 
+func test_void_lens_tracks_the_hero_but_stops_on_low_motion_reduction_and_arrival() -> void:
+	var previous := ViewPrefs.effects_density
+	ViewPrefs.effects_density = "high"
+	var g := PortalGate.new()
+	add_child_autofree(g)
+	g.set_deep()
+	g.setup(Vector2(5.5, 1.5), 1024)
+	g.set_sealed(false)
+	g.set_growth(1.0)
+	g.approach(Vector2(5.5, 3.2))
+	var half: Vector2 = g.portal_material.get_shader_parameter("half_now")
+	assert_gt(half.x, PortalGate.OVAL_W * 0.59)
+	assert_true(g._relief.lens.visible)
+	assert_true(g._relief.crest.visible)
+	assert_gt(g.portal_material.get_shader_parameter("proximity"), 0.75)
+	var expected := SimPlane.to_3d(Vector2(5.5, 3.2)) - g.position - Vector3.UP * PortalGate.OVAL_Y
+	assert_eq(g._relief._warp.get_shader_parameter("hero_offset"), expected)
+	g._process(0.1)
+	var t: float = g.portal_material.get_shader_parameter("step_time")
+	ViewPrefs.reduced_motion = true
+	g._process(0.1)
+	assert_eq(g.portal_material.get_shader_parameter("step_time"), t)
+	assert_false(g._relief.lens.visible)
+	ViewPrefs.reduced_motion = false
+	ViewPrefs.effects_density = "low"
+	g._process(0.1)
+	assert_false(g._relief.lens.visible)
+	assert_true(g._relief.crest.visible)
+	ViewPrefs.effects_density = "high"
+	g._process(0.1)
+	assert_true(g._relief.lens.visible)
+	g.set_arrival()
+	assert_false(g._relief.lens.visible)
+	ViewPrefs.effects_density = previous
+
+
 func test_motes_wear_the_portals_colour() -> void:
 	var g := PortalGate.new()
 	add_child_autofree(g)

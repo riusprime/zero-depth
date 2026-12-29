@@ -36,6 +36,7 @@ const LOOKS := {
 	&"red_canyon": ["#C8643A", "#E8C27A", "#8E3E24", "#7A5232"],
 	&"frozen_shore": ["#B9C7D0", "#6F8FA8", "#E6EEF8", "#6B5640"],
 	&"starfall": ["#3A2E66", "#D4B062", "#5C3E8E", "#3E3550"],
+	&"void": ["#744DA2", "#DEBBFF", "#56447B", "#4A354E"],
 }
 const SALE_ACTIONS := [
 	WorldReader.SHOP_BUY,
@@ -103,8 +104,8 @@ func setup(reader: WorldReader, p_biome: StringName) -> void:
 		mi.mesh = model["mesh"]
 		if model["material"] != null:
 			mi.material_override = model["material"]
-		if biome in InteractionLooks.REGIONS:
-			const Stall := preload("res://src/presentation/world_view/regional_stall.gd")
+		const Stall := preload("res://src/presentation/world_view/regional_stall.gd")
+		if Stall.DYES.has(biome):
 			Stall.dress(mi, biome, _lantern_mat)
 			_canopy = mi.material_override as ShaderMaterial
 		root.add_child(mi)

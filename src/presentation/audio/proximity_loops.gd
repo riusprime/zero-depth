@@ -10,13 +10,19 @@ const CAT_ITEM := &"item"
 const CAT_CHEST := &"chest"
 const CAT_CRACK := &"crack"
 const CAT_ENEMY := &"enemy"
-const CATEGORIES: Array[StringName] = [CAT_ITEM, CAT_CHEST, CAT_CRACK, CAT_ENEMY]
+const CAT_GATE := &"gate"
+const CAT_ABYSS := &"abyss"
+const CATEGORIES: Array[StringName] = [
+	CAT_ITEM, CAT_CHEST, CAT_CRACK, CAT_ENEMY, CAT_GATE, CAT_ABYSS
+]
 ## The cue each category plays.
 const CUE_OF := {
 	CAT_ITEM: &"prox_item",
 	CAT_CHEST: &"prox_chest",
 	CAT_CRACK: &"prox_crack",
 	CAT_ENEMY: &"prox_enemy",
+	CAT_GATE: &"prox_crossing",
+	CAT_ABYSS: &"prox_abyss",
 }
 ## Loops sounding together, and of one category (starting values: a crowd of growls must not bury the room).
 const MAX_TOTAL := 5
@@ -45,7 +51,8 @@ func build(parent: Node, cues: Dictionary, bank: AudioStreamBank) -> void:
 		var cue: AudioCueDefinition = cues.get(CUE_OF[cat])
 		if cue == null:
 			continue
-		for k in MAX_PER_CATEGORY:
+		var slots := 1 if cat == CAT_GATE or cat == CAT_ABYSS else MAX_PER_CATEGORY
+		for k in slots:
 			var p := AudioStreamPlayer3D.new()
 			p.name = "Prox_%s_%d" % [cat, k]
 			p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
@@ -109,6 +116,12 @@ func update(reader: WorldReader) -> void:
 		emitters.append([CAT_CHEST, reader.reward_id(i), reader.reward_pos(i)])
 	if reader.has_cracked_wall() and not reader.crack_broken():
 		emitters.append([CAT_CRACK, 0, reader.crack_door_center()])
+	# Each portal grows independently. Proximity never changes the route.
+	if not reader.ascension_floor() and reader.route_taken() < 0:
+		if reader.portal_form_progress(WorldReader.ROUTE_NORMAL) >= 0.87:
+			emitters.append([CAT_GATE, 0, reader.portal_pos()])
+		if reader.portal_form_progress(WorldReader.ROUTE_DEEP) >= 0.21:
+			emitters.append([CAT_ABYSS, 0, reader.deep_portal_pos()])
 	var ids := reader.actor_ids_column()
 	var teams := reader.actor_teams_column()
 	var dead := reader.actor_dead_column()

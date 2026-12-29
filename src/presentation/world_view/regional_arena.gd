@@ -55,6 +55,8 @@ func build(
 	position = SimPlane.to_3d(room.get_center())
 	_rng.seed = reader.seed_value() ^ 297731
 	_clearances.assign([reader.portal_pos(), reader.boss_door_center()])
+	if reader.ascension_floor():
+		_clearances.append(reader.loop_device_pos())
 	_install(biome, room, rooms, doors, k, q)
 
 

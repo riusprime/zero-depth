@@ -244,6 +244,8 @@ static func hooks_of(kind: int, t: EnemyTable) -> int:
 	out |= HOOK_THINK_TICK if kind == K.RUBBLE_WARDEN else 0
 	out |= HOOK_MOVE_TICK if kind == K.MENDER else 0
 	out |= HOOK_WINDUP_START | HOOK_WINDUP_END if StarfallKinds.is_warper(kind) else 0
+	if kind == K.VOID_STALKER or kind == K.VOID_KNIGHT:
+		out |= HOOK_WINDUP_START | HOOK_ACTIVE
 	var trail := t != null and t.trail != Variants.TRAIL_NONE
 	out |= HOOK_CHARGE_STEP if trail and (EnemyAi.flags_of(kind) & EnemyAi.F_CHARGES) != 0 else 0
 	out |= HOOK_BOLT if kind == K.DIM_NEEDLE else 0
@@ -271,7 +273,9 @@ static func shape_of(kind: int, t: EnemyTable) -> PackedInt32Array:
 			return PackedInt32Array([Shape.TOLL, SimEvent.TAG_AREA])
 		K.ECHO_WARDEN:
 			return PackedInt32Array([Shape.ECHO, SimEvent.TAG_AREA])
-		K.GLASSBLOWER, K.THORNBACK, K.SLING_NEEDLE:
+		K.VOID_STALKER, K.VOID_KNIGHT:
+			return PackedInt32Array([Shape.HOOK, SimEvent.TAG_AREA])
+		K.GLASSBLOWER, K.THORNBACK, K.SLING_NEEDLE, K.VOID_SENTRY:
 			return PackedInt32Array([Shape.FAN, SimEvent.TAG_PROJECTILE])
 	if t != null and not t.patterns.is_empty() and t.patterns[0] != null:
 		return PackedInt32Array([Shape.PATTERN, SimEvent.TAG_AREA])  # The lobbed BURST's landing

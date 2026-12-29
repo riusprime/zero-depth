@@ -84,6 +84,7 @@ const CRITTERS: Array[int] = [
 	ActorStore.Kind.EMBER_FLEA,
 	ActorStore.Kind.ICE_CRAB,
 	ActorStore.Kind.STAR_MOTE,
+	ActorStore.Kind.VOID_MOTE,
 	ActorStore.Kind.ACORN_BEETLE,
 	ActorStore.Kind.BRASS_TICK,
 	ActorStore.Kind.CLAY_SCARAB,
@@ -99,6 +100,7 @@ const VARIANT_BASE := {
 	ActorStore.Kind.BRIAR_CHARGER: ActorStore.Kind.CHARGER,
 	ActorStore.Kind.ECHO_WARDEN: ActorStore.Kind.WARDEN,
 	ActorStore.Kind.SLING_NEEDLE: ActorStore.Kind.NEEDLE,
+	ActorStore.Kind.VOID_SENTRY: ActorStore.Kind.NEEDLE,
 }
 ## The kinds the per-kind lookups below cover (every ActorStore.Kind; a kind past them takes the slow test).
 const KIND_SLOTS := 256
@@ -563,6 +565,8 @@ static func _resolve_horde(w: World, i: int, t: EnemyTable, p: Vector2, pr: floa
 			Mines.drop(w, i)
 		ActorStore.Kind.FROST_SPITTER:  # Its ice blob leaves (CanyonShore)
 			CanyonShore.throw_blob(w, i)
+		ActorStore.Kind.VOID_STALKER, ActorStore.Kind.VOID_KNIGHT:
+			VoidStrikes.strike(w, i, t, p, pr)
 		ActorStore.Kind.STAR_WARPER:  # It blinks onto its star and strikes round it
 			if w.actors.state_t[i] == 0:
 				var star := StarfallKinds.blink(w, i)
@@ -814,6 +818,8 @@ static func telegraph(w: World, i: int, with_lanes := true) -> Dictionary:
 				"radius": d[1],
 				"progress": progress
 			}
+		ActorStore.Kind.VOID_STALKER, ActorStore.Kind.VOID_KNIGHT:
+			return VoidStrikes.warning(w, i, progress)
 		ActorStore.Kind.STAR_WARPER:  # The star and the disc its strike covers
 			var sd := StarfallKinds.star_disc(w, i)
 			return {

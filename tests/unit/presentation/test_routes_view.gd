@@ -1,5 +1,5 @@
 extends GutTest
-## Optional routes, shown (v0.5.0 RT, R5): the Deep gate reads apart from the gate at a glance (violet swirl and red
+## Optional routes, shown (v0.5.0 RT, R5): the Deep gate reads apart from the gate at a glance (violet swirl and pink
 ## rim vs the visor's light blue), it opens with the gate and each closes when the other is taken; the floor
 ## card and the HUD's floor label name a Deep floor; the recap lists the route per floor; the epic altar glows
 ## violet and says so; the Deep gate's opening has its own sound and caption; every new string has en and es.
@@ -57,10 +57,10 @@ func test_the_deep_gate_reads_apart_from_the_gate() -> void:
 	add_child_autofree(d)
 	d.set_deep()
 	assert_true(d.deep)
-	# v0.9.0 PT: no frames any more (frameless ovals); the swirl's red rim and violet set it apart.
+	# v0.9.0 PT: no frames any more (frameless ovals); the violet tear and dark core set it apart.
 	assert_eq(d.get_child_count(), g.get_child_count(), "the same oval, no red frame strips")
 	var edge: Color = d.portal_material.get_shader_parameter("edge_color")
-	assert_gt(edge.r, edge.b, "its burning edge is red-hot")
+	assert_gt(edge.b, edge.r, "the fracture burns violet")
 	var mid: Color = d.portal_material.get_shader_parameter("color_mid")
 	var blue: Color = g.portal_material.get_shader_parameter("color_mid")
 	assert_gt(absf(mid.h - blue.h), 0.1, "a different hue (violet vs light blue)")
@@ -68,8 +68,8 @@ func test_the_deep_gate_reads_apart_from_the_gate() -> void:
 		mid.get_luminance(), blue.get_luminance(), "and darker, so it reads apart without colour"
 	)
 	var rim: Color = d.portal_material.get_shader_parameter("rim_color")
-	assert_eq(rim.a, 1.0, "the swirl's rim is red")
-	assert_gt(rim.r, rim.b)
+	assert_eq(rim.a, 1.0, "the Void has a distinct fracture color")
+	assert_gt(rim.b, rim.r)
 	assert_eq(d.light.light_color, PortalGate.DEEP_VIOLET)
 	var plain: Variant = g.portal_material.get_shader_parameter("rim_color")
 	assert_true(plain == null or (plain as Color).a == 0.0, "the gate's rim stays its light blue")
@@ -206,6 +206,41 @@ func test_the_deep_gate_opening_has_its_sound() -> void:
 	for c: Array in ev3.collect(r3):
 		ids3.append(c[0])
 	assert_does_not_have(ids3, &"deep_portal_open", "one portal on the last floor, one sound")
+
+
+func test_late_awakening_has_its_own_cue_without_replaying_the_blue_gate() -> void:
+	var w := SaveLab.build_floor(SaveLab.run_state(42, 3, &"blade", Routes.Route.DEEP))
+	assert_not_null(w.purple)
+	if w.purple == null:
+		return
+	w.boss_flow.state = BossFlow.State.OPEN
+	w.boss_flow.opened_tick = w.tick
+	w.tick += BossFlow.PORTAL_FORM_TICKS
+	var r := WorldReader.new(w)
+	var events := AudioEvents.new()
+	events.prime(r)
+	PurpleRunes.press(w, w.purple.entry)
+	var ids := []
+	for req: Array in events.collect(r):
+		ids.append(req[0])
+		if req[0] == &"deep_portal_open":
+			assert_eq(req[1], r.deep_portal_pos())
+	assert_eq(ids.count(&"deep_portal_open"), 1)
+	assert_eq(ids.count(&"portal_open"), 0)
+	for req: Array in events.collect(r):
+		assert_ne(req[0], &"deep_portal_open")
+
+
+func test_the_void_label_does_not_repeat_the_old_route_label() -> void:
+	var h := Hud.new()
+	add_child_autofree(h)
+	h.show_floor(3, "BIOME_VOID", true)
+	assert_eq(h.floor_card_text(), "%s %s" % [tr("HUD_FLOOR_CARD") % 3, tr("BIOME_VOID")])
+	var w := _world()
+	w.boss_flow.deep = true
+	w.floor_index = 3
+	h.sync(WorldReader.new(w))
+	assert_eq(h.floor_text(), tr("HUD_FLOOR") % [3, tr("BIOME_VOID")])
 
 
 func _csv() -> Dictionary:

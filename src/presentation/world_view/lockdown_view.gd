@@ -30,11 +30,14 @@ const HAZARDS := {
 	&"red_canyon": &"hazard_vent",
 	&"frozen_shore": &"hazard_ice",
 	&"starfall": &"hazard_star",
+	&"void": &"hazard_monolith",
 	&"wispwood": &"hazard_briar",
 	&"belfry": &"hazard_weight",
 	&"hanging_market": &"hazard_load",
 }
-const FALLING := [&"hazard_rock", &"hazard_star", &"hazard_weight", &"hazard_load"]
+const FALLING := [
+	&"hazard_rock", &"hazard_star", &"hazard_weight", &"hazard_load", &"hazard_monolith"
+]
 const SEAL_H := 2.6
 ## How high the bars wait above the doorway (m), and how long they take to drop and to rise (s).
 const LIFT_M := 3.0
@@ -351,7 +354,7 @@ func _build_hazard(p_biome: StringName) -> void:
 	_impact.name = "Hazard"
 	_impact.visible = false
 	add_child(_impact)
-	if biome in InteractionLooks.REGIONS:
+	if biome in InteractionLooks.REGIONS or biome == &"void":
 		hazard_uses_model = true
 		Fittings.hazard(_impact, biome)
 		return
