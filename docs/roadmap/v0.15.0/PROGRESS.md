@@ -1,6 +1,22 @@
-# Living floors • Implementation log
+# The Long Run · Implementation log
 
 ## Where we are
+
+The [long-run work](LONG_RUN.md) was approved on 29 December 2026. Development now uses production main `5e927f65`, the Godot 4.8 Boost merge. The earlier Tuned source was verified as tree `57676f49eaf8c889698441d163d45496a0ffb7a0`. Production preserves the six renderer patches and frame pacing while restoring the original player profile.
+
+### Baseline and scope
+
+The isolated development branch is `feature/v0.15.0-long-run`. Its Git base is `5e927f655724122a6b3b4cd076188a1a71443fc4`. The user’s existing checkout and the 4.8 comparison folders remain separate. The migration handoff restores production saves under Zero Depth 090 Boost. All automated checks redirect the profile to D:.
+
+The release includes both the [earlier campaign director](PLAN.md) and the [approved feedback plan](LONG_RUN.md). Treat the numbers in the original proposal as tuning targets. The implementation and measurement records below take precedence for the current build.
+
+| Date | Stage | Local change | Evidence | Risk and next check |
+|---|---|---|---|---|
+| 29 Dec 2026 | 0 · Handoff | `5e927f65` | Verified the archived tree against the migration session’s final production merge. Its 25 changed files cover profile selection, migration protection, scripts and docs. | Compare the release player with the Tuned player on identical settings. |
+| 29 Dec 2026 | 1 · Icon inventory | `6b9af78d` | [Artwork ledger](ART.md) covers 251 painted images and 75 existing atlas entries. | Validate the actual HUD and release pack. |
+| 29 Dec 2026 | 5 · Sound | `c7274139` | Rebuilt the complete sound library in an isolated folder and compared the manifest and all 580 recordings. | Recheck levels with the whole attack mix in a crowded room. |
+
+## Earlier campaign director work
 
 For development on main, use the [current 4.8 engine guide](../../boost/GODOT_4_8.md). The following results describe the earlier gameplay branch based on Boost main `0ba5a804`. That branch implemented the [four steps](PLAN.md) for playtesting without a version bump, release export, art or native changes. Its tests used Godot 4.7.2.stable.official.ed1daf0bf with the matching debug extension, private user data and fixed 60 Hz simulation. See the [combat check](evidence/CAMPAIGN_CHECK.md) for paired results and the [playtest guide](PLAYTEST.md) for specific runs. Scripted combat is a check on difficulty. Final feel and frame rate are for the owner to playtest.
 

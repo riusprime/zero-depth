@@ -1,8 +1,8 @@
 # Roadmap
 
-> The main branch uses [Godot 4.8 Boost](../boost/GODOT_4_8.md). The release history and game version remain unchanged.
+> In development · [v0.15.0 · The Long Run](v0.15.0/LONG_RUN.md) · [Progress](v0.15.0/PROGRESS.md) · [Godot 4.8 Boost](../boost/GODOT_4_8.md)
 
-> Current checkpoint · [v0.14.1 Boost](../boost/README.md) · [Measurements and limitations](../boost/MEASUREMENTS.md) · [Development handoff](../../AGENTS.md)
+> Last release · [v0.14.1 Boost](../boost/README.md) · [Measurements and limitations](../boost/MEASUREMENTS.md) · [Development handoff](../../AGENTS.md)
 
 This is the development guide for the game: how a session picks the work up, how versions are numbered and
 released, what each version must prove, and who checks it. Gates replace dates. A version ends when its exit gate
@@ -13,7 +13,7 @@ passes, not on a calendar.
 ## 0. How to pick this up (read first)
 
 1. Read [`../../CLAUDE.md`](../../CLAUDE.md), then this whole file.
-2. The v0.14.1 release is complete. Its [Boost guide](../boost/README.md) and [release notes](../patch-notes/v0.14.1.md) serve as its record. Start development from current main and follow the [4.8 setup](../boost/GODOT_4_8.md). For the next approved milestone, follow the plan process below.
+2. The v0.14.1 release is complete. Its [Boost guide](../boost/README.md) and [release notes](../patch-notes/v0.14.1.md) serve as its record. Start development from current main and follow the [4.8 setup](../boost/GODOT_4_8.md). The [campaign director](v0.15.0/PLAN.md) and [approved long-run changes](v0.15.0/LONG_RUN.md) share a single version, v0.15.0.
    Find the **active version** in the status line above and in §4. Open `docs/roadmap/vX.Y.Z/`.
    - **No folder yet:** you are that version's lead. Do Phase 0 (§0.2).
    - **Folder exists:** read `PLAN.md`, then `PROGRESS.md`. Take the first step that isn't in the Done table and
@@ -194,6 +194,7 @@ M4b. Exit gates name who checks each item:
 | **v0.13.5** | [The first steps](v0.13.5/PLAN.md) | — | Revised audio and onboarding, covered transitions, shader preparation and performance improvements. | Tests and owner review | [Progress](v0.13.5/PROGRESS.md) |
 | v0.14.0 | [The Trials and the visual audit](v0.14.0/PLAN.md) | — | The Trials add a separate endless Keeper run. Six visual revisions bring the combat effects, Frozen Shore, the Ruins wreck and the animated title closer to the art studies. | Tests and owner review | [Progress](v0.14.0/PROGRESS.md) |
 | **v0.14.1** | [Boost](../boost/README.md) | — | Native and rendering optimizations, staged floor loading and restored wall visibility. Baseline for future versions on main. | [Recorded checks and limits](../boost/MEASUREMENTS.md) | [Release notes](../patch-notes/v0.14.1.md) |
+| **v0.15.0** | [The Long Run](v0.15.0/LONG_RUN.md) | — | Regional encounters, Void, ten fusions, twelve new powers, progression, secrets, cards, endings and results. Includes [Living floors](v0.15.0/PLAN.md). | Automated checks, 4.8 Boost comparison, endurance and owner playtest | [Progress](v0.15.0/PROGRESS.md) |
 | v0.8.x (planned as v0.8.0) | Content Beta | M6 | 60–80 items if the evidence justifies them. A second kit or character. Meta unlocks (alternatives, information, cosmetics). A journal/codex. The final visual and audio language (the visual look starts in v0.5.9). Full onboarding | New content adds variety without reopening any P0 failure (**sims** + **owner**) | — |
 | v0.9.x | Launch line | — | Final credits and licenses, local achievements, an accessibility pass, a Steam build, trailer moments | The owner's launch list (**owner**) | — |
 

@@ -1,5 +1,7 @@
 # Living floors • Campaign spawning plan
 
+The [approved long-run roadmap](LONG_RUN.md) extends this work for the same v0.15.0 release. Preserve the campaign director and its playtest record.
+
 25 December 2026 · Development target v0.15.0 · Branch feature/intensity-spawning · Boost base 0ba5a80499af5b84ae689fce2642774d7d8d141c
 
 ## Playtest build
