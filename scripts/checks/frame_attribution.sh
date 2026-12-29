@@ -17,7 +17,7 @@ case $scene in
 		exit 2
 		;;
 esac
-godot=${GODOT:-godot}
+godot=${GODOT:-${GODOT_CONSOLE:-godot}}
 cd "$(dirname "$0")/../.." || exit 2
 sha=$(git rev-parse --short HEAD)
 out="build/attribution/$scene/$sha"

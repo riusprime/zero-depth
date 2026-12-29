@@ -24,6 +24,7 @@ extends CanvasLayer
 enum Phase { LOAD, WARM, FADE, TAIL }
 
 const AssetJob := preload("res://src/presentation/asset_job.gd")
+const PipelinePace := preload("res://src/presentation/world_view/pipeline_pace.gd")
 const MAIN := "res://src/app/main.tscn"
 const STUDIO := "res://src/app/studio/review_room.tscn"
 const LOGO := "res://assets/ui/menu/logo.png"
@@ -70,7 +71,9 @@ var _target := 0.0
 var _reading_scene := true
 var _studio := false
 var _task := AssetJob.new()
+var _menu_programs := PipelinePace.new()
 var _pending: Array = []
+var _material_jobs: Array[Callable] = []
 var _frame: Control = null
 var _fill: ColorRect = null
 var _glint: ColorRect
@@ -95,7 +98,7 @@ func _ready() -> void:
 		_studio = true
 		_build()
 		_last_us = Time.get_ticks_usec()
-		_task.start(_read_scene.bind(_pending, STUDIO), "Studio review")
+		_start_boot_read(STUDIO, "Studio review")
 		return
 	# Explicit preview launches only. Load by path to leave normal boots
 	# independent of presentation scripts until the background read.
@@ -113,7 +116,38 @@ func _ready() -> void:
 	_last_us = Time.get_ticks_usec()
 	# Loading the script graph through the shared loader pool left references at
 	# shutdown. Keep one tracked asset job per phase, including on early close.
-	_task.start(_read_scene.bind(_pending), "Main scene")
+	_start_boot_read(MAIN, "Main scene")
+
+
+## Stock Forward+ lazily enables motion shaders on the first TAA draw. A material
+## worker can otherwise get stuck while that group is being initialized. Use a
+## private viewport before starting any reads. The Boost template initializes the
+## group in the renderer itself. Leave the actual window and player settings alone.
+func _start_boot_read(path: String, label: String) -> void:
+	var patched := OS.has_feature("zd_parallel") and not OS.has_feature("editor")
+	if (
+		not patched
+		and DisplayServer.get_name() != "headless"
+		and RenderingServer.get_current_rendering_method() == &"forward_plus"
+	):
+		var preview := SubViewport.new()
+		preview.size = Vector2i(64, 64)
+		preview.own_world_3d = true
+		preview.use_taa = true
+		preview.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		preview.add_child(Camera3D.new())
+		var sample := MeshInstance3D.new()
+		sample.mesh = BoxMesh.new()
+		sample.position.z = -3.0
+		preview.add_child(sample)
+		add_child(preview)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		preview.queue_free()
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		RenderingServer.force_sync()
+	_task.start(_read_scene.bind(_pending, path), label)
 
 
 func _build() -> void:
@@ -239,13 +273,28 @@ static func _read_scene(result: Array, path := MAIN) -> void:
 
 
 func _poll_load() -> void:
-	if not _task.active() or _task.pending():
+	if _task.active():
+		if _task.pending():
+			return
+		_task.finish()
+		if _reading_scene:
+			_load_menu()
+			return
+	elif _reading_scene:
+		return  # The editor's initial motion-vector draw is still in flight.
+	# The asset job has joined. Register one small group per draw on the
+	# owner, without starting another thread or touching the live scene.
+	if not _material_jobs.is_empty():
+		var request: Callable = _material_jobs.pop_front()
+		request.call()
 		return
-	_task.finish()
-	if not _reading_scene:
-		_swap(_pending[0], _pending[2])
-		_pending.clear()
+	if PipelinePace.supported() and not _menu_programs.ready():
 		return
+	_swap(_pending[0], _pending[2])
+	_pending.clear()
+
+
+func _load_menu() -> void:
 	_reading_scene = false
 	var scene := _pending.pop_back() as PackedScene
 	if _studio:
@@ -261,24 +310,29 @@ func _poll_load() -> void:
 		push_warning("BootSplash: the threaded load of %s failed; reading it now" % MAIN)
 		scene = load(MAIN) as PackedScene
 	# Instantiation scans the audio library and constructs the loading UI.
-	# Keep it detached until the task has finished, including its theme read.
+	# Leave the theme to Main._ready. Its font connection needs the main
+	# message queue, which cannot run while an early quit joins this worker.
 	_target = LOAD_SHARE
-	_task.start(_prepare.bind(scene, _pending), "Menu")
+	_task.start(_prepare.bind(scene, _pending, _material_jobs), "Menu")
 
 
-static func _prepare(scene: PackedScene, result: Array) -> void:
+static func _prepare(scene: PackedScene, result: Array, jobs: Array[Callable]) -> void:
 	var instance := scene.instantiate()
 	result.append(instance)
-	result.append(instance.call(&"_prepare_menu"))
+	result.append(instance.call(&"_prepare_menu", jobs))
 	result.append(load(BOOT_WARM))
 
 
 func _exit_tree() -> void:
+	_menu_programs.finish()
 	if _task.active():
 		_task.finish()
-		if not _reading_scene:
-			_pending[0].free()
-		_pending.clear()
+	# The menu job may already have joined while the splash is still
+	# requesting programs. Its detached Main has no other owner yet.
+	if not _reading_scene and main == null and not _pending.is_empty():
+		_pending[0].free()
+	_material_jobs.clear()
+	_pending.clear()
 
 
 ## Main goes in under the title (the tree's current scene when the splash was), the warm-up jobs start, and the title

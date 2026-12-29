@@ -24,7 +24,7 @@ It prints one JSON line: raw triangles and file size, the triangles after (per p
 metres, the file written, its size and sha256 (pasted into assets/models/manifest.json and the evidence by hand).
 
 Run from the repo root:  python scripts/assets/o17_prep_cinder_priest.py   (GODOT=<godot executable>)
-Needs: numpy, Pillow, scipy (and xatlas==0.0.11 where it installs; Godot 4.7 otherwise).
+Needs: numpy, Pillow, scipy (and xatlas==0.0.11 where it installs; Godot 4.8 otherwise).
 """
 
 import json

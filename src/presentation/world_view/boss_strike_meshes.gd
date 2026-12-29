@@ -424,6 +424,14 @@ static func textured(id: String) -> bool:
 	return ResourceLoader.exists(tex_path(id))
 
 
+## Warm exactly the sheets the first BossStrikeViews reads. The loader
+## waits for this job before constructing any users of the texture cache.
+static func warm_textures() -> void:
+	FxTextures.get_tex("fx_beam")
+	for spec: Array in GROUND_TEX.values():
+		texture(spec[0])
+
+
 ## Gives a GROUND material the owner's textures, turning on each one that is installed.
 ## `slots` limits it to those samplers (the Foundry's lava and meltdown take only the lava and the crust).
 static func set_ground_textures(m: ShaderMaterial, slots: Array = GROUND_TEX.keys()) -> void:

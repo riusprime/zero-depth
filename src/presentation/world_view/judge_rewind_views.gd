@@ -108,9 +108,7 @@ func _init() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * 2.0
 	_bell_ring.mesh = plane
-	var sh := Shader.new()
-	sh.code = JudgeTimeViews.WAVE_SHADER
-	_bell_mat.shader = sh
+	_bell_mat.shader = FxTextures.shader(JudgeTimeViews.WAVE_SHADER)
 	_bell_mat.set_shader_parameter("gold", GOLD.lerp(PALE, 0.5))
 	_bell_mat.set_shader_parameter("hot", PALE)
 	_bell_mat.set_shader_parameter("noise_tex", ProjectileMeshes.noise())

@@ -37,32 +37,47 @@ checkout (below); after that the scripts that run tests keep it current themselv
     benches, the fixture generator) prints the error and exits 1; any other `World` prints it once and its `step()`
     only counts ticks. Nothing silently runs a different sim.
 
-## Build
+## Build and verify with Godot 4.8
+
+Use the official Godot 4.8 stable editor for this checkout. The descriptor sets a minimum of 4.8. Keep each project's
+API dump, generated descriptor and native libraries together. Close the editor and player before rebuilding.
+
+Run the commands below from the project root in Git Bash on Windows or Bash on Linux. Use Python 3, Git and an x86-64
+C++ toolchain. On Windows, install the Visual Studio C++ x64 tools. The helper uses `vswhere -prerelease -latest`
+to find Visual Studio and reads the environment from `vcvars64.bat`. On Linux, use GCC and G++ from `build-essential`.
+
+Put the matching editor on `PATH` as `godot` or set `GODOT` to its absolute path. On Windows, use the console
+executable `Godot_v4.8-stable_win64_console.exe` alongside its GUI executable. Check for
+`4.8.stable.official.6b1d9928d` before importing. If the Windows editor is missing, see the [Boost guide](../docs/boost/README.md).
 
 ```bash
-bash scripts/native/build.sh            # debug: what the editor binary and every headless run load
-bash scripts/native/build.sh release    # template_release, what an export ships
-bash scripts/native/build.sh all        # both
-bash scripts/native/ensure.sh           # build (debug) if needed, then import, twice when Godot doesn't list it yet
+export GODOT="${GODOT:-godot}"
+"$GODOT" --version
+python -m pip install -r native/requirements.txt
+bash scripts/native/build.sh all
+ZD_NATIVE_PREBUILT=1 bash scripts/native/ensure.sh
+"$GODOT" --headless --path . -s scripts/checks/native_fixtures.gd
+bash scripts/native/check_release.sh
 ```
 
-The first import after a new library only registers the extension (`.godot/extension_list.cfg`), so import twice
-(`godot --headless --path . --editor --import --quit`), or use `ensure.sh`. `scripts/verify.sh`, `scripts/verify.ps1`,
-`scripts/ci/seams.sh`, `scripts/ci/gut_shard.sh` and `scripts/setup_toolchain.sh` call it first; with
-`ZD_NATIVE_PREBUILT=1` (CI jobs that restore a library built earlier) it only checks the library is there.
+Use `python3` if that is the Python command in your environment. Ensure the pinned SCons executable is on `PATH`.
+The first build fetches the bindings commit in `native/GODOT_CPP_COMMIT` and compiles over 1,000 generated files.
+SCons caches reusable objects under `SCONS_CACHE`, which defaults to `~/.cache/zero-depth/scons`.
 
-Needs Python 3 with `pip install -r native/requirements.txt` (SCons, pinned), git, and a C++ compiler:
-- **Windows:** Visual Studio (2022 or 2026, a prerelease channel too) with the C++ x64 tools. The script finds it with
-  `vswhere -prerelease -latest` and hands `vcvars64.bat` to the SConstruct, which reads its PATH, INCLUDE, LIB and
-  LIBPATH (SCons alone asks `vswhere` without `-prerelease` and finds no compiler in a preview Visual Studio). Run it
-  from Git Bash.
-- **Linux:** gcc/g++ (godot-cpp's default; `CC`/`CXX` are not changed). A cloud session gets it from
-  `bash scripts/setup_toolchain.sh` (`build-essential`, SCons), which then builds the library.
+`build.sh` defaults to the debug library used by the editor and headless checks. `build.sh release` builds the
+export library. Use `build.sh all` after changing the native source, bindings, engine or API. The build creates
+`native/zd_native.gdextension` from the tracked `.in` file. Keep the generated descriptor and binaries out of Git.
 
-The first build on a machine compiles godot-cpp's ~1,000 generated files (about 3.5 minutes on the owner's PC);
-SCons keeps the objects in `SCONS_CACHE` (default `~/.cache/zero-depth/scons`, shared by every worktree on the
-machine, one set per bindings commit, target and compiler), so a fresh checkout or worktree after that only compiles
-`native/src/` (about 35 s), and a build with nothing changed takes about 10 s.
+For a fresh checkout, run `ensure.sh` before opening the editor. It calls `scripts/native/import.sh`, which writes
+the extension path to `.godot/extension_list.cfg` only if that file is absent. This loads the library at startup
+and avoids a first-scan shutdown crash observed on Windows. The helper leaves existing registration lists to Godot.
+`ZD_NATIVE_PREBUILT=1` skips compilation and requires the debug library and generated descriptor.
+
+A first import with no previous registration runs twice and preserves `build/import_1.log` and `build/import.log`.
+An already registered checkout only needs one pass. Each pass stops on editor failure or a reported script or
+engine error. Check that `res://native/zd_native.gdextension` appears in the registration list. Both fixture
+commands should print `native_fixtures: ok`. Run the release check on its own because it temporarily redirects
+the generated debug entries to the release library. It restores the descriptor on exit.
 
 ## The kernels (one batched call a tick phase)
 
@@ -84,9 +99,9 @@ row; the bodies still go through the native collision passes). How to add a kern
 |---|---|
 | The library's code | `native/src/` (a `.gdignore` keeps Godot out): `zd_world.*` (the class, its caches and setup, the kernel slots), `zd_geom.*` (boxes, sweeps, the wall and body grids, the direction tables), `zd_columns.*` (store columns by name), `zd_kinds.h` (the per-kind table's layout), one pair per kernel: `zd_ai.*`, `zd_collide.*`, `zd_strike.*`, `zd_shots.*`, `zd_nav.*`; the presentation's `zd_crowd.*`, `zd_crowd_avatars.cpp`, `zd_avatar.*` (AvatarBase's shared code, the horde kinds and the Chargers), `zd_avatar_dispatch.cpp` (which class's code runs a slot), `zd_avatar_thrower.cpp` (the Stone Thrower), `zd_avatar_needle.cpp` (the Needle), `zd_legged_rig.*` (LeggedRig: the legs' reach), `zd_avatar_lurker.cpp` (the Rock Lurker), `zd_avatar_warden.cpp` (the Warden), `zd_avatar_sniper.cpp` (the Sniper), `zd_avatar_arc_caster.cpp` (the Arc Caster), `zd_avatar_lens.cpp` (the Lens Drone), `zd_avatar_bomb_drone.cpp` (the Bomb Drone), `zd_avatar_scrap_hound.cpp` (the Scrap Hound), `zd_avatar_kiln_beetle.cpp` (the Kiln Beetle), `zd_avatar_cinder_priest.cpp` (the Cinder Priest), `zd_avatar_frost_spitter.cpp` (the Frost Spitter), `zd_avatar_glacier_turtle.cpp` (the Glacier Turtle), `zd_avatar_wire_weaver.cpp` (the Wire Weaver), `zd_avatar_gravity_node.cpp` (the Gravity Node), `zd_avatar_star_warper.cpp` (the Star Warper); `register_types.cpp` |
 | The GDScript side | `src/sim/world/native_world.gd` (the seam: `make`, the caches' sync), `native_ai.gd`, `native_move.gd`, `native_strike.gd`, `native_shots.gd`, `native_nav.gd` (the bridges), `src/sim/ai/native_kind_table.gd`, `src/app/native_check.gd` (the game's start) |
-| The build | `native/SConstruct` (flags, the library), `scripts/native/build.sh` (bindings, compiler, cache), `scripts/native/ensure.sh` (build and register) |
+| The build | `native/SConstruct` (flags, the library), `scripts/native/build.sh` (bindings, compiler, cache), `scripts/native/ensure.sh` (build and register), `scripts/native/import.sh` (prepare and verify editor imports) |
 | The bindings (godot-cpp) | fetched by `scripts/native/fetch_bindings.sh` into `native/godot-cpp/` (git-ignored) at the commit in `native/GODOT_CPP_COMMIT`. Not a submodule: every git worktree would need it initialised by hand |
-| The engine's API description | `native/api/extension_api.json`, from Godot `4.7.2.stable.official.ed1daf0bf` (Windows x86-64): `godot --headless --dump-extension-api` in an empty folder (6,965,057 bytes; dump and commit it again when the engine pin changes). The interface itself comes with the pinned bindings (`gdextension/gdextension_interface.json`) |
+| The engine's API description | `native/api/extension_api.json`, from Godot `4.8.stable.official.6b1d9928d` (Windows x86-64): `godot --headless --dump-extension-api` in an empty folder produces this 7,116,095-byte file. Generate and commit a fresh dump when changing the engine pin. The interface itself comes with the pinned bindings (`gdextension/gdextension_interface.json`) |
 | The built library | `native/bin/zd_native.<platform>.<target>.x86_64.{dll,so}` (git-ignored) |
 | The tests | `tests/unit/native/` (each kernel's rules, the crowd writer), `tests/unit/app/test_native_move.gd` (the collision passes, the per-kind table, `determinism_probe`), `tests/unit/app/test_native_core.gd` (every `World` has its side; save and resume), `tests/golden/test_native_fixtures.gd` (the cross-compiler fixtures) |
 | CI | `.github/workflows/verify.yml`: the prepare job builds the Linux library, debug and release (`scripts/ci/native_lib.sh`), and fails there if it doesn't build or load; the checks job and the gut shards restore it (a missing one fails the restore step) and the checks job runs the fixtures with both builds. `.github/workflows/windows.yml`: debug and release with MSVC, the fixtures with both, the release library into the export (the zip audit checks it is there) |
@@ -109,12 +124,12 @@ bits on both, in both build types:
 - **Columns:** a kernel reads a store's columns by name (`Object::get`, sharing the buffer) and sends a changed
   column back as a new array (`Object::set`), never writing into the array it was given (`zd_columns.h`). GDScript
   must not hold a column in a local across a native call: the local keeps the old array.
-- **Results are deterministic per build and identical across the Windows and Linux builds, debug and release.** What
+- **Results must be deterministic and identical across Windows and Linux, debug and release.** What
   checks it:
   - `ZdWorld.determinism_probe()`: a fixed scene through the collision kernel; `tests/unit/app/test_native_move.gd`
     pins the value MSVC gives.
   - **The fixtures** (`tests/support/native_fixtures.gd`): every kernel called once, directly, on a seeded horde
-    world (`nav`, `think`, `move`, `collide`, `strike`, `shots`, plus the probe), each hashed over its outputs and
+    world (`nav`, `think`, `move`, `collide`, `strike`, `shots`, `shots_modes`, plus the probe), each hashed over its outputs and
     the columns it writes, in `tests/golden/fixtures/native_kernels_hash.txt`; and the same world played 600 ticks,
     its state hash in `native_horde_hash.txt`. `tests/golden/test_native_fixtures.gd` checks them in every GUT run
     (the debug library); `scripts/native/check_release.sh` checks them with the release library (it points the

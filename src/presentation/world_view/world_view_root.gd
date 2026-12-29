@@ -9,9 +9,8 @@ const OCCLUSION_FOCUS_MAX := 24
 ## The camera's thud as the boss door's slab lands (starting value; none with shake off or reduced
 ## motion). a vibration, not a shake.
 const DOOR_LAND_THUD := 0.5
-## The parts a view makes when it is made (about 16 ms of the main thread
-## together, 23-55 ms on a busy machine, in one frame). A load behind the cover makes them ahead, a few a frame
-## (prebuild()); the next WorldViewRoot takes them (_part()). Made the same way either way, so the view is the same.
+## Prebuild a few parts each covered frame. The next view takes each
+## instance via _part(), falling back to the same constructor on demand.
 static var parts: Array[GDScript] = [
 	StageView,
 	ActorViews,
@@ -400,20 +399,24 @@ func queue_pools(
 			encounter_bosses.is_empty() and not reader.has_gate() and not reader.final_arena(),
 			build_floor and stage.mood != null,
 			stage.prop_style,
-			reader.shop_stall()
+			reader.shop_stall(),
+			reader.event_curse_altar() >= 0,
+			FloorDevices.model_ids(reader, stage)
 		)
 	)
 	# A custom court still needs the combat sheets, but no dungeon meshes,
 	# wall textures or floor shaders. Keep the hero's mood and effects intact.
 	if not build_floor and stage.mood != null:
-		q.add_render("combat_fx", _warm_arena_effects)
-	q.add("views", _setup_views.bind(palette))
+		q.add_render("combat_fx", ViewWarmup.warm_arena_effects)
+	q.add_surface("views", _setup_views.bind(palette))
+	q.add_surface("view_status", _setup_status)
+	q.add_surface("view_events", _setup_events)
 	# The shard drops' shapes, a size a job (built once a session: later loads find them built), then their batches,
 	# so a fight's first drops build nothing.
 	for gems in range(2, ShardViews.DROP_GEMS_MAX + 1):
 		q.add("shard_shapes_%d" % gems, ShardViews.warm_shapes.bind(gems))
 	q.add("shard_drops", shards.prepare)
-	q.add("effects", _setup_effects)
+	q.add("effects", _setup_effects.bind(q))
 	q.add("effect_pools", _setup_pools)
 	for key: StringName in FireballViews.LOOKS:
 		q.add("fireball_look", fireballs.prepare_look.bind(key))
@@ -422,14 +425,6 @@ func queue_pools(
 		q.add("echoes", fallen_remembered.build.bind(reader))
 	FloorDevices.enqueue(q, self, palette)
 	q.add("devices", _setup_devices)
-
-
-## A Warden can scatter these even without a dungeon floor. Read both on
-## the model worker before the first hit that sheds rubble.
-static func _warm_arena_effects() -> void:
-	VfxCore.warm()
-	KitModels.get_piece(VariantViews.ROCK_MODEL)
-	KitModels.get_piece(VariantViews.CHIP_MODEL)
 
 
 ## Everything below needs a viewport, a live camera or the stage's draw jobs.
@@ -447,7 +442,7 @@ func queue_stage(
 	if not kinds.is_empty():
 		q.add("boss_plan", ShaderWarmup.queue_bosses.bind(q, kinds, bosses))
 		if RenderSwitches.SHADER_WARMUP:
-			q.add_render("boss_materials", BossSignatureViews.prepare_materials.bind(kinds))
+			BossSignatureViews.queue_materials(q, kinds)
 			q.add_render("guardian_bolts", actors.shots.guardians.prepare.bind(kinds))
 			if kinds.has(WorldReader.KIND_TWIN_WARDEN_VIOLET):
 				q.add("violet_volley", fireballs.prepare_violet)  # Main thread, adds children.
@@ -498,15 +493,16 @@ func _queue_pack_warmup(q: ViewBuildQueue) -> void:
 	# of the floor (and a warm-up below) take them.
 	for id in PackPrefill.ids(pack_fx, PackPrefill.boss_floor(reader)):
 		for n in range(1, PackPrefill.count(id) + 1):
-			q.add_next("pack_prefill_%s" % id, pack_fx.prefill.bind(id, n))
+			q.add_next_surface("pack_prefill_%s" % id, pack_fx.prefill.bind(id, n))
 	for id in pending:
 		q.add_next_paced("pack_fx_warmup_%s" % id, pack_fx.warm.bind(id))
-	# The shots' and the elite beam's
-	# pools filled now, one job an id, so their first spawns of the floor instance nothing.
+	# Fill shot and elite beam pools before their first spawn.
 	for id in FireballPack.ids():
-		q.add_next("pack_prefill_%s" % id, FireballPack.prefill.bind(pack_fx, id))
+		q.add_next_surface("pack_prefill_%s" % id, FireballPack.prefill.bind(pack_fx, id))
 	for id in EliteViews.pack_ids():
-		q.add_next("pack_prefill_%s" % id, pack_fx.prefill.bind(id, EliteViews.PACK_PREFILL))
+		q.add_next_surface(
+			"pack_prefill_%s" % id, pack_fx.prefill.bind(id, EliteViews.PACK_PREFILL)
+		)
 
 
 func _setup_views(palette: Dictionary) -> void:
@@ -541,6 +537,9 @@ func _setup_views(palette: Dictionary) -> void:
 	add_child(rewards)
 	add_child(shards)
 	add_child(heal_orbs)
+
+
+func _setup_status() -> void:
 	item_fx = ItemVisuals.new(kit, actors)
 	add_child(item_fx)
 	status_fx = StatusVisuals.new(actors)
@@ -557,6 +556,9 @@ func _setup_views(palette: Dictionary) -> void:
 	arenas.setup(reader)
 	add_child(damage_numbers)
 	damage_numbers.prepare()
+
+
+func _setup_events() -> void:
 	add_child(horde_fx)  # v0.4.0 EN
 	add_child(variant_fx)  # v0.11.0 O13a
 	add_child(hazards)  # v0.11.0 F8
@@ -593,7 +595,7 @@ func _hand_pack_to_hero_views() -> void:
 
 
 ## The effects layer (real fire, explosions, lightning) and the views drawn into it or after it.
-func _setup_effects() -> void:
+func _setup_effects(q: ViewBuildQueue) -> void:
 	if stage.mood != null and VfxLayer.available():  # v0.5.9 art: real fire, explosions and lightning
 		var layer := VfxLayer.new()
 		add_child(layer)
@@ -606,6 +608,7 @@ func _setup_effects() -> void:
 			element_fx.pack_fx = pack_fx  # Toxic Fumes, Frost Nova and Ember Ward
 			starfall.pack_fx = pack_fx  # The meteor's fire and the star's spark
 			_hand_pack_to_hero_views()
+			PackPrefill.wait_for_reads(q)
 		attack_forms.vfx = layer
 		status_fx.use_vfx(layer)
 		layer.drawers.append(_draw_prop_fires)  # the fire props' flames (lighting pass, 2026-10-12)

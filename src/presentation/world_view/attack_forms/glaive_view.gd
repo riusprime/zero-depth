@@ -94,8 +94,7 @@ func _init() -> void:
 func _make_arcs() -> void:
 	var flat := PlaneMesh.new()
 	flat.size = Vector2(2.0, 2.0)
-	var shader := Shader.new()
-	shader.code = BombView.RING_SHADER
+	var shader := FxTextures.shader(BombView.RING_SHADER)
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.set_shader_parameter(&"has_tex", 0.0)

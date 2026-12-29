@@ -1,6 +1,6 @@
 """Fit four-joint weights to the three shipped elite meshes. Requires NumPy.
 
-Run Godot 4.7.2 -s scripts/assets/elite_skin.gd -- extract, run this script,
+Run Godot 4.8 -s scripts/assets/elite_skin.gd -- extract, run this script,
 then run the same Godot command with pack. No model or texture is rewritten.
 Locations below are in metres in each character's unposed, Y-up frame.
 """

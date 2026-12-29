@@ -21,4 +21,4 @@ trap 'cp build/zd_native.gdextension.kept "$EXT"' EXIT
 sed -E 's/^(windows|linux)\.debug\.x86_64 = "(.*)template_debug(.*)"$/\1.debug.x86_64 = "\2template_release\3"/' \
 	build/zd_native.gdextension.kept > "$EXT"
 grep -q "template_release" "$EXT" || { echo "check_release: could not point $EXT at the release library" >&2; exit 1; }
-ZD_NATIVE_TARGET=template_release "${GODOT:-godot}" --headless --path . -s scripts/checks/native_fixtures.gd
+ZD_NATIVE_TARGET=template_release "${GODOT:-${GODOT_CONSOLE:-godot}}" --headless --path . -s scripts/checks/native_fixtures.gd

@@ -10,24 +10,32 @@ $RepoRoot = Split-Path -Parent $ScriptDir
 Set-Location $RepoRoot
 New-Item -ItemType Directory -Force -Path build | Out-Null
 # On CI the console wrapper is called by full path (it can't be renamed); locally `godot` on PATH works.
-$Godot = if ($env:GODOT_CONSOLE) { $env:GODOT_CONSOLE } else { "godot" }
+$Godot = if ($env:GODOT_CONSOLE) { $env:GODOT_CONSOLE } elseif ($env:GODOT) { $env:GODOT } else { "godot" }
 
-# The sim runs only in the native library (native/README.md): built first (bash scripts/native/build.sh, from Git
-# Bash; ZD_NATIVE_PREBUILT=1 when the job built it already), then imported; the first import after a new library only
-# registers the extension, so it imports again while Godot doesn't list it.
+# Prefer Git Bash on Windows. The system32 bash.exe launches WSL, which does
+# not see Windows paths in GODOT_CONSOLE. CI supplies prebuilt libraries.
+$Bash = "bash"
+$git = Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($git) {
+    $candidate = Join-Path (Split-Path -Parent (Split-Path -Parent $git.Source)) "bin/bash.exe"
+    if (Test-Path -LiteralPath $candidate) { $Bash = $candidate }
+}
 if ($env:ZD_NATIVE_PREBUILT -ne "1") {
-    & bash scripts/native/build.sh debug *> build/native_build.log
+    & $Bash scripts/native/build.sh debug *> build/native_build.log
     if ($LASTEXITCODE -ne 0) {
         Get-Content build/native_build.log -Tail 20
         Write-Error "verify: the native library did not build (build/native_build.log)"
     }
 }
-if (-not (Test-Path native/zd_native.gdextension)) { Write-Error "verify: native/zd_native.gdextension is missing" }
-$registered = (Test-Path .godot/extension_list.cfg) -and (Select-String -Path .godot/extension_list.cfg -Pattern 'zd_native' -Quiet)
-& $Godot --headless --path . --editor --import --quit *> build/import.log
-if (-not $registered) { & $Godot --headless --path . --editor --import --quit *> build/import.log }
-$importErrors = Select-String -Path build/import.log -Pattern '^(ERROR|SCRIPT ERROR)'
-if ($importErrors) { $importErrors | Select-Object -First 10; Write-Error "verify: import reported errors" }
+# Match Windows CI and report failures from either pass, including native crashes.
+$previousGodot = $env:GODOT
+try {
+    $env:GODOT = $Godot.Replace('\', '/')
+    & $Bash scripts/native/import.sh build/import.log
+    if ($LASTEXITCODE -ne 0) { throw "verify: native import failed (exit $LASTEXITCODE)" }
+} finally {
+    $env:GODOT = $previousGodot
+}
 
 & $Godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd "-gdir=$TestDirectory" -ginclude_subdirs `
     "-gjunit_xml_file=build/gut.xml" -gexit *> build/gut.log

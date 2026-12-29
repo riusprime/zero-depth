@@ -35,8 +35,7 @@ var saves: RunSaver
 ## The Codex's counters (in the profile) and the recorder that reads each floor's ticks into them.
 var codex: CodexStore
 var codex_recorder: CodexRecorder
-## The achievements (in the profile), the tracker that unlocks them from each floor's ticks and the Codex,
-## and the toast that shows an unlock (on the UI layer, so it outlives a floor).
+## Achievements persist in the profile. Their toast stays on the UI layer between floors.
 var achievements: AchievementStore
 var achievement_tracker: AchievementTracker
 var toast := AchievementToast.new()
@@ -48,11 +47,9 @@ var vent_lesson: VentLesson
 var teach: TeachCues
 ## Every floor load runs behind the loading cover (CoverLoads; it took over the fade-in).
 var loads := CoverLoads.new()
-## The Playground while it runs (null otherwise).
+## Sessions are null outside their own mode.
 var playground: PlaygroundSession
-## The hub while it runs (null otherwise: the menu, a run, the Playground).
 var hub: HubSession
-## The hub's Training Room while it runs (null otherwise).
 var training: TrainingSession
 var trials: Node
 ## The play recorder (`-- --perf-log` or `--perf-log=light`, docs/process/PERF_LOG.md); null without the flag.
@@ -62,11 +59,9 @@ var perf: PerfRecorder
 var tuning := DevTuning.load_saved() if DevGate.enabled() else DevTuning.new()
 var _menu: Control
 var _pause: PauseMenu
-## Options opened from the pause menu, over the paused stage.
+## Panels over the paused stage. The Codex catalog is built on first use.
 var _pause_options: OptionsMenu
-## The Build page opened from the pause menu, over the paused stage.
 var _pause_build: BuildPage
-## The Codex opened from the pause menu, and its catalog (from the content, built on first use).
 var _pause_codex: CodexView
 var _codex_catalog: CodexCatalog
 var _achievement_book: AchievementBook
@@ -90,12 +85,13 @@ var _pg_build := &"gun"  # The Playground weapon and biome (kept across Restart)
 var _pg_biome := &"ruins"
 
 
-## The splash holds these while _ready installs the theme and main menu.
-func _prepare_menu() -> Array:
+## Only the menu textures are held here. Load the theme on the owner in _ready.
+func _prepare_menu(jobs: Array[Callable]) -> Array:
+	jobs.append_array(HubView.material_jobs())
 	MainMenu.TitleArt.prepare()
 	audio.prepare_streams()
 	PackFx.shared_def()
-	return [load(ThemePalette.UI_THEME), load(MainMenu.BACKDROP), load(MainMenu.LOGO)]
+	return [load(MainMenu.BACKDROP), load(MainMenu.LOGO)]
 
 
 func _ready() -> void:
@@ -142,6 +138,11 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		# A close on the title can discard this menu before _ready parents these nodes.
+		for child: Variant in [ui, fps_counter, audio, toast, hints, loads.cover]:
+			if is_instance_valid(child) and child.get_parent() == null:
+				child.free()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and not loads.stopping:
 		await loads.stop(get_tree())
 		PackFx.finish_reads()

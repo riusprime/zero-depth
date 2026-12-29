@@ -165,7 +165,6 @@ void fragment() {
 }
 """
 
-static var _shader: Shader = null
 static var _mote_tex: GradientTexture2D = null
 
 ## The glyph drawn (0: none, nothing shows) and its colour.
@@ -214,15 +213,12 @@ func _quad(n: String, size_m: float, mode: int) -> MeshInstance3D:
 ## One of the rune shader's quads (`mode`: 0 the circle, 1 a standing glyph, 2 the soft ground glow, 3 the flash
 ## ring), flat on the floor unless it is a glyph. AstralSenseView draws its pulses with it too.
 static func quad(n: String, size_m: float, mode: int) -> MeshInstance3D:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
 	var q := QuadMesh.new()
 	q.size = Vector2(size_m, size_m)
 	if mode != 1:
 		q.orientation = PlaneMesh.FACE_Y
 	var m := ShaderMaterial.new()
-	m.shader = _shader
+	m.shader = FxTextures.shader(SHADER)
 	m.set_shader_parameter(&"mode", mode)
 	var mi := MeshInstance3D.new()
 	mi.name = n

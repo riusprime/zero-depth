@@ -1,6 +1,8 @@
 # Zero Depth development handoff
 
-**All development starts from the latest origin/main.** Boost has been part of the game since v0.14.1. The release tag, old performance branch and source overlays are historical snapshots. Never reapply the overlay to a newer checkout.
+**Develop with [Godot 4.8 stable](docs/boost/GODOT_4_8.md).** The Windows Boost export uses the tuned six-patch template, the 4.8 native extension and the two matching Vulkan shader archives. The stock editor supports F5. Check scheduling and GPU uploads with the Boost export. Keep test profiles separate from normal saves.
+
+**Start from the latest origin/main.** Boost has been part of the game since v0.14.1. The release tag, old performance branch and source overlays are historical snapshots. Never reapply the overlay to a newer checkout.
 
 ## Starting a task
 
@@ -11,7 +13,7 @@
 
 ## Working on Boost
 
- Start with [the Boost guide](docs/boost/README.md) and [the native build instructions](native/README.md). Extend this tree or a descendant. Check the current branch and user changes first. An older folder named 090 can have a very different working tree. Never overwrite it or merge its entire contents into this version.
+Start with [the Boost guide](docs/boost/README.md) and [the native build instructions](native/README.md). Extend this tree or a descendant. Check the current branch and user changes first. An older folder named 090 can have a very different working tree. Never overwrite it or merge its entire contents into this version.
 
 - Edit the sources beside project.godot. Launch F5 with the matching debug extension. A running game and a previously exported PCK do not pick up a source release automatically.
 - Treat the deterministic 60 Hz simulation, actor order, damage and RNG as contracts. Keep camera, mesh and culling decisions out of simulation state. Rebuild both native targets after native changes and restart the editor.

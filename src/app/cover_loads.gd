@@ -118,7 +118,7 @@ func build_plan(tree: SceneTree, plan: FloorPlan) -> void:
 	# from the chosen seed, carried run state, and optional resume payload.
 	if _content != null and _content.current() and plan.repo == null:
 		plan.repo = _content
-	await on_worker(tree, plan.build, "world", plan.repo == null)
+	await on_worker(tree, plan.build, "world")
 	_content = plan.repo
 
 
@@ -147,11 +147,12 @@ func portal(tree: SceneTree, ui: Node, driver: SimDriver, next: Callable, still:
 		await _run(next)
 
 
-## World generation can read uncached content, especially on Continue.
-func on_worker(tree: SceneTree, job: Callable, label: String, reads_assets := true) -> void:
+## A warm repository avoids reading files but world generation still
+## takes hundreds of milliseconds. Keep it off the renderer's pool too.
+func on_worker(tree: SceneTree, job: Callable, label: String) -> void:
 	var from := Time.get_ticks_usec()
 	var task := AssetJob.new()
-	task.start(job, label, reads_assets)
+	task.start(job, label)
 	while task.pending():
 		await tree.process_frame
 	task.finish()
@@ -169,6 +170,7 @@ func build_view(tree: SceneTree, q: ViewBuildQueue) -> void:
 	# At a 30 FPS cap, use part of the wait for the next frame to finish
 	# more CPU jobs. Keep the same draw boundaries and paced GPU batches.
 	var budget := frame_budget(VIEW_BUDGET_MS)
+	q.adapt()
 	while not q.step(budget):
 		await tree.process_frame
 	await tree.process_frame
@@ -178,6 +180,13 @@ func build_view(tree: SceneTree, q: ViewBuildQueue) -> void:
 	phases["view_longest_job"] = q.longest_ms
 	phases["view_longest_step"] = q.longest_step_ms
 	phases["view_frames"] = q.steps
+	var delays := q.delays()
+	if not delays.is_empty():
+		phases["view_pressure_frames"] = delays.pressure_frames
+		phases["view_render_lag_peak"] = delays.peak_lag_ms
+		phases["view_longest_frame"] = delays.peak_ms
+		if not delays.after.is_empty():
+			phases["view_longest_after:" + str(delays.after)] = delays.peak_ms
 	phases["view"] = (Time.get_ticks_usec() - from) / 1000.0
 
 

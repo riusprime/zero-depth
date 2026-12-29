@@ -93,10 +93,8 @@ var _shown_lines := 0
 func _init() -> void:
 	name = "TideWaveViews"
 	var noise := ProjectileMeshes.noise()
-	var band_shader := Shader.new()
-	band_shader.code = BAND_SHADER
-	var line_shader := Shader.new()
-	line_shader.code = LINE_SHADER
+	var band_shader := FxTextures.shader(BAND_SHADER)
+	var line_shader := FxTextures.shader(LINE_SHADER)
 	var band_mesh := wave_mesh()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE

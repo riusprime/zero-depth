@@ -142,10 +142,8 @@ static func _shape_of(n: int, seq: int) -> int:
 ## One shape: the cluster baked to a crystal mesh (the gem material, casting a shadow) and an outline shell mesh.
 static func _build_shape(i: int) -> void:
 	var t0 := PerfMarks.start()
-	var made := ShardMesh.baked(
-		ShardMesh.cluster(
-			gem_material(), 2 + i / DROP_SHAPES, DROP_HEIGHT, DROP_SPREAD, 1 + i % DROP_SHAPES
-		)
+	var made := ShardMesh.baked_cluster(
+		gem_material(), 2 + i / DROP_SHAPES, DROP_HEIGHT, DROP_SPREAD, 1 + i % DROP_SHAPES
 	)
 	var pair: Array[Mesh] = [null, null]
 	for mi: MeshInstance3D in made.get_children():

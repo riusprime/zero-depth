@@ -22,6 +22,31 @@ const BAND_COLOR := Color("#FF5A2A")
 const DISSOLVE_COLOR := Color("#F2CF8A")
 const GATE_COLOR := Color("#B48CFF")
 
+const DISSOLVE_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+uniform float elapsed;
+uniform vec3 gold : source_color;
+varying float strength;
+void vertex() {
+	float t = clamp((elapsed - INSTANCE_CUSTOM.y) / 0.75, 0.0, 1.0);
+	float life = 1.0 - t;
+	if (INSTANCE_CUSTOM.z > 0.5) {
+		VERTEX.xz *= 2.4 - 1.4 * life * life;
+		VERTEX.y *= life;
+		strength = 0.65 * life * life;
+	} else {
+		VERTEX *= life;
+		VERTEX.y += (0.9 + INSTANCE_CUSTOM.x * 1.05) * t;
+		strength = 1.35 * life;
+	}
+}
+void fragment() {
+	ALBEDO = gold;
+	ALPHA = strength;
+}
+"""
+
 var actors: ActorViews
 var band_mesh := MeshInstance3D.new()
 var warn_mesh := MeshInstance3D.new()
@@ -154,32 +179,7 @@ func _process(delta: float) -> void:
 
 
 func _make_dissolve() -> void:
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
-uniform float elapsed;
-uniform vec3 gold : source_color;
-varying float strength;
-void vertex() {
-	float t = clamp((elapsed - INSTANCE_CUSTOM.y) / 0.75, 0.0, 1.0);
-	float life = 1.0 - t;
-	if (INSTANCE_CUSTOM.z > 0.5) {
-		VERTEX.xz *= 2.4 - 1.4 * life * life;
-		VERTEX.y *= life;
-		strength = 0.65 * life * life;
-	} else {
-		VERTEX *= life;
-		VERTEX.y += (0.9 + INSTANCE_CUSTOM.x * 1.05) * t;
-		strength = 1.35 * life;
-	}
-}
-void fragment() {
-	ALBEDO = gold;
-	ALPHA = strength;
-}
-"""
-	_material.shader = shader
+	_material.shader = FxTextures.shader(DISSOLVE_SHADER)
 	_material.set_shader_parameter("gold", DISSOLVE_COLOR)
 	var mote := BoxMesh.new()
 	mote.size = Vector3.ONE * 0.12

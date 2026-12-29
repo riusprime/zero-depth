@@ -87,9 +87,7 @@ func _init() -> void:
 	mm.instance_count = SHAFTS
 	mm.visible_instance_count = 0
 	_mm.multimesh = mm
-	var sh := Shader.new()
-	sh.code = WarlordLooks.JAVELIN_SHADER
-	_mat.shader = sh
+	_mat.shader = FxTextures.shader(WarlordLooks.JAVELIN_SHADER)
 	_mat.set_shader_parameter("steel", WarlordLooks.JAVELIN_STEEL)
 	_mat.set_shader_parameter("hot", WarlordLooks.JAVELIN_HOT)
 	BossSignatureViews.dress_javelin(_mat)

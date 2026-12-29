@@ -130,6 +130,79 @@ func test_containers_and_barrels() -> void:
 	assert_false(bv.props[barrel].visible, "the barrel is gone")
 
 
+func test_device_models_follow_the_actual_container_style_and_keep_first_sync() -> void:
+	var w := World.new(5, PlayerTable.starting_values(), Vector2.DOWN)
+	w.breakables = Breakables.new()
+	for kind: int in Breakables.Kind.values():
+		w.breakables.add(Vector2(kind, 0), kind, 0, 0, 0)
+	w.breakables.add(Vector2(4, 0), Breakables.Kind.CRATE, 0, 0, 0)
+	w.breakables.broken[0] = 1
+	w.breakables.fuse_tick[3] = 0
+	var reader := WorldReader.new(w)
+	var stage := StageView.new()
+	add_child_autofree(stage)
+	var saved_models := ShopModels._cache
+	var saved_parts := ShopModels._parts
+	ShopModels._cache = {}
+	ShopModels._parts = {}
+	for biome: StringName in InteractionLooks.REGIONS:
+		stage.prop_style = biome
+		assert_true(FloorDevices.model_ids(reader, stage).is_empty())
+		_check_container_setup(reader, stage)
+	var skipped_models := ShopModels._cache.is_empty() and ShopModels._parts.is_empty()
+	stage.prop_style = &"ruins"
+	var ids := FloorDevices.model_ids(reader, stage)
+	ViewWarmup.warm_devices(ids)
+	var loaded := ShopModels._cache.keys()
+	var split := ShopModels._parts.keys()
+	_check_container_setup(reader, stage)
+	ShopModels._cache = saved_models
+	ShopModels._parts = saved_parts
+	assert_true(skipped_models, "regional fittings never read container models")
+	assert_eq(Array(ids), BreakablesView.MODELS, "each kind once, in first-use order")
+	assert_eq(loaded, BreakablesView.MODELS)
+	assert_eq(split, [&"explosive_barrel"])
+
+
+func _check_container_setup(reader: WorldReader, stage: StageView) -> void:
+	var view := BreakablesView.new()
+	add_child_autofree(view)
+	view.setup(reader, stage, Color())
+	assert_eq(view.props.size(), 5)
+	for i in view.props.size():
+		assert_eq(String(view.props[i].name), "Breakable%d" % i)
+		assert_eq(view.props[i].visible, i != 0)
+	assert_false(view.blasted)
+	assert_eq(view.fuse_glow[3], 1.0)
+
+
+func test_device_models_include_shrines_walls_and_only_the_kit_fortune_body() -> void:
+	var w := World.new(5, PlayerTable.starting_values(), Vector2.DOWN)
+	var reader := WorldReader.new(w)
+	var stage := StageView.new()
+	add_child_autofree(stage)
+	assert_true(FloorDevices.model_ids(reader, stage).is_empty())
+	w.breakables = Breakables.new()
+	w.breakables.crack_max = 3
+	w.shrine = ShrineState.new()
+	w.shrine.entry = 0
+	w.shrine.kind = ShrineTable.Kind.BLOOD
+	w.shrine.fountain_entry = 1
+	stage.prop_style = &"belfry"
+	var regional := [&"shrine_blood", &"cracked_wall", &"cracked_wall_broken"]
+	assert_eq(Array(FloorDevices.model_ids(reader, stage)), regional)
+	stage.prop_style = &"ruins"
+	w.shrine.kind = ShrineTable.Kind.CHAOS
+	var plain := [&"shrine_chaos", &"healing_fountain", &"cracked_wall", &"cracked_wall_broken"]
+	assert_eq(Array(FloorDevices.model_ids(reader, stage)), plain)
+	w.shrine = null
+	w.breakables = null
+	w.gamble_id = 1
+	assert_true(FloorDevices.model_ids(reader, stage).is_empty())
+	stage.mood = BiomeMood.new()
+	assert_eq(Array(FloorDevices.model_ids(reader, stage)), [&"shrine_fortune"])
+
+
 func _ids(reqs: Array) -> Array:
 	var out: Array = []
 	for q: Array in reqs:

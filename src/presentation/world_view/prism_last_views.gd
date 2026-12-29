@@ -49,10 +49,8 @@ var _lit := 0
 
 func _init() -> void:
 	name = "PrismLastViews"
-	var beam_sh := Shader.new()
-	beam_sh.code = BossSignatureShaders.BEAM
-	var floor_sh := Shader.new()
-	floor_sh.code = BossSignatureShaders.FLOOR
+	var beam_sh := FxTextures.shader(BossSignatureShaders.BEAM)
+	var floor_sh := FxTextures.shader(BossSignatureShaders.FLOOR)
 	for k in MAX_LANCES:
 		var row := {
 			"aim": _cylinder(beam_sh, 0.6),

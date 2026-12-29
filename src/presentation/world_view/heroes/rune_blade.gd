@@ -99,7 +99,7 @@ static func _aura() -> MultiMesh:
 
 
 static func _layer(model: ArrayMesh, shape: Cut, dye: Color, energy: float) -> void:
-	model.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, shape.mesh().surface_get_arrays(0))
+	shape.mesh(model)
 	model.surface_set_material(model.get_surface_count() - 1, luminous(dye, energy))
 
 

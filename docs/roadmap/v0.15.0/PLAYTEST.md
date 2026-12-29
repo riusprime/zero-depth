@@ -1,17 +1,17 @@
 # Playtest the campaign director
 
-Use the development project in `ZeroDepth/project.godot` with Godot 4.7.2 and the matching Boost debug extension. F5 gives a normal run. The separate 0.14.1 executable plays the earlier release. For a first impression, play through a few rises without opening any tools.
+Open `project.godot` with [Godot 4.8 stable and the matching debug extension](../../boost/GODOT_4_8.md). After importing, use F5 to start the game. For a Windows Boost test, re-export the current source and open `build/parallel/ZeroDepth.exe`. For a first impression, play through a few rises without opening any tools.
 
 ## Start with the same region twice
 
 Try **14** and **108** with Blade. Both start in Night Rocks. One opens with a preference for separated firing angles and the other draws from the full local mix. They also draw different bosses. Look for an opportunity to break a firing lane through movement while still managing the nearest pursuer. Enemies can be killed, kited away or bypassed. A run can reach its boss without seeing any specific combination.
 
-For an exact start, launch the source project from its directory with `godot --path . -- --seed=14`, substituting the Godot executable path if needed. Start a new run. The next restart increments the seed. Relaunch for an exact second start. Continue uses the saved seed. The source and release normally share the Boost profile. To use disposable progress, this PowerShell example scopes both data paths to a child process. Replace the executable path and seed as needed.
+For an exact start, launch the source project from its directory with `godot --path . -- --seed=14`, substituting the Godot executable path if needed. Start a new run. The next restart increments the seed. Relaunch for an exact second start. Continue uses the saved seed. F5 and the 4.8 Boost player share the existing `Zero Depth 090 Boost` profile. To use disposable progress, this PowerShell example scopes both data paths to a child process. Replace the executable path and seed as needed.
 
 ```powershell
-$engine = 'C:\path\to\Godot_v4.7.2-stable_win64.exe'
+$engine = (Resolve-Path 'C:\Tools\Godot\4.8\Godot_v4.8-stable_win64.exe').Path
 $runSeed = 14
-$profileRoot = Join-Path ([System.IO.Path]::GetTempPath()) "ZeroDepth-Director-$runSeed"
+$profileRoot = Join-Path ([System.IO.Path]::GetTempPath()) "ZeroDepth-4.8-Director-$runSeed"
 $start = [System.Diagnostics.ProcessStartInfo]::new()
 $start.FileName = $engine
 $start.WorkingDirectory = (Get-Location).Path

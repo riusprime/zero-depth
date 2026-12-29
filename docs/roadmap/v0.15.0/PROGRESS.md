@@ -2,7 +2,7 @@
 
 ## Where we are
 
-On the gameplay branch based on Boost main 0ba5a804. The [four steps](PLAN.md) are implemented for playtesting. No version bump, release export, art or native changes. Worktree tests use Godot 4.7.2.stable.official.ed1daf0bf with the matching debug extension, private user data and fixed 60 Hz simulation. See the [combat check](evidence/CAMPAIGN_CHECK.md) for paired results and the [playtest guide](PLAYTEST.md) for specific runs. Scripted combat is a check on difficulty. Final feel and frame rate are for the owner to playtest.
+For development on main, use the [current 4.8 engine guide](../../boost/GODOT_4_8.md). The following results describe the earlier gameplay branch based on Boost main `0ba5a804`. That branch implemented the [four steps](PLAN.md) for playtesting without a version bump, release export, art or native changes. Its tests used Godot 4.7.2.stable.official.ed1daf0bf with the matching debug extension, private user data and fixed 60 Hz simulation. See the [combat check](evidence/CAMPAIGN_CHECK.md) for paired results and the [playtest guide](PLAYTEST.md) for specific runs. Scripted combat is a check on difficulty. Final feel and frame rate are for the owner to playtest.
 
 ### Settings to play now
 

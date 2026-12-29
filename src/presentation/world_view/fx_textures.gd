@@ -108,6 +108,9 @@ static func texture_at(path: String) -> Texture2D:
 	return tex
 
 
+## Share fixed program sources across floors, including rehearsal draws.
+## Never put per-instance values in code or mutate the returned Shader.
+## Keep fades, tints, overrides and texture parameters on each ShaderMaterial.
 static func shader(code: String) -> Shader:
 	if not _shaders.has(code):
 		var s := Shader.new()

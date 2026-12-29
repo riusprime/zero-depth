@@ -32,7 +32,9 @@ export SCONS_CACHE="${SCONS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/zero-depth/sc
 mkdir -p "$SCONS_CACHE"
 export SCONS_CACHE="$(winpath "$SCONS_CACHE")"
 
-ARGS=("godot_cpp=godot-cpp" "custom_api_file=api/extension_api.json")
+# Keep wrapper-only options out of the godot-cpp command line.
+export GODOT_CPP=godot-cpp
+ARGS=("custom_api_file=api/extension_api.json")
 case "$(uname -s)" in
 MINGW* | MSYS* | CYGWIN*)
 	VSWHERE="$(printenv 'ProgramFiles(x86)' || echo 'C:\Program Files (x86)')/Microsoft Visual Studio/Installer/vswhere.exe"
@@ -42,7 +44,9 @@ MINGW* | MSYS* | CYGWIN*)
 	[[ -n "$VS" ]] || { echo "build: no Visual Studio with the C++ x64 tools (vswhere found none)" >&2; exit 1; }
 	VCVARS="$VS/VC/Auxiliary/Build/vcvars64.bat"
 	[[ -f "$VCVARS" ]] || { echo "build: $VCVARS is missing" >&2; exit 1; }
-	ARGS+=("platform=windows" "vcvars=$(winpath "$VCVARS")")
+	ZD_VCVARS=$(winpath "$VCVARS")
+	export ZD_VCVARS
+	ARGS+=("platform=windows")
 	JOBS="${NUMBER_OF_PROCESSORS:-4}"
 	;;
 Linux)

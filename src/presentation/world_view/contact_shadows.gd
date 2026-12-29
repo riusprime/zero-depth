@@ -30,6 +30,13 @@ void fragment() {
 static var _shader: Shader
 
 
+static func program() -> Shader:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER
+	return _shader
+
+
 ## A mesh with one falloff quad per footprint. `boxes`: [center (Vector2, sim metres), half (Vector2), yaw
 ## (radians, as SimPlane.yaw_of)]. Returns null when there are no boxes.
 static func build(boxes: Array, radius: float, strength: float) -> MeshInstance3D:
@@ -62,11 +69,8 @@ static func build(boxes: Array, radius: float, strength: float) -> MeshInstance3
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = SHADER
 	var mat := ShaderMaterial.new()
-	mat.shader = _shader
+	mat.shader = program()
 	mat.set_shader_parameter("radius", radius)
 	mat.set_shader_parameter("strength", strength)
 	mat.render_priority = -1

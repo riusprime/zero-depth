@@ -4,10 +4,11 @@ Use [the play recorder](PERF_LOG.md) for a normal session with F9 marks. Use the
 
 ## Capture
 
-Use the Godot 4.7.2 console executable as `godot`. From the repository root in PowerShell, run one process at a time. This uses a separate settings directory for the session.
+Use the Godot 4.8 console executable as `godot`. From the repository root in PowerShell, run one process at a time. This uses a separate settings directory for the session.
 
 ```powershell
 $env:APPDATA = (New-Item -ItemType Directory -Force build/codex-perf-profile).FullName
+$env:LOCALAPPDATA = (New-Item -ItemType Directory -Force build/codex-perf-profile/Local).FullName
 $window = @('--path', '.', '--resolution', '2560x1440', '--windowed')
 $probe = @('-s', 'scripts/checks/combat_trace.gd', '--', '--size=2560x1440', '--warm=3', '--secs=8', '--suite')
 godot @window --fixed-fps 60 --gpu-profile @probe --fixed-run

@@ -39,7 +39,9 @@ static var _glow_tex: GradientTexture2D
 
 ## A faceted shard: `sides` around, base radius `r` * 0.7 at y = 0 widening to `r` at the shoulder, then a pointed
 ## tip up to `h`; `tip` is the tip's share of the height. The radii and the apex are jittered from `salt`.
-static func crystal(sides: int, r: float, h: float, tip: float = 0.32, salt: int = 1) -> ArrayMesh:
+static func crystal(
+	sides: int, r: float, h: float, tip: float = 0.32, salt: int = 1, bake: ClusterBake = null
+) -> ArrayMesh:
 	var tris := []
 	var tones := []
 	var shoulder := h * (1.0 - tip)
@@ -64,7 +66,7 @@ static func crystal(sides: int, r: float, h: float, tip: float = 0.32, salt: int
 		tones.append(TIP_TONES[k % 2])
 		tris.append([bottom, b1, b0])
 		tones.append(0.5)
-	return _flat(tris, tones, Vector3(0, h * 0.45, 0))
+	return _flat(tris, tones, Vector3(0, h * 0.45, 0), bake)
 
 
 ## A small double-pointed fragment (the floating chips of the art): `sides` around, radius r, tips up and down.
@@ -205,16 +207,32 @@ static func glow(c: Color, size: float, alpha: float = 0.35) -> MeshInstance3D:
 	return n
 
 
+## Only one drop shape owns these CPU arrays. Its temporary meshes identify
+## the crystal and matching outline while the ordinary cluster code places them.
+## The two finished surfaces are the only ones uploaded to the renderer.
+class ClusterBake:
+	var surfaces: Dictionary[Mesh, Array] = {}
+
+
+static func baked_cluster(
+	mat: Material, count: int, height: float, spread: float, salt: int
+) -> Node3D:
+	var bake := ClusterBake.new()
+	return baked(cluster(mat, count, height, spread, salt, bake), bake)
+
+
 ## A cluster of `count` outlined shards in `mat` on the floor at the node's origin: a tall one in the middle
 ## (`height` m) and the rest smaller round it, leaning out, within `spread` m of the centre (tips included).
 ## Deterministic from `salt`. Meta "shards" is the number of shards.
 static func cluster(
-	mat: Material, count: int, height: float, spread: float, salt: int = 1
+	mat: Material, count: int, height: float, spread: float, salt: int = 1, bake: ClusterBake = null
 ) -> Node3D:
 	var root := Node3D.new()
 	root.name = "ShardCluster"
 	var r := clampf(height * 0.17, 0.04, spread * 0.4)
-	root.add_child(outlined(crystal(6, r, height, 0.3, salt), mat, Vector3(0, height * 0.45, 0)))
+	root.add_child(
+		outlined(crystal(6, r, height, 0.3, salt, bake), mat, Vector3(0, height * 0.45, 0))
+	)
 	for k in range(1, count):
 		var a := TAU * (k - 1) / maxf(1.0, count - 1) + _hash(salt, k + 20) * 0.6
 		var small := k > 5
@@ -227,7 +245,7 @@ static func cluster(
 		# The leaning tip stays inside `spread`: the foot moves in as the shard grows taller.
 		d = minf(d, spread - sin(lean) * h - r * 0.6)
 		var piece := outlined(
-			crystal(5, r * (0.55 if small else 0.75), h, 0.34, salt * 7 + k),
+			crystal(5, r * (0.55 if small else 0.75), h, 0.34, salt * 7 + k, bake),
 			mat,
 			Vector3(0, h * 0.45, 0)
 		)
@@ -245,7 +263,7 @@ static func cluster(
 ## place relative to `piece`, into one mesh per material and shadow setting. A cluster of n shards then costs two
 ## camera draws and one shadow draw instead of 2n and n, with the same triangles, tones and materials, so the same
 ## pixels. For pieces that never move apart; `piece` is freed. The returned node keeps `piece`'s metadata.
-static func baked(piece: Node3D) -> Node3D:
+static func baked(piece: Node3D, bake: ClusterBake = null) -> Node3D:
 	var out := Node3D.new()
 	out.name = piece.name
 	for key in piece.get_meta_list():
@@ -268,8 +286,9 @@ static func baked(piece: Node3D) -> Node3D:
 			groups[key] = [mi.name, PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
 		var g: Array = groups[key]
 		var nb := t.basis.inverse().transposed()
-		for s in mi.mesh.get_surface_count():
-			var arr := mi.mesh.surface_get_arrays(s)
+		var staged := bake != null and bake.surfaces.has(mi.mesh)
+		for s in 1 if staged else mi.mesh.get_surface_count():
+			var arr: Array = bake.surfaces[mi.mesh] if staged else mi.mesh.surface_get_arrays(s)
 			# packed arrays are values: each is filled here and stored back
 			var verts: PackedVector3Array = g[1]
 			var normals: PackedVector3Array = g[2]
@@ -315,7 +334,9 @@ static func _hash(salt: int, k: int) -> float:
 	return float(absi(h) % 10007) / 10007.0
 
 
-static func _flat(tris: Array, tones: Array, centre: Vector3) -> ArrayMesh:
+static func _flat(
+	tris: Array, tones: Array, centre: Vector3, bake: ClusterBake = null
+) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -340,5 +361,8 @@ static func _flat(tris: Array, tones: Array, centre: Vector3) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if bake != null:
+		bake.surfaces[m] = arrays
+	else:
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return m

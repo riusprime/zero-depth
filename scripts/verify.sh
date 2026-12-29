@@ -7,6 +7,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TARGET_DIR="${1:-res://tests}"
 cd "$REPO_ROOT"
+EDITOR_BIN="${GODOT:-${GODOT_CONSOLE:-godot}}"
 mkdir -p build
 
 bash scripts/native/ensure.sh debug  # The sim runs only in the native library; this also imports
@@ -17,7 +18,7 @@ if sed -E 's/\x1B\[[0-9;]*[mK]//g' build/import.log | grep -E -q "^(ERROR|SCRIPT
 fi
 
 set +e
-godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gdir="$TARGET_DIR" -ginclude_subdirs \
+"$EDITOR_BIN" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gdir="$TARGET_DIR" -ginclude_subdirs \
 	-gjunit_xml_file=build/gut.xml -gexit 2>&1 | tee build/gut.log
 GUT_EXIT=${PIPESTATUS[0]}
 set -e

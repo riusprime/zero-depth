@@ -207,8 +207,8 @@ var stage: StageView
 var quiet := false
 var _dark_mat := ShaderMaterial.new()
 var _mist_mat := ShaderMaterial.new()
-var _ground_sh := Shader.new()
-var _sprite_sh := Shader.new()
+var _ground_sh := FxTextures.shader(GROUND_SHADER)
+var _sprite_sh := FxTextures.shader(SPRITE_SHADER)
 var _light := {}
 var _strength := 0.0
 var _clock := 0.0
@@ -232,15 +232,9 @@ var _ambient_base := -1.0
 
 func _init() -> void:
 	name = "ShadeViews"
-	_ground_sh.code = GROUND_SHADER
-	_sprite_sh.code = SPRITE_SHADER
-	var mul_sh := Shader.new()
-	mul_sh.code = DARK_COMMON % ["blend_mul", DARK_MUL]
-	_dark_mat.shader = mul_sh
+	_dark_mat.shader = FxTextures.shader(DARK_COMMON % ["blend_mul", DARK_MUL])
 	_dark_mat.render_priority = -20  # first of the see-through things: every marker draws over the dark
-	var mist_sh := Shader.new()
-	mist_sh.code = DARK_COMMON % ["blend_add", DARK_MIST]
-	_mist_mat.shader = mist_sh
+	_mist_mat.shader = FxTextures.shader(DARK_COMMON % ["blend_add", DARK_MIST])
 	_mist_mat.render_priority = -19
 	_dark_mat.next_pass = _mist_mat
 	_set_dark("noise_tex", ProjectileMeshes.noise())

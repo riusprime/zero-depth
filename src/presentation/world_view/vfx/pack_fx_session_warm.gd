@@ -102,6 +102,9 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _prepare != null:
 		_prepare.finish()
+	# A direct SceneTree.quit() can skip Main's window-close notification.
+	# Collect outstanding scene reads before ResourceLoader tears down.
+	PackFx.finish_reads()
 
 
 ## On the title timeout, stop drawing and leave the remaining ids for

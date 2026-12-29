@@ -61,7 +61,7 @@ Hunt favors pursuit, Crossfire separated shooting angles, Swarm concentrated lig
 
 ## Verification
 
-- Use local Godot 4.7.2 and matching Boost debug DLL with private application data. Run targeted GUT tests for intensity, fairness, surges, pairings, pack placement, roster, snapshots, architecture and relevant normal entry paths. Check the actual shipped configuration, thresholds on both sides, disabled mode, deterministic replays, old saves, room gating, tight layouts, full cap and empty candidates. Run formatting and lint on edited scripts.
+- Use local [Godot 4.8 stable](../../boost/GODOT_4_8.md) and matching Boost debug DLL with private application data. Run targeted GUT tests for intensity, fairness, surges, pairings, pack placement, roster, snapshots, architecture and relevant normal entry paths. Check the actual shipped configuration, thresholds on both sides, disabled mode, deterministic replays, old saves, room gating, tight layouts, full cap and empty candidates. Run formatting and lint on edited scripts.
 - Compare seeded combat on the Boost base and candidate with the same damage profiles. Use kills, exposure, refill and crowd pressure as diagnostics. Investigate aggregate throughput drops greater than 10% or systematically reduced danger. Never hide a missed target by weakening a check. Exercise multiple heroes and floor depths on focused fixtures. No full performance run.
 - Manual acceptance remains a player decision. Check that the quiet feels earned, fast clears still get fed, enemies can be outplayed, two visits to a region differ and an open path still allows a rush. Compare on a fresh and continued run. No FPS verdict from headless tests.
 

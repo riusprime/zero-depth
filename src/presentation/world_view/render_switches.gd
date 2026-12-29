@@ -21,14 +21,10 @@ const SCATTER_SHADOW_MAX_M := 0.6
 ## and in project.godot (rendering/anti_aliasing/quality/msaa_3d=0). false: 2x MSAA again (the old setting; the
 ## run-time line restores it without editing project.godot).
 const MSAA_OFF := true
-## 4. The renderer on its own thread (project.godot rendering/driver/threads/thread_model=2, "Separate"). A project
-## setting read at start-up only, so this constant only documents it. OFF (thread_model=1, "Safe"): with it on, the
-## horde e2e (tests/e2e/test_e2e_horde_enemies.gd) logged 15 'Parameter "material" is null' engine errors
-## (material_get_instance_shader_parameters: an instance reached a material the render thread had not made yet) and
-## 0 with it off, the same tree; Godot 4.7.2 also prints at every start that the mode is experimental and "can lead
-## to project crashes or instability". The game path has no synchronous read-back of the renderer (VfxCore's one
-## get_image cuts the floor marks once, on the load's worker), so that was not the blocker. To try it again: set
-## thread_model=2 and this to true (docs/roadmap/v0.8.0/evidence/PERF_GRAPHICS.md "## HR").
+## 4. Godot 4.8 reads the render thread setting at startup. This constant describes the debug default.
+## project.godot selects Safe (1) for debug builds and Separate (2) for the patched zd_parallel Boost
+## export. Play Safe.cmd overrides the latter. Historical material errors are recorded in
+## docs/roadmap/v0.8.0/evidence/PERF_GRAPHICS.md under HR. Retest the horde case after engine changes.
 const RENDER_THREAD := false
 ## 5. Every effect, enemy and attack shader drawn once, tiny, behind the loading cover (ShaderWarmup), so the first
 ## shot, spawn or effect of a floor never compiles one mid-fight. Same pixels. false: compiled on first use again.

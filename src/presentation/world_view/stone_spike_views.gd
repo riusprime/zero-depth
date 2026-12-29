@@ -173,9 +173,7 @@ func _init() -> void:
 	mm.visible_instance_count = 0
 	_node.name = "Spikes"
 	_node.multimesh = mm
-	var sh := Shader.new()
-	sh.code = SHADER
-	_mat.shader = sh
+	_mat.shader = FxTextures.shader(SHADER)
 	_mat.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
 	_mat.set_shader_parameter("hot", HOT)
 	var stone := BossStrikeMeshes.texture("tex_stone_spike")  # The owner's spike stone

@@ -20,7 +20,7 @@ Light costs less; use the full mode to find out *what* is slow. With no flag not
 its pass timestamps only then). Without it everything else records and the summary says the passes are missing. The
 engine also prints a short "GPU PROFILE" to the console every 2 s; that is normal.
 
-**Git Bash** (from the project folder; `godot` is Godot 4.7.2):
+**Git Bash** (from the project folder; `godot` is Godot 4.8):
 
 ```bash
 godot --path . --gpu-profile -- --perf-log
@@ -31,10 +31,10 @@ godot --path . -- --perf-log=light
 
 ```powershell
 godot --path . --gpu-profile -- --perf-log
-& "C:\path\to\Godot_v4.7.2-stable_win64.exe" --path . --gpu-profile -- --perf-log
+& "../Tools/4.8/Godot_v4.8-stable_win64_console.exe" --path . --gpu-profile -- --perf-log
 ```
 
-An exported build takes the same flags: `"Zero Depth.exe" --gpu-profile -- --perf-log`. Godot's `--help` lists
+An exported build takes the same flags: `"ZeroDepth.exe" --gpu-profile -- --perf-log`. Godot's `--help` lists
 `--gpu-profile` for release exports too, but the per-pass times have only been checked running the project with the
 engine binary, not yet in an export: if an export's summary says the passes are missing, that is why.
 
@@ -45,8 +45,8 @@ Play normally (about 10 minutes is plenty), then quit from the menu or close the
 
 ## 2. Where the CSV lands
 
-`%APPDATA%\Godot\app_userdata\Zero Depth\perf\perf_<date>_<time>.csv`, for example
-`C:\Users\<you>\AppData\Roaming\Godot\app_userdata\Zero Depth\perf\perf_20261102_201500.csv`. The game also prints
+`%APPDATA%\Zero Depth 090 Boost\perf\perf_<date>_<time>.csv`, for example
+`C:\Users\<you>\AppData\Roaming\Zero Depth 090 Boost\perf\perf_20261102_201500.csv`. The game also prints
 the full path to the console when it starts recording. Each launch writes a new file.
 
 The rows are written in the background every couple of seconds, when you return to the menu and when you quit, so
@@ -55,11 +55,11 @@ a crash loses at most the last two seconds. A 10-minute full log at 144 fps is a
 ## 3. Summarize it
 
 ```bash
-python scripts/perf/summarize_perf.py "$APPDATA/Godot/app_userdata/Zero Depth/perf/perf_20261102_201500.csv"
+python scripts/perf/summarize_perf.py "$APPDATA/Zero Depth 090 Boost/perf/perf_20261102_201500.csv"
 ```
 
 ```powershell
-python scripts\perf\summarize_perf.py "$env:APPDATA\Godot\app_userdata\Zero Depth\perf\perf_20261102_201500.csv"
+python scripts\perf\summarize_perf.py "$env:APPDATA\Zero Depth 090 Boost\perf\perf_20261102_201500.csv"
 ```
 
 It writes `build/perf/<csv name>_summary.md` (about 250 lines) and prints its top lines. Read it top-down: the first

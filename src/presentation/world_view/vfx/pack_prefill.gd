@@ -37,6 +37,16 @@ static func ids(pack: PackFx, boss_floor: bool) -> Array[StringName]:
 	return out
 
 
+## Play can arrive before the last menu read. Yield between polls so
+## prefill and first sync never need to join an active file read.
+static func wait_for_reads(q: ViewBuildQueue) -> void:
+	if q.steps == 0 or not PackFx.requests_queued():
+		return
+	PackFx.pump_requests()
+	if PackFx.requests_queued():
+		q.add_next_draw("pack_reads", wait_for_reads.bind(q))
+
+
 ## On later launches the menu reads each scene but leaves its first
 ## instance for the floor. Even a resident scene can spend tens of ms
 ## instantiating the first time. Give each scene a main-thread job. Only
@@ -57,7 +67,7 @@ static func prepare_first(q: ViewBuildQueue, pack: PackFx, pending: Array[String
 		return
 	var staged := {}
 	for path: String in sources:
-		q.add_next("pack_first_instances", _instantiate.bind(path, sources[path], staged))
+		q.add_next_surface("pack_first_instances", _instantiate.bind(path, sources[path], staged))
 	q.add_next("pack_handoff", func() -> void: pack._first_instances.merge(staged))
 
 

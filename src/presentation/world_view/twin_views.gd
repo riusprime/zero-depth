@@ -88,9 +88,7 @@ func _init() -> void:
 		var lane := MeshInstance3D.new()
 		lane.mesh = PlaneMesh.new()
 		var mat := ShaderMaterial.new()
-		var sh := Shader.new()
-		sh.code = LANE_SHADER
-		mat.shader = sh
+		mat.shader = FxTextures.shader(LANE_SHADER)
 		mat.set_shader_parameter("tint", AMBER if k == 0 else VIOLET)
 		lane.material_override = mat
 		lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -101,9 +99,7 @@ func _init() -> void:
 	disc.size = Vector2(2.4, 2.4)
 	_spot.mesh = disc
 	var spot_mat := ShaderMaterial.new()
-	var spot_sh := Shader.new()
-	spot_sh.code = SPOT_SHADER
-	spot_mat.shader = spot_sh
+	spot_mat.shader = FxTextures.shader(SPOT_SHADER)
 	spot_mat.set_shader_parameter("tint", SAFE)
 	_spot.material_override = spot_mat
 	_spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

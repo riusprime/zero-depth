@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 env:
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8.0"
 
 jobs:
   windows:
@@ -33,14 +33,16 @@ jobs:
           $Dir = Join-Path $env:RUNNER_TEMP "godot-console"
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
           $Zip = Join-Path $Dir "godot.zip"
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION-stable/Godot_v$env:GODOT_VERSION-stable_win64.exe.zip" -OutFile $Zip
+          # Setup takes 4.8.0, while the official tag, ZIP and binary use 4.8.
+          $Pin = $env:GODOT_VERSION -replace '\.0$', ''
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/$Pin-stable/Godot_v$Pin-stable_win64.exe.zip" -OutFile $Zip
           Expand-Archive -Path $Zip -DestinationPath $Dir -Force
           $ConsoleExe = Get-ChildItem -Path $Dir -Recurse -Filter "*console.exe" | Select-Object -First 1
           if (-not $ConsoleExe) { Write-Error "No Godot console executable found"; exit 1 }
           "GODOT_CONSOLE=$($ConsoleExe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $v = (& $ConsoleExe.FullName --version | Select-Object -Last 1).Trim()
           Write-Host "Godot: $v"
-          if (-not $v.StartsWith("$env:GODOT_VERSION.stable")) { Write-Error "Godot version is not the pin"; exit 1 }
+          if (-not $v.StartsWith("$Pin.stable.")) { Write-Error "Godot version is not the pin"; exit 1 }
 
       # The native library (native/README.md): the release build goes into the export, the debug build is what the
       # editor binary loads for the import and the golden replays. Both from MSVC, found through vswhere. The sim runs
@@ -59,13 +61,9 @@ jobs:
           bash scripts/native/build.sh all
           test -f native/bin/zd_native.windows.template_release.x86_64.dll
 
-      - name: Import (fails on import errors)
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path build | Out-Null
-          & $env:GODOT_CONSOLE --headless --path . --editor --import --quit *> build/import.log
-          $errors = Select-String -Path build/import.log -Pattern '^(ERROR|SCRIPT ERROR)'
-          if ($errors) { $errors | Select-Object -First 10; exit 1 }
+      - name: Import and verify native registration
+        shell: bash
+        run: GODOT="$GODOT_CONSOLE" bash scripts/native/import.sh build/import.log
 
       - name: Golden replays and the native fixtures (cross-OS determinism; tests/golden)
         shell: pwsh
@@ -97,6 +95,18 @@ jobs:
           if (-not ($entries | Where-Object { $_ -match "zd_native.windows.template_release.x86_64.dll$" })) {
             Write-Error "The release native library is missing from the archive"; exit 1
           }
+
+      - name: Preserve Windows import and export logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build-logs
+          path: |
+            build/import_1.log
+            build/import.log
+            build/windows/godot_*.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload the Windows build
         uses: actions/upload-artifact@v4

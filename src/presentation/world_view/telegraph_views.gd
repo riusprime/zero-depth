@@ -223,8 +223,7 @@ func _prepare_materials() -> void:
 		_etched_flash = _flash_fill_mat.duplicate()
 		_etched_flash.albedo_color.a = FLASH_ALPHA.y * 0.50
 	_flash_edge_mat.albedo_color = Color(c.lightened(0.55), 1.0)
-	var crack := Shader.new()
-	crack.code = CRACK_SHADER
+	var crack := FxTextures.shader(CRACK_SHADER)
 	var cracks := BossStrikeMeshes.texture("fx_ground_cracks")  # v0.8.0 TX2
 	for m: ShaderMaterial in [_crack_track_mat, _crack_lock_mat]:
 		m.shader = crack

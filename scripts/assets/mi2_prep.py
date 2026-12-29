@@ -24,7 +24,7 @@ It prints, per model, one JSON line: raw triangles and file size, the triangles 
 the file written, its size and sha256 (pasted into assets/models/manifest.json and the evidence by hand).
 
 Run from the repo root:  python -I scripts/assets/mi2_prep.py [ids...]   (GODOT=<godot executable> without
-meshoptimizer). Needs what mi_prep.py needs (numpy, Pillow, xatlas==0.0.11, scipy; meshoptimizer or Godot 4.7).
+meshoptimizer). Needs what mi_prep.py needs (numpy, Pillow, xatlas==0.0.11, scipy; meshoptimizer or Godot 4.8).
 """
 
 import hashlib

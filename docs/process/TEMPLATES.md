@@ -23,7 +23,7 @@ Recorded so these decisions never depend on chat context. Progress: [`PROGRESS.m
 
 ## Steps
 ### 0. Setup
-- Branch from `origin/main` at `<sha>`. PLAN and PROGRESS committed first. LOCKED_DECISIONS and ROADMAP rows.
+- Record the base branch and `<sha>`. Use `origin/main`, preserve local changes and check the [4.8 setup](../boost/GODOT_4_8.md). Record the plan, progress and applicable decisions.
 
 ### N. <Player-facing outcome> (sim + tests + sims | presentation only)
 - **Files:** …
@@ -49,7 +49,7 @@ Recorded so these decisions never depend on chat context. Progress: [`PROGRESS.m
 ```markdown
 # vX.Y.Z — progress
 
-Plan: [`PLAN.md`](PLAN.md). Branch `<branch>`, cut from `main` at `<sha>`.
+Plan: [`PLAN.md`](PLAN.md). Branch `<branch>`, cut from `<base>` at `<sha>`.
 
 ## Owner decisions (YYYY-MM-DD)
 - …

@@ -123,7 +123,9 @@ func test_parallel_floor_dress_finishes_before_attach_without_blocking_frames() 
 				return
 			OS.delay_msec(1)
 		result.walls = 23
-	var task := WorkerThreadPool.add_task(bake)
+	var task := ViewBuildQueue.AssetJob.new()
+	task.start(bake, "dress")
+	assert_false(task.occupies_pool(), "a long wall bake never takes a graphics worker")
 	var q := ViewBuildQueue.new()
 	var attached := []
 	q.add_started_worker("floor_dress", task)
@@ -147,7 +149,8 @@ func test_parallel_floor_dress_finishes_before_attach_without_blocking_frames() 
 func test_parallel_floor_dress_already_ready_and_synchronous_build() -> void:
 	for synchronous: bool in [false, true]:
 		var result := {}
-		var task := WorkerThreadPool.add_task(func() -> void: result.walls = 23)
+		var task := ViewBuildQueue.AssetJob.new()
+		task.start(func() -> void: result.walls = 23, "dress")
 		var q := ViewBuildQueue.new()
 		var attached := []
 		q.add_started_worker("floor_dress", task)
@@ -155,12 +158,29 @@ func test_parallel_floor_dress_already_ready_and_synchronous_build() -> void:
 		if synchronous:
 			q.run_all()
 		else:
-			while not WorkerThreadPool.is_task_completed(task):
+			while task.pending():
 				await get_tree().process_frame
 			assert_true(q.step(1000.0), "no extra frame for a completed plan")
 		assert_true(q.done())
 		assert_false(q._task.active())
 		assert_eq(attached, [23])
+
+
+func test_an_isolated_room_job_uses_a_private_thread_and_keeps_upload_order() -> void:
+	var q := ViewBuildQueue.new()
+	var result := []
+	var owner := OS.get_main_thread_id()
+	q.add_next_isolated("shards_place", func() -> void: result.append(OS.get_thread_caller_id()))
+	q.add("shards", func() -> void: result.append(OS.get_thread_caller_id()))
+	assert_false(q.step(4.0))
+	assert_true(q._task.active())
+	assert_false(q._task.occupies_pool())
+	while not q.step(4.0):
+		await get_tree().process_frame
+	assert_false(q._task.active())
+	assert_eq(result.size(), 2)
+	assert_ne(result[0], owner)
+	assert_eq(result[1], owner)
 
 
 func test_file_batches_leave_workers_available_for_graphics_and_reuse_the_handle() -> void:
@@ -353,3 +373,69 @@ func test_a_view_made_from_parts_made_ahead_is_the_same_view() -> void:
 	WorldViewRoot.drop_prebuilt()
 	one.queue_free()
 	ahead.queue_free()
+
+
+func test_loading_budget_ignores_intentional_caps_and_recovers_gradually() -> void:
+	var pace := ViewBuildQueue.BuildBudget.new()
+	for cap in [16667, 33333]:
+		for i in 12:
+			pace.adjust(cap + i, 6000, cap, 1000)
+			assert_false(pace.defer_render)
+	assert_eq(pace.cpu_us, 6000)
+	assert_eq(pace.render_us, pace.cpu_us)
+	assert_eq(pace.pressure_frames, 0)
+	pace.adjust(20000, 6000, 16667, 0)
+	assert_lt(pace.cpu_us, 6000)
+	var reduced := pace.cpu_us
+	pace.adjust(15000, 6000, 16667, 0)
+	assert_eq(pace.cpu_us, reduced)
+	pace.adjust(15000, 6000, 16667, 0)
+	assert_gt(pace.cpu_us, reduced)
+
+
+func test_loading_budget_gives_backlogged_draws_room_and_avoids_starvation() -> void:
+	var pace := ViewBuildQueue.BuildBudget.new()
+	for k in 6:
+		pace.adjust(12000, 6000, 0, 50000)
+		assert_eq(pace.defer_render, k % 3 < 2)
+		assert_lte(pace.render_us, pace.cpu_us)
+		assert_gte(pace.cpu_us, 2000)
+	pace.adjust(26000, 6000, 0, 0)
+	assert_true(pace.defer_render)
+	pace.adjust(8000, 6000, 0, 0)
+	assert_false(pace.defer_render)
+	pace.adjust(36000, 6000, 0, 0)
+	assert_eq(pace.pressure_frames, 7)
+	assert_eq(pace.peak_lag_us, 50000)
+	assert_lte(pace.render_us, 2500)
+
+
+func test_loading_budget_spends_spare_time_only_after_repeated_good_frames() -> void:
+	var pace := ViewBuildQueue.BuildBudget.new()
+	assert_eq(pace.cpu_us, 5000)
+	assert_eq(pace.render_us, 2500)
+	for i in 8:
+		pace.adjust(8000, 6000, 0, 400)
+		assert_eq(pace.render_us, mini(2500 + 1000 * ((i + 1) >> 1), 6000))
+	pace.adjust(9000, 6000, 0, 29500)
+	assert_true(pace.defer_render)
+	assert_lte(pace.render_us, 2500)
+	pace.adjust(8000, 6000, 0, 2000)
+	assert_false(pace.defer_render)
+	assert_lte(pace.render_us, 2500)
+
+
+func test_adaptive_queue_keeps_order_when_expensive_submissions_are_delayed() -> void:
+	_log.clear()
+	var q := ViewBuildQueue.new()
+	q._budget = ViewBuildQueue.BuildBudget.new()
+	q.add_next_surface("upload", _note.bind("x"))
+	q.add_next("plain", _note.bind("y"))
+	# Every turn appears very late. A bounded delay still makes progress.
+	for i in 6:
+		q._last_step_us = Time.get_ticks_usec() - 80000
+		if q.step(6.0):
+			break
+	assert_true(q.done())
+	assert_eq(_log, ["x", "y"] as Array[String])
+	assert_gte(q.delays().pressure_frames, 3)
