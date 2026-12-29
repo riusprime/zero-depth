@@ -80,6 +80,14 @@ pwsh -NoProfile -File scripts/prepare_windows_shaders.ps1 -GodotBin $GodotBin -P
 
 Add `-StageOnly` to inspect the output under `build/shader-recording` before replacing the pair. Keep the base and art archives from the same build. The engine revision is part of their filenames. Renaming older bytecode will not make it compatible. Exclude machine-specific driver and pipeline caches. Clear `ZERO_DEPTH_RECORD_SHADERS` before exporting a playable build.
 
+The stock editor can miss material variants that appear in a Windows release with the patched renderer. After the last recorded scene, `prepare_windows_shaders.ps1` checks the existing archives for the same engine revision. The art pass retains groups missing from the new recording. A same-name group with different bytes stops the job so the variants can be inspected. A new engine starts without an earlier pair. Use `-FreshInventory -StageOnly` when deliberately auditing removals, then compare both group lists before installing. The retention checks run without the GPU.
+
+```powershell
+pwsh -NoProfile -File scripts/checks/check_shader_retention.ps1
+```
+
+Launch a freshly exported Boost player with a private empty profile. Exercise the title, all heroes, both gates, combat and death restart. Inspect the profile’s `shader_cache` directory for new `*.vulkan.cache` files. Validate any missing portable groups against a second independent capture on the same engine. Rebuild the art archive from the augmented recording, verify both ZIP inventories and repeat the fresh-profile check. Keep `vulkan/pipelines.*` out of the archives.
+
 ## Loading and shutdown
 
 The stock Forward+ editor primes a small TAA viewport before the first material loads. The patched Boost renderer selects the motion shader group during initialization. F5 and Play Safe keep using the normal game settings.

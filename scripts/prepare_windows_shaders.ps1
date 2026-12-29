@@ -8,7 +8,9 @@
 param(
     [Parameter(Mandatory)][string]$GodotBin,
     [string]$PresetName = "Windows Desktop",
-    [switch]$StageOnly
+    [switch]$StageOnly,
+    # Use only for a reviewed removal of previously shipped release variants.
+    [switch]$FreshInventory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -177,6 +179,9 @@ try {
     # vector shaders used by the shipped Boost graphics as well.
     Invoke-TransitionRecording -Boost
     Invoke-LongRunRecording -Boost
+    if (!$FreshInventory) {
+        & (Join-Path $PSScriptRoot 'retain_windows_shaders.ps1') -Cache $cache -EngineHash $engine
+    }
     & $packer -Source $cache -EngineHash $engine -OutputDirectory $job -Art
     # If motion-vector variants make the supplemental ZIP too large, split
     # the complete set again at a deterministic boundary. Both are bundled.
