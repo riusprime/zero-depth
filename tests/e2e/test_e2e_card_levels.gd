@@ -147,7 +147,9 @@ func test_a_held_card_shows_its_level_up_on_the_pick_and_its_pip() -> void:
 ## O61): a chest deals its card on the open (no offer to look at), so only altars are tried.
 ## TEST HELPER (labelled): the altars' cards are drawn almost all as mods (an altar's first card stays its new
 ## ability), so the floor's two altars offer a wand card; the mix itself is tests/unit/sim/test_offers.gd.
-func _find_wand_offer(e: E2e, w: World, reader: WorldReader, panel: PickPanel) -> Array:
+func _find_wand_offer(
+	e: E2e, w: World, reader: WorldReader, panel: PickPanel, fixed: int = -1
+) -> Array:
 	w.reward_table.altar_card_weights = PackedInt32Array([0, 1, 1000])
 	var tried := {}
 	for attempt in 8:
@@ -162,6 +164,9 @@ func _find_wand_offer(e: E2e, w: World, reader: WorldReader, panel: PickPanel) -
 		if r < 0:
 			break
 		tried[r] = true
+		if fixed >= 0:
+			assert_true(ItemPool.usable(w, fixed))
+			w.rewards.set_offer(r, PackedInt32Array([fixed]))
 		if not await e.walk_to(w.rewards.pos(r), w.reward_table.interact_radius_m * 0.6):
 			continue
 		await e.tap(KEY_E)
@@ -188,24 +193,30 @@ func test_a_held_wand_card_shows_lv_n_to_n_plus_1_and_its_pip() -> void:
 	await e.tap(KEY_QUOTELEFT)
 	await e.click_dev("God")  # TEST HELPER: the walk between rewards must not end the run
 	await e.tap(KEY_QUOTELEFT)
-	# TEST HELPER (labelled, v0.9.5 CLV): every wand card has its default five levels here, so any altar offers a
-	# levelled one; the badge format of 1-level and 3-level cards is test_card_level_views.gd's job.
-	for t in w.item_tables:
-		t.level_max = 0
-	var found := await _find_wand_offer(e, w, reader, panel)
+	# Exercise the badge with a legal multi-level Pattern. Power picks can
+	# replace every naturally rolled modifier on a particular seed.
+	var twin := AttackScenario.item_index(w.item_tables, &"gun_twin")
+	assert_gte(twin, 0)
+	if twin < 0:
+		return
+	assert_gte(CardLevels.max_level(w, twin), 2)
+	var found := await _find_wand_offer(e, w, reader, panel, twin)
 	var r: int = found[0]
 	var k: int = found[1]
 	assert_gte(r, 0, "an altar offers a wand card")
 	if r < 0:
 		return
 	var card := w.rewards.offer_of(r)[k]
+	assert_eq(card, twin)
 	gut.p(
 		(
 			"reward %d offers %s; wand card %s"
 			% [r, Array(w.rewards.offer_of(r)), reader.card_info(card)["id"]]
 		)
 	)
-	assert_eq(panel.slot(k).card.level_text(), tr("UI_WAND_LEVEL") % 1, "not held: Lv 1")
+	assert_eq(
+		panel.slot(k).card.level_text(), tr("UI_WAND_LEVEL_OF") % [1, 3], "Twin starts at 1 of 3"
+	)
 	var tier_before := panel.slot(k).card.tier_text()
 	await e.tap(KEY_ESCAPE)
 	await e.frames(3)

@@ -54,9 +54,14 @@ func _grant(e: E2e, main: Main, w: World, id: StringName) -> void:
 
 func test_a_homing_void_drifts_to_a_group_off_the_aim_and_damages_it() -> void:
 	var e := E2e.new(self)
-	var main: Main = await e.boot(null, null, VoidE2e.VOID_SEED)
+	# Legacy Gun Void owners retain the form even before their first Heart clear.
+	var profile := ProfileStore.new("")
+	profile.section("progress")["portal"] = true
+	assert_false(MetaProgress.heart_cleared(profile))
+	var main: Main = await e.boot(profile, null, VoidE2e.VOID_SEED)
 	await e.start_from_menu(&"gun")
 	var w := e.world()
+	assert_true(ItemPool.usable(w, W.item(w, &"gun_void")))
 	await e.tap(KEY_QUOTELEFT)
 	await e.click_dev("God")
 	await e.tap(KEY_QUOTELEFT)

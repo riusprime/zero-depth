@@ -106,7 +106,7 @@ func test_find_the_shrine_win_fail_and_spend_it_with_keyboard_and_pad() -> void:
 	assert_eq(hud.gamble.stats.row_count(), 1, "the corner panel updated")
 	assert_eq(
 		hud.gamble.stats.row_text(0),
-		GambleIcons.line(hud, GambleTable.STAT_IDS[first], Gamble.bonus(w, first))
+		GambleIcons.prize(hud, main.driver.reader, first, Gamble.stacks(w, first))
 	)
 	assert_eq(shrine.price_label.text, "38", "the next use costs more")
 	# Use 2: the pad's X pays 38 and fails.
