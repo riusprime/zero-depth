@@ -118,6 +118,14 @@ const LATE_INT_FIELDS: Array[StringName] = [
 	&"wisps",
 	&"wisp_ticks",
 	&"wisp_permille",
+	&"pattern_extras",
+	&"fan_extra",
+	&"fan_bonus",
+	&"split_extra",
+	&"split_bonus",
+	&"mine_bonus",
+	&"ricochet_extra",
+	&"pierce_extra",
 ]
 const FLOAT_FIELDS: Array[StringName] = [
 	&"reach_m",
@@ -331,6 +339,17 @@ var lineage := PackedStringArray()
 ## Payload: the root shot charges while the shoot button is held, up to hold_ticks, growing to × hold_permille in
 ## size and damage (G13 Charge; 0 = no charge).
 var twin := 0
+## Seekers and Wisps use their own pattern. Extra Twin levels feed that count, never duplicate the whole attack.
+var pattern_extras := 0
+## Special form rows replace the ordinary Halo, Split and Mine op sequences.
+## Carry their ranks too, or the upgrades would be consumed by the row's mask.
+var fan_extra := 0
+var fan_bonus := 0
+var split_extra := 0
+var split_bonus := 0
+var mine_bonus := 0
+var ricochet_extra := 0
+var pierce_extra := 0
 var spiral := 0
 var mine_ticks := 0
 var hold_ticks := 0
@@ -416,6 +435,36 @@ func hooks_on(trigger: int) -> Array[AttackHook]:
 		if h.trigger == trigger:
 			out.append(h)
 	return out
+
+
+## A row-specific effect always derives from the compiled card. Defaults stay
+## zero so a level-one attack keeps the same hash and behavior.
+func note_pattern(m: ModifierTable) -> void:
+	match m.id:
+		&"halo_shot":
+			fan_extra = m.base_rank - 1
+			fan_bonus = m.boost
+		&"split_shot":
+			split_extra = m.base_rank - 1
+			split_bonus = m.boost
+		&"gun_mine":
+			mine_bonus = m.boost
+		&"gun_ricochet":
+			ricochet_extra = m.extra_ranks
+		&"gun_pierce":
+			pierce_extra = m.extra_ranks
+
+
+func fan_value(base: int) -> int:
+	return (base * (1000 + fan_bonus) + 500) / 1000
+
+
+func split_value(base: int) -> int:
+	return (base * (1000 + split_bonus) + 500) / 1000
+
+
+func mine_value(base: int) -> int:
+	return (base * (1000 + mine_bonus) + 500) / 1000
 
 
 ## A copy whose own fields and arrays are fresh (hooks are shared: a compile never writes a hook once built).

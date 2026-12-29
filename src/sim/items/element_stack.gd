@@ -149,6 +149,8 @@ static func bonus(w: World, i: int, e: int, bonus_mult: int) -> int:
 static func on_hit(w: World, i: int, e: int) -> void:
 	if e != STORM or i <= 0 or w.pair_table == null or w.pair_table.storm_mark_ticks <= 0:
 		return
+	if w.powers != null:
+		PowerMagic.coat(w, &"lightning")
 	w.actors.charged_t[i] = w.pair_table.storm_mark_ticks
 
 

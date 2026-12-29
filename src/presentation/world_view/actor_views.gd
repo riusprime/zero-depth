@@ -53,11 +53,9 @@ var bar_chunks: BarChunks  # The damage chunks on the bars over enemies and the 
 var hero_look := {}
 var hero_rig: GDScript = Heroes.Keeper
 var cull: ScreenCull  # Updated by WorldViewRoot each tick.
-## The enemy VAT pilot: the crowd drawing the VatCrowd.KINDS enemies while ViewPrefs.enemy_vat is on
-## (null until the first).
+## Shared VAT enemies, allocated on first use.
 var vat_crowd: VatCrowd
-## The EnemyBatch.KINDS enemies the VAT crowd draws, with no node of theirs in the tree: their discs, rings, dazed
-## rings, bars and blobs as instances written once a frame (null until the first).
+## EnemyBatch owns its actors' discs, rings, bars and blobs.
 var batch: EnemyBatch
 ## This view's own batching switch (null: the shared batch_enemies; the probe's twin sets false).
 var batching: Variant = null
@@ -127,7 +125,7 @@ func sync(reader: WorldReader) -> void:
 	var prepared := PackedInt32Array()
 	var batch_was := batch
 	_cart_id = int(reader.boss_siege().get("cart", {}).get("id", -1)) if reader.any_boss() else -1
-	# The same read-only columns the critter and enemy batches use.
+	var nearby := 0
 	var ids := reader.actor_ids_column()
 	var kinds := reader.actor_kinds_column()
 	var xs := reader.actor_pos_x_column()
@@ -148,11 +146,13 @@ func sync(reader: WorldReader) -> void:
 	for i in ids.size():
 		var id := ids[i]
 		alive[id] = true
+		var at := Vector2(xs[i], ys[i])
+		if nearby < 6 and i > 0 and hero.distance_squared_to(at) < 2.4 * 2.4:
+			nearby += int(cols[2][i] > 0 and reader.actor_team(i) != 0)
 		if CritterCrowd.takes(kinds[i]):  # The crowd draws it (below)
 			continue
 		var node: Node3D = _actors.get(id)
 		var fresh := node == null
-		var at := Vector2(xs[i], ys[i])
 		var pos := Vector3(at.x, 0, -at.y) if flat else _grounded(at)
 		if not hoisted.is_empty():
 			pos.y += hoisted.get(id, 0.0)
@@ -238,7 +238,7 @@ func sync(reader: WorldReader) -> void:
 	for id in _tint.keys():  # (set_tint may name an id with no node: walked whenever a glow is held)
 		if not alive.has(id):
 			_tint.erase(id)
-	shots.sync(reader)
+	shots.sync(reader, nearby)
 
 
 ## When a frame spans multiple ticks, interpolate from the penultimate tick to avoid visible jumps.
@@ -765,7 +765,7 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 	var body_color := ThemePalette.color(&"player_body" if is_player else &"enemy_body")
 	var team_color := ThemePalette.color(&"player_core" if is_player else &"enemy_body")
 	# Critters skip the contact disc and team ring to save two draws per body.
-	if EliteAvatar.is_elite_kind(kind):
+	if WorldReader.is_elite_kind(kind):
 		var feet := Node3D.new()
 		feet.name = "EliteFootprint"
 		root.add_child(feet)
@@ -980,8 +980,8 @@ func _solo_vat(root: Node3D, avatar: AvatarBase, kind: int) -> void:
 		return
 	root.set_meta(&"vat_kind", true)
 	avatar.set(&"vat", ViewPrefs.enemy_vat)
+	avatar.enemy_tint = VariantLooks.cast(kind, enemy_tint)
 	if ViewPrefs.enemy_vat:
-		avatar.enemy_tint = VariantLooks.cast(kind, enemy_tint)
 		avatar.role_glow = role_glow_energy
 		root.set_meta(&"hit_look", avatar)
 

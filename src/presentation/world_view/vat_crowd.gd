@@ -45,6 +45,10 @@ const KINDS: Array[int] = [
 	WorldReader.KIND_CHAIN_WRAITH,
 	WorldReader.KIND_CARPET_RIDER,
 	WorldReader.KIND_GLASSBLOWER,
+	WorldReader.KIND_VOID_STALKER,
+	WorldReader.KIND_VOID_SENTRY,
+	WorldReader.KIND_VOID_KNIGHT,
+	WorldReader.KIND_FAULT_REGENT,
 	WorldReader.KIND_SWARMER,
 	WorldReader.KIND_CHARGER,
 	WorldReader.KIND_HATCHLING,
@@ -76,6 +80,7 @@ const KINDS: Array[int] = [
 	WorldReader.KIND_EMBER_FLEA,
 	WorldReader.KIND_ICE_CRAB,
 	WorldReader.KIND_STAR_MOTE,
+	WorldReader.KIND_VOID_MOTE,
 	WorldReader.KIND_CINDER_PRIEST,  # v0.11.0 O17d (SoloVat)
 ]
 ## After every node's _process (the avatars' frame-time animation runs at 0).

@@ -71,6 +71,7 @@ const KIND_TIDECALLER := ActorStore.Kind.TIDECALLER
 const KIND_BREAKER := ActorStore.Kind.BREAKER
 const KIND_RIFT_HUNTER := ActorStore.Kind.RIFT_HUNTER
 const KIND_CONDUIT := ActorStore.Kind.CONDUIT
+const KIND_FAULT_REGENT := ActorStore.Kind.FAULT_REGENT
 const ELITE_BASIC := EliteAi.Attack.BASIC
 const ELITE_ABILITY := EliteAi.Attack.ABILITY
 ## Floor 4's Twin Wardens, the amber body (the boss) and the violet one (its twin).
@@ -86,6 +87,10 @@ const KIND_CAVE_BAT := ActorStore.Kind.CAVE_BAT
 const KIND_EMBER_FLEA := ActorStore.Kind.EMBER_FLEA
 const KIND_ICE_CRAB := ActorStore.Kind.ICE_CRAB
 const KIND_STAR_MOTE := ActorStore.Kind.STAR_MOTE
+const KIND_VOID_STALKER := ActorStore.Kind.VOID_STALKER
+const KIND_VOID_SENTRY := ActorStore.Kind.VOID_SENTRY
+const KIND_VOID_KNIGHT := ActorStore.Kind.VOID_KNIGHT
+const KIND_VOID_MOTE := ActorStore.Kind.VOID_MOTE
 ## The biome variants (each drawn as its base's body in its biome's accent: body_kind, VariantLooks).
 const KIND_RUBBLE_WARDEN := ActorStore.Kind.RUBBLE_WARDEN
 const KIND_DIM_NEEDLE := ActorStore.Kind.DIM_NEEDLE
@@ -303,6 +308,11 @@ const ROUTE_DEEP := Routes.Route.DEEP
 const ASCEND_NONE := Ascension.Choice.NONE
 const ASCEND_PORTAL := Ascension.Choice.ASCENSION
 const ASCEND_LOOP := Ascension.Choice.LOOP
+const REVEAL_REWARD := Ascension.REWARD_BEAT
+const REVEAL_PORTAL := Ascension.PORTAL_AT
+const REVEAL_LOOP := Ascension.LOOP_AT
+const REVEAL_RETURN := Ascension.RETURN
+const REVEAL_SKIP := Ascension.SKIP_AFTER
 ## Kit: the build skills.
 const SKILL_LUNGE_CLEAVE := SkillTable.Kind.LUNGE_CLEAVE
 const SKILL_SCATTER_BLAST := SkillTable.Kind.SCATTER_BLAST
@@ -312,7 +322,9 @@ const CARD_ABILITY := Offers.ABILITY
 const CARD_STAT := Offers.STAT
 const CARD_CURSE := Offers.CURSE  # A trade-off curse card
 const CARD_STARBOUND := Offers.STARBOUND  # A Starbound card (loop 2+)
-const CARD_SPELL := Offers.SPELL  # A spell card (its element card held)
+const CARD_POWER := Offers.POWER
+const PRESSURE_HALF_TURN := PowerCombat.STEAM_HALF_TURN
+const CARD_SPELL := Offers.SPELL  # Elemental or neutral automatic spell
 ## The spells, their elements and the view's log kinds (spell_fx).
 const SPELL_FROST_NOVA := Spells.FROST_NOVA
 const SPELL_FIREBALL := Spells.FIREBALL
@@ -336,6 +348,7 @@ const SPELL_ELEMENT_FIRE := Spells.ELEMENT_FIRE
 const SPELL_ELEMENT_LIGHTNING := Spells.ELEMENT_LIGHTNING
 const SPELL_ELEMENT_VENOM := Spells.ELEMENT_VENOM
 const SPELL_ELEMENT_BLEED := Spells.ELEMENT_BLEED
+const SPELL_ELEMENT_NEUTRAL := Spells.ELEMENT_NEUTRAL
 const SPELL_FX_NOVA := Spells.FX_NOVA
 const SPELL_FX_BURST := Spells.FX_BURST
 const SPELL_FX_BOLT := Spells.FX_BOLT
@@ -1303,11 +1316,17 @@ func kills() -> int:
 # --- Items ---------------------------------------------------------------------------------------
 ## Owned items in pickup order, as indices into the item tables (item_kind / item_name_key read them).
 func items_owned() -> PackedInt32Array:
-	return _w.items_owned
+	if _w.fusions.is_empty():
+		return _w.items_owned
+	var visible := PackedInt32Array()
+	for code in _w.items_owned:
+		if not Fusions.embedded(_w, code):
+			visible.append(code)
+	return visible
 
 
 func item_count() -> int:
-	return _w.items_owned.size()
+	return _w.items_owned.size() - _w.fusions.size() / Fusions.STRIDE
 
 
 func has_item_kind(kind: int) -> bool:
@@ -1319,11 +1338,15 @@ func item_kind(item_index: int) -> int:
 
 
 func item_id(item_index: int) -> StringName:
-	return _w.item_tables[item_index].id
+	var at := Fusions.primary_at(_w, item_index)
+	return FusionRecipes.id(_w.fusions[at]) if at >= 0 else _w.item_tables[item_index].id
 
 
 ## Locale keys (tr() them in the view).
 func item_name_key(item_index: int) -> StringName:
+	var at := Fusions.primary_at(_w, item_index)
+	if at >= 0:
+		return FusionRecipes.key(_w.fusions[at])
 	return Offers.item_keys(_w, _w.item_tables[item_index])[0]  # T4's face per weapon
 
 
@@ -1817,7 +1840,24 @@ func ascension_choice() -> int:
 ## The Loop device beside the Ascension portal (a loop's last floor): whether it stands, its
 ## centre, the way it faces and the radius that takes the hero (it opens with the portal: portal_active).
 func has_loop_device() -> bool:
-	return ascension_floor() and _w.floor_layout != null and _w.floor_layout.has_loop_device
+	return Ascension.can_loop(_w)
+
+
+## A negative tick returns movement and camera control to the player.
+func reveal_tick() -> int:
+	return _w.boss_flow.reveal_tick if ascension_floor() else -1
+
+
+func reveal_length() -> int:
+	return Ascension.length_ticks(has_loop_device())
+
+
+func loop_device_active() -> bool:
+	return (
+		has_loop_device()
+		and _w.boss_flow.portal_active()
+		and (reveal_tick() < 0 or reveal_tick() >= Ascension.LOOP_AT)
+	)
 
 
 func loop_device_pos() -> Vector2:
@@ -1918,7 +1958,11 @@ func boss_door_in_reach() -> bool:
 
 ## The gate's portal is active: the boss is dead, and walking in leaves the floor.
 func portal_active() -> bool:
-	return _w.boss_flow != null and _w.boss_flow.portal_active()
+	return (
+		_w.boss_flow != null
+		and _w.boss_flow.portal_active()
+		and (reveal_tick() < 0 or reveal_tick() >= Ascension.PORTAL_AT)
+	)
 
 
 ## Portal transit: 0..1 through the hero's way into the portal and through the arrival on a new floor
@@ -1979,15 +2023,21 @@ func deep_portal_angle() -> int:
 
 ## Gate `route` (Routes.Route) is open: the boss is dead, and no route was taken or this one was.
 func gate_open(route: int) -> bool:
-	return _w.boss_flow != null and _w.boss_flow.gate_open(route)
+	return portal_active() and _w.boss_flow.gate_open(route)
 
 
 ## 0..1 through gate `route`'s forming after the boss died (0 while it is closed: before
 ## the boss died, or once the other gate was taken); the hero can walk in once it is 1 (BossFlow.PORTAL_FORM_TICKS).
 func portal_form_progress(route: int) -> float:
-	if not gate_open(route):
-		return 0.0
-	return _w.boss_flow.portal_form_progress(_w.tick)
+	if ascension_floor():
+		if not gate_open(route):
+			return 0.0
+		return (
+			1.0
+			if reveal_tick() < 0
+			else clampf(float(reveal_tick() - Ascension.PORTAL_AT) / Ascension.HOLD, 0.0, 1.0)
+		)
+	return _w.boss_flow.gate_progress(_w, route) if _w.boss_flow != null else 0.0
 
 
 ## The route walked into on this floor (Routes.Route; -1 = none yet).
@@ -3168,6 +3218,9 @@ func surface_kind() -> StringName:
 # --- The biome variants (v0.11.0 O13a; Variants) ----------------------------------------------------------------
 ## The body an actor kind is drawn with: a biome variant's base (the Rubble Warden a Warden's), else its own.
 static func body_kind(kind: int) -> int:
+	# Sentries share Needle's targeting rules but have a split crystal rig.
+	if kind == KIND_VOID_SENTRY:
+		return kind
 	return EnemyAi.VARIANT_BASE.get(kind, kind)
 
 
@@ -3184,7 +3237,8 @@ func crust_on(i: int) -> bool:
 ## The variants' trails now: {"kind": PackedInt32Array (TRAIL_FIRE / TRAIL_SLICK / TRAIL_RUBBLE), "pos":
 ## PackedVector2Array, "r":
 ## PackedFloat32Array, "age" and "left": PackedInt32Array (ticks since dropped, ticks until it goes), "lit":
-## PackedByteArray (1: fire that burns now), "seed": PackedInt32Array (the dropping charger's id x 4096 + its tick)}.
+## PackedByteArray (1: fire that burns now), "owner" and "seed": PackedInt32Array
+## (the source actor id and its unique per-patch animation seed)}.
 func variant_trails() -> Dictionary:
 	var v := _w.variants
 	var out := {
@@ -3194,6 +3248,7 @@ func variant_trails() -> Dictionary:
 		"age": PackedInt32Array(),
 		"left": PackedInt32Array(),
 		"lit": PackedByteArray(),
+		"owner": v.trail_owner,
 		"seed": PackedInt32Array(),
 	}
 	for k in v.trail_count():
@@ -3909,6 +3964,7 @@ func card_info(code: int) -> Dictionary:
 ## "desc_key", "count" (cards of it), "amount" (their amounts added up, per mille) and "side" (a rule card's second
 ## number added up)}. Derived from the cards list and the stat tables, so it adds no sim state.
 func stat_cards_taken() -> Array[Dictionary]:
+	var hp_pick := Vector2i.ZERO
 	var out: Array[Dictionary] = []
 	var at := {}
 	for code in _w.stat_cards:
@@ -3935,13 +3991,129 @@ func stat_cards_taken() -> Array[Dictionary]:
 			)
 		var e: Dictionary = out[at[s]]
 		e["count"] = int(e["count"]) + 1
-		e["amount"] = int(e["amount"]) + t.amounts[r]
+		var amount := t.amounts[r]
+		if s == Stats.Stat.MAX_HP:
+			e["hp_max"] = _w.actors.max_hp[0]
+			var track := int(r == Stats.Rarity.LEGENDARY)
+			hp_pick[track] += 1
+			amount = Stats.hp_reward(_w, amount, hp_pick[track], track == 1)
+		e["amount"] = int(e["amount"]) + amount
 		e["side"] = int(e["side"]) + (t.side[r] if r < t.side.size() else 0)
 	return out
 
 
-## The Starbound cards held (Starbound.read: each card's id, picks and stacks; the room's crits and
-## kills, and the crit-damage and haste bonuses they give now).
+## Snapshot copies of timed effects and persistent anchors for the active floor.
+func power_effects() -> Array[Dictionary]:
+	if _w.powers == null or _w.player_dead():
+		return []
+	return _w.powers.effects(_w)
+
+
+## A reader remembers this monotone cursor when attaching or resuming mid-effect.
+func power_serial() -> int:
+	return _w.powers.next_uid - 1 if _w.powers != null else 0
+
+
+## Copy only the fresh onsets. Reconstructing every shape and its packed coatings
+## on each physics tick would redo the render snapshot during long volleys.
+func power_onsets(after: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var s := _w.powers
+	if s == null or _w.player_dead() or after >= s.next_uid - 1:
+		return out
+	for k in range(s.fx.size() - 1, -1, -1):
+		var r := s.fx[k]
+		if int(r.uid) <= after or s.clock - int(r.born) > 3:
+			break
+		out.append(
+			{
+				"id": r.id,
+				"phase": r.phase,
+				"start": r.start,
+				"end": r.end,
+				"index": r.index,
+				"value": r.value
+			}
+		)
+	if not s.beetle.is_empty() and int(s.beetle.uid) > after and s.clock - int(s.beetle.born) <= 3:
+		out.append({"id": PowerMagic.BEETLE, "phase": &"ram", "start": s.beetle.start})
+	# Repeated impacts at one spot can move old marks to the back of this list.
+	for h in s.hands:
+		if int(h.uid) > after and s.clock - int(h.born) <= 3:
+			out.append({"id": PowerMagic.HAND, "phase": &"mark", "start": h.at})
+			break
+	return out
+
+
+func banked_dice() -> int:
+	return RunPowers.bank(_w, RunPowers.DIE_BANK)
+
+
+func charm_copies() -> int:
+	return RunPowers.copies(_w, RunPowers.Kind.CHARM)
+
+
+func has_power_cards() -> bool:
+	return not _w.power_counts.is_empty()
+
+
+## A cheap change detector for the visual pools. Copies share a single batch.
+func power_mask() -> int:
+	var bits := 0
+	for k in mini(_w.power_counts.size(), RunPowers.IDS.size()):
+		if _w.power_counts[k] > 0:
+			bits |= 1 << k
+	for k in _w.spell_slots:
+		if Spells.neutral(k):
+			bits |= 1 << k
+	return bits
+
+
+## Only called when the hero acquires or replaces a passive or a spell.
+func power_loadout() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	ids.assign(power_cards_taken().keys())
+	for k in _w.spell_slots:
+		if Spells.neutral(k):
+			var table := Spells.table(_w, k)
+			if table != null:
+				ids.append(table.id)
+	return ids
+
+
+static func power_window(id: StringName) -> int:
+	match id:
+		&"crossfire":
+			return RunPowers.CROSS_TIME
+		&"passing_sentence":
+			return RunPowers.LINK_TIME
+		&"draw_cut":
+			return RunPowers.CUT_TIME
+		&"field_hospital":
+			return RunPowers.BLOCK_TIME
+	return 1
+
+
+func power_cards_taken() -> Dictionary:
+	var out := {}
+	for k in mini(_w.power_counts.size(), RunPowers.IDS.size()):
+		var n := RunPowers.copies(_w, k)
+		if n > 0:
+			out[RunPowers.IDS[k]] = n
+	return out
+
+
+## Amount owned, independent of next-pick forecasts and of cooldowns.
+static func power_gain(id: StringName, copies: int) -> int:
+	var k := RunPowers.IDS.find(id)
+	return copies * int(RunPowers.UNIT[k]) if k >= 0 else 0
+
+
+func power_status() -> Dictionary:
+	return RunPowers.status(_w)
+
+
+## Held picks and effective stacks, including active crit and kill chains.
 func starbound() -> Dictionary:
 	return Starbound.read(_w)
 
@@ -4004,6 +4176,12 @@ func attack_form_id() -> StringName:
 
 
 ## Crit chance and multiplier now, per mille (Stats).
+func combat_stats() -> Dictionary:
+	var out := CardForecast.critical(_w, Stats.crit_chance(_w), Stats.crit_mult(_w))
+	out["rate"] = AttackRate.weapon_rate(_w)
+	return out
+
+
 func crit_chance_permille() -> int:
 	return Stats.crit_chance(_w)
 
@@ -4372,11 +4550,36 @@ func shop() -> Dictionary:
 	return Shop.read(_w)
 
 
+## The physical shrine, the recipe book and the live, world-space fusion effects.
+func fusion_shrine() -> Dictionary:
+	return FusionShrine.read(_w)
+
+
+func fusion_open() -> bool:
+	return _w.forge.open
+
+
+func fusion_recipes() -> Array[Dictionary]:
+	return FusionShrine.recipes(_w)
+
+
+func fusion_count() -> int:
+	return _w.fusions.size() / Fusions.STRIDE
+
+
+func fusion_id(slot: int) -> StringName:
+	return FusionRecipes.id(_w.fusions[slot * Fusions.STRIDE])
+
+
+func fusion_effects() -> Array[Dictionary]:
+	return _w.forge.marks
+
+
 # --- The shared interactables (v0.9.0 IX; Interactables) ---------------------------------------------------
 ## The registry's entry the interact press would go to now, or -1: none in reach, the hero dead, a choice open, or a
 ## system earlier in World.step's order (a reward, an event, the shop, the shrine, the boss door) takes the press.
 func interactable_in_reach() -> int:
-	if _w.player_dead() or choosing():
+	if _w.player_dead() or choosing() or fusion_open():
 		return -1
 	if reward_in_reach() >= 0 or event_in_reach() >= 0 or shop_in_reach() or gamble_in_reach():
 		return -1
@@ -4750,7 +4953,24 @@ func crack_door_depth() -> float:
 	return _w.floor_layout.door_depths[_w.floor_layout.crack_door]
 
 
-## The Skill hits it has left and takes in all, whether it broke, its last hit's and its break's ticks (-1 not yet).
+## The clue only appears directly in front of the damaged stones. Props
+## and the secret room never advertise it from behind an adjoining wall.
+func crack_in_reach() -> bool:
+	if not has_cracked_wall() or crack_broken() or arriving() or player_dead() or _w.is_dashing():
+		return false
+	var d := player_pos() - crack_door_center()
+	if d.length_squared() > 9.0:
+		return false
+	var inward := Kin.dir(crack_door_angle())
+	var distance := -d.dot(inward) - 0.5 * crack_door_depth()
+	if distance < 0.0 or distance > 1.48:
+		return false
+	if absf(d.dot(Vector2(-inward.y, inward.x))) > crack_door_width() * 0.43:
+		return false
+	return _w.sees(player_pos(), player_pos() + inward * maxf(0.0, distance - 0.08))
+
+
+## Integrity (including partially worn old saves), discovery and impact ticks.
 func crack_hp() -> int:
 	return _w.breakables.crack_hp if has_cracked_wall() else 0
 

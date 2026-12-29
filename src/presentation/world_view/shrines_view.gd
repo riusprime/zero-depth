@@ -30,6 +30,8 @@ const FLASH_S := 0.5
 const FRESH_TICKS := 30
 const STANDIN_H := {&"shrine_blood": 1.5, &"shrine_chaos": 1.8, &"healing_fountain": 1.4}
 
+const Forge := preload("forge_view.gd")
+var forge: Forge
 var shrine_root: Node3D
 var fountain_root: Node3D
 var shrine_light := OmniLight3D.new()
@@ -61,6 +63,11 @@ func _init() -> void:
 
 
 func setup(reader: WorldReader, cover: Color = Color()) -> void:
+	var info := reader.fusion_shrine()
+	if not info.is_empty():
+		forge = Forge.new()
+		add_child(forge)
+		forge.setup(info, biome)
 	_setup(reader, cover)
 	# A light whose shrine or fountain this floor lacks never joins the tree: free it, or it stays an orphan node
 	# (test_e2e_damage_soak). Every later use is behind its root's null check.
@@ -109,6 +116,8 @@ func _setup(reader: WorldReader, cover: Color) -> void:
 
 
 func sync(reader: WorldReader) -> void:
+	if forge != null:
+		forge.sync(reader)
 	var d := reader.shrine()
 	if d.is_empty():
 		return

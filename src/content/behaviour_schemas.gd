@@ -150,6 +150,26 @@ const SCHEMAS := {
 	&"ember_flea": CRITTER,
 	&"ice_crab": CRITTER,
 	&"star_mote": CRITTER,
+	&"void_mote": CRITTER,
+	&"void_stalker":
+	{
+		"params": ["attack_range_m", "cooldown_seconds"],
+		"shape": 0,
+		"shape_params": ["radius_m"],
+	},
+	&"void_knight":
+	{
+		"params": ["attack_range_m", "cooldown_seconds"],
+		"shape": 0,
+		"shape_params": ["radius_m", "spread_m"],
+	},
+	&"void_sentry":
+	{
+		"params": ["attack_range_m", "cooldown_seconds", "flee_distance_m", "keep_distance_m"],
+		"shape": 4,
+		"shape_params":
+		["count", "gap_seconds", "speed_mps", "radius_m", "range_m", "spread_degrees"],
+	},
 	&"acorn_beetle": CRITTER,
 	&"brass_tick": CRITTER,
 	&"clay_scarab": CRITTER,
@@ -487,6 +507,7 @@ const VARIANT_OF := {
 	&"briar_charger": &"charger",
 	&"echo_warden": &"warden",
 	&"sling_needle": &"needle",
+	&"void_sentry": &"needle",
 }
 ## The signature enemies that walk, turn and hit as a base (the Kiln Beetle and the Glacier Turtle a
 ## Warden's slam and slow turn; EnemyAi.behaviour_of: CanyonShore.BASE). They are no variants (VARIANT_OF).

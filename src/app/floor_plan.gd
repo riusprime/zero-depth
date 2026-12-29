@@ -19,7 +19,6 @@ const Roster := preload("character_trial/roster.gd")
 
 ## The SecretsDefinition numbers copied into SecretRules (same names).
 const RULE_FIELDS: Array[String] = [
-	"crack_hits",
 	"containers_max",
 	"container_drop_permille",
 	"container_heal_permille",
@@ -140,7 +139,7 @@ func build() -> void:
 
 func _build_world() -> void:
 	var def: PlayerDefinition = repo.get_def(&"player", &"runner")
-	biome = repo.get_def(&"biomes", run_biomes[run.biome_of()])
+	biome = repo.get_def(&"biomes", run.biome_id(run_biomes))
 	arena_def = null  # The final arena (P2: the Ascension portal), its own biome
 	if run.final_fight:
 		arena_def = repo.get_def(&"final_arena", run.table.final_arena)
@@ -187,11 +186,11 @@ func _build_world() -> void:
 	w.ability_tables = ContentCompiler.compile_abilities(repo)  # The four slots,
 	w.stat_tables = ContentCompiler.compile_stat_cards(repo)  # the stat cards,
 	w.starbound_tables = ContentCompiler.compile_starbound(repo)  # The Starbound cards (loop 2+),
-	w.spell_tables = SpellCompiler.compile(repo, w.item_tables)  # The spells (an element card held)
+	w.spell_tables = SpellCompiler.compile(repo, w.item_tables)  # Elemental and neutral campaign spells
 	w.spell_rules = SpellCompiler.compile_rules(repo)
 	w.relic_tables = ContentCompiler.compile_relics(repo)  # The relics (a carried one works anywhere)
 	if w.floor_layout != null and w.floor_layout.heart_room >= 0:  # Its cracked wall, pedestal, door
-		HeartRoom.setup(w, secret_rules(repo.get_def(&"secrets", &"secrets")).crack_hits)
+		HeartRoom.setup(w)
 	w.overrun_table = ContentCompiler.compile_overrun(repo.get_def(&"overrun", &"overrun"))  # v0.4.0 AB
 	w.legendary_table = RunContentCompiler.compile_legendary(
 		repo.get_def(&"legendary", &"boss"), w.stat_tables, w.item_tables
@@ -209,7 +208,10 @@ func _build_world() -> void:
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))  # v0.3.0 L18
 	EventCompiler.setup(w, repo)  # Event rooms and curses, after the carry and the heat
 	if arena_def == null:
-		add_secrets(w, repo, run, table.move_speed)  # v0.9.0 TD, RA, DX
+		# A pre-shrine snapshot must regenerate its original collision and navigation.
+		var forge: Dictionary = resume.get("world", {}).get("world", {}).get(&"forge", {})
+		var has_forge := resume.is_empty() or int(forge.get(&"entry", -1)) >= 0
+		add_secrets(w, repo, run, table.move_speed, has_forge)
 	# The hidden catch-up, read from the whole build once everything above is set up.
 	w.catch_up_table = ContentCompiler.compile_catch_up(repo.get_def(&"scaling", &"catch_up"))
 	CatchUp.start_floor(w)
@@ -249,11 +251,13 @@ static func affinity_def(repo: ContentRepository, run: RunState) -> AffinityDefi
 ## right after the arenas and the Overrun room (every kind here keeps out of them): here they only begin
 ## (Lockdowns.begin). The elite rooms come after the Lockdowns (never one, never next to an Elite Lockdown).
 static func add_secrets(
-	w: World, repo: ContentRepository, run: RunState, move_speed: float
+	w: World, repo: ContentRepository, run: RunState, move_speed: float, forge := true
 ) -> void:
 	var shrines := RunContentCompiler.compile_shrines(repo.get_def(&"shrines", &"shrines"))
 	var map := RunContentCompiler.compile_map(repo.get_def(&"map", &"floor"))
 	Shrines.setup(w, shrines, run.floor_index, map)
+	if forge:
+		FusionShrine.setup(w, map.nav_clearance)
 	TimedDoor.setup(
 		w,
 		map.timed_door_permille,

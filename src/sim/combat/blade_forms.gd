@@ -187,6 +187,8 @@ static func on_arc(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 	if own and not ctx.repeat and not ctx.secondary and spec.parry > 0:
 		parry(w, spec, ctx.origin, ctx.angle)
 	if own and not ctx.repeat:
+		if not ctx.secondary and not w.fusions.is_empty():
+			FusionCombat.swing(w, ctx)
 		return  # the swing itself: KitView's blade draws it
 	if echo and spec.echo_mirror <= 0:
 		return  # Twin Arc's echo keeps its own look (ItemVisuals)

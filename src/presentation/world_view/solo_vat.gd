@@ -31,6 +31,10 @@ const KINDS: Array[int] = [
 	WorldReader.KIND_CHAIN_WRAITH,
 	WorldReader.KIND_CARPET_RIDER,
 	WorldReader.KIND_GLASSBLOWER,
+	WorldReader.KIND_VOID_STALKER,
+	WorldReader.KIND_VOID_SENTRY,
+	WorldReader.KIND_VOID_KNIGHT,
+	WorldReader.KIND_FAULT_REGENT,
 	WorldReader.KIND_NEEDLE,
 	WorldReader.KIND_WARDEN,
 	WorldReader.KIND_ARC_CASTER,
@@ -122,6 +126,7 @@ static func _new(kind: int) -> AvatarBase:
 static func reference_of(kind: int, tint: Color, role_glow: float, look_kind := -1) -> AvatarBase:
 	var a := _new(kind)
 	a.look_kind = look_kind
+	a.enemy_tint = tint
 	a.setup()
 	a.set_process(false)
 	a.set_meta(&"mats", a.body_materials)

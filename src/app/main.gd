@@ -11,7 +11,6 @@ const FloorAssembly := preload("floor_assembly.gd")
 const FADE_SECONDS := 0.45
 ## A portal's cover opens on the new floor over this long (CoverLoads).
 const PORTAL_UNVEIL_SECONDS := 0.55
-## The Codex profile page the Ascension counters live on (_record_ascension; not a Codex page you browse).
 const ASCENSION_PAGE := &"runs"
 
 ## How a new run's seed is picked (RunSeeds: random in the game; RunSeeds.AUTO resolves at boot;
@@ -182,6 +181,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		and _end == null
 		and not driver.reader.choosing()  # Rewards: the pick's own cancel comes first.
 		and not driver.reader.event_open()  # So does an event panel's
+		and not driver.reader.fusion_open()  # Back belongs to the recipe book first.
 		and not driver.reader.shop_open()  # So does the shop's
 		and not driver.reader.swapping()  # So does the swap's skip
 		and not (training != null and training.is_panel_open())  # The terminal's own
@@ -448,6 +448,7 @@ func _floor_nodes(plan: FloorPlan, staged := false) -> Dictionary:
 	var world := plan.world
 	var biome := plan.biome
 	var resume := plan.resume
+	LoopAccess.prepare(profile, world, plan.calm, not MetaHooks._tweaked(self))
 	saves.begin_floor(world, run, _stage_seed, resume.get("rooms", PackedByteArray()))
 	_tweaked_run_check()
 	if resume.is_empty() and plan.arena_def == null:  # The final arena isn't a Codex biome
@@ -494,7 +495,7 @@ func _floor_live(nodes: Dictionary, reveal := true) -> void:
 	_hud.show_floor(
 		run.floor_index,
 		String(biome.name_key),
-		run.is_deep(),  # "Floor 2 · Deep"
+		run.is_deep() and not run.final_fight,  # The arena keeps Floor 5 in its history only.
 		driver.reader.shards_left_behind() if resume.is_empty() else 0,  # v0.5.5 EC (Q-S4)
 		run.loop,  # "Loop 2 · Floor 1"
 		RunCarry.hp_grown(run) if resume.is_empty() else 0,  # "Max HP +15"
@@ -544,9 +545,7 @@ func _on_tick(from: SimDriver) -> void:
 		show_end_panel(outcome == 1)
 
 
-## The run's portal was taken: carry over, then the next floor (with its card and a fade-in). through the
-## Loop device (v0.8.0 P2; the Ascension portal's Ascend before it) the next floor is the next loop's first, and the
-## Codex counts it (_record_ascension).
+## Carry the build into the next floor, loop or final arena.
 func _next_floor() -> void:
 	var looped := driver.reader.ascension_choice() == WorldReader.ASCEND_LOOP
 	MetaHooks.finish_floor(self)  # RunState.finish_floor, then the Purple Portal's unlock
@@ -560,10 +559,7 @@ func _next_floor() -> void:
 	await _load_plan(FloorPlan.next_floor(run, _run_biomes, {}, ViewPrefs.reduced_motion))
 
 
-## The Ascension counters for the achievements (AC) in the Codex's profile section, through its counter API
-## (docs/roadmap/v0.7.5/evidence/ASCENSION.md): `runs` / `ascended` / `times` counts every Ascend (every
-## Loop device taken), `runs` / `loop` / `best` keeps the highest loop reached. A tweaked run (the dev panel's balance
-## edits) records nothing, as the Codex.
+## Record each Loop device and the highest Loop once in a campaign with progression enabled.
 func _record_ascension(loop: int) -> void:
 	if codex == null or (codex_recorder != null and not codex_recorder.enabled):
 		return
@@ -586,12 +582,14 @@ func show_end_panel(won: bool) -> void:
 
 ## The run recap's numbers (EndPanel; RunRecap).
 func run_recap() -> Dictionary:
-	return RunRecap.of(run, driver)
+	return RunRecap.of(run, driver, _run_biomes)
 
 
 ## The current floor's biome id.
 func run_biome_id() -> StringName:
-	return _run_biomes[run.biome_of()] if run != null else &""
+	if run == null:
+		return &""
+	return run.table.final_arena if run.final_fight else run.biome_id(_run_biomes)
 
 
 ## A new run with a new seed (random, or the next under a fixed mode), the same build, behind the cover.
@@ -984,8 +982,7 @@ func _end_floor() -> void:
 	view = null
 
 
-## Takes a node out of the tree now and frees it at the end of the frame, so the next floor's nodes get their plain
-## names (UI/Hud, SimDriver, WorldView) in the same frame.
+## Detach now so the new floor can reuse HUD and driver names before the old nodes are freed.
 static func _drop(n: Node) -> void:
 	if n == null:
 		return

@@ -75,13 +75,14 @@ static func build(
 	if defer_nav:  # Built once the floor is laid out (World.build_nav)
 		w.defer_nav()
 	w.solids.on = Solids.rules_on(run)  # The props that look solid are solid
-	if layout.has_loop_device:  # the Loop device is one of them (Ascension.touching_loop_device enters it)
-		var loop := Ascension.loop_footprint(layout)
-		w.solids.add(Solids.Kind.LOOP_DEVICE, 0, loop.center, loop.half, loop.angle)
+	# The Loop device only gets a footprint once its reveal is complete.
 	var walls: Array[Obb] = layout.walls.duplicate()
-	walls.append(gate_collider(layout))
+	# Gates on new runs have no hidden obstacle, even before the boss dies. Keep the static
+	# wall on old snapshots so navigation and saved wall indices still describe their floor.
+	if run == null or (not run.is_last_floor() and run.run_floor() < run.void_from_floor):
+		walls.append(gate_collider(layout))
 	var shrine := PackedVector2Array()
-	if gamble != null:  # The shrine is solid, like the gate (its footprint is not drawn as a wall).
+	if gamble != null:  # The shrine is solid (its footprint is not drawn as a wall).
 		shrine = Gamble.site(layout, gamble, map)
 		if not shrine.is_empty():
 			walls.append(Gamble.collider(shrine[0]))

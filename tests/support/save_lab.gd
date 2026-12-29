@@ -63,7 +63,7 @@ static func build_floor(
 	var bosses := ContentCompiler.compile_bosses(repo)
 	run.scale_bosses(bosses)
 	var biome: BiomeDefinition = repo.get_def(
-		&"biomes", (repo.get_def(&"run", run.table.id) as RunDefinition).biomes[run.biome_of()]
+		&"biomes", run.biome_id((repo.get_def(&"run", run.table.id) as RunDefinition).biomes)
 	)
 	var boss := RunContentCompiler.floor_boss(
 		run, biome, bosses, _boss_pools(repo, run.table.floors)

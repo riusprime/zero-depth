@@ -534,6 +534,12 @@ static func _mesh_input(avatar: Node3D, request := Callable()) -> Dictionary:
 	return {"parts": parts, "two": any_two, "textured": HordeVat.texture(avatar) != null}
 
 
+## An authored prop already owns the CPU arrays, the pivot index and the look
+## of every part. Only the final combined mesh needs a renderer allocation.
+static func pack_prop(parts: Array) -> ArrayMesh:
+	return _assemble_mesh({"parts": parts, "two": false, "textured": false})
+
+
 static func _assemble_mesh(input: Dictionary) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()

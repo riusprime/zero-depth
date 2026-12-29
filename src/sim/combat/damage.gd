@@ -82,6 +82,7 @@ static func hit(
 		or effect_id == Starbound.EFFECT_ARC_JUMP
 		or effect_id == Starbound.EFFECT_DETONATION
 		or effect_id == Relics.EFFECT_RING
+		or (w.powers != null and PowerCombat.pre_scaled(effect_id))
 	)  # A pair burst is already scaled; v0.10.5 W3-P10b/e: so are a Starbound jump and burst, a star
 	# (so is the City's Heart's shock ring: it deals its own number)
 	var was_frozen := a.frozen_t[target] > 0 and owner_id == a.ids[0]  # Shatter breaks what was frozen
@@ -133,6 +134,8 @@ static func hit(
 		return 0
 	if target == 0 and w.dash_iframes_active():
 		if owner_id > 0 and owner_id != a.ids[0]:
+			if w.powers != null and (tags & SimEvent.TAG_MELEE) != 0:
+				PowerGuard.evaded(w, owner_id)
 			CombatPressure.on_evade(w)
 		return 0
 	if owner_id != 0 and target != 0 and _blocked(w, target):  # It sparks off the shield
@@ -217,7 +220,11 @@ static func hit(
 		)
 		if h.tags & SimEvent.TAG_CRIT and owner_id == a.ids[0] and target != 0 and not splash:
 			Starfall.on_crit(w, target, carried, root_id)  # Every 5th crit calls a star
+	if got > 0 and target == 0 and w.powers != null and (h.tags & SimEvent.TAG_MELEE) != 0:
+		PowerGuard.struck(w, owner_id)
 	if got > 0 and target != 0 and owner_id == a.ids[0]:
+		if w.powers != null:
+			PowerCombat.on_hit(w, target, carried, got, h.tags, effect_id, proc_pct, at)
 		if w.pair_mask != 0 and was_hot and was_frozen and a.dead[target] == 0:
 			ElementPairs.thermal_shock(w, target, scaled, h.tags, effect_id)  # X1
 		Engines.on_hit(w, target, root_id, h.tags, effect_id)  # Engines: stacks.
@@ -330,6 +337,12 @@ static func _apply(
 			saved = true
 
 	a.hp[target] -= applied
+	# A single accounting point covers direct hits, damage over time and shared boss pools.
+	if applied > 0:
+		if target == 0:
+			w.damage_taken += applied
+		elif owner_id == a.ids[0]:
+			w.damage_dealt += applied
 	BossTwin.share_hp(w, target)  # The Twin Wardens' one HP: the twin holds what this body holds
 	PlayerRegen.note_combat(w, target, owner_id)  # Builds: combat stops the out-of-combat regen.
 	if w.final_fight != null and target != 0 and owner_id == a.ids[0]:

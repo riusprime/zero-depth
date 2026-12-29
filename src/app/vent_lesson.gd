@@ -55,6 +55,7 @@ func observe() -> void:
 		or reader.constellation_open()
 		or reader.shop_open()
 		or reader.event_open()
+		or reader.fusion_open()
 	):
 		return
 	waiting = true

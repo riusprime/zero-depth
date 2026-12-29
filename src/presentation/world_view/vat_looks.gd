@@ -231,6 +231,24 @@ static func material(pose: Dictionary, two_sided := false) -> ShaderMaterial:
 ## Cache the variant with the pose, before building any live material.
 static func body_shader(pose: Dictionary, two_sided: bool) -> Shader:
 	var head := _BODY_HEAD
+	var inlay := bool(pose.get("inlay", false))
+	var vertex := _BODY_VERTEX
+	if inlay:
+		# Two channels use the same baked surface and independent live element colors.
+		head += """
+uniform vec4 zd_first : source_color = vec4(1.0, 0.67, 0.06, 1.0);
+uniform vec4 zd_second : source_color = vec4(1.0, 0.67, 0.06, 1.0);
+"""
+		vertex = (
+			vertex
+			. replace(
+				"zd_emit = CUSTOM1.rgb;",
+				"""
+	zd_emit = CUSTOM1.r * zd_first.rgb + CUSTOM1.g * zd_second.rgb
+		+ CUSTOM1.b * vec3(1.0, 0.57, 0.03);
+"""
+			)
+		)
 	var kind := int(pose.get("horde_kind", -1))
 	var critter := CritterBodies.is_critter(kind)
 	var ice := kind == WorldReader.KIND_ICE_CRAB
@@ -244,6 +262,8 @@ static func body_shader(pose: Dictionary, two_sided: bool) -> Shader:
 		head = head.replace("cull_back", "cull_disabled")
 	var tex: Texture2D = pose.get("albedo_tex")
 	var id := "body%d%d%d%d" % [int(two_sided), int(tex != null), int(critter), int(ice)]
+	if inlay:
+		id += "_inlay"
 	if _shaders.has(id):
 		return _shaders[id]
 	return _shader(
@@ -255,7 +275,7 @@ static func body_shader(pose: Dictionary, two_sided: bool) -> Shader:
 			+ _POSE
 			+ _BODY_VARYINGS
 			+ _DRIVES
-			+ _BODY_VERTEX
+			+ vertex
 			+ (_ONE_SIDED if two_sided else "")
 			+ (
 				_BODY_FRAGMENT.replace("ALBEDO = zd_albedo;", _TEX_ALBEDO)

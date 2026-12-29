@@ -24,6 +24,10 @@ const ENEMY_KINDS := {  # behaviour ids to actor kinds (a test checks the key se
 	&"ember_flea": ActorStore.Kind.EMBER_FLEA,
 	&"ice_crab": ActorStore.Kind.ICE_CRAB,
 	&"star_mote": ActorStore.Kind.STAR_MOTE,
+	&"void_stalker": ActorStore.Kind.VOID_STALKER,
+	&"void_sentry": ActorStore.Kind.VOID_SENTRY,
+	&"void_knight": ActorStore.Kind.VOID_KNIGHT,
+	&"void_mote": ActorStore.Kind.VOID_MOTE,
 	&"rubble_warden": ActorStore.Kind.RUBBLE_WARDEN,  # The biome variants (VariantCompiler)
 	&"dim_needle": ActorStore.Kind.DIM_NEEDLE,
 	&"ember_charger": ActorStore.Kind.EMBER_CHARGER,
@@ -240,6 +244,8 @@ static func _compile_enemy_numbers(def: EnemyDefinition) -> EnemyTable:
 			t.keep_distance_m = bp["keep_max_m"]
 		_:
 			_compile_horde(def, t, sp)
+	if def.behaviour_id == &"void_sentry":
+		t.flies = true
 	VariantCompiler.compile(def, t)  # A biome variant's own numbers
 	RuinsRocksCompiler.compile(def, t)  # The Ruins and Night Rocks signatures' own numbers
 	CanyonShoreCompiler.compile(def, t)  # R5-R8's own numbers
@@ -293,6 +299,10 @@ static func _compile_horde(def: EnemyDefinition, t: EnemyTable, sp: Dictionary) 
 			t.reach_m = float(sp["reach_m"])
 			t.toll_half_arc = degrees_to_units(float(sp["half_arc_degrees"]))
 			t.toll_turn = degrees_to_units(float(sp["turn_degrees"]))
+		&"void_stalker", &"void_knight":
+			t.flies = def.behaviour_id == &"void_knight"
+			t.strike_radius_m = float(sp["radius_m"])
+			t.root_spread_m = float(sp.get("spread_m", 0.0))
 		&"star_warper":  # ENEMIES.md R9: its star, the strike round it and the stun
 			t.mark_offset_m = float(bp["mark_offset_m"])
 			t.mark_radius_m = float(bp["mark_radius_m"])
@@ -442,7 +452,7 @@ static func compile_curve(
 	c.interval_min_ticks = SimTick.seconds_to_ticks(def.interval_min_seconds)
 	c.pack_cap_bumps = def.pack_cap_bumps.duplicate()
 	VariantCompiler.inherit_phases(repo, phase_of)  # A variant opens with its base
-	CanyonShoreCompiler.inherit_phases(repo, phase_of)  # A signature opens with the Warden
+	CanyonShoreCompiler.inherit_phases(repo, phase_of)  # Regional leads open with the Charger
 	c.kind_phase = PackedInt32Array()
 	for kind in spawn.kinds:
 		c.kind_phase.append(phase_of.get(kind, -1))

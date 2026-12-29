@@ -60,6 +60,7 @@ var refused := ""
 var _active := false
 ## The final fight's body whose start was saved last (-1 none).
 var _final_saved := -1
+var _revealing := false
 
 
 func _init(p_store: RunSaveStore = null) -> void:
@@ -72,6 +73,7 @@ func begin_floor(
 	w: World, run: RunState, stage_seed: int, p_rooms: PackedByteArray = PackedByteArray()
 ) -> void:
 	_active = true
+	_revealing = w.boss_flow != null and w.boss_flow.reveal_tick >= 0
 	_final_saved = w.final_fight.phase if w.final_fight != null else -1
 	rooms = PackedByteArray()
 	rooms.resize(w.floor_layout.room_count() if w.floor_layout != null else 0)
@@ -88,10 +90,25 @@ func begin_floor(
 func after_tick(w: World, run: RunState, stage_seed: int) -> bool:
 	if not _active or w.floor_layout == null or w.player_dead():
 		return false
+	var flow := w.boss_flow
+	if flow != null and flow.ascension and flow.state == BossFlow.State.OPEN:
+		# Preserve the single rolled reward and both sides of a skipped reveal.
+		var completed := _revealing and flow.reveal_tick < 0
+		_revealing = flow.reveal_tick >= 0
+		if (
+			completed
+			or flow.opened_tick == w.tick - 1
+			or flow.reveal_tick in [Ascension.PORTAL_AT, Ascension.LOOP_AT]
+		):
+			_save(w, run, stage_seed)
+			return true
 	var f := w.final_fight
 	if f != null and not f.won and f.phase > _final_saved:
 		_final_saved = f.phase  # The next body's start (the tick it rose)
 		_save(w, run, stage_seed)
+		return true
+	if w.forge.used_tick >= 0 and w.forge.used_tick == w.tick - 1:
+		_save(w, run, stage_seed)  # Persist the spent shrine and its complete recipe together.
 		return true
 	var room := w.floor_layout.room_of(w.player_pos())
 	if room < 0 or room >= rooms.size() or rooms[room] == 1:
@@ -207,6 +224,9 @@ static func run_from(payload: Dictionary, run_table: RunTable) -> RunState:
 	run.threat_by_floor = PackedInt32Array(r["threat_by_floor"])
 	run.loop = int(r["loop"])
 	run.loop_floors = int(r["loop_floors"])
+	run.void_from_floor = clampi(
+		int(r.get("void_from_floor", run.run_floor() + 1)), 1, run.run_floor() + 1
+	)
 	run.final_fight = bool(r["final"])
 	run.purple_floors = PackedInt32Array(r["purple_floors"])
 	run.affinity = StringName(String(r["affinity"]))
@@ -256,6 +276,7 @@ static func payload_of(
 			"ticks_done": run.ticks_done,
 			"kills_done": run.kills_done,
 			"routes": run.routes.duplicate(),  # Each floor's route
+			"void_from_floor": run.void_from_floor,
 			"threat_by_floor": run.threat_by_floor.duplicate(),
 			"loop": run.loop,  # The Ascension loop
 			"loop_floors": run.loop_floors,

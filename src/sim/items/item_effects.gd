@@ -56,16 +56,15 @@ static func last_shot_cd(w: World) -> int:
 
 ## The period between shots of `spec`, in thousandths of a tick (exact: not rounded to whole ticks);
 ## the forms' own periods, the rate (AttackRate.rate, form_rate) and Rapid Fire's quickening (LaserMods).
-static func shot_period_milli_of(w: World, spec: AttackSpec) -> int:
+static func shot_period_milli_of(w: World, spec: AttackSpec, ramp := -1) -> int:
 	var base := BombMods.period(w, spec, spec.period_ticks)  # The Bomb's Rapid Fire (0.6 s)
 	base = VoidMods.period(w, spec, base)  # The Void's Rapid Fire (0.4 s)
 	base = RuneMods.period(w, spec, base)  # The Rune Explosion's Big Shot (90) and Rapid Fire (42)
 	base = GlaiveMods.period(w, spec, base)  # The Glaive's Rapid Fire (0.45 s)
 	base = WaveMods.period(w, spec, base)  # The Wave's Rapid Fire (0.55 s)
 	# The ramp; the Laser's ticks at half the bonus; then what a boss took, whole
-	var r := AttackRate.shot_rate(
-		w, spec, spec.rate_bonus_permille + FireRhythm.shot_bonus(w, spec)
-	)
+	var bonus := FireRhythm.shot_bonus(w, spec) if ramp < 0 else ramp
+	var r := AttackRate.shot_rate(w, spec, spec.rate_bonus_permille + bonus)
 	var milli := base * 1000
 	if r != 1000:
 		milli = maxi(mini(base, AttackRate.MIN_SHOT_TICKS) * 1000, base * 1000000 / maxi(1, r))

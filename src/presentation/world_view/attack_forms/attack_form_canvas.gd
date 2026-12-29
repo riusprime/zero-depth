@@ -9,8 +9,7 @@ const DENSITY_MESH_CAP := {"low": 384, "medium": 640, "high": 1024}
 const MAX_ATTACK_MESHES := 1024
 const MAX_PARTICLES := 1200
 const MAX_EFFECTS := 256
-## At most this many of the player's live bolts get the element rim and trail a frame; the rest
-## fly as their plain dart (ActorViews). A level-5 Spread + Split build keeps 200-800 bolts alive.
+## Extra bolts keep the main dart and omit the extra rim and trail.
 const LIVE_BOLTS_MAX := 96
 const POOL_CAP := 384
 const PARTICLE_POOL_CAP := 600
@@ -87,12 +86,9 @@ const VFX_KINDS := [
 ]
 
 var density := "high"
-## v0.5.9-art (owner, 2026-10-09: "fire should be fire … not a circle with bad made particles on top"): with the
-## new look, WorldViewRoot hands the canvas a VfxLayer. Fire and electric then draw as real flames and lightning, and
-## bomb landings as explosions, instead of flat ground shapes; without it the canvas draws as before.
+## WorldViewRoot supplies fire, lightning and explosions through this optional 3D layer.
 var vfx: VfxLayer = null
-## VFX_PACK R9, R12, R13: the pack the forms draw with (WorldViewRoot hands it in; null: the old looks),
-## and the hero shots the pulses already draw with the pack (their trail and rim are skipped here).
+## HeroPulseViews owns the trails and rims for shots using a packed effect.
 var pack_fx: PackFx = null:
 	set(v):
 		pack_fx = v
@@ -343,6 +339,7 @@ func draw_at(now: float) -> void:
 	forms_pack.hold.begin()  # The held pack effects of this frame's forms
 	PerfMarks.add(&"forms.begin", part)
 	part = PerfMarks.start()
+	_draw_build_attacks(now)
 	var bolts := 0
 	for b in _live:
 		# Past LIVE_BOLTS_MAX a bolt keeps only its dart (ActorViews); the charging orb (id -1) always draws
@@ -415,6 +412,11 @@ func draw_at(now: float) -> void:
 ## Whether a thing at `at` reaching `reach` m is wholly out of the picture (false: no camera).
 func _off_screen(at: Vector2, reach: float) -> bool:
 	return cull != null and cull.active and not cull.shows(SimPlane.to_3d(at), reach)
+
+
+## AttackFormView can submit its real-world, pooled fusion meshes in the same frame budget.
+func _draw_build_attacks(_now: float) -> void:
+	pass
 
 
 func _put(layer: StringName, xf: Transform3D, c: Color) -> bool:

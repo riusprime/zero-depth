@@ -68,11 +68,14 @@ var sb_jumps_drawn := 0
 var volley_cues := 0
 ## The hook blasts' size by their damage and their per-second budget (BlastLook).
 var blasts := BlastLook.new()
+var power_fx := preload("power_fx.gd").new()
 ## v0.9.0 VX V48: the Gun shot's look, read once per build.
 var _form := FormLook.new()
 var _sb_tick := -1
 var _sb_n := 0
 var _sb_pool: StarboundFx
+var _fusion_fx := preload("fusion_fx.gd").new()
+var _fusion_marks: Array[Dictionary] = []
 var _spell_pool: SpellFx  # The spells' looks (SpellFx), made once a spell is held
 
 
@@ -85,6 +88,10 @@ static func patch_caps(density: String) -> Array:
 
 func sync(reader: WorldReader) -> void:
 	_tick = reader.tick()
+	if reader.fusion_count() > 0:
+		_fusion_fx.prepare(self, reader)
+	_fusion_marks = _fusion_fx.aligned(reader)
+	power_fx.sync(self, reader)
 	_tier = reader.heat_tier()
 	_looks_checked = false
 	_player = reader.player_pos()
@@ -103,6 +110,18 @@ func sync(reader: WorldReader) -> void:
 		_sb_pool.sync(_tick)
 	if _spell_pool != null or reader.spell_count() > 0:
 		_spell_fx().sync(reader)  # v0.11.0 O10, O11: every spell
+
+
+func _draw_build_attacks(now: float) -> void:
+	if not _fusion_marks.is_empty():
+		_fusion_fx.draw(self, _fusion_marks)
+	power_fx.draw(self, clampf(now - _tick, 0.0, 1.0))
+
+
+func clear() -> void:
+	super.clear()
+	_fusion_marks = []
+	power_fx.clear()
 
 
 ## A look adds something over the v0.5 blade or dart only with an element, a cue or a damage weight.
@@ -178,9 +197,20 @@ func look_of_projectile(reader: WorldReader, i: int) -> Dictionary:
 	return _projectile_look(reader, i)
 
 
+## HeroPulseViews syncs before this view. Both must identify the same live shots from
+## the reader, even on a frame containing a birth or a death.
+static func forged_shots(reader: WorldReader) -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	for m in reader.fusion_effects():
+		if m.kind == &"ember_ball" and m.left > 0:
+			ids.append(m.target)
+	return ids
+
+
 func _sync_bolts(reader: WorldReader) -> void:
 	_live.clear()
 	var seen := {}
+	var forged := forged_shots(reader)
 	for i in LatchedReader.shots(reader, 0):
 		if _live.size() >= live_bolts_cap():
 			break  # The rest fly as their plain darts (draw_at's budget); their trails start when drawn
@@ -190,6 +220,8 @@ func _sync_bolts(reader: WorldReader) -> void:
 		if look.is_empty() or int(look["form"]) != AttackFormLooks.BOLT or not adds_layer(look):
 			continue
 		var id := reader.projectile_id(i)
+		if not forged.is_empty() and forged.has(id):
+			continue
 		seen[id] = true
 		var p := reader.projectile_pos(i)
 		var trail: PackedVector2Array = _trails.get(id, PackedVector2Array())

@@ -114,6 +114,7 @@ var gate: PortalGate
 ## The Deep gate beside it (null on floors without the choice).
 var deep_gate: PortalGate
 ## The Ascension portal where the gate stands on a run's last floor of a loop (`gate` is null there).
+var ending: EndingReveal
 var ascension: AscensionPortal
 ## The Loop device beside it (null on other floors).
 var loop_device: LoopDevice
@@ -520,7 +521,7 @@ func _setup_views(palette: Dictionary) -> void:
 	add_child(particle_shadows)  # First too, so it hears every particle system the views add
 	add_child(stage)
 	add_child(telegraphs)
-	telegraphs.prepare()  # Its shapes and look materials made now, not at the first windup
+	telegraphs.prepare(stage.prop_style == &"void")  # Warm the shapes before the first windup.
 	challenge.actors = actors
 	add_child(challenge)
 	add_child(actors)
@@ -560,7 +561,8 @@ func _setup_status() -> void:
 
 func _setup_events() -> void:
 	add_child(horde_fx)  # v0.4.0 EN
-	add_child(variant_fx)  # v0.11.0 O13a
+	variant_fx.actors = actors
+	add_child(variant_fx)
 	add_child(hazards)  # v0.11.0 F8
 	add_child(ruins_rocks_fx)  # v0.11.0 O13b
 	add_child(canyon_shore_fx)  # v0.11.0 O13c
@@ -920,24 +922,21 @@ func sync() -> void:
 		gamble_shrine.sync(reader)
 	if shop_stall != null:
 		shop_stall.sync(reader)
-	# Each gate closes when the other one is taken. nothing stands before the boss
-	# dies; then each grows from a point as the sim forms it (portal_form_progress), and the one not taken collapses.
 	var open := reader.gate_open(WorldReader.ROUTE_NORMAL)
-	if gate != null and reader.has_boss_room() and gate.is_sealed() == open:
-		gate.set_sealed(not open)
-	if gate != null and open:
-		gate.set_growth(reader.portal_form_progress(WorldReader.ROUTE_NORMAL))
-	if ascension != null and ascension.is_sealed() == open:  # The column rises
-		ascension.set_sealed(not open)
-	if loop_device != null and loop_device.is_sealed() == open:  # And the Loop device lights
-		loop_device.set_sealed(not open)
-	var deep_open := reader.gate_open(WorldReader.ROUTE_DEEP)
-	if deep_gate != null and deep_gate.is_sealed() == deep_open:
-		deep_gate.set_sealed(not deep_open)
-	if deep_gate != null and deep_open:
-		deep_gate.set_growth(reader.portal_form_progress(WorldReader.ROUTE_DEEP))
+	if gate != null:
+		gate.sync(reader, open)
+	if deep_gate != null:
+		deep_gate.sync(reader, reader.gate_open(WorldReader.ROUTE_DEEP))
+	if stage.edge != null and stage.edge.fold != null and syncs % 10 == 1:
+		stage.edge.fold.fighting = (
+			reader.room_sealed(reader.floor_room_of(reader.player_pos()))
+			or reader.boss_door_sealed()
+			or telegraphs.threats > 0
+		)
 	var t_occ := PerfMarks.start()
 	rig.target = SimPlane.to_3d(reader.player_pos())
+	if ending != null:
+		ending.sync(reader, rig)
 	if occlusion_enabled:
 		# The floor's walls indexed once (Occlusion.build_index), not all tested every tick.
 		var slab := breakables != null and not breakables.slab_spec.is_empty()

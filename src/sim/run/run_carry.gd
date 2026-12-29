@@ -9,16 +9,24 @@ const FIELDS: Array[StringName] = [
 	&"items_owned",
 	&"combos_owned",
 	&"shards",
+	&"damage_dealt",
+	&"damage_taken",
+	&"partial_tally",
 	&"gamble_stacks",
 	&"regen_bonus_permille",
 	&"ability_owned",  # The slots, their levels and the stat cards
 	&"ability_levels",
 	&"stat_values",
+	&"legacy_hp_rewards",  # Both counts include zero to distinguish new runs from older saves.
+	&"legacy_hp_ordinary",
 	&"curses_owned",  # Curses and the threat peak
 	&"threat_peak",
 	&"stat_cards",  # The stat cards taken, so the shop can sell one back
 	&"mod_slots",  # The six modifier slots in pick order (the layer order)
 	&"card_levels",  # The wand cards' levels
+	&"power_counts",
+	&"power_bank",
+	&"fusions",  # The combined wand slots and retained levels
 	&"events_seen",  # The events placed this run (a carry without it: none)
 	&"constellations",  # The held Constellations (a carry without it: none)
 	&"starbound",  # The Starbound picks (a carry without it: none)
@@ -39,10 +47,25 @@ const LEFT := &"shards_left_behind"
 static func take(w: World, heal_permille: int, shard_carry_permille: int = 1000) -> Dictionary:
 	var out := {}
 	for field in FIELDS:
+		if field == &"power_counts" and w.power_counts.is_empty():
+			continue
+		if field == &"power_bank" and w.power_bank.is_empty():
+			continue
+		if field == &"fusions" and w.fusions.is_empty():
+			continue
 		if field == &"relics" and w.relics.is_empty():
 			continue  # No relic held, no key (a carry as before)
 		if field in w:
 			out[field] = _copy(w.get(field))
+	if w.powers != null:
+		if not w.powers.coatings.is_empty():
+			out[&"beetle_coatings"] = w.powers.coatings.duplicate()
+		if w.powers.rockets > 0 or w.powers.die_left > 0:
+			var stock: PackedInt32Array = out.get(&"power_bank", PackedInt32Array())
+			stock.resize(3)
+			stock[RunPowers.ROCKET_BANK] += w.powers.rockets
+			stock[RunPowers.DIE_BANK] += w.powers.die_left
+			out[&"power_bank"] = stock
 	if out.has(&"shards"):
 		var kept := int(out[&"shards"]) * clampi(shard_carry_permille, 0, 1000) / 1000
 		out[LEFT] = int(out[&"shards"]) - kept
@@ -56,6 +79,8 @@ static func take(w: World, heal_permille: int, shard_carry_permille: int = 1000)
 ## items go through World.set_items_owned (modifiers and combos follow, no unlock events); the combos owned keep
 ## their unlock order. Call it after World.set_item_tables and World.set_combo_tables (FloorScenario does).
 static func apply(w: World, carry: Dictionary) -> void:
+	if carry.has(HP) and not carry.has(&"damage_dealt"):
+		w.partial_tally = true
 	if carry.has(&"items_owned"):
 		w.set_items_owned(carry[&"items_owned"])
 	for field: StringName in carry:
@@ -63,6 +88,17 @@ static func apply(w: World, carry: Dictionary) -> void:
 			continue
 		if field in w:
 			w.set(field, _copy(carry[field]))
+	if not carry.has(&"legacy_hp_rewards") and carry.has(&"stat_cards"):
+		w.legacy_hp_rewards = Stats.hp_picks(w.stat_cards)
+	if not carry.has(&"legacy_hp_ordinary") and carry.has(&"stat_cards"):
+		w.legacy_hp_ordinary = Stats.hp_picks(w.stat_cards, false)
+	if not w.power_counts.is_empty():
+		PowerState.ensure(w)
+	for k in w.spell_slots:
+		if Spells.neutral(k):
+			var s := PowerState.ensure(w)
+			if k == Spells.RUNE_BEETLE and carry.has(&"beetle_coatings"):
+				s.coatings = _copy(carry[&"beetle_coatings"])
 	Modifiers.invalidate(w)  # The cards' levels came after the items
 	Gamble.after_carry(w)  # the shrine's max HP wins, before the HP is clamped to max
 	if carry.has(HP):

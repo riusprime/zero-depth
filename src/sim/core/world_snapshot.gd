@@ -213,6 +213,8 @@ const STATE_CLASSES: Array[StringName] = [
 	&"Breakables",  # The cracked wall, the containers and the explosive barrels
 	&"PurpleRunes",  # The purple-rune dais (awakened, the Deep gate's footprint)
 	&"LockdownState",  # The Lockdown sealed, its formations, the safety, the strikes; those opened
+	&"PowerState",
+	&"ForgeState",
 	&"ShrineState",  # v0.9.0 SH, HF: the Blood or Chaos shrine (used, the challenge, its altars) and the fountain
 	&"EliteState",  # The floor's elite rooms, the elites alive, their contact clocks, the escort
 	&"AffinityState",  # The rune affinity's ward and dash crackle on this floor
@@ -265,6 +267,15 @@ static func apply(base: World, snap: Dictionary) -> String:
 	if int(snap.get("format", -1)) != FORMAT or typeof(snap.get("world")) != TYPE_DICTIONARY:
 		return "snapshot format %s, expected %d" % [str(snap.get("format")), FORMAT]
 	var data: Dictionary = snap["world"]
+	var upgraded_gate := _retired_gate(base, data)
+	if upgraded_gate >= 0:
+		# Copy only the affected columns. Continue can be retried from the
+		# same snapshot if another field fails validation.
+		data = data.duplicate()
+		var old_walls: Dictionary = data[&"walls"].duplicate(true)
+		for key: String in ["center", "half", "angle", "axis_u", "axis_v"]:
+			old_walls[key].remove_at(upgraded_gate)
+		data[&"walls"] = old_walls
 	var walls_before := base.walls.size()
 	# The base's walls come from generating the floor; the snapshot's start with the same ones (in play only the boss
 	# door is added, and v0.5.0 PB removes it again once the boss is dead). A difference means another floor or other
@@ -329,7 +340,29 @@ static func apply(base: World, snap: Dictionary) -> String:
 			base.set(f, null)
 		elif base.get(f) == null:
 			return "World.%s: pending in the snapshot, missing in the base" % f
+	if upgraded_gate >= 0:
+		base.flood_nav()
 	return ""
+
+
+## Older floors registered an extra static wall exactly over the final
+## portal. Remove only that exact rectangle on a floor built without it.
+static func _retired_gate(base: World, data: Dictionary) -> int:
+	if base.boss_flow == null or not base.boss_flow.ascension or base.floor_layout == null:
+		return -1
+	var f := base.floor_layout
+	var saved: Dictionary = data.get(&"walls", {})
+	var centers: PackedVector2Array = saved.get("center", PackedVector2Array())
+	var i := centers.find(f.portal_pos)
+	if i < 0 or i != f.walls.size():
+		return -1
+	if i < base.walls.size() and base.walls[i].center == f.portal_pos:
+		return -1
+	var half := Vector2(FloorLayout.GATE_HALF_DEPTH, FloorLayout.GATE_WIDTH * 0.5 + 0.35)
+	for key: String in ["half", "angle", "axis_u", "axis_v"]:
+		if not saved.has(key) or saved[key].size() != centers.size():
+			return -1
+	return i if saved.half[i] == half and saved.angle[i] == (f.portal_angle & 4095) else -1
 
 
 ## The saved walls' centres without the secret rooms' slabs (barriers past the floor's walls;
@@ -450,6 +483,65 @@ static func _copy(v: Variant) -> Variant:
 	return v
 
 
+## A new field must opt in with a specific legacy meaning. Keep refusing unknown omissions.
+## apply() starts from a fresh world built with the same seed and progression as the save.
+static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bool:
+	if obj is World:
+		match f:
+			&"starbound_crit_ticks", &"starbound_kill_ticks":
+				var key := (
+					&"starbound_crits" if f == &"starbound_crit_ticks" else &"starbound_kills"
+				)
+				obj.set(f, Starbound.CHAIN_TICKS if int(data.get(key, 0)) > 0 else 0)
+			&"floor_hp_core_cap":
+				pass  # Derived by RunState.prepare from the floor table before applying a save.
+			&"legacy_hp_rewards", &"legacy_hp_ordinary":
+				var cards: Variant = data.get(&"stat_cards")
+				if not cards is PackedInt32Array:
+					return false
+				obj.set(f, Stats.hp_picks(cards, f == &"legacy_hp_rewards"))
+			&"damage_dealt", &"damage_taken":
+				obj.set(f, 0)
+			&"partial_tally":
+				obj.set(f, true)
+			&"powers":
+				obj.set(f, null)
+			&"fusions", &"power_counts", &"power_bank":
+				obj.set(f, PackedInt32Array())
+			&"forge":
+				# Use the freshly constructed state. Old floors skip shrine placement.
+				pass
+			_:
+				return false
+		return true
+	if obj is BossFlow:
+		match f:
+			&"gate_underfoot", &"reveal_tick":
+				obj.set(f, -1)
+			&"loop_unlocked":
+				obj.set(f, true)  # Existing players keep access.
+			_:
+				return false
+		return true
+	if obj is ModifierState and f == &"lz_echo_lane":
+		# Pre-v0.15 Echo stored a single pre-scaled replay, with no lane identities.
+		var due: Variant = data.get(&"lz_echo_due")
+		if not due is PackedInt32Array:
+			return false
+		obj.lz_echo_lane.resize(due.size())
+	elif obj is BossFightStore and f == &"regional":
+		obj.regional.clear()
+	elif obj is Interactables and f == &"devices":
+		obj.devices.clear()
+	elif obj is IntensityState and f in IntensityState.OPTIONAL_FIELDS:
+		obj.set(f, 0)
+	elif obj is FinalFight and f in [&"shadow_next", &"shadow_casts"]:
+		obj.set(f, 0)
+	else:
+		return false
+	return true
+
+
 static func _apply_object(obj: Object, data: Dictionary, kept: Dictionary, where: String) -> String:
 	if StringName(data.get(CLASS_KEY, &"")) != class_of(obj):
 		return (
@@ -460,17 +552,7 @@ static func _apply_object(obj: Object, data: Dictionary, kept: Dictionary, where
 		if kept.has(f):
 			continue
 		if not data.has(f):
-			if obj is BossFightStore and f == &"regional":
-				obj.regional.clear()  # A snapshot predating regional guardians.
-				continue
-			if obj is Interactables and f == &"devices":
-				obj.devices.clear()  # A floor saved before the optional combat props.
-				continue
-			if obj is IntensityState and f in IntensityState.OPTIONAL_FIELDS:
-				obj.set(f, 0)  # Full pace, no secondary gains or cooldowns in earlier runs.
-				continue
-			if obj is FinalFight and f in [&"shadow_next", &"shadow_casts"]:
-				obj.set(f, 0)  # A run saved before The Fallen learned its own two casts.
+			if _restore_default(obj, f, data):
 				continue
 			return "%s.%s: not in the snapshot" % [where, f]
 		var cur: Variant = obj.get(f)
@@ -544,6 +626,10 @@ static func _make(cls: StringName) -> Object:
 			return PurpleRunes.new()
 		&"LockdownState":  # v0.9.0 LK
 			return LockdownState.new()
+		&"PowerState":
+			return PowerState.new()
+		&"ForgeState":
+			return ForgeState.new()
 		&"ShrineState":  # v0.9.0 SH, HF
 			return ShrineState.new()
 		&"EliteState":  # A base whose floor had no elite before play brought one

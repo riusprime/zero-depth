@@ -297,6 +297,8 @@ func rank(part: int) -> int:
 func begin_attack(base: int) -> int:
 	var root := take_root()
 	if campaign:
+		if powers != null:
+			PowerCombat.primary(self, aim_angle, false)
 		Starfall.on_root_attack(self, maxi(1, (base * power_scale + 500) / 1000))
 		var count := Starbound.echo_repeats(self, root)
 		if count > 0:

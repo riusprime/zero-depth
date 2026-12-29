@@ -1,6 +1,11 @@
 extends RefCounted
 ## Sound uses the actual enemy kind, even when two creatures share animation.
 const DEATHS := {
+	WorldReader.KIND_VOID_STALKER: &"enemy_death_void_stalker",
+	WorldReader.KIND_VOID_SENTRY: &"enemy_death_void_sentry",
+	WorldReader.KIND_VOID_KNIGHT: &"enemy_death_void_knight",
+	WorldReader.KIND_FAULT_REGENT: &"enemy_death_fault_regent",
+	WorldReader.KIND_VOID_MOTE: &"enemy_death_void_mote",
 	WorldReader.KIND_ROOTBINDER: &"enemy_death_rootbinder",
 	WorldReader.KIND_THORNBACK: &"enemy_death_thornback",
 	WorldReader.KIND_BRIAR_CHARGER: &"enemy_death_briar_charger",
@@ -54,6 +59,11 @@ const DEATHS := {
 }
 
 const CONTACT := {
+	WorldReader.KIND_VOID_STALKER: &"rock_hit",
+	WorldReader.KIND_VOID_KNIGHT: &"armor_hit",
+	WorldReader.KIND_FAULT_REGENT: &"armor_hit",
+	WorldReader.KIND_VOID_SENTRY: &"ice_hit",
+	WorldReader.KIND_VOID_MOTE: &"ice_hit",
 	WorldReader.KIND_THORNBACK: &"armor_hit",
 	WorldReader.KIND_BELL_KEEPER: &"armor_hit",
 	WorldReader.KIND_ECHO_WARDEN: &"armor_hit",
@@ -78,6 +88,9 @@ const CONTACT := {
 }
 
 const WINDUP := {
+	WorldReader.KIND_VOID_STALKER: &"hound_call",
+	WorldReader.KIND_VOID_KNIGHT: &"stone_grind",
+	WorldReader.KIND_VOID_SENTRY: &"warp_windup",
 	WorldReader.KIND_SWARMER: &"insect_windup",
 	WorldReader.KIND_HATCHLING: &"insect_windup",
 	WorldReader.KIND_MINE_LAYER: &"drone_lock",
@@ -119,6 +132,9 @@ const WINDUP := {
 # One release per attack, including a whole fan of projectiles. A second
 # windup starts on the first beat of the bell and the clapper.
 const STRIKES := {
+	WorldReader.KIND_VOID_STALKER: [&"enemy_rush", 0.92],
+	WorldReader.KIND_VOID_KNIGHT: [&"enemy_crush", 0.68],
+	WorldReader.KIND_VOID_SENTRY: [&"arc_bolt", 1.13],
 	WorldReader.KIND_CHARGER: [&"enemy_rush", 1.0],
 	WorldReader.KIND_FROST_CHARGER: [&"enemy_rush", 1.18],
 	WorldReader.KIND_EMBER_CHARGER: [&"enemy_rush", 0.87],

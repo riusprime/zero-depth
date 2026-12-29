@@ -29,6 +29,9 @@ var build_id := &""
 ## The route of each floor reached (Routes.Route), entry f − 1; floor 1 is always NORMAL. A saved run
 ## keeps it (RunSaver.payload_of / run_from, payload version 2).
 var routes := PackedInt32Array([Routes.Route.NORMAL])
+## First absolute floor with the new gates and Void destination. A legacy save keeps its built
+## floor, including the old gate walls, until the player leaves it. Route values never change.
+var void_from_floor := 1
 ## M-THREAT: threat T at the end of each finished floor.
 var threat_by_floor := PackedInt32Array()
 ## The loop (1 until the first Ascend) and the floors of the loops before it (run_floor()). A saved run
@@ -38,8 +41,7 @@ var loop_floors := 0
 ## End the run took the hero to the final boss: the run's next (and last)
 ## world is the final arena (FinalArenaScenario), on the loop's last floor (floor_index stays). Saved (RunSaver).
 var final_fight := false
-## The run's floors (run_floor(), across loops) that held a purple-rune room, so a loop holds
-## one at most (PurpleRunes.chance). Saved (RunSaver).
+## Absolute floors with a rune room, including any reawakenings in the Void (PurpleRunes.chance).
 var purple_floors := PackedInt32Array()
 ## The rune affinity picked at the Wardrobe before the run (an
 ## AffinityDefinition id; &"" or &"none" = None), the same on every floor. Saved (RunSaver).
@@ -156,6 +158,16 @@ func is_deep(f: int = run_floor()) -> bool:
 	return route_of(f) == Routes.Route.DEEP
 
 
+## Deep keeps its original risk and rewards. Only a new destination changes the biome.
+func is_void(f: int = run_floor()) -> bool:
+	return f >= void_from_floor and is_deep(f)
+
+
+## The Void occupies one scheduled slot. It never advances or reshuffles biome_order.
+func biome_id(biomes: Array[StringName], f: int = run_floor()) -> StringName:
+	return &"void" if is_void(f) else biomes[biome_of(f)]
+
+
 ## Run floor f's extra scaling in per mille: the Deep factor on a Deep floor, else 1000.
 func route_permille(f: int = run_floor()) -> int:
 	return table.deep_scale_permille if is_deep(f) else 1000
@@ -164,16 +176,17 @@ func route_permille(f: int = run_floor()) -> int:
 ## Run floor f's ease in per mille: RunTable.loop_deep_ease_permille on a Deep floor past loop 1
 ## (the second loop + the Purple Portal), else 1000. Loop 2 alone and a Deep floor on loop 1 are unchanged.
 func _loop_deep_ease(f: int = run_floor()) -> int:
-	return table.loop_deep_ease_permille if loop > 1 and is_deep(f) else 1000
+	return table.loop_deep_ease_permille if not final_fight and loop > 1 and is_deep(f) else 1000
 
 
 ## Scales freshly compiled enemy tables for floor f: HP and damage × the run's per-floor per-mille
 ## tables, rounded (SpawnTable.scale). The danger tier's scaling comes on top as each enemy arrives (SpawnDirector);
 ## the tier restarts with each floor's World. Enemies a boss brings in (eggs, turrets) get the floor's only.
-## On a Deep floor the per-floor factor is first multiplied by the Deep factor (one rounding, one scale).
+## A Deep floor takes its modifier once. The final arena retains its normal balance regardless
+## of the route recorded for the fifth floor.
 ## F is the floor within the current loop; past loop 1, × the loop's factor (loop_permille).
 func scale_enemies(tables: Array[EnemyTable], f: int = floor_index) -> void:
-	var deep := route_permille(run_floor(f))
+	var deep := 1000 if final_fight else route_permille(run_floor(f))
 	var hp_pm := SpawnTable.scale(SpawnTable.per_floor(table.enemy_hp_floor_permille, f), deep)
 	var dmg_pm := SpawnTable.scale(SpawnTable.per_floor(table.enemy_damage_floor_permille, f), deep)
 	if loop > 1:
@@ -211,7 +224,7 @@ func _remix_enemy(t: EnemyTable) -> void:
 ## F is the floor within the current loop; past loop 1, × the loop's boss factor, and the floor-1 ease
 ## reads the run's floor (only the run's first floor is eased).
 func scale_bosses(tables: Array[BossTable], f: int = floor_index) -> void:
-	var deep := route_permille(run_floor(f))
+	var deep := 1000 if final_fight else route_permille(run_floor(f))
 	var hp_pm := (1000 + table.boss_hp_per_floor_permille * (f - 1)) * deep / 1000
 	var dmg_pm := (1000 + table.boss_damage_per_floor_permille * (f - 1)) * deep / 1000
 	if loop > 1:
@@ -262,6 +275,7 @@ func prepare(w: World) -> void:
 		w.boss_flow.final_next = is_last_floor() and _has_final()  # End leads to the final boss
 	w.boss_fight.fl_beaten = PackedStringArray(bosses_beaten)  # The bosses The Fallen remembers
 	w.deep_threat = routes.count(Routes.Route.DEEP)  # v0.5.0 RT + EV: +1 threat T per Deep floor taken
+	w.floor_hp_core_cap = RunCarry.floor_hp_bonus(table, table.floors)
 	w.floor_hp_bonus = _hp_bonus()  # Before the carry, so its max HP includes it
 	if not carry.is_empty():
 		RunCarry.apply(w, carry)
@@ -296,7 +310,7 @@ func finish_floor(w: World) -> void:
 	threat_by_floor.append(Curses.threat(w))
 	fragments_done += RuneFragments.of_floor(w, fragment_table, true)  # v0.9.0 MP
 	marked_done += Collectibles.marked(w)  # The Rune Rubbing counts the run's marked secrets
-	if w.purple != null and not purple_floors.has(run_floor()):  # One purple room a loop
+	if w.purple != null and not purple_floors.has(run_floor()):
 		purple_floors.append(run_floor())
 	_note_boss(w)
 	ShardDrops.collect_all(w)  # The shards left lying on the floor are taken with you
@@ -315,9 +329,12 @@ func finish_floor(w: World) -> void:
 	else:
 		floor_index += 1
 	RunCarry.grow(w, carry, grown_from, _hp_bonus())  # The new max HP arrives filled
-	var taken := w.boss_flow.route_taken if w.boss_flow != null else -1
-	routes.resize(run_floor() - 1)  # The next floor's route, the one walked into
-	routes.append(taken if taken >= 0 else Routes.Route.NORMAL)
+	# The final arena is part of the last floor. Its entry device does not overwrite that
+	# floor's route, including a Void visit. A loop does start a new scheduled floor.
+	if not final_fight:
+		var taken := w.boss_flow.route_taken if w.boss_flow != null else -1
+		routes.resize(run_floor() - 1)
+		routes.append(taken if taken >= 0 else Routes.Route.NORMAL)
 
 
 ## The floor's boss, once its portal opened (it died), joins the bosses beaten.
