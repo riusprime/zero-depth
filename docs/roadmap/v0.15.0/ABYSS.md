@@ -8,6 +8,18 @@ Every visit to a Void floor ends at the Heart, including Floor 5. Preserve all n
 
 The Heart is the stationary singularity on the right of the approved image. The body is a black core and a brilliant tilted lavender accretion disk with gravitational lensing. Fragments of basalt shell, steps, pillars and broken arches orbit it. Four ancient rune obelisks stand at even intervals around a broad, roughly circular platform. The dark obsidian tiles have flowing violet fissures, pink crystal clusters and a swirling abyss beyond the island. Preserve open firing and walking space, a reachable melee target and clear danger cues. Keep the body recognizable from the gameplay camera even as a Blade user fights beside it.
 
+## The broken court
+
+Use the same handcrafted arena on every visit. The first tuning target is an 18 m combat radius inside a 44 m square buildable interior, up from 13 m. Scale the visual Heart by roughly 1.5 to 1.7 and keep the playable edge stable for melee. The four obelisks rise from the remains of processional bridges. Broken stairs, floating architecture and distant lensing carry their lines into the abyss.
+
+The Heart has already eaten through the floor before the player arrives. Show a jagged gap wider than the floating black core, with a different silhouette on each side, missing sections, tilted slabs, broken stone faces and visible depth. Leave the gap open between animation cycles. Remove the red circle entirely. The outside paving is dark and scored by violet light. Moving inward, the paving separates into blocks. At the fractured rim, stones lift out of their sockets, curve inward, accelerate, shrink and disappear. Replace them discreetly from below. The effect continues during idle to a deep heartbeat. Keep the debris cosmetic.
+
+As pull builds, brighten the fissures and detach more stone. Line debris up briefly with the beam before throwing it aside. During Consumption the core swells, the disk spins faster and the rim sheds bigger pieces at greater height. Drop suspended blocks on rupture with heavy impacts. At death, collapse the remaining fragments into the center before the beat of silence and the final implosion.
+
+Check melee footing, projectile gaps, warnings and ray locks at all camera angles the player can reach. Test the slowest unupgraded hero, dash recharge, anchor routes, crystal flight time and frame cost again at this size. Show the idle loop and the reactions at gameplay zoom.
+
+## Escalation
+
 Use one large continuous health bar with no refills, section labels, stage numbers or phase UI. Introduce the patterns individually with an almost intact shell. When health crosses 70%, start the first Consumption. After the first rupture increase the disk, break off shell fragments, brighten the fissures and introduce rotation. At 35%, start a second Consumption. After that rupture expose the disk fully, scatter the last plates into a faster orbit and darken the arena. Use visual and musical escalation. Later loops add moves. A player with high damage cannot bypass, repeat or instantly resolve a threshold.
 
 ## Consumption and the broken anchors

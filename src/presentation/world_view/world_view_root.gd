@@ -736,7 +736,7 @@ func _first_sync() -> void:
 		var hero := actors.actor_node(reader.actor_id(0))
 		if hero != null:
 			hero.reset_physics_interpolation()
-	rig.snap_to(SimPlane.to_3d(reader.player_pos()))
+	rig.settle_follow()
 
 
 ## A broken weak side's orange sparks, through the hit impacts' pools and budget (Effects density scales
@@ -934,7 +934,7 @@ func sync() -> void:
 			or telegraphs.threats > 0
 		)
 	var t_occ := PerfMarks.start()
-	rig.target = SimPlane.to_3d(reader.player_pos())
+	rig.follow(reader.player_pos(), abyss.scene if abyss != null else {})
 	if ending != null:
 		ending.sync(reader, rig)
 	if occlusion_enabled:

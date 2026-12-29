@@ -70,6 +70,10 @@ func _init(
 		keep.append(forge.pos)
 	if prop_style == &"void":
 		_fold_clear = _fold_sites(reader)
+		# The Heart has its own masonry, crystals and suspended causeways.
+		# Reserve the socket and rim as well as the playable circle.
+		if reader.has_boss_room() and not reader.abyss().is_empty():
+			_hidden_rects.append(reader.floor_room(reader.boss_room()).grow(0.35))
 	var dressing := {
 		"walls": walls,
 		"rooms": rooms,

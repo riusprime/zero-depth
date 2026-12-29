@@ -38,6 +38,8 @@ var _kick_t := 0.0
 var _vibrate := 0.0
 var _vibrate_t := 0.0
 var _pitch: Node3D
+var _court_goal := 0.0
+var _court_extra := 0.0
 
 
 func _init() -> void:
@@ -67,14 +69,77 @@ func snap_to(p: Vector3) -> void:
 	position = p
 
 
+## Frame both the hero and the singularity. Project to the axes of this
+## orthographic rig so the boss name, action prompt and corner controls leave
+## walking space around both ends of a shot. The input ray still uses the
+## live camera. No extra pan during a tell, hit, rupture or victory.
+func follow(player: Vector2, heart: Dictionary) -> void:
+	target = SimPlane.to_3d(player)
+	_court_goal = 0.0
+	if heart.is_empty() or not heart.active or heart.room < 0 or heart.arena_radius < 17.0:
+		return
+	var delta: Vector2 = player - heart.center
+	var weight := 1.0
+	if heart.state == &"approach":
+		weight -= smoothstep(18.5, 28.5, delta.length())
+	if weight <= 0.0:
+		return
+	var screen := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
+	var aspect := maxf(0.75, screen.x / maxf(1.0, screen.y))
+	var up := -toward_camera_on_plane()
+	var right := Vector2(up.y, -up.x)
+	var tilt := maxf(0.1, sin(deg_to_rad(pitch_deg)))
+	var x := delta.dot(right)
+	var y := delta.dot(up) * tilt
+	# Include the body, angled disk and the head of the taller heroes. Pull
+	# back farther only at the rim or if the viewport is unusually narrow.
+	var high := maxf(6.6, y + 2.0)
+	var low := minf(-1.35, y - 0.9)
+	var east := maxf(5.35, x + 1.45)
+	var west := minf(-5.35, x - 1.45)
+	# While the cores are gold, let the player choose among all four. Keep
+	# the same bounds as they break to avoid a sudden shift on dash contact.
+	if heart.state == &"consume":
+		for at: Vector2 in heart.anchors:
+			var d: Vector2 = at - heart.center
+			var u := d.dot(right)
+			var v := d.dot(up) * tilt
+			high = maxf(high, v + 2.85)
+			low = minf(low, v - 0.9)
+			east = maxf(east, u + 1.6)
+			west = minf(west, u - 1.6)
+	var span := maxf(20.8, maxf((high - low) / 0.67, (east - west) / (0.737 * aspect)))
+	span = maxf(span, view_size)
+	var across := span * aspect
+	var cx := clampf(0.53 * x, east - across * 0.325, west + across * 0.418)
+	var cy := clampf(2.4 + y * 0.46, high - span * 0.305, low + span * 0.389)
+	var focus: Vector2 = heart.center + right * cx + up * (cy / tilt)
+	target = target.lerp(SimPlane.to_3d(focus), weight)
+	_court_goal = (span - view_size) * weight
+
+
+## A Continue already in battle must start framed. The normal entry eases
+## toward the same view as the hero moves from the bridge to the circle.
+func settle_follow() -> void:
+	_court_extra = _court_goal
+	snap_to(target)
+	camera.size = (view_size + _court_extra) / (flourish_zoom * reveal_zoom)
+
+
 func _process(delta: float) -> void:
 	var offset := target - position
 	offset.y = 0.0
 	var dist := offset.length()
-	if dist > dead_zone_m:
-		var want := position + offset * ((dist - dead_zone_m) / dist)
+	var zone := minf(dead_zone_m, 0.28) if _court_goal > 0 else dead_zone_m
+	if dist > zone:
+		var want := position + offset * ((dist - zone) / dist)
 		position = position.lerp(want, clampf(delta * smoothing, 0.0, 1.0))
-	camera.size = view_size / (flourish_zoom * reveal_zoom)
+	if _court_extra != _court_goal:
+		var speed := 8.0 if _court_goal > _court_extra else 4.0
+		_court_extra = lerpf(_court_extra, _court_goal, 1.0 - exp(-speed * delta))
+		if absf(_court_goal - _court_extra) < 0.002:
+			_court_extra = _court_goal
+	camera.size = (view_size + _court_extra) / (flourish_zoom * reveal_zoom)
 	camera.rotation.z = flourish_roll
 	_shake = maxf(0.0, _shake - delta * 2.5)
 	_shake_seed += 1

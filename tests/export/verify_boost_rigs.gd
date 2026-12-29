@@ -13,7 +13,9 @@ const Rim := preload("res://src/presentation/world_view/abyss/rim.gd")
 const Relic := preload("res://src/presentation/world_view/abyss/relic.gd")
 const Vault := preload("res://src/presentation/world_view/abyss/vault.gd")
 const Obelisk := preload("res://src/presentation/world_view/abyss/obelisk.gd")
-const DEVICES := [Forge, Masonry, Gate, Rim, Relic, Vault, Obelisk]
+const Paver := preload("res://src/presentation/world_view/abyss/paver.gd")
+const Causeway := preload("res://src/presentation/world_view/abyss/causeway.gd")
+const DEVICES := [Forge, Masonry, Gate, Rim, Relic, Vault, Obelisk, Paver, Causeway]
 const Figures := preload("res://src/presentation/world_view/attack_forms/power_figures.gd")
 const FOLD := [
 	WorldReader.KIND_VOID_STALKER,

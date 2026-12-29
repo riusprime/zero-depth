@@ -8,6 +8,8 @@ Players reaching Loop 5 should have unmistakably different runs. One waits for a
 
 **Current state** · Approved implementation for v0.15.0 on the production Godot 4.8 Boost merge. Follow [Progress](PROGRESS.md) for what changed after the initial plan, including tuning and validation. The original targets below remain the reference for comparison.
 
+**Owner addendum** · Use the [Heart of the Abyss encounter](ABYSS.md) on every Void floor. The chamber has its own fixed layout and a preexisting broken crater beneath the singularity. Show the rim losing stones at rest and reacting to the attacks in the normal gameplay camera. Keep the [regional enemy changes](REGIONS.md) and [model and animation requirements](ASSETS.md) in the same release.
+
 | Decision | Treatment in this roadmap |
 |---|---|
 | Confirmed | The 17 feedback topics, the choices made in discussion, the 17 kept powers, the purple Void reference, the blue and purple portal direction and the art requirements are the baseline. |
