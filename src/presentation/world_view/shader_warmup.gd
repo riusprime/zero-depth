@@ -67,6 +67,10 @@ const HORDE_KINDS: Array[int] = [
 	WorldReader.KIND_STAR_MOTE,
 ]
 
+## Only the first set of material handles needs separate draws. Every
+## floor still builds and draws its own materials with the current tint.
+static var _primed_first := false
+
 ## The proxies made (tests): from the view's hidden pieces, from the first-use materials, and horde enemies.
 var hidden_proxies := 0
 var lazy_proxies := 0
@@ -108,26 +112,26 @@ static func build(
 		for sample: Array in actors.shots.guardians.warm_looks():
 			w._look_proxy(sample[0], sample[1])
 	for c in view_root.get_children():
-		q.add_next("warm_view", w._scan.bind(q, [[c, false, false]]))
+		q.add_next_surface("warm_view", w._scan.bind(q, [[c, false, false]]))
 	# Building a 32px badge samples its procedural shape 4,096 times.
 	# Let the cover update between first uses and retain the actual textures.
 	for status in StatusBadges.ORDER:
-		q.add_next("warm_badge", StatusBadges.icon_texture.bind(status))
-	q.add_next("warm_badge_draw", w._draw_badge)
+		q.add_next_surface("warm_badge", StatusBadges.icon_texture.bind(status))
+	q.add_next_surface("warm_badge_draw", w._draw_badge)
 	var spells: Array[MultiMesh] = []
 	q.add_next_render("warm_spells", SpellCrests.prepare_samples.bind(spells))
 	var pieces: Array = []
 	q.add_next_render("warm_fragments", AstralFragments.prepare_samples.bind(pieces))
-	q.add_next("warm_spell_draw", w._draw_spells.bind(spells, pieces))
+	q.add_next_surface("warm_spell_draw", w._draw_spells.bind(spells, pieces))
 	var first: Array[Material] = []
-	q.add_next("warm_first", _first_use.bind(ThemePalette.color(&"player_core"), first))
-	q.add_next("warm_first_draw", w._draw_materials.bind(first))
+	q.add_next("warm_first", _first_use.bind(q, ThemePalette.color(&"player_core"), first))
+	q.add_next_surface("warm_first_draw", w._draw_materials.bind(first))
 	w._queue_enemies(q, actors)
 	if not boss_kinds.is_empty():
 		q.add_next("warm_boss", queue_bosses.bind(q, boss_kinds, prepared))
 	if not boss_kinds.is_empty() or not prepared.is_empty():
-		q.add_next("warm_boss_attach", w._attach_bosses.bind(prepared))
-	q.add_next("warm_attach", w._attach.bind(view_root, camera, q))
+		q.add_next_surface("warm_boss_attach", w._attach_bosses.bind(prepared))
+	q.add_next_surface("warm_attach", w._attach.bind(view_root, camera, q))
 	if queue == null:
 		q.run_all()
 	return w
@@ -185,7 +189,7 @@ func _scan(q: ViewBuildQueue, stack: Array) -> void:
 			_from_view(row[0], row[1], row[2], stack)
 		if Time.get_ticks_usec() >= deadline:
 			if not stack.is_empty():
-				q.add_next("warm_view", _scan.bind(q, stack))
+				q.add_next_surface("warm_view", _scan.bind(q, stack))
 			return
 
 
@@ -320,13 +324,13 @@ static func _material_id(mi: MeshInstance3D) -> int:
 
 
 ## The materials the views make only on first use (one each: the shader and its pipeline are what compile).
-static func _first_use(hero: Color, out: Array[Material]) -> void:
+static func _first_use(q: ViewBuildQueue, hero: Color, out: Array[Material]) -> void:
 	var mats: Array[Material] = [
 		EliteBar.bar_material(),
 		# Prepare the noise texture, ribbon shader and first hostile dart before
 		# play. The slot budget and the actual material tint stay per cast.
 		BladePack.trail_material(),
-		_bare(BombView._shader(BombView.RING_SHADER)),
+		_bare(FxTextures.shader(BombView.RING_SHADER)),
 		_bare(FxTextures.shader(RegionalShot.TRAIL)),
 		HeroPulseViews.core_material(hero, 1.0),
 		HeroPulseViews.glow_material(hero),
@@ -341,10 +345,19 @@ static func _first_use(hero: Color, out: Array[Material]) -> void:
 		FxTextures.sigil_material(hero, 0),
 	]
 	mats.append_array(HeroPulseViews.SeekerBolt.materials(false, HeroPulseViews.colors(hero), 1.0))
+	out.append_array(mats)
+	if _primed_first:
+		_request(mats)
+		return
+	for start in range(0, mats.size(), 3):
+		q.add_next_draw("warm_programs", _request.bind(mats.slice(start, start + 3)))
+	q.add_next_graphics("warm_first_programs")
+
+
+static func _request(mats: Array[Material]) -> void:
 	for material in mats:
 		if material != null:
 			material.get_rid()
-	out.append_array(mats)
 
 
 func _draw_spells(samples: Array[MultiMesh], pieces: Array) -> void:
@@ -368,6 +381,7 @@ func _draw_materials(mats: Array[Material]) -> void:
 		p.material_override = m
 		_add(p)
 		lazy_proxies += 1
+	_primed_first = true
 
 
 static func _bare(s: Shader) -> ShaderMaterial:
@@ -401,17 +415,17 @@ func _queue_enemies(q: ViewBuildQueue, actors: ActorViews) -> void:
 			actors.elites.prepare_kind.bind(kind, actors.enemy_tint, ActorViews.role_glow_energy)
 		)
 	for kind in HORDE_KINDS:
-		q.add_next("warm_horde", _horde.bind(actors, kind))
+		q.add_next_surface("warm_horde", _horde.bind(actors, kind))
 	for kind in [WorldReader.KIND_CHARGER, WorldReader.KIND_HATCHLING]:
-		q.add_next("warm_charger", _charger.bind(actors, kind))
+		q.add_next_surface("warm_charger", _charger.bind(actors, kind))
 	if ViewPrefs.enemy_vat:
 		for kind in VatCrowd.VARIANT_KINDS:
 			if VatCrowd.supports(kind):
-				q.add_next("warm_variant", _variant.bind(actors, kind))
+				q.add_next_surface("warm_variant", _variant.bind(actors, kind))
 		for kind in SoloVat.KINDS:
-			q.add_next("warm_solo", _solo.bind(actors, kind))
+			q.add_next_surface("warm_solo", _solo.bind(actors, kind))
 	for job: Callable in [_needle, _elite, _warden, _caster, _drone, _lens]:
-		q.add_next("warm_rig", job)
+		q.add_next_surface("warm_rig", job)
 
 
 func _horde(actors: ActorViews, kind: int) -> void:

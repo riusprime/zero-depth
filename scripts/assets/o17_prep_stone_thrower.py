@@ -18,7 +18,7 @@ enemy path, with its shared weld, simplify, bake and glb writer):
    size and sha256: pasted into assets/models/manifest.json by hand).
 
 Run from the repo root:  GODOT=<godot executable> python scripts/assets/o17_prep_stone_thrower.py
-Needs numpy, Pillow, scipy and Godot 4.7 (the simplifier and the atlas).
+Needs numpy, Pillow, scipy and Godot 4.8 (the simplifier and the atlas).
 """
 
 import hashlib

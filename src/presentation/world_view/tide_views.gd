@@ -85,7 +85,6 @@ var _disc_mat := ShaderMaterial.new()
 var _bubbles := MultiMeshInstance3D.new()
 var _bubble_mat := StandardMaterial3D.new()
 var _rings: Array[MeshInstance3D] = []
-var _ring_mat := BossSignatureShaders.toll_material(SEA, 0.08, true)
 var _swell := MeshInstance3D.new()
 var _swell_mat := StandardMaterial3D.new()
 var _light := OmniLight3D.new()
@@ -104,9 +103,7 @@ func _init() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * RADIUS * 2.0
 	_disc.mesh = plane
-	var sh := Shader.new()
-	sh.code = TIDE_SHADER
-	_disc_mat.shader = sh
+	_disc_mat.shader = FxTextures.shader(TIDE_SHADER)
 	_disc_mat.set_shader_parameter("sea", SEA)
 	_disc_mat.set_shader_parameter("deep", DEEP)
 	_disc_mat.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
@@ -141,14 +138,16 @@ func _init() -> void:
 	_swell_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_swell_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_swell_mat.albedo_color = Color(SEA, 0.0)
+	# The rings animate independently. Duplicating a ShaderMaterial queries
+	# the render thread for its uniforms, so use the same factory for each.
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.92
+	torus.outer_radius = 1.0
+	torus.rings = 48
 	for k in TOLL_RINGS:
 		var ring := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.92
-		torus.outer_radius = 1.0
-		torus.rings = 48
 		ring.mesh = torus
-		ring.material_override = _ring_mat.duplicate()
+		ring.material_override = BossSignatureShaders.toll_material(SEA, 0.08, true)
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ring.visible = false
 		add_child(ring)

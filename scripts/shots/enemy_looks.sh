@@ -2,7 +2,7 @@
 # Every look of the given biomes (default: red_canyon frozen_shore starfall), one Godot process per cell, then the
 # contact sheet per biome. Needs a renderer; runs off screen. GODOT: the Godot binary (default `godot`).
 set -e
-GODOT="${GODOT:-godot}"
+GODOT="${GODOT:-${GODOT_CONSOLE:-godot}}"
 biomes=("$@")
 [ ${#biomes[@]} -eq 0 ] && biomes=(red_canyon frozen_shore starfall)
 for b in "${biomes[@]}"; do

@@ -67,7 +67,6 @@ void fragment() {
 """
 
 static var _burn_shader: Shader
-static var _holo_shader: Shader
 
 var face: Control
 ## The turning, flipping, tilting part (the face, its back and the flash); the rays stay outside it.
@@ -108,7 +107,7 @@ func _init(p_face: Control) -> void:
 	shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shine.visible = false
 	var holo := ShaderMaterial.new()
-	holo.shader = _holo()
+	holo.shader = FxTextures.shader(HOLO_SHADER)
 	shine.material = holo
 	face.add_child(shine)
 	flash_rect.name = "Flash"
@@ -116,13 +115,6 @@ func _init(p_face: Control) -> void:
 	flash_rect.color = Color(1, 1, 1, 0)
 	flash_rect.visible = false
 	pivot.add_child(flash_rect)
-
-
-static func _holo() -> Shader:
-	if _holo_shader == null:
-		_holo_shader = Shader.new()
-		_holo_shader.code = HOLO_SHADER
-	return _holo_shader
 
 
 static func _burner() -> Shader:

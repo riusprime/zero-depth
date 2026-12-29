@@ -30,3 +30,19 @@ func test_one_quad_per_box_in_one_mesh() -> void:
 
 func test_no_boxes_no_node() -> void:
 	assert_null(ContactShadows.build([], 0.9, 0.6))
+
+
+func test_floor_draws_use_the_prepared_shadow_program_with_separate_settings() -> void:
+	var prepared := ContactShadows.program()
+	var boxes := [[Vector2(1, 2), Vector2.ONE, 0.0]]
+	var first := ContactShadows.build(boxes, 0.4, 0.25)
+	var second := ContactShadows.build(boxes, 0.9, 0.75)
+	var a := first.material_override as ShaderMaterial
+	var b := second.material_override as ShaderMaterial
+	assert_eq(a.shader, prepared)
+	assert_eq(b.shader, prepared)
+	assert_ne(a, b)
+	assert_eq(a.get_shader_parameter("strength"), 0.25)
+	assert_eq(b.get_shader_parameter("strength"), 0.75)
+	first.free()
+	second.free()

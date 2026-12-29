@@ -50,9 +50,8 @@ void fragment() {
 
 const HeroTrace := preload("heroes/trace.gd")
 
-## Godot releases a generated standard shader when its last material goes
-## away. These untextured samples keep the shared programs resident across
-## hub visits without keeping the actors, scenes or their textures alive.
+## Keep the plaza's three material assets and texture-free program samples
+## across visits. No actors or scene instances belong to this list.
 static var _materials: Array[StandardMaterial3D] = []
 
 var reader: WorldReader
@@ -98,78 +97,48 @@ var _prepared: Node3D
 var _sections := {}
 
 
-## Keep the hall's small set of shader programs in their owners' caches.
-## Request the handles on the title's existing material worker. Shader.code
-## alone is lazy and would leave the render-thread compile for Play.
-static func warm_materials() -> void:
+## Read the three plaza textures on the menu's existing worker. The splash
+## requests the other handles over successive draws. A single burst can
+## delay the following title draw by hundreds of milliseconds.
+static func material_jobs() -> Array[Callable]:
+	const Programs := preload("floor_programs.gd")
 	if not _materials.is_empty() or DisplayServer.get_name() == "headless":
-		return
-	for code: String in [
-		HubProps.HALO_SHADER,
-		HubProps.POOL_SHADER,
-		HubProps.PORTAL_SHADER,
-		HubVoid.APRON_SHADER,
-		HubVoid.FOG_SHADER,
-		Masonry.STONE_SHADER,
-		RUNE_SHADER,
-		HeroTrace.SILHOUETTE
-	]:
-		HubProps._shader(code).get_rid()
-	FxTextures.shader(FxTextures.SIGIL).get_rid()
-	# PlayerAvatar's emissive fittings, vertex-coloured cloth and two-sided hood.
-	_materials.append(HubProps.emissive(Color.WHITE, 0.0))
-	for mode in [BaseMaterial3D.CULL_BACK, BaseMaterial3D.CULL_DISABLED]:
-		var cloth := HubProps.emissive(Color.WHITE, 0.0)
-		cloth.vertex_color_use_as_albedo = true
-		cloth.vertex_color_is_srgb = true
-		cloth.cull_mode = mode
-		_materials.append(cloth)
-	# PlayerAvatar builds the base geometry before the chosen rig dyes
-	# its vertices or adds glow. Their transient variants compile too.
-	for emission in [false, true]:
-		var raw := StandardMaterial3D.new()
-		raw.vertex_color_use_as_albedo = true
-		raw.emission_enabled = emission
-		_materials.append(raw)
-	var lining := HubProps.emissive(Color.WHITE, 0.0)
-	lining.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_materials.append(lining)
-	# The plaza's paving, paths and cut-out medallion.
-	_materials.append(StandardMaterial3D.new())
-	var model := StandardMaterial3D.new()
-	model.texture_repeat = false
-	_materials.append(model)
-	_materials.append(HubDressing.paving(Color.WHITE))
-	_materials.append(HubDressing.path_material())
+		return []
 	var medallion := StandardMaterial3D.new()
 	if ResourceLoader.exists(HubDressing.CENTRE_TEX):
 		medallion.albedo_texture = load(HubDressing.CENTRE_TEX)
 	medallion.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	_materials.append(medallion)
-	# Contact shadows, additive plumes, dust, and the altar's landing light.
-	for layer in [BaseMaterial3D.BILLBOARD_DISABLED, BaseMaterial3D.BILLBOARD_PARTICLES]:
-		var dust := StandardMaterial3D.new()
-		dust.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		dust.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		dust.vertex_color_use_as_albedo = true
-		dust.billboard_mode = layer
-		_materials.append(dust)
-		var fire := dust.duplicate() as StandardMaterial3D
-		fire.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		fire.cull_mode = BaseMaterial3D.CULL_DISABLED
-		fire.vertex_color_use_as_albedo = layer == BaseMaterial3D.BILLBOARD_PARTICLES
-		_materials.append(fire)
-		if layer == BaseMaterial3D.BILLBOARD_PARTICLES:
-			var motes := fire.duplicate() as StandardMaterial3D
-			motes.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-			_materials.append(motes)
-		else:
-			var embers := fire.duplicate() as StandardMaterial3D
-			embers.cull_mode = BaseMaterial3D.CULL_BACK
-			embers.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-			_materials.append(embers)
-	for sample in _materials:
+	var samples: Array[StandardMaterial3D] = [
+		HubDressing.paving(Color.WHITE), HubDressing.path_material(), medallion
+	]
+	for sample in samples:
 		sample.get_rid()
+	var jobs: Array[Callable] = [
+		_programs.bind([HubProps.HALO_SHADER, HubProps.POOL_SHADER]),
+		_programs.bind([HubProps.PORTAL_SHADER, HubVoid.APRON_SHADER]),
+		_programs.bind([HubVoid.FOG_SHADER, Masonry.STONE_SHADER]),
+		_programs.bind([RUNE_SHADER, HeroTrace.SILHOUETTE]),
+		_effects,
+	]
+	for style: Array in Programs.HALL_STYLES:
+		jobs.append(Programs.register.bind(samples, style))
+	jobs.append(_publish.bind(samples))
+	return jobs
+
+
+static func _programs(codes: Array) -> void:
+	for code: String in codes:
+		HubProps._shader(code).get_rid()
+
+
+static func _effects() -> void:
+	FxTextures.shader(FxTextures.SIGIL).get_rid()
+	FxTextures.shader(AffinityRunes.SHADER).get_rid()
+
+
+## Cancelled loads release their private samples with their pending jobs.
+static func _publish(samples: Array[StandardMaterial3D]) -> void:
+	_materials = samples
 
 
 ## Seams: the member nodes are parented only by setup(); a view freed without it (a test) frees them too,
@@ -203,6 +172,7 @@ func _install(q: ViewBuildQueue, p_reader: WorldReader, lighting: String) -> voi
 	reader = p_reader
 	# Activate the camera first so pipeline compilation is spread over
 	# several frames as these detached groups enter the live scene.
+	q.add_next_graphics("hub_materials")
 	q.add_next_draw("hub_camera", _camera)
 	q.add_next_draw("hub_light", _lighting.bind(q, lighting), true)
 	# Register the geometry before drawing it. Fresh drivers can spend
@@ -230,7 +200,7 @@ func _install(q: ViewBuildQueue, p_reader: WorldReader, lighting: String) -> voi
 		):
 			q.add_next_draw(label, _mount.bind(end))
 		else:
-			q.add_next(label, _mount.bind(end))
+			q.add_next_surface(label, _mount.bind(end))
 	q.add_next_paced("hub_hero", _mount_hero)
 	q.add_next_graphics("hub_surfaces")
 	q.add_next_draw("hub_room", plan.show)

@@ -141,7 +141,7 @@ func queue_build(
 		var surfaces: Dictionary = proc.get("surfaces", {})
 		var owners: Array = surfaces.keys()
 		for from in range(0, owners.size(), PROC_WALLS_PER_JOB):
-			q.add_next(
+			q.add_next_surface(
 				"kit_proc_walls",
 				_build_proc.bind(surfaces, owners.slice(from, from + PROC_WALLS_PER_JOB), solid)
 			)
@@ -165,14 +165,14 @@ func queue_build(
 		if marks != null and p["kind"] == &"light":
 			marks.add(id, p["xform"], true)
 	for from in range(0, pieces.size(), PIECES_PER_JOB):
-		q.add_next(
+		q.add_next_surface(
 			"kit",
 			_add_pieces.bind(pieces.slice(from, from + PIECES_PER_JOB), wall_count, tint, mood)
 		)
 	for id: StringName in decor:
-		q.add_next("kit_decor", _add_decor.bind(id, decor[id], marks))
+		q.add_next_surface("kit_decor", _add_decor.bind(id, decor[id], marks))
 	if marks != null:
-		q.add_next("kit_contact", func() -> void: marks.mount(self))
+		q.add_next_surface("kit_contact", func() -> void: marks.mount(self))
 
 
 func _add_pieces(pieces: Array, wall_count: int, tint: Color, mood: BiomeMood) -> void:

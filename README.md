@@ -1,18 +1,18 @@
 # Zero Depth
 
-An isometric action roguelike in Godot 4.7.2. Choose the Keeper, Duelist, Summoner or Engineer. Build a deck of attacks and spells, fight through five floors drawn from eight regions, then take the Ascension portal to try another route.
+An isometric action roguelike in Godot 4.8. Choose the Keeper, Duelist, Summoner or Engineer. Build a deck of attacks and spells, fight through five floors drawn from eight regions, then take the Ascension portal to try another route.
 
-**v0.14.1 · Boost**
+**v0.14.1 · Godot 4.8 Boost loading improvements**
 
-All future versions build on Boost in `main`. Start new branches from the latest `origin/main`. Read the [agent handoff](AGENTS.md) before editing or exporting. The v0.14.1 tag captures the original release.
+The development branch uses Godot 4.8 stable with adaptive loading, deferred shader preparation and paced texture uploads in Windows Boost. The game version is still 0.14.1. See the [4.8 setup and validation guide](docs/boost/GODOT_4_8.md) and [development handoff](AGENTS.md).
 
-[Development and release guide](docs/boost/README.md) · [Measured performance and limitations](docs/boost/MEASUREMENTS.md) · [What changed](docs/patch-notes/v0.14.1.md)
+[Development and release guide](docs/boost/README.md) · [Earlier 4.7.2 measurements and limitations](docs/boost/MEASUREMENTS.md) · [What changed](docs/patch-notes/v0.14.1.md)
 
 Boost batches simulation and visual work, prepares expensive effects during loading and fixes missing walls after portals and restarts. Windows Boost uses a custom release template and a separate save profile.
 
 **Local art preview · Boost 0.14.1**
 
-The [eight-phase visual plan](docs/art/VISUAL_ROADMAP.md) and [art preview guide](docs/art/ART_PREVIEW.md) describe the playable review build for all eight biomes. F5 runs the combined look. Use F6 on `src/app/art_review.tscn` to choose visual layers. The optional Windows preview export keeps a separate profile. Regular editor runs still use the Boost save directory.
+The [eight-phase visual plan](docs/art/VISUAL_ROADMAP.md) and [art preview guide](docs/art/ART_PREVIEW.md) describe the playable review build for all eight biomes. F5 runs the combined look. Use F6 on `src/app/art_review.tscn` to choose visual layers. The optional Windows preview export keeps a separate profile. The editor and normal 4.8 player share `%APPDATA%\Zero Depth 090 Boost`. The preview export uses `%APPDATA%\Zero Depth Studio Preview`.
 
 **Previous milestone · 0.14.0**
 
@@ -30,37 +30,35 @@ Open the Hall and the comparisons locally in a browser. In the campaign hall, co
 
 ## Run
 
-Godot 4.7.2 (the version `scripts/setup_toolchain.sh` pins). The sim's hot loops are C++, so **the native library is
-required**: without it the game and every test run stop with a message that says how to build it. Build it once per
-checkout. It needs Python 3 with SCons (`pip install -r native/requirements.txt`), git, and Visual Studio's C++ x64
+Open `project.godot` in the matching editor and press F5 after import. Build the native library first on a fresh checkout.
+
+Use Godot 4.8 stable, as pinned in `scripts/setup_toolchain.sh`. The simulation runs its hot loops in C++. **Build the native library** once per checkout. It needs Python 3 with SCons (`pip install -r native/requirements.txt`), git, and Visual Studio's C++ x64
 tools on Windows or gcc on Linux ([`native/README.md`](native/README.md)).
 
 ```bash
 bash scripts/native/ensure.sh                          # build the library (debug), then import
-godot --path .                                         # play
+"${GODOT:-godot}" --path .                            # play
 ```
 
-On Windows, run the bash scripts from Git Bash and Godot natively. [`CLAUDE.md`](CLAUDE.md) has the full list of
+On Windows, run Bash scripts from Git Bash and Godot natively. Set `GODOT` and `GODOT_CONSOLE` to the same 4.8 console executable as shown in [the Windows setup](docs/boost/GODOT_4_8.md). [`CLAUDE.md`](CLAUDE.md) has the full list of
 commands.
 
 ## Test
 
-- **A change:** lint (`gdformat --check src scripts tests && gdlint src scripts tests`), the test folders it touched
-  and the e2e tests that reach it.
-- **After merging branches:** `bash scripts/ci/seams.sh`, the tests where separate changes meet.
-- **The full suite** runs once per version, on GitHub, in the PR into `main`, as six parallel shards
-  (`bash scripts/ci/gut_shard.sh <shard>` runs one locally).
+- Run `gdformat --check src scripts tests && gdlint src scripts tests`, then test the affected folders and the end-to-end paths that reach your change.
+- After merging branches, run `bash scripts/ci/seams.sh` to check how the changes work together.
+- Run `bash scripts/ci/gut_shard.sh pr` for the nine GUT files selected for pull requests. Configurable seed loops use up to 200 seeds by default. Manual Verify uses the full count.
 
 ## Windows Boost export
 
-Follow [the template setup](docs/boost/README.md) and run `pwsh -File scripts/export_boost.ps1 -GodotBin <path-to-Godot-console>`. Use build/parallel for the Boost player.
+Follow [the template setup](docs/boost/README.md) and run `pwsh -File scripts/export_boost.ps1 -GodotBin <path-to-Godot-console>`. Use `build/parallel` for the Boost player. Keep its three binaries and safe launcher together. The standard export below uses the stock template.
 
 ## Standard Windows export
 
 ```bash
-bash scripts/native/build.sh all                       # the debug and the release library
+bash scripts/native/ensure.sh all                      # build both libraries, register and import
 bash scripts/native/check_release.sh                   # the release library gives the recorded native results
-pwsh -File scripts/export_windows.ps1                  # export (PowerShell; Godot 4.7.2 export templates)
+pwsh -File scripts/export_windows.ps1                  # export (PowerShell; Godot 4.8 export templates)
 ```
 
 `export_windows.ps1` writes `build/windows/game_windows_x86_64.zip` (`game.exe`, `game.pck` and the release native
@@ -68,18 +66,14 @@ library beside them) and `SHA256SUMS.txt`. A player needs nothing else: unzip an
 
 ## CI
 
-In `.github/workflows/`:
-- **Verify on PRs into `main`** checks changed GDScripts, Godot and GUT versions, import, native debug and release
-  fixtures, hitch recovery and two identical 20-seed runs. It checks the exported pack against this revision and runs
-  the essential GUT files in one process. Run that subset locally with `bash scripts/ci/gut_shard.sh pr`.
-- **Extended Verify** runs from **Actions → Verify → Run workflow**. Select the branch to test. This runs full lint,
-  the shared checks, the benchmark, the detailed export checks and all GUT shards with extended seeds. Each test
-  file must appear exactly once and the passing total must reach `tests/MIN_TEST_COUNT`. Run this before release.
-- **Windows** (each push to `main`, or by hand): the native library built with MSVC, the golden replays and native
-  results (cross-OS determinism), the release library checked, the release export, a zip audit (no tests, docs or
-  scripts inside; the release library present), and the zip uploaded as an artifact for playtests.
-- **Shots** (each push to `main`, or by hand; ubuntu, software renderer): the galleries and the screenshot tour in
-  English and Spanish, uploaded as an artifact.
+[Verify](.github/workflows/verify.yml) runs on Ubuntu. Select the branch under **Actions → Verify → Run workflow** to run the full suite before release.
+
+| Trigger | Checks |
+|---|---|
+| Pull request into `main` | Lint and format changed GDScripts under `src`, `scripts` and `tests`. Check the Godot and GUT versions, import, native debug and release fixtures, real-time hitch recovery and two identical 20-seed runs. Compare the exported pack with the same revision’s content manifest and seed 1 result. Run the essential GUT files in one process. |
+| Manual Verify | Run the shared engine checks, full lint, the informational benchmark and detailed export checks. Cover every GUT test file exactly once across fourteen parallel shards with extended seeds. The passing total must reach `tests/MIN_TEST_COUNT`. List the shard names with `bash scripts/ci/gut_shard.sh --matrix`. |
+
+[Windows](.github/workflows/windows.yml) and [Shots](.github/workflows/shots.yml) run on pushes to `main` and by manual dispatch. Windows builds both native targets with MSVC, checks replay goldens and native results, then exports, audits and uploads the standard Windows release zip. Shots uses software rendering on Ubuntu to capture the galleries and the English and Spanish tours.
 
 ## Docs
 

@@ -327,10 +327,11 @@ func _build_prop(i: int, kind: int, at: Vector2) -> void:
 	root.rotation.y = 0.7 * i
 	add_child(root)
 	props.append(root)
-	var model := ShopModels.get_model(MODELS[kind])
+	var regional := biome in InteractionLooks.REGIONS
+	var model: Dictionary = {} if regional else ShopModels.get_model(MODELS[kind])
 	var light: OmniLight3D = null
 	var lid: Node3D = null
-	if biome in InteractionLooks.REGIONS:
+	if regional:
 		lid = Fittings.container(root, biome, kind)
 	elif not model.is_empty() and kind == WorldReader.BREAKABLE_EXPLOSIVE:
 		lid = _barrel_model(root, model)

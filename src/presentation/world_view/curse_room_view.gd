@@ -356,10 +356,8 @@ func _build_shroud(room: Rect2) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = room.size + Vector2.ONE * FEATHER_M * 2.0
 	shroud.mesh = plane
-	var sh := Shader.new()
-	sh.code = SHROUD_SHADER
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = FxTextures.shader(SHROUD_SHADER)
 	m.set_shader_parameter("tint", SHROUD)
 	m.set_shader_parameter("half_room", room.size * 0.5)
 	m.set_shader_parameter("feather", FEATHER_M)

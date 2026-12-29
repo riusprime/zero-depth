@@ -2,6 +2,8 @@ extends RefCounted
 ## Small, reusable architectural assemblies in local metres. The timber, moss and
 ## metal share one atlas. Each finished assembly costs one draw even when it
 ## includes hanging fabric, brass links, moving flowers and light-catching caps.
+const CRAFT_TEXTURE := "res://assets/textures/kit/region_craft.png"
+const TEXTILE_TEXTURE := "res://assets/textures/kit/market_carpet.png"
 const BARK := 0
 const MOSS := 1
 const BRASS := 2
@@ -62,10 +64,10 @@ static func material(region: StringName, calm: bool) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = FxTextures.shader(SHADER)
 	var path := "res://assets/textures/kit/tex_wall_%s.png" % region
-	var craft := "res://assets/textures/kit/region_craft.png"
+	var craft := CRAFT_TEXTURE
 	mat.set_shader_parameter("craft", load(craft if ResourceLoader.exists(craft) else path))
 	mat.set_shader_parameter("masonry", load(path))
-	mat.set_shader_parameter("textile", load("res://assets/textures/kit/market_carpet.png"))
+	mat.set_shader_parameter("textile", load(TEXTILE_TEXTURE))
 	mat.set_shader_parameter("wind", 0.0 if calm else 1.0)
 	return mat
 

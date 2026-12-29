@@ -74,8 +74,6 @@ void fragment() {
 }
 """
 
-static var _spark_shader: Shader
-static var _swirl_shader: Shader
 static var _swirl_mesh: ArrayMesh
 
 ## The pack's effects (WorldViewRoot hands it over); none: the old spark.
@@ -100,11 +98,9 @@ func _ready() -> void:
 func _build() -> void:
 	if not _slots.is_empty():
 		return
-	if _spark_shader == null:
-		_spark_shader = Shader.new()
-		_spark_shader.code = SPARK
-		_swirl_shader = Shader.new()
-		_swirl_shader.code = SWIRL
+	var spark_shader := FxTextures.shader(SPARK)
+	var swirl_shader := FxTextures.shader(SWIRL)
+	if _swirl_mesh == null:
 		_swirl_mesh = swirl_mesh()
 	var cols := HeroPulseViews.colors(ElementLooks.player_energy())  # Violet under The Fallen
 	var quad := QuadMesh.new()
@@ -116,7 +112,7 @@ func _build() -> void:
 		root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(root)
 		var sm := ShaderMaterial.new()
-		sm.shader = _spark_shader
+		sm.shader = spark_shader
 		sm.set_shader_parameter("core", cols[0])
 		sm.set_shader_parameter("tint", cols[2])
 		var spark := MeshInstance3D.new()
@@ -126,7 +122,7 @@ func _build() -> void:
 		spark.extra_cull_margin = 1.0
 		root.add_child(spark)
 		var wm := ShaderMaterial.new()
-		wm.shader = _swirl_shader
+		wm.shader = swirl_shader
 		wm.set_shader_parameter("tint", cols[2])
 		var swirl := MeshInstance3D.new()
 		swirl.mesh = _swirl_mesh

@@ -36,7 +36,7 @@ together. The content suite verifies hashes, import lengths and which cue owns e
 Drop a file named like the cue id (`.wav` or `.ogg`) in either folder:
 
 - `user://audio_override/<id>.wav` — no rebuild needed; on Windows that's
-  `%APPDATA%\Godot\app_userdata\<game name>\audio_override\`. The game reads it the next time it starts.
+  `%APPDATA%\Zero Depth 090 Boost\audio_override\`. The game reads it the next time it starts.
 - `res://assets/audio/override/<id>.wav` — inside the project, so it ships with the build.
 
 A single override replaces every take of a cue. Ambience overrides are named by biome and looped

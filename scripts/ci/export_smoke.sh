@@ -7,10 +7,11 @@
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
+EDITOR_BIN="${GODOT:-${GODOT_CONSOLE:-godot}}"
 mkdir -p build/check
 ARGS=(expect_pack=1)
 if [[ -f scripts/content/print_manifest.gd ]]; then
-	godot --headless --path . -s scripts/content/print_manifest.gd -- out="$REPO_ROOT/build/check/manifest.txt"
+	"$EDITOR_BIN" --headless --path . -s scripts/content/print_manifest.gd -- out="$REPO_ROOT/build/check/manifest.txt"
 	ARGS+=(manifest="$REPO_ROOT/build/check/manifest.txt")
 fi
 if [[ "${1:-}" == --pr ]]; then
@@ -24,13 +25,13 @@ print(row["final"])' < build/smoke_a.jsonl > build/check/world_hash.txt
 elif [[ -f tests/golden/fixtures/export_smoke_hash.txt ]]; then
 	ARGS+=(world_hash="$REPO_ROOT/tests/golden/fixtures/export_smoke_hash.txt")
 fi
-godot --headless --path . --export-pack "Windows Desktop" build/check/game.pck > build/check/export.log 2>&1
+"$EDITOR_BIN" --headless --path . --export-pack "Windows Desktop" build/check/game.pck > build/check/export.log 2>&1
 case "$(uname -s)" in
 MINGW* | MSYS* | CYGWIN*) LIB="native/bin/zd_native.windows.template_debug.x86_64.dll" ;;
 *) LIB="native/bin/zd_native.linux.template_debug.x86_64.so" ;;
 esac
 [[ -f "$LIB" ]] || { echo "export_smoke: $LIB is missing (bash scripts/native/ensure.sh)" >&2; exit 1; }
-EXE="$(godot --headless --path . -s scripts/ci/print_executable.gd | sed -n 's/^EXE|//p' | tr -d '\r' | tail -1)"
+EXE="$("$EDITOR_BIN" --headless --path . -s scripts/ci/print_executable.gd | sed -n 's/^EXE|//p' | tr -d '\r' | tail -1)"
 [[ -f "$EXE" ]] || { echo "export_smoke: could not find the Godot executable ($EXE)" >&2; exit 1; }
 RUN=build/check/run
 rm -rf "$RUN" && mkdir -p "$RUN"

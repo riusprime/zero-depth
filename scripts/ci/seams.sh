@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # The lead's check after merging agents' branches (CLAUDE.md "Testing before a push"; owner, 2026-10-13): the tests
 # where separate changes meet. Every cross-step failure the full runs found in v0.7.0-v0.7.5 is in this set (the dev
-# panel's folder list, orphan nodes across restarts, the every-card soak). It is not the full suite: the PR
-# into main runs that once on GitHub.
+# panel's folder list, orphan nodes across restarts, the every-card soak). Manual Verify runs the full matrix.
+# The pull-request job uses the fast subset in gut_shard.sh pr.
 # Usage: bash scripts/ci/seams.sh            (writes build/seams.log, and each file's time to build/seams.xml)
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
+EDITOR_BIN="${GODOT:-${GODOT_CONSOLE:-godot}}"
 mkdir -p build
 
 # The native library is required (the sim runs only there): built for this checkout and registered first
@@ -77,7 +78,7 @@ FILES=(
 )
 LIST="$(printf 'res://%s\n' "${FILES[@]}" | paste -sd, -)"
 set +e
-godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gdir="$DIRS" -ginclude_subdirs -gtest="$LIST" \
+"$EDITOR_BIN" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gdir="$DIRS" -ginclude_subdirs -gtest="$LIST" \
 	-gjunit_xml_file=build/seams.xml -gexit 2>&1 | tee build/seams.log
 GUT_EXIT=${PIPESTATUS[0]}
 set -e

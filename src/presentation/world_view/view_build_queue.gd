@@ -19,8 +19,9 @@ extends RefCounted
 ##   is the view built in one call.
 ## Any view builder can join the queue (StageView's parts, a wall-mesh builder): it only adds jobs.
 
-enum Work { MAIN, CPU, READ, STARTED }
+enum Work { MAIN, CPU, THREAD, STARTED }
 
+const BuildBudget := preload("build_budget.gd")
 const AssetJob := preload("../asset_job.gd")
 
 ## add_next_paced()'s pacing: a frame over PACED_SLOW_MS starts none; a batch is PACED_MAX at most.
@@ -59,22 +60,51 @@ var _last_step_us := 0
 var _graphics: PipelinePace
 var _graphics_from := 0
 var _graphics_name := ""
+var _budget: BuildBudget
+var _cost := {}
+var _surface_us := 0
+var _submitted := false
+var _last_job := ""
+var _slowest_us := 0
+var _slowest_after := ""
+
+
+## Only the live loading screen needs feedback. Tools still choose exact
+## owner slices, or run the entire queue synchronously.
+func adapt() -> void:
+	if DisplayServer.get_name() != "headless":
+		_budget = BuildBudget.new()
+		_budget.setup()
+
+
+func delays() -> Dictionary:
+	if _budget == null:
+		return {}
+	return {
+		"pressure_frames": _budget.pressure_frames,
+		"peak_lag_ms": _budget.peak_lag_us / 1000.0,
+		"peak_ms": _slowest_us / 1000.0,
+		"after": _slowest_after
+	}
 
 
 func add(job_name: String, job: Callable) -> void:
 	_push({"name": job_name, "job": job, "work": Work.MAIN})
 
 
+func add_surface(job_name: String, job: Callable) -> void:
+	_push({"name": job_name, "job": job, "work": Work.MAIN, "surface": true})
+
+
 func add_worker(job_name: String, job: Callable) -> void:
 	_push({"name": job_name, "job": job, "work": Work.CPU})
 
 
-## Take ownership of a pool task that started in parallel with earlier jobs.
-## A newer pool task cannot wait for an unfinished older one (ERR_BUSY).
-## Poll it here between frames, then collect it on the queue's owner.
-func add_started_worker(job_name: String, task_id: int) -> void:
-	assert(task_id >= 0)
-	_push({"name": job_name, "work": Work.STARTED, "task_id": task_id})
+## Take ownership of a job that started alongside earlier work. Poll it
+## between draws and collect it on the owner before the result is used.
+func add_started_worker(job_name: String, task: AssetJob) -> void:
+	assert(task.active())
+	_push({"name": job_name, "work": Work.STARTED, "task": task})
 
 
 ## RendererDummy has no rendering thread to serialize mesh allocation with
@@ -83,7 +113,7 @@ func add_render(job_name: String, job: Callable) -> void:
 	if DisplayServer.get_name() == "headless":
 		add(job_name, job)
 	else:
-		_push({"name": job_name, "job": job, "work": Work.READ})
+		_push({"name": job_name, "job": job, "work": Work.THREAD, "surface": true})
 
 
 ## From inside a running job: `job` runs right after it (after any added before it the same way).
@@ -95,9 +125,22 @@ func add_next_worker(job_name: String, job: Callable) -> void:
 	_insert(job_name, job, Work.CPU)
 
 
+## Keep long, independent calculations off the pool shared with the
+## renderer. As with other jobs, only the queue owner collects the result.
+func add_next_isolated(job_name: String, job: Callable) -> void:
+	_insert(job_name, job, Work.THREAD)
+
+
 ## Same ownership rule for nested jobs that make meshes or materials.
 func add_next_render(job_name: String, job: Callable) -> void:
-	_insert(job_name, job, Work.MAIN if DisplayServer.get_name() == "headless" else Work.READ)
+	var work := Work.MAIN if DisplayServer.get_name() == "headless" else Work.THREAD
+	_insert(job_name, job, work, false, false, true)
+
+
+## Mesh, material and texture registrations share a shorter slice. They
+## often look cheap until the next render update.
+func add_next_surface(job_name: String, job: Callable) -> void:
+	_insert(job_name, job, Work.MAIN, false, false, true)
 
 
 ## End the slice after activating a new camera or render target. The next
@@ -137,8 +180,20 @@ func step(budget_ms: float) -> bool:
 	var from := Time.get_ticks_usec()
 	if probe:
 		probe_jobs = PackedStringArray()
+	if _budget != null:
+		var frame := from - _last_step_us if _last_step_us > 0 else 0
+		_budget.begin(from, frame, roundi(budget_ms * 1000.0))
+		if frame > _slowest_us:
+			_slowest_us = frame
+			_slowest_after = _last_job
+		_surface_us = 0
+		_submitted = false
+		_last_job = ""
+		budget_ms = _budget.cpu_us / 1000.0
 	_pace(from)
 	var out := _step(budget_ms, from)
+	if _submitted:
+		_budget.submitted()
 	var took := (Time.get_ticks_usec() - from) / 1000.0
 	longest_step_ms = maxf(longest_step_ms, took)
 	if probe:
@@ -150,6 +205,7 @@ func step(budget_ms: float) -> bool:
 func _step(budget_ms: float, from: int) -> bool:
 	if _graphics != null:
 		if not _graphics.ready(ViewWarmup.active_workers()):
+			_last_job = "wait:" + _graphics_name
 			if probe:
 				probe_jobs.append("wait:" + _graphics_name)
 			return false
@@ -158,17 +214,25 @@ func _step(budget_ms: float, from: int) -> bool:
 	while true:
 		if _task.active():  # a worker job may still be adding jobs: the list is not read until it is done
 			if _task.pending():
+				_last_job = "wait:" + _task_name
 				if probe:
 					probe_jobs.append("wait:" + _task_name)
 				return false
 			_task.finish()
 			_insert_at = -1
 			_note(_task_name, _task_from, false)
+			# The worker can insert jobs. Inspect the list only after joining.
+			if _budget != null and _jobs[_next].get("surface", false):
+				_last_job = _task_name
+				_submitted = true
 			_next += 1
 			continue
 		if _next >= _jobs.size():
 			break
 		var j := _jobs[_next]
+		var surface := bool(j.get("surface", false))
+		if _budget != null and _pause(j, surface, from):
+			break
 		if j.get("paced", false):
 			if _paced_left <= 0:
 				return false  # the next frame
@@ -178,11 +242,17 @@ func _step(budget_ms: float, from: int) -> bool:
 			_task_name = j["name"]
 			_insert_at = _next + 1
 			if j["work"] == Work.STARTED:
-				_task.adopt(j["task_id"])
+				_task = j["task"]
 				continue  # Poll now. A warm load may already have the result.
-			_task.start(j["job"], _task_name, j["work"] == Work.READ)
+			_last_job = _task_name
+			_task.start(j["job"], _task_name, j["work"] == Work.THREAD)
 			return false
 		_run(j)
+		if _budget != null:
+			_last_job = j["name"]
+			if surface:
+				_surface_us += int(_cost[_last_job])
+				_submitted = true
 		if j.get("draw", false):
 			break
 		if (Time.get_ticks_usec() - from) / 1000.0 >= budget_ms:
@@ -192,12 +262,39 @@ func _step(budget_ms: float, from: int) -> bool:
 	return done()
 
 
+## Use the last cost of a repeating slice to avoid starting another one
+## when it would overrun. Always allow a first job after bounded deferral.
+func _pause(j: Dictionary, surface: bool, from: int) -> bool:
+	if surface and _budget.defer_render:
+		if _last_job.is_empty():
+			_last_job = "hold:" + String(j["name"])
+		return true
+	if _last_job.is_empty():
+		return false
+	var estimate := int(_cost.get(j["name"], 0))
+	# Short, already sliced jobs can use the end of a healthy frame.
+	# Keep the full estimate for long jobs and while recovering.
+	if estimate <= 2000 and _budget.render_us == _budget.cpu_us and _budget.lag_us < 3000:
+		estimate >>= 1
+	if Time.get_ticks_usec() - from + estimate >= _budget.cpu_us:
+		return true
+	return surface and _surface_us + estimate >= _budget.render_us
+
+
 ## How many paced jobs this step may start, from the time since the last step (the last frame, its draw included).
 func _pace(now_us: int) -> void:
 	var frame_ms := (now_us - _last_step_us) / 1000.0 if _last_step_us > 0 else 0.0
 	_last_step_us = now_us
 	# A stable 30 FPS cap is not a slow draw. A budget miss suspends work
 	# briefly, even on a display whose refresh rate we cannot query.
+	if _budget != null:
+		if _budget.defer_render:
+			_paced_batch = 1
+			_paced_left = 0
+		else:
+			_paced_left = 1 if _budget.render_us < 2000 else _paced_batch
+			_paced_batch = PACED_MAX
+		return
 	if frame_ms > slow_frame_ms() and _paced_held < PACED_HOLD_MAX:
 		_paced_held += 1
 		_paced_batch = maxi(1, int(_paced_batch / 2.0))
@@ -251,7 +348,7 @@ func _run(j: Dictionary) -> void:
 	var t := Time.get_ticks_usec()
 	_insert_at = _next + 1
 	if j["work"] == Work.STARTED:  # Synchronous run_all().
-		_task.adopt(j["task_id"])
+		_task = j["task"]
 		_task.finish()
 	else:
 		(j["job"] as Callable).call()
@@ -267,9 +364,16 @@ func _push(j: Dictionary) -> void:
 
 
 func _insert(
-	job_name: String, job: Callable, work: Work, paced: bool = false, draw := false
+	job_name: String, job: Callable, work: Work, paced := false, draw := false, surface := false
 ) -> void:
-	var j := {"name": job_name, "job": job, "work": work, "paced": paced, "draw": draw}
+	var j := {
+		"name": job_name,
+		"job": job,
+		"work": work,
+		"paced": paced,
+		"draw": draw,
+		"surface": surface or paced or draw
+	}
 	if _insert_at < 0:  # not inside a job: at the end
 		_push(j)
 		return
@@ -280,6 +384,8 @@ func _insert(
 func _note(job_name: String, since: int, main_thread: bool) -> void:
 	var took := (Time.get_ticks_usec() - since) / 1000.0
 	ms[job_name] = float(ms.get(job_name, 0.0)) + took
+	if main_thread and _budget != null:
+		_cost[job_name] = roundi(took * 1000.0)
 	if main_thread and took > longest_ms:
 		longest_ms = took
 		longest = job_name

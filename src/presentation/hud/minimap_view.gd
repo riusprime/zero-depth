@@ -249,10 +249,8 @@ func _draw_image() -> void:
 ## The corner's image material: the same premultiplied blend, faded to nothing over the view's outer EDGE_FADE pixels
 ## (image_pos places the image in the view, so the fade follows the view's edge as the map scrolls under it).
 func _edge_material() -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = EDGE_SHADER
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = FxTextures.shader(EDGE_SHADER)
 	m.set_shader_parameter(&"fade", MinimapStyle.EDGE_FADE)
 	return m
 

@@ -52,3 +52,22 @@ func test_belfry_beams_touch_the_ground_inside_the_nave() -> void:
 	for p: Vector3 in arr[Mesh.ARRAY_VERTEX]:
 		if p.y < 0.1:
 			assert_true(room.has_point(SimPlane.to_sim(p)))
+
+
+func test_outpost_warmup_holds_the_same_textures_needed_by_the_room() -> void:
+	const District := preload("res://src/presentation/world_view/regional_stage.gd")
+	const Craft := preload("res://src/presentation/world_view/region_craft.gd")
+	var layers := ArtLayers.active
+	var density := ViewPrefs.effects_density
+	ArtLayers.active = ArtLayers.ALL
+	ViewPrefs.effects_density = "high"
+	for key: StringName in [&"red_canyon", &"frozen_shore"]:
+		assert_true(District.has_outposts(key))
+		var held := District.surface_textures(key)
+		var m := Craft.material(key, false)
+		assert_has(held, m.get_shader_parameter("craft"))
+		assert_has(held, m.get_shader_parameter("textile"))
+	ViewPrefs.effects_density = "low"
+	assert_false(District.has_outposts(&"red_canyon"))
+	ViewPrefs.effects_density = density
+	ArtLayers.active = layers

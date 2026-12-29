@@ -30,7 +30,7 @@ Fire and Frost consume enemy stacks when Thermal Break deals damage. Both cards 
 
 ## Practice room
 
-Open [Play-Character-Trials.cmd](../../Play-Character-Trials.cmd) on Windows or run [trial.tscn](../../src/app/character_trial/trial.tscn) with F6 in Godot 4.7.2. The practice room uses the project’s native library. It has no campaign progression or save writes.
+Open [Play-Character-Trials.cmd](../../Play-Character-Trials.cmd) on Windows or run [trial.tscn](../../src/app/character_trial/trial.tscn) with F6 in Godot 4.8. The practice room uses the project’s native library. It has no campaign progression or save writes.
 
 ## First comparison
 

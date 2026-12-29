@@ -42,6 +42,42 @@ func after_each() -> void:
 	PackFxSessionWarm.headless_too = false
 
 
+func test_a_close_between_material_requests_releases_the_detached_menu() -> void:
+	var splash := BootSplash.new()
+	var menu := Main.new()
+	menu.audio.prepare_streams()
+	var bank := menu.audio._bank
+	var loose: Array[WeakRef] = []
+	for n: Node in [
+		menu.ui,
+		menu.fps_counter,
+		menu.toast,
+		menu.hints,
+		menu.loads.cover,
+		menu.audio,
+		menu.audio._caption_layer,
+		menu.audio._caption_label
+	]:
+		loose.append(weakref(n))
+	splash._reading_scene = false
+	splash._pending.append(menu)
+	var calls := []
+	splash._material_jobs.append(func() -> void: calls.append(1))
+	splash._material_jobs.append(func() -> void: calls.append(2))
+	splash._poll_load()
+	assert_eq(calls, [1], "the second request waits for the next draw")
+	assert_true(is_instance_valid(menu))
+	splash._exit_tree()
+	assert_false(is_instance_valid(menu))
+	for ref in loose:
+		assert_null(ref.get_ref(), "a detached node was left behind")
+	assert_true(bank.all_loaded(), "every pending stream was collected")
+	assert_true(splash._material_jobs.is_empty())
+	assert_true(splash._pending.is_empty())
+	assert_eq(calls, [1], "an interrupted preparation stays private")
+	splash.free()
+
+
 func test_the_settings_show_the_title_not_the_godot_logo() -> void:
 	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://src/app/boot.tscn")
 	var image: String = ProjectSettings.get_setting("application/boot_splash/image")

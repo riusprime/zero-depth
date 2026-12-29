@@ -42,7 +42,7 @@ The CSV names the audit originals for provenance. The archive keeps their review
 
 ## Repeat the game captures
 
-[art_direction.gd](../../../../scripts/shots/art_direction.gd) stages the selected casts, two map visits and the menu. Use Godot 4.7.2 with the native library and an isolated user profile. The campaign runs use memory-only stores. A fresh process for each study keeps the time and particle state comparable. Start from the repository root in Bash.
+[art_direction.gd](../../../../scripts/shots/art_direction.gd) stages the selected casts, two map visits and the menu. Use Godot 4.8 stable with its matching native library and an isolated user profile. The campaign runs use memory-only stores. A fresh process for each study keeps the time and particle state comparable. Start from the repository root in Bash.
 
 ```sh
 for study in spells shore wreck title sizes

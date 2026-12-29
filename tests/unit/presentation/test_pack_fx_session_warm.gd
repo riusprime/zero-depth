@@ -60,6 +60,31 @@ func test_exit_collects_only_the_reads_already_started() -> void:
 	PackFx._background_reads = mode
 
 
+func test_removing_the_warmup_collects_pending_reads_without_a_close_event() -> void:
+	var scenes := PackFx._scenes
+	var requested := PackFx._requested
+	var queued := PackFx._queued
+	var mode := PackFx._background_reads
+	PackFx._scenes = {}
+	PackFx._requested = {}
+	PackFx._queued = {}
+	var warm := PackFxSessionWarm.new(false)
+	add_child(warm)
+	PackFx.pump_requests()
+	var started := PackFx._scenes.keys() + PackFx._requested.keys()
+	assert_false(PackFx._queued.is_empty())
+	warm.free()
+	assert_false(PackFx.requests_queued())
+	assert_false(PackFx._background_reads)
+	assert_eq(PackFx._scenes.size(), started.size())
+	for path in started:
+		assert_not_null(PackFx._scenes.get(path))
+	PackFx._scenes = scenes
+	PackFx._requested = requested
+	PackFx._queued = queued
+	PackFx._background_reads = mode
+
+
 func test_detached_first_instance_joins_the_normal_pool_and_unused_ones_are_released() -> void:
 	var fx := PackFx.new()
 	add_child(fx)

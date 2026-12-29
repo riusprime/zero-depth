@@ -324,8 +324,7 @@ func _build_portal() -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(OVAL_W, OVAL_H) * QUAD_MARGIN
 	portal_material = ShaderMaterial.new()
-	portal_material.shader = Shader.new()
-	portal_material.shader.code = SHADER
+	portal_material.shader = FxTextures.shader(SHADER)
 	portal_material.set_shader_parameter("quad_size", quad.size)
 	var shades := swirl_colors()
 	portal_material.set_shader_parameter("color_deep", shades[0])
@@ -354,8 +353,7 @@ func _build_glow() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(3.6, 3.0)
 	glow_material = ShaderMaterial.new()
-	glow_material.shader = Shader.new()
-	glow_material.shader.code = GLOW_SHADER
+	glow_material.shader = FxTextures.shader(GLOW_SHADER)
 	glow_material.set_shader_parameter("glow_color", visor_blue())
 	glow_disc = MeshInstance3D.new()
 	glow_disc.mesh = plane

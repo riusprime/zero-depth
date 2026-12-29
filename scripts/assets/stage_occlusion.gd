@@ -59,7 +59,7 @@ static func shade(mesh: ArrayMesh, size: Vector3, painted := false) -> ArrayMesh
 
 ## Godot decodes normals and tangents from octahedral 16-bit directions.
 ## A second trip through add_surface_from_arrays can round them down again.
-## The 4.7 offline baker copies the untouched position/direction stream and
+## The offline baker copies the untouched position/direction stream and
 ## lets Godot encode only the new attributes. Abort on a layout change.
 static func _keep_directions(source: ArrayMesh, shaded: ArrayMesh) -> ArrayMesh:
 	var src: Array = source.get("_surfaces")

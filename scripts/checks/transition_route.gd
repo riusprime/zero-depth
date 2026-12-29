@@ -21,6 +21,7 @@ var breakdown := false
 var captures := ""
 var close_at := ""
 var close_sent := false
+var record_boost := false
 var pipeline_counts := PackedInt32Array([0, 0, 0, 0, 0])
 
 
@@ -29,6 +30,13 @@ func _ready() -> void:
 	print("ROUTE release=", OS.has_feature("release"))
 	ProfileStore.use_shared(ProfileStore.new(""))
 	RunSaveStore.use_shared(RunSaveStore.new(""))
+	# The normal timing route has a blank in-memory profile, skipping first-run graphics.
+	record_boost = (
+		OS.get_environment("ZERO_DEPTH_RECORD_SHADERS") == "1"
+		and OS.get_cmdline_user_args().has("--boost-graphics")
+	)
+	if record_boost:
+		GameSettings._first_look(ProfileStore.shared(), true)
 	ViewBuildQueue.probe = true
 	CoverLoads.probe = true
 	for arg in OS.get_cmdline_user_args():
@@ -236,6 +244,8 @@ func _start() -> void:
 	main = get_tree().current_scene as Main
 	_finish()
 	print("SIZE ", get_tree().root.size, " seed=", main._stage_seed)
+	if record_boost:
+		print("BOOST TAA ", get_tree().root.use_taa)
 	await _frames(3)
 	_begin("hall")
 	(main._menu as MainMenu).play_pressed.emit()
@@ -279,6 +289,12 @@ func _start() -> void:
 	WorldViewRoot.drop_prebuilt()
 	BossPieceModels.clear_cache()
 	await _frames(3)
+	if record_boost:
+		# Let the recording viewport release temporal history and finish any
+		# pending Vulkan work after removing the last world.
+		get_tree().root.use_taa = false
+		await _frames(24)
+		RenderingServer.force_sync()
 	print("TRACE DONE")
 	get_tree().quit()
 

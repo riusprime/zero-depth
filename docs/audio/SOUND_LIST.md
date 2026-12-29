@@ -15,7 +15,7 @@ This is the list to work from when replacing sounds. It was read from the code o
 
 Name the file after the **id** in the first column (`.wav` or `.ogg`) and drop it in one of these folders:
 
-- `%APPDATA%\Godot\app_userdata\Zero Depth\audio_override\<id>.wav`: no rebuild needed. The game picks it up the
+- `%APPDATA%\Zero Depth 090 Boost\audio_override\<id>.wav`: no rebuild needed. The game picks it up the
   next time it starts. Good for trying sounds out.
 - `assets/audio/override/<id>.wav` (create the folder): inside the project, so it ships with the build.
 

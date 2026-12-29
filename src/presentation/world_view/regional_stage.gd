@@ -59,9 +59,10 @@ static func warm_shaders(style: StringName) -> void:
 			. get_rid()
 		)
 		BiomeBackdrop.layer_shader(faded).get_rid()
+	if regional or has_outposts(style):
+		FxTextures.shader(Scenery.Craft.SHADER).get_rid()
 	if regional:
 		Arena.warm(style)
-		FxTextures.shader(preload("region_craft.gd").SHADER).get_rid()
 		FxTextures.shader(Inlays.FINISH).get_rid()
 		FxTextures.shader(preload("guardian_paving.gd").FINISH).get_rid()
 		if style == &"wispwood":
@@ -89,6 +90,14 @@ static func ground_path(style: StringName) -> String:
 	return GROUND_TEXTURES.get(style, GROUND_TEXTURES[&""])
 
 
+static func has_outposts(style: StringName) -> bool:
+	return (
+		(style in STONE_STYLES or style == &"frozen_shore")
+		and ArtLayers.has(ArtLayers.SCENERY)
+		and ViewPrefs.effects_density != "low"
+	)
+
+
 ## Hold ground, edge and regional trim textures across ViewWarmup's handoff.
 ## Use exactly the rendering paths, including the fallback used for ruins.
 static func surface_textures(style: StringName) -> Array:
@@ -99,13 +108,11 @@ static func surface_textures(style: StringName) -> Array:
 		BiomeBackdrop.texture_path(backdrop, "mid")
 	]
 	if style in COURSES:
-		paths.append_array(
-			[
-				COURSES[style],
-				"res://assets/textures/kit/region_craft.png",
-				"res://assets/textures/kit/market_carpet.png"
-			]
-		)
+		paths.append(COURSES[style])
+	# Stone and ice use the same trim as the districts. Hold both textures
+	# through setup so RegionScenery never has to read them on the owner.
+	if style in COURSES or has_outposts(style):
+		paths.append_array([Scenery.Craft.CRAFT_TEXTURE, Scenery.Craft.TEXTILE_TEXTURE])
 	if style == &"starfall":
 		paths.append_array([StarglowViews.STARS_TEX, StarglowViews.CRACKS_TEX, StarVoid.MOTES_TEX])
 	var textures: Array = []

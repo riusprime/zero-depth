@@ -158,8 +158,7 @@ func _init() -> void:
 
 
 func _material(code: String, noise: Texture2D) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = code
+	var shader := FxTextures.shader(code)
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.set_shader_parameter("noise_tex", noise)

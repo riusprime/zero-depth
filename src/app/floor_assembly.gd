@@ -3,6 +3,8 @@ extends RefCounted
 ## the main thread in small jobs so they can be released safely between draws.
 ## File reads, icon generation and placement math can still overlap rendering.
 
+const FloorPrograms := preload("res://src/presentation/world_view/floor_programs.gd")
+
 var _view: WorldViewRoot
 var _hud: Hud
 var _fixtures: Main.CharacterFlow.Fixtures
@@ -25,7 +27,11 @@ func schedule(main: Main, plan: FloorPlan, driver: SimDriver, staged: bool) -> D
 	var nodes := {"plan": plan, "driver": driver, "queue": q, "biome": _biome}
 	if staged:
 		nodes["assembly"] = self  # Bound methods keep a weak reference to their target.
-		q.add("floor_parts", _parts.bind(q))
+		var first := FloorPrograms.pending()
+		if first:
+			q.add_render("floor_assets", _warm_assets)
+			q.add("prime_effects", FloorPrograms.queue.bind(q))
+		q.add("floor_parts", _parts.bind(q, first))
 		q.add("floor_pools", _plan_pools.bind(main, nodes, plan.world))
 	else:
 		_make_view()
@@ -33,11 +39,33 @@ func schedule(main: Main, plan: FloorPlan, driver: SimDriver, staged: bool) -> D
 	return nodes
 
 
+## Fill only the caches read by the first group of constructors. The
+## serialized worker finishes before the view builds any of the pieces.
+static func _warm_assets() -> void:
+	BossStrikeMeshes.warm_textures()
+	for key: String in ["fx_trails", "fx_rail_streak", "fx_beam_impact", "fx_aim_lines"]:
+		FxTextures.get_tex(key)
+	StoneSpikeViews.spike_mesh()
+	# Six shared 64px icons. Compute the coverage here once, before the
+	# view is allowed to read any of these textures, even on a later floor.
+	for kind: int in DoorRuneViews.ICONS:
+		DoorRuneViews.glyph(kind)
+	for spec: Array in FireballViews.TEX_CORES.values():
+		FxTextures.get_tex(spec[0])
+	for id: StringName in [&"siege_cart", &"war_banner", &"hour_clock"]:
+		BossPieceModels.get_piece(id)
+	BossSignatureViews.javelin_mesh()
+
+
 ## Break up the first view's constructors and crack meshes. The next view
 ## takes these same objects, so the cover can draw without rebuilding them.
-static func _parts(q: ViewBuildQueue) -> void:
-	if not WorldViewRoot.prebuild(3.0):
-		q.add_next("floor_parts", _parts.bind(q))
+static func _parts(q: ViewBuildQueue, first: bool) -> void:
+	if WorldViewRoot.prebuild(1.0 if first else 3.0):
+		return
+	if first:
+		q.add_next_draw("floor_parts", _parts.bind(q, first))
+	else:
+		q.add_next("floor_parts", _parts.bind(q, first))
 
 
 func _make_view() -> void:
@@ -59,7 +87,7 @@ func _make_view() -> void:
 func _plan_pools(main: Main, nodes: Dictionary, world: World) -> void:
 	_make_view()
 	var q: ViewBuildQueue = nodes["queue"]
-	var dress := -1
+	var dress: ViewBuildQueue.AssetJob
 	var limit: int = ProjectSettings.get_setting("threading/worker_pool/max_threads", -1)
 	if OS.get_processor_count() >= 4 and (limit < 0 or limit >= 3):
 		dress = _view.stage.start_dress(_reader)
@@ -67,8 +95,9 @@ func _plan_pools(main: Main, nodes: Dictionary, world: World) -> void:
 	# draw between pools. Never run this entire list inside a loader thread.
 	_view.queue_pools(q, _reader, _biome.palette)
 	q.add("floor_hero", _prepare_hero.bind(world))
+	q.add("floor_hud", _prepare_hud)
 	q.add_render("floor_icons", _icons.bind(main.loads.skip_icons))
-	if dress >= 0:
+	if dress != null:
 		q.add_started_worker("floor_dress", dress)
 	q.add("attach", _mount.bind(main, nodes, true))
 
@@ -76,6 +105,9 @@ func _plan_pools(main: Main, nodes: Dictionary, world: World) -> void:
 func _prepare_hero(world: World) -> void:
 	_view.actors.prepare_hero(_view.reader)
 	_fixtures = Main.CharacterFlow.prepare(_view, world, _reader.actor_id(0))
+
+
+func _prepare_hud() -> void:
 	_hud = Hud.new()
 
 
@@ -100,7 +132,14 @@ func _mount(main: Main, nodes: Dictionary, staged: bool) -> void:
 		# its rendering instances. Mount one branch at a time, in order.
 		for child in _view.get_children():
 			_view.remove_child(child)
-			q.add_next("mount_" + child.name, _view.add_child.bind(child))
+			var label := "mount_" + child.name
+			if child == _view.rig:
+				# The first camera submits queued material pipelines, even for
+				# hidden meshes. Let them run while the cover can still draw.
+				q.add_next_draw(label, _view.add_child.bind(child))
+				q.add_next_graphics("floor_camera")
+			else:
+				q.add_next(label, _view.add_child.bind(child))
 	main.add_child(_view)
 	if not staged:
 		_view.queue_pools(q, _reader, _biome.palette)

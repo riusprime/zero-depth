@@ -114,8 +114,7 @@ var _shock_mat := StandardMaterial3D.new()
 
 func _init() -> void:
 	name = "JudgeViews"
-	var sh := Shader.new()
-	sh.code = ECHO_MARKER_SHADER
+	var sh := FxTextures.shader(ECHO_MARKER_SHADER)
 	for k in MAX_POINTS:
 		var m := MeshInstance3D.new()
 		var plane := PlaneMesh.new()

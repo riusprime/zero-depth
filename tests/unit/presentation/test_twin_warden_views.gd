@@ -325,3 +325,28 @@ func test_the_phase_one_charge_flashes_his_body_and_her_ward_gives_him_a_violet_
 		assert_lt(a.glow_amount(), 0.2, "faint")
 	_drive(a, {"state": WorldReader.STATE_MOVE, "move": -1, "sheltered": false}, 30)
 	assert_eq(a.sheen_amount(), 0.0, "and gone with the ward")
+
+
+func test_lane_programs_survive_restarts_without_retaining_a_lane_or_owner() -> void:
+	var first := TwinViews.new()
+	var amber := first._lanes[0].material_override as ShaderMaterial
+	var violet := first._lanes[1].material_override as ShaderMaterial
+	assert_ne(amber, violet)
+	assert_eq(amber.shader, violet.shader)
+	assert_eq(violet.get_shader_parameter("tint"), TwinViews.VIOLET)
+	amber.set_shader_parameter("tint", Color.BLACK)
+	assert_eq(violet.get_shader_parameter("tint"), TwinViews.VIOLET)
+	var program: WeakRef = weakref(amber.shader)
+	var owner: WeakRef = weakref(first)
+	var material: WeakRef = weakref(amber)
+	amber = null
+	violet = null
+	first.free()
+	assert_null(owner.get_ref())
+	assert_null(material.get_ref())
+	var next := TwinViews.new()
+	var lane := next._lanes[0].material_override as ShaderMaterial
+	assert_not_null(program.get_ref())
+	assert_eq(lane.shader, program.get_ref())
+	assert_eq(lane.get_shader_parameter("tint"), TwinViews.AMBER)
+	next.free()

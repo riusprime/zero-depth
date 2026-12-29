@@ -7,6 +7,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
+EDITOR_BIN="${GODOT:-${GODOT_CONSOLE:-godot}}"
 export LC_ALL=C
 SHARDS=(sim_a sim_b sim_c sim_d sim_e sim_f sim_g sim_h sim_i sim_j e2e_a e2e_b presentation rest)
 
@@ -86,7 +87,7 @@ if [[ "${ZD_NATIVE_PREBUILT:-}" != 1 ]]; then
 	bash scripts/native/ensure.sh debug
 fi
 set +e
-godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest="$LIST" \
+"$EDITOR_BIN" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest="$LIST" \
 	-gjunit_xml_file="build/gut_$SHARD.xml" -gexit 2>&1 | tee "build/gut_$SHARD.log"
 GUT_EXIT=${PIPESTATUS[0]}
 set -e

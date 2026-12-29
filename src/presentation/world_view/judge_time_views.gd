@@ -208,12 +208,9 @@ var _cast_dial_mat := ShaderMaterial.new()
 func _init() -> void:
 	name = "JudgeTimeViews"
 	add_child(slams)
-	var ring := Shader.new()
-	ring.code = TIME_RING_SHADER
-	var dial := Shader.new()
-	dial.code = JudgeViews.ECHO_MARKER_SHADER
-	var disc := Shader.new()
-	disc.code = FIELD_SHADER
+	var ring := FxTextures.shader(TIME_RING_SHADER)
+	var dial := FxTextures.shader(JudgeViews.ECHO_MARKER_SHADER)
+	var disc := FxTextures.shader(FIELD_SHADER)
 	for pair: Array in [[_wave, _wave_mat], [_cast_ring, _cast_ring_mat]]:
 		_floor_quad(pair[0], pair[1], ring)
 		(pair[1] as ShaderMaterial).set_shader_parameter("gold", DULL)

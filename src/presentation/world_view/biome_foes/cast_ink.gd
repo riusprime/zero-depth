@@ -75,8 +75,7 @@ func prepare(host: Node3D = null) -> void:
 	if batch != null:
 		return
 	var mat := ShaderMaterial.new()
-	mat.shader = Shader.new()
-	mat.shader.code = SHADER
+	mat.shader = FxTextures.shader(SHADER)
 	mat.set_shader_parameter("grain_tex", ProjectileMeshes.noise())
 	if surface != null:
 		mat.set_shader_parameter("altar", surface.center)

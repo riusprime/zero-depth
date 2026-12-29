@@ -119,6 +119,16 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		# The splash can close after prepare_streams but before _ready.
+		# A detached director never receives _exit_tree.
+		_bank.finish()
+		for child: Variant in [_caption_label, _caption_layer]:
+			if is_instance_valid(child) and child.get_parent() == null:
+				child.free()
+
+
 func _exit_tree() -> void:
 	# A menu or a short session can close before attach() collects the
 	# threaded requests. Pair each queued stream with a completed read.

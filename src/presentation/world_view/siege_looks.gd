@@ -160,27 +160,12 @@ void fragment() {
 ## How far a boulder's shadow reaches past it when nothing in the room cuts it short (m).
 const SHADOW_REACH_M := 30.0
 
-static var _reticle: Shader
-static var _halo: Shader
-static var _shadow: Shader
-static var _rut: Shader
-static var _plain_ring: Shader
-
-
-static func _shader(code: String) -> Shader:
-	var s := Shader.new()
-	s.code = code
-	return s
-
 
 ## A hidden floor quad (2 m across: its scale is a radius) under `parent` on its own material of `which` (&"reticle"
 ## or &"halo") in `tint`.
 static func floor_quad(parent: Node3D, which: StringName, tint: Color) -> MeshInstance3D:
-	if _reticle == null:
-		_reticle = _shader(RETICLE_SHADER)
-		_halo = _shader(HALO_SHADER)
 	var m := ShaderMaterial.new()
-	m.shader = _reticle if which == &"reticle" else _halo
+	m.shader = FxTextures.shader(RETICLE_SHADER if which == &"reticle" else HALO_SHADER)
 	m.set_shader_parameter("tint", tint)
 	m.render_priority = 1
 	var plane := PlaneMesh.new()
@@ -195,10 +180,8 @@ static func floor_quad(parent: Node3D, which: StringName, tint: Color) -> MeshIn
 
 
 static func shadow_material() -> ShaderMaterial:
-	if _shadow == null:
-		_shadow = _shader(SHADOW_SHADER)
 	var m := ShaderMaterial.new()
-	m.shader = _shadow
+	m.shader = FxTextures.shader(SHADOW_SHADER)
 	m.set_shader_parameter("tint", SAFE)
 	m.set_shader_parameter("shade", SHADE)
 	m.render_priority = 2
@@ -207,10 +190,8 @@ static func shadow_material() -> ShaderMaterial:
 
 ## A hidden strip of the cart's ruts under `parent` (laid with WardenLooks.lay_strip), on its own material.
 static func ruts(parent: Node3D) -> MeshInstance3D:
-	if _rut == null:
-		_rut = _shader(RUT_SHADER)
 	var m := ShaderMaterial.new()
-	m.shader = _rut
+	m.shader = FxTextures.shader(RUT_SHADER)
 	m.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
 	m.render_priority = -1
 	var mi := MeshInstance3D.new()
@@ -224,10 +205,8 @@ static func ruts(parent: Node3D) -> MeshInstance3D:
 
 ## A hidden plain floor ring (2 m across: its scale is a radius) under `parent` in `tint`, on its own material.
 static func plain_ring(parent: Node3D, tint: Color) -> MeshInstance3D:
-	if _plain_ring == null:
-		_plain_ring = _shader(RING_SHADER)
 	var m := ShaderMaterial.new()
-	m.shader = _plain_ring
+	m.shader = FxTextures.shader(RING_SHADER)
 	m.set_shader_parameter("tint", tint)
 	m.render_priority = -1
 	var plane := PlaneMesh.new()
