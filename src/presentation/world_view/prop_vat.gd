@@ -47,6 +47,11 @@ func pivot(label: String, axis: int, op: Callable, parent := -1) -> int:
 
 
 func piece(cut: Cut, joint := -1, light := Color.TRANSPARENT) -> void:
+	plate(cut.vertex_arrays(), joint, light)
+
+
+## Prepared plates and locally authored solids enter the same surface sequence.
+func plate(arrays: Array, joint := -1, light := Color.TRANSPARENT) -> void:
 	if not _surface.has(light):
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
@@ -63,7 +68,7 @@ func piece(cut: Cut, joint := -1, light := Color.TRANSPARENT) -> void:
 			_children[joint + 1]
 			. append(
 				{
-					"arrays": cut.vertex_arrays(),
+					"arrays": arrays,
 					"joint": joint,
 					"xf": Transform3D.IDENTITY,
 					"look": SoloVat.surface_look(_surface[light]),
@@ -72,7 +77,9 @@ func piece(cut: Cut, joint := -1, light := Color.TRANSPARENT) -> void:
 		)
 		return
 	var mi := MeshInstance3D.new()
-	mi.mesh = cut.mesh()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mi.mesh = mesh
 	mi.material_override = _surface[light]
 	var target: Node3D = self if joint < 0 else _joints[joint][2]
 	target.add_child(mi)

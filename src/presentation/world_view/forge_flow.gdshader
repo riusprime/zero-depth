@@ -15,7 +15,7 @@ varying float strength;
 vec3 stream(float t, float s) {
 	float wind = sin(t * PI) * (1.0 - 0.6 * calm);
 	float arc = t * TAU + clock * 1.8;
-	vec3 p = mix(vec3(0.425 * s, 0.384, 0.175), vec3(0.0, 1.07, -0.084), t);
+	vec3 p = mix(vec3(0.403 * s, 0.365, 0.151), vec3(0.0, 1.07, -0.084), t);
 	p.y += 0.136 * sin(t * PI);
 	p.x += s * wind * (0.117 * cos(arc) + 0.118);
 	p.z += wind * (s * 0.114 * sin(arc) - 0.085);
