@@ -34,30 +34,62 @@ var _models := {}
 
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--verify-boost-rigs"):
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		print("PACKED RIGS boot")
 		_verify.call_deferred()
 
 
+var _age := 0
+
+
+func _process(_delta: float) -> void:
+	_age += 1
+	if _age not in [1, 150, 1000, 4000, 9500, 25000]:
+		return
+	var current := get_tree().current_scene
+	var info := []
+	for child in get_tree().root.get_children():
+		if child is BootSplash:
+			info.append([child.phase, child.is_processing_input(), child.lifted()])
+		elif child is Main:
+			info.append([child.name, child._menu, child.hub != null, child.view != null])
+	print("PACKED RIGS frame ", _age, " ", current, " ", info)
+
+
 func _verify() -> void:
+	while get_tree().current_scene == null:
+		await get_tree().process_frame
+	var splash := get_tree().current_scene
+	while is_instance_valid(splash) and splash is BootSplash and splash.is_processing_input():
+		await get_tree().process_frame
 	while not get_tree().current_scene is Main:
 		await get_tree().process_frame
 	var main := get_tree().current_scene as Main
 	while not main._menu is MainMenu:
 		await get_tree().process_frame
+	print("PACKED RIGS menu")
+	await get_tree().process_frame
 	(main._menu as MainMenu).play_pressed.emit()
 	while main.loads.busy() or main.loads.cover.showing() or main.hub == null:
 		await get_tree().process_frame
+	print("PACKED RIGS hall")
 	main.show_build_picker()
 	while not main._menu is BuildPicker:
+		await get_tree().process_frame
+	print("PACKED RIGS roster")
+	for tick in 30:
 		await get_tree().process_frame
 	(main._menu as BuildPicker).picked.emit(&"gun")
 	while main.view == null or main.loads.busy() or main.loads.cover.showing():
 		await get_tree().process_frame
+	print("PACKED RIGS first floor")
 	while main.driver.reader.arriving() or not ViewWarmup.common_done():
 		await get_tree().process_frame
 	main.driver.paused = true
 	await RenderingServer.frame_post_draw
 	if not OS.has_feature("release") or not ViewPrefs.enemy_vat:
 		_errors.append("The release player must have enemy VAT enabled.")
+	print("PACKED RIGS warmed")
 	_check_actors()
 	for rig in DEVICES + Figures.RIGS:
 		var model := PropRig.prepare(rig.KEY, rig.build)

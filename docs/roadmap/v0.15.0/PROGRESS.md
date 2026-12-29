@@ -33,6 +33,7 @@ The release includes both the [earlier campaign director](PLAN.md) and the [appr
 The stage commits split the diff by topic. The gameplay simulation, reader and scene interfaces form a single release. Apply steps 2 through 7 together. Use the complete branch for building and the production base as the fallback. The archived Boost player remains playable independently.
 | 29 Dec 2026 | 7 · Presentation | `3e4e95c2`, `a0197191`, `e6faf1ce` | Corrected the final volley, exposed the shaft under the Heart, retained both source materials for lightning bolts and updated both languages. | Recheck the six expensive Rail frames in Windows Boost. |
 | 29 Dec 2026 | 7 · Run evidence | `aebcb0c2` | The campaign driver now banks the same relics as the scene. All 21 floor exits and 697 timed samples match. | Measure the real-time Windows player on the same inputs. |
+| 29 Dec 2026 | 7 · Release candidate | `fd483f3b` | [Windows evidence](QA.md) covers 17 Vulkan sessions, 829 groups, 61 packed pose tables, 22 combined rigs and both 20-seed batches. | Validate Continue and live testing on this exact PCK. |
 
 ### Verification status
 
