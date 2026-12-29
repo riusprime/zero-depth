@@ -136,3 +136,61 @@ The other Godot jobs paused for one six-case timing pass on an Intel Core i7-107
 All six runs retained their verified final state, damage, shot counts and kills. These counters come from a fixed-step development replay. They exclude HUD, audio and loading, and include the harness overhead. Single-run percentiles describe this machine and encounter.
 
 The slowest Rail frames repeated near ticks 107, 160 and 404 at all three settings. On high, the worst frame took 85.83 ms and included 40.96 ms of simulation, 18.08 ms of view sync and 5.76 ms of measured GPU time. Roost had more frequent slow simulation frames. These profiles exceed a steady 60 FPS frame budget in dense combat. Peak reported static and video memory were 1,208 and 2,025 MiB respectively.
+
+## Follow-up after hit processing changes
+
+The second six-case pass uses the same fixed encounter, clock, render options, native query path and hardware. Both passes reserved the machine for one Godot process. The private snapshot isolates the combat and presentation changes from unrelated encounter work. Every case kept its final state hash, applied damage, kills and shot totals. Each cell below compares the original and updated run in milliseconds. The last column counts frames longer than 16.67 ms out of 420.
+
+| Build and effects | Frame p50 | Frame p95 | Frame p99 | Peak simulation | Peak view sync | Over 16.67 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rail low | 12.02 → 12.31 | 15.41 → 15.54 | 51.49 → 46.81 | 45.52 → 40.70 | 16.09 → 13.75 | 9 → 12 |
+| Rail high | 13.47 → 13.46 | 18.56 → 19.14 | 58.09 → 52.37 | 46.47 → 39.85 | 22.29 → 14.82 | 66 → 65 |
+| Rail reduced | 12.57 → 12.61 | 17.79 → 17.81 | 58.95 → 52.45 | 45.57 → 37.93 | 21.47 → 13.83 | 52 → 50 |
+| Roost low | 14.23 → 14.02 | 26.86 → 23.99 | 30.95 → 29.20 | 18.07 → 14.97 | 8.96 → 7.70 | 112 → 91 |
+| Roost high | 15.88 → 15.81 | 29.34 → 27.05 | 34.92 → 31.56 | 17.39 → 14.39 | 10.03 → 8.96 | 180 → 178 |
+| Roost reduced | 15.63 → 15.10 | 29.29 → 25.85 | 35.64 → 30.25 | 18.36 → 14.84 | 13.73 → 8.51 | 170 → 149 |
+
+All six frame p99 readings fell, as did each peak simulation and peak sync. The median changed little. Rail’s p95 rose by up to 0.58 ms and its low setting had three more frames above 16.67 ms. High Rail still peaked at 80.13 ms on tick 160, with 36.98 ms in simulation, 14.82 ms in view sync and a 5.72 ms GPU reading. High Roost peaked at 41.95 ms on tick 452. These dense fights still miss a steady 60 FPS target. The two passes per case do not establish how repeatable small timing differences are.
+
+On the second pass the high setting used 797 draws and 7.98 ms of GPU time at p95 for Rail, and 757 draws and 7.37 ms for Roost. Peak reported static and video memory were 1,209 and 2,025 MiB across all six cases. The CSV files and their timing summaries retain frame, simulation, view sync, render CPU, GPU and draw counts separately.
+
+The meter now records four cumulative counters. The first groups same-tick armour or weak-point sparks only when player-owned hits request the same cue at the same enemy ID and exact position. Blocks, guards, deflections, exposures and incoming hits keep their separate cues. The remaining counters describe the 32-entry impact pool. Its existing policy merges nearby impacts and retires the oldest row when full. Enemy warnings use separate displays.
+
+| Build | Identical sparks grouped | Impact rows added | Impact rows merged | Oldest rows retired |
+| --- | ---: | ---: | ---: | ---: |
+| Rail | 149 | 313 | 1420 | 14 |
+| Roost | 229 | 733 | 3559 | 319 |
+
+The independent headless comparison checked 960 ordered per-tick event signatures and 16 state checkpoints. The two builds also retained all 960 frame signatures for visible damage numbers, impact records, flinch counts and actor flashes. Numbers overwritten before the same frame can draw still advance their slots, weak-side state and random throws. Fewer duplicated sparks leave more room in the scene pool, so lightweight fallback cubes can scatter in different directions.
+
+A separate 60 Hz High replay sampled 26 native frames across both builds, including ticks 112, 162, 372 and 454 for matched visual review. It recorded 6,320 warning samples, 903 ground samples, 11,403 hostile shot edges and 137 windup starts. The original and revised checks matched, including zero unobserved strikes, missing avatars, missing projectiles and missing ground cues. The same two short-lived Roost effect evictions remained. The densest Rail contacts still create a bright center. Review the saved frames alongside the counters when judging readability.
+
+## Why a Storm strike could stall the next frame
+
+A private developer replay attributed part of the long frames to creating the lightning scene. The normal view and renderer were active at High, with fixed 60 Hz simulation, 1,600 × 900 output and a second CPU workload. The diagnostic included extra main-thread timers. Use the paired observations to locate cost, with no inference about the exported player's frame rate.
+
+| Build and tick | New bolts | Time creating those bolts | Whole frame with ordinary pool | Whole frame with extra bolts prepared |
+| --- | ---: | ---: | ---: | ---: |
+| Rail 160 | 2 | 6.73 ms | 77.31 ms | 69.76 ms |
+| Rail 302 | 8 | 28.13 ms | 49.32 ms | 19.66 ms |
+| Roost 452 | 3 | 10.40 ms | 43.04 ms | 31.10 ms |
+
+Rail 302 spent only 0.15 ms reattaching 14 idle bolts. In the diagnostic, preparing extra bolts cost 65.26 ms for Rail and 50.86 ms for Roost during setup. Both runs retained the same final state, shot totals, warning counts and checks. Across the 840 measured frame pairs, only three Roost primitive counts differed among the 39 fields excluding timing and memory. No other rendered counts changed. These isolated reserve numbers describe the experiment. Shipping pool sizes stay unchanged.
+
+The fix keeps both original shader materials alive from the first bolt onward. Each bolt duplicates both materials so colour, shape and flicker can vary independently. The pack still prepares the first instance behind the loading cover. No new shader, thread, emitter, timing rule or hit limit is required.
+
+A separate headless constructor check used nine batches of eight bolts per variant. The stock medians were 34.73 and 32.13 ms, with a 1.01 ms median between those trials when a caller retained the two originals. The lazy material cache produced a 0.88 ms median. First use still cost 8.62 ms. Eighty different lines matched their original shape, brightness and shader parameters. The untouched sibling, source materials and fresh instance remained isolated. The final implementation publishes the complete pair together. The constructor comparison estimates that specific saving only. Large Rail volleys still incur substantial combat and view costs.
+
+The bolt strip, effect pool, session warmup and VX6 lightning suites passed all 54 tests and 1,389 assertions. The pool regression keeps both sources resident and verifies that changing one live bolt leaves a sibling and a newly constructed bolt independent.
+
+### Rendered check with the final material cache
+
+The same instrumented developer replay used the final constructor, ordinary prefill and both encounters on High. It retained every per-tick bolt creation, spawn and live count across 960 ticks, including the first 60 ticks per build excluded from the wall-time CSV. Across both encounters the 35 new bolts took 9.30 ms in total to create, down from 123.18 ms. The two pools still handled 192 spawns.
+
+| Build and tick | New bolts | Creation before and after | Whole frame before and after |
+| --- | ---: | ---: | ---: |
+| Rail 160 | 2 | 6.73 → 0.44 ms | 77.31 → 80.51 ms |
+| Rail 302 | 8 | 28.13 → 1.76 ms | 49.32 → 24.45 ms |
+| Roost 452 | 3 | 10.40 → 0.64 ms | 43.04 → 31.05 ms |
+
+The final hashes, shot totals and warning checks matched the ordinary controls. Among the 39 non-timing and non-memory fields on 840 matched frames, only the primitive counts for Roost 396, 402 and 422 differed, exactly as in the reserve trial. No extra scenes or effects were requested. The six expensive Rail volleys remained above 50 ms. Rail 160 spent 42.13 ms in simulation, up from 33.28 ms. Other CPU activity continued during these checks. These paired traces confirm that the material cache reduces the cost of repeatedly creating bolts while the full player still needs separate measurement.
