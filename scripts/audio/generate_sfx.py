@@ -17,10 +17,11 @@ import zlib
 import numpy as np
 
 import encounter_layers
+import power_layers
 import sound_layers
 from form_sounds import ORB_REPEATS
 
-GENERATOR_VERSION = 10
+GENERATOR_VERSION = 13
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
@@ -191,6 +192,72 @@ def a_starfall(r):
     return loop_echo(chord * breath * 0.4 + shimmer + void + chimes, 0.73, 0.5)
 
 
+def fold_field(r, seconds, near=False):
+    """The same low pull and distant open vowel live inside the gate and under the bridges.
+    Whole cycles keep the moving partials continuous. Reflections cross the loop boundary.
+    """
+    n = n_of(seconds)
+    t = 2*np.pi*np.arange(n)/n
+    ebb = .59 + .26*np.sin(t+.62) + .13*np.sin(3*t-.8)
+    tide = .55+.38*np.sin(t*(2 if near else 3)+3.6)
+    base = round(49*seconds)*t + 1.42*np.sin(2*t) - .24*np.sin(5*t)
+    pull = (.24*np.sin(base)+.11*np.sin(base*2+t)+.064*np.sin(base*3-t)) * tide
+    stone = loop_noise(r, n, 68, 251, .63) * (.31+.25*ebb)
+    air = loop_noise(r, n, 495, 1650, .62)*(.05+.055*tide)
+    # Detune each layered voice independently. The third, fourth and sixth
+    # harmonics carry the vowel more clearly on smaller speakers.
+    choir = np.zeros(n)
+    for k, f in enumerate((146.83, 195.99, 220., 293.66)):
+        wave = round(f*seconds)*t + .35*np.sin((5+k)*t + k)
+        env = .63 + .37*np.sin(t*(k % 3 + 1) + 1.6*k)
+        vowel = (.76*np.sin(wave)+.36*np.sin(2*wave)+.57*np.sin(3*wave)
+                 + .26*np.sin(4*wave)+.15*np.sin(6*wave))
+        choir += env * (.073-.009*k) * (vowel+.32*np.sin(wave+2*t))
+    ticks = np.zeros(n)
+    for j in range(3 if near else 11):
+        length = .137
+        u = np.arange(n_of(length))/RATE
+        grain = r.randn(len(u))
+        f = r.uniform(430, 880)
+        strike = np.sin(2*np.pi*f*u) + .56*np.sin(2*np.pi*f*2.83*u) + .27*grain
+        strike *= (1-np.exp(-1500*u))*np.exp(-61*u)*r.uniform(.055,.122)
+        ix = (r.randint(0,n) + np.arange(len(u))) % n
+        ticks[ix] += strike
+    voices = loop_echo(choir*(.47+.53*ebb), .377, .47)
+    return pull + stone + air + voices + loop_echo(ticks, .184, .37)
+
+
+def a_void(r):
+    return fold_field(r, AMB_SECONDS)
+
+
+def s_prox_abyss(r):
+    return fold_field(r, 2.77, near=True)
+
+
+def s_prox_crossing(r):
+    """A gentle rising pair of bell tones, submerged in a spinning current."""
+    seconds = 2.84
+    n = n_of(seconds)
+    t = 2*np.pi*np.arange(n)/n
+    spray = loop_noise(r, n, 530, 1720, .56)*(.044+.019*np.sin(2*t))
+    flow = loop_noise(r, n, 155, 470, .57)*(.118+.045*np.sin(t))
+    current = np.sin(round(165*seconds)*t+.28*np.sin(t))
+    current += .55*np.sin(round(246.94*seconds)*t+.39*np.sin(3*t))
+    flow += current * (.071 + .016*np.cos(2*t))
+    for j in range(13):
+        u = np.arange(n_of(.18))/RATE
+        f = r.uniform(480., 1020.)
+        bubbles = np.sin(2*np.pi*f*(u+.48*u*u)) * np.sin(np.pi*u/.18)**2
+        flow[(r.randint(0,n)+np.arange(len(u)))%n] += .008*bubbles
+    bells = np.zeros(n)
+    for at,f in ((.05, 493.88), (.155, 659.25)):
+        u = np.arange(n_of(1.3))/RATE
+        tone = np.sin(2*np.pi*f*u) + .29*np.sin(2*np.pi*2.011*f*u) + .09*np.sin(2*np.pi*3*f*u)
+        bells[n_of(at):n_of(at)+len(u)] += tone * (1.-np.exp(-51*u)) * np.exp(-4.3*u) * .13
+    return spray + flow + loop_echo(bells, .136, .4)
+
+
 PROX_SECONDS = 2.0
 
 
@@ -261,6 +328,8 @@ SFX_LOOPS = [
     ("prox_crack", s_prox_crack),
     ("prox_enemy", s_prox_enemy),
     ("heat_hiss", s_heat_hiss),
+    ("prox_crossing", s_prox_crossing),
+    ("prox_abyss", s_prox_abyss),
 ]
 
 def a_wispwood(r):
@@ -316,6 +385,7 @@ AMBIENCE = [
     ("wispwood", a_wispwood),
     ("belfry", a_belfry),
     ("hanging_market", a_hanging_market),
+    ("void", a_void),
 ]
 
 # --- output ------------------------------------------------------------------------------------------------------
@@ -363,7 +433,7 @@ def render_all():
             # Match the loudest 40 ms of rapid repeats without amplifying
             # individual transients past the peak ceiling.
             x = sound_layers.level(x) * SFX_PEAK
-            if sid in sound_layers.MULTI or sid in encounter_layers.TRACKS:
+            if sid in sound_layers.MULTI or sid in encounter_layers.TRACKS or sid in power_layers.CUES:
                 power = np.cumsum(np.r_[0., x * x])
                 width = n_of(.04)
                 hot = np.sqrt(np.max(power[width:] - power[:-width]) / width)
