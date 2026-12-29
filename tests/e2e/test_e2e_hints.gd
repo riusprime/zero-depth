@@ -137,6 +137,28 @@ func test_vent_holds_at_the_perfect_window_until_an_actual_refund_then_only_warn
 	assert_true(main.hint_store.due(VentLesson.ID))
 
 
+func test_a_hidden_boss_hint_cannot_pause_the_fight_or_spend_the_lesson() -> void:
+	var e := E2e.new(self)
+	var main: Main = await e.boot()
+	await e.start_from_menu(&"gun")
+	var w := e.world()
+	var id := w.spawn_boss(
+		BossLab.table_index(w, &"heart_of_the_abyss"), w.player_pos() + Vector2(7, 0)
+	)
+	w.heat.milli = w.heat.table.perfect_vent_milli
+	main.vent_lesson.observe()
+	assert_true(main.driver.reader.boss_alive())
+	assert_false(main.vent_lesson.waiting)
+	assert_false(main.driver.paused)
+	assert_true(main.hint_store.due(VentLesson.ID))
+	w.actors.dead[w.actors.index_of(id)] = 1
+	main.vent_lesson.observe()
+	assert_true(
+		main.vent_lesson.waiting, "the first eligible charge after combat still teaches Vent"
+	)
+	assert_true(main.driver.paused)
+
+
 func test_show_hints_off_shows_none() -> void:
 	var profile := ProfileStore.new("")
 	profile.section("settings")["hints"] = "off"

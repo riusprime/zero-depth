@@ -49,6 +49,7 @@ func observe() -> void:
 		return
 	if (
 		reader.arriving()
+		or reader.boss_alive()
 		or reader.transit_holds()
 		or reader.choosing()
 		or reader.swapping()
