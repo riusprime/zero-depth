@@ -236,7 +236,9 @@ static func inherit(s: AttackSpec, root: AttackSpec, copy: bool, max_depth := MA
 ## Hashes the build's specs once it has a modifier (worlds without one, the kernel goldens among them, keep their
 ## hash; the specs are then the player table's, already hashed by what they derive from).
 static func hash_into(w: World, h: StateHasher) -> void:
-	var b := book(w)
+	# Loading a carried deck leaves its compiled book empty. A diagnostic read
+	# must not switch on elemental pairs or emit their first activation event.
+	var b := w.attack_book if w.attack_book != null else compile_for(w, build_modifiers(w))
 	if b.modifier_ids.is_empty():
 		return
 	h.add_string(b.digest)

@@ -566,6 +566,33 @@ func test_every_pair_is_deterministic() -> void:
 		assert_eq(hashes[0], hashes[1], "%s: the same run twice" % ElementPairs.IDS[x])
 
 
+func test_hashing_a_cold_loadout_never_claims_the_first_element_pair_event() -> void:
+	var w := W.world(&"gun", [&"ember_core", &"frost_core"])
+	w.pair_table = WandCompiler.pairs(W.repo())
+	Modifiers.invalidate(w)
+	var before := var_to_bytes(WorldSnapshot.take(w))
+	var seq := w.last_event_seq()
+	var reader := WorldReader.new(w)
+	var cold := w.state_hash()
+	assert_eq(reader.state_hash(), cold)
+	assert_eq(w.state_hash(), cold)
+	assert_null(w.attack_book, "no partially initialized book can escape from a hash")
+	assert_eq(w.pair_mask, 0)
+	assert_eq(w.pair_levels, 0)
+	assert_eq(w.last_event_seq(), seq)
+	assert_eq(var_to_bytes(WorldSnapshot.take(w)), before, "the save stays byte-identical")
+	var control := W.world(&"gun", [&"ember_core", &"frost_core"])
+	control.pair_table = w.pair_table
+	Modifiers.invalidate(control)
+	for obj: World in [w, control]:
+		Modifiers.book(obj)
+		assert_eq(obj.pair_mask, 1 << ElementPairs.X1)
+		assert_eq(obj.last_event_seq(), seq + 1)
+		assert_eq(W.events(obj, SimEvent.Kind.PAIR_ON).size(), 1)
+		W.run(obj, 120, 0, W.S)
+	assert_eq(w.state_hash(), control.state_hash(), "inspecting the entry cannot change play")
+
+
 func test_the_state_is_hashed_only_while_a_pair_is_on() -> void:
 	var on := _crowd(ElementPairs.X2)
 	var before := on.state_hash()

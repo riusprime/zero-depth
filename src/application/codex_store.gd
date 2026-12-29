@@ -82,19 +82,21 @@ static func fresh() -> Dictionary:
 	return {"version": VERSION, "cards": {}, "enemies": {}, "bosses": {}, "biomes": {}, "lore": {}}
 
 
-## The page's entries in the profile (repaired to a Dictionary when a hand-edited file broke it).
-func _page(page: StringName) -> Dictionary:
+## Reads leave unseen pages absent. Writes also repair a malformed page.
+func _page(page: StringName, create := false) -> Dictionary:
 	var sec := profile.section(SECTION)
-	if not sec.has("version"):
+	if create and not sec.has("version"):
 		sec["version"] = VERSION
 	var key := String(page)
 	if not sec.has(key) or typeof(sec[key]) != TYPE_DICTIONARY:
+		if not create:
+			return {}
 		sec[key] = {}
 	return sec[key]
 
 
 func _entry(page: StringName, id: StringName, create: bool) -> Dictionary:
-	var p := _page(page)
+	var p := _page(page, create)
 	var key := String(id)
 	if p.has(key) and typeof(p[key]) == TYPE_DICTIONARY:
 		return p[key]

@@ -35,11 +35,13 @@ static func earned(profile: ProfileStore) -> bool:
 	for id: StringName in EARNED:
 		if achievements.is_unlocked(id):
 			return true
-	if RunRecords.best_loop(profile) > 1:
-		return true
-	for id: Variant in profile.section(RunRecords.SECTION):
-		if RunRecords.best_win_ticks(profile, StringName(str(id))) > 0:
+	var records: Variant = profile.data.get(RunRecords.SECTION)
+	if records is Dictionary:
+		if RunRecords.best_loop(profile) > 1:
 			return true
+		for id: Variant in records:
+			if RunRecords.best_win_ticks(profile, StringName(str(id))) > 0:
+				return true
 	var stone := RunicStone.new(profile, null)
 	return stone.knows(&"r7") or stone.knows(&"r8")
 

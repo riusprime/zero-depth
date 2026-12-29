@@ -38,6 +38,17 @@ func _earned() -> ProfileStore:
 	return profile
 
 
+func test_previewing_loop_access_does_not_add_empty_history_to_a_fresh_profile() -> void:
+	var profile := ProfileStore.new("")
+	var before := var_to_bytes(profile.data)
+	assert_false(LoopAccess.earned(profile))
+	assert_false(LoopAccess.earned(profile))
+	assert_eq(var_to_bytes(profile.data), before)
+	var codex := CodexStore.new(profile)
+	assert_eq(codex.add(&"runs", &"ascended", &"times"), 1)
+	assert_true(LoopAccess.earned(profile))
+
+
 func test_no_profile_credit_for_visiting_the_approach_or_quitting_in_the_buildup() -> void:
 	var p := ProfileStore.new("")
 	var arena := FinalLab.approach(FinalLab.run_state(SEED))

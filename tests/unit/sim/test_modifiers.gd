@@ -302,14 +302,14 @@ func test_launches_per_tick_are_capped_with_one_limit_event() -> void:
 func test_the_spec_digest_is_hashed_once_the_build_has_a_modifier() -> void:
 	var plain := _world()
 	var h := plain.state_hash()
-	plain.attack_book.digest = "changed"
+	Modifiers.book(plain).digest = "changed"
 	assert_eq(
 		plain.state_hash(), h, "no modifier: the digest stays out (kernel goldens keep their hash)"
 	)
 	var w := _world()
 	w.add_item(_idx(&"wide_arc"))
 	var with := w.state_hash()
-	w.attack_book.digest = "changed"
+	Modifiers.book(w).digest = "changed"
 	assert_ne(w.state_hash(), with, "with a modifier the digest is in the hash")
 	Modifiers.invalidate(w)
 	assert_eq(w.state_hash(), with, "a recompile gives the same digest")
