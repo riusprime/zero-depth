@@ -1,8 +1,8 @@
 {
   "generator": "scripts/audio/generate_sfx.py",
-  "generator_version": 13,
+  "generator_version": 14,
   "format": "wav mono 44100 Hz 16-bit",
-  "licence": "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem, Assetsmith and the field recordists (scripts/audio/foley/README.md). New encounter layers from Zero Depth's original Sound Room recordings and CC0 field recordings (scripts/audio/foley/encounter_sources.json). Boss door opening and impact supplied by Rius. Music recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition.",
+  "licence": "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem, Assetsmith and the field recordists (scripts/audio/foley/README.md). New encounter layers from Zero Depth's original Sound Room recordings and CC0 field recordings (scripts/audio/foley/encounter_sources.json). Boss door opening and impact supplied by Rius. Original score recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition. The Heart arrangements use original synthesis and local stage recordings.",
   "sounds": [
     {
       "id": "shard_collect",
@@ -4971,6 +4971,102 @@
       "loop": false
     },
     {
+      "id": "enemy_death_void_ray",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/enemy_death_void_ray.wav",
+      "sha256": "83dd67bfcfc203248cd37d5643c981c6141a29cb8f14605176486a50a1f20267",
+      "seconds": 0.3761,
+      "peak_dbfs": -2.91,
+      "rms_dbfs": -19.39,
+      "loop": false
+    },
+    {
+      "id": "enemy_death_void_ray_2",
+      "kind": "take",
+      "cue_id": "enemy_death_void_ray",
+      "path": "assets/audio/takes/enemy_death_void_ray_2.wav",
+      "sha256": "d8cdce9dfb75da251615b60d9e9e9f3654a8d79604f00f8df08909ce86b7ea68",
+      "seconds": 0.3761,
+      "peak_dbfs": -3.89,
+      "rms_dbfs": -19.13,
+      "loop": false
+    },
+    {
+      "id": "enemy_death_void_ray_3",
+      "kind": "take",
+      "cue_id": "enemy_death_void_ray",
+      "path": "assets/audio/takes/enemy_death_void_ray_3.wav",
+      "sha256": "c6847652b08eef9e1d8c8affcd95dc0dfd46e52cec9f58adcbdde3caf095424a",
+      "seconds": 0.3761,
+      "peak_dbfs": -3.28,
+      "rms_dbfs": -18.34,
+      "loop": false
+    },
+    {
+      "id": "enemy_death_void_bloom",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/enemy_death_void_bloom.wav",
+      "sha256": "35e2119a80043067b288b199172f1fc44be085a6ac5e12e0d91a5af48af8865b",
+      "seconds": 0.3037,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -21.79,
+      "loop": false
+    },
+    {
+      "id": "enemy_death_void_bloom_2",
+      "kind": "take",
+      "cue_id": "enemy_death_void_bloom",
+      "path": "assets/audio/takes/enemy_death_void_bloom_2.wav",
+      "sha256": "8022be5f72b2a956db3c20fd4e5e49af6f5ab628fe22db3b9af0539fd844e3ae",
+      "seconds": 0.3037,
+      "peak_dbfs": -5.76,
+      "rms_dbfs": -20.07,
+      "loop": false
+    },
+    {
+      "id": "enemy_death_void_bloom_3",
+      "kind": "take",
+      "cue_id": "enemy_death_void_bloom",
+      "path": "assets/audio/takes/enemy_death_void_bloom_3.wav",
+      "sha256": "63ca4e35f67cfb22e303db8b9b848fa29dbf7e06884440cc001c91d9b79682d7",
+      "seconds": 0.3037,
+      "peak_dbfs": -2.11,
+      "rms_dbfs": -21.41,
+      "loop": false
+    },
+    {
+      "id": "enemy_death_void_weaver",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/enemy_death_void_weaver.wav",
+      "sha256": "49692f8c4bd571d08724c781fef19d61be3fa1d3b0da35d387ccbc2d7a799d7c",
+      "seconds": 0.2527,
+      "peak_dbfs": -5.67,
+      "rms_dbfs": -17.18,
+      "loop": false
+    },
+    {
+      "id": "enemy_death_void_weaver_2",
+      "kind": "take",
+      "cue_id": "enemy_death_void_weaver",
+      "path": "assets/audio/takes/enemy_death_void_weaver_2.wav",
+      "sha256": "03b80390381d4f9ce6c640736edea54faa8d6114c10bc7d372ffd0c8e94beab8",
+      "seconds": 0.2527,
+      "peak_dbfs": -3.78,
+      "rms_dbfs": -17.31,
+      "loop": false
+    },
+    {
+      "id": "enemy_death_void_weaver_3",
+      "kind": "take",
+      "cue_id": "enemy_death_void_weaver",
+      "path": "assets/audio/takes/enemy_death_void_weaver_3.wav",
+      "sha256": "fb53f13c3e32ca0c38fb36e75232a63368bc24c30441fc24dc3ad6054aac969a",
+      "seconds": 0.2527,
+      "peak_dbfs": -6.19,
+      "rms_dbfs": -17.09,
+      "loop": false
+    },
+    {
       "id": "enemy_death_void_mote",
       "kind": "sfx",
       "path": "assets/audio/sfx/enemy_death_void_mote.wav",
@@ -5885,6 +5981,420 @@
       "loop": false
     },
     {
+      "id": "abyss_rise",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_rise.wav",
+      "sha256": "68cc1139f475548629d7ccc1d422eb7fcbfc9f6e0f0acce3758045de70efaa15",
+      "seconds": 2.34,
+      "peak_dbfs": -2.77,
+      "rms_dbfs": -19.62,
+      "loop": false
+    },
+    {
+      "id": "abyss_pulse_draw",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_pulse_draw.wav",
+      "sha256": "35ed023db29bfd6db91b492f146f287098ea79856c727acc46cc1de11a731e66",
+      "seconds": 0.97,
+      "peak_dbfs": -3.7,
+      "rms_dbfs": -14.89,
+      "loop": false
+    },
+    {
+      "id": "abyss_pulse",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_pulse.wav",
+      "sha256": "63519963c55c5f09608336c3c378006421b21c63242b199e1200fadbbbe0799a",
+      "seconds": 1.14,
+      "peak_dbfs": -2.58,
+      "rms_dbfs": -18.7,
+      "loop": false
+    },
+    {
+      "id": "abyss_well_crack",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_well_crack.wav",
+      "sha256": "cc851fb9461e42d7a7d00e39b80f0cba360042ad6f88eb72d15eea3d1010425a",
+      "seconds": 1.29,
+      "peak_dbfs": -1.57,
+      "rms_dbfs": -15.91,
+      "loop": false
+    },
+    {
+      "id": "abyss_well",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_well.wav",
+      "sha256": "d617e9970bcbda9013b251491144c40b4ced77d86d6afd43efd44ce7d421e9bd",
+      "seconds": 0.87,
+      "peak_dbfs": -3.34,
+      "rms_dbfs": -16.66,
+      "loop": false
+    },
+    {
+      "id": "abyss_well_2",
+      "kind": "take",
+      "cue_id": "abyss_well",
+      "path": "assets/audio/takes/abyss_well_2.wav",
+      "sha256": "02439a97ddede31a40bdeae77d93c829e1ceb82216b4ac95ca4e5cd7cbb75157",
+      "seconds": 0.87,
+      "peak_dbfs": -4.25,
+      "rms_dbfs": -17.63,
+      "loop": false
+    },
+    {
+      "id": "abyss_well_3",
+      "kind": "take",
+      "cue_id": "abyss_well",
+      "path": "assets/audio/takes/abyss_well_3.wav",
+      "sha256": "4e428fe20b3f903b4df70bfb2e9d838724b1f8afd87e79141ac164728f5c21c0",
+      "seconds": 0.87,
+      "peak_dbfs": -4.7,
+      "rms_dbfs": -17.37,
+      "loop": false
+    },
+    {
+      "id": "abyss_ray_draw",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_ray_draw.wav",
+      "sha256": "ffac23450728a120a3e5af78edbcb61a5fbe8bbc60d4fed62946c99642eb2ea2",
+      "seconds": 0.62,
+      "peak_dbfs": -1.98,
+      "rms_dbfs": -13.94,
+      "loop": false
+    },
+    {
+      "id": "abyss_ray_lock",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_ray_lock.wav",
+      "sha256": "3e0506edc5fe0e0dffde0549be4ceaa1b758fd0db17b8279aeaf8c8060e66331",
+      "seconds": 0.49,
+      "peak_dbfs": -3.11,
+      "rms_dbfs": -16.25,
+      "loop": false
+    },
+    {
+      "id": "abyss_ray",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_ray.wav",
+      "sha256": "06e24690cb4db67936c5c2aa9ab50fa1487a335ea2bd5a1484bb07f3ecabc62d",
+      "seconds": 0.65,
+      "peak_dbfs": -1.67,
+      "rms_dbfs": -16.15,
+      "loop": false
+    },
+    {
+      "id": "abyss_columns",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_columns.wav",
+      "sha256": "10b6b33d8896f52ffb68402a57e97ace065f1d0d07f7d637345bf97816c9b728",
+      "seconds": 1.13,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -14.65,
+      "loop": false
+    },
+    {
+      "id": "abyss_barrage",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_barrage.wav",
+      "sha256": "575f4e8eba6182b019a72010afc62874c3590348aabf537bc67ed9c39ff21fe1",
+      "seconds": 0.93,
+      "peak_dbfs": -2.58,
+      "rms_dbfs": -18.92,
+      "loop": false
+    },
+    {
+      "id": "abyss_spiral_draw",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_spiral_draw.wav",
+      "sha256": "c65581affe0e8fc10c83fff15b04fd02175fa8c6c06cac3999cb276491b02427",
+      "seconds": 1.1,
+      "peak_dbfs": -2.27,
+      "rms_dbfs": -15.27,
+      "loop": false
+    },
+    {
+      "id": "abyss_spiral",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_spiral.wav",
+      "sha256": "7857e1cb9b96604477de77319341e18a7a1c70ecf12e803457c8b7e72108047c",
+      "seconds": 1.38,
+      "peak_dbfs": -2.22,
+      "rms_dbfs": -18.18,
+      "loop": false
+    },
+    {
+      "id": "abyss_absorb",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_absorb.wav",
+      "sha256": "3eaf96171309b858a9d16d2d520d9e347023038a18762719aed9115601325d10",
+      "seconds": 0.315,
+      "peak_dbfs": -1.93,
+      "rms_dbfs": -15.67,
+      "loop": false
+    },
+    {
+      "id": "abyss_absorb_2",
+      "kind": "take",
+      "cue_id": "abyss_absorb",
+      "path": "assets/audio/takes/abyss_absorb_2.wav",
+      "sha256": "4e24a48a511210c5848fa3c3a2d0800ac0d7d67de8eb755f4fb673f020222f99",
+      "seconds": 0.315,
+      "peak_dbfs": -4.28,
+      "rms_dbfs": -17.03,
+      "loop": false
+    },
+    {
+      "id": "abyss_absorb_3",
+      "kind": "take",
+      "cue_id": "abyss_absorb",
+      "path": "assets/audio/takes/abyss_absorb_3.wav",
+      "sha256": "dc029a5efd45936242fb4d9331f6781b84d8c21478ed43f6678269606c29cdab",
+      "seconds": 0.315,
+      "peak_dbfs": -1.9,
+      "rms_dbfs": -16.45,
+      "loop": false
+    },
+    {
+      "id": "abyss_consume",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_consume.wav",
+      "sha256": "3e40985bc2d9e05ebed2817f604cafeca140170381bf6c0090ea69b4d4617851",
+      "seconds": 1.55,
+      "peak_dbfs": -5.08,
+      "rms_dbfs": -16.8,
+      "loop": false
+    },
+    {
+      "id": "abyss_anchor",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_anchor.wav",
+      "sha256": "5dd16cf8b4c40a81570501a1a7d763984254495f0432f38208e65fb537eecace",
+      "seconds": 0.74,
+      "peak_dbfs": -4.01,
+      "rms_dbfs": -18.67,
+      "loop": false
+    },
+    {
+      "id": "abyss_anchor_2",
+      "kind": "take",
+      "cue_id": "abyss_anchor",
+      "path": "assets/audio/takes/abyss_anchor_2.wav",
+      "sha256": "41698f108e91eaa76918185e7166ee7995c381566522eca2e92b36d101b08b72",
+      "seconds": 0.74,
+      "peak_dbfs": -1.53,
+      "rms_dbfs": -15.4,
+      "loop": false
+    },
+    {
+      "id": "abyss_anchor_3",
+      "kind": "take",
+      "cue_id": "abyss_anchor",
+      "path": "assets/audio/takes/abyss_anchor_3.wav",
+      "sha256": "cf42ee7da76892fca56b5e925f2f43c73aae02f25a8b0c8fe17179971c0bd0ee",
+      "seconds": 0.74,
+      "peak_dbfs": -2.45,
+      "rms_dbfs": -16.67,
+      "loop": false
+    },
+    {
+      "id": "abyss_core",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_core.wav",
+      "sha256": "3a027cf6ceeff195a6147aa23d1a56763e43c6c77931233e80ad26d3a4a703b4",
+      "seconds": 0.91,
+      "peak_dbfs": -3.01,
+      "rms_dbfs": -17.84,
+      "loop": false
+    },
+    {
+      "id": "abyss_core_2",
+      "kind": "take",
+      "cue_id": "abyss_core",
+      "path": "assets/audio/takes/abyss_core_2.wav",
+      "sha256": "128a99aaf52ff4750c2e282c0e16af7f921a95b9560c5e4aaf9fc905ba31da18",
+      "seconds": 0.91,
+      "peak_dbfs": -4.33,
+      "rms_dbfs": -18.49,
+      "loop": false
+    },
+    {
+      "id": "abyss_core_3",
+      "kind": "take",
+      "cue_id": "abyss_core",
+      "path": "assets/audio/takes/abyss_core_3.wav",
+      "sha256": "93a413844649b11c7b09a8b8589f1c53ba54ae3658050147f0dc2d6533050986",
+      "seconds": 0.91,
+      "peak_dbfs": -2.73,
+      "rms_dbfs": -17.83,
+      "loop": false
+    },
+    {
+      "id": "abyss_countdown",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_countdown.wav",
+      "sha256": "6e99e01487220b3f5a2f34cf6909008d8bccbdaf2494a71da21219ba011191f4",
+      "seconds": 0.34,
+      "peak_dbfs": -2.43,
+      "rms_dbfs": -17.18,
+      "loop": false
+    },
+    {
+      "id": "abyss_timeout",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_timeout.wav",
+      "sha256": "9ac67062d6a3dfa5540265de6786d673e8915c67fe206347ed7277d60d1bf179",
+      "seconds": 1.16,
+      "peak_dbfs": -3.8,
+      "rms_dbfs": -17.08,
+      "loop": false
+    },
+    {
+      "id": "abyss_rupture",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_rupture.wav",
+      "sha256": "4927e050b082f017e8c2c2adcc6fa4ef9d1fe632f20c5a823e86a7e47e39b1bb",
+      "seconds": 1.91,
+      "peak_dbfs": -4.23,
+      "rms_dbfs": -20.5,
+      "loop": false
+    },
+    {
+      "id": "abyss_collapse",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_collapse.wav",
+      "sha256": "7f8b4d94235b69c0742c1a9b68090a955539b77b158e4495c53640227624bb7d",
+      "seconds": 1.46,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -14.45,
+      "loop": false
+    },
+    {
+      "id": "abyss_fold",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_fold.wav",
+      "sha256": "12481ad720b6e3934facc92bf44806f7600f53e518089fc4a230375c209d7a15",
+      "seconds": 0.48,
+      "peak_dbfs": -1.75,
+      "rms_dbfs": -13.93,
+      "loop": false
+    },
+    {
+      "id": "abyss_burst",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_burst.wav",
+      "sha256": "c5f66a2a37898c4df1e46a432d5313b5e9d7efd88156f560b3af492b20210efa",
+      "seconds": 1.82,
+      "peak_dbfs": -2.21,
+      "rms_dbfs": -18.43,
+      "loop": false
+    },
+    {
+      "id": "abyss_gift",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_gift.wav",
+      "sha256": "9f45c63c4a91e9c35c5879023ee612bc8f02c5f0990c7ee328b6e68c37b82c74",
+      "seconds": 1.95,
+      "peak_dbfs": -4.11,
+      "rms_dbfs": -18.54,
+      "loop": false
+    },
+    {
+      "id": "void_ray_skim",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/void_ray_skim.wav",
+      "sha256": "56b7f5b177b1cd1fdbdd8123cdf4be1d632a32650383433cdad27586f90e654c",
+      "seconds": 0.64,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -16.72,
+      "loop": false
+    },
+    {
+      "id": "void_ray_skim_2",
+      "kind": "take",
+      "cue_id": "void_ray_skim",
+      "path": "assets/audio/takes/void_ray_skim_2.wav",
+      "sha256": "5be8c6995be3ffca57faab7d1cb20854cee50830043524bdca191fce12f75446",
+      "seconds": 0.64,
+      "peak_dbfs": -1.08,
+      "rms_dbfs": -16.91,
+      "loop": false
+    },
+    {
+      "id": "void_ray_skim_3",
+      "kind": "take",
+      "cue_id": "void_ray_skim",
+      "path": "assets/audio/takes/void_ray_skim_3.wav",
+      "sha256": "52d3269c13523e7d00ea1a5770b32d07f56f108b64c3ce50dac65f9179c758f1",
+      "seconds": 0.64,
+      "peak_dbfs": -2.1,
+      "rms_dbfs": -15.6,
+      "loop": false
+    },
+    {
+      "id": "void_bloom_chord",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/void_bloom_chord.wav",
+      "sha256": "352509686deaee3945571dd1e4e1f3e2d128ed209e10db4e90f6f3750f0af979",
+      "seconds": 0.78,
+      "peak_dbfs": -2.84,
+      "rms_dbfs": -17.81,
+      "loop": false
+    },
+    {
+      "id": "void_bloom_chord_2",
+      "kind": "take",
+      "cue_id": "void_bloom_chord",
+      "path": "assets/audio/takes/void_bloom_chord_2.wav",
+      "sha256": "011703e4af218eada61163c79dd16a811ef37bbdb719657aa9aadc2a94674535",
+      "seconds": 0.78,
+      "peak_dbfs": -1.41,
+      "rms_dbfs": -17.55,
+      "loop": false
+    },
+    {
+      "id": "void_bloom_chord_3",
+      "kind": "take",
+      "cue_id": "void_bloom_chord",
+      "path": "assets/audio/takes/void_bloom_chord_3.wav",
+      "sha256": "2a90d9c4c739eb3084622b76794bd69237f51d94917ec702748ad7e6ecb82241",
+      "seconds": 0.78,
+      "peak_dbfs": -2.41,
+      "rms_dbfs": -17.98,
+      "loop": false
+    },
+    {
+      "id": "void_weaver_volley",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/void_weaver_volley.wav",
+      "sha256": "2a0385dc2ca2f756be63049eef62407bcc8fcdc790148be8dd9fa8af5eea2395",
+      "seconds": 0.42,
+      "peak_dbfs": -2.15,
+      "rms_dbfs": -16.65,
+      "loop": false
+    },
+    {
+      "id": "void_weaver_volley_2",
+      "kind": "take",
+      "cue_id": "void_weaver_volley",
+      "path": "assets/audio/takes/void_weaver_volley_2.wav",
+      "sha256": "2d3a0f7f7ecab29eb5531047f0efb1424cf936b4d6c9e34ec269ec57dd5bdc97",
+      "seconds": 0.42,
+      "peak_dbfs": -2.13,
+      "rms_dbfs": -17.01,
+      "loop": false
+    },
+    {
+      "id": "void_weaver_volley_3",
+      "kind": "take",
+      "cue_id": "void_weaver_volley",
+      "path": "assets/audio/takes/void_weaver_volley_3.wav",
+      "sha256": "f319e9c4a21861ded78b14d867dce9c70129e611c631484ee04b5973954cb846",
+      "seconds": 0.42,
+      "peak_dbfs": -4.07,
+      "rms_dbfs": -16.97,
+      "loop": false
+    },
+    {
       "id": "dash_refund",
       "kind": "sfx",
       "path": "assets/audio/sfx/dash_refund.wav",
@@ -5992,6 +6502,46 @@
       "seconds": 2.77,
       "peak_dbfs": -1.0,
       "rms_dbfs": -12.11,
+      "loop": true
+    },
+    {
+      "id": "abyss_heart",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_heart.wav",
+      "sha256": "8ee30b314b77dc108f3a0bda3ae0237630032710dd1f0d332ef82b0dcbbcec7e",
+      "seconds": 2.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -18.48,
+      "loop": true
+    },
+    {
+      "id": "abyss_pull",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_pull.wav",
+      "sha256": "59fdd3d801d4cb99609c02f1333936b98ba1c4eff9592142229fafb9c4d941d8",
+      "seconds": 3.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -16.64,
+      "loop": true
+    },
+    {
+      "id": "abyss_focus",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_focus.wav",
+      "sha256": "2f8992863191e6a57796ae5590c896ce36399ab90c953e489502acd8dfb99c29",
+      "seconds": 2.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -11.71,
+      "loop": true
+    },
+    {
+      "id": "abyss_stream",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/abyss_stream.wav",
+      "sha256": "b6c206a59d2b01d03383fd320fbc3422517bbbfcda939e105a84d370c9f0fa44",
+      "seconds": 2.0,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -13.42,
       "loop": true
     },
     {

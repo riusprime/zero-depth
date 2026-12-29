@@ -512,6 +512,9 @@ DEFEATS = {
     "void_stalker": (CHIP, "stage_snarl", "~stage_wind", .94),
     "void_sentry": (SHARD, "stage_fragments", "~stage_chime", 1.18),
     "void_knight": (THUD, "stage_drag", "~stage_strike", .71),
+    "void_ray": (CHIP, "stage_flutter", "stage_blade", .88),
+    "void_bloom": (SHARD, "stage_chime", "~stage_fragments", 1.09),
+    "void_weaver": (CHIP, "stage_string", "stage_links", 1.31),
     "void_mote": (SHARD, "~stage_chime", "stage_clicks", 1.76),
     "fault_regent": (THUD, "stage_fragments", "~stage_chime", .62),
 }

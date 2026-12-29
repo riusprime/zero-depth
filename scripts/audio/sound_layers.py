@@ -6,6 +6,7 @@ import wave
 
 import numpy as np
 
+import abyss_layers
 import encounter_layers
 import form_sounds
 import power_layers
@@ -18,6 +19,7 @@ blade_slash_1 blade_slash_2 blade_slash_3 blade_thrust blade_spin
 shard_collect container_break bomb_blast skill_scatter_blast""".split())
 MULTI.update(encounter_layers.MULTI)
 MULTI.update(power_layers.MULTI)
+MULTI.update(abyss_layers.MULTI)
 
 
 def frames(seconds):
@@ -337,7 +339,7 @@ def classic(cue, take):
 
 
 CUES = [*CLASSIC, *PHYSICAL, *form_sounds.DURATIONS, "rune_eclipse", "bomb_throw",
-        *IMPACTS, *MOVEMENT, *DETAIL, *AURAS, *encounter_layers.CUES, *power_layers.CUES]
+        *IMPACTS, *MOVEMENT, *DETAIL, *AURAS, *encounter_layers.CUES, *power_layers.CUES, *abyss_layers.CUES]
 
 
 def render(cue, rng, take=0):
@@ -345,6 +347,8 @@ def render(cue, rng, take=0):
         return classic(cue, take)
     if cue in PHYSICAL:
         return physical(Mix(rng, PHYSICAL[cue], take), cue)
+    if cue in abyss_layers.CUES:
+        return abyss_layers.render(Mix, cue, rng, take)
     if cue in power_layers.CUES:
         return power_layers.render(Mix, cue, rng, take)
     if cue in encounter_layers.CUES:

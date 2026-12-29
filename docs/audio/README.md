@@ -1,6 +1,6 @@
 # Audio: how the sounds are made, played and replaced
 
-Sound bank 10 mixes CC0 recordings and the project's original Sound Room recordings offline. See the [source credits and
+Sound bank 14 mixes CC0 recordings and the project's original Sound Room recordings offline. See the [source credits and
 mixing notes](../../scripts/audio/foley/README.md). Biome ambience and accessibility loops remain
 procedural. Rius supplied the two boss door recordings. See [SFX_NEEDS.md](SFX_NEEDS.md) for cue rules.
 

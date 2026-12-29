@@ -82,7 +82,7 @@ var _projectiles_spare := {}
 var _rune_seen := {}  # The rune bursts heard so far (their uids).
 var _targets := {}  # Where each enemy's area spell (a rune, a bomb) is aimed, from its telegraph at the windup.
 var _rumbles := {}  # Per Rock Lurker id, whether it rumbled at the last scan.
-var _mines := {}  # Each mine's last fuse (-1 idle), so arming and blowing play once.
+var _abyss := AbyssCues.new()
 var _dashing := false
 var _swing_t := 0
 var _echo_tick := -1
@@ -181,8 +181,8 @@ func prime(reader: WorldReader) -> void:
 	_last_brass = -120
 	_projectiles.clear()
 	_targets.clear()
-	_mines.clear()
-	_scan_mines(reader, [])
+	_abyss.prime(reader)
+	_hazards.scan_mines(reader, [])
 	_scan_actors(reader, [])
 	_scan_projectiles(reader, [])
 
@@ -190,7 +190,7 @@ func prime(reader: WorldReader) -> void:
 func collect(reader: WorldReader) -> Array:
 	var out: Array = []
 	_scan_actors(reader, out)
-	_scan_mines(reader, out)
+	_hazards.scan_mines(reader, out)
 	_events(reader, out)
 	_player(reader, out)
 	_scan_projectiles(reader, out)
@@ -488,7 +488,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 			SimEvent.Kind.COMBO_UNLOCKED, SimEvent.Kind.PAIR_ON:  # A pair shares the combo's chime
 				out.append([&"combo_unlock", null, 1.0])
 			SimEvent.Kind.BOSS_DEFEATED:
-				out.append([&"boss_death", e.pos, 1.0])
+				if _kinds.get(e.target_id, -1) != WorldReader.KIND_HEART_OF_THE_ABYSS:
+					out.append([&"boss_death", e.pos, 1.0])
 			SimEvent.Kind.SHARDS:
 				var gap := reader.tick() - _last_shard
 				if gap >= 3:
@@ -519,6 +520,8 @@ func _events(reader: WorldReader, out: Array) -> void:
 				elif e.effect_id == &"boss_room_heal":  # The sealed boss room's heal, the fountain's cue
 					out.append([&"fountain_heal", e.pos, 1.0])
 			SimEvent.Kind.STATUS_APPLY:  # The Nemesis dashes with the hero's dash cue, lower
+				if _abyss.add(e, out):
+					continue
 				if e.effect_id == WorldReader.EFFECT_NEMESIS_DASH:
 					out.append([&"dash", e.pos, 0.8])
 				elif e.effect_id == SimEvent.EFFECT_STORM_STRIKE:  # Overcharge's strike (the arc cue)
@@ -543,23 +546,6 @@ func _events(reader: WorldReader, out: Array) -> void:
 				out.append([&"combo_unlock", null, 1.0])
 			SimEvent.Kind.STRESS_BREAK:  # A Stress Mark side broken, a metallic ting
 				out.append([&"stress_break", e.pos, 1.0])
-
-
-## Mines: a beep as one arms, the blast when an armed one goes off the floor.
-func _scan_mines(reader: WorldReader, out: Array) -> void:
-	var seen := {}
-	for k in reader.mine_count():
-		var id := reader.mine_id(k)
-		var fuse := reader.mine_fuse(k)
-		seen[id] = true
-		if fuse >= 0 and int(_mines.get(id, [-1])[0]) < 0:
-			out.append([&"mine_arm", reader.mine_pos(k), 1.0])
-		_mines[id] = [fuse, reader.mine_pos(k)]
-	for id in _mines.keys():
-		if not seen.has(id):
-			if int(_mines[id][0]) >= 0:
-				out.append([&"mine_blast", _mines[id][1], 1.0])
-			_mines.erase(id)
 
 
 func _is_boss(actor_id: int) -> bool:
@@ -617,6 +603,9 @@ func _scan_actors(reader: WorldReader, out: Array) -> void:
 			phase = reader.boss_phase(i)
 			was_phase = _phases.get(id, phase)
 			_phases[id] = phase
+		if kind == WorldReader.KIND_HEART_OF_THE_ABYSS:
+			_voiced_shooters[id] = true
+			continue
 		if kind == WorldReader.KIND_CLOCKWORK_JUDGE:  # Each ghost strike of its echo chimes
 			_echo_strikes(reader, i, id, out)
 		if kind == WorldReader.KIND_LANTERN_SHADE:  # The dark falling, a lantern out or relit

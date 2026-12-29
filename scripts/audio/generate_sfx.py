@@ -16,12 +16,14 @@ import zlib
 
 import numpy as np
 
+import abyss_beds
+import abyss_layers
 import encounter_layers
 import power_layers
 import sound_layers
 from form_sounds import ORB_REPEATS
 
-GENERATOR_VERSION = 13
+GENERATOR_VERSION = 14
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
@@ -31,7 +33,8 @@ LICENCE = (
     "(scripts/audio/foley/README.md). New encounter layers from Zero Depth's original Sound "
     "Room recordings and CC0 field recordings (scripts/audio/foley/encounter_sources.json). "
     "Boss door opening and impact supplied by Rius. "
-    "Music recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition."
+    "Original score recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community "
+    "Edition. The Heart arrangements use original synthesis and local stage recordings."
 )
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -330,6 +333,7 @@ SFX_LOOPS = [
     ("heat_hiss", s_heat_hiss),
     ("prox_crossing", s_prox_crossing),
     ("prox_abyss", s_prox_abyss),
+    *abyss_beds.LOOPS,
 ]
 
 def a_wispwood(r):
@@ -433,7 +437,7 @@ def render_all():
             # Match the loudest 40 ms of rapid repeats without amplifying
             # individual transients past the peak ceiling.
             x = sound_layers.level(x) * SFX_PEAK
-            if sid in sound_layers.MULTI or sid in encounter_layers.TRACKS or sid in power_layers.CUES:
+            if sid in sound_layers.MULTI or sid in encounter_layers.TRACKS or sid in power_layers.CUES or sid in abyss_layers.CUES:
                 power = np.cumsum(np.r_[0., x * x])
                 width = n_of(.04)
                 hot = np.sqrt(np.max(power[width:] - power[:-width]) / width)
