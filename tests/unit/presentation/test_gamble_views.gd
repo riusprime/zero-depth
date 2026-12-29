@@ -252,6 +252,56 @@ func test_three_rapid_uses_keep_separate_receipts_until_flight() -> void:
 	ViewPrefs.reduced_motion = old
 
 
+func test_campaign_receipts_lock_in_each_real_hp_gain_before_the_next_win() -> void:
+	var repo := ContentRepository.load_all()
+	var old := ViewPrefs.reduced_motion
+	var locale := TranslationServer.get_locale()
+	for calm in [false, true]:
+		ViewPrefs.reduced_motion = calm
+		TranslationServer.set_locale("es" if calm else "en")
+		var w := _world()
+		w.stat_tables = ContentCompiler.compile_stat_cards(repo)
+		w.player.hp = 100
+		w.floor_index = 5
+		w.floor_hp_bonus = 60
+		w.actors.hp[0] = 160
+		w.actors.max_hp[0] = Stats.max_hp(w)
+		var hp := GambleTable.Stat.MAX_HP
+		w.gamble_table.weight.fill(0)
+		w.gamble_table.weight[hp] = 3
+		w.gamble_table.fail_permille = 0
+		w.shards = 500
+		var r := WorldReader.new(w)
+		var hud := GambleHud.new()
+		add_child_autofree(hud)
+		hud.set_process(false)
+		hud.roll.set_process(false)
+		hud.sync(r)
+		assert_eq(w.actors.max_hp[0], 160)
+		for gain in [13, 14]:
+			var before := w.actors.max_hp[0]
+			w.tick += 1
+			w.input_buffer[3] = 1
+			assert_true(Gamble.interact(w))
+			assert_eq(w.actors.max_hp[0] - before, gain)
+			hud.sync(r)
+		assert_eq(hud.roll.count(), 2)
+		assert_eq(hud.stats.row_count(), 1 if calm else 0)
+		_run(hud.roll, 0.94)
+		assert_eq(hud.roll.view_of(0).result, tr("UI_GAMBLE_MAX_HP") % 13)
+		assert_eq(hud.roll.view_of(1).result, tr("UI_GAMBLE_MAX_HP") % 14)
+		_run(hud.roll, 2.0)
+		assert_eq(hud.stats.row_text(0), tr("UI_GAMBLE_HP_RATE") % "8" + " ×2")
+		var copy := GambleHud.new()
+		add_child_autofree(copy)
+		copy.sync(r)
+		assert_eq(copy.roll.count(), 0)
+		assert_eq(copy.stats.row_text(0), hud.stats.row_text(0))
+		assert_eq(w.actors.hp[0], 187)
+	ViewPrefs.reduced_motion = old
+	TranslationServer.set_locale(locale)
+
+
 func test_every_stat_has_an_icon_and_a_line() -> void:
 	var ci := Control.new()
 	add_child_autofree(ci)

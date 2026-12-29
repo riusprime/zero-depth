@@ -58,7 +58,7 @@ func start(reader: WorldReader, stat: int) -> void:
 		else posmod(reader.gamble_tick(), r.reel.size())
 	)
 	if r.won:
-		r.words = GambleIcons.line(self, r.id, reader.gamble_amount(stat))
+		r.words = GambleIcons.prize(self, reader, stat, 1, true)
 	else:
 		r.words = tr("UI_GAMBLE_MISS")
 		r.dice = mini(reader.charm_copies(), reader.banked_dice())

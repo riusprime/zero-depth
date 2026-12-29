@@ -66,6 +66,7 @@ const WORLD_KEPT := {
 	&"native": "setup: the native side (NativeWorld.make), caches only, not state",
 	&"queries": "setup: optional methods of the base world's own native backend",
 	&"step_cache": "derived combat reads, invalidated on restore",
+	&"gamble_receipt_hp": "presentation only, restored stacks never replay a shrine receipt",
 	&"seek_memo":
 	"transient within the projectile phase's steering (Seekers.target): empty between ticks",
 	&"seek_memo_on": "transient within the projectile phase's steering: false between ticks",

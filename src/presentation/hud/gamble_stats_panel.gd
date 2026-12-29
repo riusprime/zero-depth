@@ -112,7 +112,7 @@ func sync(reader: WorldReader) -> void:
 		row.add_theme_constant_override("separation", 10)
 		row.add_child(GambleIconView.new(id, ICON))
 		var text := Label.new()
-		text.text = GambleIcons.line(self, id, _shown_bonus(s))
+		text.text = GambleIcons.prize(self, reader, s, _shown_stacks(s))
 		text.add_theme_font_size_override("font_size", 17)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
@@ -135,12 +135,6 @@ func sync(reader: WorldReader) -> void:
 
 func _shown_stacks(stat: int) -> int:
 	return maxi(0, _reader.gamble_stacks(stat) - int(_held.get(stat, 0)))
-
-
-func _shown_bonus(stat: int) -> int:
-	return maxi(
-		0, _reader.gamble_bonus(stat) - int(_held.get(stat, 0)) * _reader.gamble_amount(stat)
-	)
 
 
 ## A win of `stat` is on its way here; its row keeps the value before it until release(stat).

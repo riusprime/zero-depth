@@ -47,6 +47,34 @@ static func line(ci: Object, id: StringName, value: int) -> String:
 	return ci.tr(key) % amount
 
 
+## A receipt reports the HP the player gained. The panel describes each
+## multiplier separately because later wins compound and floor bonuses grow.
+static func prize(
+	ci: Object, reader: WorldReader, stat: int, stacks := 1, receipt := false
+) -> String:
+	var id := reader.gamble_stat_id(stat)
+	var card := reader.gamble_stat_card(stat)
+	if card == &"":
+		return line(ci, id, stacks * reader.gamble_amount(stat))
+	if card == &"max_hp" and receipt and reader.gamble_receipt_hp() >= 0:
+		return line(ci, id, reader.gamble_receipt_hp())
+	var key: String = KEYS[id]
+	match card:
+		&"max_hp":
+			key = "UI_GAMBLE_HP_RATE"
+		&"cooldowns":
+			key = "UI_GAMBLE_ALL_COOLDOWNS"
+		&"damage":
+			key = "UI_GAMBLE_DAMAGE"
+		&"regen":
+			key = "UI_GAMBLE_REGEN_RATE"
+	var amount := percent(reader.gamble_stat_rate(stat))
+	if TranslationServer.get_locale().begins_with("es"):
+		amount = amount.replace(".", ",")
+	var text := ci.tr(key) % amount
+	return text if stacks <= 1 else "%s ×%d" % [text, stacks]
+
+
 ## Per mille as a percent string: 60 -> "6", 5 -> "0.5", 125 -> "12.5".
 static func percent(permille: int) -> String:
 	if permille % 10 == 0:

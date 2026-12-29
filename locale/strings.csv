@@ -371,6 +371,10 @@ UI_GAMBLE_STATS,Fortune Shrine stats,Estadísticas del Santuario de la Fortuna
 UI_GAMBLE_STATS_NONE,No Fortune Shrine stats yet,Aún no tienes estadísticas del Santuario de la Fortuna
 UI_STAT_CARDS,Stats taken,Estadísticas obtenidas
 UI_GAMBLE_MAX_HP,+%d max HP,+%d PV máximos
+UI_GAMBLE_HP_RATE,+%s %% max HP,+%s %% de PV máximos
+UI_GAMBLE_ALL_COOLDOWNS,−%s %% cooldowns,−%s %% de recarga
+UI_GAMBLE_DAMAGE,+%s %% damage,+%s %% de daño
+UI_GAMBLE_REGEN_RATE,+%s %% HP/s,+%s %% PV/s
 UI_GAMBLE_MELEE_DAMAGE,+%s %% melee damage,+%s %% de daño cuerpo a cuerpo
 UI_GAMBLE_SHOT_DAMAGE,+%s %% shot damage,+%s %% de daño de disparo
 UI_GAMBLE_MOVE_SPEED,+%s %% move speed,+%s %% de velocidad

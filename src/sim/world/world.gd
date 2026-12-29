@@ -381,6 +381,9 @@ var gamble_stacks := PackedInt32Array()
 ## Uses on this floor (the price steps up with each; not carried), the last win (stat, tick) and the last refusal.
 var gamble_uses := 0
 var gamble_last_stat := -1
+## Last receipt only. The resolved gain is copied before flight and never
+## affects gameplay. Continue reconstructs the totals without a new roll.
+var gamble_receipt_hp := -1
 var gamble_tick := -1
 var gamble_denied_tick := -1
 ## The shrine's wins on this floor (a failed use doesn't count; at GambleTable.max_wins it is
@@ -886,16 +889,15 @@ func step(frame: InputFrame) -> void:
 func _step(frame: InputFrame) -> void:
 	if _nav_deferred:  # A floor whose build left its flow fields (FloorPlan builds them first)
 		build_nav()
-	# The camera and the fusion book take exclusive input. In particular,
-	# a wand drag cannot move either of the two ingredients under inspection.
+	# Story beats and the fusion book take exclusive input. A wand drag
+	# cannot move either ingredient or dismiss a reveal by accident.
 	var revealing := boss_flow != null and boss_flow.reveal_tick >= 0
-	if boss_fight.abyss != null and boss_fight.abyss.state == AbyssState.Mode.VICTORY:
-		tick_seq0 = _event_seq
-		AbyssGuard.victory(self, frame)
-		tick += 1
-		return
-	if revealing or forge.open:
-		if revealing:
+	var victory := boss_fight.abyss != null and boss_fight.abyss.state == AbyssState.Mode.VICTORY
+	if victory or revealing or forge.open:
+		if victory:
+			tick_seq0 = _event_seq
+			AbyssGuard.victory(self, frame)
+		elif revealing:
 			tick_seq0 = _event_seq
 			Ascension.step_reveal(self, frame)
 		else:
@@ -1217,7 +1219,11 @@ func add_pickup(item_index: int, pos: Vector2) -> int:
 ## Whether a blink from `from` may land at `at`: the boss room's door rules (BossFlow.blink_may_land).
 func blink_may_land(from: Vector2, at: Vector2) -> bool:
 	var abyss := boss_fight.abyss
-	if abyss != null and abyss.sealed() and Kin.length(abyss.center - at) + player.radius_m > abyss.arena_radius:
+	if (
+		abyss != null
+		and abyss.sealed()
+		and Kin.length(abyss.center - at) + player.radius_m > abyss.arena_radius
+	):
 		return false
 	if not Arenas.blink_may_land(self, at):  # Never out of a sealed arena
 		return false

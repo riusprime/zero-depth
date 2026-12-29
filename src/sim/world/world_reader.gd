@@ -3717,7 +3717,26 @@ func gamble_amount(stat: int) -> int:
 	return _w.gamble_table.amount[stat]
 
 
-## What the wins of `stat` add so far, in the same unit.
+## The flat gain for the most recent HP roll, including any scaling and rounding.
+func gamble_receipt_hp() -> int:
+	return _w.gamble_receipt_hp
+
+
+## Use the campaign modifier's own units in the list. Older builds without
+## stat cards still grant the shrine's flat amounts on every use.
+func gamble_stat_card(stat: int) -> StringName:
+	var card := Stats.from_gamble(_w, stat)
+	if card < 0:
+		return &""
+	var t := Stats.table(_w, card)
+	return t.id if t != null else &""
+
+
+func gamble_stat_rate(stat: int) -> int:
+	return Gamble.gamble_permille(_w, stat)
+
+
+## The nominal total before any card scaling, in the same unit.
 func gamble_bonus(stat: int) -> int:
 	return Gamble.bonus(_w, stat)
 
