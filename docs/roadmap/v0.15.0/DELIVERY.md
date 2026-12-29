@@ -20,9 +20,9 @@ The shrine and three native bodies use the four approved paid meshes. Rift Ray, 
 
 ## Restore an earlier player
 
-1. Close the preview. Keep its folder, including its sibling **Preview Data**, until the comparison is complete. A numbered example has its own copy of the starting save. The regular preview campaign has a separate profile.
-2. Launch the previous 4.8 version from its own intact directory with its matching executable, pack and native DLL. If using the original profile, keep the same pre-upgrade backup of both profile and run. A new run can replace Continue. Avoid feeding a run containing new card IDs, a fusion or a Heart state to an older executable.
-3. When returning to this version, run **Play Preview.cmd** again. The safe rendering launcher uses the same preview profile. A fresh copy of the package under a different parent directory on D: gives a separate profile.
+1. Close the game. Keep the current files, any old preview junctions and the shared personal root intact. Review the [personal profile guide](../../boost/PLAYTESTS.md). Never use a personal profile as a rollback or QA fixture.
+2. Launch the previous 4.8 version from its own intact directory with its matching executable, pack and native DLL. Use a private test copy of a compatible pre-upgrade backup. Avoid feeding a run containing new card IDs, a fusion or a Heart state to an older executable.
+3. Return to this release through **Play Zero Depth 0.15.0.cmd**. The personal preview and safe launchers share persistent progress. Numbered practices have independent sessions. Distribute only the verified public Windows ZIP and its checksum.
 
 ## Recover the source without disturbing ongoing work
 
@@ -30,7 +30,7 @@ Use a fresh D: folder with a complete repository containing the production merge
 
 ```powershell
 $base = '5e927f655724122a6b3b4cd076188a1a71443fc4'
-$bundle = 'D:/zerodepth/Builds/0.15.0/ZeroDepth-0.15.0-source.bundle'
+$bundle = 'D:/zerodepth/v015-work/handoff/ZeroDepth-0.15.0-source.bundle'
 $repo = 'D:/zerodepth/ZeroDepth-015'
 $comparison = 'D:/zerodepth/Review-4.8-source'
 $restored = 'D:/zerodepth/Review-015-source'

@@ -2,9 +2,11 @@
 
 ## Try the release in five minutes
 
-From the Windows review package, open **Play Preview.cmd** to start a separate campaign. For a short test, open a numbered launcher in **Encounters** and choose **Continue** on the title screen. Each launcher copies the same starting save to a fresh session. You can try another route without losing the first result.
+For your own campaign use **Play Zero Depth 0.15.0.cmd** at the workspace root. The **Play Preview.cmd** and **Play Safe.cmd** shortcuts under **Playtests/0.15.0** share the same personal progress on D:. Keep that folder and its backups across versions.
 
-**Opening ZeroDepth.exe directly uses the normal Windows player profile.** Keep using the preview launcher while testing. **Play Safe.cmd** opens the same preview campaign with safe rendering.
+For a short test, open a numbered launcher in **Playtests/0.15.0/Encounters** and choose **Continue** on the title screen. Each launcher copies its starting save to a fresh session. Its unlocks and choices stay separate from your campaign.
+
+**The public ZIP contains no saved games.** Opening its executable or portable safe launcher uses the player's normal Windows profile. See [local and public builds](../../boost/PLAYTESTS.md) for the distinction.
 
 Start with **08** for the full boss entrance, **09** for the dash puzzle or **10** for a late beam and the payoff. To check the route, run **02** twice and take a different gate each time. For a ten-minute build check, add **01** and **07**.
 

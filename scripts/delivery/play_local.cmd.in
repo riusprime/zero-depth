@@ -1,0 +1,60 @@
+@echo off
+setlocal DisableDelayedExpansion
+rem The installer substitutes the three values below only in private launchers.
+set "home=@WORKSPACE@"
+set "game=@GAME@"
+set "build=@KEY@"
+if not exist "%game%\ZeroDepth.exe" goto incomplete
+if not exist "%game%\ZeroDepth.pck" goto incomplete
+if not exist "%game%\zd_native.windows.template_release.x86_64.dll" goto incomplete
+if exist "%game%\override.cfg" goto incomplete
+if exist "%game%\project.godot" goto incomplete
+if exist "%game%\_sc_" goto incomplete
+if exist "%game%\_sc_.txt" goto incomplete
+rem Automated verification stops before even checking the personal directory.
+if /i "%~1"=="--verify" exit /b 0
+set "session=%home%\PlayerData\ZeroDepth"
+set "APPDATA=%session%\Roaming"
+set "LOCALAPPDATA=%session%\Local"
+set "TEMP=%session%\Temp"
+set "TMP=%TEMP%"
+set "TMPDIR=%TEMP%"
+set "XDG_CACHE_HOME=%session%\Cache"
+set "CUDA_CACHE_PATH=%session%\CudaCache"
+set "ZERO_DEPTH_RECORD_SHADERS=0"
+set "ZERO_DEPTH_ART_PREVIEW=0"
+set "player=%APPDATA%\Zero Depth 090 Boost"
+if not exist "%player%\profile.json" goto lost
+for %%P in ("%player%\profile.json") do if %%~zP lss 2 goto lost
+for %%P in ("%LOCALAPPDATA%" "%TEMP%" "%XDG_CACHE_HOME%" "%CUDA_CACHE_PATH%") do (
+    if not exist "%%~fP\" mkdir "%%~fP"
+    if not exist "%%~fP\" goto blocked
+)
+rem Take a private snapshot before the first interactive launch of this pack.
+set "backup=%session%\Backups\Before-%build%"
+if exist "%backup%.complete" if exist "%backup%\profile.json" goto play
+if exist "%backup%\" goto blocked
+mkdir "%backup%" || goto blocked
+"%SystemRoot%\System32\robocopy.exe" "%player%" "%backup%" /E /XJ /XD shader_cache logs perf /R:0 /W:0 /NP /NFL /NDL /NJH /NJS
+if errorlevel 8 goto blocked
+"%SystemRoot%\System32\fc.exe" /b "%player%\profile.json" "%backup%\profile.json" >nul || goto blocked
+if exist "%player%\saves\run.save" (
+    "%SystemRoot%\System32\fc.exe" /b "%player%\saves\run.save" "%backup%\saves\run.save" >nul || goto blocked
+)
+> "%backup%.complete" echo %build%
+if not exist "%backup%.complete" goto blocked
+:play
+start "Zero Depth" /D "%game%" "%game%\ZeroDepth.exe"@OPTIONS@
+exit /b %errorlevel%
+:incomplete
+echo Keep the correct executable, pack and native DLL together without test overrides.
+if /i not "%~1"=="--verify" pause
+exit /b 2
+:lost
+echo Your existing Zero Depth profile is missing or empty. Check PlayerData before continuing.
+pause
+exit /b 3
+:blocked
+echo Could not prepare the local cache or verify the pre-launch backup. Your profile was left in place.
+pause
+exit /b 4

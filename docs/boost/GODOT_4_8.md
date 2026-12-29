@@ -16,7 +16,7 @@ Open **project.godot** from the repository root in Godot 4.8 stable. Complete th
 | Test framework | Vendored GUT 9.7.1. Preserve the existing simulation and save fixtures. |
 | Windows saves | `%APPDATA%\Zero Depth 090 Boost` for F5 and the regular player. The art export uses `%APPDATA%\Zero Depth Studio Preview`. |
 
-Keep the existing Boost profile and the separate Studio Preview profile. A normal install needs no save conversion. Private comparison profiles stay separate and are never copied over a player’s progress. Use disposable APPDATA and LOCALAPPDATA paths for tests. The original legacy importer still copies a pre-name profile only when no current profile or run exists.
+Follow [the Windows delivery and private profile guide](PLAYTESTS.md) for all local game builds. Keep the existing Boost profile and the separate Studio Preview profile. A normal install needs no save conversion. Private comparison profiles stay separate and are never copied over a player’s progress. Use disposable APPDATA and LOCALAPPDATA paths for tests. The original legacy importer still copies a pre-name profile only when no current profile or run exists.
 
 ## Local art review and test launchers
 

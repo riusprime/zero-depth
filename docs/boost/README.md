@@ -17,7 +17,7 @@ The wall-fixed candidate was called v15mt in the local audit. Version 0.14.1 add
 - **Play on Windows x64** by starting ZeroDepth.exe beside ZeroDepth.pck and zd_native.windows.template_release.x86_64.dll. Keep the files from the same export. Play Safe.cmd passes `--render-thread safe` to the same executable. It shares the Boost profile.
 - **Develop in the current checkout** by importing project.godot in Godot 4.8 stable and pressing F5 after native setup. Let the initial import complete before opening scenes. Restart the editor after replacing either DLL.
 - **Develop from Git** by following [native setup](../../native/README.md). Install Python and the pinned SCons requirements, Visual Studio x64 C++ tools on Windows, Git Bash and matching Godot templates. With the Godot console executable available as godot, run `bash scripts/native/build.sh all` then `bash scripts/native/ensure.sh`. Bindings are pinned in native/GODOT_CPP_COMMIT. The generated extension descriptor, native libraries, editor imports, pose tables and engine executable are local products excluded from Git. A clean checkout needs them rebuilt or supplied. C++ is required.
-- **Save data** lives in `%APPDATA%\Zero Depth 090 Boost` on Windows. The editor and default Boost player share it. The numbered encounter launchers use separate profiles. Keep a private APPDATA and LOCALAPPDATA for automation and never use a player's run.save as disposable input.
+- **Save data** lives in `%APPDATA%\Zero Depth 090 Boost` on Windows. The editor and default Boost player share it. For persistent local play on D: use the [private playtest commands](PLAYTESTS.md). The numbered encounter launchers use separate profiles. Keep a private APPDATA and LOCALAPPDATA for automation and never use a player's run.save as disposable input.
 
 ## What changes when you make a new version?
 
@@ -45,7 +45,7 @@ pwsh -NoProfile -File scripts/export_boost.ps1 -GodotBin $GodotBin
 ```
 
 4. Review the log for pose and shader counts, script errors and native loading errors. The helper does two imports, bakes poses, enables `ZERO_DEPTH_BAKED_POSES`, verifies the exported executable and DLL against its inputs and writes to `build/parallel`. Resolve any template hash warning before release. Windows Desktop and the standard CI job use the stock path. Measure Boost performance in the Boost player.
-5. Keep the executable, matching PCK, release DLL and safe launcher together. Include Godot, third-party, AccessKit and godot-cpp notices. Exclude override.cfg, project.godot, test drivers, personal saves and local caches. Use isolated compatible fixtures for optional encounters. Keep the previous package until the new package passes checks.
+5. Keep the executable, matching PCK, release DLL and safe launcher together. Include Godot, third-party, AccessKit and godot-cpp notices. Exclude override.cfg, project.godot, test drivers, personal saves and local caches. Run the [delivery tool](PLAYTESTS.md#package-the-release) to verify the ZIP and create the local launchers outside it. Keep every optional encounter and its save in the private kit. Keep the previous package until the new package passes checks.
 6. For a game version bump update both Windows version pairs, config/version, both languages of the patch notes and the index. Run `& $GodotBin --headless --path . -s res://scripts/content/build_patch_notes.gd` and commit the resulting data/patch_notes resource. Keep past audit results tied to the build measured.
 
 ## Where the frame time goes
