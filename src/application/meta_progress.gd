@@ -3,9 +3,8 @@ extends RefCounted
 ## PLAN W49-W52, Q28; LOCKED_DECISIONS PD-06: sideways only: the profile's Rune Fragments and the forms
 ## they gate, in the profile's `progress` section (ProfileStore version 2):
 ## - `fragments`: the balance; `earned`: every fragment ever banked (a record, never spent);
-## - `portal`: the player has travelled through a Purple Portal (owner: "void unlocked when traveling through a purple
-##   portal, lance is unlocked by default"): until then RuneFragmentsDefinition.portal_unlocks (the Void) is out of
-##   every offer of a new run (RunState.locked_cards -> World.locked_items).
+## - the legacy portal entitlement still opens the form. New profiles earn it at the
+##   first Heart defeat. Optional heart and heart_gift keys preserve victory timing.
 ## A run earns fragments in the sim (RunState.total_fragments); the run's end banks them here (MetaHooks). The
 ## Progression Station spends them on the robes (price_of; Wardrobe.unlock_robe). Nothing here is a stat.
 
@@ -54,19 +53,33 @@ static func compile_table(repo: ContentRepository) -> FragmentTable:
 	return t
 
 
+## The historical portal bit is the durable Gun Void entitlement. Older profiles
+## keep it, even when they have yet to defeat the Heart.
 static func portal_travelled(profile: ProfileStore) -> bool:
 	return bool(profile.section("progress").get("portal", false))
 
 
-## Marks the Purple Portal travelled; true the first time (the unlock's toast).
-static func travel_portal(profile: ProfileStore) -> bool:
+static func heart_cleared(profile: ProfileStore) -> bool:
+	return bool(profile.section("progress").get("heart", false))
+
+
+## Persist the grant before the victory sequence. An interrupted first victory
+## can still announce the form at the gift without granting it a second time.
+static func clear_heart(profile: ProfileStore) -> bool:
+	var progress := profile.section("progress")
+	progress["heart"] = true
 	if portal_travelled(profile):
 		return false
-	profile.section("progress")["portal"] = true
+	progress["portal"] = true
+	progress["heart_gift"] = true
 	return true
 
 
-## The card ids a new run starts with locked: the portal's forms until the profile has travelled through one.
+static func take_heart_toast(profile: ProfileStore) -> bool:
+	return profile.section("progress").erase("heart_gift")
+
+
+## Keep Gun Void out of new offers until the profile owns the form.
 static func locked_cards(repo: ContentRepository, profile: ProfileStore) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if not portal_travelled(profile):
@@ -74,7 +87,7 @@ static func locked_cards(repo: ContentRepository, profile: ProfileStore) -> Arra
 	return out
 
 
-## The forms a Purple Portal unlocks (RuneFragmentsDefinition.portal_unlocks; none without the content).
+## The authored list retains its original field name for compatibility.
 static func portal_cards(repo: ContentRepository) -> Array[StringName]:
 	var out: Array[StringName] = []
 	var d := definition(repo)

@@ -20,4 +20,5 @@ const ALL := {
 	&"graftheart": ActorStore.Kind.GRAFTHEART,
 	&"tollmaster": ActorStore.Kind.TOLLMASTER,
 	&"silk_leviathan": ActorStore.Kind.SILK_LEVIATHAN,
+	&"heart_of_the_abyss": ActorStore.Kind.HEART_OF_THE_ABYSS,
 }

@@ -234,11 +234,15 @@ func _run_ai() -> void:
 		super._run_ai()
 		return
 	var origin := player_pos()
+	if boss_fight.abyss != null:
+		step_cache[&"abyss_walker"] = origin  # Aim at the lure, test escape from the real body.
 	actors.set_pos(0, skill.at)
 	if tick % NavField.PERIOD == 0:
 		flood_nav()
 	super._run_ai()
 	actors.set_pos(0, origin)
+	if boss_fight.abyss != null:
+		step_cache.erase(&"abyss_walker")
 
 
 func _move_and_collide() -> void:

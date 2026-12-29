@@ -1,8 +1,8 @@
 class_name MetaHooks
 extends RefCounted
 ## Where Main's run meets the profile's Rune Fragments and unlocks (MetaProgress), kept out of main.gd:
-## - a floor's portal taken (finish_floor): when it was the Purple Portal, the profile records it once and the Void
-##   joins the offers from the next floor on (RunState.locked_cards emptied), with a toast;
+## - the first Heart clear grants the Gun form on defeat and announces it at the gift,
+##   including a resumed or skipped victory. Entering the Void pays its normal fragments.
 ## - the run's end (bank): the run's fragments go into the profile, shown on the run summary;
 ## - v0.10.5 O5a (O5_LOOPS.md D1-D3, R1): the Loop device taken (record_loop): the deepest loop per weapon and the loop
 ##   robes; the run's end: the fastest true ending per weapon, and the recap's "new record" lines and loop bonus.
@@ -18,10 +18,9 @@ const UNLOCK_VOID := {
 }
 
 
-## Main's _next_floor: closes the floor (RunState.finish_floor), then the Purple Portal's unlock when it was taken.
+## Main closes the floor and grants any character attached to that clear.
 static func finish_floor(main: Main) -> void:
 	var w := main.driver.world
-	var purple := w.boss_flow != null and w.boss_flow.route_taken == Routes.Route.DEEP
 	var cleared := main.run.floor_index
 	main.run.finish_floor(w)
 	if not _tweaked(main) and main.profile != null:
@@ -39,18 +38,35 @@ static func finish_floor(main: Main) -> void:
 					}
 				)
 				main.profile.save_file()
-	if purple:
-		travelled_portal(main)
 
 
-## The run travelled through a Purple Portal: the profile's flag (the first time: the toast) and this run's locks go.
-static func travelled_portal(main: Main) -> void:
+## Before the first checkpoint and each Heart milestone. Keep a resumed collapse's
+## original length even when its defeat has already been written to the profile.
+static func heart(main: Main, w: World, arriving := false) -> void:
+	var z := w.boss_fight.abyss
+	if z == null or main.profile == null or main.run == null:
+		return
+	# Only the campaign's actual Void guardian can grant permanent access.
+	if not main.run.is_void() or main.run.final_fight or w.boss_flow == null:
+		return
+	if z.table != w.boss_flow.boss_index:
+		return
+	if arriving and z.state < AbyssState.Mode.VICTORY:
+		z.first_clear = not MetaProgress.heart_cleared(main.profile)
+	if z.state < AbyssState.Mode.VICTORY or (not arriving and z.checkpoint_tick != w.tick - 1):
+		return
 	if _tweaked(main):
 		return
-	main.run.locked_cards.clear()
-	if MetaProgress.travel_portal(main.profile):
-		main.toast.push(UNLOCK_VOID.duplicate())
+	if main.run.locked_cards.has(&"gun_void"):
+		main.run.locked_cards.erase(&"gun_void")
+		w.locked_items = MetaProgress.locked_items(main.run.locked_cards, w.item_tables)
+	if not MetaProgress.heart_cleared(main.profile):
+		MetaProgress.clear_heart(main.profile)
 		main.profile.save_file()
+	if z.state == AbyssState.Mode.CLEARED or z.age >= z.gift_tick():
+		if MetaProgress.take_heart_toast(main.profile):
+			main.toast.push(UNLOCK_VOID.duplicate())
+			main.profile.save_file()
 
 
 ## Main's end panel: the run's recap (Main.run_recap) with its fragments banked (bank).

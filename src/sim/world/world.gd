@@ -889,6 +889,11 @@ func _step(frame: InputFrame) -> void:
 	# The camera and the fusion book take exclusive input. In particular,
 	# a wand drag cannot move either of the two ingredients under inspection.
 	var revealing := boss_flow != null and boss_flow.reveal_tick >= 0
+	if boss_fight.abyss != null and boss_fight.abyss.state == AbyssState.Mode.VICTORY:
+		tick_seq0 = _event_seq
+		AbyssGuard.victory(self, frame)
+		tick += 1
+		return
 	if revealing or forge.open:
 		if revealing:
 			tick_seq0 = _event_seq
@@ -1044,6 +1049,10 @@ func _step(frame: InputFrame) -> void:
 		Breakables.advance(self)  # The cracked wall, shots through props, the barrels' blasts
 	if final_fight != null:
 		FinalBoss.advance(self)  # The shatter, the next body, the win (before the dead leave)
+	var abyss := boss_fight.abyss
+	if abyss != null and abyss.checkpoint_tick == tick:
+		if abyss.state == AbyssState.Mode.CONSUME or abyss.state == AbyssState.Mode.VICTORY:
+			AbyssGuard.clear_danger(self)
 	_remove_dead()
 	if pp != null:
 		pp.end(&"remove_dead")
@@ -1207,6 +1216,9 @@ func add_pickup(item_index: int, pos: Vector2) -> int:
 # --- Run flow -----------------------------------------------------------------------------------
 ## Whether a blink from `from` may land at `at`: the boss room's door rules (BossFlow.blink_may_land).
 func blink_may_land(from: Vector2, at: Vector2) -> bool:
+	var abyss := boss_fight.abyss
+	if abyss != null and abyss.sealed() and Kin.length(abyss.center - at) + player.radius_m > abyss.arena_radius:
+		return false
 	if not Arenas.blink_may_land(self, at):  # Never out of a sealed arena
 		return false
 	if not Lockdowns.blink_may_land(self, at):  # Never out of a sealed Lockdown
@@ -1372,6 +1384,14 @@ func remove_wall_now(o: Obb, again: bool = false) -> void:
 ## The compiled bosses, in the order spawn_boss's index refers to (ContentCompiler.compile_bosses).
 func set_boss_tables(tables: Array[BossTable]) -> void:
 	boss_tables = tables
+	if boss_flow == null or floor_layout == null or boss_fight.abyss != null:
+		return
+	var index := boss_flow.boss_index
+	if index < 0 or index >= tables.size() or floor_layout.boss_room < 0:
+		return
+	if tables[index].kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		floor_layout.boss_spawn = floor_layout.rooms[floor_layout.boss_room].get_center()
+		AbyssState.prepare(self, index, floor_layout.boss_spawn)
 
 
 ## The first boss table of an actor kind, or null.
@@ -1387,6 +1407,10 @@ func boss_table_of_kind(kind: int) -> BossTable:
 ## with its own kind) and then BOSS_DEFEATED once.
 func spawn_boss(boss_table_index: int, pos: Vector2) -> int:
 	var t := boss_tables[boss_table_index]
+	if t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		if boss_fight.abyss == null:
+			AbyssState.prepare(self, boss_table_index, pos)
+		pos = boss_fight.abyss.center
 	var id := take_id()
 	var i := actors.add(id, t.kind, ActorStore.TEAM_ENEMY, pos, t.radius_m, t.hp, 0)
 	actors.invuln[i] = tuning.boss_intro_ticks
@@ -1394,6 +1418,10 @@ func spawn_boss(boss_table_index: int, pos: Vector2) -> int:
 	actors.freeze_immune[i] = 1  # Engines: frost only slows a boss, it never freezes it.
 	bosses.add(id, boss_table_index)
 	boss_id = id
+	if t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		boss_fight.abyss.actor_id = id
+		boss_fight.abyss.checkpoint_tick = tick
+		AbyssGuard.clear_danger(self)
 	CoreTheft.on_boss(self, i)  # The boss's legendary core
 	CatchUp.on_boss(self, i)  # The boss's own hidden catch-up, fixed for the fight
 	BossTwin.on_spawn(self, i)  # The Twin Wardens' second body rises beside it, sharing its HP
@@ -1961,6 +1989,8 @@ func _advance_actions() -> void:
 		if dash_cooldown_left == 0 and not PlayerSkill.busy(self):
 			var reach := player_pos() + PlayerKit.move_or_aim(self) * 0.65
 			Breakables.on_dash(self, player_pos(), reach)
+			if boss_fight.abyss != null:
+				AbyssAnchors.touch(self, player_pos(), reach, false)
 	if input_buffer[DASH_SLOT] > 0 and dash_cooldown_left == 0 and not PlayerSkill.busy(self):
 		input_buffer[DASH_SLOT] = 0
 		PlayerKit.cancel_recovery(self)  # A dash ends the swing's recovery
@@ -2019,6 +2049,8 @@ func _move_and_collide() -> void:
 		p += kick + StarfallKinds.hero_drift(self)  # A Gravity Node near draws the walking hero in
 		if not boss_fight.regional.is_empty():
 			p += RegionalBoss.wind(self)
+		if boss_fight.abyss != null:
+			p += AbyssBattle.pull(self)
 	actors.set_pos(0, p)
 	var pp := phase_probe  # v0.8.0 HS
 	if pp != null:
@@ -2040,6 +2072,8 @@ func _move_and_collide() -> void:
 			through.append(1 if BossAi.passes_through(self, i) or RuinsRocks.hidden(self, i) else 0)
 			heavy.append(1 if BossAi.is_boss_kind(actors.kinds[i]) else 0)
 	NativeMove.resolve(self, through, heavy)
+	if boss_fight.abyss != null:
+		AbyssBattle.after_move(self, hero_from)
 	if ruins_rocks.cable_count() > 0:  # A live cable is a wall to the hero alone
 		RuinsRocks.block_hero(self, hero_from)
 	if pp != null:

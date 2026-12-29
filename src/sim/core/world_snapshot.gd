@@ -178,6 +178,7 @@ const STATE_CLASSES: Array[StringName] = [
 	&"ObjectiveMarkers",  # The hint arrow's markers
 	&"BossStore",
 	&"BossFightStore",  # The bosses' fight mechanics
+	&"AbyssState",  # Heart locks, flight, active hazards and first-clear timing
 	&"RewardStore",
 	&"AbilityState",
 	&"KitState",
@@ -306,7 +307,7 @@ static func apply(base: World, snap: Dictionary) -> String:
 	var err := _apply_object(base, data, WORLD_KEPT, "World")
 	if err != "":
 		return err
-	if not data[&"boss_fight"].has(&"regional"):
+	if not data[&"boss_fight"].has(&"regional") or not data[&"boss_fight"].has(&"abyss"):
 		_rebind_final_bodies(base)
 	base.step_cache.clear()
 	Modifiers.invalidate(base)  # The restored build's specs compile on their next read
@@ -529,6 +530,8 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		if not due is PackedInt32Array:
 			return false
 		obj.lz_echo_lane.resize(due.size())
+	elif obj is BossFightStore and f == &"abyss":
+		obj.abyss = null
 	elif obj is BossFightStore and f == &"regional":
 		obj.regional.clear()
 	elif obj is Interactables and f == &"devices":
@@ -662,6 +665,8 @@ static func _make(cls: StringName) -> Object:
 			return BossStore.new()
 		&"BossFightStore":
 			return BossFightStore.new()
+		&"AbyssState":
+			return AbyssState.new()
 		&"RewardStore":
 			return RewardStore.new()
 		&"AbilityState":

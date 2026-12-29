@@ -15,6 +15,9 @@ static func apply(
 ) -> bool:
 	var projectiles := w.projectiles
 	var actors := w.actors
+	if best_actor > 0 and best_t <= 1.0 and w.boss_fight.abyss != null:
+		if AbyssGuard.blocked(w, best_actor, a + v * best_t):
+			return true
 	var pp := w.phase_probe
 	# A second overlap with a Trials blade spends a tick of flight. A second
 	# side bolt ends on contact without a second hit or another chain of procs.

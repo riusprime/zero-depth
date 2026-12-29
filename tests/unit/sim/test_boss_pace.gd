@@ -144,6 +144,16 @@ func test_a_big_attack_is_followed_by_a_still_punish_window() -> void:
 		for a in def.attacks:
 			if a.hit_class == &"big":
 				bigs[[def.id, a.id]] = true
+	# These two stationary windows use the dedicated scheduler. The ray test walks
+	# its full release and recovery. The anchor test measures the 300-tick rupture.
+	for attack: StringName in [&"oblivion_ray", &"consumption"]:
+		assert_true(bigs.erase([&"heart_of_the_abyss", attack]), String(attack))
+	var heart := ContentCompiler.compile_boss(
+		_repo().get_def(&"bosses", &"heart_of_the_abyss"), _repo()
+	)
+	assert_eq(heart.speed, 0.0)
+	assert_eq(heart.attacks[AbyssState.Move.RAY].recover_ticks, 150)
+	assert_eq(heart.attacks[AbyssState.Move.CONSUMPTION].recover_ticks, 300)
 	assert_eq(
 		bigs.size(),
 		16,  # Seed Snare and Resonance open a normal weak point even on a missed counter

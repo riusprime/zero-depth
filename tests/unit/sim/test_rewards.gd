@@ -117,6 +117,9 @@ func test_the_shipped_data() -> void:
 			KIND.VOID_STALKER: 3,
 			KIND.VOID_KNIGHT: 6,
 			KIND.VOID_SENTRY: 4,
+			KIND.VOID_RAY: 4,
+			KIND.VOID_BLOOM: 4,
+			KIND.VOID_WEAVER: 4,
 		},
 		(
 			"shards per kind (PLAN E; hatchlings 1; v0.3.5 Arc Caster and Bomb Drone 4; v0.4.0 EN horde;"

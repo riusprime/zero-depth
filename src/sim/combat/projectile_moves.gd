@@ -58,18 +58,24 @@ static func steer(w: World, pi: int) -> bool:
 	var p := w.projectiles
 	if not p.moves or pi >= p.ret.size():
 		return false
-	VoidMods.steer(w, pi)  # A void's orbit, mine and homing
-	LanceMods.steer(w, pi)  # A lance's Homing
-	if GlaiveMods.steer(w, pi):  # A disc's Orbit lap and Mine hold set its velocity
+	var mods := w.mx
+	if not mods.vm_kind.is_empty():
+		VoidMods.steer(w, pi)
+	if not mods.lm_kind.is_empty():
+		LanceMods.steer(w, pi)
+	if not mods.gm_kind.is_empty() and GlaiveMods.steer(w, pi):  # A disc's Orbit lap and Mine hold set its velocity
 		return true
-	if SeekerMods.steer(w, pi):  # A dart's Orbit lap, Mine hold and Halo's straight flight
+	if not mods.sk_kind.is_empty() and SeekerMods.steer(w, pi):  # A dart's Orbit lap, Mine hold and Halo's straight flight
 		return true
-	if GunForms.mine_waits(w, pi):  # G12 Mine, still until touched
+	if pi < p.mine_t.size() and p.mine_t[pi] > 0 and GunForms.mine_waits(w, pi):  # G12 Mine, still until touched
 		return true
 	var lap := p.orbit_n[pi] > 0 and p.orbit_t[pi] > 0
-	_steer(w, pi)
-	GlaiveMods.steer_after(w, pi)  # A disc's Homing, Ricochet's end
-	GunForms.spiral_turn(w, pi)  # G11 Spiral, after homing and the way back
+	if p.orbit_n[pi] > 0 or p.ret[pi] != 0 or p.home[pi] > 0:
+		_steer(w, pi)
+	if not mods.gm_kind.is_empty():
+		GlaiveMods.steer_after(w, pi)
+	if pi < p.spiral.size() and p.spiral[pi] > 0:
+		GunForms.spiral_turn(w, pi)
 	return lap
 
 

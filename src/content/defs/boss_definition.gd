@@ -146,7 +146,10 @@ func validate() -> Array[ValidationIssue]:
 	if hp <= 0:
 		issues.append(ValidationIssue.new(&"not_positive", p, "hp must be > 0"))
 	check_positive(issues, "radius_m", radius_m)
-	check_positive(issues, "move_speed_mps", move_speed_mps)
+	if id == &"heart_of_the_abyss":
+		_check_heart(issues)
+	else:
+		check_positive(issues, "move_speed_mps", move_speed_mps)
 	if turn_rate_dps < 0.0 or keep_distance_m < 0.0:
 		issues.append(ValidationIssue.new(&"negative", p, "turn rate and keep distance are >= 0"))
 	_check_armour(issues)
@@ -338,6 +341,54 @@ func _check_phases(issues: Array[ValidationIssue]) -> void:
 			issues.append(ValidationIssue.new(&"negative", p, "phase %d: negative per mille" % k))
 
 
+## The six slots index saved casts and the matching death recap causes.
+func _check_heart(issues: Array[ValidationIssue]) -> void:
+	var ids := [
+		&"cosmic_pulse",
+		&"gravitational_wells",
+		&"oblivion_ray",
+		&"orbital_barrage",
+		&"accretion_disk",
+		&"consumption"
+	]
+	var moves := [
+		&"abyss_orbs",
+		&"abyss_well",
+		&"abyss_ray",
+		&"abyss_orbs",
+		&"abyss_orbs",
+		&"abyss_consumption"
+	]
+	var valid := move_speed_mps == 0.0 and phases.size() == 3 and attacks.size() == ids.size()
+	for i in mini(attacks.size(), ids.size()):
+		var a := attacks[i]
+		if a == null or a.id != ids[i] or a.move != moves[i]:
+			valid = false
+			continue
+		var p := a.shape_params
+		for field in p:
+			if float(p[field]) <= 0.0:
+				valid = false
+		if a.move == &"abyss_orbs":
+			var count := int(p.get("shot_count", 0))
+			valid = valid and (count >= 14 and count <= 18 if i == 0 else count == 3)
+		elif a.move == &"abyss_ray":
+			valid = valid and a.lock_seconds >= 0.5
+		elif a.move == &"abyss_consumption":
+			var reach := float(p.get("distance_m", 0.0))
+			var hit := float(p.get("inner_radius_m", 0.0))
+			valid = valid and reach - hit > radius_m and reach + hit < float(p.get("radius_m", 0.0))
+			valid = valid and a.damage < 50 and a.active_seconds > 0.0
+	for i in mini(phases.size(), 3):
+		var ph := phases[i]
+		if ph == null or ph.hp_threshold_permille != [1000, 700, 350][i]:
+			valid = false
+		elif ph.attack_ids.has("consumption") or (i == 0 and ph.attack_ids.has("accretion_disk")):
+			valid = false
+	if not valid:
+		issues.append(ValidationIssue.new(&"heart", resource_path, "Invalid Heart encounter rules"))
+
+
 ## As the Warden's (CONTENT_SCHEMA §3): arcs 0..360 that don't overlap, a front multiplier that softens without
 ## blocking (1..1000) and a rear one that doesn't soften (1000..3000).
 func _check_armour(issues: Array[ValidationIssue]) -> void:
@@ -418,6 +469,12 @@ func _check_challenge(issues: Array[ValidationIssue]) -> void:
 		if a == null or a.hit_class != &"big":
 			continue
 		var rec := int(round(a.recovery_seconds * 60.0)) * recovery_permille / 1000
+		if id == &"heart_of_the_abyss":
+			# Its sustained ray and crystal delivery end in distinct, longer windows.
+			if a.move == &"abyss_ray" and rec == 150:
+				continue
+			if a.move == &"abyss_consumption" and rec == 300:
+				continue
 		if rec < BossSchemas.PUNISH_MIN_TICKS or rec > BossSchemas.PUNISH_MAX_TICKS:
 			issues.append(
 				ValidationIssue.new(

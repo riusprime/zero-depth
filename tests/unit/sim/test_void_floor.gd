@@ -79,7 +79,15 @@ func test_consecutive_choices_resume_and_blue_returns_to_the_original_schedule()
 		assert_gt(open.size(), 0, "playable from tick zero")
 		for row in open:
 			assert_has(
-				[K.VOID_STALKER, K.VOID_SENTRY, K.VOID_KNIGHT], third.world.spawner.kinds[row]
+				[
+					K.VOID_STALKER,
+					K.VOID_SENTRY,
+					K.VOID_KNIGHT,
+					K.VOID_RAY,
+					K.VOID_BLOOM,
+					K.VOID_WEAVER
+				],
+				third.world.spawner.kinds[row]
 			)
 		var before := third.world.actors.size()
 		SpawnDirector._spawn_pack(third.world, third.world.spawner, clock, 4)

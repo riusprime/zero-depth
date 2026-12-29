@@ -91,6 +91,10 @@ const KIND_VOID_STALKER := ActorStore.Kind.VOID_STALKER
 const KIND_VOID_SENTRY := ActorStore.Kind.VOID_SENTRY
 const KIND_VOID_KNIGHT := ActorStore.Kind.VOID_KNIGHT
 const KIND_VOID_MOTE := ActorStore.Kind.VOID_MOTE
+const KIND_VOID_RAY := ActorStore.Kind.VOID_RAY
+const KIND_VOID_BLOOM := ActorStore.Kind.VOID_BLOOM
+const KIND_VOID_WEAVER := ActorStore.Kind.VOID_WEAVER
+const KIND_HEART_OF_THE_ABYSS := ActorStore.Kind.HEART_OF_THE_ABYSS
 ## The biome variants (each drawn as its base's body in its biome's accent: body_kind, VariantLooks).
 const KIND_RUBBLE_WARDEN := ActorStore.Kind.RUBBLE_WARDEN
 const KIND_DIM_NEEDLE := ActorStore.Kind.DIM_NEEDLE
@@ -917,7 +921,7 @@ func telegraph_cue(i: int) -> Dictionary:
 	if a.state[i] == EnemyAi.State.WINDUP:
 		var kind := EnemyAi.behaviour_of(a.kinds[i])
 		if kind == ActorStore.Kind.NEEDLE or kind == ActorStore.Kind.SNIPER:
-			return EnemyAi.telegraph(_w, i, false)
+			return _regional_cue(i, EnemyAi.telegraph(_w, i, false))
 	return telegraph(i)
 
 
@@ -931,7 +935,35 @@ func telegraph(i: int) -> Dictionary:
 		and a.kinds[i] != ActorStore.Kind.MINE_LAYER
 	):
 		return {}
-	return EnemyAi.telegraph(_w, i)
+	return _regional_cue(i, EnemyAi.telegraph(_w, i))
+
+
+## Empty on a historical floor, the final arena and standalone fights.
+func regional_biome() -> StringName:
+	return RegionalAttacks.biome(_w)
+
+
+## Active, waiting and cleared Heart arenas share one authoritative read.
+func abyss() -> Dictionary:
+	return AbyssReader.read(_w)
+
+
+func abyss_sound() -> Dictionary:
+	return AbyssReader.sound(_w)
+
+
+## Only shared ordinary families have a regional attack. Read by actor index.
+func regional_motion(i: int) -> StringName:
+	var t := _w.enemy_table(_w.actors.kinds[i])
+	return t.regional_motion if t != null else &""
+
+
+func _regional_cue(i: int, cue: Dictionary) -> Dictionary:
+	if not cue.is_empty():
+		var motion := regional_motion(i)
+		if motion != &"":
+			cue[&"regional_motion"] = motion
+	return cue
 
 
 # --- Horde kinds --------------------------------------------------------------------------------------
@@ -2294,7 +2326,7 @@ func core_indices() -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for id in _w.cores.ids:
 		var i := _w.actors.index_of(id)
-		if i >= 1 and not out.has(i):
+		if i >= 1 and _w.actors.kinds[i] != KIND_HEART_OF_THE_ABYSS and not out.has(i):
 			out.append(i)
 	out.sort()
 	return out
@@ -2393,6 +2425,8 @@ func boss_phase(i: int) -> int:
 
 ## HP thresholds (per mille of max) where boss i's later phases start, for marks on the bar.
 func boss_phase_thresholds(i: int) -> PackedInt32Array:
+	if _w.actors.kinds[i] == KIND_HEART_OF_THE_ABYSS:
+		return PackedInt32Array()
 	return BossAi.table_of(_w, i).phase_threshold
 
 
@@ -2522,6 +2556,8 @@ func boss_shielded(i: int) -> bool:
 ## Never the Lantern Shade's dark, which only cuts the damage: boss_light_permille). The boss
 ## bar's invulnerable look. A read only (Damage decides; this mirrors its checks).
 func boss_invulnerable(i: int) -> bool:
+	if _w.actors.kinds[i] == KIND_HEART_OF_THE_ABYSS and _w.boss_fight.abyss != null:
+		return _w.boss_fight.abyss.protected() or _w.actors.invuln[i] > 0
 	var s := _w.actors.state[i]
 	return (
 		_w.actors.invuln[i] > 0
@@ -2536,6 +2572,8 @@ func boss_invulnerable(i: int) -> bool:
 ## shields): its phase gates still to come (each an invulnerable transition). 0 in its last phase. A final boss's
 ## body counts its own gates only (owner O59: nothing on the bar hints how many bodies remain).
 func boss_shields_left(i: int) -> int:
+	if _w.actors.kinds[i] == KIND_HEART_OF_THE_ABYSS:
+		return 0
 	var t := BossAi.table_of(_w, i)
 	if t.rotation:
 		return 0  # A spell-rotation body (the Prism) opens no gate (BossGates.begin): no phase is a shield
@@ -2548,6 +2586,8 @@ func boss_shields_left(i: int) -> int:
 func boss_phase_permille(i: int) -> int:
 	var t := BossAi.table_of(_w, i)
 	var mx := _w.actors.max_hp[i]
+	if _w.actors.kinds[i] == KIND_HEART_OF_THE_ABYSS:
+		return clampi(_w.actors.hp[i] * 1000 / maxi(1, mx), 0, 1000)
 	var p := boss_phase(i)
 	var th := t.phase_threshold
 	var hi := th[p] * mx / 1000 if p < th.size() else mx
@@ -4340,12 +4380,17 @@ func actor_elite(i: int) -> bool:
 # --- v0.6.0 CU: core theft and the trade-off curses ---------------------------------------------------------------
 ## The card actor i's core holds (an Offers code for card_info), or -1 when it carries none.
 func actor_core(i: int) -> int:
+	# The Heart has anchors and no theft window. Preserve the seeded draw in CoreState.
+	if _w.actors.kinds[i] == KIND_HEART_OF_THE_ABYSS:
+		return -1
 	var k := CoreTheft.entry_of(_w, _w.actors.ids[i])
 	return _w.cores.card[k] if k >= 0 else -1
 
 
 ## Actor i carries a boss's (legendary) core.
 func actor_core_boss(i: int) -> bool:
+	if _w.actors.kinds[i] == KIND_HEART_OF_THE_ABYSS:
+		return false
 	var k := CoreTheft.entry_of(_w, _w.actors.ids[i])
 	return k >= 0 and _w.cores.boss[k] == 1
 

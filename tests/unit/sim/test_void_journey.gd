@@ -45,12 +45,46 @@ func _awaken(w: World) -> void:
 	assert_eq(w.boss_flow.route_taken, -1)
 
 
+## Route checks still use a large world hit for the boss. Both Heart gates stop
+## even that hit. Drive the two delivery rounds before exercising the exits.
+func _complete_heart(w: World) -> void:
+	var z := w.boss_fight.abyss
+	w.actors.set_pos(0, z.center + Vector2(6, 0))
+	CombatLab.idle(w, w.tuning.boss_intro_ticks + 2)
+	var i := w.actors.index_of(z.actor_id)
+	for n in [2, 3]:
+		Damage.hit(w, i, 9999999, 0, 0, w.take_root(), 0, z.center, z.center)
+		assert_eq(z.need, n)
+		for j in n:
+			w.actors.set_pos(0, z.center + Kin.dir(j * 1024) * 6.0)
+			w.dash_cooldown_left = 0
+			var dash := InputFrame.new()
+			dash.pressed = InputFrame.DASH
+			dash.aim_angle = j * 1024
+			w.step(dash)
+			CombatLab.idle(w, w.player.dash_ticks)
+		CombatLab.idle(w, z.rules(w).active_ticks)
+		assert_eq(z.state, AbyssState.Mode.RUPTURE)
+	Damage.hit(w, i, 9999999, 0, 0, w.take_root(), 0, z.center, z.center)
+	CombatLab.idle(w, AbyssState.SKIP_AFTER)
+	var skip := InputFrame.new()
+	skip.pressed = InputFrame.INTERACT
+	w.step(skip)
+	w.step(InputFrame.new())
+	assert_eq(z.state, AbyssState.Mode.CLEARED)
+	assert_eq(w.boss_flow.state, BossFlow.State.OPEN)
+	assert_eq(w.boss_flow.route_taken, -1)
+
+
 func _boss(w: World) -> void:
 	var b := w.boss_flow
 	w.actors.set_pos(0, w.floor_layout.boss_door_inside(BossFlow.ENTRY_DEPTH_M + 1.2))
 	w.vel = Vector2.ZERO
 	CombatLab.idle(w, 4)
 	assert_eq(b.state, BossFlow.State.FIGHT)
+	if w.boss_fight.abyss != null:
+		_complete_heart(w)
+		return
 	for i in range(1, w.actors.size()):
 		if w.actors.dead[i] == 0 and w.actors.teams[i] == ActorStore.TEAM_ENEMY:
 			w.actors.invuln[i] = 0
@@ -112,7 +146,16 @@ func _scaled_once(plan: FloorPlan) -> void:
 	for e in ContentCompiler.compile_enemies(_repo):
 		if (
 			e.kind
-			not in [K.VOID_KNIGHT, K.VOID_STALKER, K.VOID_SENTRY, K.VOID_MOTE, K.FAULT_REGENT]
+			not in [
+				K.VOID_KNIGHT,
+				K.VOID_STALKER,
+				K.VOID_SENTRY,
+				K.VOID_RAY,
+				K.VOID_BLOOM,
+				K.VOID_WEAVER,
+				K.VOID_MOTE,
+				K.FAULT_REGENT
+			]
 		):
 			continue
 		var actual := w.enemy_table(e.kind)

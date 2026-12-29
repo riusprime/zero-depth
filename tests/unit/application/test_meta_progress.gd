@@ -1,9 +1,6 @@
 extends GutTest
-## v0.9.0 MP (PLAN W49-W52, Q28; owner "void unlocked when traveling through a purple portal, lance is unlocked by
-## default"; PD-06): the profile's Rune Fragments (banked, spent on the robes only), the profile's migration to
-## version 2 (an old profile: 0 fragments, the Void locked), the Void out of every new run's offers until the profile
-## has travelled through a Purple Portal (FloorPlan -> RunState.locked_cards -> World.locked_items), and the run save
-## keeping the run's tally and locks (an old save: none, so its payload reads as before).
+## Rune Fragments, version 2 migration and the first Heart clear. The profile
+## entitlement opens every new run and the save carries the current run’s locks.
 
 const PROFILE := "user://test_meta_progress_profile.json"
 
@@ -32,7 +29,7 @@ func test_the_content_is_valid_and_sideways() -> void:
 		return
 	assert_eq(d.validate().size(), 0, "valid")
 	assert_eq(
-		d.portal_unlocks, [&"gun_void"] as Array[StringName], "only the Void waits for the portal"
+		d.portal_unlocks, [&"gun_void"] as Array[StringName], "only Gun Void waits for the Heart"
 	)
 	assert_not_null(_repo.get_def(&"modifiers", &"gun_void"), "the Void's card exists")
 	var wares := MetaProgress.wares(_repo)
@@ -53,8 +50,8 @@ func test_a_fresh_profile_has_nothing_and_the_void_locked() -> void:
 	assert_eq(MetaProgress.fragments(p), 0)
 	assert_false(MetaProgress.portal_travelled(p))
 	assert_eq(MetaProgress.locked_cards(_repo, p), [&"gun_void"] as Array[StringName])
-	assert_true(MetaProgress.travel_portal(p), "the first travel unlocks")
-	assert_false(MetaProgress.travel_portal(p), "once")
+	assert_true(MetaProgress.clear_heart(p), "the first clear unlocks")
+	assert_false(MetaProgress.clear_heart(p), "once")
 	assert_eq(MetaProgress.locked_cards(_repo, p).size(), 0, "nothing locked after it")
 
 
@@ -91,9 +88,7 @@ func test_a_version_1_profile_migrates_with_nothing() -> void:
 	var p := ProfileStore.open(PROFILE)
 	assert_eq(int(p.data["profile_version"]), ProfileStore.PROFILE_VERSION, "now version 2")
 	assert_eq(MetaProgress.fragments(p), 0, "0 Rune Fragments")
-	assert_false(
-		MetaProgress.portal_travelled(p), "the Void locked until a Purple Portal (default: locked)"
-	)
+	assert_false(MetaProgress.portal_travelled(p), "the Void stays locked until a Heart defeat")
 	assert_eq(String(p.section("settings").get("shake")), "off", "the rest is kept")
 	assert_eq(Wardrobe.robe_of(p), &"ash")
 	assert_true(Wardrobe.robe_unlocked(p, _repo.get_def(&"robe", &"frost")), "and its unlocks")
@@ -102,7 +97,7 @@ func test_a_version_1_profile_migrates_with_nothing() -> void:
 func test_a_version_2_profile_round_trips() -> void:
 	var p := ProfileStore.new(PROFILE)
 	MetaProgress.bank(p, 17)
-	MetaProgress.travel_portal(p)
+	MetaProgress.clear_heart(p)
 	assert_true(p.save_file())
 	var back := ProfileStore.open(PROFILE)
 	assert_eq(MetaProgress.fragments(back), 17)
@@ -124,7 +119,7 @@ func _first_floor(profile: ProfileStore) -> FloorPlan:
 	return plan
 
 
-func test_a_new_run_locks_the_void_until_the_portal() -> void:
+func test_a_new_run_locks_the_void_until_the_heart_falls() -> void:
 	var p := ProfileStore.new("")
 	p.section("loadout")["build"] = "gun"
 	var locked := _first_floor(p)
@@ -137,12 +132,12 @@ func test_a_new_run_locks_the_void_until_the_portal() -> void:
 	assert_false(ItemPool.usable(locked.world, idx), "no offer can draw it")
 	assert_false(ItemPool.available(locked.world, true).has(idx), "out of the pool")
 	assert_not_null(locked.run.fragment_table, "the run earns fragments")
-	MetaProgress.travel_portal(p)
+	MetaProgress.clear_heart(p)
 	var open := _first_floor(p)
-	assert_eq(open.run.locked_cards.size(), 0, "a profile that travelled: nothing locked")
+	assert_eq(open.run.locked_cards.size(), 0, "a first clear unlocked the form")
 	assert_eq(open.world.locked_items.size(), 0)
 	assert_true(ItemPool.usable(open.world, idx), "the Void back in the pool on a Gun run")
-	# The next floor follows the run's locks (emptied by the portal: MetaHooks.travelled_portal).
+	# The next floor follows the locks updated by MetaHooks.heart.
 	locked.run.locked_cards.clear()
 	locked.run.floor_index = 2
 	var next := FloorPlan.next_floor(locked.run, locked.run_biomes, {}, true)

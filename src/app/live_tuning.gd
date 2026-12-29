@@ -21,6 +21,7 @@ static func apply(w: World, run: RunState, repo: ContentRepository) -> void:
 	w.player = player
 	var enemies := ContentCompiler.compile_enemies(repo)
 	run.scale_enemies(enemies)
+	RegionalAttacks.refresh(w, enemies)
 	w.set_enemy_tables(enemies)
 	var bosses := ContentCompiler.compile_bosses(repo)
 	run.scale_bosses(bosses)

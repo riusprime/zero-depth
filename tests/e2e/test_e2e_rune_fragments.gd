@@ -1,13 +1,12 @@
 extends GutTest
-## v0.9.0 MP (PLAN W49-W52, Q28; owner "void unlocked when traveling through a purple portal, lance is unlocked by
-## default"; RB: Night, Canyon, Frost and Moss bought with Rune Fragments) through main.tscn with real input only:
+## Rune Fragments and the Void route through main.tscn and real player controls.
 ## 1. A floor-2 save that earned fragments on floor 1 is continued from the menu (Enter); standing still, the hero
 ##    dies; the run summary shows the fragments banked and the balance; Down + Enter goes to the hub; the Progression
 ##    Station (E) lists the robes with their prices; Enter buys Night; Esc; the Wardrobe (E) offers Night, Right x2
 ##    wears it.
 ## 2. Seed 1's floor-2 save on a profile that never travelled (the Void locked in the run) is continued: the stick
 ##    walks to the purple dais, E awakens it, the dev panel's Kill boss stands in for the fight, the stick walks into
-##    the Purple Portal: the profile records it, a toast says the Void is unlocked, and floor 3 offers the Void.
+##    the Purple Portal. It earns fragments while the Gun form waits for the Heart.
 
 const IdleDeath := preload("res://tests/support/idle_death.gd")
 
@@ -50,7 +49,7 @@ func test_a_run_banks_fragments_and_the_station_sells_a_robe() -> void:
 	var night: RobeDefinition = repo.get_def(&"robe", &"night")
 	var profile := ProfileStore.new("")
 	MetaProgress.bank(profile, night.price - EARNED + 1)  # earlier runs' fragments
-	MetaProgress.travel_portal(profile)
+	MetaProgress.clear_heart(profile)
 	var before := MetaProgress.fragments(profile)
 	var e := E2e.new(self)
 	var none: Array[StringName] = []
@@ -143,7 +142,7 @@ func _walk(e: E2e, target: Vector2, done: Callable, push: Vector2 = Vector2.ZERO
 	return done.call()
 
 
-func test_the_purple_portal_unlocks_the_void() -> void:
+func test_the_purple_portal_pays_fragments_but_the_heart_still_guards_the_form() -> void:
 	var profile := ProfileStore.new("")
 	assert_false(MetaProgress.portal_travelled(profile), "never travelled")
 	var locked := MetaProgress.locked_cards(ContentRepository.load_all(), profile)
@@ -194,14 +193,14 @@ func test_the_purple_portal_unlocks_the_void() -> void:
 		await e.frames(1)
 	assert_eq(main.run.floor_index, 3, "floor 3 started")
 	assert_true(main.run.is_deep(), "through the Purple Portal")
-	assert_true(MetaProgress.portal_travelled(profile), "the profile records the Purple Portal")
-	assert_eq(main.run.locked_cards.size(), 0, "the run's lock is gone")
+	assert_false(MetaProgress.portal_travelled(profile), "arriving leaves the form locked")
+	assert_eq(main.run.locked_cards.size(), 1)
 	await e.landed()
-	assert_eq(e.world().locked_items.size(), 0, "floor 3 offers the Void")
+	assert_eq(e.world().locked_items.size(), 1)
 	var toast := main.toast
-	assert_true(
+	assert_false(
 		toast.current_id() == &"unlock_void" or toast.queued_ids().has(&"unlock_void"),
-		"a toast says the Void is unlocked"
+		"no unlock announcement before the Heart falls"
 	)
 	var t := main.run.fragment_table
 	assert_gte(

@@ -330,6 +330,8 @@ static func ability_damage_permille(w: World, tags: int) -> int:
 ## Blood Price: a Skill or Blink was used (PlayerSkill._start, PlayerKit.advance_utility): it costs `amount` per
 ## mille of max HP (at least 1), never below 1 HP. No DAMAGE event: it isn't a hit (CurseState.blood_tick).
 static func on_ability_use(w: World) -> void:
+	if w.boss_fight.abyss != null and w.boss_fight.abyss.state == AbyssState.Mode.CONSUME:
+		return  # Blink can break an anchor. Only the deadline costs health here.
 	var cost := total(w, Effect.ABILITY_HP_COST)
 	if cost <= 0:
 		return

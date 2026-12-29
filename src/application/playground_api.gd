@@ -152,8 +152,17 @@ func place_enemy_now(kind: int, at: Vector2) -> bool:
 func place_boss_now(table_index: int, at: Vector2) -> bool:
 	if table_index < 0 or table_index >= world.boss_tables.size():
 		return false
-	if not clear_spot(at, world.boss_tables[table_index].radius_m):
+	var table := world.boss_tables[table_index]
+	if not clear_spot(at, table.radius_m):
 		return false
+	if table.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		# Keep all four obelisks inside this room and never share one body's state.
+		var z := world.boss_fight.abyss
+		if world.boss_flow != null or (z != null and z.active()):
+			return false
+		if not clear_spot(at, table.attacks[AbyssState.Move.CONSUMPTION].radius_m):
+			return false
+		world.boss_fight.abyss = null
 	world.spawn_boss(table_index, at)
 	return true
 
@@ -417,6 +426,8 @@ func _remove(gone: PackedInt32Array) -> void:
 			world.bosses.remove(b)
 			if world.boss_id == id:
 				world.boss_id = -1
+		if world.boss_fight.abyss != null and world.boss_fight.abyss.actor_id == id:
+			world.boss_fight.abyss = null
 		if world.final_fight != null and world.final_fight.body_id == id:
 			world.final_fight = null  # The fight ends with its body
 		endless.erase(id)

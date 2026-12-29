@@ -42,7 +42,7 @@ var stage_seed := 0
 var build_id := &"blade"
 ## A NEW_RUN's rune affinity (the Wardrobe's pick; locked into RunState.affinity for the run).
 var affinity := &""
-## A NEW_RUN from a profile that hasn't travelled through a Purple Portal locks its forms (the Void).
+## A new profile earns Gun Void by defeating the Heart of the Abyss.
 var lock_portal_forms := false
 ## A NEW_RUN's collectibles the profile has found (no floor of the run arms them again).
 var collected: Array[StringName] = []
@@ -126,7 +126,7 @@ func build() -> void:
 		if mode == Mode.NEW_RUN:
 			run = RunState.start(stage_seed, ContentCompiler.compile_run(run_def), build_id)
 			run.affinity = affinity  # Locked for the run
-			if lock_portal_forms:  # The Void stays out of the offers until a Purple Portal
+			if lock_portal_forms:  # The Void form stays locked until a Heart defeat
 				run.locked_cards = MetaProgress.portal_cards(repo)
 			run.collected = collected.duplicate()  # v0.9.0 CL
 			run.heart_room = heart_room  # v0.11.0 O14b
@@ -306,12 +306,19 @@ func _floor_world(
 	table: PlayerTable, enemies: Array[EnemyTable], bosses: Array[BossTable], biome_id: StringName
 ) -> World:
 	# Floors 4-5 draw a boss not yet met
-	var boss := RunContentCompiler.floor_boss(
-		run, biome, bosses, RunContentCompiler.compile_boss_pools(repo, run.table.floors)
-	)
+	var pools := RunContentCompiler.compile_boss_pools(repo, run.table.floors)
+	var boss := RunContentCompiler.floor_boss(run, biome, bosses, pools)
+	if biome_id == &"void" and not resume.is_empty():
+		# A Void visit saved before the Heart keeps its original boss room and live encounter.
+		var saved: Dictionary = resume.get("world", {}).get("world", {}).get(&"boss_fight", {})
+		if saved.get(&"abyss") == null:
+			boss = FloorShape.boss(run, pools, run.floor_index)
 	var arena := RunSaver.boss_arena(bosses, boss)
 	# A resumed floor must use the same blockers the saved spawn and item positions used.
 	var old := not resume.is_empty() and int(resume.get("room_revision", 0)) == 0
+	# A Continue must keep existing charges, aim locks, mine fuses and pending attack clocks.
+	if resume.is_empty() or int(resume.get("attack_revision", 0)) == RegionalAttacks.REVISION:
+		RegionalAttacks.install(enemies, biome_id, biome.ordinary_motion)
 	var rules := RunSaver.floor_tables(run, repo, &"" if old else biome_id)
 	var w := FloorScenario.build(
 		run.floor_seed(),

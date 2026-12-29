@@ -62,7 +62,10 @@ func test_ranged_armour_is_data() -> void:
 	for t in BossLab.tables():
 		assert_eq(t.ranged_full_m, 5.0, "%s: full up to 5 m" % t.id)
 		assert_eq(t.ranged_far_m, 12.0)
-		assert_eq(t.ranged_far_permille, 400, "40 % from 12 m")
+		if t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+			assert_eq(t.ranged_far_permille, 1000, "the Heart admits every range")
+		else:
+			assert_eq(t.ranged_far_permille, 400, "40 % from 12 m")
 
 
 # --- the weak point -----------------------------------------------------------------------------------------------
@@ -112,12 +115,18 @@ func test_attacks_that_dont_open_it_leave_it_shut() -> void:
 	assert_eq(w.bosses.exposed_t[0], 0)
 
 
-func test_each_boss_has_attacks_that_open_it() -> void:
+func test_each_boss_has_its_authored_weak_point_windows() -> void:
 	for t in BossLab.tables():
 		var n := 0
 		for a in t.attacks:
 			if a.opens_weak:
 				n += 1
+		if t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+			assert_eq(n, 0)
+			assert_eq(t.weak_mult_permille, 1000)
+			assert_eq(AbyssState.WEAK_PM, 1500, "two ruptures open the disk at any range")
+			assert_eq(t.attacks[AbyssState.Move.CONSUMPTION].recover_ticks, 300)
+			continue
 		assert_gte(n, 2, "%s: two or more openings" % t.id)
 		assert_eq(t.weak_mult_permille, 2000)
 		assert_eq(t.weak_range_m, 2.5)
@@ -230,14 +239,15 @@ func test_the_siege_engines_shockwave_spares_a_ring_near_it() -> void:
 
 
 ## v0.3.0 BX cut recoveries by a fifth (800); v0.3.5 AI (F3) by a further quarter (600).
-func test_recoveries_are_forty_percent_shorter() -> void:
+func test_generic_recoveries_are_shortened_while_the_heart_keeps_its_authored_times() -> void:
 	var repo := ContentRepository.load_all()
 	for def: BossDefinition in repo.all_of(&"bosses"):
-		assert_eq(def.recovery_permille, 600, "%s: -40 %%" % def.id)
+		var factor := 1000 if def.id == &"heart_of_the_abyss" else 600
+		assert_eq(def.recovery_permille, factor, String(def.id))
 		var t := ContentCompiler.compile_boss(def, repo)
 		for k in def.attacks.size():
 			var full := SimTick.seconds_to_ticks(def.attacks[k].recovery_seconds)
-			assert_eq(t.attacks[k].recover_ticks, full * 600 / 1000, "%s" % def.attacks[k].id)
+			assert_eq(t.attacks[k].recover_ticks, full * factor / 1000, "%s" % def.attacks[k].id)
 
 
 func test_an_attack_chains_into_its_follow_up_once() -> void:
@@ -305,7 +315,12 @@ func test_aimed_attacks_lead_a_moving_player() -> void:
 
 func test_phase_two_is_more_aggressive() -> void:
 	for t in BossLab.tables():
-		assert_lt(t.phase_cd_permille[1], 700, "%s: phase 2 cooldowns" % t.id)
+		if t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+			assert_eq(t.phase_cd_permille[1], 1000)
+			assert_false(t.phase_attacks[0].has(AbyssState.Move.SPIRAL))
+			assert_true(t.phase_attacks[1].has(AbyssState.Move.SPIRAL))
+		else:
+			assert_lt(t.phase_cd_permille[1], 700, "%s: phase 2 cooldowns" % t.id)
 
 
 # --- the closing arena --------------------------------------------------------------------------------------------

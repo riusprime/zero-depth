@@ -1,12 +1,7 @@
 class_name BossAi
 extends RefCounted
-## The boss framework (PLAN v0.3.0 C; BLUEPRINT §F): an actor of a boss kind with a BossStore entry; it pursues (MOVE),
-## attacks (WINDUP -> ACTIVE), recovers (RECOVER, the punish window); hits fill a stagger meter (STAGGERED); phases
-## start at HP thresholds, maybe with an entry attack. think() in tick phase 3, move() in 5, resolve() in 6. Every
-## attack's area comes from one function (ring_of, lane_of, arc_of, …) that telegraph() and resolve() share (EI-07).
-## Randomness only from the ai stream. Since: BX's challenge (BossChallenge), DS's gates (BossGates, CatchUp), BF's
-## markers and patterns (BossDodge; SIM_CONTRACTS §10d), BS's signatures (BossSignatures, BossGaze, BossLava,
-## BossRicochet), FB's final bodies (BossColossus, BossPrism, BossNemesis), NB's floor 4-5 bosses (BossTide, BossTwin).
+## Boss plans run in tick phase 3, movement in 5 and hits in 6. The view and damage
+## share shapes. The Heart has its own stationary arena controller and live clock.
 
 ## Appended after EnemyAi.State (SPAWN, MOVE, WINDUP, ACTIVE, RECOVER).
 const STAGGERED := 5
@@ -40,13 +35,11 @@ const TRACKING_MOVES: Array[int] = [
 
 static func is_boss_kind(kind: int) -> bool:
 	return (
-		kind == ActorStore.Kind.GATEKEEPER
-		or kind == ActorStore.Kind.BROOD_MOTHER
-		or kind == ActorStore.Kind.SIEGE_ENGINE
+		(kind >= ActorStore.Kind.GATEKEEPER and kind <= ActorStore.Kind.SIEGE_ENGINE)
+		or kind == ActorStore.Kind.HEART_OF_THE_ABYSS
 		or (kind >= ActorStore.Kind.WARLORD and kind <= ActorStore.Kind.FOUNDRY)  # v0.4.0 BO
 		or (kind >= ActorStore.Kind.COLOSSUS and kind <= ActorStore.Kind.TIDECALLER)
-		or BossTwin.is_twin_kind(kind)
-		or kind in [ActorStore.Kind.CLOCKWORK_JUDGE, ActorStore.Kind.LANTERN_SHADE]
+		or (kind >= ActorStore.Kind.TWIN_WARDEN and kind <= ActorStore.Kind.LANTERN_SHADE)
 		or (kind >= ActorStore.Kind.GRAFTHEART and kind <= ActorStore.Kind.SILK_LEVIATHAN)
 	)  # The Tidecaller; NB2: the Twin Wardens; NB3: the Judge; NB4: the Lantern Shade
 
@@ -68,10 +61,10 @@ static func attack_of(w: World, i: int) -> BossAttackTable:
 	return w.boss_tables[w.bosses.table[b]].attacks[w.bosses.attack[b]]
 
 
-# --- phase 3 ----------------------------------------------------------------------------------------------------
-
-
 static func think(w: World, i: int) -> void:
+	if w.actors.kinds[i] == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		AbyssBattle.think(w, i)
+		return
 	var a := w.actors
 	var bs := w.bosses
 	var b := entry_of(w, i)
@@ -477,10 +470,10 @@ static func spot(w: World, at: Vector2, angle: int, dist: float) -> Vector2:
 	return at
 
 
-# --- phase 5 ----------------------------------------------------------------------------------------------------
-
-
 static func move(w: World, i: int) -> void:
+	if w.actors.kinds[i] == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		w.actors.set_pos(i, w.boss_fight.abyss.center)
+		return
 	var a := w.actors
 	var at := a.pos(i)
 	var slow := ItemProcs.slow_factor(w, i)
@@ -574,10 +567,10 @@ static func hidden(w: World, i: int) -> bool:
 	)
 
 
-# --- phase 6 ----------------------------------------------------------------------------------------------------
-
-
 static func resolve(w: World, i: int) -> void:
+	if w.actors.kinds[i] == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		AbyssAttacks.resolve(w, i, w.boss_fight.abyss)
+		return
 	var a := w.actors
 	BossChallenge.resolve_arena(w, i)  # BX: the closing band.
 	if BossTwin.resolve(w, i):  # The ward's break; Crossfire's fans, the Sword Lane's cut
@@ -852,8 +845,11 @@ static func telegraph(w: World, i: int) -> Dictionary:
 	var windup := a.state[i] == S.WINDUP
 	var progress := clampi(a.state_t[i] * 1000 / maxi(1, atk.windup_ticks), 0, 1000)
 	var out := {}
-	if a.kinds[i] == ActorStore.Kind.TOLLMASTER and atk.id == &"resonance":
-		# The entire arena rings. Its own floor chimes are the readable warning.
+	if (
+		(a.kinds[i] == ActorStore.Kind.TOLLMASTER and atk.id == &"resonance")
+		or a.kinds[i] == ActorStore.Kind.HEART_OF_THE_ABYSS
+	):
+		# The signature itself carries the complete attack warning.
 		return {"shape": &"signature", "ground": false, "progress": progress, "move": atk.move}
 	if BossDodge.is_marker_move(atk.move):
 		return BossDodge.marks_telegraph(w, i, atk)

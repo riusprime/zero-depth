@@ -46,6 +46,10 @@ enum Move {
 	SHADOW_SWORDS,  # Blades round the hero that cut their lanes one after another (BossShadowSwords)
 	SHADOW_CROSS,
 	SHADOW_RETURN,
+	ABYSS_ORBS,
+	ABYSS_WELL,
+	ABYSS_RAY,
+	ABYSS_CONSUMPTION,
 }
 
 ## The runs a Nemesis attack answers to (`weapon` below).

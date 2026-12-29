@@ -24,6 +24,9 @@ const ENEMY_KINDS := {  # behaviour ids to actor kinds (a test checks the key se
 	&"ember_flea": ActorStore.Kind.EMBER_FLEA,
 	&"ice_crab": ActorStore.Kind.ICE_CRAB,
 	&"star_mote": ActorStore.Kind.STAR_MOTE,
+	&"void_ray": ActorStore.Kind.VOID_RAY,
+	&"void_bloom": ActorStore.Kind.VOID_BLOOM,
+	&"void_weaver": ActorStore.Kind.VOID_WEAVER,
 	&"void_stalker": ActorStore.Kind.VOID_STALKER,
 	&"void_sentry": ActorStore.Kind.VOID_SENTRY,
 	&"void_knight": ActorStore.Kind.VOID_KNIGHT,
@@ -87,6 +90,10 @@ const BOSS_MOVES := {
 	&"mimic_combo": BossAttackTable.Move.MIMIC_COMBO,  # v0.8.0 FB3 (the Nemesis)
 	&"shadow_cross": BossAttackTable.Move.SHADOW_CROSS,
 	&"shadow_return": BossAttackTable.Move.SHADOW_RETURN,
+	&"abyss_orbs": BossAttackTable.Move.ABYSS_ORBS,
+	&"abyss_well": BossAttackTable.Move.ABYSS_WELL,
+	&"abyss_ray": BossAttackTable.Move.ABYSS_RAY,
+	&"abyss_consumption": BossAttackTable.Move.ABYSS_CONSUMPTION,
 	&"mimic_shots": BossAttackTable.Move.MIMIC_SHOTS,
 	&"card_cast": BossAttackTable.Move.CARD_CAST,
 	&"tide": BossAttackTable.Move.TIDE,  # v0.9.0 NB1 (the Tidecaller)
@@ -299,6 +306,21 @@ static func _compile_horde(def: EnemyDefinition, t: EnemyTable, sp: Dictionary) 
 			t.reach_m = float(sp["reach_m"])
 			t.toll_half_arc = degrees_to_units(float(sp["half_arc_degrees"]))
 			t.toll_turn = degrees_to_units(float(sp["turn_degrees"]))
+		&"void_ray":
+			t.flies = true
+			t.charge_speed = float(sp["speed_mps"]) / SimTick.TICKS_PER_SECOND
+			t.charge_distance_m = float(sp["length_m"])
+		&"void_bloom":
+			t.flies = true
+			t.strike_radius_m = float(sp["radius_m"])
+			t.slam_radius_m = float(sp["outer_radius_m"])
+		&"void_weaver":
+			t.bolt_speed = float(sp["speed_mps"]) / SimTick.TICKS_PER_SECOND
+			t.bolt_radius_m = float(sp["radius_m"])
+			t.bolt_life_ticks = SimTick.seconds_to_ticks(
+				float(sp["range_m"]) / float(sp["speed_mps"])
+			)
+			t.root_spread_m = float(sp["spread_m"])
 		&"void_stalker", &"void_knight":
 			t.flies = def.behaviour_id == &"void_knight"
 			t.strike_radius_m = float(sp["radius_m"])
@@ -784,7 +806,7 @@ static func compile_boss_attack(
 	t.min_range_m = def.min_range_m
 	t.max_range_m = def.max_range_m
 	t.weight = def.weight
-	t.count = int(sp.get("count", 1))
+	t.count = int(sp.get("shot_count", sp.get("count", 1)))
 	t.chain = int(sp.get("chain", 1))
 	t.volleys = int(sp.get("volleys", 1))
 	t.gap_ticks = maxi(1, SimTick.seconds_to_ticks(float(sp.get("gap_seconds", 0.0))))

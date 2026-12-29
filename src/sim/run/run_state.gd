@@ -244,6 +244,9 @@ func scale_bosses(tables: Array[BossTable], f: int = floor_index) -> void:
 			continue  # The Nemesis's HP and damage come from the build, which carries the loops
 		t.hp = maxi(1, t.hp * hp_pm / 1000)
 		for a in t.attacks:
+			# Consumption's first timeout is a fraction of max HP in every loop.
+			if a.move == BossAttackTable.Move.ABYSS_CONSUMPTION:
+				continue
 			a.damage = a.damage * dmg_pm / 1000
 			a.orb_damage = a.orb_damage * dmg_pm / 1000  # The orbs scale with it
 

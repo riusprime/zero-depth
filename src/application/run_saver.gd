@@ -4,7 +4,9 @@ extends RefCounted
 ## first entry into a room of the floor (the start hall at the floor's first tick, then every room the player walks
 ## into for the first time), right after the tick of the entry, and written on a worker thread. On close (pause ->
 ## Main menu, the window's close request) the last room-entry save is made sure to be on disk: quitting mid-room
-## resumes at that room's entry. A death or a win deletes it; a new run overwrites it.
+## resumes at that room's entry. A sealed Heart fight also saves the exact closing
+## tick, preserving detached crystals, deadlines and its victory. Death or victory
+## at the end of a run clears the run save.
 ##
 ## The payload: the run (RunState's fields and the stage seed; its RunTable is compiled again from content), the
 ## rooms entered on this floor (the minimap's discovery) and the world's canonical snapshot (WorldSnapshot).
@@ -61,6 +63,9 @@ var _active := false
 ## The final fight's body whose start was saved last (-1 none).
 var _final_saved := -1
 var _revealing := false
+var _heart_world: World
+var _heart_run: RunState
+var _heart_seed := 0
 
 
 func _init(p_store: RunSaveStore = null) -> void:
@@ -73,6 +78,9 @@ func begin_floor(
 	w: World, run: RunState, stage_seed: int, p_rooms: PackedByteArray = PackedByteArray()
 ) -> void:
 	_active = true
+	_heart_world = w if w.boss_fight.abyss != null else null
+	_heart_run = run if _heart_world != null else null
+	_heart_seed = stage_seed
 	_revealing = w.boss_flow != null and w.boss_flow.reveal_tick >= 0
 	_final_saved = w.final_fight.phase if w.final_fight != null else -1
 	rooms = PackedByteArray()
@@ -111,9 +119,12 @@ func after_tick(w: World, run: RunState, stage_seed: int) -> bool:
 		_save(w, run, stage_seed)  # Persist the spent shrine and its complete recipe together.
 		return true
 	var room := w.floor_layout.room_of(w.player_pos())
-	if room < 0 or room >= rooms.size() or rooms[room] == 1:
+	var z := w.boss_fight.abyss
+	var milestone := z != null and z.checkpoint_tick >= 0 and z.checkpoint_tick == w.tick - 1
+	if room >= 0 and room < rooms.size() and rooms[room] == 0:
+		rooms[room] = 1
+	elif not milestone:
 		return false
-	rooms[room] = 1
 	_save(w, run, stage_seed)
 	return true
 
@@ -122,6 +133,12 @@ func after_tick(w: World, run: RunState, stage_seed: int) -> bool:
 func close() -> void:
 	if not _active:
 		return
+	if _heart_world != null and not _heart_world.player_dead():
+		var z := _heart_world.boss_fight.abyss
+		if z != null and (z.sealed() or z.state == AbyssState.Mode.VICTORY):
+			_save(_heart_world, _heart_run, _heart_seed)
+	_heart_world = null
+	_heart_run = null
 	_active = false
 	if not store.flush() and not last.is_empty():  # the async write failed: once more, now
 		store.write(last)
@@ -129,6 +146,8 @@ func close() -> void:
 
 ## The run ended (a death or a win): no save to continue from.
 func discard() -> void:
+	_heart_world = null
+	_heart_run = null
 	_active = false
 	last = {}
 	store.delete()
@@ -265,6 +284,7 @@ static func payload_of(
 	return {
 		"version": PAYLOAD_VERSION,
 		"room_revision": RegionalRooms.REVISION if regional else 0,
+		"attack_revision": RegionalAttacks.revision(w),
 		"run":
 		{
 			"run_seed": run.run_seed,
