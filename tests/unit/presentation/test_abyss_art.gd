@@ -714,8 +714,15 @@ func test_core_defense_rifts_and_exposed_disk_read_in_both_effect_modes() -> voi
 		z.age = 44
 		var stage := AbyssReader.read(w)
 		rifts.draw(stage, Vector3.ZERO, 0.3, 0.0)
-		assert_eq(rifts.mouths.multimesh.visible_instance_count, 2)
-		assert_gt(rifts.shards.multimesh.visible_instance_count, 8)
+		tethers.feed(stage, Vector3.ZERO, 0.3, 0.0)
+		for i in 4:
+			assert_eq(tethers.stones.multimesh.get_instance_custom_data(i).g, 0.0)
+		assert_eq(tethers.light.multimesh.visible_instance_count, 0)
+		assert_eq(rifts.mouths.multimesh.visible_instance_count, 1)
+		assert_gt(rifts.shards.multimesh.visible_instance_count, 24)
+		assert_lte(
+			rifts.shards.multimesh.visible_instance_count, rifts.shards.multimesh.instance_count
+		)
 		z.trial = AbyssState.Trial.PATTERNS
 		z.shift(AbyssState.Mode.RUPTURE, 540)
 		z.age = 81

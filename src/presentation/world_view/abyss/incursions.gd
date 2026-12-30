@@ -29,13 +29,17 @@ func draw(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 		_flow.set_shader_parameter(&"abyss_hero", hero)
 		_lit.set_shader_parameter(&"abyss_hero", hero)
 		count = _health(s)
+		var side := int(s.get("defense_side", -1))
+		if side >= 0 and not (int(s.shattered) & (1 << side)):
+			count = _beacon(count, s, side, time)
 		for attack: Dictionary in s.incursions:
 			var target := SimPlane.to_3d(s.anchors[attack.side] - s.center, 1.71)
 			var pos := SimPlane.to_3d(attack.pos - s.center, 1.0)
 			if attack.portal:
 				var age := float(attack.age) + sub
 				var growth := smoothstep(0.0, 31.0, age)
-				growth *= 1.0 - smoothstep(attack.tell - 8.0, attack.tell + 28.0, age)
+				var closing := float(attack.get("portal_end", attack.tell))
+				growth *= 1.0 - smoothstep(closing - 8.0, closing + 28.0, age)
 				var portals := 2 if attack.pair else 1
 				for k in portals:
 					var at: Vector2 = attack.hunter if k > 0 else attack.mouth
@@ -52,22 +56,57 @@ func draw(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 	shards.multimesh.visible_instance_count = count
 
 
+## A tall double chevron and four stone brackets identify a single landing.
+## Keep the foot of the pillar open for heroes intercepting a strike.
+func _beacon(first: int, s: Dictionary, side: int, time: float) -> int:
+	var feet := SimPlane.to_3d(s.anchors[side] - s.center)
+	var wave := 0.0 if ViewPrefs.reduced_motion else sin(time * 4.2)
+	var mark := feet + Vector3.UP * 3.12 + Art.SCREEN.y * (0.50 + wave * 0.09)
+	var count := first
+	for row in 2:
+		var tip := mark + Art.SCREEN.y * (0.45 * row)
+		for hand: int in [-1, 1]:
+			var center := tip + Art.SCREEN.x * (hand * 0.32) + Art.SCREEN.y * 0.21
+			var axis := Art.SCREEN * Basis(Vector3.BACK, -hand * 0.99)
+			var body := Basis.from_scale(Vector3(0.39, 1.03, 0.33))
+			var light := Vector4(0.0, 0.96, 0.89, 1.65 - row * 0.62)
+			Art.put(shards, count, Transform3D(axis * body, center), light)
+			count += 1
+	var radius := 1.51 + 0.08 * wave
+	var turn := 0.0 if ViewPrefs.reduced_motion else 0.13 * time
+	for wing in 4:
+		for j in 3:
+			var angle := wing * PI * 0.5 + (j - 1) * 0.28 + turn
+			var radial := Vector3.RIGHT.rotated(Vector3.UP, angle)
+			var at := feet + radial * radius + Vector3.UP * 0.18
+			var axis := Basis(Vector3.UP, angle) * Basis(Vector3.RIGHT, PI * 0.5)
+			var body := Basis.from_scale(Vector3(0.22, 0.54, 0.31))
+			var light := Vector4(0.0, 0.95, 0.93, 1.0 if j == 1 else 0.7)
+			Art.put(shards, count, Transform3D(axis * body, at), light)
+			count += 1
+	return count
+
+
 func _health(s: Dictionary) -> int:
 	var count := 0
 	for i in 4:
 		if int(s.shattered) & (1 << i):
 			continue
 		var hp := 1 if int(s.cracked) & (1 << i) else 2
+		var active := i == int(s.get("defense_side", -1))
 		for j in hp:
 			var mark := SimPlane.to_3d(s.anchors[i] - s.center, 2.95)
-			mark += Art.SCREEN.x * (j * 0.48 - 0.24)
+			mark += Art.SCREEN.x * (j - (hp - 1) * 0.5) * 0.48
 			var xf := Transform3D(Art.SCREEN.scaled(Vector3.ONE * 0.46), mark)
-			Art.put(shards, count, xf, Vector4(0, 1.0, 0.97, 1.17))
+			var light := Vector4(0, 1.0, 0.97, 1.17) if active else Vector4(0, 0.23, 0.55, 0.91)
+			Art.put(shards, count, xf, light)
 			count += 1
 	return count
 
 
 func _halo(first: int, p: Vector3, time: float, growth: float, gold: bool) -> int:
+	if ViewPrefs.reduced_motion:
+		time = 0.0
 	var n := 6 if ViewPrefs.effects_density == "low" else 14
 	for i in n:
 		var theta := i * TAU / n + time * 0.92
@@ -84,6 +123,8 @@ func _halo(first: int, p: Vector3, time: float, growth: float, gold: bool) -> in
 func _trace(first: int, p: Vector3, to: Vector3, progress: float, time: float) -> int:
 	if p.distance_squared_to(to) < 0.02:
 		return first
+	if ViewPrefs.reduced_motion:
+		time = 0.0
 	var n := 5 if ViewPrefs.effects_density == "low" else 10
 	var axis := Art.beam(p, to).basis.orthonormalized()
 	for i in n:

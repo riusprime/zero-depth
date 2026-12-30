@@ -179,17 +179,20 @@ func test_defense_reports_intact_and_required_without_showing_an_early_dash() ->
 	for code in ["en", "es"]:
 		TranslationServer.set_locale(code)
 		_heart.cycle = 2
-		_heart.shattered = 1
 		AbyssSiege.begin(_w, _heart)
+		_heart.shattered = 1 << AbyssSiege.point(_heart, 3)
 		_bar.sync(_reader)
 		var cue := _bar.heart
 		assert_true(cue.visible)
-		assert_eq(cue.tally.text, "3/3")
+		assert_false(cue.tally.visible)
+		assert_eq(cue.detail.text, tr(&"UI_PILLAR_KEEP") % [3, 3])
 		assert_true(cue.compass.visible)
 		assert_eq(cue._warning, 1 << AbyssSiege.point(_heart, 0))
 		assert_false(cue.glyph.visible)
 		assert_true(cue.urgent)
-		assert_eq(cue.instruction.text, tr(&"UI_ABYSS_DEFEND"))
+		var side := AbyssSiege.point(_heart, 0)
+		assert_eq(cue.instruction.text, tr(BossBar.HeartObjective.TARGET[side]))
+		assert_true(cue.timer.visible)
 		assert_lte(cue._used, BossBar.BAR.x)
 		_heart.trial = AbyssState.Trial.COLLAPSE
 		_bar.sync(_reader)
@@ -197,3 +200,67 @@ func test_defense_reports_intact_and_required_without_showing_an_early_dash() ->
 		assert_false(cue.timer.visible)
 		assert_false(cue.compass.visible)
 		assert_eq(cue.instruction.text, tr(&"UI_ABYSS_SWALLOWED"))
+
+
+func test_intro_teaches_defense_before_dashing_and_clears_on_the_game_clock() -> void:
+	for code in ["en", "es"]:
+		TranslationServer.set_locale(code)
+		_heart.cycle = 1
+		_heart.clock = 0
+		_heart.shift(S.RISE, 90)
+		_bar.sync(_reader)
+		var cue := _bar.heart
+		assert_true(cue.visible)
+		assert_eq(cue.instruction.text, tr("UI_ABYSS_BRIEF"))
+		assert_eq(cue.detail.text, tr("UI_ABYSS_PLAN"))
+		assert_false(cue.detail.text.contains("UI_"))
+		assert_true(cue.detail.visible)
+		assert_false(cue.glyph.visible)
+		assert_lte(cue._used, BossBar.BAR.x)
+		_heart.shift(S.IDLE, 54)
+		_heart.clock = 240
+		_bar.sync(_reader)
+		assert_false(cue.detail.visible)
+		assert_eq(cue.instruction.text, tr("UI_ABYSS_EVADE"))
+		_heart.cycle = 0
+		_heart.shift(S.RISE, 90)
+		_heart.clock = 0
+		_bar.sync(_reader)
+		assert_false(cue.visible)
+
+
+func test_each_target_matches_its_screen_corner_and_switches_without_stale_warning() -> void:
+	AbyssSiege.begin(_w, _heart)
+	var cue := _bar.heart
+	var info := _reader.abyss()
+	for code in ["en", "es"]:
+		TranslationServer.set_locale(code)
+		for index in 4:
+			var corner := MinimapView.turn(info.anchors[index] - info.center)
+			var expected := "UI_PILLAR_"
+			expected += "N" if corner.y < 0 else "S"
+			expected += "E" if corner.x > 0 else "W"
+			info.defense_side = index
+			info.warning_left = 155
+			cue.sync(info, BossBar.BAR.x)
+			assert_eq(cue._warning, 1 << index)
+			assert_true(cue.timer.visible)
+			assert_true(cue.detail.visible)
+			assert_false(cue.glyph.visible)
+			assert_eq(cue.instruction.text, tr(expected))
+			assert_ne(cue.instruction.text, expected)
+			assert_lte(cue._used, BossBar.BAR.x)
+			info.warning_left = 0
+			cue.sync(info, BossBar.BAR.x)
+			assert_false(cue.timer.visible)
+			assert_eq(cue._warning, 1 << index)
+	# Finish through the siege director so it retires the wave and hands
+	# control to the core mechanic exactly as a successful defense would.
+	_heart.cursor = 3
+	_heart.age = _heart.length
+	AbyssSiege.resolve(_w, _heart)
+	_bar.sync(_reader)
+	assert_eq(_heart.state, S.CONSUME)
+	assert_false(cue.detail.visible)
+	assert_false(cue.compass.visible)
+	assert_true(cue.glyph.visible)

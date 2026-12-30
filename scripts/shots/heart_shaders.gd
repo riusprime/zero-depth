@@ -129,7 +129,7 @@ func _ritual() -> bool:
 	_z.shift(S.IDLE, 90)
 	AbyssSiege.begin(_w, _z)
 	await _pose(51, "rifts")
-	if _view.rifts.mouths.multimesh.visible_instance_count != 2:
+	if _view.rifts.mouths.multimesh.visible_instance_count != 1:
 		return false
 	_z.trial = AbyssState.Trial.PATTERNS
 	for k in 2:

@@ -33,10 +33,10 @@ func _region() -> void:
 	AbyssSiege.begin(_world, z)
 	var ticks := 0
 	var last := &""
-	for frame in 2000:
+	for frame in 4 * AbyssSiege.WAVE + 900:
 		var mode := z.display_state()
 		if mode != last:
-			print("HEART_CYCLE frame=", frame, " mode=", mode, " intact=", z.shattered)
+			print("HEART_CYCLE frame=", frame, " mode=", mode, " shattered=", z.shattered)
 			last = mode
 		if mode == &"defense" and not _loss:
 			_protect(z)
@@ -46,7 +46,10 @@ func _region() -> void:
 				_release(z, count)
 		elif mode == &"rupture" and z.age == 62:
 			_hit(_world.actors.index_of(z.actor_id), 320)
-		_step(1)
+		if mode == &"defense":
+			_walk_to_lane(z, frame)
+		else:
+			_step(1)
 		ticks += 1
 		if _movie:
 			if DisplayServer.get_name() == "headless":
@@ -61,6 +64,23 @@ func _region() -> void:
 		push_error("Unexpected outcome in Heart rehearsal")
 		_failed = true
 	print("HEART_CYCLE end=", ticks, " dead=", _world.player_dead())
+
+
+func _walk_to_lane(z: AbyssState, frame: int) -> void:
+	var side := AbyssSiege.point(z, z.cursor)
+	if z.age == 0:
+		print("HEART_LANE frame=", frame, " wave=", z.cursor, " pillar=", side)
+	var input := InputFrame.new()
+	var goal := z.anchor(_world, side) - Kin.dir(side * 1024) * 2.2
+	goal += Kin.dir((side + 1) * 1024) * 2.5
+	var offset := goal - _world.player_pos()
+	if z.age > 30 and Kin.length(offset) > 0.3:
+		input.move = InputLatch.quantize_move(offset.normalized())
+	var mouth := AbyssSiege.mouth(z, side, false)
+	input.aim_angle = Kin.angle_of(mouth - _world.player_pos())
+	_world.step(input)
+	_main.driver.ticked.emit()
+	_main.driver.frame_ticked.emit()
 
 
 func _protect(z: AbyssState) -> void:
@@ -90,7 +110,7 @@ func _release(z: AbyssState, side: int) -> void:
 func _sample(z: AbyssState) -> bool:
 	match z.display_state():
 		&"defense":
-			return z.age in [52, 191, 263, 416]
+			return z.age == 52 or (z.cursor < 2 and z.age in [212, 245, 313, 372])
 		&"consume":
 			return z.age in [42, 84]
 		&"rupture":

@@ -21,7 +21,7 @@ The no-hit achievement tracks a complete campaign. Mastery records the attack eq
 
 [Encounter guide](ABYSS.md) · [Simulation and Continue](ABYSS_SIM.md)
 
-Enter a fresh Void floor. Dodge the opening sequence while the singularity consumes attacks. Four targeted rifts send attackers toward the obelisks. Separate hunters engage the hero. A second strike shatters an obelisk. After defense, dash through two intact cores the first time and three on later cycles. The Heart splits open, stops attacking and drops its pull. Deal damage while it is silent.
+Enter a fresh Void floor. Dodge the opening sequence while the singularity consumes attacks. The opening cue explains the pillars. Each wave targets one marked pillar. Two attackers come out of the same rift, 0.9 seconds apart. The highlighted compass position and countdown change together. You have 3.1 seconds to reposition before the first enemy emerges, plus its travel and wind-up time. A second strike shatters an obelisk. After defense, dash through two intact cores the first time and three on later cycles. The Heart splits open, stops attacking and drops its pull. Deal damage while it is silent.
 
 The opening lasts up to nine seconds. The first ends at 35% remaining health if reached early. Any later opening can finish the fight. If it survives, four new cores appear and the sequence repeats. Losing too many cores instead triggers gravitational collapse. A qualifying resurrection relic can save the hero. These are playtest tuning choices.
 
@@ -35,4 +35,12 @@ The eight passing focused runs cover 575 distinct tests in 73 scripts. This coun
 
 The preview retains all 887 previous portable shader groups and adds eleven from the new visuals. The unchanged primary bank has 596 groups. The supplemental archive has 302. These are engine programs only. The build contains 61 baked enemy pose tables and 874 content entries. The reference campaign snapshot and the original ten practice files remain outside the game.
 
-The silent Heart demonstration starts at defense and stages the hero's position, attacks and anchor dashes. The second take deliberately lets attackers break the cores. It illustrates the encounter and does not establish a win rate. Both takes precede the final idle HUD fix. The refreshed gameplay stills show the current control row.
+## Pillars preview
+
+The first recording revealed a misleading cue. Gold crystals appeared while the pillars still needed protection. The stone now stays closed during defense, even after a hit. Watch for the overhead chevrons and the countdown before each pair arrives. When the survivors open and the dash prompt appears, their gold cores are ready.
+
+The silent demonstration uses a protected hero, a staged starting position and scripted inputs. It cuts part of the introductory dodge pattern. From the first warning through the opening, the Gun walks, fires and dashes in the normal simulation. In the Spanish take the hero stands still to demonstrate collapse. The recording illustrates timing and readability. It does not measure player success rates.
+
+A Continue saved in the earlier six-slot defense finishes that defense in place. The next cycle uses the new waves. A new Void visit uses the current rules immediately.
+
+The final focused run passed 133 tests in 18 scripts with 46,009 assertions. All four starter heroes could reach an adjacent pillar on foot and intercept the pair with their starter attacks in separate tests. The suite also checks the single rift, earlier Continue states, localized objectives, dash timing, collapse and reduced effects. These cases overlap the earlier preview's suite. The updated Windows pack passed 65 export checks, 11 additional checks, both 20-seed simulations, scenery checks and fresh and returning test profiles.

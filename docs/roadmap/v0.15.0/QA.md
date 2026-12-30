@@ -118,3 +118,16 @@ Short frame-count deadlines could interrupt loading on the hidden Windows deskto
 Automated Windows endurance was waived following the owner's manual five-loop run. The [102-minute campaign replay](ENDURANCE.md) used the headless engine. Its scene outcomes and sampled state do not measure display performance.
 
 [Follow-up gameplay](FOLLOW-UP.md) is verified separately from this candidate.
+
+### Paired startup observations
+
+All 24 observed menu launches finished, covering three fresh and three returning accounts per player and frame limit. The earlier short trial and the overlapping interactive session are excluded. The migration observer measured script updates through menu input becoming available. See `Benchmarks/run6/Playback.md` and `Playback.json` in the private evidence folder.
+
+| Player | Cap | Fresh median | Returning median | Peak update interval |
+| --- | --- | --- | --- | --- |
+| 4.8 Tuned | Uncapped | 18.684 s | 10.371 s | 93.63 ms |
+| Original v0.15.0 | Uncapped | 20.037 s | 11.360 s | 80.85 ms |
+| 4.8 Tuned | 60 fps | 20.784 s | 10.694 s | 70.84 ms |
+| Original v0.15.0 | 60 fps | 22.024 s | 11.720 s | 64.14 ms |
+
+The preserved build took about one additional second to reach the menu. Neither follow-up preview is part of this comparison. The only rendered endurance evidence is the owner’s manual five-loop run.

@@ -319,7 +319,7 @@ func test_automatic_spell_impacts_and_pending_second_hand_get_absorption_only() 
 	assert_eq(z.state, S.CONSUME)
 
 
-func test_all_four_can_intercept_a_live_core_raider_with_their_starter_attack() -> void:
+func test_all_four_can_intercept_a_pair_of_raiders_with_their_starter_attack() -> void:
 	for hero: StringName in HEROES:
 		var w := _fight(hero, 12.5)
 		var z := w.boss_fight.abyss
@@ -332,10 +332,15 @@ func test_all_four_can_intercept_a_live_core_raider_with_their_starter_attack() 
 		assert_gt(uid, 0)
 		var health := w.actors.hp[w.actors.index_of(z.actor_id)]
 		var primary := InputFrame.SHOOT if hero == &"gun" else InputFrame.PRIMARY
-		for t in 330:
+		for t in AbyssSiege.WAVE - AbyssSiege.TELL - 1:
+			if z.cursor > 0:
+				break
 			var i := w.actors.index_of(uid)
 			if i <= 0:
-				break
+				i = w.actors.index_of(z.invaders[4])
+			if i <= 0:
+				w.step(InputFrame.new())
+				continue
 			var to := w.actors.pos(i) - w.player_pos()
 			var frame := InputFrame.make(
 				Vector2i.ZERO,
@@ -346,6 +351,31 @@ func test_all_four_can_intercept_a_live_core_raider_with_their_starter_attack() 
 			)
 			w.step(frame)
 		assert_eq(w.actors.index_of(uid), -1, String(hero))
+		assert_gt(z.invaders[4], 0, String(hero))
+		assert_eq(w.actors.index_of(z.invaders[4]), -1, String(hero))
+		assert_eq(z.cursor, 1, String(hero))
 		assert_eq(z.shattered, 0, String(hero))
 		assert_gt(w.damage_dealt, 0, String(hero))
 		assert_eq(w.actors.hp[w.actors.index_of(z.actor_id)], health)
+
+
+func test_next_pillar_is_reachable_on_foot_before_either_attacker_can_strike() -> void:
+	for hero: StringName in HEROES:
+		var w := _fight(hero, 12.5)
+		var z := w.boss_fight.abyss
+		AbyssSiege.begin(w, z)
+		var side := AbyssSiege.point(z, 0)
+		var target := z.anchor(w, side)
+		# Walk from the adjacent obelisk, with a half second to read the cue.
+		CombatLab.idle(w, 30)
+		for t in AbyssSiege.TELL + w.tuning.spawn_in_ticks:
+			var to := target - w.player_pos()
+			if Kin.length(to) < 1.2:
+				break
+			var frame := InputFrame.new()
+			frame.move = InputLatch.quantize_move(to.normalized())
+			frame.aim_angle = Kin.angle_of(to)
+			w.step(frame)
+		assert_lt(Kin.length(target - w.player_pos()), 1.2, String(hero))
+		assert_eq(z.cracked | z.shattered, 0)
+		assert_eq(z.cursor, 0)

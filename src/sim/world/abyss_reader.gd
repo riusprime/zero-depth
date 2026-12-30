@@ -36,6 +36,7 @@ static func read(w: World) -> Dictionary:
 	var room := f.boss_room if f != null else -1
 	var extent := Vector2.ONE * z.arena_radius
 	var rect := f.rooms[room] if room >= 0 else Rect2(z.center - extent, extent * 2.0)
+	var focused := AbyssSiege.focused(z)
 	var anchors := PackedVector2Array()
 	var crystals := []
 	var rules := z.rules(w)
@@ -64,6 +65,14 @@ static func read(w: World) -> Dictionary:
 		"state": z.display_state(),
 		"cycle": z.cycle,
 		"absorbing": z.absorbing(),
+		"clock": z.clock,
+		"defense_side": AbyssSiege.point(z, z.cursor) if focused else -1,
+		"next_side": AbyssSiege.point(z, z.cursor + 1) if focused and z.cursor < 3 else -1,
+		"wave_index": z.cursor if focused else -1,
+		"wave_age": z.age if focused else 0,
+		"wave_left": maxi(0, z.length - z.age) if focused else 0,
+		"warning_left": maxi(0, AbyssSiege.TELL - z.age) if focused else 0,
+		"wave_tell": AbyssSiege.TELL if focused else 0,
 		"age": z.age,
 		"length": z.length,
 		"attack": AbyssState.ATTACKS[z.attack] if z.attack >= 0 else &"",
@@ -155,28 +164,50 @@ static func _incursions(w: World, z: AbyssState) -> Array:
 	var out := []
 	if z.trial != AbyssState.Trial.DEFENSE:
 		return out
+	if AbyssSiege.focused(z):
+		var side := AbyssSiege.point(z, z.cursor)
+		var last := AbyssSiege.TELL + AbyssSiege.FOLLOW
+		for k in 2:
+			var i := w.actors.index_of(z.invaders[side + 4 * k])
+			var portal := k == 0 and z.age < last + 28
+			if i <= 0 and not portal:
+				continue
+			var data := _incursion(w, z, side, i, z.age, AbyssSiege.TELL if k == 0 else last)
+			data.portal = portal
+			data.portal_end = last
+			out.append(data)
+		return out
 	for n in 4:
 		var age := z.age - n * AbyssSiege.gap(w, z)
 		if age < 0:
 			break
 		var side := AbyssSiege.point(z, n)
 		var i := w.actors.index_of(z.invaders[side])
-		var portal := age < AbyssSiege.TELL + 28
-		if i <= 0 and not portal:
+		var tell := AbyssSiege.LEGACY_TELL
+		if i <= 0 and age >= tell + 28:
 			continue
-		var casting := i > 0 and w.actors.state[i] == AbyssSiege.STRIKE
-		out.append(
-			{
-				"side": side,
-				"age": age,
-				"tell": AbyssSiege.TELL,
-				"mouth": AbyssSiege.mouth(z, side, false),
-				"hunter": AbyssSiege.mouth(z, side, true),
-				"pair": n % 2 == 0,
-				"portal": portal,
-				"alive": i > 0,
-				"pos": w.actors.pos(i) if i > 0 else AbyssSiege.mouth(z, side, false),
-				"windup": float(w.actors.state_t[i]) / AbyssSiege.HAMMER if casting else 0.0
-			}
-		)
+		var data := _incursion(w, z, side, i, age, tell)
+		data.hunter = AbyssSiege.mouth(z, side, true)
+		data.pair = n % 2 == 0
+		out.append(data)
 	return out
+
+
+static func _incursion(
+	w: World, z: AbyssState, side: int, i: int, age: int, tell: int
+) -> Dictionary:
+	var casting := i > 0 and w.actors.state[i] == AbyssSiege.STRIKE
+	var mouth := AbyssSiege.mouth(z, side, false)
+	return {
+		"side": side,
+		"age": age,
+		"tell": tell,
+		"mouth": mouth,
+		"hunter": mouth,
+		"pair": false,
+		"portal": age < tell + 28,
+		"portal_end": tell,
+		"alive": i > 0,
+		"pos": w.actors.pos(i) if i > 0 else mouth,
+		"windup": float(w.actors.state_t[i]) / AbyssSiege.HAMMER if casting else 0.0
+	}

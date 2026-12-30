@@ -2707,3 +2707,10 @@ KIT_STATS,"Attributes","Atributos"
 KIT_STARS,"Starbound","Estelares"
 KIT_SCROLL,"Scroll  ·  Wheel / PgUp / PgDn / right stick","Desplazar  ·  Rueda / RePág / AvPág / stick derecho"
 KIT_EMPTY,"Your first pickup will appear here.","Tu primera recompensa aparecerá aquí."
+UI_ABYSS_BRIEF,Defend the pillars,Defiende los pilares
+UI_ABYSS_PLAN,Dodge first. Dash into the cores when they turn gold.,Esquiva primero. Embiste los núcleos cuando se vuelvan dorados.
+UI_PILLAR_SE,Defend the lower-right pillar,Defiende el pilar inferior derecho
+UI_PILLAR_NE,Defend the upper-right pillar,Defiende el pilar superior derecho
+UI_PILLAR_NW,Defend the upper-left pillar,Defiende el pilar superior izquierdo
+UI_PILLAR_SW,Defend the lower-left pillar,Defiende el pilar inferior izquierdo
+UI_PILLAR_KEEP,%d standing  ·  Keep at least %d,%d en pie  ·  Conserva al menos %d

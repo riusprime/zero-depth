@@ -1,7 +1,8 @@
 class_name AbyssSiege
 extends RefCounted
-## Four telegraphed incursions travel around the court. Stalkers attack the
-## pillars, hunters use their normal Void AI. IDs, never rows, survive removals.
+## One rift, one pillar at a time. A quarter turn separates consecutive targets.
+## Invader IDs survive actor removals and Continue, including the previous
+## six-slot encounter with overlapping hunters and pillar attackers.
 
 const S := AbyssState.Mode
 const T := AbyssState.Trial
@@ -10,7 +11,12 @@ const K := ActorStore.Kind
 const ARRIVE := 10
 const APPROACH := 11
 const STRIKE := 12
-const TELL := 75
+const LEGACY_TELL := 75
+# An adjacent walk is ~17.7 m before the first emergence. Even after that,
+# the Stalkers still have to appear, cross the lane and wind up their blow.
+const TELL := 186
+const FOLLOW := 54
+const WAVE := TELL + FOLLOW + 330
 const HAMMER := 86
 const FOLD := 168
 const SWALLOW := 142
@@ -54,20 +60,31 @@ static func begin(w: World, z: AbyssState) -> void:
 	z.quiet()
 	z.trial = T.DEFENSE
 	z.need = 2 if z.cycle == 1 else 3
-	z.invaders = PackedInt32Array([0, 0, 0, 0, 0, 0])
+	# Columns 0..3 hold each pillar's lead Stalker, 4..7 its reinforcement.
+	z.invaders = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0])
 	z.cursor = 0
-	z.shift(S.IDLE, 3 * gap(w, z) + TELL + 510)
+	_warn(w, z)
+
+
+static func focused(z: AbyssState) -> bool:
+	return z.trial == T.DEFENSE and z.invaders.size() == 8
+
+
+static func _warn(w: World, z: AbyssState) -> void:
+	z.shift(S.IDLE, WAVE)
 	z.checkpoint_tick = w.tick
-	z.cue(w, &"abyss_rift", mouth(z, point(z, 0), false))
+	z.cue(w, &"abyss_rift", mouth(z, point(z, z.cursor), false))
 
 
-## Called during planning, before the native movement and contact passes.
+## An in-progress six-slot save finishes its original defense before switching.
 static func advance(w: World, z: AbyssState) -> void:
-	if z.cursor < 4 and z.age == z.cursor * gap(w, z):
+	if not focused(z) and z.cursor < 4 and z.age == z.cursor * gap(w, z):
 		z.cue(w, &"abyss_rift", mouth(z, point(z, z.cursor), false))
 
 
-static func _spawn(w: World, z: AbyssState, side: int, hunter: bool) -> void:
+static func _spawn(
+	w: World, z: AbyssState, side: int, hunter: bool, reinforcement := false
+) -> void:
 	var kind := K.VOID_STALKER
 	if hunter:
 		kind = K.VOID_SENTRY if z.cursor == 0 else K.VOID_KNIGHT
@@ -79,7 +96,7 @@ static func _spawn(w: World, z: AbyssState, side: int, hunter: bool) -> void:
 	if hunter:
 		z.invaders[4 + z.cursor / 2] = id
 	else:
-		z.invaders[side] = id
+		z.invaders[side + (4 if reinforcement else 0)] = id
 		EnemyAi.enter_state(w.actors, i, ARRIVE)
 		w.actors.facing[i] = side * 1024
 
@@ -93,9 +110,10 @@ static func move(w: World, i: int) -> void:
 	var a := w.actors
 	if z == null or a.dead[i] != 0 or _held(w, i):
 		return
-	var side := z.invaders.find(a.ids[i])
-	if side < 0 or side > 3:
+	var slot := z.invaders.find(a.ids[i])
+	if slot < 0 or (slot > 3 and not focused(z)):
 		return
+	var side := slot % 4
 	a.state_t[i] += 1
 	if a.state[i] == ARRIVE:
 		if a.state_t[i] >= w.tuning.spawn_in_ticks:
@@ -111,6 +129,11 @@ static func move(w: World, i: int) -> void:
 		return
 	if a.state[i] == STRIKE:
 		EnemyAi.enter_state(a, i, APPROACH)  # Knockback interrupts a strike.
+	# They emerge at exactly the same point, then fan out just enough to
+	# strike shoulder to shoulder instead of occupying the same silhouette.
+	if focused(z):
+		offset += Kin.dir(side * 1024 + 1024) * (0.96 if slot >= 4 else -0.96)
+		length = Kin.length(offset)
 	var step := 0.058 * ItemProcs.slow_factor(w, i)
 	a.set_pos(i, a.pos(i) + offset * (step / length))
 
@@ -120,7 +143,57 @@ static func move(w: World, i: int) -> void:
 static func resolve(w: World, z: AbyssState) -> void:
 	if w.player_dead():
 		return
-	if z.cursor < 4 and z.age == z.cursor * gap(w, z) + TELL:
+	if not focused(z):
+		_legacy(w, z)
+		return
+	var side := point(z, z.cursor)
+	if z.age == TELL or z.age == TELL + FOLLOW:
+		_spawn(w, z, side, false, z.age != TELL)
+		z.checkpoint_tick = w.tick
+	if z.age < TELL:
+		return
+	var clear := z.age >= TELL + FOLLOW
+	for k in 2:
+		var i := w.actors.index_of(z.invaders[side + k * 4])
+		if i <= 0 or w.actors.dead[i]:
+			continue
+		clear = false
+		if _strike(w, z, i, side):
+			break
+	if not clear and not (z.shattered & (1 << side)) and z.age < z.length:
+		return
+	var lost := 4 - AbyssAnchors.count(z.shattered) < z.need
+	if lost or z.cursor == 3:
+		_finish(w, z, lost)
+		return
+	# Never retarget a straggler. Retain the IDs until normal removal so no
+	# attacker's retreat can pay out a kill, drops or healing.
+	_retire(w, z)
+	z.cursor += 1
+	_warn(w, z)
+
+
+static func _strike(w: World, z: AbyssState, i: int, side: int) -> bool:
+	if w.actors.state[i] != STRIKE or w.actors.state_t[i] < HAMMER or _held(w, i):
+		return false
+	var bit := 1 << side
+	var target := z.anchor(w, side)
+	if Kin.length(w.actors.pos(i) - target) > 1.45:
+		return false
+	w.actors.state_t[i] = 0
+	z.checkpoint_tick = w.tick
+	if not (z.cracked & bit):
+		z.cracked |= bit
+		z.cue(w, &"abyss_crack", target)
+		return false
+	z.shattered |= bit
+	z.cue(w, &"abyss_shatter", target)
+	w.actors.dead[i] = 1
+	return true
+
+
+static func _legacy(w: World, z: AbyssState) -> void:
+	if z.cursor < 4 and z.age == z.cursor * gap(w, z) + LEGACY_TELL:
 		var side := point(z, z.cursor)
 		_spawn(w, z, side, false)
 		if z.cursor % 2 == 0:
@@ -133,33 +206,22 @@ static func resolve(w: World, z: AbyssState) -> void:
 		if i <= 0 or w.actors.dead[i]:
 			continue
 		clear = false
-		if w.actors.state[i] != STRIKE or w.actors.state_t[i] < HAMMER or _held(w, i):
-			continue
-		var bit := 1 << side
-		var target := z.anchor(w, side)
-		if Kin.length(w.actors.pos(i) - target) > 1.45:
-			continue
-		w.actors.state_t[i] = 0
-		z.checkpoint_tick = w.tick
-		if not (z.cracked & bit):
-			z.cracked |= bit
-			z.cue(w, &"abyss_crack", target)
-			continue
-		z.shattered |= bit
-		z.cue(w, &"abyss_shatter", target)
-		w.actors.dead[i] = 1
-		if 4 - AbyssAnchors.count(z.shattered) < z.need:
+		if _strike(w, z, i, side) and 4 - AbyssAnchors.count(z.shattered) < z.need:
 			_finish(w, z, true)
 			return
 	if (z.cursor == 4 and clear) or z.age >= z.length:
 		_finish(w, z, false)
 
 
-static func _finish(w: World, z: AbyssState, lost: bool) -> void:
+static func _retire(w: World, z: AbyssState) -> void:
 	for id in z.invaders:
 		var i := w.actors.index_of(id)
 		if i > 0:
 			w.actors.dead[i] = 1
+
+
+static func _finish(w: World, z: AbyssState, lost: bool) -> void:
+	_retire(w, z)
 	AbyssGuard.clear_danger(w)
 	if not lost:
 		z.trial = T.PATTERNS

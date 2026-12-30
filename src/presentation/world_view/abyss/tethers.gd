@@ -67,9 +67,8 @@ func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 		risen = 0.0
 	var pulse := 1.0 - smoothstep(0.0, 225.0, float(s.remaining)) if consuming else 0.0
 	var opened := 0.0
-	if guard:
-		opened = 0.81 * smoothstep(0.0, 26.0, age)
-	elif consuming:
+	# Gold is the dash cue. Keep the stone sealed throughout every defense wave.
+	if consuming:
 		opened = 1.0 if s.broken or s.consumed else smoothstep(0.0, 21.0, age)
 	elif s.state == &"rupture":
 		opened = 1.0 - smoothstep(0.0, 31.0, age)
@@ -101,7 +100,7 @@ func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 			var spin := fposmod(t * 0.59 + i * 0.23, 1.0)
 			var drives := Vector4(risen, maxf(opened, shattered), shattered, spin)
 			if guard and hurt and not broken:
-				drives.y = 0.57
+				drives.y = 0.0
 				xf.basis = Basis(Vector3.BACK, 0.17) * xf.basis
 			var glow := 0.74 + opened * (0.32 + pulse * 0.60)
 			if broken:

@@ -40,12 +40,12 @@ func _hit(w: World, i: int, amount := 999999) -> void:
 
 func _guard(w: World, skipped := -1) -> void:
 	var z := w.boss_fight.abyss
-	for tick in z.length + 10:
+	for tick in z.length * 4 + 10:
 		if z.trial != T.DEFENSE:
 			break
-		for side in 4:
-			var i := w.actors.index_of(z.invaders[side])
-			if side != skipped and i > 0 and w.actors.invuln[i] == 0 and not w.actors.dead[i]:
+		for slot in z.invaders.size():
+			var i := w.actors.index_of(z.invaders[slot])
+			if slot % 4 != skipped and i > 0 and w.actors.invuln[i] == 0 and not w.actors.dead[i]:
 				_hit(w, i)
 		w.step(InputFrame.new())
 	assert_eq(z.state, S.CONSUME)
@@ -90,7 +90,7 @@ func test_isolated_opening_then_defense_snapshots_and_silent_rupture() -> void:
 	assert_eq(AbyssReader.read(w).incursions.size(), 1)
 	assert_eq(w.actors.size(), 2, "mouth warns before emergence")
 	_resume(w, AbyssSiege.TELL)
-	assert_eq(w.actors.size(), 4, "hunter and stalker")
+	assert_eq(w.actors.size(), 3, "one Stalker first")
 	assert_eq(z.need, 2)
 	var side := AbyssSiege.point(z, 0)
 	var i := w.actors.index_of(z.invaders[side])
@@ -161,7 +161,7 @@ func test_loss_swallows_hero_once_and_resume_never_rewinds_the_fall() -> void:
 		z.cycle = round_index
 		z.phase = round_index - 1
 		AbyssSiege.begin(w, z)
-		for t in z.length + 5:
+		for t in z.length * 4 + 5:
 			if z.trial != T.DEFENSE:
 				break
 			w.step(InputFrame.new())
@@ -197,14 +197,19 @@ func test_old_continue_remains_on_the_threshold_encounter() -> void:
 	assert_eq(copy.boss_fight.abyss.state, S.CONSUME)
 
 
-func test_sentry_attacks_the_hero_while_a_stalker_ignores_them() -> void:
+func test_continue_in_six_slot_defense_preserves_the_original_sentry_and_stalker() -> void:
 	var w := _room()
 	var z := w.boss_fight.abyss
 	AbyssSiege.begin(w, z)
+	z.invaders = PackedInt32Array([0, 0, 0, 0, 0, 0])
+	z.length = 3 * AbyssSiege.gap(w, z) + AbyssSiege.LEGACY_TELL + 510
 	var side := AbyssSiege.point(z, 0)
 	w.actors.set_pos(0, AbyssSiege.mouth(z, side, true) + Vector2.RIGHT * 3.2)
 	w.actors.invuln[0] = 0
-	CombatLab.idle(w, AbyssSiege.TELL + 284)
+	_resume(w, AbyssSiege.LEGACY_TELL)
+	assert_eq(w.actors.size(), 4)
+	assert_true(AbyssReader.read(w).incursions[0].pair)
+	CombatLab.idle(w, 284)
 	var damage := 0
 	for event in w.events_since(0):
 		if event.kind != SimEvent.Kind.DAMAGE or event.target_id != w.actors.ids[0]:
@@ -214,3 +219,84 @@ func test_sentry_attacks_the_hero_while_a_stalker_ignores_them() -> void:
 		assert_ne(event.owner_id, z.invaders[side])
 	assert_gt(damage, 0)
 	assert_eq(z.cracked, 1 << side)
+
+
+func test_one_portal_and_one_target_until_both_attackers_are_stopped() -> void:
+	var w := _room()
+	var z := w.boss_fight.abyss
+	var reader := WorldReader.new(w)
+	AbyssSiege.begin(w, z)
+	var start := z.clock
+	for n in 4:
+		var side := (3 + n) % 4
+		var data := reader.abyss()
+		assert_eq(data.clock, z.clock)
+		assert_eq(data.wave_index, n)
+		assert_eq(data.defense_side, side)
+		assert_eq(data.next_side, (side + 1) % 4 if n < 3 else -1)
+		assert_eq(data.wave_age, 0)
+		assert_eq(data.warning_left, data.wave_tell)
+		assert_eq(data.warning_left, AbyssSiege.TELL)
+		assert_eq(data.wave_left, AbyssSiege.WAVE)
+		assert_eq(data.incursions.size(), 1)
+		assert_eq(w.actors.size(), 2)
+		var gate: Dictionary = data.incursions[0]
+		assert_true(gate.portal)
+		assert_false(gate.pair)
+		assert_false(gate.alive)
+		assert_eq(gate.side, side)
+		assert_eq(gate.portal_end, AbyssSiege.TELL + AbyssSiege.FOLLOW)
+		CombatLab.idle(w, AbyssSiege.TELL - 1)
+		assert_eq(reader.abyss().warning_left, 1)
+		assert_eq(w.actors.size(), 2)
+		w.step(InputFrame.new())
+		assert_eq(w.actors.size(), 3)
+		assert_eq(w.actors.pos(2), gate.mouth)
+		CombatLab.idle(w, AbyssSiege.FOLLOW - 1)
+		assert_eq(w.actors.size(), 3)
+		_resume(w, 1)
+		data = reader.abyss()
+		assert_eq(data.incursions.size(), 2)
+		assert_eq(data.wave_left, AbyssSiege.WAVE - gate.portal_end)
+		assert_eq(w.actors.size(), 4)
+		assert_eq(w.actors.pos(3), gate.mouth)
+		for k in 2:
+			var row: Dictionary = data.incursions[k]
+			assert_eq(row.portal, k == 0)
+			assert_false(row.pair)
+			assert_eq(row.side, side)
+			assert_eq(row.mouth, gate.mouth)
+			assert_eq(w.actors.kinds[2 + k], ActorStore.Kind.VOID_STALKER)
+		CombatLab.idle(w, w.tuning.spawn_in_ticks + 6)
+		_hit(w, 2)
+		w.step(InputFrame.new())
+		assert_eq(reader.abyss().defense_side, side)
+		assert_eq(w.actors.size(), 3)
+		_hit(w, 2)
+		w.step(InputFrame.new())
+		assert_eq(w.actors.size(), 2)
+	assert_lt(z.clock - start, 4 * AbyssSiege.WAVE)
+	assert_eq(reader.abyss().defense_side, -1)
+	assert_eq(reader.abyss().next_side, -1)
+	assert_eq(z.state, S.CONSUME)
+	assert_eq(z.shattered, 0)
+	assert_eq(w.shards, 0)
+
+
+func test_expiry_retires_survivors_and_warns_before_the_next_lane() -> void:
+	var w := _room()
+	var z := w.boss_fight.abyss
+	AbyssSiege.begin(w, z)
+	CombatLab.idle(w, AbyssSiege.TELL + AbyssSiege.FOLLOW)
+	for i in [2, 3]:
+		w.actors.frozen_t[i] = AbyssSiege.WAVE
+	CombatLab.idle(w, z.length - z.age - 1)
+	assert_eq(w.actors.size(), 4)
+	assert_eq(AbyssReader.read(w).wave_left, 1)
+	_resume(w, 1)
+	assert_eq(w.actors.size(), 2)
+	assert_eq(z.shattered | z.cracked, 0)
+	assert_eq(AbyssReader.read(w).defense_side, 0)
+	assert_eq(AbyssReader.read(w).warning_left, AbyssSiege.TELL)
+	assert_eq(w.kills, 0)
+	assert_eq(w.shards, 0)
