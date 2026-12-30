@@ -10,10 +10,15 @@ const KIND := ActorStore.Kind.HEART_OF_THE_ABYSS
 static func blocked(w: World, target: int, at: Vector2) -> bool:
 	var z := w.boss_fight.abyss
 	if target == 0:
-		return z.state == S.CONSUME or z.state == S.VICTORY
+		return (
+			z.state == S.CONSUME
+			or z.state == S.VICTORY
+			or (z.cycle > 0 and z.state == S.RUPTURE)
+			or z.trial == AbyssState.Trial.COLLAPSE
+		)
 	if w.actors.kinds[target] != KIND or not z.protected():
 		return false
-	if z.state == S.CONSUME and w.tick - z.absorb_tick >= 4:
+	if z.absorbing() and w.tick - z.absorb_tick >= 4:
 		z.absorb_tick = w.tick
 		var point := at
 		if Kin.length(point - z.center) < 0.1:
@@ -42,6 +47,11 @@ static func landed(w: World, i: int) -> void:
 		z.cue(w, &"abyss_victory", z.center, int(z.first_clear))
 		w.bosses.attack[BossAi.entry_of(w, i)] = -1
 		EnemyAi.enter_state(w.actors, i, EnemyAi.State.RECOVER)
+	elif z.cycle > 0:
+		# On the first opening phase 1's remaining gate is 35%. Close promptly
+		# at the floor so an overpowered hero never attacks an unresponsive target.
+		if z.phase == 1 and w.actors.hp[i] <= BossGates.floor_hp(w, i):
+			AbyssSiege.reset(w, z)
 	elif z.phase < 2 and w.actors.hp[i] <= BossGates.floor_hp(w, i):
 		AbyssAnchors.begin(w, i, z)
 

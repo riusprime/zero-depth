@@ -3,6 +3,9 @@ extends RefCounted
 ## place their primary silhouettes before a large stack can suppress the rest.
 
 const HANDLED := {
+	&"flywheel": 1,
+	&"blood_mirror": 1,
+	&"last_light": 1,
 	&"pressure_valve": 0,
 	&"draw_cut": 0,
 	&"field_hospital": 0,

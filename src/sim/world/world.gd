@@ -67,6 +67,7 @@ var meteors := PackedInt32Array()
 var constellation_offer := PackedInt32Array()
 ## Passive copies and banked rewards carry across floors. PowerState owns
 ## active effects, counters, cooldowns and recording buffers for this floor.
+var reward_powers := 0
 var power_counts := PackedInt32Array()
 var power_bank := PackedInt32Array()
 var powers: PowerState
@@ -439,6 +440,7 @@ var floor_count := 1
 ## The Ascension loop; RunState.prepare sets them: the loop (1 outside a run), the run's floor counted
 ## across loops (0: floor_index, a world without a run; run_floor_index()), the threat T the loop adds
 ## (Curses.threat) and the per mille it adds to the hidden catch-up's caps (CatchUp).
+var challenge_id: StringName = &""
 var loop := 1
 var run_floor := 0
 var loop_threat := 0
@@ -892,9 +894,15 @@ func _step(frame: InputFrame) -> void:
 	# Story beats and the fusion book take exclusive input. A wand drag
 	# cannot move either ingredient or dismiss a reveal by accident.
 	var revealing := boss_flow != null and boss_flow.reveal_tick >= 0
+	var collapsing := (
+		boss_fight.abyss != null and boss_fight.abyss.trial == AbyssState.Trial.COLLAPSE
+	)
 	var victory := boss_fight.abyss != null and boss_fight.abyss.state == AbyssState.Mode.VICTORY
-	if victory or revealing or forge.open:
-		if victory:
+	if victory or collapsing or revealing or forge.open:
+		if collapsing:
+			tick_seq0 = _event_seq
+			AbyssSiege.collapse(self, boss_fight.abyss)
+		elif victory:
 			tick_seq0 = _event_seq
 			AbyssGuard.victory(self, frame)
 		elif revealing:
@@ -1011,6 +1019,8 @@ func _step(frame: InputFrame) -> void:
 		pp.begin(&"proj")
 	if powers != null and orbs.size() > 0:
 		PowerGuard.intercept(self)
+	if powers != null and powers.light_ready:
+		PrizeCombat.intercept(self)
 	_projectile_hits()
 	if pp != null:
 		pp.end(&"proj")
@@ -1052,6 +1062,8 @@ func _step(frame: InputFrame) -> void:
 	if final_fight != null:
 		FinalBoss.advance(self)  # The shatter, the next body, the win (before the dead leave)
 	var abyss := boss_fight.abyss
+	if abyss != null and abyss.trial == AbyssState.Trial.DEFENSE:
+		AbyssSiege.resolve(self, abyss)
 	if abyss != null and abyss.checkpoint_tick == tick:
 		if abyss.state == AbyssState.Mode.CONSUME or abyss.state == AbyssState.Mode.VICTORY:
 			AbyssGuard.clear_danger(self)
@@ -1801,6 +1813,8 @@ func state_hash() -> String:
 		elites.hash_into(h)
 	if affinity != null:  # Only runs with an affinity (None: null)
 		affinity.hash_into(h)
+	if reward_powers != 0:
+		h.add_int(reward_powers)
 	if not locked_items.is_empty():  # Only runs with a card still locked (none: hashed as before)
 		h.add_ints(locked_items)
 	if collect != null:  # Only floors armed with a collectible
@@ -2120,6 +2134,8 @@ func _remove_dead() -> void:
 	for i in range(first, actors.size()):
 		if actors.dead[i] == 1:
 			gone.append(i)
+			if boss_fight.abyss != null and boss_fight.abyss.invaders.has(actors.ids[i]):
+				continue  # Repeating Heart waves never pay loose shards or advance the floor quota.
 			if (
 				actors.state[i] == BossSignatures.EGG_GONE
 				and EnemyAi.is_enemy_kind(actors.kinds[i])

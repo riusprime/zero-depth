@@ -60,8 +60,8 @@ func _use(w: World) -> void:
 	CombatLab.idle(w, 3)
 
 
-## Enter the disc on foot. Only the damage hits are expedited. Delivery uses
-## real movement, cooldowns, contact, travel time and both threshold checks.
+## Walk the disc, stage a successful defense and drive each real delivery
+## with movement, cooldowns, contact and crystal travel time.
 func _clear_heart(w: World) -> void:
 	var z := w.boss_fight.abyss
 	var inside := func() -> bool: return z.state != AbyssState.Mode.APPROACH
@@ -70,7 +70,7 @@ func _clear_heart(w: World) -> void:
 		return
 	CombatLab.idle(w, w.tuning.boss_intro_ticks + 2)
 	for need in [2, 3]:
-		_hit_heart(w, z)
+		AbyssAnchors.begin(w, w.actors.index_of(z.actor_id), z)
 		assert_eq(z.state, AbyssState.Mode.CONSUME)
 		assert_eq(z.need, need)
 		var first := ((Kin.angle_of(w.player_pos() - z.center) + 512) / 1024) % 4
@@ -93,7 +93,7 @@ func _clear_heart(w: World) -> void:
 		assert_eq(z.state, AbyssState.Mode.RUPTURE)
 		if z.state != AbyssState.Mode.RUPTURE:
 			return
-	_hit_heart(w, z)
+		_hit_heart(w, z)
 	assert_eq(z.state, AbyssState.Mode.VICTORY)
 	CombatLab.idle(w, z.length + 2)
 	assert_eq(z.state, AbyssState.Mode.CLEARED)

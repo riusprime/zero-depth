@@ -177,7 +177,7 @@ static func mm(v: int) -> float:
 
 ## The shot's damage factor (per mille): Big Shot's x1.6, Rapid Fire's -20 %.
 static func damage_permille(w: World, m: int) -> int:
-	var f := param(w, "big_damage") if m & BIG else 1000
+	var f := param(w, "big_damage") if m & BIG and w.challenge_id != &"overdrive" else 1000
 	if m & RAPID:
 		f = f * param(w, "rapid_damage_permille") / 1000
 	return f

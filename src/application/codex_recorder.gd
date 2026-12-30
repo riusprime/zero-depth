@@ -51,6 +51,11 @@ func attach(reader: WorldReader) -> void:
 	_shop = PackedInt32Array()
 	_event = PackedInt32Array()
 	_ended = false
+	# Continue may have persisted the successful merge before the floor-end profile save.
+	if enabled and reader.fusion_count() > 0:
+		for card: Dictionary in reader.wand().cards:
+			if card.has("fusion") and catalog.has(&"cards", card.id):
+				store.raise_to(&"cards", card.id, &"level", maxi(1, int(card.level)))
 
 
 func detach() -> void:

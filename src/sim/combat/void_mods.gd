@@ -162,7 +162,7 @@ static func share(dmg: int, permille: int) -> int:
 ## The damage factor (per mille): Big Shot's +20 % (FC4: was +60 %), Rapid Fire's 0.7 a tick.
 static func damage_permille(w: World, m: int) -> int:
 	var f := 1000
-	if m & BIG:
+	if m & BIG and w.challenge_id != &"overdrive":
 		f = f * param(w, "big_damage") / 1000
 	if m & RAPID:
 		f = f * param(w, "rapid_damage") / 1000

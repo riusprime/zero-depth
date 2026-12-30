@@ -1,6 +1,6 @@
 class_name StatCardRow
-extends HBoxContainer
-## The stat cards taken this run, the bottom row of the bottom-right stack (CornerStack): one small tile per stat
+extends HFlowContainer
+## One tile per stat in the map's inspection panel,
 ## with the card's icon (AstralCardArt.icon) and, when more than one was taken, its stack count (×N). A stat that just
 ## gained a card brightens for a moment and settles back. Reads only (EI-07); numbers only, no words.
 
@@ -17,17 +17,9 @@ var _order: Array[StringName] = []
 
 func _init() -> void:
 	name = "StatCardRow"
-	alignment = BoxContainer.ALIGNMENT_END
+	alignment = FlowContainer.ALIGNMENT_BEGIN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 10)
-
-
-func _ready() -> void:
-	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	grow_vertical = Control.GROW_DIRECTION_BEGIN
-	offset_left = -28
-	offset_right = -28
 
 
 func sync(reader: WorldReader) -> void:

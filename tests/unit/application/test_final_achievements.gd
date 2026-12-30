@@ -71,6 +71,9 @@ func test_beating_it_unlocks_crown_breaker_and_an_untouched_body() -> void:
 	_step(t, w, r)
 	assert_eq(r.outcome(), 1)
 	assert_eq(store.stat(&"final:won"), 1)
+	assert_true(store.is_unlocked(&"untouched"))
+	assert_true(store.is_unlocked(&"master_blade"))
+	assert_eq(store.stat(&"mastery:total"), 1)
 	assert_eq(store.stat(&"runs:won"), 1, "a won run")
 	assert_eq(store.stat(&"floors:cleared_3"), 0, "the floor isn't counted again")
 	assert_eq(store.stat(&"final:no_hit_phase"), 3, "every body beaten clean")
@@ -102,6 +105,7 @@ func test_beating_it_after_a_loop_unlocks_beyond_the_loop() -> void:
 	var p := _parts()
 	var t: AchievementTracker = p["tracker"]
 	var w := _arena(2)
+	w.damage_taken = 1
 	var r := WorldReader.new(w)
 	t.attach(r)
 	FinalLab.past_rise(w)
@@ -112,3 +116,28 @@ func test_beating_it_after_a_loop_unlocks_beyond_the_loop() -> void:
 	_step(t, w, r)
 	assert_eq((p["store"] as AchievementStore).stat(&"final:won_looped"), 1)
 	assert_true((p["got"] as Array).has(&"final_looped"), "Beyond the Loop")
+	assert_false((p["store"] as AchievementStore).is_unlocked(&"untouched"))
+
+
+func test_last_distinct_form_unlocks_one_robe_without_a_false_flawless_resume() -> void:
+	var p := _parts()
+	var t: AchievementTracker = p.tracker
+	var store: AchievementStore = p.store
+	for entry in t.book.in_group(&"forms"):
+		if not entry.id in [&"master_blade", &"firmament"]:
+			t.report(entry.stat)
+	assert_false(store.is_unlocked(&"firmament"))
+	var w := _arena(1)
+	w.partial_tally = true
+	var r := WorldReader.new(w)
+	t.attach(r)
+	FinalLab.past_rise(w)
+	FinalBoss.jump(w, 2)
+	FinalLab.past_rise(w)
+	FinalLab.hit(w, w.actors.hp[FinalLab.body(w)] * 10)
+	_step(t, w, r)
+	_step(t, w, r)
+	assert_false(store.is_unlocked(&"untouched"))
+	assert_eq(store.stat(&"mastery:total"), 24)
+	assert_true(store.is_unlocked(&"firmament"))
+	assert_eq(store.profile.section("unlocks").get("robes", []), ["firmament"])

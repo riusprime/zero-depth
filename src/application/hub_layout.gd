@@ -188,6 +188,8 @@ func keys_of(id: StringName) -> Array[StringName]:
 	var s := station(id)
 	if id == MACHINE:
 		out = [hub.machine_name_key, hub.machine_prompt_key]
+	elif s != null and s.panel == &"achievements":
+		out = [&"CHALLENGE_TITLE", &"CHALLENGE_OPEN"]
 	elif s != null:
 		out = [s.name_key, s.prompt_key]
 	return out

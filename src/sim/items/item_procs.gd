@@ -13,14 +13,27 @@ const EFFECT_PHASE_STRIKE := &"phase_strike"
 
 
 # --- Vampiric Core ------------------------------------------------------------------------------------------
-## A kill the player owns (`kill` is its KILL event): heal heal_per_kill, within the per-window cap (a small
-## CapLedger, SIM_CONTRACTS §8). The window opens at the first kill after the last one ran out. Only HP actually
+static func heal_chance(rank: int) -> int:
+	return 120 + 60 * clampi(rank - 1, 0, 3)
+
+
+## Separate stream per victim. A burst can kill several enemies on the same tick.
+static func vampiric_roll(w: World, victim: int) -> bool:
+	var key := "vampiric:%d:%d:%d" % [w.loop, w.floor_index, victim]
+	var rank := CardLevels.level(w, w.item_mods.vampiric_index)
+	return RngStream.derive(w.seed_value, key).chance_permille(heal_chance(rank))
+
+
+## A successful player kill roll heals within the shared cap (SIM_CONTRACTS §8).
+## The window starts on the first successful roll after the last one expires. Only HP actually
 ## gained spends the cap. HEAL logs the request (amount) and what was applied; a LIMIT follows when the cap clipped.
 static func on_kill(w: World, kill: SimEvent) -> void:
 	var m := w.item_mods
 	if m.heal_per_kill <= 0 or w.player_dead():
 		return
 	var a := w.actors
+	if kill.owner_id != a.ids[0] or a.hp[0] >= a.max_hp[0] or not vampiric_roll(w, kill.target_id):
+		return
 	var applied := heal_in_window(w, m.heal_per_kill)
 	var cap_left := m.heal_cap - (w.heal_window_used - applied)  # what the window had before this heal
 	var h := w.emit_event(SimEvent.Kind.HEAL, a.ids[0], a.ids[0], a.ids[0], w.player_pos())

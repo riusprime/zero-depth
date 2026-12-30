@@ -148,15 +148,20 @@ func _clear_heart(z: AbyssState) -> void:
 	_put(z.center + Vector2(9.5, 0.0))
 	for tick in _world.tuning.boss_intro_ticks + 45:
 		var index := a.index_of(z.actor_id)
-		if index > 0 and not z.protected() and a.invuln[index] == 0:
+		if index > 0 and z.state == AbyssState.Mode.IDLE and a.invuln[index] == 0:
 			break
 		_step(1)
-	_check(not z.protected(), "Heart did not finish rising")
+	_check(z.state == AbyssState.Mode.IDLE, "Heart did not finish rising")
 	if _failed:
 		return
-	for j in 3:
+	for j in 2:
 		var actor := a.index_of(z.actor_id)
 		_check(actor > 0 and a.dead[actor] == 0, "missing Heart")
+		if _failed:
+			return
+		# This driver records the crossing, so stage the end of a successful defense.
+		AbyssAnchors.begin(_world, actor, z)
+		_break_anchors(z, j + 2)
 		if _failed:
 			return
 		var id := a.ids[0]
@@ -164,10 +169,6 @@ func _clear_heart(z: AbyssState) -> void:
 			_world, actor, 9999999, id, id, _world.take_root(), 0, _world.player_pos(), z.center
 		)
 		print("CROSSING_HIT ", j, " hit ", amount, " state ", z.state, " need ", z.need)
-		if j < 2:
-			_break_anchors(z, j + 2)
-			if _failed:
-				return
 	_check(z.state == AbyssState.Mode.VICTORY, "death did not trigger")
 	print("CROSSING_HEART ", _main.run.floor_index, " first ", z.first_clear, " ticks ", z.length)
 	_step(z.length + 2)

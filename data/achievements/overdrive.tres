@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"overdrive"
+name_key = &"ACH_OVERDRIVE_NAME"
+desc_key = &"ACH_OVERDRIVE_DESC"
+glyph = &"wave"
+group = &"challenges"
+order = 27
+stat = &"challenge:overdrive"
+target = 1

@@ -48,6 +48,8 @@ static func melee_damage(w: World, base: int) -> int:
 
 ## The swing's damage factor (per mille; Combo Sword level), read only (WandForecast).
 static func melee_permille(w: World) -> int:
+	if w.challenge_id == &"overdrive":
+		return w.player.melee_damage_permille
 	var pm := w.player.melee_damage_permille * Abilities.weapon_permille(w) / 1000
 	return pm * CardLevels.weapon_overlevel_permille(w) / 1000  # Overlevels
 
@@ -59,6 +61,8 @@ static func bolt_damage(w: World, base: int) -> int:
 
 ## The shot's damage factor (per mille; Pulse Gun level), read only (WandForecast).
 static func bolt_permille(w: World) -> int:
+	if w.challenge_id == &"overdrive":
+		return w.player.bolt_damage_permille
 	var pm := w.player.bolt_damage_permille * Abilities.weapon_permille(w) / 1000
 	return pm * CardLevels.weapon_overlevel_permille(w) / 1000  # Overlevels
 
@@ -87,6 +91,8 @@ static func touched(w: World) -> bool:
 
 ## state_hash: the build and regen state, once touched.
 static func hash_into(w: World, h: StateHasher) -> void:
+	if w.challenge_id != &"":
+		h.add_string(String(w.challenge_id))
 	if not touched(w):
 		return
 	var t := w.player

@@ -1,10 +1,9 @@
 class_name Hud
 extends Control
-## The fight's HUD (PLAN v0.1.0 Step 5): health (bottom left; the ability squares bottom right), wave and enemies left
-## (top centre); on a floor, the carried-item icons (bottom right) and the item card (bottom centre). It never
-## takes mouse input, so clicks reach the game. v0.3.0 UI, calmer in v0.3.5: drawn in the
-## HudStyle look (plain type, thin bars, a hairline per group); the top group shows floor, biome, time and a visual
-## danger meter (no numbers); below 30 % HP the HP bar and the screen edge pulse red.
+## Health and weapon slots at the left. Abilities and spell timers at the right.
+## Hold the map to inspect inventory, combinations, powers and stats.
+## The bottom centre still previews nearby cards. Gameplay clicks pass through.
+## The top group shows floor, biome, time and a danger meter. Below 30% HP the bar and screen edge pulse red.
 ## v0.10.5 W3-O17 (owner, 2026-11-04: "and what about the rest of the UI? it should match the new style"; ASTRAL,
 ## W3_O13_UI_STYLE_G2.md round 2): unboxed, over a faint ink wash at the top and the bottom. Bottom left: the HP
 ## medallion (a ring, a four-point star, the HP rune) joined to one continuous HP bar in a hairline frame, the weapon's
@@ -20,8 +19,6 @@ const HP_FONT := Vitals.HP_FONT
 const BOTTOM_LINE := AbilitySquares.MARGIN_BOTTOM
 ## The top plate's width (px).
 const TOP_W := 540.0
-## Floor (PLAN v0.2.0 F, K): a row of icons for the items you carry, a compact item card (as a
-## preview while you stand by a pedestal; a pickup is a NoticeTicker line), the sealed-gate note.
 ## Standing this close to a pedestal (m) previews its item.
 const PREVIEW_M := 2.0
 const ROW_ICON := 40.0
@@ -74,7 +71,7 @@ var lockdown_hud := LockdownHud.new()
 var shrine_hud := ShrineHud.new()
 ## The difficulty phase's name, and the line announcing a new phase or a new enemy kind.
 var phase_hud := PhaseHud.new()
-var starbound_hud := StarboundHud.new()  # The Starbound buff row, above the combo row
+var starbound_hud := StarboundHud.new()  # Starbound buffs in the inspection panel
 var stat_row := StatCardRow.new()
 var power_row := PowerRow.new()
 ## The shop's prompt and panel.
@@ -107,7 +104,7 @@ var _corner := Vitals.new()
 var _hp_bar := _corner._hp_bar
 var _wave := HudStyle.label(22, true)
 var _left := HudStyle.label(14)
-var _items := HBoxContainer.new()
+var _items := HFlowContainer.new()
 var _card := ItemCard.new()
 var _gate := Label.new()
 ## What the card shows: &"preview" (a nearby pedestal's item) or &"".
@@ -123,7 +120,7 @@ var _shard_pulse := 0.0
 var _shards_shown := -1
 var _prompt := InteractPrompt.new()
 var _pick := PickPanel.new()
-var _combos := HBoxContainer.new()
+var _combos := HFlowContainer.new()
 var _combo_pending := -1
 ## An element pair that just turned on (its X index; -1 none): its name shows on the combo card.
 var _pair_pending := -1
@@ -174,33 +171,10 @@ func _init() -> void:
 	add_child(_corner)
 	_build_top()
 	_items.name = "ItemIcons"
-	# Anchored to the bottom-right corner; it grows leftward as items are added.
-	_items.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_items.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_items.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_items.alignment = BoxContainer.ALIGNMENT_END
-	_items.add_theme_constant_override("separation", 6)
-	add_child(_items)
-	_items.offset_left = -CornerStack.MARGIN_RIGHT
-	_items.offset_right = -CornerStack.MARGIN_RIGHT
-	_items.offset_top = 0.0
-	_items.offset_bottom = 0.0
 	add_child(_card)
 	_card.place_bottom_centre(-196)
 	_combos.name = "ComboBadges"
-	_combos.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_combos.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_combos.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_combos.alignment = BoxContainer.ALIGNMENT_END
-	_combos.add_theme_constant_override("separation", 8)
-	add_child(_combos)
-	_combos.offset_left = -28
-	_combos.offset_right = -28
-	_combos.offset_top = 0.0
-	_combos.offset_bottom = 0.0
-	add_child(starbound_hud)
-	add_child(stat_row)
-	add_child(power_row)
+	minimap.attach_build([_items, _combos, power_row, starbound_hud, stat_row])
 	add_child(notices)  # The ticker under the top plate
 	_gate.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_gate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -266,11 +240,6 @@ func _ready() -> void:
 		_corner,
 		_top_frame,
 		_shard_plate,
-		_items,
-		_combos,
-		starbound_hud,
-		stat_row,
-		power_row,
 		depths_tag,
 		boss_bar,
 		heat_meter,
@@ -278,9 +247,9 @@ func _ready() -> void:
 		build_hud,
 	]:
 		_register_part(part)
-	# Both controls use full-window anchors, but their artwork occupies just a corner.
+	# AbilitySquares retains its own plate, sweep and face commands per slot.
+	# A second snapshot of those children can be transparent when the row goes idle.
 	_register_part(spell_squares, spell_squares.drawn_rect)
-	_register_part(ability_squares, ability_squares.drawn_rect)
 
 
 func _exit_tree() -> void:
@@ -898,9 +867,10 @@ func _sync_combos(reader: WorldReader) -> void:
 ## One badge per pair that is on (PairBadge<X>: its medallion, PairMedallion, and "Lv N"), after the combo badges;
 ## rebuilt when the mask or any level changes.
 func _sync_pair_badges(reader: WorldReader) -> void:
-	var sig := reader.pair_mask()
+	var mask_now := reader.pair_mask()
+	var sig := mask_now
 	for x in reader.pair_count():
-		sig = sig * 4 + reader.pair_level(x) if (sig >> x) & 1 == 1 else sig * 4
+		sig = sig * 4 + reader.pair_level(x) if (mask_now >> x) & 1 == 1 else sig * 4
 	if sig == _pair_sig:
 		return
 	_pair_sig = sig
@@ -963,7 +933,6 @@ func _stack_top_centre() -> void:
 		phase_hud.offset_top = y
 
 
-## The bottom-right rows, bottom to top: the stat cards, the buffs, the combos, the carried items, then the
-## ability squares and the spell squares (the owner's order: the biggest at the bottom).
+## Abilities stay at the bottom, with automatic spell clocks directly above them.
 func _corner_rows() -> Array:
-	return [stat_row, power_row, starbound_hud, _combos, _items, ability_squares, spell_squares]
+	return [ability_squares, spell_squares]

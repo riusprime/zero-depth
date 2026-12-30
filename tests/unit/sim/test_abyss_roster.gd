@@ -38,7 +38,8 @@ func _fight(hero: StringName, near := 6.0, cycle := 1) -> World:
 func _gate(w: World) -> void:
 	var z := w.boss_fight.abyss
 	var i := w.actors.index_of(z.actor_id)
-	Damage.share(w, i, w.actors.max_hp[i], w.actors.ids[0], z.center, &"echo")
+	# Stage only the traversal. Ordered defense and damage routing have their own integration tests.
+	AbyssAnchors.begin(w, i, z)
 	assert_eq(z.state, S.CONSUME)
 
 
@@ -163,7 +164,7 @@ func test_longest_recharge_and_every_live_curse_still_allow_both_late_loop_event
 			assert_eq(w.actors.hp[0], hp)
 			assert_eq(w.damage_taken, 0)
 			assert_eq(w.dash_ticks_left, 0)
-			assert_eq(z.exposed, 300)
+			assert_eq(z.exposed, 540)
 
 
 func test_rooted_can_deliver_all_five_without_motion_credit_or_invulnerability() -> void:
@@ -242,6 +243,7 @@ func test_spell_range_starts_at_the_new_surface_and_real_casts_connect() -> void
 		var t := Spells.table(w, k)
 		var z := w.boss_fight.abyss
 		var i := w.actors.index_of(z.actor_id)
+		z.shift(S.RUPTURE, 540)
 		var reach := t.reach_m + w.actors.radius[i]
 		var inside := z.center + Vector2(reach - 0.03, 0)
 		var outside := z.center + Vector2(reach + 0.03, 0)
@@ -280,6 +282,7 @@ func test_anchor_gun_and_close_blade_can_actually_hit_the_open_heart() -> void:
 		var w := _fight(hero, near)
 		var z := w.boss_fight.abyss
 		var i := w.actors.index_of(z.actor_id)
+		z.shift(S.RUPTURE, 540)
 		var hp := w.actors.hp[i]
 		var primary := InputFrame.SHOOT if hero == &"gun" else InputFrame.PRIMARY
 		for t in 100:
@@ -314,3 +317,35 @@ func test_automatic_spell_impacts_and_pending_second_hand_get_absorption_only() 
 	assert_eq(w.actors.hp[i], hp)
 	assert_eq(w.damage_dealt, tally)
 	assert_eq(z.state, S.CONSUME)
+
+
+func test_all_four_can_intercept_a_live_core_raider_with_their_starter_attack() -> void:
+	for hero: StringName in HEROES:
+		var w := _fight(hero, 12.5)
+		var z := w.boss_fight.abyss
+		z.cycle = 2  # Starts at the +X obelisk where the hero stands.
+		z.phase = 1
+		w.bosses.phase[0] = 1
+		AbyssSiege.begin(w, z)
+		CombatLab.idle(w, AbyssSiege.TELL)
+		var uid := z.invaders[0]
+		assert_gt(uid, 0)
+		var health := w.actors.hp[w.actors.index_of(z.actor_id)]
+		var primary := InputFrame.SHOOT if hero == &"gun" else InputFrame.PRIMARY
+		for t in 330:
+			var i := w.actors.index_of(uid)
+			if i <= 0:
+				break
+			var to := w.actors.pos(i) - w.player_pos()
+			var frame := InputFrame.make(
+				Vector2i.ZERO,
+				Kin.angle_of(to),
+				roundi(Kin.length(to) * 100),
+				primary,
+				primary if t % 18 == 0 else 0
+			)
+			w.step(frame)
+		assert_eq(w.actors.index_of(uid), -1, String(hero))
+		assert_eq(z.shattered, 0, String(hero))
+		assert_gt(w.damage_dealt, 0, String(hero))
+		assert_eq(w.actors.hp[w.actors.index_of(z.actor_id)], health)

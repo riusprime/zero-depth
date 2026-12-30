@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"master_orbs"
+name_key = &"ACH_MASTER_ORBS_NAME"
+desc_key = &"ACH_MASTER_ORBS_DESC"
+glyph = &"wand"
+group = &"forms"
+order = 2
+stat = &"mastery:orbs"
+target = 1

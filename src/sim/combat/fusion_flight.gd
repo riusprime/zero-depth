@@ -18,11 +18,13 @@ static func slot(w: World, spec: AttackSpec, ctx: AttackContext) -> int:
 	if spec.wisps > 0:
 		return Fusions.active(w, R.FURNACE_CHOIR)
 	if spec.glaive > 0:
-		return Fusions.active(w, R.HARVEST_MOON)
+		var moon := Fusions.active(w, R.HARVEST_MOON)
+		return moon if moon >= 0 else Fusions.active(w, R.SUNWHEEL)
 	if spec.void_mm > 0:
 		return Fusions.active(w, R.EVENT_HORIZON)
 	if spec.wave_mm > 0:
-		return Fusions.active(w, R.CALVING_TIDE)
+		var ice := Fusions.active(w, R.CALVING_TIDE)
+		return ice if ice >= 0 else Fusions.active(w, R.BRIAR_TIDE)
 	if spec.lance > 0 and ctx.lance_full:
 		return Fusions.active(w, R.RETURN_STROKE)
 	return -1
@@ -43,7 +45,7 @@ static func spawn(w: World, pi: int, at: int) -> void:
 	m.hits = PackedInt32Array(
 		[w.fusions[at + Fusions.SECONDARY_LEVEL], w.fusions[at + Fusions.UPGRADES]]
 	)
-	if m.recipe == R.CALVING_TIDE:
+	if m.recipe in [R.CALVING_TIDE, R.BRIAR_TIDE]:
 		m.points = PackedVector2Array([Vector2.ZERO])
 	if m.recipe == R.HARVEST_MOON:
 		# Distances, not ticks. Orbit's lap doesn't plant the whole belt at the muzzle.
@@ -62,6 +64,8 @@ static func step(w: World, m: Dictionary) -> void:
 	match int(m.recipe):
 		R.HARVEST_MOON:
 			_glaive(w, m, pi, here)
+		R.BRIAR_TIDE:
+			FusionWeave.sow(w, m, pi, here)
 		R.CALVING_TIDE:
 			FusionFields.tide(w, m, pi, here)
 		R.FURNACE_CHOIR:
@@ -80,6 +84,8 @@ static func finish(w: World, pi: int, at: Vector2) -> void:
 		match int(m.recipe):
 			R.HARVEST_MOON:
 				_glaive(w, m, pi, at)
+			R.SUNWHEEL:
+				FusionWeave.revolve(w, m, pi, at)
 			R.FURNACE_CHOIR:
 				FurnaceChoir.burst(w, m, at)
 			R.EVENT_HORIZON:

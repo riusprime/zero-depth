@@ -67,7 +67,8 @@ static func shot_period_milli_of(w: World, spec: AttackSpec, ramp := -1) -> int:
 	var r := AttackRate.shot_rate(w, spec, spec.rate_bonus_permille + bonus)
 	var milli := base * 1000
 	if r != 1000:
-		milli = maxi(mini(base, AttackRate.MIN_SHOT_TICKS) * 1000, base * 1000000 / maxi(1, r))
+		var minimum := 1 if w.challenge_id == &"overdrive" else AttackRate.MIN_SHOT_TICKS
+		milli = maxi(mini(base, minimum) * 1000, base * 1000000 / maxi(1, r))
 	return LaserMods.rapid_period(w, spec, milli, 1000)  # Rapid Fire's tick quickens while held
 
 

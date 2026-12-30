@@ -5,7 +5,7 @@ extends Control
 ## (EI-07: it only reads):
 ## - an ability card: its ability square when it has one (Blink, Aegis; AbilitySquares), else the HP plate;
 ## - a card in the wand (a wand card, a modifier): its pip in the build row (BuildHud);
-## - a mod held outside the wand: its icon in the carried row, bottom right;
+## - loose items and passives use the plate while inspection is closed, otherwise their tile;
 ## - anything else (a stat card, a curse): the HP plate.
 ## Under reduced motion nothing flies.
 
@@ -65,7 +65,7 @@ func _card_square(info: Dictionary) -> Rect2:
 		tile = powers.tile(info.id)
 	if int(info.type) == WorldReader.CARD_STAT and stats != null:
 		tile = stats.tile(info.id)
-	if tile != null:
+	if tile != null and tile.is_visible_in_tree():
 		var r := tile.get_global_rect()
 		return Rect2(r.position, r.size.max(tile.get_combined_minimum_size()))
 	return Rect2()
@@ -77,7 +77,7 @@ func _item_slot(reader: WorldReader, code: int, info: Dictionary) -> Rect2:
 		for k in slots.size():
 			if int(slots[k]["code"]) == code and k < WorldReader.MOD_SLOTS:
 				return build.pip_rect(k)
-	if int(info["type"]) == WorldReader.CARD_MOD and items != null:
+	if int(info["type"]) == WorldReader.CARD_MOD and items != null and items.is_visible_in_tree():
 		var owned := reader.items_owned()
 		var at := owned.find(code)
 		if at >= 0 and at < items.get_child_count():

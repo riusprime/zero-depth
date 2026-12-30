@@ -3,7 +3,9 @@ extends RefCounted
 
 ## Independent reward family. Codes and ownership are separate from item
 ## tables, so old saves keep both historical and character-specific indices.
-enum Kind { BELL, CROSS, NEEDLES, SENTENCE, VALVE, HOSPITAL, CUT, FLEET, CHARM }
+enum Kind {
+	BELL, CROSS, NEEDLES, SENTENCE, VALVE, HOSPITAL, CUT, FLEET, CHARM, FLYWHEEL, MIRROR, LIGHT
+}
 const IDS: Array[StringName] = [
 	&"bellringer",
 	&"crossfire",
@@ -13,10 +15,13 @@ const IDS: Array[StringName] = [
 	&"field_hospital",
 	&"draw_cut",
 	&"treasure_fleet",
-	&"bad_luck_charm"
+	&"bad_luck_charm",
+	&"flywheel",
+	&"blood_mirror",
+	&"last_light"
 ]
-const CAP := [8, 6, 8, 6, 8, 6, 6, 20, 12]
-const WEIGHT := [9, 8, 7, 9, 8, 7, 8, 7, 6]
+const CAP := [8, 6, 8, 6, 8, 6, 6, 20, 12, 4, 4, 3]
+const WEIGHT := [9, 8, 7, 9, 8, 7, 8, 7, 6, 7, 7, 6]
 const ALTAR_ODDS := 270
 const SHOP_ODDS := 220
 const BELL_WAIT := 90
@@ -29,7 +34,7 @@ const BLOCK_TIME := 60
 const ROCKET_BANK := 0
 const DIE_BANK := 1
 const ROLL_SERIAL := 2
-const UNIT := [1, 1, 4, 1, 1, 1, 1, 3, 1]
+const UNIT := [1, 1, 4, 1, 1, 1, 1, 3, 1, 12, 2, 1]
 
 
 static func copies(w: World, k: int) -> int:
@@ -53,8 +58,9 @@ static func deposit(w: World, k: int, n: int) -> void:
 static func take(w: World, k: int) -> bool:
 	if k < 0 or k >= CAP.size() or copies(w, k) >= CAP[k]:
 		return false
-	if w.power_counts.size() < CAP.size():
-		w.power_counts.resize(CAP.size())
+	var width := CAP.size() if k >= Kind.FLYWHEEL else int(Kind.FLYWHEEL)
+	if w.power_counts.size() < width:
+		w.power_counts.resize(width)
 	w.power_counts[k] += 1
 	PowerState.ensure(w)
 	return true
@@ -70,6 +76,8 @@ static func weapon(w: World) -> bool:
 
 static func can_take(w: World, k: int) -> bool:
 	if k < 0 or k >= CAP.size() or w.trial_spells != null or copies(w, k) >= CAP[k]:
+		return false
+	if k >= Kind.FLYWHEEL and (w.reward_powers & (1 << k)) == 0:
 		return false
 	if k == Kind.HOSPITAL:
 		return w.reward_table != null and (w.reward_table.heal_orb_meter > 0 or w.orbs.size() > 0)
@@ -248,6 +256,15 @@ static func status(w: World) -> Dictionary:
 				Kind.CUT:
 					out[IDS[k]] = _status(
 						n, int(s.draw_id >= 0), 1, s.draw_until - s.clock, s.draw_id >= 0
+					)
+				Kind.FLYWHEEL:
+					out[IDS[k]] = _status(n, s.spokes, 5, 0, s.spokes == 4)
+				Kind.MIRROR:
+					out[IDS[k]] = _status(n, s.mirror, 0, 0, s.mirror > 0)
+				Kind.LIGHT:
+					var wait := PrizeCombat.recharge(n)
+					out[IDS[k]] = _status(
+						n, mini(wait, s.light_ticks), wait, wait - s.light_ticks, s.light_ready
 					)
 				Kind.FLEET, Kind.CHARM:
 					var amount := bank(w, ROCKET_BANK if k == Kind.FLEET else DIE_BANK)

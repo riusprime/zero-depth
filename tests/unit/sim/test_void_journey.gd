@@ -45,15 +45,15 @@ func _awaken(w: World) -> void:
 	assert_eq(w.boss_flow.route_taken, -1)
 
 
-## Route checks still use a large world hit for the boss. Both Heart gates stop
-## even that hit. Drive the two delivery rounds before exercising the exits.
+## Stage each successful defense, then release crystals and hit the exposed
+## Heart to reach the real exits and the first/repeat rewards.
 func _complete_heart(w: World) -> void:
 	var z := w.boss_fight.abyss
 	w.actors.set_pos(0, z.center + Vector2(6, 0))
 	CombatLab.idle(w, w.tuning.boss_intro_ticks + 2)
 	var i := w.actors.index_of(z.actor_id)
 	for n in [2, 3]:
-		Damage.hit(w, i, 9999999, 0, 0, w.take_root(), 0, z.center, z.center)
+		AbyssAnchors.begin(w, i, z)
 		assert_eq(z.need, n)
 		for j in n:
 			w.actors.set_pos(0, z.center + Kin.dir(j * 1024) * (z.rules(w).distance_m - 3.0))
@@ -65,7 +65,7 @@ func _complete_heart(w: World) -> void:
 			CombatLab.idle(w, w.player.dash_ticks)
 		CombatLab.idle(w, z.rules(w).active_ticks)
 		assert_eq(z.state, AbyssState.Mode.RUPTURE)
-	Damage.hit(w, i, 9999999, 0, 0, w.take_root(), 0, z.center, z.center)
+		Damage.hit(w, i, 9999999, 0, 0, w.take_root(), 0, z.center, z.center)
 	CombatLab.idle(w, AbyssState.SKIP_AFTER)
 	var skip := InputFrame.new()
 	skip.pressed = InputFrame.INTERACT

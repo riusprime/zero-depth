@@ -33,6 +33,15 @@ const ACCENTS := {
 	},
 }
 
+## Alternate tunings for prize attacks share the same onset budget and voice
+## group as the original instrument, including on simultaneous proc chains.
+const PRIZES := {
+	&"flywheel": {&"wheel": [&"needle_return", 12, true, 0.73]},
+	&"blood_mirror": {&"mirror": [&"time_strike", 12, true, 1.24]},
+	&"last_light":
+	{&"lit": [&"time_mark", 22, false, 1.4], &"return": [&"hospital_block", 12, false, 1.26]}
+}
+
 var _cursor := 0
 var _heard := {}
 
@@ -51,16 +60,17 @@ func collect(reader: WorldReader, out: Array) -> void:
 	var tick := reader.tick()
 	var left := 2
 	for m in reader.power_onsets(after):
-		if not ACCENTS.has(m.id):
+		var bank := PRIZES if PRIZES.has(m.id) else ACCENTS
+		if not bank.has(m.id):
 			continue
-		var phases: Dictionary = ACCENTS[m.id]
+		var phases: Dictionary = bank[m.id]
 		if not phases.has(m.phase):
 			continue
 		var sound: Array = phases[m.phase]
 		var key: StringName = sound[0]
 		if tick - int(_heard.get(key, -100)) < int(sound[1]):
 			continue
-		var pitch := 1.0
+		var pitch := float(sound[3]) if sound.size() > 3 else 1.0
 		if key == &"charm_strike":
 			pitch = 0.83 + 0.055 * int(m.value)
 		elif key == &"bell_wave":

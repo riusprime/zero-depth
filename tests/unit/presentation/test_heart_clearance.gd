@@ -252,6 +252,7 @@ func _final_wave(w: World) -> int:
 		return -1
 	var actor := w.actors.index_of(z.actor_id)
 	z.phase = 2
+	z.shift(AbyssState.Mode.RUPTURE, 540)
 	w.bosses.phase[0] = 2
 	Damage.share(w, actor, w.actors.max_hp[actor], w.actors.ids[0], z.center, &"echo")
 	assert_eq(z.state, AbyssState.Mode.VICTORY)

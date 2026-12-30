@@ -2,6 +2,10 @@
 
 [Playtest the ten examples](PLAYTEST.md) · [Inspect the changes and rollback steps](DELIVERY.md)
 
+## December 30 playtest follow-up
+
+[New gameplay and review guide](FOLLOW-UP.md) covers the separate post-playtest preview. It adds four discoveries, a repeating Heart encounter, three Challenges, three power rewards, four robes, 29 achievements, a held inventory view and a chance-based Vampiric Core. The [preserved Windows candidate](QA.md) at `52af4cae8` closed all fourteen automated regression groups with 6,755 passes, eight pending bot tests and zero failures. The owner completed five loops manually and waived automated Windows endurance. Older implementation entries below predate these changes.
+
 ## Where we are
 
 The [long-run work](LONG_RUN.md) was approved on 29 December 2026. Development now uses production main `5e927f65`, the Godot 4.8 Boost merge. The earlier Tuned source was verified as tree `57676f49eaf8c889698441d163d45496a0ffb7a0`. Production preserves the six renderer patches and frame pacing while restoring the original player profile.

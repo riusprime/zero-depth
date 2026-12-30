@@ -6,6 +6,7 @@ extends RefCounted
 enum Mode {
 	APPROACH, RISE, IDLE, CHARGE, TARGET, LOCK, FIRE, RECOVER, CONSUME, RUPTURE, VICTORY, CLEARED
 }
+enum Trial { PATTERNS, DEFENSE, COLLAPSE }
 enum Move { PULSE, WELLS, RAY, BARRAGE, SPIRAL, CONSUMPTION }
 const STATES: Array[StringName] = [
 	&"approach",
@@ -56,6 +57,16 @@ const INT_FIELDS: Array[StringName] = [
 	&"retry_tick",
 ]
 
+## Cycle zero belongs to saves from before the core defense. Avoid renumbering
+## Mode (especially VICTORY) since older runs may be mid-cinematic.
+const NEW_FIELDS := [&"cycle", &"trial", &"shattered", &"cracked", &"invaders", &"fall_from"]
+var cycle := 0
+var trial := Trial.PATTERNS
+var shattered := 0
+var cracked := 0
+var invaders := PackedInt32Array()
+var fall_from := Vector2.ZERO
+
 var table := 0
 var actor_id := 0
 var center := Vector2.ZERO
@@ -99,6 +110,7 @@ var retry_tick := -1
 static func prepare(w: World, index: int, location: Vector2) -> void:
 	var z := AbyssState.new()
 	z.table = index
+	z.cycle = 1
 	z.center = location
 	z.arena_radius = z.rules(w).radius_m
 	w.boss_fight.abyss = z
@@ -139,7 +151,21 @@ func sealed() -> bool:
 	return state >= Mode.RISE and state < Mode.VICTORY
 
 
+func display_state() -> StringName:
+	if trial == Trial.DEFENSE:
+		return &"defense"
+	if trial == Trial.COLLAPSE:
+		return &"collapse"
+	return STATES[state]
+
+
+func absorbing() -> bool:
+	return state == Mode.CONSUME or (cycle > 0 and sealed() and state != Mode.RUPTURE)
+
+
 func protected() -> bool:
+	if cycle > 0:
+		return state != Mode.RUPTURE
 	return state <= Mode.RISE or state == Mode.CONSUME or state >= Mode.VICTORY
 
 
@@ -206,6 +232,13 @@ func cue(w: World, key: StringName, p: Vector2, value := 0) -> void:
 
 
 func hash_into(h: StateHasher) -> void:
+	if cycle > 0:
+		h.add_int(-63)
+		for value: int in [cycle, trial, shattered, cracked]:
+			h.add_int(value)
+		h.add_ints(invaders)
+		h.add_f32(fall_from.x)
+		h.add_f32(fall_from.y)
 	h.add_int(-32)
 	for field: StringName in INT_FIELDS:
 		h.add_int(get(field))

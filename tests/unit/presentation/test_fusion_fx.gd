@@ -23,6 +23,9 @@ func test_conductors_and_fractures_are_cached_lit_three_dimensional_meshes() -> 
 		&"glass",
 		&"seal",
 		&"feather",
+		&"thorn",
+		&"cloud",
+		&"icicle",
 		&"heart",
 		&"leaf",
 	]:
@@ -67,7 +70,7 @@ func test_geometry_keeps_the_attack_visible_at_low_density_without_changing_the_
 	ViewPrefs.reduced_motion = still
 
 
-func test_all_ten_recipes_prepare_only_their_own_pools_and_draw_without_new_allocations() -> void:
+func test_all_recipes_prepare_only_their_own_pools_and_draw_without_new_allocations() -> void:
 	var density := ViewPrefs.effects_density
 	var still := ViewPrefs.reduced_motion
 	var by_recipe := [
@@ -81,7 +84,12 @@ func test_all_ten_recipes_prepare_only_their_own_pools_and_draw_without_new_allo
 		[&"seal", &"rune_gather", &"seal_break", &"inward"],
 		[&"feather", &"feather_call", &"fork"],
 		[&"choir", &"offering", &"ember_ball", &"choir_burst"],
+		[&"sunwheel"],
+		[&"briar_bud", &"briar_bloom"],
+		[&"thunderhead", &"thunderbolt"],
+		[&"glass_lance", &"splinter", &"ice_sparks"],
 	]
+	assert_eq(by_recipe.size(), FusionRecipes.ROWS.size())
 	for recipe in by_recipe.size():
 		var pair := [FusionRecipes.primary(recipe), FusionRecipes.secondary(recipe)]
 		var w := F.world(&"gun" if FusionRecipes.gun(recipe) else &"blade", pair)

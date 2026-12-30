@@ -9,6 +9,7 @@ const TALL := 36.0
 const SPACE := 12.0
 const RATE := 60
 
+var compass := Control.new()
 var glyph := InteractPrompt.GlyphView.new()
 var instruction := Label.new()
 var tally := Label.new()
@@ -16,6 +17,9 @@ var timer := Label.new()
 var pad_active := false
 var joy_name := ""
 var urgent := false
+var _warning := 0
+var _cracked := 0
+var _lost := 0
 var _amount := 0.0
 var _used := 0.0
 var _tone := GOLD
@@ -28,7 +32,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad_active = not Input.get_connected_joypads().is_empty()
 	joy_name = Input.get_joy_name(0) if pad_active else ""
-	for child: Control in [glyph, instruction, tally, timer]:
+	compass.custom_minimum_size = Vector2(42, 32)
+	for child: Control in [compass, glyph, instruction, tally, timer]:
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		child.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		add_child(child)
@@ -58,13 +63,27 @@ func sync(info: Dictionary, width: float) -> void:
 	var action := mode == &"consume"
 	var gift: bool = mode == &"victory" and info.first_clear and info.age >= info.burst_tick
 	var open := not action and not gift and int(info.get("exposed", 0)) > 0
-	visible = action or open or gift
+	var defend := mode == &"defense"
+	var lost := mode == &"collapse"
+	var evade: bool = info.get("absorbing", false) and not action and not defend and not lost
+	visible = action or open or gift or defend or lost or evade
 	if not visible:
 		return
+	compass.visible = defend
+	if defend:
+		var targeted := 0
+		for mark: Dictionary in info.incursions:
+			if mark.alive or mark.age < mark.tell:
+				targeted |= 1 << int(mark.side)
+		if _warning != targeted or _cracked != info.cracked or _lost != info.shattered:
+			_warning = targeted
+			_cracked = info.cracked
+			_lost = info.shattered
+			queue_redraw()
 	var live := action and bool(info.deadline_live)
 	var left := int(info.remaining) if live else (int(info.exposed) if open else 0)
 	var retry: bool = live and int(info.get("retry_remaining", 0)) > 0
-	urgent = live and left <= RATE * 3
+	urgent = lost or (live and left <= RATE * 3) or (defend and info.intact == info.need)
 	var tone := LAST if urgent or retry else (LILAC if gift else GOLD)
 	var key := &"UI_ABYSS_GIFT"
 	if action:
@@ -73,13 +92,21 @@ func sync(info: Dictionary, width: float) -> void:
 			key = &"UI_ABYSS_RETRY"
 	elif open:
 		key = &"UI_ABYSS_OPEN"
+	elif defend:
+		key = &"UI_ABYSS_DEFEND"
+	elif lost:
+		key = &"UI_ABYSS_SWALLOWED"
+	elif evade:
+		key = &"UI_ABYSS_EVADE"
 	if instruction.text != tr(key):
 		instruction.text = tr(key)
 	glyph.visible = live and not retry
 	if glyph.visible:
 		_key()
-	tally.visible = action
-	if action:
+	tally.visible = action or defend
+	if defend:
+		tally.text = "%d/%d" % [info.intact, info.need]
+	elif action:
 		# Detached already counts. The last delivery can land after the bell.
 		var released := 0
 		for k in 4:
@@ -95,7 +122,7 @@ func sync(info: Dictionary, width: float) -> void:
 		_style = key
 		_tone = tone
 		instruction.add_theme_color_override(
-			"font_color", tone if gift or retry else HudStyle.A_TEXT
+			"font_color", tone if gift or retry or urgent else HudStyle.A_TEXT
 		)
 		tally.add_theme_color_override("font_color", GOLD)
 		timer.add_theme_color_override("font_color", tone)
@@ -108,7 +135,7 @@ func sync(info: Dictionary, width: float) -> void:
 
 func _arrange(width: float) -> void:
 	size = Vector2(width, TALL)
-	var row := [glyph, instruction, tally, timer]
+	var row := [compass, glyph, instruction, tally, timer]
 	var required := -SPACE
 	for part: Control in row:
 		if not part.visible:
@@ -147,7 +174,32 @@ func _draw() -> void:
 			PackedColorArray([ink, ink, veil, veil])
 		)
 		AstralChrome.star4(self, Vector2(x + side * 7.0, TALL * 0.5), 4.0, _tone, 0.21)
+	if compass.visible:
+		_pillars(compass.get_rect().get_center())
 	if _amount > 0.0:
 		var span := r * clampf(_amount, 0, 1)
 		draw_rect(Rect2(center - r, TALL, r * 2.0, 2), Color(GOLD, 0.18))
 		draw_rect(Rect2(center - span, TALL, span * 2.0, 2), _tone)
+
+
+## A compact plan aligned to the camera. Brighter, taller gems indicate the
+## side under attack even if the hero is fighting at the opposite rim.
+func _pillars(at: Vector2) -> void:
+	draw_circle(at, 5.0, LILAC, true, -1.0, true)
+	draw_circle(at, 3.5, Color("#130C25"), true, -1.0, true)
+	for i in 4:
+		var bit := 1 << i
+		var point := at + MinimapView.turn(Kin.dir(i * 1024)) * 17.0
+		if _lost & bit:
+			draw_circle(point, 2.6, Color(LILAC, 0.34), false, 1.0, true)
+			continue
+		var alert := (_warning & bit) != 0
+		var tone := LAST if _cracked & bit else (GOLD if alert else LILAC)
+		var dy := Vector2.DOWN * (7.4 if alert else 4.5)
+		var dx := Vector2.RIGHT * (5.0 if alert else 3.3)
+		if alert:
+			draw_circle(point, 8.1, Color(tone, 0.18), true, -1.0, true)
+		var left := PackedVector2Array([point - dy, point - dx, point + dy])
+		var right := PackedVector2Array([point - dy, point + dx, point + dy])
+		draw_colored_polygon(left, tone.lightened(0.39))
+		draw_colored_polygon(right, tone.darkened(0.28))

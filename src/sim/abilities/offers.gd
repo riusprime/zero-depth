@@ -467,9 +467,9 @@ static func info(w: World, code: int) -> Dictionary:
 		"rarity": rarity,
 		"level": 0,
 		"amount": 0,
-		"wand": CardLevels.is_card(w, code) and CardLevels.cap(w, code) > 1,  # A card with levels
+		"wand": CardLevels.ranks(w, code) and CardLevels.cap(w, code) > 1,  # A card with levels
 		# Its cap now (overlevels included) and its own max_level (past it: overlevels)
-		"max_level": CardLevels.cap(w, code) if CardLevels.is_card(w, code) else 1,
+		"max_level": CardLevels.cap(w, code) if CardLevels.ranks(w, code) else 1,
 		"base_max": CardLevels.max_level(w, code) if CardLevels.is_card(w, code) else 1,
 		# Its slot tag on this run (AttackSlots: 0 none) and, when its slot is full, the
 		# card taking it replaces (its code, -1 for none; AttackSlots.replaces)
@@ -485,6 +485,8 @@ static func info(w: World, code: int) -> Dictionary:
 		# Its Secondary or Element slot is full: taking it asks which card goes
 		"chooses": AttackSlots.choice_category(w, code) != AttackSlots.FREE,
 	}
+	if it.kind == ItemTable.Kind.VAMPIRIC_CORE:
+		info["heal_chance"] = ItemProcs.heal_chance(CardLevels.level_after(w, code)) / 10
 	return Fusions.face(w, code, info) if not w.fusions.is_empty() else info
 
 

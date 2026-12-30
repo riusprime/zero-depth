@@ -143,7 +143,7 @@ static func radius_mm(w: World, spec: AttackSpec) -> int:
 ## The shot's damage with Big Shot's x1.6 and Rapid Fire's x0.7.
 static func damage(w: World, spec: AttackSpec, dmg: int) -> int:
 	var m := mask(spec)
-	if m & BIG != 0:
+	if m & BIG != 0 and w.challenge_id != &"overdrive":
 		dmg = share(dmg, param(w, "big_damage"))
 	if m & RAPID != 0:
 		dmg = share(dmg, param(w, "rapid_damage"))

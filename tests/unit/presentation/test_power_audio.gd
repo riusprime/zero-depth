@@ -38,6 +38,29 @@ func test_all_selected_powers_have_different_recordings_outside_the_warning_budg
 	assert_eq(ids.size(), 16)
 
 
+func test_challenge_power_accents_play_once_with_a_distinct_pitch() -> void:
+	var director: AudioDirector = add_child_autofree(AudioDirector.new())
+	var w := _world()
+	for k in [RunPowers.Kind.FLYWHEEL, RunPowers.Kind.MIRROR, RunPowers.Kind.LIGHT]:
+		RunPowers.take(w, k)
+	var reader := WorldReader.new(w)
+	var cues := CUES.new()
+	cues.prime(reader)
+	assert_eq(CUES.PRIZES.size(), 3)
+	for card: StringName in CUES.PRIZES:
+		for phase: StringName in CUES.PRIZES[card]:
+			var sample: Array = CUES.PRIZES[card][phase]
+			assert_true(director.cues.has(sample[0]))
+			var audible := []
+			for i in 2:
+				w.powers.emit(card, phase, Vector2.ZERO, Vector2.ONE, 24, 1.0)
+				cues.collect(reader, audible)
+			assert_eq(audible.size(), 1)
+			if not audible.is_empty():
+				assert_eq(audible[0][0], sample[0])
+				assert_ne(audible[0][2], 1.0)
+
+
 func test_twin_laser_rings_once_per_delayed_wave_and_never_while_paused() -> void:
 	var w := W.world(&"gun", [&"gun_laser", &"gun_twin"], [[Vector2(3, 0), 90000]], [], false, 72)
 	for i in 3:

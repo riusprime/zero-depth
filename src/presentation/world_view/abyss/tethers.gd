@@ -55,6 +55,7 @@ func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 	var crown := Art.crown(s)
 	var focus := Pillar.CORE * scale_m
 	var consuming: bool = s.state == &"consume"
+	var guard: bool = s.state == &"defense"
 	var risen := 1.0
 	if s.state == &"rise":
 		risen = 0.42 + 0.58 * smoothstep(0.0, s.length * 0.71, age)
@@ -66,7 +67,9 @@ func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 		risen = 0.0
 	var pulse := 1.0 - smoothstep(0.0, 225.0, float(s.remaining)) if consuming else 0.0
 	var opened := 0.0
-	if consuming:
+	if guard:
+		opened = 0.81 * smoothstep(0.0, 26.0, age)
+	elif consuming:
 		opened = 1.0 if s.broken or s.consumed else smoothstep(0.0, 21.0, age)
 	elif s.state == &"rupture":
 		opened = 1.0 - smoothstep(0.0, 31.0, age)
@@ -89,19 +92,23 @@ func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 		for i: int in s.anchors.size():
 			var d: Vector2 = s.anchors[i] - s.center
 			var base := SimPlane.to_3d(d)
-			var broken := (int(s.broken) & (1 << i)) != 0
+			var broken := ((int(s.broken) | int(s.get("shattered", 0))) & (1 << i)) != 0
+			var hurt := (int(s.get("cracked", 0)) & (1 << i)) != 0
 			var angle := PI * 0.5 * i
 			var stone := Basis(Vector3.UP, angle) * Basis.from_scale(Vector3.ONE * scale_m)
 			var xf := Transform3D(stone, base)
 			var shattered := 1.0 if broken else 0.0
 			var spin := fposmod(t * 0.59 + i * 0.23, 1.0)
 			var drives := Vector4(risen, maxf(opened, shattered), shattered, spin)
+			if guard and hurt and not broken:
+				drives.y = 0.57
+				xf.basis = Basis(Vector3.BACK, 0.17) * xf.basis
 			var glow := 0.74 + opened * (0.32 + pulse * 0.60)
 			if broken:
 				glow = 0.02
 			PropRig.set_pose(stones, bars, xf, drives, glow)
 			bars += 1
-			if broken or not s.sealed:
+			if broken or not s.sealed or guard:
 				continue
 			var above := base + Vector3.UP * lerpf(Pillar.TIP * scale_m, focus, opened)
 			var receiver := Vector3.UP * crown * (0.52 + 0.48 * risen)
@@ -145,6 +152,24 @@ func feed(s: Dictionary, hero: Vector3, time: float, sub: float) -> void:
 				var args := Vector4(1.0, 1.0, 1.23, 0.17)
 				Art.put(links, active, Art.beam(tail, p), args)
 				active += 1
+	if s.state == &"rupture" and s.get("cycle", 0) > 0:
+		active = 0
+		var amount := smoothstep(0.0, 24.0, age) * smoothstep(0.0, 25.0, float(s.exposed))
+		var pin := Vector3.UP * (crown - 0.69 * amount)
+		var total := 0
+		for i in 4:
+			if int(s.consumed) & (1 << i):
+				total += 1
+		for i in total:
+			var theta := 0.318 + i * TAU / total
+			var axis := Art.SCREEN * Basis(Vector3.BACK, theta - PI * 0.5)
+			var at := pin + axis.y * (3.17 * amount)
+			var drive := Vector4(fposmod(t * 0.4 + i * 0.17, 1.0), 0.48, 0.0, 0.0)
+			var pose := Transform3D(axis.scaled(Vector3.ONE * maxf(0.002, amount * 1.53)), at)
+			PropRig.set_pose(keys, flights, pose, drive, 1.86)
+			flights += 1
+			_fire(beads, at, drive.x, 1.52 * amount)
+			beads += 1
 	glints.multimesh.visible_instance_count = beads
 	gems.multimesh.visible_instance_count = sparks
 	stones.multimesh.visible_instance_count = bars

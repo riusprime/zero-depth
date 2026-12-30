@@ -138,7 +138,8 @@ func _sync_heart(reader: WorldReader, i: int) -> void:
 	_light = 1000
 	_invulnerable = info.get("state", &"") in [&"rise", &"consume", &"victory"]
 	_tone = BossBarTones.NONE
-	if info.get("state", &"") == &"consume":
+	if info.get("absorbing", false) or info.get("state", &"") == &"consume":
+		_invulnerable = true
 		_tone = BossBarTones.ABSORB
 	elif info.get("exposed", 0) > 0:
 		_tone = BossBarTones.VULNERABLE

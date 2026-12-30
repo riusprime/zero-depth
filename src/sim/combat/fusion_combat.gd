@@ -31,7 +31,15 @@ static func advance(w: World) -> void:
 				FusionArsenal.lift(w, m)
 			&"feather", &"feather_call":
 				FusionArsenal.feather(w, m)
-			&"crest", &"inward", &"shard", &"mill_return":
+			&"sunwheel":
+				FusionWeave.orbit(w, m)
+			&"briar_bud":
+				FusionWeave.flower(w, m)
+			&"thunderhead":
+				FusionWeave.discharge(w, m)
+			&"glass_lance":
+				FusionWeave.shatter(w, m)
+			&"crest", &"inward", &"shard", &"mill_return", &"splinter":
 				FusionStrike.glide(w, m)
 			&"surge":
 				FusionFields.surge(w, m)
@@ -53,6 +61,12 @@ static func swing(w: World, ctx: AttackContext) -> void:
 		_earthbreaker(w, ctx, at)
 	if Fusions.active(w, R.ICE_MILL) >= 0:
 		FusionArsenal.recall(w, ctx.origin)
+	var cloud := Fusions.active(w, R.THUNDERHEAD)
+	if cloud >= 0:
+		FusionWeave.charge(w, ctx, cloud)
+	var lance := Fusions.active(w, R.GLASS_LANCE)
+	if lance >= 0:
+		FusionWeave.thrust(w, ctx, lance)
 
 
 ## Use Fissure's original length and damage progression. Width is the new upgrade.

@@ -147,14 +147,16 @@ static func recipes(w: World) -> Array[Dictionary]:
 	for recipe in FusionRecipes.ROWS.size():
 		var a := FusionRecipes.code(w, FusionRecipes.primary(recipe))
 		var b := FusionRecipes.code(w, FusionRecipes.secondary(recipe))
-		var why := reason(w, recipe, a, b)
 		var primary := _ingredient(w, a, FusionRecipes.primary(recipe))
 		var secondary := _ingredient(w, b, FusionRecipes.secondary(recipe))
+		# The shrine can experiment with the current wand. It never publishes a shopping list.
+		if not primary.held or not secondary.held:
+			continue
+		var why := reason(w, recipe, a, b)
 		var slot := AttackSlots.tag(w, b)
 		var weight := 16 if why == &"" else 0
 		if FusionRecipes.gun(recipe) == AttackSlots.gun(w):
 			weight += 8
-		weight += int(primary.held) * 2 + int(secondary.held)
 		(
 			book
 			. append(

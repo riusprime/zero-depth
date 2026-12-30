@@ -416,6 +416,13 @@ func _add_entry(out: Array[Dictionary], code: int, group: StringName, levels: bo
 ## summoned boss dissolves a run's floor, BossChallenge.dissolve_floor); a boss leaves the boss store too.
 func _remove(gone: PackedInt32Array) -> void:
 	var a := world.actors
+	var z := world.boss_fight.abyss
+	if z != null and gone.has(a.index_of(z.actor_id)):
+		for uid in z.invaders:
+			var invader := a.index_of(uid)
+			if invader > 0 and not gone.has(invader):
+				gone.append(invader)
+		AbyssGuard.clear_danger(world)
 	gone.sort()
 	for i in gone:
 		var id := a.ids[i]
@@ -440,6 +447,10 @@ func _remove(gone: PackedInt32Array) -> void:
 func _upkeep() -> void:
 	var a := world.actors
 	if a.dead[0] == 1:
+		var z := world.boss_fight.abyss
+		if z != null and z.trial == AbyssState.Trial.COLLAPSE:
+			a.set_pos(0, z.fall_from)
+			AbyssSiege.reset(world, z)
 		a.dead[0] = 0
 		a.hp[0] = a.max_hp[0]
 		a.invuln[0] = maxi(a.invuln[0], REVIVE_INVULN_TICKS)

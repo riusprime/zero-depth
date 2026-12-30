@@ -63,7 +63,7 @@ GATE_NAME,Gate,Puerta
 ITEM_KINETIC_DASH,Kinetic Dash,Impulso Cinético
 ITEM_KINETIC_DASH_DESC,Dash through enemies to hurt them.,Esquiva a través de los enemigos para dañarlos.
 ITEM_VAMPIRIC_CORE,Vampiric Core,Núcleo Vampírico
-ITEM_VAMPIRIC_CORE_DESC,Kills heal you.,Cada baja te cura.
+ITEM_VAMPIRIC_CORE_DESC,"Kills have a 12% chance to heal 3 HP. Upgrades add 6% each, up to 30%.","Cada baja tiene un 12% de probabilidad de curarte 3 PV. Cada mejora suma un 6% hasta el 30%."
 ITEM_MOMENTUM,Momentum,Inercia
 ITEM_MOMENTUM_DESC,Attack right after a dash to hit harder.,Ataca justo después de esquivar y pega más fuerte.
 ITEM_FROST_CORE,Frost,Escarcha
@@ -2499,7 +2499,7 @@ CAUSE_VOID_MOTE,Abyss Motes swarmed you.,Las motas del abismo te rodearon.
 FUSION_PROMPT,"Use the Fusion Shrine","Usar el altar de fusión"
 FUSION_TITLE,"Fusion Shrine","Altar de fusión"
 FUSION_INTRO,"One free fusion. Keep both levels and free one slot.","Una fusión gratis. Conserva ambos niveles y libera un hueco."
-FUSION_BOOK,"Recipes","Recetas"
+FUSION_BOOK,"Your card pairs","Tus parejas de cartas"
 FUSION_READY,"%d ready","%d disponibles"
 FUSION_AWAIT,"Find both cards to use this recipe. You can come back before leaving this floor.","Consigue ambas cartas para esta receta. Puedes volver antes de salir del piso."
 FUSION_MISSING,"Equip both cards to fuse them.","Equipa ambas cartas para fusionarlas."
@@ -2571,3 +2571,139 @@ CAPTION_LOOP_DEVICE_OPEN,[The loop device turns],[Gira el dispositivo de bucle]
 UI_CHARM_DIE,No prize · 1 die saved,Sin premio · +1 dado
 UI_CHARM_DICE,No prize · %d dice saved,Sin premio · +%d dados
 UI_TWIN_SEEKERS_MERGED,"Up to %d darts · power of %d","Hasta %d dardos · potencia de %d"
+UI_ACH_GROUP_FORMS,"Attack mastery","Dominio de ataques"
+UI_ACH_GROUP_CHALLENGES,"Challenges","Desafíos"
+ACH_UNTOUCHED_NAME,"Without a Scratch","Sin un rasguño"
+ACH_UNTOUCHED_DESC,"Defeat the Hollow Crown without losing HP during the entire run.","Derrota a Hollow Crown sin perder vida en toda la partida."
+ACH_MASTER_ORBS_NAME,"Orbs","Orbes"
+ACH_MASTER_ORBS_DESC,"Defeat the Hollow Crown with Orbs equipped.","Derrota a Hollow Crown con Orbes."
+ACH_MASTER_LASER_NAME,"Laser","Láser"
+ACH_MASTER_LASER_DESC,"Defeat the Hollow Crown with Laser equipped.","Derrota a Hollow Crown con Láser."
+ACH_MASTER_VOID_NAME,"Void","Vacío"
+ACH_MASTER_VOID_DESC,"Defeat the Hollow Crown with Void equipped.","Derrota a Hollow Crown con Vacío."
+ACH_MASTER_LANCE_NAME,"Lance","Lanza"
+ACH_MASTER_LANCE_DESC,"Defeat the Hollow Crown with Lance equipped.","Derrota a Hollow Crown con Lanza."
+ACH_MASTER_RUNE_EXPLOSION_NAME,"Rune Explosion","Explosión rúnica"
+ACH_MASTER_RUNE_EXPLOSION_DESC,"Defeat the Hollow Crown with Rune Explosion equipped.","Derrota a Hollow Crown con Explosión rúnica."
+ACH_MASTER_GLAIVE_NAME,"Glaive","Disco"
+ACH_MASTER_GLAIVE_DESC,"Defeat the Hollow Crown with Glaive equipped.","Derrota a Hollow Crown con Disco."
+ACH_MASTER_SEEKERS_NAME,"Seekers","Buscadores"
+ACH_MASTER_SEEKERS_DESC,"Defeat the Hollow Crown with Seekers equipped.","Derrota a Hollow Crown con Buscadores."
+ACH_MASTER_WAVE_NAME,"Wave","Oleada"
+ACH_MASTER_WAVE_DESC,"Defeat the Hollow Crown with Wave equipped.","Derrota a Hollow Crown con Oleada."
+ACH_MASTER_WISPS_NAME,"Wisps","Fuegos fatuos"
+ACH_MASTER_WISPS_DESC,"Defeat the Hollow Crown with Wisps equipped.","Derrota a Hollow Crown con Fuegos fatuos."
+ACH_MASTER_BLADE_NAME,"Blade","Espada"
+ACH_MASTER_BLADE_DESC,"Defeat the Hollow Crown with Blade equipped.","Derrota a Hollow Crown con Espada."
+ACH_MASTER_SUMMONER_NAME,"Spirit command","Orden espiritual"
+ACH_MASTER_SUMMONER_DESC,"Defeat the Hollow Crown with Spirit command equipped.","Derrota a Hollow Crown con Orden espiritual."
+ACH_MASTER_SUMMONER_00_NAME,"Hunters","Cazadores"
+ACH_MASTER_SUMMONER_00_DESC,"Defeat the Hollow Crown with Hunters equipped.","Derrota a Hollow Crown con Cazadores."
+ACH_MASTER_SUMMONER_01_NAME,"Stampede","Estampida"
+ACH_MASTER_SUMMONER_01_DESC,"Defeat the Hollow Crown with Stampede equipped.","Derrota a Hollow Crown con Estampida."
+ACH_MASTER_SUMMONER_02_NAME,"Moonwheel","Rueda lunar"
+ACH_MASTER_SUMMONER_02_DESC,"Defeat the Hollow Crown with Moonwheel equipped.","Derrota a Hollow Crown con Rueda lunar."
+ACH_MASTER_SUMMONER_03_NAME,"Wardens","Guardianes"
+ACH_MASTER_SUMMONER_03_DESC,"Defeat the Hollow Crown with Wardens equipped.","Derrota a Hollow Crown con Guardianes."
+ACH_MASTER_SUMMONER_04_NAME,"Ambush","Emboscada"
+ACH_MASTER_SUMMONER_04_DESC,"Defeat the Hollow Crown with Ambush equipped.","Derrota a Hollow Crown con Emboscada."
+ACH_MASTER_SUMMONER_05_NAME,"Procession","Procesión"
+ACH_MASTER_SUMMONER_05_DESC,"Defeat the Hollow Crown with Procession equipped.","Derrota a Hollow Crown con Procesión."
+ACH_MASTER_ENGINEER_NAME,"Glyph Sentry","Centinela rúnico"
+ACH_MASTER_ENGINEER_DESC,"Defeat the Hollow Crown with Glyph Sentry equipped.","Derrota a Hollow Crown con Centinela rúnico."
+ACH_MASTER_ENGINEER_00_NAME,"Pulse Sigil","Sello pulsante"
+ACH_MASTER_ENGINEER_00_DESC,"Defeat the Hollow Crown with Pulse Sigil equipped.","Derrota a Hollow Crown con Sello pulsante."
+ACH_MASTER_ENGINEER_01_NAME,"Astral Orb","Orbe astral"
+ACH_MASTER_ENGINEER_01_DESC,"Defeat the Hollow Crown with Astral Orb equipped.","Derrota a Hollow Crown con Orbe astral."
+ACH_MASTER_ENGINEER_02_NAME,"Prism","Prisma"
+ACH_MASTER_ENGINEER_02_DESC,"Defeat the Hollow Crown with Prism equipped.","Derrota a Hollow Crown con Prisma."
+ACH_MASTER_ENGINEER_03_NAME,"Star Mortar","Mortero estelar"
+ACH_MASTER_ENGINEER_03_DESC,"Defeat the Hollow Crown with Star Mortar equipped.","Derrota a Hollow Crown con Mortero estelar."
+ACH_MASTER_ENGINEER_04_NAME,"Rune Mine","Mina rúnica"
+ACH_MASTER_ENGINEER_04_DESC,"Defeat the Hollow Crown with Rune Mine equipped.","Derrota a Hollow Crown con Mina rúnica."
+ACH_MASTER_ENGINEER_05_NAME,"Seeker Stone","Piedra rastreadora"
+ACH_MASTER_ENGINEER_05_DESC,"Defeat the Hollow Crown with Seeker Stone equipped.","Derrota a Hollow Crown con Piedra rastreadora."
+ACH_FIRMAMENT_NAME,"The Firmament","El Firmamento"
+ACH_FIRMAMENT_DESC,"Win with every attack form to earn the animated Firmament robe.","Gana con cada forma de ataque para obtener la túnica animada Firmamento."
+ROBE_TURBO,"Slipstream","Estela"
+ROBE_TURBO_HINT,"Complete Overdrive.","Completa Sobrecarga."
+ACH_OVERDRIVE_NAME,"Overdrive","Sobrecarga"
+ACH_OVERDRIVE_DESC,"Complete the Overdrive challenge.","Completa el desafío Sobrecarga."
+CHALLENGE_REWARD_OVERDRIVE,"Flywheel power  ·  Slipstream robe","Poder Volante  ·  Túnica Estela"
+POWER_FLYWHEEL,"Flywheel","Volante"
+ROBE_GARNET,"Garnet","Granate"
+ROBE_GARNET_HINT,"Complete Double Edge.","Completa Doble filo."
+ACH_DOUBLE_EDGE_NAME,"Double Edge","Doble filo"
+ACH_DOUBLE_EDGE_DESC,"Complete the Double Edge challenge.","Completa el desafío Doble filo."
+CHALLENGE_REWARD_DOUBLE_EDGE,"Blood Mirror power  ·  Garnet robe","Poder Espejo de sangre  ·  Túnica Granate"
+POWER_BLOOD_MIRROR,"Blood Mirror","Espejo de sangre"
+ROBE_VIGIL,"Vigil","Vigilia"
+ROBE_VIGIL_HINT,"Complete Last Breath.","Completa Último aliento."
+ACH_LAST_BREATH_NAME,"Last Breath","Último aliento"
+ACH_LAST_BREATH_DESC,"Complete the Last Breath challenge.","Completa el desafío Último aliento."
+CHALLENGE_REWARD_LAST_BREATH,"Last Light power  ·  Vigil robe","Poder Última luz  ·  Túnica Vigilia"
+POWER_LAST_LIGHT,"Last Light","Última luz"
+ROBE_FIRMAMENT,"Firmament","Firmamento"
+ROBE_FIRMAMENT_HINT,"Win with every attack form.","Gana con todas las formas de ataque."
+UI_VAMPIRIC_CHANCE,"%d%% chance per kill to heal 3 HP. Up to 15 HP every 5 s.","Cada baja tiene un %d%% de probabilidad de curarte 3 PV. Máximo 15 PV cada 5 s."
+POWER_FLYWHEEL_DESC,"Every fifth attack spins a cutting wheel in front of you.","Cada quinto ataque libera una rueda cortante frente a ti."
+POWER_FLYWHEEL_GAIN,"Wheel damage  %d","Daño de rueda  %d"
+POWER_BLOOD_MIRROR_DESC,"Store damage taken. Your next attack shatters the mirror around you. Stores up to 60 lost HP.","Acumula hasta 60 PV perdidos. Tu próximo ataque rompe el espejo a tu alrededor."
+POWER_BLOOD_MIRROR_GAIN,"Reflected damage  ×%d","Daño reflejado  ×%d"
+POWER_LAST_LIGHT_DESC,"After 8 s without losing HP, block one regular shot and hit its source for 36. Extra ranks charge faster.","Tras 8 s sin perder PV, bloquea un disparo normal e inflige 36 de daño al atacante. Las mejoras aceleran la recarga."
+POWER_LAST_LIGHT_GAIN,"Candle rank  %d","Nivel de vela  %d"
+FUSION_DISCOVERED,"Discovered fusions","Fusiones descubiertas"
+FUSION_UNKNOWN,"Uncharted fusion","Fusión desconocida"
+FUSION_DISCOVERY,"Fuse these cards to discover their power. You can’t separate them again this run.","Fusiona estas cartas para descubrir su poder. No podrás separarlas en esta partida."
+FUSION_JOURNAL,"Find your discoveries in Codex · Cards.","Consulta tus hallazgos en Códice · Cartas."
+FUSION_NO_MATCH,"No compatible pairs equipped","No llevas ninguna pareja compatible"
+FUSION_RETURN,"Try a different pair and return before you leave this floor. You can review your discoveries in Codex · Cards.","Prueba otra pareja y vuelve antes de salir de este piso. Consulta tus hallazgos en Códice · Cartas."
+FUSION_SUNWHEEL_NAME,"Sunwheel","Rueda solar"
+FUSION_SUNWHEEL_DESC,"Catch a returning disc to set it ablaze. It circles you once, cutting through nearby enemies.","Atrapa el disco de vuelta para prenderle fuego. Dará una vuelta a tu alrededor y cortará a los enemigos."
+FUSION_SUNWHEEL_UP,"Widen the burning path by 0.16 m.","La senda de fuego se ensancha 0,16 m."
+FUSION_BRIAR_TIDE_NAME,"Briar Tide","Marea de espinas"
+FUSION_BRIAR_TIDE_DESC,"Waves sow rows of thorns. Lure pursuers into the wake as the thorns erupt 0.4 s later.","Las olas siembran hileras de espinas. Atrae a tus perseguidores a su estela antes de que broten en 0,4 s."
+FUSION_BRIAR_TIDE_UP,"Extend each row by 0.3 m.","Las hileras se alargan 0,3 m."
+FUSION_THUNDERHEAD_NAME,"Thunderhead","Nubarrón"
+FUSION_THUNDERHEAD_DESC,"Spin to charge a storm. Leave it behind to call down lightning, or keep spinning until it strikes after 1.4 s.","Gira para cargar una tormenta. Aléjate para invocar un rayo o sigue girando hasta que caiga tras 1,4 s."
+FUSION_THUNDERHEAD_UP,"Increase the strike radius by 0.18 m.","El radio del rayo aumenta 0,18 m."
+FUSION_GLASS_LANCE_NAME,"Glass Lance","Lanza de cristal"
+FUSION_GLASS_LANCE_DESC,"Thrust to launch an ice lance. Its tip shatters on impact, spraying five shards through the back ranks.","Cada estocada lanza una pica de hielo. Al impactar, se rompe en cinco esquirlas que atraviesan la retaguardia."
+FUSION_GLASS_LANCE_UP,"Widen the lance and its shards by 0.08 m.","La lanza y las esquirlas se ensanchan 0,08 m."
+UI_ABYSS_EVADE,Attacks absorbed · Dodge,Absorbe tus ataques · Esquiva
+UI_ABYSS_DEFEND,Guard the cores · Intact / required,Protege los núcleos · Quedan / necesarios
+UI_ABYSS_SWALLOWED,The Abyss takes you,El Abismo te devora
+CHALLENGE_TITLE,Challenges,Desafíos
+CHALLENGE_OPEN,Inspect,Examinar
+CHALLENGE_LOCKED,LOCKED,BLOQUEADO
+CHALLENGE_CROWN,The Hollow Crown,Hollow Crown
+CHALLENGE_UNLOCK,Defeat the Hollow Crown to open the three challenges. Your first win in each earns a power and a robe.,Derrota a Hollow Crown para abrir los tres desafíos. Tu primera victoria en cada uno otorga un poder y una túnica.
+CHALLENGE_ARCHIVE,Your achievements are in the Codex.,Tus logros están en el Códice.
+CHALLENGE_AVAILABLE,New challenges await in the Rune Ring.,Te esperan nuevos desafíos en el Anillo de Runas.
+CHALLENGE_COUNT,Completed  ·  %d / %d,Completados  ·  %d / %d
+CHALLENGE_OVERDRIVE,Overdrive,Sobrecarga
+CHALLENGE_DOUBLE_EDGE,Double Edge,Doble filo
+CHALLENGE_LAST_BREATH,Last Breath,Último aliento
+CHALLENGE_RULE_OVERDRIVE,"Bonus damage becomes attack speed, with no speed cap. Base damage, critical hits and elemental effects still work.","El daño adicional se convierte en velocidad de ataque sin límite. Conservas el daño base, los críticos y los efectos elementales."
+CHALLENGE_RULE_DOUBLE_EDGE,Deal twice as much damage. Every hit you take hurts twice as much too.,Infliges el doble de daño. Cada golpe que recibes también te hace el doble de daño.
+CHALLENGE_RULE_LAST_BREATH,Your maximum health stays at 1 HP for the entire run. One hit can end it.,Tu salud máxima se queda en 1 PV durante toda la partida. Un golpe puede acabar contigo.
+CHALLENGE_FOOTER,Resume here. Your normal save stays separate.,Continúa aquí. Tu partida normal se guarda aparte.
+CHALLENGE_SINGLE,DEFEAT THE HOLLOW CROWN  ·  NO LOOPS,DERROTA A HOLLOW CROWN  ·  SIN CICLOS
+CHALLENGE_FLOOR,SAVED CHALLENGE  ·  FLOOR %d,DESAFÍO GUARDADO  ·  PISO %d
+CHALLENGE_REJOIN,Return to the last checkpoint.,Vuelve al último punto de control.
+CHALLENGE_RESUME,Resume challenge,Continuar desafío
+CHALLENGE_REPLACE,Choosing a hero replaces your saved challenge.,Elegir un héroe sustituye el desafío guardado.
+CHALLENGE_START,Select to choose your hero.,Selecciona para elegir a tu héroe.
+CHALLENGE_WON,Challenge complete,Desafío completado
+CHALLENGE_FIRST,FIRST VICTORY,PRIMERA VICTORIA
+CHALLENGE_EARNED,COMPLETED  ·  REWARDS UNLOCKED,COMPLETADO  ·  RECOMPENSAS DESBLOQUEADAS
+CHALLENGE_HERO,"Choose your hero  ·  One descent, no loops","Elige a tu héroe  ·  Un descenso, sin ciclos"
+CHALLENGE_PAUSE,Challenge  ·  %s,Desafío  ·  %s
+KIT_TITLE,"Current build","Equipamiento"
+KIT_ITEMS,"Inventory","Inventario"
+KIT_SYNERGIES,"Combos and elements","Combos y elementos"
+KIT_POWERS,"Passive powers","Poderes pasivos"
+KIT_STATS,"Attributes","Atributos"
+KIT_STARS,"Starbound","Estelares"
+KIT_SCROLL,"Scroll  ·  Wheel / PgUp / PgDn / right stick","Desplazar  ·  Rueda / RePág / AvPág / stick derecho"
+KIT_EMPTY,"Your first pickup will appear here.","Tu primera recompensa aparecerá aquí."

@@ -31,6 +31,9 @@ static func think(w: World, i: int) -> void:
 
 
 static func _advance(w: World, z: AbyssState) -> void:
+	if z.trial == AbyssState.Trial.DEFENSE:
+		AbyssSiege.advance(w, z)
+		return
 	if z.state == S.CONSUME:
 		return
 	if z.attack == M.RAY and z.state in [S.CHARGE, S.TARGET]:
@@ -42,7 +45,12 @@ static func _advance(w: World, z: AbyssState) -> void:
 		S.RISE:
 			z.shift(S.IDLE, 24)
 		S.IDLE, S.RUPTURE:
-			_schedule(w, z)
+			if z.cycle == 0:
+				_schedule(w, z)
+			elif z.state == S.RUPTURE:
+				AbyssSiege.reset(w, z)
+			else:
+				_sequence(w, z)
 		S.CHARGE:
 			if z.attack == M.RAY:
 				z.shift(S.TARGET, z.data(w).attacks[M.RAY].track_ticks)
@@ -97,7 +105,41 @@ static func _schedule(w: World, z: AbyssState) -> void:
 	_rest(z)
 
 
+## One danger at a time. Wells disperse after a short solo passage.
+## A rejected ray lock does not advance the score, nor can a rejected proposal
+## leave a live well behind. A later loop still uses the normal denser volleys.
+static func _sequence(w: World, z: AbyssState) -> void:
+	if AbyssAttacks.hostiles(w, z):
+		_rest(z)
+		return
+	if not z.well_born.is_empty():
+		var a := z.data(w).attacks[M.WELLS]
+		if z.clock - z.well_born[0] < a.windup_ticks + 150:
+			_rest(z)
+			return
+		z.quiet()
+	var order := [M.PULSE, M.WELLS, M.RAY]
+	if z.phase > 0:
+		order = [M.WELLS, M.BARRAGE, M.RAY, M.SPIRAL]
+	if z.phase > 1:
+		order.insert(1, M.PULSE)
+	if z.cursor >= order.size():
+		AbyssSiege.begin(w, z)
+		return
+	var slot: int = order[z.cursor]
+	AbyssAttacks.propose(w, z, slot)
+	if AbyssSafety.path(w, z).is_empty():
+		z.quiet()
+		_rest(z)
+		return
+	z.shift(S.CHARGE, z.data(w).attacks[slot].windup_ticks)
+	z.cue(w, &"abyss_charge", z.center, slot)
+
+
 static func _release(w: World, z: AbyssState) -> void:
+	if z.cycle > 0:
+		z.cursor += 1
+		z.series += 1
 	var ticks := 1
 	if z.attack == M.RAY:
 		ticks = z.data(w).attacks[M.RAY].active_ticks

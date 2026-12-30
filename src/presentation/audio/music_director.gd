@@ -128,6 +128,10 @@ func advance(delta: float, reader: WorldReader, paused: bool, duck_db: float) ->
 	var trim := -7.0 if paused else duck_db * 0.4
 	if heart.get("state") == &"consume":
 		trim -= 6.0
+	elif heart.get("state") == &"rupture" and heart.get("cycle", 0) > 0:
+		trim -= 14.0
+	elif heart.get("state") == &"collapse":
+		trim -= 22.0
 	_trim = move_toward(_trim, trim, 30.0 * delta)
 	var fight := current != MENU and not FIGHTS.has(current)
 	var seconds := 0.16 if changing else (0.95 if fight else 2.4)

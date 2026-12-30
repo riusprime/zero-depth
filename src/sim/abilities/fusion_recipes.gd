@@ -15,6 +15,10 @@ enum Recipe {
 	SEAL_OF_RUIN,
 	STORM_ROOST,
 	FURNACE_CHOIR,
+	SUNWHEEL,
+	BRIAR_TIDE,
+	THUNDERHEAD,
+	GLASS_LANCE,
 }
 
 const ROWS := [
@@ -28,6 +32,10 @@ const ROWS := [
 	[&"fusion_seal_of_ruin", &"gun_rune_explosion", &"gun_mine"],
 	[&"fusion_storm_roost", &"gun_seekers", &"storm_core"],
 	[&"fusion_furnace_choir", &"gun_wisps", &"gun_big_shot"],
+	[&"fusion_sunwheel", &"gun_glaive", &"ember_core"],
+	[&"fusion_briar_tide", &"gun_wave", &"venom_core"],
+	[&"fusion_thunderhead", &"whirl", &"storm_core"],
+	[&"fusion_glass_lance", &"thrust", &"frost_core"],
 ]
 
 
@@ -48,7 +56,9 @@ static func key(recipe: int, suffix := "_NAME") -> StringName:
 
 
 static func gun(recipe: int) -> bool:
-	return recipe != Recipe.EARTHBREAKER and recipe != Recipe.ICE_MILL
+	return (
+		recipe not in [Recipe.EARTHBREAKER, Recipe.ICE_MILL, Recipe.THUNDERHEAD, Recipe.GLASS_LANCE]
+	)
 
 
 static func code(w: World, item: StringName) -> int:

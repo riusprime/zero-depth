@@ -65,7 +65,8 @@ static func prepare(profile: ProfileStore, w: World, calm: bool, record := true)
 	if not flow.ascension:
 		return
 	flow.loop_unlocked = (
-		w.loop > 1 or flow.ascend_choice == Ascension.Choice.LOOP or earned(profile)
+		w.challenge_id == &""
+		and (w.loop > 1 or flow.ascend_choice == Ascension.Choice.LOOP or earned(profile))
 	)
 	if record and flow.loop_unlocked:
 		_grant(profile)

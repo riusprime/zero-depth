@@ -80,8 +80,7 @@ var _anim_on := {}  # Whether each enemy model was animating at the last sync (t
 var _parts := {}
 var _vat_on := ViewPrefs.enemy_vat  # The switches' values the actors were built with (a flip rebuilds them).
 var _batch_on := batch_enemies
-## The Siege Engine's ammo cart's actor id (-1 none): a warden body in the sim, drawn as a cart by SiegeCartViews.
-var _cart_id := -1
+var _cart_id := -1  # The Siege Engine's ammo cart actor ID (-1 if absent).
 
 
 func _init() -> void:
@@ -199,6 +198,8 @@ func sync(reader: WorldReader) -> void:
 				PerfMarks.add(&"actors.tick_before", t_tb)
 			if node.position != pos:
 				node.position = pos
+			if i == 0:
+				Heroes.apply_fall(node, reader.heart_fall())
 			_update_actor(node, reader, i, parts)
 			VariantLooks.show_crust(node, reader, i)  # v0.11.0 O13a
 		PerfMarks.add(&"actors.update", t_up)

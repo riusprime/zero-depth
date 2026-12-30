@@ -236,6 +236,7 @@ static func saved_run_id(payload: Dictionary) -> StringName:
 static func run_from(payload: Dictionary, run_table: RunTable) -> RunState:
 	var r: Dictionary = payload["run"]
 	var run := RunState.start(int(r["run_seed"]), run_table, StringName(r["build_id"]))
+	run.challenge_id = StringName(String(r.get("challenge_id", "")))
 	run.floor_index = int(r["floor_index"])
 	run.biome_order = r["biome_order"]
 	run.carry = (r["carry"] as Dictionary).duplicate(true)
@@ -274,6 +275,11 @@ static func is_usable(payload: Dictionary) -> bool:
 	):
 		return false
 	var r: Dictionary = payload["run"]
+	var challenge: Variant = r.get("challenge_id", "")
+	if challenge not in ["", "overdrive", "double_edge", "last_breath"]:
+		return false
+	if challenge != "" and (r.get("loop") != 1 or r.get("loop_floors") != 0):
+		return false
 	return RUN_KEYS.all(func(k: String) -> bool: return r.has(k))
 
 
@@ -292,6 +298,7 @@ static func payload_of(
 			"run_seed": run.run_seed,
 			"stage_seed": stage_seed,
 			"build_id": String(run.build_id),
+			"challenge_id": String(run.challenge_id),
 			"floor_index": run.floor_index,
 			"biome_order": run.biome_order.duplicate(),
 			"carry": run.carry.duplicate(true),

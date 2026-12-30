@@ -162,6 +162,22 @@ func test_no_enemy_red_or_hostile_yellow_on_the_cloth() -> void:
 			assert_gt(_dist(c, HOSTILE_YELLOW), 0.2, "%s %s is not the hostile yellow" % [s, k])
 
 
+func test_the_firmament_orbits_move_and_respect_reduced_motion() -> void:
+	var a := _avatar(&"firmament")
+	assert_not_null(a.epic)
+	if a.epic == null:
+		return
+	var stars := a.epic.halo
+	assert_eq(String(stars.name), "Firmament")
+	var before := stars.basis
+	a.advance(1.0 / 30.0)
+	assert_false(stars.basis.is_equal_approx(before))
+	before = stars.basis
+	ViewPrefs.reduced_motion = true
+	a.advance(1.0 / 30.0)
+	assert_true(stars.basis.is_equal_approx(before))
+
+
 func test_the_back_rune_sits_on_the_robe() -> void:
 	var a := _avatar(&"fallen")
 	a.advance(1.0 / 60.0)

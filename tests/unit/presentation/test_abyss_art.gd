@@ -631,6 +631,7 @@ func test_live_projectiles_render_once_and_disappear_with_the_consumption() -> v
 		assert_gte(view.shots.glow.multimesh.visible_instance_count, w.projectiles.size())
 		ViewPrefs.effects_density = "high"
 	z.phase = 0
+	z.cycle = 0  # Older saves close at the threshold mid-flight.
 	w.actors.hp[i] = BossGates.floor_hp(w, i)
 	AbyssGuard.landed(w, i)
 	AbyssGuard.clear_danger(w)
@@ -694,3 +695,37 @@ func test_shattering_rock_stops_before_the_gift_even_on_skip_and_repeat() -> voi
 		assert_eq(view.island.rim.multimesh.visible_instance_count, 0)
 		assert_eq(view.bursts.blasts.multimesh.visible_instance_count, 1)
 		assert_eq(view.bursts._live[0].key, &"abyss_gift")
+
+
+func test_core_defense_rifts_and_exposed_disk_read_in_both_effect_modes() -> void:
+	var host: Node3D = add_child_autofree(Node3D.new())
+	var rifts := Encounter.Incursions.new()
+	rifts.build(host)
+	var tethers := Encounter.Tethers.new()
+	tethers.build(host)
+	var actor := _make_body()
+	var w := BossLab.world()
+	BossLab.ready_boss(w, &"heart_of_the_abyss")
+	var z := w.boss_fight.abyss
+	for calm in [false, true]:
+		ViewPrefs.reduced_motion = calm
+		ViewPrefs.effects_density = "low" if calm else "high"
+		AbyssSiege.begin(w, z)
+		z.age = 44
+		var stage := AbyssReader.read(w)
+		rifts.draw(stage, Vector3.ZERO, 0.3, 0.0)
+		assert_eq(rifts.mouths.multimesh.visible_instance_count, 2)
+		assert_gt(rifts.shards.multimesh.visible_instance_count, 8)
+		z.trial = AbyssState.Trial.PATTERNS
+		z.shift(AbyssState.Mode.RUPTURE, 540)
+		z.age = 81
+		z.exposed = 459
+		z.consumed = 3
+		z.broken = 3
+		stage = AbyssReader.read(w)
+		rifts.draw(stage, Vector3.ZERO, 0.3, 0.0)
+		tethers.feed(stage, Vector3.ZERO, 0.3, 0.0)
+		actor.feed(stage, HERO)
+		assert_eq(rifts.mouths.multimesh.visible_instance_count, 0)
+		assert_eq(tethers.keys.multimesh.visible_instance_count, 2)
+		assert_eq(actor._gas.get_shader_parameter(&"breach"), 1.0)

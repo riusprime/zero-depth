@@ -25,7 +25,7 @@ func settle() -> void:
 	_scene = super.abyss()
 	_stamp = tick()
 	match _scene.get("state", &""):
-		&"victory":
+		&"victory", &"collapse":
 			_center = _scene.center
 			if _owner != int(_scene.actor_id):
 				_capture(int(_scene.actor_id))

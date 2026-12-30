@@ -13,6 +13,9 @@ const SENTENCE := &"passing_sentence"
 const FAULT := &"spell_fault_line"
 const SHARED := [&"glow", &"shade", &"chip", &"spark"]
 const LAYERS := {
+	&"flywheel": [&"chime"],
+	&"blood_mirror": [&"tooth"],
+	&"last_light": [&"quarrel"],
 	CHIME: [&"chime"],
 	NEEDLES: [&"quarrel", &"wake"],
 	SENTENCE: [&"stamp", &"bond"],
@@ -64,6 +67,8 @@ func _prime(host: AttackFormCanvas, id: StringName) -> void:
 
 
 func _open(host: AttackFormCanvas, layer: StringName) -> void:
+	if _pools.has(layer):
+		return
 	var light := layer == &"glow" or layer == &"shade"
 	var mesh: Mesh = Meshes.feather() if light else Meshes.new().shape(layer)
 	var mat: Material = Meshes.pressure() if layer == &"chime" else Meshes.matter()
@@ -115,6 +120,8 @@ func draw(host: AttackFormCanvas, marks: Array[Dictionary], allowance: int) -> v
 			var sample := float(m.age) + fraction
 			var t := minf(1.0, sample / maxi(1, int(m.duration)))
 			match m.id:
+				&"flywheel", &"blood_mirror", &"last_light":
+					_prize(m, t, pass_index)
 				CHIME:
 					_bell(m, t, pass_index)
 				NEEDLES:
@@ -200,6 +207,49 @@ func _debris(p: Vector3, t: float, n: int, r: float, c: Color, seed: int, rock :
 		var aim := d + Vector3.UP * ((2.0 - 4.0 * q) if not chip else sin(k + q * 8.0))
 		var b := _axis(aim, scale * (1.3 if chip else 1.85), h, h, k + q * 6.0)
 		_put(&"chip" if chip else &"spark", at, b, SOOT if chip else Color(c, 1.0 - 0.56 * q))
+
+
+## Reuse the faceted impact pools. Each prize has a distinct silhouette at
+## reduced density, before allocating the secondary orbit and debris pass.
+func _prize(m: Dictionary, t: float, pass_index: int) -> void:
+	var wheel: bool = m.id == &"flywheel"
+	var mirror: bool = m.id == &"blood_mirror"
+	var at := SimPlane.to_3d(m.pos, 0.1)
+	var color := MINT if wheel else (Color("#FF3969") if mirror else PALE)
+	var phase := 0.0 if _quiet else t * (4.6 if wheel else 0.42)
+	var reach := float(m.radius) * (1.0 - pow(1.0 - t, 3.0) * 0.82)
+	var fade := 1.0 - smoothstep(0.52, 1.0, t)
+	if not wheel and not mirror:
+		at = SimPlane.to_3d(m.start, 0.56).lerp(at, smoothstep(0.1, 0.7, t))
+		at.y += sin(PI * t) * 0.62 if not _quiet else 0.15
+	if pass_index == 0:
+		if wheel:
+			_put(&"chime", at, _axis(Vector3.RIGHT, reach, 0.25, reach), Color(MINT, 0.68 * fade))
+		var count := (6 if _compact else 10) if mirror or wheel else 4
+		for i in count:
+			var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / count + phase)
+			var tip := at + d * reach * (0.84 if wheel or mirror else 0.37)
+			if wheel:
+				_put(
+					&"chip",
+					tip,
+					_axis(d.cross(Vector3.UP), 0.69, 0.18, 0.33, 0.52),
+					Color(AMBER if i % 2 else MINT, fade)
+				)
+			elif mirror:
+				var high := 0.22 + 1.3 * sin(PI * t) * (0.6 + 0.4 * _spread(i))
+				_put(
+					&"tooth",
+					tip,
+					_axis(d, 0.34, high, 0.28, 0.12),
+					Color(color if i % 2 else PALE, fade)
+				)
+			else:
+				_put(&"quarrel", tip, _axis(d + Vector3.UP, 0.56, 0.16, 0.19), Color(color, fade))
+	elif pass_index == 1:
+		_floor(at, Vector3.RIGHT, reach * 1.32, reach * 1.32, Color(color, 0.46 * fade))
+	else:
+		_debris(at, t, 13, reach, color, int(m.uid))
 
 
 ## A flared bronze pressure crest, like a struck bell mouth. The trailing lip follows

@@ -54,6 +54,8 @@ static func advance(w: World) -> void:
 	var s := w.powers
 	s.clock += 1
 	s.advance_fx()
+	if w.power_counts.size() > K.FLYWHEEL:
+		PrizeCombat.advance(w)
 	if s.sequence > 0 and s.clock - s.last_attack >= RunPowers.CROSS_GAP:
 		s.sequence = 0
 	if not s.links.is_empty() and s.clock >= s.link_until:
@@ -111,6 +113,8 @@ static func primary(w: World, angle: int, blade: bool) -> void:
 	if gap >= RunPowers.BELL_WAIT and RunPowers.copies(w, K.BELL) > 0:
 		s.bell_ready = true
 	s.last_attack = s.clock
+	if w.power_counts.size() > K.FLYWHEEL:
+		PrizeCombat.trigger(w, angle)
 	if blade and s.draw_id >= 0 and PowerGuard.cut(w):
 		angle = w.swing_angle
 	if s.valve > 0:

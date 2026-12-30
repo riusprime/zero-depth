@@ -11,7 +11,7 @@ const PULL_BREAK := 18
 
 static func begin(w: World, i: int, z: AbyssState) -> void:
 	z.quiet()
-	z.need = 2 + z.phase
+	z.need = mini(3, 2 + z.phase)
 	z.broken = 0
 	z.consumed = 0
 	z.flights.fill(-1)
@@ -45,14 +45,14 @@ static func _restart(w: World, z: AbyssState) -> void:
 	speed = maxf(0.001, speed * 0.7)  # Walking, central pull and turning room.
 	var nearest := INF
 	for i in 4:
-		if not (z.broken & (1 << i)):
+		if not ((z.broken | z.shattered) & (1 << i)):
 			nearest = minf(nearest, Kin.length(z.anchor(w, i) - w.player_pos()))
 	var first := ceili((nearest + 2.0 * w.player.radius_m) / speed)
 	var leg := ceili((rules.distance_m * 1.415 + w.player.radius_m) / speed)
 	var missed := ItemProcs.dash_cooldown_ticks(w)
 	var recharge := mini(missed, RECHARGE_CAP)
 	# If two nonadjacent anchors remain, allow a full diameter and room round the core.
-	if left == 2 and z.broken != 0:
+	if (left == 2 and z.broken != 0) or (left > 1 and z.shattered != 0):
 		leg = ceili((2.0 * rules.distance_m + 2.0 * z.data(w).radius_m) / speed)
 	z.duration = maxi(first, w.dash_cooldown_left) + (left - 1) * maxi(leg, recharge)
 	z.duration += rules.windup_ticks + missed + left * maxi(1, w.player.dash_ticks) + w.cs.stun_t
@@ -84,7 +84,7 @@ static func touch(w: World, start: Vector2, finish: Vector2, moved := true) -> v
 	var index := -1
 	var best := 2.0
 	for k in 4:
-		if z.broken & (1 << k):
+		if (z.broken | z.shattered) & (1 << k):
 			continue
 		var t := Collide.sweep_vs_circle(
 			start, finish, w.player.radius_m, z.anchor(w, k), z.rules(w).inner_radius_m
@@ -134,10 +134,13 @@ static func advance(w: World, i: int, z: AbyssState) -> void:
 
 
 static func _rupture(w: World, i: int, z: AbyssState) -> void:
-	z.phase += 1
+	z.phase = mini(2, z.phase + 1)
 	z.attack = -1
 	z.remaining = 0
 	z.exposed = z.rules(w).recover_ticks
+	if z.cycle > 0:
+		z.exposed += 240  # Nine seconds, including the return journey from a far pillar.
+		AbyssGuard.clear_danger(w)
 	z.shift(S.RUPTURE, z.exposed)
 	z.checkpoint_tick = w.tick
 	w.bosses.phase[BossAi.entry_of(w, i)] = z.phase

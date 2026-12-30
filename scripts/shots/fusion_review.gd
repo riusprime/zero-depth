@@ -65,8 +65,25 @@ func _book() -> void:
 	await _grab("confirm_es", 22)
 	_key(KEY_ESCAPE)
 	_key(KEY_ESCAPE)
-	_key(KEY_DOWN)
-	await _grab("locked_es", 20)
+	F.pick(w, InputFrame.PICK_CANCEL)
+	_panel.sync(reader)
+	var codex := CodexStore.new(ProfileStore.new(""))
+	var recorder := CodexRecorder.new(codex, CodexCatalog.build(W.repo()))
+	recorder.attach(reader)
+	F.fuse(w, R.LIVE_RAIL)
+	recorder.observe(reader)
+	recorder.detach()
+	_panel.codex = codex
+	var revisit := F.world(&"gun", [&"gun_laser", &"storm_core"])
+	revisit.step(W.frame(InputFrame.INTERACT))
+	_panel.sync(WorldReader.new(revisit))
+	await _grab("known_es", 20)
+	F.pick(revisit, InputFrame.PICK_CANCEL)
+	_panel.sync(WorldReader.new(revisit))
+	var empty := F.world(&"gun", [&"gun_laser"])
+	empty.step(W.frame(InputFrame.INTERACT))
+	_panel.sync(WorldReader.new(empty))
+	await _grab("no_match_es", 20)
 	_panel.queue_free()
 	await process_frame
 
@@ -203,7 +220,7 @@ func _terrain(weapon: StringName, biome_id: StringName) -> void:
 	_view.rig.camera.size = 13.5
 	_view.rig.snap_to(SimPlane.to_3d(center, 0.41))
 	var recipes := (
-		[R.EARTHBREAKER, R.ICE_MILL]
+		[R.EARTHBREAKER, R.ICE_MILL, R.THUNDERHEAD, R.GLASS_LANCE]
 		if weapon == &"blade"
 		else [
 			R.LIVE_RAIL,
@@ -214,6 +231,8 @@ func _terrain(weapon: StringName, biome_id: StringName) -> void:
 			R.SEAL_OF_RUIN,
 			R.STORM_ROOST,
 			R.FURNACE_CHOIR,
+			R.SUNWHEEL,
+			R.BRIAR_TIDE,
 		]
 	)
 	for recipe: int in recipes:
@@ -327,6 +346,20 @@ func _play(w: World, c: Vector2, recipe: int) -> void:
 			await _until(w, &"fork", 44)
 			W.run(w, 6)
 			await _scene(w, "arena_fork")
+		R.SUNWHEEL, R.BRIAR_TIDE:
+			w.actors.set_pos(0, c - Vector2(2.4, 0))
+			W.run(w, 1, 0, W.S)
+			await _until(w, &"sunwheel" if recipe == R.SUNWHEEL else &"briar_bloom", 120)
+			W.run(w, 5)
+			await _scene(w, "arena_" + FusionRecipes.id(recipe))
+		R.THUNDERHEAD, R.GLASS_LANCE:
+			w.actors.set_pos(0, c - Vector2(1.46, 0))
+			PlayerKit.swing_arc(w, 0, 15, w.take_root(), &"", 0)
+			W.run(w, 6)
+			await _scene(w, "arena_" + FusionRecipes.id(recipe))
+			await _until(w, &"thunderbolt" if recipe == R.THUNDERHEAD else &"splinter", 96)
+			W.run(w, 4)
+			await _scene(w, "release_" + FusionRecipes.id(recipe))
 		R.FURNACE_CHOIR:
 			w.actors.set_pos(0, c - Vector2(1.93, 0))
 			var step := FurnaceChoir.gap(w, Modifiers.bolt(w))

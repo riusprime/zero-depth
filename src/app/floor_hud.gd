@@ -7,6 +7,7 @@ extends RefCounted
 
 static func build(main: Main, prepared: Hud = null) -> Hud:
 	var hud := prepared if prepared != null else Hud.new()
+	hud.fusion.codex = main.codex
 	if main.codex != null and main.codex_recorder.enabled:  # "New: ..." only for enemies this profile hasn't met
 		hud.phase_hud.set_known_kinds(main.codex_catalog().known_kinds(main.codex))
 	hud.minimap.state.preset = main.saves.rooms.duplicate()  # The rooms already entered

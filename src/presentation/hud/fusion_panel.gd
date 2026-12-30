@@ -6,6 +6,7 @@ extends ModalPanel
 const BOOK := preload("res://src/presentation/hud/fusion_book.gd")
 const NONE := &""
 
+var codex: CodexStore
 var _book := BOOK.new()
 var _rows: Array[Dictionary] = []
 var _first := NONE
@@ -29,13 +30,19 @@ func sync(reader: WorldReader) -> void:
 	if _closed(reader.fusion_open()) or _open:
 		return
 	_rows = reader.fusion_recipes()
+	for row in _rows:
+		if codex == null or not codex.knows_fusion(row.id):
+			row.id = NONE
+			row.name_key = &"FUSION_UNKNOWN"
+			row.desc_key = &"FUSION_DISCOVERY"
+			row.gain_key = NONE
 	_open = true
 	_sent = false
 	visible = true
 	_focus = 0
 	_first = NONE
 	_confirm = false
-	_side = 0 if _rows[0].primary.held or not _rows[0].secondary.held else 1
+	_side = 0
 	_book.load_book(_rows)
 	_refresh()
 
@@ -103,6 +110,8 @@ func _focus_row(k: int, side: int) -> bool:
 
 
 func _take() -> void:
+	if _rows.is_empty():
+		return
 	var row := _rows[_focus]
 	if _confirm:
 		_send(InputFrame.PICK_FUSION_BASE + int(row.recipe))
@@ -156,7 +165,7 @@ func _button(button: int, p: Vector2) -> bool:
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 			_navigate(Vector2i.UP if button == MOUSE_BUTTON_WHEEL_UP else Vector2i.DOWN)
 		MOUSE_BUTTON_LEFT:
-			if BOOK.BACK.has_point(p):
+			if _book.back_rect().has_point(p):
 				_back()
 			elif BOOK.ACTION.has_point(p):
 				_take()

@@ -16,6 +16,7 @@ extends RefCounted
 enum Mode { FLOOR, NEW_RUN, CONTINUE }
 
 const Roster := preload("character_trial/roster.gd")
+const Rewards := preload("challenge_rewards.gd")
 
 ## The SecretsDefinition numbers copied into SecretRules (same names).
 const RULE_FIELDS: Array[String] = [
@@ -42,6 +43,8 @@ var stage_seed := 0
 var build_id := &"blade"
 ## A NEW_RUN's rune affinity (the Wardrobe's pick; locked into RunState.affinity for the run).
 var affinity := &""
+var challenge_id: StringName = &""
+var locked_challenge_cards: Array[StringName] = []
 ## A new profile earns Gun Void by defeating the Heart of the Abyss.
 var lock_portal_forms := false
 ## A NEW_RUN's collectibles the profile has found (no floor of the run arms them again).
@@ -82,11 +85,13 @@ static func new_run(
 ## A new run from the profile's loadout: the build last picked and the Wardrobe's rune affinity, which the
 ## run locks here (RunState.affinity; an id the content lacks plays as None).
 static func of_profile(
-	p_run_id: StringName, seed_value: int, profile: ProfileStore, p_calm: bool
+	p_run_id: StringName, seed_value: int, profile: ProfileStore, p_calm: bool, challenge := &""
 ) -> FloorPlan:
 	var plan := new_run(
 		p_run_id, seed_value, Roster.selected(profile), p_calm, Wardrobe.affinity_of(profile)
 	)
+	plan.challenge_id = challenge
+	plan.locked_challenge_cards = Rewards.locked(profile if challenge == &"" else null)
 	plan.lock_portal_forms = not MetaProgress.portal_travelled(profile)  # v0.9.0 MP
 	plan.collected = CollectibleBook.found_ids(profile)  # Found once per profile
 	plan.heart_room = RunicStone.knows_final(profile)  # The hidden room under the throne
@@ -125,9 +130,11 @@ func build() -> void:
 		run_biomes = run_def.biomes.duplicate()
 		if mode == Mode.NEW_RUN:
 			run = RunState.start(stage_seed, ContentCompiler.compile_run(run_def), build_id)
+			run.challenge_id = challenge_id
 			run.affinity = affinity  # Locked for the run
 			if lock_portal_forms:  # The Void form stays locked until a Heart defeat
 				run.locked_cards = MetaProgress.portal_cards(repo)
+			run.locked_cards.append_array(locked_challenge_cards)
 			run.collected = collected.duplicate()  # v0.9.0 CL
 			run.heart_room = heart_room  # v0.11.0 O14b
 		else:
@@ -179,6 +186,7 @@ func _build_world() -> void:
 		w.roster_kinds = VariantCompiler.roster_kinds(repo, biome)  # Its own kinds
 		w.set_boss_tables(bosses)  # Bosses, scaled for the floor like the enemies.
 	w.locked_items = MetaProgress.locked_items(run.locked_cards, w.item_tables)  # Before any draw
+	w.reward_powers = Rewards.available(run.locked_cards)
 	w.wand_table = WandCompiler.for_run(repo, run.table)  # 4 → 8 over five floors
 	w.blade_table = BladeCompiler.from_repo(repo)  # The Blade pool's runner numbers
 	w.slot_table = WandCompiler.slots(repo, w.item_tables)  # Slot limits, caps, compatibility

@@ -159,14 +159,16 @@ func test_each_station_opens_its_panel() -> void:
 	await e.tap(KEY_ESCAPE)
 	await e.frames(2)
 	assert_null(main.get_node_or_null("UI/CodexView"), "Esc returns to the hub")
-	# The Trophy Area: the achievements.
+	# The trophy alcove now offers challenges. Achievements stay in the archive.
+	assert_true(main._achievements_book() != null)
 	await walk.use(&"trophy")
-	codex = main.get_node_or_null("UI/CodexView") as CodexView
-	assert_not_null(codex, "the Trophy Area opens the Codex")
-	if codex != null:
-		assert_eq(codex.page, CodexView.ACHIEVEMENTS, "on the Achievements page")
+	assert_not_null(main.get_node_or_null("UI/ChallengeMenu"))
+	assert_null(main.get_node_or_null("UI/CodexView"))
+	assert_true(main.hub.driver.paused)
 	await e.tap(KEY_ESCAPE)
 	await e.frames(2)
+	assert_null(main.get_node_or_null("UI/ChallengeMenu"))
+	assert_false(main.hub.driver.paused)
 	# v0.9.0 RB: the Wardrobe's own panel (test_e2e_wardrobe picks there); Esc closes it.
 	await walk.use(&"wardrobe")
 	assert_not_null(main.get_node_or_null("UI/WardrobePanel"), "the wardrobe opens its panel")

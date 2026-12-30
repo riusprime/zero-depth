@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"master_wave"
+name_key = &"ACH_MASTER_WAVE_NAME"
+desc_key = &"ACH_MASTER_WAVE_DESC"
+glyph = &"wand"
+group = &"forms"
+order = 9
+stat = &"mastery:wave"
+target = 1

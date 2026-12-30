@@ -1,5 +1,5 @@
 class_name PowerRow
-extends HBoxContainer
+extends HFlowContainer
 ## Active counters for passives. Spells already have their own four clocks.
 ## Keep each glyph live only while its counter or actual visible progress changes.
 
@@ -9,17 +9,9 @@ var _tiles := {}
 func _init() -> void:
 	name = "PowerRow"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	alignment = BoxContainer.ALIGNMENT_END
+	alignment = FlowContainer.ALIGNMENT_BEGIN
 	add_theme_constant_override("separation", 6)
 	hide()
-
-
-func _ready() -> void:
-	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	grow_vertical = Control.GROW_DIRECTION_BEGIN
-	offset_left = -CornerStack.MARGIN_RIGHT
-	offset_right = -CornerStack.MARGIN_RIGHT
 
 
 func sync(reader: WorldReader) -> void:
@@ -101,6 +93,11 @@ class Counter:
 					ratio = remaining
 				else:
 					text = str(value)
+			&"last_light":
+				text = "!" if ready else str(ceili(float(ticks) / 60.0))
+			&"blood_mirror":
+				text = str(value)
+				ratio = 1.0 if ready else 0.0
 			&"draw_cut":
 				ratio = remaining
 			&"passing_sentence":

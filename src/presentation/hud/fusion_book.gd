@@ -68,7 +68,7 @@ func select(index: int, side: int, first: StringName, confirm: bool) -> void:
 
 
 func hover(p: Vector2) -> void:
-	var back := BACK.has_point(p)
+	var back := back_rect().has_point(p)
 	var action := ACTION.has_point(p)
 	if back != _over_back or action != _over_action:
 		_over_back = back
@@ -83,15 +83,24 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
+func back_rect() -> Rect2:
+	return Rect2(632, 650, 176, 54) if _rows.is_empty() else BACK
+
+
 func _draw() -> void:
-	if _rows.is_empty():
-		return
 	C.veil(self, Rect2(Vector2.ZERO, PAGE), 130.0)
 	C.sigil(self, Vector2(720, 5), 14, GOLD)
 	_line(tr("FUSION_TITLE"), Vector2(720, 49), 940, 34, A.TEXT, true)
 	_line(tr("FUSION_INTRO"), Vector2(720, 94), 1000, 21, A.METAL)
 	C.rule(self, 720, 124, 682, Color(A.LINE, 0.72), 10)
 	C.dia(self, Vector2(720, 124), 5, GOLD, GOLD)
+	if _rows.is_empty():
+		_icon(&"shrine_fusion", Vector2(720, 332), 202)
+		_line(tr("FUSION_NO_MATCH"), Vector2(720, 490), 890, 30, GOLD, true)
+		_paragraph(tr("FUSION_RETURN"), Vector2(720, 567), 680, 23, A.TEXT)
+		C.plate(self, back_rect(), _over_back)
+		_line(tr("FUSION_LEAVE"), back_rect().get_center(), 114, 16, A.METAL, true)
+		return
 	C.vline(self, 720, 136, 772, Color(A.LINE, 0.4))
 	_index()
 	_result(_rows[_focus])
@@ -153,8 +162,12 @@ func _result(row: Dictionary) -> void:
 	_line(tr(row.name_key), Vector2(CX, 401), 620, 30, col, true)
 	_paragraph(tr(row.desc_key), Vector2(CX, 464), 582, 21, A.TEXT)
 	C.rule(self, CX, 520, 285, Color(A.LINE, 0.52), 112)
-	_line(tr("FUSION_UPGRADE"), Vector2(CX, 520), 214, 13, DIM, true)
-	_line(tr(row.gain_key), Vector2(CX, 556), 605, 19, A.ACCENT)
+	if row.gain_key == &"":
+		C.dia(self, Vector2(CX, 520), 5, GOLD, GOLD)
+		_line(tr("FUSION_JOURNAL"), Vector2(CX, 556), 605, 19, A.ACCENT)
+	else:
+		_line(tr("FUSION_UPGRADE"), Vector2(CX, 520), 214, 13, DIM, true)
+		_line(tr(row.gain_key), Vector2(CX, 556), 605, 19, A.ACCENT)
 	C.rule(self, CX, 593, 292, Color(A.LINE, 0.45), 10)
 	C.dia(self, Vector2(CX, 593), 4, A.LINE_HI, Color(A.LINE, 0.45))
 	if ready:
@@ -220,7 +233,10 @@ func _emblem(row: Dictionary, col: Color) -> void:
 			draw_arc(CORE, r, a - 1.35, a + 1.35, 40, Color(col, 0.86 - k * 0.44), 1.3, true)
 		C.dia(self, CORE + Vector2(0, side * 96), 7, col, col)
 		C.star4(self, CORE + Vector2(side * 96, 0), 13, col)
-	if _icons.has(row.id):
+	if row.id == &"":
+		_icon(&"shrine_fusion", CORE, 133 - pulse * 10, 0.6)
+		_line("?", CORE, 109, 78, GOLD, true)
+	elif _icons.has(row.id):
 		_icon(row.id, CORE, 153 - pulse * 10, 1.0)
 	else:
 		# An incomplete development art set still presents the actual two ingredients.

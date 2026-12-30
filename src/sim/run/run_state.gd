@@ -36,6 +36,7 @@ var void_from_floor := 1
 var threat_by_floor := PackedInt32Array()
 ## The loop (1 until the first Ascend) and the floors of the loops before it (run_floor()). A saved run
 ## keeps both (RunSaver).
+var challenge_id: StringName = &""
 var loop := 1
 var loop_floors := 0
 ## End the run took the hero to the final boss: the run's next (and last)
@@ -264,14 +265,17 @@ func prepare(w: World) -> void:
 	w.boss_room_heal_permille = SpawnTable.per_floor(
 		table.boss_room_heal_floor_permille, run_floor()
 	)
+	w.challenge_id = challenge_id
 	w.loop = loop  # The loop, the run's floor, the loop's threat and catch-up cap
-	if loop > 1:  # The compile reads the loop (Attacks.hook_depth); never a stale loop-1 book
+	if loop > 1 or challenge_id == &"overdrive":  # Both change the compiled attack book.
 		Modifiers.invalidate(w)
 	w.run_floor = run_floor()
 	w.loop_threat = table.loop_threat * (loop - 1)
 	w.loop_cap_permille = table.loop_catch_up_cap_permille * (loop - 1)
 	_prepare_rules(w)  # v0.10.5 O5b
 	if w.boss_flow != null:  # v0.5.0 RT
+		if challenge_id != &"":
+			w.boss_flow.loop_unlocked = false
 		w.boss_flow.deep = is_deep()
 		w.boss_flow.ascension = is_last_floor()  # The loop's last floor has the Ascension portal
 		w.boss_flow.door = BossFlow.Door.SET  # Shut until pressed
@@ -279,6 +283,9 @@ func prepare(w: World) -> void:
 	w.boss_fight.fl_beaten = PackedStringArray(bosses_beaten)  # The bosses The Fallen remembers
 	w.deep_threat = routes.count(Routes.Route.DEEP)  # v0.5.0 RT + EV: +1 threat T per Deep floor taken
 	w.floor_hp_core_cap = RunCarry.floor_hp_bonus(table, table.floors)
+	if challenge_id == &"last_breath":
+		w.actors.hp[0] = 1
+		w.actors.max_hp[0] = 1
 	w.floor_hp_bonus = _hp_bonus()  # Before the carry, so its max HP includes it
 	if not carry.is_empty():
 		RunCarry.apply(w, carry)
@@ -321,7 +328,7 @@ func finish_floor(w: World) -> void:
 	var grown_from := _hp_bonus()
 	if Ascension.took_portal(w) and _has_final():  # FB1; the Ascension portal: the final arena
 		final_fight = true
-	elif Ascension.looped(w):  # The Loop device
+	elif challenge_id == &"" and Ascension.looped(w):  # The Loop device
 		loop_floors += floor_index
 		loop += 1
 		floor_index = 1

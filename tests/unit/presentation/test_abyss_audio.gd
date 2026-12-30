@@ -121,6 +121,7 @@ func test_beam_lock_stream_cancel_retries_pause_and_detach() -> void:
 
 
 func test_music_swaps_arrangements_on_rupture_and_leaves_silence_for_collapse() -> void:
+	_z.cycle = 0  # Legacy openings keep the heartbeat and music at their original volume.
 	var director: AudioDirector = add_child_autofree(AudioDirector.new())
 	director.attach(_reader, &"void")
 	director.finish_warm()
@@ -151,3 +152,21 @@ func test_music_swaps_arrangements_on_rupture_and_leaves_silence_for_collapse() 
 	music.advance(3.0, _reader, false, 0.0)
 	assert_eq(music.current, &"starfall")
 	director.detach()
+
+
+func test_core_alarm_silent_window_and_accelerating_final_pull() -> void:
+	assert_eq(_one(&"abyss_rift")[0][0], &"abyss_well")
+	assert_eq(_one(&"abyss_crack")[0][0], &"abyss_core")
+	assert_eq(_one(&"abyss_threat")[0][0], &"abyss_countdown")
+	_z.shift(S.RUPTURE, 540)
+	for key in AbyssCues.BEDS:
+		assert_eq(AbyssCues.bed(_reader.abyss_sound(), key), Vector2.ZERO)
+	_z.shift(S.IDLE, AbyssSiege.FOLD)
+	_z.trial = AbyssState.Trial.COLLAPSE
+	var early := AbyssCues.bed(_reader.abyss_sound(), AbyssCues.PULL)
+	_z.age = 120
+	var late := AbyssCues.bed(_reader.abyss_sound(), AbyssCues.PULL)
+	assert_gt(late.x, early.x)
+	assert_gt(late.y, early.y)
+	_z.age = AbyssSiege.SWALLOW
+	assert_eq(AbyssCues.bed(_reader.abyss_sound(), AbyssCues.PULL), Vector2.ZERO)

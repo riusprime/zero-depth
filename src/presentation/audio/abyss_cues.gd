@@ -58,6 +58,20 @@ func add(e: SimEvent, out: Array) -> bool:
 			_eaten += 1
 		&"abyss_countdown":
 			out.append([e.effect_id, null, 1.0 + 0.125 * (3 - e.amount)])
+		&"abyss_rift":
+			# These voices have no captions for unrelated attacks. The objective,
+			# compass and integrity gems carry the visible warning.
+			out.append([&"abyss_well", e.pos, 0.68])
+		&"abyss_threat":
+			out.append([&"abyss_countdown", e.pos, 0.75])
+		&"abyss_crack", &"abyss_shatter":
+			out.append([&"abyss_core", e.pos, 0.85 if e.effect_id == &"abyss_crack" else 0.53])
+		&"abyss_reform":
+			out.append([&"abyss_rise", null, 0.81])
+		&"abyss_doom":
+			out.append([&"abyss_collapse", null, 0.78])
+		&"abyss_swallow":
+			out.append([&"abyss_fold", null, 0.65])
 		&"abyss_rupture":
 			out.append([e.effect_id, null, 0.92 if e.amount == 2 else 1.0])
 		&"abyss_victory":
@@ -74,6 +88,15 @@ func add(e: SimEvent, out: Array) -> bool:
 ## before aim locks. No two-second beam tail survives into anchor traversal.
 static func bed(a: Dictionary, key: StringName) -> Vector2:
 	if not a.get("active", false) or a.state == &"victory":
+		return Vector2.ZERO
+	if a.state == &"rupture" and a.get("cycle", 0) > 0:
+		return Vector2.ZERO
+	if a.state == &"collapse":
+		var u := clampf(float(a.age) / 142.0, 0.0, 1.0)
+		if key == PULL and u < 1.0:
+			return Vector2(-4.0 + 5.0 * u, 0.7 + 1.13 * u * u)
+		if key == HEART and u < 0.87:
+			return Vector2(0.0, 1.23 + 0.82 * u * u)
 		return Vector2.ZERO
 	var draw: bool = a.state == &"consume"
 	var ray: bool = a.attack == &"ray"

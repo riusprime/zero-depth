@@ -897,7 +897,10 @@ func player_radius() -> float:
 
 
 func actor_state(i: int) -> int:
-	return _w.actors.state[i]
+	var state := _w.actors.state[i]
+	if state >= AbyssSiege.ARRIVE and _w.actors.kinds[i] == ActorStore.Kind.VOID_STALKER:
+		return AbyssSiege.vat_state(state)
+	return state
 
 
 ## True while the enemy is spawning in, dazed or recovering (presentation cues).
@@ -941,6 +944,14 @@ func telegraph(i: int) -> Dictionary:
 ## Empty on a historical floor, the final arena and standalone fights.
 func regional_biome() -> StringName:
 	return RegionalAttacks.biome(_w)
+
+
+## Exclusive defeat motion, from loss of the deciding pillar to the horizon.
+func heart_fall() -> float:
+	var z := _w.boss_fight.abyss
+	if z != null and z.trial == AbyssState.Trial.COLLAPSE:
+		return minf(1.0, float(z.age) / AbyssSiege.SWALLOW)
+	return 0.0
 
 
 ## Active, waiting and cleared Heart arenas share one authoritative read.
@@ -1808,6 +1819,10 @@ func floor_index() -> int:
 
 func floor_count() -> int:
 	return _w.floor_count
+
+
+func challenge_id() -> StringName:
+	return _w.challenge_id
 
 
 ## The run's loop (1 until the first Ascend) and its floor counted across loops.
@@ -4274,6 +4289,10 @@ func spell_zones() -> Dictionary:
 
 ## The Gun form fired now (the held Form card's row id: &"orbs", &"laser"...; &"" on a Blade run), for the
 ## form line a Gun card shows (FormCardText).
+func campaign_damage_taken() -> int:
+	return -1 if _w.partial_tally else _w.damage_taken
+
+
 func attack_form_id() -> StringName:
 	return AttackSlots.form_id(_w)
 
@@ -5412,6 +5431,16 @@ func actor_facing_column() -> PackedInt32Array:
 
 
 func actor_state_column() -> PackedInt32Array:
+	var z := _w.boss_fight.abyss
+	if z != null and z.trial == AbyssState.Trial.DEFENSE:
+		var states := _w.actors.state.duplicate()
+		for i in range(1, states.size()):
+			if (
+				states[i] >= AbyssSiege.ARRIVE
+				and _w.actors.kinds[i] == ActorStore.Kind.VOID_STALKER
+			):
+				states[i] = AbyssSiege.vat_state(states[i])
+		return states
 	return _w.actors.state
 
 

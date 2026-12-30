@@ -27,9 +27,9 @@ func test_real_counters_change_without_rebuilding_the_whole_corner() -> void:
 	for k in RunPowers.IDS.size():
 		RunPowers.take(w, k)
 	Offers.apply(w, Offers.spell_code(Spells.SECOND_HAND))
-	assert_eq(r.power_loadout().size(), 10)
+	assert_eq(r.power_loadout().size(), RunPowers.IDS.size() + 1)
 	powers.sync(r)
-	assert_eq(powers.get_child_count(), 9)
+	assert_eq(powers.get_child_count(), RunPowers.IDS.size())
 	assert_null(powers.tile(&"spell_second_hand"), "neutral spells have dedicated clocks")
 	var fleet := powers.tile(&"treasure_fleet") as PowerRow.Counter
 	var valve := powers.tile(&"pressure_valve") as PowerRow.Counter
@@ -55,7 +55,7 @@ func test_real_counters_change_without_rebuilding_the_whole_corner() -> void:
 	await wait_process_frames(1)
 
 
-func test_flights_land_on_stat_and_power_panels_after_a_pick() -> void:
+func test_hidden_power_and_stat_pickups_land_on_the_hp_plate() -> void:
 	var host: Control = add_child_autofree(Control.new())
 	host.size = Vector2(1920, 1080)
 	var hud := Hud.new()
@@ -73,7 +73,8 @@ func test_flights_land_on_stat_and_power_panels_after_a_pick() -> void:
 			hud.power_row.tile(data.id) if data.type == Offers.POWER else hud.stat_row.tile(data.id)
 		)
 		assert_not_null(tile)
-		assert_eq(target, tile.get_global_rect())
+		assert_false(tile.is_visible_in_tree())
+		assert_eq(target, hud.flights.plate.get_global_rect())
 		assert_gt(target.size.x, 0.0)
 
 
@@ -103,7 +104,7 @@ func test_pause_and_recap_use_owned_effects_even_at_the_cap_in_both_languages() 
 	for locale in ["en", "es"]:
 		TranslationServer.set_locale(locale)
 		await wait_process_frames(3)
-		assert_eq(panel._column.get_child_count(), 10)
+		assert_eq(panel._column.get_child_count(), RunPowers.IDS.size() + 1)
 		assert_true(Rect2(Vector2.ZERO, host.size).encloses(panel.get_global_rect()))
 		var fleet := panel.find_child("Power_treasure_fleet", true, false)
 		assert_eq(fleet.get_child(2).text, tr("POWER_BANK") % 30)
@@ -122,7 +123,7 @@ func test_pause_and_recap_use_owned_effects_even_at_the_cap_in_both_languages() 
 					end.details._description(e).contains(StatCardRow.total_line(self, e.stat))
 				)
 				checked += 1
-		assert_eq(checked, 10)
+		assert_eq(checked, RunPowers.IDS.size() + 1)
 	TranslationServer.set_locale(old)
 
 

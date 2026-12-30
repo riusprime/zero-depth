@@ -132,7 +132,7 @@ static func _records(main: Main, recap: Dictionary) -> void:
 	if _tweaked(main):
 		return
 	recap["record_loop"] = RunRecords.holds_loop(main.profile, run.build_id, run.loop, run.run_seed)
-	if bool(recap.get("true_ending", false)):
+	if run.challenge_id == &"" and bool(recap.get("true_ending", false)):
 		var ticks := run.total_ticks(main.driver.world) if main.driver != null else 0
 		recap["record_time"] = RunRecords.note_win(main.profile, run.build_id, ticks, run.run_seed)
 
@@ -143,6 +143,8 @@ static func observe(main: Main) -> void:
 	main.achievement_tracker.observe(main.driver.reader)
 	if main.driver.reader.final_fight() and not _tweaked(main):
 		LoopAccess.observe(main.profile, main.driver.reader)
+		if main.driver.reader.final_won():
+			preload("challenge_flow.gd").record(main)
 	bank_finds(main)
 	boss_hints(main)
 

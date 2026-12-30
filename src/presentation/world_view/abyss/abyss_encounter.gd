@@ -7,6 +7,8 @@ const Salvo := preload("salvo.gd")
 const Ray := preload("ray.gd")
 const Wells := preload("wells.gd")
 const Tethers := preload("tethers.gd")
+const Incursions := preload("incursions.gd")
+var rifts := Incursions.new()
 var island := Dais.new()
 var anchors := Tethers.new()
 var bursts := Ruptures.new()
@@ -32,6 +34,7 @@ static func mount(q: ViewBuildQueue, host: Node3D, stage: StageView) -> Node3D:
 	q.add("abyss_salvo", arena.shots.build.bind(arena))
 	q.add("abyss_wells", arena.wells.build.bind(arena))
 	q.add("abyss_ray", arena.ray.build.bind(arena))
+	q.add("abyss_rifts", arena.rifts.build.bind(arena))
 	return arena
 
 
@@ -77,3 +80,5 @@ func _frame(fraction: float) -> void:
 	shots.draw(scene, clock, fraction)
 	wells.draw(scene, clock, fraction, hero)
 	ray.draw(scene, hero, clock, fraction)
+	if rifts.mouths != null:
+		rifts.draw(scene, hero, clock, fraction)

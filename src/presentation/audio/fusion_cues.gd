@@ -22,6 +22,13 @@ const SOUNDS := {
 	&"feather": [&"glaive_hit", 1.39, -8.0, 6],
 	&"fork": [&"forge_roost", 0.87, 0.0, 5],
 	&"offering": [&"wisp_fire", 0.74, -5.0, 4],
+	&"sunwheel": [&"glaive_throw", 0.73, -4.0, 10],
+	&"briar_bud": [&"wisp_fire", 0.61, -10.0, 13],
+	&"briar_bloom": [&"stone_spikes", 1.41, -4.0, 11],
+	&"thunderhead": [&"lance_charge", 0.69, -8.0, 15],
+	&"thunderbolt": [&"forge_roost", 0.71, 0.0, 13],
+	&"glass_lance": [&"forge_stroke", 1.39, -7.0, 11],
+	&"splinter": [&"ice_hit", 1.08, -3.0, 10],
 	&"choir_burst": [&"forge_choir", 1.0, 0.0, 10],
 }
 ## Inset the first card, inset the second and strike when the metal arms meet.

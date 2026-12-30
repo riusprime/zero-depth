@@ -159,7 +159,9 @@ static func weapon_damage(w: World) -> int:
 	var s := weapon_attack(w)
 	if s == null:
 		return 1
-	var pm := Abilities.weapon_permille(w) * CardLevels.weapon_overlevel_permille(w) / 1000  # W3-P3: overlevels
+	var pm := Abilities.weapon_permille(w) * CardLevels.weapon_overlevel_permille(w) / 1000
+	if w.challenge_id == &"overdrive":
+		pm = 1000
 	if s.form == AttackSpec.Form.ARC and s.has_tag(&"melee"):
 		pm = w.player.melee_damage_permille * pm / 1000
 		return maxi(1, s.damage * pm / 1000)

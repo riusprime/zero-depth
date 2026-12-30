@@ -61,6 +61,13 @@ static func of(w: World, code: int, _reward: int = -1) -> Dictionary:
 					int(out["new"]) if chance else Stats.crit_chance(w),
 					Stats.crit_mult(w) if chance else int(out["new"])
 				)
+			elif s == Stats.Stat.DAMAGE and w.challenge_id == &"overdrive":
+				var extra := AttackRate.converted(w, after) - AttackRate.converted(w, v)
+				var speed := Stats.value(w, Stats.Stat.ATTACK_SPEED)
+				out["stat"] = Stats.Stat.ATTACK_SPEED
+				out["kind"] = KIND_PERMILLE
+				out["old"] = AttackRate.weapon_rate_at(w, speed)
+				out["new"] = AttackRate.weapon_rate_at(w, speed + extra)
 			elif s == Stats.Stat.DAMAGE:  # The bucket (without Onrush's movement)
 				out["kind"] = KIND_PERMILLE
 				out["old"] = Stats.bucket_at(w, v, false)
@@ -139,7 +146,7 @@ static func of(w: World, code: int, _reward: int = -1) -> Dictionary:
 				out["new"] = mini(int(out["old"]) + 1, Fusions.cap(w, fusion))
 				out["fusion"] = Fusions.read(w, fusion)
 				return out
-			if CardLevels.is_card(w, code):
+			if CardLevels.ranks(w, code):
 				var held := CardLevels.level(w, code) if w.items_owned.has(code) else 0
 				out["kind"] = KIND_LEVEL
 				out["old"] = held

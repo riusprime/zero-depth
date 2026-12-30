@@ -14,6 +14,7 @@ var burn_max_stacks := 0
 var dash_hit_damage := 0
 ## v0.2.0 J (the second eight; see ItemTable for each field).
 var heal_per_kill := 0
+var vampiric_index := -1
 var heal_cap := 0
 var heal_window_ticks := 0
 var momentum_window_ticks := 0
@@ -79,6 +80,8 @@ static func build(tables: Array[ItemTable], owned: PackedInt32Array) -> ItemMods
 	for idx in owned:
 		var t := tables[idx]
 		m.kinds_mask |= 1 << t.kind
+		if t.kind == ItemTable.Kind.VAMPIRIC_CORE:
+			m.vampiric_index = idx
 		m.dash_hit_damage += t.dash_hit_damage
 		match t.kind:
 			ItemTable.Kind.EMBER_EDGE, ItemTable.Kind.CINDER_SHOT, ItemTable.Kind.WILDFIRE:

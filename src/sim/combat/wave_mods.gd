@@ -123,7 +123,7 @@ static func share(dmg: int, permille: int) -> int:
 ## The damage factor (per mille) of a throw: Big Shot x 1.6, Rapid Fire x 0.7.
 static func damage_permille(w: World, m: int) -> int:
 	var f := 1000
-	if m & BIG:
+	if m & BIG and w.challenge_id != &"overdrive":
 		f = f * param(w, "big_damage") / 1000
 	if m & RAPID:
 		f = f * param(w, "rapid_damage") / 1000

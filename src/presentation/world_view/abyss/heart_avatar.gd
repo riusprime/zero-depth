@@ -137,7 +137,7 @@ func advance(delta: float) -> void:
 	if not ViewPrefs.reduced_motion and _story.state != &"victory":
 		var accelerated := float(_story.phase)
 		var stress := 0.0
-		if _story.state == &"consume":
+		if _story.state in [&"consume", &"collapse"]:
 			stress = 1.0
 		elif _story.attack == &"ray" and _story.state in [&"charge", &"target", &"lock"]:
 			stress = 0.79
@@ -157,6 +157,7 @@ func _pose(_dt: float) -> void:
 	var reduced := ViewPrefs.reduced_motion
 	var low := ViewPrefs.effects_density == "low"
 	var opening := 0.0
+	var breached := 0.0
 	var stress := 0.0
 	var crack := 0.0
 	var release := 0.0
@@ -191,8 +192,16 @@ func _pose(_dt: float) -> void:
 					n += 1
 			crack = n * (0.4 / maxf(1.0, _story.need))
 			stress = 0.41 + 0.47 * (1.0 - Art.fraction(_story.remaining, _story.duration))
+		&"collapse":
+			opening = smoothstep(0.0, 0.4, u)
+			stress = 0.6 + 1.2 * u
+			reveal = 1.0 + 0.26 * u - 0.33 * smoothstep(0.84, 1.0, u)
 		&"rupture":
 			opening = 1.0 - smoothstep(0.12, 0.92, u)
+			if _story.get("cycle", 0) > 0:
+				breached = smoothstep(0.0, 0.051, u) * (1.0 - smoothstep(0.954, 1.0, u))
+				opening = maxf(opening, breached)
+				crown.y -= breached * 0.69
 			release = 1.0 - smoothstep(0.0, 48.0, float(_story.age))
 			stress = release
 		&"victory":
@@ -228,7 +237,7 @@ func _pose(_dt: float) -> void:
 	if not reduced:
 		theta += 0.049 * sin(heat * 0.71) + 0.05 * phase
 	disk.basis = Art.SCREEN * Basis(FACING, theta) * Basis(Vector3.RIGHT, LEAN)
-	var split := minf(1.0, phase * 0.5 + crack)
+	var split := maxf(breached, minf(1.0, phase * 0.5 + crack))
 	var pull := clampf(opening + close * 0.4, 0.0, 1.0)
 	var pulse := stress * (0.37 if reduced else 1.0) + _flinch * 0.37
 	var furnace := Vector4(heat, pulse, _gold * (0.54 if reduced else 1.0), phase * 0.5)
@@ -238,6 +247,8 @@ func _pose(_dt: float) -> void:
 		material.set_shader_parameter(&"abyss_hero", _hero)
 		material.set_shader_parameter(&"screen_guard", 0.0 if remnant > 0.0 else 1.0)
 	var span := 2.31 + phase * 0.23 + 0.42 * opening + 0.24 * release - contraction * 1.48
+	_gas.set_shader_parameter(&"breach", breached)
+	_lit[0].set_shader_parameter(&"breach", breached)
 	_gas.set_shader_parameter(&"span", span)
 	_gas.set_shader_parameter(&"inward", opening)
 	lens.visible = not reduced and not low and remnant == 0.0
@@ -246,6 +257,7 @@ func _pose(_dt: float) -> void:
 	_optic.set_shader_parameter(&"proximity", minf(1.0, pull + stress * 0.19))
 	var shrink := maxf(0.004, reveal * (1.0 - 0.226 * opening + 0.13 * release))
 	var frame := Art.SCREEN * Basis.from_scale(Vector3.ONE * shrink * scale_m)
+	frame *= Basis.from_scale(Vector3(1.0 + breached * 0.72, 1.0 + breached * 0.44, 1.0))
 	var drives := Vector4(orbit, split, pull, loose)
 	var light := 0.48 + 0.41 * split + 0.49 * stress + 0.39 * release
 	PropRig.set_pose(ruin, 0, Transform3D(frame, crown), drives, light)

@@ -164,7 +164,7 @@ static func blast_mm(w: World, spec: AttackSpec) -> int:
 ## The damage factor (per mille): Big Shot's +60 %, Rapid Fire's 65 % a blast.
 static func damage_permille(w: World, m: int) -> int:
 	var f := 1000
-	if m & BIG:
+	if m & BIG and w.challenge_id != &"overdrive":
 		f = f * param(w, "big_damage") / 1000
 	if m & RAPID:
 		f = f * param(w, "rapid_damage") / 1000

@@ -1,8 +1,6 @@
 class_name CornerStack
 extends RefCounted
-## The bottom-right HUD rows in one column, from the bottom up: the stat cards, the buff and combo rows, the carried
-## items, then the ability squares and the spell squares over them. Each row sits above the one under it by its real
-## height (a hidden or empty row takes no room), so a row that grows never covers another. Reads sizes only (EI-07).
+## Combat controls stay in one bottom-right column, regardless of inventory size.
 
 ## The free space between two rows (px).
 const GAP := 12.0

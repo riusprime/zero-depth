@@ -7,6 +7,10 @@ const FX_LIMIT := 160
 const HIT_LOG_LIMIT := 384
 
 var clock := 0
+var spokes := 0
+var mirror := 0
+var light_ready := false
+var light_ticks := 0
 var next_uid := 1
 var last_attack := 0
 var bell_ready := false
@@ -187,6 +191,8 @@ static func _value(h: StateHasher, v: Variant) -> void:
 
 
 func hash_into(h: StateHasher) -> void:
+	if spokes != 0 or mirror != 0 or light_ticks > 0 or light_ready:
+		h.add_ints(PackedInt32Array([spokes, mirror, light_ticks, int(light_ready)]))
 	h.add_ints(
 		PackedInt32Array(
 			[

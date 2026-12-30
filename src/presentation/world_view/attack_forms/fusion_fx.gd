@@ -22,6 +22,10 @@ const LAYERS := {
 	&"fusion_seal_of_ruin": [&"seal", &"plume"],
 	&"fusion_storm_roost": [&"feather", &"arc"],
 	&"fusion_furnace_choir": [&"heart", &"leaf", &"plume"],
+	&"fusion_sunwheel": [&"teeth", &"heart", &"plume"],
+	&"fusion_briar_tide": [&"thorn"],
+	&"fusion_thunderhead": [&"cloud", &"arc"],
+	&"fusion_glass_lance": [&"icicle"],
 }
 
 var _host: AttackFormCanvas
@@ -147,6 +151,14 @@ func draw(host: AttackFormCanvas, marks: Array[Dictionary]) -> void:
 					_offering(m)
 				&"choir", &"ember_ball":
 					_choir(m)
+				&"sunwheel":
+					_sunwheel(m)
+				&"briar_bud", &"briar_bloom":
+					_briar(m)
+				&"thunderhead", &"thunderbolt":
+					_storm(m)
+				&"glass_lance", &"splinter":
+					_glass_lance(m)
 				&"choir_burst":
 					_burst(m, FIRE)
 	_host = null
@@ -822,3 +834,111 @@ func _tongues(p: Vector3, back: Vector3, age: float, radius: float) -> void:
 		var tail := back * radius * (1.55 + pulse) - axis * radius * 0.36
 		var b := Basis(axis * width, tail, axis.cross(back) * width * 0.73)
 		_piece(&"plume", q, b, Color("#FF924A").srgb_to_linear())
+
+
+## A tilted, incandescent ring with an open centre. Its tail follows the actual swept tangent,
+## including when the hero steers the orbit in the middle of a dash.
+func _sunwheel(m: Dictionary) -> void:
+	var p := SimPlane.to_3d(m.a, 0.63)
+	var tail := _dir(m)
+	var age := float(m.span - m.left)
+	var spin := 0.0 if _still else age * 0.36
+	var width := float(m.radius) * 2.13
+	var rim := Vector3.RIGHT.rotated(Vector3.UP, spin)
+	var power := 0.44 + 0.56 * _ease(float(m.left) / 5.0)
+	var tone := Color("#FFB43A", power)
+	if _accent:
+		_light(p, tail, width, width, Color(FIRE, 0.53 * power))
+		if not _compact:
+			_tongues(p, tail, age, width * 0.44)
+		return
+	var tilt := Basis(tail, 0.36)
+	_piece(&"teeth", p, tilt * _axis(rim, width, 0.22, width), tone)
+	var center := _axis(rim, width * 0.56, 0.27, width * 0.56)
+	_piece(&"heart", p + Vector3.UP * 0.07, tilt * center, Color(Color.WHITE, power))
+	var flame := _axis(tail, width * 0.43, width * 1.24, width * 0.27)
+	flame.x = Vector3.DOWN * width * 0.43
+	flame.y = tail * width * 1.24 + Vector3.UP * 0.13
+	_piece(&"plume", p, flame, FIRE.srgb_to_linear())
+
+
+## Thorns uncoil outwards from the seed. Tips rise on alternate sides, then fold back
+## into the stone. The contact glow stays under the strip between the clipped endpoints.
+func _briar(m: Dictionary) -> void:
+	var a := SimPlane.to_3d(m.a)
+	var b := SimPlane.to_3d(m.b)
+	var dir := _dir(m)
+	var side := dir.cross(Vector3.UP)
+	var bloom: bool = m.kind == &"briar_bloom"
+	var span := a.distance_to(b)
+	var count := clampi(ceili(span / (0.73 if _compact else 0.46)), 2, 14)
+	var t := _phase(m)
+	var rise := 0.77 if _still else sin(PI * (0.21 + 0.79 * t))
+	var energy := rise if bloom else 0.21 + t * 0.22
+	var green := Color("#9AFF59")
+	if _accent:
+		_light((a + b) * 0.5, dir, span, 0.85, Color(green, 0.42 * energy))
+		if bloom and not _compact:
+			for k in 3:
+				_spray(a.lerp(b, (k + 0.5) / 3.0), t, 3, 0.74, green)
+		return
+	for k in count:
+		var u := (float(k) + 0.5) / count
+		var sway := side if k % 2 == 0 else -side
+		var lift := energy * (0.94 + _wobble(k) * 0.57)
+		var width := (0.37 + 0.26 * energy) * minf(1, span / count * 2.47)
+		var shape := _axis(sway, width, lift, width)
+		shape.y += dir * (u - 0.5) * 0.7 * energy
+		_piece(&"thorn", a.lerp(b, u), shape, Color(Color.WHITE, energy))
+
+
+## A low, revolving anvil cloud pulled apart by a forked sky strike. Its bright perimeter
+## indicates which foes will be hit. Subsequent spins feed the core instead of stacking FX.
+func _storm(m: Dictionary) -> void:
+	var released: bool = m.kind == &"thunderbolt"
+	var t := _phase(m)
+	var p := SimPlane.to_3d(m.a)
+	var radius := float(m.radius)
+	var azimuth := 0.0 if _still else t * (2.1 if released else 5.1)
+	var pulse := 1.0 - _ease(t) if released else minf(1.0, 0.39 + 0.1 * int(m.n) + t * 0.52)
+	if released:
+		_fork(m)
+	if _accent:
+		_light(p, Vector3.RIGHT, radius, radius, Color(ICE, 0.39 * pulse))
+		return
+	var count := 6 if _compact else 10
+	for k in count:
+		var rim := Vector3.RIGHT.rotated(Vector3.UP, azimuth + TAU * k / count)
+		var tangent := rim.cross(Vector3.UP)
+		var at := p + rim * radius * (0.82 if released else 0.94)
+		at.y = 0.09 + 0.16 * _wobble(k)
+		var length := radius * TAU / count
+		var shape := _axis(tangent, length, 0.15 + pulse * 0.18, 0.23 + pulse * 0.31)
+		shape.y -= rim * pulse * 0.31
+		_piece(&"cloud", at, shape, Color(Color.WHITE, pulse))
+		if k % 2 == 0:
+			var q := p + rim * 0.54
+			q.y = 1.52 + _wobble(k) * 0.42 + (0.54 * t if released else 0.0)
+			var small := _axis(tangent, 1.02, pulse * 0.73, 0.92)
+			_piece(&"cloud", q, small, Color(Color.WHITE, pulse))
+
+
+func _glass_lance(m: Dictionary) -> void:
+	var p := _travel(m)
+	var dir := _dir(m)
+	var tip: bool = m.kind == &"glass_lance"
+	var width := float(m.radius) * (1.76 if tip else 1.24)
+	var length := 1.68 if tip else 0.81
+	p.y = 0.75 if tip or _still else 0.51 + sin(_phase(m) * PI) * 0.39
+	var c := p - dir * (length * 0.33)
+	if not _accent:
+		_piece(&"icicle", c, _axis(dir, length, width, width), Color.WHITE)
+		return
+	_light(c, dir, length, width * 2.1, Color(ICE, 0.39))
+	if _compact:
+		return
+	var turn := 0.0 if _still else _phase(m) * TAU
+	for signum: float in [-1, 1]:
+		var axis := dir.cross(Vector3.UP).rotated(dir, turn) * signum
+		var q := c - dir * (0.26 * length) + axis * width * 0.66
+		_piece(&"spark", q, _axis(dir + axis * 0.15, length * 0.74, 0.104, 0.12), ICE)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"master_engineer_04"
+name_key = &"ACH_MASTER_ENGINEER_04_NAME"
+desc_key = &"ACH_MASTER_ENGINEER_04_DESC"
+glyph = &"core"
+group = &"forms"
+order = 24
+stat = &"mastery:engineer_04"
+target = 1

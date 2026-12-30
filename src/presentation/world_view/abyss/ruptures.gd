@@ -15,6 +15,9 @@ const EJECTA := 36
 const KINDS := {
 	&"abyss_rise": [28, 1.94, 0.0, 27],
 	&"abyss_absorb": [17, 0.47, 0.0, 5],
+	&"abyss_crack": [20, 0.84, 0.68, 11],
+	&"abyss_shatter": [39, 1.94, 0.17, 47],
+	&"abyss_swallow": [22, 2.67, 0.04, 53],
 	&"abyss_anchor": [24, 1.13, 1.0, 29],
 	&"abyss_core": [27, 1.91, 1.0, 26],
 	&"abyss_consume": [26, 2.38, 0.0, 24],
@@ -78,7 +81,7 @@ func hear(reader: WorldReader, scene: Dictionary) -> void:
 		var point := SimPlane.to_3d(e.pos - scene.center, _crown.y)
 		if e.effect_id == &"abyss_absorb":
 			point.y = SimPlane.CORE_HEIGHT
-		elif e.effect_id == &"abyss_anchor":
+		elif e.effect_id in [&"abyss_anchor", &"abyss_crack", &"abyss_shatter"]:
 			point.y = 1.48 * Art.socket_scale(scene)
 		elif e.effect_id in [&"abyss_gift", &"abyss_timeout"]:
 			point = SimPlane.to_3d(reader.player_pos() - scene.center, 0.81)

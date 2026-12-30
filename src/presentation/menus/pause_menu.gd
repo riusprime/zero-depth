@@ -27,6 +27,7 @@ var _run := []
 var _loop := 1  # v0.7.5 AP
 ## The loop rules' name keys.
 var _rules := PackedStringArray()
+var _challenge := &""
 
 
 func _init(to_hub: bool = true) -> void:
@@ -77,6 +78,10 @@ func show_recap(recap: Dictionary, reader: WorldReader = null) -> void:
 			int(recap.get("loop", 1))  # v0.7.5 AP
 		)
 		show_rules(recap.get("rules", PackedStringArray()))
+	if reader != null and reader.challenge_id() != &"":
+		_challenge = reader.challenge_id()
+		rules_line.visible = true
+		_word_rules()
 	if reader != null and reader.has_floor():
 		show_depths(reader.catch_up_permille())
 
@@ -94,6 +99,9 @@ func show_rules(keys: PackedStringArray) -> void:
 
 
 func _word_rules() -> void:
+	if _challenge != &"":
+		rules_line.text = tr("CHALLENGE_PAUSE") % tr("CHALLENGE_" + String(_challenge).to_upper())
+		return
 	var names := PackedStringArray()
 	for k in _rules:
 		names.append(tr(k))

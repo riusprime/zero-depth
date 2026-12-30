@@ -105,6 +105,12 @@ func mesh(id: StringName) -> ArrayMesh:
 			_quill()
 		&"heart":
 			_heart()
+		&"thorn":
+			_thorn()
+		&"cloud":
+			_cloud()
+		&"icicle":
+			_icicle()
 		&"leaf":
 			_leaf()
 	return _bake(id)
@@ -478,3 +484,39 @@ func _leaf() -> void:
 		var ridge := _bar(-0.29, 0.27, 0.08 * side, 0.195 * side)
 		_slab(ridge, 0.17, 0.44, BRASS, Vector2(0.19, 0.67), 0.19, Vector2(0.28, 0.0))
 	_slab(_round(4, 0.14), 0.3, 0.59, SUN, Vector2(1.41, 0.08))
+
+
+## Two folded leaves guarding a curved central thorn. The ridge runs from
+## a deep green root through the luminous outer edge to the swept tip.
+func _thorn() -> void:
+	for side: int in [-1, 0, 1]:
+		var root := Vector3(0, -0.02, side * 0.08)
+		var tip := Vector3(0.35, 1.0, 0.03) if side == 0 else Vector3(-0.2, 0.64, side * 0.48)
+		var mid := root.lerp(tip, 0.42) - Vector3.RIGHT * 0.22
+		var radius := 0.28 if side == 0 else 0.16
+		for k in 5:
+			var a := mid + Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 5) * radius
+			var b := mid + Vector3.RIGHT.rotated(Vector3.UP, TAU * (k + 1) / 5) * radius
+			var vein := k in [1, 4]
+			var edge := Color("#DBFF7A") if vein else Color("#4AD58A")
+			var core := Color("#266C59") if vein else Color("#113746")
+			_tri(a, b, root, mid, core, Vector2(0.12, 0.44))
+			_tri(a, b, tip, mid, edge, Vector2(1.76 if vein else 0.36, 0.25))
+
+
+func _cloud() -> void:
+	_slab(_round(6, 0.44), -0.36, 0.17, Color("#243467"), Vector2(0.14, 0.32))
+	_slab(_round(6, 0.47), 0.08, 0.21, Color("#78D6FF"), Vector2(1.78, 0.18))
+	_slab(_round(6, 0.42), 0.17, 0.59, Color("#4869AE"), Vector2(0.28, 0.13), 0.47)
+
+
+## A triangular white spine, long point and asymmetrical shoulder facets.
+func _icicle() -> void:
+	var guard := Vector3(-0.26, 0, 0)
+	for k in 6:
+		var a := Vector3.UP.rotated(Vector3.RIGHT, TAU * k / 6) * 0.49
+		var b := a.rotated(Vector3.RIGHT, TAU / 6)
+		var edge := Color("#E6FFFF") if k % 2 else Color("#42B3FE")
+		var shine := Vector2(1.76 if k % 2 else 0.34, 0.24)
+		_tri(a + guard, b + guard, Vector3(0.52, 0, 0), guard, edge, shine)
+		_tri(a + guard, b + guard, Vector3(-0.55, 0, 0), guard, BLUE, Vector2(0.13, 0.5))

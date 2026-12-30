@@ -120,7 +120,8 @@ static func hit(
 	if effect_id == &"" and w.heat != null:  # Overclock applies to the weapon and its own area hits.
 		var heat := Heat.attacker_mult(w, target, owner_id, tags, effect_id)
 		if heat != 1000:
-			amount = amount * heat / 1000
+			if w.challenge_id != &"overdrive":
+				amount = amount * heat / 1000
 			tags |= SimEvent.TAG_OVERCLOCK
 	if not splash and (was_hot or was_frozen):  # Heat sync, Frostbite
 		var el := ElementLevelsFsf.attacker_mult(w, target, owner_id)
@@ -371,6 +372,8 @@ static func _apply(
 ) -> int:
 	var a := w.actors
 	var target_id := a.ids[target]
+	if w.challenge_id == &"double_edge" and target == 0:
+		scaled *= 2  # Double the actual post-armour hit before lethal saves.
 	# A boss's HP stops at its next phase gate (BossGates).
 	var heart := a.kinds[target] == ActorStore.Kind.HEART_OF_THE_ABYSS
 	if heart:
@@ -394,6 +397,8 @@ static func _apply(
 	if applied > 0:
 		if target == 0:
 			w.damage_taken += applied
+			if w.powers != null and w.power_counts.size() > RunPowers.Kind.FLYWHEEL:
+				PrizeCombat.hurt(w, applied)
 		elif owner_id == a.ids[0]:
 			w.damage_dealt += applied
 	if not w.bosses.twin_lead.is_empty():

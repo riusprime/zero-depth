@@ -11,7 +11,7 @@ extends Node3D
 ## motes and local lights. Reduced motion also stills the halo, glints and
 ## drifting puffs. These pieces only read the simulation through the avatar.
 
-const STYLES: Array[StringName] = [&"fallen", &"divine"]
+const STYLES: Array[StringName] = [&"fallen", &"divine", &"firmament"]
 ## The robe's columns, all round from the front (cloak-frame angles, +Z the right); BACK is the back's middle.
 const COLUMNS := 16
 const BACK := 8
@@ -80,6 +80,20 @@ const JITTER := [
 ]
 
 const LOOKS := {
+	&"firmament":
+	{
+		"hi": Color("#8874FF"),
+		"mid": Color("#372591"),
+		"lo": Color("#141444"),
+		"in": Color("#0E0A31"),
+		"trim": Color("#DF9346"),
+		"trim_hot": Color("#FFF5BA"),
+		"sheen": Color("#73C6FF"),
+		"metal": Color("#EBAF49"),
+		"gem": Color("#94F5FF"),
+		"eye": Color("#8AFFFD"),
+		"trail": Color("#7780FD")
+	},
 	&"fallen":
 	{
 		"hi": Color("#66557A"),
@@ -207,9 +221,12 @@ func build(p_avatar: PlayerAvatar, p_style: StringName) -> void:
 			"HoodSheen", shell.mesh, _look["sheen"], 0.39 if style == &"fallen" else 0.14, 2.5
 		)
 		shell.add_child(hood_sheen)
-	_build_crown()
+	if style != &"firmament":
+		_build_crown()
 	if style == &"fallen":
 		_build_eyes()
+	elif style == &"firmament":
+		_build_constellation()
 	else:
 		fit_visor()
 		_build_halo()
@@ -502,6 +519,42 @@ func _build_eyes() -> void:
 	eyes.material_override = em
 	eyes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.add_child(eyes)
+
+
+## Two intersecting tilted orbits and five gilded stars over the hood.
+func _build_constellation() -> void:
+	halo = Node3D.new()
+	halo.name = "Firmament"
+	halo.position = HALO_AT
+	head.add_child(halo)
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = _look["metal"]
+	gold.emission_enabled = true
+	gold.emission = _look["trim_hot"]
+	gold.emission_energy_multiplier = 0.6
+	var ice := gold.duplicate() as StandardMaterial3D
+	ice.emission = _look["gem"]
+	ice.emission_energy_multiplier = 1.8
+	for side in [-1, 1]:
+		var hoop := MeshInstance3D.new()
+		hoop.mesh = EpicRobeParts.halo_mesh(0.288, 0.295, 0.006)
+		hoop.rotation.z = float(side) * 0.38
+		hoop.material_override = gold
+		hoop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		halo.add_child(hoop)
+	var jewel := PrismMesh.new()
+	jewel.size = Vector3(0.063, 0.077, 0.055)
+	for n in 5:
+		var theta := TAU * n / 5.0
+		var point := Vector3(cos(theta), 0.0, sin(theta)) * 0.292
+		for pole in [-1, 1]:
+			var gem := MeshInstance3D.new()
+			gem.mesh = jewel
+			gem.position = point + Vector3.UP * 0.038 * float(pole)
+			gem.rotation = Vector3(0, -theta, PI if pole == -1 else 0.0)
+			gem.material_override = ice
+			gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			halo.add_child(gem)
 
 
 ## The divine halo over the head: a gold band, a bright core ring above it, beads round it that show its turn, a soft

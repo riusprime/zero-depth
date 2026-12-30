@@ -5,7 +5,7 @@ const Fixtures := preload("machines.gd")
 const Heroes := preload("res://src/presentation/world_view/heroes/rigs.gd")
 
 
-static func pick(main: Main) -> void:
+static func pick(main: Main, challenge := &"") -> void:
 	var profile := main.profile
 	var repo := main.hub.repo if main.hub != null else ContentRepository.load_all()
 	var outfit := Wardrobe.hero_look(repo, profile, Wardrobe.affinity_of(profile))
@@ -16,13 +16,24 @@ static func pick(main: Main) -> void:
 		outfit,
 		main.hub.portal_actors if main.hub != null else null
 	)
+	if challenge != &"":
+		menu.show_challenge(challenge)
 	menu.picked.connect(
 		func(id: StringName) -> void:
 			if Roster.locks(profile).has(id):
 				return
+			if challenge != &"":
+				main.challenges.enter(challenge, main)
 			_enter(main, id)
 	)
-	menu.back_pressed.connect(main._close_station if main.hub != null else main.show_main_menu)
+	if challenge != &"":
+		menu.back_pressed.connect(
+			func() -> void:
+				main.hub.portal_actors.store(menu)
+				main.challenges.open(main)
+		)
+	else:
+		menu.back_pressed.connect(main._close_station if main.hub != null else main.show_main_menu)
 	main._set_menu(menu)
 
 
@@ -32,7 +43,7 @@ static func _enter(main: Main, id: StringName) -> void:
 	main._stage_seed = main._seeds.next()
 	var go := func() -> void:
 		main.loads.behind(main.get_tree(), main.ui, main._covered_start, Main.FADE_SECONDS)
-	if main.hub == null:
+	if main.hub == null or main.challenges.active != &"":
 		go.call()
 	else:
 		main.hub.walk_into_portal(go, main._close_station)

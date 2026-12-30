@@ -69,6 +69,7 @@ func _burst(w: World) -> void:
 func _final_hit(w: World) -> void:
 	var z := w.boss_fight.abyss
 	z.phase = 2
+	z.shift(S.RUPTURE, 540)
 	w.bosses.phase[0] = 2
 	_burst(w)
 	assert_eq(z.state, S.VICTORY)
@@ -227,7 +228,7 @@ func test_room_and_anchor_checkpoint_then_exact_close_and_continue_in_flight() -
 	saver.begin_floor(w, plan.run, plan.stage_seed)
 	_enter(w)
 	assert_true(saver.after_tick(w, plan.run, plan.stage_seed))
-	_burst(w)
+	AbyssAnchors.begin(w, w.actors.index_of(z.actor_id), z)
 	var frame := InputFrame.new()
 	frame.pressed = InputFrame.DASH
 	w.step(frame)
@@ -362,3 +363,23 @@ func test_legacy_entitlement_is_respected_and_only_a_repeat_heart_uses_the_short
 	assert_ne(main.toast.current_id(), &"unlock_void")
 	assert_true(main.run.locked_cards.is_empty())
 	main.free()
+
+
+func test_continue_inside_defense_keeps_invaders_and_their_pending_strikes() -> void:
+	var plan := _plan()
+	var w := plan.world
+	var z := w.boss_fight.abyss
+	_enter(w)
+	AbyssSiege.begin(w, z)
+	CombatLab.idle(w, AbyssSiege.TELL + 180)
+	var side := AbyssSiege.point(z, 0)
+	var i := w.actors.index_of(z.invaders[side])
+	assert_gt(i, 0)
+	assert_eq(w.actors.state[i], AbyssSiege.STRIKE)
+	var saved := _restore(_save(plan))
+	assert_eq(saved.world.state_hash(), w.state_hash())
+	assert_eq(AbyssReader.read(saved.world), AbyssReader.read(w))
+	CombatLab.idle(w, 152)
+	CombatLab.idle(saved.world, 152)
+	assert_eq(saved.world.state_hash(), w.state_hash())
+	assert_eq(z.shattered, 1 << side)

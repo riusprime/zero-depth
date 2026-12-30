@@ -36,7 +36,7 @@ func test_commit_unlocks_a_real_element_slot_and_preserves_every_other_card() ->
 	w.step(W.frame(InputFrame.INTERACT))
 	assert_true(reader.fusion_open())
 	var rows := reader.fusion_recipes()
-	assert_eq(rows.size(), 10)
+	assert_eq(rows.size(), 1)
 	assert_eq(rows[0].id, LIVE_RAIL)
 	assert_eq(rows[0].reason, &"")
 	assert_eq(rows[0].secondary.level, 3)
@@ -317,7 +317,7 @@ func test_snapshot_during_preview_keeps_the_pair_and_can_still_cancel() -> void:
 	assert_eq(old.mod_slots.size(), 1)
 
 
-func test_all_ten_shipped_pairs_resolve_with_either_ingredient_first() -> void:
+func test_all_shipped_pairs_resolve_with_either_ingredient_first() -> void:
 	var ids := {}
 	for k in FusionRecipes.ROWS.size():
 		var pair := [FusionRecipes.secondary(k), FusionRecipes.primary(k)]

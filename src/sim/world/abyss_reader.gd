@@ -14,7 +14,8 @@ static func sound(w: World) -> Dictionary:
 		return {}
 	return {
 		"active": z.active(),
-		"state": AbyssState.STATES[z.state],
+		"state": z.display_state(),
+		"cycle": z.cycle,
 		"phase": z.phase,
 		"attack": AbyssState.ATTACKS[z.attack] if z.attack >= 0 else &"",
 		"age": z.age,
@@ -60,13 +61,19 @@ static func read(w: World) -> Dictionary:
 		"actor_id": z.actor_id,
 		"altar_id": w.legendary_id,
 		"phase": z.phase,
-		"state": AbyssState.STATES[z.state],
+		"state": z.display_state(),
+		"cycle": z.cycle,
+		"absorbing": z.absorbing(),
 		"age": z.age,
 		"length": z.length,
 		"attack": AbyssState.ATTACKS[z.attack] if z.attack >= 0 else &"",
 		"room": room,
 		"rect": rect,
 		"anchors": anchors,
+		"intact": 4 - AbyssAnchors.count(z.shattered),
+		"shattered": z.shattered,
+		"cracked": z.cracked,
+		"incursions": _incursions(w, z),
 		"anchor_radius": rules.inner_radius_m,
 		"broken": z.broken,
 		"consumed": z.consumed,
@@ -137,6 +144,39 @@ static func _launches(w: World, z: AbyssState) -> Array:
 				"radius": a.radius_m,
 				"in_ticks": z.launch_at[i] - z.clock,
 				"kind": AbyssState.ATTACKS[z.attack]
+			}
+		)
+	return out
+
+
+## Hold the mouth for a short time after the creature appears. Keep the struck
+## pillar marked even when a push interrupts the attack.
+static func _incursions(w: World, z: AbyssState) -> Array:
+	var out := []
+	if z.trial != AbyssState.Trial.DEFENSE:
+		return out
+	for n in 4:
+		var age := z.age - n * AbyssSiege.gap(w, z)
+		if age < 0:
+			break
+		var side := AbyssSiege.point(z, n)
+		var i := w.actors.index_of(z.invaders[side])
+		var portal := age < AbyssSiege.TELL + 28
+		if i <= 0 and not portal:
+			continue
+		var casting := i > 0 and w.actors.state[i] == AbyssSiege.STRIKE
+		out.append(
+			{
+				"side": side,
+				"age": age,
+				"tell": AbyssSiege.TELL,
+				"mouth": AbyssSiege.mouth(z, side, false),
+				"hunter": AbyssSiege.mouth(z, side, true),
+				"pair": n % 2 == 0,
+				"portal": portal,
+				"alive": i > 0,
+				"pos": w.actors.pos(i) if i > 0 else AbyssSiege.mouth(z, side, false),
+				"windup": float(w.actors.state_t[i]) / AbyssSiege.HAMMER if casting else 0.0
 			}
 		)
 	return out

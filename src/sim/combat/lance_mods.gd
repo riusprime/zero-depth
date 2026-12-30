@@ -147,7 +147,7 @@ static func wide(w: World, spec: AttackSpec) -> int:
 ## The damage factor (per mille) of a release: Big Shot +60 %, Rapid Fire x 0.7, a full Halo's 50 % each lance.
 static func damage_permille(w: World, m: int, full: bool) -> int:
 	var f := 1000
-	if m & BIG:
+	if m & BIG and w.challenge_id != &"overdrive":
 		f = f * param(w, "big_damage") / 1000
 	if m & RAPID:
 		f = f * param(w, "rapid_damage") / 1000

@@ -19,6 +19,7 @@ const CLASS_KEY := "@class"
 const OBBS := &"Obb[]"
 ## World fields not copied field by field, and why. A value of "rebuilt" means apply() derives it again.
 const WORLD_KEPT := {
+	&"challenge_id": "loadout (RunState.prepare)",
 	&"player": "loadout",
 	&"enemy_tables": "loadout",
 	&"encounter": "loadout",
@@ -503,7 +504,7 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 				if not cards is PackedInt32Array:
 					return false
 				obj.set(f, Stats.hp_picks(cards, f == &"legacy_hp_rewards"))
-			&"damage_dealt", &"damage_taken":
+			&"reward_powers", &"damage_dealt", &"damage_taken":
 				obj.set(f, 0)
 			&"partial_tally":
 				obj.set(f, true)
@@ -526,12 +527,20 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 			_:
 				return false
 		return true
+	if obj is PowerState and f in [&"spokes", &"mirror", &"light_ready", &"light_ticks"]:
+		return true
+	if obj is ItemMods and f == &"vampiric_index":
+		return true
 	if obj is ModifierState and f == &"lz_echo_lane":
 		# Pre-v0.15 Echo stored a single pre-scaled replay, with no lane identities.
 		var due: Variant = data.get(&"lz_echo_due")
 		if not due is PackedInt32Array:
 			return false
 		obj.lz_echo_lane.resize(due.size())
+	elif obj is AbyssState and not data.has(&"cycle") and f in AbyssState.NEW_FIELDS:
+		# Newly constructed court, older Continue. Preserve its threshold encounter.
+		if f == &"cycle":
+			obj.cycle = 0
 	elif obj is BossFightStore and f == &"abyss":
 		obj.abyss = null
 	elif obj is BossFightStore and f == &"regional":

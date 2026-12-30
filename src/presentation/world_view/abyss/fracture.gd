@@ -166,6 +166,10 @@ func _forces(s: Dictionary, sub: float) -> void:
 	var age := float(s.age) + sub
 	if s.state == &"victory":
 		dive = smoothstep(0.08, 0.88, Art.fraction(age, float(s.burst_tick)))
+	elif s.state == &"collapse":
+		dive = smoothstep(0.58, 0.90, Art.progress(s, sub))
+		consume = smoothstep(0.0, 0.51, Art.progress(s, sub))
+		pressure = 1.61 * consume
 	elif s.state == &"consume":
 		var fade := smoothstep(0.0, 29.0, age)
 		consume = 1.0 if s.broken or s.consumed else fade

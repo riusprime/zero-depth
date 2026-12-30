@@ -199,6 +199,8 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 		"held_level": 0,  # The level held now (0: not held)
 		"gain": reader.card_forecast(code),  # What gets better, old → new (the sim's forecast)
 	}
+	if info.has("heal_chance"):
+		face.sentence = ci.tr("UI_VAMPIRIC_CHANCE") % int(info.heal_chance)
 	match int(info["type"]):
 		WorldReader.CARD_ABILITY:
 			face["tier"] = 3

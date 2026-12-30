@@ -1,10 +1,10 @@
 # Fusion Shrine
 
-The safe arrival hall on Floor 3 of each loop has one free fusion. Walk up, interact, choose either ingredient, choose its partner, then confirm. The panel groups available recipes first. Escape, B or the secondary mouse button steps back one choice. The last back action leaves the shrine available. The interaction does not run a timer or take payment.
+The safe arrival hall on Floor 3 of each loop has one free fusion. Walk up, interact, choose either ingredient, choose its partner, then confirm. The panel only shows combinations in your current wand, ordered by readiness. A new combination shows both ingredients and the slot change. The shrine hides the result, effect, artwork and upgrades until the merge succeeds. Escape, B or the secondary mouse button steps back one choice. The last back action leaves the shrine available. The interaction does not run a timer or take payment.
 
 ## Ownership and offers
 
-A successful merge keeps the primary card in its relative position, removes the partner's wand slot, and keeps every other card in order. The preview names the two invested levels, original slot number, category, retained form, spell count, pair count, trigger count and next upgrade. Blade cards free a wand slot even when their category has no numerical limit.
+A successful merge keeps the primary card in its relative position, removes the partner's wand slot, and keeps every other card in order. The preview names the two invested levels, original slot number, category, retained form, spell count, pair count, trigger count and, for discovered recipes, the next upgrade. Blade cards free a wand slot even when their category has no numerical limit.
 
 The recipe needs two active, owned, compatible cards. A stolen card, disabled item, hidden ingredient or existing fusion cannot enter the recipe. A partner to the right of a trigger must first move back into the primary attack. The Gun always compiles its form first. Blade recipes require both ingredients before the first trigger.
 
@@ -28,6 +28,12 @@ All times below use the 60 Hz simulation. Secondary scaling refers to the ingred
 | Seal of Ruin · Rune Explosion + Mine | Each full burst sets five seals on the actual outer front. Crossing one launches a smaller eruption inward. The next cast gathers nearby unused seals for 8% more front damage each, up to 50%. Mine investment increases inward damage. | One more seal per burst |
 | Storm Roost · Seekers + Lightning | Darts plant one feather per enemy, with multiple feathers on a boss. A later volley striking a marked body calls a strike and jumps through up to three marks, five ticks apart. Secondary levels increase bolt damage. | One more feather in the chain |
 | Furnace Choir · Wisps + Big Shot | Holding fire diverts the circling wisps into one growing orb. Release along the current aim or hold through three stages to launch automatically. More wisps and faster fire shorten the beat. Big Shot investment increases each contribution. Pulse Gun’s extra copies add their damage to the same aimed orb. | One more visible charge stage |
+| Sunwheel · Glaive + Fire | Catch a returning disc to send it around you once in 40 ticks at a radius of 1.68 m. Each foe takes one hit per orbit for 64.5% of the disc's damage. Walls clip the sweep. | A 0.16 m wider trail |
+| Briar Tide · Wave + Venom | The wave plants a row of buds every 1.85 m along its path. Thorns spring up after 24 ticks for 51.5% of the wave's damage. Both wings check walls again when they bloom. | A 0.3 m longer row |
+| Thunderhead · Whirl + Lightning | Spins charge one storm at the first swing's position. Moving 1.3 m away or waiting 84 ticks releases the combined charge in a 2.45 m radius for 48.5% of each spin's damage. | A 0.18 m larger radius |
+| Glass Lance · Thrust + Frost | Stab to launch a 5.4 m lance for 44.5% of the swing's damage. The first contact, wall or end of range releases five shards traveling another 3.4 m. Each shard deals 55% of the lance's damage and skips its first victim. | A 0.08 m wider lance and shards |
+
+Each of these four attacks gains another 3.5 percentage points of damage per invested elemental level above one. The base elemental proc still runs on the original weapon attack.
 
 ## Twin at the projectile limit
 
@@ -47,12 +53,13 @@ The only mutating menu command is a validated final answer. A save taken during 
 
 The shrine plays two socket clicks, a metal impact and a resolving note at ticks 12, 23, 40 and 44 of its 1.38 s animation. Combat adds positional accents for planted objects and their releases. A grouped onset, per-action cooldown and limit of two new accents per tick keep dense Twin casts from obscuring enemy warnings. Resuming a floor initializes the active marks silently.
 
-The result uses its own icon and title in paused builds, upgrade previews, shops and the Codex. Its formula and next benefit remain available after forging. The book is also accessible without a compatible pair.
+The result uses its own icon and title in paused builds, upgrade previews, shops and the Codex. Its formula and next benefit remain available after forging. Codex → Cards groups discovered recipes with their original ingredients, effect and upgrade. Gun and Blade achievements keep counting their respective recipes. The personal profile records successful pickups and held levels. Seeing an offer or cancelling the shrine leaves a recipe undiscovered. Continue can recover a held fusion from the wand without counting the pickup twice.
 
 ## Review and regression
 
 - `tests/unit/sim/test_fusion_shrine.gd` covers both ingredient orders, category release, swaps, expiry, transfers, retired offers and snapshot replay.
 - `tests/unit/sim/test_fusion_flight.gd`, `test_fusion_fields.gd` and `test_fusion_arsenal.gd` cover actual weapon inputs, wall clipping, protected boss rounds, shifting targets, activation and returns.
+- `tests/unit/sim/test_fusion_weave.gd` checks the four elemental attacks, upgrade handling, wall clipping and mid-attack snapshots. `scripts/shots/fusion_film.gd` checks the live casts for all fourteen combinations.
 - `tests/unit/app/test_fusion_floor.gd` exercises generated halls and a complete save and continue cycle.
 - `tests/unit/presentation/test_fusion_panel.gd` checks the three input paths and visible card identities. `test_fusion_fx.gd` checks geometry, prewarmed pools and full and reduced settings.
 - `tests/unit/presentation/test_fusion_audio.gd` checks socket timing, source clips, shared onsets and silent reattachment.

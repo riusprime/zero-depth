@@ -70,6 +70,7 @@ static func can_loop(w: World) -> bool:
 	return (
 		w.boss_flow != null
 		and w.boss_flow.ascension
+		and w.challenge_id == &""
 		and w.boss_flow.loop_unlocked
 		and w.floor_layout != null
 		and w.floor_layout.has_loop_device

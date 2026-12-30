@@ -47,8 +47,7 @@ func test_browsing_a_missing_partner_allows_leaving_and_revisiting() -> void:
 	for k in 4:
 		panel._input(_key(KEY_ENTER))
 	assert_eq(picks, [])
-	panel._input(_key(KEY_ESCAPE))
-	assert_eq(picks, [])
+	assert_true(panel._rows.is_empty())
 	panel._input(_key(KEY_ESCAPE))
 	assert_eq(picks, [InputFrame.PICK_CANCEL])
 	F.pick(w, picks[0])
@@ -147,6 +146,7 @@ func test_a_reserved_partner_becomes_a_real_upgrade_in_shop_pause_and_codex() ->
 		TranslationServer.set_locale(language)
 		_shop_recipe(language)
 	TranslationServer.set_locale(locale)
+	await wait_physics_frames(2)
 
 
 func _shop_recipe(language: String) -> void:
@@ -210,3 +210,92 @@ func _shop_recipe(language: String) -> void:
 		assert_true(codex.matchup_label.text.contains(tr("ITEM_STORM_CORE")))
 		assert_true(codex.matchup_label.text.contains(tr("FUSION_LIVE_RAIL_UP")))
 		assert_true(codex.card.text_fits(), language)
+
+
+func test_shrine_discovery_is_personal_and_requires_a_real_commit() -> void:
+	var w := F.world(&"gun", CARDS)
+	var reader := WorldReader.new(w)
+	var profile := ProfileStore.new("")
+	var store := CodexStore.new(profile)
+	var catalog := CodexCatalog.build(W.repo())
+	var recorder := CodexRecorder.new(store, catalog)
+	recorder.attach(reader)
+	# Even an old profile with an orphaned offer counter must not reveal the result.
+	store.add(&"cards", LIVE_RAIL, &"offered")
+	var hidden: CodexView = add_child_autofree(CodexView.new(catalog, store))
+	assert_null(hidden.tile(LIVE_RAIL))
+	assert_false(hidden._shelves().has(&"fusions"))
+	var panel: FusionPanel = add_child_autofree(PANEL.new())
+	panel.codex = store
+	w.step(W.frame(InputFrame.INTERACT))
+	panel.sync(reader)
+	assert_eq(panel._rows.size(), 1)
+	assert_eq(panel._rows[0].id, &"")
+	assert_eq(panel._rows[0].name_key, &"FUSION_UNKNOWN")
+	assert_eq(panel._rows[0].desc_key, &"FUSION_DISCOVERY")
+	assert_eq(panel._rows[0].gain_key, &"")
+	assert_false(panel._book._icons.has(LIVE_RAIL))
+	F.pick(w, InputFrame.PICK_CANCEL)
+	panel.sync(reader)
+	recorder.observe(reader)
+	assert_false(store.knows_fusion(LIVE_RAIL))
+	F.fuse(w, FusionRecipes.Recipe.LIVE_RAIL)
+	recorder.observe(reader)
+	recorder.detach()
+	var known := CodexStore.new(profile)
+	assert_true(known.knows_fusion(LIVE_RAIL))
+	var next := F.world(&"gun", CARDS)
+	next.step(W.frame(InputFrame.INTERACT))
+	panel.codex = known
+	panel.sync(WorldReader.new(next))
+	assert_eq(panel._rows[0].id, LIVE_RAIL)
+	assert_eq(panel._rows[0].gain_key, &"FUSION_LIVE_RAIL_UP")
+	var book: CodexView = add_child_autofree(CodexView.new(catalog, known))
+	assert_eq(book._shelves()[&"fusions"].size(), 1)
+	assert_eq(book.tiles[0].entry.id, LIVE_RAIL)
+	assert_null(book.tile(&"fusion_sunwheel"))
+	assert_false(CodexStore.new(ProfileStore.new("")).knows_fusion(LIVE_RAIL))
+	await wait_physics_frames(2)
+
+
+func test_continued_ownership_recovers_a_recipe_without_double_counting_the_pickup() -> void:
+	var w := F.world(&"gun", CARDS)
+	F.fuse(w, FusionRecipes.Recipe.LIVE_RAIL)
+	var store := CodexStore.new(ProfileStore.new(""))
+	var recorder := CodexRecorder.new(store, CodexCatalog.build(W.repo()))
+	var reader := WorldReader.new(w)
+	recorder.enabled = false
+	recorder.attach(reader)
+	assert_false(store.knows_fusion(LIVE_RAIL))
+	recorder.enabled = true
+	recorder.attach(reader)
+	recorder.observe(reader)
+	recorder.detach()
+	assert_true(store.knows_fusion(LIVE_RAIL))
+	assert_eq(store.count(&"cards", LIVE_RAIL, &"taken"), 0)
+
+
+func test_every_earned_recipe_shows_ingredients_effect_and_upgrade_in_both_languages() -> void:
+	var store := CodexStore.new(ProfileStore.new(""))
+	for k in FusionRecipes.ROWS.size():
+		store.add(&"cards", FusionRecipes.id(k), &"taken")
+	var catalog := CodexCatalog.build(W.repo())
+	var book: CodexView = add_child_autofree(CodexView.new(catalog, store))
+	var locale := TranslationServer.get_locale()
+	for language in ["en", "es"]:
+		TranslationServer.set_locale(language)
+		for k in FusionRecipes.ROWS.size():
+			var id := FusionRecipes.id(k)
+			var entry := book.tile(id).entry
+			var ingredient := catalog.entry(&"cards", FusionRecipes.primary(k))
+			assert_eq(entry.category, ingredient.category, String(id))
+			book._show(entry)
+			assert_eq(book.card.icon_id(), id)
+			assert_eq(book.card.title_text(), tr(FusionRecipes.key(k)))
+			assert_eq(book.card.desc_text(), tr(FusionRecipes.key(k, "_DESC")))
+			for part: StringName in entry.ingredients:
+				assert_true(book.matchup_label.text.contains(tr(part)))
+			assert_true(book.matchup_label.text.contains(tr(entry.gain_key)))
+			assert_true(book.card.text_fits(), "%s %s" % [language, id])
+	TranslationServer.set_locale(locale)
+	await wait_physics_frames(2)

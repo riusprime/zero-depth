@@ -1,5 +1,5 @@
 class_name StarboundHud
-extends HBoxContainer
+extends HFlowContainer
 ## Echo Cast shows its stacks. Rising Edge and Fervour show count, current bonus and
 ## remaining combat time. HUD ticks come from the same paused clock as the simulation.
 
@@ -19,7 +19,7 @@ var _boxes: Array[HBoxContainer] = []
 
 func _init() -> void:
 	name = "StarboundRow"
-	alignment = BoxContainer.ALIGNMENT_END
+	alignment = FlowContainer.ALIGNMENT_BEGIN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 12)
 	for k in SHOWN.size():
@@ -54,14 +54,6 @@ func _init() -> void:
 		_icons.append(icon)
 		_counts.append(count)
 		_boxes.append(box)
-
-
-func _ready() -> void:
-	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	grow_vertical = Control.GROW_DIRECTION_BEGIN
-	offset_left = -28
-	offset_right = -28
 
 
 func sync(reader: WorldReader) -> void:

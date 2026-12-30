@@ -121,6 +121,12 @@ func is_unlocked(page: StringName, id: StringName) -> bool:
 	return _page(page).has(String(id))
 
 
+## A preview or offer is insufficient. Old saves already recorded the pickup and highest
+## held level. A restored wand can establish ownership without replaying the pickup.
+func knows_fusion(id: StringName) -> bool:
+	return count(&"cards", id, &"taken") > 0 or count(&"cards", id, &"level") > 0
+
+
 ## Unlocks an entry; true when it was new.
 func unlock(page: StringName, id: StringName) -> bool:
 	if id == &"" or is_unlocked(page, id):

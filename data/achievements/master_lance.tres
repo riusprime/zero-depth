@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"master_lance"
+name_key = &"ACH_MASTER_LANCE_NAME"
+desc_key = &"ACH_MASTER_LANCE_DESC"
+glyph = &"wand"
+group = &"forms"
+order = 5
+stat = &"mastery:lance"
+target = 1

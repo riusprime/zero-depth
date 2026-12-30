@@ -318,6 +318,8 @@ static func stepped(t: StatTable, s: int, v: int, a: int, cap := -1) -> int:
 ## the table's. From loop 2: crit chance at least CRIT_CHANCE_CAP_LOOPS, the crit multiplier at least
 ## CRIT_MULT_CAP_LOOP2 (CRIT_MULT_CAP_LOOP3 from loop 3), attack speed none. A table without a cap stays without.
 static func cap_of(w: World, s: int, t: StatTable) -> int:
+	if w.challenge_id == &"overdrive" and s in [Stat.ATTACK_SPEED, Stat.DAMAGE]:
+		return 0
 	if t == null or t.cap <= 0 or w.loop < 2:
 		return t.cap if t != null else 0
 	match s:
@@ -332,6 +334,8 @@ static func cap_of(w: World, s: int, t: StatTable) -> int:
 
 ## True when another card of `s` would change nothing (offers skip it).
 static func at_cap(w: World, s: int) -> bool:
+	if w.challenge_id == &"last_breath" and s in [Stat.MAX_HP, Stat.REGEN, Stat.VENT_MEND]:
+		return true
 	var t := table(w, s)
 	if t == null:
 		return true
@@ -379,6 +383,8 @@ static func max_hp(w: World) -> int:
 ## the pre-card multiplier from the recorded modifiers to retain the effect
 ## of old rewards and all other sources on every floor.
 static func max_hp_at(w: World, v: int, pending_rarity := -1) -> int:
+	if w.challenge_id == &"last_breath":
+		return 1
 	var late_hp := (
 		maxi(0, w.floor_hp_bonus - w.floor_hp_core_cap) if w.floor_hp_core_cap >= 0 else 0
 	)
@@ -499,7 +505,12 @@ static func dot(w: World, amount: int) -> int:
 ## The player's damage multiplier now, per mille: the bucket (damage_bucket: the damage stat
 ## + Onrush while moving + Hoarder per 100 shards held) x glass cannon.
 static func damage_permille(w: World) -> int:
-	return damage_at(w, damage_bucket(w, w.move_intent != Vector2i.ZERO))
+	var m := damage_at(w, damage_bucket(w, w.move_intent != Vector2i.ZERO))
+	if w.challenge_id == &"overdrive":
+		return mini(1000, m)  # Keep penalties. AttackRate consumes the positive part.
+	if w.challenge_id == &"double_edge":
+		return 2 * m  # Once at the source, before any already-scaled splash or echo.
+	return m
 
 
 ## The additive damage bucket, per mille: the damage stat (its cards and the gamble's wins add) + Hoarder's

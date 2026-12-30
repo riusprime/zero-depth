@@ -31,6 +31,7 @@ var run: RunState
 var audio := AudioDirector.new()
 ## The run save (room entries, close, Continue).
 var saves: RunSaver
+var challenges := preload("challenge_flow.gd").new()
 ## The Codex's counters (in the profile) and the recorder that reads each floor's ticks into them.
 var codex: CodexStore
 var codex_recorder: CodexRecorder
@@ -204,6 +205,7 @@ func is_playing() -> bool:
 ## The small menu: Continue (the saved run, straight in), Play (the hub), Options, Quit.
 func show_main_menu() -> void:
 	saves.close()  # Leaving a run (pause -> Main menu) keeps its last room entry
+	challenges.leave(self)
 	_end_stage()
 	_end_hub(true)
 	loads.cover.unveil(FADE_SECONDS)  # A cover left up by a run that was left (none: nothing)
@@ -423,7 +425,9 @@ func _usable_save() -> Dictionary:
 
 
 func _new_run_plan() -> FloorPlan:
-	return FloorPlan.of_profile(RUN_ID, _stage_seed, profile, ViewPrefs.reduced_motion)  # v0.9.0 RB
+	return FloorPlan.of_profile(
+		RUN_ID, _stage_seed, profile, ViewPrefs.reduced_motion, challenges.active
+	)
 
 
 ## A new or continued run's plan made the run: it is Main's now.

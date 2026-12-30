@@ -18,6 +18,35 @@ enum Kind { STAT, CODEX_TOTAL, CODEX_MAX, CODEX_EACH, CODEX_EVERY }
 ## The run counters the app records (AchievementTracker), and the one the Ascension portal reports
 ## (`runs:ascended`, v0.7.5 AP: AchievementTracker.report). A STAT achievement names one of these.
 const STATS: Array[StringName] = [
+	&"final:untouched",
+	&"mastery:orbs",
+	&"mastery:laser",
+	&"mastery:void",
+	&"mastery:lance",
+	&"mastery:rune_explosion",
+	&"mastery:glaive",
+	&"mastery:seekers",
+	&"mastery:wave",
+	&"mastery:wisps",
+	&"mastery:blade",
+	&"mastery:summoner",
+	&"mastery:summoner_00",
+	&"mastery:summoner_01",
+	&"mastery:summoner_02",
+	&"mastery:summoner_03",
+	&"mastery:summoner_04",
+	&"mastery:summoner_05",
+	&"mastery:engineer",
+	&"mastery:engineer_00",
+	&"mastery:engineer_01",
+	&"mastery:engineer_02",
+	&"mastery:engineer_03",
+	&"mastery:engineer_04",
+	&"mastery:engineer_05",
+	&"mastery:total",
+	&"challenge:overdrive",
+	&"challenge:double_edge",
+	&"challenge:last_breath",
 	&"archive:secrets",
 	&"floors:cleared_1",
 	&"floors:cleared_2",
@@ -49,7 +78,16 @@ const CODEX_COUNTERS := {
 }
 ## The page's groups, in order (the Achievements page's sections).
 const GROUPS: Array[StringName] = [
-	&"run", &"bosses", &"biomes", &"build", &"combat", &"risk", &"codex", &"ascension"
+	&"run",
+	&"bosses",
+	&"biomes",
+	&"build",
+	&"combat",
+	&"risk",
+	&"codex",
+	&"ascension",
+	&"forms",
+	&"challenges"
 ]
 ## The code-drawn pictures (AchievementGlyphs).
 const GLYPHS: Array[StringName] = [

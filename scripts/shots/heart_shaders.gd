@@ -127,9 +127,13 @@ func _ritual() -> bool:
 	_z.quiet()
 	_z.phase = 0
 	_z.shift(S.IDLE, 90)
+	AbyssSiege.begin(_w, _z)
+	await _pose(51, "rifts")
+	if _view.rifts.mouths.multimesh.visible_instance_count != 2:
+		return false
+	_z.trial = AbyssState.Trial.PATTERNS
 	for k in 2:
-		_w.actors.hp[_actor] = BossGates.floor_hp(_w, _actor)
-		AbyssGuard.landed(_w, _actor)
+		AbyssAnchors.begin(_w, _actor, _z)
 		AbyssGuard.clear_danger(_w)
 		await _pose(26, "consume-" + str(k))
 		if _z.state != S.CONSUME or _view.anchors.glints.multimesh.visible_instance_count != 4:
@@ -147,7 +151,7 @@ func _ritual() -> bool:
 			await _pose(_z.rules(_w).active_ticks - 8, "erupt-%d-%d" % [k, i])
 		if _z.state != S.RUPTURE:
 			return false
-		await _pose(_z.length - _z.age, "rupture-" + str(k))
+		await _pose(65, "rupture-" + str(k))
 	return await _victory()
 
 

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RobeDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/robe_definition.gd" id="1_robe"]
+
+[resource]
+script = ExtResource("1_robe")
+order = 12
+name_key = &"ROBE_GARNET"
+cloak = Color(0.58039, 0.11373, 0.34902, 1)
+underside = Color(1.00000, 0.57255, 0.45490, 1)
+free = false
+unlock_hint_key = &"ROBE_GARNET_HINT"
+id = &"garnet"

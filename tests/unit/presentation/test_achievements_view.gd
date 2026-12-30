@@ -12,7 +12,11 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	TranslationServer.set_locale(_locale)
+	if TranslationServer.get_locale() != _locale:
+		TranslationServer.set_locale(_locale)
+		# The active Codex rebuilds all visible grids on translation changes. Godot
+		# releases those detached controls at frame end, before the next leak check.
+		await wait_process_frames(2)
 
 
 func _book() -> AchievementBook:

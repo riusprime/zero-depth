@@ -255,6 +255,8 @@ static func is_priority(kind: int) -> bool:
 ## own (EliteAi), else the staggered plan, the clocks, and a signature's (RuinsRocks), an egg's (BossSignatures) or the
 ## plain state machine (the Cinder Priest: its vent is CanyonShore's).
 static func think(w: World, i: int) -> void:
+	if w.actors.state[i] >= AbyssSiege.ARRIVE and w.actors.kinds[i] == ActorStore.Kind.VOID_STALKER:
+		return  # Heart core assault, advanced by move() after the hero's input.
 	var a := w.actors
 	var kind := a.kinds[i]  # Read once: an actor's kind never changes
 	var f := flags_of(kind)
@@ -400,6 +402,9 @@ static func on_death(w: World, i: int) -> void:
 ## Phase 5 for a row GDScript runs (the table kinds steer natively, NativeAi): a signature's own walk (RuinsRocks),
 ## else the walk along its last plan; a melee walker stops the tick it touches the player.
 static func move(w: World, i: int) -> void:
+	if w.actors.state[i] >= AbyssSiege.ARRIVE and w.actors.kinds[i] == ActorStore.Kind.VOID_STALKER:
+		AbyssSiege.move(w, i)
+		return
 	var a := w.actors
 	var kind := a.kinds[i]  # Read once: an actor's kind never changes
 	var f := flags_of(kind)

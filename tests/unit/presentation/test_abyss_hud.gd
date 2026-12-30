@@ -173,3 +173,27 @@ func test_continue_inside_the_heart_keeps_the_objective_clear() -> void:
 	assert_eq(hints.current_id(), &"codex")
 	assert_true(hints.showing())
 	assert_false(store.due(&"codex"))
+
+
+func test_defense_reports_intact_and_required_without_showing_an_early_dash() -> void:
+	for code in ["en", "es"]:
+		TranslationServer.set_locale(code)
+		_heart.cycle = 2
+		_heart.shattered = 1
+		AbyssSiege.begin(_w, _heart)
+		_bar.sync(_reader)
+		var cue := _bar.heart
+		assert_true(cue.visible)
+		assert_eq(cue.tally.text, "3/3")
+		assert_true(cue.compass.visible)
+		assert_eq(cue._warning, 1 << AbyssSiege.point(_heart, 0))
+		assert_false(cue.glyph.visible)
+		assert_true(cue.urgent)
+		assert_eq(cue.instruction.text, tr(&"UI_ABYSS_DEFEND"))
+		assert_lte(cue._used, BossBar.BAR.x)
+		_heart.trial = AbyssState.Trial.COLLAPSE
+		_bar.sync(_reader)
+		assert_false(cue.tally.visible)
+		assert_false(cue.timer.visible)
+		assert_false(cue.compass.visible)
+		assert_eq(cue.instruction.text, tr(&"UI_ABYSS_SWALLOWED"))

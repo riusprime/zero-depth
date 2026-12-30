@@ -1,7 +1,6 @@
 extends GutTest
-## The bottom-right HUD column: the stat cards at the bottom, the buffs, combos and carried items over them, then the
-## ability squares and the spell squares on top, each above the one under it by its real height, so a full build's rows
-## never overlap each other or the HP plate, at the base window and at a small one.
+## Only controls and automatic spells stay in the corner. The build remains
+## readable while inspecting a long run at either window size.
 
 const W := preload("res://tests/support/mx4_world.gd")
 const SIZES: Array[Vector2] = [Vector2(1920, 1080), Vector2(1280, 720)]
@@ -61,7 +60,12 @@ func test_a_full_build_stacks_in_order_without_overlap_at_both_sizes() -> void:
 		assert_gt(hud.item_icon_count(), 10, "many items")
 		assert_gt(hud.ability_squares.shown().size(), 2, "the abilities")
 		assert_true(hud.spell_squares.visible, "a spell")
-		assert_eq(hud.power_row.get_child_count(), 9)
+		assert_eq(hud.power_row.get_child_count(), RunPowers.IDS.size())
+		assert_eq(rows.size(), 2)
+		assert_false(hud.still.roots().has(hud.ability_squares))
+		assert_true(hud.still.roots().has(hud.spell_squares))
+		assert_false(hud.power_row.is_visible_in_tree())
+		assert_false(hud.stat_row.is_visible_in_tree())
 		var floor_y := size.y - Hud.BOTTOM_LINE
 		var prev_top := floor_y + 1.0
 		for k in rows.size():
@@ -78,7 +82,55 @@ func test_a_full_build_stacks_in_order_without_overlap_at_both_sizes() -> void:
 			assert_false(r.intersects(plate), "no row crosses the HP plate at %s" % size)
 
 
-func test_a_row_that_empties_closes_the_gap() -> void:
+func test_select_and_tab_inspect_a_long_build_without_moving_the_controls() -> void:
+	InputDefaults.apply()
+	for screen in SIZES:
+		var host: Control = add_child_autofree(Control.new())
+		host.size = screen
+		var hud := Hud.new()
+		host.add_child(hud)
+		var w := _full_build()
+		for i in w.item_tables.size():
+			if (
+				w.items_owned.size() < 36
+				and not w.items_owned.has(i)
+				and not w.item_tables[i].retired
+			):
+				w.add_item(i)
+		var r := WorldReader.new(w)
+		hud.sync(r)
+		await wait_process_frames(4)
+		var position := hud.ability_squares.drawn_rect()
+		assert_gte(hud.item_icon_count(), 31)
+		Input.action_press(&"map")
+		hud.sync(r)
+		await wait_process_frames(6)
+		assert_true(hud.minimap.full_map_showing())
+		assert_true(hud.minimap.inspection.is_visible_in_tree())
+		var locale := TranslationServer.get_locale()
+		for lang in ["en", "es"]:
+			TranslationServer.set_locale(lang)
+			hud.sync(r)
+			await wait_process_frames(2)
+			var panel := hud.minimap.inspection
+			for header in panel._headers:
+				assert_false(header.text.begins_with("KIT_"))
+			assert_false(panel._hint.text.begins_with("KIT_"))
+		TranslationServer.set_locale(locale)
+		assert_true(hud.stat_row.is_visible_in_tree())
+		assert_true(hud.power_row.is_visible_in_tree())
+		for row: Control in hud.minimap.inspection._rows:
+			for tile: Control in row.get_children():
+				if tile.is_visible_in_tree():
+					assert_lte(tile.get_global_rect().end.x, screen.x * 0.41)
+		Input.action_release(&"map")
+		hud.sync(r)
+		await wait_process_frames(2)
+		assert_eq(hud.ability_squares.drawn_rect(), position)
+		assert_false(hud.stat_row.is_visible_in_tree())
+
+
+func test_inventory_changes_leave_the_controls_in_place() -> void:
 	var host: Control = add_child_autofree(Control.new())
 	host.size = SIZES[0]
 	var hud := Hud.new()
@@ -91,7 +143,7 @@ func test_a_row_that_empties_closes_the_gap() -> void:
 	bare.floor_layout = _layout()
 	hud.sync(WorldReader.new(bare))
 	await wait_process_frames(3)
-	assert_gt(hud.ability_squares.drawn_rect().position.y, with_stats, "the squares come down")
+	assert_eq(hud.ability_squares.drawn_rect().position.y, with_stats)
 
 
 func test_the_cooldown_squares_use_the_new_icon_set() -> void:

@@ -1,5 +1,5 @@
 extends "fusion_review.gd"
-## Play all ten forged attacks at one simulation tick per frame. Use -- out=FOLDER
+## Play all forged attacks at one simulation tick per frame. Use -- out=FOLDER
 ## only=normal|ice|low|night --film. Omit --film for a headless check of the same inputs.
 ## Actors, projectiles and the character are staged before play. The crossing
 ## beam, steering, release timing and Blade strikes use normal player controls.
@@ -16,6 +16,10 @@ const REQUIRED := {
 	R.FURNACE_CHOIR: [&"choir", &"ember_ball", &"choir_burst"],
 	R.EARTHBREAKER: [&"crack", &"eruption"],
 	R.ICE_MILL: [&"mill", &"ice_sparks", &"mill_return"],
+	R.SUNWHEEL: [&"sunwheel"],
+	R.BRIAR_TIDE: [&"briar_bud", &"briar_bloom"],
+	R.THUNDERHEAD: [&"thunderhead", &"thunderbolt"],
+	R.GLASS_LANCE: [&"glass_lance", &"splinter"],
 }
 
 var _film := Reel.new()
@@ -66,7 +70,13 @@ func _play(w: World, c: Vector2, recipe: int) -> void:
 	_view.rig.snap_to(SimPlane.to_3d(c, 0.41))
 	var start := c - Vector2(3.88, 0)
 	match recipe:
-		R.ICE_MILL, R.EARTHBREAKER:
+		R.SUNWHEEL, R.BRIAR_TIDE:
+			start = c - Vector2(2.1, 0)
+		R.GLASS_LANCE:
+			_foe(w, c - Vector2(0.8, 0))
+			for side: int in [-1, 1]:
+				_foe(w, c + Vector2(2.0, 1.14 * side), ActorStore.Kind.NEEDLE)
+		R.ICE_MILL, R.EARTHBREAKER, R.THUNDERHEAD:
 			start = c - Vector2(1.7, 0)
 			for side: int in [-1, 1]:
 				var id := _foe(w, start + Vector2(2.0, 1.4 * side))
@@ -118,6 +128,18 @@ func _fire(recipe: int, c: Vector2) -> void:
 			_angle = 1024
 			await _run(66)
 			await _run(1, W.S)
+		R.SUNWHEEL:
+			await _run(1, W.S)
+			await _run(49)
+			await _run(33, 0, Vector2i(105, 50))
+		R.BRIAR_TIDE:
+			await _run(1, W.S)
+			await _run(62)
+		R.THUNDERHEAD:
+			await _run(39, W.P, Vector2i.ZERO, W.P)
+			await _run(44, 0, Vector2i(-127, 0))
+		R.GLASS_LANCE:
+			await _run(38, W.P, Vector2i.ZERO, W.P)
 		R.HARVEST_MOON:
 			await _run(1, W.S)
 			await _run(56)

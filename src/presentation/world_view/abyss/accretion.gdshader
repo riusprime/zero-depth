@@ -3,6 +3,7 @@ render_mode blend_add, cull_disabled, unshaded, depth_draw_never, shadows_disabl
 
 uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
 uniform vec4 furnace = vec4(0.0);
+uniform float breach = 0.0;
 uniform float bright = 1.0;
 uniform float span = 2.5;
 uniform float inward = 0.0;
@@ -17,7 +18,9 @@ void vertex() {
 	// Bow the rear sheet around the horizon. Its near side crosses the
 	// foreground, while its far side disappears behind the opaque sphere.
 	z += (0.27 - r * 0.055) * (0.43 + dir.y * 0.55);
-	VERTEX = vec3(dir * r, z);
+	// The cores pin two halves of the disk apart, exposing the gold heart.
+	float side = smoothstep(-0.15, 0.15, dir.x) * 2.0 - 1.0;
+	VERTEX = vec3(dir * r, z) + vec3(0.44 * side, 0.0, 0.13 * side) * breach;
 	drift = vec2(r, UV.y);
 }
 
@@ -50,5 +53,6 @@ void fragment() {
 	vec3 light = hot + tone * energy;
 	light += vec3(1.17,0.72,0.14) * furnace.z * (crest + ribbon);
 	ALBEDO = light * (1.0 + furnace.y * 0.45 + furnace.w * 0.33) * bright;
-	ALPHA = veil;
+	ALBEDO = mix(ALBEDO, vec3(2.4,1.05,0.12) * (energy + 1.2 * crest), breach);
+	ALPHA = veil * mix(1.0, smoothstep(0.15, 0.69, abs(cos(v))), breach);
 }

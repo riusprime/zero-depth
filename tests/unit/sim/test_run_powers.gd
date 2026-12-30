@@ -220,6 +220,49 @@ func _bullet(w: World, i: int) -> int:
 	return p.size() - 1
 
 
+func test_prize_ownership_is_separate_from_firing_and_survives_continue() -> void:
+	var w := _world()
+	var profile := ProfileStore.new("")
+	assert_eq(ChallengeRewards.available(ChallengeRewards.locked(profile)), 0)
+	assert_eq(ChallengeRewards.available([]), 0)
+	for id in ChallengeBook.IDS:
+		ChallengeRewards.grant(profile, id)
+		ChallengeRewards.grant(profile, id)
+	assert_eq(profile.section("unlocks").robes.size(), 3)
+	assert_eq(ChallengeRewards.available(ChallengeRewards.locked(null)), 0)
+	w.reward_powers = ChallengeRewards.available(ChallengeRewards.locked(profile))
+	for kind: int in [K.FLYWHEEL, K.MIRROR, K.LIGHT]:
+		assert_true(RunPowers.can_take(w, kind))
+		_take(w, kind)
+	for k in 4:
+		PowerCombat.primary(w, 0, false)
+	assert_true(_rows(w, &"wheel").is_empty())
+	var enemy := w.actors.ids[1]
+	var damage := Damage.hit(
+		w, 0, 7, enemy, enemy, w.take_root(), 0, w.actors.pos(1), w.player_pos()
+	)
+	assert_gt(damage, 0)
+	var resumed := _world()
+	assert_eq(WorldSnapshot.apply(resumed, WorldSnapshot.take(w)), "")
+	assert_eq(resumed.powers.mirror, 2 * damage)
+	PowerCombat.primary(resumed, 0, false)
+	assert_eq(_rows(resumed, &"wheel").size(), 1)
+	assert_eq(_rows(resumed, &"mirror").size(), 1)
+	assert_eq(resumed.powers.mirror, 0)
+	_advance(resumed, 479)
+	assert_false(resumed.powers.light_ready)
+	_advance(resumed, 1)
+	assert_true(resumed.powers.light_ready)
+	_bullet(resumed, 1)
+	_bullet(resumed, 1)
+	resumed.projectiles.set_cause(0, 4)
+	PrizeCombat.intercept(resumed)
+	assert_false(resumed.powers.light_ready)
+	assert_eq(resumed.projectiles.size(), 1)
+	assert_eq(resumed.projectiles.cause_of(0), 4)
+	assert_eq(_rows(resumed, &"return").size(), 1)
+
+
 func test_field_hospital_blocks_a_rolling_allowance_leaves_signatures_and_closes_on_heal() -> void:
 	var w := _world()
 	_take(w, K.HOSPITAL, 2)

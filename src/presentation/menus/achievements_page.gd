@@ -8,6 +8,8 @@ extends ScrollContainer
 ## (RunRecords, from the book's profile).
 
 const GROUP_KEYS := {
+	&"forms": "UI_ACH_GROUP_FORMS",
+	&"challenges": "UI_ACH_GROUP_CHALLENGES",
 	&"run": "UI_ACH_GROUP_RUN",
 	&"bosses": "UI_ACH_GROUP_BOSSES",
 	&"biomes": "UI_ACH_GROUP_BIOMES",
@@ -131,7 +133,12 @@ func record_lines() -> PackedStringArray:
 
 
 func _show_head(head: Label) -> void:
-	ensure_control_visible.call_deferred(head)
+	_reveal_head.call_deferred(head)
+
+
+func _reveal_head(head: Label) -> void:
+	if is_instance_valid(head) and head.get_parent() == _list:
+		ensure_control_visible(head)
 
 
 func focus_first() -> void:

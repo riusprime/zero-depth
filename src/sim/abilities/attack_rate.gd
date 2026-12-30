@@ -95,16 +95,58 @@ static func shot_rate(w: World, spec: AttackSpec, wand: int) -> int:
 
 
 static func shot_rate_at(w: World, spec: AttackSpec, stat_v: int, wand: int) -> int:
-	return BossSlow.weapon_rate(w, form_rate(spec, own_rate_at(w, stat_v, wand)))
+	if w.challenge_id == &"overdrive" and spec != null and spec.modifier_ids.has("gun_big_shot"):
+		wand += maxi(0, _big_shot(w, spec) - 1000)
+	var own := own_rate_at(w, stat_v, wand)
+	return BossSlow.weapon_rate(w, own if w.challenge_id == &"overdrive" else form_rate(spec, own))
+
+
+## These forms consume Big Shot themselves, bypassing normal numeric wand ops.
+## Shift only the positive multiplier. Keep size, recoil, splits and charge ratios.
+static func _big_shot(w: World, spec: AttackSpec) -> int:
+	if spec.beam_hold > 0:
+		return LaserMods.param(w, "big_damage")
+	if spec.blast_mm > 0:
+		return BombMods.param(w, "big_damage")
+	if spec.void_mm > 0:
+		return VoidMods.param(w, "big_damage")
+	if spec.lance > 0:
+		return LanceMods.param(w, "big_damage")
+	if spec.rune_mm > 0:
+		return RuneMods.param(w, "big_damage")
+	if spec.glaive > 0:
+		return GlaiveMods.param(w, "big_damage")
+	if spec.wave_mm > 0:
+		return WaveMods.param(w, "big_damage")
+	if spec.seekers > 0:
+		return SeekerMods.param(w, "big_damage")
+	return 1000
 
 
 ## rate_at() before a boss's cut: the hero's own rate (the stat, the wand bonus, the curve, Heavy Hands).
 static func own_rate_at(w: World, stat_v: int, wand: int) -> int:
+	if w.challenge_id == &"overdrive":
+		var raw := stat_v + Starbound.haste_bonus(w) + wand + converted(w)
+		return Curses.attack_speed(w, maxi(1, raw))
 	# Rate and overflow split the same Haste pool before the weapon modifier.
 	var r := maxi(
 		1, 1000 + curve(w.tuning, rated(w, stat_v + Starbound.haste_bonus(w)) - 1000 + wand)
 	)
 	return Curses.attack_speed(w, r)  # Heavy Hands multiplies the rate
+
+
+## Move positive damage upgrades into the raw rate. Never read outgoing damage
+## here. It contains crits, target modifiers and the previous hit's remainder.
+static func converted(w: World, damage_v := -1) -> int:
+	var v := Stats.value(w, Stats.Stat.DAMAGE) if damage_v < 0 else damage_v
+	var bucket := Stats.bucket_at(w, v, w.move_intent != Vector2i.ZERO)
+	var pm := Stats.damage_at(w, bucket)
+	var weapon := Abilities.weapon_permille(w) * CardLevels.weapon_overlevel_permille(w) / 1000
+	var bonus := maxi(0, pm - 1000) + maxi(0, weapon - 1000) + RuleCards.speed_bonus(w)
+	if w.heat != null and Heat.overclocked(w):
+		bonus += w.heat.table.overclock_damage_permille
+		bonus += Events.overclock_bonus(w) + Curses.overclock_bonus(w)
+	return bonus
 
 
 ## Rate `r` of

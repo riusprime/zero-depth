@@ -128,12 +128,15 @@ static func build(repo: ContentRepository) -> CodexCatalog:
 		var section := &"gun" if gun else &"blade"
 		var entry := _run_rule_entry(section, FusionRecipes.id(recipe), Offers.LEGENDARY)
 		entry.name_key = FusionRecipes.key(recipe)
-		entry.category = AttackSlots.FORM if gun else AttackSlots.FREE
+		entry.category = AttackSlots.FREE
 		entry.leveled = true
 		var names: Array[StringName] = []
 		for part: StringName in [FusionRecipes.primary(recipe), FusionRecipes.secondary(recipe)]:
 			var ingredient := repo.get_def(&"items", part) as ItemDefinition
 			if ingredient != null:
+				if part == FusionRecipes.primary(recipe):
+					var categories := ItemDefinition.SLOT_CATEGORIES
+					entry.category = maxi(0, categories.find(ingredient.slot_category))
 				var use_alt := gun and ingredient.name_key_gun != &""
 				names.append(ingredient.name_key_gun if use_alt else ingredient.name_key)
 		if names.size() == 2:

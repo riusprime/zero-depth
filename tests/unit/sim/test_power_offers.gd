@@ -23,6 +23,9 @@ func test_exact_level_forecasts_and_capacity_at_every_rank_without_spending_an_a
 ) -> void:
 	for k in RunPowers.IDS.size():
 		var w := _world(&"blade" if k == K.CUT else &"gun")
+		if k >= K.FLYWHEEL:
+			assert_false(RunPowers.can_take(w, k), "The prize must be earned first")
+			w.reward_powers |= 1 << k
 		var code := Offers.power_code(k)
 		var reader := WorldReader.new(w)
 		var old_slots := w.mod_slots.duplicate()

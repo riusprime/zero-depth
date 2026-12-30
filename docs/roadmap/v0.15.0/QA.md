@@ -32,11 +32,11 @@ All 14 test groups finished in the private 4.8 checkout. The report covers every
 |---|---:|---:|---:|---:|
 | Simulation | 296 | 3,045 | 8 | 3,043,374 |
 | Menu and gameplay flows | 161 | 306 | 0 | 12,205 |
-| Presentation | 329 | 2,558 | 0 | 2,142,190 |
-| Content, profile, native, editor and other tests | 139 | 844 | 0 | 165,874 |
-| **Total** | **925** | **6,753** | **8** | **5,363,643** |
+| Presentation | 329 | 2,560 | 0 | 2,142,224 |
+| Content, profile, native, editor and other tests | 139 | 844 | 0 | 165,878 |
+| **Total** | **925** | **6,755** | **8** | **5,363,681** |
 
-Five engine messages came from deliberate failure tests. One refuses a segment query on the wrong grid type. Two cover a failed migration copy with the original intact. Two verify that the hub editor rejects an incomplete resource without saving. The rerun resolved the 39 failures from the previous snapshot. It also exercised two additional tests. See `QA/Gates/LongRun-integrated-c-audit/summary.json` for script membership, totals and the individual pending tests.
+Five engine messages came from deliberate failure tests. One refuses a segment query on the wrong grid type. Two cover a failed migration copy with the original intact. Two verify that the hub editor rejects an incomplete resource without saving. The preserved build completed ten simulation groups before shutdown. On December 30 the two end-to-end groups, presentation and remaining checks ran again from the same isolated source. See `QA/Gates/LongRun-reconciled-d-audit/summary.json` for script membership, totals and the individual pending tests. This report precedes the post-playtest revisions. The owner completed five loops manually and waived automated Windows endurance.
 
 ## Packed content
 
@@ -109,6 +109,12 @@ The [loading comparison](PACING.md) and [six Loop 5 builds](STRESS.md) used the 
 | Paired loads, walls and combat | `Benchmarks/run6/Pacing.md`, `Benchmarks/run6/QA/Runs`, `handoff/Throne-pair.png`, `handoff/Night-pair.png` |
 | Heart, regional gallery and reveals | `handoff/index.html` |
 
-## Release gates still open
+## Windows accounts and endurance
 
-The remaining menu observations, account tests and rendered endurance campaign require their own checks. The [102-minute campaign replay](ENDURANCE.md) used the headless engine. Its scene outcomes and sampled state do not measure display performance.
+On December 30 two standalone launches from the original ZIP reached a cold menu and exited normally. The new user received no progress. The returning user ran Safe, retained 37 of 86 earned fragments, portal access and the exact synthetic Continue hash. The menu observer independently verified disabled and enabled Continue respectively. See `QA/AccountTrials/AccountJ/review.json` for the unmodified game and `QA/AccountTrials/AccountC/review.json` for the separate observer. Both trials are private. The public ZIP stayed unchanged.
+
+Short frame-count deadlines could interrupt loading on the hidden Windows desktop and leave an early exit waiting on a worker. The completed checks used a real frame cap during boot and allowed the menu to initialize fully. A close while the scene is still loading remains a separate edge case.
+
+Automated Windows endurance was waived following the owner's manual five-loop run. The [102-minute campaign replay](ENDURANCE.md) used the headless engine. Its scene outcomes and sampled state do not measure display performance.
+
+[Follow-up gameplay](FOLLOW-UP.md) is verified separately from this candidate.

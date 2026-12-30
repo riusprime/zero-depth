@@ -227,10 +227,34 @@ func _final(reader: WorldReader) -> void:
 		_final_hurt = false
 	if won and not _ended:
 		report(&"final:won")
+		if reader.campaign_damage_taken() == 0:
+			report(&"final:untouched")
+		_mastery(reader)
 		if reader.wand().get("weapon", &"blade") == &"gun":  # Sword Unbound unlocks the Blade
 			report(&"final:won_gun")
 		if reader.loop() > 1:
 			report(&"final:won_looped")
+
+
+## A form is the attack actually active when the final body fell. Character runs
+## expose their own base and alternate attacks separately from the Gun slot table.
+func _mastery(reader: WorldReader) -> void:
+	var hero := reader.hero_status()
+	var wand := reader.wand()
+	var id: StringName = hero.get("icon", wand.get("form", &""))
+	if id == &"" and wand.get("weapon") == &"blade":
+		id = &"blade"
+	var key := StringName("master_%s" % id)
+	if not book.has(key):
+		return
+	report(StringName("mastery:%s" % id))
+	var count := 0
+	for entry in book.in_group(&"forms"):
+		if entry.id != &"firmament" and store.is_unlocked(entry.id):
+			count += 1
+	raise(&"mastery:total", count)
+	if store.is_unlocked(&"firmament"):
+		Wardrobe.unlock_robe(store.profile, &"firmament")
 
 
 ## Sealed rooms: one sealing starts clean; a hit that costs HP spoils it; its clear counts (and counts clean).

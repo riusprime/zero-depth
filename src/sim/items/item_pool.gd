@@ -55,6 +55,8 @@ static func card_weight(
 			base = legendary_permille
 	var own := it.requires_weapon != 0 and CardLevels.is_card(w, idx)
 	var out := base * (w.reward_table.own_weapon_card_permille if own else 1000) / 1000
+	if it.kind == ItemTable.Kind.VAMPIRIC_CORE and w.items_owned.has(idx):
+		out /= 4
 	if it.offer_weight_permille != 1000:  # A mutation's low weight (the others' integers unchanged)
 		out = out * it.offer_weight_permille / 1000
 	if w.affinity != null:  # The rune affinity's offer bias (none: the integers unchanged)

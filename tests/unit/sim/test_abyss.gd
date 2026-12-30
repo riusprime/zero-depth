@@ -14,6 +14,8 @@ func _world(ready := true) -> World:
 	w.actors.set_pos(0, Vector2(9.5, 0))
 	w.actors.invuln[0] = 0
 	w.spawn_boss(BossLab.table_index(w, ID), Vector2.ZERO)
+	# Frozen contract for pre-defense Continue and practice snapshots.
+	w.boss_fight.abyss.cycle = 0
 	if ready:
 		CombatLab.idle(w, w.tuning.boss_intro_ticks + 1)
 	return w
@@ -315,7 +317,7 @@ func test_debug_kill_cannot_bypass_or_repeat_thresholds_and_bar_is_continuous() 
 		assert_eq(r.boss_phase_permille(1), fill)
 		assert_true(r.boss_invulnerable(1))
 		var sound := r.abyss_sound()
-		assert_eq(sound.size(), 11)
+		assert_eq(sound.size(), 12)
 		var data := r.abyss()
 		for key in sound:
 			assert_eq(sound[key], data[key])
