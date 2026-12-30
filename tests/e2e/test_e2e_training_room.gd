@@ -87,6 +87,7 @@ func test_walk_in_spawn_a_charger_take_a_card_and_walk_out() -> void:
 
 	assert_null(main.hub, "the hub is gone")
 	assert_true(main.is_playing(), "a room World runs")
+	assert_null(main.view.abyss, "the Training Room does not preload the Playground’s boss arena")
 	var w := e.world()
 	assert_eq(w.player_hp_floor, TrainingScenario.HP_FLOOR, "the hero can't die here")
 	assert_true(await _to_terminal(e), "the hero walks to the terminal")

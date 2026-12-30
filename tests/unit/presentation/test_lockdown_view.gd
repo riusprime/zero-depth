@@ -104,7 +104,7 @@ func test_a_hazard_lockdown_shows_its_warning_and_its_hazard() -> void:
 	assert_eq(l.warnings_shown(), 0, "gone as it lands")
 	assert_true(v.lockdowns.get_node("Hazard").visible, "the hazard where it landed")
 	for biome in LockdownView.HAZARDS:
-		if biome in InteractionLooks.REGIONS:
+		if biome in InteractionLooks.REGIONS or biome == &"void":
 			var regional := LockdownView.new()
 			add_child_autofree(regional)
 			regional.setup(v.reader, biome)

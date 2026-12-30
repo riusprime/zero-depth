@@ -53,6 +53,7 @@ glow_spread = 0.25
 
 [sub_resource type="Resource" id="Resource_look"]
 script = ExtResource("4_look")
+enemy_tint = Color(0.81, 0.60, 0.345, 0.39)
 pools = {
 &"cover_square": {
 &"crate_stack": 6,
@@ -114,6 +115,7 @@ palette = {
 }
 template_tags = PackedStringArray("ruins")
 critter_id = &"dust_mite"
+ordinary_motion = &"rubble"
 pressure_weights = PackedInt32Array(20, 10, 10, 20, 10, 30)
 core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
 signature_ids = Array[StringName]([&"wire_weaver", &"scrap_hound"])

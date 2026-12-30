@@ -20,6 +20,13 @@ func test_the_new_numbers_compile() -> void:
 		# is 0.4 s and they have neither dash prediction nor a generic gap-closer.
 		var regional := t.id in [&"graftheart", &"tollmaster", &"silk_leviathan"]
 		assert_eq(RegionalBoss.owns(t.kind), regional, String(t.id))
+		if t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+			assert_eq(t.speed, 0.0)
+			assert_eq(t.commit_ticks, 0)
+			assert_eq(t.dash_read_ticks, 0)
+			assert_eq(t.gap_attack, -1)
+			assert_eq(t.attacks[AbyssState.Move.RAY].lock_ticks, 30)
+			continue
 		assert_eq(t.commit_ticks, 24 if regional else 12, "%s commits before it strikes" % t.id)
 		assert_eq(t.dash_read_ticks, 0 if regional else 30, String(t.id))
 		assert_eq(t.gap_ticks, 120, "%s: 2 s out of reach" % t.id)

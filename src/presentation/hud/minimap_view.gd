@@ -518,6 +518,10 @@ func _draw_icons() -> void:
 	# The gamble shrine; any shrine kind (Fortune, Blood, Chaos)
 	if reader.has_shrine_site() and state.is_discovered(reader.floor_room_of(reader.gamble_pos())):
 		draw_icon(&"shrine", to_map(reader.gamble_pos()), k)
+	var forge := reader.fusion_shrine()
+	if not forge.is_empty() and forge.used_tick < 0:
+		if state.is_discovered(reader.floor_room_of(forge.pos)):
+			draw_icon(&"shrine_fusion", to_map(forge.pos), k)
 	for e in reader.event_count():  # Event pedestals in rooms you have seen
 		if state.is_discovered(reader.event_room(e)):
 			var spent := reader.event_state(e) == WorldReader.EVENT_DONE
@@ -541,12 +545,21 @@ func _draw_icons() -> void:
 	_draw_boss_skull(k)
 	if reader.has_shop() and state.is_discovered(reader.shop_room()):
 		draw_icon(&"shop", to_map(reader.shop_pos()), k)  # The shop terminal
-	if state.is_discovered(reader.floor_portal_room()):
+	if (
+		state.is_discovered(reader.floor_portal_room())
+		and (not reader.ascension_floor() or reader.portal_active())
+	):
 		draw_icon(
-			&"portal" if reader.portal_active() else &"portal_sealed",
+			(
+				&"ascension"
+				if reader.ascension_floor()
+				else (&"portal" if reader.portal_active() else &"portal_sealed")
+			),
 			to_map(reader.portal_pos()),
 			k
 		)
+		if reader.loop_device_active():
+			draw_icon(&"loop", to_map(reader.loop_device_pos()), k)
 		if reader.has_deep_portal():  # v0.5.0 RT
 			draw_icon(
 				&"portal_deep" if reader.gate_open(WorldReader.ROUTE_DEEP) else &"portal_sealed",

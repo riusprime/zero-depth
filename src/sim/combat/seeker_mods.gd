@@ -29,10 +29,14 @@ const RAPID := 128
 const SPLIT := 256
 const MINE := 512
 const ORBIT := 1024
+## Only these three alter the dart before ordinary steering.
+const HALO_KEY := &"halo_shot"
+const MINE_KEY := &"gun_mine"
+const ORBIT_KEY := &"orbit_rounds"
 ## The cards by bit.
 const CARD_IDS: Array[StringName] = [
 	&"gun_twin",
-	&"halo_shot",
+	HALO_KEY,
 	&"gun_ring",
 	&"gun_pierce",
 	&"gun_ricochet",
@@ -40,8 +44,8 @@ const CARD_IDS: Array[StringName] = [
 	&"gun_big_shot",
 	&"gun_rapid_fire",
 	&"split_shot",
-	&"gun_mine",
-	&"orbit_rounds",
+	MINE_KEY,
+	ORBIT_KEY,
 ]
 const CARD_BITS: Array[int] = [
 	TWIN, HALO, RING, PIERCE, RICOCHET, ECHO, BIG, RAPID, SPLIT, MINE, ORBIT
@@ -108,6 +112,8 @@ static func is_card(id: StringName) -> bool:
 
 ## Card `m` stands on the Seekers `s` (WandCompile.run): its id is noted.
 static func note_card(s: AttackSpec, m: ModifierTable) -> void:
+	if m.id == &"gun_twin":
+		s.pattern_extras = maxi(0, m.twin_lanes() - 2)
 	if not s.modifier_ids.has(String(m.id)):
 		s.modifier_ids.append(String(m.id))
 
@@ -131,6 +137,17 @@ static func milli_of(dmg: int, permille: int) -> int:
 	return dmg * permille
 
 
+## Thousandths per dart. A delayed Mine dart takes its stored power when released.
+static func dart_milli(w: World, spec: AttackSpec, dmg: int, m: int) -> int:
+	var sh := spec.share_permille if spec.share_permille > 0 else 1000
+	var power := milli_of(dmg, sh) * damage_permille(w, m) / 1000
+	if m & HALO:
+		power = spec.fan_value(power)
+	if m & MINE:
+		power = spec.mine_value(power)
+	return power
+
+
 ## The whole damage a dart of `milli` thousandths deals now; the rest waits in ModifierState.sk_carry,
 ## so a run of 2.25-damage darts deals 9 over four (exact on average, deterministic). A short carry deals 0.
 static func take(w: World, milli: int) -> int:
@@ -147,8 +164,8 @@ static func count(w: World, spec: AttackSpec, m: int) -> int:
 	elif m & RAPID != 0 and m & BIG == 0:
 		n = param(w, "rapid_count")
 	if m & TWIN != 0:
-		n *= param(w, "twin_mult")
-	return n
+		n = n * param(w, "twin_mult") + spec.pattern_extras
+	return n + (spec.fan_extra if m & HALO else 0)
 
 
 ## The dart angles (offsets from the aim): the plain fan of count() darts, or Halo's even circle (the first at the aim).
@@ -173,7 +190,7 @@ static func damage_permille(w: World, m: int) -> int:
 	var f := 1000
 	if m & TWIN:
 		f = f * param(w, "twin_share") / 1000
-	if m & BIG:
+	if m & BIG and w.challenge_id != &"overdrive":
 		f = f * param(w, "big_damage") / 1000
 	if m & RAPID:
 		f = f * param(w, "rapid_damage") / 1000
@@ -322,7 +339,17 @@ static func steer(w: World, pi: int) -> bool:
 	var k := row_of(s, p.ids[pi])
 	if k < 0 or s.sk_kind[k] & F_CHILD:
 		return false
-	var m := mask(Attacks.projectile_spec(w, pi))
+	var spec := Attacks.projectile_spec(w, pi)
+	if spec == null or spec.seekers <= 0:
+		return false
+	var mods := spec.modifier_ids
+	var m := HALO if mods.has(HALO_KEY) else 0
+	if mods.has(MINE_KEY):
+		m |= MINE
+	if mods.has(ORBIT_KEY):
+		m |= ORBIT
+	if m == 0:
+		return false
 	var lap := lap_ticks(w, m)
 	var hold := hold_ticks(w, m)
 	var t: int = w.tick - s.sk_born[k]
@@ -366,12 +393,13 @@ static func pick(w: World, pi: int) -> int:
 	var rid: int = s.sk_id[k]
 	# The enemies this dart already hit, read from the hit list once (one pass, not one per enemy near it: with
 	# many darts and hits the per-enemy scans were most of the projectile phase)
-	var hit := {}
-	for q in s.sk_hit_row.size():
-		if s.sk_hit_row[q] == rid:
-			hit[s.sk_hit_actor[q]] = true
-	if not child and hit.is_empty():
+	var q := s.sk_hit_row.find(rid)
+	if q < 0 and not child:
 		return NO_PICK
+	var hit := {}
+	while q >= 0:
+		hit[s.sk_hit_actor[q]] = true
+		q = s.sk_hit_row.find(rid, q + 1)
 	var at := Vector2(p.pos_x[pi], p.pos_y[pi])
 	var skip: int = s.sk_aux[k] - 1 if child else -1
 	var rank: int = s.sk_aux2[k] if child else 0
@@ -472,7 +500,7 @@ static func on_hit(w: World, pi: int, target: int) -> void:
 		return
 	s.sk_kind[k] |= F_SPLIT
 	var ang := Kin.angle_of(Vector2(p.vel_x[pi], p.vel_y[pi]))
-	var n := param(w, "split_count")
+	var n := param(w, "split_count") + spec.split_extra
 	var turn := SimTick.ANGLE_UNITS * param(w, "split_deg") / 360
 	for c in n:
 		var a := ang
@@ -486,7 +514,7 @@ static func on_hit(w: World, pi: int, target: int) -> void:
 			0,
 			from,
 			w.tick,
-			_milli_of_dart(s, k, p.damage[pi]) * param(w, "split_share") / 1000,
+			_milli_of_dart(s, k, p.damage[pi]) * spec.split_value(param(w, "split_share")) / 1000,
 			a,
 			w.take_root()
 		)

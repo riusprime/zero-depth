@@ -100,10 +100,12 @@ func reseed(seed_value: int) -> void:
 	reseed_requested.emit(seed_value)
 
 
-## Bosses: picks the next compiled boss for request_boss.
+## The Heart needs a complete arena. It is available on its floor or in the Playground.
 func next_boss() -> void:
-	if not world.boss_tables.is_empty():
+	for _i in world.boss_tables.size():
 		boss_choice = (boss_choice + 1) % world.boss_tables.size()
+		if world.boss_tables[boss_choice].kind != ActorStore.Kind.HEART_OF_THE_ABYSS:
+			break
 
 
 ## Queues the chosen boss to spawn near the player at the next tick boundary (SimDriver calls apply_pending).
@@ -161,6 +163,10 @@ func apply_pending() -> int:
 		return -1
 	var k := _boss_pending
 	_boss_pending = -1
+	if world.boss_tables[k].kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		return -1
+	if world.boss_fight.abyss != null and world.boss_fight.abyss.active():
+		return -1
 	BossChallenge.dissolve_floor(world)  # BX: a summoned boss clears the floor.
 	return world.spawn_boss(k, boss_spot(world, world.boss_tables[k].radius_m))
 

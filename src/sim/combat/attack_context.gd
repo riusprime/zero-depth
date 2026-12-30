@@ -53,9 +53,6 @@ var echo_cast := false
 var feed_x := 1
 var on_landed := Callable()
 var on_ray := Callable()
-## Each travelling ring this launch lays (WandRings.launch): on_ring(from, to, start_r, end_r), where it
-## leaves, where its flight ends (against the first wall on its line) and its radius at both (the Skill's cracked wall).
-var on_ring := Callable()
 
 
 static func make(

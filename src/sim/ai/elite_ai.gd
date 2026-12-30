@@ -39,6 +39,8 @@ const SLAM_REACH_M := 0.5
 const CONTACT_SLOP_M := 0.05
 ## The punch lane's half-width (m).
 const PUNCH_HALF_M := 0.6
+## Free centre travel after accounting for the hero's full collision radius.
+const FAULT_SAFE_HALF_M := 0.81
 ## Where the Conduit's line starts: this far past its body, along its aim (its staff's crystal).
 const STAFF_M := 0.2
 ## The Conduit's beam shows this long after it fired (ticks; the hit itself is one tick).
@@ -54,11 +56,20 @@ const CAUSE_KEYS := {
 	],
 	ActorStore.Kind.CONDUIT:
 	[&"CAUSE_ELITE_CONDUIT_ORBS", &"CAUSE_ELITE_CONDUIT_ORBS", &"CAUSE_ELITE_CONDUIT_BEAM"],
+	ActorStore.Kind.FAULT_REGENT:
+	[
+		&"CAUSE_ELITE_FAULT_REGENT_FIST",
+		&"CAUSE_ELITE_FAULT_REGENT_FIST",
+		&"CAUSE_ELITE_FAULT_REGENT_CRUSH"
+	],
 }
 
 
 static func is_elite_kind(kind: int) -> bool:
-	return kind >= ActorStore.Kind.BREAKER and kind <= ActorStore.Kind.CONDUIT
+	return (
+		(kind >= ActorStore.Kind.BREAKER and kind <= ActorStore.Kind.CONDUIT)
+		or kind == ActorStore.Kind.FAULT_REGENT
+	)
 
 
 static func table_of(w: World, i: int) -> EliteTable:
@@ -130,7 +141,7 @@ static func _ability_in_reach(w: World, i: int, e: EliteTable, dist: float) -> b
 
 
 static func _basic_in_reach(w: World, i: int, e: EliteTable, dist: float) -> bool:
-	if w.actors.kinds[i] == ActorStore.Kind.BREAKER:
+	if w.actors.kinds[i] in [ActorStore.Kind.BREAKER, ActorStore.Kind.FAULT_REGENT]:
 		return dist <= w.actors.radius[i] + e.basic_range_m + w.player.radius_m
 	return e.basic_pattern != null and dist <= e.range_m
 
@@ -149,6 +160,8 @@ static func _begin(w: World, i: int, which: int, windup: int) -> void:
 	a.lock_len[i] = 0.0
 	if a.kinds[i] == ActorStore.Kind.CONDUIT and which == Attack.ABILITY:
 		a.lock_len[i] = _beam_length(w, i)
+	elif a.kinds[i] == ActorStore.Kind.FAULT_REGENT and which == Attack.ABILITY:
+		_lock_fault(w, i)
 
 
 ## The windup: what still follows you (the mark, the line, a plain attack's aim) and the Rift Hunter's vanish.
@@ -215,6 +228,11 @@ static func resolve(w: World, i: int) -> void:
 			var c := Vector2(a.lock_x[i], a.lock_y[i])
 			if AttackShapes.disc_touches(c, e.radius_m, p, pr):
 				_hit(w, i, e.damage, SimEvent.TAG_AREA, c, CAUSE_ABILITY)
+		ActorStore.Kind.FAULT_REGENT:
+			for lane: Obb in fault_lanes(w, i):
+				if Collide.circle_vs_obb(p, pr, lane) != Vector2.ZERO:
+					_hit(w, i, e.damage, SimEvent.TAG_AREA, lane.center, CAUSE_ABILITY)
+					break
 		ActorStore.Kind.CONDUIT:
 			if Collide.circle_vs_obb(p, pr, beam_lane(w, i)) != Vector2.ZERO:
 				_hit(w, i, e.damage, SimEvent.TAG_AREA, a.pos(i), CAUSE_ABILITY)
@@ -249,6 +267,45 @@ static func punch_lane(w: World, i: int) -> Obb:
 	var a := w.actors
 	var e := table_of(w, i)
 	return AttackShapes.lane(a.pos(i), a.lock_a[i], a.radius[i] + e.basic_range_m, PUNCH_HALF_M)
+
+
+## Lock the first slab over the old player position. Prefer a gap reachable
+## sideways, turning toward the clearer space if a wall would block the dodge.
+## In a pocket too tight for that, the hero starts *inside* the gap.
+static func _lock_fault(w: World, i: int) -> void:
+	var a := w.actors
+	var e := table_of(w, i)
+	var r := w.player.radius_m
+	var start := w.player_pos()
+	var offset := e.half_width_m + FAULT_SAFE_HALF_M + r
+	var distance := offset + FAULT_SAFE_HALF_M
+	a.lock_len[i] = offset
+	var center := start
+	var turn := 1 if (a.ids[i] + w.tick / e.every_ticks) % 2 == 0 else -1
+	for step: int in [1024, -1024, 512, -512, 1536, -1536, 2048, 0]:
+		var angle := (a.facing[i] + step * turn) & 4095
+		if EnemyAi.clear_run(w, start, angle, distance, r) < distance:
+			continue
+		var side := Kin.dir(angle)
+		var candidate := start + side * offset
+		if Kin.length(a.pos(i) - candidate) < a.radius[i] + r:
+			continue
+		a.lock_a[i] = (angle - 1024) & 4095
+		center = candidate
+		break
+	a.lock_x[i] = center.x
+	a.lock_y[i] = center.y
+
+
+## Both the locked warning and the active tick consume precisely these strips.
+static func fault_lanes(w: World, i: int) -> Array[Obb]:
+	var e := table_of(w, i)
+	var a := w.actors
+	var center := Vector2(a.lock_x[i], a.lock_y[i])
+	var angle := a.lock_a[i]
+	var across := Kin.dir((angle + 1024) & 4095) * a.lock_len[i]
+	var half := Vector2(e.radius_m, e.half_width_m)
+	return [Obb.make(center - across, half, angle), Obb.make(center + across, half, angle)]
 
 
 ## The Conduit's beam: from its staff along its aim to the first wall (at most range_m), half_width_m either side.
@@ -333,6 +390,16 @@ static func telegraph(w: World, i: int) -> Dictionary:
 						"vanished": vanished(w, i),
 					}
 				)
+			)
+		ActorStore.Kind.FAULT_REGENT:
+			base.merge(
+				{
+					"shape": &"lanes",
+					"ground": true,
+					"obbs": fault_lanes(w, i),
+					"locked": true,
+					"tracked": true
+				}
 			)
 		ActorStore.Kind.CONDUIT:
 			(

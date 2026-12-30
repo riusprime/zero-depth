@@ -20,9 +20,10 @@ func test_every_version_has_its_own_colours_and_every_base_keeps_its_own() -> vo
 	}
 	assert_eq(EnemyPalettes.ARMOUR_CAST.size(), armour.size())
 	assert_eq(EnemyPalettes.VERSIONS.size(), PAIRS.size())
-	assert_eq(
-		armour.size() + PAIRS.size(), BehaviourSchemas.VARIANT_OF.size(), "one row per version"
-	)
+	# The Void sentry borrows a Needle's firing contract and has its own rig.
+	assert_eq(WorldReader.body_kind(WorldReader.KIND_VOID_SENTRY), WorldReader.KIND_VOID_SENTRY)
+	assert_eq(BehaviourSchemas.VARIANT_OF[&"void_sentry"], &"needle")
+	assert_eq(armour.size() + PAIRS.size() + 1, BehaviourSchemas.VARIANT_OF.size())
 	for v: int in armour:
 		var base: int = armour[v]
 		assert_eq(WorldReader.body_kind(v), base)
@@ -167,3 +168,41 @@ func test_a_versions_textured_base_takes_its_cast_but_never_the_role_glow() -> v
 		assert_ne(m.albedo_color, Color.WHITE, "the base takes the version's cast")
 		assert_eq(m.emission_energy_multiplier, 0.0, "a cast grey never glows flat all over")
 	assert_gt(bases, 0, "the model's base plates were cast")
+
+
+func test_the_same_rig_gets_distinct_armour_on_all_eight_maps_in_the_vat_and_live_paths() -> void:
+	var repo := SharedContent.repo()
+	var def: RunDefinition = repo.get_def(&"run", RunSaver.RUN_ID)
+	for kind: int in [
+		WorldReader.KIND_ARC_CASTER, WorldReader.KIND_NEEDLE, WorldReader.KIND_CHARGER
+	]:
+		var colours := {}
+		var keys := {}
+		for id in def.biomes:
+			var biome: BiomeDefinition = repo.get_def(&"biomes", id)
+			var cast := biome.look.enemy_tint
+			var coat := EnemyPalettes.regional(kind, &"body", cast)
+			if (
+				kind == WorldReader.KIND_ARC_CASTER
+				and id not in [&"red_canyon", &"hanging_market", &"night_rocks", &"wispwood"]
+			):
+				coat = coat.lerp(ArcCasterAvatar.COLOR, 0.2)
+			var baked := VatBake.reference_of(kind, cast, ActorViews.ROLE_GLOW)
+			assert_true(_albedos(baked).has(coat.to_html()), "%s %d VAT" % [id, kind])
+			baked.free()
+			var live: AvatarBase
+			if kind == WorldReader.KIND_ARC_CASTER:
+				live = ArcCasterAvatar.new()
+			elif kind == WorldReader.KIND_NEEDLE:
+				live = NeedleAvatar.new()
+			else:
+				live = ChargerAvatar.new()
+			live.enemy_tint = cast
+			live.call(&"setup")
+			assert_true(_albedos(live).has(coat.to_html()), "%s %d live" % [id, kind])
+			live.free()
+			colours[coat.to_html()] = true
+			keys[VatBake.look_key(kind, cast, ActorViews.ROLE_GLOW, Color.BLACK)] = true
+			assert_eq(EnemyPalettes.regional(kind, &"eye", cast), EnemyPalettes.color(kind, &"eye"))
+		assert_eq(colours.size(), 8)
+		assert_eq(keys.size(), 8)

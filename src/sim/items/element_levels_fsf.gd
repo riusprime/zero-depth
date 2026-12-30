@@ -86,18 +86,25 @@ static func patch_extra_ticks(w: World, spec: AttackSpec) -> int:
 
 
 # --- Lightning ----------------------------------------------------------------------------------------------------
+static func fork_card(w: World, spec: AttackSpec) -> ItemTable:
+	if spec.effect_id != STORM_ID:
+		return null
+	var idx := _find(w, STORM)
+	if idx < 0 or CardLevels.base_level(w, idx) < LV_2:
+		return null
+	return w.item_tables[idx]
+
+
 ## Fork: the reach of a Lightning chain beam (`spec.reach_m`, longer at Lv 2 or more).
 static func fork_reach(w: World, spec: AttackSpec) -> float:
-	if spec.effect_id != STORM_ID or level(w, STORM) < LV_2:
-		return spec.reach_m
-	return spec.reach_m + card(w, STORM).el_fork_range_m
+	var fork := fork_card(w, spec)
+	return spec.reach_m if fork == null else spec.reach_m + fork.el_fork_range_m
 
 
 ## Fork: the jumps of a Lightning chain beam (`spec.chains`, one more at Lv 2 or more).
 static func fork_chains(w: World, spec: AttackSpec) -> int:
-	if spec.effect_id != STORM_ID or level(w, STORM) < LV_2:
-		return spec.chains
-	return spec.chains + card(w, STORM).el_fork_chains
+	var fork := fork_card(w, spec)
+	return spec.chains if fork == null else spec.chains + fork.el_fork_chains
 
 
 ## Overcharge (Attacks.run_hook, after hook `k` launched): `k` was a Lightning chain hook fired by a hit of `parent`'s
@@ -143,12 +150,16 @@ static func attacker_mult(w: World, target: int, owner_id: int) -> int:
 	if target == 0 or owner_id != a.ids[0]:
 		return 1000
 	var m := 1000
-	if a.burn_stacks[target] > 0 and level(w, FIRE) >= LV_3:
-		var heat := 1000 + card(w, FIRE).el_heat_permille
-		m = m * ElementStack.bonus(w, target, ElementStack.FIRE, heat) / 1000  # v0.10.5 W3-P1
-	if a.frozen_t[target] > 0 and level(w, FROST) >= LV_2:
-		var bite := 1000 + card(w, FROST).el_frostbite_permille
-		m = m * ElementStack.bonus(w, target, ElementStack.FROST, bite) / 1000  # v0.10.5 W3-P1
+	if a.burn_stacks[target] > 0:
+		var fire := _find(w, FIRE)
+		if fire >= 0 and CardLevels.base_level(w, fire) >= LV_3:
+			var heat := 1000 + w.item_tables[fire].el_heat_permille
+			m = m * ElementStack.bonus(w, target, ElementStack.FIRE, heat) / 1000
+	if a.frozen_t[target] > 0:
+		var frost := _find(w, FROST)
+		if frost >= 0 and CardLevels.base_level(w, frost) >= LV_2:
+			var bite := 1000 + w.item_tables[frost].el_frostbite_permille
+			m = m * ElementStack.bonus(w, target, ElementStack.FROST, bite) / 1000
 	return m
 
 

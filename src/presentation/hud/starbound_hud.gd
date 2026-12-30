@@ -1,10 +1,7 @@
 class_name StarboundHud
-extends HBoxContainer
-## v0.10.5 W3-P10b (owner W7, V3: "Echo Cast, Rising Edge and Fervour add nothing in the world, only a stack count
-## on the HUD's buff row"): the buff row of the three Starbound cards that build up, at the bottom right (CornerStack)
-## above the combo row. Each held card is its icon (AstralCardArt.icon: icon_<card id>, else icon_unknown) and a number:
-## Rising Edge the crits and Fervour the kills counted since the room was cleared, Echo Cast its stacks. A card not
-## held, or a counter at 0, shows nothing. Reads only (EI-07); numbers only, no words.
+extends HFlowContainer
+## Echo Cast shows its stacks. Rising Edge and Fervour show count, current bonus and
+## remaining combat time. HUD ticks come from the same paused clock as the simulation.
 
 const ICON := 32.0
 ## The cards shown, in order (WorldReader.STARBOUND_*).
@@ -16,12 +13,13 @@ const SHOWN: Array[int] = [
 
 var _icons: Array[TextureRect] = []
 var _counts: Array[Label] = []
+var _timers: Array[Label] = []
 var _boxes: Array[HBoxContainer] = []
 
 
 func _init() -> void:
 	name = "StarboundRow"
-	alignment = BoxContainer.ALIGNMENT_END
+	alignment = FlowContainer.ALIGNMENT_BEGIN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 12)
 	for k in SHOWN.size():
@@ -44,19 +42,18 @@ func _init() -> void:
 		count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(icon)
 		box.add_child(count)
+		var timer := Label.new()
+		timer.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		timer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		HudStyle.style_label(timer, HudStyle.MIN_LABEL)
+		timer.add_theme_color_override("font_color", AstralCardArt.TEXT)
+		box.add_child(timer)
+		_timers.append(timer)
 		box.visible = false
 		add_child(box)
 		_icons.append(icon)
 		_counts.append(count)
 		_boxes.append(box)
-
-
-func _ready() -> void:
-	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	grow_vertical = Control.GROW_DIRECTION_BEGIN
-	offset_left = -28
-	offset_right = -28
 
 
 func sync(reader: WorldReader) -> void:
@@ -82,9 +79,39 @@ func sync(reader: WorldReader) -> void:
 			if _icons[k].texture == null:
 				_icons[k].texture = AstralCardArt.icon(id)
 			_counts[k].text = str(n)
+			_timers[k].text = _timer_text(reader, sb, card)
+			_timers[k].visible = not _timers[k].text.is_empty()
 
 
 ## Card `card`'s number shown now ("" when hidden; the tests).
 func count_text(card: int) -> String:
 	var k := SHOWN.find(card)
 	return _counts[k].text if k >= 0 and _boxes[k].visible else ""
+
+
+## Tenths round up, so the final refreshable tick still reads 0.1 s.
+func timer_text(card: int) -> String:
+	var k := SHOWN.find(card)
+	return _timers[k].text if k >= 0 and _boxes[k].visible else ""
+
+
+func _timer_text(reader: WorldReader, sb: Dictionary, card: int) -> String:
+	if card == WorldReader.STARBOUND_ECHO_CAST:
+		return ""
+	var rising := card == WorldReader.STARBOUND_RISING_EDGE
+	var amount := int(sb["crit_bonus" if rising else "haste_bonus"])
+	var left := int(sb["crit_ticks" if rising else "kill_ticks"])
+	var hz := maxi(1, int(sb["ticks_per_second"]))
+	var tenths := (10 * left + hz - 1) / hz
+	var separator := "," if TranslationServer.get_locale().begins_with("es") else "."
+	var time := "%d%s%d s" % [tenths / 10, separator, tenths % 10]
+	if rising:
+		return "+%s%%  %s" % [CardGain.local_percent(amount), time]
+	var gain := reader.fervour_gain(amount)
+	var gains := PackedStringArray()
+	if gain.x > 0:
+		gains.append(tr("UI_FERVOUR_RATE") % CardGain.local_percent(gain.x))
+	if gain.y > 0:
+		gains.append(tr("UI_FERVOUR_POWER") % CardGain.local_percent(gain.y))
+	gains.append(time)
+	return "  ".join(gains)

@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="PatchNotesDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/patch_notes_definition.gd" id="1_0pdh4"]
+
+[resource]
+script = ExtResource("1_0pdh4")
+version = "0.15.0"
+body_en = "# Zero Depth v0.15.0 — The Long Run
+_2026-12-29_
+
+## Step into the Void
+
+- Awaken the purple dais for a second exit after the boss. Take blue to stay on the ordinary route or purple to enter the Void and earn Deep rewards. You can still choose either gate after activation.
+- Obsidian Stalkers, Rift Sentries and Abyssal Knights now hunt alongside three more Void natives. Sidestep the Rift Ray’s dive, stand inside the Hollow Bloom’s ring and move before the Gloam Weaver’s two shots cross.
+- Every new Void floor ends at the Heart of the Abyss. Stones break from the rim of the crater beneath the Heart and spiral into the black hole. Lure the beam through gravity wells to destroy them.
+- When the Heart swallows your shots, dash into two gold crystals to crack its shell. You’ll need three the second time. Each rupture changes the music and gives you five seconds to hit harder.
+- Defeat the Heart to unlock the Void gun form. Existing unlocks carry over. The final choice on Floor 5 still leads to the same endings.
+- Fourteen familiar enemies now wear regional gear and fight a little differently in each of the eight ordinary biomes. Watch for ice in Frozen Shore and feints in Night Rocks. Starfall glows pink and violet again.
+- Reinforcements respond to where you fight and how quickly you clear a room. A risky detour can change the next encounter.
+
+## Build around a new attack
+
+- On every loop, the Fusion Shrine in the Floor 3 arrival room offers one free fusion. Preview the ten recipes and merge two compatible cards to keep both levels and free one slot.
+- Try Laser with Lightning to leave charged rails. Cross one with your next beam to shock nearby enemies. With Glaive and Mine, steer the returning disc through your mines.
+- Nine new passives include Treasure Fleet, which banks three rockets per chest and copy. A failed Fortune Shrine roll can now store dice with Bad Luck Charm.
+- Three new automatic spells join the pool. Coat Rune Beetle with elements, crack the ground with Fault Line or let Second Hand replay your hits in reverse.
+
+## Across the loops
+
+- Twin adds a shot at every level. With Twin at level 7, Laser fires eight beams. Homing leaves the pool after one pick.
+- The first loop keeps its attack speed curve. Later loops let you fire faster. Cards show how much speed becomes damage.
+- From Loop 2, crit chance above 100% can trigger double critical hits. At 150%, every hit that can crit does so and half the rolls are double crits.
+- Crit again within three seconds to keep Rising Edge. Kill again within three seconds to keep Fervour. Clearing a room no longer ends either chain.
+- Repeated health bonuses have diminishing returns. Ordinary health rewards and boss Vitality each keep their first two bonuses at full strength.
+- If you reach a card’s limit elsewhere, it drops out when you reopen a shop or reward. You keep the other choices.
+
+## Secrets, endings and the hall
+
+- Dash into a cracked wall to open it with any hero.
+- The Floor 5 exits appear after the boss falls. Face the final boss once to unlock looping on later visits, even if you lose.
+- Review your route, build, damage dealt and damage taken at the end of a run. Newly found runes light up in the hall.
+- Cards, quick slots and the Fortune Shrine have new illustrations and animations. Both gates keep their moving spirals. Reduced motion is available in Options.
+- This release runs on Godot 4.8 with the updated Boost loading screen and renderer.
+"
+body_es = "# Zero Depth v0.15.0 — Una larga travesía
+_2026-12-29_
+
+## Entra en el Vacío
+
+- Activa el pedestal morado para abrir una segunda salida tras derrotar al jefe. El portal azul mantiene la ruta normal. El morado te lleva al Vacío con las recompensas de la ruta profunda. Activarlo te permite elegir entre los dos.
+- A los acechadores de obsidiana, centinelas de la grieta y caballeros abisales se suman tres criaturas del Vacío. Esquiva de lado a la Mantarraya de la grieta, colócate dentro del anillo de la Flor hueca y muévete antes de que se crucen los disparos de la Tejedora del ocaso.
+- Al final de cada piso nuevo del Vacío te espera el Corazón del Abismo. Las piedras se desprenden del borde del cráter y ascienden en espiral hacia el agujero negro. Haz que el rayo atraviese los pozos de gravedad para destruirlos.
+- Cuando el Corazón se trague tus disparos, usa el impulso contra dos cristales dorados para romper la coraza. La segunda vez necesitarás tres. Con cada rotura cambia la música y tienes cinco segundos para infligir más daño.
+- Derrota al Corazón para desbloquear la forma Vacío del arma. Si ya la tenías, la conservas. La decisión del piso 5 mantiene los finales de siempre.
+- Catorce enemigos conocidos cambian de aspecto y de táctica en cada uno de los ocho biomas normales. Cuidado con el hielo y las fintas de los rivales. Caída Estelar recupera sus tonos rosas y violetas.
+- Los refuerzos dependen de dónde luches y de cuánto tardes en despejar la sala. Un desvío arriesgado puede cambiar el siguiente encuentro.
+
+## Crea un ataque nuevo
+
+- En cada ciclo, el Altar de fusión de la sala de llegada del piso 3 te ofrece una fusión gratuita. Consulta las diez recetas y combina dos cartas compatibles para conservar ambos niveles y liberar un hueco.
+- Combina el láser con el rayo para dejar rieles cargados. Crúzalos con el siguiente disparo para electrocutar a los enemigos cercanos. Si combinas el disco con las minas, guía su regreso para detonarlas.
+- Entre los nueve poderes pasivos nuevos está Flota del tesoro. Cada copia guarda tres cohetes por cofre. Con el Amuleto de mala suerte, perder en el Santuario de la Fortuna te permite acumular dados.
+- Hay tres hechizos automáticos nuevos. Imbuye al Escarabajo rúnico con elementos, abre una Falla sísmica o deja que la Manecilla espectral repita tus golpes en orden inverso.
+
+## A lo largo de los ciclos
+
+- Cada nivel de Gemelo añade un disparo. Con Gemelo al nivel 7, el láser dispara ocho rayos. Teledirigido deja de aparecer tras elegirlo una vez.
+- El primer ciclo conserva su curva de velocidad de ataque. En los siguientes puedes disparar más rápido. Las cartas indican cuánta velocidad se convierte en daño.
+- A partir del ciclo 2, la probabilidad de crítico que supere el 100 % permite asestar críticos dobles. Al 150 %, cada golpe que pueda ser crítico lo será y la mitad serán dobles.
+- Tienes tres segundos para asestar otro crítico y mantener Filo creciente, o para conseguir otra baja y mantener Fervor. Despejar la sala ya no interrumpe las cadenas.
+- Las mejoras de salud otorgan cada vez menos. Las recompensas de salud normales y la Vitalidad de los jefes conservan por separado el valor íntegro de sus dos primeras mejoras.
+- Si una carta alcanza su límite en otro lugar, desaparecerá al volver a abrir la tienda o la recompensa. Las demás opciones se mantienen.
+
+## Secretos, desenlaces y el salón
+
+- Usa el impulso contra la grieta para abrir la pared con cualquier héroe.
+- Las salidas del piso 5 aparecen tras derrotar al jefe. Enfréntate una vez al jefe final para desbloquear los ciclos en futuras visitas, aunque pierdas.
+- Al acabar la partida puedes revisar la ruta, las cartas y el daño infligido y recibido. Las runas nuevas se iluminan al volver al salón.
+- Las cartas, los accesos rápidos y el Santuario de la Fortuna tienen nuevas ilustraciones y animaciones. Ambos portales conservan sus espirales en movimiento. Puedes reducir el movimiento en Opciones.
+- Esta versión utiliza Godot 4.8 con las mejoras de Boost en la pantalla de carga y el renderizado.
+"
+id = &"v0_15_0"

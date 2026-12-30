@@ -4,6 +4,9 @@ extends RefCounted
 ## EnemyDefinition by the content compiler (v0.1.0 Step 4).
 
 var kind := ActorStore.Kind.CHARGER
+## RegionalAttacks decorates only the fourteen shared tables, once per fresh campaign floor.
+var regional_biome := &""
+var regional_motion := &""
 ## The name's locale key (the dev panel shows it; v0.3.5 AI).
 var name_key := &""
 var hp := 1

@@ -44,6 +44,14 @@ static func card(w: World) -> int:
 
 
 ## The sides marked on actor `i` (bit mask; 0 when none).
+## Each overlevel accelerates recovery of an individual broken side. A
+## stronger mark never makes the whole boss turn vulnerable at once.
+static func recovery(w: World, idx: int, level: int) -> int:
+	var extra := maxi(0, level - CardLevels.max_level(w, idx))
+	var rate := CardLevels.overlevel_permille(w, idx, extra)
+	return maxi(1, (w.item_tables[idx].mark_cooldown_ticks * 1000 + rate / 2) / rate)
+
+
 static func mask_of(w: World, i: int) -> int:
 	if w.stress == null:
 		return 0
@@ -116,7 +124,7 @@ static func on_hit(
 			continue
 		s.mask[e] &= ~(1 << side)
 		var slot := side if BossAi.is_boss_kind(a.kinds[target]) else 0
-		s.cd[e * 4 + slot] = w.tick + t.mark_cooldown_ticks
+		s.cd[e * 4 + slot] = w.tick + recovery(w, idx, CardLevels.level(w, idx))
 		var boosted := amount * t.mark_mult_permille / 1000
 		var ev := w.emit_event(
 			SimEvent.Kind.STRESS_BREAK, a.ids[0], a.ids[0], a.ids[target], a.pos(target)

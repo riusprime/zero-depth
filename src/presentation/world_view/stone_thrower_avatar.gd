@@ -32,7 +32,7 @@ extends AvatarBase
 const KIND := WorldReader.KIND_STONE_THROWER
 const MODEL_ID := &"stone_thrower"
 const HEIGHT := 1.6
-const ROLE := Color("#9A6232")
+const ROLE := Color("#518fbd")
 const CHARCOAL := Color("#2E3036")
 const GREY := Color("#77706B")
 const BONE := Color("#D9CDB8")

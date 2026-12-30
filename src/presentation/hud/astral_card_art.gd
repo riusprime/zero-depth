@@ -1,12 +1,9 @@
 class_name AstralCardArt
 extends RefCounted
-## The one
-## file that loads the card art. The card icons (assets/ui/card_icons/icon_<card id>.png, cut from his sheets by
-## scripts/art/split_sheets.py; a card without one shows icon_unknown), his four carved slate card frames and their
-## focused twins (assets/ui/card_frames/frame_<1..4>[_focus].png, cut by scripts/art/cut_card_frames.py: each frame's
-## body centred on one 400 x 520 canvas, so a frame and its twin line up), the pick dissolve's noise
-## (assets/ui/fx/dissolve_noise.png), Astral's palette and its Cinzel titles. A card's frame is chosen by its id, the
-## same every time. Presentation only (EI-07): nothing here changes an outcome.
+## Shared cache for the painted card inventory, matched idle and focused frames,
+## dissolve noise, Astral palette and Cinzel titles. Direct IDs use icon_<id>.png.
+## Preserve the original frame's registration on the 400 × 520 canvas. A stable
+## card ID always selects the same frame and never affects an outcome.
 
 const ICON_DIR := "res://assets/ui/card_icons/"
 const FRAME_DIR := "res://assets/ui/card_frames/"

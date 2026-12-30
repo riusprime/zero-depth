@@ -345,11 +345,13 @@ static func _spawn_challenge(w: World) -> void:
 	var weights := PackedInt32Array()
 	for k in open:
 		weights.append(w.spawner.weights[k])
+	var leads := SpawnDirector.Region.weights_for(w, w.spawner, open, weights)
 	var rng := RngStream.derive(w.seed_value, CHAOS_STREAM)
 	var kinds := PackedInt32Array()  # Drawn first, in order, as before (an elite's as -1 - its kind)
 	var spots := PackedVector2Array()
 	for q in challenge_spots(w, rng, s.table.chaos_size(w.floor_index)):
-		var pick := Offers.pick(rng, weights)
+		var pick := Offers.pick(rng, leads)
+		leads = weights
 		if pick < 0:
 			break
 		kinds.append(w.spawner.kinds[open[pick]])
@@ -379,7 +381,8 @@ static func _elite(
 		return
 	var at := challenge_spots(w, rng, 1)
 	if not at.is_empty():
-		kinds.append(-1 - Elites.draw_kind(rng, w.elite_rules))
+		var shared := Elites.draw_kind(rng, w.elite_rules)
+		kinds.append(-1 - Elites.regional_kind(w, shared, w.floor_layout.room_of(s.pos)))
 		spots.append(at[0])
 
 

@@ -1,11 +1,5 @@
 extends GutTest
-## v0.9.0 DX (owner W §4 C: "Breaking them reveals hidden spaces, resources, or collectibles"; §5: destructible
-## containers "Small resource or reward chance", explosive objects "Environmental combat interactions"; Q23: "The
-## Skill (Q / pad Y)", the hidden room unseen until it opens, containers and explosive barrels as proposed): the
-## destructibles in the sim (Breakables). The cracked wall stands from the first tick; the Blade's Lunge Cleave and the
-## Gun's Scatter Blast break it in three uses; the primary attacks never mark it; broken, the hidden room is seen with
-## its reward; a container breaks to one hit and gives its drop; an explosive barrel's fuse burns 1 s, then the blast
-## hurts the enemies and the hero in it, names its cause and chains; the state saves and resumes exactly.
+## A deliberate dash opens a sealed room. Weapons still break containers and light fuses.
 
 
 func _wall_up(w: World) -> bool:
@@ -16,7 +10,7 @@ func _wall_up(w: World) -> bool:
 	return false
 
 
-func test_the_blades_skill_breaks_the_cracked_wall_in_three() -> void:
+func test_one_dash_opens_the_room_once_with_its_reward() -> void:
 	var w := CrackLab.world(&"blade")
 	assert_not_null(w, "a floor with a cracked wall")
 	if w == null:
@@ -33,69 +27,98 @@ func test_the_blades_skill_breaks_the_cracked_wall_in_three() -> void:
 	assert_true(reader.reward_hidden(i), "unseen")
 	for q in w.spawn_points:
 		assert_ne(f.room_of(q), f.crack_room, "no enemy spawns inside")
-	for k in 3:
-		assert_false(b.crack_broken == 1, "still whole before use %d" % (k + 1))
-		CrackLab.skill(w)
-		assert_eq(b.crack_hp, 2 - k, "Lunge Cleave use %d took one" % (k + 1))
-	assert_eq(b.crack_broken, 1, "three Skill uses: broken")
+	CrackLab.dash(w)
+	assert_eq(b.crack_broken, 1, "one dash")
 	assert_false(_wall_up(w), "the wall is gone")
 	assert_false(reader.hidden_rooms().has(f.crack_room), "the room is seen")
 	assert_false(reader.reward_hidden(i))
-	CrackLab.skill(w)
-	assert_eq(b.crack_hp, 0, "broken stays broken")
+	var broke := b.crack_break_tick
+	var reward := b.crack_reward_id
+	var count := w.rewards.size()
+	w.dash_cooldown_left = 0
+	CrackLab.dash(w)
+	assert_eq(b.crack_hp, 0)
+	assert_eq(b.crack_break_tick, broke)
+	assert_eq(b.crack_reward_id, reward)
+	assert_eq(w.rewards.size(), count)
 
 
-func test_the_guns_skill_breaks_it_too() -> void:
+func test_weapons_including_reshaped_blast_cannot_open_rooms() -> void:
+	for loadout: StringName in [&"blade", &"gun", &"gun_ring"]:
+		var w := CrackLab.world(&"blade" if loadout == &"blade" else &"gun")
+		if loadout == &"gun_ring":
+			assert_true(w.add_item(AttackScenario.item_index(w.item_tables, loadout)))
+			assert_eq(Modifiers.skill(w).form, AttackSpec.Form.RING)
+		w.step(InputFrame.new())
+		for k in 3:
+			CrackLab.skill(w, 1.2 + k * 0.6)
+		assert_eq(w.breakables.crack_hp, 1, str(loadout))
+		assert_eq(w.breakables.crack_hit_tick, -1)
+		assert_true(_wall_up(w))
+		CrackLab.dash(w)
+		assert_false(_wall_up(w), str(loadout))
+
+
+func test_swept_dash_ignores_sides_and_jambs_and_cannot_pass_through_cover() -> void:
 	var w := CrackLab.world(&"gun")
-	if w == null:
-		return
 	w.step(InputFrame.new())
-	for k in 3:
-		CrackLab.skill(w, 2.5)
-	assert_eq(w.breakables.crack_broken, 1, "three Scatter Blasts break it")
+	var f := w.floor_layout
+	var at := CrackLab.before_wall(w, w.player.radius_m)
+	var inward := Kin.dir(CrackLab.toward_wall(w))
+	var edge := Vector2(-inward.y, inward.x)
+	assert_false(Breakables.on_dash(w, at, at - inward))
+	assert_false(Breakables.on_dash(w, at, at + edge))
+	assert_false(Breakables.on_dash(w, at, at + edge * 2.0 + inward * 0.2))
+	var side := at + edge * (f.door_widths[f.crack_door] * 0.5)
+	assert_false(Breakables.on_dash(w, side, side + inward))
+	var far := at - inward * 2.2
+	var end := at + inward * 2.7
+	assert_false(Breakables.on_dash(w, end, far), "from the secret room")
+	var blocker := Obb.make(at - inward, Vector2(0.2, 0.2), 0)
+	w.add_barrier(blocker)
+	assert_false(Breakables.on_dash(w, far, end), "another wall first")
+	w.remove_barriers([blocker])
+	assert_true(_wall_up(w))
+	assert_true(Breakables.on_dash(w, far, end), "the whole slab within one tick")
+	assert_false(_wall_up(w))
 
 
-## v0.10.5 (owner: "I could not open it shooting it with L2"): the Ring card ("Your shot becomes a lightning ring")
-## reshapes the Gun's Scatter Blast into a ring round the hero, with no pellets; it still wears the wall, three uses.
-func test_the_guns_skill_reshaped_by_the_ring_breaks_it() -> void:
+func test_a_blink_from_the_host_opens_the_same_door() -> void:
 	var w := CrackLab.world(&"gun")
-	if w == null:
-		return
-	assert_true(
-		w.add_item(AttackScenario.item_index(w.item_tables, &"gun_ring")), "the Ring card held"
-	)
+	w.player.utility = PlayerTable.Utility.BLINK
 	w.step(InputFrame.new())
-	assert_eq(Modifiers.skill(w).form, AttackSpec.Form.RING, "the Blast is a ring now")
-	CrackLab.skill(w, 1.2)
-	assert_eq(w.kit.pellet_ends.size(), 0, "no pellets")
-	assert_eq(w.breakables.crack_hp, w.breakables.crack_max - 1, "one use, one hit")
-	CrackLab.skill(w, 1.2)
-	CrackLab.skill(w, 1.2)
-	assert_eq(w.breakables.crack_broken, 1, "three ring Blasts break it")
-	# v0.10.5 W3-O1 (owner: "I shot at the wall, actually seeing the blast hit it"): the ring flies along the aim to
-	# the first wall (WandRings), so it wears the wall from well past its radius; aimed away, it never does.
-	var far := CrackLab.world(&"gun")
-	far.add_item(AttackScenario.item_index(far.item_tables, &"gun_ring"))
-	far.step(InputFrame.new())
-	CrackLab.skill(far, Attacks.area_radius(far, Modifiers.skill(far)) + 2.0)
-	assert_eq(
-		far.breakables.crack_hp, far.breakables.crack_max - 1, "the flying ring reaches it from 4 m"
-	)
-	var away := CrackLab.world(&"gun")
-	away.add_item(AttackScenario.item_index(away.item_tables, &"gun_ring"))
-	away.step(InputFrame.new())
-	for k in 600:
-		if PlayerSkill.ready(away):
-			break
-		away.step(InputFrame.new())
-	CrackLab.face_wall(away, 1.2)
-	var back := (CrackLab.toward_wall(away) + 2048) & 4095
-	away.step(InputFrame.make(Vector2i.ZERO, back, 300, InputFrame.SKILL, InputFrame.SKILL))
-	for k in 40:
-		away.step(InputFrame.make(Vector2i.ZERO, back, 300, 0, 0))
-	assert_eq(
-		away.breakables.crack_hp, away.breakables.crack_max, "a ring flown away from it: no hit"
-	)
+	CrackLab.face_wall(w, 1.1)
+	CrackLab.press(w, InputFrame.UTILITY, 1)
+	assert_gte(w.blink_tick, 0)
+	assert_false(_wall_up(w))
+
+
+func test_rooted_can_press_dash_only_at_the_crack_without_getting_a_dash() -> void:
+	var w := CrackLab.world(&"blade")
+	w.step(InputFrame.new())
+	assert_true(Curses.add(w, EventLab.curse_index(w, &"rooted")))
+	CrackLab.dash(w, 1.75)
+	assert_true(_wall_up(w))
+	CrackLab.face_wall(w, 0.62)
+	var start := w.player_pos()
+	CrackLab.press(w, InputFrame.DASH, 1)
+	assert_false(_wall_up(w))
+	assert_eq(w.dash_ticks_left, 0)
+	assert_eq(w.dash_cooldown_left, 0)
+	assert_lt(w.player_pos().distance_to(start), 0.02)
+
+
+func test_push_or_walk_towards_the_wall_does_not_count_as_a_dash() -> void:
+	var w := CrackLab.world(&"blade")
+	w.step(InputFrame.new())
+	CrackLab.face_wall(w, 0.95)
+	var angle := CrackLab.toward_wall(w)
+	w.vel = Kin.dir(angle) * 11.0
+	for k in 36:
+		var step := Vector2i(Kin.dir(angle) * SimTick.MOVE_MAX)
+		w.step(InputFrame.make(step, angle, 300, 0, 0))
+	assert_true(_wall_up(w))
+	assert_eq(w.breakables.crack_hit_tick, -1)
 
 
 func test_no_other_attack_marks_it() -> void:
@@ -108,7 +131,7 @@ func test_no_other_attack_marks_it() -> void:
 		for k in 30:
 			CrackLab.face_wall(w, 1.0)
 			CrackLab.press(w, button, 20)
-		assert_eq(w.breakables.crack_hp, 3, "%s: 30 primary attacks leave it whole" % build)
+		assert_eq(w.breakables.crack_hp, 1, "%s: 30 primary attacks leave it whole" % build)
 		assert_true(_wall_up(w))
 
 
@@ -232,7 +255,8 @@ func test_saves_mid_way_and_after_resume_exactly() -> void:
 	if w == null:
 		return
 	w.step(InputFrame.new())
-	CrackLab.skill(w)
+	w.breakables.crack_max = 3  # Partially chipped wall on an old save
+	w.breakables.crack_hp = 2
 	var b := w.breakables
 	var i := _first(b, [Breakables.Kind.EXPLOSIVE])
 	if i >= 0:
@@ -241,9 +265,8 @@ func test_saves_mid_way_and_after_resume_exactly() -> void:
 	var base := CrackLab.world(&"blade")
 	assert_eq(WorldSnapshot.apply(base, snap), "", "a save with the wall up and a fuse lit fits")
 	assert_eq(base.state_hash(), w.state_hash(), "same state")
-	for k in 2:
-		CrackLab.skill(w)
-		CrackLab.skill(base)
+	CrackLab.dash(w)
+	CrackLab.dash(base)
 	assert_eq(base.state_hash(), w.state_hash(), "and breaks the same")
 	assert_eq(base.breakables.crack_broken, 1)
 	var after := WorldSnapshot.take(w)

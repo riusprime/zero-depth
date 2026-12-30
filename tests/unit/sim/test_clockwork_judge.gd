@@ -360,6 +360,43 @@ func test_the_phases_open_with_the_reversed_spiral() -> void:
 	assert_eq(BossAi.attack_of(w, _i(w, aid)).id, &"gear_spiral_3", "phase 3 reverses it again")
 
 
+func test_a_saved_loop_five_judge_keeps_hp_and_both_gates_across_the_balance_change() -> void:
+	var run := SaveLab.run_state(891, 5)
+	run.loop = 5
+	run.loop_floors = 20
+	run.routes.resize(25)
+	run.routes.fill(Routes.Route.NORMAL)
+	var base := BossLab.world()
+	run.scale_bosses(base.boss_tables)
+	var old := BossLab.world()
+	old.loop = run.loop
+	old.run_floor = run.run_floor()
+	run.table.loop_boss_hp_permille = 3500
+	run.scale_bosses(old.boss_tables)
+	var i := BossLab.ready_boss(old, &"clockwork_judge", Vector2(7, 0))
+	old.actors.invuln[0] = LONG
+	var aid := old.actors.ids[i]
+	var maximum := old.actors.max_hp[i]
+	old.actors.hp[i] = maximum * 650 / 1000
+	old.step(InputFrame.new())
+	assert_eq(old.actors.state[i], BossAi.GATE)
+	var snap := WorldSnapshot.take(old)
+	var restored := World.from_snapshot(bytes_to_var(var_to_bytes(snap)), base)
+	assert_not_null(restored)
+	if restored == null:
+		return
+	i = _i(restored, aid)
+	assert_gt(maximum, BossAi.table_of(restored, i).hp)
+	assert_eq(restored.actors.max_hp[i], maximum)
+	assert_eq(restored.actors.hp[i], old.actors.hp[i])
+	BossLab.through_gate(restored, aid)
+	assert_eq(restored.bosses.phase[BossAi.entry_of(restored, i)], 1)
+	restored.actors.hp[i] = maximum * 320 / 1000
+	CombatLab.until(restored, func(x: World) -> bool: return x.actors.state[i] == BossAi.GATE, 900)
+	BossLab.through_gate(restored, aid)
+	assert_eq(restored.bosses.phase[BossAi.entry_of(restored, i)], 2)
+
+
 func test_deterministic_and_a_mid_echo_save_restores() -> void:
 	var make := func() -> World:
 		var s := _fight(Vector2(-8, 4))

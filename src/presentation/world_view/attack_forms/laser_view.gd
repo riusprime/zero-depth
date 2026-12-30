@@ -171,13 +171,18 @@ func sync(reader: WorldReader) -> void:
 			_style_ghost(k)
 	shown = _beams.size()
 	points_shown = 0
+	var lanes := 0
 	for b in _beams:
 		points_shown += (b["pts"] as PackedVector2Array).size()
+		if b.chain:
+			lanes += 1
+	var crowd := clampf((lanes - 1) / 6.0, 0.0, 1.0)
 	_grow(shown)
 	_grow_ghosts(ghosts_shown)
 	impacts = 0
 	for k in shown:
 		tubes[k].trace(_beams[k]["pts"])
+		tubes[k].converge(crowd if _beams[k].chain else 0.0)
 		if _hit(_beams[k]):
 			impacts += 1
 	for k in range(shown, tubes.size()):

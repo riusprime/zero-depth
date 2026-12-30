@@ -107,6 +107,8 @@ static func get_model(biome: StringName) -> Dictionary:
 		out = _read(load(path) as PackedScene)
 		if not out.is_empty():
 			out["spec"] = SPECS[biome]
+	if biome == &"void":
+		out = preload("res://src/presentation/world_view/fold_gate.gd").architecture()
 	if out.is_empty() and biome in InteractionLooks.REGIONS:
 		out = preload("res://src/presentation/world_view/regional_gate.gd").build(biome)
 	_cache[path] = out

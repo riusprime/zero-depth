@@ -147,7 +147,7 @@ static func wide(w: World, spec: AttackSpec) -> int:
 ## The damage factor (per mille) of a release: Big Shot +60 %, Rapid Fire x 0.7, a full Halo's 50 % each lance.
 static func damage_permille(w: World, m: int, full: bool) -> int:
 	var f := 1000
-	if m & BIG:
+	if m & BIG and w.challenge_id != &"overdrive":
 		f = f * param(w, "big_damage") / 1000
 	if m & RAPID:
 		f = f * param(w, "rapid_damage") / 1000
@@ -157,11 +157,11 @@ static func damage_permille(w: World, m: int, full: bool) -> int:
 
 
 ## Halo: a full charge's lance angles (offsets from the aim), every 360 / halo_count degrees, the first at the aim.
-static func halo_offsets(w: World, m: int, full: bool) -> PackedInt32Array:
+static func halo_offsets(w: World, m: int, full: bool, extra := 0) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	if m & HALO == 0 or not full:
 		return out
-	var n := maxi(1, param(w, "halo_count"))
+	var n := maxi(1, param(w, "halo_count")) + extra
 	for k in n:
 		out.append(k * SimTick.ANGLE_UNITS / n)
 	return out
@@ -376,9 +376,10 @@ static func on_hit(w: World, pi: int, target: int) -> void:
 	s.lm_aux[k] += 1
 	var from := w.actors.pos(target)
 	var ang := Kin.angle_of(Vector2(p.vel_x[pi], p.vel_y[pi]))
-	var dmg := share(p.damage[pi], param(w, "split_share"))
-	for side in 2:
-		_shard(w, spec, from, (ang + (1024 if side == 0 else 3072)) & 4095, dmg, target)
+	var dmg := share(p.damage[pi], spec.split_value(param(w, "split_share")))
+	var n := 2 + spec.split_extra
+	for side in n:
+		_shard(w, spec, from, (ang + 1024 - 2048 * side / (n - 1)) & 4095, dmg, target)
 
 
 ## One shard from `from` along `ang`: every enemy but `skip` along its line (split_len_mm, stopped by a wall) takes

@@ -53,9 +53,27 @@ static func outgoing(
 		_count_strike(w, root, tags, effect_id)
 		if root != 0 and root == w.ab.rc_bonus_root:
 			bonus += _capped(w, Stats.Stat.THIRD_STRIKE)
-	if bonus <= 0:
+	if bonus <= 0 or w.challenge_id == &"overdrive":
 		return amount
 	return (amount * (1000 + bonus) + 500) / 1000
+
+
+## Overdrive pays the bonus in cadence while an enemy is close and as the third
+## attack comes due. Read-only, so a forecast never spends the running chain.
+static func speed_bonus(w: World) -> int:
+	var bonus := 0
+	if _on(w, Stats.Stat.CLOSE_QUARTERS):
+		for i in range(1, w.actors.ids.size()):
+			if w.actors.dead[i] == 0 and close(w, i):
+				bonus += _capped(w, Stats.Stat.CLOSE_QUARTERS)
+				break
+	if (
+		_on(w, Stats.Stat.THIRD_STRIKE)
+		and w.ab.rc_strike_n == STRIKE_EVERY - 1
+		and w.tick - w.ab.rc_strike_last <= STRIKE_WINDOW_TICKS
+	):
+		bonus += _capped(w, Stats.Stat.THIRD_STRIKE)
+	return bonus
 
 
 ## Close Quarters' condition: enemy `target`'s edge is within the card's reach of the player.

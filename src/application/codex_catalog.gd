@@ -26,6 +26,7 @@ const SECTIONS := {
 		&"stats",
 		&"utilities",
 		&"abilities",
+		&"spells",
 		&"passives",
 		&"starbound",  # v0.10.5 W3-P10f
 		&"constellations",
@@ -88,6 +89,60 @@ static func build(repo: ContentRepository) -> CodexCatalog:
 			continue
 		var util := def.tags.has(&"utility")
 		sorted[&"utilities" if util else &"abilities"].append(_ability_entry(def, util))
+	for def: SpellDefinition in repo.all_of(&"spells"):
+		var entry := _run_rule_entry(&"spells", def.id, 1)
+		(
+			entry
+			. merge(
+				{
+					"name_key": def.name_key,
+					"desc_key": def.desc_key,
+					"type": Offers.SPELL,
+					"leveled": true,
+				},
+				true
+			)
+		)
+		sorted[&"spells"].append(entry)
+	for k in RunPowers.IDS.size():
+		var id := RunPowers.IDS[k]
+		var entry := _run_rule_entry(&"passives", id, 1)
+		var key := "POWER_" + String(id).to_upper()
+		(
+			entry
+			. merge(
+				{
+					"name_key": StringName(key),
+					"desc_key": StringName(key + "_DESC"),
+					"type": Offers.POWER,
+					"leveled": true,
+					"gain_key": StringName(key + "_GAIN"),
+					"unit": RunPowers.UNIT[k],
+				},
+				true
+			)
+		)
+		sorted[&"passives"].append(entry)
+	for recipe in FusionRecipes.ROWS.size():
+		var gun := FusionRecipes.gun(recipe)
+		var section := &"gun" if gun else &"blade"
+		var entry := _run_rule_entry(section, FusionRecipes.id(recipe), Offers.LEGENDARY)
+		entry.name_key = FusionRecipes.key(recipe)
+		entry.category = AttackSlots.FREE
+		entry.leveled = true
+		var names: Array[StringName] = []
+		for part: StringName in [FusionRecipes.primary(recipe), FusionRecipes.secondary(recipe)]:
+			var ingredient := repo.get_def(&"items", part) as ItemDefinition
+			if ingredient != null:
+				if part == FusionRecipes.primary(recipe):
+					var categories := ItemDefinition.SLOT_CATEGORIES
+					entry.category = maxi(0, categories.find(ingredient.slot_category))
+				var use_alt := gun and ingredient.name_key_gun != &""
+				names.append(ingredient.name_key_gun if use_alt else ingredient.name_key)
+		if names.size() == 2:
+			entry.ingredients = names
+			entry.gain_key = FusionRecipes.key(recipe, "_UP")
+		sorted[section].append(entry)
 	for def: StatCardDefinition in repo.all_of(&"stat_card"):
 		sorted[&"stats"].append(_stat_entry(def))
 	for id: StringName in STARBOUND_IDS:

@@ -4,6 +4,8 @@ extends GutTest
 ## events only. v0.9.0 HB (owner Q27): Play goes to the hub; the left stick walks to a station and pad X (interact)
 ## uses it.
 
+const IdleDeath := preload("res://tests/support/idle_death.gd")
+
 
 func after_each() -> void:
 	E2e.center_sticks()
@@ -31,15 +33,6 @@ func _stick_down(e: E2e) -> void:
 
 func _focused(main: Main) -> Control:
 	return main.get_viewport().gui_get_focus_owner()
-
-
-func _wait_for_end(e: E2e, main: Main) -> EndPanel:
-	for k in 8000:
-		await e.frames(1)
-		var p := main.get_node_or_null("UI/EndPanel")
-		if p != null:
-			return p
-	return null
 
 
 ## Pad A on Play (the hub), the stick to a station, pad X at it.
@@ -146,7 +139,7 @@ func test_pad_a_on_the_end_panel() -> void:
 	var main: Main = await e.boot()
 	await _pad_to_station(e, main, &"portal")
 	await _press(e, JOY_BUTTON_A)  # Blade
-	var panel := await _wait_for_end(e, main)
+	var panel := await IdleDeath.wait_for_end(e, 8000)
 	assert_not_null(panel, "standing still, you die")
 	if panel == null:
 		return

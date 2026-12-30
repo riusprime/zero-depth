@@ -100,7 +100,23 @@ func death_tint(e: SimEvent, fallback: Color) -> Color:
 ## The impact of DAMAGE event `e` (the player's, on an enemy): records it and returns [direction on the sim plane
 ## (away from the hit), strength, knock (0..1)] for the flinch. a slash's direction leans along the
 ## swing (away from the blade's way), its strength FLINCH_SLASH and its knock KNOCK_SLASH (the finisher's more).
-func on_hit(reader: WorldReader, e: SimEvent) -> Array:
+func on_hit(reader: WorldReader, e: SimEvent, recent: Variant = null) -> Array:
+	# The reader and impact pool stay in the same frame throughout HitFeel.sync.
+	# A noncritical radial pulse has the same point, strength and direction on
+	# every repeat. It merges into the same row unless that row was evicted.
+	var radial := (
+		recent != null
+		and (e.tags & (SimEvent.TAG_PROJECTILE | SimEvent.TAG_MELEE)) == 0
+		and (e.tags & (SimEvent.TAG_CRIT | SimEvent.TAG_DOUBLE_CRIT)) == 0
+		and not _bolts.has(e.source_id)
+	)
+	if radial and recent.has(e.target_id):
+		var previous: Array = recent[e.target_id]
+		if previous[0] == e.tick and previous[1] == dropped:
+			merged += 1
+			if ArtLayers.has(ArtLayers.EFFECTS):
+				_hit_tints.erase(e.target_id)
+			return previous[2]
 	_check_build(reader)
 	var idx := reader.actor_index(e.target_id)
 	var centre := reader.actor_pos(idx) if idx >= 0 else e.pos
@@ -129,6 +145,7 @@ func on_hit(reader: WorldReader, e: SimEvent) -> Array:
 		c = _key_color(reader, "#melee", reader.step_attack_id())
 		fx = _key_kind("#melee:" + String(reader.step_attack_id()))  # The cut's pack scene is the element's
 	var critical := (e.tags & SimEvent.TAG_CRIT) != 0
+	var double_crit := (e.tags & SimEvent.TAG_DOUBLE_CRIT) != 0
 	if ArtLayers.has(ArtLayers.EFFECTS):
 		if fx != &"":
 			_hit_tints[e.target_id] = [e.tick, c]
@@ -142,15 +159,18 @@ func on_hit(reader: WorldReader, e: SimEvent) -> Array:
 		at = SimPlane.to_3d(centre - dir * radius, y)
 	var far := SimPlane.to_3d(centre + dir * radius, y)
 	if kind != SLASH:
-		add(at, SimPlane.to_3d(dir), far, c, e.tick, s, kind, fx, critical)
-		return [dir, s, 0.0]
+		add(at, SimPlane.to_3d(dir), far, c, e.tick, s, kind, fx, critical, double_crit)
+		var result := [dir, s, 0.0]
+		if radial and idx >= 0:
+			recent[e.target_id] = [e.tick, dropped, result]
+		return result
 	var fin := HitFeel.finisher_hit(reader, e)
 	if fin:
 		s *= FINISHER_MULT
 	var tan := slash_tangent(reader.swing_motion(), dir)
 	var face := (-dir).lerp(CAM, CAM_SIDE).normalized()
 	at = SimPlane.to_3d(centre + face * radius * CAM_OUT, y)
-	add(at, SimPlane.to_3d(tan), far, c, e.tick, s, kind, fx, critical)
+	add(at, SimPlane.to_3d(tan), far, c, e.tick, s, kind, fx, critical, double_crit)
 	var away := (dir + tan * 0.6).normalized()
 	return [away, FLINCH_SLASH * crit, KNOCK_FINISHER if fin else KNOCK_SLASH]
 
@@ -177,7 +197,8 @@ func add(
 	strength: float,
 	kind: int,
 	fx: StringName = &"",
-	critical := false
+	critical := false,
+	double_crit := false
 ) -> bool:
 	for imp: Array in _live:
 		if (
@@ -188,6 +209,7 @@ func add(
 			imp[5] = maxf(float(imp[5]), strength)
 			imp[6] = mini(int(imp[6]), kind)
 			imp[10] = critical or imp[10]
+			imp[11] = double_crit or imp[11]
 			merged += 1
 			return false
 	if _live.size() >= MAX_LIVE:
@@ -195,7 +217,20 @@ func add(
 		dropped += 1
 	_seed += 1
 	_live.append(
-		[at, dir.normalized(), far, c, tick, strength, kind, _seed * 7919 + 17, fx, [], critical]
+		[
+			at,
+			dir.normalized(),
+			far,
+			c,
+			tick,
+			strength,
+			kind,
+			_seed * 7919 + 17,
+			fx,
+			[],
+			critical,
+			double_crit
+		]
 	)
 	added += 1
 	return true
@@ -261,24 +296,42 @@ func draw(layer: VfxCore) -> void:
 			continue
 		var dn := base * (1.0 if shown < FULL else THIN)
 		shown += 1
+		var double_crit := imp.size() > 11 and bool(imp[11])
 		if (
 			imp.size() > 10
 			and imp[10]
 			and shown <= FULL
-			and dn >= .5
-			and ArtLayers.has(ArtLayers.EFFECTS)
+			and dn > 0.0
+			and (double_crit or (dn >= 0.5 and ArtLayers.has(ArtLayers.EFFECTS)))
 		):
-			var u := clampf(age / LIFE_TICKS, 0., 1.)
+			var u := clampf(age / LIFE_TICKS, 0.0, 1.0)
 			var calm := ViewPrefs.reduced_motion
-			var gold := Color(1.0, .66, .22, (1.0 - u) * (.54 if calm else .93))
+			var tint := Color(.80, .96, 1.0) if double_crit else Color(1.0, .66, .22)
+			tint.a = (1.0 - u) * (.54 if calm else .93)
 			layer.sprite(
 				&"prism",
 				imp[0],
 				1.15 if calm else 1.65,
-				gold,
+				tint,
 				2 if calm else mini(7, int(u * 8)),
 				.22
 			)
+			if double_crit:
+				# Two cut facets lift through the ice-white impact. Even low effects
+				# keeps the pair. Reduced motion freezes the lift and softens the light.
+				var at: Vector3 = imp[0]
+				var side := (imp[1] as Vector3).cross(Vector3.UP).normalized()
+				var rise := 0.0 if calm else u * (1.0 - u) * .78
+				for sign_k in [-1, 1]:
+					var tilt := side * float(sign_k)
+					var tip := at + tilt * (0.08 + rise * .75) + Vector3.UP * rise
+					layer._crystal(
+						tip,
+						Vector3.UP + tilt * .55,
+						(.32 + rise) * (1.0 - u),
+						.11 * (1.0 - u),
+						tint
+					)
 		last_pieces += _draw_one(layer, imp, clampf(age / LIFE_TICKS, 0.0, 1.0), dn)
 	keep.reverse()
 	_live = keep

@@ -18,10 +18,10 @@ const RAYS := 14
 const RAY_REACH := 0.85
 const RAY_SPIN := 0.35
 ## The hover tilt's most skew and turn (radians) and the focus sink (scale, px at scale 1).
-const TILT_SKEW := 0.12
-const TILT_TURN := 0.045
-const SINK_SCALE := 0.965
-const SINK_PX := 5.0
+const TILT_SKEW := 0.064
+const TILT_TURN := 0.028
+const FOCUS_SCALE := 1.026
+const SINK_PX := 9.0
 
 ## v0.10.5 W3-O15 (owner 2026-11-04: "a glare kind of particle effect more than a burn, but burn like with a noise
 ## texture dissolve"): the card dissolves along the owner's cloud noise (AstralCardArt.noise), a little from its foot
@@ -51,20 +51,56 @@ void fragment() {
 	COLOR.a = max(COLOR.a, edge * 0.9 * step(0.02, COLOR.a));
 }
 """
-const HOLO_SHADER := """
-shader_type canvas_item;
+const COATING := """
+uniform sampler2D silhouette : filter_linear, repeat_disable;
+uniform vec2 card_size = vec2(275.0, 450.0);
+// Project the actual nine-slice frame onto the body. The outer glow on the
+// focused variant must never extend the printable surface.
+float bevel(float p, float extent, float edge, float source) {
+	if (p < edge) { return p; }
+	if (p > extent - edge) { return source - (extent - p); }
+	return edge + (p - edge) * (source - 2.0 * edge) / max(1.0, extent - edge * 2.0);
+}
+float coverage(vec2 uv) {
+	vec2 extent = card_size * (312.0 / card_size.x) + 2.0 * vec2(44.0, 43.0);
+	vec2 p = mix(vec2(44.0, 43.0), extent - vec2(44.0, 43.0), uv);
+	vec2 sample_at = vec2(bevel(p.x, extent.x, 100.0, 400.0), bevel(p.y, extent.y, 104.0, 520.0));
+	vec2 edge = min(uv, 1.0 - uv) * (extent - vec2(88.0, 86.0));
+	float inset = min(min(edge.x, edge.y), 0.707 * (edge.x + edge.y - 39.0));
+	return smoothstep(0.94, 1.0, texture(silhouette, sample_at / vec2(400.0, 520.0)).a)
+		* smoothstep(2.0, 5.0, inset);
+}
+"""
+const FLASH_SHADER := (
+	"shader_type canvas_item;\n"
+	+ COATING
+	+ """
+void fragment() {
+	COLOR.a *= coverage(UV);
+}
+"""
+)
+const HOLO_SHADER := (
+	"shader_type canvas_item;\n"
+	+ COATING
+	+ """
 uniform float speed = 1.0;
 uniform float strength = 0.35;
 uniform float phase = 0.0;
-vec3 hue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
+uniform vec4 metal : source_color = vec4(0.92, 0.8, 0.57, 1.0);
 void fragment() {
 	float t = TIME * speed + phase;
-	float band = UV.x * 1.3 + UV.y * 0.7 - fract(t * 0.35) * 2.6 + 0.6;
-	float sheen = exp(-band * band * 9.0);
-	vec3 c = hue(fract(UV.x * 0.8 - UV.y * 0.6 + t * 0.12));
-	COLOR = vec4(mix(c, vec3(1.0), 0.45) * (0.35 + sheen), strength * (0.25 + 0.75 * sheen));
+	float band = UV.x * 0.90 + UV.y * 0.64 - fract(t * 0.27) * 2.6 + 0.46;
+	float shimmer = exp(-band * band * 19.0);
+	float light = exp(-pow(abs(band + 0.055), 2.0) * 290.0);
+	float edge = 1.0 - smoothstep(0.0, 0.26, min(UV.x, 1.0 - UV.x));
+	vec3 spectral = 0.74 + 0.26 * cos(vec3(0.0, 2.1, 4.2) + band * 11.0 + t);
+	vec3 foil = mix(metal.rgb, spectral, 0.48) + vec3(0.26 * light);
+	float weight = 0.12 + 0.53 * shimmer + 0.28 * light + edge * 0.24;
+	COLOR = vec4(foil, COLOR.a * coverage(UV) * strength * weight);
 }
 """
+)
 
 static var _burn_shader: Shader
 
@@ -92,6 +128,8 @@ var glare_seed := &""
 var _burn_mat: ShaderMaterial
 var _spin := 0.0
 var _animate := true
+var _pose_tilt := Vector2.ZERO
+var _pose_focus := 0.0
 
 
 func _init(p_face: Control) -> void:
@@ -111,6 +149,9 @@ func _init(p_face: Control) -> void:
 	shine.material = holo
 	face.add_child(shine)
 	flash_rect.name = "Flash"
+	var light := ShaderMaterial.new()
+	light.shader = FxTextures.shader(FLASH_SHADER)
+	flash_rect.material = light
 	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flash_rect.color = Color(1, 1, 1, 0)
 	flash_rect.visible = false
@@ -127,6 +168,7 @@ static func _burner() -> Shader:
 ## Lays the card's centre for a card of `s` px; the face, back and flash hang round it.
 func lay_out(s: Vector2) -> void:
 	card_size = s
+	_refresh_mask()
 	position = s * 0.5
 	for c: Control in [back, flash_rect, shine]:
 		c.size = s
@@ -171,13 +213,23 @@ func set_light(p_flash: float, p_rays: float) -> void:
 ## Paints the back in the rarity's colour and turns the Legendary shine on or off (`animated` false: a still gloss).
 func paint(p_tier: int, color: Color, legendary: bool, animated: bool) -> void:
 	tier_color = color
+	_refresh_mask()
 	back.paint(p_tier, color)
 	shine.visible = legendary
 	_animate = animated
 	var m := shine.material as ShaderMaterial
 	m.set_shader_parameter("speed", 1.0 if animated else 0.0)
+	m.set_shader_parameter("metal", color.lightened(0.3))
 	m.set_shader_parameter("phase", 0.0 if animated else 1.4)
 	m.set_shader_parameter("strength", 0.32 if animated else 0.2)
+
+
+func _refresh_mask() -> void:
+	var shape := AstralCardArt.frame(back.variant, false)
+	for layer in [shine, flash_rect]:
+		var mat := layer.material as ShaderMaterial
+		mat.set_shader_parameter("card_size", card_size)
+		mat.set_shader_parameter("silhouette", shape)
 
 
 ## Whether the Legendary shine is on, and whether it moves.
@@ -243,22 +295,33 @@ func _set_glare(t: float) -> void:
 
 func _share_material(on: bool) -> void:
 	for c in face.find_children("*", "CanvasItem", true, false):
-		(c as CanvasItem).use_parent_material = on
+		if c == shine:
+			# The dissolve would replace the foil shader with an unmasked rectangle.
+			shine.modulate.a = 0.0 if on else 1.0
+		else:
+			(c as CanvasItem).use_parent_material = on
 
 
 func _process(delta: float) -> void:
+	if not _pose_tilt.is_equal_approx(tilt) or not is_equal_approx(_pose_focus, sink):
+		var blend := 1.0 - exp(-minf(0.1, delta) * 21.0) if _animate else 1.0
+		_pose_tilt = _pose_tilt.lerp(tilt, blend)
+		_pose_focus = lerpf(_pose_focus, sink, blend)
+		_compose()
 	if rays > 0.001 and _animate:
 		_spin = fmod(_spin + delta * RAY_SPIN, TAU)
 
 
 func _compose() -> void:
 	var s := 1.0 + punch
-	var sunk := lerpf(1.0, SINK_SCALE, sink)
+	var focus := _pose_focus if _animate else 0.0
+	var lean := _pose_tilt if _animate else Vector2.ZERO
+	var lift := lerpf(1.0, FOCUS_SCALE, focus)
 	position = card_size * 0.5 + offset
-	pivot.position = Vector2(0, SINK_PX * sink)
-	pivot.rotation = turn + tilt.x * TILT_TURN
-	pivot.skew = -tilt.x * TILT_SKEW
-	pivot.scale = Vector2(maxf(width, 0.001) * s * sunk, s * sunk * (1.0 - absf(tilt.y) * 0.03))
+	pivot.position = Vector2(0, -SINK_PX * focus)
+	pivot.rotation = turn + lean.x * TILT_TURN
+	pivot.skew = -lean.x * TILT_SKEW
+	pivot.scale = Vector2(maxf(width, 0.001) * s * lift, s * lift * (1.0 - absf(lean.y) * 0.02))
 
 
 ## The light rays rising behind the card, and a soft glow under them, drawn on `ci` round `at` (its local px) at

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/spell_definition.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+name_key = &"SPELL_FAULT_LINE"
+desc_key = &"SPELL_FAULT_LINE_DESC"
+level_keys = Array[StringName]([&"SPELL_FAULT_LINE_LV1", &"SPELL_FAULT_LINE_LV2", &"SPELL_FAULT_LINE_LV3", &"SPELL_FAULT_LINE_LV4", &"SPELL_FAULT_LINE_LV5"])
+element = &"neutral"
+element_card = &""
+affinity = &""
+weight = 3
+cooldown_s = 10.0
+reach_m = 13.0
+damage = PackedInt32Array(23, 27, 32, 38, 45)
+radius_m = PackedFloat32Array(1.8, 1.9, 2, 2.2, 2.4)
+count = PackedInt32Array(1, 2, 2, 3, 4)
+speed_mps = 16.0
+stacks = 0
+id = &"spell_fault_line"

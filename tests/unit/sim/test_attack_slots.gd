@@ -203,10 +203,11 @@ func _pick(v: int) -> InputFrame:
 func test_the_choice_arrives_as_the_swaps_input_and_a_skip_keeps_the_card_untaken() -> void:
 	var w := _world()
 	_take(w, [&"gun_pierce", &"ember_core", &"gun_homing"])
-	var ric := W.item(w, &"gun_ricochet")
+	var echo := W.item(w, &"gun_echo")
+	assert_true(ItemPool.usable(w, echo), "the altar offers a Secondary usable by Orbs")
 	var rid := w.add_reward(RewardStore.Kind.ALTAR, Vector2(1, 0), 0)
 	var i := w.rewards.index_of(rid)
-	w.rewards.set_offer(i, PackedInt32Array([ric, W.item(w, &"storm_core")]))
+	w.rewards.set_offer(i, PackedInt32Array([echo, W.item(w, &"storm_core")]))
 	w.choosing = rid
 	w.step(_pick(1))
 	assert_true(BuildSlots.swapping(w), "a third Secondary opens the Swap")
@@ -218,13 +219,29 @@ func test_the_choice_arrives_as_the_swaps_input_and_a_skip_keeps_the_card_untake
 	w.step(_pick(InputFrame.PICK_SWAP_SKIP))
 	assert_false(BuildSlots.swapping(w), "skip")
 	assert_eq(w.choosing, rid, "back to the cards, the card un-taken")
-	assert_false(w.items_owned.has(ric))
+	assert_false(w.items_owned.has(echo))
 	assert_eq(_ids(w), [&"gun_pierce", &"ember_core", &"gun_homing"])
 	w.step(_pick(1))
 	w.step(_pick(InputFrame.PICK_SWAP_BASE + 0))
 	assert_eq(w.choosing, -1, "taken: the altar closes")
-	assert_eq(_ids(w), [&"gun_ricochet", &"ember_core", &"gun_homing"], "Pierce chosen: it left")
+	assert_eq(_ids(w), [&"gun_echo", &"ember_core", &"gun_homing"], "Pierce chosen: it left")
 	assert_eq(int(Wand.read(w)["swap_slot"]), 0)
+
+
+func test_orbs_rejects_a_pruned_secondary_before_opening_a_swap() -> void:
+	var w := _world()
+	_take(w, [&"gun_pierce", &"ember_core", &"gun_homing"])
+	var ric := W.item(w, &"gun_ricochet")
+	assert_false(ItemPool.usable(w, ric))
+	var rid := w.add_reward(RewardStore.Kind.ALTAR, Vector2(1, 0), 0)
+	w.rewards.set_offer(w.rewards.index_of(rid), PackedInt32Array([ric]))
+	w.choosing = rid
+	w.step(_pick(1))
+	assert_false(BuildSlots.swapping(w))
+	assert_eq(w.choosing, -1)
+	assert_gte(w.rewards.index_of(rid), 0, "the altar is still available")
+	assert_false(w.items_owned.has(ric))
+	assert_eq(_ids(w), [&"gun_pierce", &"ember_core", &"gun_homing"])
 
 
 func test_a_full_wand_asks_for_the_swap_only_for_a_card_whose_slot_has_room() -> void:

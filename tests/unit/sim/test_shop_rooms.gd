@@ -16,7 +16,8 @@ const BIOMES: Array[StringName] = [
 	&"starfall",
 	&"wispwood",
 	&"belfry",
-	&"hanging_market"
+	&"hanging_market",
+	&"void"
 ]
 
 var _map: FloorParams

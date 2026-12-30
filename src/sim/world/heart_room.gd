@@ -3,8 +3,8 @@ extends RefCounted
 ## v0.11.0 O14b (owner Q-O14b "Both": "the hidden room under the Hollow Crown's throne leads to a secret 'remembered'
 ## Hollow Crown fight"; OWNER_QUESTIONS §J N1, N2; RUNIC_CLUES.md): the city's heart, World.heart (null unless the
 ## final approach was built with it: FinalArena.add_heart_room, from RunState.heart_room). In ticks (EI-03).
-## - Found: the room hides behind the ring's cracked wall (FloorLayout.crack_*), a Breakables crack the build's Skill
-##   breaks in crack_hits uses, as on the floors (setup gives the world its Breakables with that crack only).
+## - Found: the room hides behind the ring's cracked wall (FloorLayout.crack_*), a Breakables crack a dash
+##   breaks on impact, as on the floors (setup gives the world its Breakables with that crack only).
 ## - The pedestal (Interactables Kind.HEART_PEDESTAL, reach PEDESTAL_REACH_M): one press takes the relic it holds (the
 ##   City's Heart, Relics.CITY_HEART; the lead's placeholder, N1). Empty once taken, or when the hero already holds it
 ##   (a later loop's final approach: the carry kept it).
@@ -30,14 +30,14 @@ var door := Door.SEALED
 var door_tick := -1
 
 
-## Sets up `w`'s heart room (FinalArenaScenario.build, after the approach): its cracked wall (crack_hits Skill uses),
+## Sets up `w`'s heart room (FinalArenaScenario.build, after the approach): its cracked wall (one inward dash),
 ## the pedestal and the door in the interactable registry. Nothing without the room.
-static func setup(w: World, crack_hits: int) -> void:
+static func setup(w: World) -> void:
 	var f := w.floor_layout
 	if f == null or f.heart_room < 0:
 		return
 	var b := Breakables.new()
-	b.crack_max = maxi(1, crack_hits)
+	b.crack_max = 1
 	b.crack_hp = b.crack_max
 	w.breakables = b
 	var h := HeartRoom.new()

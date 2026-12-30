@@ -15,6 +15,9 @@ extends RefCounted
 
 ## The boss door's gap (m), wider than most doorways so it reads as the way on.
 const DOOR_WIDTH := 3.0
+## Fixed interior, with a 4 m apron outside the combat circle for the gate landing.
+const COURT_SPAN := 44.0
+const COURT_STONE := 0.8
 const _STEPS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 ## The gate's facing on the boss room's +X, +Y, -X, -Y wall (it faces into the room).
 const _SIDE_ANGLES := [2048, 3072, 0, 1024]
@@ -32,24 +35,18 @@ static func attach(f: FloorLayout, spec: BossArenaSpec = null, params: FloorPara
 	var p := params if params != null else FloorParams.defaults()
 	var s := spec if spec != null else BossArenaSpec.new()
 	var rng := RngStream.derive(f.seed_value, "boss_room")
-	var place := _choose(f, p, s, rng)
+	var place := _court(f, p) if s.heart_court else _choose(f, p, s, rng)
 	assert(not place.is_empty(), "no room can host the boss room")
 	var host: int = place[0]
 	var rect: Rect2i = place[1]
 	var side: int = place[2]
-	var cell := f.cell_rect(rect)
+	var cell: Rect2 = place[3] if s.heart_court else f.cell_rect(rect)
 	var structural: Array[Obb] = []
 	for i in f.slab_first:
 		structural.append(f.walls[i])
-	# Halves: drawn, the host side's from the host, then thickened past any wall already in the cells.
-	var halves := PackedFloat64Array()
-	for k in 4:
-		halves.append(
-			rng.range_int(FloorLayout.cm(p.wall_half_min), FloorLayout.cm(p.wall_half_max)) / 100.0
-		)
-	var back := (side + 2) % 4
-	halves[back] = f.room_halves[host * 4 + side]
-	halves = _thicken(cell, halves, structural)
+	var halves := _wall_halves(f, p, host, side, s.heart_court, rng)
+	if not s.heart_court:
+		halves = _thicken(cell, halves, structural)
 	var interior := _inset(cell, halves)
 	# The door: across the shared stretch's middle, from the host's face to the boss room's.
 	var door := _door_rect(f, host, side, interior)
@@ -67,7 +64,9 @@ static func attach(f: FloorLayout, spec: BossArenaSpec = null, params: FloorPara
 	var fresh: Array[Rect2] = []
 	for strip in _strips(cell, interior):
 		fresh.append_array(_subtract_all(strip, blockers))
-	var skins := _skins(f, rect, cell, halves)
+	var skins: Array[Rect2] = []
+	if not s.heart_court:
+		skins = _skins(f, rect, cell, halves)
 	for skin in skins:
 		fresh.append_array(_subtract_all(skin, blockers))
 	for r in fresh:
@@ -112,7 +111,8 @@ static func attach(f: FloorLayout, spec: BossArenaSpec = null, params: FloorPara
 	f.walls = structural
 	f.slab_first = structural.size()
 	f.walls.append_array(pieces)
-	f.walls.append_array(_furnish(f, p, rng, s.template))
+	if not s.heart_court:
+		f.walls.append_array(_furnish(f, p, rng, s.template))
 	f.boss_spawn = _spawn_spot(f, p)
 	var kept := PackedVector2Array()
 	for q in f.spawn_points[host]:
@@ -123,6 +123,44 @@ static func attach(f: FloorLayout, spec: BossArenaSpec = null, params: FloorPara
 	f.bounds = f.bounds.merge(cell.grow(m))
 	_grid_extent(f)
 	return boss
+
+
+## Keep the south approach and north landing in the same orientation on every
+## visit. The seed can move the host, never the court's footprint or its props.
+## Reserve a whole empty grid envelope (including adjacent wall skins), then
+## construct the actual wall strips and paving in metres. A northernmost host
+## always has space, even if a slab must be removed to open the entry.
+static func _court(f: FloorLayout, p: FloorParams) -> Array:
+	var reserve := p.wall_half_max
+	var outer := COURT_SPAN + COURT_STONE * 2.0
+	var depth := COURT_SPAN + reserve + COURT_STONE
+	var rows := ceili((depth + reserve) / f.cell_pitch.y)
+	for host in _hosts(f):
+		var face := f.rooms[host]
+		var x := roundi(face.get_center().x * 100.0) / 100.0
+		var grid_y := f.room_cells[host].end.y
+		var south := f.grid_origin.y + grid_y * f.cell_pitch.y
+		var cell := Rect2(x - outer * 0.5, south, outer, depth)
+		var west := floori((cell.position.x - reserve - f.grid_origin.x) / f.cell_pitch.x)
+		var east := ceili((cell.end.x + reserve - f.grid_origin.x) / f.cell_pitch.x)
+		var grid := Rect2i(west, grid_y, east - west, rows)
+		if not _overlaps(f, grid):
+			return [host, grid, 1, cell]
+	return []
+
+
+static func _wall_halves(
+	f: FloorLayout, p: FloorParams, host: int, side: int, court: bool, rng: RngStream
+) -> PackedFloat64Array:
+	if court:
+		return PackedFloat64Array([COURT_STONE, COURT_STONE, COURT_STONE, p.wall_half_max])
+	var halves := PackedFloat64Array()
+	for k in 4:
+		halves.append(
+			rng.range_int(FloorLayout.cm(p.wall_half_min), FloorLayout.cm(p.wall_half_max)) / 100.0
+		)
+	halves[(side + 2) % 4] = f.room_halves[host * 4 + side]
+	return halves
 
 
 static func _inset(cell: Rect2, halves: PackedFloat64Array) -> Rect2:

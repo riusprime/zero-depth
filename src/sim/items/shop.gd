@@ -64,6 +64,8 @@ static func interact(w: World) -> bool:
 	w.consume_buffered(InputFrame.INTERACT)
 	if not w.shop.rolled:
 		restock(w)
+	else:
+		Rewards.refresh_legacy_stock(w)
 	w.shop.open = true
 	_note(w, ShopState.Action.OPEN, 0)
 	return true
@@ -71,7 +73,7 @@ static func interact(w: World) -> bool:
 
 static func restock(w: World) -> void:
 	w.shop.offer = PackedInt32Array()  # out of the pool while drawing
-	w.shop.offer = Offers.draw(w, true, w.shop_table.offer_size)
+	w.shop.offer = RunPowers.into_offer(w, -1, Offers.draw(w, true, w.shop_table.offer_size), true)
 	w.shop.rolled = true
 
 
@@ -86,7 +88,7 @@ static func restock_unsold(w: World) -> void:
 	for k in open_slots:
 		kept[k] = ShopState.SOLD
 	w.shop.offer = kept  # the unsold cards are out of the stock (back in the pool) while drawing
-	var fresh := Offers.draw(w, true, open_slots.size())
+	var fresh := RunPowers.into_offer(w, -1, Offers.draw(w, true, open_slots.size()), true)
 	for n in open_slots.size():
 		kept[open_slots[n]] = fresh[n] if n < fresh.size() else ShopState.SOLD
 	w.shop.offer = kept
@@ -173,6 +175,8 @@ static func can_apply(w: World, code: int) -> bool:
 	if code < 0:
 		return false
 	match Offers.type_of(code):
+		Offers.POWER:
+			return RunPowers.can_take(w, Offers.power_of(code))
 		Offers.ABILITY:
 			return Abilities.can_take(w, Offers.ability_of(code))
 		Offers.STAT:
@@ -246,6 +250,11 @@ static func reroll(w: World) -> bool:
 ## Drops owned item `idx`: its modifiers go, and so does every combo it completed.
 static func remove_item(w: World, idx: int) -> void:
 	var owned := w.items_owned.duplicate()
+	if not owned.has(idx) or Fusions.embedded(w, idx):
+		return
+	var partner := Fusions.unfold(w, idx)
+	if partner >= 0 and owned.has(partner):
+		owned.remove_at(owned.find(partner))
 	owned.remove_at(owned.find(idx))
 	var still := Engines.combos_for(w.combo_tables, owned)
 	var keep := PackedInt32Array()
@@ -262,6 +271,14 @@ static func remove_stat_card(w: World, code: int) -> void:
 	var cards := w.stat_cards.duplicate()
 	for k in range(cards.size() - 1, -1, -1):
 		if cards[k] == code:
+			if (
+				w.legacy_hp_ordinary > 0
+				and Offers.stat_of(code) == Stats.Stat.MAX_HP
+				and Offers.rarity_of(code) < Stats.Rarity.LEGENDARY
+				and Stats.hp_picks(cards.slice(0, k), false) < w.legacy_hp_ordinary
+			):
+				# An older common card may be sold after a newer epic card.
+				w.legacy_hp_ordinary -= 1
 			cards.remove_at(k)
 			break
 	rebuild_stats(w, cards)
@@ -271,6 +288,8 @@ static func rebuild_stats(w: World, cards: PackedInt32Array) -> void:
 	var hp := w.actors.hp[0]
 	w.stat_values = PackedInt32Array()
 	w.stat_cards = PackedInt32Array()
+	w.legacy_hp_rewards = mini(w.legacy_hp_rewards, Stats.hp_picks(cards))
+	w.legacy_hp_ordinary = mini(w.legacy_hp_ordinary, Stats.hp_picks(cards, false))
 	for c in cards:
 		Stats.add_card(w, Offers.stat_of(c), Offers.rarity_of(c))
 	for s in w.gamble_stacks.size():

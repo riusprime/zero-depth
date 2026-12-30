@@ -310,6 +310,47 @@ func test_a_bolt_hit_throws_an_impact_with_a_spray_out_of_the_far_side() -> void
 
 
 ## v0.8.0 GF3 (owner O22): a slash's impact is its own and at least a bolt's (it was 0.6 of it in GF2).
+func test_a_double_crit_keeps_its_pair_of_cut_facets_when_many_hits_merge() -> void:
+	for calm in [false, true]:
+		ViewPrefs.reduced_motion = calm
+		var fx := ImpactFx.new()
+		var layer := VfxLayer.new()
+		add_child_autofree(layer)
+		layer.density = 0.4 if calm else 1.0
+		fx.add(
+			Vector3.ZERO,
+			Vector3.RIGHT,
+			Vector3.ONE,
+			ImpactFx.HERO,
+			0,
+			1.0,
+			ImpactFx.BOLT,
+			&"",
+			true
+		)
+		layer.begin(2.0)
+		fx.draw(layer)
+		assert_eq(layer.used(&"ice"), 0)
+		fx.add(
+			Vector3.ZERO,
+			Vector3.RIGHT,
+			Vector3.ONE,
+			ImpactFx.HERO,
+			1,
+			1.0,
+			ImpactFx.BOLT,
+			&"",
+			true,
+			true
+		)
+		fx.add(Vector3.ZERO, Vector3.RIGHT, Vector3.ONE, ImpactFx.HERO, 1, 1.0, ImpactFx.BOLT)
+		assert_eq(fx.live(), 1)
+		layer.begin(3.0)
+		fx.draw(layer)
+		assert_eq(layer.used(&"ice"), 2)
+		assert_eq(layer.used(&"prism"), 1)
+
+
 func test_a_slash_is_at_least_a_bolt_s_and_an_area_hit_smaller() -> void:
 	var pieces := []
 	for kind: int in [ImpactFx.BOLT, ImpactFx.SLASH, ImpactFx.OTHER]:

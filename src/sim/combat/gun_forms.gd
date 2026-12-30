@@ -4,8 +4,7 @@ extends RefCounted
 ## needed beyond v0.6.0's (count, spread, circle, back, repeat, pierce, bounces, homing, return, orbit, a hook):
 ## - twin (G3 Twin): every bolt of a shot fires with `twin` more beside it, side by side (parallel, TWIN_GAP_RADII
 ##   of its radius apart), each a full bolt;
-##   three or more copies leave from one point instead, the middle one straight and the others fanned TWIN_FAN
-##   apart (the card's level 5 gives the third copy: data/modifiers/gun_twin.tres);
+##   odd counts keep one on axis, even counts straddle it. Flanking copies fan out on both sides.
 ## - spiral (G11 Spiral): a projectile's heading swings `spiral` (1/4096 turns) either side of its line as
 ##   spiral × cos(2π age / SPIRAL_TICKS), so it corkscrews round the line it was fired on (the swing is applied as a
 ##   turn of its velocity each tick, after homing, so it rides a homing or a bounced path too);
@@ -25,24 +24,27 @@ const TWIN_FAN := 171
 
 
 # --- Twin ------------------------------------------------------------------------------------------------------
-## Each bolt's sideways offsets (metres, across the aim) for a spec of radius `r`: [0], or twin + 1 lanes centred
-## on the aim (two lanes side by side; three or more all from the centre, fanned by lane_turns).
+## Keep the central pair parallel with even counts. The aim always contains a lane or its straddling pair.
 static func lanes(spec: AttackSpec, r: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var n := maxi(0, spec.twin) + 1
-	var gap := r * TWIN_GAP_RADII if n == 2 else 0.0
+	var half := r * TWIN_GAP_RADII * 0.5
 	for k in n:
-		out.append((k - (n - 1) * 0.5) * gap)
+		var centre := 2 * k - (n - 1)
+		out.append(half * centre if absi(centre) == 1 else 0.0)
 	return out
 
 
-## Each lane's turn off the bolt's line (1/4096 turns): 0 for one or two lanes; for three or more, the
-## middle lane straight and the others TWIN_FAN apart, centred on it.
+## Fan symmetrically around the primary lane(s), including at very high levels.
+## Once the two outer lanes span 90 degrees, extra lanes fill the gaps instead of shooting backwards.
 static func lane_turns(spec: AttackSpec) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var n := maxi(0, spec.twin) + 1
+	var side_count := (n - 1) / 2
+	var fan := mini(side_count * TWIN_FAN, SimTick.ANGLE_UNITS / 8)
 	for k in n:
-		out.append(0 if n < 3 else (2 * k - (n - 1)) * TWIN_FAN / 2)
+		var side := (2 * k - (n - 1)) / 2
+		out.append(side * fan / maxi(1, side_count))
 	return out
 
 

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RobeDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/robe_definition.gd" id="1_robe"]
+
+[resource]
+script = ExtResource("1_robe")
+order = 11
+name_key = &"ROBE_TURBO"
+cloak = Color(0.07059, 0.74510, 0.78039, 1)
+underside = Color(0.09804, 0.20784, 0.40000, 1)
+free = false
+unlock_hint_key = &"ROBE_TURBO_HINT"
+id = &"turbo"

@@ -47,7 +47,7 @@ func _last_damage_tags(w: World) -> int:
 func test_every_kind_has_a_weakness_and_a_resistance_in_data() -> void:
 	var defs := _repo.all_of(&"enemies")
 	assert_eq(
-		defs.size(), 46, "every enemy kind in data/enemies (test_enemy_validation counts them)"
+		defs.size(), 53, "every enemy kind in data/enemies (test_enemy_validation counts them)"
 	)
 	for def: EnemyDefinition in defs:
 		assert_ne(def.weak_to, &"", "%s weak_to" % def.id)
@@ -62,7 +62,7 @@ func test_every_kind_has_a_weakness_and_a_resistance_in_data() -> void:
 	)
 
 
-## 46 enemies divided across nine forms and elements gives five or six uses per matchup.
+## 53 enemies divided across nine forms and elements gives five or six uses per matchup.
 func test_the_matrix_is_intransitive() -> void:
 	var weak := {}
 	var resists := {}
@@ -75,6 +75,15 @@ func test_the_matrix_is_intransitive() -> void:
 		assert_between(int(resists.get(id, 0)), 5, 6, "%s is bad against 5-6 kinds" % id)
 	for id: StringName in resists:
 		assert_true(weak.has(id), "%s, resisted somewhere, is someone's weakness too" % id)
+
+
+func test_the_six_void_natives_have_distinct_counters() -> void:
+	var seen := {}
+	for name in [&"stalker", &"knight", &"sentry", &"ray", &"bloom", &"weaver"]:
+		var def: EnemyDefinition = _repo.get_def(&"enemies", StringName("void_%s" % name))
+		var pair := "%s/%s" % [def.weak_to, def.resists]
+		assert_false(seen.has(pair), "%s repeats %s" % [name, pair])
+		seen[pair] = true
 
 
 func test_a_weak_hit_takes_125_percent_and_is_flagged() -> void:

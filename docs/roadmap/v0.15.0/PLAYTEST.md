@@ -1,3 +1,38 @@
+# Playtest the long run
+
+## Try the release in five minutes
+
+For your own campaign use **Play Zero Depth 0.15.0.cmd** at the workspace root. The **Play Preview.cmd** and **Play Safe.cmd** shortcuts under **Playtests/0.15.0** share the same personal progress on D:. Keep that folder and its backups across versions.
+
+For a short test, open a numbered launcher in **Playtests/0.15.0/Encounters** and choose **Continue** on the title screen. Each launcher copies its starting save to a fresh session. Its unlocks and choices stay separate from your campaign.
+
+**The public ZIP contains no saved games.** Opening its executable or portable safe launcher uses the player's normal Windows profile. See [local and public builds](../../boost/PLAYTESTS.md) for the distinction.
+
+Start with **08** for the full boss entrance, **09** for the dash puzzle or **10** for a late beam and the payoff. To check the route, run **02** twice and take a different gate each time. For a ten-minute build check, add **01** and **07**.
+
+| Save | Loop · Floor | HP | What to try |
+|---|---|---|---|
+| 01 · Fusion Shrine | 1 · 3 | 171/182 | In the Ruins, preview Wave and Frost. Back out once, then merge them into Calving Tide. Check the freed slot and both investments. |
+| 02 · Choose a gate | 2 · 3 | 428/428 | In Silent Belfry, walk between the active gates. Check the blue swirl and the purple distortion. The normal route leads to Starfall. Purple leads to the Void. |
+| 03 · The Void | 2 · 4 | 439/439 | Look for a Rift Ray. Step sideways after its lane locks. Cross into the Hollow Bloom's safe middle and watch the Gloam Weaver's two shots converge. |
+| 04 · Starfall waves | 3 · 4 | 620/620 | Watch the pink and violet islands behind a busy fight. Check the nearest enemy's attack cue through the hero's own effects. |
+| 05 · First final approach | 1 · 5 | 283/283 | Approach the final encounter. Check Loop access at the first living boss body, including a defeat. |
+| 06 · Late final approach | 3 · 5 | 870/870 | Inspect the same destination with a mature build. Check the health bar, damage totals and route after the fight. |
+| 07 · Ruins surge | 3 · 5 | 777/777 | Track your feet during a dense volley. Try reduced effects, turn through the nearest gap and watch the next local warning. |
+| 08 · Heart of the Abyss | 1 · 4 | 239/239 | Before attacking, look under the Heart. The floor is already broken. Slabs should rise from different parts of the rim, curve inward and disappear. |
+| 09 · Broken anchors | 1 · 4 | 239/239 | Dash into two different gold crystals. Let the last one fly in on its own. On another attempt free just one and wait for the timeout. The first penalty is smaller and progress remains. |
+| 10 · Exposed Heart | 1 · 4 | 239/239 | Step outside the beam's sweep after it locks. Finish the fight, watch the last fragments fall in and watch for the automatic first-clear unlock. |
+
+The three Heart saves share one encounter. The full fight uses one health bar. When it reaches 70% and 35%, try shooting the core. Shots should disappear into it. Dash through two crystals on the first break and three on the second. A gold burst confirms each success. Each rupture gives you five seconds of extra damage. File a timing issue if the final successful dash fails because the crystal is still in flight.
+
+The Gun Void form unlock belongs to the profile that clears the fight. To keep it on a campaign, clear the Heart in that campaign. The ten practice sessions stay separate. With a fresh profile you may see introductory hints and achievement messages on a late floor. Leaving early and starting a new example creates a new copy. To check Continue across application restarts, use the regular Play Preview campaign.
+
+## Try a complete run
+
+Begin a fresh preview campaign. Play through the first ending and the next loop. Spend at least 80 minutes in active play. Compare the first room and a late crowded fight, including both the camera and how long it takes to regain control. Check a secret by firing at the crack, then dashing into it. Try Rising Edge or Fervour with its three-second trigger window. Let its stacks expire, rebuild them, and pause with the timer active. Check another timer after Continue.
+
+Keep separate notes for the first offer you decline because it no longer improves the build, the worst missed attack warning, any wall or gate that appears late, and the final damage recap. Include the hero, input device, language, effects setting, floor, loop, seed and nearby ability choices. The [measured builds](PROGRESSION.md), [enemy families](REGIONS.md), [Heart mechanics](ABYSS.md) and [campaign evidence](ENDURANCE.md) give reproducible comparisons.
+
 # Playtest the campaign director
 
 Open `project.godot` with [Godot 4.8 stable and the matching debug extension](../../boost/GODOT_4_8.md). After importing, use F5 to start the game. For a Windows Boost test, re-export the current source and open `build/parallel/ZeroDepth.exe`. For a first impression, play through a few rises without opening any tools.

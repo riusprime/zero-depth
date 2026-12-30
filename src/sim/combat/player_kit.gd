@@ -36,6 +36,8 @@ static func advance_utility(w: World) -> void:
 		return
 	w.input_buffer[UTILITY_SLOT] = 0
 	w.blink_from = w.player_pos()
+	var reach := w.blink_from + move_or_aim(w) * Abilities.blink_range_m(w)
+	Breakables.on_dash(w, w.blink_from, reach)
 	w.actors.set_pos(0, blink_target(w))
 	w.blink_tick = w.tick
 	w.actors.invuln[0] = maxi(w.actors.invuln[0], Abilities.blink_iframes(w))
@@ -102,6 +104,8 @@ static func advance(w: World) -> void:
 		w.swing_t = 1
 		w.swing_angle = PlayerBuild.melee_angle(w)  # Builds: along the facing, not the aim.
 		w.swing_root = w.take_root()
+		if w.powers != null:
+			PowerCombat.primary(w, w.swing_angle, true)
 		ItemEffects.on_swing_start(w)
 		ItemProcs.on_swing_start(w)  # Items: Momentum.
 		FireRhythm.on_swing(w)  # Flurry's burst
@@ -117,7 +121,13 @@ static func advance(w: World) -> void:
 		Heat.fire_tick(w)
 	if w.shot_cd > 0:
 		w.shot_cd -= 1
-	if GunForms.charging(w):  # G13 Charge, hold to grow the shot, release to fire
+	var choir := FurnaceChoir.slot(w) if not w.fusions.is_empty() else -1
+	if choir >= 0:
+		var charge := FurnaceChoir.advance(w, choir, can_attack)
+		if charge > 0:
+			_fire_bolt(w, charge)
+			w.shot_cd = ItemEffects.next_shot_cd(w)
+	elif GunForms.charging(w):  # G13 Charge, hold to grow the shot, release to fire
 		GunForms.hold(w, can_attack, func(pm: int) -> void: _fire_bolt(w, pm))
 	# A Void with Mine holds one void at a time (VoidMods.held)
 	elif shooting(w) and can_attack and w.swing_t == 0 and w.shot_cd == 0 and not VoidMods.held(w):
@@ -235,7 +245,11 @@ static func _fire_bolt(w: World, charge: int = 1000) -> void:
 	if lance:  # The Lance's ball grows x 1 to x 2 while its damage grows x 1 to x 11.6
 		ctx.size_permille = Lance.size_permille(spec, charge) * LanceMods.wide(w, spec) / 1000  # Big Shot
 		ctx.lance_full = LanceMods.is_full(spec, charge)
+	if spec.wisps > 0 and not w.fusions.is_empty():
+		FurnaceChoir.adjust(w, ctx, spec)
 	Starfall.on_root_attack(w, dmg)  # Every 5th root attack calls a meteor
+	if w.powers != null:
+		PowerCombat.primary(w, ctx.angle, false)
 	Attacks.launch(w, spec, ctx)
 	if w.trial_spells != null:
 		# A shallow fan covers a pursuing file. Keep the centre shot at full power

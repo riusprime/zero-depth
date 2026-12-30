@@ -156,10 +156,10 @@ func test_a_wall_stops_the_lance_and_it_reaches_nine_metres() -> void:
 	assert_gt(_dealt(near, 1)[1], 0, "within 9 m")
 
 
-func test_twin_gives_two_lances_and_three_at_level_three() -> void:
+func test_twin_gives_another_lance_each_level() -> void:
 	var w := _world([&"gun_twin"], [])
 	var twin := W.item(w, &"gun_twin")
-	var expect := {1: [2, 700], 2: [2, 900], 3: [3, 750]}
+	var expect := {1: [2, 700], 2: [3, 600], 3: [4, 550]}
 	for lvl: int in expect:
 		CardLevels.set_level(w, twin, lvl)
 		var s := Modifiers.bolt(w)

@@ -142,3 +142,88 @@ func test_a_starbound_card_wears_the_gold_frame_and_its_stacks() -> void:
 	assert_between(
 		AstralCardArt.variant_of(&"wildfire"), 1, AstralCardArt.FRAMES, "the others keep theirs"
 	)
+
+
+func test_both_languages_show_the_effective_chain_after_a_starbound_pick() -> void:
+	var locale := TranslationServer.get_locale()
+	var w := _world()
+	var reader := WorldReader.new(w)
+	w.constellations.append(Constellations.SUPERNOVA)
+	_take(w, Starbound.RISING_EDGE)
+	for language in ["en", "es"]:
+		TranslationServer.set_locale(language)
+		var rise := PickPanel.card_face(self, reader, Offers.starbound_code(Starbound.RISING_EDGE))
+		var kill := PickPanel.card_face(self, reader, Offers.starbound_code(Starbound.FERVOUR))
+		var space := " " if language == "es" else ""
+		assert_string_contains(rise.sentence, "+12%s%%" % space)
+		assert_string_contains(kill.sentence, "+4%s%%" % space)
+		assert_string_contains(rise.sentence, "3 s")
+		assert_string_contains(kill.sentence, "3 s")
+		var rise_cap := CardGain.final_text(self, rise.gain)
+		assert_string_contains(rise_cap, "+90%s%% → +180%s%%" % [space, space])
+		assert_string_contains(rise_cap, "Máx." if language == "es" else "Cap")
+		assert_string_contains(CardGain.final_text(self, kill.gain), "+120%s%%" % space)
+		var jump := PickPanel.card_face(self, reader, Offers.starbound_code(Starbound.ARC_JUMP))
+		assert_eq(
+			CardGain.final_text(self, jump.gain),
+			("Saltos" if language == "es" else "Jumps") + " 0 → 2"
+		)
+	TranslationServer.set_locale(locale)
+
+
+func test_fervour_separates_rate_from_the_damage_above_the_loop_allowance() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	var row: StarboundHud = add_child_autofree(StarboundHud.new())
+	var id := WorldReader.STARBOUND_FERVOUR
+	_take(w, Starbound.FERVOUR, 2)
+	Stats.grow(w, Stats.Stat.ATTACK_SPEED)
+	w.stat_values[Stats.Stat.ATTACK_SPEED] = AttackRate.allowance(w)
+	_hit(w, w.add_dummy(Vector2(2, 0), 0.3, 10), 100)
+	var locale := TranslationServer.get_locale()
+	for lang in ["en", "es"]:
+		TranslationServer.set_locale(lang)
+		w.stat_values[Stats.Stat.ATTACK_SPEED] = AttackRate.allowance(w)
+		row.sync(r)
+		assert_eq(r.fervour_gain(r.starbound().haste_bonus), Vector2i(0, 20))
+		assert_string_contains(row.timer_text(id), tr("UI_FERVOUR_POWER") % "2")
+		assert_false(row.timer_text(id).contains(tr("UI_FERVOUR_RATE") % "4"))
+		w.stat_values[Stats.Stat.ATTACK_SPEED] -= 20
+		var gain := r.fervour_gain(r.starbound().haste_bonus)
+		assert_gt(gain.x, 0)
+		assert_eq(gain.y, 10)
+		row.sync(r)
+		assert_string_contains(
+			row.timer_text(id), tr("UI_FERVOUR_RATE") % CardGain.local_percent(gain.x)
+		)
+		assert_string_contains(row.timer_text(id), tr("UI_FERVOUR_POWER") % "1")
+	TranslationServer.set_locale(locale)
+
+
+func test_timer_shows_the_actual_bonus_and_never_displays_zero_while_refreshable() -> void:
+	var w := _world()
+	var reader := WorldReader.new(w)
+	var row: StarboundHud = add_child_autofree(StarboundHud.new())
+	_take(w, Starbound.FERVOUR, 2)
+	_take(w, Starbound.RISING_EDGE)
+	_hit(w, w.add_dummy(Vector2(2, 0), 0.3, 10), 100)
+	var d := w.add_dummy(Vector2(2, 0), 0.3, 1000)
+	Starbound.on_player_hit(w, w.actors.index_of(d), 10, SimEvent.TAG_CRIT, &"", 100, 1)
+	Starbound.advance(w)
+	row.sync(reader)
+	assert_string_contains(row.timer_text(WorldReader.STARBOUND_FERVOUR), "+4%")
+	assert_string_contains(row.timer_text(WorldReader.STARBOUND_RISING_EDGE), "+3%")
+	var spanish := TranslationServer.get_locale().begins_with("es")
+	assert_string_contains(
+		row.timer_text(WorldReader.STARBOUND_FERVOUR), "3,0 s" if spanish else "3.0 s"
+	)
+	for tick in 179:
+		Starbound.advance(w)
+	row.sync(reader)
+	assert_string_contains(
+		row.timer_text(WorldReader.STARBOUND_RISING_EDGE), "0,1 s" if spanish else "0.1 s"
+	)
+	Starbound.advance(w)
+	row.sync(reader)
+	assert_eq(row.timer_text(WorldReader.STARBOUND_RISING_EDGE), "")
+	assert_eq(row.timer_text(WorldReader.STARBOUND_FERVOUR), "")

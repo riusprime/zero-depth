@@ -45,6 +45,7 @@ var _glyph := GlyphView.new()
 var _verb := Label.new()
 var _cost := Label.new()
 var _row := HBoxContainer.new()
+var _action := ACTION
 var _shown := false
 var _text := ""
 var _alpha := 0.0
@@ -98,12 +99,18 @@ func _process(delta: float) -> void:
 ## Shows `text` ("Verb" or "Verb · cost") under the hero; `poor` reddens it; `glyph` false hides the button (a
 ## state with nothing to press, "Spent").
 func show_prompt(
-	reader: WorldReader, text: String, poor := false, tint := Color.WHITE, glyph := true
+	reader: WorldReader,
+	text: String,
+	poor := false,
+	tint := Color.WHITE,
+	glyph := true,
+	action: StringName = ACTION
 ) -> void:
 	if (reader != null and reader.player_dead()) or text == "":
 		hide_prompt()
 		return
 	_shown = true
+	_action = action
 	_text = text
 	var cut := text.find(SEP)
 	_verb.text = text if cut < 0 else text.substr(0, cut)
@@ -179,7 +186,7 @@ static func top_left_for(feet: Vector2, content: Vector2, view_h: float) -> Vect
 
 
 func _refresh_glyph() -> void:
-	_glyph.spec = glyph_spec(ACTION, pad_active, joy_name)
+	_glyph.spec = glyph_spec(_action, pad_active, joy_name)
 	_glyph.update_minimum_size()
 	_glyph.queue_redraw()
 

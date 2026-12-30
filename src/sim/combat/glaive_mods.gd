@@ -148,7 +148,7 @@ static func share(dmg: int, permille: int) -> int:
 ## The damage factor (per mille) of a throw: Big Shot x 1.6, Rapid Fire x 0.7, Halo's 50 % each disc.
 static func damage_permille(w: World, m: int) -> int:
 	var f := 1000
-	if m & BIG:
+	if m & BIG and w.challenge_id != &"overdrive":
 		f = f * param(w, "big_damage") / 1000
 	if m & RAPID:
 		f = f * param(w, "rapid_damage") / 1000
@@ -195,11 +195,11 @@ static func bounces(w: World, m: int, base: int) -> int:
 
 
 ## Halo: the disc angles (offsets from the aim), every 360 / halo_count degrees, the first at the aim.
-static func halo_offsets(w: World, m: int) -> PackedInt32Array:
+static func halo_offsets(w: World, m: int, extra := 0) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	if m & HALO == 0:
 		return out
-	var n := maxi(1, param(w, "halo_count"))
+	var n := maxi(1, param(w, "halo_count")) + extra
 	for k in n:
 		out.append(k * SimTick.ANGLE_UNITS / n)
 	return out
@@ -492,7 +492,7 @@ static func hold(w: World, pi: int) -> bool:
 		k,
 		Vector2(p.pos_x[pi], p.pos_y[pi]),
 		p.radius[pi],
-		p.damage[pi],
+		spec.mine_value(p.damage[pi]),
 		SimEvent.TAG_PROJECTILE,
 		sec,
 		param(w, "mine_gap_ticks")
@@ -550,10 +550,11 @@ static func on_hit(w: World, pi: int, target: int) -> void:
 	var r := p.radius[pi] * param(w, "split_wide") / 1000.0
 	var past := w.actors.radius[target] + r + 0.02  # just past the body, as the disc itself
 	var from := w.actors.pos(target) + Kin.dir(ang) * past
-	var dmg := share(p.damage[pi], param(w, "split_share"))
+	var dmg := share(p.damage[pi], spec.split_value(param(w, "split_share")))
 	var turn := SimTick.ANGLE_UNITS * param(w, "split_deg") / 360
-	for side in 2:
-		var a := (ang + (turn if side == 0 else -turn)) & 4095
+	var n := 2 + spec.split_extra
+	for side in n:
+		var a := (ang + turn - 2 * turn * side / (n - 1)) & 4095
 		var j := _add(w, K_OPEN | F_SMALL | F_NOFOLLOW, 0, from, w.tick, dmg, a, w.take_root())
 		if j >= 0:
 			s.gm_r[j] = int(round(r * 1000.0))

@@ -63,7 +63,8 @@ func test_every_biome_ships_its_valid_shop_room() -> void:
 		assert_gte(lights, 3, "%s: warm lights" % d.id)
 	for b in run.biomes:
 		assert_has(biomes, b, "the run's biome %s has a shop room" % b)
-	assert_eq(biomes.size(), run.biomes.size(), "one per biome")
+	assert_has(biomes, &"void", "the earned Void has its own shop")
+	assert_eq(biomes.size(), run.biomes.size() + 1, "one per normal biome plus the Void")
 	assert_eq(
 		repo.all_of(&"room_layout").filter(
 			func(d: ContentDef) -> bool: return d is ShopRoomDefinition

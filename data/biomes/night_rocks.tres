@@ -63,6 +63,7 @@ glow_spread = 0.25
 
 [sub_resource type="Resource" id="Resource_look"]
 script = ExtResource("4_look")
+enemy_tint = Color(0.335, 0.555, 0.94, 0.44)
 pools = {
 &"cover_square": {
 &"rock_large": 3,
@@ -125,6 +126,7 @@ palette = {
 }
 template_tags = PackedStringArray("night_rocks")
 critter_id = &"cave_bat"
+ordinary_motion = &"shade"
 pressure_weights = PackedInt32Array(10, 25, 5, 20, 10, 30)
 core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
 signature_ids = Array[StringName]([&"rock_lurker", &"stone_thrower"])

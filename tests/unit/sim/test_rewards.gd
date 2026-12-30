@@ -78,6 +78,7 @@ func test_the_shipped_data() -> void:
 			KIND.BREAKER: 12,
 			KIND.RIFT_HUNTER: 12,
 			KIND.CONDUIT: 12,
+			KIND.FAULT_REGENT: 12,
 			KIND.DUST_MITE: 1,  # v0.11.0 O9: the horde critters, 1 each (as the Swarmer)
 			KIND.CAVE_BAT: 1,
 			KIND.EMBER_FLEA: 1,
@@ -112,6 +113,13 @@ func test_the_shipped_data() -> void:
 			KIND.CHAIN_WRAITH: 5,
 			KIND.CARPET_RIDER: 4,
 			KIND.GLASSBLOWER: 5,
+			KIND.VOID_MOTE: 1,
+			KIND.VOID_STALKER: 3,
+			KIND.VOID_KNIGHT: 6,
+			KIND.VOID_SENTRY: 4,
+			KIND.VOID_RAY: 4,
+			KIND.VOID_BLOOM: 4,
+			KIND.VOID_WEAVER: 4,
 		},
 		(
 			"shards per kind (PLAN E; hatchlings 1; v0.3.5 Arc Caster and Bomb Drone 4; v0.4.0 EN horde;"

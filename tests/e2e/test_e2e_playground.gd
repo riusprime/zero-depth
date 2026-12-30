@@ -71,9 +71,16 @@ func test_the_playground_from_the_menu() -> void:
 	assert_not_null(main.playground, "in the Playground")
 	var w := _e.world()
 	assert_eq(w.floor_layout.room_count(), 1, "one room")
-	assert_eq(w.floor_layout.room_cells[0].size, Vector2i(4, 4))
+	assert_eq(w.floor_layout.room_cells[0].size, Vector2i(5, 6))
+	var span := w.floor_layout.rooms[0].size
+	var heart := w.boss_tables[BossLab.table_index(w, &"heart_of_the_abyss")]
+	var diameter := heart.attacks[AbyssState.Move.CONSUMPTION].radius_m * 2.0
+	assert_eq(diameter, 36.0)
+	assert_gte(minf(span.x, span.y), diameter, "the ring fits between the inner wall faces")
 	assert_null(main.run, "not a run: nothing is saved or recorded")
 	assert_null(main.view.gate, "no gate is drawn: the room has none")
+	assert_not_null(main.view.abyss, "the boss picker can add the Heart after the room opens")
+	assert_true(main.view.fireballs.abyss_owned)
 	assert_not_null(main.get_node_or_null("UI/DpsMeter"), "the DPS meter")
 
 	# F1: the panel, and the sim waits.
@@ -122,6 +129,7 @@ func test_the_playground_from_the_menu() -> void:
 	await _press(main, "Biome_frozen_shore")
 	assert_eq(main.view.stage.prop_style, &"frozen_shore", "redrawn")
 	assert_not_null(w.ice, "with ice")
+	assert_not_null(main.view.abyss, "the redrawn room also accepts the Heart")
 	assert_eq(w.actors.size(), 2, "the dummy stays")
 
 	# Spawn: the Boss tool places a boss where the click was.

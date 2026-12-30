@@ -28,9 +28,6 @@ static func model_ids(reader: WorldReader, stage: StageView) -> Array[StringName
 		ids.append(LockdownView.MODEL_SEAL)
 	if reader.has_purple_runes():
 		ids.append(PurpleRuneView.MODEL_DAIS)
-	if reader.has_cracked_wall():
-		ids.append(BreakablesView.MODEL_WALL)
-		ids.append(BreakablesView.MODEL_WALL_BROKEN)
 	if not regional:
 		for i in reader.breakable_count():
 			var id: StringName = BreakablesView.MODELS[reader.breakable_kind(i)]
@@ -55,16 +52,21 @@ static func enqueue(q: ViewBuildQueue, root: WorldViewRoot, palette: Dictionary)
 static func _portals(root: WorldViewRoot) -> void:
 	if root.reader.has_floor() and root.reader.ascension_floor():  # Its own look, the gate's place
 		root.ascension = AscensionPortal.new()
+		root.ascension.visible = false
 		root.add_child(root.ascension)
 		root.ascension.setup(root.reader.portal_pos(), root.reader.portal_angle())
 		if root.reader.has_loop_device():  # The Loop device beside it
 			root.loop_device = LoopDevice.new()
+			root.loop_device.visible = false
 			root.add_child(root.loop_device)
 			root.loop_device.setup(
 				root.reader.loop_device_pos(),
 				root.reader.loop_device_angle(),
 				root.reader.loop_device_radius()
 			)
+		root.ending = EndingReveal.new()
+		root.add_child(root.ending)
+		root.ending.setup(root.ascension, root.loop_device)
 	elif root.reader.has_gate():  # Not in the Playground's room (a floor without a gate)
 		root.gate = PortalGate.new()
 		root.add_child(root.gate)
@@ -116,7 +118,7 @@ static func _puzzles(root: WorldViewRoot, palette: Dictionary) -> void:
 
 
 static func _shrines(root: WorldViewRoot, palette: Dictionary) -> void:
-	if root.reader.has_shrines():
+	if root.reader.has_shrines() or not root.reader.fusion_shrine().is_empty():
 		root.shrines = ShrinesView.new()
 		root.shrines.biome = root.stage.prop_style
 		root.add_child(root.shrines)

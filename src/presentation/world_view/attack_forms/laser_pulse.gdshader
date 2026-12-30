@@ -5,6 +5,7 @@ uniform vec4 hot : source_color = vec4(1.0);
 uniform vec4 body : source_color = vec4(0.25, 0.55, 1.0, 1.0);
 uniform vec4 edge : source_color = vec4(0.25, 0.55, 1.0, 1.0);
 uniform float speed = 2.2;
+uniform float crowd = 0.0; // overlaid main lanes, after joining Homing segments
 uniform vec4 tip;    // position on trace, distance travelled
 uniform vec4 shape;  // hit radius, core width multiplier, fade, halo intensity
 uniform vec4 flares; // muzzle size, impact size, shot time, fraction drawn
@@ -55,6 +56,9 @@ void fragment() {
 		float star = max(0.0, 1.0-r2);
 		colour = rim * star*star*0.55 + tint * exp(-10.0*r2)*1.8;
 		colour += hot.rgb*(exp(-60.0*r2)*3.1 + ray*2.15);
+		// There is only one muzzle flash. Multiple tips can coincide during the draw.
+		float near_tip = 1.0 - smoothstep(0.35, 2.4, tip.w);
+		colour *= 1.0 - crowd * (cap < 1.5 ? 0.5 : 0.23 + 0.57 * near_tip);
 	} else {
 		float x = coord.x;
 		float y = coord.y;
@@ -75,9 +79,13 @@ void fragment() {
 		float thread = arc*smoothstep(-0.3, 0.75, wave);
 		float spark = line(d-1.42-0.18*wave, 0.12 + aa*0.4) * line(ripple-1.29, 0.28);
 		float crest = pulse + front;
+		// Share light where the additive surfaces converge. Trace distance is continuous
+		// across every curved leg, so each lance recovers its hot core as it fans out.
+		float hub = crowd * (1.0 - smoothstep(0.32, 2.35, x));
 		colour = rim*(aura*aura*shape.w*1.25 + 0.95*thread + crest*aura*0.9);
 		colour += tint*(1.7*shell + 0.8*crest*shell);
-		colour += hot.rgb*(2.45*core + 0.21*shell*shell + 0.27*thread + spark*0.72);
+		colour *= 1.0 - 0.23*crowd - 0.67*hub;
+		colour += hot.rgb*(2.45*core + 0.21*shell*shell + 0.27*thread + spark*0.72)*(1.0 - 0.81*hub);
 		colour *= 0.38 + 0.62*smoothstep(0.0, 0.23, min(tip.w-x, x));
 	}
 	ALBEDO = colour * fade;

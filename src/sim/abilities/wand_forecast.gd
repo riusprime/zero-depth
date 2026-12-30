@@ -76,17 +76,49 @@ static func of_read(w: World, wand_read: Dictionary) -> Dictionary:
 
 static func _gun(w: World, book: AttackBook) -> Dictionary:
 	var spec := book.spec(Modifiers.GUN_BOLT)
+	var laser := Laser.held(spec)
+	var rune := RuneExplosion.is_rune(spec)
 	var want := shots(w, spec)
 	var fit := want
-	if ShotCap.per_attack(w) > 0:
+	if not laser and not rune and ShotCap.per_attack(w) > 0:
 		fit = mini(want, ShotCap.per_attack(w))
-	var d := Attacks.bolt_base_damage(spec) * PlayerBuild.bolt_permille(w) / 1000
-	if spec.share_permille > 0 and spec.seekers <= 0:
-		d = Attacks.share_of(d, spec.share_permille)
-	d = Attacks.merged_damage(d, want, fit)
-	var milli := ItemEffects.shot_period_milli_of(w, spec)  # The exact period the shots average
-	var volley := fit * d + _repeat_damage(spec, fit * d)
-	var area_mm := int(round(_area_m(spec) * 1000.0))
+	var base_dmg := Attacks.bolt_base_damage(spec) * PlayerBuild.bolt_permille(w) / 1000
+	var d := base_dmg
+	var milli := ItemEffects.shot_period_milli_of(w, spec)
+	var area_mm := roundi(_area_m(spec) * 1000.0)
+	var volley := 0
+	var single := 0
+	var dart_pool := 0
+	if laser:
+		# Each lane's first independent target and the all-lanes-on-one case.
+		var mask := LaserMods.mask(spec)
+		var unit := Laser.full_milli_of(spec, d) * LaserMods.damage_permille(w, mask) / 1000
+		d = Laser.shot_damage(w, unit)
+		single = maxi(1, d * Laser.contact_share(spec, fit) / 1000) * fit
+		volley = fit * d
+		area_mm = area_mm * LaserMods.width_permille(w, mask) / 1000
+	elif rune:
+		d = RuneMods.damage(w, spec, d)
+		volley = d + (fit - 1) * Attacks.share_of(d, spec.share_permille)
+		area_mm = roundi(RuneExplosion.radius_m(w, spec) * 1000.0)
+	elif spec.seekers > 0:
+		dart_pool = SeekerMods.dart_milli(w, spec, d, SeekerMods.mask(spec)) * want
+		d = dart_pool / fit / 1000
+		volley = dart_pool / 1000
+	else:
+		var lm := LanceMods.mask(spec)
+		var gm := GlaiveMods.mask(spec)
+		var wvm := WaveMods.mask(spec)
+		if spec.share_permille > 0:
+			d = Attacks.share_of(d, spec.share_permille)
+		d = Attacks.merged_damage(d, want, fit)
+		d = Attacks.form_damage(w, spec, d, lm, gm, wvm, false)
+		volley = fit * d
+		if spec.twin > 3 and spec.form == AttackSpec.Form.BOLT:
+			var total := Attacks.twin_total(base_dmg * spec.share_permille, want, fit)
+			volley = maxi(fit, Attacks.form_damage(w, spec, total, lm, gm, wvm, false))
+			d = volley / fit
+	volley += _repeat_damage(spec, volley)
 	var nums := {
 		"weapon": &"gun",
 		"shots": fit,
@@ -96,6 +128,13 @@ static func _gun(w: World, book: AttackBook) -> Dictionary:
 		"per_second_x10": _per_second_x10(volley * 1000, milli),
 		"area_mm": area_mm,
 	}
+	if dart_pool > 0:
+		nums["per_second_x10"] = _per_second_x10(dart_pool + _repeat_damage(spec, dart_pool), milli)
+	if laser:
+		nums["shared_total"] = single
+		nums["isolated"] = d
+	if Wisps.is_wisps(spec):
+		nums["wisps"] = WispMods.count(w, spec)
 	var base := Modifiers.base_bolt(w).radius_m
 	return {
 		"line": {"key": &"UI_FORECAST_LINE", "args": [_spell(spec, fit, base, true)]},
@@ -138,6 +177,12 @@ static func _blade(w: World, book: AttackBook, n: int) -> Dictionary:
 ## How many projectiles one launch of `spec` fires (the bolts' fan × the Twin's lanes; the weapon's own shot also
 ## takes Pulse Gun L5's twin bolts: Attacks._bolts' rule).
 static func shots(w: World, spec: AttackSpec) -> int:
+	if Laser.held(spec) or RuneExplosion.is_rune(spec):
+		return 1 + maxi(0, spec.twin)
+	if spec.seekers > 0:
+		return SeekerMods.count(w, spec, SeekerMods.mask(spec))
+	if spec.glaive > 0 and GlaiveMods.mask(spec) & GlaiveMods.HALO:
+		return GlaiveMods.halo_offsets(w, GlaiveMods.mask(spec), spec.fan_extra).size()
 	if spec.form != AttackSpec.Form.BOLT:
 		return maxi(1, spec.count)
 	var offsets := Attacks.shot_offsets(spec)
@@ -179,8 +224,14 @@ static func _reach_of(spec: AttackSpec) -> float:
 
 static func _numbers_line(nums: Dictionary) -> Dictionary:
 	var gun: bool = nums["weapon"] == &"gun"
+	var key := &"UI_FORECAST_NUMBERS_GUN" if gun else &"UI_FORECAST_NUMBERS_BLADE"
+	if nums.has("shared_total"):
+		return {
+			"key": &"UI_FORECAST_NUMBERS_LASER",
+			"args": [str(nums["shots"]), str(nums["isolated"]), str(nums["shared_total"])],
+		}
 	return {
-		"key": &"UI_FORECAST_NUMBERS_GUN" if gun else &"UI_FORECAST_NUMBERS_BLADE",
+		"key": key,
 		"args":
 		[
 			str(nums["shots"]),

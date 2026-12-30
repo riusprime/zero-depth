@@ -22,14 +22,17 @@ const STAT_BASE := 2000
 const CURSE_BASE := 3000
 ## STARBOUND_BASE + k, Starbound card k (Starbound: offered from loop 2 only).
 const STARBOUND_BASE := 4000
-## SPELL_BASE + k, spell k (Spells: offered while its element card is held).
+## SPELL_BASE + k covers elemental and neutral spells in the same four slots.
 const SPELL_BASE := 5000
+## POWER_BASE + k is a stackable passive with no occupied slot.
+const POWER_BASE := 6000
 const MOD := 0
 const ABILITY := 1
 const STAT := 2
 const CURSE := 3
 const STARBOUND := 4
 const SPELL := 5
+const POWER := 6
 ## A stat card's rarity: epic (v0.5.0 RT's epic altar offers only these).
 const EPIC := 2
 ## The boss-only legendary rarity (BossReward's altar offers only legendary cards).
@@ -44,6 +47,8 @@ static func enabled(w: World) -> bool:
 
 
 static func type_of(code: int) -> int:
+	if code >= POWER_BASE:
+		return POWER
 	if code >= SPELL_BASE:
 		return SPELL
 	if code >= STARBOUND_BASE:
@@ -84,6 +89,14 @@ static func starbound_of(code: int) -> int:
 
 
 ## The card for spell k, and back.
+static func power_code(k: int) -> int:
+	return POWER_BASE + k
+
+
+static func power_of(code: int) -> int:
+	return code - POWER_BASE
+
+
 static func spell_code(k: int) -> int:
 	return SPELL_BASE + k
 
@@ -118,7 +131,8 @@ static func roll(w: World, i: int) -> PackedInt32Array:
 		out = LootPacing.guarantee(w, draw(w, false, w.reward_table.offer_size))
 		out = LootPacing.jackpot(w, i, out)
 		out = Starbound.into_offer(w, i, out)  # Loop 2+ only, its own stream
-		return Spells.into_offer(w, i, out)  # Its element card held, its own stream
+		out = Spells.into_offer(w, i, out)
+		return RunPowers.into_offer(w, i, out)
 	return LootPacing.jackpot(w, i, out)
 
 
@@ -401,6 +415,8 @@ static func info(w: World, code: int) -> Dictionary:
 				"amount": sb.amount if sb != null else 0,
 				"stacks": Starbound.picks(w, k),
 			}
+		POWER:
+			return RunPowers.info(w, power_of(code))
 		SPELL:  # A spell card: its level after the pick, the spell it replaces when the slots are full
 			var k := spell_of(code)
 			var sp := Spells.table(w, k)
@@ -419,6 +435,8 @@ static func info(w: World, code: int) -> Dictionary:
 				"held_level": Spells.level(w, k),
 				"max_level": Spells.cap(w),
 				"element": sp.element if sp != null else 0,
+				"base_cooldown": sp.cooldown_ticks if sp != null else 0,
+				"cooldown": Spells.cooldown(w, sp) if sp != null else 0,
 				"amount": 0,
 				"replaces": spell_code(w.spell_slots[r]) if r >= 0 else -1,
 				"replaces_name": _spell_name(w, w.spell_slots[r]) if r >= 0 else &"",
@@ -439,7 +457,7 @@ static func info(w: World, code: int) -> Dictionary:
 	var it := w.item_tables[code]
 	var rarity := it.tier()  # A legendary modifier; the four tiers in order
 	var face := item_keys(w, it)  # T4's face per weapon
-	return {
+	var info := {
 		"modifier": BuildSlots.is_slot_item(it),  # It takes a modifier slot
 		"type": MOD,
 		"id": it.id,
@@ -449,9 +467,9 @@ static func info(w: World, code: int) -> Dictionary:
 		"rarity": rarity,
 		"level": 0,
 		"amount": 0,
-		"wand": CardLevels.is_card(w, code) and CardLevels.cap(w, code) > 1,  # A card with levels
+		"wand": CardLevels.ranks(w, code) and CardLevels.cap(w, code) > 1,  # A card with levels
 		# Its cap now (overlevels included) and its own max_level (past it: overlevels)
-		"max_level": CardLevels.cap(w, code) if CardLevels.is_card(w, code) else 1,
+		"max_level": CardLevels.cap(w, code) if CardLevels.ranks(w, code) else 1,
 		"base_max": CardLevels.max_level(w, code) if CardLevels.is_card(w, code) else 1,
 		# Its slot tag on this run (AttackSlots: 0 none) and, when its slot is full, the
 		# card taking it replaces (its code, -1 for none; AttackSlots.replaces)
@@ -467,6 +485,9 @@ static func info(w: World, code: int) -> Dictionary:
 		# Its Secondary or Element slot is full: taking it asks which card goes
 		"chooses": AttackSlots.choice_category(w, code) != AttackSlots.FREE,
 	}
+	if it.kind == ItemTable.Kind.VAMPIRIC_CORE:
+		info["heal_chance"] = ItemProcs.heal_chance(CardLevels.level_after(w, code)) / 10
+	return Fusions.face(w, code, info) if not w.fusions.is_empty() else info
 
 
 ## WAND.md T4: item `it`'s name and description keys for this run: its Gun face on a Gun run when it

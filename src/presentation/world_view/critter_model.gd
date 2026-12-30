@@ -32,6 +32,7 @@ const KINDS := {
 	WorldReader.KIND_ICE_CRAB: &"ice_crab",
 	WorldReader.KIND_CAVE_BAT: &"cave_bat",
 	WorldReader.KIND_STAR_MOTE: &"star_mote",
+	WorldReader.KIND_VOID_MOTE: &"star_mote",
 }
 ## The flea's glow (its eye and its ember cracks); the mite's and the crab's eye are the family's crimson.
 const EMBER := Color("#FF7A2A")
@@ -145,6 +146,8 @@ static func clear_cache() -> void:
 
 ## The glow colour of `kind` on its model (`family`: the family's eye).
 static func eye_color(kind: int, family: Color) -> Color:
+	if kind == WorldReader.KIND_VOID_MOTE:
+		return Color("#f8bfff")
 	return EMBER if kind == WorldReader.KIND_EMBER_FLEA else family
 
 

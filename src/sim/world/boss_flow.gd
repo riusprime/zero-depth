@@ -19,13 +19,11 @@ extends RefCounted
 ##   run floor opens with it, floor 1 of a run the longest (the hero lands on the floor's receiver): the lengths are
 ##   data (SimTuning's arrival_*; arrival_length). While it holds nothing runs: no input acts, nothing spawns, the
 ##   hero can't be hit or targeted, the enemies already placed don't act, and the run's clock waits.
-## Routes: on a run's floor before the last the room has two gates (`routes`): the gate and the Deep gate
-##   (FloorLayout.deep_portal_pos). Both open together; walking into one sets route_taken once (Routes.Route) and
-##   the other closes. `deep` marks a Deep floor (RunState.prepare), and epic_altar_id its epic altar.
-## Ascension (v0.7.5 AP, Ascension): on a run's last floor of a loop (`ascension`) the gate is the Ascension portal.
-##   No choice panel; two devices open with the boss's death: walking into the Ascension
-##   portal's opening sends the hero in toward the final boss, stepping onto the Loop device (FloorLayout.loop_pos)
-##   sends the hero into the next loop (enter_ascension: ENTERING, ascend_choice).
+## Each regular boss opens the blue gate. The optional gate opens with it when the runes are lit.
+## Lighting them later starts just the Void gate. Either exit stays available until the player
+## walks into one. Both lead to the next floor, where the Void retains its Deep rewards.
+## On the last floor the reward appears first. The camera reveals the final portal, then the
+## Loop device if the profile has reached the final fight. Return control before testing entry.
 ## Blink (blink_may_land): the boss room is entered only through its door, and never left or entered while sealed
 ## (the fight); once the boss is dead the door is open both ways.
 ## Run time keeps counting while spawns are stopped (count_time), so the floor's clock covers the boss fight.
@@ -81,12 +79,17 @@ var arrive_left := 0
 ## Two gates on this floor, the route taken (-1 = none yet), this floor is Deep, its epic altar's id.
 var routes := false
 var route_taken := -1
+## If the boss dies with the hero in a gate, wait until they leave and walk back in.
+var gate_underfoot := -1
 var deep := false
 var epic_altar_id := -1
 ## The gate is the Ascension portal, and the device taken (Ascension.Choice). ascend_open and
 ## ascend_declined belonged to the retired choice panel; they stay false (kept: saved and hashed on these floors, so
 ## older saves load and the digests keep their shape).
 var ascension := false
+## The profile supplies access when the floor is prepared. Older standalone arenas keep it.
+var loop_unlocked := true
+var reveal_tick := -1
 var ascend_open := false
 var ascend_declined := false
 var ascend_choice := 0
@@ -196,12 +199,14 @@ func exited() -> bool:
 	return state == State.EXITED
 
 
-## 0..1 through the gates' forming (0 before the boss died, 1 once formed, PORTAL_FORM_TICKS after they
-## opened: walking in works from then).
-func portal_form_progress(tick: int) -> float:
-	if not portal_active() or opened_tick < 0:
+## A late awakening starts a separate formation clock. The blue exit stays usable throughout.
+func gate_progress(w: World, route: int) -> float:
+	if not gate_open(route) or opened_tick < 0:
 		return 0.0
-	return clampf(float(tick - opened_tick) / float(PORTAL_FORM_TICKS), 0.0, 1.0)
+	var start := opened_tick
+	if route == Routes.Route.DEEP and w.purple != null:
+		start = maxi(start, w.purple.lit_tick)
+	return clampf(float(w.tick - start) / float(PORTAL_FORM_TICKS), 0.0, 1.0)
 
 
 ## Gate `route` (Routes.Route) is open: the portal is active and no route was taken, or this one was.
@@ -303,28 +308,21 @@ func advance(w: World) -> void:
 			if not w.boss_alive():
 				state = State.OPEN
 				opened_tick = w.tick
-				var e := w.emit_event(SimEvent.Kind.PORTAL_OPENED, 0, 0, 0, f.portal_pos)
-				e.amount = 1 if routes else 0  # 1 when the Deep gate opened too
+				if ascension:
+					Ascension.begin(w)
+				else:
+					gate_underfoot = _route_at(f, p)
+					var e := w.emit_event(SimEvent.Kind.PORTAL_OPENED, 0, 0, 0, f.portal_pos)
+					e.amount = 1 if routes else 0
 				w.remove_wall_now(f.boss_door_wall)  # The door opens both ways
 		State.OPEN:
-			if ascension:  # The Ascension portal or the Loop device, no menu
-				if in_portal(f, p):
-					enter_ascension(w, Ascension.Choice.ASCENSION)
-				elif (
-					Ascension.touching_loop_device(f, p, w.actors.radius[0])  # A solid device
-					if w.solids.on
-					else Ascension.on_loop_device(f, p)
-				):
-					enter_ascension(w, Ascension.Choice.LOOP)
+			if ascension:
+				Ascension.try_enter(w)
 				return
-			if portal_form_progress(w.tick) < 1.0:  # The gates are still forming
-				return
-			var route := -1
-			if in_portal(f, p):
-				route = Routes.Route.NORMAL
-			elif routes and in_gate(f.deep_portal_pos, f.deep_portal_angle, p):
-				route = Routes.Route.DEEP  # v0.5.0 RT
-			if route >= 0:
+			var route := _route_at(f, p)
+			if route != gate_underfoot:
+				gate_underfoot = -1
+			if route >= 0 and gate_underfoot < 0 and gate_progress(w, route) >= 1.0:
 				state = State.ENTERING
 				enter_tick = w.tick
 				route_taken = route
@@ -334,6 +332,8 @@ func advance(w: World) -> void:
 ## A device of the Ascension floor was taken (Ascension.Choice.ASCENSION or LOOP; v0.8.0 P2): the hero goes
 ## in, as through the gate (FLOOR_EXIT, amount Routes.Route.NORMAL; the next floor's route is normal).
 func enter_ascension(w: World, choice: int) -> void:
+	if reveal_tick >= 0 or (choice == Ascension.Choice.LOOP and not Ascension.can_loop(w)):
+		return
 	ascend_open = false
 	ascend_choice = choice
 	state = State.ENTERING
@@ -360,7 +360,15 @@ func blink_may_land(w: World, from: Vector2, at: Vector2) -> bool:
 	return true
 
 
-## p stands in the gate's opening: within EXIT_DEPTH_M of its face and within its width.
+func _route_at(f: FloorLayout, p: Vector2) -> int:
+	if in_portal(f, p):
+		return Routes.Route.NORMAL
+	if routes and in_gate(f.deep_portal_pos, f.deep_portal_angle, p):
+		return Routes.Route.DEEP
+	return -1
+
+
+## p stands in the gate's opening: the hero must actually line up with the oval.
 static func in_portal(f: FloorLayout, p: Vector2) -> bool:
 	return in_gate(f.portal_pos, f.portal_angle, p)
 
@@ -369,9 +377,9 @@ static func in_portal(f: FloorLayout, p: Vector2) -> bool:
 static func in_gate(pos: Vector2, angle: int, p: Vector2) -> bool:
 	var n := Kin.dir(angle)
 	var d := p - pos
-	var depth := d.dot(n) - FloorLayout.GATE_HALF_DEPTH
+	var depth := absf(d.dot(n))
 	var across := absf(d.dot(Vector2(-n.y, n.x)))
-	return depth >= 0.0 and depth <= EXIT_DEPTH_M and across <= FloorLayout.GATE_WIDTH * 0.5
+	return depth <= EXIT_DEPTH_M and across <= FloorLayout.OVAL_HALF_W
 
 
 func hash_into(h: StateHasher) -> void:
@@ -381,9 +389,16 @@ func hash_into(h: StateHasher) -> void:
 		h.add_int(v)
 	for v in [1 if routes else 0, route_taken, 1 if deep else 0, epic_altar_id]:  # v0.5.0 RT
 		h.add_int(v)
+	if gate_underfoot >= 0:
+		h.add_int(3)
+		h.add_int(gate_underfoot)
 	if ascension:  # Only the Ascension portal's floors, so every other floor hashes as before
 		for v in [1, 1 if ascend_open else 0, 1 if ascend_declined else 0, ascend_choice]:
 			h.add_int(v)
+		if not loop_unlocked or reveal_tick >= 0:
+			h.add_int(5)
+			h.add_int(1 if loop_unlocked else 0)
+			h.add_int(reveal_tick)
 	if door != Door.PASSAGE:  # Only the press's floors, so a floor before BD hashes as before
 		for v in [2, door, door_press_tick]:
 			h.add_int(v)

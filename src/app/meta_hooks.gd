@@ -1,13 +1,14 @@
 class_name MetaHooks
 extends RefCounted
 ## Where Main's run meets the profile's Rune Fragments and unlocks (MetaProgress), kept out of main.gd:
-## - a floor's portal taken (finish_floor): when it was the Purple Portal, the profile records it once and the Void
-##   joins the offers from the next floor on (RunState.locked_cards emptied), with a toast;
+## - the first Heart clear grants the Gun form on defeat and announces it at the gift,
+##   including a resumed or skipped victory. Entering the Void pays its normal fragments.
 ## - the run's end (bank): the run's fragments go into the profile, shown on the run summary;
 ## - v0.10.5 O5a (O5_LOOPS.md D1-D3, R1): the Loop device taken (record_loop): the deepest loop per weapon and the loop
 ##   robes; the run's end: the fastest true ending per weapon, and the recap's "new record" lines and loop bonus.
 ## A tweaked run (the dev panel's balance edits) banks and unlocks nothing, as the Codex and the achievements.
 
+const HallRunes := preload("res://src/application/hall_runes.gd")
 const UNLOCK_VOID := {
 	"id": &"unlock_void",
 	"glyph": &"gate",
@@ -17,10 +18,9 @@ const UNLOCK_VOID := {
 }
 
 
-## Main's _next_floor: closes the floor (RunState.finish_floor), then the Purple Portal's unlock when it was taken.
+## Main closes the floor and grants any character attached to that clear.
 static func finish_floor(main: Main) -> void:
 	var w := main.driver.world
-	var purple := w.boss_flow != null and w.boss_flow.route_taken == Routes.Route.DEEP
 	var cleared := main.run.floor_index
 	main.run.finish_floor(w)
 	if not _tweaked(main) and main.profile != null:
@@ -38,18 +38,35 @@ static func finish_floor(main: Main) -> void:
 					}
 				)
 				main.profile.save_file()
-	if purple:
-		travelled_portal(main)
 
 
-## The run travelled through a Purple Portal: the profile's flag (the first time: the toast) and this run's locks go.
-static func travelled_portal(main: Main) -> void:
+## Before the first checkpoint and each Heart milestone. Keep a resumed collapse's
+## original length even when its defeat has already been written to the profile.
+static func heart(main: Main, w: World, arriving := false) -> void:
+	var z := w.boss_fight.abyss
+	if z == null or main.profile == null or main.run == null:
+		return
+	# Only the campaign's actual Void guardian can grant permanent access.
+	if not main.run.is_void() or main.run.final_fight or w.boss_flow == null:
+		return
+	if z.table != w.boss_flow.boss_index:
+		return
+	if arriving and z.state < AbyssState.Mode.VICTORY:
+		z.first_clear = not MetaProgress.heart_cleared(main.profile)
+	if z.state < AbyssState.Mode.VICTORY or (not arriving and z.checkpoint_tick != w.tick - 1):
+		return
 	if _tweaked(main):
 		return
-	main.run.locked_cards.clear()
-	if MetaProgress.travel_portal(main.profile):
-		main.toast.push(UNLOCK_VOID.duplicate())
+	if main.run.locked_cards.has(&"gun_void"):
+		main.run.locked_cards.erase(&"gun_void")
+		w.locked_items = MetaProgress.locked_items(main.run.locked_cards, w.item_tables)
+	if not MetaProgress.heart_cleared(main.profile):
+		MetaProgress.clear_heart(main.profile)
 		main.profile.save_file()
+	if z.state == AbyssState.Mode.CLEARED or z.age >= z.gift_tick():
+		if MetaProgress.take_heart_toast(main.profile):
+			main.toast.announce(UNLOCK_VOID.duplicate())
+			main.profile.save_file()
 
 
 ## Main's end panel: the run's recap (Main.run_recap) with its fragments banked (bank).
@@ -115,7 +132,7 @@ static func _records(main: Main, recap: Dictionary) -> void:
 	if _tweaked(main):
 		return
 	recap["record_loop"] = RunRecords.holds_loop(main.profile, run.build_id, run.loop, run.run_seed)
-	if bool(recap.get("true_ending", false)):
+	if run.challenge_id == &"" and bool(recap.get("true_ending", false)):
 		var ticks := run.total_ticks(main.driver.world) if main.driver != null else 0
 		recap["record_time"] = RunRecords.note_win(main.profile, run.build_id, ticks, run.run_seed)
 
@@ -124,6 +141,10 @@ static func _records(main: Main, recap: Dictionary) -> void:
 ## then the boss hints (boss_hints, v0.11.0 O2).
 static func observe(main: Main) -> void:
 	main.achievement_tracker.observe(main.driver.reader)
+	if main.driver.reader.final_fight() and not _tweaked(main):
+		LoopAccess.observe(main.profile, main.driver.reader)
+		if main.driver.reader.final_won():
+			preload("challenge_flow.gd").record(main)
 	bank_finds(main)
 	boss_hints(main)
 
@@ -163,8 +184,13 @@ static func bank_finds(main: Main) -> void:
 		RuneFragments.add_collectibles(main.run)
 		var def := main.codex_catalog().collectible(id)
 		if def != null:
+			HallRunes.record(main.profile, main.codex_catalog().collectibles, id, true)
 			main.toast.push(CollectibleBook.toast_of(def))
-		archive_reward(main, main.view.actors.actor_node(main.driver.reader.actor_id(0)))
+		# A headless replay can bank a find before any actor views exist.
+		var hero: Node3D
+		if is_instance_valid(main.view):
+			hero = main.view.actors.actor_node(main.driver.reader.actor_id(0))
+		archive_reward(main, hero)
 		main.profile.save_file()
 
 

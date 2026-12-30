@@ -244,6 +244,8 @@ static func interact(w: World) -> bool:
 	if w.rewards.rolled[i] == 0:
 		w.rewards.set_offer(i, Offers.roll(w, i))  # Abilities, stat cards and mods
 		Curses.on_offer_rolled(w, i)  # A chest may turn cursed
+	else:
+		_refresh(w, i)
 	if w.rewards.offer_of(i).is_empty():
 		w.rewards.rolled[i] = 0  # an empty roll isn't kept: a later press rolls again (audit G-1)
 		_deny(w, i)
@@ -252,6 +254,226 @@ static func interact(w: World) -> bool:
 	if deals(w, i):
 		deal(w, i)  # v0.8.0 N7
 	return true
+
+
+## Old packed rewards can outlive their tables. Never ask Offers.info or a grant
+## helper to index a retired row, missing card or invalid stat rarity.
+static func _known(w: World, code: int) -> bool:
+	var available := false
+	match Offers.type_of(code):
+		Offers.MOD:
+			available = (
+				code >= 0 and code < w.item_tables.size() and not w.item_tables[code].retired
+			)
+		Offers.ABILITY:
+			var idx := Offers.ability_of(code)
+			available = idx < w.ability_tables.size() and not w.ability_tables[idx].retired
+		Offers.STAT:
+			var table := Stats.table(w, Offers.stat_of(code))
+			available = table != null and Offers.rarity_of(code) < table.amounts.size()
+		Offers.CURSE:
+			var c := Offers.curse_of(code)
+			available = c < w.ev.curses.size() and not w.ev.curses[c].retired
+		Offers.STARBOUND:
+			available = Starbound.table(w, Offers.starbound_of(code)) != null
+		Offers.SPELL:
+			available = Spells.table(w, Offers.spell_of(code)) != null
+		Offers.POWER:
+			available = Offers.power_of(code) < RunPowers.IDS.size()
+	return available
+
+
+## A cancelled offer keeps its exact roll. An intervening reward, weapon swap or old
+## save can make one card impossible. Only that slot changes, before it is shown.
+static func _useful(w: World, i: int, code: int) -> bool:
+	if not _known(w, code):
+		return false
+	match Offers.type_of(code):
+		Offers.MOD:
+			var ceiling := -1
+			var element := -1
+			if LootPacing.is_jackpot(w, w.rewards.ids[i], code):
+				ceiling = LootPacing.ceiling(w) + 1
+				element = LootPacing.element_ceiling(w) + 1
+			elif BossReward.is_legendary(w, i):
+				ceiling = LootPacing.next_ceiling(w)
+				element = LootPacing.element_ceiling(w, 1)
+			return CardLevels.can_take(w, code, ceiling, element) and ItemPool.usable(w, code)
+		Offers.STARBOUND:
+			return Starbound.can_take(w, Offers.starbound_of(code))
+		Offers.SPELL:
+			return Spells.can_offer(w, Offers.spell_of(code))
+		Offers.CURSE:
+			return not Curses.owned(w, Offers.curse_of(code))
+	return Shop.can_apply(w, code)
+
+
+static func _refresh(w: World, i: int) -> bool:
+	var original := w.rewards.offer_of(i)
+	var row := original.duplicate()
+	var id := w.rewards.ids[i]
+	for k in range(row.size() - 1, -1, -1):
+		var code := row[k]
+		if _useful(w, i, code):
+			continue
+		var next := _replacement(w, i, row, k)
+		# Jackpot history can contain the same code from another room.
+		for j in range(w.loot_jackpots.size() - 1, 0, -2):
+			if w.loot_jackpots[j - 1] == id and w.loot_jackpots[j] == code:
+				if next < 0:
+					w.loot_jackpots.remove_at(j)
+					w.loot_jackpots.remove_at(j - 1)
+				else:
+					w.loot_jackpots[j] = next
+		var curse := w.ev.cursed_ids.find(id)
+		if next >= 0:
+			row[k] = next
+			if curse >= 0 and w.ev.cursed_slot[curse] == k and Offers.type_of(next) == Offers.CURSE:
+				w.ev.cursed_curse[curse] = Offers.curse_of(next)
+		else:
+			# A depleted table can leave a short offer. Never charge for an empty one.
+			row.remove_at(k)
+			if curse >= 0 and w.ev.cursed_slot[curse] == k:
+				Curses.on_pick(w, id, -1)  # Remove the exhausted mark without granting it.
+			elif curse >= 0 and w.ev.cursed_slot[curse] > k:
+				w.ev.cursed_slot[curse] -= 1
+	if row == original:
+		return false
+	var state := w.rewards.rolled[i]
+	w.rewards.set_offer(i, row)
+	w.rewards.rolled[i] = 0 if row.is_empty() else state
+	return true
+
+
+## Keep family and rarity where possible. Each replacement has a private deterministic
+## draw, never advancing the floor's loot, event or shop sequences.
+static func _replacement(w: World, i: int, row: PackedInt32Array, k: int) -> int:
+	var id := w.rewards.ids[i] if i >= 0 else w.shop.id
+	var code := row[k]
+	var rng := RngStream.derive(w.seed_value, "reserve:%d:%d:%d" % [id, k, code])
+	var jackpot := i >= 0 and LootPacing.is_jackpot(w, id, code)
+	var boss := i >= 0 and BossReward.is_legendary(w, i)
+	var tier := int(Offers.info(w, code).rarity) if _known(w, code) else Stats.Rarity.COMMON
+	if (
+		i < 0
+		and Offers.type_of(code) not in [Offers.MOD, Offers.ABILITY, Offers.POWER, Offers.STAT]
+	):
+		return _stat_instead(w, row, tier, rng)
+	var pool := PackedInt32Array()
+	if jackpot:
+		pool = LootPacing.jackpot_pool(w, row)
+		tier = maxi(tier, Offers.EPIC)
+	elif boss:
+		if Offers.type_of(code) == Offers.MOD:
+			pool = Offers.boss_upgrades(w, row)
+		tier = Offers.LEGENDARY
+	else:
+		pool = _alternates(w, row, code, tier)
+		if i >= 0 and (Routes.is_epic_altar(w, i) or TimedDoor.is_epic(w, i)):
+			tier = Offers.EPIC
+	if not pool.is_empty():
+		return pool[rng.range_int(0, pool.size() - 1)]
+	if Offers.type_of(code) == Offers.CURSE:
+		return -1  # A trade-off can be replaced only by another trade-off.
+	return _stat_instead(w, row, tier, rng)
+
+
+static func _alternates(w: World, row: PackedInt32Array, code: int, tier: int) -> PackedInt32Array:
+	var pool := PackedInt32Array()
+	match Offers.type_of(code):
+		Offers.MOD:
+			for idx in ItemPool.available(w, tier == Offers.LEGENDARY):
+				var t := w.item_tables[idx]
+				if not row.has(idx) and t.tier() == tier and t.offer_weight_permille > 0:
+					pool.append(idx)
+		Offers.ABILITY:
+			for idx in w.ability_tables.size():
+				# An epic altar's upgrade must remain an upgrade.
+				if not Abilities.owned(w, idx) and Abilities.owned(w, Offers.ability_of(code)):
+					continue
+				if Abilities.can_take(w, idx) and int(w.ability_tables[idx].rare) == tier:
+					pool.append(Offers.ability_code(idx))
+		Offers.CURSE:
+			for c in w.ev.curses.size():
+				var t := w.ev.curses[c]
+				if t.weight > 0 and t.is_trade_off() and not Curses.owned(w, c):
+					pool.append(Offers.curse_code(c))
+		Offers.STARBOUND:
+			for n in w.starbound_tables.size():
+				if Starbound.can_take(w, n) and w.starbound_tables[n].weight > 0:
+					pool.append(Offers.starbound_code(n))
+		Offers.SPELL:
+			for n in Spells.pool(w):
+				pool.append(Offers.spell_code(n))
+		Offers.POWER:
+			for n in RunPowers.IDS.size():
+				var alt := Offers.power_code(n)
+				if (
+					RunPowers.can_take(w, n)
+					and not w.rewards.offer.has(alt)
+					and not w.shop.offer.has(alt)
+				):
+					pool.append(alt)
+	for c in row:
+		var at := pool.find(c)
+		if at >= 0:
+			pool.remove_at(at)
+	return pool
+
+
+static func _stat_instead(w: World, row: PackedInt32Array, tier: int, rng: RngStream) -> int:
+	var stats := PackedInt32Array()
+	var weights := PackedInt32Array()
+	for s in w.stat_tables.size():
+		var t := w.stat_tables[s]
+		if t == null or tier >= t.amounts.size() or t.weight <= 0 or Stats.at_cap(w, s):
+			continue
+		if (
+			tier == Offers.LEGENDARY
+			and (w.legendary_table == null or not w.legendary_table.stats.has(s))
+		):
+			continue
+		var duplicate := false
+		for c in row:
+			duplicate = duplicate or (Offers.type_of(c) == Offers.STAT and Offers.stat_of(c) == s)
+		if not duplicate:
+			stats.append(Offers.stat_code(s, tier))
+			weights.append(t.weight)
+	var at := Offers.pick(rng, weights)
+	return stats[at] if at >= 0 else -1
+
+
+## An old held Homing or Swirl retains its invested levels. Its now-useless stocked
+## duplicate cannot be bought or appear as another upgrade. Leave sold slots alone.
+static func refresh_legacy_stock(w: World) -> bool:
+	var changed := false
+	for k in w.shop.offer.size():
+		var code := w.shop.offer[k]
+		if code < 0:
+			continue
+		var known := _known(w, code)
+		if known and Offers.type_of(code) in [Offers.STAT, Offers.POWER, Offers.ABILITY]:
+			continue
+		if known and Offers.type_of(code) == Offers.MOD:
+			if not w.items_owned.has(code) or not CardLevels.ONE_SHOT.has(w.item_tables[code].id):
+				continue
+		var next := _replacement(w, -1, w.shop.offer, k)
+		w.shop.offer[k] = next if next >= 0 else ShopState.SOLD
+		changed = true
+	return changed
+
+
+## Already open at Continue: validate before the first visible frame. A replacement
+## always needs fresh consent, including when a legacy swap dialog was on top.
+static func after_restore(w: World) -> void:
+	var i := w.rewards.index_of(w.choosing) if w.choosing >= 0 else -1
+	if i >= 0 and _refresh(w, i):
+		if BuildSlots.swapping(w) or w.rewards.offer_of(i).is_empty():
+			# A DEALT chest would otherwise interpret an old swap answer as acceptance.
+			BuildSlots.close_swap(w)
+			_resume(w)
+	if w.shop.open and refresh_legacy_stock(w):
+		BuildSlots.close_swap(w)
 
 
 ## Reward i is a chest that deals its card (no choice): a chest not cursed (a cursed one still asks).
@@ -287,6 +509,10 @@ static func choose(w: World, frame: InputFrame) -> void:
 		if s == -2:
 			return
 		k = w.swap_ref
+		if k < 0 or k >= offer.size() or w.swap_code != offer[k]:
+			BuildSlots.close_swap(w)
+			_resume(w)
+			return
 		BuildSlots.close_swap(w)
 		if s < 0:
 			return  # skipped: back to the cards
@@ -302,6 +528,14 @@ static func choose(w: World, frame: InputFrame) -> void:
 		_resume(w)
 		return
 	if k < 0 or k >= offer.size() or not can_afford(w, i):
+		return
+	# Never silently buy a substitute with a click sent for an obsolete card.
+	if (
+		not _useful(w, i, offer[k])
+		or (replace >= 0 and not BuildSlots.can_replace(w, offer[k], replace))
+	):
+		_resume(w)
+		_deny(w, i)
 		return
 	if replace < 0 and BuildSlots.needs_swap(w, offer[k]):
 		BuildSlots.open_swap(w, offer[k], BuildSlots.Source.REWARD, k)
@@ -323,6 +557,9 @@ static func _take(w: World, i: int, k: int, replace: int) -> void:
 		SimEvent.Kind.PICKUP, w.rewards.ids[i], w.actors.ids[0], w.actors.ids[0], at
 	)
 	e.amount = idx
+	if w.rewards.kind[i] == RewardStore.Kind.CHEST:
+		var n := RunPowers.copies(w, RunPowers.Kind.FLEET)
+		RunPowers.deposit(w, RunPowers.ROCKET_BANK, n * 3)
 	Offers.apply(w, idx, replace)  # An item (mod), an ability or a stat card
 	Curses.on_pick(w, w.rewards.ids[i], k)  # The cursed card brings its curse
 

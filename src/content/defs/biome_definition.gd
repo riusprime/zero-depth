@@ -12,6 +12,10 @@ const SHARED_CORE: Array[StringName] = [&"charger", &"needle", &"swarmer", &"war
 ## its definition exists (any other unknown id fails, so a typo can't hide). Empty now: O13b-d built all ten.
 const PENDING_SIGNATURES: Array[StringName] = []
 const SIGNATURES_PER_BIOME := 2
+const VOID_SIGNATURES := 5
+const ORDINARY_MOTIONS: Array[StringName] = [
+	&"ice", &"cinder", &"rubble", &"shade", &"orbit", &"briar", &"toll", &"glass"
+]
 
 @export var name_key: StringName
 ## The Codex's line about this biome (a locale key; empty shows no line).
@@ -29,11 +33,13 @@ const SIGNATURES_PER_BIOME := 2
 ## PLAN H1; owner Q14: "one horde critter per biome, same rules, its own body": the enemy id of the
 ## biome's horde critter (a BehaviourSchemas.CRITTER behaviour), the one its floors' surges send (Surges); &"": none.
 @export var critter_id: StringName
+## Local attack rule for ordinary shared families. A native-only roster leaves this empty.
+@export var ordinary_motion: StringName
 ## Cycle weights in order of Hunt, Crossfire, Swarm, Siege, Unstable ground and Mixed.
 ## An empty table leaves regional preferences off. The guardian has no influence on these.
 @export var pressure_weights := PackedInt32Array()
 ## PLAN M3; owner Q23: the biome's roster. `core_ids`: the shared core, exactly SHARED_CORE on every
-## biome. `signature_ids`: its two signature enemies (ENEMIES.md R1-R10); an id whose kind is not shipped yet is
+## biome. `signature_ids`: its signature enemies (ENEMIES.md R1-R10); an id whose kind is not shipped yet is
 ## listed now (PENDING_SIGNATURES only) and skipped until its definition exists (VariantCompiler.roster_kinds), so
 ## O13b-d add a kind by adding its file. `variant_id`: its variant of an existing enemy (V1-V5, a
 ## BehaviourSchemas.VARIANT_OF behaviour). Floor depth still opens the later kinds on every biome (data/curves); a
@@ -56,6 +62,12 @@ func validate() -> Array[ValidationIssue]:
 	if category() == &"biomes":  # (the final arena is a biome of its own category, with no roster)
 		_check_roster(issues)
 		_check_pressure(issues)
+		if ordinary_motion != &"" and not ORDINARY_MOTIONS.has(ordinary_motion):
+			issues.append(
+				ValidationIssue.new(
+					&"ordinary_motion", resource_path, "Unknown ordinary attack rule"
+				)
+			)
 	for key in PALETTE_KEYS:
 		if not palette.has(key):
 			issues.append(
@@ -136,7 +148,7 @@ static func cross_check(defs: Array[ContentDef]) -> Array[ValidationIssue]:
 	return issues
 
 
-## The roster's own shape: the shared core, two distinct signatures, a variant named.
+## Ordinary regions mix signatures with the shared core. The Void draws only from its own roster.
 func _check_roster(issues: Array[ValidationIssue]) -> void:
 	var core_ok := core_ids.size() == SHARED_CORE.size()
 	for id in SHARED_CORE:
@@ -145,9 +157,16 @@ func _check_roster(issues: Array[ValidationIssue]) -> void:
 		issues.append(
 			ValidationIssue.new(&"roster", resource_path, "core_ids must be %s" % [SHARED_CORE])
 		)
-	if signature_ids.size() != SIGNATURES_PER_BIOME or signature_ids[0] == signature_ids[-1]:
+	var required := VOID_SIGNATURES if id == &"void" else SIGNATURES_PER_BIOME
+	var unique := {}
+	for signature in signature_ids:
+		if signature != &"" and signature != variant_id and not core_ids.has(signature):
+			unique[signature] = true
+	if signature_ids.size() != required or unique.size() != required:
 		issues.append(
-			ValidationIssue.new(&"roster", resource_path, "signature_ids must be two distinct ids")
+			ValidationIssue.new(
+				&"roster", resource_path, "signature_ids needs %d distinct local ids" % required
+			)
 		)
 	if variant_id == &"":
 		issues.append(ValidationIssue.new(&"roster", resource_path, "variant_id is empty"))

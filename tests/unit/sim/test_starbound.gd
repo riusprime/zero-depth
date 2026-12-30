@@ -1,45 +1,10 @@
-extends GutTest
+extends "res://tests/support/starbound_fixture.gd"
 ## v0.10.5 W3-P10b (owner W7; docs/roadmap/v0.10.5/W3_W7_LOOP_POWER_G1.md §B): the Starbound cards with the shipped
 ## data. The offer (B0: none at loop 1, about 20 % of regular altars at loop 2 and 30 % at loop 3, never a chest, its
 ## own stream so loop 1 and the loot stream are untouched), the pick (a stack each, no cap), C6 Supernova doubling
-## every stack, and each card: Arc Jump's jumps, Rising Edge's and Fervour's ramps, caps and room resets, Echo Cast's
+## every stack, and each card: Arc Jump's jumps, Rising Edge's and Fervour's ramps, caps and timeouts, Echo Cast's
 ## repeats (sure past 100 %, at most 3, never repeating, Gun and Blade), Detonation's burst, its chain and its cap.
 ## Crit is off (crit_chance_permille = 0) so the numbers are exact.
-
-var _repo: ContentRepository
-
-
-func before_all() -> void:
-	_repo = ContentRepository.load_all()
-
-
-func _world(build: StringName = &"blade", seed_value: int = 31, loop: int = 2) -> World:
-	var t := ContentCompiler.compile_player(_repo.get_def(&"player", &"runner"))
-	ContentCompiler.apply_build(t, _repo.get_def(&"build", build))
-	t.crit_chance_permille = 0
-	var w := World.new(seed_value, t)
-	w.dummy_speed = 0.0
-	w.dummy_fire_period = 100000
-	w.set_item_tables(ContentCompiler.compile_items(_repo))
-	w.reward_table = ContentCompiler.compile_rewards(_repo.get_def(&"rewards", &"floor"))
-	w.ability_tables = ContentCompiler.compile_abilities(_repo)
-	w.stat_tables = ContentCompiler.compile_stat_cards(_repo)
-	w.starbound_tables = ContentCompiler.compile_starbound(_repo)
-	w.loop = loop
-	Abilities.grant_start(w)
-	Abilities.start_floor(w)
-	return w
-
-
-func _take(w: World, k: int, n: int = 1) -> void:
-	for i in n:
-		Offers.apply(w, Offers.starbound_code(k))
-
-
-func _hit(w: World, id: int, amount: int, tags := SimEvent.TAG_MELEE) -> int:
-	var pid := w.actors.ids[0]
-	var i := w.actors.index_of(id)
-	return Damage.hit(w, i, amount, pid, pid, w.take_root(), tags, Vector2.ZERO, w.actors.pos(i))
 
 
 func _lost(w: World, id: int) -> int:
@@ -63,7 +28,7 @@ func test_the_five_cards_compile_with_their_numbers() -> void:
 		[arc.id, arc.amount, arc.reach_m, arc.share_permille], [&"starbound_arc_jump", 1, 4.0, 700]
 	)
 	var rise := Starbound.table(w, Starbound.RISING_EDGE)
-	assert_eq([rise.amount, rise.cap], [30, 1500], "+3 % a crit, at most +150 %")
+	assert_eq([rise.amount, rise.cap], [30, 450], "+3 % a crit, at most +45 %")
 	var echo := Starbound.table(w, Starbound.ECHO_CAST)
 	assert_eq([echo.amount, echo.cap], [250, 3], "+25 %, at most 3 repeats")
 	var fer := Starbound.table(w, Starbound.FERVOUR)
@@ -164,7 +129,7 @@ func test_arc_jump_jumps_to_the_nearest_new_enemy_at_seventy_percent() -> void:
 	assert_eq(_lost(w, b), 1400, "a DoT tick never jumps")
 
 
-func test_rising_edge_ramps_crit_damage_to_its_cap_and_resets_when_the_room_clears() -> void:
+func test_rising_edge_ramps_crit_damage_to_its_cap_and_survives_room_clear_then_expires() -> void:
 	var w := _world()
 	var d := w.add_dummy(Vector2(2, 0), 0.3, 1000000)
 	var base := Stats.crit_mult(w)
@@ -176,14 +141,70 @@ func test_rising_edge_ramps_crit_damage_to_its_cap_and_resets_when_the_room_clea
 	assert_eq(Stats.crit_mult(w), base + 30, "a plain hit adds nothing")
 	for k in 80:
 		Starbound.on_player_hit(w, i, 10, SimEvent.TAG_MELEE | SimEvent.TAG_CRIT, &"", 100, 1)
-	assert_eq(Stats.crit_mult(w), base + 1500, "at most +150 % a stack")
+	assert_eq(Stats.crit_mult(w), base + 450, "at most +45 % a stack")
 	_take(w, Starbound.RISING_EDGE)
-	assert_eq(Stats.crit_mult(w), base + 3000, "two stacks: twice")
+	assert_eq(Stats.crit_mult(w), base + 900, "two stacks: twice")
 	Starbound.advance(w)
-	assert_eq(Stats.crit_mult(w), base + 3000, "an enemy left in the room: kept")
+	assert_eq(Stats.crit_mult(w), base + 900, "an enemy left in the room: kept")
 	w.actors.dead[i] = 1
 	Starbound.advance(w)
-	assert_eq(Stats.crit_mult(w), base, "the room cleared: reset")
+	assert_eq(Stats.crit_mult(w), base + 900, "crossing rooms keeps the bonus")
+	for tick in 179:
+		Starbound.advance(w)
+	assert_eq(Stats.crit_mult(w), base, "the chain expired")
+
+
+func test_rising_edge_effective_per_event_and_cap_include_supernova_even_on_a_first_copy() -> void:
+	var w := _world()
+	var enemy := w.actors.index_of(w.add_dummy(Vector2(2, 0), 0.3, 100000))
+	w.constellations.append(Constellations.SUPERNOVA)
+	var code := Offers.starbound_code(Starbound.RISING_EDGE)
+	var gain := CardForecast.of(w, code)
+	assert_eq([gain.old, gain.new, gain.per_event], [0, 900, 60])
+	_take(w, Starbound.RISING_EDGE)
+	for count in range(1, 17):
+		Starbound.on_player_hit(w, enemy, 10, SimEvent.TAG_CRIT, &"", 100, count)
+		assert_eq(w.starbound_crits, mini(count, 15))
+		assert_eq(Starbound.crit_bonus(w), mini(count * 60, 900))
+		Starbound.advance(w)
+		assert_eq(w.starbound_crit_ticks, 180)
+	gain = CardForecast.of(w, code)
+	assert_eq([gain.old, gain.new, gain.per_event], [900, 1800, 120])
+	_take(w, Starbound.RISING_EDGE)
+	assert_eq(Starbound.crit_bonus(w), int(gain.new))
+	# A snapshot from the old fifty-hit range retains both earned copies.
+	w.starbound_crits = 50
+	var restored := _world()
+	var errors := PackedStringArray()
+	var snapshot := WorldSnapshot.take(w, errors)
+	assert_eq(errors.size(), 0)
+	assert_eq(WorldSnapshot.apply(restored, snapshot), "")
+	assert_eq(Starbound.picks(restored, Starbound.RISING_EDGE), 2)
+	assert_eq(Starbound.crit_bonus(restored), 1800)
+	assert_eq(int(Starbound.read(restored).crits), 15)
+	Starbound.on_player_hit(restored, enemy, 10, SimEvent.TAG_CRIT, &"", 100, 17)
+	assert_eq(restored.starbound_crits, 15)
+
+
+func test_supernova_previews_jump_repeat_burst_and_haste_with_effective_stacks() -> void:
+	var w := _world()
+	w.constellations.append(Constellations.SUPERNOVA)
+	for entry: Array in [
+		[Starbound.ARC_JUMP, 2],
+		[Starbound.ECHO_CAST, 500],
+		[Starbound.DETONATION, 400],
+		[Starbound.FERVOUR, 1200],
+	]:
+		var code := Offers.starbound_code(entry[0])
+		_take(w, entry[0])
+		var gain := CardForecast.of(w, code)
+		assert_eq(gain.old, entry[1])
+		assert_eq(gain.new, entry[1] * 2)
+		if entry[0] == Starbound.FERVOUR:
+			assert_eq(gain.per_event, 80)
+	_take(w, Starbound.ECHO_CAST, 5)
+	var full := CardForecast.of(w, Offers.starbound_code(Starbound.ECHO_CAST))
+	assert_eq([full.old, full.new], [3000, 3000])
 
 
 func test_fervour_ramps_haste_per_kill_to_its_cap_and_resets() -> void:
@@ -205,7 +226,10 @@ func test_fervour_ramps_haste_per_kill_to_its_cap_and_resets() -> void:
 	assert_eq(Starbound.haste_bonus(w), 1200, "kept while one lives")
 	w.actors.dead[w.actors.index_of(keep)] = 1
 	Starbound.advance(w)
-	assert_eq(Starbound.haste_bonus(w), 0, "the room cleared: reset")
+	assert_eq(Starbound.haste_bonus(w), 1200, "three seconds even after clearing")
+	for tick in 179:
+		Starbound.advance(w)
+	assert_eq(Starbound.haste_bonus(w), 0, "the chain expired")
 	assert_eq(AttackRate.weapon_rate(w), rate0)
 
 
@@ -351,7 +375,7 @@ func test_arc_jump_jumps_once_a_root() -> void:
 	assert_eq(w.starbound_jump_roots.size(), Starbound.JUMP_ROOTS_MAX, "the list stays small")
 
 
-## Rising Edge's room count is how the build is played, never the loadout: the boss's HP (CatchUp.power) ignores it.
+## CatchUp ignores the temporary Rising Edge chain when scaling bosses.
 func test_rising_edge_never_raises_the_build_power() -> void:
 	var w := _world()
 	w.catch_up_table = ContentCompiler.compile_catch_up(_repo.get_def(&"scaling", &"catch_up"))
@@ -366,32 +390,6 @@ func test_rising_edge_never_raises_the_build_power() -> void:
 		)
 	assert_gt(Stats.crit_mult(w), m0, "the crits ramp crit damage")
 	assert_eq(CatchUp.power(w), p0, "but not the power the boss is sized from")
-
-
-## Between rooms the counters reset once no enemy is near the hero (nor in a room whose edge the hero stands in).
-func test_the_room_counters_reset_in_a_corridor_away_from_the_fight() -> void:
-	var w := _world()
-	var lay := FloorLayout.new()
-	lay.rooms.append(Rect2(-20, -5, 30, 10))
-	lay.rooms.append(Rect2(30, -5, 10, 10))
-	w.floor_layout = lay
-	_take(w, Starbound.RISING_EDGE)
-	var far := w.add_dummy(Vector2(35, 0), 0.3, 1000)
-	var near := w.add_dummy(Vector2(25, 0), 0.3, 1000)
-	var inside := w.add_dummy(Vector2(-15, 0), 0.3, 1000)
-	w.actors.set_pos(0, Vector2(20, 0))
-	w.starbound_crits = 5
-	Starbound.advance(w)
-	assert_eq(w.starbound_crits, 5, "an enemy 5 m away in the corridor: kept")
-	w.actors.dead[w.actors.index_of(near)] = 1
-	w.actors.set_pos(0, Vector2(10.05, 0))
-	Starbound.advance(w)
-	assert_eq(w.starbound_crits, 5, "in room 0's doorway, an enemy left in room 0: kept")
-	w.actors.set_pos(0, Vector2(20, 0))
-	Starbound.advance(w)
-	assert_eq(w.starbound_crits, 0, "in the corridor, the nearest enemy 15 m off: reset")
-	assert_eq(w.actors.dead[w.actors.index_of(far)], 0)
-	assert_eq(w.actors.dead[w.actors.index_of(inside)], 0)
 
 
 ## A repeat keeps its launch's Lance charge and Blade step (packed in its queue flags), so it looks like its attack.

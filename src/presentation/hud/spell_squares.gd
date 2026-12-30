@@ -2,7 +2,7 @@ class_name SpellSquares
 extends Control
 ## The spell slots,
 ## four small squares right-aligned just above the ability squares (AbilitySquares). Each held slot shows its
-## spell's placeholder icon (SpellLooks) in its element's colour; while it cools, a dark wedge sweeps round clockwise
+## spell's painted card image with an elemental rim. A dark cooldown wedge sweeps clockwise
 ## over the part still cooling, and the tick it casts the square flashes white for FLASH_SECONDS. An empty slot is a dim
 ## outline. Hidden until the run holds a spell. Reads WorldReader.spells() only (EI-07).
 
@@ -174,11 +174,19 @@ func _draw() -> void:
 		var c := SpellLooks.color(int(s["element"]))
 		var share := sweep(k)
 		draw_style_box(_plate(c if share <= 0.0 else Color(c, 0.45)), r)
-		var texture: Texture2D = artwork.get(s["id"])
+		var texture := slot_art(s["id"])
 		if texture != null:
 			draw_texture_rect(texture, r.grow(-2.0), false)
 		else:
 			SpellLooks.draw_icon(self, s["id"], r.grow(-r.size.x * 0.2), c)
+
+
+func slot_art(id: StringName) -> Texture2D:
+	# Character trials can supply a purpose-built atlas. Campaign spells use
+	# the very same cached resource as the altar, shop and final build.
+	if artwork.get(id) != null:
+		return artwork[id]
+	return AstralCardArt.icon(id) if AstralCardArt.has_icon(id) else null
 
 
 ## Draw the changing sweep above the icon, and the level above both. A cooldown

@@ -16,10 +16,10 @@ extends RefCounted
 enum Mode { FLOOR, NEW_RUN, CONTINUE }
 
 const Roster := preload("character_trial/roster.gd")
+const Rewards := preload("challenge_rewards.gd")
 
 ## The SecretsDefinition numbers copied into SecretRules (same names).
 const RULE_FIELDS: Array[String] = [
-	"crack_hits",
 	"containers_max",
 	"container_drop_permille",
 	"container_heal_permille",
@@ -43,7 +43,9 @@ var stage_seed := 0
 var build_id := &"blade"
 ## A NEW_RUN's rune affinity (the Wardrobe's pick; locked into RunState.affinity for the run).
 var affinity := &""
-## A NEW_RUN from a profile that hasn't travelled through a Purple Portal locks its forms (the Void).
+var challenge_id: StringName = &""
+var locked_challenge_cards: Array[StringName] = []
+## A new profile earns Gun Void by defeating the Heart of the Abyss.
 var lock_portal_forms := false
 ## A NEW_RUN's collectibles the profile has found (no floor of the run arms them again).
 var collected: Array[StringName] = []
@@ -83,11 +85,13 @@ static func new_run(
 ## A new run from the profile's loadout: the build last picked and the Wardrobe's rune affinity, which the
 ## run locks here (RunState.affinity; an id the content lacks plays as None).
 static func of_profile(
-	p_run_id: StringName, seed_value: int, profile: ProfileStore, p_calm: bool
+	p_run_id: StringName, seed_value: int, profile: ProfileStore, p_calm: bool, challenge := &""
 ) -> FloorPlan:
 	var plan := new_run(
 		p_run_id, seed_value, Roster.selected(profile), p_calm, Wardrobe.affinity_of(profile)
 	)
+	plan.challenge_id = challenge
+	plan.locked_challenge_cards = Rewards.locked(profile if challenge == &"" else null)
 	plan.lock_portal_forms = not MetaProgress.portal_travelled(profile)  # v0.9.0 MP
 	plan.collected = CollectibleBook.found_ids(profile)  # Found once per profile
 	plan.heart_room = RunicStone.knows_final(profile)  # The hidden room under the throne
@@ -126,9 +130,11 @@ func build() -> void:
 		run_biomes = run_def.biomes.duplicate()
 		if mode == Mode.NEW_RUN:
 			run = RunState.start(stage_seed, ContentCompiler.compile_run(run_def), build_id)
+			run.challenge_id = challenge_id
 			run.affinity = affinity  # Locked for the run
-			if lock_portal_forms:  # The Void stays out of the offers until a Purple Portal
+			if lock_portal_forms:  # The Void form stays locked until a Heart defeat
 				run.locked_cards = MetaProgress.portal_cards(repo)
+			run.locked_cards.append_array(locked_challenge_cards)
 			run.collected = collected.duplicate()  # v0.9.0 CL
 			run.heart_room = heart_room  # v0.11.0 O14b
 		else:
@@ -140,7 +146,7 @@ func build() -> void:
 
 func _build_world() -> void:
 	var def: PlayerDefinition = repo.get_def(&"player", &"runner")
-	biome = repo.get_def(&"biomes", run_biomes[run.biome_of()])
+	biome = repo.get_def(&"biomes", run.biome_id(run_biomes))
 	arena_def = null  # The final arena (P2: the Ascension portal), its own biome
 	if run.final_fight:
 		arena_def = repo.get_def(&"final_arena", run.table.final_arena)
@@ -180,6 +186,7 @@ func _build_world() -> void:
 		w.roster_kinds = VariantCompiler.roster_kinds(repo, biome)  # Its own kinds
 		w.set_boss_tables(bosses)  # Bosses, scaled for the floor like the enemies.
 	w.locked_items = MetaProgress.locked_items(run.locked_cards, w.item_tables)  # Before any draw
+	w.reward_powers = Rewards.available(run.locked_cards)
 	w.wand_table = WandCompiler.for_run(repo, run.table)  # 4 → 8 over five floors
 	w.blade_table = BladeCompiler.from_repo(repo)  # The Blade pool's runner numbers
 	w.slot_table = WandCompiler.slots(repo, w.item_tables)  # Slot limits, caps, compatibility
@@ -187,11 +194,11 @@ func _build_world() -> void:
 	w.ability_tables = ContentCompiler.compile_abilities(repo)  # The four slots,
 	w.stat_tables = ContentCompiler.compile_stat_cards(repo)  # the stat cards,
 	w.starbound_tables = ContentCompiler.compile_starbound(repo)  # The Starbound cards (loop 2+),
-	w.spell_tables = SpellCompiler.compile(repo, w.item_tables)  # The spells (an element card held)
+	w.spell_tables = SpellCompiler.compile(repo, w.item_tables)  # Elemental and neutral campaign spells
 	w.spell_rules = SpellCompiler.compile_rules(repo)
 	w.relic_tables = ContentCompiler.compile_relics(repo)  # The relics (a carried one works anywhere)
 	if w.floor_layout != null and w.floor_layout.heart_room >= 0:  # Its cracked wall, pedestal, door
-		HeartRoom.setup(w, secret_rules(repo.get_def(&"secrets", &"secrets")).crack_hits)
+		HeartRoom.setup(w)
 	w.overrun_table = ContentCompiler.compile_overrun(repo.get_def(&"overrun", &"overrun"))  # v0.4.0 AB
 	w.legendary_table = RunContentCompiler.compile_legendary(
 		repo.get_def(&"legendary", &"boss"), w.stat_tables, w.item_tables
@@ -209,7 +216,10 @@ func _build_world() -> void:
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))  # v0.3.0 L18
 	EventCompiler.setup(w, repo)  # Event rooms and curses, after the carry and the heat
 	if arena_def == null:
-		add_secrets(w, repo, run, table.move_speed)  # v0.9.0 TD, RA, DX
+		# A pre-shrine snapshot must regenerate its original collision and navigation.
+		var forge: Dictionary = resume.get("world", {}).get("world", {}).get(&"forge", {})
+		var has_forge := resume.is_empty() or int(forge.get(&"entry", -1)) >= 0
+		add_secrets(w, repo, run, table.move_speed, has_forge)
 	# The hidden catch-up, read from the whole build once everything above is set up.
 	w.catch_up_table = ContentCompiler.compile_catch_up(repo.get_def(&"scaling", &"catch_up"))
 	CatchUp.start_floor(w)
@@ -249,11 +259,13 @@ static func affinity_def(repo: ContentRepository, run: RunState) -> AffinityDefi
 ## right after the arenas and the Overrun room (every kind here keeps out of them): here they only begin
 ## (Lockdowns.begin). The elite rooms come after the Lockdowns (never one, never next to an Elite Lockdown).
 static func add_secrets(
-	w: World, repo: ContentRepository, run: RunState, move_speed: float
+	w: World, repo: ContentRepository, run: RunState, move_speed: float, forge := true
 ) -> void:
 	var shrines := RunContentCompiler.compile_shrines(repo.get_def(&"shrines", &"shrines"))
 	var map := RunContentCompiler.compile_map(repo.get_def(&"map", &"floor"))
 	Shrines.setup(w, shrines, run.floor_index, map)
+	if forge:
+		FusionShrine.setup(w, map.nav_clearance)
 	TimedDoor.setup(
 		w,
 		map.timed_door_permille,
@@ -302,12 +314,22 @@ func _floor_world(
 	table: PlayerTable, enemies: Array[EnemyTable], bosses: Array[BossTable], biome_id: StringName
 ) -> World:
 	# Floors 4-5 draw a boss not yet met
-	var boss := RunContentCompiler.floor_boss(
-		run, biome, bosses, RunContentCompiler.compile_boss_pools(repo, run.table.floors)
-	)
-	var arena := RunSaver.boss_arena(bosses, boss)
+	var pools := RunContentCompiler.compile_boss_pools(repo, run.table.floors)
+	var boss := RunContentCompiler.floor_boss(run, biome, bosses, pools)
+	var legacy_heart := false
+	if biome_id == &"void" and not resume.is_empty():
+		# A Void visit saved before the Heart keeps its original boss room and live encounter.
+		var saved: Dictionary = resume.get("world", {}).get("world", {}).get(&"boss_fight", {})
+		if saved.get(&"abyss") == null:
+			boss = FloorShape.boss(run, pools, run.floor_index)
+		elif boss >= 0:
+			legacy_heart = AbyssState.restore_geometry(bosses[boss], saved[&"abyss"])
+	var arena := RunSaver.boss_arena(bosses, boss, legacy_heart)
 	# A resumed floor must use the same blockers the saved spawn and item positions used.
 	var old := not resume.is_empty() and int(resume.get("room_revision", 0)) == 0
+	# A Continue must keep existing charges, aim locks, mine fuses and pending attack clocks.
+	if resume.is_empty() or int(resume.get("attack_revision", 0)) == RegionalAttacks.REVISION:
+		RegionalAttacks.install(enemies, biome_id, biome.ordinary_motion)
 	var rules := RunSaver.floor_tables(run, repo, &"" if old else biome_id)
 	var w := FloorScenario.build(
 		run.floor_seed(),

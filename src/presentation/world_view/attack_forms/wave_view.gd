@@ -34,6 +34,7 @@ const PROFILE := [
 	Vector2(0.31, 0.01)
 ]
 
+var budget: HeroFxBudget
 var waves := 0
 var widths: Array[float] = []
 var look := &"default"
@@ -44,6 +45,7 @@ var pack_fx: PackFx = null:
 var pack_look := WavePackFx.new()
 var _crests: Array[MeshInstance3D] = []
 var _form := FormLook.new()
+var _swallowed := {}
 var _born := {}
 var _seen := {}
 var _pos: Array[Vector2] = []
@@ -138,6 +140,7 @@ func sync(reader: WorldReader) -> void:
 	for id: int in _born.keys():
 		if not _seen.has(id):
 			_born.erase(id)
+			_swallowed.erase(id)
 
 
 func _place(k: int, age: int, tick: int) -> void:
@@ -145,7 +148,19 @@ func _place(k: int, age: int, tick: int) -> void:
 	var z := SimPlane.to_3d(Vector2(-_dir[k].y, _dir[k].x), 0.0).normalized()
 	var base := SimPlane.to_3d(_pos[k], LIFT)
 	var c := _crests[k]
-	c.transform = Transform3D(Basis(x, Vector3.UP, z * _half[k]), base)
+	# The last volley is frozen for the whole collapse. Let each crest fold down, then
+	# remember just its ID until it leaves the shot column, even across a skipped gift.
+	var dissolve := budget.victory_fade if budget != null else 0.0
+	if dissolve >= 1.0 or _swallowed.has(_ids[k]):
+		_swallowed[_ids[k]] = true
+		c.visible = false
+		return
+	var opening := budget.chasm(_pos[k]) if budget != null else 0.0
+	var fall := 1.0 - dissolve
+	var height := (1.0 - 0.74 * opening) * fall
+	c.transparency = 1.0 - fall * (1.0 - 0.84 * opening)
+	# Preserve the two ends of the wave's hit band for as long as it can deal damage.
+	c.transform = Transform3D(Basis(x * fall, Vector3.UP * height, z * _half[k] * fall), base)
 	c.set_instance_shader_parameter(
 		&"clock",
 		Vector3(
@@ -153,7 +168,8 @@ func _place(k: int, age: int, tick: int) -> void:
 		)
 	)
 	c.visible = true
-	pack_look.bursts(_ids[k], tick, base, x, z, _half[k])
+	if c.transparency == 0.0:
+		pack_look.bursts(_ids[k], tick, base, x, z, _half[k])
 
 
 ## The effects layer's drawer (WorldViewRoot appends it): at each wave's foot its element's accent, or a skim of dust
@@ -167,6 +183,8 @@ func draw_fx(layer: VfxCore) -> void:
 	var s := 0.55 if packed else 1.0
 	var now := layer.now()
 	for k in _pos.size():
+		if not _crests[k].visible or _crests[k].transparency > 0.0:
+			continue
 		var x := SimPlane.to_3d(_dir[k], 0.0).normalized()
 		var z := SimPlane.to_3d(Vector2(-_dir[k].y, _dir[k].x), 0.0).normalized()
 		var base := SimPlane.to_3d(_pos[k], 0.15)

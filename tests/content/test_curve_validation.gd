@@ -48,8 +48,8 @@ func test_every_mix_kind_appears_by_floor_3() -> void:
 			assert_false(named.has(id), "%s opens with its base, not by name" % id)
 			assert_true(named.has(base), "%s's base %s is introduced on some floor" % [id, base])
 			continue
-		if _is_signature(repo, id):  # v0.11.0 O13c: a signature opens with the Warden (CanyonShoreCompiler)
-			assert_false(named.has(id), "%s opens with the Warden, not by name" % id)
+		if _is_signature(repo, id):  # CanyonShoreCompiler inherits the opener or heavy phase
+			assert_false(named.has(id), "%s inherits its regional phase" % id)
 			continue
 		assert_true(named.has(id), "%s is introduced on some floor" % id)
 

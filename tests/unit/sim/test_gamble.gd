@@ -533,3 +533,22 @@ func test_wins_tries_and_failures_survive_a_save_mid_shrine() -> void:
 	assert_eq(Gamble.price(back), Gamble.price(w), "the price after two tries")
 	back.gamble_wins = 3
 	assert_true(Gamble.spent(back), "spent at three wins after a load too")
+
+
+func test_a_capped_stat_offered_by_a_shrine_cannot_charge_the_player() -> void:
+	var w := World.new(5, PlayerTable.starting_values())
+	w.gamble_id = w.take_root()
+	w.gamble_pos = Vector2(0.8, 0)
+	w.stat_tables = ContentCompiler.compile_stat_cards(ContentRepository.load_all())
+	w.gamble_table.weight.fill(0)
+	w.gamble_table.weight[S.MOVE] = 1
+	w.gamble_table.weight[S.DASH_CD] = 1
+	assert_false(Gamble.exhausted(w))
+	Stats.add_amount(w, Stats.Stat.MOVE, 1000)
+	Stats.add_amount(w, Stats.Stat.COOLDOWNS, 900)
+	assert_true(Gamble.exhausted(w))
+	w.shards = 250
+	w.input_buffer[3] = 1
+	assert_false(Gamble.interact(w))
+	assert_eq(w.shards, 250)
+	assert_eq(w.gamble_uses, 0)

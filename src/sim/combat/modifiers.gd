@@ -113,7 +113,12 @@ static func build_modifiers_of(w: World, codes: PackedInt32Array) -> Array[Modif
 				over = CardLevels.overlevel_now(w, code)
 			var to := form if AttackSlots.category(w, code) == AttackSlots.FORM else out
 			for m in w.item_tables[code].modifiers:
-				to.append(m.at(lvl).overlevelled(over))
+				var extra := (
+					CardLevels.overlevels(w, code) if over > 1000 or m.id == &"gun_twin" else 0
+				)
+				to.append(m.at(lvl).overlevelled(over, extra))
+			if not w.fusions.is_empty():
+				Fusions.add_element(w, code, to)
 	form.append_array(out)
 	return form
 
@@ -154,7 +159,9 @@ static func weapon_damage(w: World) -> int:
 	var s := weapon_attack(w)
 	if s == null:
 		return 1
-	var pm := Abilities.weapon_permille(w) * CardLevels.weapon_overlevel_permille(w) / 1000  # W3-P3: overlevels
+	var pm := Abilities.weapon_permille(w) * CardLevels.weapon_overlevel_permille(w) / 1000
+	if w.challenge_id == &"overdrive":
+		pm = 1000
 	if s.form == AttackSpec.Form.ARC and s.has_tag(&"melee"):
 		pm = w.player.melee_damage_permille * pm / 1000
 		return maxi(1, s.damage * pm / 1000)
@@ -182,7 +189,10 @@ static func compile_for(w: World, mods: Array[ModifierTable]) -> AttackBook:
 	for k in w.player.combo.size():
 		b.add(BladeForms.settle(wand.spec(base_step(w, k)), wand.max_depth))  # Finisher+'s carry
 	BladeWave.compile(w, b, wand.max_depth)  # The finisher's slash wave, carrying its payload
-	b.add(wand.spec(base_bolt(w)))
+	var shot := wand.spec(base_bolt(w))
+	if not w.fusions.is_empty():
+		LiveRail.tune(w, shot)
+	b.add(shot)
 	var sk := _base_skill(w)
 	if sk != null:
 		b.add(wand.spec(sk))
@@ -228,7 +238,9 @@ static func inherit(s: AttackSpec, root: AttackSpec, copy: bool, max_depth := MA
 ## Hashes the build's specs once it has a modifier (worlds without one, the kernel goldens among them, keep their
 ## hash; the specs are then the player table's, already hashed by what they derive from).
 static func hash_into(w: World, h: StateHasher) -> void:
-	var b := book(w)
+	# Loading a carried deck leaves its compiled book empty. A diagnostic read
+	# must not switch on elemental pairs or emit their first activation event.
+	var b := w.attack_book if w.attack_book != null else compile_for(w, build_modifiers(w))
 	if b.modifier_ids.is_empty():
 		return
 	h.add_string(b.digest)

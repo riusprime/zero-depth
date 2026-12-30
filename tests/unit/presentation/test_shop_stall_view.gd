@@ -13,6 +13,7 @@ const BIOMES: Array[StringName] = [
 	&"red_canyon",
 	&"frozen_shore",
 	&"starfall",
+	&"void",
 	&"wispwood",
 	&"belfry",
 	&"hanging_market"
@@ -127,6 +128,7 @@ func test_the_stall_is_built_in_every_biome_with_its_vendor() -> void:
 			&"red_canyon": 1.7,
 			&"frozen_shore": 1.7,
 			&"starfall": 1.8,
+			&"void": 1.8,
 			&"wispwood": 1.7,
 			&"belfry": 1.6,
 			&"hanging_market": 1.7
@@ -258,13 +260,20 @@ func test_the_owners_stall_is_the_tent() -> void:
 				ShopModels.listed_path(id), "", "%s: the stand-in until the owner's file" % id
 			)
 	var reader := WorldReader.new(_w)
-	for b in [&"red_canyon", &"frozen_shore", &"wispwood", &"belfry", &"hanging_market"]:
+	for b in BIOMES:
 		var v := _view(b)
 		assert_true(v.tent_from_model, "%s: the owner's stall" % b)
 		assert_false(v.vendor.visible, "%s: its fused vendor, the code one hidden" % b)
-		if b in InteractionLooks.REGIONS:
+		assert_eq(v.biome, b)
+		assert_eq(v.vendor.biome, b)
+		assert_same((v.root.get_child(0) as MeshInstance3D).mesh, tent["mesh"])
+		if b == &"void" or b in InteractionLooks.REGIONS:
 			assert_true(v.root.has_node("TradingPost/Lanterns"))
 			assert_true(v.root.has_node("TradingPost/Brackets"))
+			assert_not_null(v._canopy)
+		else:
+			assert_null(v._canopy)
+			assert_same((v.root.get_child(0) as MeshInstance3D).material_override, tent["material"])
 		for c in v.get_children():
 			if c != v.root and c is Node3D:
 				var at := SimPlane.to_sim((c as Node3D).position)
@@ -288,6 +297,56 @@ func test_the_owners_stall_is_the_tent() -> void:
 		(ShopStallView.LANTERN.r - ShopStallView.LANTERN.g) + 0.2,
 		"a refusal: it reddens"
 	)
+
+
+func test_void_stall_dye_and_cutaway_are_local_to_each_owner_stall() -> void:
+	var model := ShopModels.get_model(&"shop_tent")
+	var source := model["material"] as StandardMaterial3D
+	var albedo := source.albedo_color
+	var texture := source.albedo_texture
+	var a := _view(&"void")
+	var b := _view(&"void")
+	var market := _view(&"hanging_market")
+	assert_ne(a._canopy, b._canopy)
+	assert_same(a._canopy.shader, market._canopy.shader)
+	assert_same(a._canopy.get_shader_parameter("painted"), texture)
+	assert_ne(
+		a._canopy.get_shader_parameter("canvas"), market._canopy.get_shader_parameter("canvas")
+	)
+	var reader := WorldReader.new(_w)
+	var front := ShopPlacement.front(_w.floor_layout)
+	_put(front)
+	a.sync(reader)
+	_put(front + Vector2.UP)
+	b.sync(reader)
+	assert_eq(a._canopy.get_shader_parameter("hero"), SimPlane.to_3d(front, 0.76))
+	assert_eq(b._canopy.get_shader_parameter("hero"), SimPlane.to_3d(front + Vector2.UP, 0.76))
+	a.vendor.shake()
+	_frames(a, 2)
+	assert_ne(a.lantern_state()[1], b.lantern_state()[1])
+	assert_eq(b.lantern_state()[1], ShopStallView.LANTERN)
+	var plain := _view(&"starfall")
+	assert_same((plain.root.get_child(0) as MeshInstance3D).material_override, source)
+	assert_same(source.albedo_texture, texture)
+	assert_eq(source.albedo_color, albedo)
+
+
+func test_void_merchant_reuses_astral_motion_and_respects_calm() -> void:
+	_stand_ins()
+	assert_eq(ShopModels.vendor_id(&"void"), &"shop_vendor_starfall")
+	var stall := _view(&"void")
+	var merchant := stall.vendor
+	assert_true(merchant.visible)
+	assert_not_null(merchant._orbit)
+	assert_eq(merchant._orbit.get_child_count(), 3)
+	_frames(stall, 30)
+	assert_gt(merchant._hover.position.y, 0.0)
+	var spin := merchant._orbit.rotation.y
+	assert_gt(spin, 0.0)
+	ViewPrefs.reduced_motion = true
+	_frames(stall, 30)
+	assert_eq(merchant._hover.position.y, 0.0)
+	assert_eq(merchant._orbit.rotation.y, spin)
 
 
 ## The hook: a model the manifest lists replaces its stand-in, turned and scaled to the stand-in's numbers. A kit

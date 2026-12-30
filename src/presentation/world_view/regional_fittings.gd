@@ -292,6 +292,17 @@ static func fountain(parent: Node3D, biome: StringName) -> MeshInstance3D:
 static func hazard(parent: Node3D, biome: StringName) -> void:
 	var f := Forge.new()
 	match biome:
+		&"void":
+			var stone := Color("#392158")
+			f.lathe(
+				Y * 0.04, [[0, 0.15], [0.32, 0.66], [0.95, 0.5], [1.32, 0.08]], stone, Y, 5, 0.43
+			)
+			f.disc(Y * 0.45, 0.62, 0.058, EMBER, Y, 0.3, 0.9)
+			for k in 6:
+				var p := X.rotated(Y, TAU * float(k) / 6.0)
+				var axis := (Y + p * 0.46).normalized()
+				f.lathe(p * 0.63, [[0, 0.20], [0.27, 0.13], [0.56, 0.015]], stone, axis, 4)
+				f.oval(p * 0.7 + Y * 0.12, 0.22, 0.041, EMBER, axis, 0.88)
 		&"wispwood":
 			for i in 7:
 				var a := X.rotated(Y, TAU * i / 7)

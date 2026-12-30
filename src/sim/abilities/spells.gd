@@ -1,11 +1,10 @@
 # gdlint: disable=max-public-methods
 class_name Spells
 extends RefCounted
-## The
-## elemental spells, a card family in 4 spell slots separate from the wand. Each spell casts by itself on its own
-## cooldown; nothing is aimed (the sim picks the target).
-## - The offer: holding an element card (World.items_owned has the spell's element item) puts its element's
-##   spells in this run's pool. A regular altar's offer gets one spell card from the pool (SpellRules.offer_permille),
+## Four automatic slots share cooldown and replacement rules across the
+## elemental and neutral spell roster. PowerMagic handles neutral casts.
+## - Holding an element card adds its three matching spells. Neutral spells
+##   need no element. Second Hand requires a weapon. Regular altars can offer one spell (SpellRules.offer_permille),
 ##   drawn by weight (SpellTable.weight; × SpellRules.affinity_permille when the spell's affinity is the run's rune
 ##   affinity), from a named stream of its own per altar ("loot:spell:<loop>:<floor>:<reward id>", derived from the
 ##   floor's seed), so the loot stream and every other offer stay as they were. It takes the place of one card (the last
@@ -59,6 +58,10 @@ const SPITTER_VINE := 11
 const BLOOD_THORNS := 12
 const HEMORRHAGE := 13
 const LEECH := 14
+# 15–24 belong to the Trials roster. Never renumber saved campaign or Trials slots.
+const RUNE_BEETLE := 25
+const FAULT_LINE := 26
+const SECOND_HAND := 27
 const EFFECT_SHATTER := &"spell_frost_nova_shatter"
 const EFFECT_HEMORRHAGE := &"spell_hemorrhage_burst"
 ## The most holds at once (a new one past it is not made).
@@ -70,6 +73,7 @@ const ELEMENT_FIRE := 1
 const ELEMENT_LIGHTNING := 2
 const ELEMENT_VENOM := 3
 const ELEMENT_BLEED := 4
+const ELEMENT_NEUTRAL := 5
 const LEVELS := 5
 const STREAM_OFFER := "loot:spell"
 const STREAM_SKY := "combat:spell_sky"
@@ -139,8 +143,14 @@ static func full(w: World) -> bool:
 	return w.spell_slots.size() >= slots(w)
 
 
-## Spell k's element card is held.
+## Campaign-only auto spells with no element card requirement.
+static func neutral(k: int) -> bool:
+	return k >= RUNE_BEETLE and k <= SECOND_HAND
+
+
 static func unlocked(w: World, t: SpellTable) -> bool:
+	if t != null and neutral(t.spell):
+		return w.trial_spells == null and (t.spell != SECOND_HAND or RunPowers.weapon(w))
 	return t != null and t.element_item >= 0 and w.items_owned.has(t.element_item)
 
 
@@ -248,6 +258,10 @@ static func replaces(w: World, k: int) -> int:
 static func take(w: World, k: int) -> void:
 	if table(w, k) == null:
 		return
+	if neutral(k):
+		if not can_offer(w, k):
+			return
+		PowerState.ensure(w)
 	pad(w)
 	var s := slot_of(w, k)
 	if s >= 0:
@@ -255,6 +269,7 @@ static func take(w: World, k: int) -> void:
 		return
 	var r := replaces(w, k)
 	if r >= 0:
+		PowerMagic.cancel(w, w.spell_slots[r])
 		w.spell_slots[r] = k
 		w.spell_levels[r] = 1
 		w.spell_cd[r] = 0
@@ -318,17 +333,21 @@ static func _cast_slots(w: World) -> void:
 			continue
 		var fired := trial.cast(w, s, t) if trial != null else cast(w, s, t)
 		if fired:
-			w.spell_cd[s] = _cooldown(w, t)
+			w.spell_cd[s] = cooldown(w, t)
 			w.spell_cast_tick[s] = w.tick
 
 
-static func _cooldown(w: World, t: SpellTable) -> int:
-	return w.trial_spells.cooldown(t) if w.trial_spells != null else t.cooldown_ticks
+static func cooldown(w: World, t: SpellTable) -> int:
+	if w.trial_spells != null:
+		return maxi(180, Stats.auto_cooldown(w, w.trial_spells.cooldown(t)))
+	return Stats.auto_cooldown(w, t.cooldown_ticks)
 
 
 ## Slot s's spell casts now if it has a target; true when it did.
 static func cast(w: World, s: int, t: SpellTable) -> bool:
 	var lv := w.spell_levels[s]
+	if neutral(t.spell):
+		return PowerMagic.cast(w, t, lv)
 	match t.spell:
 		FROST_NOVA:
 			return _frost_nova(w, t, lv)
@@ -349,12 +368,23 @@ static func target(w: World, i: int) -> bool:
 	)
 
 
+## The enlarged Heart's visible body is a spell target at its near surface.
+## Ordinary targets and the original smaller arena keep their center checks.
+static func target_distance_squared(w: World, i: int, at: Vector2) -> float:
+	var offset := w.actors.pos(i) - at
+	var z := w.boss_fight.abyss
+	if z != null and z.arena_radius > 13.0 and z.actor_id == w.actors.ids[i]:
+		var edge := maxf(0.0, Kin.length(offset) - w.actors.radius[i])
+		return edge * edge
+	return offset.length_squared()
+
+
 ## The living enemies within `reach` of `at`, ascending.
 static func enemies_within(w: World, at: Vector2, reach: float) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var r2 := reach * reach
 	for j in w.aoe_candidates(at, reach):
-		if target(w, j) and (w.actors.pos(j) - at).length_squared() <= r2:
+		if target(w, j) and target_distance_squared(w, j, at) <= r2:
 			out.append(j)
 	return out
 
@@ -435,6 +465,8 @@ static func freeze(w: World, i: int, ticks: int, root: int, t: SpellTable) -> vo
 	if Engines.freeze_immune(w, i):
 		Engines.add_frost(w, i, maxi(1, t.stacks), root, Engines.EFFECT_FROST)
 		return
+	if w.powers != null:
+		PowerMagic.coat(w, &"frost")
 	a.frozen_t[i] = maxi(a.frozen_t[i], ticks)
 	var e := w.emit_event(SimEvent.Kind.STATUS_APPLY, a.ids[0], a.ids[0], a.ids[i], a.pos(i))
 	e.root_id = root
@@ -683,7 +715,7 @@ static func nearest(w: World, at: Vector2, reach: float, skip: PackedInt32Array)
 	for j in enemies_within(w, at, reach):
 		if skip.has(w.actors.ids[j]):
 			continue
-		var d := (w.actors.pos(j) - at).length_squared()
+		var d := target_distance_squared(w, j, at)
 		if best < 0 or d < best_d:
 			best = j
 			best_d = d
@@ -695,7 +727,7 @@ static func nearest_n(w: World, at: Vector2, reach: float, n: int) -> PackedInt3
 	var picked := PackedInt32Array()
 	var dists := PackedFloat32Array()
 	for j in enemies_within(w, at, reach):
-		var d := (w.actors.pos(j) - at).length_squared()
+		var d := target_distance_squared(w, j, at)
 		var k := 0
 		while k < picked.size() and dists[k] <= d:
 			k += 1
@@ -841,7 +873,7 @@ static func read(w: World) -> Dictionary:
 					"element": t.element if t != null else 0,
 					"level": w.spell_levels[s] if s < w.spell_levels.size() else 1,
 					"cooldown": w.spell_cd[s] if s < w.spell_cd.size() else 0,
-					"cooldown_total": _cooldown(w, t) if t != null else 1,
+					"cooldown_total": cooldown(w, t) if t != null else 1,
 					"cast_tick": w.spell_cast_tick[s] if s < w.spell_cast_tick.size() else -1,
 				}
 			)

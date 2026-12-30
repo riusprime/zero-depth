@@ -1,6 +1,14 @@
 extends RefCounted
 ## Sound uses the actual enemy kind, even when two creatures share animation.
 const DEATHS := {
+	WorldReader.KIND_VOID_RAY: &"enemy_death_void_ray",
+	WorldReader.KIND_VOID_BLOOM: &"enemy_death_void_bloom",
+	WorldReader.KIND_VOID_WEAVER: &"enemy_death_void_weaver",
+	WorldReader.KIND_VOID_STALKER: &"enemy_death_void_stalker",
+	WorldReader.KIND_VOID_SENTRY: &"enemy_death_void_sentry",
+	WorldReader.KIND_VOID_KNIGHT: &"enemy_death_void_knight",
+	WorldReader.KIND_FAULT_REGENT: &"enemy_death_fault_regent",
+	WorldReader.KIND_VOID_MOTE: &"enemy_death_void_mote",
 	WorldReader.KIND_ROOTBINDER: &"enemy_death_rootbinder",
 	WorldReader.KIND_THORNBACK: &"enemy_death_thornback",
 	WorldReader.KIND_BRIAR_CHARGER: &"enemy_death_briar_charger",
@@ -54,6 +62,15 @@ const DEATHS := {
 }
 
 const CONTACT := {
+	WorldReader.KIND_VOID_RAY: &"armor_hit",
+	WorldReader.KIND_VOID_BLOOM: &"ice_hit",
+	WorldReader.KIND_VOID_WEAVER: &"rock_hit",
+	WorldReader.KIND_HEART_OF_THE_ABYSS: &"rock_hit",
+	WorldReader.KIND_VOID_STALKER: &"rock_hit",
+	WorldReader.KIND_VOID_KNIGHT: &"armor_hit",
+	WorldReader.KIND_FAULT_REGENT: &"armor_hit",
+	WorldReader.KIND_VOID_SENTRY: &"ice_hit",
+	WorldReader.KIND_VOID_MOTE: &"ice_hit",
 	WorldReader.KIND_THORNBACK: &"armor_hit",
 	WorldReader.KIND_BELL_KEEPER: &"armor_hit",
 	WorldReader.KIND_ECHO_WARDEN: &"armor_hit",
@@ -78,6 +95,12 @@ const CONTACT := {
 }
 
 const WINDUP := {
+	WorldReader.KIND_VOID_RAY: &"charge_windup",
+	WorldReader.KIND_VOID_BLOOM: &"spell_windup",
+	WorldReader.KIND_VOID_WEAVER: &"needle_windup",
+	WorldReader.KIND_VOID_STALKER: &"hound_call",
+	WorldReader.KIND_VOID_KNIGHT: &"stone_grind",
+	WorldReader.KIND_VOID_SENTRY: &"warp_windup",
 	WorldReader.KIND_SWARMER: &"insect_windup",
 	WorldReader.KIND_HATCHLING: &"insect_windup",
 	WorldReader.KIND_MINE_LAYER: &"drone_lock",
@@ -119,6 +142,12 @@ const WINDUP := {
 # One release per attack, including a whole fan of projectiles. A second
 # windup starts on the first beat of the bell and the clapper.
 const STRIKES := {
+	WorldReader.KIND_VOID_RAY: [&"void_ray_skim", 1.0],
+	WorldReader.KIND_VOID_BLOOM: [&"void_bloom_chord", 1.0],
+	WorldReader.KIND_VOID_WEAVER: [&"void_weaver_volley", 1.0],
+	WorldReader.KIND_VOID_STALKER: [&"enemy_rush", 0.92],
+	WorldReader.KIND_VOID_KNIGHT: [&"enemy_crush", 0.68],
+	WorldReader.KIND_VOID_SENTRY: [&"arc_bolt", 1.13],
 	WorldReader.KIND_CHARGER: [&"enemy_rush", 1.0],
 	WorldReader.KIND_FROST_CHARGER: [&"enemy_rush", 1.18],
 	WorldReader.KIND_EMBER_CHARGER: [&"enemy_rush", 0.87],
@@ -181,6 +210,7 @@ const FORM_HITS := {
 
 ## Hazard releases can resolve long after the owner attacks.
 ## A new floor gets a fresh observer.
+var _mines := {}
 var _pulling := {}
 var _landed := {}
 var _pulsing := {}
@@ -216,6 +246,23 @@ static func impact(kind: int, projectile: bool, form: StringName = &"") -> Strin
 
 static func windup(kind: int) -> StringName:
 	return WINDUP.get(kind, &"enemy_windup")
+
+
+## Mines: a beep as one arms, the blast when an armed one goes off the floor.
+func scan_mines(reader: WorldReader, out: Array) -> void:
+	var seen := {}
+	for k in reader.mine_count():
+		var id := reader.mine_id(k)
+		var fuse := reader.mine_fuse(k)
+		seen[id] = true
+		if fuse >= 0 and int(_mines.get(id, [-1])[0]) < 0:
+			out.append([&"mine_arm", reader.mine_pos(k), 1.0])
+		_mines[id] = [fuse, reader.mine_pos(k)]
+	for id in _mines.keys():
+		if not seen.has(id):
+			if int(_mines[id][0]) >= 0:
+				out.append([&"mine_blast", _mines[id][1], 1.0])
+			_mines.erase(id)
 
 
 func pull(reader: WorldReader, i: int, id: int, out: Array) -> void:

@@ -43,6 +43,35 @@ func test_crit_chance_caps_at_75_in_loop_1_and_200_from_loop_2() -> void:
 	assert_true(Stats.at_cap(one, CC), "and at loop 1's")
 
 
+func test_critical_breakpoints_predict_real_hits_and_suppress_unusable_rewards() -> void:
+	for chance in [750, 990, 1000, 1010, 1500, 2000, 2200]:
+		var w := _world(1 if chance == 750 else 2)
+		_put(w, CC, chance)
+		_put(w, CD, 3162 - w.player.crit_mult_permille)
+		var rate := Stats.crit_chance(w)
+		var rows := CardForecast.critical(w, rate, Stats.crit_mult(w))
+		assert_eq(rows["hits"], mini(1000, chance))
+		assert_eq(rows["double"], clampi(chance - 1000, 0, 1000))
+		assert_eq(rows["double_mult"], 9998)
+		assert_false(Stats.maxed_doubles(w))
+		assert_false(Stats.at_cap(w, CD))
+		_put(w, CD, 3163 - w.player.crit_mult_permille)
+		assert_eq(Stats.double_crit_mult(w), Stats.DOUBLE_CRIT_MAX)
+		assert_eq(Stats.at_cap(w, CD), chance >= 2000)
+		var rng := RngStream.new()
+		rng.state = w.rng_crit.state
+		var mismatches := 0
+		for i in 2000:
+			var r := rng.range_int(0, 999)
+			var tags := int(Stats.outgoing(w, 10, 0)[1])
+			var expected := SimEvent.TAG_CRIT if r < int(rows["hits"]) else 0
+			if r < int(rows["double"]):
+				expected |= SimEvent.TAG_DOUBLE_CRIT
+			if tags != expected:
+				mismatches += 1
+		assert_eq(mismatches, 0, "every threshold agrees with actual draws")
+
+
 func test_a_chance_past_100_always_crits_and_doubles_under_the_excess() -> void:
 	var w := _world(3)
 	_put(w, CC, 1500)  # 50 % of the hits double
@@ -125,24 +154,24 @@ func test_loop_1_caps_attack_speed_and_adds_no_damage() -> void:
 
 func test_from_loop_2_haste_past_the_top_turns_into_damage() -> void:
 	var w := _world(2)
-	_put(w, AS, 2500)
+	_put(w, AS, 3500)
 	var dmg := Stats.damage_permille(w)
 	var rate := AttackRate.rate(w, 0)
 	assert_false(Stats.at_cap(w, AS), "no cap: still offered")
 	Stats.add_amount(w, AS, 180)
-	assert_eq(Stats.value(w, AS), 2680, "past 2.5")
+	assert_eq(Stats.value(w, AS), 3680, "past 3.5")
 	assert_eq(AttackRate.rate(w, 0), rate, "no more rate past the top")
-	assert_eq(AttackRate.stat_bonus(w), 1500, "the catch-up reads the rated stat too")
-	assert_eq(AttackRate.overflow_at(w, 2680), 180)
-	assert_eq(Stats.haste_damage_at(w, 2680), 90, "every 20 per mille past it: +10")
+	assert_eq(AttackRate.stat_bonus(w), 2500, "the catch-up reads the rated stat too")
+	assert_eq(AttackRate.overflow_at(w, 3680), 180)
+	assert_eq(Stats.haste_damage_at(w, 3680), 90, "every 20 per mille past it: +10")
 	assert_eq(Stats.damage_permille(w), dmg + 90)
-	assert_eq(Stats.haste_damage_at(w, 2519), 0, "a part step adds nothing")
-	assert_eq(Stats.haste_damage_at(w, 2539), 10)
+	assert_eq(Stats.haste_damage_at(w, 3519), 0, "a part step adds nothing")
+	assert_eq(Stats.haste_damage_at(w, 3539), 10)
 
 
 func test_the_attack_speed_forecast_shows_the_damage_past_the_top() -> void:
 	var w := _world(2)
-	_put(w, AS, 2500)
+	_put(w, AS, 3500)
 	var code := Offers.stat_code(AS, Stats.Rarity.EPIC)
 	var f := CardForecast.of(w, code)
 	assert_eq(int(f["new"]), int(f["old"]), "no rate past the top")
@@ -250,3 +279,29 @@ func test_the_wand_read_flags_cards_past_the_loops_depth() -> void:
 	assert_eq(Wand.flags(wand)[3], &"", "loop 2 casts it")
 	assert_eq(Wand.read(_world(2))["depth"], 3)
 	assert_eq(Wand.read(_world(1))["depth"], 2)
+
+
+func test_live_cadence_while_holding_the_weapon_trigger() -> void:
+	var previous := [0, 0, 0]
+	for loop in range(1, 6):
+		var counts := []
+		for mode in 3:
+			var blade := mode == 2
+			var laser := mode == 1
+			var w := W.world(&"blade" if blade else &"gun", [&"gun_laser"] if laser else [])
+			w.loop = loop
+			_put(w, AS, 1500 + loop * 1000)
+			assert_eq(
+				AttackRate.weapon_rate(w), (1375 + 125 * loop) if laser else (1750 + 250 * loop)
+			)
+			assert_eq(AttackRate.overflow_at(w, Stats.value(w, AS)), 0)
+			var n := 0
+			for i in 1800:
+				var prior := w.shot_cd
+				w.step(W.frame(W.P, W.P) if blade else W.frame(0, W.S))
+				if w.swing_t == 1 if blade else w.shot_cd > prior:
+					n += 1
+			assert_gt(n, previous[mode], "Loop %d mode %d" % [loop, mode])
+			previous[mode] = n
+			counts.append(n)
+		gut.p("Loop %d. Gun, Laser, Blade in 30 s = %s" % [loop, counts])

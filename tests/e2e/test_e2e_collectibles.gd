@@ -74,6 +74,8 @@ func test_a_find_in_a_run_is_kept_and_the_hub_shows_it() -> void:
 	assert_eq(
 		main.run.fragments_done, fragments + main.run.fragment_table.collectible, "its fragment"
 	)
+	assert_not_null(main.view.actors.actor_node(main.driver.reader.actor_id(0)))
+	assert_eq(main.achievements.stat(&"archive:secrets"), 1)
 	var toast := main.toast
 	assert_true(
 		toast.current_id() == &"blood_coin" or toast.queued_ids().has(&"blood_coin"),
@@ -86,6 +88,13 @@ func test_a_find_in_a_run_is_kept_and_the_hub_shows_it() -> void:
 	var hub := main.hub
 	if hub == null:
 		return
+	assert_not_null(hub.reveal, "the hall recognizes the actual new discovery")
+	if hub.reveal != null:
+		assert_eq(hub.reveal.batch[0].id, &"blood_coin")
+		assert_true(hub.driver.paused)
+		await e.tap(KEY_E)
+		assert_null(hub.reveal)
+		assert_false(hub.driver.paused)
 	assert_true(hub.view.rune_lit(0), "one floor rune lit")
 	assert_false(hub.view.rune_lit(1), "one only")
 	var slot := (

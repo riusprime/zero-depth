@@ -125,7 +125,7 @@ func test_trial_interaction_signs_read_the_live_world_even_with_pack_effects() -
 	assert_eq(shapes.count(), 0, "the next wave has no stale signs")
 
 
-## v0.11.0 O11: every spell of the fifteen has its look in the world (a cast or a lasting shape, drawn) and its icon,
+## All fifteen elemental spells render a cast or a lasting shape and have their own icons,
 ## four at a time at Lv 5 (the slots) with a pack in reach and a dash now and then.
 func test_every_spell_has_a_look_and_an_icon() -> void:
 	var cards := [&"frost_core", &"ember_core", &"storm_core", &"venom_core", &"shared_bleed"]
@@ -154,6 +154,29 @@ func test_every_spell_has_a_look_and_an_icon() -> void:
 		var id: StringName = SpellDefinition.SPELLS[k]
 		assert_true(seen.has(k), "%s: drawn in the world" % id)
 		assert_true(SpellLooks.has_icon(id), "%s: an icon" % id)
+
+
+func test_fast_hands_spell_cards_show_effective_recovery_in_both_languages() -> void:
+	var locale := TranslationServer.get_locale()
+	var w := _world([&"ember_core"], [])
+	var reader := WorldReader.new(w)
+	Stats.add_card(w, Stats.Stat.FAST_HANDS, Stats.Rarity.EPIC)
+	for language in ["en", "es"]:
+		TranslationServer.set_locale(language)
+		var face := PickPanel.card_face(self, reader, Offers.spell_code(Spells.FIREBALL))
+		assert_string_contains(face["sentence"], "9.6 s" if language == "en" else "9,6 s")
+	TranslationServer.set_locale(locale)
+
+
+func test_base_hit_change_is_visible_when_a_spell_adds_an_extra_projectile() -> void:
+	var w := _world([&"ember_core"], [])
+	var reader := WorldReader.new(w)
+	var code := Offers.spell_code(Spells.FIREBALL)
+	Offers.apply(w, code)
+	Offers.apply(w, code)
+	var face := PickPanel.card_face(self, reader, code)
+	assert_string_contains(face["form_line"], "20 → 14")
+	assert_string_contains(face["form_line"], tr("SPELL_FIREBALL_LV3"))
 
 
 func test_the_pick_card_names_the_spell_its_level_and_what_it_replaces() -> void:

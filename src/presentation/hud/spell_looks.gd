@@ -11,8 +11,14 @@ const COLORS: Array[Color] = [
 	Color("#9FC8FF"),
 	Color("#8EE06A"),
 	Color("#E04A5E"),
+	Color("#E6C690"),
 ]
 
+const NEUTRAL_ICONS: Array[StringName] = [
+	&"spell_rune_beetle",
+	&"spell_fault_line",
+	&"spell_second_hand",
+]
 const ROSTER_ICONS: Array[StringName] = [
 	&"spell_blizzard",
 	&"spell_ice_lances",
@@ -46,6 +52,9 @@ static func color(element: int) -> Color:
 ## Spell `id`'s placeholder icon inside `r` on `ci`, in `c`: Frost Nova a six-spoked snowflake, Fireball a flame drop
 ## over a ring of sparks, Sky Strike a zigzag bolt. An unknown id: a small diamond.
 static func draw_icon(ci: CanvasItem, id: StringName, r: Rect2, c: Color) -> void:
+	if NEUTRAL_ICONS.has(id) and AstralCardArt.has_icon(id):
+		ci.draw_texture_rect(AstralCardArt.icon(id), r, false)
+		return
 	var o := r.get_center()
 	var h := minf(r.size.x, r.size.y) * 0.5
 	var w := maxf(2.0, h * 0.14)
@@ -84,6 +93,7 @@ static func has_icon(id: StringName) -> bool:
 	return (
 		[&"spell_frost_nova", &"spell_fireball", &"spell_sky_strike"].has(id)
 		or ROSTER_ICONS.has(id)
+		or NEUTRAL_ICONS.has(id)
 	)
 
 

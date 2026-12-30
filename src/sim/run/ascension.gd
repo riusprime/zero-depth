@@ -1,23 +1,20 @@
 class_name Ascension
 extends RefCounted
-## v0.7.5 AP (owner N4: "a feature like the blue portal but a new one … that fits the word ascension … end the run
-## or you can choose to start over … the infinity loop"). On a run's last floor of a loop the boss room's gate is the
-## Ascension portal (BossFlow.ascension, set by RunState.prepare). It opens with the boss's death like any gate.
-## v0.8.0 P2 (owner O28: "it should be a continue flow … we separate it into two different actions from now on, not
-## a menu, two different visual elements the ascension to go fight final boss or the loop element, separated"): no
-## choice panel any more. The boss room holds two separate devices, both opening with the boss's death:
-## - the Ascension portal (the gate's place): walking into its opening sends the hero in (Choice.ASCENSION): on to the
-##   final arena and the final boss (BossFlow.final_next; RunState.finish_floor), or, in a run with no final boss,
-##   the run is won (WorldReader.outcome 1);
-## - the Loop device, smaller, beside it (place_loop_device: FloorLayout.loop_pos): stepping onto it sends the hero in
-##   (Choice.LOOP): the floor ends (outcome 3) and RunState.finish_floor starts the next loop at its floor 1 with the
-##   build carried (RunCarry), harder (RunState.loop_permille, World.loop_threat, World.loop_cap_permille).
-## "End the run" as a choice is gone: the run ends by beating the final boss (the true ending) or by dying. Pure: no
-## stream is drawn here (the device's spot is a pure function of the layout, so a saved floor rebuilds it).
+## On the last floor the boss's reward arrives before the camera moves to
+## the final portal. Returning players then see the Loop device form. The
+## same tick state drives the view, audio, collision, saves and controls.
 
 ## Appended, never inserted: BossFlow.ascend_choice is hashed and saved (an older save's END is the portal, ASCEND the
 ## loop: the same numbers).
 enum Choice { NONE, ASCENSION, LOOP }
+
+## Times relative to the boss going down. A tick of -1 means free play.
+const REWARD_BEAT := 43
+const PORTAL_AT := REWARD_BEAT + 46
+const LOOP_AT := PORTAL_AT + 120
+const HOLD := 60
+const RETURN := 40
+const SKIP_AFTER := 8
 
 ## The Loop device takes the hero within this far (m) of its centre.
 const LOOP_RADIUS_M := 0.9
@@ -67,6 +64,101 @@ static func touching_loop_device(f: FloorLayout, p: Vector2, r: float) -> bool:
 ## p stands on the Loop device of f.
 static func on_loop_device(f: FloorLayout, p: Vector2) -> bool:
 	return f.has_loop_device and Kin.length(p - f.loop_pos) <= LOOP_RADIUS_M
+
+
+static func can_loop(w: World) -> bool:
+	return (
+		w.boss_flow != null
+		and w.boss_flow.ascension
+		and w.challenge_id == &""
+		and w.boss_flow.loop_unlocked
+		and w.floor_layout != null
+		and w.floor_layout.has_loop_device
+	)
+
+
+static func length_ticks(two: bool) -> int:
+	return (LOOP_AT if two else PORTAL_AT) + HOLD + RETURN
+
+
+static func begin(w: World) -> void:
+	var flow := w.boss_flow
+	flow.reveal_tick = 0
+	# Old movement or a buffered skill must not fire as control returns.
+	w.input_buffer.fill(0)
+	w.kit.vent_buffer = 0
+	w.kit.skill_buffer = 0
+	w.move_intent = Vector2i.ZERO
+	w.held_buttons = 0
+	if flow.enter_ticks == BossFlow.ENTER_TICKS_CALM:
+		finish(w)
+
+
+static func step_reveal(w: World, frame: InputFrame) -> void:
+	var flow := w.boss_flow
+	if flow.reveal_tick >= SKIP_AFTER and (frame.pressed & InputFrame.INTERACT) != 0:
+		finish(w)
+		return
+	flow.reveal_tick += 1
+	var two := can_loop(w)
+	if flow.reveal_tick == PORTAL_AT:
+		_announce(w, false)
+	elif flow.reveal_tick == LOOP_AT and two:
+		_announce(w, true)
+	if flow.reveal_tick >= length_ticks(two):
+		finish(w)
+
+
+static func _announce(w: World, loop: bool) -> void:
+	var f := w.floor_layout
+	var at := f.loop_pos if loop else f.portal_pos
+	var e := w.emit_event(SimEvent.Kind.PORTAL_OPENED, 0, 0, 0, at)
+	e.effect_id = &"loop_device" if loop else &"ascension"
+
+
+static func finish(w: World) -> void:
+	var flow := w.boss_flow
+	if flow.reveal_tick < 0:
+		return
+	if flow.reveal_tick < PORTAL_AT:
+		_announce(w, false)
+	elif flow.reveal_tick < LOOP_AT and can_loop(w):
+		_announce(w, true)
+	flow.reveal_tick = -1
+	install_loop(w)
+	# If a device forms under the player, require a fresh approach.
+	flow.gate_underfoot = choice_at(w)
+
+
+static func install_loop(w: World) -> void:
+	if can_loop(w):
+		var o := loop_footprint(w.floor_layout)
+		w.solids.add(Solids.Kind.LOOP_DEVICE, 0, o.center, o.half, o.angle)
+
+
+static func choice_at(w: World) -> int:
+	var f := w.floor_layout
+	var p := w.player_pos()
+	if BossFlow.in_portal(f, p):
+		return Choice.ASCENSION
+	if can_loop(w):
+		var on_pad := (
+			touching_loop_device(f, p, w.actors.radius[0]) if w.solids.on else on_loop_device(f, p)
+		)
+		if on_pad:
+			return Choice.LOOP
+	return -1
+
+
+static func try_enter(w: World) -> void:
+	var flow := w.boss_flow
+	if flow.reveal_tick >= 0:
+		return
+	var choice := choice_at(w)
+	if choice != flow.gate_underfoot:
+		flow.gate_underfoot = -1
+	if choice >= 0 and flow.gate_underfoot < 0:
+		flow.enter_ascension(w, choice)
 
 
 ## The floor `w` was left by the Loop device (the next floor is the next loop's first).

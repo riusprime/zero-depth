@@ -86,7 +86,7 @@ func _ready() -> void:
 func _build() -> void:
 	var r: Dictionary = entry.get("recipe", {})
 	var build_id: StringName = r.get("build", &"gun")
-	var cells := Vector2i(4, 4) if r.has("boss") else Vector2i(2, 2)
+	var cells := PlaygroundScenario.CELLS if r.has("boss") else Vector2i(2, 2)
 	world = PlaygroundScenario.build(catalog.repo, build_id, catalog.biome, cells, false)
 	api = PlaygroundApi.new(world)
 	api.god = true
@@ -110,6 +110,9 @@ func _build() -> void:
 		fx = PackFx.new(entry["def"])
 		fx.camera = view.rig.camera
 		view.add_child(fx)
+	elif world.boss_fight.abyss != null:
+		width = 24.0
+		focus = world.boss_fight.abyss.center
 	elif r.has("boss"):
 		width = VIEW_M[&"boss"]
 		focus = _home + Vector2(2.2, 0.0)
@@ -156,6 +159,11 @@ func _place_targets(r: Dictionary) -> void:
 			if t != null and not t.phase_threshold.is_empty():
 				var last: int = t.phase_threshold[t.phase_threshold.size() - 1]
 				world.actors.hp[i] = maxi(1, world.actors.max_hp[i] * last / 1000 - 1)
+				if t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+					# The gallery previews the exposed disk without simulating two deliveries.
+					var z := world.boss_fight.abyss
+					z.phase = t.phase_threshold.size() - 1
+					world.bosses.phase[BossAi.entry_of(world, i)] = z.phase
 
 
 func _occupied(at: Vector2) -> bool:

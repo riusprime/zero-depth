@@ -23,6 +23,7 @@ const KINDS: Array[StringName] = [
 	&"graftheart",
 	&"tollmaster",
 	&"silk_leviathan",
+	&"heart_of_the_abyss",
 ]
 
 ## Arena interior templates, in FloorLayout.Template order (a test pins the match).
@@ -46,6 +47,19 @@ const ARENA_MECHANIC_PIECES: Array[StringName] = [
 const ARENA_MAX_CELLS := 4
 
 const MOVES := {
+	&"abyss_orbs":
+	{
+		"shape": 4,
+		"params": ["shot_count", "speed_mps", "radius_m", "range_m", "gap_seconds"],
+		"optional": ["spread_degrees"],
+	},
+	&"abyss_well": {"shape": 0, "params": ["radius_m", "inner_radius_m", "burn_seconds"]},
+	&"abyss_ray":
+	{
+		"shape": 2,
+		"params": ["length_m", "width_m", "track_seconds", "spread_degrees", "burn_seconds"],
+	},
+	&"abyss_consumption": {"shape": 0, "params": ["radius_m", "distance_m", "inner_radius_m"]},
 	## A ring of spikes around the boss, from inner_radius_m to radius_m (hugging it is safe).
 	&"slam_ring": {"shape": 3, "params": ["inner_radius_m", "radius_m"]},
 	## `count` straight shockwaves fanned toward the player, travelling along the ground over the active time.

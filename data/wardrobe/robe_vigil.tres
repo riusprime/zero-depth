@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RobeDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/robe_definition.gd" id="1_robe"]
+
+[resource]
+script = ExtResource("1_robe")
+order = 13
+name_key = &"ROBE_VIGIL"
+cloak = Color(1.00000, 0.94118, 0.73333, 1)
+underside = Color(0.72941, 0.50196, 0.19608, 1)
+free = false
+unlock_hint_key = &"ROBE_VIGIL_HINT"
+id = &"vigil"

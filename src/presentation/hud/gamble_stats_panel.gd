@@ -42,7 +42,18 @@ func _init() -> void:
 	for l: Label in [_title, _none]:
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_title)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", 6)
+	var gem := TextureRect.new()
+	gem.texture = AstralCardArt.icon(&"lucky_red")
+	gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gem.custom_minimum_size = Vector2(26, 26)
+	top.add_child(gem)
+	top.add_child(_title)
+	col.add_child(top)
 	col.add_child(_none)
 	_rows.add_theme_constant_override("separation", 4)
 	col.add_child(_rows)
@@ -101,7 +112,7 @@ func sync(reader: WorldReader) -> void:
 		row.add_theme_constant_override("separation", 10)
 		row.add_child(GambleIconView.new(id, ICON))
 		var text := Label.new()
-		text.text = GambleIcons.line(self, id, _shown_bonus(s))
+		text.text = GambleIcons.prize(self, reader, s, _shown_stacks(s))
 		text.add_theme_font_size_override("font_size", 17)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
@@ -124,12 +135,6 @@ func sync(reader: WorldReader) -> void:
 
 func _shown_stacks(stat: int) -> int:
 	return maxi(0, _reader.gamble_stacks(stat) - int(_held.get(stat, 0)))
-
-
-func _shown_bonus(stat: int) -> int:
-	return maxi(
-		0, _reader.gamble_bonus(stat) - int(_held.get(stat, 0)) * _reader.gamble_amount(stat)
-	)
 
 
 ## A win of `stat` is on its way here; its row keeps the value before it until release(stat).

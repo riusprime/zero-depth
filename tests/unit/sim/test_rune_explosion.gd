@@ -175,20 +175,22 @@ func test_twin_extra_burst_deals_seventy_percent() -> void:
 	assert_eq(amounts[1], maxi(1, (amounts[0] * spec.share_permille + 500) / 1000), "Twin's share")
 
 
-func test_twin_level_three_adds_two_bursts() -> void:
+func test_twin_level_three_adds_three_bursts() -> void:
 	var w := _world([&"gun_twin"], [])
 	CardLevels.set_level(w, W.item(w, &"gun_twin"), 3)
-	assert_eq(Modifiers.bolt(w).twin, 2)
+	assert_eq(Modifiers.bolt(w).twin, 3)
 	var r := WorldReader.new(w)
 	W.run(w, 1, 0, W.S)
 	W.run(w, 24, 0, 0)
 	var bs := r.rune_bursts()
-	assert_eq(bs.size(), 3, "the first and two more")
+	assert_eq(bs.size(), 3, "the first and two more are already visible")
+	assert_eq(w.mx.rune_uid.size(), 4, "the fourth is scheduled")
+	assert_eq(w.mx.rune_born[3] - w.mx.rune_born[0], 36, "fourth starts at 0.6 s")
 	assert_almost_eq(float(bs[2]["radius"]), 2.45, 1e-6)
 	assert_eq(int(bs[0]["age"]) - int(bs[2]["age"]), 24, "the third at 0.4 s")
 
 
-func test_at_most_three_bursts_are_alive() -> void:
+func test_overlapping_casts_stay_within_the_shared_burst_budget() -> void:
 	var w := _world([&"gun_twin"], [])
 	CardLevels.set_level(w, W.item(w, &"gun_twin"), 3)
 	var s := Modifiers.bolt(w)
@@ -197,7 +199,7 @@ func test_at_most_three_bursts_are_alive() -> void:
 		W.run(w, 1, 0, W.S)
 		worst = maxi(worst, w.mx.rune_uid.size())
 	assert_lte(worst, RuneExplosion.LIVE_MAX)
-	assert_eq(s.twin, 2)
+	assert_eq(s.twin, 3)
 
 
 func test_a_snapshot_mid_burst_plays_on_the_same() -> void:

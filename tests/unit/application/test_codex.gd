@@ -120,6 +120,9 @@ func test_the_catalog_lists_the_content_by_pool_without_retired_cards() -> void:
 		&"blink": &"utilities",
 		&"aegis": &"utilities",
 		&"momentum": &"passives",
+		&"spell_second_hand": &"spells",
+		&"spell_fireball": &"spells",
+		&"bad_luck_charm": &"passives",
 	}
 	for id: StringName in want:
 		assert_true(c.has(&"cards", id), "%s listed" % id)
@@ -145,6 +148,7 @@ func test_the_catalog_lists_the_content_by_pool_without_retired_cards() -> void:
 				&"legendary",
 				&"stats",
 				&"utilities",
+				&"spells",
 				&"passives",
 				&"starbound",
 				&"constellations",
@@ -262,6 +266,31 @@ func test_dying_to_an_enemy_counts_against_it() -> void:
 	assert_eq(
 		store.count(&"enemies", &"charger", &"deaths"), 1, "once, however long the dead world ticks"
 	)
+
+
+func test_spell_and_power_pickups_track_actual_levels_and_illustrated_entries() -> void:
+	var w := RunLab.new(SharedContent.repo(), 7, &"gun").floor_world()
+	w.spell_tables = SpellCompiler.compile(SharedContent.repo(), w.item_tables)
+	w.spell_rules = SpellCompiler.compile_rules(SharedContent.repo())
+	var parts := _rec(w)
+	var store: CodexStore = parts[0]
+	var rec: CodexRecorder = parts[1]
+	var r: WorldReader = parts[2]
+	var codes := [Offers.power_code(RunPowers.Kind.FLEET), Offers.spell_code(Spells.RUNE_BEETLE)]
+	for code: int in codes:
+		var id: StringName = r.card_info(code).id
+		var entry := rec.catalog.entry(&"cards", id)
+		assert_eq(entry.type, Offers.type_of(code))
+		assert_true(entry.leveled)
+		for count in range(1, 3):
+			var e := w.emit_event(
+				SimEvent.Kind.PICKUP, 0, w.actors.ids[0], w.actors.ids[0], Vector2.ZERO
+			)
+			e.amount = code
+			Offers.apply(w, code)
+			rec.observe(r)
+			assert_eq(store.count(&"cards", id, &"taken"), count)
+			assert_eq(store.count(&"cards", id, &"level"), count)
 
 
 func test_a_taken_card_counts_and_keeps_its_level() -> void:

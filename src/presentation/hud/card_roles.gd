@@ -53,6 +53,8 @@ static func of_info(info: Dictionary) -> StringName:
 			return ABILITY
 		WorldReader.CARD_STAT:
 			return BOOST
+		WorldReader.CARD_POWER:
+			return PASSIVE
 		WorldReader.CARD_SPELL:
 			return SPELL
 		WorldReader.CARD_MOD:

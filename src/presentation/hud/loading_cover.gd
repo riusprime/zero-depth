@@ -9,7 +9,7 @@ extends Control
 ##   loading mark in the bottom-right corner; Main builds the floor behind it a frame later and then the cover fades out
 ##   (unveil) over the new floor's first moments;
 ## - GATE / DEEP / ASCENSION / LOOP (walking into a portal): an iris closes over the screen in that portal's colours
-##   and motion (the gate's blue vortex, the Deep gate's violet with its red rim torn jagged, the Ascension portal's
+##   and motion (the gate's blue vortex, the Void gate's violet with its bright rim torn jagged, the Ascension portal's
 ##   gold rays on lavender, the Loop device's green ripples) as the hero goes in, the next floor loads under the
 ##   closed cover, and the iris opens on the new floor.
 ## Reduced motion (ViewPrefs): a plain fade in the cover's colour, and the mark breathes instead of spinning.

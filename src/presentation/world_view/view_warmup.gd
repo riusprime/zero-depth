@@ -67,7 +67,7 @@ static func warm(
 ## the model worker before the first hit that sheds rubble.
 static func warm_arena_effects() -> void:
 	VfxCore.warm()
-	KitModels.get_piece(VariantViews.ROCK_MODEL)
+	VariantLooks.Crust.stone()
 	KitModels.get_piece(VariantViews.CHIP_MODEL)
 
 
@@ -78,8 +78,6 @@ static func warm_devices(ids: Array[StringName]) -> void:
 			ShopModels.parts(id)
 		else:
 			ShopModels.get_model(id)
-		if id == BreakablesView.MODEL_WALL:
-			FxTextures.texture_at(BreakablesView.SHINE_TEXTURE)
 
 
 ## The part of warm() no floor's choice changes (the enemies, the devices, the kit's

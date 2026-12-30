@@ -56,6 +56,11 @@ static func press(w: World, button: int, after: int) -> void:
 		w.step(InputFrame.make(Vector2i.ZERO, a, 300, 0, 0))
 
 
+static func dash(w: World, m: float = 1.15) -> void:
+	face_wall(w, m)
+	press(w, InputFrame.DASH, w.player.dash_ticks + 2)
+
+
 ## One Skill use at the wall from `m` out, once it is ready (the cooldown waited out first).
 static func skill(w: World, m: float = 1.2) -> void:
 	for k in 600:

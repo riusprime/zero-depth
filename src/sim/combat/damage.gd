@@ -10,11 +10,10 @@ extends RefCounted
 ## The Shield Bearer BLOCKS everything from its front arc (multiplier 0); sides and back take 1000.
 static func target_mult(w: World, target: int, from: Vector2) -> Array[int]:
 	var a := w.actors
-	var to_attacker := Kin.angle_of(from - a.pos(target))
 	if target != 0 and BossAi.is_boss_kind(a.kinds[target]) and from != a.pos(target):
 		# Bosses: armour by direction, as the Warden's.
 		var bt := BossAi.table_of(w, target)
-		var off := Kin.angle_diff(to_attacker, a.facing[target])
+		var off := Kin.angle_diff(Kin.angle_of(from - a.pos(target)), a.facing[target])
 		var lifted := bt.weak_drops_armour and w.bosses.exposed_t[BossAi.entry_of(w, target)] > 0
 		lifted = lifted or BossDuel.shield_down(w, target)  # The Warlord's shield is down in its cage
 		if bt.front_half_arc > 0 and off <= bt.front_half_arc and not lifted:  # Shield up
@@ -32,7 +31,7 @@ static func target_mult(w: World, target: int, from: Vector2) -> Array[int]:
 	elif EnemyAi.armoured(a.kinds[target]) and from != a.pos(target):
 		var def := w.enemy_table(a.kinds[target])
 		if def != null:
-			var off := Kin.angle_diff(to_attacker, a.facing[target])
+			var off := Kin.angle_diff(Kin.angle_of(from - a.pos(target)), a.facing[target])
 			if def.front_half_arc > 0 and off <= def.front_half_arc:
 				# The Shield Bearer's shield (a 0 multiplier) blocks the hit outright.
 				var tag := (
@@ -45,7 +44,10 @@ static func target_mult(w: World, target: int, from: Vector2) -> Array[int]:
 		w.loop_shield_half_arc > 0
 		and EnemyAi.is_enemy_kind(a.kinds[target])
 		and from != a.pos(target)
-		and Kin.angle_diff(to_attacker, a.facing[target]) <= w.loop_shield_half_arc
+		and (
+			Kin.angle_diff(Kin.angle_of(from - a.pos(target)), a.facing[target])
+			<= w.loop_shield_half_arc
+		)
 	):
 		return [w.loop_shield_permille, SimEvent.TAG_ARMOURED]  # SHIELDED's guarded front
 	return [1000, 0]
@@ -72,7 +74,12 @@ static func hit(
 	var mu := Matchups.take(w)  # This hit's matchup (armed by its caller), never a nested one's
 	if a.dead[target] == 1:
 		return 0
+	if w.boss_fight.abyss != null and AbyssGuard.blocked(w, target, at):
+		w.last_hit_crit = false
+		return 0
 	var target_id := a.ids[target]
+	var from_player := owner_id == a.ids[0]
+	var outgoing := from_player and target != 0
 	# An Overkill splash is already scaled; so is a Shatter shard (half of a scaled hit)
 	var splash := (
 		effect_id == Stats.EFFECT_OVERKILL
@@ -82,17 +89,18 @@ static func hit(
 		or effect_id == Starbound.EFFECT_ARC_JUMP
 		or effect_id == Starbound.EFFECT_DETONATION
 		or effect_id == Relics.EFFECT_RING
+		or (w.powers != null and PowerCombat.pre_scaled(effect_id))
 	)  # A pair burst is already scaled; v0.10.5 W3-P10b/e: so are a Starbound jump and burst, a star
 	# (so is the City's Heart's shock ring: it deals its own number)
-	var was_frozen := a.frozen_t[target] > 0 and owner_id == a.ids[0]  # Shatter breaks what was frozen
+	var was_frozen := a.frozen_t[target] > 0 and from_player  # Shatter breaks what was frozen
 	var was_hot := a.burn_stacks[target] > 0  # Thermal Shock reads it before this hit's own statuses
 	var raw := amount
-	if w.stress != null and owner_id == a.ids[0] and target != 0:  # A struck weak side, before crit
+	if w.stress != null and outgoing:  # A struck weak side, before crit
 		amount = StressMarks.on_hit(w, target, amount, tags, from, at, effect_id)
 	# The hit before any of this target's multipliers (after the damage stat and the crit, without its
 	# weak side): an Arc Jump and a Starfall star are sized from it, so the next target applies only its own.
 	var carried := amount
-	if owner_id == a.ids[0] and target != 0 and not splash:  # Damage stats, crit (Stats)
+	if outgoing and not splash:  # Damage stats, crit (Stats)
 		var stressed := amount
 		var out := Stats.outgoing(w, amount, tags)
 		amount = out[0]
@@ -100,27 +108,32 @@ static func hit(
 		carried = amount if stressed == raw else amount * raw / maxi(1, stressed)
 		amount = RuleCards.outgoing(w, target, amount, tags, root_id, effect_id)  # v0.10.5 O9
 	# Items: Executioner is an attacker multiplier, applied before the target's (SIM_CONTRACTS §8 step 2).
-	var exec := ItemProcs.execute_mult(w, target, owner_id)
-	if exec != 1000:
-		amount = amount * exec / 1000
-		tags |= SimEvent.TAG_EXECUTE
-	amount = amount * Engines.attacker_mult(w, target, owner_id) / 1000  # Engines: Cold Snap.
-	if target != 0 and owner_id == a.ids[0]:  # Resonance
+	if w.item_mods.execute_bonus_permille > 0:
+		var exec := ItemProcs.execute_mult(w, target, owner_id)
+		if exec != 1000:
+			amount = amount * exec / 1000
+			tags |= SimEvent.TAG_EXECUTE
+	if w.item_mods.chill_bonus_permille > 0:
+		amount = amount * Engines.attacker_mult(w, target, owner_id) / 1000  # Engines: Cold Snap.
+	if outgoing:  # Resonance
 		amount = amount * ModifierRuntime.resonance_mult(w, target, owner_id) / 1000
-	var heat := Heat.attacker_mult(w, target, owner_id, tags, effect_id)  # Heat: Overclock.
-	if heat != 1000:
-		amount = amount * heat / 1000
-		tags |= SimEvent.TAG_OVERCLOCK
-	if not splash:  # Heat sync, Frostbite
+	if effect_id == &"" and w.heat != null:  # Overclock applies to the weapon and its own area hits.
+		var heat := Heat.attacker_mult(w, target, owner_id, tags, effect_id)
+		if heat != 1000:
+			if w.challenge_id != &"overdrive":
+				amount = amount * heat / 1000
+			tags |= SimEvent.TAG_OVERCLOCK
+	if not splash and (was_hot or was_frozen):  # Heat sync, Frostbite
 		var el := ElementLevelsFsf.attacker_mult(w, target, owner_id)
 		if el != 1000:
 			amount = amount * el / 1000
 	if w.pair_mask != 0:  # Sepsis, +20 % on an enemy deep in poison and bleed
 		amount = amount * ElementPairs.attacker_mult(w, target, owner_id) / 1000
-	if w.pair_table != null and target != 0 and owner_id == a.ids[0]:  # v0.10.5 W3-P1, P2
-		var el := ElementStack.of_id(effect_id)  # an element's own hit: its hook, strike or shard
-		if el != ElementStack.NONE:
-			amount = ElementStack.scale(amount, ElementStack.mult(w, target, el))
+	var element := ElementStack.NONE
+	if w.pair_table != null and outgoing:  # v0.10.5 W3-P1, P2
+		element = ElementStack.of_id(effect_id)
+		if element != ElementStack.NONE:
+			amount = ElementStack.scale(amount, ElementStack.mult(w, target, element))
 	var h := w.emit_event(SimEvent.Kind.HIT, source_id, owner_id, target_id, at)
 	h.root_id = root_id
 	h.amount = amount
@@ -128,14 +141,20 @@ static func hit(
 	h.proc_pct = proc_pct
 	h.effect_id = effect_id
 	h.depth = w.engine_chain.size()  # Engines: the payoff chain this hit runs in.
-	h.ancestry = w.engine_chain.duplicate()
+	if h.depth > 0:
+		h.ancestry = w.engine_chain.duplicate()
 	if amount <= 0 or a.invuln[target] > 0:
 		return 0
 	if target == 0 and w.dash_iframes_active():
-		if owner_id > 0 and owner_id != a.ids[0]:
+		if owner_id > 0 and not from_player:
+			if w.powers != null and (tags & SimEvent.TAG_MELEE) != 0:
+				PowerGuard.evaded(w, owner_id)
 			CombatPressure.on_evade(w)
 		return 0
-	if owner_id != 0 and target != 0 and _blocked(w, target):  # It sparks off the shield
+	var boss := target != 0 and BossAi.is_boss_kind(a.kinds[target])
+	# The two wards can also cover other actors on their floor.
+	var protected := boss or w.boss_fight.fl_ward == 1 or w.boss_fight.wd_full == 1
+	if owner_id != 0 and target != 0 and protected and _blocked(w, target):
 		h.tags |= SimEvent.TAG_BLOCKED
 		return 0
 	if (
@@ -145,25 +164,29 @@ static func hit(
 	):
 		h.tags |= SimEvent.TAG_BLOCKED  # The violet Warden's Mirror Ward turns it
 		return 0
-	if target != 0 and CanyonShore.shell_takes(w, target, from, amount):  # The turtle's shell
+	if (
+		target != 0
+		and a.kinds[target] == ActorStore.Kind.GLACIER_TURTLE
+		and CanyonShore.shell_takes(w, target, from, amount)
+	):  # The turtle's shell
 		h.tags |= SimEvent.TAG_BLOCKED
 		return 0
-	if target == 0 and owner_id != a.ids[0] and Curses.dodges(w, owner_id, at):  # Rooted
+	if target == 0 and not from_player and Curses.dodges(w, owner_id, at):  # Rooted
 		return 0
-	if target == 0 and owner_id != a.ids[0] and ModifierRuntime.absorb(w):  # Aether Shell
+	if target == 0 and not from_player and ModifierRuntime.absorb(w):  # Aether Shell
 		return 0
-	if w.pair_table != null and owner_id == a.ids[0]:  # A landed Lightning hit charges
-		ElementStack.on_hit(w, target, ElementStack.of_id(effect_id))
+	if element == ElementStack.STORM:
+		ElementStack.on_hit(w, target, element)
 	var m := target_mult(w, target, from)
 	# Acid Bite strips directional armour. An outright block still holds.
 	if (
 		w.trial_spells != null
-		and owner_id == a.ids[0]
+		and from_player
 		and m[1] & SimEvent.TAG_ARMOURED
 		and w.trial_spells.ports.stripped(target_id, w.tick)
 	):
 		m = [1000, 0]
-	if owner_id == a.ids[0] and BossAi.is_boss_kind(a.kinds[target]):
+	if from_player and boss:
 		var c := BossChallenge.hit_mult(w, target)  # BX: ranged armour, the weak point.
 		m = [m[0] * c[0] / 1000, m[1] | c[1]]
 		c = BossShade.hit_mult(w, target)  # The Lantern Shade's 40 % in the dark, 150 % in a lit pool
@@ -185,10 +208,10 @@ static func hit(
 			m = [m[0] * lp / 1000, m[1] | SimEvent.TAG_ARMOURED]
 	h.tags |= m[1]
 	var scaled := amount * m[0] / 1000
-	if mu[1] != 0 and owner_id == a.ids[0] and target != 0:
+	if mu[1] != 0 and outgoing:
 		h.tags |= mu[1]  # Weak to its form or element, or resists it (Matchups)
 		scaled = Matchups.scale(scaled, mu[0])
-	if owner_id == a.ids[0] and target != 0:  # C8 Hunter's Sky on elites and bosses
+	if outgoing and (boss or EliteAi.is_elite_kind(a.kinds[target])):
 		scaled = Constellations.scale(scaled, Constellations.hunt_permille(w, target))
 	if target == 0 and scaled > 0:
 		# Armour; times the held weapon's damage taken (the Blade's -25 %), one rounding.
@@ -198,11 +221,11 @@ static func hit(
 			taken = taken * shield / 1000
 		if taken != 1000:
 			scaled = maxi(1, (scaled * taken + 500) / 1000)
-		if w.affinity != null and owner_id != a.ids[0] and Affinities.ward_blocks(w):
+		if w.affinity != null and not from_player and Affinities.ward_blocks(w):
 			h.tags |= SimEvent.TAG_BLOCKED  # A5 Guardian's ward takes the hit
 			return 0
-		var took := Aegis.absorb(w, scaled) if owner_id != a.ids[0] else 0
-		if w.trial_spells != null and owner_id != a.ids[0]:
+		var took := Aegis.absorb(w, scaled) if not from_player else 0
+		if w.trial_spells != null and not from_player:
 			took += w.trial_spells.ports.absorb(w.tick, scaled - took)
 		if took > 0:  # The bubble takes what it can
 			h.tags |= SimEvent.TAG_GUARDED
@@ -210,18 +233,23 @@ static func hit(
 			ItemProcs.on_shield_absorb(w)  # Items: Phase Strike.
 	var got := 0
 	if scaled > 0:
-		if owner_id == a.ids[0] and target != 0:  # Landed on The Fallen's marked back: it counts, whatever the pace
+		if outgoing and not w.boss_fight.fl_tk_code.is_empty():
 			FallenTheft.on_hit(w, target, from)
 		got = _apply(
 			w, target, scaled, source_id, owner_id, root_id, h.tags, at, h.seq, 1, effect_id
 		)
-		if h.tags & SimEvent.TAG_CRIT and owner_id == a.ids[0] and target != 0 and not splash:
+		if h.tags & SimEvent.TAG_CRIT and outgoing and not splash:
 			Starfall.on_crit(w, target, carried, root_id)  # Every 5th crit calls a star
-	if got > 0 and target != 0 and owner_id == a.ids[0]:
+	if got > 0 and target == 0 and w.powers != null and (h.tags & SimEvent.TAG_MELEE) != 0:
+		PowerGuard.struck(w, owner_id)
+	if got > 0 and outgoing:
+		if w.powers != null and effect_id == &"" and proc_pct >= 100:
+			PowerCombat.on_hit(w, target, carried, got, h.tags, effect_id, proc_pct, at)
 		if w.pair_mask != 0 and was_hot and was_frozen and a.dead[target] == 0:
 			ElementPairs.thermal_shock(w, target, scaled, h.tags, effect_id)  # X1
 		Engines.on_hit(w, target, root_id, h.tags, effect_id)  # Engines: stacks.
-		Heat.on_hit(w, target, root_id, h.tags, effect_id)  # Heat: gain, Overclock embers.
+		if w.heat != null and (effect_id == &"" or effect_id == Heat.EFFECT_VENT):
+			Heat.on_hit(w, target, root_id, h.tags, effect_id)
 		if was_frozen:
 			ElementLevelsFsf.shatter(w, target, scaled, h.tags, effect_id)  # Frost Lv 3
 			if not w.spell_slots.is_empty():
@@ -249,6 +277,8 @@ static func tick_dot(
 ) -> int:
 	var a := w.actors
 	if a.dead[target] == 1 or a.invuln[target] > 0 or amount <= 0:
+		return 0
+	if w.boss_fight.abyss != null and AbyssGuard.blocked(w, target, a.pos(target)):
 		return 0
 	if owner_id != 0 and target != 0 and _blocked(w, target):  # The shield holds
 		return 0
@@ -296,10 +326,34 @@ static func share(
 	var a := w.actors
 	if a.dead[target] == 1 or a.invuln[target] > 0 or amount <= 0:
 		return 0
+	if w.boss_fight.abyss != null and AbyssGuard.blocked(w, target, at):
+		return 0
 	var root := w.take_root()
 	return _apply(
 		w, target, amount, owner_id, owner_id, root, SimEvent.TAG_AREA, at, -1, 0, effect_id
 	)
+
+
+## The traversal deadline is a fixed part of max HP, even through a dash.
+## It observes the normal lethal-save relic, practice floor, accounting and recap.
+static func abyss_timeout(w: World, boss: int, amount: int) -> void:
+	if w.player_dead() or amount <= 0:
+		return
+	_apply(
+		w,
+		0,
+		amount,
+		boss,
+		boss,
+		w.take_root(),
+		SimEvent.TAG_AREA,
+		w.player_pos(),
+		-1,
+		0,
+		&"abyss_timeout"
+	)
+	if w.player_dead():
+		w.killer_attack = AbyssState.Move.CONSUMPTION
 
 
 ## Removes HP, emits DAMAGE (child of parent_seq at `depth`) and at most one KILL.
@@ -318,7 +372,14 @@ static func _apply(
 ) -> int:
 	var a := w.actors
 	var target_id := a.ids[target]
+	if w.challenge_id == &"double_edge" and target == 0:
+		scaled *= 2  # Double the actual post-armour hit before lethal saves.
 	# A boss's HP stops at its next phase gate (BossGates).
+	var heart := a.kinds[target] == ActorStore.Kind.HEART_OF_THE_ABYSS
+	if heart:
+		if AbyssGuard.blocked(w, target, at):
+			return 0
+		scaled = AbyssGuard.scale(w, target, scaled)
 	var applied := mini(BossGates.clamp_damage(w, target, scaled, owner_id), a.hp[target])
 	if target == 0 and w.player_hp_floor > 0:  # The Training Room's hero can't die
 		applied = mini(applied, maxi(0, a.hp[0] - w.player_hp_floor))
@@ -330,7 +391,18 @@ static func _apply(
 			saved = true
 
 	a.hp[target] -= applied
-	BossTwin.share_hp(w, target)  # The Twin Wardens' one HP: the twin holds what this body holds
+	if heart:
+		AbyssGuard.landed(w, target)
+	# A single accounting point covers direct hits, damage over time and shared boss pools.
+	if applied > 0:
+		if target == 0:
+			w.damage_taken += applied
+			if w.powers != null and w.power_counts.size() > RunPowers.Kind.FLYWHEEL:
+				PrizeCombat.hurt(w, applied)
+		elif owner_id == a.ids[0]:
+			w.damage_dealt += applied
+	if not w.bosses.twin_lead.is_empty():
+		BossTwin.share_hp(w, target)  # The Twin Wardens' one HP: the twin holds what this body holds
 	PlayerRegen.note_combat(w, target, owner_id)  # Builds: combat stops the out-of-combat regen.
 	if w.final_fight != null and target != 0 and owner_id == a.ids[0]:
 		FinalBoss.note_damage(w, scaled)  # The final fight's damage meter
@@ -347,7 +419,7 @@ static func _apply(
 		a.invuln[0] = w.player.hurt_iframe_ticks
 		w.add_freeze(w.player.hurt_freeze_ticks)
 	if a.hp[target] <= 0:
-		a.dead[target] = 1
+		a.dead[target] = 0 if heart else 1  # The Heart holds its last frame through the victory.
 		if target == 0:
 			var k := a.index_of(owner_id)
 			w.killer_kind = a.kinds[k] if k >= 0 else -1
@@ -377,7 +449,8 @@ static func _apply(
 			and applied > 0
 		):
 			a.pick[target] = 1
-		BossTwin.on_hit(w, target, applied, owner_id)  # A hit on one Warden angers the other
+		if not w.bosses.twin_lead.is_empty():
+			BossTwin.on_hit(w, target, applied, owner_id)  # A hit on one Warden angers the other
 	if target == 0:
 		ItemProcs.on_player_hurt(w)  # Items: Thorn Mantle.
 		BossForge.on_hero_hurt(w, owner_id, tags, applied)  # The Foundry's shots fill the scald gauge

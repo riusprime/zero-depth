@@ -6,16 +6,20 @@ const Arena := preload("regional_arena.gd")
 const Inlays := preload("regional_inlays.gd")
 const LightShafts := preload("regional_light.gd")
 const Details := preload("region_details.gd")
+const Fold := preload("fold_backdrop.gd")
 ## One packed field replaces the dirt sample. It also lights wall caps in world space.
 const STONE_FIELDS := "res://assets/textures/kit/stone_fields.png"
 const FRONTIER_FIELDS := "res://assets/textures/kit/frontier_fields.png"
-const STONE_STYLES := {&"night_rocks": -2, &"ruins": -3, &"red_canyon": -4, &"starfall": -5}
+const STONE_STYLES := {
+	&"night_rocks": -2, &"ruins": -3, &"red_canyon": -4, &"starfall": -5, &"void": -6
+}
 const GROUND_TEXTURES := {
 	&"": "res://assets/textures/kit/ground_b.png",
 	&"night_rocks": STONE_FIELDS,
 	&"ruins": STONE_FIELDS,
 	&"red_canyon": FRONTIER_FIELDS,
 	&"starfall": FRONTIER_FIELDS,
+	&"void": FRONTIER_FIELDS,
 	# Frozen Shore uses the original snow for the grain in the ice.
 	&"frozen_shore": "res://assets/textures/kit/ground_snow.png",
 	&"wispwood": "res://assets/textures/kit/ground_wispwood.png",
@@ -32,6 +36,8 @@ const COURSES := {
 ## On completely rough paving the glossy lobe contributes very little.
 ## Select the cheaper program before warm-up and keep the original for ice.
 static func ground_program(style: StringName) -> Shader:
+	if style == &"void":
+		return preload("fold_floor.gdshader")
 	if ArtLayers.has(ArtLayers.SURFACES) and (style in STONE_STYLES or style in COURSES):
 		return FxTextures.shader(
 			Ground.code.replace(
@@ -58,7 +64,10 @@ static func warm_shaders(style: StringName) -> void:
 			. wall_shader(faded, regional, ProceduralWall.FADED_ALPHA, style in STONE_STYLES)
 			. get_rid()
 		)
-		BiomeBackdrop.layer_shader(faded).get_rid()
+		if style != &"void":
+			BiomeBackdrop.layer_shader(faded).get_rid()
+	if style == &"void":
+		Fold.warm()
 	if regional or has_outposts(style):
 		FxTextures.shader(Scenery.Craft.SHADER).get_rid()
 	if regional:
@@ -92,7 +101,8 @@ static func ground_path(style: StringName) -> String:
 
 static func has_outposts(style: StringName) -> bool:
 	return (
-		(style in STONE_STYLES or style == &"frozen_shore")
+		style != &"void"
+		and (style in STONE_STYLES or style == &"frozen_shore")
 		and ArtLayers.has(ArtLayers.SCENERY)
 		and ViewPrefs.effects_density != "low"
 	)
@@ -107,6 +117,8 @@ static func surface_textures(style: StringName) -> Array:
 		BiomeBackdrop.texture_path(backdrop, "deep"),
 		BiomeBackdrop.texture_path(backdrop, "mid")
 	]
+	if style == &"void":
+		paths = [ground_path(style), Fold.CLOUDS]
 	if style in COURSES:
 		paths.append(COURSES[style])
 	# Stone and ice use the same trim as the districts. Hold both textures

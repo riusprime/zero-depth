@@ -16,7 +16,8 @@ static func owns(kind: int) -> bool:
 			K.CHAIN_WRAITH,
 			K.GLASSBLOWER,
 			K.ECHO_WARDEN,
-			K.SLING_NEEDLE
+			K.SLING_NEEDLE,
+			K.VOID_SENTRY
 		]
 	)
 

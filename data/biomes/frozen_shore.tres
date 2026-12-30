@@ -150,6 +150,7 @@ palette = {
 hazard_flavour = &"ice"
 template_tags = PackedStringArray("frozen_shore")
 critter_id = &"ice_crab"
+ordinary_motion = &"ice"
 pressure_weights = PackedInt32Array(15, 10, 10, 5, 30, 30)
 core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
 signature_ids = Array[StringName]([&"frost_spitter", &"glacier_turtle"])

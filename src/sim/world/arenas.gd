@@ -195,10 +195,12 @@ static func _spawn_wave(w: World) -> void:
 	var weights := PackedInt32Array()
 	for k in open:
 		weights.append(w.spawner.weights[k])
+	var leads := SpawnDirector.Region.weights_for(w, w.spawner, open, weights)
 	var spots := wave_spots(w, wave_size(w))
 	var kinds := PackedInt32Array()
 	for q in spots:
-		var pick := Offers.pick(s.rng_ai, weights)
+		var pick := Offers.pick(s.rng_ai, leads)
+		leads = weights
 		if pick < 0:
 			break
 		kinds.append(w.spawner.kinds[open[pick]])

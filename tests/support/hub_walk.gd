@@ -31,6 +31,12 @@ func from_run() -> bool:
 
 ## v0.9.0 HB: the hub's pause (Resume -> Options -> Main menu) to the main menu. True when it shows.
 func to_main_menu() -> bool:
+	# A find earned during the run can make the ring own the next input.
+	# Finish its real reveal before asking the Hall to open Pause.
+	if e.main.hub != null and e.main.hub.reveal != null:
+		await e.tap(KEY_E)
+		if e.main.hub.reveal != null:
+			return false
 	await e.tap(KEY_ESCAPE)
 	await e.frames(1)
 	await e.tap(KEY_DOWN)

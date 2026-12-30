@@ -460,9 +460,13 @@ var fl_tk_code := PackedInt32Array()
 var fl_tk_hits := PackedInt32Array()
 ## Active guardian counter row. Omitted from the hash outside a guardian's attack.
 var regional := PackedFloat32Array()
+## Allocated for a Heart encounter only. Other fights keep their original hash.
+var abyss: AbyssState
 
 
 func hash_into(h: StateHasher) -> void:
+	if abyss != null:
+		abyss.hash_into(h)
 	if not regional.is_empty():
 		h.add_int(-31)
 		h.add_f32s(regional)

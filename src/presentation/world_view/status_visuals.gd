@@ -46,11 +46,13 @@ const SHOT_REACH_M := 2.5
 const SHOT_LINE_REACH_M := 4.0
 
 ## P-9: the pieces the effects layer draws instead (hidden under the new look).
+const Hood := preload("heroes/hood_clearance.gd")
 const VFX_DRAWN: Array[String] = ["embers", "drips", "crystals", "sparks"]
 
 ## False hides the burn embers (frame_probe --ab=no_burn_fx measures their cost).
 static var burn_embers := true
 var actors: ActorViews
+var labels: Hood
 ## In dense arena fights keep status identities on the pack, with full counts on marked opponents.
 var compact_crowds := false
 ## The new look's effects layer (null: the boxes and rings as before).
@@ -102,6 +104,8 @@ var _scratch := {}
 
 func _init(p_actors: ActorViews) -> void:
 	actors = p_actors
+	if actors != null:
+		labels = actors.shared_parts.contrast.labels
 	_box.size = Vector3.ONE
 	_prism.size = Vector3(0.12, 0.3, 0.12)
 	_shell.radius = 0.5
@@ -145,6 +149,10 @@ func sync(reader: WorldReader) -> void:
 	if cam != null:
 		_right = cam.global_transform.basis.x
 	for i in shown:
+		# The Heart keeps a zero-HP actor for its collapse. No status belongs to the reward.
+		var heart := reader.actor_kind(i) == WorldReader.KIND_HEART_OF_THE_ABYSS
+		if heart and reader.actor_hp(i) <= 0:
+			continue
 		var id := reader.actor_id(i)
 		var node := actors.anchor_node(id)  # (a batched enemy's anchor in the tree)
 		if node == null:
@@ -158,7 +166,7 @@ func sync(reader: WorldReader) -> void:
 		if v.is_empty() or not is_instance_valid(v["root"]) or v["node"] != node:
 			if not v.is_empty() and is_instance_valid(v["root"]):
 				(v["root"] as Node3D).queue_free()
-			v = _build(node, r)
+			v = _build(node, r, heart)
 			v["node"] = node
 			v["top"] = maxf(0.5, float(v["bar_y"]) - 0.4)
 			v["on"] = {}
@@ -191,6 +199,8 @@ func sync(reader: WorldReader) -> void:
 			v["right"] = _right
 			v["basis"] = basis
 			v["layer"] = vfx
+		if i != 0 and labels != null:
+			(v["badges"] as StatusBadges).clear_head(labels)
 		v["r"] = r
 		_on[id] = v
 	for id in _views.keys():
@@ -232,7 +242,7 @@ func _statuses(reader: WorldReader, i: int, out: Dictionary) -> Dictionary:
 
 
 ## The pieces drawn on one actor's view (all hidden until a status shows them).
-func _build(node: Node3D, r: float) -> Dictionary:
+func _build(node: Node3D, r: float, heart := false) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Statuses"
 	node.add_child(root)
@@ -241,14 +251,19 @@ func _build(node: Node3D, r: float) -> Dictionary:
 		bar_y = (node.get_meta(&"bar") as Node3D).get_parent().position.y
 	elif node.has_meta(&"bar_y"):  # A batched enemy's anchor (its bar is the batch's)
 		bar_y = node.get_meta(&"bar_y")
+	# Keep counts just over the tilted vault. Body-scale mist, flames, arcs and ice would
+	# instead fill the open shaft and mask attacks emerging from the core.
+	if heart:
+		bar_y = 3.13 * r
 	var v := {
+		"heart": heart,
 		"root": root,
 		"bar_y": bar_y,
 		"badges": StatusBadges.new(root, bar_y),
 		"dots_plus_fire": [],
 		"dots_plus_frost": []
 	}
-	if vfx != null:
+	if heart or vfx != null:
 		# The effects layer draws the embers, drips, crystals, sparks and shell,
 		# so none of their ~15 hidden meshes is built per affected enemy (a burning horde built and freed them as
 		# statuses came and went); the badges are built the first time they show (_update).
@@ -286,7 +301,7 @@ func _update_plus(v: Dictionary, status: StringName, on: bool) -> void:
 
 func _update(v: Dictionary, on: Dictionary, r: float) -> void:
 	var t := _frame / 60.0
-	if vfx == null:
+	if vfx == null and not v["heart"]:
 		_update_pieces(v, on, r, t)
 	else:  # the new look draws these in the effects layer (_draw_vfx); P-9: nothing to lay out, only hidden
 		for kind: String in VFX_DRAWN:
@@ -475,6 +490,8 @@ func _draw_vfx(layer: VfxCore) -> void:
 	statuses_culled = 0
 	for id: int in _on:
 		var s: Dictionary = _on[id]
+		if s["heart"]:
+			continue
 		var node_v: Variant = s["node"]  # A sync every other tick may see it freed
 		if not is_instance_valid(node_v) or not (node_v as Node3D).is_inside_tree():
 			continue
@@ -494,6 +511,14 @@ func _draw_vfx(layer: VfxCore) -> void:
 	for shot: Array in _shots:
 		var u := (fx.now() - float(shot[3])) / float(shot[4])
 		if u > 1.0:
+			continue
+		# An elemental payoff can also lay a patch on an enemy's floor. There is no
+		# paving inside the mouth. Arcs and shards joining two actors still travel.
+		if (
+			fx.hero_budget != null
+			and fx.hero_budget.chasm(SimPlane.to_sim(shot[1])) >= 0.99
+			and shot[0] not in [&"discharge", &"jump", &"shard"]
+		):
 			continue
 		_shots[n] = shot
 		n += 1

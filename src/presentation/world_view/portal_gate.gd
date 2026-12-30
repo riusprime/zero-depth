@@ -6,7 +6,8 @@ extends Node3D
 ## vertical oval OVAL_W × OVAL_H whose edge is never flat (noise round the rim, drifting with time), with a soft glow
 ## round it, its light, its floor glow and motes in its colour drifting off the rim.
 ## The swirl, its light and its floor glow are the hero visor's light blue (v0.3.5 PT, F19: ThemePalette
-## "player_core"); set_deep() makes it the Deep gate: violet with a red rim on the swirl.
+## "player_core"). The Void exit has a dark receding core, a pale-violet tear, fragments
+## drawn toward the aperture, a glimpse of the suspended city and a local lens.
 ##
 ## Growth (Q15: "it should appear from a point and grow out of it in a circle that grows into the full oval … the
 ## edges should have an effect while they grow from that point like the cards burning but reversed, same way to
@@ -21,12 +22,16 @@ extends Node3D
 ##
 ## Local frame: the oval spans local Z (across) and Y (up), the gate faces local +X; setup() turns +X to the sim facing.
 
+const Relief := preload("res://src/presentation/world_view/portal_relief.gd")
+
 ## Starting values: the oval's width and height (m), its centre's height, and the quad it is drawn on
 ## (QUAD_MARGIN times the oval, room for the ragged edge and its glow).
 const OVAL_W := 1.6
 const OVAL_H := 3.4
 const OVAL_Y := OVAL_H * 0.5 + 0.06
 const QUAD_MARGIN := 1.4
+## Only the energized rim widens. The trigger remains the original walk-through oval.
+const VOID_WIDTH := 1.32
 ## The growth's shape: a circle the oval's width by CIRCLE_AT, then the stretch to its full height from STRETCH_FROM.
 const CIRCLE_AT := 0.45
 const STRETCH_FROM := 0.35
@@ -43,9 +48,9 @@ const LIGHT_ENERGY_ARRIVAL := 1.4
 ## The flare when the hero goes in: extra light energy, fading over FLARE_SECONDS.
 const FLARE_ENERGY := 5.0
 const FLARE_SECONDS := 1.2
-## v0.5.0 RT, the Deep gate (starting values): violet swirl and light, a red rim.
+## Violet core and the pale fracture at the outer edge.
 const DEEP_VIOLET := Color("#8B3DFF")
-const DEEP_RIM := Color("#FF2A3D")
+const DEEP_RIM := Color("#FD97FF")
 ## The rim motes: how many live at once, how long each lives (s), the points round the oval they leave from.
 const MOTES := 28
 const MOTE_LIFE := 1.5
@@ -64,10 +69,23 @@ uniform vec4 color_mid : source_color = vec4(0.13, 0.36, 1.0, 1.0);
 uniform vec4 color_light : source_color = vec4(0.74, 0.9, 1.0, 1.0);
 uniform vec4 edge_color : source_color = vec4(1.0, 0.8, 0.6, 1.0);
 uniform float swirl_speed = 1.0;
+uniform float step_time = 0.0;
+uniform float proximity = 0.0;
+uniform float darkness = 0.0;
 uniform float energy = 1.6;
 uniform float burn = 0.0;
 uniform float fade = 1.0;
 uniform vec4 rim_color : source_color = vec4(0.0, 0.0, 0.0, 0.0);
+uniform vec3 hero_offset = vec3(100.0, 0.0, 100.0);
+varying vec3 eye;
+varying vec3 feet;
+varying vec3 head;
+
+void vertex() {
+	eye = mat3(MODELVIEW_MATRIX) * VERTEX;
+	feet = mat3(VIEW_MATRIX) * hero_offset;
+	head = mat3(VIEW_MATRIX) * (hero_offset + vec3(0.0, 1.75, 0.0));
+}
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -98,54 +116,103 @@ vec2 rot(vec2 p, float a) {
 	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
 }
 
+// Silhouette beyond the bright gas. Faceted towers descend at staggered depths from
+// the far lip. Translate in opposite directions to the flow to suggest parallax.
+float citadel(vec2 p, float t) {
+	float x = p.x * 8.0 + 0.43 * sin(0.31 * t) + 1.2 * (1.0 - p.y);
+	float id = floor(x);
+	float height = 0.36 + hash(vec2(id, 17.1)) * 0.35;
+	float ledge = 0.77 - 0.055 * abs(id);
+	float outside = abs(fract(x) - 0.5);
+	float towers = smoothstep(height - 0.03, height, p.y) * (1.0 - smoothstep(0.34, 0.43, outside));
+	return max(smoothstep(ledge, ledge + 0.04, p.y), towers);
+}
+
+vec3 abyss(vec2 q, float ang, float r, float d, float t, float n1, float n2) {
+	// Fine streams and dark gaps wrap a ring of light around the point of no return.
+	float ebb = pow(0.5 + 0.5 * sin(t * 1.08), 3.0);
+	float flow = ang * 3.0 + 9.0 * log(0.19 + r) + t * 1.85 + n2 * 3.6;
+	float curl = 0.5 + 0.5 * sin(flow);
+	float cold = smoothstep(0.2, 0.79, n1 * 0.57 + n2 * 0.57);
+	float film = 0.5 + 0.5 * cos(flow * 2.0 + n1 * 4.7 - t * 1.12);
+	float sink = 0.4 + (n1 - 0.5) * 0.15 + 0.035 * sin(ang * 2.0 + t * 0.7);
+	float eclipse = smoothstep(sink - 0.05, sink + 0.17, r);
+	vec3 gas = mix(vec3(0.026, 0.004, 0.094), vec3(0.32, 0.076, 0.76), curl * cold);
+	gas += vec3(0.30, 0.10, 0.56) * film * film * cold * (0.32 + ebb * 0.82);
+	gas *= 1.0 - 0.85 * citadel(q, t);
+	vec3 space = mix(vec3(0.002, 0.0004, 0.008), gas, eclipse);
+	float fracture = 1.0 - smoothstep(0.0, 0.12 + n2 * 0.12, d);
+	float horizon = 1.0 - smoothstep(0.0, 0.064, abs(r - sink - 0.03));
+	space += vec3(0.42, 0.11, 0.82) * horizon * (0.16 + curl * 0.74);
+	space += vec3(0.38, 0.042, 0.78) * fracture * (0.47 + film * 0.83);
+	space += rim_color.rgb * smoothstep(0.79, 0.98, fracture) * (0.74 + ebb * 0.37);
+	return space * (1.0 + 0.26 * proximity);
+}
+
 void fragment() {
 	// Metres from the oval's centre (y up), then the oval's own frame: 1 on its edge.
 	vec2 p = (UV - 0.5) * quad_size * vec2(1.0, -1.0);
 	vec2 hs = max(half_now, vec2(0.002));
 	vec2 q = p / hs;
 	float r = length(q);
-	float t = TIME * swirl_speed * 1.25;
+	float t = step_time * swirl_speed * 1.25;
+	// Looking through the gate at the player must leave a legible silhouette.
+	vec3 up = head - feet;
+	float h = clamp(dot(eye.xy - feet.xy, up.xy) / max(0.001, dot(up.xy, up.xy)), 0.0, 1.0);
+	vec3 rel = eye - (feet + up * h);
+	float guard = smoothstep(-0.45, 0.14, rel.z) * (1.0 - smoothstep(0.35, 0.87, length(rel.xy)));
+	float clear = fade * (1.0 - guard * 0.76);
 	// The edge swirls: noise round the rim (seamless round the angle) drifting with time, never a flat border.
-	float ang = atan(q.y, q.x);
+	float ang = atan(q.y, q.x + 0.000001);
 	vec2 ring = vec2(cos(ang), sin(ang));
 	float wob = (fbm(ring * 1.7 + vec2(t * 0.32, -t * 0.21)) - 0.5) * 0.2 + 0.03 * sin(ang * 7.0 - t * 2.4);
 	// CardFx's burn front, reversed: while forming the edge is ragged by a finer noise and glows like an ember.
 	float bn = vnoise(p * 5.0 + vec2(t * 0.6, -t * 0.4)) * 0.32 + vnoise(p * 13.0) * 0.14;
-	float edge = 1.0 + wob - burn * (bn - 0.12);
+	float edge = 1.0 + wob * mix(0.53, 1.13, darkness) - burn * (bn - 0.12);
 	float d = edge - r;
 	// Outside the edge: a soft glow (metres: it keeps its width as the oval grows), else nothing.
 	float dm = -d * min(hs.x, hs.y);
-	float halo = d < 0.0 ? 1.0 - smoothstep(0.0, 0.16 + 0.22 * burn, dm) : 0.0;
+	float halo = d < 0.0 ? 1.0 - smoothstep(0.0, 0.17 + 0.10 * darkness + 0.12 * burn, dm) : 0.0;
+	halo *= 1.0 - smoothstep(0.43, 0.5, max(abs(UV.x - 0.5), abs(UV.y - 0.5)));
 	if (d < 0.0 && halo <= 0.002) {
 		discard;
 	}
 	// Two noise layers twisted into a vortex that turns faster near the centre.
-	vec2 s1 = rot(q, t * 1.3 + 1.4 / (r + 0.45));
+	vec2 s1 = rot(q, t * 1.3 + (1.4 + 0.16 * proximity) / (r + 0.45));
 	vec2 s2 = rot(q, -t * 0.7 + 0.9 / (r + 0.6));
 	float n1 = fbm(s1 * 2.2 + vec2(0.0, t * 0.15));
 	float n2 = fbm(s2 * 3.6 - vec2(t * 0.1, 0.0));
 	// Spiral arms: bands that wind round the centre.
 	float arms = 0.5 + 0.5 * sin(ang * 3.0 + log(r + 0.05) * 5.0 - t * 4.0 + n1 * 3.0);
 	float v = clamp(arms * 0.6 + n1 * 0.5 + n2 * 0.25 - 0.2, 0.0, 1.0);
-	vec3 col = mix(color_deep.rgb, color_mid.rgb, smoothstep(0.15, 0.6, v));
+	vec3 ocean = mix(vec3(0.001, 0.014, 0.093), color_deep.rgb, 0.55);
+	vec3 col = mix(ocean, color_mid.rgb * vec3(0.78, 0.68, 0.98), smoothstep(0.10, 0.68, v));
 	col = mix(col, color_light.rgb, smoothstep(0.62, 0.95, v));
 	// A lighter core and a bright rim along the edge.
 	float core = 1.0 - smoothstep(0.0, 0.55, r);
-	col = mix(col, color_light.rgb, core * 0.75);
-	float rim = 1.0 - smoothstep(0.0, 0.16, d + (n2 - 0.5) * 0.06);
+	col = mix(col, color_light.rgb, core * 0.66);
+	// Fine curved caustics in the two original layers catch light independently of the arms.
+	float caustic = abs(n1 + n2 * 0.42 + 0.16 * arms - 0.79);
+	float ripple = (1.0 - smoothstep(0.0, 0.062, caustic)) * (0.43 + 0.57 * n2);
+	col += vec3(0.38, 0.69, 0.92) * ripple * (0.29 + 0.2 * proximity);
+	col *= 0.92 + 0.11 * proximity;
+	float rim = 1.0 - smoothstep(0.0, 0.084, d + (n2 - 0.5) * 0.055);
 	vec3 rim_col = mix(color_light.rgb * 1.4, rim_color.rgb * 1.6, rim_color.a);
-	col = mix(col, rim_col, rim * 0.9);
+	col = mix(col, rim_col, rim * 0.91);
+	if (darkness > 0.5) {
+		col = abyss(q, ang, r, d, t, n1, n2);
+	}
 	// The burning edge: a hot band just inside the front while it grows or collapses.
 	float ember = burn * (1.0 - smoothstep(0.0, 0.1 + 0.12 * burn, d));
 	col = mix(col, edge_color.rgb * 1.8, ember);
 	col *= energy * 1.15;
 	if (d < 0.0) {
-		vec3 glow = mix(rim_col, edge_color.rgb * 1.6, burn);
+		vec3 glow = mix(mix(color_mid.rgb, rim_col, 0.37), edge_color.rgb * 1.3, burn);
 		ALBEDO = glow * energy;
-		ALPHA = fade * halo * (0.5 + 0.3 * burn);
+		ALPHA = clear * halo * halo * (0.45 + 0.22 * burn);
 	} else {
 		ALBEDO = col;
-		ALPHA = fade * mix(0.6, 1.0, smoothstep(0.0, 0.06, d));
+		ALPHA = clear * mix(0.6, 1.0, smoothstep(0.0, 0.06, d));
 	}
 }
 """
@@ -156,11 +223,19 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 
 uniform vec4 glow_color : source_color = vec4(0.16, 0.36, 1.0, 1.0);
 uniform float strength = 0.55;
+uniform float step_time = 0.0;
+uniform float darkness = 0.0;
 
 void fragment() {
-	float r = length((UV - 0.5) * 2.0);
-	float a = pow(1.0 - smoothstep(0.0, 1.0, r), 1.6);
-	ALBEDO = glow_color.rgb * a * strength;
+	vec2 p = (UV - 0.5) * 2.0;
+	float r = length(p);
+	float a = pow(1.0 - smoothstep(0.0, 1.0, r), 1.55);
+	float ang = atan(p.y, p.x + 0.000001);
+	float flow = 0.5 + 0.5 * sin(ang * 3.0 + step_time * 2.0 + r * 9.0);
+	float ripples = 0.5 + 0.5 * sin(r * 29.0 - step_time * 2.9 + flow * 4.0);
+	float reflection = mix(ripples * ripples * (0.32 + flow * 0.38), flow * flow, darkness);
+	float foot = exp2(-18.0 * p.y * p.y - 90.0 * (p.x + 0.25) * (p.x + 0.25));
+	ALBEDO = glow_color.rgb * strength * (a * (0.59 + reflection * 0.90) + foot * 0.88);
 }
 """
 
@@ -182,6 +257,11 @@ var _sealed := true
 var _closing := false
 var _flare := 0.0
 var _mote_ramp := Gradient.new()
+var _relief: Relief
+var _near := 0.0
+var _last_hero := Vector2.INF
+var _density := ""
+var _calm := false
 
 
 ## The visor's light blue, and the swirl's shades of it, dark to light.
@@ -212,6 +292,9 @@ func _init() -> void:
 	_build_portal()
 	_build_glow()
 	_build_motes()
+	_relief = Relief.new(self, OVAL_Y)
+	_relief.configure(false, visor_blue())
+	set_meta(&"shader_warm", true)
 	_apply()
 
 
@@ -226,15 +309,22 @@ func set_deep() -> void:
 	if deep:
 		return
 	deep = true
+	var oval := portal.mesh as QuadMesh
+	oval.size = Vector2(OVAL_W * VOID_WIDTH, OVAL_H) * QUAD_MARGIN
+	portal_material.set_shader_parameter("quad_size", oval.size)
 	var shades := deep_colors()
 	portal_material.set_shader_parameter("color_deep", shades[0])
 	portal_material.set_shader_parameter("color_mid", shades[1])
 	portal_material.set_shader_parameter("color_light", shades[2])
 	portal_material.set_shader_parameter("rim_color", Color(DEEP_RIM, 1.0))
-	portal_material.set_shader_parameter("edge_color", DEEP_RIM.lerp(BURN_ORANGE, BURN_MIX))
+	portal_material.set_shader_parameter("edge_color", DEEP_RIM)
+	portal_material.set_shader_parameter("darkness", 1.0)
+	glow_material.set_shader_parameter("darkness", 1.0)
+	_relief.configure(true, DEEP_VIOLET)
 	light.light_color = DEEP_VIOLET
 	glow_material.set_shader_parameter("glow_color", DEEP_VIOLET)
 	_tint_motes(DEEP_VIOLET)
+	_apply()
 
 
 ## A later floor's arrival portal (no floor glow, no motes, a softer light).
@@ -267,10 +357,37 @@ func is_sealed() -> bool:
 	return _sealed
 
 
+## Either gate can finish forming later than the other. The unused gate
+## closes independently, respecting a saved or restored per-route clock.
+func sync(reader: WorldReader, opened: bool) -> void:
+	if (deep or reader.has_boss_room()) and is_sealed() == opened:
+		set_sealed(not opened)
+	if opened:
+		var route := WorldReader.ROUTE_DEEP if deep else WorldReader.ROUTE_NORMAL
+		set_growth(reader.portal_form_progress(route))
+		approach(reader.player_pos())
+
+
+## Only the light, current and lens respond to approach. The simulation owns entry.
+func approach(at: Vector2) -> void:
+	var hero := SimPlane.to_3d(at)
+	if at != _last_hero:
+		_last_hero = at
+		var offset := hero - position - Vector3.UP * OVAL_Y
+		portal_material.set_shader_parameter("hero_offset", offset)
+		_relief.hero_at(offset)
+	var amount := 1.0 - smoothstep(0.95, 4.75, position.distance_to(hero))
+	if absf(amount - _near) > 0.004:
+		_near = amount
+		_apply()
+
+
 ## The growth from the sim (0..1; WorldReader.portal_form_progress).
 func set_growth(k: float) -> void:
-	growth = clampf(k, 0.0, 1.0)
-	_apply()
+	var next := clampf(k, 0.0, 1.0)
+	if growth != next:
+		growth = next
+		_apply()
 
 
 ## The collapse (0 whole.. 1 gone to a point): the way in (PortalTransitView), the arrival's end.
@@ -290,6 +407,12 @@ func flare() -> void:
 
 
 func _process(delta: float) -> void:
+	if visible and (_calm != ViewPrefs.reduced_motion or _density != ViewPrefs.effects_density):
+		_apply()
+	if visible and not ViewPrefs.reduced_motion:
+		var step_time := _relief.step(delta)
+		portal_material.set_shader_parameter("step_time", step_time)
+		glow_material.set_shader_parameter("step_time", step_time)
 	if _closing:
 		collapse = minf(1.0, collapse + delta / CLOSE_SECONDS)
 		_closing = collapse < 1.0
@@ -304,20 +427,27 @@ func _process(delta: float) -> void:
 ## glow and whether the motes emit.
 func _apply() -> void:
 	var calm := ViewPrefs.reduced_motion
+	_calm = calm
+	_density = ViewPrefs.effects_density
 	var f := form()
 	visible = f > 0.0
 	var hs := half_extents(f, calm)
+	if deep:
+		hs.x *= lerpf(1.0, VOID_WIDTH, 1.0 if calm else smoothstep(0.23, 0.85, f))
+	_relief.apply(deep, arrival, hs, f, _near)
+	portal_material.set_shader_parameter("proximity", _near)
 	portal_material.set_shader_parameter("half_now", hs)
 	portal_material.set_shader_parameter(
 		"burn", 0.0 if calm else 1.0 - smoothstep(BURN_CALM_FROM, 1.0, f)
 	)
 	portal_material.set_shader_parameter("fade", smoothstep(0.0, 1.0, f) if calm else 1.0)
-	var k := _flare / FLARE_SECONDS
+	var k := 0.0 if calm else _flare / FLARE_SECONDS
 	var base := LIGHT_ENERGY_ARRIVAL if arrival else LIGHT_ENERGY_OPEN
 	# The light grows with the oval, from the dot of light up.
-	light.light_energy = base * (0.35 + 0.65 * f) * (1.0 if f > 0.0 else 0.0) + FLARE_ENERGY * k * k
-	glow_material.set_shader_parameter("strength", 0.55 * f + 0.6 * k)
-	motes.emitting = visible and not arrival and not calm and f >= MOTES_FROM
+	var lift := (0.78 if deep else 0.52) * _near
+	light.light_energy = (base + lift) * (0.35 + 0.65 * f) * float(f > 0.0) + FLARE_ENERGY * k * k
+	glow_material.set_shader_parameter("strength", (0.58 + 0.23 * _near) * f + 0.6 * k)
+	motes.emitting = visible and not deep and not arrival and not calm and f >= MOTES_FROM
 
 
 func _build_portal() -> void:
@@ -351,7 +481,7 @@ func _build_portal() -> void:
 
 func _build_glow() -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(3.6, 3.0)
+	plane.size = Vector2(4.2, 3.8)
 	glow_material = ShaderMaterial.new()
 	glow_material.shader = FxTextures.shader(GLOW_SHADER)
 	glow_material.set_shader_parameter("glow_color", visor_blue())

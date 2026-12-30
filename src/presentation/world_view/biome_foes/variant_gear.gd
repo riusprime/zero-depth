@@ -5,11 +5,13 @@ const Cut := preload("carving.gd")
 const OAK := Color("#824734")
 const BONE := Color("#f3d9a1")
 const LEAF := Color("#a7c44e")
-const BRASS := Color("#d58b39")
+const BRASS := Color("#bf8a43")
+const PEWTER := Color("#9489a9")
+const SILVER := Color("#d9d4e5")
 const LIP := Color("#fbd080")
 const BRONZE := Color("#975038")
 const WINE := Color("#991e36")
-const TEAL := Color("#2bb9ac")
+const LAPIS := Color("#5890c8")
 static var _meshes := {}
 
 
@@ -34,14 +36,18 @@ static func clapper(fist: Node3D, centre: Vector3) -> void:
 	if not _meshes.has(&"EchoClapper"):
 		var cut := Cut.new()
 		var end := Vector3(0.344, 0.077, 0)
-		cut.pin(Vector3(-0.19, 0.077, 0), end, 0.046, BRONZE)
-		cut.pin(Vector3(0.112, 0.077, 0), end, 0.059, LIP)
-		cut.bulb(end, Vector3(0.148, 0.147, 0.147), BRASS)
-		cut.loop(end, Vector3.UP * 0.143, Vector3.BACK * 0.143, 0.023, LIP)
+		cut.pin(Vector3(-0.19, 0.077, 0), end, 0.046, PEWTER.darkened(0.35))
+		cut.pin(Vector3(0.112, 0.077, 0), end, 0.059, SILVER)
+		cut.bulb(end, Vector3(0.148, 0.147, 0.147), PEWTER)
+		cut.loop(end, Vector3.UP * 0.143, Vector3.BACK * 0.143, 0.023, SILVER)
 		cut.loop(
-			end + Vector3.RIGHT * 0.068, Vector3.UP * 0.121, Vector3.BACK * 0.121, 0.016, BRONZE
+			end + Vector3.RIGHT * 0.068,
+			Vector3.UP * 0.121,
+			Vector3.BACK * 0.121,
+			0.016,
+			PEWTER.darkened(0.3)
 		)
-		cut.badge(end + Vector3.RIGHT * 0.145, 0.055, 0.074, WINE)
+		cut.badge(end + Vector3.RIGHT * 0.145, 0.055, 0.074, Color("#6a4d8c"))
 		_meshes[&"EchoClapper"] = cut.mesh()
 	_mount(fist, &"EchoClapper", centre)
 
@@ -63,7 +69,7 @@ static func sling(barrel: Node3D, muzzle: Vector3) -> void:
 					0.024,
 					WINE if i % 2 else BONE
 				)
-		cut.bulb(Vector3(-0.15, 0.111, 0), Vector3(0.065, 0.051, 0.065), TEAL, 8)
+		cut.bulb(Vector3(-0.15, 0.111, 0), Vector3(0.065, 0.051, 0.065), LAPIS, 8)
 		_meshes[&"StripedSling"] = cut.mesh()
 	_mount(barrel, &"StripedSling", muzzle)
 

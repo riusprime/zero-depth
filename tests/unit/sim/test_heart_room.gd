@@ -58,16 +58,9 @@ func _break_and_enter(w: World) -> void:
 	while w.boss_flow != null and w.boss_flow.arrive_left > 0 and k < 900:  # the landing at the causeway's foot
 		w.step(InputFrame.new())
 		k += 1
-	w.breakables.crack_hp = 1
 	var f := w.floor_layout
-	var center := f.door_centers[f.crack_door]
-	Breakables.on_skill(w, center - Vector2(1.0, 0.0), 0, true)
-	if w.breakables.crack_broken == 0:  # the cleave's fan didn't reach: break it as the Skill would
-		w.breakables.crack_hp = 0
-		w.breakables.crack_broken = 1
-		var slab: Array[Obb] = [f.crack_wall]
-		w.remove_barriers(slab)
-		w.breakables.crack_up = 0
+	CrackLab.dash(w)
+	assert_eq(w.breakables.crack_broken, 1, "the outer slab opened with one dash")
 	w.actors.set_pos(0, f.heart_pedestal + Vector2(-1.2, 0.0))
 
 
@@ -103,8 +96,8 @@ func test_the_room_is_there_only_with_the_flag() -> void:
 	assert_not_null(on.heart, "the heart room")
 	assert_eq(f.heart_room, 1)
 	assert_eq(f.crack_room, f.heart_room, "behind the cracked wall")
-	assert_true(on.breakables != null and on.breakables.has_crack(), "a crack the Skill wears down")
-	assert_eq(on.breakables.crack_max, 3, "three Skill uses (the secrets' crack_hits)")
+	assert_true(on.breakables != null and on.breakables.has_crack(), "a cracked outer wall")
+	assert_eq(on.breakables.crack_max, 1, "one impact")
 	assert_true(f.rooms[1].position.x >= FinalArena.radius_of(f), "beyond the ring")
 	assert_true(f.light_walls.has(f.crack_wall), "the walls of light seal its doorway at the fight")
 	assert_eq(on.interactables.size(), 4, "the pylons, the pedestal and the door")

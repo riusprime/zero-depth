@@ -46,6 +46,8 @@ static func sweep(w: World) -> void:
 				StarfallKinds.bend_projectile(w, i, pull)
 		w.seek_memo_on = false
 		w.seek_memo.clear()
+	if w.boss_fight.abyss != null and w.boss_fight.abyss.absorbing():
+		AbyssGuard.bend(w)
 	var skip := PackedByteArray()
 	if not w.mx.gm_kind.is_empty():
 		skip.resize(n)

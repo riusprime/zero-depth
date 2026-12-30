@@ -192,7 +192,7 @@ func test_the_threat_and_shrine_rows_follow_a_language_switch() -> void:
 	assert_ne(threat.row_text(0), en_curse, "the curse's line is worded again")
 	assert_eq(threat.row_text(0), CurseLook.line(threat, reader, curse))
 	assert_ne(stats.row_text(0), en_stat, "the stat's line is worded again")
-	assert_eq(stats.row_text(0), GambleIcons.line(stats, &"melee_damage", 60))
+	assert_eq(stats.row_text(0), tr("UI_GAMBLE_DAMAGE") % "6")
 
 
 ## Every name a modifier slot can hold (abilities and items), as name keys.
@@ -294,7 +294,7 @@ func test_the_pause_screen_follows_a_language_switch_from_its_options() -> void:
 	assert_eq(pause.run_line.text, "Piso 1 · 00:08 · 0 bajas · 0 fragmentos", "the run line")
 	assert_eq(threat.title_text(), "Amenaza 1")
 	assert_ne(threat.row_text(0), en_curse, "the curse's line")
-	assert_eq(stats.row_text(0), GambleIcons.line(stats, &"max_hp", 8), "the stat's line")
+	assert_eq(stats.row_text(0), tr("UI_GAMBLE_HP_RATE") % "8", "the stat's line")
 
 
 func test_the_threat_panel_wraps_long_lines_clear_of_the_top_plate() -> void:

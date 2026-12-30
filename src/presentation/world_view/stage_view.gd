@@ -114,7 +114,8 @@ func queue_build(
 ) -> void:
 	_queue = q
 	palette = p_palette
-	deep = reader.floor_is_deep()
+	# Old Deep saves keep their original, tinted biome. The Void has its own mood.
+	deep = reader.floor_is_deep() and prop_style != &"void"
 	q.add("stage_light", _build_environment_and_light)
 	if reader.final_arena():  # The final arena draws itself
 		_queue_final_arena(q, reader)
@@ -125,7 +126,8 @@ func queue_build(
 	q.add("kit", _build_dressing.bind(reader, arena_half))
 	q.add("ice", _build_ice.bind(reader))
 	q.add("edge", _build_edge.bind(reader))
-	q.add("backdrop", BiomeBackdrop.attach.bind(self))  # v0.9.5 BG
+	if prop_style != &"void":
+		q.add("backdrop", BiomeBackdrop.attach.bind(self))  # v0.9.5 BG
 
 
 func _build_environment_and_light() -> void:
@@ -223,6 +225,18 @@ func _build_edge(reader: WorldReader) -> void:
 	edge.queue_build(
 		_queue, look, _ground_rects, reader.floor_bounds(), palette["edge"], reader.seed_value()
 	)
+	if look.edge == &"fold":
+		_queue.add_next("fold_cover", _connect_fold)
+
+
+## The same clock drives the stone, the current beneath the tiles and the abyss.
+func _connect_fold() -> void:
+	var materials: Array[ShaderMaterial] = []
+	if kit != null:
+		materials.append_array(kit.fold_materials)
+	if floor_material != null:
+		materials.append(floor_material)
+	edge.fold.set_cover(materials)
 
 
 func _mat(c: Color, unshaded := false) -> StandardMaterial3D:
@@ -696,7 +710,7 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	_queue.add_next("atmosphere", _build_atmosphere.bind(rooms, reader.hidden_rooms()))
 	if prop_style in BiomeBackdrop.VISTAS:
 		District.queue(self, _queue, reader, prop_style, rooms, doors)
-	else:
+	elif prop_style != &"void":
 		_build_shards(reader, walls, rooms, doors, keep, _placements)
 		if District.has_outposts(prop_style) and not rooms.is_empty():
 			var trim := {}
@@ -817,6 +831,10 @@ func _build_shards(
 	if reader.has_shrines() and reader.shrine()["has_fountain"]:  # v0.9.0 HF
 		clear.append(reader.shrine()["fountain_pos"])
 		special.append(reader.shrine()["fountain_pos"])
+	var forge := reader.fusion_shrine()
+	if not forge.is_empty():
+		clear.append(forge.pos)
+		special.append(forge.pos)
 	for k in reader.event_count():
 		clear.append(reader.event_pos(k))
 		special.append(reader.event_pos(k))

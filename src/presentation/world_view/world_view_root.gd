@@ -3,11 +3,11 @@ extends Node3D
 ## The 3D view of one room: stage, actors, the iso camera and occlusion. It reads the sim only through
 ## WorldReader (EI-07); the app calls sync() after every tick.
 
+const LastVolley := preload("abyss/last_volley.gd")
 ## Limit occlusion checks to nearby actors. Distant enemies retain their X-ray silhouettes.
 const OCCLUSION_RADIUS_M := 10.0
 const OCCLUSION_FOCUS_MAX := 24
-## The camera's thud as the boss door's slab lands (starting value; none with shake off or reduced
-## motion). a vibration, not a shake.
+## The boss door's landing vibration respects the camera's motion settings.
 const DOOR_LAND_THUD := 0.5
 ## Prebuild a few parts each covered frame. The next view takes each
 ## instance via _part(), falling back to the same constructor on demand.
@@ -91,8 +91,8 @@ static var _made := {}
 
 var reader: WorldReader
 ## A custom stage can supply its champions before building the pools.
-## Otherwise use the floor's boss rooms or the Playground's open roster.
 var encounter_bosses := PackedInt32Array()
+var reserve_heart := false  # The Playground's boss picker can add the Heart after loading.
 var stage: StageView = _part(StageView)
 var actors: ActorViews = _part(ActorViews)
 var kit: KitView = _part(KitView)
@@ -114,6 +114,7 @@ var gate: PortalGate
 ## The Deep gate beside it (null on floors without the choice).
 var deep_gate: PortalGate
 ## The Ascension portal where the gate stands on a run's last floor of a loop (`gate` is null there).
+var ending: EndingReveal
 var ascension: AscensionPortal
 ## The Loop device beside it (null on other floors).
 var loop_device: LoopDevice
@@ -163,7 +164,6 @@ var gamble_shrine: GambleShrineView
 var shop_stall: ShopStallView
 ## Boss challenge: the closing band, the pull's vortex, enemies dissolving on the summon.
 var challenge: BossChallengeView = _part(BossChallengeView)
-## The build skills' forecast, streaks, flashes and tracers.
 var skill_fx: SkillVisuals = _part(SkillVisuals)
 ## Bombs, drones, orbit blades, the blink shock; damage numbers (crits big and yellow).
 var ability_fx: AbilityVisuals = _part(AbilityVisuals)
@@ -173,7 +173,6 @@ var element_fx: ElementVisuals = _part(ElementVisuals)
 var overrun_doors: OverrunDoorViews = _part(OverrunDoorViews)
 ## The sealed arenas' amber frames and barriers, and the dark veil over the rest of the floor while sealed.
 var arenas: ArenaViews = _part(ArenaViews)
-## Mines on the floor, Menders' heal beams, Snipers' tracers.
 var horde_fx: HordeVisuals = _part(HordeVisuals)
 var enemy_motion := preload("vfx/enemy_motion.gd").new()
 ## The biome variants' trails (fire, slick), the Rubble Warden's rocks, the Split Sniper's split.
@@ -200,7 +199,6 @@ var bombs: BombView = _part(BombView)
 var starfall: StarfallView = _part(StarfallView)
 ## The Void shots in flight, travelling lensing spheres, and the enemies leaning into them.
 var voids: VoidView = _part(VoidView)
-## The Wave's rolling bands; the wisps circling the hero.
 var waves: WaveView = _part(WaveView)
 var wisps: WispsView = _part(WispsView)
 ## The Lance's charge glow and aim line, its release flash; the Scatter's pellets and cone.
@@ -223,6 +221,7 @@ var cast_fx: HeroCastFx = _part(HeroCastFx)
 ## The Blade's edge spark (KitView draws the slash edge; HitFeel the cut and the hit-stop).
 var swing_fx := BladeSwingFx.new(kit)
 var boss_shields: BossShieldView = _part(BossShieldView)
+var abyss: Node3D
 ## The Gatekeeper's shock lanes strike as rows of stone spikes.
 var spikes: StoneSpikeViews = _part(StoneSpikeViews)
 ## The Warlord's javelins stuck in the floor and the Brood Mother's eggs.
@@ -331,10 +330,7 @@ static func drop_prebuilt() -> void:
 	_made.clear()
 
 
-## A part made ahead by prebuild() when there is one, else a new one.
-## Seams at 026261bb: the nodes the pools keep outside the tree on a live floor, each piece with everything
-## under it (the idle entries wait outside it). The orphans a live floor holds on purpose: they go with the
-## view (each pool's NOTIFICATION_PREDELETE), and an orphan check counts the others (tests/e2e/test_e2e_damage_soak.gd).
+## Detached pool entries are retired on PREDELETE. The E2E soak excludes them from its orphan count.
 func idle_pool_nodes() -> int:
 	var pieces: Array[Node] = []
 	if pack_fx != null:
@@ -389,10 +385,9 @@ func queue_pools(
 ) -> void:
 	# The views read through a LatchedReader: they sync once a frame, and it shows them what lasted one
 	# tick in a tick they did not sync on (a Gun shot, an enemy's one-tick strike).
-	reader = LatchedReader.new(p_reader)
-	# The owner's boss models load with the stage, never on a spawn (the final boss's three
-	# only where its fight is: the final arena, the Playground). with the kit's and the shop's models, on
-	# a worker (ViewWarmup).
+	reader = LastVolley.for_floor(p_reader, reserve_heart, encounter_bosses)
+	# Load the boss, kit and shop models alongside the stage. Only the
+	# final arena and Playground need the three final bodies.
 	q.add_render(
 		"models",
 		ViewWarmup.warm.bind(
@@ -439,6 +434,9 @@ func queue_stage(
 	# Prepare models before sync, including when a save resumes inside a boss room.
 	var bosses: Array[BossAvatar] = []
 	var kinds := reader.floor_boss_kinds() if encounter_bosses.is_empty() else encounter_bosses
+	if reader is LastVolley:
+		abyss = preload("abyss/abyss_encounter.gd").mount(q, self, stage)
+		fireballs.abyss_owned = true
 	if not kinds.is_empty():
 		q.add("boss_plan", ShaderWarmup.queue_bosses.bind(q, kinds, bosses))
 		if RenderSwitches.SHADER_WARMUP:
@@ -520,7 +518,7 @@ func _setup_views(palette: Dictionary) -> void:
 	add_child(particle_shadows)  # First too, so it hears every particle system the views add
 	add_child(stage)
 	add_child(telegraphs)
-	telegraphs.prepare()  # Its shapes and look materials made now, not at the first windup
+	telegraphs.prepare(stage.prop_style == &"void", actors.enemy_tint)
 	challenge.actors = actors
 	add_child(challenge)
 	add_child(actors)
@@ -554,13 +552,16 @@ func _setup_status() -> void:
 	overrun_doors.setup(reader)
 	add_child(arenas)  # v0.5.5 AR
 	arenas.setup(reader)
+	damage_numbers.labels = actors.shared_parts.contrast.labels
+	attack_forms.power_fx.impacts.labels = actors.shared_parts.contrast.labels
 	add_child(damage_numbers)
 	damage_numbers.prepare()
 
 
 func _setup_events() -> void:
 	add_child(horde_fx)  # v0.4.0 EN
-	add_child(variant_fx)  # v0.11.0 O13a
+	variant_fx.actors = actors
+	add_child(variant_fx)
 	add_child(hazards)  # v0.11.0 F8
 	add_child(ruins_rocks_fx)  # v0.11.0 O13b
 	add_child(canyon_shore_fx)  # v0.11.0 O13c
@@ -576,6 +577,7 @@ func _setup_events() -> void:
 	add_child(bombs)  # v0.9.0 BM
 	add_child(starfall)  # v0.10.5 W3-P10e
 	add_child(voids)  # v0.9.0 VP
+	waves.budget = attack_forms.budget
 	add_child(waves)  # v0.9.0 AF3
 	add_child(wisps)  # v0.9.0 AF3
 	add_child(lances)  # v0.9.0 AF1
@@ -734,11 +736,9 @@ func _first_sync() -> void:
 		var hero := actors.actor_node(reader.actor_id(0))
 		if hero != null:
 			hero.reset_physics_interpolation()
-	rig.snap_to(SimPlane.to_3d(reader.player_pos()))
+	rig.settle_follow()
 
 
-## One view's sync, timed into `sync_profile` while `profile_sync` is on (the
-## perf probe's --horde; off in the game: a plain call).
 ## A broken weak side's orange sparks, through the hit impacts' pools and budget (Effects density scales
 ## the strength: low a third, medium two thirds).
 func _stress_sparks() -> void:
@@ -821,11 +821,13 @@ func sync() -> void:
 	_sync_view(&"elite_fx", elite_fx)  # v0.9.0 EL
 	if elite_fx.take_thud():  # The Breaker's slam near the hero (none with reduced motion)
 		rig.thud(EliteViews.THUD)
-	# The hostile threats on screen dim the hero's effects (HeroFxBudget) by the ticks since the last sync: a sync runs
-	# once per rendered frame, so at 30 fps one sync covers two ticks and must move the opacity twice as far
+	# Count elapsed simulation ticks, including both ticks of a 30 fps frame.
 	var now := reader.tick()
 	var dt := HeroFxBudget.seconds_since(_budget_tick, now)
 	_budget_tick = now
+	if abyss != null:
+		_sync_view(&"abyss", abyss)
+		attack_forms.budget.focus_heart(abyss.scene, dt)
 	attack_forms.budget.settle(HeroFxBudget.threats_of(telegraphs.threats, reader, cull), dt)
 	_sync_view(&"attack_forms", attack_forms)  # v0.6.0 MX3
 	_sync_view(&"laser", laser)  # v0.9.0 LZ
@@ -920,24 +922,21 @@ func sync() -> void:
 		gamble_shrine.sync(reader)
 	if shop_stall != null:
 		shop_stall.sync(reader)
-	# Each gate closes when the other one is taken. nothing stands before the boss
-	# dies; then each grows from a point as the sim forms it (portal_form_progress), and the one not taken collapses.
 	var open := reader.gate_open(WorldReader.ROUTE_NORMAL)
-	if gate != null and reader.has_boss_room() and gate.is_sealed() == open:
-		gate.set_sealed(not open)
-	if gate != null and open:
-		gate.set_growth(reader.portal_form_progress(WorldReader.ROUTE_NORMAL))
-	if ascension != null and ascension.is_sealed() == open:  # The column rises
-		ascension.set_sealed(not open)
-	if loop_device != null and loop_device.is_sealed() == open:  # And the Loop device lights
-		loop_device.set_sealed(not open)
-	var deep_open := reader.gate_open(WorldReader.ROUTE_DEEP)
-	if deep_gate != null and deep_gate.is_sealed() == deep_open:
-		deep_gate.set_sealed(not deep_open)
-	if deep_gate != null and deep_open:
-		deep_gate.set_growth(reader.portal_form_progress(WorldReader.ROUTE_DEEP))
+	if gate != null:
+		gate.sync(reader, open)
+	if deep_gate != null:
+		deep_gate.sync(reader, reader.gate_open(WorldReader.ROUTE_DEEP))
+	if stage.edge != null and stage.edge.fold != null and syncs % 10 == 1:
+		stage.edge.fold.fighting = (
+			reader.room_sealed(reader.floor_room_of(reader.player_pos()))
+			or reader.boss_door_sealed()
+			or telegraphs.threats > 0
+		)
 	var t_occ := PerfMarks.start()
-	rig.target = SimPlane.to_3d(reader.player_pos())
+	rig.follow(reader.player_pos(), abyss.scene if abyss != null else {})
+	if ending != null:
+		ending.sync(reader, rig)
 	if occlusion_enabled:
 		# The floor's walls indexed once (Occlusion.build_index), not all tested every tick.
 		var slab := breakables != null and not breakables.slab_spec.is_empty()

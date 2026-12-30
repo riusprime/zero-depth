@@ -1,11 +1,11 @@
 class_name PlaygroundScenario
 extends RefCounted
-## The Playground's World. One walled 4 x 4-cell room
-## (FloorGenerator.one_room: the extra-large footprint, the start hall's open floor), the chosen build's player and
-## weapon, every table a run's floor has (enemies and bosses at floor 1's numbers, every card, the heat), and nothing
-## that runs a floor: no spawning, gate, portal, rewards, shop, events or catch-up. The wand has its most slots.
+## The Playground's walled 5 x 6-cell room leaves space for the Heart's ring.
+## It uses the chosen build, the start hall's open floor, floor 1 enemy and boss
+## values, all cards, heat and every wand slot. It has no scheduled spawns,
+## gates, portals, rewards, shop, events or catch-up.
 
-const CELLS := Vector2i(4, 4)
+const CELLS := Vector2i(5, 6)
 const SEED := 4404
 ## A run floor past the wand's last step, so the wand has every slot (Wand.slots by World.run_floor_index).
 const WAND_FLOOR := 99

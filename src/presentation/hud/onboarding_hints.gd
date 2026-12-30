@@ -27,6 +27,7 @@ var _was_choosing := false
 var _live := false
 var _panel_open := false
 var _landing := false
+var _boss := false
 var _prompt := false
 var _confirmation := 0.0
 
@@ -55,9 +56,13 @@ func begin_floor(floor_index: int, reader: WorldReader) -> void:
 	_was_choosing = false
 	_live = true
 	_landing = reader.arriving()
+	_boss = reader.boss_alive()
 	if floor_index > 1:
 		_enqueue(&"codex")
-	_refresh()
+	if _current == &"" and not _queue.is_empty() and not _boss:
+		_next()
+	else:
+		_refresh()
 
 
 func end_floor() -> void:
@@ -69,13 +74,20 @@ func end_floor() -> void:
 
 
 func observe(reader: WorldReader) -> void:
-	if _landing != reader.arriving():
+	var fighting := reader.boss_alive()
+	if _landing != reader.arriving() or _boss != fighting:
 		_landing = reader.arriving()
-		_refresh()
+		_boss = fighting
+		if not _boss and _current == &"" and not _queue.is_empty():
+			_next()
+		else:
+			_refresh()
 	if store == null or not store.enabled():
 		return
 	var choosing := reader.choosing() and not reader.swapping()
-	_panel_open = reader.choosing() or reader.shop_open() or reader.event_open()
+	_panel_open = (
+		reader.choosing() or reader.shop_open() or reader.event_open() or reader.fusion_open()
+	)
 	if _was_choosing and not choosing and store.due(&"build"):
 		if not reader.build()["slots"].is_empty():
 			_enqueue(&"build")
@@ -111,7 +123,7 @@ func _enqueue(id: StringName) -> void:
 func _next() -> void:
 	_current = &""
 	_t = 0.0
-	if not _queue.is_empty():
+	if not _queue.is_empty() and not _boss:
 		_current = _queue.pop_front()
 		store.mark(_current)
 		shown.emit(_current)
@@ -125,6 +137,7 @@ func _refresh() -> void:
 		and _live
 		and not _covered
 		and not _landing
+		and not _boss
 		and store != null
 		and store.enabled()
 	)

@@ -133,11 +133,12 @@ func test_a_card_without_a_share_grows_the_attack_it_shapes() -> void:
 	var h := _hold(w, &"gun_homing")
 	assert_true(CardLevels.level_up(w, p))
 	assert_eq(CardLevels.weapon_overlevel_permille(w), 1150, "Pierce Lv 2: the shot × 1.15")
-	assert_true(CardLevels.level_up(w, h))
+	assert_false(CardLevels.level_up(w, h), "Homing is a single acquisition")
+	w.card_levels[h] = 2  # A legacy overlevel keeps its value.
 	assert_eq(
 		CardLevels.weapon_overlevel_permille(w),
 		1150 * 1150 / 1000,
-		"two cards: their steps multiply"
+		"Pierce and a pre-v0.15 Homing level both retained"
 	)
 	var blade := _world(2, &"blade")
 	var a := _hold(blade, &"wide_arc", 5)
@@ -158,9 +159,9 @@ func test_a_share_card_grows_its_share_not_the_weapon() -> void:
 	var hook := split.overlevelled(1150).ops[0]
 	assert_eq(hook.damage_permille, 500 * 1150 / 1000, "Split's share 500 → 575")
 	var twin: ModifierTable = w.item_tables[_it(w, &"gun_twin")].modifiers[0].at(3)
-	var grown := twin.overlevelled(1300)
-	assert_eq(int(grown.ops[1].value), 750 * 1300 / 1000, "Twin's Lv 3 share 750 at two overlevels")
-	assert_eq(int(grown.ops[0].value), int(twin.ops[0].value), "its copies stay")
+	var grown := twin.overlevelled(1300, 2)
+	assert_eq(int(grown.ops[1].value), 477, "six lanes share a 30% stronger four-lane volley")
+	assert_eq(int(grown.ops[0].value), 5, "two extra lanes")
 	assert_eq(split.overlevelled(1000), split, "no overlevel: the card itself")
 	var pierce: ModifierTable = w.item_tables[_it(w, &"gun_pierce")].modifiers[0]
 	assert_eq(
@@ -231,3 +232,37 @@ func test_an_old_save_loads_with_its_levels_and_overlevels_wait_for_offers() -> 
 	assert_eq(CardLevels.level(back, k), 1, "no overlevel granted on load")
 	assert_eq(CardLevels.level(back, e), 3)
 	assert_true(CardLevels.can_take(back, k), "the next offer can lift it")
+
+
+func test_homing_retires_across_reward_channels_and_restores_earned_pre_patch_levels() -> void:
+	var w := _world(5)
+	var idx := _hold(w, &"gun_homing")
+	w.card_levels.resize(w.item_tables.size())
+	for held in [1, 4]:
+		w.card_levels[idx] = held
+		Modifiers.invalidate(w)
+		var fresh := _world(5)
+		assert_eq(WorldSnapshot.apply(fresh, WorldSnapshot.take(w)), "")
+		assert_eq(CardLevels.level(fresh, idx), held)
+		assert_eq(CardLevels.cap(fresh, idx), 1)
+		assert_eq(CardLevels.level_after(fresh, idx), held)
+		assert_eq(CardLevels.weapon_overlevel_permille(fresh), 1000 + (held - 1) * 150)
+		assert_false(CardLevels.can_take(fresh, idx, 99, 99))
+		assert_false(ItemPool.available(fresh, true, 99, 99).has(idx))
+		assert_false(Offers.boss_upgrades(fresh, PackedInt32Array()).has(idx))
+		assert_false(LootPacing.jackpot_pool(fresh, PackedInt32Array()).has(idx))
+		assert_false(Shop.can_apply(fresh, idx))
+		assert_false(CardLevels.level_up(fresh, idx))
+
+
+func test_stolen_overlevels_are_suspended_until_the_card_returns() -> void:
+	var w := _world(5)
+	var idx := _hold(w, &"gun_pierce", 2)
+	assert_eq(CardLevels.weapon_overlevel_permille(w), 1150)
+	w.boss_fight.fl_tk_code.append(idx)
+	assert_false(CardLevels.can_take(w, idx))
+	assert_false(Shop.can_apply(w, idx))
+	assert_eq(CardLevels.weapon_overlevel_permille(w), 1000)
+	w.boss_fight.fl_tk_code.clear()
+	assert_eq(CardLevels.weapon_overlevel_permille(w), 1150)
+	assert_true(CardLevels.can_take(w, idx))

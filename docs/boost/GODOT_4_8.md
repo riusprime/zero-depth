@@ -16,7 +16,7 @@ Open **project.godot** from the repository root in Godot 4.8 stable. Complete th
 | Test framework | Vendored GUT 9.7.1. Preserve the existing simulation and save fixtures. |
 | Windows saves | `%APPDATA%\Zero Depth 090 Boost` for F5 and the regular player. The art export uses `%APPDATA%\Zero Depth Studio Preview`. |
 
-Keep the existing Boost profile and the separate Studio Preview profile. A normal install needs no save conversion. Private comparison profiles stay separate and are never copied over a player’s progress. Use disposable APPDATA and LOCALAPPDATA paths for tests. The original legacy importer still copies a pre-name profile only when no current profile or run exists.
+Follow [the Windows delivery and private profile guide](PLAYTESTS.md) for all local game builds. Keep the existing Boost profile and the separate Studio Preview profile. A normal install needs no save conversion. Private comparison profiles stay separate and are never copied over a player’s progress. Use disposable APPDATA and LOCALAPPDATA paths for tests. The original legacy importer still copies a pre-name profile only when no current profile or run exists.
 
 ## Local art review and test launchers
 
@@ -79,6 +79,14 @@ pwsh -NoProfile -File scripts/prepare_windows_shaders.ps1 -GodotBin $GodotBin -P
 ```
 
 Add `-StageOnly` to inspect the output under `build/shader-recording` before replacing the pair. Keep the base and art archives from the same build. The engine revision is part of their filenames. Renaming older bytecode will not make it compatible. Exclude machine-specific driver and pipeline caches. Clear `ZERO_DEPTH_RECORD_SHADERS` before exporting a playable build.
+
+The stock editor can miss material variants that appear in a Windows release with the patched renderer. After the last recorded scene, `prepare_windows_shaders.ps1` checks the existing archives for the same engine revision. The art pass retains groups missing from the new recording. A same-name group with different bytes stops the job so the variants can be inspected. A new engine starts without an earlier pair. Use `-FreshInventory -StageOnly` when deliberately auditing removals, then compare both group lists before installing. The retention checks run without the GPU.
+
+```powershell
+pwsh -NoProfile -File scripts/checks/check_shader_retention.ps1
+```
+
+Launch a freshly exported Boost player with a private empty profile. Exercise the title, all heroes, both gates, combat and death restart. Inspect the profile’s `shader_cache` directory for new `*.vulkan.cache` files. Validate any missing portable groups against a second independent capture on the same engine. Rebuild the art archive from the augmented recording, verify both ZIP inventories and repeat the fresh-profile check. Keep `vulkan/pipelines.*` out of the archives.
 
 ## Loading and shutdown
 

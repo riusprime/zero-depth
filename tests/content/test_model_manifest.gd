@@ -3,6 +3,34 @@ extends GutTest
 ## and sha256, and the files on disk match it exactly, both ways. v0.5.9: the kit pieces and its ground textures too.
 
 const MANIFEST := "res://assets/models/manifest.json"
+const Rigs := preload("res://src/presentation/world_view/biome_foes/avatar.gd")
+const Export := preload("res://scripts/assets/bake_pose_tables.gd")
+const FOLD := {
+	WorldReader.KIND_VOID_STALKER: "void_stalker",
+	WorldReader.KIND_VOID_SENTRY: "void_sentry",
+	WorldReader.KIND_VOID_RAY: "void_ray",
+	WorldReader.KIND_VOID_BLOOM: "void_bloom",
+	WorldReader.KIND_VOID_WEAVER: "void_weaver",
+	WorldReader.KIND_VOID_KNIGHT: "void_knight",
+	WorldReader.KIND_FAULT_REGENT: "fault_regent",
+}
+const DEVICES := [
+	"fusion_altar",
+	"fractured_wall",
+	"void_clasps",
+	"abyss_vault",
+	"abyss_relic",
+	"abyss_rim",
+	"abyss_obelisk",
+	"abyss_paver",
+	"abyss_causeway",
+	"rune_beetle",
+	"spectral_gauntlet",
+	"crossfire_barrel",
+	"salvo_casket",
+	"treasure_rocket",
+	"cinder_die",
+]
 
 ## v0.9.0 MI2 (owner 2026-10-22: "here are new models and textures"): his v0.9.0 models are listed by the ids the
 ## art list and the views use, each within its triangle budget (scripts/assets/mi2_prep.py's), and the three elites are
@@ -92,6 +120,64 @@ func test_every_listed_model_exists_with_its_hash() -> void:
 		assert_true(path.get_file().get_basename() == String(m["id"]), "file named by id")
 
 
+## Tie the shipped plates back to the four reviewed source meshes, even
+## after an artist regenerates the resource hashes in the regular ledger.
+func test_approved_fold_cuts_keep_source_pivots_and_budgets() -> void:
+	var expected := {
+		&"void_stalker":
+		[
+			"e1a90341a7c897d2c2ae1eb781f9b85ce13841cad1dd49e6e94f9c7f334b21ac",
+			"f1daffd44141f25a9f64b5fd9695144da84c18605b51b452fd78692ce4b27912",
+			12,
+			5404,
+		],
+		&"void_sentry":
+		[
+			"13f6c698e9848c3883d905d2f7c2894f1ea468bc1d0c09743bce94106fb00992",
+			"88be857c93e1d6b191f25ac23ac30afe031d6df4085dda26a8b46bc5aaf44181",
+			3,
+			1014,
+		],
+		&"void_knight":
+		[
+			"b195a8a7b692b5507b88391f79b8fc1f237a73d421b5e4126cf2b12c820a6c02",
+			"a270d8c7e86c8639117f1eaae603cefedf14d086efb04c6eff936de14bc4ac6b",
+			12,
+			5317,
+		],
+		&"fusion_altar":
+		[
+			"b00104c7e205f56f5fae666a5cc176d172a7518bb74e147f5d9f58e189d4413c",
+			"fd8fc471b29685a9639bbd1675049559b0318a9d2ba8da9444368e63496fa0c1",
+			4,
+			5441,
+		],
+	}
+	var models := Rigs.Facets.MESHES.duplicate()
+	models[&"fusion_altar"] = Export.Forge.CUTS
+	for id: StringName in expected:
+		var resource: Resource = models[id]
+		var row: Array = expected[id]
+		assert_eq(resource.get_meta(&"source_sha256"), row[0], id)
+		assert_eq(resource.get_meta(&"cuts_sha256"), row[1], id)
+		var parts: Dictionary = resource.get_meta(&"plates")
+		assert_eq(parts.size(), row[2], id)
+		var triangles := 0
+		for group: Array in parts.values():
+			assert_true((group[0] as Vector3).is_finite())
+			assert_true(group[1] != null or group[2] != null)
+			for j in [1, 2]:
+				if group[j] == null:
+					continue
+				var arrays: Array = group[j]
+				var count: int = arrays[Mesh.ARRAY_VERTEX].size()
+				assert_gt(count, 2)
+				assert_eq(arrays[Mesh.ARRAY_COLOR].size(), count)
+				assert_eq(arrays[Mesh.ARRAY_NORMAL].size(), count)
+				triangles += arrays[Mesh.ARRAY_INDEX].size() / 3
+		assert_eq(triangles, row[3], id)
+
+
 func test_every_model_file_is_listed() -> void:
 	var listed := {}
 	for m: Dictionary in _manifest():
@@ -147,6 +233,39 @@ func test_the_enemy_and_device_models_are_delivered() -> void:
 	for id: StringName in EnemyModels.SPECS:
 		assert_has(ids, id, "%s is delivered" % id)
 	assert_has(ids, &"loop_device")
+
+
+## Authored directly as articulated geometry. Verify the actual runtime mesh and
+## the identity used to look up its packed pose table in the Windows export.
+func test_built_in_models_have_unique_exported_animation_tables() -> void:
+	var keys := []
+	for kind: int in FOLD:
+		var id: String = FOLD[kind]
+		var spec: Array = Rigs.MODELS[kind]
+		assert_eq(String(spec[1]), id)
+		assert_eq(spec[0], Rigs.Facets)
+		assert_true(kind in SoloVat.KINDS and VatCrowd.supports(kind))
+		var mesh := VatBake.mesh_for(kind, Color.TRANSPARENT, 0.0, Color.BLACK)
+		_check_model(mesh, VatBake.pose_for(kind), id)
+		keys.append(id)
+	var devices := []
+	for rig in Export.DEVICE_RIGS:
+		var model := Export.PropRig.prepare(rig.KEY, rig.build)
+		_check_model(model.mesh, model.pose, rig.KEY)
+		assert_false(rig.KEY in keys)
+		keys.append(rig.KEY)
+		devices.append(rig.KEY)
+	assert_eq(devices.size(), DEVICES.size(), "every articulated prop has a ledger entry")
+	for id: String in DEVICES:
+		assert_has(devices, id, "%s is delivered" % id)
+
+
+func _check_model(mesh: ArrayMesh, pose: Dictionary, key: String) -> void:
+	assert_eq(mesh.get_surface_count(), 1, key)
+	assert_gt(mesh.surface_get_array_len(0), 0, key)
+	assert_eq(pose.key, key)
+	assert_not_null(pose.texture, key)
+	assert_gt(pose.data.size(), 0, key)
 
 
 func test_the_kit_models_are_the_ids_the_dresser_asks_for() -> void:

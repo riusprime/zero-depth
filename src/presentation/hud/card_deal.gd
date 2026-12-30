@@ -14,17 +14,17 @@ extends RefCounted
 ## Times are starting values (presentation feel, OWNER ONLY).
 
 const ARRIVE_S := 0.34
-const STAGGER_S := 0.09
+const STAGGER_S := 0.065
 const GAP_S := 0.08
-const FLIP_S := 0.22
+const FLIP_S := 0.26
 const FLIP_STAGGER_S := 0.16
-const WAIT_S := 0.75
+const WAIT_S := 0.46
 const PUNCH_S := 0.32
 const FLASH_S := 0.4
 const RAYS_S := 0.5
 ## The fan: each card's turn (radians) and drop (px at scale 1) per step from the middle card.
-const FAN_TURN := 0.07
-const FAN_DROP := 14.0
+const FAN_TURN := 0.045
+const FAN_DROP := 10.0
 ## How far below its place a card starts (px; the panel passes the screen's height).
 const FROM_BELOW := 900.0
 ## The punch's peak extra scale.
@@ -117,7 +117,7 @@ func arrive(k: int) -> float:
 	if _skipped:
 		return 1.0
 	var t := clampf((time - _arrive_at[k]) / ARRIVE_S, 0.0, 1.0)
-	return 1.0 - pow(1.0 - t, 3.0)
+	return t * t * (6.0 + t * (-8.0 + 3.0 * t))
 
 
 ## 0..1 of card k's flip (0 face down, 1 face up).
@@ -135,7 +135,7 @@ func face_up(k: int) -> bool:
 ## Card k's width scale now: 1 → 0 over the flip's first half, 0 → 1 over the second.
 func width(k: int) -> float:
 	var f := flip(k)
-	return absf(1.0 - 2.0 * f) if f > 0.0 and f < 1.0 else 1.0
+	return absf(cos(PI * f)) if f > 0.0 and f < 1.0 else 1.0
 
 
 ## 0..1: the darkened background of the rare wait (rises over the wait, fades as the last high card lands).
@@ -167,7 +167,7 @@ func punch(k: int) -> float:
 	var t := (time - _flip_at[k] - FLIP_S * 0.5) / PUNCH_S
 	if t <= 0.0 or t >= 1.0:
 		return 0.0
-	return PUNCH * sin(t * PI) * (1.0 - t * 0.4)
+	return PUNCH * pow(sin(t * PI), 2.0) * (1.0 - t * 0.62)
 
 
 ## 0..1: the white flash on card k as it lands face up.
@@ -175,7 +175,9 @@ func flash(k: int) -> float:
 	if _skipped or not is_high(k):
 		return 0.0
 	var t := (time - _flip_at[k] - FLIP_S * 0.5) / FLASH_S
-	return 0.0 if t <= 0.0 or t >= 1.0 else 1.0 - t
+	return (
+		0.0 if t <= 0.0 or t >= 1.0 else smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.12, 1.0, t))
+	)
 
 
 ## 0..1: the light rays behind card k: rise as it flips face up, then stay (a softer glow) while it shows.

@@ -205,6 +205,9 @@ static func weights(w: World) -> PackedInt32Array:
 	for s in GambleTable.STAT_COUNT:
 		var need := t.requires_weapon[s] if s < t.requires_weapon.size() else 0
 		var usable := need == 0 or (need & w.player.weapons) != 0
+		var card := Stats.from_gamble(w, s)
+		if card >= 0 and Stats.at_cap(w, card):
+			usable = false
 		out.append(t.weight[s] if stacks(w, s) < t.cap[s] and usable else 0)
 	return out
 
@@ -266,11 +269,14 @@ static func interact(w: World) -> bool:
 	var failed := fails(w, w.gamble_uses)
 	w.gamble_uses += 1
 	if failed:  # Paid, no stat
+		RunPowers.deposit(w, RunPowers.DIE_BANK, RunPowers.copies(w, RunPowers.Kind.CHARM))
 		w.gamble_fail_tick = w.tick
 		w.emit_event(SimEvent.Kind.GAMBLE_FAIL, w.gamble_id, w.gamble_id, w.gamble_id, w.gamble_pos)
 		return false
 	var stat := draw(w)
+	var before := w.actors.max_hp[0]
 	grant(w, stat)
+	w.gamble_receipt_hp = w.actors.max_hp[0] - before if stat == GambleTable.Stat.MAX_HP else -1
 	w.gamble_wins += 1
 	w.gamble_last_stat = stat
 	w.gamble_tick = w.tick

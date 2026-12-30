@@ -49,7 +49,7 @@ const F_FIXED := 16
 const F_NOFOLLOW := 32
 const ROWS_MAX := 64
 ## All bursts alive (waiting included) never pass this; a follow-up burst past it is dropped.
-const BURSTS_MAX := 12
+const BURSTS_MAX := RuneExplosion.LIVE_MAX
 const HZ := 60
 ## The row's numbers (units in the names; data/wand/attack_slots.tres carries the same).
 const DEFAULTS := {
@@ -143,7 +143,7 @@ static func radius_mm(w: World, spec: AttackSpec) -> int:
 ## The shot's damage with Big Shot's x1.6 and Rapid Fire's x0.7.
 static func damage(w: World, spec: AttackSpec, dmg: int) -> int:
 	var m := mask(spec)
-	if m & BIG != 0:
+	if m & BIG != 0 and w.challenge_id != &"overdrive":
 		dmg = share(dmg, param(w, "big_damage"))
 	if m & RAPID != 0:
 		dmg = share(dmg, param(w, "rapid_damage"))
@@ -312,7 +312,7 @@ static func on_cast(w: World, spec: AttackSpec, at: Vector2, dmg: int, r: float)
 			at,
 			w.tick,
 			param(w, "mine_life_ticks"),
-			share(dmg, param(w, "mine_share")),
+			share(dmg, spec.mine_value(param(w, "mine_share"))),
 			w.take_root(),
 			0,
 			0,
@@ -369,9 +369,9 @@ static func on_hit(
 		return
 	var away := pos - centre
 	var base := Kin.angle_of(away) if Kin.length(away) > 0.0 else w.aim_angle
-	var n := maxi(1, param(w, "split_count"))
+	var n := maxi(1, param(w, "split_count")) + spec.split_extra
 	var spread := param(w, "split_spread_deg") * SimTick.ANGLE_UNITS / 360
-	var d := share(dmg, param(w, "split_share"))
+	var d := share(dmg, spec.split_value(param(w, "split_share")))
 	for j in n:
 		if _count(s, K_SHARD) >= param(w, "split_live_max"):
 			return

@@ -122,9 +122,14 @@ static func _off(p: Vector2, a: Vector2, dir: Vector2) -> float:
 
 func test_the_void_taken_at_an_altar_hurts_its_path_and_tugs_the_group() -> void:
 	var e := E2e.new(self)
-	var main: Main = await e.boot(null, null, VOID_SEED)
+	# Start with a completed Heart and its first-clear toast already seen.
+	var profile := ProfileStore.new("")
+	assert_true(MetaProgress.clear_heart(profile))
+	MetaProgress.take_heart_toast(profile)
+	var main: Main = await e.boot(profile, null, VOID_SEED)
 	await e.start_from_menu(&"gun")
 	var w := e.world()
+	assert_true(ItemPool.usable(w, _item(w, &"gun_void")))
 	await e.tap(KEY_QUOTELEFT)
 	await e.click_dev("God")
 	await e.tap(KEY_QUOTELEFT)

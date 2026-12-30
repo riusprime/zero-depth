@@ -97,6 +97,7 @@ static func weapons(repo: ContentRepository, profile: ProfileStore) -> Array:
 static func room_view(main: Main, biome: BiomeDefinition) -> PlayerInput:
 	main.view = WorldViewRoot.new()
 	main.view.name = "WorldView"
+	main.view.reserve_heart = main.playground != null
 	main.view.stage.prop_style = biome.id
 	main.view.stage.mood = biome.mood
 	main.view.stage.look = biome.look

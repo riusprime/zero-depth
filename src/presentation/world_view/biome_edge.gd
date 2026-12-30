@@ -23,8 +23,9 @@ extends Node3D
 ## local batches for solid edge meshes. Star IDs drive their twinkle and
 ## colour, so that inexpensive sprite draw stays in the original order.
 const EDGE_CELL_M := 20.0
+const Fold := preload("fold_backdrop.gd")
 
-const STYLES: Array[StringName] = [&"water", &"stars", &"islands"]
+const STYLES: Array[StringName] = [&"water", &"stars", &"islands", &"fold"]
 ## The starry void's own nebula clouds are off now that bg_starfall_deep carries the nebulae (true puts
 ## them back; they are still drawn from the rng, so the islands keep their places).
 const NEBULA_CLOUDS := false
@@ -110,6 +111,7 @@ var spike_count := 0
 var island_count := 0
 var crystal_count := 0
 var nebula_count := 0
+var fold: Fold
 
 
 static func has_style(s: StringName) -> bool:
@@ -158,6 +160,14 @@ func build(
 static func _layout(
 	kind: StringName, ground: Array, bounds: Rect2, seed_value: int, out: Dictionary
 ) -> void:
+	if kind == &"fold":
+		out.fold = Fold.layout(ground, bounds, seed_value)
+		var base := SurfaceTool.new()
+		base.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for r: Rect2 in ground:
+			_box(base, r, -0.8, -0.004)
+		out.bank = base.commit_to_arrays()
+		return
 	if kind == &"water" or kind == &"stars":
 		var snow := kind == &"water"
 		var lip := BANK_LIP if snow else StarVoid.ROCK_LIP
@@ -190,6 +200,15 @@ func _attach(kind: StringName, edge_color: Color, pieces: Dictionary, layout: Di
 		_build_stars(layout, edge_color, pieces)
 	elif style == &"islands":
 		_build_islands(layout.isles, edge_color, pieces)
+	elif style == &"fold":
+		underside = MeshInstance3D.new()
+		underside.name = "Foundation"
+		underside.mesh = _bank_mesh(layout.bank)
+		underside.material_override = StarVoid.rock_material(edge_color)
+		underside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(underside)
+		fold = Fold.new()
+		fold.build(self, layout)
 
 
 static func _bank_mesh(arrays: Array) -> ArrayMesh:

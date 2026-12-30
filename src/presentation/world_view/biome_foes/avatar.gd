@@ -1,14 +1,23 @@
 extends AvatarBase
 ## Shared rigs for the cut models and their hand-built fallbacks. Each pose
-## writes the same ten drives to the live pivots or the VAT crowd.
+## writes the same drives to the live pivots or the VAT crowd.
 const Motion := preload("motion.gd")
 const Forest := preload("wispwood.gd")
 const Tower := preload("belfry.gd")
 const Bazaar := preload("market.gd")
 const Bench := preload("workbench.gd")
+const Facets := preload("void_relief.gd")
+const FoldMotion := preload("fold_motion.gd")
 
 ## [builder, pattern, height for bar and spawn sink, tell colour]
 const MODELS := {
+	WorldReader.KIND_VOID_RAY: [Facets, &"void_ray", 1.12, Color("#FF6FEF")],
+	WorldReader.KIND_VOID_BLOOM: [Facets, &"void_bloom", 1.44, Color("#FD84FF")],
+	WorldReader.KIND_VOID_WEAVER: [Facets, &"void_weaver", 1.29, Color("#DF60FF")],
+	WorldReader.KIND_VOID_STALKER: [Facets, &"void_stalker", 0.9, Color("#C862FF")],
+	WorldReader.KIND_VOID_KNIGHT: [Facets, &"void_knight", 1.87, Color("#D264FF")],
+	WorldReader.KIND_FAULT_REGENT: [Facets, &"fault_regent", 2.84, Color("#FFB561")],
+	WorldReader.KIND_VOID_SENTRY: [Facets, &"void_sentry", 1.38, Color("#EA7DFF")],
 	WorldReader.KIND_ROOTBINDER: [Forest, &"rootbinder", 1.43, Color("#bbf84d")],
 	WorldReader.KIND_THORNBACK: [Forest, &"thornback", 0.88, Color("#ff8b29")],
 	WorldReader.KIND_BELL_KEEPER: [Tower, &"bell_keeper", 1.59, Color("#de9aff")],
@@ -25,6 +34,7 @@ var accent: StandardMaterial3D
 var vat := false
 var has_model := false
 
+var _fold: FoldMotion
 var _body: Node3D
 var _rows := []
 var _drives := PackedFloat32Array()
@@ -55,6 +65,8 @@ func attach(view: ActorViews, root: Node3D, facing: Node3D, p_kind: int) -> floa
 	setup()
 	facing.add_child(self)
 	root.set_meta(&"enemy_avatar", self)
+	if kind == WorldReader.KIND_FAULT_REGENT:
+		root.set_meta(&"elite", true)
 	root.set_meta(&"mats", body_materials.duplicate())
 	return _height
 
@@ -64,8 +76,13 @@ func setup() -> void:
 	var info: Array = MODELS[kind]
 	_height = info[2]
 	name = String(info[1]).to_pascal_case()
-	_drives.resize(Motion.DRIVES.size())
-	var model := EnemyModels.get_model(info[1])
+	if info[0] == Facets:
+		_fold = FoldMotion.new()
+		_drives.resize(FoldMotion.DRIVES.size())
+	else:
+		_drives.resize(Motion.DRIVES.size())
+	# Fold cuts carry vertex dyes directly. Only the regional models use a texture atlas.
+	var model: Dictionary = {} if _fold != null else EnemyModels.get_model(info[1])
 	has_model = not model.is_empty()
 	if vat:
 		_pose()
@@ -87,7 +104,10 @@ func setup() -> void:
 	else:
 		coat.vertex_color_use_as_albedo = true
 		_local(info, coat)
-	_rows = Motion.rows_for(kind, _body, joints)
+	if _fold != null:
+		_rows = FoldMotion.rows_for(kind, _body, joints)
+	else:
+		_rows = Motion.rows_for(kind, _body, joints)
 	_pose()
 
 
@@ -109,29 +129,42 @@ func _imported(model: Dictionary, coat: StandardMaterial3D) -> void:
 		skin.mesh = part["mesh"]
 		skin.scale = Vector3.ONE * factor
 		skin.extra_cull_margin = 0.5
+		var dye := EnemyPalettes.Swatch.coat_for(kind, key, coat, body_materials)
 		for i in skin.mesh.get_surface_count():
-			skin.set_surface_override_material(
-				i, accent if part["surfaces"][i] == &"glow" else coat
-			)
+			skin.set_surface_override_material(i, accent if part["surfaces"][i] == &"glow" else dye)
 		pivot.add_child(skin)
 
 
 func _local(info: Array, coat: StandardMaterial3D) -> void:
 	if not _patterns.has(kind):
-		var maker: Bench = info[0].new()
-		maker.call(info[1])
-		_patterns[kind] = maker.finish()
+		if Facets.MESHES.has(info[1]):
+			_patterns[kind] = Facets.plates(info[1])
+		else:
+			var maker: Bench = info[0].new()
+			maker.call(info[1])
+			_patterns[kind] = maker.finish()
 	for key: StringName in _patterns[kind]:
 		var data: Array = _patterns[kind][key]
-		var pivot := _joint(key, data[0])
-		_mount(pivot, data[1], coat)
+		var size := 1.21 if kind == WorldReader.KIND_FAULT_REGENT else 1.0
+		var pivot := _joint(key, data[0] * size)
+		var surface := coat
+		if _fold != null and key == &"mask":
+			# Porcelain holds a soft moonlit value against dark side light.
+			surface = coat.duplicate()
+			surface.emission_enabled = true
+			surface.emission = Color("#ADD0FF")
+			surface.emission_energy_multiplier = 0.12
+			body_materials.append(surface)
+		if data[1] != null:
+			_mount(pivot, data[1], surface, size)
 		if data[2] != null:
-			_mount(pivot, data[2], accent)
+			_mount(pivot, data[2], accent, size)
 
 
-static func _mount(joint: Node3D, mesh: Mesh, mat: Material) -> void:
+static func _mount(joint: Node3D, mesh: Mesh, mat: Material, size: float) -> void:
 	var part := MeshInstance3D.new()
 	part.mesh = mesh
+	part.scale = Vector3.ONE * size
 	part.material_override = mat
 	joint.add_child(part)
 
@@ -156,10 +189,19 @@ func sync(reader: WorldReader, i: int) -> void:
 	strike_note(_state)
 	_wind = windup_progress(reader, i)
 	_beat = beat
+	if _fold != null:
+		_fold.sync(self, reader, i)
 	if _fresh:
 		_rise = 0.0 if _state == WorldReader.STATE_SPAWN else 1.0
 		_t = fposmod(reader.actor_id(i) * 0.75488, 1.0)
 		_fresh = false
+	if _fold != null:
+		# The obsidian bodies emerge during the spawn warning. They must
+		# already be in position by the first attack, including after a load.
+		_rise = 1.0
+		if _state == WorldReader.STATE_SPAWN and not ViewPrefs.reduced_motion:
+			_rise = 0.39 + 0.61 * smoothstep(0.0, 24.0, float(reader.actor_state_ticks(i)))
+		_pose()
 
 
 func advance(delta: float) -> void:
@@ -172,7 +214,8 @@ func advance(delta: float) -> void:
 		_rebound = 1.0
 	else:
 		_rebound = move_toward(_rebound, 0.0, dt * 3.9)
-	_rise = move_toward(_rise, 0.0 if spawning else 1.0, dt * 3.2)
+	if _fold == null:
+		_rise = move_toward(_rise, 0.0 if spawning else 1.0, dt * 3.2)
 	var speed := _vel.length()
 	_walk = move_toward(_walk, minf(speed * 0.56, 1.0), dt * 8.0)
 	# A grounded stance travels twice the foot excursion per half-cycle.
@@ -188,10 +231,17 @@ func advance(delta: float) -> void:
 		_state == WorldReader.STATE_WINDUP, _wind, move_toward(_raised, 0.0, 6.0 * dt)
 	)
 	_first_impact = move_toward(_first_impact, 0.0, dt * 5.0)
-	_pose()
+	_pose(dt)
 
 
-func _pose() -> void:
+func _pose(dt := 0.0) -> void:
+	if _fold != null:
+		_fold.pose(self, dt)
+		if not vat:
+			Motion.apply(_rows, _drives)
+			_body.position.y += _lift
+			accent.emission_energy_multiplier = _glow
+		return
 	var calm := ViewPrefs.reduced_motion
 	var blow := strike_swing()
 	var sway := 0.0 if calm else sin(_t * 3.25)
@@ -288,7 +338,8 @@ func _pair(up: float, spread: float, alternate: float) -> void:
 
 
 func vat_rig() -> Dictionary:
-	var out := Motion.rig(String(MODELS[kind][1]), _rows)
+	var key := String(MODELS[kind][1])
+	var out := FoldMotion.rig(key, _rows) if _fold != null else Motion.rig(key, _rows)
 	if has_model:
 		out["albedo_tex"] = vat_texture()
 	return out
@@ -303,7 +354,7 @@ func vat_lift() -> float:
 
 
 func vat_drives() -> PackedFloat32Array:
-	return SoloVat.normalized(_drives, Motion.DRIVES)
+	return SoloVat.normalized(_drives, FoldMotion.DRIVES if _fold != null else Motion.DRIVES)
 
 
 func glow_energy() -> float:

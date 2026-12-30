@@ -41,8 +41,7 @@ static func power(w: World) -> int:
 	# The additive bucket (damage + Onrush, always counted; Hoarder not), x Glass Cannon
 	p = p * (Stats.value(w, Stats.Stat.DAMAGE) + Stats.value(w, Stats.Stat.ONRUSH)) / 1000
 	p = p * Stats.value(w, Stats.Stat.GLASS_CANNON) / 1000
-	# The loadout's crit damage, without Rising Edge's room count (how it is played; Fervour's haste
-	# never reaches rate_permille)
+	# Temporary Rising Edge and Fervour chains never raise the loadout estimate.
 	var crit_m := Stats.crit_mult(w) - Starbound.crit_bonus(w)
 	p = p * expected_crit(w, Stats.crit_chance(w), crit_m) / base_crit(w)
 	# The effective rate, the stat and the wand's rate bonus through the curve (no curse: the curses were

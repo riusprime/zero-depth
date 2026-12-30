@@ -49,15 +49,12 @@ var grounds: Array[RaisedGround] = []  # Raised surfaces used for grounding acto
 var hoisted := {}  # Visual offsets for enemies held by a crane, keyed by actor ID.
 var enemy_tint := Color(0, 0, 0, 0)  # Biome colour cast for neutral enemy materials.
 var bar_chunks: BarChunks  # The damage chunks on the bars over enemies and the hero (one MultiMesh for all).
-## The hero's robe and rune (a Wardrobe.look dictionary; {}: Cream, no rune), set before the hero shows.
-var hero_look := {}
+var hero_look := {}  # Wardrobe robe and rune, empty for Cream.
 var hero_rig: GDScript = Heroes.Keeper
 var cull: ScreenCull  # Updated by WorldViewRoot each tick.
-## The enemy VAT pilot: the crowd drawing the VatCrowd.KINDS enemies while ViewPrefs.enemy_vat is on
-## (null until the first).
+## Shared VAT enemies, allocated on first use.
 var vat_crowd: VatCrowd
-## The EnemyBatch.KINDS enemies the VAT crowd draws, with no node of theirs in the tree: their discs, rings, dazed
-## rings, bars and blobs as instances written once a frame (null until the first).
+## EnemyBatch owns its actors' discs, rings, bars and blobs.
 var batch: EnemyBatch
 ## This view's own batching switch (null: the shared batch_enemies; the probe's twin sets false).
 var batching: Variant = null
@@ -83,8 +80,7 @@ var _anim_on := {}  # Whether each enemy model was animating at the last sync (t
 var _parts := {}
 var _vat_on := ViewPrefs.enemy_vat  # The switches' values the actors were built with (a flip rebuilds them).
 var _batch_on := batch_enemies
-## The Siege Engine's ammo cart's actor id (-1 none): a warden body in the sim, drawn as a cart by SiegeCartViews.
-var _cart_id := -1
+var _cart_id := -1  # The Siege Engine's ammo cart actor ID (-1 if absent).
 
 
 func _init() -> void:
@@ -127,7 +123,7 @@ func sync(reader: WorldReader) -> void:
 	var prepared := PackedInt32Array()
 	var batch_was := batch
 	_cart_id = int(reader.boss_siege().get("cart", {}).get("id", -1)) if reader.any_boss() else -1
-	# The same read-only columns the critter and enemy batches use.
+	var nearby := 0
 	var ids := reader.actor_ids_column()
 	var kinds := reader.actor_kinds_column()
 	var xs := reader.actor_pos_x_column()
@@ -148,11 +144,13 @@ func sync(reader: WorldReader) -> void:
 	for i in ids.size():
 		var id := ids[i]
 		alive[id] = true
+		var at := Vector2(xs[i], ys[i])
+		if nearby < 6 and i > 0 and hero.distance_squared_to(at) < 2.4 * 2.4:
+			nearby += int(cols[2][i] > 0 and reader.actor_team(i) != 0)
 		if CritterCrowd.takes(kinds[i]):  # The crowd draws it (below)
 			continue
 		var node: Node3D = _actors.get(id)
 		var fresh := node == null
-		var at := Vector2(xs[i], ys[i])
 		var pos := Vector3(at.x, 0, -at.y) if flat else _grounded(at)
 		if not hoisted.is_empty():
 			pos.y += hoisted.get(id, 0.0)
@@ -200,6 +198,8 @@ func sync(reader: WorldReader) -> void:
 				PerfMarks.add(&"actors.tick_before", t_tb)
 			if node.position != pos:
 				node.position = pos
+			if i == 0:
+				Heroes.apply_fall(node, reader.heart_fall())
 			_update_actor(node, reader, i, parts)
 			VariantLooks.show_crust(node, reader, i)  # v0.11.0 O13a
 		PerfMarks.add(&"actors.update", t_up)
@@ -238,7 +238,7 @@ func sync(reader: WorldReader) -> void:
 	for id in _tint.keys():  # (set_tint may name an id with no node: walked whenever a glow is held)
 		if not alive.has(id):
 			_tint.erase(id)
-	shots.sync(reader)
+	shots.sync(reader, nearby)
 
 
 ## When a frame spans multiple ticks, interpolate from the penultimate tick to avoid visible jumps.
@@ -677,6 +677,8 @@ func _drop_missing(nodes: Dictionary, alive: Dictionary) -> void:
 static func tint_greys(node: Node3D, tint: Color) -> void:
 	if tint.a <= 0.0:
 		return
+	if not node.has_meta(&"elite") and not node.has_meta(&"boss"):
+		tint = EnemyPalettes.Swatch.frame(tint)
 	for m: StandardMaterial3D in node.get_meta(&"mats", []):
 		if m.albedo_texture != null and not m.has_meta(&"enemy_tex"):
 			continue
@@ -764,14 +766,15 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 	var root := Node3D.new()
 	var body_color := ThemePalette.color(&"player_body" if is_player else &"enemy_body")
 	var team_color := ThemePalette.color(&"player_core" if is_player else &"enemy_body")
-	# Critters skip the contact disc and team ring to save two draws per body.
-	if EliteAvatar.is_elite_kind(kind):
+	# Critters skip two draws. The Heart owns its ring so it can fade on victory.
+	var team_ring := not batched and kind != WorldReader.KIND_HEART_OF_THE_ABYSS
+	if WorldReader.is_elite_kind(kind):
 		var feet := Node3D.new()
 		feet.name = "EliteFootprint"
 		root.add_child(feet)
 		root.set_meta(&"elite_feet", feet)
 		shared_parts.add_rings(feet, radius, team_color, CONTACT_COLOR)
-	elif not CritterBodies.is_critter(kind) and not batched:
+	elif team_ring and not CritterBodies.is_critter(kind):
 		var rim := shared_parts.add_rings(root, radius, team_color, CONTACT_COLOR)
 		if kind == WorldReader.KIND_BROOD_MOTHER and not shared_parts.footlight:
 			root.set_meta(&"burrow_rim", rim)
@@ -918,8 +921,8 @@ func _make_actor(p_kind: int, is_player: bool, radius: float, id := -1, reed := 
 			_batch()
 		_vat_crowd().add(root, facing, vat_avatar, outline_color, not blob, id if batched else -1)
 	elif not is_player:
+		VariantLooks.Outfit.live(root, p_kind)
 		RigMerge.merge_actor(root, kind)  # The enemy's pieces become one skinned mesh
-		# Its parts cast nothing; one stand-in shaped like it (or a blob) casts its shadow.
 		var host: Node3D = facing
 		if root.has_meta(&"enemy_avatar"):
 			host = root.get_meta(&"enemy_avatar")
@@ -980,8 +983,8 @@ func _solo_vat(root: Node3D, avatar: AvatarBase, kind: int) -> void:
 		return
 	root.set_meta(&"vat_kind", true)
 	avatar.set(&"vat", ViewPrefs.enemy_vat)
+	avatar.enemy_tint = VariantLooks.cast(kind, enemy_tint)
 	if ViewPrefs.enemy_vat:
-		avatar.enemy_tint = VariantLooks.cast(kind, enemy_tint)
 		avatar.role_glow = role_glow_energy
 		root.set_meta(&"hit_look", avatar)
 

@@ -217,7 +217,7 @@ static func read(w: World) -> Dictionary:
 
 static func _card(w: World, code: int, level: int) -> Dictionary:
 	var info := Offers.info(w, code)
-	return {
+	var card := {
 		"code": code,
 		"id": info["id"],
 		"name_key": info["name_key"],
@@ -239,6 +239,10 @@ static func _card(w: World, code: int, level: int) -> Dictionary:
 		"slot": AttackSlots.tag(w, code),  # Its slot tag on this run (AttackSlots; 0 none)
 		"taken": WandLock.off(w, code),  # The Fallen holds it: its slot is dark, it does nothing
 	}
+	if info.has("fusion"):
+		card["fusion"] = info.fusion
+		card["after_trigger_dead"] = card.category != AttackSlots.FORM
+	return card
 
 
 ## What card `code`'s remnant does, for the read-back: REMNANT_NONE, REMNANT_CASTS

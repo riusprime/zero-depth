@@ -24,6 +24,7 @@ const PICK_SWAP_BASE := 30
 const PICK_SWAP_SKIP := 39
 ## Wand: move the wand's card in slot `from` to slot `to` (the cards between shift by one), at any tick:
 ## PICK_WAND_MOVE_BASE + from × WAND_MOVE_STRIDE + to, from and to in 0..WAND_MOVE_STRIDE − 1 (wand_move()).
+const PICK_FUSION_BASE := 50  # + permanent FusionRecipes index
 const PICK_WAND_MOVE_BASE := 1000
 const WAND_MOVE_STRIDE := 16
 

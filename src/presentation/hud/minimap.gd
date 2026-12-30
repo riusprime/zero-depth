@@ -9,6 +9,7 @@ const ACTION := &"map"
 
 var state := MinimapState.new()
 var corner := MinimapView.new(false)
+var inspection: BuildInspection
 var full_map := MinimapView.new(true)
 var _reader: WorldReader
 var _fight := false
@@ -22,6 +23,16 @@ func _init() -> void:
 		v.state = state
 		add_child(v)
 	corner.visible = false
+
+
+func attach_build(rows: Array[Control]) -> void:
+	inspection = BuildInspection.new()
+	inspection.build(rows)
+	add_child(inspection)
+	move_child(inspection, 0)
+	full_map.anchor_left = 0.41
+	full_map.anchor_top = 0.12
+	full_map.anchor_bottom = 0.86
 
 
 func sync(reader: WorldReader) -> void:
@@ -89,8 +100,15 @@ func _fade(delta: float) -> void:
 
 func _show() -> void:
 	var on_floor := _reader != null and _reader.has_floor() and not _reader.minimap_blind()  # CU
-	var held := on_floor and InputMap.has_action(ACTION) and Input.is_action_pressed(ACTION)
-	full_map.visible = held
+	var held := (
+		_reader != null
+		and _reader.has_floor()
+		and InputMap.has_action(ACTION)
+		and Input.is_action_pressed(ACTION)
+	)
+	if inspection != null:
+		inspection.inspect(_reader, held)
+	full_map.visible = held and on_floor
 	corner.visible = on_floor and not held
 	corner.refresh()
 	full_map.refresh()

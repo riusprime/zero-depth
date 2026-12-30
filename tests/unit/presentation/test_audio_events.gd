@@ -165,7 +165,9 @@ func test_variant_deaths_all_use_their_own_three_takes() -> void:
 		var cue := load("res://data/audio/cues/%s.tres" % id) as AudioCueDefinition
 		assert_eq(cue.takes, 3)
 		assert_eq(cue.voice_group, &"enemy_down")
-	assert_eq(used.size(), 50)
+	assert_eq(used.size(), 58)
+	for id in [&"enemy_death_void_ray", &"enemy_death_void_bloom", &"enemy_death_void_weaver"]:
+		assert_true(used.has(id))
 	assert_eq(
 		AudioEvents.elite_cue(WorldReader.KIND_BREAKER, WorldReader.STATE_WINDUP, true),
 		&"elite_raise"

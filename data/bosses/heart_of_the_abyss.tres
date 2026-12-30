@@ -1,0 +1,146 @@
+[gd_resource type="Resource" script_class="BossDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/boss_attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/boss_phase_definition.gd" id="2_ph"]
+[ext_resource type="Script" path="res://src/content/defs/boss_definition.gd" id="3_boss"]
+
+[sub_resource type="Resource" id="A_pulse"]
+script = ExtResource("1_atk")
+id = &"cosmic_pulse"
+move = &"abyss_orbs"
+shape = 4
+shape_params = {
+"shot_count": 14,
+"speed_mps": 4.1,
+"radius_m": 0.16,
+"range_m": 15.5,
+"gap_seconds": 0.65
+}
+telegraph_seconds = 1.05
+active_seconds = 0.0167
+recovery_seconds = 0.8
+damage = 14
+hit_class = &"small"
+cause_key = &"CAUSE_ABYSS_PULSE"
+
+[sub_resource type="Resource" id="A_wells"]
+script = ExtResource("1_atk")
+id = &"gravitational_wells"
+move = &"abyss_well"
+shape = 0
+shape_params = {
+"radius_m": 3.5,
+"inner_radius_m": 0.8,
+"burn_seconds": 1.0
+}
+telegraph_seconds = 1.5
+active_seconds = 12.0
+recovery_seconds = 0.8
+damage = 17
+hit_class = &"small"
+cause_key = &"CAUSE_ABYSS_WELL"
+
+[sub_resource type="Resource" id="A_ray"]
+script = ExtResource("1_atk")
+id = &"oblivion_ray"
+move = &"abyss_ray"
+shape = 2
+shape_params = {
+"length_m": 18.0,
+"width_m": 0.82,
+"track_seconds": 0.8,
+"spread_degrees": 15.0,
+"burn_seconds": 0.65
+}
+telegraph_seconds = 1.5
+lock_seconds = 0.5
+active_seconds = 2.0
+recovery_seconds = 2.5
+damage = 24
+hit_class = &"big"
+cause_key = &"CAUSE_ABYSS_RAY"
+
+[sub_resource type="Resource" id="A_barrage"]
+script = ExtResource("1_atk")
+id = &"orbital_barrage"
+move = &"abyss_orbs"
+shape = 4
+shape_params = {
+"shot_count": 3,
+"speed_mps": 5.2,
+"radius_m": 0.31,
+"range_m": 22.5,
+"gap_seconds": 0.7
+}
+telegraph_seconds = 1.25
+active_seconds = 0.0167
+recovery_seconds = 1.15
+damage = 23
+hit_class = &"medium"
+cause_key = &"CAUSE_ABYSS_BARRAGE"
+
+[sub_resource type="Resource" id="A_spiral"]
+script = ExtResource("1_atk")
+id = &"accretion_disk"
+move = &"abyss_orbs"
+shape = 4
+shape_params = {
+"shot_count": 3,
+"speed_mps": 4.0,
+"radius_m": 0.18,
+"range_m": 15.5,
+"gap_seconds": 0.4,
+"spread_degrees": 14.0
+}
+telegraph_seconds = 1.2
+active_seconds = 0.0167
+recovery_seconds = 1.0
+damage = 13
+hit_class = &"small"
+cause_key = &"CAUSE_ABYSS_SPIRAL"
+
+[sub_resource type="Resource" id="A_consume"]
+script = ExtResource("1_atk")
+id = &"consumption"
+move = &"abyss_consumption"
+shape = 0
+shape_params = {
+"radius_m": 18.0,
+"distance_m": 12.5,
+"inner_radius_m": 1.35
+}
+telegraph_seconds = 1.0
+active_seconds = 0.75
+recovery_seconds = 5.0
+damage = 18
+hit_class = &"big"
+cause_key = &"CAUSE_ABYSS_CONSUMPTION"
+
+[sub_resource type="Resource" id="P_0"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 1000
+attack_ids = PackedStringArray("cosmic_pulse", "gravitational_wells", "orbital_barrage", "oblivion_ray")
+
+[sub_resource type="Resource" id="P_1"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 700
+attack_ids = PackedStringArray("accretion_disk", "gravitational_wells", "oblivion_ray", "orbital_barrage", "cosmic_pulse")
+
+[sub_resource type="Resource" id="P_2"]
+script = ExtResource("2_ph")
+hp_threshold_permille = 350
+attack_ids = PackedStringArray("gravitational_wells", "oblivion_ray", "accretion_disk", "cosmic_pulse", "orbital_barrage")
+
+[resource]
+script = ExtResource("3_boss")
+id = &"heart_of_the_abyss"
+save_order = 8
+name_key = &"BOSS_HEART_OF_THE_ABYSS"
+desc_key = &"BOSS_HEART_OF_THE_ABYSS_DESC"
+hp = 2120
+radius_m = 2.45
+move_speed_mps = 0.0
+attacks = Array[ExtResource("1_atk")]([SubResource("A_pulse"), SubResource("A_wells"), SubResource("A_ray"), SubResource("A_barrage"), SubResource("A_spiral"), SubResource("A_consume")])
+phases = Array[ExtResource("2_ph")]([SubResource("P_0"), SubResource("P_1"), SubResource("P_2")])
+arena_cells = Vector2i(4, 5)
+arena_template = 0

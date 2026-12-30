@@ -61,6 +61,7 @@ extends RefCounted
 const MAX_DEPTH := 2
 
 ## The cards in slot order.
+var overdrive := false
 var mods: Array[ModifierTable] = []
 ## The deepest hook level this compile builds (for_world: Attacks.hook_depth, the
 ## loop's; a lab compile without a world: MAX_DEPTH).
@@ -91,6 +92,7 @@ var merge_radius_max_permille := 2000
 static func for_world(w: World, p_mods: Array[ModifierTable]) -> WandCompile:
 	var c := WandCompile.new()
 	c.mods = p_mods
+	c.overdrive = w.challenge_id == &"overdrive"
 	c.max_depth = Attacks.hook_depth(w)  # v0.10.5 W3-P10a
 	c.gun = PlayerBuild.has_gun(w) and not PlayerBuild.has_blade(w)
 	var n := w.player.combo.size()
@@ -147,6 +149,8 @@ func run(s: AttackSpec, from: int) -> AttackSpec:
 		if m.is_trigger():
 			_cut(s, m, i)
 			break
+		if (m.base_rank > 1 or m.extra_ranks > 0) and s.has_tag(&"projectile"):
+			s.note_pattern(m)
 		if s.beam_hold > 0 and LaserMods.is_card(m.id):  # The Laser's cards are LaserMods'
 			if not s.modifier_ids.has(String(m.id)):
 				s.modifier_ids.append(String(m.id))
@@ -217,6 +221,14 @@ func apply(s: AttackSpec, m: ModifierTable, op: ModifierOp, i: int) -> void:
 			if not once_more(s, m.id):
 				s.hooks.append(_remnant(s, m, op, i))
 		_:
+			# Preserve each form's own base damage, splits, penalties and elemental payload.
+			if overdrive and op.field == &"damage":
+				if op.op == ModifierOp.Op.MUL_PERMILLE and op.value > 1000:
+					s.rate_bonus_permille += int(op.value) - 1000
+					return
+				if op.op == ModifierOp.Op.ADD and op.value > 0 and s.damage > 0:
+					s.rate_bonus_permille += int(op.value) * 1000 / s.damage
+					return
 			Modifiers.numeric(s, op)
 
 

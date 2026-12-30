@@ -25,6 +25,7 @@ const BIOMES: Array[StringName] = [
 	&"red_canyon",
 	&"frozen_shore",
 	&"starfall",
+	&"void",
 	&"wispwood",
 	&"belfry",
 	&"hanging_market"
@@ -144,6 +145,22 @@ const LOOKS := {
 		"warn_rim": Color("#1A1A22"),
 		"accent": Color("#F4F8FF"),
 	},
+	&"void":
+	{
+		"rune": Color("#DC9BFF"),
+		"glyph": Color("#FFDB9A"),
+		"room": Color("#EFE3FF"),
+		"tint": Color("#AC98E0"),
+		"metal": Color("#332546"),
+		"wood": Color("#4A354E"),
+		"clay": Color("#66518B"),
+		"keg": Color("#881C36"),
+		"keg_band": Color("#FFDEB5"),
+		"water": Color("#C696FF"),
+		"marking": Color("#E2C2FF"),
+		"warn_rim": Color("#170B25"),
+		"accent": Color("#A777EB"),
+	},
 	&"starfall":
 	{
 		"rune": Color("#FF7BEA"),
@@ -258,6 +275,15 @@ static func add_accent(parent: Node3D, biome: StringName, radius: float, top: fl
 			if top > 0.0:
 				var cap := _piece(n, _disc(0.3, 0.07), accent_material(&"frozen_shore_snow"))
 				cap.position.y = top + 0.035
+		&"void":
+			# One pair of split diamond halves, echoing the sentry and the gate.
+			for sign_side: int in [-1, 1]:
+				var stone := _piece(n, RewardViews.bipyramid(4, 0.116, 0.21, 0.025), mat)
+				stone.position = Vector3(
+					radius * 0.63, maxf(top, 0.62) + 0.25 + 0.068 * sign_side, radius * 0.58
+				)
+				if sign_side < 0:
+					stone.rotation.x = PI
 		&"starfall":  # floating star shards: the "floating runes"
 			for k in 2:
 				var a := TAU * (k + 0.25) / 2.0

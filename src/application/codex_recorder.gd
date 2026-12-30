@@ -51,6 +51,11 @@ func attach(reader: WorldReader) -> void:
 	_shop = PackedInt32Array()
 	_event = PackedInt32Array()
 	_ended = false
+	# Continue may have persisted the successful merge before the floor-end profile save.
+	if enabled and reader.fusion_count() > 0:
+		for card: Dictionary in reader.wand().cards:
+			if card.has("fusion") and catalog.has(&"cards", card.id):
+				store.raise_to(&"cards", card.id, &"level", maxi(1, int(card.level)))
 
 
 func detach() -> void:
@@ -237,6 +242,13 @@ func _levels(reader: WorldReader) -> void:
 		var id: StringName = a.get("id", &"")
 		if catalog.has(&"cards", id):
 			store.raise_to(&"cards", id, &"level", maxi(1, int(a.get("level", 1))))
+	for slot: Dictionary in reader.spells().slots:
+		if catalog.has(&"cards", slot.id):
+			store.raise_to(&"cards", slot.id, &"level", slot.level)
+	var powers := reader.power_cards_taken()
+	for id: StringName in powers:
+		if catalog.has(&"cards", id):
+			store.raise_to(&"cards", id, &"level", powers[id])
 
 
 func _death(killer_kind: int) -> void:

@@ -12,7 +12,11 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	TranslationServer.set_locale(_locale)
+	if TranslationServer.get_locale() != _locale:
+		TranslationServer.set_locale(_locale)
+		# The active Codex rebuilds all visible grids on translation changes. Godot
+		# releases those detached controls at frame end, before the next leak check.
+		await wait_process_frames(2)
 
 
 func _book() -> AchievementBook:
@@ -163,6 +167,22 @@ func test_the_toast_shows_queues_and_fits_every_achievement_in_english_and_spani
 			toast.skip()
 		toast.get_parent().queue_free()
 		await wait_physics_frames(1)
+
+
+func test_unlock_announcement_precedes_held_messages_without_losing_them() -> void:
+	var toast := AchievementToast.new()
+	_screen().add_child(toast)
+	toast.push(_book().get_entry(&"kills_1"))
+	toast.push(_book().get_entry(&"win_run"))
+	toast.announce(MetaHooks.UNLOCK_VOID.duplicate())
+	assert_eq(toast.current_id(), &"unlock_void")
+	assert_eq(toast.queued_ids(), [&"kills_1", &"win_run"] as Array[StringName])
+	toast.skip()
+	assert_eq(toast.current_id(), &"kills_1")
+	toast.skip()
+	assert_eq(toast.current_id(), &"win_run")
+	toast.skip()
+	assert_false(toast.showing())
 
 
 func test_the_toast_fades_out_on_its_own() -> void:

@@ -31,7 +31,11 @@ func test_a_spell_is_taken_at_an_altar_and_casts_by_itself_with_its_hud_square()
 	await e.start_from_menu(&"gun")
 	var w := e.world()
 	var fire := W.item(w, &"ember_core")
-	assert_true(Spells.pool(w).is_empty(), "no element card: no spell in the pool")
+	assert_eq(
+		Spells.pool(w),
+		PackedInt32Array([Spells.RUNE_BEETLE, Spells.FAULT_LINE, Spells.SECOND_HAND])
+	)
+	assert_false(Spells.pool(w).has(Spells.FIREBALL), "Fire still needs its own element")
 	await e.tap(KEY_QUOTELEFT)
 	await e.frames(2)
 	await e.click_dev("God")  # the walk is about the spell, not survival

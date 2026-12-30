@@ -16,16 +16,17 @@ static func count_of(w: World, owner_id: int) -> int:
 	return n
 
 
-## Actor i (a Mine Layer) drops a mine where it stands, if it has fewer than its max on the floor.
+## Drop at the body or a clear regional offset, up to the layer's original cap.
 static func drop(w: World, i: int) -> void:
 	var a := w.actors
 	var t := w.enemy_table(a.kinds[i])
-	if count_of(w, a.ids[i]) >= t.max_mines:
+	var existing := count_of(w, a.ids[i])
+	if existing >= t.max_mines:
 		return
 	w.mines.add(
 		w.take_root(),
 		a.ids[i],
-		a.pos(i),
+		RegionalAttacks.mine(w, i, t, existing),
 		t.slam_radius_m,
 		EnemyAi.powered(w, i, t.damage),  # The layer's danger-tier damage
 		t.mine_life_ticks,
@@ -53,6 +54,9 @@ static func advance(w: World) -> void:
 				gone.append(k)
 			elif alive and AttackShapes.disc_touches(c, m.radius[k], p, pr):
 				m.fuse[k] = 0
+				var t := w.enemy_table(w.actors.kinds[oi])
+				if t != null and t.regional_motion == &"toll":
+					m.fuse_total[k] = RegionalAttacks.on_beat(w.tick, m.fuse_total[k])
 			continue
 		m.fuse[k] += 1
 		if m.fuse[k] < m.fuse_total[k]:

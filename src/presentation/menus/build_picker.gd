@@ -213,6 +213,11 @@ func _init(
 		col.add_child(_back)
 
 
+func show_challenge(id: StringName) -> void:
+	_title.text = "CHALLENGE_" + String(id).to_upper()
+	_hint.text = "CHALLENGE_HERO"
+
+
 func _ready() -> void:
 	for c in cards:
 		c.focus_neighbor_bottom = c.get_path_to(_back)

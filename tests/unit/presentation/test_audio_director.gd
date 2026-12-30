@@ -15,6 +15,18 @@ func _director() -> AudioDirector:
 	return d
 
 
+func test_boss_captions_remain_above_heat_and_vent() -> void:
+	var d := _director()
+	d.captions_forced = 1
+	var panel := d._caption_layer.get_node("CaptionPanel") as PanelContainer
+	var heat := HeatMeter.new()
+	add_child_autofree(heat)
+	d.show_caption(&"CAPTION_LOW_HP")
+	await wait_process_frames(2)
+	assert_true(panel.is_visible_in_tree())
+	assert_lt(panel.get_global_rect().end.y, heat.get_global_rect().position.y)
+
+
 func _cue(id: StringName, voices: int, cooldown: float) -> AudioCueDefinition:
 	var c := AudioCueDefinition.new()
 	c.id = id
@@ -162,6 +174,39 @@ func test_ambience_loops_and_crossfades_on_a_floor_change() -> void:
 	assert_eq(d.ambience_player(), second, "the same biome keeps playing")
 	d.set_ambience(&"")
 	assert_eq(d.ambience_id(), &"")
+
+
+func test_the_void_loop_recedes_during_fights_and_restores_at_the_exit() -> void:
+	var d := _director()
+	var w := FightLab.floor_world(51, 1)
+	var reader := WorldReader.new(w)
+	w.tick = 100
+	d.attach(reader, &"void")
+	d.sync()
+	d.advance(2.0)
+	var bed := d.ambience_player()
+	assert_not_null(bed.stream)
+	assert_ne((bed.stream as AudioStreamWAV).loop_mode, AudioStreamWAV.LOOP_DISABLED)
+	var volume := bed.volume_db
+	w.boss_flow.state = BossFlow.State.FIGHT
+	d.sync()
+	d.advance(2.0)
+	assert_lt(bed.volume_db, volume - 4.0)
+	PurpleRunes.earn(w)
+	w.boss_flow.state = BossFlow.State.OPEN
+	w.boss_flow.opened_tick = 0
+	for choice: int in [WorldReader.ROUTE_NORMAL, WorldReader.ROUTE_DEEP]:
+		var pos := reader.portal_pos() if choice == 0 else reader.deep_portal_pos()
+		w.actors.set_pos(0, pos + Vector2.UP * 1.53)
+		d.sync()
+		d.advance(2.0)
+		var loop := ProximityLoops.CAT_GATE if choice == 0 else ProximityLoops.CAT_ABYSS
+		assert_gt(d.proximity.gain_of(loop, 0), 0.4)
+		assert_eq(reader.route_taken(), -1)
+	assert_almost_eq(bed.volume_db, volume, 0.001)
+	d.detach()
+	assert_eq(d.proximity.audible(ProximityLoops.CAT_GATE), 0)
+	assert_eq(d.proximity.audible(ProximityLoops.CAT_ABYSS), 0)
 
 
 func test_an_override_file_replaces_the_shipped_sound() -> void:

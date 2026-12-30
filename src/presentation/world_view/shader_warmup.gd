@@ -40,6 +40,7 @@ const FRAMES := 3
 const MAX_WAIT := 600
 const ActorBakes := preload("actor_bakes.gd")
 const AstralFragments := preload("attack_forms/astral_fragments.gd")
+const Powers := preload("attack_forms/power_warmup.gd")
 const SpellCrests := preload("attack_forms/spell_crests.gd")
 const RegionalShot := preload("biome_foes/regional_shot.gd")
 const SCAN_US := 1600
@@ -65,6 +66,7 @@ const HORDE_KINDS: Array[int] = [
 	WorldReader.KIND_EMBER_FLEA,
 	WorldReader.KIND_ICE_CRAB,
 	WorldReader.KIND_STAR_MOTE,
+	WorldReader.KIND_VOID_MOTE,
 ]
 
 ## Only the first set of material handles needs separate draws. Every
@@ -74,6 +76,7 @@ static var _primed_first := false
 ## The proxies made (tests): from the view's hidden pieces, from the first-use materials, and horde enemies.
 var hidden_proxies := 0
 var lazy_proxies := 0
+var power_proxies := 0
 ## The proxies made from the views' warm_looks() (tests; counted in hidden_proxies too).
 var look_proxies := 0
 var enemies := 0
@@ -88,6 +91,15 @@ var _seen := {}
 var _quad := QuadMesh.new()
 
 
+static func _layer(label: StringName, camera: Camera3D) -> ShaderWarmup:
+	var layer := ShaderWarmup.new()
+	layer.name = label
+	layer.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	layer._camera = camera
+	layer._quad.size = Vector2.ONE
+	return layer
+
+
 ## Builds the warm-up under `camera` for the view under `view_root` (its ActorViews `actors`, the floor's
 ## `boss_kinds`); null when the switch is off or there is no camera.
 static func build(
@@ -100,11 +112,7 @@ static func build(
 ) -> ShaderWarmup:
 	if not RenderSwitches.SHADER_WARMUP or camera == null:
 		return null
-	var w := ShaderWarmup.new()
-	w.name = "ShaderWarmup"
-	w.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	w._camera = camera
-	w._quad.size = Vector2.ONE
+	var w := _layer(&"ShaderWarmup", camera)
 	# The synchronous tools drain the same jobs. During a portal load each
 	# group can yield back to the cover before the next kind is built.
 	var q := queue if queue != null else ViewBuildQueue.new()
@@ -126,6 +134,7 @@ static func build(
 	var first: Array[Material] = []
 	q.add_next("warm_first", _first_use.bind(q, ThemePalette.color(&"player_core"), first))
 	q.add_next_surface("warm_first_draw", w._draw_materials.bind(first))
+	Powers.queue_samples(q, w._queue_powers.bind(view_root, q))
 	w._queue_enemies(q, actors)
 	if not boss_kinds.is_empty():
 		q.add_next("warm_boss", queue_bosses.bind(q, boss_kinds, prepared))
@@ -173,6 +182,8 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_camera) and get_viewport().get_camera_3d() == _camera:
 		_frames += 1
 	if _frames > FRAMES or _waited > MAX_WAIT or not is_instance_valid(_camera):
+		if power_proxies > 0 and _frames > FRAMES:
+			Powers.mark_drawn()
 		finished.emit()
 		queue_free()
 
@@ -327,6 +338,7 @@ static func _material_id(mi: MeshInstance3D) -> int:
 static func _first_use(q: ViewBuildQueue, hero: Color, out: Array[Material]) -> void:
 	var mats: Array[Material] = [
 		EliteBar.bar_material(),
+		preload("heroes/combat_cloth.gd").sample(),
 		# Prepare the noise texture, ribbon shader and first hostile dart before
 		# play. The slot budget and the actual material tint stay per cast.
 		BladePack.trail_material(),
@@ -358,6 +370,27 @@ static func _request(mats: Array[Material]) -> void:
 	for material in mats:
 		if material != null:
 			material.get_rid()
+
+
+## Let first-use power surfaces reach the renderer in their own batch. The
+## normal warmup still owns the hidden pools, actors and prepared bosses.
+func _queue_powers(view_root: Node, q: ViewBuildQueue) -> void:
+	if q.steps == 0 or not ViewBuildQueue.PipelinePace.supported():
+		_draw_powers()
+		return
+	_draw_power_pass(view_root, q)
+
+
+func _draw_power_pass(view_root: Node, q: ViewBuildQueue) -> void:
+	var effects := _layer(&"PowerWarmup", _camera)
+	effects._draw_powers()
+	effects._attach(view_root, _camera, q)
+
+
+func _draw_powers() -> void:
+	for sample in Powers.samples():
+		_add(sample)
+		power_proxies += 1
 
 
 func _draw_spells(samples: Array[MultiMesh], pieces: Array) -> void:
@@ -396,6 +429,8 @@ static func _bare(s: Shader) -> ShaderMaterial:
 static func queue_actor_bakes(q: ViewBuildQueue, actors: ActorViews) -> void:
 	if actors == null or not RenderSwitches.SHADER_WARMUP:
 		return
+	# Assemble before first_sync, which may restore an equipped build on Continue.
+	Powers.queue_parts(q)
 	var batch := ActorBakes.new(
 		actors.enemy_tint, actors.outline_color, ActorViews.role_glow_energy
 	)
@@ -433,6 +468,7 @@ func _horde(actors: ActorViews, kind: int) -> void:
 	h.enemy_tint = actors.enemy_tint
 	h.role_glow = ActorViews.role_glow_energy
 	h.setup(kind)
+	VariantLooks.Outfit.mount(h, kind)
 	h.set_process(false)
 	add_child(h)
 	RigMerge.merge(h, kind)  # The merged body draws on a skinned variant of its shaders
@@ -446,6 +482,7 @@ func _charger(actors: ActorViews, kind: int) -> void:
 	c.enemy_tint = actors.enemy_tint
 	c.role_glow = ActorViews.role_glow_energy
 	c.setup(kind)
+	VariantLooks.Outfit.mount(c, kind)
 	c.set_process(false)
 	add_child(c)
 	RigMerge.merge(c, kind)

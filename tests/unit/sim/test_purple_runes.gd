@@ -7,10 +7,10 @@ extends GutTest
 ##   none and never when it had one, floors 4-5 never, the same again on each loop, none on a floor saved before DP.
 ## - Whole runs as Main builds them (FloorPlan, the normal route): one purple room a loop, on floor 2 or 3 only.
 ## - No Deep gate unless earned: the boss's death opens the gate alone; the dais (one press, "Awaken") earns it: the
-##   Deep gate's footprint stands, the boss's death opens both (PORTAL_OPENED amount 1), walking in makes the next
+##   Deep gate has no invisible wall, the boss's death opens both (PORTAL_OPENED amount 1), walking in makes the next
 ##   floor Deep. Awakened after the boss died, it opens at once. A second press does nothing; the runes stay lit.
 ## - A floor saved before DP (floor rules 11) keeps the Deep gate as it was (every floor before the last).
-## - A save after the runes were awakened resumes exactly (the Deep gate's footprint comes back with the walls).
+## - A save after awakening resumes with both choices and the same walls.
 
 const LONG := 1 << 24
 
@@ -177,7 +177,7 @@ func test_awakened_runes_open_the_purple_portal_beside_the_gate() -> void:
 	assert_true(PurpleRunes.earned(w), "one press awakens the runes")
 	assert_gte(w.purple.lit_tick, 0, "at that tick")
 	assert_true(w.boss_flow.routes, "the floor earned the Purple Portal")
-	assert_eq(_walls(w), walls + 1, "the Deep gate's footprint stands")
+	assert_eq(_walls(w), walls, "awakening the gate adds no invisible wall")
 	assert_eq(w.interactables.enabled[w.purple.entry], 0, "the dais takes no more presses")
 	var tick := w.purple.lit_tick
 	w.step(_press())
@@ -209,6 +209,56 @@ func test_awakened_after_the_boss_died_it_opens_at_once() -> void:
 	assert_true(w.boss_flow.gate_open(Routes.Route.DEEP), "awakened late: the Deep gate is open")
 
 
+func test_late_awakening_never_restarts_the_blue_gate_or_chooses_purple() -> void:
+	var w := _purple_floor()
+	assert_not_null(w)
+	if w == null:
+		return
+	_beat_boss(w)
+	CombatLab.idle(w, BossFlow.PORTAL_FORM_TICKS)
+	var reader := WorldReader.new(w)
+	_awaken(w)
+	assert_eq(reader.portal_form_progress(Routes.Route.NORMAL), 1.0)
+	assert_lt(reader.portal_form_progress(Routes.Route.DEEP), 0.1)
+	assert_eq(w.boss_flow.route_taken, -1)
+	var f := w.floor_layout
+	w.actors.set_pos(0, f.deep_portal_pos + Kin.dir(f.deep_portal_angle) * 1.5)
+	CombatLab.idle(w, 6)
+	assert_eq(w.boss_flow.route_taken, -1, "approach is not entry")
+	w.actors.set_pos(0, f.portal_pos)
+	w.step(InputFrame.new())
+	assert_eq(w.boss_flow.route_taken, Routes.Route.NORMAL, "blue remains open while purple forms")
+
+
+func test_opening_under_the_hero_requires_leaving_and_entering_the_gate() -> void:
+	var w := _purple_floor()
+	assert_not_null(w)
+	if w == null:
+		return
+	_awaken(w)
+	var f := w.floor_layout
+	w.actors.set_pos(0, f.boss_door_inside(2.0))
+	CombatLab.idle(w, 4)
+	w.actors.set_pos(0, f.deep_portal_pos)
+	for i in range(1, w.actors.size()):
+		if w.actors.dead[i] == 0 and w.actors.teams[i] == ActorStore.TEAM_ENEMY:
+			w.actors.invuln[i] = 0
+			Damage.hit(w, i, 9999999, 0, 0, 1, 0, w.actors.pos(i), w.actors.pos(i))
+	CombatLab.idle(w, BossFlow.PORTAL_FORM_TICKS + 3)
+	assert_eq(w.boss_flow.gate_underfoot, Routes.Route.DEEP)
+	assert_eq(w.boss_flow.route_taken, -1)
+	var restored := _purple_floor()
+	assert_eq(WorldSnapshot.apply(restored, WorldSnapshot.take(w)), "")
+	assert_eq(restored.boss_flow.gate_underfoot, Routes.Route.DEEP)
+	assert_eq(restored.state_hash(), w.state_hash())
+	restored.actors.set_pos(0, Routes.deep_front(f).get_center())
+	restored.step(InputFrame.new())
+	assert_eq(restored.boss_flow.gate_underfoot, -1)
+	restored.actors.set_pos(0, f.deep_portal_pos)
+	restored.step(InputFrame.new())
+	assert_eq(restored.boss_flow.route_taken, Routes.Route.DEEP)
+
+
 func test_a_save_after_the_awakening_resumes_exactly() -> void:
 	var w := _purple_floor()
 	if w == null:
@@ -222,7 +272,7 @@ func test_a_save_after_the_awakening_resumes_exactly() -> void:
 		w.step(InputFrame.new())
 	var snap := WorldSnapshot.take(w)
 	var base := _purple_floor()
-	assert_eq(WorldSnapshot.apply(base, snap), "", "a save with the Deep gate's footprint fits")
+	assert_eq(WorldSnapshot.apply(base, snap), "", "a save with the Void gate unlocked fits")
 	assert_eq(base.state_hash(), w.state_hash(), "same state")
 	assert_true(PurpleRunes.earned(base) and base.boss_flow.routes, "still earned")
 	assert_eq(_walls(base), _walls(w))

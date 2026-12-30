@@ -8,7 +8,9 @@
 param(
     [Parameter(Mandatory)][string]$GodotBin,
     [string]$PresetName = "Windows Desktop",
-    [switch]$StageOnly
+    [switch]$StageOnly,
+    # Use only for a reviewed removal of previously shipped release variants.
+    [switch]$FreshInventory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,6 +53,24 @@ function Invoke-ShaderRecordingStep([string]$Label, [string[]]$Arguments) {
         throw "Godot error during $Label (see $err)"
     }
     return $out
+}
+
+# Record the Void, both open gates, the fusion altar and the card coatings.
+# These paths are opt-in during a run. The ordinary transition route takes
+# the first gate and has no guarantee that it will see any of them.
+function Invoke-LongRunRecording([switch]$Boost) {
+    $recordScript = Join-Path $job 'long_run_shaders.gd'
+    foreach ($place in 'gates', 'void') {
+        $label = if ($Boost) { "boost-$place" } else { $place }
+        Write-Host "Recording $label"
+        $routeArgs = $draw + @('--fixed-fps', '60', '-s', $recordScript, '--', $place, $job, 'record')
+        if ($Boost) { $routeArgs += '--boost-graphics' }
+        $log = Invoke-ShaderRecordingStep $label $routeArgs
+        $motion = if ($Boost) { 'true' } else { 'false' }
+        if (!(Select-String -LiteralPath $log -Pattern "^LONG RUN $place motion=$motion samples=[1-9]\d*$" -Quiet)) {
+            throw "Incomplete $label recording (see $log)"
+        }
+    }
 }
 
 function Invoke-TransitionRecording([switch]$Boost) {
@@ -99,6 +119,22 @@ try {
         '--rendering-method', 'forward_plus', '--quit-after', '36000'
     )
     Invoke-TransitionRecording
+    foreach ($script in 'fold_review.gd', 'fold_detail.gd', 'heart_shaders.gd', 'long_run_shaders.gd', 'review_sequence.gd', 'hall_return_review.gd', 'ending_review.gd') {
+        Copy-Item -LiteralPath (Join-Path $root "scripts/shots/$script") -Destination $job
+    }
+    Invoke-LongRunRecording
+    $proof = Join-Path $job 'proof'
+    $hall = Join-Path $job 'hall_return_review.gd'
+    $ending = Join-Path $job 'ending_review.gd'
+    $hallLog = Invoke-ShaderRecordingStep 'hall-runes' ($draw + @('--fixed-fps', '60', '-s', $hall, '--', "out=$proof"))
+    if (!(Select-String -LiteralPath $hallLog -Pattern '^hall return ' -Quiet)) {
+        throw "Incomplete hall rune recording (see $hallLog)"
+    }
+    $endArgs = $draw + @('--fixed-fps', '60', '-s', $ending, '--', 'starfall', $proof, 'return')
+    $endLog = Invoke-ShaderRecordingStep 'loop' $endArgs
+    if (!(Select-String -LiteralPath $endLog -Pattern '^FOLD_FRAME .*starfall-after\.png ' -Quiet)) {
+        throw "Incomplete Loop reveal recording (see $endLog)"
+    }
     # The portal route never casts spells in the Trial arena. Exercise the
     # shared combat materials and the court in the same disposable profile.
     $casts = Join-Path $job 'trial_casts.gd'
@@ -142,6 +178,10 @@ try {
     # The timing route uses the generic in-memory profile. Cover the motion
     # vector shaders used by the shipped Boost graphics as well.
     Invoke-TransitionRecording -Boost
+    Invoke-LongRunRecording -Boost
+    if (!$FreshInventory) {
+        & (Join-Path $PSScriptRoot 'retain_windows_shaders.ps1') -Cache $cache -EngineHash $engine
+    }
     & $packer -Source $cache -EngineHash $engine -OutputDirectory $job -Art
     # If motion-vector variants make the supplemental ZIP too large, split
     # the complete set again at a deterministic boundary. Both are bundled.

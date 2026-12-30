@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/attack_definition.gd" id="1_atk"]
+[ext_resource type="Script" path="res://src/content/defs/enemy_definition.gd" id="2_enm"]
+
+[sub_resource type="Resource" id="Resource_atk"]
+script = ExtResource("1_atk")
+id = &"knife_dive"
+shape = 2
+shape_params = {
+"length_m": 7.6,
+"speed_mps": 22.5
+}
+telegraph_seconds = 0.85
+active_seconds = 0.34
+recovery_seconds = 0.65
+damage = 15
+
+[resource]
+script = ExtResource("2_enm")
+name_key = &"ENEMY_VOID_RAY"
+desc_key = &"ENEMY_VOID_RAY_DESC"
+behaviour_id = &"void_ray"
+behaviour_params = {
+"attack_range_m": 6.5,
+"cooldown_seconds": 2.55,
+"keep_min_m": 3.2,
+"keep_max_m": 5.3
+}
+hp = 32
+radius_m = 0.42
+move_speed_mps = 3.85
+attacks = Array[ExtResource("1_atk")]([SubResource("Resource_atk")])
+stress_tags = PackedStringArray("guard")
+weak_to = &"storm"
+resists = &"gun_wave"
+weak_permille = 1250
+resist_permille = 750
+shards = 4
+id = &"void_ray"

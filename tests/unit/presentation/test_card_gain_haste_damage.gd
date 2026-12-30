@@ -15,7 +15,7 @@ func _world(loop: int, raw: int) -> World:
 
 
 func test_past_the_top_the_card_shows_its_damage() -> void:
-	var w := _world(2, 2500)
+	var w := _world(2, 3500)
 	var code := Offers.stat_code(AS, Stats.Rarity.EPIC)
 	var f := CardForecast.of(w, code)
 	assert_true(CardGain.gives_damage(f))

@@ -203,3 +203,316 @@ func test_the_guarantee_and_jackpots_are_saved_and_hashed() -> void:
 	assert_eq(back.loot_guaranteed, 1)
 	assert_eq(back.loot_jackpots, PackedInt32Array([4, 9]))
 	assert_eq(back.state_hash(), w.state_hash())
+
+
+# Pending offers are commitments. Reopening does not reroll valid cards or advance a shared stream.
+func _offer(w: World, kind: int, codes: Array, price := 0, pos := Vector2(0.75, 0)) -> int:
+	var id := w.add_reward(kind, pos, price)
+	w.rewards.set_offer(w.rewards.index_of(id), PackedInt32Array(codes))
+	return id
+
+
+func _open(w: World, id: int) -> void:
+	var f := InputFrame.new()
+	f.pressed = InputFrame.INTERACT
+	w.step(f)
+	assert_eq(w.choosing, id)
+
+
+func _answer(w: World, choice: int) -> void:
+	var f := InputFrame.new()
+	f.pick = choice
+	w.step(f)
+
+
+func test_cancelled_chest_keeps_the_rarity_after_a_second_altar_caps_crit() -> void:
+	var w := _world()
+	w.player.crit_chance_permille = 740
+	w.shards = 50
+	var crit := Offers.stat_code(Stats.Stat.CRIT_CHANCE, Offers.EPIC)
+	var id := _offer(w, RewardStore.Kind.CHEST, [crit], 40)
+	var other := _offer(w, RewardStore.Kind.ALTAR, [crit], 0, Vector2(10.75, 0))
+	var loot := w.rng_loot.state
+	_open(w, id)
+	assert_eq(WorldReader.new(w).choice_items(), PackedInt32Array([crit]))
+	_answer(w, InputFrame.PICK_CANCEL)
+	w.actors.set_pos(0, Vector2(10, 0))
+	_open(w, other)
+	_answer(w, 1)
+	assert_eq(Stats.crit_chance(w), 750)
+	w.actors.set_pos(0, Vector2.ZERO)
+	_open(w, id)
+	var next := WorldReader.new(w).choice_items()[0]
+	assert_ne(next, crit)
+	assert_eq(Offers.type_of(next), Offers.STAT)
+	assert_eq(Offers.rarity_of(next), Offers.EPIC)
+	assert_false(Stats.at_cap(w, Offers.stat_of(next)))
+	assert_eq(w.rewards.rolled[0], RewardStore.DEALT)
+	_answer(w, InputFrame.PICK_CANCEL)
+	_open(w, id)
+	assert_eq(WorldReader.new(w).choice_items(), PackedInt32Array([next]))
+	assert_eq(w.rng_loot.state, loot)
+	assert_eq(w.shards, 50)
+	_answer(w, 1)
+	assert_eq(w.shards, 10)
+	assert_eq(w.stat_cards, PackedInt32Array([crit, next]))
+	assert_eq(w.rewards.size(), 0)
+
+
+func test_a_stale_live_click_never_charges_grants_or_deposits_chest_rockets() -> void:
+	var w := _world()
+	w.shards = 80
+	assert_true(RunPowers.take(w, RunPowers.Kind.FLEET))
+	var crit := Offers.stat_code(Stats.Stat.CRIT_CHANCE, Stats.Rarity.COMMON)
+	var id := _offer(w, RewardStore.Kind.CHEST, [crit], 30)
+	_open(w, id)
+	w.player.crit_chance_permille = 750
+	_answer(w, 1)
+	assert_eq(w.shards, 80)
+	assert_eq(w.rewards.size(), 1)
+	assert_eq(w.choosing, -1)
+	assert_true(w.stat_cards.is_empty())
+	assert_eq(RunPowers.bank(w, RunPowers.ROCKET_BANK), 0)
+	_open(w, id)
+	var next := WorldReader.new(w).choice_items()[0]
+	assert_ne(next, crit)
+	_answer(w, 1)
+	assert_eq(w.shards, 50)
+	assert_eq(w.stat_cards, PackedInt32Array([next]))
+	assert_eq(RunPowers.bank(w, RunPowers.ROCKET_BANK), 3)
+
+
+func test_refresh_preserves_the_cursed_slot_and_never_charges_for_the_other_card() -> void:
+	for choice in [1, 2, 3]:
+		var w := _world()
+		w.ev.curses = EventCompiler.compile_curses(_repo)
+		var curse := -1
+		for c in w.ev.curses.size():
+			if w.ev.curses[c].is_trade_off():
+				curse = c
+				break
+		assert_gte(curse, 0)
+		w.shards = 60
+		w.player.crit_chance_permille = 750
+		var first := Offers.curse_code(curse)
+		var stale := Offers.stat_code(Stats.Stat.CRIT_CHANCE, 1)
+		var last := Offers.stat_code(Stats.Stat.DAMAGE, 1)
+		var id := _offer(w, RewardStore.Kind.CHEST, [first, stale, last], 30)
+		w.ev.cursed_ids.append(id)
+		w.ev.cursed_slot.append(0)
+		w.ev.cursed_curse.append(curse)
+		_open(w, id)
+		var cards := WorldReader.new(w).choice_items()
+		assert_eq(cards.size(), 3)
+		assert_eq(cards[0], first)
+		assert_eq(cards[2], last)
+		assert_ne(cards[1], stale)
+		assert_ne(Offers.stat_of(cards[1]), Stats.Stat.DAMAGE)
+		assert_eq(Curses.offer_curse(w, id, 0), curse)
+		assert_eq(Curses.offer_curse(w, id, 1), -1)
+		assert_eq(w.shards, 60)
+		_answer(w, choice)
+		assert_eq(w.shards, 30)
+		assert_eq(w.curses_owned.size(), 1 if choice == 1 else 0)
+		assert_true(w.ev.cursed_ids.is_empty())
+		if choice > 1:
+			assert_eq(w.stat_cards, PackedInt32Array([cards[choice - 1]]))
+
+
+func test_repaired_jackpot_retains_its_ceiling_and_only_changes_its_own_receipt() -> void:
+	var w := _world()
+	var old := _hold(w, &"gun_homing", 1)
+	var twin := _hold(w, &"gun_twin", 2)
+	for idx in w.item_tables.size():
+		if LootPacing.category(w, idx) == LootPacing.Category.MUTATION:
+			w.locked_items.append(idx)
+	var id := _offer(w, RewardStore.Kind.ALTAR, [old])
+	w.loot_jackpots = PackedInt32Array([777, old, id, old])
+	var loot := w.rng_loot.state
+	_open(w, id)
+	assert_eq(WorldReader.new(w).choice_items(), PackedInt32Array([twin]))
+	assert_true(WorldReader.new(w).choice_jackpot(0))
+	assert_eq(w.loot_jackpots, PackedInt32Array([777, old, id, twin]))
+	_answer(w, InputFrame.PICK_CANCEL)
+	_open(w, id)
+	assert_true(WorldReader.new(w).choice_jackpot(0))
+	_answer(w, 1)
+	assert_eq(CardLevels.level(w, twin), 3)
+	assert_eq(CardLevels.level(w, old), 1)
+	assert_eq(w.rng_loot.state, loot)
+
+
+func test_boss_keeps_next_floor_upgrade_and_legendary_reward_count() -> void:
+	var w := _world()
+	var twin := _hold(w, &"gun_twin", 2)
+	w.player.crit_chance_permille = 750
+	w.legendary_picks = 1
+	var old := Offers.stat_code(Stats.Stat.CRIT_CHANCE, Offers.LEGENDARY)
+	var id := _offer(w, RewardStore.Kind.LEGENDARY, [twin, old])
+	_open(w, id)
+	var row := WorldReader.new(w).choice_items()
+	assert_eq(row[0], twin)
+	assert_ne(row[1], old)
+	assert_eq(Offers.rarity_of(row[1]), Offers.LEGENDARY)
+	assert_has(w.legendary_table.stats, Offers.stat_of(row[1]))
+	assert_eq(w.legendary_picks, 1)
+	_answer(w, 1)
+	assert_eq(CardLevels.level(w, twin), 3)
+	assert_eq(w.legendary_picks, 0)
+	assert_eq(w.rewards.ids, PackedInt32Array([id]))
+	assert_eq(w.rewards.rolled[0], 0)
+
+
+func _legacy(w: World) -> int:
+	w.loop = 8
+	var idx := _hold(w, &"gun_homing", 1)
+	w.card_levels.resize(w.item_tables.size())
+	w.card_levels[idx] = 6  # A packed pre-0.15 inventory, intentionally bypassing the new grant cap.
+	assert_eq(CardLevels.level(w, idx), 6)
+	return idx
+
+
+func test_continue_repairs_an_open_legacy_swap_and_retains_all_earned_homing_levels() -> void:
+	var w := _world()
+	var old := _legacy(w)
+	w.shards = 50
+	var id := _offer(w, RewardStore.Kind.CHEST, [old], 30)
+	w.choosing = id
+	w.rewards.rolled[0] = RewardStore.DEALT
+	BuildSlots.open_swap(w, old, BuildSlots.Source.REWARD, 0)
+	var loot := w.rng_loot.state
+	var snap := WorldSnapshot.take(w)
+	var back := _world()
+	assert_eq(WorldSnapshot.apply(back, snap), "")
+	assert_false(BuildSlots.swapping(back))
+	assert_eq(back.shards, 50)
+	assert_eq(back.rewards.rolled[0], RewardStore.DEALT)
+	assert_eq(back.rng_loot.state, loot)
+	assert_eq(back.items_owned, w.items_owned)
+	assert_eq(back.card_levels, w.card_levels)
+	assert_eq(CardLevels.level(back, old), 6)
+	assert_false(CardLevels.can_take(back, old))
+	var next := back.rewards.offer_of(0)[0]
+	assert_ne(next, old)
+	assert_true(Shop.can_apply(back, next))
+	var again := _world()
+	assert_eq(WorldSnapshot.apply(again, snap), "")
+	assert_eq(again.state_hash(), back.state_hash())
+	assert_eq(back.choosing, -1)
+	_answer(back, InputFrame.PICK_SWAP_BASE)
+	assert_eq(back.shards, 50)
+	_open(back, id)
+	assert_eq(WorldReader.new(back).choice_items(), PackedInt32Array([next]))
+	_answer(back, 1)
+	assert_eq(back.shards, 20)
+	assert_eq(CardLevels.level(back, old), 6)
+	assert_eq(back.rewards.size(), 0)
+
+
+func test_closed_legacy_stock_waits_for_the_terminal_and_keeps_sold_positions() -> void:
+	for opened in [false, true]:
+		var w := _world()
+		var old := _legacy(w)
+		var hp := Offers.stat_code(Stats.Stat.MAX_HP, 0)
+		w.shop_table = ContentCompiler.compile_shop(_repo.get_def(&"shop", &"terminal"))
+		w.shop.id = w.take_root()
+		w.shop.pos = Vector2(1, 0)
+		w.shop.rolled = true
+		w.shop.open = opened
+		w.shop.offer = PackedInt32Array([ShopState.SOLD, old, hp])
+		if opened:
+			BuildSlots.open_swap(w, old, BuildSlots.Source.SHOP, 1)
+		var back := _world()
+		back.shop_table = w.shop_table
+		assert_eq(WorldSnapshot.apply(back, WorldSnapshot.take(w)), "")
+		if not opened:
+			assert_eq(back.state_hash(), w.state_hash())
+			assert_eq(back.shop.offer, w.shop.offer)
+			var f := InputFrame.new()
+			f.pressed = InputFrame.INTERACT
+			back.step(f)
+		assert_true(back.shop.open)
+		assert_false(BuildSlots.swapping(back))
+		assert_eq(back.shop.offer[0], ShopState.SOLD)
+		assert_eq(back.shop.offer[2], hp)
+		assert_ne(back.shop.offer[1], old)
+		assert_true(Shop.can_apply(back, back.shop.offer[1]))
+		assert_eq(back.shop.bought, 0)
+		assert_eq(back.rng_loot.state, w.rng_loot.state)
+		assert_eq(back.shards, w.shards)
+		assert_eq(CardLevels.level(back, old), 6)
+
+
+func test_capped_spell_power_and_starbound_cards_are_replaced_in_their_own_slots() -> void:
+	var w := _world()
+	w.loop = 2
+	w.slot_table = WandCompiler.slots(_repo, w.item_tables)
+	w.starbound_tables = ContentCompiler.compile_starbound(_repo)
+	w.spell_tables = SpellCompiler.compile(_repo, w.item_tables)
+	w.spell_rules = SpellCompiler.compile_rules(_repo)
+	var old := [
+		Offers.power_code(RunPowers.Kind.NEEDLES),
+		Offers.spell_code(Spells.RUNE_BEETLE),
+		Offers.starbound_code(Starbound.ECHO_CAST)
+	]
+	var id := _offer(w, RewardStore.Kind.ALTAR, old)
+	_open(w, id)
+	assert_eq(WorldReader.new(w).choice_items(), PackedInt32Array(old))
+	_answer(w, InputFrame.PICK_CANCEL)
+	assert_true(BuildSlots.take(w, _it(w, &"gun_rune_explosion")))
+	for n in Spells.cap(w):
+		Spells.take(w, Spells.RUNE_BEETLE)
+	for n in 40:
+		Starbound.take(w, Starbound.ECHO_CAST)
+	assert_false(RunPowers.can_take(w, RunPowers.Kind.NEEDLES))
+	assert_false(Spells.can_offer(w, Spells.RUNE_BEETLE))
+	assert_false(Starbound.can_take(w, Starbound.ECHO_CAST))
+	var loot := w.rng_loot.state
+	_open(w, id)
+	var cards := WorldReader.new(w).choice_items()
+	assert_eq(cards.size(), 3)
+	for k in 3:
+		assert_ne(cards[k], old[k])
+		assert_eq(Offers.type_of(cards[k]), Offers.type_of(old[k]))
+	assert_eq(w.rng_loot.state, loot)
+	var back := _world()
+	back.slot_table = w.slot_table
+	back.starbound_tables = w.starbound_tables
+	back.spell_tables = w.spell_tables
+	back.spell_rules = w.spell_rules
+	assert_eq(WorldSnapshot.apply(back, WorldSnapshot.take(w)), "")
+	assert_eq(back.state_hash(), w.state_hash())
+	assert_eq(WorldReader.new(back).choice_items(), cards)
+
+
+func test_valid_paid_swap_and_hidden_stale_sibling_keep_their_exact_hash_on_continue() -> void:
+	var w := _world(&"blade")
+	w.player.crit_chance_permille = 750
+	w.shards = 50
+	for item: StringName in [
+		&"ember_core", &"storm_core", &"frost_core", &"venom_core", &"shared_bleed", &"echo_slash"
+	]:
+		if BuildSlots.full(w):
+			break
+		_hold(w, item, 1)
+	assert_true(BuildSlots.full(w))
+	var card := _it(w, &"blade_orbit")
+	var id := _offer(w, RewardStore.Kind.CHEST, [card], 30)
+	var stale := Offers.stat_code(Stats.Stat.CRIT_CHANCE, 0)
+	var other := _offer(w, RewardStore.Kind.CHEST, [stale], 40, Vector2(9, 0))
+	_open(w, id)
+	_answer(w, 1)
+	assert_true(BuildSlots.swapping(w))
+	assert_eq(w.shards, 50)
+	var back := _world(&"blade")
+	back.player.crit_chance_permille = 750
+	assert_eq(WorldSnapshot.apply(back, WorldSnapshot.take(w)), "")
+	assert_eq(back.state_hash(), w.state_hash())
+	assert_eq(back.rng_loot.state, w.rng_loot.state)
+	assert_eq(back.swap_code, card)
+	assert_eq(back.choosing, id)
+	assert_eq(back.rewards.offer_of(back.rewards.index_of(other)), PackedInt32Array([stale]))
+	_answer(back, InputFrame.PICK_SWAP_BASE + 1)
+	assert_eq(back.shards, 20)
+	assert_eq(back.mod_slots[1], card)
+	assert_eq(back.rewards.ids, PackedInt32Array([other]))

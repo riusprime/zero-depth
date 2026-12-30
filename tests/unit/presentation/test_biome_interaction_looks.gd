@@ -1,12 +1,14 @@
 extends GutTest
 ## v0.9.0 BV (owner W71, §11 Biomes: "share scripts … different models, sounds, and visual effects"): every Wave 4
-## interaction picks its biome's look (InteractionLooks) in all eight biomes: the timed door and its switches, the rune
+## interaction picks its biome's look (InteractionLooks) in all nine biomes: the timed door and its switches, the rune
 ## pillars and carving, the cracked wall, the containers and the explosive barrel, the hidden markings, the purple-rune
 ## dais, the Lockdown bars and hazard, the shrines and the fountain. The owner's models are tinted, not replaced; the
 ## code stand-ins take the biome's colours; each biome adds its accent. The hostile warnings stay out of the hero's
 ## attack colours. And a floor's view (WorldViewRoot) hands its biome to the views that have no stage.
 
 const LONG := 1 << 24
+const PropRig := preload("res://src/presentation/world_view/prop_vat.gd")
+const Masonry := preload("res://src/presentation/world_view/crack_relief.gd")
 
 var _timed: World
 var _rune: World
@@ -64,10 +66,10 @@ func _model_albedo(mi: MeshInstance3D) -> Color:
 	return (m as StandardMaterial3D).albedo_color
 
 
-func test_the_eight_biomes_have_eight_looks() -> void:
-	assert_eq(InteractionLooks.BIOMES.size(), 8)
+func test_the_nine_biomes_have_nine_looks() -> void:
+	assert_eq(InteractionLooks.BIOMES.size(), 9)
 	var repo := _repo
-	assert_eq(repo.count(&"biomes"), 8, "eight biomes in data")
+	assert_eq(repo.count(&"biomes"), 9, "nine biomes in data")
 	for b in InteractionLooks.BIOMES:
 		assert_not_null(repo.get_def(&"biomes", b), "%s is a biome in data" % b)
 		assert_eq(InteractionLooks.resolve(b), b, "%s has its own look" % b)
@@ -76,7 +78,7 @@ func test_the_eight_biomes_have_eight_looks() -> void:
 		var seen := {}
 		for b in InteractionLooks.BIOMES:
 			seen[InteractionLooks.color(b, key).to_html()] = true
-		assert_eq(seen.size(), 8, "eight different %s colours" % key)
+		assert_eq(seen.size(), 9, "nine different %s colours" % key)
 	for b in InteractionLooks.BIOMES:
 		assert_ne(
 			InteractionLooks.color(b, "rune"),
@@ -175,14 +177,31 @@ func test_the_cracked_wall_and_markings_per_biome() -> void:
 		add_child_autofree(v)
 		v.setup(reader, _stage(b), _cover(b))
 		assert_eq(v.biome, b)
-		assert_true(v.get_node("CrackedWall/Foot").has_node("Accent"), "%s: the wall's foot" % b)
-		var whole := v.wall.get_node_or_null("Model") as MeshInstance3D
-		if whole != null:
-			assert_eq(
-				_model_albedo(whole),
-				_tinted_albedo(&"cracked_wall", b),
-				"%s: the owner's wall, tinted" % b
-			)
+		var finish := _cover(b).lightened(0.32)
+		if b == &"starfall":
+			finish = Color("#A185AC")
+		elif b == &"void":
+			finish = Color("#544573")
+		var table := PropRig.prepare(Masonry.KEY, Masonry.build.bind(finish), finish.to_html())
+		var stone := v.stone
+		var material := stone.material_override as ShaderMaterial
+		assert_same(stone.multimesh.mesh, table.mesh, "%s dressed stone" % b)
+		assert_same(material.get_shader_parameter("zd_pose"), table.pose.texture)
+		assert_eq(stone.multimesh.visible_instance_count, 1)
+		assert_eq(stone.get_parent().position, SimPlane.to_3d(reader.crack_door_center()))
+		assert_almost_eq(stone.scale.z * 3.0, reader.crack_door_width(), 0.001)
+		assert_eq(v.fall, 0.0)
+		var points := VatVerify.eval_vertices(table.pose, stone.multimesh.mesh, Vector4.ZERO, 0)
+		var bounds := AABB()
+		for p: Vector3 in points:
+			bounds = bounds.expand(p)
+		assert_almost_eq(bounds.end.y * stone.scale.y, float(v.slab_spec[3]), 0.05)
+		assert_almost_eq(bounds.size.z, 3.0, 0.06)
+		assert_false(v.rubble.visible)
+		assert_eq(v.rubble.get_child_count(), 2)
+		for foot in v.rubble.get_children():
+			assert_true(foot.has_node("Accent"), "%s rubble accent" % b)
+		assert_eq(v._room_light.light_color, InteractionLooks.color(b, "room"))
 		var m := RuneMarkingsView.new()
 		m.biome = b
 		add_child_autofree(m)
@@ -284,7 +303,7 @@ func test_the_lockdown_bars_and_hazard_per_biome() -> void:
 			)
 		var warn := v.get_node("Warning0")
 		assert_true(warn.has_node("Rim"), "%s: the warning's dark band" % b)
-	assert_eq(hazards.size(), 8, "eight hazards")
+	assert_eq(hazards.size(), 9, "nine hazards")
 
 
 func test_the_shrines_and_fountain_per_biome() -> void:

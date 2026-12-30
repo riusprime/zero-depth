@@ -5,6 +5,7 @@ extends GutTest
 ## stagger only while a boss is alive.
 
 const DT := 1.0 / 60.0
+const Heart := preload("res://src/presentation/world_view/abyss/heart_avatar.gd")
 var avatars := [GatekeeperAvatar, BroodMotherAvatar, SiegeEngineAvatar]
 
 
@@ -127,7 +128,17 @@ func test_actor_views_pick_each_boss_model() -> void:
 		var node := views.actor_node(id)
 		var avatar: Node = node.get_meta(&"enemy_avatar")
 		var kind := w.actors.kinds[i]
-		if regional.has(kind):
+		if kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+			assert_eq(avatar.get_script(), Heart)
+			var body := avatar as Heart
+			assert_not_null(body.horizon.mesh)
+			assert_eq(body.ruin.multimesh.visible_instance_count, 1)
+			body.flinch()
+			body.advance(DT)
+			var lit := body.horizon.material_override as ShaderMaterial
+			var hot: Vector4 = lit.get_shader_parameter(&"furnace")
+			assert_gt(hot.y, 0.0, "hits flare the core shader")
+		elif regional.has(kind):
 			assert_eq(
 				avatar.get_script(),
 				preload("res://src/presentation/world_view/regional_guardian_avatar.gd")
@@ -136,7 +147,8 @@ func test_actor_views_pick_each_boss_model() -> void:
 			assert_not_null((avatar as BossAvatar).imported, "the regional model is loaded")
 		else:
 			assert_eq(avatar.get_script().get_global_name(), want[kind])
-		assert_gt((node.get_meta(&"mats") as Array).size(), 0, "its flashable materials")
+		if kind != ActorStore.Kind.HEART_OF_THE_ABYSS:
+			assert_gt((node.get_meta(&"mats") as Array).size(), 0, "its flashable materials")
 		CombatLab.idle(w, BossAi.INTRO_TICKS + 2)
 		views.sync(reader)
 		assert_false((node.get_meta(&"bar") as Node3D).visible, "no floating bar: the HUD shows it")

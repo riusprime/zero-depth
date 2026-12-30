@@ -308,6 +308,19 @@ func _build_frames() -> void:
 	_frame("arm_l_l", arm_l)
 
 
+## Retain the caster's violet on the visor and crystal. Keep that pigment
+## out of the cloth in the desert, canyon and cool blue caverns.
+func _robe_color() -> Color:
+	if enemy_tint.a == 0.0 or EnemyPalettes.active != EnemyPalettes.SHIPPED:
+		return COLOR
+	var robe := _look_color(KIND, &"body")
+	# Mixing in violet desaturates the forest robe enough to be mistaken
+	# for a metal plate by the live and baked tint passes.
+	if EnemyPalettes.Swatch.region(enemy_tint) in [&"cinder", &"glass", &"shade", &"briar"]:
+		return robe
+	return robe.lerp(COLOR, 0.2)
+
+
 ## The owner's model: each part's mesh in its frame (its pivot at the frame's origin), its surfaces on the base / role
 ## plates (the role plates greyscale in the map, tinted COLOR) and its glows (the crystal on the staff, the visor).
 func _build_model(m: Dictionary) -> void:
@@ -316,7 +329,7 @@ func _build_model(m: Dictionary) -> void:
 	for slot: StringName in [&"base", &"role"]:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = tex
-		mat.albedo_color = COLOR if slot == &"role" else Color.WHITE
+		mat.albedo_color = _robe_color() if slot == &"role" else Color.WHITE
 		mat.roughness = 1.0
 		mat.set_meta(&"enemy_tex", true)
 		mats[slot] = ActorViews.flashable(mat)
@@ -341,18 +354,19 @@ func _build_model(m: Dictionary) -> void:
 ## The code-made stand-in (the model file missing): a robe of two frustums, a chest, a pointed hood with a visor,
 ## grey arms, a tall staff with its crystal and three shards on the same joints, so every clip still plays.
 func _build_code() -> void:
+	var robe := _robe_color()
 	var waist: Vector3 = _pivots[&"hem_u"]
 	var knee: Vector3 = _pivots[&"hem_l"]
 	_body_piece(
 		parts["hem_u"],
 		_frustum(0.3, 0.2, waist.y - knee.y, 7),
 		Vector3(0, knee.y - waist.y, 0),
-		COLOR
+		robe
 	)
-	_body_piece(parts["hem_l"], _frustum(0.38, 0.3, knee.y, 7), Vector3(0, -knee.y, 0), COLOR)
+	_body_piece(parts["hem_l"], _frustum(0.38, 0.3, knee.y, 7), Vector3(0, -knee.y, 0), robe)
 	var neck: Vector3 = _pivots[&"hood"]
 	_body_piece(parts["torso"], _frustum(0.2, 0.24, neck.y - waist.y, 6), Vector3.ZERO, TRIM)
-	_body_piece(parts["hood"], _octahedron(0.24), Vector3(0, 0.25, 0), COLOR)
+	_body_piece(parts["hood"], _octahedron(0.24), Vector3(0, 0.25, 0), robe)
 	_glow(parts["hood"], Vector3(0.03, 0.05, 0.1), Vector3(0.2, 0.08, 0), _visor_mat)
 	for spec: Array in [["arm_r", 0.3], ["arm_l_u", 0.2], ["arm_l_l", 0.24]]:
 		_body_piece(
@@ -379,7 +393,7 @@ func _build_code() -> void:
 			parts[String(SHARDS[k])],
 			_octahedron(0.04),
 			(SHARD_AT[k] as Vector3) - (_pivots[SHARDS[k]] as Vector3),
-			COLOR
+			robe
 		)
 
 

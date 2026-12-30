@@ -20,10 +20,15 @@ extends Control
 ## and fading hairlines, a small crescent over it, and the bar as one continuous fill in a hairline frame
 ## (AstralHudParts.bar) in the colour mode's enemy colour; the phase line under it in Cinzel, Astral's tones.
 
+const HeartObjective := preload("abyss_objective.gd")
 const BAR := Vector2(560, 8)
 ## The shields' pips under the bar's right end (px).
 const PIP_R := 4.0
 const PIP_GAP := 6.0
+
+var heart := HeartObjective.new()
+var heart_active := false
+var can_skip_heart := false
 
 var _name := Label.new()
 var _hp := HudBar.new()
@@ -63,6 +68,8 @@ func _init() -> void:
 	_sub.size = Vector2(BAR.x * 0.5, 22)
 	HudStyle.style_label(_sub, 13)
 	add_child(_sub)
+	heart.position = Vector2(0, 46)
+	add_child(heart)
 	visible = false
 	for c in find_children("*", "Control", true, false):
 		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -76,9 +83,17 @@ func _init() -> void:
 func sync(reader: WorldReader) -> void:
 	var i := reader.boss_index()
 	visible = i >= 0
+	var was_heart := heart_active
+	heart_active = visible and reader.actor_kind(i) == WorldReader.KIND_HEART_OF_THE_ABYSS
+	can_skip_heart = false
+	if was_heart and not heart_active:
+		_reset_heart()
 	if i < 0:
 		_boss_id = -1
 		_tone = BossBarTones.NONE
+		return
+	if heart_active:
+		_sync_heart(reader, i)
 		return
 	var final := reader.final_fight()
 	_sync_hp(reader, i, final)
@@ -103,9 +118,49 @@ func sync(reader: WorldReader) -> void:
 	_sub.text = tr(reader.final_segment_name_key(reader.final_phase()))
 
 
+## The Heart loses a single pool from its arrival to its collapse. No
+## section number, threshold marks, refill or shield count during a pull.
+func _sync_heart(reader: WorldReader, i: int) -> void:
+	var info := reader.abyss()
+	var id := reader.actor_id(i)
+	can_skip_heart = bool(info.get("can_skip", false))
+	var ratio := float(reader.actor_hp(i)) / maxi(1, reader.actor_max_hp(i))
+	_hp.size.y = 12.0
+	_hp.set_fraction(clampf(ratio, 0, 1), id != _boss_id)
+	_boss_id = id
+	_phase_key = -1
+	_sub.text = ""
+	_sub.hide()
+	_set_name(tr(&"BOSS_HEART_OF_THE_ABYSS"))
+	if _pips != 0:
+		_pips = 0
+		queue_redraw()
+	_light = 1000
+	_invulnerable = info.get("state", &"") in [&"rise", &"consume", &"victory"]
+	_tone = BossBarTones.NONE
+	if info.get("absorbing", false) or info.get("state", &"") == &"consume":
+		_invulnerable = true
+		_tone = BossBarTones.ABSORB
+	elif info.get("exposed", 0) > 0:
+		_tone = BossBarTones.VULNERABLE
+	heart.sync(info, BAR.x)
+	_paint()
+
+
+func _reset_heart() -> void:
+	heart_active = false
+	can_skip_heart = false
+	heart.hide()
+	_sub.show()
+	_hp.size.y = BAR.y
+	_boss_id = -1
+
+
 ## A marked elite has one life and no boss phases. Keep the same damage
 ## trail, nameplate and dimensions as a champion in the same slot.
 func sync_elite(reader: WorldReader, i: int, title: String) -> void:
+	if heart_active:
+		_reset_heart()
 	visible = true
 	var id := reader.actor_id(i)
 	_tone = BossBarTones.NONE
@@ -213,6 +268,10 @@ func boss_name() -> String:
 
 ## The bar's lowest line's bottom (px, in its parent; Hud stacks the phase line under it).
 func bottom() -> float:
+	if heart_active:
+		if heart.visible:
+			return position.y + heart.position.y + heart.size.y + 2.0
+		return position.y + _hp.position.y + _hp.size.y
 	return position.y + _sub.position.y + _sub.get_combined_minimum_size().y
 
 

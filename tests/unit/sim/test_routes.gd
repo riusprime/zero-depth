@@ -146,15 +146,23 @@ func test_two_gates_only_after_the_bosses_of_floors_one_to_four() -> void:
 		assert_false(reader.gate_open(Routes.Route.DEEP), "sealed before the boss dies")
 		assert_false(reader.gate_open(Routes.Route.NORMAL))
 		_open_gates(w)
+		if f == 5:
+			assert_false(reader.gate_open(Routes.Route.NORMAL), "the reward appears on its own")
+			assert_eq(_events_of(w, SimEvent.Kind.PORTAL_OPENED).size(), 0)
+			CombatLab.idle(w, Ascension.PORTAL_AT - reader.reveal_tick() - 1)
+			assert_false(reader.gate_open(Routes.Route.NORMAL), "camera is still travelling")
+			CombatLab.idle(w, 1)
+			assert_eq(reader.reveal_tick(), Ascension.PORTAL_AT)
 		assert_true(reader.gate_open(Routes.Route.NORMAL), "floor %d: the gate opens" % f)
 		assert_eq(
 			reader.gate_open(Routes.Route.DEEP), f < 5, "floor %d: the Deep gate opens with it" % f
 		)
 		var opened := _events_of(w, SimEvent.Kind.PORTAL_OPENED)
 		assert_eq(opened.size(), 1)
-		assert_eq(
-			opened[0].amount, 1 if f < 5 else 0, "the event says whether the Deep gate opened"
-		)
+		if opened.size() == 1:
+			assert_eq(opened[0].amount, 1 if f < 5 else 0, "the event identifies a dual opening")
+			if f == 5:
+				assert_eq(opened[0].effect_id, &"ascension")
 		assert_eq(_walls(w), before, "no wall was left behind (v0.5.0 PB: the door reopened)")
 	var plain := WorldReader.new(World.new(1, PlayerTable.starting_values()))
 	assert_false(plain.has_deep_portal(), "worlds without a run have no Deep gate")
@@ -253,6 +261,10 @@ func test_deep_scaling_composes_with_the_floor_once() -> void:
 			)
 			for a in bd[k].attacks.size():
 				var d0 := bosses0[k].attacks[a].damage
+				if bosses0[k].attacks[a].move == BossAttackTable.Move.ABYSS_CONSUMPTION:
+					assert_eq(bn[k].attacks[a].damage, 18)
+					assert_eq(bd[k].attacks[a].damage, 18, "Deep never scales a percentage penalty")
+					continue
 				assert_eq(bd[k].attacks[a].damage, d0 * (boss_dmg * 1250 / 1000) / 1000)
 		# About ×1.25 of the normal floor, never ×1.25².
 		var ratio := float(ed[0].hp) / float(en[0].hp)

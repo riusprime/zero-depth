@@ -50,7 +50,16 @@ func test_every_creature_has_a_motion_profile_and_draws_in_the_shared_pools() ->
 	var i := _add(WorldReader.KIND_CHARGER)
 	var start_nodes := _layer.get_child_count()
 	for kind: int in ActorStore.Kind.values():
-		if kind in [ActorStore.Kind.PLAYER, ActorStore.Kind.DUMMY, ActorStore.Kind.WIRE_POST]:
+		if (
+			kind
+			in [
+				ActorStore.Kind.PLAYER,
+				ActorStore.Kind.DUMMY,
+				ActorStore.Kind.WIRE_POST,
+				ActorStore.Kind.HEART_OF_THE_ABYSS
+			]
+		):
+			# The stationary Heart uses its own accretion disk and floor mesh.
 			assert_false(Motion.LOOKS.has(kind))
 			continue
 		var label: String = ActorStore.Kind.keys()[kind]

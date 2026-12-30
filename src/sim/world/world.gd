@@ -65,13 +65,20 @@ var meteors := PackedInt32Array()
 ## The loop's Constellation offer (ids; empty: none open). While it holds any, the world runs only
 ## the pick (Constellations.choose). A new loop's floor 1 gets it from the carry (RunState.finish_floor).
 var constellation_offer := PackedInt32Array()
-## Starbound; owner W7: the compiled Starbound cards (loadout), the picks of each (run-long,
-## RunCarry; empty until the first), the crits and kills counted since the room was last cleared (Rising Edge,
-## Fervour), and Detonation's bursts this tick (its cap). Hashed once a card was taken.
+## Passive copies and banked rewards carry across floors. PowerState owns
+## active effects, counters, cooldowns and recording buffers for this floor.
+var reward_powers := 0
+var power_counts := PackedInt32Array()
+var power_bank := PackedInt32Array()
+var powers: PowerState
+## Starbound ownership persists. Rising Edge and Fervour each have a 3 s
+## chain renewed by the matching event. Detonation has a per-tick burst cap.
 var starbound_tables: Array[StarboundTable] = []
 var starbound := PackedInt32Array()
 var starbound_crits := 0
 var starbound_kills := 0
+var starbound_crit_ticks := 0
+var starbound_kill_ticks := 0
 var starbound_burst_tick := -1
 var starbound_bursts := 0
 ## The roots that already started an Arc Jump chain (the last Starbound.JUMP_ROOTS_MAX: one chain a
@@ -188,6 +195,10 @@ var floor_layout: FloorLayout
 var run_ticks := 0
 var spawn_cd := 0
 var kills := 0
+## Actual combat HP removed. These counters carry across floors and never feed gameplay.
+var damage_dealt := 0
+var damage_taken := 0
+var partial_tally := false
 ## Mine Layers' mines (v0.4.0 EN; Mines), hashed once one was dropped.
 var mines := MineStore.new()
 ## Heal orbs on the floor, the meter and the cooldown (v0.4.0 TU, owner D8; v0.11.0 F3; HealOrbs), hashed once used.
@@ -371,6 +382,9 @@ var gamble_stacks := PackedInt32Array()
 ## Uses on this floor (the price steps up with each; not carried), the last win (stat, tick) and the last refusal.
 var gamble_uses := 0
 var gamble_last_stat := -1
+## Last receipt only. The resolved gain is copied before flight and never
+## affects gameplay. Continue reconstructs the totals without a new roll.
+var gamble_receipt_hp := -1
 var gamble_tick := -1
 var gamble_denied_tick := -1
 ## The shrine's wins on this floor (a failed use doesn't count; at GambleTable.max_wins it is
@@ -426,6 +440,7 @@ var floor_count := 1
 ## The Ascension loop; RunState.prepare sets them: the loop (1 outside a run), the run's floor counted
 ## across loops (0: floor_index, a world without a run; run_floor_index()), the threat T the loop adds
 ## (Curses.threat) and the per mille it adds to the hidden catch-up's caps (CatchUp).
+var challenge_id: StringName = &""
 var loop := 1
 var run_floor := 0
 var loop_threat := 0
@@ -440,6 +455,7 @@ var loop_shield_half_arc := 0
 ## (Stats.max_hp_at). RunState.prepare sets it from the run's floor (RunState.floor_hp_bonus), so it is not saved: a
 ## resumed floor derives it again. 0 outside a run.
 var floor_hp_bonus := 0
+var floor_hp_core_cap := -1  # First loop growth, set by RunState from the actual floor table.
 # --- end Run flow ------------------------------------------------------------------------------------------
 var build_state := PlayerBuildState.new()  # Facing, damage remainders, combat and regen (PlayerBuild).
 var regen_bonus_permille := 0  # v0.3.0 L25 hook: extra per mille of max HP a second out of combat (PlayerRegen).
@@ -454,12 +470,17 @@ var stat_tables: Array[StatTable] = []
 var ability_owned := PackedInt32Array()
 var ability_levels := PackedInt32Array()
 var stat_values := PackedInt32Array()
+var legacy_hp_rewards := 0  # Old +40% cards keep their original value on a shop rebuild.
+var legacy_hp_ordinary := 0  # Same for old common, rare and epic HP gains.
 var stat_cards := PackedInt32Array()  # The stat cards taken (Offers codes), in order
 var ab := AbilityState.new()  # per floor: cooldowns, drones, bombs, orbit, charges
 ## BuildSlots; owner B7: the modifier slots in pick order (the layer order), as Offers card codes (an item
 ## index, or ABILITY_BASE + an ability index), at most BuildSlots.SLOTS; run-long (RunCarry). A pending swap: the
 ## card waiting for a slot (-1 = none), where it came from (BuildSlots.Source) and its offer index there.
 var mod_slots := PackedInt32Array()
+## Fusions holds the two investments for each merged card. Only the primary owns a slot.
+var fusions := PackedInt32Array()
+var forge := ForgeState.new()
 var swap_code := -1
 var swap_source := 0
 var swap_ref := -1
@@ -766,6 +787,11 @@ func queue_projectile(
 	)
 
 
+## Only forged shots have this optional tail. Preserve the existing columns for all other volleys.
+func set_pending_fusion(at: int) -> void:
+	_pending_projectiles[-1].append(at)
+
+
 ## The player bolt queued last is a secondary one (ProjectileStore.SECONDARY) or a repeat's
 ## (ProjectileStore.REPEAT; Attacks._bolts).
 func set_pending_second(kind: int) -> void:
@@ -865,8 +891,28 @@ func step(frame: InputFrame) -> void:
 func _step(frame: InputFrame) -> void:
 	if _nav_deferred:  # A floor whose build left its flow fields (FloorPlan builds them first)
 		build_nav()
-	# 0. a wand reorder (InputFrame.pick = PICK_WAND_MOVE_BASE + from × 16 + to) is input, applied first
-	# in any state (a choice open, the shop, hit-stop); the rest of the tick sees no pick.
+	# Story beats and the fusion book take exclusive input. A wand drag
+	# cannot move either ingredient or dismiss a reveal by accident.
+	var revealing := boss_flow != null and boss_flow.reveal_tick >= 0
+	var collapsing := (
+		boss_fight.abyss != null and boss_fight.abyss.trial == AbyssState.Trial.COLLAPSE
+	)
+	var victory := boss_fight.abyss != null and boss_fight.abyss.state == AbyssState.Mode.VICTORY
+	if victory or collapsing or revealing or forge.open:
+		if collapsing:
+			tick_seq0 = _event_seq
+			AbyssSiege.collapse(self, boss_fight.abyss)
+		elif victory:
+			tick_seq0 = _event_seq
+			AbyssGuard.victory(self, frame)
+		elif revealing:
+			tick_seq0 = _event_seq
+			Ascension.step_reveal(self, frame)
+		else:
+			FusionShrine.choose(self, frame)
+		tick += 1
+		return
+	# A wand reorder consumes the pick before ordinary input and hit-stop.
 	frame = Wand.take_move(self, frame)
 	# 1. Freeze check: hit-stop holds everything except buffering new presses.
 	if freeze_ticks > 0:
@@ -882,19 +928,14 @@ func _step(frame: InputFrame) -> void:
 	# loop's Constellation pick (free, no skip) waits first.
 	var granting := swap_code >= 0 and swap_source == BuildSlots.Source.GRANT
 	var starry := not constellation_offer.is_empty()
-	if (starry or granting or choosing >= 0) and not arriving:
+	if not arriving and (starry or granting or choosing >= 0 or shop.open or ev.open >= 0):
 		if starry:
 			Constellations.choose(self, frame)
-		elif granting:  # A swap with no panel of its own waits first
+		elif granting:
 			BuildSlots.choose_grant(self, frame)
-		else:
+		elif choosing >= 0:
 			Rewards.choose(self, frame)
-		tick += 1
-		return
-	# The shop's panel is open, only its actions run; an event panel waits for its choice.
-	# (v0.7.5 AP's Ascension choice waited here too; v0.8.0 P2 retired it: two devices, no panel.)
-	if (shop.open or ev.open >= 0) and not arriving:
-		if shop.open:
+		elif shop.open:
 			Shop.choose(self, frame)
 		else:
 			Events.choose(self, frame)
@@ -916,10 +957,7 @@ func _step(frame: InputFrame) -> void:
 	actors.facing[0] = aim_angle
 	PlayerBuild.note_facing(self)  # Builds: melee follows the facing.
 	# 2b. Rewards: interact by an altar or chest opens its choice; the rest of this tick waits with it.
-	if Rewards.interact(self) or Events.interact(self):  # 2c. an event pedestal opens its panel.
-		tick += 1
-		return
-	if Shop.interact(self):  # Interact by the terminal opens the shop.
+	if Rewards.interact(self) or Events.interact(self) or Shop.interact(self):
 		tick += 1
 		return
 	Gamble.interact(self)  # Gamble shrine: the press goes to an altar or chest in reach first.
@@ -927,6 +965,9 @@ func _step(frame: InputFrame) -> void:
 		boss_flow.interact(self)
 	# The shared interactables' slot (the FA pylons): the nearest enabled one in reach takes the press
 	Interactables.interact(self)
+	if forge.open:
+		tick += 1
+		return
 	Solids.step(self)  # A prop's footprint joins the walls once the hero is clear of it
 	# 3. AI (the flow field refreshes on fixed ticks).
 	var pp := phase_probe  # The perf probe's phase timer (null in play)
@@ -939,11 +980,19 @@ func _step(frame: InputFrame) -> void:
 			pp.end(&"nav_flood")
 	if pp != null:
 		pp.begin(&"ai")
+	if powers != null:
+		PowerCombat.advance(self)
 	_run_ai()
 	if pp != null:
 		pp.end(&"ai")
 		pp.begin(&"actions")
 	# 4. Action states.
+	if not forge.marks.is_empty():
+		# A mine belt, wave and shrapnel fan can resolve many strips before the movement pass.
+		# Build the temporary hit grid lazily and invalidate it before anyone moves.
+		_hit_grid_state = 1 if not debug_aoe_full and actors.size() >= 16 else 0
+		FusionCombat.advance(self)
+		_hit_grid_state = 0
 	_advance_actions()
 	if pp != null:
 		pp.end(&"actions")
@@ -955,6 +1004,8 @@ func _step(frame: InputFrame) -> void:
 		pp.end(&"move")
 		pp.begin(&"resolve")
 	# 6. Hits: enemy attacks, then projectile sweeps.
+	if powers != null and not power_counts.is_empty():
+		PowerGuard.sidestep(self, before_move)
 	NativeStrike.resolve(self)  # The table kinds strike natively, then the script rows and the critters' touches
 	Mines.advance(self)  # Mines arm and blow.
 	Variants.advance(self)  # The variants' trails burn and melt (after the mines)
@@ -966,6 +1017,10 @@ func _step(frame: InputFrame) -> void:
 	if pp != null:
 		pp.end(&"resolve")
 		pp.begin(&"proj")
+	if powers != null and orbs.size() > 0:
+		PowerGuard.intercept(self)
+	if powers != null and powers.light_ready:
+		PrizeCombat.intercept(self)
 	_projectile_hits()
 	if pp != null:
 		pp.end(&"proj")
@@ -1006,6 +1061,12 @@ func _step(frame: InputFrame) -> void:
 		Breakables.advance(self)  # The cracked wall, shots through props, the barrels' blasts
 	if final_fight != null:
 		FinalBoss.advance(self)  # The shatter, the next body, the win (before the dead leave)
+	var abyss := boss_fight.abyss
+	if abyss != null and abyss.trial == AbyssState.Trial.DEFENSE:
+		AbyssSiege.resolve(self, abyss)
+	if abyss != null and abyss.checkpoint_tick == tick:
+		if abyss.state == AbyssState.Mode.CONSUME or abyss.state == AbyssState.Mode.VICTORY:
+			AbyssGuard.clear_danger(self)
 	_remove_dead()
 	if pp != null:
 		pp.end(&"remove_dead")
@@ -1015,7 +1076,7 @@ func _step(frame: InputFrame) -> void:
 	CoreTheft.advance(self)  # The gone carriers, staggers and steal windows, drops taken
 	Arenas.advance(self)  # Sealed arenas (the Overrun too): the seal, the waves, the clear
 	if not starbound.is_empty():
-		Starbound.advance(self)  # A cleared room resets Rising Edge and Fervour
+		Starbound.advance(self)  # After hits so a crit or kill can refresh on the 180th tick.
 	if lockdown != null:
 		Lockdowns.advance(self)  # The seal, the formations, the safety, the cap, the open
 	if shrine != null:
@@ -1169,6 +1230,13 @@ func add_pickup(item_index: int, pos: Vector2) -> int:
 # --- Run flow -----------------------------------------------------------------------------------
 ## Whether a blink from `from` may land at `at`: the boss room's door rules (BossFlow.blink_may_land).
 func blink_may_land(from: Vector2, at: Vector2) -> bool:
+	var abyss := boss_fight.abyss
+	if (
+		abyss != null
+		and abyss.sealed()
+		and Kin.length(abyss.center - at) + player.radius_m > abyss.arena_radius
+	):
+		return false
 	if not Arenas.blink_may_land(self, at):  # Never out of a sealed arena
 		return false
 	if not Lockdowns.blink_may_land(self, at):  # Never out of a sealed Lockdown
@@ -1334,6 +1402,14 @@ func remove_wall_now(o: Obb, again: bool = false) -> void:
 ## The compiled bosses, in the order spawn_boss's index refers to (ContentCompiler.compile_bosses).
 func set_boss_tables(tables: Array[BossTable]) -> void:
 	boss_tables = tables
+	if boss_flow == null or floor_layout == null or boss_fight.abyss != null:
+		return
+	var index := boss_flow.boss_index
+	if index < 0 or index >= tables.size() or floor_layout.boss_room < 0:
+		return
+	if tables[index].kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		floor_layout.boss_spawn = floor_layout.rooms[floor_layout.boss_room].get_center()
+		AbyssState.prepare(self, index, floor_layout.boss_spawn)
 
 
 ## The first boss table of an actor kind, or null.
@@ -1349,6 +1425,10 @@ func boss_table_of_kind(kind: int) -> BossTable:
 ## with its own kind) and then BOSS_DEFEATED once.
 func spawn_boss(boss_table_index: int, pos: Vector2) -> int:
 	var t := boss_tables[boss_table_index]
+	if t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		if boss_fight.abyss == null:
+			AbyssState.prepare(self, boss_table_index, pos)
+		pos = boss_fight.abyss.center
 	var id := take_id()
 	var i := actors.add(id, t.kind, ActorStore.TEAM_ENEMY, pos, t.radius_m, t.hp, 0)
 	actors.invuln[i] = tuning.boss_intro_ticks
@@ -1356,6 +1436,10 @@ func spawn_boss(boss_table_index: int, pos: Vector2) -> int:
 	actors.freeze_immune[i] = 1  # Engines: frost only slows a boss, it never freezes it.
 	bosses.add(id, boss_table_index)
 	boss_id = id
+	if t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS:
+		boss_fight.abyss.actor_id = id
+		boss_fight.abyss.checkpoint_tick = tick
+		AbyssGuard.clear_danger(self)
 	CoreTheft.on_boss(self, i)  # The boss's legendary core
 	CatchUp.on_boss(self, i)  # The boss's own hidden catch-up, fixed for the fight
 	BossTwin.on_spawn(self, i)  # The Twin Wardens' second body rises beside it, sharing its HP
@@ -1594,6 +1678,9 @@ func state_hash() -> String:
 	h.add_f32(blink_from.y)
 	# Items.
 	h.add_ints(items_owned)
+	if not fusions.is_empty():
+		h.add_ints(fusions)
+	forge.hash_into(h)
 	pickups.hash_into(h)
 	for v in [echo_t, echo_angle, echo_step, echo_root, echo_damage, echo_tick, swing_count]:
 		h.add_int(v)
@@ -1671,6 +1758,8 @@ func state_hash() -> String:
 		catch_up.hash_into(h)
 	if spawner != null and spawner.intensity != null:  # Only worlds whose spawner has the director
 		intensity.hash_into(h)
+	if powers != null or not power_counts.is_empty() or not power_bank.is_empty():
+		RunPowers.hash_into(self, h)
 	if not starbound.is_empty():  # Only once a Starbound card was taken (loop 2+)
 		Starbound.hash_into(self, h)
 	if Spells.touched(self):  # Only once a spell was taken
@@ -1724,6 +1813,8 @@ func state_hash() -> String:
 		elites.hash_into(h)
 	if affinity != null:  # Only runs with an affinity (None: null)
 		affinity.hash_into(h)
+	if reward_powers != 0:
+		h.add_int(reward_powers)
 	if not locked_items.is_empty():  # Only runs with a card still locked (none: hashed as before)
 		h.add_ints(locked_items)
 	if collect != null:  # Only floors armed with a collectible
@@ -1906,8 +1997,20 @@ func _advance_actions() -> void:
 			ItemProcs.on_dash_end(self)  # Items: Momentum.
 			ModifierRuntime.on_dash_end(self)  # The dash spec's ON_END hooks (Phase Dash)
 		return
-	if input_buffer[DASH_SLOT] > 0 and (Curses.no_dash(self) or Curses.stunned(self)):
-		input_buffer[DASH_SLOT] = 0  # Rooted (no dash), Brittle (stunned)
+	if input_buffer[DASH_SLOT] > 0 and Curses.stunned(self):
+		input_buffer[DASH_SLOT] = 0
+	if (
+		input_buffer[DASH_SLOT] > 0
+		and (Curses.no_dash(self) or player.dash_ticks <= 0 or player.dash_distance_m <= 0.0)
+	):
+		# A deliberate press at the stone works even while Rooted. It never
+		# grants movement, invulnerability or any of the on-dash procs.
+		input_buffer[DASH_SLOT] = 0
+		if dash_cooldown_left == 0 and not PlayerSkill.busy(self):
+			var reach := player_pos() + PlayerKit.move_or_aim(self) * 0.65
+			Breakables.on_dash(self, player_pos(), reach)
+			if boss_fight.abyss != null:
+				AbyssAnchors.touch(self, player_pos(), reach, false)
 	if input_buffer[DASH_SLOT] > 0 and dash_cooldown_left == 0 and not PlayerSkill.busy(self):
 		input_buffer[DASH_SLOT] = 0
 		PlayerKit.cancel_recovery(self)  # A dash ends the swing's recovery
@@ -1928,6 +2031,7 @@ func _move_and_collide() -> void:
 		vel = Vector2.ZERO
 	elif dash_ticks_left > 0:
 		p += dash_dir * (player.dash_distance_m / player.dash_ticks)
+		Breakables.on_dash(self, hero_from, p)
 	elif PlayerSkill.moving(self):  # Kit: the lunge, or the blast's step back
 		vel = Vector2.ZERO
 		p += PlayerSkill.move_step(self)
@@ -1965,6 +2069,8 @@ func _move_and_collide() -> void:
 		p += kick + StarfallKinds.hero_drift(self)  # A Gravity Node near draws the walking hero in
 		if not boss_fight.regional.is_empty():
 			p += RegionalBoss.wind(self)
+		if boss_fight.abyss != null:
+			p += AbyssBattle.pull(self)
 	actors.set_pos(0, p)
 	var pp := phase_probe  # v0.8.0 HS
 	if pp != null:
@@ -1986,6 +2092,8 @@ func _move_and_collide() -> void:
 			through.append(1 if BossAi.passes_through(self, i) or RuinsRocks.hidden(self, i) else 0)
 			heavy.append(1 if BossAi.is_boss_kind(actors.kinds[i]) else 0)
 	NativeMove.resolve(self, through, heavy)
+	if boss_fight.abyss != null:
+		AbyssBattle.after_move(self, hero_from)
 	if ruins_rocks.cable_count() > 0:  # A live cable is a wall to the hero alone
 		RuinsRocks.block_hero(self, hero_from)
 	if pp != null:
@@ -2026,6 +2134,8 @@ func _remove_dead() -> void:
 	for i in range(first, actors.size()):
 		if actors.dead[i] == 1:
 			gone.append(i)
+			if boss_fight.abyss != null and boss_fight.abyss.invaders.has(actors.ids[i]):
+				continue  # Repeating Heart waves never pay loose shards or advance the floor quota.
 			if (
 				actors.state[i] == BossSignatures.EGG_GONE
 				and EnemyAi.is_enemy_kind(actors.kinds[i])
@@ -2079,6 +2189,8 @@ func _apply_spawns() -> void:
 		GlaiveMods.on_spawn(self, projectiles.size() - 1)  # A disc with cards gets its row
 		WaveMods.on_spawn(self, projectiles.size() - 1)  # A wave with cards gets its row
 		SeekerMods.on_spawn(self, projectiles.size() - 1, s[15])  # A dart with cards gets its row
+		if s.size() > 16:
+			FusionFlight.spawn(self, projectiles.size() - 1, s[16])
 		emit_event(SimEvent.Kind.SPAWN, id, s[0], id, s[2])
 		if s[13] != "":  # Threadline links it to the bolt before
 			Remnants.on_link(self, projectiles.size() - 1, s[13])

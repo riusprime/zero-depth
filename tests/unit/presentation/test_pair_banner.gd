@@ -130,7 +130,9 @@ func test_the_offer_card_names_the_pair_it_would_turn_on() -> void:
 	var face := PickPanel.card_face(self, reader, _item(w, &"frost_core"))
 	assert_eq(face.get("form_line", ""), "Pair: Thermal Shock")
 	var plain := PickPanel.card_face(self, reader, _item(w, &"ember_core"))
-	assert_false(plain.has("form_line"), "Fire again pairs with nothing new")
+	assert_false(plain.has("pair_ids"), "Fire again pairs with nothing new")
+	assert_false(String(plain.get("form_line", "")).begins_with("Pair:"))
+	assert_true(plain.has("form_line"), "the card retains its own level gain")
 
 
 ## v0.9.5 EP4: a pair that turns on at Lv 2 says so on the card and shows the big title; its badge shows its level.

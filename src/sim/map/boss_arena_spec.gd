@@ -7,6 +7,8 @@ extends RefCounted
 var cells := Vector2i(3, 3)
 var template := FloorLayout.Template.OPEN
 var boss_index := 0
+## The Heart uses a fixed north-facing court regardless of the floor's cell pitch.
+var heart_court := false
 
 
 static func make(

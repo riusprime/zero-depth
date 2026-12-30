@@ -28,6 +28,7 @@ const MATERIALS: Array[String] = [
 ]
 
 static var _strip: ArrayMesh = null
+static var _sources: Array[ShaderMaterial] = []
 
 @export var primary_color := Color(0.97, 0.98, 1.0):
 	set(v):
@@ -68,9 +69,15 @@ var _fade_set := -1.0
 
 
 func _init() -> void:
-	for path in MATERIALS:
-		# (each bolt owns its colours and its line)
-		_mats.append((load(path) as ShaderMaterial).duplicate() as ShaderMaterial)
+	# Retain the two originals so later bolts do not reload them as the pool grows.
+	if _sources.is_empty():
+		var pair: Array[ShaderMaterial] = []
+		for path in MATERIALS:
+			pair.append(load(path) as ShaderMaterial)
+		_sources = pair
+	for source in _sources:
+		# Each bolt owns its colours and its line.
+		_mats.append(source.duplicate() as ShaderMaterial)
 	for k in 2:
 		var mi := _mi if k == 0 else _core_mi
 		mi.mesh = strip_mesh()

@@ -91,7 +91,7 @@ pools = {
 }
 }
 max_per_floor = {&"wisp_hollow": 3}
-enemy_tint = Color(0.8314, 0.7020, 0.4000, 0.22)
+enemy_tint = Color(0.49, 0.745, 0.264, 0.45)
 
 [resource]
 script = ExtResource("1_pvo31")
@@ -109,6 +109,7 @@ palette = {
 hazard_flavour = &"roots"
 template_tags = PackedStringArray("wispwood")
 critter_id = &"acorn_beetle"
+ordinary_motion = &"briar"
 pressure_weights = PackedInt32Array(25, 5, 20, 5, 15, 30)
 core_ids = Array[StringName]([&"charger", &"needle", &"swarmer", &"warden"])
 signature_ids = Array[StringName]([&"rootbinder", &"thornback"])

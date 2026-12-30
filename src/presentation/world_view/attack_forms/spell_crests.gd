@@ -17,6 +17,7 @@ static var _meshes := {}
 
 var crowded := false
 var compact := {}
+var opacity := 1.0
 
 var _launch := {}
 var _batches := {}
@@ -215,5 +216,6 @@ func _add(form: Facets.Form, pose: Transform3D, clock: Color) -> void:
 	if _used[form] == 0 and batch.instance_count < _capacity:
 		batch.instance_count = nearest_po2(_capacity)
 	batch.set_instance_transform(_used[form], pose)
+	clock.g *= opacity
 	batch.set_instance_custom_data(_used[form], clock)
 	_used[form] += 1

@@ -23,29 +23,34 @@ const BOW_TRIES: Array[int] = [1000, 600, 300, 0]
 static func routes(
 	w: World, spec: AttackSpec, origin: Vector2, ang: int, count: int
 ) -> Array[Dictionary]:
-	var chosen := pool(w, spec, origin, ang)
+	var chosen := pool(w, spec, origin, ang, count)
 	var sight := {}  # one look per pair, for the whole shot
-	var routed: Array[PackedInt32Array] = []
+	var occupied: Array[PackedInt32Array] = []
 	for g in _split(w, origin, ang, chosen, count):
-		routed.append(order(w, origin, ang, g, sight))
+		var path := order(w, origin, ang, g, sight)
+		if not path.is_empty():
+			occupied.append(path)
 	var out: Array[Dictionary] = []
+	if occupied.is_empty():
+		for li in count:
+			out.append({"ids": PackedInt32Array(), "shared": false})
+		return out
+	# Assign contiguous sectors after wall checks. Three nearby targets split eight beams 3/2/3.
+	var assigned := PackedInt32Array()
+	assigned.resize(occupied.size())
 	for li in count:
-		out.append({"ids": routed[li], "shared": false})
-	for li in count:
-		if not routed[li].is_empty():
-			continue
-		var best := -1
-		for k in count:
-			if not routed[k].is_empty() and (best < 0 or absi(k - li) < absi(best - li)):
-				best = k
-		if best >= 0:
-			out[li] = {"ids": PackedInt32Array([routed[best][0]]), "shared": true}
-			out[best]["shared"] = true
+		var index := (2 * li + 1) * occupied.size() / (2 * count)
+		var primary := assigned[index] == 0
+		assigned[index] += 1
+		var ids := occupied[index] if primary else PackedInt32Array([occupied[index][0]])
+		out.append({"ids": ids, "shared": not primary})
+		if not primary:
+			out[li - 1]["shared"] = true
 	return out
 
 
-## The pool routes() chooses from: the home_chain nearest enemies in front of `ang` within reach, nearest first.
-static func pool(w: World, spec: AttackSpec, origin: Vector2, ang: int) -> Array[int]:
+## Pick the nearest enemies ahead within reach. Include enough for all lanes and home_chain.
+static func pool(w: World, spec: AttackSpec, origin: Vector2, ang: int, lanes := 1) -> Array[int]:
 	var aim := Kin.dir(ang)
 	var found := LaserMods.near(w, origin, spec.reach_m)
 	var ds: Array[float] = []
@@ -60,7 +65,7 @@ static func pool(w: World, spec: AttackSpec, origin: Vector2, ang: int) -> Array
 			at -= 1
 		ds.insert(at, d)
 		ids.insert(at, i)
-	ids.resize(mini(ids.size(), LaserMods.param(w, "home_chain")))
+	ids.resize(mini(ids.size(), maxi(lanes, LaserMods.param(w, "home_chain"))))
 	return ids
 
 

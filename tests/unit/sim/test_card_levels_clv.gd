@@ -104,7 +104,7 @@ func test_the_fixed_values_of_the_one_level_cards() -> void:
 func test_twin_has_three_steps() -> void:
 	var w := W.world(&"gun")
 	var k := _take(w, &"gun_twin", 1)
-	var want := [[1, 700], [1, 900], [2, 750]]
+	var want := [[1, 700], [2, 600], [3, 550]]
 	for lvl in 3:
 		assert_true(CardLevels.set_level(w, k, lvl + 1))
 		var s := Modifiers.bolt(w)
@@ -140,7 +140,7 @@ func test_an_old_save_above_the_cap_reads_capped() -> void:
 	assert_eq(CardLevels.level(w, pierce), 1, "Pierce at Lv 4 reads Lv 1")
 	assert_eq(CardLevels.level(w, twin), 3, "Twin at Lv 5 reads Lv 3")
 	assert_eq(Modifiers.bolt(w).pierce, 4)
-	assert_eq(Modifiers.bolt(w).twin, 2, "three copies")
+	assert_eq(Modifiers.bolt(w).twin, 3, "four copies")
 
 
 func test_the_pulse_gun_is_never_offered() -> void:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RobeDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/robe_definition.gd" id="1_robe"]
+
+[resource]
+script = ExtResource("1_robe")
+order = 14
+name_key = &"ROBE_FIRMAMENT"
+cloak = Color(0.16078, 0.12549, 0.40784, 1)
+underside = Color(0.41176, 0.35686, 0.75294, 1)
+free = false
+unlock_hint_key = &"ROBE_FIRMAMENT_HINT"
+epic = true
+style = &"firmament"
+id = &"firmament"

@@ -163,6 +163,26 @@ func test_dot_ticks_and_chains_never_break_it() -> void:
 	assert_lt(before - a.hp[1], 200)
 
 
+func test_overlevels_shorten_only_spent_sides_and_preview_the_exact_ticks() -> void:
+	var w := _world()
+	w.loop = 5
+	w.loot_pacing = RunContentCompiler.compile_loot_pacing(
+		W.repo().get_def(&"loot_pacing", &"pacing")
+	)
+	var idx := W.item(w, &"shared_stress_mark")
+	assert_true(CardLevels.set_level(w, idx, 4))
+	var f := CardForecast.of(w, idx)
+	assert_eq(f["recovery"], 300, "8 s / 1.6 = 5 s")
+	assert_true(CardLevels.level_up(w, idx))
+	W.run(w, 2)
+	_bolt(w, StressMarks.side_dir(_side(w)))
+	assert_eq(w.stress.cd[0] - w.tick, f["recovery"])
+	W.run(w, 300)
+	assert_eq(_mask(w), 0)
+	W.run(w, 1)
+	assert_ne(_mask(w), 0)
+
+
 func test_eight_seconds_then_a_new_mark() -> void:
 	var w := _world()
 	W.run(w, 2)

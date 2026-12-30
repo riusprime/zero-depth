@@ -45,6 +45,8 @@ static func setup(w: World, rules: EliteRules, floor_index: int) -> void:
 	var s := state(w)
 	s.rooms = rooms
 	s.room_kinds = marked[1]
+	for k in rooms.size():
+		s.room_kinds[k] = regional_kind(w, s.room_kinds[k], rooms[k])
 	s.room_spawned = PackedInt32Array()
 	s.room_spawned.resize(rooms.size())
 	s.room_spawned.fill(0)
@@ -96,6 +98,17 @@ static func draw_kind(rng: RngStream, rules: EliteRules) -> int:
 	var weights := rules.kind_weights if rules != null else PackedInt32Array()
 	var k := Offers.pick(rng, weights) if not weights.is_empty() else 0
 	return KINDS[clampi(k, 0, KINDS.size() - 1)]
+
+
+## One in three existing slots on a true Void floor. The regional choice is
+## keyed to the room itself so no shared draw, room, escort or core is lost.
+static func regional_kind(w: World, shared: int, room: int) -> int:
+	if w.floor_layout == null or not w.roster_kinds.has(ActorStore.Kind.VOID_KNIGHT):
+		return shared
+	var rng := RngStream.derive(w.floor_layout.seed_value, "map:regent:%d" % room)
+	if rng.range_int(0, 2) == 0 and w.enemy_table(ActorStore.Kind.FAULT_REGENT) != null:
+		return ActorStore.Kind.FAULT_REGENT
+	return shared
 
 
 ## Doorway hops from `from` to every room (-1 = not reached).

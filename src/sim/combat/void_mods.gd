@@ -162,7 +162,7 @@ static func share(dmg: int, permille: int) -> int:
 ## The damage factor (per mille): Big Shot's +20 % (FC4: was +60 %), Rapid Fire's 0.7 a tick.
 static func damage_permille(w: World, m: int) -> int:
 	var f := 1000
-	if m & BIG:
+	if m & BIG and w.challenge_id != &"overdrive":
 		f = f * param(w, "big_damage") / 1000
 	if m & RAPID:
 		f = f * param(w, "rapid_damage") / 1000
@@ -194,7 +194,11 @@ static func flight_life(w: World, spec: AttackSpec) -> int:
 
 ## Ricochet: the wall bounces a void is thrown with (the world's wall pass reflects it, its life unchanged).
 static func bounces(w: World, spec: AttackSpec) -> int:
-	return param(w, "ricochet_bounces") if mask(spec) & RICOCHET else spec.bounces
+	return (
+		param(w, "ricochet_bounces") + spec.ricochet_extra
+		if mask(spec) & RICOCHET
+		else spec.bounces
+	)
 
 
 ## Rapid Fire: the throw period `base` (ticks) of the plain 0.6 s becomes rapid_period_ms.
@@ -399,7 +403,8 @@ static func steer(w: World, pi: int) -> void:
 		p.vel_x[pi] = 0.0
 		p.vel_y[pi] = 0.0
 		p.life[pi] = ticks(param(w, "mine_hold_ms"))
-		s.vm_aura[k] = maxi(s.vm_aura[k], param(w, "mine_aura_mm"))
+		var radius := Attacks.projectile_spec(w, pi).mine_value(param(w, "mine_aura_mm"))
+		s.vm_aura[k] = maxi(s.vm_aura[k], radius)
 		s.vm_kind[k] |= F_STOPPED
 		return
 	if m & HOMING and sp > 0.0:
@@ -487,7 +492,14 @@ static func on_end(w: World, spec: AttackSpec, pi: int, at: Vector2) -> void:
 			var a := (ang + q * SimTick.ANGLE_UNITS / n) & 4095
 			var to := BombMods.clear_point(w, at, Kin.dir(a), mm(param(w, "split_dist_mm")))
 			var j := _add(
-				w, K_SPAWN, 0, to, w.tick, share(dmg, param(w, "split_share")), a, w.take_root()
+				w,
+				K_SPAWN,
+				0,
+				to,
+				w.tick,
+				share(dmg, spec.split_value(param(w, "split_share"))),
+				a,
+				w.take_root()
 			)
 			if j >= 0:
 				s.vm_life[j] = ticks(param(w, "split_life_ms"))

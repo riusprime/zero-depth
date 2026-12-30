@@ -51,9 +51,17 @@ func _weapon(w: World, target: int, tags: int) -> void:
 func test_table_extension_is_local_to_a_trials_world_and_repeatable() -> void:
 	var w := _world(S.CINDER_WHEEL, [], [Vector2(2, 0)])
 	var campaign := SpellCompiler.compile(W.repo(), w.item_tables)
-	assert_eq(campaign.size(), 15)
+	assert_eq(campaign.size(), 18)
+	assert_eq(campaign[15].spell, Spells.RUNE_BEETLE)
 	w.trial_spells.install_tables(w)
 	assert_eq(w.spell_tables.size(), 25)
+	assert_null(Spells.table(w, Spells.RUNE_BEETLE))
+	var before := w.spell_slots.duplicate()
+	for k in [Spells.RUNE_BEETLE, Spells.FAULT_LINE, Spells.SECOND_HAND]:
+		assert_false(Spells.can_offer(w, k))
+		Spells.take(w, k)
+	assert_eq(w.spell_slots, before, "campaign-only spells cannot alter a Trials loadout")
+	assert_eq(campaign.size(), 18)
 	for k in range(15, 25):
 		var table := Spells.table(w, k)
 		assert_not_null(table)

@@ -21,7 +21,7 @@ var glow := 0.0:
 var astral := false
 var variant := 1:
 	set(v):
-		variant = clampi(v, 1, AstralCardArt.STARBOUND)  # The gold Starbound back too
+		variant = v if v == AstralCardArt.CONSTELLATION else clampi(v, 1, AstralCardArt.STARBOUND)
 		_sync_art()
 var focused := false:
 	set(v):

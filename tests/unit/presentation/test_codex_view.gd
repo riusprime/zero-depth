@@ -10,7 +10,10 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	TranslationServer.set_locale(_locale)
+	if TranslationServer.get_locale() != _locale:
+		TranslationServer.set_locale(_locale)
+		# A language change repopulates visible tiles and queues the old grids.
+		await wait_process_frames(2)
 
 
 func _view(store: CodexStore) -> CodexView:
@@ -82,9 +85,25 @@ func test_pages_switch_and_list_the_data() -> void:
 	assert_eq(tab.get_node(tab.focus_neighbor_bottom), first, "and down from it, the first tile")
 
 
+func test_each_void_native_has_an_emblem_matching_its_silhouette() -> void:
+	var shapes := [CodexGlyphs.shapes(&"enemies", &""), CodexGlyphs.shapes(&"enemies", &"needle")]
+	for key in [
+		&"void_stalker",
+		&"void_knight",
+		&"void_sentry",
+		&"void_mote",
+		&"void_ray",
+		&"void_bloom",
+		&"void_weaver"
+	]:
+		var icon := CodexGlyphs.shapes(&"enemies", key)
+		assert_false(shapes.has(icon), String(key))
+		shapes.append(icon)
+
+
 func test_regional_boss_tiles_have_their_own_emblem_and_fight_totals() -> void:
 	var store := CodexStore.new(ProfileStore.new(""))
-	var ids := [&"graftheart", &"tollmaster", &"silk_leviathan"]
+	var ids := [&"graftheart", &"tollmaster", &"silk_leviathan", &"heart_of_the_abyss"]
 	for id in ids:
 		store.add(&"bosses", id, &"fights", 3)
 		store.add(&"bosses", id, &"kills", 2)

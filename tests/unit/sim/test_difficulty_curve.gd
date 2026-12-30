@@ -11,6 +11,19 @@ extends GutTest
 const KIND := ActorStore.Kind
 const CALM: Array[int] = [KIND.CHARGER, KIND.NEEDLE, KIND.SWARMER]
 ## v0.5.5 D1 (starting values): floor 1's calm phase, its ramp to the peak, and when each floor peaks.
+## A local skirmisher can lead the first pack. Keep a separate list so a
+## change in a biome’s heavier signature cannot quietly move it to tick 0.
+const OPENERS: Array[int] = [
+	KIND.SCRAP_HOUND,
+	KIND.DIM_NEEDLE,
+	KIND.KILN_BEETLE,
+	KIND.FROST_SPITTER,
+	KIND.STAR_WARPER,
+	KIND.THORNBACK,
+	KIND.CHAIN_WRAITH,
+	KIND.CARPET_RIDER,
+	KIND.VOID_STALKER
+]
 const CALM_S := 40
 const FLOOR_1_RAMP_S := 80
 const PEAK_S := {1: 120, 2: 30, 3: 30}
@@ -101,7 +114,11 @@ func test_floor_1_is_calm_for_40_s_then_ramps_gently() -> void:
 		assert_eq(t.hp_now(100, ticks), t.hp_now(100, 0), "the calm phase's HP holds")
 		var open := _open_kinds(t, ticks)
 		assert_eq(_shared(open), Array(CALM), "only the calm kinds")
+		for local in OPENERS:
+			assert_has(open, local, "the regional lead can open alongside the calm rows")
 		for k: int in open:
+			if k in OPENERS:
+				continue
 			assert_has(
 				calm_behaviours,
 				EnemyAi.behaviour_of(k),

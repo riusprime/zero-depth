@@ -36,6 +36,7 @@ const LOOKS := {
 	&"red_canyon": ["#C8643A", "#E8C27A", "#8E3E24", "#7A5232"],
 	&"frozen_shore": ["#B9C7D0", "#6F8FA8", "#E6EEF8", "#6B5640"],
 	&"starfall": ["#3A2E66", "#D4B062", "#5C3E8E", "#3E3550"],
+	&"void": ["#501D76", "#CD88F4", "#56447B", "#4A354E"],
 }
 const SALE_ACTIONS := [
 	WorldReader.SHOP_BUY,
@@ -103,8 +104,8 @@ func setup(reader: WorldReader, p_biome: StringName) -> void:
 		mi.mesh = model["mesh"]
 		if model["material"] != null:
 			mi.material_override = model["material"]
-		if biome in InteractionLooks.REGIONS:
-			const Stall := preload("res://src/presentation/world_view/regional_stall.gd")
+		const Stall := preload("res://src/presentation/world_view/regional_stall.gd")
+		if Stall.DYES.has(biome):
 			Stall.dress(mi, biome, _lantern_mat)
 			_canopy = mi.material_override as ShaderMaterial
 		root.add_child(mi)
@@ -193,7 +194,7 @@ func _process(delta: float) -> void:
 		energy *= 1.6
 	elif vendor.shaking():
 		color = LANTERN.lerp(ShopVendor.DENY_GLOW, 0.75)
-	_lantern.light_energy = energy
+	_lantern.light_energy = energy * (0.47 if biome == &"void" else 1.0)
 	_lantern.light_color = color
 	_lantern_mat.emission = color
 	_lantern_mat.emission_energy_multiplier = 2.0 * energy / LANTERN_ENERGY
@@ -335,7 +336,7 @@ func _add_lantern_light(at: Vector3) -> void:
 	_lantern = OmniLight3D.new()
 	_lantern.name = "Lantern"
 	_lantern.light_color = LANTERN
-	_lantern.light_energy = LANTERN_ENERGY
+	_lantern.light_energy = LANTERN_ENERGY * (0.47 if biome == &"void" else 1.0)
 	_lantern.omni_range = LANTERN_RANGE
 	_lantern.omni_attenuation = 1.4
 	_lantern.position = at

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"last_breath"
+name_key = &"ACH_LAST_BREATH_NAME"
+desc_key = &"ACH_LAST_BREATH_DESC"
+glyph = &"shield"
+group = &"challenges"
+order = 29
+stat = &"challenge:last_breath"
+target = 1

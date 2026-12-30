@@ -4,6 +4,8 @@ extends RefCounted
 const THORN := WorldReader.KIND_THORNBACK
 const GLASS := WorldReader.KIND_GLASSBLOWER
 const NEEDLE := WorldReader.KIND_SLING_NEEDLE
+const SENTRY := WorldReader.KIND_VOID_SENTRY
+const WEAVER := WorldReader.KIND_VOID_WEAVER
 const MAX_IDLE := 64
 const INK := Color("#281426")
 const FLARE := Color("#fff9a4")
@@ -37,7 +39,7 @@ var _pool := {}
 
 
 func make(kind: int) -> Node3D:
-	if kind != THORN and kind != GLASS and kind != NEEDLE:
+	if kind not in [THORN, GLASS, NEEDLE, SENTRY, WEAVER]:
 		return null
 	if not _mesh.has(kind):
 		_mesh[kind] = _carve(kind)
@@ -101,6 +103,10 @@ static func _carve(kind: int) -> ArrayMesh:
 		if kind == THORN
 		else (Color("#ff5919") if kind == GLASS else Color("#f4263b"))
 	)
+	if kind == SENTRY:
+		hue = Color("#FA6637")
+	elif kind == WEAVER:
+		hue = Color("#FF68A8")
 	mat.set_shader_parameter(&"trail_color", hue)
 	mat.set_shader_parameter(&"strand", 0.91 if kind == NEEDLE else (0.6 if kind == THORN else 0.1))
 	# Render the soft tail underneath the silhouette in the same submission.
@@ -112,8 +118,10 @@ static func _carve(kind: int) -> ArrayMesh:
 		st.set_uv(uv)
 		st.add_vertex(Vector3(lerpf(back, 0.38, uv.x), 0.0, (uv.y - 0.5) * 0.62))
 	st.set_uv(Vector2(-1, -1))
-	# All three fans use the same dangerous tip, then shed different fragments.
+	# All four fans use the same dangerous tip, then shed different fragments.
 	var width := 0.124 if kind == GLASS else (0.101 if kind == THORN else 0.082)
+	if kind == WEAVER:
+		width = 0.129
 	var front := 0.31 if kind != GLASS else 0.235
 	_dart(st, Vector3(-0.355, -0.035, 0), Vector3(front + 0.055, -0.035, 0), width * 1.37, INK, INK)
 	_dart(st, Vector3(-0.3, 0, 0), Vector3(front, 0, 0), width, AMBER, FLARE)
@@ -138,6 +146,33 @@ static func _carve(kind: int) -> ArrayMesh:
 					0.045,
 					Color("#ed5050"),
 					AMBER
+				)
+			WEAVER:
+				_dart(
+					st,
+					Vector3(-0.49, 0.025, 0.162 * s),
+					Vector3(0.081, 0.041, 0),
+					0.059,
+					Color("#B242D9"),
+					FLARE
+				)
+				_dart(
+					st,
+					Vector3(-0.367, 0.085 * s, 0),
+					Vector3(0.082, 0.038, 0),
+					0.033,
+					Color("#FF6E36"),
+					AMBER
+				)
+			SENTRY:
+				# Three glowing orange diamond tips, held apart from violet spell light.
+				_dart(
+					st,
+					Vector3(-0.15, 0.017, 0),
+					Vector3(0.06, 0.017, 0.132 * s),
+					0.031,
+					Color("#FF6D24"),
+					FLARE
 				)
 			NEEDLE:
 				# Two tightly plied threads behind the needle.

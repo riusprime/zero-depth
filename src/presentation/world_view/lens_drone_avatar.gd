@@ -154,8 +154,8 @@ func _build_model() -> bool:
 	return true
 
 
-static func _color(slot: StringName) -> Color:
-	return EnemyPalettes.color(KIND, slot)
+func _color(slot: StringName) -> Color:
+	return _look_color(KIND, slot)
 
 
 func sync(reader: WorldReader, i: int) -> void:

@@ -17,7 +17,14 @@ enum Standing { BETWEEN, STRUGGLING, STRONG }
 const KILL_SLOTS := 10
 ## New readings default to zero on Continue from saves that predate them.
 const OPTIONAL_FIELDS := [
-	&"refill_left", &"style", &"secondary_gain", &"volley_ready", &"evade_ready", &"far_ready"
+	&"refill_left",
+	&"style",
+	&"secondary_gain",
+	&"volley_ready",
+	&"evade_ready",
+	&"far_ready",
+	&"regional_packs",
+	&"regional_last"
 ]
 
 var level := 0
@@ -27,6 +34,9 @@ var quiet_len := 0
 var cycle := 0
 ## RegionalPressure.Style for this cycle. Zero until the first eligible draw.
 var style := 0
+## The regional lead cadence is per floor and persists through quiet spells.
+var regional_packs := 0
+var regional_last := 0
 ## Active Build-up ticks remaining on the return to full pace.
 var refill_left := 0
 ## Per-rise allowance spent and the earliest world ticks the cues can count again.
@@ -67,6 +77,9 @@ func hash_into(h: StateHasher) -> void:
 		h.add_int(volley_ready)
 		h.add_int(evade_ready)
 		h.add_int(far_ready)
+	if regional_packs > 0:
+		h.add_int(regional_packs)
+		h.add_int(regional_last)
 
 
 ## The kills in the window (the ring's sum).

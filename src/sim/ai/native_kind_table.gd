@@ -243,7 +243,20 @@ static func hooks_of(kind: int, t: EnemyTable) -> int:
 	var out := 0
 	out |= HOOK_THINK_TICK if kind == K.RUBBLE_WARDEN else 0
 	out |= HOOK_MOVE_TICK if kind == K.MENDER else 0
+	if t != null and t.regional_motion != &"" and kind != K.MENDER:
+		if RegionalAttacks.terrain(t.regional_motion):
+			# A mine or lob leaves its local patch on deployment or landing.
+			if kind != K.MINE_LAYER and kind != K.BOMB_DRONE:
+				out |= HOOK_WINDUP_END
+		else:
+			out |= HOOK_WINDUP_START
+			if t.regional_motion == &"shade" and kind != K.MINE_LAYER:
+				out |= HOOK_WINDUP_END
 	out |= HOOK_WINDUP_START | HOOK_WINDUP_END if StarfallKinds.is_warper(kind) else 0
+	if kind == K.VOID_RAY:
+		out |= HOOK_WINDUP_START | HOOK_CHARGE_STEP
+	if kind in [K.VOID_STALKER, K.VOID_KNIGHT, K.VOID_BLOOM, K.VOID_WEAVER]:
+		out |= HOOK_WINDUP_START | HOOK_ACTIVE
 	var trail := t != null and t.trail != Variants.TRAIL_NONE
 	out |= HOOK_CHARGE_STEP if trail and (EnemyAi.flags_of(kind) & EnemyAi.F_CHARGES) != 0 else 0
 	out |= HOOK_BOLT if kind == K.DIM_NEEDLE else 0
@@ -271,7 +284,13 @@ static func shape_of(kind: int, t: EnemyTable) -> PackedInt32Array:
 			return PackedInt32Array([Shape.TOLL, SimEvent.TAG_AREA])
 		K.ECHO_WARDEN:
 			return PackedInt32Array([Shape.ECHO, SimEvent.TAG_AREA])
-		K.GLASSBLOWER, K.THORNBACK, K.SLING_NEEDLE:
+		K.VOID_RAY:
+			return PackedInt32Array([Shape.CONTACT, SimEvent.TAG_MELEE])
+		K.VOID_WEAVER:
+			return PackedInt32Array([Shape.HOOK, SimEvent.TAG_PROJECTILE])
+		K.VOID_STALKER, K.VOID_KNIGHT, K.VOID_BLOOM:
+			return PackedInt32Array([Shape.HOOK, SimEvent.TAG_AREA])
+		K.GLASSBLOWER, K.THORNBACK, K.SLING_NEEDLE, K.VOID_SENTRY:
 			return PackedInt32Array([Shape.FAN, SimEvent.TAG_PROJECTILE])
 	if t != null and not t.patterns.is_empty() and t.patterns[0] != null:
 		return PackedInt32Array([Shape.PATTERN, SimEvent.TAG_AREA])  # The lobbed BURST's landing
@@ -305,6 +324,8 @@ static func _fill(
 	ints[i + K_MODE] = mode_of(kind, t)
 	ints[i + K_BEHAVIOUR] = EnemyAi.behaviour_of(kind)
 	ints[i + K_FLAGS] = flags_for(kind)
+	if t != null and RegionalAttacks.early_lock(t.regional_motion):
+		ints[i + K_FLAGS] &= ~TRACKS
 	ints[i + K_HOOKS] = hooks_of(kind, t)
 	ints[i + K_ROLE] = EnemyAi.role_of(kind)
 	ints[i + K_AI_FLAGS] = EnemyAi.flags_of(kind)

@@ -18,6 +18,7 @@ const DISC_ALPHA := 0.55
 ## The Trials uses a softer pool of team colour beneath each body.
 ## Set once before the view builds the shared meshes and materials.
 var footlight := false
+var contrast := preload("heroes/combat_cloth.gd").new()
 var _contact: ImageTexture
 
 var _meshes := {}
@@ -164,6 +165,7 @@ func bar_material(color: Color) -> Material:
 ## keep their animation, wardrobe material and the player's facing.
 func light_keeper(avatar: PlayerAvatar) -> void:
 	if not footlight:
+		contrast.bind_hero(avatar)
 		return
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("keeper_silhouette.gdshader")

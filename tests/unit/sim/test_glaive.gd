@@ -185,14 +185,14 @@ func test_the_elements_feed_on_its_hits() -> void:
 	assert_gt(f.actors.burn_stacks[1], 0, "Fire on its hit")
 
 
-func test_twin_throws_two_side_by_side_and_three_at_level_five() -> void:
+func test_twin_throws_two_side_by_side_and_four_at_the_base_cap() -> void:
 	var w := _world([&"gun_twin"], [])
 	W.run(w, 1, 0, W.S)
 	assert_eq(_discs(w).size(), 2, "Lv 1: two discs")
 	var lv5 := _world([&"gun_twin"], [])
 	CardLevels.set_level(lv5, W.item(lv5, &"gun_twin"), 5)
 	W.run(lv5, 1, 0, W.S)
-	assert_eq(_discs(lv5).size(), 3, "Lv 5: three")
+	assert_eq(_discs(lv5).size(), 4, "Lv 5 in Loop 1 reads Lv 3")
 	var primary := 0
 	for i in _discs(lv5):
 		primary += 1 if lv5.projectiles.second_of(i) == 0 else 0

@@ -182,6 +182,41 @@ func test_the_slab_follows_the_sims_opening_and_lands() -> void:
 	assert_false(d.slab.visible, "down in the floor")
 
 
+func test_the_void_clasps_unpin_and_follow_the_slab_without_changing_the_passage() -> void:
+	var w := _world()
+	var r := WorldReader.new(w)
+	var d := _door(&"void", r.boss_door_width())
+	d.sync(r)
+	assert_true(d.from_model)
+	for part: MeshInstance3D in [d.jamb_n, d.jamb_p, d.lintel, d.slab]:
+		assert_true(part.mesh is ArrayMesh)
+		assert_gt(part.mesh.surface_get_array_len(0), 100)
+	var locks := d._clasps
+	assert_not_null(locks)
+	if locks == null:
+		return
+	assert_same(locks.get_parent(), d.slab)
+	assert_eq(locks.multimesh.visible_instance_count, 1)
+	assert_almost_eq(locks.multimesh.get_instance_custom_data(0).r, 0.0, 0.001)
+	assert_almost_eq(d.slab.mesh.get_aabb().size.z * d.slab.scale.z, r.boss_door_width(), 0.01)
+	_press(w)
+	CombatLab.idle(w, BossFlow.DOOR_OPEN_TICKS / 3)
+	d.sync(r)
+	assert_gt(d.open_amount, 0.12)
+	assert_lt(d.open_amount, 0.51)
+	assert_almost_eq(locks.global_position.y, -d.open_amount * 2.65, 0.001)
+	# The headless dummy renderer always returns transparent black for instance data.
+	# The Vulkan door capture also checks the stored drive on every rendered frame.
+	if DisplayServer.get_name() != "headless":
+		assert_almost_eq(locks.multimesh.get_instance_custom_data(0).r, d.open_amount, 0.001)
+	assert_true(locks.is_visible_in_tree())
+	CombatLab.idle(w, BossFlow.DOOR_OPEN_TICKS)
+	d.sync(r)
+	assert_eq(d.open_amount, 1.0)
+	assert_false(locks.is_visible_in_tree())
+	assert_true(d.lintel.visible)
+
+
 func test_a_single_touchdown_puffs_dust_only_while_the_boom_lands() -> void:
 	var w := _world()
 	var r := WorldReader.new(w)

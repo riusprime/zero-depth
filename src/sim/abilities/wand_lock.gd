@@ -10,7 +10,11 @@ extends RefCounted
 
 ## Card `code` is held by The Fallen now: it stays in its slot but does nothing.
 static func off(w: World, code: int) -> bool:
-	return not w.boss_fight.fl_tk_code.is_empty() and w.boss_fight.fl_tk_code.has(code)
+	var held := w.boss_fight.fl_tk_code
+	if held.is_empty():
+		return false
+	var at := Fusions.secondary_at(w, code)
+	return held.has(w.fusions[at + Fusions.PRIMARY] if at >= 0 else code)
 
 
 ## `codes` without the cards switched off (the same array when none is).
@@ -20,6 +24,6 @@ static func lit(w: World, codes: PackedInt32Array) -> PackedInt32Array:
 		return codes
 	var out := PackedInt32Array()
 	for c in codes:
-		if not held.has(c):
+		if not off(w, c):
 			out.append(c)
 	return out

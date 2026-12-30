@@ -40,13 +40,17 @@ func _init(p_views: ActorViews) -> void:
 	views = p_views
 
 
-func sync(reader: WorldReader) -> void:
+func sync(reader: WorldReader, nearby := 0) -> void:
 	guardians.advance(reader.tick())
+	var contrast := views.shared_parts.contrast
+	var protecting := contrast.begin(reader, nearby)
 	var live := {}
 	var latched := reader as LatchedReader
 	var looks := reader.projectile_look_column()
 	var teams := reader.projectile_team_column()
 	for i in teams.size():
+		if protecting and teams[i] != 0:  # Includes custom, needle and fireball shots.
+			protecting = contrast.protect(reader, i)
 		if i < looks.size() and looks[i] != "":
 			continue  # A fireball (FireballViews draws them)
 		if teams[i] == 0 and not reader.projectile_is_shard(i):
@@ -91,6 +95,8 @@ func sync(reader: WorldReader) -> void:
 		_last[id] = p
 		if fresh:
 			node.reset_physics_interpolation()
+	if protecting:
+		contrast.finish()
 	if _projectiles.size() != live.size():  # Every live shot has its node: equal sizes, none ended
 		_pool_missing(live)
 	if _last.size() != live.size():

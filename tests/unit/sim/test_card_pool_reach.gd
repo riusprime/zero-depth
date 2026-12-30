@@ -1,8 +1,6 @@
 extends GutTest
-## The card pool (v0.5.0 CP; ROADMAP v0.5.0: "a 40–50 card candidate pool"): each build's pool of distinct cards
-## (abilities, stat-card kinds, mods; step AB's three abilities, in the data since the AB merge) holds 40–50 cards, and
-## every card in it is offered by some altar or chest from a reachable state (no dead cards). The frequency table
-## is printed here and by scripts/checks/card_pool.gd.
+## The base card survey varies utility ownership for Blade and Gun.
+## Every eligible card must appear in real seeded draws.
 
 const SEEDS := 300
 
@@ -13,7 +11,7 @@ func before_all() -> void:
 	_repo = ContentRepository.load_all()
 
 
-func test_each_builds_pool_holds_40_to_50_distinct_cards() -> void:
+func test_each_builds_pool_stays_in_the_approved_range() -> void:
 	for build in CardPoolSurvey.BUILDS:
 		var p := CardPoolSurvey.pool(_repo, build)
 		var n := p[0].size() + p[1].size()
@@ -35,6 +33,9 @@ func test_every_card_in_the_pool_is_offered_from_some_reachable_state() -> void:
 	for build in CardPoolSurvey.BUILDS:
 		var counts := CardPoolSurvey.survey(_repo, build, SEEDS)
 		var keys: PackedStringArray = CardPoolSurvey.pool(_repo, build)[0]
+		for actual: String in counts:
+			if actual != "_rolls":
+				assert_true(keys.has(actual), "%s: %s belongs to this pool" % [build, actual])
 		for line in CardPoolSurvey.table(build, counts, keys):
 			gut.p(line)
 		for k in keys:

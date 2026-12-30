@@ -21,12 +21,68 @@ static func color(page: StringName) -> Color:
 
 ## The shapes of an enemy (by behaviour id) or a boss (by id).
 static func shapes(page: StringName, key: StringName) -> Array:
-	# A variant: its base's; a signature its own (not its base's)
+	# The two halves of the Void Sentry are its identifying feature, even
+	# though it shares the Needle's ranged positioning and timing contract.
+	if key == &"void_sentry" and page != &"bosses":
+		return _enemy(key)
 	return _boss(key) if page == &"bosses" else _enemy(BehaviourSchemas.VARIANT_OF.get(key, key))
 
 
 static func _enemy(behaviour: StringName) -> Array:
 	match behaviour:
+		&"void_ray":
+			return [
+				_poly([[0.03, 0.27], [0.44, 0.4], [0.48, 0.78], [0.18, 0.58]]),
+				_poly([[0.97, 0.27], [0.56, 0.4], [0.52, 0.78], [0.82, 0.58]]),
+				_poly([[0.5, 0.16], [0.63, 0.49], [0.5, 0.94], [0.37, 0.49]]),
+				_poly([[0.5, 0.44], [0.56, 0.57], [0.5, 0.79], [0.44, 0.57]], true),
+				_line([[0.5, 0.06], [0.5, 0.41]], 0.045)
+			]
+		&"void_bloom":
+			return [
+				_poly([[0.05, 0.46], [0.38, 0.57], [0.5, 0.78], [0.21, 0.72]]),
+				_poly([[0.95, 0.46], [0.62, 0.57], [0.5, 0.78], [0.79, 0.72]]),
+				_poly([[0.19, 0.14], [0.39, 0.34], [0.44, 0.54], [0.26, 0.43]]),
+				_poly([[0.81, 0.14], [0.61, 0.34], [0.56, 0.54], [0.74, 0.43]]),
+				_poly([[0.5, 0.07], [0.59, 0.25], [0.5, 0.4], [0.41, 0.25]]),
+				_poly([[0.5, 0.43], [0.64, 0.66], [0.5, 0.95], [0.36, 0.66]]),
+				_circle(Vector2(0.5, 0.625), 0.053, 0.0, true),
+			]
+		&"void_weaver":
+			return [
+				_poly([[0.35, 0.07], [0.19, 0.35], [0.38, 0.53], [0.06, 0.42], [0.11, 0.26]]),
+				_poly([[0.65, 0.07], [0.81, 0.35], [0.62, 0.53], [0.94, 0.42], [0.89, 0.26]]),
+				_poly([[0.5, 0.22], [0.72, 0.49], [0.5, 0.84], [0.28, 0.49]]),
+				_poly([[0.5, 0.33], [0.57, 0.46], [0.5, 0.61], [0.43, 0.46]], true),
+				_line([[0.07, 0.83], [0.18, 0.6], [0.49, 0.51], [0.82, 0.6], [0.93, 0.83]], 0.053),
+				_line([[0.3, 0.92], [0.32, 0.72], [0.5, 0.58], [0.68, 0.72], [0.7, 0.92]], 0.05),
+			]
+		&"void_stalker":
+			return [
+				_poly([[0.08, 0.26], [0.46, 0.4], [0.18, 0.61], [0.08, 0.83], [0.1, 0.53]]),
+				_poly([[0.92, 0.26], [0.54, 0.4], [0.82, 0.61], [0.92, 0.83], [0.9, 0.53]]),
+				_poly([[0.26, 0.42], [0.5, 0.15], [0.74, 0.42], [0.5, 0.81]]),
+				_poly([[0.33, 0.4], [0.5, 0.48], [0.67, 0.4], [0.5, 0.64]], true),
+			]
+		&"void_sentry":
+			return [
+				_poly([[0.5, 0.04], [0.8, 0.44], [0.5, 0.33], [0.2, 0.44]]),
+				_poly([[0.5, 0.96], [0.8, 0.56], [0.5, 0.67], [0.2, 0.56]]),
+				_poly([[0.5, 0.4], [0.64, 0.5], [0.5, 0.6], [0.36, 0.5]]),
+			]
+		&"void_knight":
+			return [
+				_poly([[0.26, 0.19], [0.5, 0.08], [0.74, 0.19], [0.56, 0.37], [0.44, 0.37]]),
+				_poly([[0.3, 0.42], [0.7, 0.42], [0.5, 0.95]]),
+				_poly([[0.04, 0.5], [0.23, 0.44], [0.31, 0.69], [0.12, 0.77]]),
+				_poly([[0.96, 0.5], [0.77, 0.44], [0.69, 0.69], [0.88, 0.77]]),
+				_poly([[0.43, 0.49], [0.57, 0.49], [0.5, 0.66]], true),
+			]
+		&"void_mote":
+			return [
+				_poly([[0.22, 0.34], [0.78, 0.34], [0.5, 0.87]]),
+				_poly([[0.3, 0.26], [0.5, 0.09], [0.7, 0.26]]),
+			]
 		&"charger", &"hatchling":
 			var s := 1.0 if behaviour == &"charger" else 0.7
 			return [
@@ -244,6 +300,19 @@ static func _enemy(behaviour: StringName) -> Array:
 
 static func _boss(id: StringName) -> Array:
 	match id:
+		&"heart_of_the_abyss":
+			var mid := Vector2(0.5, 0.5)
+			var path := []
+			for k in 28:
+				var turn := TAU * k / 28.0
+				path.append(mid + Vector2(0.493 * cos(turn), 0.13 * sin(turn)).rotated(-0.49))
+			return [
+				_circle(mid, 0.309, 0.056),
+				_poly(path),
+				_circle(mid, 0.223, 0.0, true),
+				_poly([[0.19, 0.2], [0.24, 0.12], [0.29, 0.19], [0.24, 0.26]]),
+				_poly([[0.71, 0.81], [0.76, 0.74], [0.81, 0.8], [0.76, 0.88]]),
+			]
 		&"graftheart":
 			# A carnivorous bloom around a slit seed.
 			var petals := []

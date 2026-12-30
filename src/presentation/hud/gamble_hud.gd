@@ -21,6 +21,7 @@ var _seen_tick := -1
 var _fail_tick := -1
 var _stats_left := 0.0
 var _near := false
+var _primed := false
 var _arrived := 0
 
 
@@ -40,12 +41,18 @@ func _init() -> void:
 
 func sync(reader: WorldReader) -> void:
 	if not reader.has_gamble():
+		_primed = false
 		_prompt.hide_prompt()
 		roll.clear()
 		stats.release_all()
 		_stats_left = 0.0
 		stats.visible = false
 		return
+	if not _primed:
+		# Continue can open directly beside a shrine used earlier on this floor.
+		_seen_tick = reader.gamble_tick()
+		_fail_tick = reader.gamble_fail_tick()
+		_primed = true
 	_near = reader.gamble_in_reach() and not reader.choosing()
 	var spent := reader.gamble_spent()
 	if _near:

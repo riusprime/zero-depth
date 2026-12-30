@@ -36,6 +36,7 @@ var _title := Label.new()
 var _note := Label.new()
 ## The held Constellations ("Constellation: Prism ×2 · Glass Sky"; hidden while none).
 var _stars := Label.new()
+var _combat := Label.new()
 var _detail := Label.new()
 var _back := Button.new()
 var _read := {}
@@ -83,6 +84,11 @@ func _init() -> void:
 	AstralUi.caps(_stars, 15, AstralCardArt.ACCENT)
 	_stars.visible = false
 	col.add_child(_stars)
+	_combat.name = "CombatStats"
+	_combat.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_combat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	AstralUi.caps(_combat, 16, AstralCardArt.TEXT)
+	col.add_child(_combat)
 	col.add_child(pips)
 	col.add_child(row)
 	col.add_child(forecast)
@@ -118,6 +124,8 @@ func open(wand: Dictionary, slots: int, reader: WorldReader = null) -> void:
 	row.carry_from = -1
 	row.focus = 0 if card_count() > 0 else -1
 	_held_from = -1
+	_combat.visible = reader != null
+	_combat.text = CardGain.combat(self, reader.combat_stats()) if reader != null else ""
 	_show_constellations(reader.constellations() if reader != null else PackedInt32Array())
 	_refresh()
 	row.settle()
@@ -194,6 +202,9 @@ func _refresh() -> void:
 func _personal_details() -> void:
 	var cards: Array = _read.get("cards", [])
 	var active: bool = _read.get("weapon", &"") in [&"summoner", &"engineer"]
+	if row.focus >= 0 and row.focus < cards.size() and cards[row.focus].has("fusion"):
+		_fusion_details(cards[row.focus])
+		return
 	_detail.visible = active and not cards.is_empty()
 	_detail.text = ""
 	if not _detail.visible:
@@ -233,6 +244,19 @@ func _personal_details() -> void:
 			if cold:
 				details.append(tr("HERO_COLD_NOW"))
 	_detail.text = "\n".join(details)
+
+
+func _fusion_details(card: Dictionary) -> void:
+	var f: Dictionary = card.fusion
+	var level := tr("UI_WAND_LEVEL")
+	var first := "%s %s" % [tr(f.primary_key), level % f.primary_level]
+	var other := "%s %s" % [tr(f.secondary_key), level % f.secondary_level]
+	var result := "%s %s" % [tr(card.name_key), level % card.level]
+	var text := "%s  +  %s   →   %s\n%s" % [first, other, result, tr(f.desc_key)]
+	if card.level < card.max_level:
+		text += "\n%s  ·  %s" % [tr("FUSION_UPGRADE"), tr(f.gain_key)]
+	_detail.text = text
+	_detail.show()
 
 
 func note_text() -> String:

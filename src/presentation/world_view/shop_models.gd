@@ -136,6 +136,8 @@ static func vendor_id(biome: StringName) -> StringName:
 				return &"shop_vendor_ruins"
 			&"hanging_market":
 				return &"shop_vendor_red_canyon"
+			&"void":
+				return &"shop_vendor_starfall"
 	return own
 
 

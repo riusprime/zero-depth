@@ -23,6 +23,11 @@ const NOT_GROUND := [
 	BossAttackTable.Move.GREAT_JAVELIN,  # v0.11.0 F9: the throw, ring and recall, drawn by GreatJavelinViews
 	WorldReader.MOVE_TIME_WAVE,  # the Judge's Time Wave strikes nothing: its cast and ring are drawn by JudgeTimeViews
 	WorldReader.MOVE_MIRROR_WARD,  # the violet Warden's Mirror Ward is a cast: nothing strikes the ground
+	# AbyssEncounter reads the Heart's full cast geometry. See test_abyss_art.gd.
+	BossAttackTable.Move.ABYSS_ORBS,
+	BossAttackTable.Move.ABYSS_WELL,
+	BossAttackTable.Move.ABYSS_RAY,
+	BossAttackTable.Move.ABYSS_CONSUMPTION,
 ]
 
 

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"untouched"
+name_key = &"ACH_UNTOUCHED_NAME"
+desc_key = &"ACH_UNTOUCHED_DESC"
+glyph = &"shield"
+group = &"run"
+order = 1
+stat = &"final:untouched"
+target = 1

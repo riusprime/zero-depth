@@ -66,7 +66,7 @@ branch `claude/playground` (cut from `claude/v0.7.5-new-ground` at `d5a5602`, af
 1. Main menu → **F10** (the master dev panel) → **Playground** (top bar) → pick the weapon (Gun / Blade, ←/→ and
    Enter). v0.8.0 N6 (owner O60, "nah playground will be hidden as a dev option"): it is no longer a main-menu row;
    the button shows only off a run (on the main menu), locked with F10 for a public release (`DevGate`).
-2. You're in one big 4×4 room. A **DPS meter** sits on the right; **F1** opens the panel (bottom-left reminder).
+2. The 5 × 6 cell room fits the Heart’s 36 m arena. The **DPS meter** sits on the right. **F1** opens the panel.
 3. While the panel is open the game waits:
    - **Build:** set the **Level** (1–5), search, select a card and press **Add at level** (or double-click it). A card
      you hold shows its level; adding it again at another level re-levels it. **Your build** lists what you hold;

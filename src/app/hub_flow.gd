@@ -21,6 +21,7 @@ static func open_async(main: Main) -> void:
 
 static func _leave(main: Main) -> void:
 	main.saves.close()
+	main.challenges.leave(main)
 	main._end_stage()
 	main._end_hub(true)
 	main._set_menu(null)
@@ -124,6 +125,7 @@ static func _activate(main: Main, hub: HubSession) -> void:
 	hub.trials_requested.connect(_enter_trials.bind(main))
 	main.audio.set_ambience(HubSession.BIOME)
 	main.audio.music.menu()
+	hub.present_returns(main.loads.cover)
 	hub.process_mode = Node.PROCESS_MODE_INHERIT
 
 
@@ -152,5 +154,7 @@ static func open_station(_id: StringName, panel: StringName, main: Main) -> void
 	match panel:
 		&"portal":
 			main.show_build_picker()
-		&"codex", &"achievements":
+		&"achievements":
+			main.challenges.open(main)
+		&"codex":
 			main.show_codex(CodexView.page_of(panel))

@@ -149,6 +149,7 @@ shader_type spatial;
 uniform vec4 albedo : source_color = vec4(0.23, 0.2, 0.32, 1.0);
 uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform float use_tex = 0.0;
+uniform float celestial = 0.0;
 uniform vec4 glow : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float glow_energy = 0.0;
 uniform float rough = 0.85;
@@ -173,6 +174,12 @@ void fragment() {
 	METALLIC = metal;
 	SPECULAR = spec;
 	EMISSION = glow.rgb * glow_energy;
+	if (celestial > 0.5) {
+		float crystal = smoothstep(0.04, 0.27, ALBEDO.b + ALBEDO.r * 0.4 - ALBEDO.g);
+		float side = 1.0 - abs(dot(VIEW, NORMAL));
+		EMISSION += ALBEDO * vec3(1.37, 0.67, 1.05) * crystal * 0.68;
+		EMISSION += vec3(0.083, 0.026, 0.142) * (0.33 + side * side);
+	}
 	RIM = 0.45;
 	RIM_TINT = 0.5;
 }
@@ -254,6 +261,7 @@ static func model_piece(id: StringName, drift: bool) -> Dictionary:
 		sm.set_shader_parameter("speed", DRIFT_SPEED)
 		sm.set_shader_parameter("motion", _motion())
 		sm.set_shader_parameter("use_tex", 1.0)
+		sm.set_shader_parameter("celestial", float(id == &"floating_island_starfall"))
 		if src != null and src.albedo_texture != null:
 			sm.set_shader_parameter("tex", src.albedo_texture)
 		mat = sm

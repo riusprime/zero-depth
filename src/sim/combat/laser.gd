@@ -141,6 +141,38 @@ static func hit(
 	return got > 0
 
 
+## Count distinct colliding lanes, never curve segments. A ray crossing a different pack
+## can deal the full hit to a solo target and a partial hit where rays converge.
+static func _contacts(beams: Array[Dictionary]) -> Dictionary:
+	var per_target := {}
+	var seen := {}
+	for b in beams:
+		if b["kind"] != LaserMods.K_MAIN:
+			continue
+		var lane := int(b["lane"])
+		for i in b["hits"] as PackedInt32Array:
+			var key := Vector2i(lane, i)
+			if not seen.has(key):
+				per_target[i] = int(per_target.get(i, 0)) + 1
+				seen[key] = true
+	return per_target
+
+
+## A target touched by one beam gets its full hit. Converging rays share that base damage,
+## then add 40% per extra ray through Lv 3 and the configured overlevel step afterwards.
+static func contact_share(spec: AttackSpec, count: int) -> int:
+	if count <= 1:
+		return 1000
+	if count >= spec.twin + 1:
+		return spec.share_permille
+	if count <= 4:
+		return 400 + 600 / count
+	# Derive the marginal gain from this card's compiled volley, including Twin Star.
+	var extras := spec.twin - 3
+	var gain := (spec.share_permille * (spec.twin + 1) - 2200) / extras
+	return (2200 + (count - 4) * gain + count / 2) / count
+
+
 ## One lance of `spec` launched with `ctx` (Attacks._shared_form): every lane hits everything on its path (the class
 ## doc's damage and status rules). a card-carrying lance is several paths (LaserMods.plan), each dealing its
 ## share of the shot, each kind hitting an enemy at most once; Big Shot's and Rapid Fire's damage, Echo's store.
@@ -156,6 +188,7 @@ static func fire(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 	var full_base := maxi(1, shot_damage(w, full_milli_of(spec, ctx.base_damage)))
 	var feed_x := maxi(1, LaserMods.param(w, "lance_feed"))
 	var beams := trace(w, spec, ctx.origin, ctx.angle)
+	var contacts := _contacts(beams) if spec.twin > 0 else {}
 	var centre := (GunForms.lanes(spec, LANE_RADIUS_M).size() - 1) / 2  # the primary lance
 	var root := w.take_root()
 	var landed := false
@@ -177,7 +210,7 @@ static func fire(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 		c.feed_x = feed_x
 		var hits: PackedInt32Array = b["hits"]
 		var pts: PackedVector2Array = b["at"]
-		var mark := "%s%d" % [kind, li]
+		var mark := "%s:%d:" % [kind, li]
 		for k in hits.size():
 			if part <= 0:
 				break
@@ -187,12 +220,21 @@ static func fire(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 			seen[mark + str(i)] = true
 			if kind != LaserMods.K_RING:  # Each enemy down the path takes less (ring: an area, flat)
 				var f: int = rank.get(mark, 1000)
-				c.damage = maxi(1, part * f / 1000)
+				var on_target := part
+				if kind == LaserMods.K_MAIN and spec.twin > 0:
+					var weight := contact_share(spec, int(contacts.get(i, 1)))
+					on_target = maxi(1, full * weight / 1000)
+					c.base_damage = maxi(1, full_base * weight / 1000)
+				c.damage = maxi(1, on_target * f / 1000)
 				rank[mark] = falloff_next(w, f)
 			landed = hit(w, spec, c, i, b["from"], pts[k], true) or landed
 		if kind == LaserMods.K_MAIN and bool(b["end"]):
 			Attacks.run_on_end(w, spec, c, b["to"])
 	if m != 0:
 		LaserMods.after_shot(w, m, beams, dmg, milli, full)
+	if not w.fusions.is_empty() and not ctx.secondary and ctx.depth == 0:
+		LiveRail.cast(w, spec, beams, full)
+	if w.powers != null and not ctx.repeat and ctx.depth == 0:
+		PowerSalvos.embed_beams(w, beams)
 	LaserMods.record(w, beams)
 	return landed

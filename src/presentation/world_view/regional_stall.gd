@@ -10,6 +10,7 @@ uniform sampler2D weave : repeat_enable, filter_linear_mipmap;
 uniform vec3 canvas : source_color;
 uniform vec3 hem : source_color;
 uniform float rib;
+uniform bool abyss = false;
 uniform vec3 hero = vec3(0.0, -32.0, 0.0);
 varying vec3 local;
 void vertex() {
@@ -42,6 +43,15 @@ void fragment() {
 	vec3 wood = original * (1.24 + grain * 1.23);
 	ALBEDO = mix(wood, thread, cloth);
 	EMISSION = ALBEDO*mix(0.066,0.205,cloth);
+	if (abyss) {
+		// The dark canopy keeps the hand-painted fabric folds. Silver-violet
+		// selvedges pick up the crystals while the warm lights stay under it.
+		vec3 plum = mix(canvas,hem,max(selvedge,stripe*0.68));
+		vec3 roof = plum * (0.32 + 1.53 * light + grain * 0.62 + roll * 0.8);
+		vec3 stain = vec3(0.52,0.45,0.76) + vec3(0.09,0.05,0.14) * light;
+		ALBEDO = mix(wood * stain, roof, cloth);
+		EMISSION = ALBEDO * mix(0.042,0.29,cloth) + vec3(0.009,0.001,0.025) * cloth;
+	}
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	ROUGHNESS = 0.92;
 }
@@ -50,6 +60,7 @@ const DYES := {
 	&"wispwood": ["#678147", "#D9AC5E", 0.401],
 	&"belfry": ["#553344", "#C78E48", 0.43],
 	&"hanging_market": ["#237D7B", "#F4D597", 0.26],
+	&"void": ["#501D76", "#CD88F4", 0.401],
 }
 const BRASS := Color("#af783a")
 const Y := Vector3.UP
@@ -69,6 +80,7 @@ static func dress(stall: MeshInstance3D, biome: StringName, glow: Material) -> v
 	fabric.set_shader_parameter("canvas", Color(colors[0]))
 	fabric.set_shader_parameter("hem", Color(colors[1]))
 	fabric.set_shader_parameter("rib", colors[2])
+	fabric.set_shader_parameter("abyss", biome == &"void")
 	stall.material_override = fabric
 	var hardware := Forge.new()
 	var glass := Forge.new()
@@ -98,6 +110,22 @@ static func dress(stall: MeshInstance3D, biome: StringName, glow: Material) -> v
 					)
 			&"belfry":
 				hardware.gear(at + Y * 0.139, 0.178, BRASS, X, 8)
+			&"void":
+				# A split basalt finial around a lilac core. Both ride the bracket's single draw.
+				var stone := Color("#67408D")
+				hardware.lathe(at, [[0.048, 0.089], [0.225, 0.189]], stone, Y, 4, 0.32)
+				hardware.lathe(
+					at,
+					[[0.224, 0.12], [0.297, 0.166], [0.359, 0.099]],
+					Color("#FD83DB"),
+					Y,
+					4,
+					0.0,
+					1.65
+				)
+				hardware.lathe(
+					at, [[0.345, 0.177], [0.71, 0.012]], Color("#B444DE"), Y, 4, 0.21, 0.59
+				)
 			_:
 				hardware.oval(at + Y * 0.117, 0.332, 0.087, Color("#37ac9c"))
 	_stock(hardware, colors)

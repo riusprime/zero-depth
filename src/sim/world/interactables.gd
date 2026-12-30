@@ -33,7 +33,8 @@ enum Kind {
 	HEART_DOOR,
 	ROOTS,
 	BELL,
-	CARGO
+	CARGO,
+	FUSION
 }
 
 ## Each kind's prompt (a string key in locale/strings.csv), for the shared prompt view. the purple dais
@@ -51,6 +52,7 @@ const PROMPT_KEYS: Array[StringName] = [
 	&"DEVICE_ROOTS",
 	&"DEVICE_BELL",
 	&"DEVICE_CARGO",
+	&"FUSION_PROMPT",
 ]
 ## Puzzle calm: the spawn clock runs one tick in CALM_DIVISOR (a quarter of the rate).
 const CALM_DIVISOR := 4
@@ -151,6 +153,8 @@ static func handle(w: World, i: int) -> void:
 			Shrines.press_shrine(w, i)
 		Kind.FOUNTAIN:
 			Shrines.press_fountain(w, i)
+		Kind.FUSION:
+			FusionShrine.open(w, i)
 		Kind.TIMED_LEVER:
 			TimedDoor.pull(w, i)
 		Kind.HEART_PEDESTAL:

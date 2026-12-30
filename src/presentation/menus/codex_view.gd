@@ -32,6 +32,7 @@ const ACHIEVEMENTS := &"achievements"
 ## The Collectibles page's id (not a CodexStore page: the catalog's collectibles and the profile's finds).
 const COLLECTIBLES := &"collectibles"
 const SECTION_KEYS := {
+	&"fusions": "FUSION_DISCOVERED",
 	&"gun": "UI_CODEX_SECTION_GUN",
 	&"blade": "UI_CODEX_SECTION_BLADE",
 	&"shared": "UI_CODEX_SECTION_SHARED",
@@ -41,6 +42,7 @@ const SECTION_KEYS := {
 	&"utilities": "UI_CODEX_SECTION_UTILITIES",
 	&"abilities": "UI_CODEX_SECTION_ABILITIES",
 	&"passives": "UI_CODEX_SECTION_PASSIVES",
+	&"spells": "UI_RECAP_SPELLS",
 	&"starbound": "STARBOUND_KIND",  # v0.10.5 W3-P10f
 	&"constellations": "CONSTELLATION_KIND",
 	&"relics": "UI_CODEX_SECTION_RELICS",  # v0.11.0 O14b
@@ -340,6 +342,28 @@ func _cycle(step: int) -> void:
 	open(pages[(k + step + pages.size()) % pages.size()])
 
 
+## Keep the catalogue's weapon groups intact for existing achievements. Only the book
+## regroups successful fusions, omitting unseen entries before creating tiles or loading art.
+func _shelves() -> Dictionary:
+	var groups := {}
+	var recipes := []
+	if page == &"cards":
+		groups[&"fusions"] = recipes
+	for section: StringName in catalog.sections(page):
+		var rows := []
+		for e: Dictionary in catalog.section_entries(page, section):
+			if e.has("ingredients"):
+				if store.knows_fusion(e.id):
+					recipes.append(e)
+			else:
+				rows.append(e)
+		if not rows.is_empty():
+			groups[section] = rows
+	if recipes.is_empty():
+		groups.erase(&"fusions")
+	return groups
+
+
 func _build_page() -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
@@ -359,8 +383,9 @@ func _build_page() -> void:
 		achievements_page.visible = false
 	var found := 0
 	var above: Array[CodexTile] = []  # the section before's tiles (_link_short_rows)
-	for s: StringName in catalog.sections(page):
-		var rows: Array = catalog.section_entries(page, s)
+	var shelves := _shelves()
+	for s: StringName in shelves:
+		var rows: Array = shelves[s]
 		var have := 0
 		for e: Dictionary in rows:
 			have += 1 if store.is_unlocked(page, e["id"]) else 0
@@ -369,6 +394,8 @@ func _build_page() -> void:
 		head.name = "Head_%s" % s
 		head.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		head.text = "%s   %d / %d" % [tr(SECTION_KEYS[s]), have, rows.size()]
+		if s == &"fusions":
+			head.text = "%s   %d" % [tr(SECTION_KEYS[s]), have]
 		AstralUi.caps(head, 15, AstralCardArt.METAL)  # Cinzel small caps
 		_list.add_child(head)
 		var grid := GridContainer.new()
@@ -384,7 +411,7 @@ func _build_page() -> void:
 			t.show_entry(e, title_of(self, e), not store.is_unlocked(page, e["id"]))
 			t.focus_entered.connect(_on_tile_focus.bind(t, head if k < COLUMNS else null))
 			grid.add_child(t)
-			if tiles.is_empty() or (k < COLUMNS and s == catalog.sections(page)[0]):
+			if tiles.is_empty() or (k < COLUMNS and above.is_empty()):
 				t.focus_neighbor_top = t.get_path_to(tabs[page])  # up goes to this page's tab, not another
 			tiles.append(t)
 			here.append(t)
@@ -522,7 +549,13 @@ func counts_text(e: Dictionary) -> String:
 func _on_tile_focus(t: CodexTile, head: Label) -> void:
 	_show(t.entry)
 	if head != null:
-		_scroll.ensure_control_visible.call_deferred(head)
+		_reveal_head.call_deferred(head)
+
+
+func _reveal_head(head: Label) -> void:
+	# Language changes or fast tab switches can detach a whole page before layout runs.
+	if is_instance_valid(head) and head.get_parent() == _list:
+		_scroll.ensure_control_visible(head)
 
 
 ## Cards entry `e`'s frame tier (PickSlot.TIERS): a mod's or a stat card's tier in order
@@ -545,6 +578,8 @@ static func tier_text(ci: Object, e: Dictionary) -> String:
 func _show(e: Dictionary) -> void:
 	_shown = e
 	var locked := not store.is_unlocked(page, e["id"])
+	if e.has("ingredients"):
+		locked = not store.knows_fusion(e.id)
 	var is_card := page == &"cards"
 	card.visible = is_card
 	_emblem_box.visible = not is_card
@@ -586,6 +621,14 @@ func _show(e: Dictionary) -> void:
 	section_label.text = section_text
 	desc_label.text = tr("UI_CODEX_LOCKED") if locked else desc_of(self, e)
 	var mu := "" if locked else matchup_text(self, e)  # An enemy's "Weak to / Resists"
+	if not locked and e.has("ingredients"):
+		var parts: Array = e.ingredients
+		mu = (
+			"%s  +  %s\n%s  ·  %s"
+			% [tr(parts[0]), tr(parts[1]), tr("FUSION_UPGRADE"), tr(e.gain_key)]
+		)
+	if not locked and e.has("unit"):
+		mu = tr("POWER_PER_CARD") % (tr(e.gain_key) % e.unit)
 	matchup_label.text = mu  # On its own lines, in the accent
 	matchup_label.visible = mu != ""
 	counts_label.text = "" if locked else counts_text(e)

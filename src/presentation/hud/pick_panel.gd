@@ -199,9 +199,12 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 		"held_level": 0,  # The level held now (0: not held)
 		"gain": reader.card_forecast(code),  # What gets better, old → new (the sim's forecast)
 	}
+	if info.has("heal_chance"):
+		face.sentence = ci.tr("UI_VAMPIRIC_CHANCE") % int(info.heal_chance)
 	match int(info["type"]):
 		WorldReader.CARD_ABILITY:
 			face["tier"] = 3
+			CardGain.ability_face(ci, face)
 			var lvl := int(info["level"])
 			face["held_level"] = lvl - 1 if lvl > 1 else 0
 			face["level_text"] = level_text(ci, face["held_level"], lvl)
@@ -215,6 +218,7 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 			if int(info.get("side", 0)) > 0:  # A rule card's second number
 				args.append(GambleIcons.percent(int(info["side"])))
 			face["sentence"] = ci.tr(info["desc_key"]) % args
+			CardGain.stat_face(ci, face)
 			face["tier_text"] = ci.tr(RARITY_KEYS[clampi(face["tier"], 0, 3)])
 			if face["tier"] == WorldReader.RARITY_LEGENDARY:  # Tier 3 is the ability's; legendary has its own
 				face["tier"] = CardFrames.LEGENDARY_TIER
@@ -222,12 +226,25 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 			face["tier"] = 1  # its rarity line in the moon-blue (AstralCardArt.RARITY), no high-card wait
 			face["color"] = AstralCardArt.STARBOUND_BLUE
 			face["tier_text"] = ci.tr("STARBOUND_KIND")
+			var gain: Dictionary = face["gain"]
+			if gain.has("per_event"):
+				var rising := int(info["kind"]) == WorldReader.STARBOUND_RISING_EDGE
+				var key := "STARBOUND_PER_CRIT" if rising else "STARBOUND_PER_KILL"
+				face["sentence"] = ci.tr(key) % CardGain.percent(ci, int(gain["per_event"]))
 			face["held_level"] = int(info.get("stacks", 0))
 			# W3-P10j: the gold frame's inner edge is narrower than the stone card's, so an "Lv N" badge sat over the
 			# title and the corner ornaments: no badge; stacks already held read "Starbound ×N" on the rarity line.
 			face["level_text"] = ""
 			if face["held_level"] > 0:
 				face["tier_text"] = "%s ×%d" % [face["tier_text"], face["held_level"]]
+		WorldReader.CARD_POWER:
+			face["tier_text"] = ci.tr("RARITY_RARE")
+			face["held_level"] = int(info["held_level"])
+			face["level_text"] = level_text(
+				ci, face["held_level"], int(info["level"]), int(info["max_level"])
+			)
+			face["form_line"] = ci.tr(info["gain_key"]) % int(info["amount"])
+			face["form_color"] = AstralCardArt.ACCENT
 		WorldReader.CARD_SPELL:  # A spell card, its element's colour, "Spell · Lv N", the Replace line
 			spell_face(ci, info, face)
 		WorldReader.CARD_CURSE:  # A trade-off curse card: its name, its upside, rare
@@ -246,12 +263,16 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 				face["level_text"] = level_text(
 					ci,
 					face["held_level"],
-					face["held_level"] + 1,
+					int(face["gain"].get("new", face["held_level"] + 1)),
 					int(info.get("max_level", 5)),
 					int(info.get("base_max", 0)),  # An overlevel says so
 				)
 			slot_face(ci, reader, info, face)  # v0.9.0 AS
 			form_face(reader, info, face)  # v0.9.5 TX
+			CardGain.wand_face(ci, face)
+			if info.has("fusion"):
+				face["form_line"] = ci.tr(info.fusion.gain_key)
+				face["form_color"] = AstralCardArt.RARITY[4]
 			if face["held_level"] > 0 and bool(info.get("character", false)):
 				if face["held_level"] >= int(info["base_max"]):
 					var key := (
@@ -272,14 +293,37 @@ static func card_face(ci: Object, reader: WorldReader, code: int) -> Dictionary:
 static func spell_face(ci: Object, info: Dictionary, face: Dictionary) -> void:
 	var lv := int(info["level"])
 	var held := int(info.get("held_level", 0))
+	# Use the actual auto cooldown in a localized spell sentence. Level text
+	# describes what changes on the field. The first time is the cast interval.
+	var base := int(info.get("base_cooldown", 0))
+	var ticks := int(info.get("cooldown", base))
+	if ticks != base and base > 0:
+		var old_time := "%d s" % (base / 60)
+		var sentence := String(face["sentence"])
+		var at := sentence.find(old_time)
+		if at >= 0:
+			face["sentence"] = (
+				sentence.substr(0, at)
+				+ CardGain.seconds(ticks)
+				+ " s"
+				+ sentence.substr(at + old_time.length())
+			)
 	face["color"] = SpellLooks.color(int(info.get("element", 0)))
 	face["tier"] = 1
 	face["tier_text"] = ci.tr("UI_CARD_SPELL_LEVEL") % lv
 	face["held_level"] = held
 	face["level_text"] = level_text(ci, held, lv, int(info.get("max_level", 5)))
 	var key: StringName = info.get("level_key", &"")
-	if held > 0 and key != &"":
+	var neutral := SpellLooks.NEUTRAL_ICONS.has(info.get("id", &""))
+	if (held > 0 or neutral) and key != &"":
 		face["form_line"] = ci.tr(key)
+		var f: Dictionary = face.get("gain", {})
+		if (
+			info.get("id", &"") != &"spell_second_hand"
+			and f.get("base_before", 0) != f.get("base_after", 0)
+		):
+			var line: String = ci.tr("UI_SPELL_BASE_CHANGE") % [f["base_before"], f["base_after"]]
+			face["form_line"] = String(face["form_line"]) + "\n" + line
 		face["form_color"] = face["color"]
 	var old := int(info.get("replaces", -1))
 	if old >= 0:
@@ -341,7 +385,8 @@ static func slot_face(ci: Object, reader: WorldReader, info: Dictionary, face: D
 		return
 	var o := reader.card_info(old)
 	face["replaces_id"] = o["id"]
-	face["replaces_text"] = ci.tr("UI_SLOT_REPLACES") % ci.tr(o["name_key"])
+	var key := "FUSION_REPLACES" if o.has("fusion") else "UI_SLOT_REPLACES"
+	face["replaces_text"] = ci.tr(key) % ci.tr(o["name_key"])
 
 
 ## The level of card `code` in the wand now (BuildSlots' slots), or 0 when it isn't held.
@@ -500,13 +545,9 @@ func _apply_deal() -> void:
 			view_h - s.global_position.y + 60.0 if s.is_inside_tree() else CardDeal.FROM_BELOW
 		)
 		var drop := fan.y * s.card.scale_factor
-		var off := Vector2(0, drop + below * (1.0 - arrive))
-		fx.set_pose(
-			off,
-			fan.x * arrive + 0.3 * (1.0 - arrive) * signf(fan.x + 0.01),
-			deal.width(k),
-			deal.punch(k)
-		)
+		var arc := sin(arrive * PI)
+		var off := Vector2(fan.x * 240.0 * arc, drop + below * (1.0 - arrive))
+		fx.set_pose(off, fan.x * (1.0 + 1.8 * (1.0 - arrive)), deal.width(k), deal.punch(k))
 		fx.set_side(deal.face_up(k), deal.back_glow(k))
 		fx.set_light(deal.flash(k), deal.rays(k))
 	_dim.color.a = _dim_base + DIM_WAIT * deal.dark()
@@ -535,7 +576,7 @@ func _process(delta: float) -> void:
 	_hover()
 
 
-## The focused card tilts toward the cursor (or a fixed tilt when focused by key or pad) and sinks; the others rest.
+## The focused card tilts toward the cursor (or a fixed tilt when focused by key or pad) and lifts. The others rest.
 func _hover() -> void:
 	var mouse := get_global_mouse_position()
 	for k in _count:

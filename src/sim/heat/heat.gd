@@ -306,6 +306,8 @@ static func vent(w: World) -> bool:
 		RuleCards.vent_mend(w)
 	w.kit.vent_cd = s.table.vent_cooldown_ticks  # v0.9.5 HT
 	if s.milli >= s.table.perfect_vent_milli:  # A perfect Vent readies the dash
+		if w.powers != null:
+			w.powers.valve = RunPowers.copies(w, RunPowers.Kind.VALVE)
 		w.dash_cooldown_left = 0
 		var pid: int = w.actors.ids[0]
 		w.emit_event(SimEvent.Kind.DASH_REFUND, pid, pid, pid, w.player_pos()).amount = heat

@@ -45,6 +45,8 @@ func _walk(e: E2e, target: Vector2, done: Callable, push: Vector2 = Vector2.ZERO
 func _boot_on_last_floor(e: E2e) -> Main:
 	var main: Main = await e.boot()
 	await e.start_from_menu()
+	# These routes exercise the repeat visit. Fresh profiles are covered separately.
+	main.profile.section("unlocks")[LoopAccess.KEY] = true
 	main.run.floor_index = main.run.table.floors  # TEST HELPER (labelled)
 	await e.tap(KEY_F10)
 	var panel := main.get_node_or_null("UI/DevMasterPanel") as DevMasterPanel
@@ -71,6 +73,9 @@ func _to_the_devices(e: E2e, main: Main) -> bool:
 	assert_not_null(main.view.loop_device, "and the Loop device beside it")
 	assert_true(main.view.ascension.is_sealed(), "dormant while the boss lives")
 	assert_true(main.view.loop_device.is_sealed(), "both")
+	assert_false(main.view.ascension.visible)
+	assert_false(main.view.loop_device.visible)
+	assert_eq(w.solids.find(Solids.Kind.LOOP_DEVICE, 0), -1)
 	assert_null(main.get_node_or_null("UI/Hud/AscensionPanel"), "no choice panel any more")
 	await e.tap(KEY_QUOTELEFT)
 	await e.click_dev("God")
@@ -85,8 +90,16 @@ func _to_the_devices(e: E2e, main: Main) -> bool:
 	await e.frames(30)
 	await e.click_dev("KillBoss")
 	await e.frames(3)
+	assert_false(main.driver.reader.portal_active(), "reward appears first")
+	assert_false(main.view.ascension.visible)
+	for j in Ascension.length_ticks(true) + 60:
+		if main.driver.reader.reveal_tick() < 0:
+			break
+		await e.frames(1)
+	assert_eq(main.driver.reader.reveal_tick(), -1)
+	assert_true(main.view.ascension.visible)
+	assert_true(main.view.loop_device.visible)
 	assert_true(main.driver.reader.portal_active(), "the portal is open")
-	await e.frames(10)
 	assert_false(main.view.ascension.is_sealed(), "the column rises")
 	assert_gt(main.view.ascension.rise, 0.0)
 	assert_false(main.view.loop_device.is_sealed(), "the Loop device lights")

@@ -15,13 +15,13 @@ extends RefCounted
 ## - The shove: a hit enemy slides PUSH_M outward along the hero-to-enemy line over PUSH_TICKS (bosses ignore it, as
 ##   they do the Blade's and Scatter Blast's); the next collision pass keeps it out of walls.
 ## - Twin: `twin` more bursts follow the first, every TWIN_GAP_TICKS (0.2 s), each TWIN_SIZE_PERMILLE (70 %) of
-##   the radius and share_permille (Twin's 70 %) of the damage: Lv 1-2 one extra burst, Lv 3 two.
-## - Caps: at most LIVE_MAX bursts alive per hero (a burst past it is dropped). A burst is no projectile, so it never
-##   counts in ShotCap's 40 a second (the Laser's rule; one burst a 1.1 s is far under it).
+##   the radius and share_permille of the damage. Each Twin level adds another staggered burst.
+## - The live budget includes pending bursts and follow-ups. Fold extra Twin damage into the last allocated
+##   burst when a volley hits that budget. Bursts are area attacks, outside ShotCap's projectile budget.
 ## State: ModifierState.rune_* (hashed and saved only while a burst lives).
 ## Pure (EI-02): integer maths, Kin's length, no randomness (EI-05), the one clock (EI-03).
 
-const LIVE_MAX := 3
+const LIVE_MAX := 36  # Four overlapping eight-pulse casts and four secondary glyphs.
 ## The view's fade after the growth ends (0.15 s); the sim keeps the burst this long, hitting nothing.
 const FADE_TICKS := 9
 const TWIN_GAP_TICKS := 12
@@ -66,6 +66,9 @@ static func fire(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 	var first := -1
 	for k in maxi(0, spec.twin) + 1:
 		if s.rune_uid.size() >= LIVE_MAX:
+			if queued:
+				var remaining := spec.twin + 1 - k
+				s.rune_damage[-1] += remaining * maxi(1, (base * extra_share + 500) / 1000)
 			break
 		var dmg := base
 		var rad := r
@@ -83,6 +86,8 @@ static func fire(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 		s.rune_radius.append(rad)
 		s.rune_damage.append(dmg)
 		s.rune_root.append(ctx.root if ctx.root != 0 and k == 0 else w.take_root())
+		if not w.fusions.is_empty():
+			FusionFields.rune_cast(w, ctx, s.rune_uid.size() - 1, k, spec.rune_ticks)
 		queued = true
 	if first >= 0:
 		RuneMods.on_cast(w, spec, at, base, r)  # Echo's glyph, Mine's trap
@@ -111,6 +116,8 @@ static func advance(w: World) -> void:
 			var centre := RuneMods.centre_of(s, s.rune_uid[k], hero)  # Homing, Echo, Mine fix it
 			_hit(w, spec, k, centre, edge_m(s.rune_radius[k], age, spec.rune_ticks))
 			if age == spec.rune_ticks:
+				if not w.fusions.is_empty():
+					FusionFields.rune_full(w, s.rune_uid[k], centre, s.rune_radius[k])
 				RuneMods.on_full(w, spec, s.rune_uid[k], centre, s.rune_radius[k], s.rune_damage[k])
 		k += 1
 

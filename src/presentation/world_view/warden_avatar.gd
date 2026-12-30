@@ -208,9 +208,10 @@ func setup() -> void:
 	_eye_mat.emission = eye
 	_eye_mat.emission_energy_multiplier = 2.4
 	_eye_mat.set_meta(SoloVat.GLOW, EYE + 1)  # a VAT Warden's eye glows at its EYE drive
-	_crack_mat.albedo_color = CRACK_COLOR
+	var crack := EnemyPalettes.Swatch.cracks(look_kind, enemy_tint, CRACK_COLOR)
+	_crack_mat.albedo_color = crack
 	_crack_mat.emission_enabled = true
-	_crack_mat.emission = CRACK_COLOR
+	_crack_mat.emission = crack
 	_crack_mat.emission_energy_multiplier = _crack
 	var m := EnemyModels.get_model(MODEL)
 	has_model = not m.is_empty()
@@ -612,9 +613,9 @@ func _pose() -> void:
 
 
 ## The rig's transform (the body's: the lift, the surge, the roll, the pitch and the sway) from the drives `d`.
-func _body_xf(d: PackedFloat32Array) -> Transform3D:
+func _body_xf(d: PackedFloat32Array, lift: float = _lift) -> Transform3D:
 	return (
-		Transform3D(Basis.IDENTITY, Vector3(d[SURGE], _lift, 0.0))
+		Transform3D(Basis.IDENTITY, Vector3(d[SURGE], lift, 0.0))
 		* SoloVat.at(ROLL_AT)
 		* Transform3D(Basis(Vector3.RIGHT, d[ROLL]), Vector3.ZERO)
 		* SoloVat.at(-ROLL_AT)

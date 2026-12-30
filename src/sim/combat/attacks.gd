@@ -122,7 +122,11 @@ static func _shared_form(w: World, spec: AttackSpec, ctx: AttackContext) -> bool
 	if spec.seekers <= 0:  # A Seekers dart takes its share in thousandths (SeekerMods.milli_of, _bolts)
 		ctx.damage = share_of(d0, share)
 	ctx.base_damage = share_of(b0, share)
-	var landed := _form(w, spec, ctx)
+	var landed := true
+	if spec.twin > 3 and spec.form == AttackSpec.Form.BOLT and spec.seekers == 0:
+		_bolts(w, spec, ctx, d0 * share)
+	else:
+		landed = _form(w, spec, ctx)
 	ctx.damage = d0
 	ctx.base_damage = b0
 	return landed
@@ -328,7 +332,34 @@ static func _arc(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 	return landed
 
 
-static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
+## One bolt after any form-specific adjustments. Shared by launch and the read-only preview.
+static func form_damage(
+	w: World, spec: AttackSpec, amount: int, lm: int, gm: int, wvm: int, full: bool
+) -> int:
+	if spec.void_mm > 0 and not spec.modifier_ids.is_empty():
+		amount = VoidMods.share(amount, VoidMods.damage_permille(w, VoidMods.mask(spec)))
+	if lm != 0:
+		var factor := LanceMods.damage_permille(w, lm, full)
+		if full and lm & LanceMods.HALO:
+			factor = spec.fan_value(factor)
+		amount = LanceMods.share(amount, factor)
+	if gm != 0:
+		var factor := GlaiveMods.damage_permille(w, gm)
+		if gm & GlaiveMods.HALO:
+			factor = spec.fan_value(factor)
+		amount = GlaiveMods.share(amount, factor)
+	if wvm != 0:
+		amount = WaveMods.share(amount, WaveMods.damage_permille(w, wvm))
+	return amount
+
+
+## Keep the fractional total of small bolts once Twin overlevels. Rounding each
+## 2.4-point lane independently can otherwise make six lanes weaker than five.
+static func twin_total(milli: int, want: int, fit: int) -> int:
+	return maxi(fit, (milli * want + 500) / 1000)
+
+
+static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext, lane_milli := 0) -> void:
 	var t := w.player
 	var offsets := shot_offsets(spec)
 	if spec.has_tag(&"weapon"):
@@ -338,7 +369,7 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 	var lm := 0  # The Lance's cards (LanceMods), the player's own release only
 	if spec.lance > 0 and ctx.depth == 0 and not ctx.repeat and not ctx.back:
 		lm = LanceMods.mask(spec)
-		var halo := LanceMods.halo_offsets(w, lm, ctx.lance_full)
+		var halo := LanceMods.halo_offsets(w, lm, ctx.lance_full, spec.fan_extra)
 		if not halo.is_empty():
 			offsets = halo
 	# The Glaive's cards (GlaiveMods), the player's own throw only; Halo's four discs
@@ -348,7 +379,7 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 		else 0
 	)
 	if gm & GlaiveMods.HALO != 0:
-		offsets = GlaiveMods.halo_offsets(w, gm)
+		offsets = GlaiveMods.halo_offsets(w, gm, spec.fan_extra)
 	# The Seekers' cards (SeekerMods), the player's own volley only; the darts' count and angles
 	var sm := (
 		SeekerMods.mask(spec)
@@ -376,9 +407,13 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 	# At most so many shots a volley and a second on a Gun run; the rest merge into
 	# the shots that fire (evenly picked, the centre first), each carrying the damage of the copies it took in.
 	var want := offsets.size() * lanes.size()
-	var fit := want
+	var fusion_slot := FusionFlight.slot(w, spec, ctx)
+	# Pulse Gun L5 and fan copies feed a single aimed orb. Retain the damage of every
+	# contribution, using the same merged_damage rule as an over-budget volley.
+	var choir := fusion_slot >= 0 and spec.wisps > 0
+	var fit := 1 if choir else want
 	if ShotCap.per_attack(w) > 0:
-		fit = mini(want, ShotCap.per_attack(w))
+		fit = mini(fit, ShotCap.per_attack(w))
 	var root := ctx.depth == 0 and not ctx.repeat and not ctx.back  # the player's own shot (ShotCap)
 	fit = ShotCap.room(w, fit, root)
 	if fit <= 0:
@@ -386,7 +421,7 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 			Starbound.carry_echo(w, ctx.damage * want)
 		return
 	var dmg := merged_damage(ctx.damage, want, fit)
-	if fit < want and w.slot_table != null:
+	if fit < want and w.slot_table != null and not choir:
 		r = r * ShotCap.grow_permille(want, fit, w.slot_table.merge_radius_max_permille) / 1000.0
 	if root and spec.blast_mm > 0:  # The Bomb's Halo cross and Backfire drop wait
 		BombMods.on_throw(w, spec, ctx.origin, ctx.angle, dmg)
@@ -395,31 +430,43 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 	var bounces := spec.bounces
 	var own := root
 	if spec.void_mm > 0 and not spec.modifier_ids.is_empty():  # The Void's cards (VoidMods)
-		dmg = VoidMods.share(dmg, VoidMods.damage_permille(w, VoidMods.mask(spec)))
 		speed = VoidMods.speed(w, spec)
 		life = VoidMods.life(w, spec)
 		bounces = VoidMods.bounces(w, spec)
 	if lm != 0:  # Big Shot, Rapid Fire, a full Halo's share, Ricochet's bounce
-		dmg = LanceMods.share(dmg, LanceMods.damage_permille(w, lm, ctx.lance_full))
 		bounces = LanceMods.bounces(w, lm, ctx.lance_full, bounces)
 	if gm != 0:  # Halo's, Big Shot's and Rapid Fire's share, speed and lap
-		dmg = GlaiveMods.share(dmg, GlaiveMods.damage_permille(w, gm))
 		speed = GlaiveMods.speed(w, spec, gm)
 		life = GlaiveMods.life(w, spec, gm)
 	if spec.glaive > 0:  # A disc bounces off walls by default; Ricochet adds its own
 		bounces = GlaiveMods.bounces(w, gm, bounces)
 	var wvm := WaveMods.mask(spec) if spec.wave_mm > 0 else 0  # The Wave's cards (WaveMods)
 	if wvm != 0:  # Big Shot's and Rapid Fire's damage and speed; Ricochet's one bounce
-		dmg = WaveMods.share(dmg, WaveMods.damage_permille(w, wvm))
 		speed = WaveMods.speed(w, spec, wvm)
 		bounces = WaveMods.bounces(w, wvm, bounces)
-	var milli := 0  # A Seekers dart's damage in thousandths (the carry deals the whole part per dart)
+	dmg = form_damage(w, spec, dmg, lm, gm, wvm, ctx.lance_full)
+	var volley := 0
+	if lane_milli > 0:
+		var total := twin_total(lane_milli, want, fit)
+		volley = maxi(fit, form_damage(w, spec, total, lm, gm, wvm, ctx.lance_full))
+	# Keep the entire Seekers volley in thousandths. Rounding the base of
+	# each merged dart first can make two successive Twin levels identical.
+	var dart_pool := 0
 	if spec.seekers > 0:
-		var sh := spec.share_permille if spec.share_permille > 0 else 1000
-		milli = SeekerMods.milli_of(dmg, sh) * SeekerMods.damage_permille(w, sm) / 1000
+		dart_pool = SeekerMods.dart_milli(w, spec, ctx.damage, sm) * want
 	if sm != 0:  # Orbit's and Mine's wait; Ricochet's bounces (Twin, Big Shot, Rapid Fire: the milli)
 		life = SeekerMods.life(w, spec, sm)
 		bounces = SeekerMods.bounces(w, sm, bounces)
+	if (
+		(lm & LanceMods.RICOCHET and ctx.lance_full)
+		or gm & GlaiveMods.RICOCHET
+		or sm & SeekerMods.RICOCHET
+		or wvm & WaveMods.RICOCHET
+	):
+		bounces += spec.ricochet_extra
+	var extra_pierce := ctx.extra_pierce + SeekerMods.pierce(w, sm)
+	if sm & SeekerMods.PIERCE:
+		extra_pierce += spec.pierce_extra
 	var q := -1
 	var picked := 0
 	for oi in offsets.size():
@@ -429,8 +476,8 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 			if fit < want and q != (2 * picked + 1) * want / (2 * fit):
 				continue
 			picked += 1
-			var dir := Kin.dir(ctx.angle + off + turns[li])
-			var side := lanes[li]
+			var dir := Kin.dir(ctx.angle if choir else ctx.angle + off + turns[li])
+			var side := 0.0 if choir else lanes[li]
 			if room == 0:
 				alive_capped(w, spec)
 				return
@@ -438,7 +485,13 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 			if not _shot_room(w):
 				return
 			var muzzle := ctx.origin + dir * gap + Vector2(-dir.y, dir.x) * side
-			var dart_dmg := SeekerMods.take(w, milli) if spec.seekers > 0 else dmg
+			var milli := 0
+			var dart_dmg := dmg
+			if spec.seekers > 0:
+				milli = picked * dart_pool / fit - (picked - 1) * dart_pool / fit
+				dart_dmg = SeekerMods.take(w, milli)
+			if volley > 0:
+				dart_dmg = picked * volley / fit - (picked - 1) * volley / fit
 			if root and w.starbound_echo_carry > 0:  # The merged Echo Cast repeats
 				dart_dmg = mini(dart_dmg + Starbound.take_echo(w), Starbound.ECHO_CARRY_MAX)
 			w.queue_projectile(
@@ -473,10 +526,15 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 			else:
 				ShotCap.spend(w, 1)  # v0.9.0 AS
 			var kind := kind0
-			if spec.share_permille > 0 and (oi != centre or li != lane_c):
+			var primary := oi == centre and li == lane_c
+			if fit < want:  # Even merged volleys can straddle the original primary.
+				primary = picked == (fit + 1) / 2
+			if spec.share_permille > 0 and not primary:
 				kind |= ProjectileStore.SECONDARY
-			if ctx.extra_pierce + SeekerMods.pierce(w, sm) > 0:  # Pierce, two more enemies
-				w.set_pending_pierce(ctx.extra_pierce + SeekerMods.pierce(w, sm))
+			if fusion_slot >= 0:
+				w.set_pending_fusion(fusion_slot)
+			if extra_pierce > 0:
+				w.set_pending_pierce(extra_pierce)
 			if kind != 0:
 				w.set_pending_second(kind)
 			if link != null:
@@ -560,10 +618,13 @@ static func _seek(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 	var best := -1
 	var reach := ElementLevelsFsf.fork_reach(w, spec)  # Lightning Lv 2, Fork
 	var best_d := reach
+	var x := a.pos_x
+	var y := a.pos_y
 	for j in w.aoe_candidates(ctx.origin, reach):  # A superset, ascending
 		if j == ctx.exclude or a.teams[j] == ActorStore.TEAM_PLAYER or a.dead[j] == 1:
 			continue
-		var d := Kin.length(a.pos(j) - ctx.origin)
+		var delta := Vector2(x[j], y[j]) - ctx.origin
+		var d := sqrt(float(delta.x) * delta.x + float(delta.y) * delta.y)
 		if d <= best_d and (best < 0 or d < best_d):
 			best = j
 			best_d = d
@@ -590,16 +651,27 @@ static func _chain(w: World, spec: AttackSpec, ctx: AttackContext, first: int) -
 		hit.append(ctx.exclude)
 	var from := a.pos(first)
 	var landed := 0
-	var reach := ElementLevelsFsf.fork_reach(w, spec)  # Lightning Lv 2, Fork
-	for n in ElementLevelsFsf.fork_chains(w, spec):
+	# Re-read after the first hit. Reach and jump count refer to the same Fork card.
+	var fork := ElementLevelsFsf.fork_card(w, spec)
+	var reach := spec.reach_m
+	var jumps := spec.chains
+	if fork != null:
+		reach += fork.el_fork_range_m
+		jumps += fork.el_fork_chains
+	for n in jumps:
 		var next := -1
 		var nd := reach
 		if w.pair_mask != 0:  # Cold Circuit jumps to a frozen enemy first
 			next = ElementPairs.frozen_target(w, from, reach, hit)
 		if next < 0:
+			var x := a.pos_x
+			var y := a.pos_y
 			for j in w.enemies_near(from, reach):
-				var d := Kin.length(a.pos(j) - from)
-				if not hit.has(j) and d <= nd and (next < 0 or d < nd):
+				if hit.has(j):
+					continue
+				var delta := Vector2(x[j], y[j]) - from
+				var d := sqrt(float(delta.x) * delta.x + float(delta.y) * delta.y)
+				if d <= nd and (next < 0 or d < nd):
 					next = j
 					nd = d
 		if next < 0:
@@ -797,9 +869,11 @@ static func _landed(
 		or spec.form == AttackSpec.Form.BOLT
 		or spec.form == AttackSpec.Form.BEAM
 	)
-	if ctx.depth > 0 or not direct:
+	if not spec.status_ids.is_empty() and (ctx.depth > 0 or not direct):
 		_feed(w, spec, ctx, i)  # An ability's own attack (not a projectile) feeds here; MX4: any
 		# root attack in a lingering or round form too (Shock Circles' rings, Vent's blast)
+	if spec.hooks.is_empty():
+		return
 	_run(w, spec, AttackSpec.Trigger.ON_HIT, ctx, at, i, nth)
 	if w.actors.dead[i] == 1:
 		_run(w, spec, AttackSpec.Trigger.ON_KILL, ctx, at, i, nth)
@@ -1093,6 +1167,8 @@ static func _run_contact_hooks(
 static func on_projectile_end(w: World, pi: int, at: Vector2) -> void:
 	if w.projectiles.team[pi] != ActorStore.TEAM_PLAYER:
 		return
+	if not w.forge.marks.is_empty():
+		FusionFlight.finish(w, pi, at)
 	var spec := projectile_spec(w, pi)
 	if Bomb.is_bomb(spec) and Bomb.touches(w, pi):
 		Bomb.blast(w, spec, pi, at)  # The bomb bursts where it ends

@@ -1,6 +1,6 @@
 class_name StatCardRow
-extends HBoxContainer
-## The stat cards taken this run, the bottom row of the bottom-right stack (CornerStack): one small tile per stat
+extends HFlowContainer
+## One tile per stat in the map's inspection panel,
 ## with the card's icon (AstralCardArt.icon) and, when more than one was taken, its stack count (×N). A stat that just
 ## gained a card brightens for a moment and settles back. Reads only (EI-07); numbers only, no words.
 
@@ -17,21 +17,13 @@ var _order: Array[StringName] = []
 
 func _init() -> void:
 	name = "StatCardRow"
-	alignment = BoxContainer.ALIGNMENT_END
+	alignment = FlowContainer.ALIGNMENT_BEGIN
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 10)
 
 
-func _ready() -> void:
-	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	grow_vertical = Control.GROW_DIRECTION_BEGIN
-	offset_left = -28
-	offset_right = -28
-
-
 func sync(reader: WorldReader) -> void:
-	var taken := reader.stat_cards_taken()
+	var taken := reader.stat_cards_taken(false)
 	var ids: Array[StringName] = []
 	for e in taken:
 		ids.append(e["id"])
@@ -120,8 +112,19 @@ func glowing() -> bool:
 
 ## The line "+24 % damage" for a taken stat: its card sentence on the added-up amounts.
 static func total_line(ci: Object, e: Dictionary) -> String:
+	if e.has("crit"):
+		return CardGain.critical(ci, e.crit)
+	if e.has("rate"):
+		var rate := ci.tr("UI_COMBAT_RATE") % CardGain.multiplier(int(e.rate))
+		if int(e.damage) > 0:
+			rate += (
+				"   ·   " + ci.tr("UI_GAIN_HASTE_DAMAGE") % CardGain.local_percent(int(e.damage))
+			)
+		return rate
+	if e.has("hp_max"):
+		return ci.tr("UI_CARD_MAX_HP_VALUE") % int(e["hp_max"])
 	var fmt: String = ci.tr(e["desc_key"])
-	var args := [GambleIcons.percent(int(e["amount"]))]
+	var args := [CardGain.local_percent(int(e["amount"]))]
 	if fmt.count("%s") > 1:
-		args.append(GambleIcons.percent(int(e["side"])))
+		args.append(CardGain.local_percent(int(e["side"])))
 	return fmt % args

@@ -11,7 +11,6 @@ const FloorAssembly := preload("floor_assembly.gd")
 const FADE_SECONDS := 0.45
 ## A portal's cover opens on the new floor over this long (CoverLoads).
 const PORTAL_UNVEIL_SECONDS := 0.55
-## The Codex profile page the Ascension counters live on (_record_ascension; not a Codex page you browse).
 const ASCENSION_PAGE := &"runs"
 
 ## How a new run's seed is picked (RunSeeds: random in the game; RunSeeds.AUTO resolves at boot;
@@ -32,6 +31,7 @@ var run: RunState
 var audio := AudioDirector.new()
 ## The run save (room entries, close, Continue).
 var saves: RunSaver
+var challenges := preload("challenge_flow.gd").new()
 ## The Codex's counters (in the profile) and the recorder that reads each floor's ticks into them.
 var codex: CodexStore
 var codex_recorder: CodexRecorder
@@ -122,7 +122,10 @@ func _ready() -> void:
 	ui.add_child(toast)  # v0.7.5 AC
 	# A toast waits while a load's cover is shut; and through the floor's arrival.
 	toast.hold = func() -> bool:
-		return loads.cover.shut() or (driver != null and driver.reader.arriving())
+		return (
+			loads.cover.shut()
+			or (driver != null and (driver.reader.arriving() or driver.reader.boss_alive()))
+		)
 	hint_store = HintStore.new(profile)  # v0.7.5 SM
 	hints.setup(hint_store)
 	ui.add_child(hints)
@@ -182,6 +185,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		and _end == null
 		and not driver.reader.choosing()  # Rewards: the pick's own cancel comes first.
 		and not driver.reader.event_open()  # So does an event panel's
+		and not driver.reader.fusion_open()  # Back belongs to the recipe book first.
 		and not driver.reader.shop_open()  # So does the shop's
 		and not driver.reader.swapping()  # So does the swap's skip
 		and not (training != null and training.is_panel_open())  # The terminal's own
@@ -201,6 +205,7 @@ func is_playing() -> bool:
 ## The small menu: Continue (the saved run, straight in), Play (the hub), Options, Quit.
 func show_main_menu() -> void:
 	saves.close()  # Leaving a run (pause -> Main menu) keeps its last room entry
+	challenges.leave(self)
 	_end_stage()
 	_end_hub(true)
 	loads.cover.unveil(FADE_SECONDS)  # A cover left up by a run that was left (none: nothing)
@@ -420,7 +425,9 @@ func _usable_save() -> Dictionary:
 
 
 func _new_run_plan() -> FloorPlan:
-	return FloorPlan.of_profile(RUN_ID, _stage_seed, profile, ViewPrefs.reduced_motion)  # v0.9.0 RB
+	return FloorPlan.of_profile(
+		RUN_ID, _stage_seed, profile, ViewPrefs.reduced_motion, challenges.active
+	)
 
 
 ## A new or continued run's plan made the run: it is Main's now.
@@ -448,6 +455,8 @@ func _floor_nodes(plan: FloorPlan, staged := false) -> Dictionary:
 	var world := plan.world
 	var biome := plan.biome
 	var resume := plan.resume
+	LoopAccess.prepare(profile, world, plan.calm, not MetaHooks._tweaked(self))
+	MetaHooks.heart(self, world, true)
 	saves.begin_floor(world, run, _stage_seed, resume.get("rooms", PackedByteArray()))
 	_tweaked_run_check()
 	if resume.is_empty() and plan.arena_def == null:  # The final arena isn't a Codex biome
@@ -491,15 +500,7 @@ func _floor_live(nodes: Dictionary, reveal := true) -> void:
 	audio.paused_source = _sim_paused
 	_hud = FloorHud.build(self, nodes.get("hud"))
 	CharacterFlow.attach(self, nodes.get("fixtures"))
-	_hud.show_floor(
-		run.floor_index,
-		String(biome.name_key),
-		run.is_deep(),  # "Floor 2 · Deep"
-		driver.reader.shards_left_behind() if resume.is_empty() else 0,  # v0.5.5 EC (Q-S4)
-		run.loop,  # "Loop 2 · Floor 1"
-		RunCarry.hp_grown(run) if resume.is_empty() else 0,  # "Max HP +15"
-		LoopRules.newest(run) if resume.is_empty() else &""  # "New rule: …"
-	)
+	FloorHud.arrival(self, String(biome.name_key), resume.is_empty())
 	_ended_ticks = 0
 	driver.ticked.connect(_on_tick.bind(driver))
 	driver.frame_ticked.connect(_on_frame.bind(driver))  # The HUD reads once a frame
@@ -524,7 +525,8 @@ func _on_frame(from: SimDriver) -> void:
 func _on_tick(from: SimDriver) -> void:
 	if from != driver or _hud == null:
 		return  # a stage that already ended, ticking once more before it's freed
-	saves.after_tick(driver.world, run, _stage_seed)  # A first entry into a room saves
+	MetaHooks.heart(self, driver.world)
+	saves.after_tick(driver.world, run, _stage_seed)
 	codex_recorder.observe(driver.reader)  # v0.7.5 CX
 	MetaHooks.observe(self)  # The achievements; the collectibles taken, into the profile
 	hints.observe(driver.reader)  # v0.7.5 SM
@@ -544,12 +546,10 @@ func _on_tick(from: SimDriver) -> void:
 		show_end_panel(outcome == 1)
 
 
-## The run's portal was taken: carry over, then the next floor (with its card and a fade-in). through the
-## Loop device (v0.8.0 P2; the Ascension portal's Ascend before it) the next floor is the next loop's first, and the
-## Codex counts it (_record_ascension).
+## Carry the build into the next floor, loop or final arena.
 func _next_floor() -> void:
 	var looped := driver.reader.ascension_choice() == WorldReader.ASCEND_LOOP
-	MetaHooks.finish_floor(self)  # RunState.finish_floor, then the Purple Portal's unlock
+	MetaHooks.finish_floor(self)
 	if looped:
 		_record_ascension(run.loop)
 	var from := Time.get_ticks_usec()
@@ -560,10 +560,7 @@ func _next_floor() -> void:
 	await _load_plan(FloorPlan.next_floor(run, _run_biomes, {}, ViewPrefs.reduced_motion))
 
 
-## The Ascension counters for the achievements (AC) in the Codex's profile section, through its counter API
-## (docs/roadmap/v0.7.5/evidence/ASCENSION.md): `runs` / `ascended` / `times` counts every Ascend (every
-## Loop device taken), `runs` / `loop` / `best` keeps the highest loop reached. A tweaked run (the dev panel's balance
-## edits) records nothing, as the Codex.
+## Record each Loop device and the highest Loop once in a campaign with progression enabled.
 func _record_ascension(loop: int) -> void:
 	if codex == null or (codex_recorder != null and not codex_recorder.enabled):
 		return
@@ -586,12 +583,14 @@ func show_end_panel(won: bool) -> void:
 
 ## The run recap's numbers (EndPanel; RunRecap).
 func run_recap() -> Dictionary:
-	return RunRecap.of(run, driver)
+	return RunRecap.of(run, driver, _run_biomes)
 
 
 ## The current floor's biome id.
 func run_biome_id() -> StringName:
-	return _run_biomes[run.biome_of()] if run != null else &""
+	if run == null:
+		return &""
+	return run.table.final_arena if run.final_fight else run.biome_id(_run_biomes)
 
 
 ## A new run with a new seed (random, or the next under a fixed mode), the same build, behind the cover.
@@ -984,8 +983,7 @@ func _end_floor() -> void:
 	view = null
 
 
-## Takes a node out of the tree now and frees it at the end of the frame, so the next floor's nodes get their plain
-## names (UI/Hud, SimDriver, WorldView) in the same frame.
+## Detach now so the new floor can reuse HUD and driver names before the old nodes are freed.
 static func _drop(n: Node) -> void:
 	if n == null:
 		return

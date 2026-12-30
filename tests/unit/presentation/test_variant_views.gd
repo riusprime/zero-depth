@@ -82,10 +82,12 @@ func test_the_crust_shows_until_it_falls_and_its_rocks_stand() -> void:
 	actors.sync(reader)
 	fx.sync(reader)
 	var node := actors.actor_node(w.actors.ids[i])
-	if not node.has_meta(&"crust"):
-		pending("the kit's boulder is not installed: no crust to draw")
-		return
-	var crust: Node3D = node.get_meta(&"crust")
+	assert_true(node.has_meta(&"crust"))
+	var crust: VariantLooks.Crust = node.get_meta(&"crust")
+	fx.actors = actors
+	var sockets := crust.sockets()
+	assert_eq(sockets.size(), 7)
+	assert_eq(crust.multimesh.instance_count, sockets.size())
 	assert_true(crust.visible, "in its crust")
 	assert_eq(fx.rock_count(), 0)
 	w.actors.hp[i] = 20
@@ -96,14 +98,64 @@ func test_the_crust_shows_until_it_falls_and_its_rocks_stand() -> void:
 	assert_eq(fx.rock_count(), 1, "a patch of rubble where it fell")
 	var patch: Node3D = fx._patches.values()[0]
 	assert_eq(patch.get_child_count(), 2)
+	var pieces := patch.get_child(0) as VariantLooks.Crust
+	assert_same(pieces.multimesh.mesh, crust.multimesh.mesh)
+	if not ViewPrefs.reduced_motion:
+		for k in sockets.size():
+			assert_almost_eq(pieces.sockets()[k].origin, sockets[k].origin, Vector3.ONE * 0.001)
 	var drawn := 0
 	for group: MultiMeshInstance3D in patch.get_children():
 		drawn += group.multimesh.instance_count
 	assert_eq(drawn, VariantViews.PATCH_PIECES)
-	for _t in 400:
+	var radius: float = reader.variant_trails().r[0]
+	for _t in 30:
+		w.step(InputFrame.new())
+	fx.sync(reader)
+	for xf in pieces.sockets():
+		var offset := xf.origin - patch.position
+		assert_lte(offset.length(), radius)
+		assert_between(offset.y, 0.0, 0.2)
+	for _t in 370:
 		w.step(InputFrame.new())
 	fx.sync(reader)
 	assert_eq(fx.rock_count(), 0, "gone with the patch")
+
+
+func test_crust_uses_the_animated_shoulder_and_quiet_scatter_is_immediate() -> void:
+	var body := WardenAvatar.new()
+	body.look_kind = WorldReader.KIND_RUBBLE_WARDEN
+	body.setup()
+	add_child_autofree(body)
+	var shell := VariantLooks.Crust.new()
+	add_child_autofree(shell)
+	shell.attach(body)
+	var idle := shell.sockets()
+	for t in 36:
+		body.apply_state(
+			{
+				"tick": t,
+				"pos": Vector2.ZERO,
+				"state": WorldReader.STATE_WINDUP,
+				"windup": t / 35.0,
+				"hp": 150,
+				"radius": 2.4
+			}
+		)
+		body.advance(1.0 / 60.0)
+	shell._process(0.0)
+	var raised := shell.sockets()
+	var idle_offset := idle[3].origin - idle[0].origin
+	var raised_offset := raised[3].origin - raised[0].origin
+	assert_gt(idle_offset.distance_to(raised_offset), 0.05, "shoulder moved relative to back")
+	var old := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = true
+	var drop := VariantLooks.Crust.new()
+	add_child_autofree(drop)
+	drop.scatter(Vector3.ZERO, 2.4, 190, raised)
+	drop.falling(1.0)
+	for xf in drop.sockets():
+		assert_between(xf.origin.y, 0.0, 0.2)
+	ViewPrefs.reduced_motion = old
 
 
 func test_the_trails_are_drawn_while_they_last() -> void:

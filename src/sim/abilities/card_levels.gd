@@ -10,11 +10,25 @@ extends RefCounted
 
 const MAX_LEVEL := 5
 const TAG := "wand"
+## Steering and random scattering are switches. An old investment still contributes its original power.
+const ONE_SHOT: Array[StringName] = [&"gun_homing", &"gun_swirl"]
 
 
 ## Item `idx` is a wand card (it levels up).
 static func is_card(w: World, idx: int) -> bool:
 	return idx >= 0 and idx < w.item_tables.size() and w.item_tables[idx].tags.has(TAG)
+
+
+## Vampiric Core uses the level ledger without joining the wand or taking a slot.
+static func ranks(w: World, idx: int) -> bool:
+	return (
+		is_card(w, idx)
+		or (
+			idx >= 0
+			and idx < w.item_tables.size()
+			and w.item_tables[idx].kind == ItemTable.Kind.VAMPIRIC_CORE
+		)
+	)
 
 
 ## CARD_LEVELS.md: the most levels item `idx` has: its `level_max` (ItemTable; 0 = MAX_LEVEL). A card of 1
@@ -40,9 +54,19 @@ static func overlevel_room(w: World) -> int:
 	return maxi(0, t.overlevels_per_loop) * (w.loop - 1)
 
 
-## W3-P3: the highest level item `idx` can reach now: max_level plus this loop's overlevel room (a wand card only).
+## Offer ceiling and direct-grant ceiling. A binary effect can only be taken once.
 static func cap(w: World, idx: int) -> int:
-	return max_level(w, idx) + (overlevel_room(w) if is_card(w, idx) else 0)
+	if (
+		idx >= 0
+		and idx < w.item_tables.size()
+		and w.item_tables[idx].kind == ItemTable.Kind.VAMPIRIC_CORE
+	):
+		return mini(4, 1 + mini(maxi(w.loop - 1, 0), overlevel_room(w)))
+	if not is_card(w, idx):
+		return max_level(w, idx)
+	if ONE_SHOT.has(w.item_tables[idx].id):
+		return 1
+	return max_level(w, idx) + overlevel_room(w)
 
 
 ## The level of item `idx` (1 for an item that never levelled, and for one not held). W3-P3: overlevels included (the
@@ -50,12 +74,18 @@ static func cap(w: World, idx: int) -> int:
 static func level(w: World, idx: int) -> int:
 	if idx < 0 or idx >= w.card_levels.size() or not w.items_owned.has(idx):
 		return 1
-	return clampi(w.card_levels[idx], 1, cap(w, idx))  # An old save above the cap reads capped
+	if is_card(w, idx) and ONE_SHOT.has(w.item_tables[idx].id):
+		return clampi(w.card_levels[idx], 1, max_level(w, idx) + overlevel_room(w))
+	return clampi(w.card_levels[idx], 1, cap(w, idx))
 
 
 ## W3-P3: the level item `idx`'s ops compile at (at most its max_level: Modifiers, the element rows, the catch-up's P).
 static func base_level(w: World, idx: int) -> int:
-	return mini(level(w, idx), max_level(w, idx))
+	# level() preserves old overlevels on one-pick cards. For base effects
+	# all paths clamp the held value to the same maximum.
+	if idx < 0 or idx >= w.card_levels.size() or not w.items_owned.has(idx):
+		return 1
+	return clampi(w.card_levels[idx], 1, max_level(w, idx))
 
 
 ## W3-P3: item `idx`'s overlevels now (its level past max_level; 0 in loop 1).
@@ -103,7 +133,7 @@ static func weapon_overlevel_permille(w: World) -> int:
 		if (
 			LootPacing.category(w, code) == LootPacing.Category.ELEMENT
 			or not AttackSlots.compiles(w, code)
-			or (w.item_tables[code].tags.has("character") and WandLock.off(w, code))
+			or WandLock.off(w, code)
 		):
 			continue
 		var share := w.item_tables[code].tags.has("personal_payload")
@@ -122,14 +152,35 @@ static func weapon_overlevel_permille(w: World) -> int:
 ## `element_ceiling` when given: the next floor's for the boss's upgrade, one past for a jackpot; a `ceiling` given
 ## alone holds for elements too: the dev panel's MAX_LEVEL grant).
 static func can_take(w: World, idx: int, ceiling: int = -1, element_ceiling: int = -1) -> bool:
+	if not w.fusions.is_empty():
+		if Fusions.embedded(w, idx) or WandLock.off(w, idx):
+			return false
+		var at := Fusions.primary_at(w, idx)
+		if at >= 0:
+			return Fusions.level(w, at) < Fusions.offer_cap(w, at, ceiling)
 	if not w.items_owned.has(idx):
 		return true
+	if (
+		idx >= 0
+		and idx < w.item_tables.size()
+		and w.item_tables[idx].kind == ItemTable.Kind.VAMPIRIC_CORE
+	):
+		# A limited set of eligible floors, even when other cards have exhausted the pool.
+		return w.floor_index in [2, 4] and level(w, idx) < cap(w, idx)
 	return is_card(w, idx) and level(w, idx) < offer_cap(w, idx, ceiling, element_ceiling)
 
 
 ## The level held item `idx` is offered up to (can_take's arguments): the stage's ceiling (or `ceiling`) and an
 ## element's own, under its max_level; W3-P3: once that reaches max_level, its cap with this loop's overlevels (cap).
 static func offer_cap(w: World, idx: int, ceiling: int = -1, element_ceiling: int = -1) -> int:
+	if WandLock.off(w, idx):
+		return 0  # A stolen card cannot change a build until it is returned.
+	if not w.fusions.is_empty():
+		if Fusions.embedded(w, idx):
+			return 0
+		var at := Fusions.primary_at(w, idx)
+		if at >= 0:
+			return Fusions.offer_cap(w, at, ceiling)
 	var top := mini(ceiling if ceiling > 0 else LootPacing.ceiling(w), max_level(w, idx))
 	if LootPacing.category(w, idx) == LootPacing.Category.ELEMENT:
 		var el := element_ceiling
@@ -142,7 +193,13 @@ static func offer_cap(w: World, idx: int, ceiling: int = -1, element_ceiling: in
 ## A held wand card taken again: one level up (at most MAX_LEVEL); the build compiles again. False if `idx` isn't a
 ## held wand card below MAX_LEVEL.
 static func level_up(w: World, idx: int) -> bool:
-	if not w.items_owned.has(idx) or not is_card(w, idx) or level(w, idx) >= cap(w, idx):
+	if not w.fusions.is_empty():
+		if Fusions.embedded(w, idx):
+			return false
+		var at := Fusions.primary_at(w, idx)
+		if at >= 0:
+			return Fusions.upgrade(w, at)
+	if not w.items_owned.has(idx) or not ranks(w, idx) or level(w, idx) >= cap(w, idx):
 		return false
 	_store(w, idx, level_after(w, idx))
 	Modifiers.invalidate(w)
@@ -152,15 +209,24 @@ static func level_up(w: World, idx: int) -> bool:
 ## The level item `idx` has after it is taken once more: 1 when not held, one up for a held wand card
 ## below MAX_LEVEL, else its level (level_up's step, and the pick card's forecast: CardForecast). Pure.
 static func level_after(w: World, idx: int) -> int:
+	if not w.fusions.is_empty():
+		if Fusions.embedded(w, idx):
+			return level(w, idx)
+		var at := Fusions.primary_at(w, idx)
+		if at >= 0:
+			return mini(Fusions.cap(w, at), Fusions.level(w, at) + 1)
 	if not w.items_owned.has(idx):
 		return 1
-	return mini(level(w, idx) + 1, cap(w, idx)) if is_card(w, idx) else level(w, idx)  # W3-P3: to its cap
+	var held := level(w, idx)
+	return held + 1 if ranks(w, idx) and held < cap(w, idx) else held
 
 
 ## Sets held wand card `idx` to `lvl` (1..cap: W3-P3, overlevels included; the dev panel's TEST HELPER and the labs).
 ## False if `idx` isn't a held wand card.
 static func set_level(w: World, idx: int, lvl: int) -> bool:
-	if not w.items_owned.has(idx) or not is_card(w, idx):
+	if Fusions.embedded(w, idx) or Fusions.primary_at(w, idx) >= 0:
+		return false  # Retained ingredient levels are immutable.
+	if not w.items_owned.has(idx) or not ranks(w, idx):
 		return false
 	_store(w, idx, clampi(lvl, 1, cap(w, idx)))
 	Modifiers.invalidate(w)

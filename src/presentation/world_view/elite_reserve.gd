@@ -71,7 +71,9 @@ func add_bar(root: Node3D, name_text: String) -> void:
 	eb.setup(name_text)
 	root.add_child(eb)
 	root.set_meta(&"elite_bar", eb)
-	track(root.get_meta(&"enemy_avatar"), eb)
+	var avatar := root.get_meta(&"enemy_avatar") as EliteAvatar
+	if avatar != null:  # Regional VAT bodies use EliteBar's standalone update.
+		track(avatar, eb)
 
 
 func track(avatar: EliteAvatar, bar: EliteBar) -> void:

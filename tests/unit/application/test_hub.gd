@@ -76,7 +76,7 @@ func test_stations_are_found_where_the_hero_stands() -> void:
 	assert_gt(_hub.radius_m, 15.0, "the plaza grew (12.5 -> 16 m)")
 	assert_eq(l.panel_of(&"archive"), &"codex")
 	assert_eq(l.panel_of(HubLayout.MACHINE), &"portal")
-	assert_eq(l.keys_of(&"trophy"), [&"HUB_TROPHY", &"HUB_PROMPT_TROPHY"] as Array[StringName])
+	assert_eq(l.keys_of(&"trophy"), [&"CHALLENGE_TITLE", &"CHALLENGE_OPEN"] as Array[StringName])
 	assert_eq(l.rune_points().size(), 16)
 	assert_almost_eq(
 		l.rune_points()[0], Vector2(0, -_hub.rune_ring_m), Vector2.ONE * 1e-4, "rune 0 due south"

@@ -53,7 +53,8 @@ static func build_floor(
 	biome_id: StringName = &"",
 	content: ContentRepository = null,
 	eager_nav: bool = false,
-	legacy_rooms: bool = false
+	legacy_rooms: bool = false,
+	has_forge: bool = true
 ) -> World:
 	var repo := content if content != null else SharedContent.repo()
 	var table := ContentCompiler.compile_player(repo.get_def(&"player", &"runner"))
@@ -63,7 +64,7 @@ static func build_floor(
 	var bosses := ContentCompiler.compile_bosses(repo)
 	run.scale_bosses(bosses)
 	var biome: BiomeDefinition = repo.get_def(
-		&"biomes", (repo.get_def(&"run", run.table.id) as RunDefinition).biomes[run.biome_of()]
+		&"biomes", run.biome_id((repo.get_def(&"run", run.table.id) as RunDefinition).biomes)
 	)
 	var boss := RunContentCompiler.floor_boss(
 		run, biome, bosses, _boss_pools(repo, run.table.floors)
@@ -116,7 +117,7 @@ static func build_floor(
 		w.boss_flow.set_transit(false, run.floor_index > 1)
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))
 	EventCompiler.setup(w, repo)  # As Main: event rooms and curses after the heat
-	FloorPlan.add_secrets(w, repo, run, table.move_speed)  # v0.9.0 TD, RA, DX, as Main
+	FloorPlan.add_secrets(w, repo, run, table.move_speed, has_forge)
 	CollectibleBook.arm(w, run, CollectibleBook.defs(repo), biome.id)  # v0.9.0 CL, as Main
 	w.catch_up_table = ContentCompiler.compile_catch_up(repo.get_def(&"scaling", &"catch_up"))  # v0.5.5 DS
 	CatchUp.start_floor(w)

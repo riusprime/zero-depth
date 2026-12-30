@@ -44,7 +44,11 @@ static func horde_world() -> World:
 	var run := SaveLab.run_state(RUN_SEED, FLOOR)
 	var def: RunDefinition = SharedContent.repo().get_def(&"run", run.table.id)
 	run.biome_order[FLOOR - 1] = def.biomes.find(&"red_canyon")
-	var w := SaveLab.build_floor(run)
+	# Preserve the original gate collider and all following wall indices for the
+	# recorded kernel inputs, using the same path as an older Continue.
+	run.void_from_floor = run.run_floor() + 1
+	# The recording also predates the forge next to the floor-three spawn.
+	var w := SaveLab.build_floor(run, &"", null, false, false, false)
 	w.spawner = null
 	w.actors.hp[0] = 1000000
 	w.actors.max_hp[0] = 1000000

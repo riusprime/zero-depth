@@ -39,6 +39,7 @@ const LIGHT_HEIGHT := {&"fire_barrel": 1.15, &"brazier_pole": 2.2}
 const FADED_ALPHA := 0.3
 const Cover := preload("stage_cover.gd")
 const Contact := preload("scatter_contact.gd")
+const FoldStone := preload("fold_stone.gd")
 ## WallCalm.prop_finish uses 0 for the wall surface, 1 for stone, 2 for painted props.
 const CUT_COVER := [
 	&"slab_wide",
@@ -72,6 +73,7 @@ var lights: Array[OmniLight3D] = []
 ## The procedural walls' meshes built (one per sim wall it draws) and their triangles.
 var proc_nodes := 0
 var masonry: Material
+var fold_materials: Array[ShaderMaterial] = []
 var masonry_tiles := Vector2.ZERO
 var proc_tris := 0
 ## Per dressed wall index: its pieces.
@@ -144,6 +146,17 @@ func queue_build(
 			q.add_next_surface(
 				"kit_proc_walls",
 				_build_proc.bind(surfaces, owners.slice(from, from + PROC_WALLS_PER_JOB), solid)
+			)
+	var folded: Dictionary = proc.get("fold", {})
+	if not folded.is_empty():
+		var glass := FoldStone.material(false)
+		_faded[glass] = FoldStone.material(true)
+		fold_materials = [glass, _faded[glass]]
+		var ids := folded.keys()
+		for from in range(0, ids.size(), PROC_WALLS_PER_JOB):
+			q.add_next_surface(
+				"fold_rocks",
+				_build_proc.bind(folded, ids.slice(from, from + PROC_WALLS_PER_JOB), glass)
 			)
 	var tint := _hue_tint(cover_hue)
 	var marks := Contact.new(mood) if mood != null and ArtLayers.has(ArtLayers.SCENERY) else null

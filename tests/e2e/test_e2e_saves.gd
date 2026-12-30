@@ -5,6 +5,8 @@ extends GutTest
 ## lands back at that room's entry: the same tick and the same state hash as right after the entry tick, the room known
 ## on the minimap. A death deletes the save.
 
+const IdleDeath := preload("res://tests/support/idle_death.gd")
+
 const LEG_FRAMES := 3000
 
 
@@ -157,12 +159,7 @@ func test_a_death_deletes_the_save() -> void:
 	var main: Main = await e.boot()
 	await e.start_from_menu()
 	assert_true(main.saves.store.has_save(), "a run in progress has a save")
-	var panel: EndPanel = null
-	for k in 4000:
-		await e.frames(1)
-		panel = main.get_node_or_null("UI/EndPanel")
-		if panel != null:
-			break
+	var panel := await IdleDeath.wait_for_end(e)
 	assert_not_null(panel, "standing still, you die")
 	assert_false(main.saves.store.has_save(), "the death deleted the save")
 	await e.tap(KEY_DOWN)

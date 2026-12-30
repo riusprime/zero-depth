@@ -80,7 +80,7 @@ func test_the_kind_table_agrees_with_enemy_ai_for_every_kind() -> void:
 	var ints: PackedInt32Array = built[0]
 	assert_eq(ints.size(), T.kind_count() * T.KI)
 	assert_eq((built[1] as PackedFloat32Array).size(), T.kind_count() * T.KF)
-	assert_eq(T.kind_count(), 69, "every ActorStore.Kind, PLAYER to SILK_LEVIATHAN")
+	assert_eq(T.kind_count(), 78, "all kinds including the Void roster, elite and Heart")
 	for kind in T.kind_count():
 		var r := kind * T.KI
 		var name: String = K.keys()[kind]
@@ -130,7 +130,9 @@ func test_the_kinds_run_in_the_modes_of_the_design() -> void:
 		K.CHAIN_WRAITH,
 		K.GLASSBLOWER,
 		K.KILN_BEETLE,
-		K.GLACIER_TURTLE
+		K.GLACIER_TURTLE,
+		K.VOID_SENTRY,
+		K.VOID_MOTE,
 	]
 	var hooked := [
 		K.MENDER,
@@ -141,7 +143,12 @@ func test_the_kinds_run_in_the_modes_of_the_design() -> void:
 		K.FROST_CHARGER,
 		K.SPLIT_SNIPER,
 		K.FROST_SPITTER,
-		K.STAR_WARPER
+		K.STAR_WARPER,
+		K.VOID_STALKER,
+		K.VOID_KNIGHT,
+		K.VOID_RAY,
+		K.VOID_BLOOM,
+		K.VOID_WEAVER,
 	]
 	for kind in T.kind_count():
 		var want := T.Mode.SCRIPT

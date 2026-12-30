@@ -64,9 +64,9 @@ func _ring(at: Vector2, r: float, n: int, hp: int) -> Array:
 	return out
 
 
-func test_the_fifteen_compile_and_each_element_offers_its_three() -> void:
+func test_the_eighteen_compile_and_each_element_offers_its_three() -> void:
 	var w := _world()
-	assert_eq(w.spell_tables.size(), 15, "all fifteen rows ship")
+	assert_eq(w.spell_tables.size(), 18, "fifteen elemental and three neutral rows ship")
 	for k in 15:
 		var t := Spells.table(w, k)
 		assert_not_null(t, "spell %d" % k)
@@ -85,7 +85,10 @@ func test_the_fifteen_compile_and_each_element_offers_its_three() -> void:
 	}
 	for card: StringName in groups:
 		var cw := _world([card])
-		assert_eq(Spells.pool(cw), PackedInt32Array(groups[card]), "%s: its three" % card)
+		var neutral := PackedInt32Array([Spells.RUNE_BEETLE, Spells.FAULT_LINE, Spells.SECOND_HAND])
+		assert_eq(
+			Spells.pool(cw), PackedInt32Array(groups[card]) + neutral, "%s and neutral" % card
+		)
 		var got := {}
 		for s in 300:
 			var ow := _world([card], [], 4000 + s)

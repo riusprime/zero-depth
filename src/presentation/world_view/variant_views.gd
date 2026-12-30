@@ -6,16 +6,15 @@ extends Node3D
 ##   fire_area_06/07), dimmer until it burns (its arm time) and fading out over its last half second;
 ## - a Frost Charger's slick: the pack's ice patch (VfxLayer.field &"frost": zone_frost_a-d, ice_area_vfx_01-04),
 ##   fading out over its last second;
-## - a Rubble Warden's fallen crust: a scatter of the kit's small boulders and rubble (KitModels boulder_small as the
-##   crust it wore: VariantLooks; rubble_small) lying over the patch, sinking away over its last second (no dust or
-##   smoke). Flat on the floor: nothing solid;
+## - a Rubble Warden's articulated shell, released into the sim's slow zone.
+##   Fallen plates and smaller chips sink in the last second of its duration.
 ## - a Split Sniper's split: the pack's hit spark (vx1_hit_storm, vfx_hit_01, in violet) at the split point the tick
 ##   its shot fires (its four tracer lines are HordeVisuals').
 ## The patches are drawn by draw_fx (a VfxCore drawer); the rocks and the sparks by sync. Nothing here decides.
 
 ## The Split Sniper, the one kind whose shot this view sparks.
 const SPLITS := [WorldReader.KIND_SPLIT_SNIPER]
-const ROCK_MODEL := &"boulder_small"
+const Crust := preload("warden_crust.gd")
 const CHIP_MODEL := &"rubble_small"
 ## Pieces over a rubble patch, a piece's side (m, min + noise x spread), its height (m) and the fraction of the radius
 ## they spread over.
@@ -40,6 +39,7 @@ const UNLIT_FADE := 0.55
 ## The effects layer (WorldViewRoot sets it; null: no patches) and the pack (null: no spark).
 var vfx: VfxCore = null
 var pack_fx: PackFx = null
+var actors: ActorViews
 var _trails := {}
 var _patches := {}  # seed -> Node3D (a rubble patch's pieces)
 var _states := {}
@@ -101,8 +101,10 @@ func _sync_rubble() -> void:
 		var left := float(_trails["left"][k])
 		if not _patches.has(sd):
 			var at := SimPlane.to_3d(_trails["pos"][k], 0.0)
-			_patches[sd] = _make_patch(at, _trails["r"][k], sd)
+			var sockets := _source(_trails["owner"][k], _trails["age"][k])
+			_patches[sd] = _make_patch(at, _trails["r"][k], sd, sockets)
 		var node: Node3D = _patches[sd]
+		(node.get_child(0) as Crust).falling(_trails["age"][k])
 		# the pieces sink into the floor over the last second
 		node.position.y = -0.3 * (1.0 - clampf(left / RUBBLE_FADE_TICKS, 0.0, 1.0))
 	for sd in _patches.keys():
@@ -111,35 +113,46 @@ func _sync_rubble() -> void:
 			_patches.erase(sd)
 
 
-## The pieces of a patch at `at` (radius `r`): the kit's small boulders and rubble, scattered by the seed.
-func _make_patch(at: Vector3, r: float, sd: int) -> Node3D:
+## At the release tick, capture the same sockets the renderer just showed.
+## If a saved game opens mid-patch, the fallen stones are already in place.
+func _source(id: int, age: float) -> Array[Transform3D]:
+	if actors != null and age <= 1.0 and not ViewPrefs.reduced_motion:
+		var caster := actors.actor_node(id)
+		if caster != null and caster.has_meta(&"crust"):
+			var shell: Crust = caster.get_meta(&"crust")
+			if is_instance_valid(shell):
+				return shell.sockets()
+	return []
+
+
+## The plates and stone chips stay in two draws. Chips show the actual
+## footprint at once, before the larger plates hit the floor and settle.
+func _make_patch(at: Vector3, r: float, sd: int, source: Array[Transform3D]) -> Node3D:
 	var root := Node3D.new()
 	root.position = at
 	add_child(root)
-	var pieces := {ROCK_MODEL: [], CHIP_MODEL: []}
-	for j in PATCH_PIECES:
-		var ang := TAU * VfxCore.h(sd, j * 3)
-		var dist := r * PATCH_FILL * (0.3 + 0.7 * sqrt(VfxCore.h(sd, j * 3 + 1)))
+	var shell := Crust.new()
+	shell.scatter(at, r, sd, source)
+	root.add_child(shell)
+	var piece := KitModels.get_piece(CHIP_MODEL)
+	var chips := MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Crust.stone() if piece.is_empty() else piece["mesh"]
+	mm.instance_count = PATCH_PIECES - Crust.COUNT
+	for j in mm.instance_count:
+		var ang := TAU * (j + VfxCore.h(sd, j * 3) * 0.62) / mm.instance_count
+		var dist := r * PATCH_FILL * (0.62 + 0.28 * VfxCore.h(sd, j * 3 + 1))
 		var side := PIECE_SIDE_MIN + PIECE_SIDE_SPREAD * VfxCore.h(sd, j * 3 + 2)
-		var group: Array = pieces[ROCK_MODEL if j % 3 == 0 else CHIP_MODEL]
-		var at_local := Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
+		var pos := Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
 		var rot := Basis(Vector3.UP, TAU * VfxCore.h(sd, j * 3 + 7))
-		group.append(Transform3D(rot.scaled(Vector3(side, PIECE_HEIGHT, side)), at_local))
-	# Both groups sink with their parent. Their local transforms never change.
-	for key: StringName in pieces:
-		var piece := KitModels.get_piece(key)
-		var group: Array = pieces[key]
-		var mi := MultiMeshInstance3D.new()
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = BoxMesh.new() if piece.is_empty() else piece["mesh"]
-		mm.instance_count = group.size()
-		for i in group.size():
-			mm.set_instance_transform(i, group[i])
-		mi.multimesh = mm
-		if not piece.is_empty():
-			mi.material_override = piece["material"]
-		root.add_child(mi)
+		mm.set_instance_transform(
+			j, Transform3D(rot.scaled(Vector3(side, PIECE_HEIGHT, side)), pos)
+		)
+	chips.multimesh = mm
+	if not piece.is_empty():
+		chips.material_override = piece["material"]
+	root.add_child(chips)
 	return root
 
 

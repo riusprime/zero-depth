@@ -22,8 +22,8 @@ func before_all() -> void:
 func test_the_biome_is_valid_readable_and_in_the_run_draw() -> void:
 	assert_not_null(_biome, "data/biomes/starfall.tres loads")
 	assert_eq(_biome.validate().size(), 0, "it validates")
-	assert_eq(_biome.palette["ground"], Color("#7E779C"), "ART_DIRECTION §2's Starfall column")
-	assert_eq(_biome.palette["edge"], Color("#2B1F55"))
+	assert_eq(_biome.palette["ground"], Color(0.562, 0.451, 0.661), "pink-violet paving")
+	assert_eq(_biome.palette["edge"], Color(0.295, 0.137, 0.390))
 	assert_gte(BiomeDefinition.contrast(_biome.palette["ground"], _biome.palette["outline"]), 3.0)
 	assert_gte(
 		BiomeDefinition.contrast(_biome.palette["ground"], Color("#F2F2F2")),

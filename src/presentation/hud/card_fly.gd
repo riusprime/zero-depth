@@ -14,7 +14,7 @@ var from := Rect2()
 var to := Rect2()
 var color := Color.WHITE
 var time := 0.0
-var _icon := ItemIconView.new()
+var _icon := TextureRect.new()
 
 
 func _init(p_id: StringName, p_color: Color, p_from: Rect2, p_to: Rect2) -> void:
@@ -26,7 +26,9 @@ func _init(p_id: StringName, p_color: Color, p_from: Rect2, p_to: Rect2) -> void
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_icon.set_item(id, color)
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.texture = AstralCardArt.icon(id)
 	add_child(_icon)
 
 
@@ -58,10 +60,11 @@ func _process(delta: float) -> void:
 
 func _place() -> void:
 	var t := progress()
-	var e := t * t * (3.0 - 2.0 * t)
+	var e := t * t * t * (10.0 + t * (-15.0 + t * 6.0))
 	var a := from.get_center()
 	var b := to.get_center()
-	var mid := (a + b) * 0.5 + Vector2(0, -minf(220.0, a.distance_to(b) * 0.35))
+	var mid := (a + b) * 0.5 + Vector2(0, -minf(178.0, a.distance_to(b) * 0.31))
+	mid.y = maxf(mid.y, from.size.y * 0.55)
 	var p := a.lerp(mid, e).lerp(mid.lerp(b, e), e)  # a quadratic arc
 	var side := lerpf(from.size.x, maxf(to.size.x, 18.0), e)
 	_icon.size = Vector2(side, side)
@@ -76,6 +79,7 @@ func _draw() -> void:
 		draw_circle(c, _icon.size.x * 0.7, Color(color, 0.16 * (1.0 - t * 0.5)))
 		return
 	var f := 1.0 - clampf((time - FLY_S) / FLASH_S, 0.0, 1.0)
-	var r := Rect2(to.position - global_position, to.size).grow(4.0 + 10.0 * (1.0 - f))
-	draw_rect(r, Color(color.lightened(0.4), 0.6 * f), false, 3.0)
-	draw_circle(r.get_center(), r.size.x * 0.6, Color(color, 0.3 * f))
+	var at := to.get_center() - global_position
+	var radius := minf(to.size.x, to.size.y) * 0.5
+	draw_circle(at, radius * (1.55 - 0.5 * f), Color(color, 0.22 * f))
+	draw_circle(at, radius * (1.0 - 0.4 * f), Color(color.lightened(0.45), 0.36 * f))

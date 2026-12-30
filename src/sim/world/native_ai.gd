@@ -99,9 +99,13 @@ static func _apply_think(w: World, ii: PackedInt32Array) -> void:
 			Intent.WINDUP_START:
 				_windup_start(w, i)
 			Intent.WINDUP_END:
-				if not StarfallKinds.cancel(w, i):
-					EnemyAi.enter_state(a, i, EnemyAi.State.ACTIVE)
-					a.fire_cd[i] = 0
+				if StarfallKinds.is_warper(a.kinds[i]):
+					if StarfallKinds.cancel(w, i):
+						continue
+				elif not RegionalAttacks.release(w, i):
+					continue
+				EnemyAi.enter_state(a, i, EnemyAi.State.ACTIVE)
+				a.fire_cd[i] = 0
 			Intent.RELOCATE:
 				EnemyAi._plan_relocation(w, i)
 
@@ -115,6 +119,10 @@ static func _windup_start(w: World, i: int) -> void:
 	if t.windup_max_ticks > t.windup_ticks:
 		a.windup[i] = w.rng_enemy.range_int(t.windup_ticks, t.windup_max_ticks)
 	match EnemyAi.behaviour_of(a.kinds[i]):
+		ActorStore.Kind.VOID_RAY, ActorStore.Kind.VOID_BLOOM, ActorStore.Kind.VOID_WEAVER:
+			VoidStrikes.lock_crossing(w, i, t)
+		ActorStore.Kind.VOID_STALKER, ActorStore.Kind.VOID_KNIGHT:
+			VoidStrikes.lock(w, i, t)
 		ActorStore.Kind.STAR_WARPER:
 			var star := StarfallKinds.mark_spot(w, i)
 			a.lock_x[i] = star.x
@@ -127,6 +135,8 @@ static func _windup_start(w: World, i: int) -> void:
 				a.lock_y[i] = w.player_pos().y
 			else:
 				EnemyAi._aim(w, i)
+	if t.regional_motion != &"":
+		RegionalAttacks.windup(w, i, t)
 
 
 ## The rows GDScript runs, ascending: bosses (BossAi), the other enemies (EnemyAi: elites, signatures, the priest,
@@ -179,4 +189,7 @@ static func move(w: World) -> void:
 	for k in range(0, ii.size(), STRIDE):
 		var i := ii[k + 1]
 		if ii[k] == Intent.CHARGE_STEP:
-			Variants.on_charge_step(w, i, w.enemy_table(a.kinds[i]))
+			if a.kinds[i] == ActorStore.Kind.VOID_RAY:
+				VoidStrikes.dive_step(w, i)
+			else:
+				Variants.on_charge_step(w, i, w.enemy_table(a.kinds[i]))

@@ -15,8 +15,8 @@ extends RefCounted
 ## The Gun's period, the Blade's whole swing and the retired drone's period all read it, and so do the cards' forecast
 ## (CardForecast), the HUD (WorldReader) and the hidden catch-up (CatchUp.power): one function, EI-07. Integer
 ## maths only.
-## From loop 2 the stat has no cap; its raw bonus past the curve's top (top: +100 %
-## rate) adds no rate (rated) and becomes damage instead (overflow_at; Stats.haste_damage_at, the damage bucket).
+## Each later loop admits another 100 percentage points of Haste into the shallow part of the curve.
+## Only unused stat speed becomes damage, including temporary Fervour while its timer is running.
 
 ## The shipped curve (SimTuning's defaults; data/tuning/sim.tres sets them for the dev panel).
 const KNEE := 500
@@ -25,6 +25,7 @@ const SLOPE := 500
 const SLOPE2 := 250
 ## A Gun shot's period never falls under this many ticks.
 const MIN_SHOT_TICKS := 2
+const LOOP_ALLOWANCE := 1000
 
 
 ## The effective bonus for raw bonus `raw`, per mille, under tuning `t` (see the class comment).
@@ -52,20 +53,20 @@ static func top(t: SimTuning) -> int:
 	return maxi(t.attack_speed_knee_permille, t.attack_speed_knee2_permille)
 
 
-## The attack-speed stat at raw value `stat_v` as the rate counts it: from loop 2 (no stat cap) at
-## most the curve's top (1000 + top); loop 1 as it is (its cap holds it there).
+## The total stat value (base plus bonus) that still improves cadence on this loop.
+static func allowance(w: World) -> int:
+	return 1000 + top(w.tuning) + maxi(0, w.loop - 1) * LOOP_ALLOWANCE
+
+
 static func rated(w: World, stat_v: int) -> int:
-	return mini(stat_v, 1000 + top(w.tuning)) if w.loop >= 2 else stat_v
+	return mini(stat_v, allowance(w)) if w.loop >= 2 else stat_v
 
 
-## The attack-speed stat's raw bonus at value `stat_v` past the curve's top, per
-## mille (from loop 2; 0 in loop 1). It adds no rate (rated); Stats.haste_damage_at turns it into damage.
 static func overflow_at(w: World, stat_v: int) -> int:
-	return maxi(0, stat_v - 1000 - top(w.tuning)) if w.loop >= 2 else 0
+	return maxi(0, stat_v + Starbound.haste_bonus(w) - allowance(w)) if w.loop >= 2 else 0
 
 
-## The attack-speed stat's raw bonus now, per mille (its value − 1000; at most the curve's top, the
-## overflow past it is damage, overflow_at).
+## Permanent raw speed alone. The catch-up estimate excludes temporary chains.
 static func stat_bonus(w: World) -> int:
 	return rated(w, Stats.value(w, Stats.Stat.ATTACK_SPEED)) - 1000
 
@@ -90,18 +91,62 @@ static func auto_rate(w: World) -> int:
 ## The rate of a Gun shot of `spec` with raw wand bonus `wand`: the hero's own rate, the form's share of it
 ## (form_rate), then a boss's cut, whole.
 static func shot_rate(w: World, spec: AttackSpec, wand: int) -> int:
-	var own := own_rate_at(w, Stats.value(w, Stats.Stat.ATTACK_SPEED), wand)
-	return BossSlow.weapon_rate(w, form_rate(spec, own))
+	return shot_rate_at(w, spec, Stats.value(w, Stats.Stat.ATTACK_SPEED), wand)
+
+
+static func shot_rate_at(w: World, spec: AttackSpec, stat_v: int, wand: int) -> int:
+	if w.challenge_id == &"overdrive" and spec != null and spec.modifier_ids.has("gun_big_shot"):
+		wand += maxi(0, _big_shot(w, spec) - 1000)
+	var own := own_rate_at(w, stat_v, wand)
+	return BossSlow.weapon_rate(w, own if w.challenge_id == &"overdrive" else form_rate(spec, own))
+
+
+## These forms consume Big Shot themselves, bypassing normal numeric wand ops.
+## Shift only the positive multiplier. Keep size, recoil, splits and charge ratios.
+static func _big_shot(w: World, spec: AttackSpec) -> int:
+	if spec.beam_hold > 0:
+		return LaserMods.param(w, "big_damage")
+	if spec.blast_mm > 0:
+		return BombMods.param(w, "big_damage")
+	if spec.void_mm > 0:
+		return VoidMods.param(w, "big_damage")
+	if spec.lance > 0:
+		return LanceMods.param(w, "big_damage")
+	if spec.rune_mm > 0:
+		return RuneMods.param(w, "big_damage")
+	if spec.glaive > 0:
+		return GlaiveMods.param(w, "big_damage")
+	if spec.wave_mm > 0:
+		return WaveMods.param(w, "big_damage")
+	if spec.seekers > 0:
+		return SeekerMods.param(w, "big_damage")
+	return 1000
 
 
 ## rate_at() before a boss's cut: the hero's own rate (the stat, the wand bonus, the curve, Heavy Hands).
 static func own_rate_at(w: World, stat_v: int, wand: int) -> int:
-	# Fervour's haste adds to the raw bonus (Starbound.haste_bonus); W3-P10a: the rate stops at the
-	# curve's top from loop 2 (rated)
+	if w.challenge_id == &"overdrive":
+		var raw := stat_v + Starbound.haste_bonus(w) + wand + converted(w)
+		return Curses.attack_speed(w, maxi(1, raw))
+	# Rate and overflow split the same Haste pool before the weapon modifier.
 	var r := maxi(
 		1, 1000 + curve(w.tuning, rated(w, stat_v + Starbound.haste_bonus(w)) - 1000 + wand)
 	)
 	return Curses.attack_speed(w, r)  # Heavy Hands multiplies the rate
+
+
+## Move positive damage upgrades into the raw rate. Never read outgoing damage
+## here. It contains crits, target modifiers and the previous hit's remainder.
+static func converted(w: World, damage_v := -1) -> int:
+	var v := Stats.value(w, Stats.Stat.DAMAGE) if damage_v < 0 else damage_v
+	var bucket := Stats.bucket_at(w, v, w.move_intent != Vector2i.ZERO)
+	var pm := Stats.damage_at(w, bucket)
+	var weapon := Abilities.weapon_permille(w) * CardLevels.weapon_overlevel_permille(w) / 1000
+	var bonus := maxi(0, pm - 1000) + maxi(0, weapon - 1000) + RuleCards.speed_bonus(w)
+	if w.heat != null and Heat.overclocked(w):
+		bonus += w.heat.table.overclock_damage_permille
+		bonus += Events.overclock_bonus(w) + Curses.overclock_bonus(w)
+	return bonus
 
 
 ## Rate `r` of
@@ -129,6 +174,20 @@ static func weapon_bonus(w: World) -> int:
 	return s.rate_bonus_permille if s != null else 0
 
 
-## The weapon attack's rate now (the stat, its wand bonus, the curve, Heavy Hands).
+## Forecast the current weapon, including its share, active burst/ramp and boss slow.
+static func weapon_rate_at(w: World, stat_v: int) -> int:
+	if PlayerBuild.has_gun(w) and not PlayerBuild.has_blade(w):
+		var b := Modifiers.bolt(w)
+		if b != null:
+			var wand := b.rate_bonus_permille + FireRhythm.shot_bonus(w, b)
+			return shot_rate_at(w, b, stat_v, wand)
+	elif not w.player.combo.is_empty():
+		var s := Modifiers.step(w, 0)
+		if s != null:
+			var wand := s.rate_bonus_permille + FireRhythm.swing_bonus(w, s)
+			return maxi(BladeForms.table(w).rate_min, rate_at(w, stat_v, wand))
+	return rate_at(w, stat_v, 0)
+
+
 static func weapon_rate(w: World) -> int:
-	return rate(w, weapon_bonus(w))
+	return weapon_rate_at(w, Stats.value(w, Stats.Stat.ATTACK_SPEED))

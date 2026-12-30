@@ -29,10 +29,10 @@ const PS_NAMES := {
 const A_RADIUS := 29.0
 ## A square's symbol -> the card icon that draws it (AstralCardArt.icon: icon_<id>).
 const ICON_OF := {
-	&"lunge_cleave": &"lunge_step",
+	&"lunge_cleave": &"lunge_cleave",
 	&"dash": &"kinetic_dash",
-	&"skill": &"gun_backfire",
-	&"scatter_blast": &"gun_backfire",
+	&"skill": &"scatter_blast",
+	&"scatter_blast": &"scatter_blast",
 }
 
 ## True while the last device used was a gamepad (tests set it).
@@ -256,7 +256,7 @@ func _character_slots(hero: Dictionary) -> void:
 	_slots.append(attack)
 	var icon := &"decoy" if spirit else &"engineer_barrier"
 	if hero.recast:
-		icon = &"spirit_swap" if spirit else &"onrush"
+		icon = &"spirit_swap" if spirit else &"engineer_ram"
 	var skill := _slot(&"skill", icon, &"skill", 0 if hero.recast else hero.ready, hero.cd)
 	if hero.recast:
 		skill["window"] = float(hero.remaining) / hero.window
@@ -274,7 +274,7 @@ func _character_slots(hero: Dictionary) -> void:
 		var available: bool = hero.tool_window > 0.0
 		var art := &"engineer_tether" if hero.crane else &"engineer_bomb"
 		if available:
-			art = &"fissure" if hero.crane else &"chain_blast"
+			art = &"engineer_drop" if hero.crane else &"engineer_detonate"
 		var tool := _slot(
 			&"interact", art, &"interact", 0 if available else hero.tool_cd, hero.tool_total
 		)
@@ -519,7 +519,6 @@ func charges_shown(id: StringName) -> bool:
 	return int(slot_of(id).get("charges", 0)) > 1
 
 
-## The card icon (the set the item row and the cards use) of a square's symbol. A symbol the set has no icon for
-## (the Gun's Scatter Blast) falls back to icon_unknown until the owner draws one.
+## Translate a binding's symbol to the same artwork used on its card.
 static func card_icon(id: StringName) -> StringName:
 	return ICON_OF.get(id, id)

@@ -85,7 +85,7 @@ func test_a_second_pattern_at_an_altar_replaces_the_first_which_burns() -> void:
 
 ## v0.9.0 AS2 (owner "Let me choose"; G2 AS = B): with two Secondaries held, the altar's third reads "Choose one to
 ## replace" on its ribbon; Enter opens the Swap panel limited to the two; Esc keeps the card un-taken (back to the
-## cards); taken again, → and Enter choose Homing: it leaves and Ricochet takes its slot.
+## cards); taken again, → and Enter choose Homing: it leaves and Echo takes its slot.
 func test_a_third_secondary_opens_the_swap_to_choose_which_goes() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
@@ -94,14 +94,15 @@ func test_a_third_secondary_opens_the_swap_to_choose_which_goes() -> void:
 	var hud: Hud = main.get_node("UI/Hud")
 	var pierce := _item(w, &"gun_pierce")
 	var homing := _item(w, &"gun_homing")
-	var ric := _item(w, &"gun_ricochet")
-	# TEST HELPER (labelled): the run already holds Pierce and Homing, and the altar's first card is Ricochet.
+	var echo := _item(w, &"gun_echo")
+	assert_true(ItemPool.usable(w, echo), "Orbs can draw the offered Secondary")
+	# TEST HELPER (labelled): the run already holds Pierce and Homing, and the altar's first card is Echo.
 	assert_true(BuildSlots.take(w, pierce))
 	assert_true(BuildSlots.take(w, homing))
 	var i := E2e.nearest_reward(w, RewardStore.Kind.ALTAR)
 	assert_gte(i, 0, "an altar on the floor")
 	var id := w.rewards.ids[i]
-	w.rewards.set_offer(i, PackedInt32Array([ric, _item(w, &"ember_core"), _item(w, &"gun_twin")]))
+	w.rewards.set_offer(i, PackedInt32Array([echo, _item(w, &"ember_core"), _item(w, &"gun_twin")]))
 	assert_true(await e.walk_to(w.rewards.pos(i), w.reward_table.interact_radius_m * 0.6))
 	await e.tap(KEY_E)
 	await e.frames(2)
@@ -127,7 +128,7 @@ func test_a_third_secondary_opens_the_swap_to_choose_which_goes() -> void:
 	await e.frames(3)
 	assert_false(BuildSlots.swapping(w), "Esc skips")
 	assert_eq(w.choosing, id, "back to the cards")
-	assert_false(w.items_owned.has(ric), "the card stays un-taken")
+	assert_false(w.items_owned.has(echo), "the card stays un-taken")
 	assert_eq(Array(w.mod_slots), [pierce, homing])
 	await e.frames(10)
 	await e.tap(KEY_1)
@@ -139,9 +140,9 @@ func test_a_third_secondary_opens_the_swap_to_choose_which_goes() -> void:
 	await e.frames(3)
 	assert_false(BuildSlots.swapping(w))
 	assert_eq(w.choosing, -1, "taken: the altar closes")
-	assert_true(w.items_owned.has(ric), "Ricochet is held")
+	assert_true(w.items_owned.has(echo), "Echo is held")
 	assert_false(w.items_owned.has(homing), "Homing, the one chosen, left the build")
-	assert_eq(Array(w.mod_slots), [pierce, ric], "in Homing's slot")
+	assert_eq(Array(w.mod_slots), [pierce, echo], "in Homing's slot")
 
 
 ## v0.9.5 TX: with the Laser held, an altar's Ring card says what Ring does on the Laser (FORMCARD_LASER_RING) under its

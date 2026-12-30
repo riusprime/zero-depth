@@ -67,6 +67,9 @@ var _duck_until := 0.0
 var _duck_db := 0.0
 var _door_trim_db := 0.0
 var _ambience_id := &""
+var _fold_fight := false
+var _abyss_room := false
+var _collapse_db := 0.0
 var _amb_players: Array[AudioStreamPlayer] = []
 var _amb_target: Array[float] = [SILENT_DB, SILENT_DB]
 var _amb_active := 0
@@ -112,6 +115,9 @@ func _ready() -> void:
 	_listener.rotation_degrees = Vector3(-90.0, IsoRig.YAW_DEG, 0)
 	add_child(_listener)
 	proximity.build(self, cues, _bank)
+	for id in AbyssCues.BEDS:
+		if cues.has(id):
+			_held_player(id)
 	for id in HELD_CUES:
 		if cues.has(id):
 			_held_player(id)
@@ -143,10 +149,18 @@ func setup(p_profile: ProfileStore) -> void:
 func attach(reader: WorldReader, biome: StringName) -> void:
 	finish_warm()
 	_reader = reader
+	_fold_fight = false
 	if _listener != null:
 		_listener.position = SimPlane.to_3d(reader.player_pos(), LISTENER_HEIGHT)
 		_listener.make_current()
 	events.prime(reader)
+	if _abyss_room:
+		for id in AbyssCues.BEDS:
+			hold(id, false)
+	_collapse_db = 0.0
+	_abyss_room = not reader.abyss_sound().is_empty()
+	if _abyss_room:
+		_heart_voices()
 	music.floor_music(biome, reader)
 	set_ambience(biome)
 	play(&"floor_enter")
@@ -160,6 +174,8 @@ func finish_warm() -> void:
 
 func detach() -> void:
 	_reader = null
+	_abyss_room = false
+	_collapse_db = 0.0
 	if _listener != null and _listener.is_current():
 		_listener.clear_current()
 	proximity.silence()
@@ -184,6 +200,7 @@ func hold(id: StringName, on: bool, gain_db := 0.0, pitch := 1.0) -> void:
 		return
 	p = _held_player(id)
 	p.stream = _bank.looped_stream(id, cue)
+	p.stream_paused = false
 	p.volume_db = cue.volume_db + gain_db
 	p.pitch_scale = pitch
 	p.bus = BUS_NAMES[cue.bus]
@@ -236,16 +253,35 @@ func sync(reader: WorldReader = null) -> void:
 			req[3] if req.size() > 3 else 0.0,
 			req[4] if req.size() > 4 else &""
 		)
+	if _abyss_room:
+		_heart_voices()
 	hold(&"prism_ray", events.impacts.prism_live)
 	hold(&"laser_loop", _reader.beam_firing())  # The beam's hum while it fires
 	_set_lance_draw(_reader.lance_charge())
 	proximity.update(_reader)
+	if _ambience_id == &"void" and _reader.tick() % 10 == 0:
+		_fold_fight = (
+			_reader.room_sealed(_reader.floor_room_of(_reader.player_pos()))
+			or _reader.boss_door_sealed()
+		)
 	set_heat_hiss(HeatLooks.glow_share(_reader.heat_state()))
 	var rolling := SiegeCues.rolling(_reader)  # The ammo cart's fuse, louder, while it rolls
 	hold(SiegeCues.ROLL_CUE, rolling, SiegeCues.ROLL_GAIN_DB, SiegeCues.ROLL_PITCH)
 
 
 ## Stay silent on a tap. Release, dash and interruption all drop the field.
+func _heart_voices() -> void:
+	var a := _reader.abyss_sound()
+	for id in AbyssCues.BEDS:
+		var tune := AbyssCues.bed(a, id)
+		hold(id, tune.y > 0.0, tune.x, tune.y)
+		var p: AudioStreamPlayer = _held.get(id)
+		if p != null:
+			var cue: AudioCueDefinition = cues[id]
+			p.pitch_scale = tune.y
+			p.volume_db = cue.volume_db + tune.x
+
+
 func _set_lance_draw(charge: float) -> void:
 	hold(&"lance_draw", charge >= 0.1)
 	var p: AudioStreamPlayer = _held.get(&"lance_draw")
@@ -264,6 +300,14 @@ func advance(delta: float) -> void:
 	_now += delta
 	_bank.poll()
 	var paused: bool = paused_source.is_valid() and paused_source.call()
+	if _abyss_room:
+		for id in AbyssCues.BEDS:
+			var voice: AudioStreamPlayer = _held.get(id)
+			if voice != null and voice.stream_paused != paused:
+				voice.stream_paused = paused
+		var a := _reader.abyss_sound()
+		var collapse: bool = a.get("state") == &"victory" and a.age < a.burst_tick
+		_collapse_db = move_toward(_collapse_db, -34.0, delta * 125.0) if collapse else 0.0
 	proximity.quiet = paused
 	if paused and holding(&"heat_hiss"):
 		hold(&"heat_hiss", false)  # the sim sends no new share while paused; the next tick brings it back
@@ -276,11 +320,16 @@ func advance(delta: float) -> void:
 	_door_trim_db = move_toward(_door_trim_db, -18.0 if waiting else 0.0, 90.0 * delta)
 	var sfx_bus := AudioServer.get_bus_index(BUS_NAMES[&"sfx"])
 	if sfx_bus >= 0:
-		AudioServer.set_bus_volume_db(sfx_bus, minf(_duck_db, _door_trim_db / 4.0))
+		AudioServer.set_bus_volume_db(
+			sfx_bus, minf(_collapse_db, minf(_duck_db, _door_trim_db / 4.0))
+		)
 	var step := (0.0 - SILENT_DB) * delta / AMBIENCE_FADE_S
 	for k in _amb_players.size():
 		var p := _amb_players[k]
-		var target := maxf(SILENT_DB, _amb_target[k] + _door_trim_db)
+		var fold_trim := (
+			-5.0 if _ambience_id == &"void" and _fold_fight and k == _amb_active else 0.0
+		)
+		var target := maxf(SILENT_DB, _amb_target[k] + _door_trim_db + fold_trim + _collapse_db)
 		p.volume_db = move_toward(p.volume_db, target, step)
 		if p.playing and _amb_target[k] <= SILENT_DB and p.volume_db <= SILENT_DB:
 			p.stop()
@@ -407,7 +456,8 @@ func _build_caption() -> void:
 	panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	panel.offset_bottom = -24
+	# Leave the lower strip to the Heat gauge and its Vent control.
+	panel.offset_bottom = -78
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.03, 0.04, 0.06, 0.72)
 	bg.set_content_margin_all(6)

@@ -88,6 +88,7 @@ var _core_mat := StandardMaterial3D.new()
 var _strip_mat := StandardMaterial3D.new()
 var _metal_mats: Array[StandardMaterial3D] = []
 var _t := 0.0
+var _primed := false
 var _seen_tick := -1
 var _denied_tick := -1
 var _fail_tick := -1
@@ -158,6 +159,11 @@ func sync(reader: WorldReader) -> void:
 		reader.gamble_pos().distance_to(p) <= PRICE_NEAR_M
 		and (_spent or not reader.gamble_exhausted())
 	)
+	if not _primed:
+		_seen_tick = reader.gamble_tick()
+		_fail_tick = reader.gamble_fail_tick()
+		_denied_tick = reader.gamble_denied_tick()
+		_primed = true
 	if reader.gamble_fail_tick() != _fail_tick:
 		_fail_tick = reader.gamble_fail_tick()
 		if _fail_tick >= 0:

@@ -50,7 +50,7 @@ const MID_BRIGHTNESS := {
 	&"night_rocks": 0.12,
 	&"ruins": 0.6,
 	&"red_canyon": 0.7,
-	&"starfall": 0.7,
+	&"starfall": 1.01,
 }
 ## The plane fades to the void colour by distance from the camera focus, so its edge never shows (m).
 const FADE_FROM := 45.0
@@ -73,6 +73,7 @@ uniform float alpha = 1.0;
 uniform float fade_from = 45.0;
 uniform float fade_to = 75.0;
 uniform bool vista = false;
+uniform bool celestial = false;
 
 varying vec2 wxz;
 
@@ -89,6 +90,13 @@ void fragment() {
 		uv = 0.5 + (SCREEN_UV - 0.5) * 0.8 * crop + 0.083 * sin(offset * 0.036);
 	}
 	vec4 c = texture(tex, uv);
+	if (celestial) {
+		// Let the existing nebula supply both depth and the changing lavender highlights.
+		float haze = dot(c.rgb, vec3(0.31, 0.41, 0.28));
+		float cloud = smoothstep(0.003, 0.19, haze);
+		vec3 rose = vec3(1.37, 0.65, 1.15) * c.rgb;
+		c.rgb = rose + vec3(0.064, 0.008, 0.058) * cloud + vec3(0.014, 0.003, 0.018);
+	}
 	float f = smoothstep(fade_from, fade_to, distance(wxz, focus));
 	ALBEDO = mix(c.rgb * brightness, void_color.rgb, f);
 	ALPHA = __ALPHA__;
@@ -253,6 +261,7 @@ func _plane(label: String, layer: String, y: float) -> MeshInstance3D:
 	m.set_shader_parameter("tex", t["texture"])
 	var vista := not is_mid and biome in VISTAS
 	m.set_shader_parameter("vista", vista)
+	m.set_shader_parameter("celestial", biome == &"starfall")
 	m.set_shader_parameter("void_color", void_color)
 	m.set_shader_parameter("tile_m", MID_TILE_M if is_mid else DEEP_TILE_M)
 	m.set_shader_parameter("parallax", MID_PARALLAX if is_mid else DEEP_PARALLAX)

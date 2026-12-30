@@ -39,6 +39,7 @@ const GRIDS := {
 	WorldReader.KIND_EMBER_FLEA: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
 	WorldReader.KIND_ICE_CRAB: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
 	WorldReader.KIND_STAR_MOTE: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
+	WorldReader.KIND_VOID_MOTE: [Vector3i(2, 2, 2), CritterBodies.GAIT_SAMPLES],
 }
 
 

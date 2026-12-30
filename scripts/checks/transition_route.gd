@@ -1,7 +1,7 @@
 extends Node
 ## Time actual rendered frames from the title through Play, the portal and
 ## each requested floor. Use a disposable user directory for the cache.
-## -- --seed=12151695 [--floors=3] [--trace=C:/.../report.json]
+## -- --seed=12151695 [--floors=3] [--trace=D:/.../report.json]
 ## Drives gameplay through the UI and real boss portals. The standard test
 ## uses an in-memory profile. --character-playtest uses the launcher's profile
 ## in the test directory. Neither path should point to the player's APPDATA.
@@ -338,6 +338,11 @@ func _gate(index: int) -> void:
 		w.actors.invuln[i] = 0
 		Damage.hit(w, i, 999999, 0, 0, w.take_root(), 0, w.actors.pos(i), w.actors.pos(i))
 	await _frames(70)
+	# Crossing the portal while it forms would leave the player underneath
+	# it. Wait outside the mouth until the final camera returns control.
+	if w.boss_flow.ascension:
+		while w.boss_flow.opened_tick < 0 or w.boss_flow.reveal_tick >= 0:
+			await get_tree().process_frame
 	_begin("gate_%d" % index)
 	_put(floor.portal_pos + Kin.dir(floor.portal_angle) * (FloorLayout.GATE_HALF_DEPTH + 0.6))
 	await _ready_floor(index)

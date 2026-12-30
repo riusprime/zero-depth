@@ -13,13 +13,15 @@ func _table() -> Dictionary:
 	while not f.eof_reached():
 		var row := f.get_csv_line()
 		if row.size() >= 3 and not row[0].is_empty():
+			assert_false(out.has(row[0]), "duplicate key %s" % row[0])
 			out[row[0]] = row
 	return out
 
 
 func test_every_row_has_en_and_es() -> void:
-	for key: String in _table():
-		var row: PackedStringArray = _table()[key]
+	var table := _table()
+	for key: String in table:
+		var row: PackedStringArray = table[key]
 		assert_false(row[1].strip_edges().is_empty(), "%s has en" % key)
 		assert_false(row[2].strip_edges().is_empty(), "%s has es" % key)
 

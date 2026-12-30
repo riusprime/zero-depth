@@ -4,7 +4,9 @@ extends RefCounted
 ## first entry into a room of the floor (the start hall at the floor's first tick, then every room the player walks
 ## into for the first time), right after the tick of the entry, and written on a worker thread. On close (pause ->
 ## Main menu, the window's close request) the last room-entry save is made sure to be on disk: quitting mid-room
-## resumes at that room's entry. A death or a win deletes it; a new run overwrites it.
+## resumes at that room's entry. A sealed Heart fight also saves the exact closing
+## tick, preserving detached crystals, deadlines and its victory. Death or victory
+## at the end of a run clears the run save.
 ##
 ## The payload: the run (RunState's fields and the stage seed; its RunTable is compiled again from content), the
 ## rooms entered on this floor (the minimap's discovery) and the world's canonical snapshot (WorldSnapshot).
@@ -60,6 +62,10 @@ var refused := ""
 var _active := false
 ## The final fight's body whose start was saved last (-1 none).
 var _final_saved := -1
+var _revealing := false
+var _heart_world: World
+var _heart_run: RunState
+var _heart_seed := 0
 
 
 func _init(p_store: RunSaveStore = null) -> void:
@@ -72,6 +78,10 @@ func begin_floor(
 	w: World, run: RunState, stage_seed: int, p_rooms: PackedByteArray = PackedByteArray()
 ) -> void:
 	_active = true
+	_heart_world = w if w.boss_fight.abyss != null else null
+	_heart_run = run if _heart_world != null else null
+	_heart_seed = stage_seed
+	_revealing = w.boss_flow != null and w.boss_flow.reveal_tick >= 0
 	_final_saved = w.final_fight.phase if w.final_fight != null else -1
 	rooms = PackedByteArray()
 	rooms.resize(w.floor_layout.room_count() if w.floor_layout != null else 0)
@@ -88,15 +98,33 @@ func begin_floor(
 func after_tick(w: World, run: RunState, stage_seed: int) -> bool:
 	if not _active or w.floor_layout == null or w.player_dead():
 		return false
+	var flow := w.boss_flow
+	if flow != null and flow.ascension and flow.state == BossFlow.State.OPEN:
+		# Preserve the single rolled reward and both sides of a skipped reveal.
+		var completed := _revealing and flow.reveal_tick < 0
+		_revealing = flow.reveal_tick >= 0
+		if (
+			completed
+			or flow.opened_tick == w.tick - 1
+			or flow.reveal_tick in [Ascension.PORTAL_AT, Ascension.LOOP_AT]
+		):
+			_save(w, run, stage_seed)
+			return true
 	var f := w.final_fight
 	if f != null and not f.won and f.phase > _final_saved:
 		_final_saved = f.phase  # The next body's start (the tick it rose)
 		_save(w, run, stage_seed)
 		return true
+	if w.forge.used_tick >= 0 and w.forge.used_tick == w.tick - 1:
+		_save(w, run, stage_seed)  # Persist the spent shrine and its complete recipe together.
+		return true
 	var room := w.floor_layout.room_of(w.player_pos())
-	if room < 0 or room >= rooms.size() or rooms[room] == 1:
+	var z := w.boss_fight.abyss
+	var milestone := z != null and z.checkpoint_tick >= 0 and z.checkpoint_tick == w.tick - 1
+	if room >= 0 and room < rooms.size() and rooms[room] == 0:
+		rooms[room] = 1
+	elif not milestone:
 		return false
-	rooms[room] = 1
 	_save(w, run, stage_seed)
 	return true
 
@@ -105,6 +133,12 @@ func after_tick(w: World, run: RunState, stage_seed: int) -> bool:
 func close() -> void:
 	if not _active:
 		return
+	if _heart_world != null and not _heart_world.player_dead():
+		var z := _heart_world.boss_fight.abyss
+		if z != null and (z.sealed() or z.state == AbyssState.Mode.VICTORY):
+			_save(_heart_world, _heart_run, _heart_seed)
+	_heart_world = null
+	_heart_run = null
 	_active = false
 	if not store.flush() and not last.is_empty():  # the async write failed: once more, now
 		store.write(last)
@@ -112,6 +146,8 @@ func close() -> void:
 
 ## The run ended (a death or a win): no save to continue from.
 func discard() -> void:
+	_heart_world = null
+	_heart_run = null
 	_active = false
 	last = {}
 	store.delete()
@@ -181,11 +217,13 @@ static func lockdown_table(repo: ContentRepository) -> LockdownTable:
 
 
 ## The boss room built for boss `boss` (an index into `bosses`; -1 = none): its 4 x 4 arena (Main and the labs).
-static func boss_arena(bosses: Array[BossTable], boss: int) -> BossArenaSpec:
+static func boss_arena(bosses: Array[BossTable], boss: int, legacy_heart := false) -> BossArenaSpec:
 	if boss < 0:
 		return null
 	var t := bosses[boss]
-	return BossArenaSpec.make(t.arena_cells, t.arena_template, boss)
+	var spec := BossArenaSpec.make(t.arena_cells, t.arena_template, boss)
+	spec.heart_court = t.kind == ActorStore.Kind.HEART_OF_THE_ABYSS and not legacy_heart
+	return spec
 
 
 ## The RunDefinition id a payload's run was started with. Compile it for run_from.
@@ -198,6 +236,7 @@ static func saved_run_id(payload: Dictionary) -> StringName:
 static func run_from(payload: Dictionary, run_table: RunTable) -> RunState:
 	var r: Dictionary = payload["run"]
 	var run := RunState.start(int(r["run_seed"]), run_table, StringName(r["build_id"]))
+	run.challenge_id = StringName(String(r.get("challenge_id", "")))
 	run.floor_index = int(r["floor_index"])
 	run.biome_order = r["biome_order"]
 	run.carry = (r["carry"] as Dictionary).duplicate(true)
@@ -207,6 +246,9 @@ static func run_from(payload: Dictionary, run_table: RunTable) -> RunState:
 	run.threat_by_floor = PackedInt32Array(r["threat_by_floor"])
 	run.loop = int(r["loop"])
 	run.loop_floors = int(r["loop_floors"])
+	run.void_from_floor = clampi(
+		int(r.get("void_from_floor", run.run_floor() + 1)), 1, run.run_floor() + 1
+	)
 	run.final_fight = bool(r["final"])
 	run.purple_floors = PackedInt32Array(r["purple_floors"])
 	run.affinity = StringName(String(r["affinity"]))
@@ -233,6 +275,11 @@ static func is_usable(payload: Dictionary) -> bool:
 	):
 		return false
 	var r: Dictionary = payload["run"]
+	var challenge: Variant = r.get("challenge_id", "")
+	if challenge not in ["", "overdrive", "double_edge", "last_breath"]:
+		return false
+	if challenge != "" and (r.get("loop") != 1 or r.get("loop_floors") != 0):
+		return false
 	return RUN_KEYS.all(func(k: String) -> bool: return r.has(k))
 
 
@@ -245,17 +292,20 @@ static func payload_of(
 	return {
 		"version": PAYLOAD_VERSION,
 		"room_revision": RegionalRooms.REVISION if regional else 0,
+		"attack_revision": RegionalAttacks.revision(w),
 		"run":
 		{
 			"run_seed": run.run_seed,
 			"stage_seed": stage_seed,
 			"build_id": String(run.build_id),
+			"challenge_id": String(run.challenge_id),
 			"floor_index": run.floor_index,
 			"biome_order": run.biome_order.duplicate(),
 			"carry": run.carry.duplicate(true),
 			"ticks_done": run.ticks_done,
 			"kills_done": run.kills_done,
 			"routes": run.routes.duplicate(),  # Each floor's route
+			"void_from_floor": run.void_from_floor,
 			"threat_by_floor": run.threat_by_floor.duplicate(),
 			"loop": run.loop,  # The Ascension loop
 			"loop_floors": run.loop_floors,

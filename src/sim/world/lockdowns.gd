@@ -192,6 +192,7 @@ static func _spawn_wave(w: World) -> void:
 	var weights := PackedInt32Array()
 	for k in open:
 		weights.append(w.spawner.weights[k])
+	var leads := SpawnDirector.Region.weights_for(w, w.spawner, open, weights)
 	var shape := (s.formation + s.wave - 1) % Formation.size()
 	var size := s.table.size_on(w.floor_index)
 	var elite := s.kind == LockdownTable.Kind.ELITE
@@ -202,9 +203,11 @@ static func _spawn_wave(w: World) -> void:
 	for q in spots:
 		if elite:
 			elite = false
-			kinds.append(-1 - Elites.draw_kind(s.rng, w.elite_rules))
+			var shared := Elites.draw_kind(s.rng, w.elite_rules)
+			kinds.append(-1 - Elites.regional_kind(w, shared, s.room))
 			continue
-		var pick := Offers.pick(s.rng, weights)
+		var pick := Offers.pick(s.rng, leads)
+		leads = weights
 		if pick < 0:
 			break
 		kinds.append(w.spawner.kinds[open[pick]])

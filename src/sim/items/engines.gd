@@ -136,6 +136,8 @@ static func on_hit(w: World, i: int, root: int, tags: int, effect_id: StringName
 		return
 	var m := w.item_mods
 	var src := source_of(tags, effect_id)
+	if src == SRC_NONE:
+		return
 	var burn := 0
 	var shock := 0
 	var bleed := 0
@@ -210,6 +212,8 @@ static func add_burn(w: World, i: int, n: int, root: int, effect: StringName) ->
 	var m := w.item_mods
 	if m.burn_max_stacks <= 0 or a.dead[i] == 1 or n <= 0:
 		return
+	if w.powers != null:
+		PowerMagic.coat(w, &"fire")
 	var lit := a.burn_stacks[i] == 0
 	if lit:
 		a.burn_cd[i] = m.burn_period_ticks
@@ -228,6 +232,8 @@ static func add_shock(w: World, i: int, n: int, root: int) -> void:
 	var m := w.item_mods
 	if m.shock_threshold <= 0 or a.dead[i] == 1 or n <= 0:
 		return
+	if w.powers != null:
+		PowerMagic.coat(w, &"lightning")
 	a.shock_stacks[i] = mini(a.shock_stacks[i] + n, m.shock_threshold)
 	a.shock_t[i] = m.shock_ticks
 	_status(w, i, root, a.shock_stacks[i], EFFECT_SHOCK)
@@ -269,6 +275,8 @@ static func add_bleed(w: World, i: int, n: int, root: int) -> void:
 	var m := w.item_mods
 	if m.bleed_max_stacks <= 0 or a.dead[i] == 1 or n <= 0:
 		return
+	if w.powers != null:
+		PowerMagic.coat(w, &"bleed")
 	if a.bleed_stacks[i] == 0:
 		a.bleed_cd[i] = m.bleed_period_ticks
 		ElementLevels.on_bleed_start(w, i)  # Open wounds starts from where it stands
@@ -286,6 +294,8 @@ static func add_frost(w: World, i: int, n: int, root: int, effect: StringName) -
 	var m := w.item_mods
 	if m.frost_threshold <= 0 or a.dead[i] == 1 or n <= 0 or a.frozen_t[i] > 0:
 		return
+	if w.powers != null:
+		PowerMagic.coat(w, &"frost")
 	a.frost_stacks[i] += n
 	a.frost_t[i] = m.frost_ticks
 	if m.slow_ticks > 0:

@@ -41,6 +41,7 @@ const CAUSE_KEY := &"CAUSE_EMBER_TRAIL"
 static func is_variant(kind: int) -> bool:
 	return (
 		(kind >= ActorStore.Kind.RUBBLE_WARDEN and kind <= ActorStore.Kind.SPLIT_SNIPER)
+		or kind == ActorStore.Kind.VOID_SENTRY
 		or (kind >= ActorStore.Kind.BRIAR_CHARGER and kind <= ActorStore.Kind.SLING_NEEDLE)
 	)
 

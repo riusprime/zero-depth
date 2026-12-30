@@ -166,9 +166,26 @@ vec3 cut_stone(vec2 p) {
 		return (0.53 + 0.61*facet) * rock;
 	}
 	if (region == -5) {
-		// Scattered blue-green mineral seams. No pulsing on the playable floor.
-		vec3 aurora = vec3(0.87,0.82,1.06) + vec3(0.23,3.8,2.52) * mask.a;
-		return (0.44 + 0.37*(mask.b-0.5)) * aurora;
+		// A soft wash from the nebula crosses the quartz. Keep mineral seams still.
+		vec3 aurora = mix(vec3(0.75,0.87,1.14), vec3(1.33,0.72,1.03), mask.g);
+		aurora += vec3(2.85,1.18,2.54) * mask.a;
+		return (0.49 + 0.35*(mask.b-0.5)) * aurora;
+	}
+	if (region == -6) {
+		// Short rows of ashlar. Vary individual planes and the polish along a chipped bevel.
+		vec2 stones = p / 0.82;
+		vec2 cell = floor(stones);
+		vec2 tile = fract(stones);
+		vec2 inset = min(tile, 1.0 - tile);
+		float edge = min(inset.x, inset.y);
+		float cut = hash2(cell + 1.6);
+		float chip = 0.012 * smoothstep(0.5, 0.66, mask.b);
+		float groove = 1.0 - smoothstep(0.0, 0.031 + chip, edge);
+		float bevel = 1.0 - smoothstep(0.0, 0.032, abs(edge - 0.034 - chip));
+		float value = 0.71 + (cut - 0.5) * 0.125 + facet * 0.16;
+		value *= 1.0 - groove * 0.28 + bevel * (0.035 + 0.082 * cut);
+		vec3 mineral = vec3(0.90, 0.89, 0.96) + mask.g * vec3(0.32, 0.21, 0.32);
+		return mineral * value;
 	}
 	float pavement = 0.59 + 0.57*facet + 0.060*(mask.b - 0.5);
 	return pavement * (vec3(1.0) + vec3(12.9, 5.41, 0.76) * mask.a);
@@ -215,10 +232,22 @@ void fragment() {
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(xz.x, 0.0, xz.y) * 0.95);
 		// The deep cut shades its own bed. A thin exposed edge keeps the local grain.
 		float lip = max(0.0, up - down + 0.38 * (left - right)) * (1.0 - depth);
+		float shade = 1.0 - smoothstep(0.055, 0.19, dot(ALBEDO, vec3(0.213, 0.715, 0.072)));
 		ALBEDO *= 1.0 - 0.88 * depth;
 		ALBEDO += (ALBEDO * 1.7 + stone * 0.42) * lip;
 		if (region == -1) {
 			ALBEDO += vec3(0.16, 0.23, 0.33) * lip;
+		}
+		if (region != 3) {
+			// A worn mineral edge catches light opposite the dark recess.
+			// Keep the carved bed itself and the bright market tiles intact.
+			vec3 vein = region == -4 ? vec3(1.0, 0.75, 0.51) : vec3(0.80, 0.87, 1.0);
+			float wall = max(abs(slope.x), abs(slope.y)) * (1.0 - depth);
+			float face = clamp(0.5 - slope.y * 0.45 - slope.x * 0.18, 0.0, 1.0);
+			float edge = wall * (0.53 + 0.47 * face) * shade;
+			ALBEDO += vein * edge * 0.43;
+			float gain = (region == -4 || region == -2 || region == -1) ? 0.242 : 0.103;
+			EMISSION = vein * edge * gain;
 		}
 	}
 }

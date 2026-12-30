@@ -98,7 +98,45 @@ func test_the_data_has_distinct_kinds() -> void:
 
 
 # --- Vampiric Core ------------------------------------------------------------------------------------------
-func test_vampiric_core_heals_three_per_kill_up_to_fifteen_per_five_seconds() -> void:
+## Exercise the same hit path with real successful rolls, without changing production odds.
+func _successful_kill(w: World, i: int) -> void:
+	var tries := 0
+	while not ItemProcs.vampiric_roll(w, w.actors.ids[i]) and tries < 200:
+		w.seed_value += 1
+		tries += 1
+	assert_lt(tries, 200)
+	_kill(w, i)
+
+
+func test_rolls_are_per_victim_and_reproducible() -> void:
+	var w := _world([K.VAMPIRIC_CORE])
+	var successes := 0
+	for i in 2000:
+		successes += int(ItemProcs.vampiric_roll(w, i))
+	assert_between(successes, 170, 315)
+	var snapshot := WorldSnapshot.take(w)
+	var resumed := _world([K.VAMPIRIC_CORE])
+	assert_eq(WorldSnapshot.apply(resumed, snapshot), "")
+	for i in 50:
+		assert_eq(ItemProcs.vampiric_roll(w, i), ItemProcs.vampiric_roll(resumed, i))
+	var idx := _index(K.VAMPIRIC_CORE)
+	assert_false(CardLevels.can_take(w, idx))
+	w.loot_pacing = LootPacingTable.new()
+	w.loot_pacing.overlevels_per_loop = 1
+	w.loop = 2
+	w.floor_index = 1
+	assert_false(CardLevels.can_take(w, idx))
+	w.floor_index = 2
+	assert_true(CardLevels.can_take(w, idx))
+	assert_true(CardLevels.level_up(w, idx))
+	assert_eq(Offers.info(w, idx).heal_chance, 18)
+	assert_false(CardLevels.can_take(w, idx))
+	w.loop = 9
+	assert_eq(CardLevels.cap(w, idx), 4)
+	assert_eq(ItemProcs.heal_chance(99), 300)
+
+
+func test_vampiric_core_heals_three_per_success_up_to_fifteen_per_five_seconds() -> void:
 	var spots := []
 	for k in 8:
 		spots.append(Vector2(10 + k, 10))
@@ -107,7 +145,7 @@ func test_vampiric_core_heals_three_per_kill_up_to_fifteen_per_five_seconds() ->
 	w.actors.hp[0] = 50
 	assert_eq(r.heal_cap_left(), 15)
 	for i in range(1, 7):
-		_kill(w, i)
+		_successful_kill(w, i)
 	assert_eq(w.actors.hp[0], 65, "5 kills x 3, then the cap")
 	var heals := _events(w, SimEvent.Kind.HEAL)
 	assert_eq(heals.size(), 6, "every request is logged")
@@ -127,14 +165,34 @@ func test_vampiric_core_heals_three_per_kill_up_to_fifteen_per_five_seconds() ->
 	assert_eq(r.heal_tick(), heals[4].tick)
 	_idle(w, 300)
 	assert_eq(r.heal_cap_left(), 15, "a new window after 5 s")
-	_kill(w, 1)
+	_successful_kill(w, 1)
 	assert_eq(w.actors.hp[0], 68)
+
+
+func test_missed_roll_full_hp_and_posthumous_kills_preserve_the_cap() -> void:
+	var w := _world([K.VAMPIRIC_CORE], [Vector2(4, 0), Vector2(6, 0), Vector2(8, 0)])
+	_successful_kill(w, 1)
+	assert_eq(w.actors.hp[0], 100)
+	w.actors.hp[0] = 50
+	for i in 200:
+		if not ItemProcs.vampiric_roll(w, w.actors.ids[2]):
+			break
+		w.seed_value += 1
+	assert_false(ItemProcs.vampiric_roll(w, w.actors.ids[2]))
+	_kill(w, 2)
+	assert_eq(w.actors.hp[0], 50)
+	w.actors.hp[0] = 0
+	w.actors.dead[0] = 1
+	_successful_kill(w, 3)
+	assert_eq(w.actors.hp[0], 0)
+	assert_eq(_events(w, SimEvent.Kind.HEAL).size(), 0)
+	assert_eq(WorldReader.new(w).heal_cap_left(), 15)
 
 
 func test_vampiric_core_never_overheals_and_needs_a_player_kill() -> void:
 	var w := _world([K.VAMPIRIC_CORE], [Vector2(10, 0), Vector2(12, 0), Vector2(14, 0)])
 	w.actors.hp[0] = 99
-	_kill(w, 1)
+	_successful_kill(w, 1)
 	assert_eq(w.actors.hp[0], 100, "never above max")
 	assert_eq(_events(w, SimEvent.Kind.HEAL)[0].amount_applied, 1)
 	assert_eq(WorldReader.new(w).heal_cap_left(), 14, "only HP gained spends the cap")
