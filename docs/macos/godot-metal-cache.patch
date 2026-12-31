@@ -1,5 +1,5 @@
 diff --git a/drivers/metal/rendering_device_driver_metal.cpp b/drivers/metal/rendering_device_driver_metal.cpp
-index f5db66e..d0bd8f4 100644
+index f5db66e..56e8c3c 100644
 --- a/drivers/metal/rendering_device_driver_metal.cpp
 +++ b/drivers/metal/rendering_device_driver_metal.cpp
 @@ -52,6 +52,7 @@
@@ -10,7 +10,7 @@ index f5db66e..d0bd8f4 100644
  #include "core/io/marshalls.h"
  #include "core/os/os.h"
  #include "core/string/ustring.h"
-@@ -1637,14 +1638,44 @@ String RenderingDeviceDriverMetal::_pipeline_get_cache_path() const {
+@@ -1637,14 +1638,45 @@ String RenderingDeviceDriverMetal::_pipeline_get_cache_path() const {
  	return path;
  }
  
@@ -31,7 +31,8 @@ index f5db66e..d0bd8f4 100644
 +	}
 +	String input = OS::get_singleton()->get_user_data_dir().path_join("metal/biomes.metallib");
 +	archive_output = OS::get_singleton()->get_environment("ZD_METAL_RECORD");
-+	if (!FileAccess::exists(input)) {
++	// Never extend a loaded archive. Metal can crash when serializing it.
++	if (!archive_output.is_empty() || !FileAccess::exists(input)) {
 +		if (archive_output.is_empty()) {
 +			print_verbose("Metal archive not prepared. Compiling normally.");
 +			return false;
@@ -61,7 +62,7 @@ index f5db66e..d0bd8f4 100644
  }
  
  void RenderingDeviceDriverMetal::pipeline_cache_free() {
-@@ -2256,19 +2287,29 @@ RDD::PipelineID RenderingDeviceDriverMetal::render_pipeline_create(
+@@ -2256,19 +2288,29 @@ RDD::PipelineID RenderingDeviceDriverMetal::render_pipeline_create(
  	if (arc) {
  		NS::SharedPtr<NS::Array> archives = NS::TransferPtr(NS::Array::array(reinterpret_cast<NS::Object *const *>(&arc), 1)->retain());
  		desc->setBinaryArchives(archives.get());
@@ -93,7 +94,7 @@ index f5db66e..d0bd8f4 100644
  		if (arc->addRenderPipelineFunctions(desc.get(), &error)) {
  			archive_count += 1;
  		} else {
-@@ -2348,13 +2389,22 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
+@@ -2348,13 +2390,22 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
  	if (arc) {
  		NS::SharedPtr<NS::Array> archives = NS::TransferPtr(NS::Array::array(reinterpret_cast<NS::Object *const *>(&arc), 1)->retain());
  		desc->setBinaryArchives(archives.get());
@@ -117,7 +118,7 @@ index f5db66e..d0bd8f4 100644
  	ERR_FAIL_COND_V_MSG(error != nullptr, PipelineID(), String("error creating pipeline: ") + error->localizedDescription()->utf8String());
  	ERR_FAIL_COND_V_MSG(!state, PipelineID(), "Failed to create compute pipeline state");
  
-@@ -2362,7 +2412,8 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
+@@ -2362,7 +2413,8 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
  	pipeline->compute_state.local = shader->local;
  	pipeline->shader = shader;
  
@@ -127,7 +128,7 @@ index f5db66e..d0bd8f4 100644
  		if (arc->addComputePipelineFunctions(desc.get(), &error)) {
  			archive_count += 1;
  		} else {
-@@ -2888,6 +2939,20 @@ RenderingDeviceDriverMetal::RenderingDeviceDriverMetal(RenderingContextDriverMet
+@@ -2888,6 +2940,20 @@ RenderingDeviceDriverMetal::RenderingDeviceDriverMetal(RenderingContextDriverMet
  }
  
  RenderingDeviceDriverMetal::~RenderingDeviceDriverMetal() {

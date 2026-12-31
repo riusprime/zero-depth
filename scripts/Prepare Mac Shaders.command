@@ -14,7 +14,7 @@ if [[ ! -f "native/bin/zd_native.macos.template_debug.$(uname -m).dylib" || ! -f
 fi
 
 # Only shader files leave the disposable home. Keep the last working archive
-# available to the game until all four renderer runs have exited successfully.
+# available to the game until the recorder has exited successfully.
 relative="Library/Application Support/Zero Depth 090 Boost"
 player="$HOME/$relative"
 mkdir -p build/macos
@@ -26,32 +26,18 @@ archive="$profile/metal/biomes.metallib"
 echo "Preparing Metal shaders. The first run may take several minutes."
 echo "Temporary logs in $job"
 
-record_route() {
-	local hero="$1" seed="$2" floors="$3" log="$job/$1.log"
-	echo "Recording $hero, $floors floors"
-	HOME="$job/home" ZERO_DEPTH_RECORD_SHADERS=1 ZD_METAL_RECORD="$job/next.metallib" \
-		timeout -k 10 1200 "$editor" --path "$PWD" --audio-driver Dummy \
-		--windowed --position -10000,-10000 --resolution 1280x720 --fixed-fps 60 \
-		-s scripts/checks/transition_frames.gd -- --seed="$seed" --hero="$hero" \
-		--floors="$floors" --boost-graphics 2>&1 | tee "$log" | \
-		awk '/^(BEGIN |FLOOR |Metal archive |ERROR|SCRIPT ERROR)/ {print; fflush()}'
-	if [[ ! -s "$job/next.metallib" ]] || ! grep -q '^TRACE DONE$' "$log" ||
-		! grep -q "^FLOOR $floors " "$log" || ! grep -q '^BOOST TAA true$' "$log" ||
-		! grep -q '^Metal archive recorded: ' "$log" || grep -Eq '^(ERROR|SCRIPT ERROR)' "$log" ||
-		{ [[ -f "$archive" ]] && ! grep -q '^Metal archive loaded: ' "$log"; }; then
-		echo "Incomplete shader recording. See $log" >&2
-		exit 1
-	fi
-	mv "$job/next.metallib" "$archive"
-}
-
-record_route gun 12151695 6
-record_route summoner 19 6
-record_route engineer 20261006 5
-record_route blade 525 1
-
-if [[ $(awk '/^FLOOR / {seen[$3]=1} END {print length(seen)}' "$job"/*.log) -lt 9 ]]; then
-	echo "Missing biome or final arena. Keeping the previous cache." >&2
+log="$job/biomes.log"
+HOME="$job/home" ZERO_DEPTH_RECORD_SHADERS=1 ZD_METAL_RECORD="$archive" \
+	timeout -k 10 1200 "$editor" --path "$PWD" --audio-driver Dummy \
+	--windowed --position -10000,-10000 --resolution 1280x720 --fixed-fps 60 \
+	-s scripts/macos/record_biomes.gd -- --seed=12151695 --hero=gun \
+	--floors=6 --boost-graphics 2>&1 | tee "$log" | \
+	awk '/^(BEGIN |FLOOR |Metal archive |ERROR|SCRIPT ERROR)/ {print; fflush()}'
+if [[ ! -s "$archive" ]] || ! grep -q '^TRACE DONE$' "$log" ||
+	! grep -q '^BIOMES DONE$' "$log" || ! grep -q '^BOOST TAA true$' "$log" ||
+	! grep -q '^Metal archive recorded: ' "$log" || grep -Eq '^(ERROR|SCRIPT ERROR)' "$log" ||
+	[[ $(awk '/^FLOOR / {seen[$3]=1} END {print length(seen)}' "$log") -lt 9 ]]; then
+	echo "Incomplete shader recording. Keeping the previous cache. See $log" >&2
 	exit 1
 fi
 mkdir -p "$player/metal" "$player/shader_cache"
