@@ -3,6 +3,7 @@ extends RefCounted
 ## can draw between enemy kinds. The mesh worker only consumes captured
 ## arrays, poses and immutable look data after those temporary nodes are gone.
 const READ_US := 1550
+const MacMetal := preload("../mac_metal.gd")
 
 var tint: Color
 var outline: Color
@@ -14,6 +15,7 @@ var _proxies := {}
 var _elites := {}
 var _surfaces := {}
 var _pending := []
+var _metal := MacMetal.enabled()
 
 
 func _init(enemy_tint: Color, outline_color: Color, energy: float) -> void:
@@ -84,12 +86,16 @@ func _request(mesh: Mesh, surface: int) -> Array:
 
 
 func read(q: ViewBuildQueue) -> void:
-	var deadline := Time.get_ticks_usec() + READ_US
+	# The first Metal read can spend the entire slice waiting on the
+	# previous draw. Budget the remaining reads after that first fence.
+	var deadline := 0 if _metal else Time.get_ticks_usec() + READ_US
 	while not _pending.is_empty():
 		var row: Array = _pending.pop_back()
 		var mesh: Mesh = row[0]
 		(row[2] as Array).assign(EnemyModels.surface_arrays(mesh, row[1]))
-		if not _pending.is_empty() and Time.get_ticks_usec() >= deadline:
+		if deadline == 0:
+			deadline = Time.get_ticks_usec() + READ_US
+		elif not _pending.is_empty() and Time.get_ticks_usec() >= deadline:
 			q.add_next("capture_surfaces", read.bind(q))
 			return
 

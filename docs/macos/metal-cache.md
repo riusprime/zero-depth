@@ -33,7 +33,7 @@ Keep the device-specific cache out of exports and Git.
 The [Metal patch](godot-metal-cache.patch) reads the game's
 `rendering/rendering_device/pipeline_cache/metal_archive.macos` feature override.
 The local editor uses the archive automatically when running the game, including through F5.
-The editor UI and project manager skip it. The stock editor ignores this setting.
+The editor UI and project manager skip it. The stock editor lacks the driver patch.
 Under `~/Library/Application Support/Zero Depth 090 Boost/metal/`, `biomes.metallib`
 is the pipeline archive. The separate `libraries-v1/` directory holds shader libraries
 keyed by source digest, Metal language version, position invariance and logging.
@@ -46,8 +46,29 @@ first run before an archive exists. This defers compiling shader libraries until
 uses them. An explicit `GODOT_MTL_SHADER_LOAD_STRATEGY=immediate` bypasses lazy loading
 and its binary lookup. The editor keeps its usual library loading behavior.
 
+## Incremental first-floor preparation
+
+The same switch enables preparation in the patched Mac game. The recorder keeps
+a recovery copy of the Godot shader files in `metal/shaders-v1/`. The boot scene
+reader copies only missing entries into `user://shader_cache` before loading game
+materials. The engine can still regenerate missing variants. Existing installations
+can rerun the preparation command to populate the recovery directory.
+
+Once the enemy models are loaded, a separate job prepares shared floor assets and
+animation poses alongside scenery loading. The main thread reads the imported
+surfaces in short batches, registers materials and builds view components across
+frames. The first Metal read can wait for the preceding draw. The remaining reads
+get a 1.8 ms budget per frame. The normal floor queue can take over unfinished work.
+Menu input does not wait for these incremental steps.
+
+For a cold check, keep the entire prepared `metal/` directory in a private profile
+with no runtime shader cache or boot marker and an empty Metal driver cache.
+Compare character selection to the loading cover clearing, plus launch to the same
+point. Exercise immediate Play and menu navigation on a repeat launch too. An
+older bundle without `shaders-v1/` can still incur substantial shader compilation.
+
 To check a launch, look for `Metal archive loaded` in the output. For diagnostic hit and miss
 counts at shutdown, launch the game with `ZD_METAL_PROBE=1`. This probes each
 pipeline and retries misses normally. Use `ZD_METAL_CACHE=0`
-to disable the archive, library lookup and automatic lazy loading for one launch without
-deleting anything.
+to disable the archive, library lookup, automatic lazy loading, shader restoration
+and incremental first-floor work for one launch without deleting anything.

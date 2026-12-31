@@ -72,7 +72,9 @@ if ! grep -Eq '^Metal libraries binary=[1-9][0-9]* source=0$' "$log"; then
 	echo "Incomplete binary coverage. Keeping the previous cache. See $log" >&2
 	exit 1
 fi
-mkdir -p "$player/metal/libraries-v1" "$player/shader_cache"
+mkdir -p "$player/metal/libraries-v1" "$player/shader_cache" "$player/metal/shaders-v1"
+# Keep the Godot input to the Metal stage available after a runtime cache clear.
+rsync -a --include='*/' --include='*.metal.cache' --exclude='*' "$profile/shader_cache/" "$player/metal/shaders-v1/"
 rsync -a --include='*.metallib' --exclude='*' "$libraries/" "$player/metal/libraries-v1/"
 rsync -a --ignore-existing "$profile/shader_cache/" "$player/shader_cache/"
 stage="$(mktemp "$player/metal/.biomes.XXXXXXXX")"
