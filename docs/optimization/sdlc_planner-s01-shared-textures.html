@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan how identical imported maps can share a single resident copy before scene load.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "S01 · Share identical texture imports",
+  "objective": "Reduce texture work in common loading and the final arena without changing the art.",
+  "current": "Separate GLBs can pull in identical external images.",
+  "evidence": "The two pilot triplets represent 22.02 MiB of duplicate local files. The memo estimates another 35.89 MiB for the final trio. Neither figure measures runtime savings.",
+  "expected": "One live texture per eligible group with distinct materials and a separate package accounting.",
+  "cause": "Model-path caching retains distinct image dependencies.",
+  "path": "Art preparation → GLB and texture imports → serialized PackedScene → model cache → warmed first draw.",
+  "strategy": "Pilot large common groups, then bosses, then smaller groups. Verify each step before widening.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P1 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Check existing traces first. Limit new runs to authorized targeted cases.",
+  "exclusions": "No artist asset replacement, rendering changes or speculative loading.",
+  "dependencies": "Use S00 matched runs. Reconcile simultaneous model sets and pin counts with downstream consumers.",
+  "risks": "Stale canonical bindings can silently alter unrelated models. A smaller live set can leave the pack unchanged.",
+  "recovery": "Restore individual imports, reimport the affected group and rerun package and visual checks.",
+  "notes": "Impact is estimated from overlapping file inventories. Count unique resident resources separately.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+  },
+  "tasks": [
+    {
+      "title": "Serialize one external albedo dependency per eligible group",
+      "objective": "Reduce duplicate reads, decodes and resident textures at first use while keeping every model independently loadable.",
+      "current": "After the hall pass, ViewWarmup loads enemies before the kit, including spice_cart. On enabled Metal launches, first_floor_assets overlaps kit loading and joins before common_done(). KitModels loads its PackedScene before ModelLibrary reads the active material. EnemyModels reads mesh surfaces directly. ShaderWarmup stages the final bodies through separate BossModels cache entries.",
+      "expected": "Deliver the verified scene → slot → external path and UID mapping, exceptions, measured resident deltas and separate PCK entry counts and bytes.",
+      "evidence": "The pilot GLBs come from biome_kit.gd. spice_cart and rug_chest have distinct JPG UIDs. The memo reports 41 matching paths in 15 groups and 90.07 MiB of redundant local imports, including 53.65 MiB in common models. Remeasure.",
+      "cause": "A material swap in get_piece happens after decoding. Changing the scenery splitter alone misses the pilot.",
+      "ownership": "Use the first ID per row as the proposed canonical owner. Preserve each texture and scene UID. Let Godot references retain the immutable texture until the last material releases it.",
+      "patterns": "First compare both 2048² rows together, rug_chest / spice_cart / spice_stall and root_masonry / shelf_log / wisp_hollow. Next test 4096² final_boss_colossus / final_boss_prism / final_boss_nemesis. Gate each expansion on measured benefit.",
+      "approach": "Then check the remaining kit groups — canopy_arch / split_oak, moon_bloom / seed_lantern, oath_sentinel / silk_trader / sun_bell, bell_weight / broken_cogs / fallen_bell / sundial, carpet_rack / fruit_dome / rope_bollard, bronze_winch / clapper_cradle / lancet_pier, fallen_arch / ivy_pier / root_buttress / saffron_stump, flower_pier / mosaic_font / spice_baskets. Enemy pairs — carpet_rider / glassblower, rootbinder / thornback, bell_keeper / chain_wraith. Test split_bell / tower_gear bronze only as tooling. Keep rock separate.",
+      "changes": "After ordinary import, compare full source JPG and target .ctex bytes, channel role, color space, format, alpha, mips and import parameters. For proven pairs add an @tool EditorScenePostImport hook in scripts/assets/share_model_albedo.gd with its Godot .uid. Set import_script/path on alias .glb.import files. In _post_import validate the exact source pair again. Inspect root and descendant mesh surfaces and overrides. Rebind only matching local material albedo slots to the existing external texture before scene serialization. Confirm UID and fallback path both resolve to it.",
+      "constraints": "Set GODOT per docs/macos/README.md or the matching Windows console. Prepare debug imports with bash scripts/native/ensure.sh debug. Never edit generated .scn or .ctex files.",
+      "edges": "A change to any source image or its import settings can leave stale aliases. Watch every member, including aliases. After extraction or settings changes let texture imports settle, then explicitly reimport the group in the editor. Verify dependencies before F5 and export. If ordinary incremental imports leave stale aliases, wire guarded group reimport into the existing editor plugin after a source change, suppress recursive events and verify one bounded retry. Otherwise avoid plugin edits. Keep original bindings whenever equivalence or import order is uncertain.",
+      "fallback": "Stop unchanged if sharing already occurs or no target cost falls. Retire unused proposed files from watch when revising. For stale imports, regressions or incomplete qualification restore affected hook settings and any exclusions together, reimport and rebuild both packs. Retain the prior players.",
+      "shared": "Required input from S00. Use S00 timings and memory spread. S07 and S08 may change simultaneous membership. Recount live groups. S09 must preserve external textures in baked geometry and fallback. S10 must charge the final map once across pins. S11 ghost-only meshes must stay map-free. Recheck W02 archive coverage if material variants change. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. On a justified stop, reconcile conditional file watches and unused commands. Keep untested results pending. For S01, record mapCopies, textureMiB, packMiB and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Keep both all_resources presets. Count actual remaps and .ctex entries. Only consider exact duplicate source exclusions in both exclude_filter lists after proving no remaining serialized, UID, dynamic or fallback readers and safe reinclusion on divergence. Otherwise retain entries and report residual bytes.",
+      "regression": "Preserve independent UVs, meshes, materials, glow, gloss, skins, clips, prewarming and simultaneous phase readiness.",
+      "observations": "Measure first reads, uploads and peak allocations from the start of boot_models through common_done(), then through first draw. Separate kit work from overlapping Mac preparation. Exclude tooling-only maps from gameplay projections.",
+      "prohibited": "No source deletion, UID reassignment, resampling, runtime deduplication pass or global texture cache.",
+      "sources": [
+        {
+          "file": "scripts/assets/biome_kit.gd",
+          "line": 18,
+          "anchor": "_copy(\"models/\" + id + \".glb\", MODELS + \"kit/\" + id + \".glb\")",
+          "why": "Both pilot triplets come from copied GLBs."
+        },
+        {
+          "file": "scripts/assets/biome_kit.gd",
+          "line": 19,
+          "anchor": "for id in [\"split_bell\", \"tower_gear\"]:",
+          "why": "Bronze pair belongs to scenery tooling."
+        },
+        {
+          "file": "scripts/assets/split_biome_scenery.py",
+          "line": 163,
+          "anchor": "rows.append(save(name,v,uv[used],tris,rgb))",
+          "why": "Other kit pieces reuse the sheet."
+        },
+        {
+          "file": "scripts/assets/biome_enemy_prep.py",
+          "line": 276,
+          "anchor": "mi.write_glb(str(DEST / f\"{name}.glb\"), name, nodes, buf.getvalue(), mats)",
+          "why": "Distinct enemy meshes are exported here."
+        },
+        {
+          "file": "assets/models/kit/spice_cart.glb.import",
+          "line": 39,
+          "anchor": "import_script/path=\"\"",
+          "why": "Available scene hook."
+        },
+        {
+          "file": "assets/models/kit/spice_cart__albedo.jpg.import",
+          "line": 5,
+          "anchor": "uid=\"uid://b73wkmx7s5jcc\"",
+          "why": "Original alias UID."
+        },
+        {
+          "file": "assets/models/kit/rug_chest__albedo.jpg.import",
+          "line": 5,
+          "anchor": "uid=\"uid://imemprm445no\"",
+          "why": "Pilot canonical UID."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 189,
+          "anchor": "var piece := KitModels.get_piece(id)",
+          "why": "Kit worker requests each piece."
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 339,
+          "anchor": "out = _normalise(ModelLibrary.first_surface(load(path) as PackedScene), SPECS[id])",
+          "why": "Deserialization precedes normalization."
+        },
+        {
+          "file": "src/presentation/world_view/model_library.gd",
+          "line": 23,
+          "anchor": "\"material\": src.get_active_material(0) as StandardMaterial3D,",
+          "why": "Kit reads the active material."
+        },
+        {
+          "file": "src/presentation/world_view/kit_models.gd",
+          "line": 342,
+          "anchor": "out[\"material\"] = glossed(out[\"material\"], GLOSS[id][0], GLOSS[id][1])",
+          "why": "Preserve the gloss override."
+        },
+        {
+          "file": "src/presentation/world_view/enemy_models.gd",
+          "line": 150,
+          "anchor": "var m := mi.mesh.surface_get_material(s) as StandardMaterial3D",
+          "why": "Enemies read mesh materials directly."
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 521,
+          "anchor": "q.add_next_render(\"boss_models\", BossModels.get_model.bind(body.model_id()))",
+          "why": "Queue requests each body separately."
+        },
+        {
+          "file": "src/presentation/world_view/boss_models.gd",
+          "line": 79,
+          "anchor": "var scene := load(path) as PackedScene",
+          "why": "Skinned scene enters the path cache."
+        },
+        {
+          "file": "src/presentation/world_view/boss_models.gd",
+          "line": 306,
+          "anchor": "\"scene\": scene,",
+          "why": "The returned dictionary retains the scene as well as the material."
+        },
+        {
+          "file": "scripts/native/import.sh",
+          "line": 50,
+          "anchor": "if [[ \"$fresh\" == 1 ]]; then",
+          "why": "Fresh and incremental imports differ."
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 67,
+          "anchor": "foreach ($pass in 1,2) {",
+          "why": "Two import passes before baking."
+        },
+        {
+          "file": "export_presets.cfg",
+          "line": 8,
+          "anchor": "export_filter=\"all_resources\"",
+          "why": "Desktop includes all resources."
+        },
+        {
+          "file": "export_presets.cfg",
+          "line": 50,
+          "anchor": "export_filter=\"all_resources\"",
+          "why": "Boost does too."
+        },
+        {
+          "file": "tests/export/export_smoke.gd",
+          "line": 30,
+          "anchor": "if _args.get(\"expect_pack\", \"0\") == \"1\":",
+          "why": "Reject project-folder fallback."
+        },
+        {
+          "file": "scripts/ci/export_smoke.sh",
+          "line": 47,
+          "anchor": "\"./$(basename \"$RUNNER\")\" --headless --main-pack game.pck -s \"$REPO_ROOT/tests/export/export_smoke.gd\" -- \"${ARGS[@]}\" 2>&1 \\",
+          "why": "External pack readback."
+        },
+        {
+          "file": "tests/unit/presentation/test_kit_models.gd",
+          "line": 29,
+          "anchor": "assert_not_null(piece[\"material\"], \"%s keeps its textured material\" % id)",
+          "why": "Material presence alone cannot prove sharing."
+        },
+        {
+          "file": "tests/unit/presentation/test_final_boss_views.gd",
+          "line": 110,
+          "anchor": "func test_every_body_has_the_clips_its_moves_need() -> void:",
+          "why": "Per-body animation coverage."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused GUT invocation."
+        },
+        {
+          "file": "assets/models/kit/spice_cart__albedo.jpg.import",
+          "line": 16,
+          "anchor": "source_file=\"res://assets/models/kit/spice_cart__albedo.jpg\"",
+          "why": "Alias texture imports independently"
+        },
+        {
+          "file": "assets/models/kit/spice_cart.glb.import",
+          "line": 11,
+          "anchor": "source_file=\"res://assets/models/kit/spice_cart.glb\"",
+          "why": "Model import names the GLB source"
+        },
+        {
+          "file": "tests/export/export_smoke.gd",
+          "line": 143,
+          "anchor": "var path: String = _args.get(\"world_hash\", \"\")",
+          "why": "World fixture is mandatory"
+        },
+        {
+          "file": "tests/export/export_smoke.gd",
+          "line": 160,
+          "anchor": "var path: String = _args.get(\"manifest\", \"\")",
+          "why": "Content manifest is mandatory"
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 165,
+          "anchor": "extra.start(_after_models, \"first_floor_assets\")",
+          "why": "Concurrent Mac work can mask a change in kit load time."
+        }
+      ],
+      "watch": [
+        "scripts/assets/biome_kit.gd",
+        "scripts/assets/split_biome_scenery.py",
+        "scripts/assets/biome_enemy_prep.py",
+        "assets/models/kit/spice_cart.glb.import",
+        "assets/models/kit/spice_cart__albedo.jpg.import",
+        "assets/models/kit/rug_chest__albedo.jpg.import",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/kit_models.gd",
+        "src/presentation/world_view/model_library.gd",
+        "src/presentation/world_view/enemy_models.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/presentation/world_view/boss_models.gd",
+        "scripts/native/import.sh",
+        "scripts/export_boost.ps1",
+        "export_presets.cfg",
+        "tests/export/export_smoke.gd",
+        "scripts/ci/export_smoke.sh",
+        "tests/unit/presentation/test_kit_models.gd",
+        "tests/unit/presentation/test_final_boss_views.gd",
+        "scripts/ci/gut_shard.sh",
+        "assets/models/kit/rug_chest.glb",
+        "assets/models/kit/rug_chest.glb.import",
+        "assets/models/kit/rug_chest__albedo.jpg",
+        "assets/models/kit/spice_cart.glb",
+        "assets/models/kit/spice_cart__albedo.jpg",
+        "assets/models/kit/spice_stall.glb",
+        "assets/models/kit/spice_stall.glb.import",
+        "assets/models/kit/spice_stall__albedo.jpg",
+        "assets/models/kit/spice_stall__albedo.jpg.import",
+        "assets/models/kit/root_masonry.glb",
+        "assets/models/kit/root_masonry.glb.import",
+        "assets/models/kit/root_masonry__albedo.jpg",
+        "assets/models/kit/root_masonry__albedo.jpg.import",
+        "assets/models/kit/shelf_log.glb",
+        "assets/models/kit/shelf_log.glb.import",
+        "assets/models/kit/shelf_log__albedo.jpg",
+        "assets/models/kit/shelf_log__albedo.jpg.import",
+        "assets/models/kit/wisp_hollow.glb",
+        "assets/models/kit/wisp_hollow.glb.import",
+        "assets/models/kit/wisp_hollow__albedo.jpg",
+        "assets/models/kit/wisp_hollow__albedo.jpg.import",
+        "assets/models/kit/canopy_arch.glb",
+        "assets/models/kit/canopy_arch.glb.import",
+        "assets/models/kit/canopy_arch_albedo.jpg",
+        "assets/models/kit/canopy_arch_albedo.jpg.import",
+        "assets/models/kit/split_oak.glb",
+        "assets/models/kit/split_oak.glb.import",
+        "assets/models/kit/split_oak_albedo.jpg",
+        "assets/models/kit/split_oak_albedo.jpg.import",
+        "assets/models/kit/moon_bloom.glb",
+        "assets/models/kit/moon_bloom.glb.import",
+        "assets/models/kit/moon_bloom_albedo.jpg",
+        "assets/models/kit/moon_bloom_albedo.jpg.import",
+        "assets/models/kit/seed_lantern.glb",
+        "assets/models/kit/seed_lantern.glb.import",
+        "assets/models/kit/seed_lantern_albedo.jpg",
+        "assets/models/kit/seed_lantern_albedo.jpg.import",
+        "assets/models/kit/oath_sentinel.glb",
+        "assets/models/kit/oath_sentinel.glb.import",
+        "assets/models/kit/oath_sentinel_albedo.jpg",
+        "assets/models/kit/oath_sentinel_albedo.jpg.import",
+        "assets/models/kit/silk_trader.glb",
+        "assets/models/kit/silk_trader.glb.import",
+        "assets/models/kit/silk_trader_albedo.jpg",
+        "assets/models/kit/silk_trader_albedo.jpg.import",
+        "assets/models/kit/sun_bell.glb",
+        "assets/models/kit/sun_bell.glb.import",
+        "assets/models/kit/sun_bell_albedo.jpg",
+        "assets/models/kit/sun_bell_albedo.jpg.import",
+        "assets/models/kit/bell_weight.glb",
+        "assets/models/kit/bell_weight.glb.import",
+        "assets/models/kit/bell_weight_albedo.jpg",
+        "assets/models/kit/bell_weight_albedo.jpg.import",
+        "assets/models/kit/broken_cogs.glb",
+        "assets/models/kit/broken_cogs.glb.import",
+        "assets/models/kit/broken_cogs_albedo.jpg",
+        "assets/models/kit/broken_cogs_albedo.jpg.import",
+        "assets/models/kit/fallen_bell.glb",
+        "assets/models/kit/fallen_bell.glb.import",
+        "assets/models/kit/fallen_bell_albedo.jpg",
+        "assets/models/kit/fallen_bell_albedo.jpg.import",
+        "assets/models/kit/sundial.glb",
+        "assets/models/kit/sundial.glb.import",
+        "assets/models/kit/sundial_albedo.jpg",
+        "assets/models/kit/sundial_albedo.jpg.import",
+        "assets/models/kit/carpet_rack.glb",
+        "assets/models/kit/carpet_rack.glb.import",
+        "assets/models/kit/carpet_rack_albedo.jpg",
+        "assets/models/kit/carpet_rack_albedo.jpg.import",
+        "assets/models/kit/fruit_dome.glb",
+        "assets/models/kit/fruit_dome.glb.import",
+        "assets/models/kit/fruit_dome_albedo.jpg",
+        "assets/models/kit/fruit_dome_albedo.jpg.import",
+        "assets/models/kit/rope_bollard.glb",
+        "assets/models/kit/rope_bollard.glb.import",
+        "assets/models/kit/rope_bollard_albedo.jpg",
+        "assets/models/kit/rope_bollard_albedo.jpg.import",
+        "assets/models/kit/bronze_winch.glb",
+        "assets/models/kit/bronze_winch.glb.import",
+        "assets/models/kit/bronze_winch_albedo.jpg",
+        "assets/models/kit/bronze_winch_albedo.jpg.import",
+        "assets/models/kit/clapper_cradle.glb",
+        "assets/models/kit/clapper_cradle.glb.import",
+        "assets/models/kit/clapper_cradle_albedo.jpg",
+        "assets/models/kit/clapper_cradle_albedo.jpg.import",
+        "assets/models/kit/lancet_pier.glb",
+        "assets/models/kit/lancet_pier.glb.import",
+        "assets/models/kit/lancet_pier_albedo.jpg",
+        "assets/models/kit/lancet_pier_albedo.jpg.import",
+        "assets/models/kit/fallen_arch.glb",
+        "assets/models/kit/fallen_arch.glb.import",
+        "assets/models/kit/fallen_arch_albedo.jpg",
+        "assets/models/kit/fallen_arch_albedo.jpg.import",
+        "assets/models/kit/ivy_pier.glb",
+        "assets/models/kit/ivy_pier.glb.import",
+        "assets/models/kit/ivy_pier_albedo.jpg",
+        "assets/models/kit/ivy_pier_albedo.jpg.import",
+        "assets/models/kit/root_buttress.glb",
+        "assets/models/kit/root_buttress.glb.import",
+        "assets/models/kit/root_buttress_albedo.jpg",
+        "assets/models/kit/root_buttress_albedo.jpg.import",
+        "assets/models/kit/saffron_stump.glb",
+        "assets/models/kit/saffron_stump.glb.import",
+        "assets/models/kit/saffron_stump_albedo.jpg",
+        "assets/models/kit/saffron_stump_albedo.jpg.import",
+        "assets/models/kit/flower_pier.glb",
+        "assets/models/kit/flower_pier.glb.import",
+        "assets/models/kit/flower_pier_albedo.jpg",
+        "assets/models/kit/flower_pier_albedo.jpg.import",
+        "assets/models/kit/mosaic_font.glb",
+        "assets/models/kit/mosaic_font.glb.import",
+        "assets/models/kit/mosaic_font_albedo.jpg",
+        "assets/models/kit/mosaic_font_albedo.jpg.import",
+        "assets/models/kit/spice_baskets.glb",
+        "assets/models/kit/spice_baskets.glb.import",
+        "assets/models/kit/spice_baskets_albedo.jpg",
+        "assets/models/kit/spice_baskets_albedo.jpg.import",
+        "assets/models/enemies/carpet_rider.glb",
+        "assets/models/enemies/carpet_rider.glb.import",
+        "assets/models/enemies/carpet_rider_albedo.jpg",
+        "assets/models/enemies/carpet_rider_albedo.jpg.import",
+        "assets/models/enemies/glassblower.glb",
+        "assets/models/enemies/glassblower.glb.import",
+        "assets/models/enemies/glassblower_albedo.jpg",
+        "assets/models/enemies/glassblower_albedo.jpg.import",
+        "assets/models/enemies/rootbinder.glb",
+        "assets/models/enemies/rootbinder.glb.import",
+        "assets/models/enemies/rootbinder_albedo.jpg",
+        "assets/models/enemies/rootbinder_albedo.jpg.import",
+        "assets/models/enemies/thornback.glb",
+        "assets/models/enemies/thornback.glb.import",
+        "assets/models/enemies/thornback_albedo.jpg",
+        "assets/models/enemies/thornback_albedo.jpg.import",
+        "assets/models/enemies/bell_keeper.glb",
+        "assets/models/enemies/bell_keeper.glb.import",
+        "assets/models/enemies/bell_keeper_albedo.jpg",
+        "assets/models/enemies/bell_keeper_albedo.jpg.import",
+        "assets/models/enemies/chain_wraith.glb",
+        "assets/models/enemies/chain_wraith.glb.import",
+        "assets/models/enemies/chain_wraith_albedo.jpg",
+        "assets/models/enemies/chain_wraith_albedo.jpg.import",
+        "assets/models/bosses/final_boss_colossus.glb",
+        "assets/models/bosses/final_boss_colossus.glb.import",
+        "assets/models/bosses/final_boss_colossus_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg",
+        "assets/models/bosses/final_boss_colossus_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg.import",
+        "assets/models/bosses/final_boss_prism.glb",
+        "assets/models/bosses/final_boss_prism.glb.import",
+        "assets/models/bosses/final_boss_prism_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg",
+        "assets/models/bosses/final_boss_prism_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg.import",
+        "assets/models/bosses/final_boss_nemesis.glb",
+        "assets/models/bosses/final_boss_nemesis.glb.import",
+        "assets/models/bosses/final_boss_nemesis_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg",
+        "assets/models/bosses/final_boss_nemesis_Color_ed0e350d-7fb2-4614-99fa-66e3341ce48e.jpg.import",
+        "assets/models/scenery/split_bell.glb",
+        "assets/models/scenery/split_bell.glb.import",
+        "assets/models/scenery/split_bell_bronze_albedo.jpg",
+        "assets/models/scenery/split_bell_bronze_albedo.jpg.import",
+        "assets/models/scenery/tower_gear.glb",
+        "assets/models/scenery/tower_gear.glb.import",
+        "assets/models/scenery/tower_gear_bronze_albedo.jpg",
+        "assets/models/scenery/tower_gear_bronze_albedo.jpg.import",
+        "scripts/assets/share_model_albedo.gd",
+        "scripts/assets/share_model_albedo.gd.uid",
+        "assets/models/scenery/split_bell_rock_albedo.jpg.import",
+        "addons/transition_shaders/plugin.gd",
+        "assets/models/scenery/split_bell_rock_albedo.jpg",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "scripts/content/print_manifest.gd",
+        "tests/golden/fixtures/export_smoke_hash.txt",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Each eligible imported scene references its canonical texture before runtime load. Divergent inputs retain their own maps.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "Kit geometry and final body animations remain intact.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "Peer changes preserve actual dependency ownership and avoid counting a shared allocation twice.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual Compare ResourceLoader.get_dependencies including UID and fallback paths before load on fresh and incremental imports. In a disposable copy vary the canonical mip setting, replace only its image with a different same-size input and simulate an unavailable target in turn. Restore between cases. Change only spice_cart__albedo.jpg and then only its mip flag. Restore between cases.",
+          "expect": "Each alias switches between shared and original dependencies correctly. All 15 rows accounted for, unchanged UIDs and no import errors.",
+          "false_pass": "An old .scn still points at edited art.",
+          "control": "Inspect unchanged aliases immediately after canonical edits and again after group reimport. Before F5 and in both fresh packs require both aliases to avoid a divergent or unavailable rug_chest. For spice_cart-only edits require spice_stall to keep using rug_chest. Restore sharing across all three after each reset. Preserve the independent rock map. Reject stale packs.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_final_boss_views.gd -gexit",
+          "expect": "Exit 0, both files collected, all 18 existing tests pass.",
+          "false_pass": "A filtered run omits final clips.",
+          "control": "Inspect both file headers, every-piece bounds, missing-piece fallback and every-body clip results.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Check S10 pin accounting against BossModels. With S10 pending, retain three get_model results in an isolated process, clear the cache and drop one result. Otherwise release one pin through S10.",
+          "expect": "One map remains valid for survivors. Reconcile any per-scene triple charge and repeat the count.",
+          "false_pass": "Only one body was loaded.",
+          "control": "Verify three distinct scenes and their active materials before release.",
+          "covers": [
+            3
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for mapCopies, textureMiB, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            4
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P1",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Measured resource work falls on affected routes without transferring stalls or losing packaged content.",
+      "refs": [
+        "R1",
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "text": "Appearance, control and gameplay remain unchanged through first draws and transitions.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On Windows run bash scripts/ci/export_smoke.sh and pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" with matching templates, archives and native pair. Read each fresh PCK externally as in export_smoke.sh with expect_pack=1. Use a temporary copy of tests/export/export_smoke.gd to enumerate remaps, sum packed .ctex lengths and inspect each affected scene. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+      "expect": "Zero misses and unresolved references. Report actual duplicate payload and total pack deltas for Desktop and Boost separately. Require exit zero, manifest equality and the 600-tick fixture.",
+      "false_pass": "Editor resources mask a broken export.",
+      "control": "Require project.godot absent and verify each textured surface from the pack. If excluding entries, repeat with a divergent pair and require its original dependency to ship.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Alternate S00 controls and candidate on Metal, Boost and Safe separately. Match seeds, inputs, settings, cache state and audio. Repeat both orders. Compare launch to control, first district, late crowd, final entry, repeat and return to menu. Keep the Metal launch flag and prepared shader state fixed across each pair. Vary only the import bindings.",
+      "expect": "One valid texture RID per co-resident group. Require repeatably lower uploads, residency or exposed wait beyond baseline spread with no repeatable regression in peak memory, waits, p95/p99, worst frames or deadline misses.",
+      "false_pass": "Identical payload sizes conceal separate GPU allocations.",
+      "control": "Correlate active RIDs with GPU allocations and process peaks separately. Check first-use stalls after reveal.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On each target compare matched close-ups under regional lighting, distance mips, hits, role tints and all final phases including restored combat. Cross two portals, die and restart twice.",
+      "expect": "Same materials, animations, warnings, audio, input and walls. Identical ticks, actor order, RNG, damage and saves.",
+      "false_pass": "A valid shared RID conceals material bleed.",
+      "control": "Inspect adjacent differently glossed pieces, enemy glow, unaffected rock and first frame of each body. Check walls against collision and minimap.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S01 trial use python3 docs/optimization/measure.py template S01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T19:54:41.135916+00:00",
+      "reason": "Cover stale aliases after canonical edits, cache lifetime and actual packed remaps with stronger controls.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Measured resource work falls on affected routes without transferring stalls or losing packaged content.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Appearance, control and gameplay remain unchanged through first draws and transitions.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Windows run bash scripts/ci/export_smoke.sh and pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" with matching templates, archives and native pair. Read each fresh PCK externally as in export_smoke.sh with expect_pack=1. Enumerate remaps and instantiate every affected scene.",
+              "expect": "Zero misses and unresolved references. Report actual duplicate payload and total pack deltas for Desktop and Boost separately.",
+              "false_pass": "Editor resources mask a broken export.",
+              "control": "Require project.godot absent and verify each textured surface, including fallback paths, from the pack.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate S00 controls and candidate on Metal, Boost and Safe separately. Match inputs, settings, cache state and audio. Compare launch to control, first district, late crowd, final entry, repeat and return to menu.",
+              "expect": "One valid texture RID per co-resident group. Require repeatably lower uploads, residency or exposed wait beyond baseline spread with no repeatable regression in peak memory, waits, p95/p99, worst frames or deadline misses.",
+              "false_pass": "Identical payload sizes conceal separate GPU allocations.",
+              "control": "Correlate active RIDs with GPU allocations and process peaks separately. Check first-use stalls after reveal.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare matched close-ups under regional lighting, distance mips, hits, role tints and all final phases including restored combat. Cross two portals, die and restart twice.",
+              "expect": "Same materials, animations, warnings, audio, input and walls. Identical ticks, actor order, RNG, damage and saves.",
+              "false_pass": "A valid shared RID conceals material bleed.",
+              "control": "Inspect adjacent differently glossed pieces, enemy glow, unaffected rock and first frame of each body. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each eligible imported scene references its canonical texture before runtime load. Divergent inputs retain their own maps.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Kit geometry and final body animations remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Peer changes preserve actual dependency ownership and avoid counting a shared allocation twice.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Compare ResourceLoader.get_dependencies including UID and fallback paths before load on fresh and incremental imports. In a disposable copy change only one canonical mip setting, reimport the group, restore it and repeat.",
+              "expect": "Each alias switches between shared and original dependencies correctly. All 15 rows accounted for, unchanged UIDs and no import errors.",
+              "false_pass": "An old .scn still points at edited art.",
+              "control": "Check the untouched alias after a canonical-only edit and retain the independent rock map.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_final_boss_views.gd -gexit",
+              "expect": "Exit 0, both files collected, all 18 existing tests pass.",
+              "false_pass": "A filtered run omits final clips.",
+              "control": "Inspect both file headers, every-piece bounds, missing-piece fallback and every-body clip results.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Compare S10 pin accounting with the combined BossModels cache. Hold all three scenes then release one owner in isolation. If S10 is pending use existing cache references and record the interface.",
+              "expect": "One map remains valid for survivors. Reconcile any per-scene triple charge and repeat the count.",
+              "false_pass": "Only one body was loaded.",
+              "control": "Verify three distinct scenes and their active materials before release.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:35:17.866846+00:00",
+      "reason": "Use both required smoke fixtures. Verify the proposed candidate separately from the control and challenge stale generated output.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Measured resource work falls on affected routes without transferring stalls or losing packaged content.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Appearance, control and gameplay remain unchanged through first draws and transitions.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Windows run bash scripts/ci/export_smoke.sh and pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" with matching templates, archives and native pair. Read each fresh PCK externally as in export_smoke.sh with expect_pack=1. Use a temporary copy of tests/export/export_smoke.gd to enumerate remaps, sum packed .ctex lengths and inspect each affected scene.",
+              "expect": "Zero misses and unresolved references. Report actual duplicate payload and total pack deltas for Desktop and Boost separately.",
+              "false_pass": "Editor resources mask a broken export.",
+              "control": "Require project.godot absent and verify each textured surface from the pack. If excluding entries, repeat with a divergent pair and require its original dependency to ship.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate S00 controls and candidate on Metal, Boost and Safe separately. Match seeds, inputs, settings, cache state and audio. Repeat both orders. Compare launch to control, first district, late crowd, final entry, repeat and return to menu.",
+              "expect": "One valid texture RID per co-resident group. Require repeatably lower uploads, residency or exposed wait beyond baseline spread with no repeatable regression in peak memory, waits, p95/p99, worst frames or deadline misses.",
+              "false_pass": "Identical payload sizes conceal separate GPU allocations.",
+              "control": "Correlate active RIDs with GPU allocations and process peaks separately. Check first-use stalls after reveal.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare matched close-ups under regional lighting, distance mips, hits, role tints and all final phases including restored combat. Cross two portals, die and restart twice.",
+              "expect": "Same materials, animations, warnings, audio, input and walls. Identical ticks, actor order, RNG, damage and saves.",
+              "false_pass": "A valid shared RID conceals material bleed.",
+              "control": "Inspect adjacent differently glossed pieces, enemy glow, unaffected rock and first frame of each body. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each eligible imported scene references its canonical texture before runtime load. Divergent inputs retain their own maps.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Kit geometry and final body animations remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Peer changes preserve actual dependency ownership and avoid counting a shared allocation twice.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Compare ResourceLoader.get_dependencies including UID and fallback paths before load on fresh and incremental imports. In a disposable copy vary the canonical mip setting, replace only its image with a different same-size input and simulate an unavailable target in turn. Restore between cases.",
+              "expect": "Each alias switches between shared and original dependencies correctly. All 15 rows accounted for, unchanged UIDs and no import errors.",
+              "false_pass": "An old .scn still points at edited art.",
+              "control": "Inspect an unchanged alias immediately after each canonical-only edit, then after group reimport. Preserve the independent rock map. No stale pack may pass.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_final_boss_views.gd -gexit",
+              "expect": "Exit 0, both files collected, all 18 existing tests pass.",
+              "false_pass": "A filtered run omits final clips.",
+              "control": "Inspect both file headers, every-piece bounds, missing-piece fallback and every-body clip results.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Check S10 pin accounting against BossModels. With S10 pending, retain three get_model results in an isolated process, clear the cache and drop one result. Otherwise release one pin through S10.",
+              "expect": "One map remains valid for survivors. Reconcile any per-scene triple charge and repeat the count.",
+              "false_pass": "Only one body was loaded.",
+              "control": "Verify three distinct scenes and their active materials before release.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:21.624073+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how identical imported maps can share a single resident copy before scene load.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Measured resource work falls on affected routes without transferring stalls or losing packaged content.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Appearance, control and gameplay remain unchanged through first draws and transitions.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Windows run bash scripts/ci/export_smoke.sh and pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" with matching templates, archives and native pair. Read each fresh PCK externally as in export_smoke.sh with expect_pack=1. Use a temporary copy of tests/export/export_smoke.gd to enumerate remaps, sum packed .ctex lengths and inspect each affected scene. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+              "expect": "Zero misses and unresolved references. Report actual duplicate payload and total pack deltas for Desktop and Boost separately. Require exit zero, manifest equality and the 600-tick fixture.",
+              "false_pass": "Editor resources mask a broken export.",
+              "control": "Require project.godot absent and verify each textured surface from the pack. If excluding entries, repeat with a divergent pair and require its original dependency to ship.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate S00 controls and candidate on Metal, Boost and Safe separately. Match seeds, inputs, settings, cache state and audio. Repeat both orders. Compare launch to control, first district, late crowd, final entry, repeat and return to menu.",
+              "expect": "One valid texture RID per co-resident group. Require repeatably lower uploads, residency or exposed wait beyond baseline spread with no repeatable regression in peak memory, waits, p95/p99, worst frames or deadline misses.",
+              "false_pass": "Identical payload sizes conceal separate GPU allocations.",
+              "control": "Correlate active RIDs with GPU allocations and process peaks separately. Check first-use stalls after reveal.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare matched close-ups under regional lighting, distance mips, hits, role tints and all final phases including restored combat. Cross two portals, die and restart twice.",
+              "expect": "Same materials, animations, warnings, audio, input and walls. Identical ticks, actor order, RNG, damage and saves.",
+              "false_pass": "A valid shared RID conceals material bleed.",
+              "control": "Inspect adjacent differently glossed pieces, enemy glow, unaffected rock and first frame of each body. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each eligible imported scene references its canonical texture before runtime load. Divergent inputs retain their own maps.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Kit geometry and final body animations remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Peer changes preserve actual dependency ownership and avoid counting a shared allocation twice.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Compare ResourceLoader.get_dependencies including UID and fallback paths before load on fresh and incremental imports. In a disposable copy vary the canonical mip setting, replace only its image with a different same-size input and simulate an unavailable target in turn. Restore between cases. Change only spice_cart__albedo.jpg and then only its mip flag. Restore between cases.",
+              "expect": "Each alias switches between shared and original dependencies correctly. All 15 rows accounted for, unchanged UIDs and no import errors.",
+              "false_pass": "An old .scn still points at edited art.",
+              "control": "Inspect an unchanged alias immediately after each canonical-only edit, then after group reimport. Preserve the independent rock map. No stale pack may pass. Before F5 and in both fresh packs require spice_cart to split while spice_stall still uses rug_chest. After restoring, require all three to share again.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_final_boss_views.gd -gexit",
+              "expect": "Exit 0, both files collected, all 18 existing tests pass.",
+              "false_pass": "A filtered run omits final clips.",
+              "control": "Inspect both file headers, every-piece bounds, missing-piece fallback and every-body clip results.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Check S10 pin accounting against BossModels. With S10 pending, retain three get_model results in an isolated process, clear the cache and drop one result. Otherwise release one pin through S10.",
+              "expect": "One map remains valid for survivors. Reconcile any per-scene triple charge and repeat the count.",
+              "false_pass": "Only one body was loaded.",
+              "control": "Verify three distinct scenes and their active materials before release.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:47.857961+00:00",
+      "reason": "At 4ab06365b, S01 retains performance, quality and baseline checks. Earlier asset reads can mask residency. Check which edited slots should still share an import.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Measured resource work falls on affected routes without transferring stalls or losing packaged content.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Appearance, control and gameplay remain unchanged through first draws and transitions.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Windows run bash scripts/ci/export_smoke.sh and pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" with matching templates, archives and native pair. Read each fresh PCK externally as in export_smoke.sh with expect_pack=1. Use a temporary copy of tests/export/export_smoke.gd to enumerate remaps, sum packed .ctex lengths and inspect each affected scene. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+              "expect": "Zero misses and unresolved references. Report actual duplicate payload and total pack deltas for Desktop and Boost separately. Require exit zero, manifest equality and the 600-tick fixture.",
+              "false_pass": "Editor resources mask a broken export.",
+              "control": "Require project.godot absent and verify each textured surface from the pack. If excluding entries, repeat with a divergent pair and require its original dependency to ship.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate S00 controls and candidate on Metal, Boost and Safe separately. Match seeds, inputs, settings, cache state and audio. Repeat both orders. Compare launch to control, first district, late crowd, final entry, repeat and return to menu.",
+              "expect": "One valid texture RID per co-resident group. Require repeatably lower uploads, residency or exposed wait beyond baseline spread with no repeatable regression in peak memory, waits, p95/p99, worst frames or deadline misses.",
+              "false_pass": "Identical payload sizes conceal separate GPU allocations.",
+              "control": "Correlate active RIDs with GPU allocations and process peaks separately. Check first-use stalls after reveal.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare matched close-ups under regional lighting, distance mips, hits, role tints and all final phases including restored combat. Cross two portals, die and restart twice.",
+              "expect": "Same materials, animations, warnings, audio, input and walls. Identical ticks, actor order, RNG, damage and saves.",
+              "false_pass": "A valid shared RID conceals material bleed.",
+              "control": "Inspect adjacent differently glossed pieces, enemy glow, unaffected rock and first frame of each body. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S01 trial use python3 docs/optimization/measure.py template S01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each eligible imported scene references its canonical texture before runtime load. Divergent inputs retain their own maps.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Kit geometry and final body animations remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Peer changes preserve actual dependency ownership and avoid counting a shared allocation twice.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Compare ResourceLoader.get_dependencies including UID and fallback paths before load on fresh and incremental imports. In a disposable copy vary the canonical mip setting, replace only its image with a different same-size input and simulate an unavailable target in turn. Restore between cases. Change only spice_cart__albedo.jpg and then only its mip flag. Restore between cases.",
+              "expect": "Each alias switches between shared and original dependencies correctly. All 15 rows accounted for, unchanged UIDs and no import errors.",
+              "false_pass": "An old .scn still points at edited art.",
+              "control": "Inspect an unchanged alias immediately after each canonical-only edit, then after group reimport. Preserve the independent rock map. No stale pack may pass. Before F5 and in both fresh packs require spice_cart to split while spice_stall still uses rug_chest. After restoring, require all three to share again.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_final_boss_views.gd -gexit",
+              "expect": "Exit 0, both files collected, all 18 existing tests pass.",
+              "false_pass": "A filtered run omits final clips.",
+              "control": "Inspect both file headers, every-piece bounds, missing-piece fallback and every-body clip results.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Check S10 pin accounting against BossModels. With S10 pending, retain three get_model results in an isolated process, clear the cache and drop one result. Otherwise release one pin through S10.",
+              "expect": "One map remains valid for survivors. Reconcile any per-scene triple charge and repeat the count.",
+              "false_pass": "Only one body was loaded.",
+              "control": "Verify three distinct scenes and their active materials before release.",
+              "covers": [
+                3
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for mapCopies, textureMiB, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                4
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

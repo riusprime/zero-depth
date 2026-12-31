@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Reduce resource use and loading by skipping only proven unused dungeon surfaces in Hollow Arena.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "S05 · Skip unused dungeon surfaces in Hollow Arena",
+  "objective": "Avoid fallback dungeon texture work during entry to Hollow Arena while preserving its complete presentation.",
+  "current": "For a floor with a mood, ViewWarmup.warm requests both dungeon texture groups in the models job before the arena builds its own court.",
+  "evidence": "Hollow Arena has a mood and uses fallback walls, ground and Ruins backdrops in warmup. Its court draws a Starfall sky. The Mac boot pass reads enemy mesh arrays and prepares shared assets independently.",
+  "expected": "Omit unused requests and release previous warmup references at the existing handoff. Preserve all first uses.",
+  "cause": "The kit flag couples surface retention with shared model, shader and effect preparation.",
+  "path": "Ascension or Continue → FloorPlan resolves hollow_arena → FloorAssembly sets style and mood → WorldViewRoot queues models → ViewWarmup holds fallbacks → echoes and devices → dedicated arena geometry → boss preparation, first sync, hidden draws and control.",
+  "strategy": "Separate the two texture calls inside the existing job after confirming actual readers.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Use the imported editor with matching debug extension for GUT. Set GODOT per docs/macos/README.md or the Windows 4.8 console editor. Never touch personal saves.",
+  "exclusions": "No global cache eviction, content edits, new loading stage, changes to simulation, shader coverage or lookahead execution.",
+  "dependencies": "Use S00 matched timing and quality references. Reconcile arena identity with S04, scenery with S07, ghosts with S11 and route hints with S22.",
+  "risks": "A broad skip loses shader preparation. Skipping reassignment keeps prior textures alive. The hub can reload shared ground.",
+  "recovery": "Restore the original two assignments and caller signature together, then repeat the failed transition.",
+  "notes": "The five candidate paths describe source selection. Runtime residency and time saved are unmeasured.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+  },
+  "tasks": [
+    {
+      "title": "Separate dungeon texture holds from the arena’s model job",
+      "objective": "Remove only the fallback lookups and their private holds during the real final stage.",
+      "current": "Both setup paths bind kit=true for the mood. The approach already satisfies final_arena() before final_fight(). Playground can summon the fight outside that arena.",
+      "expected": "The eligible models job skips each verified unused group, currently two candidates. Every other case retains its previous behavior.",
+      "evidence": "With current imports, wall_textures falls back to tex_wall_ruins and tex_wall_top_ruins. No cover set matches. District.surface_textures selects ground_b and bg_ruins_deep/mid. StageView skips dungeon dressing but still records wall geometry for occlusion. Boss door lining and timed door frames can independently read wall textures.",
+      "cause": "An early return or disabling kit would also bypass shader RIDs and combat preparation. Trials uses its own combat_fx branch.",
+      "ownership": "FloorAssembly supplies the resolved stage. CoverLoads drains retirement before queue work. ViewWarmup owns static _kept across jobs. The array can include metadata and nulls. Dropping its references cannot guarantee texture destruction.",
+      "patterns": "Use the existing models job, with a value captured alongside FloorDevices.model_ids. Keep synchronous setup and the worker join before device construction. Headless runs these jobs on the owner and cannot verify live scheduling.",
+      "approach": "First trace requests, resource paths, material bindings and unique texture IDs through the approach, Heart room, direct ring, restored fight and hub return. Inspect indirect calls and remaps. If either group has a consumer, retain that group. Stop unchanged if neither can safely be omitted or earlier work already meets the goal.",
+      "changes": "At queue_pools capture a value-only selection on the owner thread. Bind it as the last optional input to ViewWarmup.warm. Set skip_dungeon_surfaces true only for build_floor, a mood, hollow_arena style, reader.final_arena() and neither has_boss_room() nor has_timed_door(). Missing selection or field means false. Within if kit replace _kept with a fresh empty array on the verified skip, otherwise keep both existing texture assignments. For a partial skip populate only the needed group. Leave the following RID and VfxCore calls unconditional within kit. Extend test_e2e_final_approach.gd to check nonempty ordinary texture paths before Ascension. After landing require exactly the verified remaining paths, empty on a full skip. Exclude nulls and metadata. Do not retain texture objects in the test.",
+      "constraints": "Keep every model, device, FloorPrograms pass, contact shadow, mark, digit, ink, crack, wire, spark, swirl and District.warm_shaders call. Preserve Crown materials, Starfall sky and motes, fallback stars, cosmetics, actor bakes, echoes, hidden draws and boss handoff.",
+      "edges": "After a Starfall floor, skipping assignment strands prior holds. Replace them only at the serialized handoff. On interrupted loading join the worker before another setup. Preserve kit=false behavior.",
+      "fallback": "Restore any group implicated in a new first-use stall or lost binding. If no measurable benefit remains, revert only this change and its new assertion.",
+      "shared": "Required input from S00. Match S00 build and cache cells. If S04 landed, use its resolved world even on restore. S22 hints cannot select this branch. Reuse a single selection argument with S07 and S08. Keep binding logic in ViewWarmup so world_view_root.gd stays within the 1,000-line lint limit. Any S07 filter must still prepare floating_island_starfall. S11 must retain eligible casts and paired Wardens. Restore missing dependencies at their owner before rerunning approach and cold Continue. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S05, record dungeonMiB, firstMove and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Report actual omitted paths and retained consumers to S07 and S22. Keep arena dependencies out of speculative dungeon lists.",
+      "regression": "Include the last ordinary floor, Void, timed doors, Playground summons, Trials and the next ordinary floor after returning through the hall.",
+      "observations": "Trace each lookup in ViewWarmup.warm separately from _kept. MacFloorWarm reads enemy mesh surfaces and can queue material programs before Continue. Neither establishes dungeon texture residency. Track ground_b from any staged hall through arena entry and hall return.",
+      "prohibited": "Do not read a live reader from the worker, clear shared arrays in place, remove shader requests or force a cache flush.",
+      "sources": [
+        {
+          "file": "data/final_boss/hollow_arena.tres",
+          "line": 60,
+          "anchor": "mood = SubResource(\"Resource_mood\")",
+          "why": "Arena supplies mood."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 154,
+          "anchor": "biome = arena_def",
+          "why": "Resolved definition replaces biome."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 242,
+          "anchor": "err = WorldSnapshot.apply(w, resume[\"world\"])",
+          "why": "Continue applies saved world."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 75,
+          "anchor": "_view.stage.mood = ArtLayers.mood_for(_biome.id, _biome.mood)",
+          "why": "Resolve actual stage mood."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 168,
+          "anchor": "while _retiring > 0:",
+          "why": "Retirement barrier."
+        },
+        {
+          "file": "src/sim/world/world_reader.gd",
+          "line": 2939,
+          "anchor": "return (_w.final_fight != null or _w.approach != null) and _w.boss_flow != null",
+          "why": "Approach and fight require boss flow."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 395,
+          "anchor": "build_floor and stage.mood != null,",
+          "why": "Capture eligibility beside the existing kit input."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 44,
+          "anchor": "_kept = StageView.wall_textures(biome).values()",
+          "why": "Replace holds at the current boundary."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 56,
+          "anchor": "StageView.District.warm_shaders(biome)",
+          "why": "Preserve shader and effect warmup."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 120,
+          "anchor": "if reader.final_arena():  # The final arena draws itself",
+          "why": "Bypass dungeon stage jobs."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 174,
+          "anchor": "q.add(\"arena_structure\", _build_walls.bind(reader, false))",
+          "why": "Keep arena wall records."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 787,
+          "anchor": "path = String(pair[1]) % \"ruins\"",
+          "why": "Fallback wall paths."
+        },
+        {
+          "file": "src/presentation/world_view/stage_cover.gd",
+          "line": 14,
+          "anchor": "if not ArtLayers.has(ArtLayers.SCENERY) or not style in STYLES:",
+          "why": "Cover set eligibility."
+        },
+        {
+          "file": "src/presentation/world_view/regional_stage.gd",
+          "line": 116,
+          "anchor": "ground_path(style),",
+          "why": "Ground and backdrop requests."
+        },
+        {
+          "file": "src/presentation/world_view/biome_backdrop.gd",
+          "line": 123,
+          "anchor": "return id if id in BIOMES else &\"ruins\"",
+          "why": "Unknown styles use Ruins."
+        },
+        {
+          "file": "src/presentation/world_view/floor_devices.gd",
+          "line": 83,
+          "anchor": "if root.reader.has_boss_room():",
+          "why": "Boss room and timed door guards."
+        },
+        {
+          "file": "src/presentation/world_view/boss_door_view.gd",
+          "line": 218,
+          "anchor": "var face: Texture2D = StageView.wall_textures(biome).get(\"face\")",
+          "why": "Lining can read face texture."
+        },
+        {
+          "file": "src/presentation/world_view/timed_door_view.gd",
+          "line": 321,
+          "anchor": "var tex := StageView.wall_textures(_stage.prop_style)",
+          "why": "Frame reads wall textures."
+        },
+        {
+          "file": "src/presentation/world_view/final_arena_stage.gd",
+          "line": 165,
+          "anchor": "material.set_shader_parameter(\"grain\", MASONRY)",
+          "why": "Court uses Night Rocks grain."
+        },
+        {
+          "file": "src/presentation/world_view/final_arena_stage.gd",
+          "line": 478,
+          "anchor": "skybox.build(&\"starfall\", palette[\"edge\"])",
+          "why": "Starfall sky independent of dungeon style."
+        },
+        {
+          "file": "src/presentation/world_view/final_arena_stage.gd",
+          "line": 487,
+          "anchor": "var model := StarVoid.model_piece(&\"floating_island_starfall\", true)",
+          "why": "S07 cross-biome island dependency."
+        },
+        {
+          "file": "src/presentation/world_view/star_void.gd",
+          "line": 202,
+          "anchor": "var m := _shader(SPRITE_SHADER if tex != null else STAR_SHADER)",
+          "why": "Motes select sprite or procedural shader."
+        },
+        {
+          "file": "src/presentation/world_view/hub_props.gd",
+          "line": 170,
+          "anchor": "m.albedo_texture = load(GROUND_TEX)",
+          "why": "Hall return can read ground_b."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 420,
+          "anchor": "q.add(\"echoes\", fallen_remembered.build.bind(reader))",
+          "why": "Echo setup precedes stage."
+        },
+        {
+          "file": "src/presentation/world_view/fallen_remembered_views.gd",
+          "line": 110,
+          "anchor": "sources = reader.fallen_sources()",
+          "why": "S11 eligibility."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 466,
+          "anchor": "warm.finished.connect(_keep_champions.bind(bosses.duplicate(), kinds), CONNECT_ONE_SHOT)",
+          "why": "Hidden draw transfers bodies."
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 221,
+          "anchor": "_task.finish()",
+          "why": "Finish worker before following jobs."
+        },
+        {
+          "file": "tests/e2e/test_e2e_final_approach.gd",
+          "line": 100,
+          "anchor": "assert_true(reader.final_arena(), \"the final world\")",
+          "why": "Approach before first body."
+        },
+        {
+          "file": "tests/e2e/test_e2e_final_boss.gd",
+          "line": 177,
+          "anchor": "assert_true(main.driver.reader.final_arena(), \"in the final arena\")",
+          "why": "Prism Continue."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused test runner."
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 113,
+          "anchor": "if DisplayServer.get_name() == \"headless\":",
+          "why": "Headless job placement differs."
+        },
+        {
+          "file": "src/presentation/world_view/fallen_remembered_views.gd",
+          "line": 138,
+          "anchor": "_shade = FallenLooks.ghost(FallenLooks.SHADE_MODEL, _shade_mat, SHADE_H)",
+          "why": "Additional Warden shade."
+        },
+        {
+          "file": "src/presentation/world_view/fallen_looks.gd",
+          "line": 24,
+          "anchor": "&\"twin_wardens\": [[&\"boss_twin_warden_amber\", 0], [&\"boss_twin_warden_violet\", 1]],",
+          "why": "Paired Warden models."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 45,
+          "anchor": "_kept.append_array(StageView.District.surface_textures(biome))",
+          "why": "Second group contains regional surfaces."
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 65,
+          "anchor": "await HubFlow.prepare(main)",
+          "why": "A cold launch can stage the hall before Continue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 74,
+          "anchor": "EnemyModels.surface_arrays(mesh, _surface)",
+          "why": "Incremental surface reads target enemy meshes."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 44,
+          "anchor": "static func _warm_assets() -> void:",
+          "why": "Shared effects, icons and models prepared early on Mac."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 24,
+          "anchor": "Assembly._warm_assets()",
+          "why": "The Mac worker calls the shared asset pass."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 57,
+          "anchor": "Assembly.FloorPrograms.queue(_programs)",
+          "why": "Early program preparation can precede the floor queue."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 14,
+          "anchor": "and OS.get_environment(\"ZD_METAL_CACHE\") != \"0\"",
+          "why": "Keep the shared Mac launch flag fixed for this comparison."
+        }
+      ],
+      "watch": [
+        "data/final_boss/hollow_arena.tres",
+        "src/app/floor_plan.gd",
+        "src/app/floor_assembly.gd",
+        "src/app/cover_loads.gd",
+        "src/sim/world/world_reader.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "src/presentation/world_view/stage_cover.gd",
+        "src/presentation/world_view/regional_stage.gd",
+        "src/presentation/world_view/biome_backdrop.gd",
+        "src/presentation/world_view/floor_devices.gd",
+        "src/presentation/world_view/boss_door_view.gd",
+        "src/presentation/world_view/timed_door_view.gd",
+        "src/presentation/world_view/final_arena_stage.gd",
+        "src/presentation/world_view/star_void.gd",
+        "src/presentation/world_view/hub_props.gd",
+        "src/presentation/world_view/fallen_remembered_views.gd",
+        "src/presentation/world_view/view_build_queue.gd",
+        "tests/e2e/test_e2e_final_approach.gd",
+        "tests/e2e/test_e2e_final_boss.gd",
+        "scripts/ci/gut_shard.sh",
+        "src/presentation/world_view/kit_models.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/app/final_arena_scenario.gd",
+        "src/app/the_trials/trial_session.gd",
+        "src/presentation/world_view/fallen_looks.gd",
+        "gdlintrc",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "src/app/boot_warm.gd",
+        "src/app/mac_floor_warm.gd",
+        "src/presentation/mac_metal.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "The arena drops prior holds and omits only unused texture requests. Ordinary staging remains intact.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "Combined S04, S07, S11 and any S22 changes preserve actual stage selection, islands and eligible echoes.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_final_approach.gd,res://tests/e2e/test_e2e_final_boss.gd -gexit",
+          "expect": "Both cases run to completion with exit zero, no skips or errors. Observe ordinary holds, their replacement, two pylons, Prism restore and victory.",
+          "false_pass": "A prior Starfall array lacks Ruins paths but still pins old textures. A cleared array can hide discarded loads.",
+          "control": "Trace both lookup call sites separately. Require baseline calls, preserved ordinary calls and zero calls for skipped groups on approach and restore. Verify the phase-zero save and victory assertions.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Compare Loop and Ascension from the same last-floor save. Trace reader flags, island mesh source and ghost holders on a cold Continue with Wardens among fallen_sources().",
+          "expect": "Only the resolved arena skips. The Starfall island uses its imported mesh. Both Warden ghosts in the emblem and the amber shade are ready behind cover.",
+          "false_pass": "A prior Starfall visit or cached bosses hide missing S07 or S11 reads.",
+          "control": "Start a fresh process from the private save. Compare model request order before first draw and check the procedural island fallback did not replace imported art.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for dungeonMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P1",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "A retained change reduces measured resource use or exposed wait without shifting costs into play or return.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "First frames, controls, combat, cues and restored state match the reference on all targets.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual Alternate baseline and candidate under S00 on Metal, Boost and Safe separately. Match graphics, audio, cache state, hero, seed and input. Repeat Ascension from Ruins and Starfall, fresh-process Prism Continue and hall return.",
+      "expect": "Compare view:models, view:arena_sky, action to visible movement in ms, unique texture handles, I/O, peak and settled process and GPU MiB. Require a repeatable gain beyond baseline spread with no regression in wait, first use, p95/p99, worst frame or missed deadlines.",
+      "false_pass": "A shorter job may save no visible time or just defer ground_b until hall return.",
+      "control": "Match Metal launch settings, prepared caches and hall staging within each pair. ZD_METAL_CACHE=0 changes multiple boot paths. Compare full intervals through first attack and hall movement. Separate cache hits from reads, measure without breakpoints and never add shared memory counters.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On each target compare matched frames, sound and inputs at approach, immediate skip, pylons, all three bodies, first echo cast, Heart reveal and mid-fight restore. Cross consecutive ordinary portals, die and check two restarts.",
+      "expect": "Match lighting, banners, stairs, gate, star layers, ring fades, warning timing, controls, audio, actor order, RNG, damage and saves. No pop-in, fallback substitutions or new stalls.",
+      "false_pass": "Matching state hides missing walls and static views miss effect failures.",
+      "control": "Walk beyond spawn, compare walls to collision and minimap, move behind walls and inspect the first attack at normal and reduced motion. Check restored phase before movement.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S05 trial use python3 docs/optimization/measure.py template S05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:04:54.411156+00:00",
+      "reason": "Trace the actual echo order, texture reference lifetime and headless scheduling. Check both paired emblems and the separate shade while retaining all existing verification.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "A retained change reduces measured resource use or exposed wait without shifting costs into play or return.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First frames, controls, combat, cues and restored state match the reference on all targets.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate baseline and candidate under S00 on Metal, Boost and Safe separately. Match graphics, audio, cache state, hero, seed and input. Repeat Ascension from Ruins and Starfall, fresh-process Prism Continue and hall return.",
+              "expect": "Compare view:models, arena_sky, action to visible movement in ms, unique texture handles, I/O, peak and settled process and GPU MiB. Require a repeatable gain beyond baseline spread with no regression in wait, first use, p95/p99, worst frame or missed deadlines.",
+              "false_pass": "A shorter job may save no visible time or just defer ground_b until hall return.",
+              "control": "Compare full intervals through first attack and hall movement. Separate cache hits from reads, measure without breakpoints and never add shared memory counters.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare matched frames, sound and inputs at approach, immediate skip, pylons, all three bodies, first echo cast, Heart reveal and mid-fight restore. Cross consecutive ordinary portals, die and check two restarts.",
+              "expect": "Match lighting, banners, stairs, gate, star layers, ring fades, warning timing, controls, audio, actor order, RNG, damage and saves. No pop-in, fallback substitutions or new stalls.",
+              "false_pass": "Matching state hides missing walls and static views miss effect failures.",
+              "control": "Walk beyond spawn, compare walls to collision and minimap, pan through occluders and inspect the first attack at normal and reduced motion. Check restored phase before movement.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The arena drops prior holds and omits only unused texture requests. Ordinary staging remains intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Combined S04, S07, S11 and any S22 changes preserve actual stage selection, islands and eligible echoes.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_final_approach.gd,res://tests/e2e/test_e2e_final_boss.gd -gexit",
+              "expect": "Both cases run to completion with exit zero, no skips or errors. Observe ordinary holds, their replacement, two pylons, Prism restore and victory.",
+              "false_pass": "A cleared array hides discarded loads or the test exits early.",
+              "control": "Trace both lookup call sites in a separate diagnostic pass. Require baseline calls, preserved ordinary calls and no omitted requests in either eligible entry. Verify both terminal assertions.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On the combined build compare Loop and Ascension at the same floor index. Trace actual reader flags, island mesh source and eligible ghost holders after cold Continue with Wardens defeated.",
+              "expect": "Only the resolved arena skips. Starfall island uses its imported mesh and both eligible Warden ghosts are ready behind cover.",
+              "false_pass": "A prior Starfall visit or cached bosses hide missing S07 or S11 reads.",
+              "control": "Start a fresh process from the private save. Compare model request order before first draw and check the procedural island fallback did not replace imported art.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:05:05.525098+00:00",
+      "reason": "A stale Starfall array can contain none of the Ruins paths. Assert the complete remaining set and name the paired ghosts in one emblem.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The arena drops prior holds and omits only unused texture requests. Ordinary staging remains intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Combined S04, S07, S11 and any S22 changes preserve actual stage selection, islands and eligible echoes.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_final_approach.gd,res://tests/e2e/test_e2e_final_boss.gd -gexit",
+              "expect": "Both cases run to completion with exit zero, no skips or errors. Observe ordinary holds, their replacement, two pylons, Prism restore and victory.",
+              "false_pass": "A cleared array hides discarded loads or the test exits early.",
+              "control": "Trace both lookup call sites separately. Require baseline calls, preserved ordinary calls and zero calls for skipped groups on approach and restore. Verify the phase-zero save and victory assertions.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare Loop and Ascension from the same last-floor save. Trace reader flags, island mesh source and ghost holders on a cold Continue with Wardens among fallen_sources().",
+              "expect": "Only the resolved arena skips. The Starfall island uses its imported mesh. Both Warden emblems and the amber shade are ready behind cover.",
+              "false_pass": "A prior Starfall visit or cached bosses hide missing S07 or S11 reads.",
+              "control": "Start a fresh process from the private save. Compare model request order before first draw and check the procedural island fallback did not replace imported art.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:22.875042+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce resource use and loading by skipping only proven unused dungeon surfaces in Hollow Arena.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "A retained change reduces measured resource use or exposed wait without shifting costs into play or return.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First frames, controls, combat, cues and restored state match the reference on all targets.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate baseline and candidate under S00 on Metal, Boost and Safe separately. Match graphics, audio, cache state, hero, seed and input. Repeat Ascension from Ruins and Starfall, fresh-process Prism Continue and hall return.",
+              "expect": "Compare view:models, view:arena_sky, action to visible movement in ms, unique texture handles, I/O, peak and settled process and GPU MiB. Require a repeatable gain beyond baseline spread with no regression in wait, first use, p95/p99, worst frame or missed deadlines.",
+              "false_pass": "A shorter job may save no visible time or just defer ground_b until hall return.",
+              "control": "Compare full intervals through first attack and hall movement. Separate cache hits from reads, measure without breakpoints and never add shared memory counters.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare matched frames, sound and inputs at approach, immediate skip, pylons, all three bodies, first echo cast, Heart reveal and mid-fight restore. Cross consecutive ordinary portals, die and check two restarts.",
+              "expect": "Match lighting, banners, stairs, gate, star layers, ring fades, warning timing, controls, audio, actor order, RNG, damage and saves. No pop-in, fallback substitutions or new stalls.",
+              "false_pass": "Matching state hides missing walls and static views miss effect failures.",
+              "control": "Walk beyond spawn, compare walls to collision and minimap, move behind walls and inspect the first attack at normal and reduced motion. Check restored phase before movement.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The arena drops prior holds and omits only unused texture requests. Ordinary staging remains intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Combined S04, S07, S11 and any S22 changes preserve actual stage selection, islands and eligible echoes.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_final_approach.gd,res://tests/e2e/test_e2e_final_boss.gd -gexit",
+              "expect": "Both cases run to completion with exit zero, no skips or errors. Observe ordinary holds, their replacement, two pylons, Prism restore and victory.",
+              "false_pass": "A prior Starfall array lacks Ruins paths but still pins old textures. A cleared array can hide discarded loads.",
+              "control": "Trace both lookup call sites separately. Require baseline calls, preserved ordinary calls and zero calls for skipped groups on approach and restore. Verify the phase-zero save and victory assertions.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare Loop and Ascension from the same last-floor save. Trace reader flags, island mesh source and ghost holders on a cold Continue with Wardens among fallen_sources().",
+              "expect": "Only the resolved arena skips. The Starfall island uses its imported mesh. Both Warden ghosts in the emblem and the amber shade are ready behind cover.",
+              "false_pass": "A prior Starfall visit or cached bosses hide missing S07 or S11 reads.",
+              "control": "Start a fresh process from the private save. Compare model request order before first draw and check the procedural island fallback did not replace imported art.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:49.409668+00:00",
+      "reason": "At 4ab06365b, S05 retains performance, quality and baseline checks. Trace the arena lookup independently from the earlier Mac mesh and material work.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "A retained change reduces measured resource use or exposed wait without shifting costs into play or return.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First frames, controls, combat, cues and restored state match the reference on all targets.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate baseline and candidate under S00 on Metal, Boost and Safe separately. Match graphics, audio, cache state, hero, seed and input. Repeat Ascension from Ruins and Starfall, fresh-process Prism Continue and hall return.",
+              "expect": "Compare view:models, view:arena_sky, action to visible movement in ms, unique texture handles, I/O, peak and settled process and GPU MiB. Require a repeatable gain beyond baseline spread with no regression in wait, first use, p95/p99, worst frame or missed deadlines.",
+              "false_pass": "A shorter job may save no visible time or just defer ground_b until hall return.",
+              "control": "Compare full intervals through first attack and hall movement. Separate cache hits from reads, measure without breakpoints and never add shared memory counters.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare matched frames, sound and inputs at approach, immediate skip, pylons, all three bodies, first echo cast, Heart reveal and mid-fight restore. Cross consecutive ordinary portals, die and check two restarts.",
+              "expect": "Match lighting, banners, stairs, gate, star layers, ring fades, warning timing, controls, audio, actor order, RNG, damage and saves. No pop-in, fallback substitutions or new stalls.",
+              "false_pass": "Matching state hides missing walls and static views miss effect failures.",
+              "control": "Walk beyond spawn, compare walls to collision and minimap, move behind walls and inspect the first attack at normal and reduced motion. Check restored phase before movement.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S05 trial use python3 docs/optimization/measure.py template S05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

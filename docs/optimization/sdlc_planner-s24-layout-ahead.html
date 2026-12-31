@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan how to prepare the next floor’s base layout to shorten loading while keeping the current floor playable.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "S24 · Prepare only the next base layout",
+  "objective": "Move only deterministic map generation into spare time when it demonstrably shortens a wait.",
+  "current": "A warm repository avoids reading definitions. A fresh world still generates its map under cover. The first portal walk can overlap model loading and, on Metal, incremental surface reads and material preparation.",
+  "evidence": "FloorScenario builds the layout immediately before boss attachment. FloorPlan tests compare sequential builds, leaving simultaneous play and late disposal untested.",
+  "expected": "One private, complete base may replace one generator call. All other cases follow ordinary loading.",
+  "cause": "The world timer includes more than map work. Retirement may hide the entire cost.",
+  "path": "For seed 519 and gun, the real roster pick leads to Wispwood, slot one. Its map uses 9–11 rooms and district furniture. The covered plan adds the boss room, constructs and equips the world, builds navigation and starts the save. The arrival hold ends before movement.",
+  "strategy": "Measure the exposed fraction and bound the whole call first. Reuse the existing generator and covered scenario unchanged except for selecting its base.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT per docs/macos/README.md or docs/boost/GODOT_4_8.md. Use Git Bash on Windows. Prepare local GUT with bash scripts/native/ensure.sh debug.",
+  "exclusions": "No second world, speculative carry, save, loot, visit, nav, assets or rendering. Preserve RNG streams, 60 Hz simulation and save formats.",
+  "dependencies": "S23 supplies admission, memory accounting and ownership using S22 hints and S00 timing.",
+  "risks": "A late call can overlap a second generation. An apparently equivalent map can change room order, blockers or drawn pieces.",
+  "recovery": "Stop layout submissions, invalidate and drain through S23. Remove the optional handoff while retaining covered generation and peer changes.",
+  "notes": "Estimated impact assumes generation lies on the critical path. No timing or safe concurrency is established here.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+  },
+  "tasks": [
+    {
+      "title": "Hand one exact, unattached FloorLayout to covered generation",
+      "objective": "Pilot fresh campaign slot one during the skippable walk, then qualifying quiet portals.",
+      "current": "FloorShape.size_floor mutates the passed map. FloorScenario later uses it for shrine placement. Shops and purposes receive the same object.",
+      "evidence": "Gun seed 519 uses Wispwood. Missing room_revision on its legacy save instead restores ordinary layouts. A seed match alone is unsafe.",
+      "cause": "BossRoomBuilder.attach cuts walls and appends rooms in place. Reusing an attached result corrupts the next floor.",
+      "expected": "An eligible S23 job yields one untouched base keyed by the exact target and ordered map values. Covered generation consumes it once or rebuilds immediately.",
+      "ownership": "Main keeps the S23 hook. In floor_lookahead.gd reserve before copying. Use current in-memory definitions on the owner thread only. Extract RunSaver’s map branch for reuse by floor_tables and the producer.",
+      "patterns": "On the owner thread, compile fresh FloorParams with RunContentCompiler. Apply FloorShape.sized and size_floor to that private map by within-loop slot. Use floor_seed of the absolute floor. Preserve unsized defaults. Copy every parameter including ordered footprints and weights, limits, clearances and district.",
+      "approach": "For non-districts compile fresh room_layouts by sorted ID. Compare typed values in draw order per footprint, including ID, cells, weight, keep_clear, groups, anchors and every piece’s name, position, size, angle, height and solidity. Recompilation creates private RefCounted children. Container duplication alone can alias them.",
+      "changes": "Audit the full generator path against concurrent play and fallback. Require private Plan, layout, map and regional RNGs, furnishing state, path queues, FloorReach grids and collision boxes. Verify Kin tables are initialized and read-only. Exclude shared lazy or mutable scratch including WorldSnapshot and NavField. Submit only FloorGenerator.generate with its exact key, worst live bytes and time bound in µs. Publish complete success through S23 and release producer references.",
+      "constraints": "After any finish_floor and tuning.apply, take once before build_plan. Require fresh pressure clearance, the full S22 token including run instance, generation, seed, shape, mode, hero, affinity, loop, slot, absolute floor, compatibility, revisions, settings, repository and confirmed route/biome membership. A normal/Void fork qualifies only with identical full inputs. Reject district versus generic.",
+      "edges": "Move the candidate into FloorPlan, clearing its slot. In _floor_world pass it once to FloorScenario.build through an optional trailing input. Keep actual map sizing even on hits. Recheck actual run, repo, seed and sized values before substituting only generate. Reject partial, attached or mismatched results. Preserve boss, markers, spawn, carry before rewards, shop, purposes, secrets and nav order.",
+      "fallback": "Stop unchanged if retirement masks savings, S23 stays hints-only, scratch is uncertain or the uninterruptible call cannot fit. Record the limiting sample, retain covered play and revise conditional watches and checks for a documented no-op. Never count that as acceleration.",
+      "shared": "Required input from S23. Use S22 confirmed or proven common inputs only. Preserve S04’s arena branch and S15’s profile boundaries. Skip if S25 is in flight. If a file is already collected, account for its retained bytes under S23 before admitting the layout. After collection transfer the layout charge to FloorPlan on take. If S23 releases canceled bytes early, fix its owner and rerun overlap checks. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S24, record exposed, layouts, world and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Close eligibility on a pending take. Never wait or adopt later. Reserve for overlapping mandatory generation. Keep the optional slot and charge through discard, or transfer accounting with ownership on a hit.",
+      "regression": "Bypass Continue, challenges, legacy resumes, synchronous tools, uncertain routes, Loop redraw and final fights. On regression disable submissions and drain.",
+      "observations": "Measure peak scratch, retained output and copy costs. Include FloorReach blocked, region and queue storage of at least nine bytes per grid cell. During the walk, sample actual frame cost including MacFloorWarm.step. Its surface budget starts after the first read, which may stall. Leave the existing common_done() join to the loader.",
+      "prohibited": "No speculative access to live run, repository or profile from the worker. No further dispatch after entry or cancellation.",
+      "sources": [
+        {
+          "file": "src/app/character_trial/campaign.gd",
+          "line": 43,
+          "anchor": "main._stage_seed = main._seeds.next()",
+          "why": "Use the committed start seed."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 552,
+          "anchor": "MetaHooks.finish_floor(self)",
+          "why": "Carry commits before the portal build."
+        },
+        {
+          "file": "src/app/meta_hooks.gd",
+          "line": 25,
+          "anchor": "main.run.finish_floor(w)",
+          "why": "Profile grants follow the real transition."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 400,
+          "anchor": "tuning.apply()  # the dev panel's overrides written into the content here, on the main thread (_content)",
+          "why": "Recheck after tuning."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 119,
+          "anchor": "if _content != null and _content.current() and plan.repo == null:",
+          "why": "Repository assignment can still change."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 168,
+          "anchor": "while _retiring > 0:",
+          "why": "Retirement gates renderer work."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 460,
+          "anchor": "saves.begin_floor(world, run, _stage_seed, resume.get(\"rooms\", PackedByteArray()))",
+          "why": "Only adoption starts saving."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 9,
+          "anchor": "## Thread rule: while build() runs on a worker, the main thread runs no sim (the old floor is gone or held, the new",
+          "why": "Whole builds require exclusive simulation access."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 132,
+          "anchor": "run = RunState.start(stage_seed, ContentCompiler.compile_run(run_def), build_id)",
+          "why": "The real new run first exists here."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 168,
+          "anchor": "if arena_def != null:  # FB1; P2: the Ascension portal brought the hero here",
+          "why": "Final arena bypass."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 329,
+          "anchor": "var old := not resume.is_empty() and int(resume.get(\"room_revision\", 0)) == 0",
+          "why": "Keep legacy blockers."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 333,
+          "anchor": "var rules := RunSaver.floor_tables(run, repo, &\"\" if old else biome_id)",
+          "why": "Actual map and downstream tables."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 354,
+          "anchor": "FloorScenario.add_shop(w, rules[&\"shop\"], biome_id, rules[&\"map\"])",
+          "why": "Later consumers see the sized map."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 238,
+          "anchor": "w.build_nav()",
+          "why": "Nav precedes restore."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 137,
+          "anchor": "func floor_seed(f: int = run_floor()) -> int:",
+          "why": "Absolute floor seed."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 169,
+          "anchor": "return &\"void\" if is_void(f) else biomes[biome_of(f)]",
+          "why": "Void replaces scheduled biome."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 329,
+          "anchor": "if Ascension.took_portal(w) and _has_final():  # FB1; the Ascension portal: the final arena",
+          "why": "Final and Loop diverge."
+        },
+        {
+          "file": "src/sim/run/floor_shape.gd",
+          "line": 22,
+          "anchor": "p.rooms_min = t.rooms_min_by_floor[k]",
+          "why": "Mutates the map in place."
+        },
+        {
+          "file": "data/run/five_floors.tres",
+          "line": 32,
+          "anchor": "rooms_min_by_floor = PackedInt32Array(9, 12, 14, 16, 18)",
+          "why": "Slot one differs from slot five."
+        },
+        {
+          "file": "src/application/run_saver.gd",
+          "line": 195,
+          "anchor": "if RegionalRooms.LANDMARKS.has(biome):",
+          "why": "District or designed layouts."
+        },
+        {
+          "file": "src/application/content_repository.gd",
+          "line": 88,
+          "anchor": "keys.sort()",
+          "why": "Definitions sorted by ID."
+        },
+        {
+          "file": "src/application/run_content_compiler.gd",
+          "line": 201,
+          "anchor": "for def: RoomLayoutDefinition in repo.all_of(&\"room_layout\"):",
+          "why": "Grouped table order."
+        },
+        {
+          "file": "src/application/run_content_compiler.gd",
+          "line": 216,
+          "anchor": "var cg := RoomLayoutGroupTable.new()",
+          "why": "Each group and piece is compiled fresh."
+        },
+        {
+          "file": "src/application/run_content_compiler.gd",
+          "line": 351,
+          "anchor": "p.footprint_weights = def.footprint_weights.duplicate()",
+          "why": "Independent footprint weights."
+        },
+        {
+          "file": "src/app/floor_scenario.gd",
+          "line": 57,
+          "anchor": "params = FloorShape.size_floor(",
+          "why": "Preserve authoritative sizing."
+        },
+        {
+          "file": "src/app/floor_scenario.gd",
+          "line": 60,
+          "anchor": "var layout := FloorGenerator.generate(seed_value, params)",
+          "why": "Only replacement point."
+        },
+        {
+          "file": "src/app/floor_scenario.gd",
+          "line": 86,
+          "anchor": "shrine = Gamble.site(layout, gamble, map)",
+          "why": "Shrine still consumes the original map."
+        },
+        {
+          "file": "src/app/floor_scenario.gd",
+          "line": 106,
+          "anchor": "run.prepare(w)",
+          "why": "Carry precedes rewards."
+        },
+        {
+          "file": "src/sim/map/boss_room_builder.gd",
+          "line": 84,
+          "anchor": "f.rooms.append(interior)",
+          "why": "First attached room invalidates reuse."
+        },
+        {
+          "file": "src/sim/map/floor_generator.gd",
+          "line": 68,
+          "anchor": "var rng := RngStream.derive(seed_value, \"map\")",
+          "why": "Private map stream."
+        },
+        {
+          "file": "src/sim/map/floor_generator.gd",
+          "line": 151,
+          "anchor": "while plan.cells.size() \u003c target and plan.cells.size() > 1 and attempts \u003c p.place_attempts:",
+          "why": "Retry cost."
+        },
+        {
+          "file": "src/sim/map/floor_generator.gd",
+          "line": 637,
+          "anchor": "var d := RoomLayouts.draw(rng, list, cells)",
+          "why": "Ordered layout draw."
+        },
+        {
+          "file": "src/sim/map/floor_generator.gd",
+          "line": 911,
+          "anchor": "for k in reach.size.x * reach.size.y:",
+          "why": "Exhaustive spawn fallback."
+        },
+        {
+          "file": "src/sim/map/regional_rooms.gd",
+          "line": 9,
+          "anchor": "&\"wispwood\": &\"wispwood_glade\", &\"belfry\": &\"belfry_nave\", &\"hanging_market\": &\"market_court\"",
+          "why": "All three districts."
+        },
+        {
+          "file": "src/sim/map/regional_rooms.gd",
+          "line": 139,
+          "anchor": "if not FloorGenerator.room_is_whole(f, p, room, _walls):",
+          "why": "Connectivity can trigger replay."
+        },
+        {
+          "file": "src/sim/map/regional_rooms.gd",
+          "line": 153,
+          "anchor": "_rng = RngStream.derive(f.seed_value, \"map:district:%d\" % room)",
+          "why": "Private per-room stream."
+        },
+        {
+          "file": "src/sim/map/floor_reach.gd",
+          "line": 76,
+          "anchor": "var queue := PackedInt32Array()",
+          "why": "Per-call flood queue."
+        },
+        {
+          "file": "src/sim/collision/obb.gd",
+          "line": 17,
+          "anchor": "o.axis_u = Kin.dir(o.angle)",
+          "why": "Collision reads Kin."
+        },
+        {
+          "file": "src/sim/core/kin.gd",
+          "line": 6,
+          "anchor": "static var _cos := _decode(TrigLut.COS_HEX)",
+          "why": "Audit table initialization."
+        },
+        {
+          "file": "src/sim/map/floor_layout.gd",
+          "line": 125,
+          "anchor": "var layout_props: Array = []",
+          "why": "Drawn props need separate comparison."
+        },
+        {
+          "file": "tests/unit/app/test_floor_plan.gd",
+          "line": 36,
+          "anchor": "func _hashes(w: World) -> Array[String]:",
+          "why": "Build and 120-tick control."
+        },
+        {
+          "file": "tests/unit/sim/test_regional_rooms.gd",
+          "line": 4,
+          "anchor": "const SEEDS := {&\"wispwood\": [519, 524], &\"belfry\": [537, 523], &\"hanging_market\": [525, 548]}",
+          "why": "Real campaign district seeds."
+        },
+        {
+          "file": "tests/unit/sim/test_regional_rooms.gd",
+          "line": 147,
+          "anchor": "func test_older_district_saves_keep_their_room_revision_through_a_second_save() -> void:",
+          "why": "Same seed, old geometry."
+        },
+        {
+          "file": "tests/unit/sim/test_void_floor.gd",
+          "line": 175,
+          "anchor": "func test_pre_void_deep_save_preserves_current_biome_and_upgrades_at_exit() -> void:",
+          "why": "Legacy Deep reload."
+        },
+        {
+          "file": "tests/unit/presentation/test_view_build_queue.gd",
+          "line": 119,
+          "anchor": "var deadline := Time.get_ticks_msec() + 3000",
+          "why": "Bounded delayed worker pattern."
+        },
+        {
+          "file": "tests/e2e/test_e2e_portal.gd",
+          "line": 107,
+          "anchor": "assert_eq(w2.shards, 20, \"Q-S4: half of 41 shards carried, rounded down\")",
+          "why": "Observe real carry."
+        },
+        {
+          "file": "tests/e2e/test_e2e_purple_portal.gd",
+          "line": 143,
+          "anchor": "assert_eq(main.run.routes, PackedInt32Array([0, 0, 1]), \"floor 3 is Deep\")",
+          "why": "Late route exercises Void."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused GUT invocation."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 229,
+          "anchor": "calm, true, BossFlow.arrival_length(w.tuning, calm, run.run_floor() == 1)  # AP: run_floor() counts across loops",
+          "why": "Arrival duration follows tuning"
+        },
+        {
+          "file": "data/tuning/sim.tres",
+          "line": 10,
+          "anchor": "arrival_first_seconds = 4.0",
+          "why": "Default first arrival lasts four seconds"
+        },
+        {
+          "file": "src/sim/world/world.gd",
+          "line": 944,
+          "anchor": "if boss_flow != null and boss_flow.holds_world():  # Run flow: the floor is over, or the portal transit (PT).",
+          "why": "Transit can return before input"
+        },
+        {
+          "file": "tests/unit/app/test_floor_plan.gd",
+          "line": 39,
+          "anchor": "w.step(InputFrame.new())",
+          "why": "The stock helper uses empty frames"
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 56,
+          "anchor": "if _mac != null and _mac.step(get_parent() as Main):",
+          "why": "BootWarm advances Mac work each frame while active."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 74,
+          "anchor": "EnemyModels.surface_arrays(mesh, _surface)",
+          "why": "The first surface read precedes the slice deadline."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 80,
+          "anchor": "and (preparing_hall or not (ViewWarmup.hall_ready() if hall else ViewWarmup.common_done()))",
+          "why": "The first floor waits for common models before starting the plan."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 14,
+          "anchor": "and OS.get_environment(\"ZD_METAL_CACHE\") != \"0\"",
+          "why": "The Mac game flag also gates early warm-up."
+        }
+      ],
+      "watch": [
+        "src/app/character_trial/campaign.gd",
+        "src/app/main.gd",
+        "src/app/meta_hooks.gd",
+        "src/app/cover_loads.gd",
+        "src/app/floor_plan.gd",
+        "src/sim/run/run_state.gd",
+        "src/sim/run/floor_shape.gd",
+        "data/run/five_floors.tres",
+        "src/application/run_saver.gd",
+        "src/application/content_repository.gd",
+        "src/application/run_content_compiler.gd",
+        "src/app/floor_scenario.gd",
+        "src/sim/map/boss_room_builder.gd",
+        "src/sim/map/floor_generator.gd",
+        "src/sim/map/regional_rooms.gd",
+        "src/sim/map/floor_reach.gd",
+        "src/sim/collision/obb.gd",
+        "src/sim/core/kin.gd",
+        "src/sim/map/floor_layout.gd",
+        "tests/unit/app/test_floor_plan.gd",
+        "tests/unit/sim/test_regional_rooms.gd",
+        "tests/unit/sim/test_void_floor.gd",
+        "tests/unit/presentation/test_view_build_queue.gd",
+        "tests/e2e/test_e2e_portal.gd",
+        "tests/e2e/test_e2e_purple_portal.gd",
+        "scripts/ci/gut_shard.sh",
+        "src/app/floor_hint.gd",
+        "src/app/floor_hint.gd.uid",
+        "src/app/floor_lookahead.gd",
+        "src/app/floor_lookahead.gd.uid",
+        "tests/unit/app/test_floor_lookahead.gd",
+        "tests/unit/app/test_floor_lookahead.gd.uid",
+        "src/sim/core/world_snapshot.gd",
+        "src/sim/ai/nav_field.gd",
+        "src/sim/core/rng_stream.gd",
+        "src/sim/core/deterministic_rng.gd",
+        "src/sim/collision/collide.gd",
+        "data/map/floor.tres",
+        "gdlintrc",
+        "src/sim/map/floor_params.gd",
+        "src/sim/map/room_layouts.gd",
+        "src/sim/map/room_layout_table.gd",
+        "src/sim/map/room_layout_group_table.gd",
+        "src/sim/map/room_layout_piece_table.gd",
+        "src/sim/map/room_themes.gd",
+        "src/sim/map/room_interior.gd",
+        "src/sim/map/overrun_rooms.gd",
+        "src/sim/map/gate_clearance.gd",
+        "data/room_layouts/1x1_1.tres",
+        "data/room_layouts/1x1_2.tres",
+        "data/room_layouts/1x1_3.tres",
+        "data/room_layouts/2x1_1.tres",
+        "data/room_layouts/2x1_2.tres",
+        "data/room_layouts/2x1_3.tres",
+        "data/room_layouts/2x2_1.tres",
+        "data/room_layouts/2x2_2.tres",
+        "data/room_layouts/2x2_3.tres",
+        "data/room_layouts/3x1_1.tres",
+        "data/room_layouts/3x1_2.tres",
+        "data/room_layouts/3x1_3.tres",
+        "data/room_layouts/3x2_1.tres",
+        "data/room_layouts/3x2_2.tres",
+        "data/room_layouts/3x2_3.tres",
+        "data/room_layouts/3x3_1.tres",
+        "data/room_layouts/3x3_2.tres",
+        "data/room_layouts/3x3_3.tres",
+        "data/room_layouts/4x3_1.tres",
+        "data/room_layouts/4x3_2.tres",
+        "data/room_layouts/4x3_3.tres",
+        "data/room_layouts/4x4_1.tres",
+        "data/room_layouts/4x4_2.tres",
+        "data/room_layouts/4x4_3.tres",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "data/tuning/sim.tres",
+        "src/sim/world/world.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "src/app/boot_warm.gd",
+        "src/app/mac_floor_warm.gd",
+        "src/presentation/mac_metal.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "A prepared hit matches direct generation, including after attachment and play. Misses preserve the original floor.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "S22 and S23 admit only exact, timely layouts and account for every transfer or discard.",
+          "refs": [
+            "R1",
+            "C2"
+          ],
+          "why": "A previous run can return while its replacement is loading."
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual Before implementation use S00 traces or a temporary covered span around generate. Include placement retries, district replay and full-grid searches. Compare worst whole-call µs plus capture, dispatch and disposal against S23 slack and live bytes against its reservation.",
+          "expect": "Proceed only with demonstrated headroom and exposed time. Unknown bounds mean zero dispatch.",
+          "false_pass": "A short average hides expensive seeds or retirement.",
+          "control": "Check the largest eligible slot and overlap with a mandatory miss. With retirement 90 ms and world preparation 70 ms from the same start, moving 20 ms saves zero. For the first floor, separate the common-model wait from generation. Check both immediate skip and full walk for slower warm-up under contention.",
+          "covers": [
+            1,
+            2
+          ]
+        },
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd -gexit",
+          "expect": "Extend test_floor_plan.gd for gun seeds 519, 537, 525, a designed map and loop two slot two (absolute seven, 12–14 rooms). Require all four files, ten existing tests plus new cases, zero errors, skips or failures and exit zero.",
+          "false_pass": "Every case regenerates.",
+          "control": "Trace object identity and one attach. Compare ordered wall geometry, doors, props, tags, spawns and spots against direct generation before attachment. First compare through equal arrival lengths. Default first arrival holds input for 240 ticks. Then compare 120 active ticks of identical movement and attack inputs with proved displacement and matching navigation, events, RNG and hashes. Repeat after restoring the same room. Change one nested piece after capture. Require an unchanged private input and a miss at demand. Repeat with reordered groups.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Extend S23 test_floor_lookahead.gd and run it alone with the same GUT command. Inject admissible samples. Pause the real generator inside a scratch-using stage for three frames across demand or same-seed restart with a three-second timeout. Release and retry with a ready result.",
+          "expect": "New cases must run without skips or errors and exit zero. Observe continuing ticks during play, immediate fallback, charged drain, one discard, then one successful take and no second take.",
+          "false_pass": "Headless always denies dispatch.",
+          "control": "Confirm actual worker entry. Change only settings or pressure before demand. Test equal generic and unequal regional forks and a competing slot request using S25 when available. Repeat on the combined revision. Let covered fallback generate while the worker still owns its scratch. Compare both runs against isolated generation. A delayed reply alone cannot expose shared scratch.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S24 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S24 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for exposed, layouts, world and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P2",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Only measured exposed gains within the frame and memory budgets qualify.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Play and first presentation match the covered control.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per available variant against lookahead disabled and hints alone. On Metal hold ZD_METAL_CACHE and prepared shader availability fixed. Compare layout, staging and both. Match build, settings, cache, seed, hero and input. Include walk, gates, late crowd, surge and boss.",
+      "expect": "Require action-to-presented-control improvement beyond baseline spread in both orders. Report adopted, late, canceled and wasted bytes, CPU, peak process and GPU memory, faults and held frames.",
+      "false_pass": "Faster generation hides under retirement.",
+      "control": "Align retirement and first renderer step. Reject paging, shifted stalls, input delay or repeatable p95, p99, worst-frame or missed-streak regressions. Leave unqualified paths off. For a combined result, prove both jobs ran serially and both outputs were used on that transition. Label partial hits separately.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On each visible audio-on build compare hit and forced miss, immediate skip, two consecutive gates, late purple, Void, legacy Deep, Loop versus Ascension, final bodies, mid-fight Continue, canceled work, death and two restarts.",
+      "expect": "Identical first movement, reveals, shadows, cues, warnings, actor order, damage, loot, carry, visits and saved progress. No hidden ticks.",
+      "false_pass": "Hashes can hide absent walls.",
+      "control": "Leave spawn after every transition. Compare camera walls with collisions and minimap. Restart the process and reload the saved room.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S24 trial use python3 docs/optimization/measure.py template S24 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:12:20.792939+00:00",
+      "reason": "Make the admission and no-op decision explicit before edits. Challenge overlap, slot sizing and mutable aliases.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A prepared hit matches direct generation, including after attachment and play. Misses preserve the original floor.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S22 and S23 admit only exact, timely layouts and account for every transfer or discard.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A previous run can return while its replacement is loading."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd -gexit",
+              "expect": "Extend test_floor_plan.gd for gun seeds 519, 537, 525, a designed map and loop two slot two. Require all four files, ten existing tests plus new cases, zero errors, skips or failures and exit zero.",
+              "false_pass": "Every case regenerates.",
+              "control": "Trace object identity and one attach. Compare ordered wall geometry, doors, props, tags, spawns and spots against direct generation before attachment. Compare nav, events, RNG and hashes through 120 ticks and reload. Change one nested piece or reorder a group to force a miss.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Extend S23 test_floor_lookahead.gd and run it alone with the same GUT command. Inject admissible samples. Hold publication three frames across demand or same-seed restart with a three-second timeout. Release and retry with a ready result.",
+              "expect": "Exit zero. Observe continuing ticks during play, immediate fallback, charged drain, one discard, then one successful take and no second take.",
+              "false_pass": "Headless always denies dispatch.",
+              "control": "Confirm actual worker entry. Change only settings or pressure before demand. Test equal generic and unequal regional forks and a competing S25 request. Repeat on the combined revision.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:29:41.538934+00:00",
+      "reason": "Distinguish a free worker from retained output. Validate combined trials through actual use of both results without double counting.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only measured exposed gains within the frame and memory budgets qualify.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Play and first presentation match the covered control.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per available variant against off and hints. Compare layout, staging and both. Match build, settings, cache, seed, hero and input. Include walk, gates, late crowd, surge and boss.",
+              "expect": "Require action-to-presented-control improvement beyond baseline spread in both orders. Report adopted, late, canceled and wasted bytes, CPU, peak process and GPU memory, faults and held frames.",
+              "false_pass": "Faster generation hides under retirement.",
+              "control": "Align retirement and first renderer step. Reject paging, shifted stalls, input delay or repeatable p95, p99, worst-frame or missed-streak regressions. Leave unqualified paths off.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each visible audio-on build compare hit and forced miss, immediate skip, two consecutive gates, late purple, Void, legacy Deep, Loop versus Ascension, final bodies, mid-fight Continue, canceled work, death and two restarts.",
+              "expect": "Identical first movement, reveals, shadows, cues, warnings, actor order, damage, loot, carry, visits and saved progress. No hidden ticks.",
+              "false_pass": "Hashes can hide absent walls.",
+              "control": "Leave spawn after every transition. Compare camera walls with collisions and minimap. Restart the process and reload the saved room.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:35:46.768277+00:00",
+      "reason": "A 120-tick comparison within arrival never exercises movement. Verify real post-arrival input and generator overlap.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A prepared hit matches direct generation, including after attachment and play. Misses preserve the original floor.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S22 and S23 admit only exact, timely layouts and account for every transfer or discard.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A previous run can return while its replacement is loading."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before implementation use S00 traces or a temporary covered span around generate. Include placement retries, district replay and full-grid searches. Compare worst whole-call µs plus capture, dispatch and disposal against S23 slack and live bytes against its reservation.",
+              "expect": "Proceed only with demonstrated headroom and exposed time. Unknown bounds mean zero dispatch.",
+              "false_pass": "A short average hides expensive seeds or retirement.",
+              "control": "Check the largest eligible slot and overlap with a mandatory miss. With retirement 90 ms and world preparation 70 ms from the same start, moving 20 ms saves zero.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd -gexit",
+              "expect": "Extend test_floor_plan.gd for gun seeds 519, 537, 525, a designed map and loop two slot two (absolute seven, 12–14 rooms). Require all four files, ten existing tests plus new cases, zero errors, skips or failures and exit zero.",
+              "false_pass": "Every case regenerates.",
+              "control": "Trace object identity and one attach. Compare ordered wall geometry, doors, props, tags, spawns and spots against direct generation before attachment. Compare nav, events, RNG and hashes through 120 ticks and reload. Change one nested piece after capture. Require an unchanged private input and a miss at demand. Repeat with reordered groups.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Extend S23 test_floor_lookahead.gd and run it alone with the same GUT command. Inject admissible samples. Hold publication three frames across demand or same-seed restart with a three-second timeout. Release and retry with a ready result.",
+              "expect": "New cases must run without skips or errors and exit zero. Observe continuing ticks during play, immediate fallback, charged drain, one discard, then one successful take and no second take.",
+              "false_pass": "Headless always denies dispatch.",
+              "control": "Confirm actual worker entry. Change only settings or pressure before demand. Test equal generic and unequal regional forks and a competing slot request using S25 when available. Repeat on the combined revision.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:23.469979+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to prepare the next floor’s base layout to shorten loading while keeping the current floor playable.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only measured exposed gains within the frame and memory budgets qualify.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Play and first presentation match the covered control.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per available variant against off and hints. Compare layout, staging and both. Match build, settings, cache, seed, hero and input. Include walk, gates, late crowd, surge and boss.",
+              "expect": "Require action-to-presented-control improvement beyond baseline spread in both orders. Report adopted, late, canceled and wasted bytes, CPU, peak process and GPU memory, faults and held frames.",
+              "false_pass": "Faster generation hides under retirement.",
+              "control": "Align retirement and first renderer step. Reject paging, shifted stalls, input delay or repeatable p95, p99, worst-frame or missed-streak regressions. Leave unqualified paths off. For a combined result, prove both jobs ran serially and both outputs were used on that transition. Label partial hits separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each visible audio-on build compare hit and forced miss, immediate skip, two consecutive gates, late purple, Void, legacy Deep, Loop versus Ascension, final bodies, mid-fight Continue, canceled work, death and two restarts.",
+              "expect": "Identical first movement, reveals, shadows, cues, warnings, actor order, damage, loot, carry, visits and saved progress. No hidden ticks.",
+              "false_pass": "Hashes can hide absent walls.",
+              "control": "Leave spawn after every transition. Compare camera walls with collisions and minimap. Restart the process and reload the saved room.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A prepared hit matches direct generation, including after attachment and play. Misses preserve the original floor.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S22 and S23 admit only exact, timely layouts and account for every transfer or discard.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A previous run can return while its replacement is loading."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before implementation use S00 traces or a temporary covered span around generate. Include placement retries, district replay and full-grid searches. Compare worst whole-call µs plus capture, dispatch and disposal against S23 slack and live bytes against its reservation.",
+              "expect": "Proceed only with demonstrated headroom and exposed time. Unknown bounds mean zero dispatch.",
+              "false_pass": "A short average hides expensive seeds or retirement.",
+              "control": "Check the largest eligible slot and overlap with a mandatory miss. With retirement 90 ms and world preparation 70 ms from the same start, moving 20 ms saves zero.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd -gexit",
+              "expect": "Extend test_floor_plan.gd for gun seeds 519, 537, 525, a designed map and loop two slot two (absolute seven, 12–14 rooms). Require all four files, ten existing tests plus new cases, zero errors, skips or failures and exit zero.",
+              "false_pass": "Every case regenerates.",
+              "control": "Trace object identity and one attach. Compare ordered wall geometry, doors, props, tags, spawns and spots against direct generation before attachment. First compare through equal arrival lengths. Default first arrival holds input for 240 ticks. Then compare 120 active ticks of identical movement and attack inputs with proved displacement and matching navigation, events, RNG and hashes. Repeat after restoring the same room. Change one nested piece after capture. Require an unchanged private input and a miss at demand. Repeat with reordered groups.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Extend S23 test_floor_lookahead.gd and run it alone with the same GUT command. Inject admissible samples. Pause the real generator inside a scratch-using stage for three frames across demand or same-seed restart with a three-second timeout. Release and retry with a ready result.",
+              "expect": "New cases must run without skips or errors and exit zero. Observe continuing ticks during play, immediate fallback, charged drain, one discard, then one successful take and no second take.",
+              "false_pass": "Headless always denies dispatch.",
+              "control": "Confirm actual worker entry. Change only settings or pressure before demand. Test equal generic and unequal regional forks and a competing slot request using S25 when available. Repeat on the combined revision. Let covered fallback generate while the worker still owns its scratch. Compare both runs against isolated generation. A delayed reply alone cannot expose shared scratch.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:50.139723+00:00",
+      "reason": "At 4ab06365b, S24 retains performance, quality and baseline checks. Attribute delays to layout only after separating shared model work and the initial Metal fence.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only measured exposed gains within the frame and memory budgets qualify.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Play and first presentation match the covered control.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per available variant against off and hints. Compare layout, staging and both. Match build, settings, cache, seed, hero and input. Include walk, gates, late crowd, surge and boss.",
+              "expect": "Require action-to-presented-control improvement beyond baseline spread in both orders. Report adopted, late, canceled and wasted bytes, CPU, peak process and GPU memory, faults and held frames.",
+              "false_pass": "Faster generation hides under retirement.",
+              "control": "Align retirement and first renderer step. Reject paging, shifted stalls, input delay or repeatable p95, p99, worst-frame or missed-streak regressions. Leave unqualified paths off. For a combined result, prove both jobs ran serially and both outputs were used on that transition. Label partial hits separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each visible audio-on build compare hit and forced miss, immediate skip, two consecutive gates, late purple, Void, legacy Deep, Loop versus Ascension, final bodies, mid-fight Continue, canceled work, death and two restarts.",
+              "expect": "Identical first movement, reveals, shadows, cues, warnings, actor order, damage, loot, carry, visits and saved progress. No hidden ticks.",
+              "false_pass": "Hashes can hide absent walls.",
+              "control": "Leave spawn after every transition. Compare camera walls with collisions and minimap. Restart the process and reload the saved room.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S24 trial use python3 docs/optimization/measure.py template S24 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A prepared hit matches direct generation, including after attachment and play. Misses preserve the original floor.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S22 and S23 admit only exact, timely layouts and account for every transfer or discard.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A previous run can return while its replacement is loading."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before implementation use S00 traces or a temporary covered span around generate. Include placement retries, district replay and full-grid searches. Compare worst whole-call µs plus capture, dispatch and disposal against S23 slack and live bytes against its reservation.",
+              "expect": "Proceed only with demonstrated headroom and exposed time. Unknown bounds mean zero dispatch.",
+              "false_pass": "A short average hides expensive seeds or retirement.",
+              "control": "Check the largest eligible slot and overlap with a mandatory miss. With retirement 90 ms and world preparation 70 ms from the same start, moving 20 ms saves zero.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd -gexit",
+              "expect": "Extend test_floor_plan.gd for gun seeds 519, 537, 525, a designed map and loop two slot two (absolute seven, 12–14 rooms). Require all four files, ten existing tests plus new cases, zero errors, skips or failures and exit zero.",
+              "false_pass": "Every case regenerates.",
+              "control": "Trace object identity and one attach. Compare ordered wall geometry, doors, props, tags, spawns and spots against direct generation before attachment. First compare through equal arrival lengths. Default first arrival holds input for 240 ticks. Then compare 120 active ticks of identical movement and attack inputs with proved displacement and matching navigation, events, RNG and hashes. Repeat after restoring the same room. Change one nested piece after capture. Require an unchanged private input and a miss at demand. Repeat with reordered groups.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Extend S23 test_floor_lookahead.gd and run it alone with the same GUT command. Inject admissible samples. Pause the real generator inside a scratch-using stage for three frames across demand or same-seed restart with a three-second timeout. Release and retry with a ready result.",
+              "expect": "New cases must run without skips or errors and exit zero. Observe continuing ticks during play, immediate fallback, charged drain, one discard, then one successful take and no second take.",
+              "false_pass": "Headless always denies dispatch.",
+              "control": "Confirm actual worker entry. Change only settings or pressure before demand. Test equal generic and unequal regional forks and a competing slot request using S25 when available. Repeat on the combined revision. Let covered fallback generate while the worker still owns its scratch. Compare both runs against isolated generation. A delayed reply alone cannot expose shared scratch.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S24 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S24 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for exposed, layouts, world and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

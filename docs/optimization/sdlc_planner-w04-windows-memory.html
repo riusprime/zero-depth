@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Measure Windows process and active GPU memory separately and bound optional next-floor work using real runtime headroom.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "W04 · Track memory pressure on the active adapter",
+  "objective": "Protect loading and combat on low-memory Windows systems. Establish when no optional bytes are safe.",
+  "current": "The packaged recorder samples graphics allocation and names the adapter. Neither value says what Windows will let this process keep resident.",
+  "evidence": "PerfRecorder writes a row each frame and samples engine video memory every two seconds. The 4.8 extension API exposes native device handles. No live process or adapter budget is established.",
+  "expected": "A qualified Windows memory signal or an evidenced zero allowance, with sampling cost and pressure sources recorded per mode.",
+  "cause": "A second GPU can have the same display name, budgets change under load and integrated graphics can share system RAM.",
+  "path": "Follow W01 from launch through a portal, retiring scenery, incoming uploads, first accepted movement and settled combat. Join process and segment peaks by PID, adapter, node and time.",
+  "strategy": "Check existing traces first. Add one read-only Windows provider only for a demonstrated gap. Prefer DXGI for explicit memory segments on the active Vulkan adapter.",
+  "constraints": "Windows · Vulkan Boost and Play Safe · P1 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Confirm isolated save paths and package identity. Reuse W01 captures and limit authorized follow-up to matched routes and existing private saves.",
+  "exclusions": "No renderer, template, simulation, upload policy, cache release, file hints or speculative loading changes. No personal profiles or induced system exhaustion.",
+  "dependencies": "W01 supplies builds, clock alignment and wait intervals. Reconcile M04, W03, W05, S10, S16 and S23 when available.",
+  "risks": "Using another process’s budget, stale samples or shared memory twice could trigger paging or unnecessary release. Sampling itself could stall rendering.",
+  "recovery": "Disable sampling and retain the existing player path with zero optional bytes. Rebuild both DLLs and re-export the matching pack after reverting native changes.",
+  "notes": "API references include Khronos VkPhysicalDeviceIDProperties and Microsoft Learn QueryVideoMemoryInfo, D3D12_MEMORY_POOL and PERFORMANCE_INFORMATION. Renderer choice remains Vulkan.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Windows · Vulkan Boost and Play Safe",
+    "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+  },
+  "tasks": [
+    {
+      "title": "Qualify a process and adapter snapshot for each Windows mode",
+      "objective": "Give the next-floor scheduler a conservative byte limit and distinguish memory pressure from other refusals.",
+      "current": "Main attaches PerfRecorder on request. During a portal, CPU world generation can overlap staged teardown. CoverLoads.build_view waits for retirement before stepping the incoming view queue.",
+      "evidence": "vram_mb samples RENDER_VIDEO_MEM_USED every two seconds. Full configuration adds the adapter name. A short overlapping decode and upload peak can fall between rows.",
+      "cause": "Neither row carries a process commit margin or a per-node budget. A separate observer querying DXGI would see its own process usage.",
+      "expected": "Match M04 with an immutable device and generation keyed snapshot carrying monotonic observed_us and expires_us, pressure (normal, elevated, unknown), reason, drawable and thermal status where available, and optional_bytes before outstanding reservations. Missing or invalid means unknown and zero.",
+      "ownership": "Main owns one pending sample on demand. A render callback reads Vulkan identity and passes copied identity to a bounded in-process query off the frame path. Only Main publishes. Never access nodes from the callback.",
+      "patterns": "Reuse PerfRecorder’s render callback pattern without its force_sync fallback. Keep its columns stable. Use optional ClassDB registration beside ZdCrowd. Keep the untouched first launch as a separate uncapped, VSync-off observation. For 60 or 120 FPS clone a synthetic profile saved with that frame_cap and matched graphics. Vary cache state independently. Confirm cfg.max_fps and VSync after Main in a separate full --perf-log pass. A seed alone never sets the cap.",
+      "approach": "Align W01 with WPR/WPA hard faults and file I/O by player PID and time. Separate the retirement wait inside phases[\"view\"] from queue execution. Credit released bytes only when fresh process and segment readings reflect them. Track PrivateUsage and WorkingSetSize independently. Bound growth by a private ceiling below measured paging or pacing onset minus PrivateUsage, PhysicalAvailable × PageSize, and (CommitLimit − CommitTotal) × PageSize. Use Budget − CurrentUsage per applicable DXGI segment. Deduct each channel’s worst further compulsory rise through combat, retirement, incoming floor, decode and upload plus lag and budget variation. Saturate at zero before unsigned subtraction. Take the smallest margin.",
+      "changes": "If W01 lacks a usable runtime signal, trial native/src/zd_windows_budget.h and .cpp via register_types.cpp. Guard the globbed source and linkage in native/SConstruct for Windows x64 with DXGI and optional Vulkan headers from the pinned engine’s thirdparty/vulkan/include. Resolve functions from the loaded Vulkan runtime. Only on verified Vulkan 1.1+ call get_driver_resource for DRIVER_RESOURCE_TOPMOST_OBJECT and DRIVER_RESOURCE_PHYSICAL_DEVICE with RID() and 0. Query VkPhysicalDeviceIDProperties on that instance and device. Require deviceLUIDValid and a single node bit. Use EnumAdapterByLuid and QueryVideoMemoryInfo at the bit index for LOCAL and NON_LOCAL. Pair GetProcessMemoryInfo with GetPerformanceInfo. Add src/app/windows_budget.gd for expiry and policy, attach from main.gd for a diagnostic or consumer and test in test_windows_budget.gd. For disposable diagnostics only, gate Main attachment on a temporary --budget-probe user argument beside the existing perf_mode dispatch. Compare identical builds with and without that argument. Remove the diagnostic switch before delivery.",
+      "constraints": "Corroborate Vulkan device type with heap topology and OS traces. On proven UMA treat LOCAL as shared and absent NON_LOCAL as inapplicable. Require both segments on discrete GPUs. Never infer topology from query failure, add overlapping counters or treat total faults as hard faults. Guard the complete native unit, headers, registration and linkage for Windows x64. In shared scripts and tests use ClassDB.class_exists and ClassDB.instantiate by name as Object. Avoid optional type annotations and direct constructors even inside platform branches.",
+      "edges": "Expire from the oldest observation before measured margin erosion consumes the reserve. Invalidate on reset, shutdown or newer warning. Reject late completions. Only fresh confirmed memory stress such as usage exceeding a valid budget means elevated. Pressure or thermal and drawable refusals all yield zero. Nonmemory refusals never raise pressure.",
+      "fallback": "Reuse an equivalent producer unchanged. If identity, required counters, calibration or safe cadence fail, keep zero. On close invalidate, drain owned work and release handles before unload. Retire unused proposed files and watch entries through revision. If sampling regresses, remove it and rebuild the matched DLLs and pack.",
+      "shared": "Required input from W01. Use W01 clock error and covered intervals. If W03 changes concurrent staging, recompute compulsory peaks. S23 deducts unreflected reservations once and applies timing gates. W05 cannot bypass them. Correct S10 or S16 if either treats zero as a release request. Repeat pin and crossfade checks. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. On a justified stop, reconcile conditional file watches and unused commands. Keep untested results pending. For W04, record local, nonlocal, poll and applicable common guardrails in the tracker. Use boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Pass sample age, reason and margins to consumers. Without qualification keep hints only.",
+      "regression": "Preserve both thread modes, save ordering, native determinism and first visible response.",
+      "observations": "Record PID, LUID, node, topology evidence, raw byte series, lag, thresholds, sample cost and denied reasons. Report untested devices separately.",
+      "prohibited": "No name matching, default adapter guesses, Vulkan handles escaping the callback, persistent device cache or waits during play.",
+      "sources": [
+        {
+          "file": "src/app/main.gd",
+          "line": 140,
+          "anchor": "perf = PerfRecorder.attach(self, perf_mode == \"full\")",
+          "why": "Recorder activation"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 149,
+          "anchor": "if what == NOTIFICATION_WM_CLOSE_REQUEST and not loads.stopping:",
+          "why": "Shutdown boundary"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 560,
+          "anchor": "await _load_plan(FloorPlan.next_floor(run, _run_biomes, {}, ViewPrefs.reduced_motion))",
+          "why": "Incoming floor after retirement"
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 18,
+          "anchor": "const SAMPLE_USEC := 2000000",
+          "why": "Sampling cadence"
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 295,
+          "anchor": "RenderingServer.call_on_render_thread(_sample.collect.bind(vp, vals, _passes))",
+          "why": "Render callback"
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 309,
+          "anchor": "RenderingServer.force_sync()",
+          "why": "Blocking fallback to avoid"
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 435,
+          "anchor": "\"%.1f\" % (Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)",
+          "why": "Existing engine counter"
+        },
+        {
+          "file": "src/app/perf_scene_census.gd",
+          "line": 296,
+          "anchor": "c[\"adapter\"] = RenderingServer.get_video_adapter_name().replace(\",\", \" \").replace(\";\", \" \")",
+          "why": "Display name only"
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 247989,
+          "anchor": "\"name\": \"DRIVER_RESOURCE_PHYSICAL_DEVICE\",",
+          "why": "Physical device and instance resource identifiers"
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 253393,
+          "anchor": "\"name\": \"get_driver_resource\",",
+          "why": "Native handle accessor"
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 110,
+          "anchor": "+\tVkPhysicalDevice gpu = (VkPhysicalDevice)p_driver->get_resource_native_handle(RDD::DRIVER_RESOURCE_PHYSICAL_DEVICE, {});",
+          "why": "Existing Vulkan physical device use"
+        },
+        {
+          "file": "native/SConstruct",
+          "line": 67,
+          "anchor": "sources = Glob(\"src/*.cpp\")",
+          "why": "All C++ sources enter the library"
+        },
+        {
+          "file": "native/src/register_types.cpp",
+          "line": 21,
+          "anchor": "GDREGISTER_CLASS(zd::ZdCrowd); // The batched enemies' furniture writer (presentation, not a sim kernel)",
+          "why": "Presentation class registration"
+        },
+        {
+          "file": "native/README.md",
+          "line": 62,
+          "anchor": "bash scripts/native/build.sh all",
+          "why": "Build both targets and verify fixtures"
+        },
+        {
+          "file": "tests/unit/app/test_perf_recorder.gd",
+          "line": 72,
+          "anchor": "func test_a_render_sample_keeps_its_frame_and_columns_through_flush_and_stop() -> void:",
+          "why": "Threaded handoff coverage"
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused GUT invocation"
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 104,
+          "anchor": "'--audio-driver', 'Dummy', '--max-fps', '144', '--quit-after', '36000'",
+          "why": "Offscreen dummy audio control"
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 33,
+          "anchor": "# The normal timing route has a blank in-memory profile, skipping first-run graphics.",
+          "why": "First-run graphics bypass"
+        },
+        {
+          "file": "docs/boost/README.md",
+          "line": 17,
+          "anchor": "- **Play on Windows x64** by starting ZeroDepth.exe beside ZeroDepth.pck and zd_native.windows.template_release.x86_64.dll. Keep the files from the same export. Play Safe.cmd passes `--render-thread safe` to the same executable. It shares the Boost profile.",
+          "why": "Same player in both modes"
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 266783,
+          "anchor": "\"name\": \"get_current_rendering_driver_name\",",
+          "why": "Verify actual rendering driver before interpreting handles"
+        },
+        {
+          "file": "native/api/extension_api.json",
+          "line": 247993,
+          "anchor": "\"name\": \"DRIVER_RESOURCE_TOPMOST_OBJECT\",",
+          "why": "Instance identifier on Vulkan"
+        },
+        {
+          "file": "docs/boost/engine/Build.txt",
+          "line": 3,
+          "anchor": "The Windows Boost preset uses a custom x86-64 release template. Vulkan,",
+          "why": "Vulkan and OpenGL can both be present"
+        },
+        {
+          "file": "src/app/character_trial/machines.gd",
+          "line": 56,
+          "anchor": "if ClassDB.class_exists(&\"ZdEffects\"):",
+          "why": "Runtime discovery without a hard parser dependency"
+        },
+        {
+          "file": "native/src/register_types.cpp",
+          "line": 19,
+          "anchor": "GDREGISTER_CLASS(zd::ZdEffects);",
+          "why": "Keep registration conditional"
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 180,
+          "anchor": "Engine.max_fps = 0 if String(v) == \"off\" else int(v)",
+          "why": "Applying the profile controls actual frame cap"
+        },
+        {
+          "file": "src/app/perf_scene_census.gd",
+          "line": 270,
+          "anchor": "c[\"max_fps\"] = Engine.max_fps",
+          "why": "Confirm the effective cap separately"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 138,
+          "anchor": "var perf_mode := PerfRecorder.mode_of(OS.get_cmdline_user_args())",
+          "why": "Existing argument handling offers a temporary diagnostic hook"
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 85,
+          "anchor": "& $editor --headless --path $root --export-release 'Windows Boost' \"$out/ZeroDepth.exe\" 2>&1 | ForEach-Object {",
+          "why": "Export the actual sampler into a new release player"
+        },
+        {
+          "file": "scripts/checks/native_fixtures.gd",
+          "line": 16,
+          "anchor": "print(\"native_fixtures: %s\" % (\"ok\" if diffs.is_empty() else \"%d differences\" % diffs.size()))",
+          "why": "Verify that the core module still works on the other platform."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 168,
+          "anchor": "while _retiring > 0:",
+          "why": "The incoming view queue waits for staged teardown"
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 190,
+          "anchor": "phases[\"view\"] = (Time.get_ticks_usec() - from) / 1000.0",
+          "why": "The view timer includes this wait and a draw boundary"
+        }
+      ],
+      "watch": [
+        "src/app/main.gd",
+        "src/app/perf_recorder.gd",
+        "src/app/perf_scene_census.gd",
+        "native/api/extension_api.json",
+        "docs/boost/engine/godot-loading.patch",
+        "native/SConstruct",
+        "native/src/register_types.cpp",
+        "native/README.md",
+        "tests/unit/app/test_perf_recorder.gd",
+        "scripts/ci/gut_shard.sh",
+        "scripts/checks/measure_transitions.ps1",
+        "scripts/checks/transition_route.gd",
+        "docs/boost/README.md",
+        "native/src/zd_windows_budget.h",
+        "native/src/zd_windows_budget.cpp",
+        "src/app/windows_budget.gd",
+        "tests/unit/app/test_windows_budget.gd",
+        "scripts/checks/native_fixtures.gd",
+        "scripts/native/check_release.sh",
+        "docs/boost/engine/Build.txt",
+        "src/app/windows_budget.gd.uid",
+        "tests/unit/app/test_windows_budget.gd.uid",
+        "docs/boost/PLAYTESTS.md",
+        "src/app/character_trial/machines.gd",
+        "scripts/native/ensure.sh",
+        "src/application/game_settings.gd",
+        "scripts/export_boost.ps1",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "src/app/cover_loads.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "Samples belong to the active process, adapter and node. Unknown or expired data never grants bytes.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "The M04 and S23 contract distinguishes reservations, refusal and actual pressure consistently across consumers.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual With a new provider close the editor and follow native/README.md through both fixture runs. In Git Bash run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_perf_recorder.gd,res://tests/unit/app/test_windows_budget.gd -gexit. Without one trace missing support through the consumer or its proposed interface.",
+          "expect": "With changes expect two fixture passes, exit zero, seven recorder tests and all added cases without errors or skips. Missing support yields unknown and zero.",
+          "false_pass": "Headless fallback masks incorrect device selection.",
+          "control": "With a provider inject same-name adapters, node mask 4 selecting index 2, mismatched LUID, missing discrete segment, proven UMA, overspend and expiry during reset. Check invalid cases deny and valid margins survive. Otherwise verify no sampler starts.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Replay 48 MiB process, 20 MiB local and 32 MiB nonlocal after reserves through delivered peers or walk their proposed interfaces. Reserve 8 MiB. Compare thermal refusal, stale data and a fresh memory warning.",
+          "expect": "W04 offers 20 MiB and S23 retains exactly 12 MiB before timing checks. Only the warning permits release review with pins protected.",
+          "false_pass": "A second reservation deduction or unconditional eviction looks conservative.",
+          "control": "Swap the limiting channel. Inspect actual boss and music ownership where implemented and record revised dependencies. Inject a late normal reply after the warning and require zero.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual If the optional helper is added, check the normal Mac debug import and core native fixtures with that helper absent. Set GODOT and use the matching arm64 4.8 Mac editor and a disposable HOME. Confirm disposable user:// and migration sources. With editors closed and ZD_NATIVE_PREBUILT unset, run bash scripts/native/ensure.sh debug then \"$GODOT\" --headless --path . -s scripts/checks/native_fixtures.gd. Repeat the focused GUT command above with the missing-provider branch exercised.",
+          "expect": "Core extension present, optional class absent, no script or link errors, zero dispatch through the missing provider. Require exit zero and actual test collection. Boot Main with the optional class missing and confirm no import or startup errors. Require native_fixtures: ok and no skips or engine errors.",
+          "false_pass": "A host-only run resolves the class by accident.",
+          "control": "Check the loaded library, a positive core class and the negative helper lookup. Compare with the targeted hardware case. Do not remove the required core extension.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect W04 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W04 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for local, nonlocal, poll and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P1",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Both modes have defensible margins or documented refusal without repeatable performance loss.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Gameplay, image, sound and recovery match the baseline through pressure changes.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual After both native builds export the candidate with pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\". Verify the actual loaded DLL, fresh PCK and executable against their build outputs and keep the original comparison package separate. On low-VRAM discrete and shared-memory hardware alternate three matched W01 baseline and sampling pairs where supported. Use build/parallel/ZeroDepth.exe -- --seed=1239528712 and separately insert --render-thread safe before --. Match hero, graphics, cache and 60 FPS with audio. Include two gates, late combat, large bosses, final trio and menu using private saves. In test builds pass --budget-probe after -- on the sampled arm only. Confirm new samples by PID, adapter and timestamp. Use identical private settings for the disabled arm.",
+      "expect": "Compare launch and gate-to-control time, CPU, hard faults, I/O, each memory peak, present p95/p99, worst gap and missed deadlines by W01 phase. Reject repeatable overhead beyond baseline spread or unsafe positive samples.",
+      "false_pass": "A quiet inactive adapter hides the peak.",
+      "control": "Verify player PID and active LUID/node against GPU events, including hybrid hardware where available. Repeat without tracing. With no provider verify no optional jobs. Reject inactive trials. Require a positive sample count, actual intervals, reasons and expiry from the candidate and no sampling on its disabled control. Recheck the final uninstrumented build.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual In both ordinary visible modes compare first use, two portals and two death restarts. Close with a pending sample where supported and Continue. Match actual graphics separately from the automated route.",
+      "expect": "Walls, minimap, collision, effects, warnings, music, input and save progression agree. No hanging close or hidden combat advance.",
+      "false_pass": "Dummy audio or a matching hash conceals a missing cue or wall.",
+      "control": "Walk wall edges, reverse direction on arrival and compare displayed movement, first damage, RNG and cues against matched playback.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched W04 trial use python3 docs/optimization/measure.py template W04 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:01:28.460203+00:00",
+      "reason": "Tighten device and topology checks for the dual-driver player. Distinguish the exact reservation result and cover late replies, shutdown and unsupported builds.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Both modes have defensible margins or documented refusal without repeatable performance loss.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Gameplay, image, sound and recovery match the baseline through pressure changes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On low-VRAM discrete and shared-memory hardware alternate three matched W01 baseline and sampling pairs per mode at 60 FPS with audio. Match build inputs, graphics, seed 1239528712, hero and cache. Include two gates, late combat, large bosses, final trio and menu using private saves.",
+              "expect": "Compare launch and gate-to-control time, CPU, faults, I/O, each memory peak, present p95/p99, worst gap and missed deadlines by W01 phase. Reject repeatable overhead beyond baseline spread or unsafe positive samples.",
+              "false_pass": "A quiet inactive adapter hides the peak.",
+              "control": "Verify player PID and active LUID/node against GPU events, including hybrid hardware where available. Repeat without tracing. With no provider verify no optional jobs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In both ordinary visible modes compare first use, two portals and two death restarts. Close with a pending sample where supported and Continue. Match actual graphics separately from the automated route.",
+              "expect": "Walls, minimap, collision, effects, warnings, music, input and save progression agree. No hanging close or hidden combat advance.",
+              "false_pass": "Dummy audio or a matching hash conceals a missing cue or wall.",
+              "control": "Walk wall edges, reverse direction on arrival and compare displayed movement, first damage, RNG and cues against matched playback.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Samples belong to the active process, adapter and node. Unknown or expired data never grants bytes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M04 and S23 contract distinguishes reservations, refusal and actual pressure consistently across consumers.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For native edits close the editor and follow native/README.md through both fixture runs. In Git Bash run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_perf_recorder.gd,res://tests/unit/app/test_windows_budget.gd -gexit with the new cases. Without a provider verify the absent path directly.",
+              "expect": "Both fixtures report ok when rebuilt. Expect exit zero, seven recorder tests and all added cases without errors or skips. Missing support yields unknown and zero.",
+              "false_pass": "Headless fallback masks incorrect device selection.",
+              "control": "Inject same-name adapters, node mask 4 selecting index 2, mismatched LUID, missing discrete segment, proven UMA, over-budget usage and expiry during reset. Check invalid cases deny and valid margins survive.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Replay 48 MiB process, 20 MiB local and 32 MiB nonlocal after reserves through delivered peers or walk their proposed interfaces. Reserve 8 MiB. Compare thermal refusal, stale data and a fresh memory warning.",
+              "expect": "W04 offers 20 MiB and S23 at most 12 MiB before timing checks. Only the warning permits release review with pins protected.",
+              "false_pass": "A second reservation deduction or unconditional eviction looks conservative.",
+              "control": "Swap the limiting channel. Inspect actual boss and music ownership where implemented and record revised dependencies.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:36:26.369031+00:00",
+      "reason": "Avoid hard references to an optional native class on a host where the core extension still ships.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Samples belong to the active process, adapter and node. Unknown or expired data never grants bytes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M04 and S23 contract distinguishes reservations, refusal and actual pressure consistently across consumers.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual With a new provider close the editor and follow native/README.md through both fixture runs. In Git Bash run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_perf_recorder.gd,res://tests/unit/app/test_windows_budget.gd -gexit. Without one trace missing support through the consumer or its proposed interface.",
+              "expect": "With changes expect two fixture passes, exit zero, seven recorder tests and all added cases without errors or skips. Missing support yields unknown and zero.",
+              "false_pass": "Headless fallback masks incorrect device selection.",
+              "control": "With a provider inject same-name adapters, node mask 4 selecting index 2, mismatched LUID, missing discrete segment, proven UMA, overspend and expiry during reset. Check invalid cases deny and valid margins survive. Otherwise verify no sampler starts.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Replay 48 MiB process, 20 MiB local and 32 MiB nonlocal after reserves through delivered peers or walk their proposed interfaces. Reserve 8 MiB. Compare thermal refusal, stale data and a fresh memory warning.",
+              "expect": "W04 offers 20 MiB and S23 retains exactly 12 MiB before timing checks. Only the warning permits release review with pins protected.",
+              "false_pass": "A second reservation deduction or unconditional eviction looks conservative.",
+              "control": "Swap the limiting channel. Inspect actual boss and music ownership where implemented and record revised dependencies. Inject a late normal reply after the warning and require zero.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:37:39.645993+00:00",
+      "reason": "Separate default launch from controlled cache states and verify the actual measured configuration and activation.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Both modes have defensible margins or documented refusal without repeatable performance loss.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Gameplay, image, sound and recovery match the baseline through pressure changes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On low-VRAM discrete and shared-memory hardware alternate three matched W01 baseline and sampling pairs where supported. Use build/parallel/ZeroDepth.exe -- --seed=1239528712 and separately insert --render-thread safe before --. Match hero, graphics, cache and 60 FPS with audio. Include two gates, late combat, large bosses, final trio and menu using private saves.",
+              "expect": "Compare launch and gate-to-control time, CPU, hard faults, I/O, each memory peak, present p95/p99, worst gap and missed deadlines by W01 phase. Reject repeatable overhead beyond baseline spread or unsafe positive samples.",
+              "false_pass": "A quiet inactive adapter hides the peak.",
+              "control": "Verify player PID and active LUID/node against GPU events, including hybrid hardware where available. Repeat without tracing. With no provider verify no optional jobs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In both ordinary visible modes compare first use, two portals and two death restarts. Close with a pending sample where supported and Continue. Match actual graphics separately from the automated route.",
+              "expect": "Walls, minimap, collision, effects, warnings, music, input and save progression agree. No hanging close or hidden combat advance.",
+              "false_pass": "Dummy audio or a matching hash conceals a missing cue or wall.",
+              "control": "Walk wall edges, reverse direction on arrival and compare displayed movement, first damage, RNG and cues against matched playback.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Samples belong to the active process, adapter and node. Unknown or expired data never grants bytes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M04 and S23 contract distinguishes reservations, refusal and actual pressure consistently across consumers.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual With a new provider close the editor and follow native/README.md through both fixture runs. In Git Bash run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_perf_recorder.gd,res://tests/unit/app/test_windows_budget.gd -gexit. Without one trace missing support through the consumer or its proposed interface.",
+              "expect": "With changes expect two fixture passes, exit zero, seven recorder tests and all added cases without errors or skips. Missing support yields unknown and zero.",
+              "false_pass": "Headless fallback masks incorrect device selection.",
+              "control": "With a provider inject same-name adapters, node mask 4 selecting index 2, mismatched LUID, missing discrete segment, proven UMA, overspend and expiry during reset. Check invalid cases deny and valid margins survive. Otherwise verify no sampler starts.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Replay 48 MiB process, 20 MiB local and 32 MiB nonlocal after reserves through delivered peers or walk their proposed interfaces. Reserve 8 MiB. Compare thermal refusal, stale data and a fresh memory warning.",
+              "expect": "W04 offers 20 MiB and S23 retains exactly 12 MiB before timing checks. Only the warning permits release review with pins protected.",
+              "false_pass": "A second reservation deduction or unconditional eviction looks conservative.",
+              "control": "Swap the limiting channel. Inspect actual boss and music ownership where implemented and record revised dependencies. Inject a late normal reply after the warning and require zero.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If the optional helper is added, check the normal Mac debug import and core native fixtures with that helper absent. Repeat the focused GUT cases after import. Use bash scripts/native/ensure.sh debug with GODOT set to the matching editor and a disposable profile.",
+              "expect": "Core extension present, optional class absent, no script or link errors, zero dispatch through the missing provider. Require exit zero and actual test collection.",
+              "false_pass": "A host-only run resolves the class by accident.",
+              "control": "Check the loaded library, a positive core class and the negative helper lookup. Compare with the targeted hardware case. Do not remove the required core extension.",
+              "covers": [
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:43:10.817562+00:00",
+      "reason": "Specify the cross-platform negative launch and confirm that the required native core still loads when the optional helper is absent.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Samples belong to the active process, adapter and node. Unknown or expired data never grants bytes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M04 and S23 contract distinguishes reservations, refusal and actual pressure consistently across consumers.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual With a new provider close the editor and follow native/README.md through both fixture runs. In Git Bash run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_perf_recorder.gd,res://tests/unit/app/test_windows_budget.gd -gexit. Without one trace missing support through the consumer or its proposed interface.",
+              "expect": "With changes expect two fixture passes, exit zero, seven recorder tests and all added cases without errors or skips. Missing support yields unknown and zero.",
+              "false_pass": "Headless fallback masks incorrect device selection.",
+              "control": "With a provider inject same-name adapters, node mask 4 selecting index 2, mismatched LUID, missing discrete segment, proven UMA, overspend and expiry during reset. Check invalid cases deny and valid margins survive. Otherwise verify no sampler starts.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Replay 48 MiB process, 20 MiB local and 32 MiB nonlocal after reserves through delivered peers or walk their proposed interfaces. Reserve 8 MiB. Compare thermal refusal, stale data and a fresh memory warning.",
+              "expect": "W04 offers 20 MiB and S23 retains exactly 12 MiB before timing checks. Only the warning permits release review with pins protected.",
+              "false_pass": "A second reservation deduction or unconditional eviction looks conservative.",
+              "control": "Swap the limiting channel. Inspect actual boss and music ownership where implemented and record revised dependencies. Inject a late normal reply after the warning and require zero.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If the optional helper is added, check the normal Mac debug import and core native fixtures with that helper absent. Repeat the focused GUT cases after import. Use bash scripts/native/ensure.sh debug with GODOT set to the matching editor and a disposable profile.",
+              "expect": "Core extension present, optional class absent, no script or link errors, zero dispatch through the missing provider. Require exit zero and actual test collection. Boot Main with the optional class missing and confirm no import or startup errors.",
+              "false_pass": "A host-only run resolves the class by accident.",
+              "control": "Check the loaded library, a positive core class and the negative helper lookup. Compare with the targeted hardware case. Do not remove the required core extension.",
+              "covers": [
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:22.472201+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Measure Windows process and active GPU memory separately and bound optional next-floor work using real runtime headroom.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Both modes have defensible margins or documented refusal without repeatable performance loss.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Gameplay, image, sound and recovery match the baseline through pressure changes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After both native builds export the candidate with pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\". Verify the actual loaded DLL, fresh PCK and executable against their build outputs and keep the original comparison package separate. On low-VRAM discrete and shared-memory hardware alternate three matched W01 baseline and sampling pairs where supported. Use build/parallel/ZeroDepth.exe -- --seed=1239528712 and separately insert --render-thread safe before --. Match hero, graphics, cache and 60 FPS with audio. Include two gates, late combat, large bosses, final trio and menu using private saves. In test builds pass --budget-probe after -- on the sampled arm only. Confirm new samples by PID, adapter and timestamp. Use identical private settings for the disabled arm.",
+              "expect": "Compare launch and gate-to-control time, CPU, hard faults, I/O, each memory peak, present p95/p99, worst gap and missed deadlines by W01 phase. Reject repeatable overhead beyond baseline spread or unsafe positive samples.",
+              "false_pass": "A quiet inactive adapter hides the peak.",
+              "control": "Verify player PID and active LUID/node against GPU events, including hybrid hardware where available. Repeat without tracing. With no provider verify no optional jobs. Reject inactive trials. Require a positive sample count, actual intervals, reasons and expiry from the candidate and no sampling on its disabled control. Recheck the final uninstrumented build.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In both ordinary visible modes compare first use, two portals and two death restarts. Close with a pending sample where supported and Continue. Match actual graphics separately from the automated route.",
+              "expect": "Walls, minimap, collision, effects, warnings, music, input and save progression agree. No hanging close or hidden combat advance.",
+              "false_pass": "Dummy audio or a matching hash conceals a missing cue or wall.",
+              "control": "Walk wall edges, reverse direction on arrival and compare displayed movement, first damage, RNG and cues against matched playback.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Samples belong to the active process, adapter and node. Unknown or expired data never grants bytes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M04 and S23 contract distinguishes reservations, refusal and actual pressure consistently across consumers.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual With a new provider close the editor and follow native/README.md through both fixture runs. In Git Bash run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_perf_recorder.gd,res://tests/unit/app/test_windows_budget.gd -gexit. Without one trace missing support through the consumer or its proposed interface.",
+              "expect": "With changes expect two fixture passes, exit zero, seven recorder tests and all added cases without errors or skips. Missing support yields unknown and zero.",
+              "false_pass": "Headless fallback masks incorrect device selection.",
+              "control": "With a provider inject same-name adapters, node mask 4 selecting index 2, mismatched LUID, missing discrete segment, proven UMA, overspend and expiry during reset. Check invalid cases deny and valid margins survive. Otherwise verify no sampler starts.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Replay 48 MiB process, 20 MiB local and 32 MiB nonlocal after reserves through delivered peers or walk their proposed interfaces. Reserve 8 MiB. Compare thermal refusal, stale data and a fresh memory warning.",
+              "expect": "W04 offers 20 MiB and S23 retains exactly 12 MiB before timing checks. Only the warning permits release review with pins protected.",
+              "false_pass": "A second reservation deduction or unconditional eviction looks conservative.",
+              "control": "Swap the limiting channel. Inspect actual boss and music ownership where implemented and record revised dependencies. Inject a late normal reply after the warning and require zero.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If the optional helper is added, check the normal Mac debug import and core native fixtures with that helper absent. Set GODOT and use the matching arm64 4.8 Mac editor and a disposable HOME. Confirm disposable user:// and migration sources. With editors closed and ZD_NATIVE_PREBUILT unset, run bash scripts/native/ensure.sh debug then \"$GODOT\" --headless --path . -s scripts/checks/native_fixtures.gd. Repeat the focused GUT command above with the missing-provider branch exercised.",
+              "expect": "Core extension present, optional class absent, no script or link errors, zero dispatch through the missing provider. Require exit zero and actual test collection. Boot Main with the optional class missing and confirm no import or startup errors. Require native_fixtures: ok and no skips or engine errors.",
+              "false_pass": "A host-only run resolves the class by accident.",
+              "control": "Check the loaded library, a positive core class and the negative helper lookup. Compare with the targeted hardware case. Do not remove the required core extension.",
+              "covers": [
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

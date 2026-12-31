@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Reduce next-floor waiting by preparing only useful file data for one destination.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "S25 · Stage the smallest useful file set",
+  "objective": "Find the smallest confirmed read that delays control. Move it only if the covered reader can use it once, without waiting.",
+  "current": "The covered model job loads destination textures and doors. With VAT and shader warmup enabled, the Metal game can prepare the same actor poses during boot that the floor queue later requests.",
+  "evidence": "Six Belfry surface imports differ from Wispwood. Their local sizes sum to 4,691,826 bytes, or 6,515,755 with the door scene and map. Actual cold stalls remain unmeasured.",
+  "expected": "A qualified payload or an explicit no-work decision per target, plus evidence for platform hints.",
+  "cause": "A logical dependency can already be resident, trigger renderer work or become certain too late.",
+  "path": "Gun seed 12151695 reaches Wispwood then Belfry. ViewWarmup retains surface loads. After common_done, ShaderWarmup queues pose lookups before mesh packing and first sync.",
+  "strategy": "Check real cache misses first. Separate privately consumable rows from imported ranges that only the engine can load.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md. Use disposable profiles throughout.",
+  "exclusions": "No speculative renderer requests or live warmup, extra mappings, source-image reads, second world, save changes or new platform API.",
+  "dependencies": "Use S23 admission and its S22 destination. Serialize with S24. M06 and W05 evaluate optional operating-system hints separately.",
+  "risks": "An immediate skip can make ordinary demand race a read. Guessing a route wastes memory or supplies stale bytes.",
+  "recovery": "Disable new submissions, invalidate deliveries and drain existing claims before removing the adapter. Keep all covered loads intact.",
+  "notes": "High potential depends on exposed storage stalls. Import sizes predict neither disk reads nor resident savings.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+  },
+  "tasks": [
+    {
+      "title": "Prove a cold dependency and give its existing reader exclusive use",
+      "objective": "Stage one bounded CPU payload through S23 only when it measurably shortens a gate.",
+      "current": "With VAT and shader warmup enabled, ActorBakes requests the supported horde, Charger, Hatchling and solo set on floor one. Metal boot already calls VatBake.warm_poses for this set alongside kit loading. VatBake caches by rig across floors. Powers also prepare all figure rigs.",
+      "evidence": "Boost injects .rows but the baker index lists only keys. No runtime pose directory was present on this Mac. PropRig caches clips across looks. A Void door requests void_clasps. In a late purple choice the branch becomes certain only when submissions stop.",
+      "expected": "Per build and gate report the eligible CPU key or rejection and a separate list of verified advisory ranges or reasons none qualify.",
+      "cause": "Reading a PNG or GLB cannot supply load(path). A session pose hit has no file read to hide.",
+      "ownership": "Main owns S23 claims. The hall can open while first_floor_assets still owns poses. Exclude its whole set from staging until common_done publishes the cache. Never inspect mutable pose maps during boot. FloorAssembly.schedule creates the per-build queue. Only the covered owner may take staged rows and publish textures before packing.",
+      "patterns": "Reuse VatBake.read_rows for ZSTD decoding and the existing _sample_rows fallback. Preserve PropRig, offline baking and verification reads.",
+      "approach": "Trace S00 gates by path, owner, hit, read, decode, upload and exposed ms. Resolve actual remaps to file or PCK identity, revision, offset and length. Merge overlapping ranges and subtract resident and pending work. For Wispwood → Belfry check both walls, ground, both backdrops, abbey trim, door and confirmed Tollmaster dependencies. Exclude shared craft and textile hits. Recount later floors, including first device uses. Rank actual exposed read time per peak byte. Leave late devices covered. On the first Wispwood → Belfry visit, S22 can confirm unseen Belfry ground only from S25 evidence already in memory for the exact build, settings, active remap and mount generation. It must identify the winning import and range unambiguously. Never inspect a new file to decide during play. If absent or stale, keep the item tentative until ordinary covered demand and skip advice.",
+      "changes": "Pilot one confirmed cold row such as warden.rows during the selected hub walk only on a build where boot leaves it unread, or use a proven later roster miss. Reject cached aliases and absent files. Keep the optional lookup out of warm_poses and its sampling workers. Require trusted, already available rig identity, shape, content generation, size and digest. Use a verified M03 index or equivalent existing build information. Keys alone disqualify a pilot. In floor_lookahead.gd reserve the canonical path across generations before dispatch. Charge input, decoder scratch, byte buffer, float array, publication and measured worst µs to S23. Submit one read_rows call on copied values and verify decoded bytes privately. In FloorAssembly.schedule bind an optional main-thread lookup on ViewBuildQueue. Pass it via ActorBakes.queue_bake through pose_for and bake. Consult it inside _sample after deriving actual dimensions. Keep default callers intact.",
+      "constraints": "Stop submissions at entry. After finish_floor where applicable and tuning.apply, revalidate S22 run instance, generation, full target, branch membership, settings, fresh pressure clearance, exact path and rig at demand. Accept a complete matching digest and width × height × 16 decoded bytes once in place of read_rows. Preserve upload, aliases, first sync and hidden draws. On Metal exclude every rig already requested or reachable by the boot group. Do not remove preparation to manufacture a miss.",
+      "edges": "On skip or same-seed restart, a claimed path may still be reading. Poll once without waiting. Pending, invalid or failed claims bypass reopening and use independent live sampling only if proven equivalent and no slower. Retain the claim and byte charge through drain, discard late data and release once. Remember failed attempts through covered demand to prevent retries. Unclaimed misses use the ordinary reader. Exclude any path with an unguarded competing caller or slower fallback before shipping.",
+      "fallback": "Stop unchanged if no critical eligible read, trustworthy bound, safe fallback or slack exists. Disable and drain on regression. Keep hints only.",
+      "shared": "Required input from S23. S22 tentative devices and late Void cannot launch. Reconcile S07/S08 selections including full DevGate coverage. Respect M03 generation checks. Skip while S24 is running. Once collected, keep the layout charged while checking whether the file also fits. Hold at most one payload. Suppress overlapping platform hints. Supply M06 and W05 measured cold ranges with lifetime and loader ownership even if no CPU payload qualifies. Never combine a hint and payload for one range. If S06 compacts poses, transfer row ownership through upload only. Exclude a retained second CPU copy and rerun the independent baker comparison. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. On a justified stop, reconcile conditional file watches and unused commands. Keep untested results pending. For S25, record exposed, adopted, waste, extraMiB and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Keep imported assets under cover. M06 owns Mac advisory reads. W05 requires existing stable mappings.",
+      "regression": "An equal-length substitution can pass count checks. The current queue test primes its own reference and can pass with warmup disabled.",
+      "observations": "Count opens, starts, adopted, late, discarded and canceled bytes, peak reservations, held frames and first visible response.",
+      "prohibited": "No early load_threaded_get, second read, worker joins during play, live cache writes from workers or sound and quality changes.",
+      "sources": [
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 26,
+          "anchor": "var q := ViewBuildQueue.new()",
+          "why": "Bind lookup only to the covered queue."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 393,
+          "anchor": "ViewWarmup.warm.bind(",
+          "why": "Models consume actual biome and device needs."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 42,
+          "anchor": "BossDoorModels.get_model(biome)  # The biome's boss door",
+          "why": "Door and surface lookup under cover."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 154,
+          "anchor": "for id: StringName in EnemyModels.SPECS:",
+          "why": "Common model traversal."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 782,
+          "anchor": "static func wall_textures(biome: StringName) -> Dictionary:",
+          "why": "Wall pair and fallback."
+        },
+        {
+          "file": "src/presentation/world_view/regional_stage.gd",
+          "line": 113,
+          "anchor": "static func surface_textures(style: StringName) -> Array:",
+          "why": "Shared and local surface requests."
+        },
+        {
+          "file": "src/presentation/world_view/boss_door_models.gd",
+          "line": 103,
+          "anchor": "if _cache.has(path):",
+          "why": "Door path cache."
+        },
+        {
+          "file": "src/presentation/world_view/boss_door_view.gd",
+          "line": 181,
+          "anchor": "_clasps = Fold.attach(slab)",
+          "why": "Void-only clasp attachment."
+        },
+        {
+          "file": "src/presentation/world_view/fold_gate.gd",
+          "line": 163,
+          "anchor": "var node := PropRig.draw_set(KEY, build, 1, BOUNDS)",
+          "why": "Use the prop rig path."
+        },
+        {
+          "file": "src/presentation/world_view/prop_vat.gd",
+          "line": 123,
+          "anchor": "if not _poses.has(key):",
+          "why": "Clip reuse independent of palette."
+        },
+        {
+          "file": "src/presentation/world_view/attack_forms/power_warmup.gd",
+          "line": 32,
+          "anchor": "for rig in Figures.RIGS:",
+          "why": "All figure rigs."
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 437,
+          "anchor": "batch.queue_capture(q, HORDE_KINDS, ViewPrefs.enemy_vat)",
+          "why": "Full capture when VAT is enabled."
+        },
+        {
+          "file": "src/presentation/world_view/actor_bakes.gd",
+          "line": 34,
+          "anchor": "for kind: int in horde + chargers + SoloVat.KINDS:",
+          "why": "Supported actor candidates."
+        },
+        {
+          "file": "src/presentation/world_view/actor_bakes.gd",
+          "line": 116,
+          "anchor": "q.add_next(\"actor_poses\", VatBake.pose_for.bind(kind))",
+          "why": "Main queue before packing."
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 121,
+          "anchor": "_insert(job_name, job, Work.MAIN)",
+          "why": "Main-thread insertion."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 219,
+          "anchor": "if _kind_keys.has(kind) and _poses.has(_kind_keys[kind]):",
+          "why": "Session alias check."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 310,
+          "anchor": "var data := read_rows(POSE_PATH, rig.get(\"key\", \"\"), width * height * 4)",
+          "why": "Consume before file lookup."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 322,
+          "anchor": "var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)",
+          "why": "Compressed reader and size check."
+        },
+        {
+          "file": "src/presentation/world_view/warden_avatar.gd",
+          "line": 947,
+          "anchor": "var out := SoloVat.rig(\"warden\", VAT_DRIVES, grids, _joints, true)",
+          "why": "Pilot rig key."
+        },
+        {
+          "file": "scripts/assets/bake_pose_tables.gd",
+          "line": 37,
+          "anchor": "for kind: int in ShaderWarmup.HORDE_KINDS + other + SoloVat.KINDS:",
+          "why": "Same actor selection as runtime."
+        },
+        {
+          "file": "scripts/assets/bake_pose_tables.gd",
+          "line": 76,
+          "anchor": "index.store_string(\"\\n\".join(keys))",
+          "why": "Index lacks decoded bounds and integrity data."
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 58,
+          "anchor": "$env:ZERO_DEPTH_BAKED_POSES = '1'",
+          "why": "Opt in for Boost."
+        },
+        {
+          "file": "addons/transition_shaders/plugin.gd",
+          "line": 95,
+          "anchor": "add_file(\"res://.godot/zero_depth/poses/\" + key + \".rows\", bytes, false)",
+          "why": "Actual pack path."
+        },
+        {
+          "file": "tests/export/verify_boost_rigs.gd",
+          "line": 134,
+          "anchor": "var saved := VatBake.read_rows(VatBake.POSE_PATH, key, values.size())",
+          "why": "Independent file demand in verification."
+        },
+        {
+          "file": "tests/unit/presentation/test_shader_warmup.gd",
+          "line": 207,
+          "anchor": "poses[kind] = VatBake.pose_for(kind).data",
+          "why": "Reference can come from the same file."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused runner syntax."
+        },
+        {
+          "file": "src/presentation/world_view/regional_stage.gd",
+          "line": 132,
+          "anchor": "if ResourceLoader.exists(path):",
+          "why": "The normal existence check happens at covered demand"
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 36,
+          "anchor": "ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())",
+          "why": "Trace the extra Metal asset producer alongside kit work."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 34,
+          "anchor": "VatBake.warm_poses(kinds)",
+          "why": "Mac can populate poses before the covered queue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 61,
+          "anchor": "return ViewWarmup.common_done() and not main.loads.busy() and WorldViewRoot.prebuild(1.0)",
+          "why": "Owner preparation can still run after the common worker finishes."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 170,
+          "anchor": "extra.finish()",
+          "why": "The common job publishes after the extra worker joins."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 266,
+          "anchor": "_poses[job.key] = _upload(job.pose)",
+          "why": "The early cache owner can upload a pose after parallel sampling."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 273,
+          "anchor": "job.pose = _sample(job.avatar, job.rig)",
+          "why": "The sample path is shared with the boot group."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 12,
+          "anchor": "and DisplayServer.get_name() != \"headless\"",
+          "why": "Headless tests skip the Metal game path."
+        }
+      ],
+      "watch": [
+        "src/app/floor_assembly.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "src/presentation/world_view/regional_stage.gd",
+        "src/presentation/world_view/boss_door_models.gd",
+        "src/presentation/world_view/boss_door_view.gd",
+        "src/presentation/world_view/fold_gate.gd",
+        "src/presentation/world_view/prop_vat.gd",
+        "src/presentation/world_view/attack_forms/power_warmup.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/presentation/world_view/actor_bakes.gd",
+        "src/presentation/world_view/view_build_queue.gd",
+        "src/presentation/world_view/vat_bake.gd",
+        "src/presentation/world_view/warden_avatar.gd",
+        "scripts/assets/bake_pose_tables.gd",
+        "scripts/export_boost.ps1",
+        "addons/transition_shaders/plugin.gd",
+        "tests/export/verify_boost_rigs.gd",
+        "tests/unit/presentation/test_shader_warmup.gd",
+        "scripts/ci/gut_shard.sh",
+        "src/app/floor_hint.gd",
+        "src/app/floor_hint.gd.uid",
+        "src/app/floor_lookahead.gd",
+        "src/app/floor_lookahead.gd.uid",
+        "tests/unit/app/test_floor_lookahead.gd",
+        "tests/unit/app/test_floor_lookahead.gd.uid",
+        "src/app/main.gd",
+        "src/app/cover_loads.gd",
+        "src/presentation/world_view/vat_crowd.gd",
+        "src/presentation/world_view/solo_vat.gd",
+        "src/application/dev_gate.gd",
+        "src/presentation/theme/view_prefs.gd",
+        "project.godot",
+        "export_presets.cfg",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "src/app/boot_warm.gd",
+        "src/app/mac_floor_warm.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "src/presentation/mac_metal.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "One useful row transfers exactly once or the measured candidate list justifies zero dispatch. No duplicate read or blocking fallback.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "The actual S23 claim survives cancellation without authorizing stale delivery. Reconcile any incompatible peer and rerun.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual After bash scripts/native/ensure.sh debug run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/app/test_floor_lookahead.gd -gexit. Extend the queued actor test for any pilot. On an unchanged stop without an S23 implementation omit only its absent suite and reconcile its watch entries.",
+          "expect": "Require all available suites, exit zero within five minutes and no errors or skips. For a pilot require one cold open, cached reuse and fresh byte parity even with missing, truncated or substituted rows.",
+          "false_pass": "Two lookups share stale rows.",
+          "control": "Enable warmup, clear idle caches, independently sample with disk disabled and inspect opens before verification rereads. For unchanged stops trace ordinary calls and every exclusion. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load. Prove zero duplicate opens on the prepared Mac launch, including a delayed boot job.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual In test_floor_lookahead.gd hold an S23 read through demand and restart for three frames with a three-second timeout. Release it and repeat without delay. Also change settings and contend with S24 when present.",
+          "expect": "No second launch, join, stale take or lost charge. Confirm one timely adoption. Without a pilot confirm refusal against a cold ordinary read and document why.",
+          "false_pass": "No work ever launches.",
+          "control": "Check counters and timings against ordinary covered demand. Exclude the class on any repeatable penalty. Correct any premature S23 release and repeat. In the windowed Metal game, enter promptly and after boot completes. Trace the existing warm_poses requests and verify zero overlapping S23 opens or repeat reads of warmed rigs. Headless checks skip this path.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S25 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S25 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for exposed, adopted, waste, extraMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P2",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Only enable staging where it removes exposed wait without measurable harm.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Preserve gameplay and first-use fidelity through hits, misses and cancellation.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On Metal, Boost and Safe separately alternate three matched audio-on S00 pairs per available variant. Compare current, hints, layout alone, staging alone and both with gun seed 12151695. Match build, settings, cap, route and input. Separate cold and warm caches. Include late combat, boss and menu.",
+      "expect": "Require action-to-control gains beyond baseline spread in both orders. Reject repeatable p95, p99, worst-frame, input, CPU, GPU or memory regressions and paging.",
+      "false_pass": "A shorter job remains hidden by retirement.",
+      "control": "Align I/O and adoption with retirement, cover and presented movement. Report unavailable cells without credit. For a combined result, prove both jobs ran serially and both outputs were used on that transition. Label partial hits separately. On Metal keep the archive, shader cache state and launch flag matched. Vary staging independently. Separate boot and common_done waits, CPU sampling and mesh readback stalls from file I/O. ZD_METAL_CACHE=0 also disables boot preparation and changes mesh readback scheduling.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Compare immediate skip, consecutive portals, late purple, legacy Deep, Void, Loop versus Ascension, final bodies, mid-fight Continue, death and two restarts on each build.",
+      "expect": "Same movement timing, poses, shadows, cues, warnings, RNG, damage, loot and reload. No pop-in or hidden ticks.",
+      "false_pass": "Hashes miss absent walls.",
+      "control": "Leave spawn, compare camera walls against collision and minimap. Inspect first visible actors and doors on forced misses and any qualified hits.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S25 trial use python3 docs/optimization/measure.py template S25 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:13:09.520026+00:00",
+      "reason": "Reconcile S24 single-slot behavior, missing prerequisites on no-work paths and the keys-only Windows index. Preserve all pilot checks.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only enable staging where it removes exposed wait without measurable harm.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve gameplay and first-use fidelity through hits, misses and cancellation.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three matched audio-on S00 pairs per available variant. Compare current, hints, layout alone, staging alone and both with gun seed 12151695. Separate cold and warm caches. Include late combat, boss and menu.",
+              "expect": "Require action-to-control gains beyond baseline spread in both orders. Reject repeatable p95, p99, worst-frame, input, CPU, GPU or memory regressions and paging.",
+              "false_pass": "A shorter job remains hidden by retirement.",
+              "control": "Align I/O and adoption with retirement, cover and presented movement. Report unavailable cells without credit.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare immediate skip, consecutive portals, late purple, legacy Deep, Void, Loop versus Ascension, final bodies, mid-fight Continue, death and two restarts on each build.",
+              "expect": "Same movement timing, poses, shadows, cues, warnings, RNG, damage, loot and reload. No pop-in or hidden ticks.",
+              "false_pass": "Hashes miss absent walls.",
+              "control": "Leave spawn, compare camera walls against collision and minimap. Inspect first visible actors and doors on valid hits and forced misses.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "One useful row transfers exactly once or the measured candidate list justifies zero dispatch. No duplicate read or blocking fallback.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The actual S23 claim survives cancellation without authorizing stale delivery. Reconcile any incompatible peer and rerun.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After bash scripts/native/ensure.sh debug run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/app/test_floor_lookahead.gd -gexit. Extend the queued actor test for any pilot.",
+              "expect": "Both suites exit zero within five minutes, no errors or skips. Cold hit opens once, second use stays cached. Missing, truncated and substituted rows reproduce fresh sampled bytes.",
+              "false_pass": "Two lookups share stale rows.",
+              "control": "Enable warmup, clear idle caches, independently sample with disk disabled and inspect opens before verification rereads. For unchanged stops trace ordinary calls and every exclusion.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Hold an S23 read through demand and restart for three frames with a three-second timeout. Release it and repeat without delay. Also change settings and contend with S24 when present.",
+              "expect": "No second launch, join, stale take or lost charge. Confirm one timely adoption. If unavailable, replay refusal with a positive S23 fixture and document why.",
+              "false_pass": "No work ever launches.",
+              "control": "Check counters and timings against ordinary covered demand. Exclude the class on any repeatable penalty. Correct any premature S23 release and repeat.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:29:41.651139+00:00",
+      "reason": "Distinguish a free worker from retained output. Validate combined trials through actual use of both results without double counting.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only enable staging where it removes exposed wait without measurable harm.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve gameplay and first-use fidelity through hits, misses and cancellation.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three matched audio-on S00 pairs per available variant. Compare current, hints, layout alone, staging alone and both with gun seed 12151695. Match build, settings, cap, route and input. Separate cold and warm caches. Include late combat, boss and menu.",
+              "expect": "Require action-to-control gains beyond baseline spread in both orders. Reject repeatable p95, p99, worst-frame, input, CPU, GPU or memory regressions and paging.",
+              "false_pass": "A shorter job remains hidden by retirement.",
+              "control": "Align I/O and adoption with retirement, cover and presented movement. Report unavailable cells without credit.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare immediate skip, consecutive portals, late purple, legacy Deep, Void, Loop versus Ascension, final bodies, mid-fight Continue, death and two restarts on each build.",
+              "expect": "Same movement timing, poses, shadows, cues, warnings, RNG, damage, loot and reload. No pop-in or hidden ticks.",
+              "false_pass": "Hashes miss absent walls.",
+              "control": "Leave spawn, compare camera walls against collision and minimap. Inspect first visible actors and doors on forced misses and any qualified hits.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:37:40.062250+00:00",
+      "reason": "Connect the first unseen logical dependency to proven in-memory remap evidence while preserving the no-read fallback.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "One useful row transfers exactly once or the measured candidate list justifies zero dispatch. No duplicate read or blocking fallback.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The actual S23 claim survives cancellation without authorizing stale delivery. Reconcile any incompatible peer and rerun.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After bash scripts/native/ensure.sh debug run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/app/test_floor_lookahead.gd -gexit. Extend the queued actor test for any pilot. On an unchanged stop without an S23 implementation omit only its absent suite and reconcile its watch entries.",
+              "expect": "Require all available suites, exit zero within five minutes and no errors or skips. For a pilot require one cold open, cached reuse and fresh byte parity even with missing, truncated or substituted rows.",
+              "false_pass": "Two lookups share stale rows.",
+              "control": "Enable warmup, clear idle caches, independently sample with disk disabled and inspect opens before verification rereads. For unchanged stops trace ordinary calls and every exclusion.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In test_floor_lookahead.gd hold an S23 read through demand and restart for three frames with a three-second timeout. Release it and repeat without delay. Also change settings and contend with S24 when present.",
+              "expect": "No second launch, join, stale take or lost charge. Confirm one timely adoption. Without a pilot confirm refusal against a cold ordinary read and document why.",
+              "false_pass": "No work ever launches.",
+              "control": "Check counters and timings against ordinary covered demand. Exclude the class on any repeatable penalty. Correct any premature S23 release and repeat.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:23.586392+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce next-floor waiting by preparing only useful file data for one destination.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only enable staging where it removes exposed wait without measurable harm.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve gameplay and first-use fidelity through hits, misses and cancellation.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three matched audio-on S00 pairs per available variant. Compare current, hints, layout alone, staging alone and both with gun seed 12151695. Match build, settings, cap, route and input. Separate cold and warm caches. Include late combat, boss and menu.",
+              "expect": "Require action-to-control gains beyond baseline spread in both orders. Reject repeatable p95, p99, worst-frame, input, CPU, GPU or memory regressions and paging.",
+              "false_pass": "A shorter job remains hidden by retirement.",
+              "control": "Align I/O and adoption with retirement, cover and presented movement. Report unavailable cells without credit. For a combined result, prove both jobs ran serially and both outputs were used on that transition. Label partial hits separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare immediate skip, consecutive portals, late purple, legacy Deep, Void, Loop versus Ascension, final bodies, mid-fight Continue, death and two restarts on each build.",
+              "expect": "Same movement timing, poses, shadows, cues, warnings, RNG, damage, loot and reload. No pop-in or hidden ticks.",
+              "false_pass": "Hashes miss absent walls.",
+              "control": "Leave spawn, compare camera walls against collision and minimap. Inspect first visible actors and doors on forced misses and any qualified hits.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "One useful row transfers exactly once or the measured candidate list justifies zero dispatch. No duplicate read or blocking fallback.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The actual S23 claim survives cancellation without authorizing stale delivery. Reconcile any incompatible peer and rerun.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After bash scripts/native/ensure.sh debug run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/app/test_floor_lookahead.gd -gexit. Extend the queued actor test for any pilot. On an unchanged stop without an S23 implementation omit only its absent suite and reconcile its watch entries.",
+              "expect": "Require all available suites, exit zero within five minutes and no errors or skips. For a pilot require one cold open, cached reuse and fresh byte parity even with missing, truncated or substituted rows.",
+              "false_pass": "Two lookups share stale rows.",
+              "control": "Enable warmup, clear idle caches, independently sample with disk disabled and inspect opens before verification rereads. For unchanged stops trace ordinary calls and every exclusion. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In test_floor_lookahead.gd hold an S23 read through demand and restart for three frames with a three-second timeout. Release it and repeat without delay. Also change settings and contend with S24 when present.",
+              "expect": "No second launch, join, stale take or lost charge. Confirm one timely adoption. Without a pilot confirm refusal against a cold ordinary read and document why.",
+              "false_pass": "No work ever launches.",
+              "control": "Check counters and timings against ordinary covered demand. Exclude the class on any repeatable penalty. Correct any premature S23 release and repeat.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:50.285778+00:00",
+      "reason": "At 4ab06365b, S25 retains performance, quality and baseline checks. The Mac pose worker may already own the candidate. Verify a real uncovered miss before staging.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only enable staging where it removes exposed wait without measurable harm.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve gameplay and first-use fidelity through hits, misses and cancellation.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three matched audio-on S00 pairs per available variant. Compare current, hints, layout alone, staging alone and both with gun seed 12151695. Match build, settings, cap, route and input. Separate cold and warm caches. Include late combat, boss and menu.",
+              "expect": "Require action-to-control gains beyond baseline spread in both orders. Reject repeatable p95, p99, worst-frame, input, CPU, GPU or memory regressions and paging.",
+              "false_pass": "A shorter job remains hidden by retirement.",
+              "control": "Align I/O and adoption with retirement, cover and presented movement. Report unavailable cells without credit. For a combined result, prove both jobs ran serially and both outputs were used on that transition. Label partial hits separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare immediate skip, consecutive portals, late purple, legacy Deep, Void, Loop versus Ascension, final bodies, mid-fight Continue, death and two restarts on each build.",
+              "expect": "Same movement timing, poses, shadows, cues, warnings, RNG, damage, loot and reload. No pop-in or hidden ticks.",
+              "false_pass": "Hashes miss absent walls.",
+              "control": "Leave spawn, compare camera walls against collision and minimap. Inspect first visible actors and doors on forced misses and any qualified hits.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S25 trial use python3 docs/optimization/measure.py template S25 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "One useful row transfers exactly once or the measured candidate list justifies zero dispatch. No duplicate read or blocking fallback.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The actual S23 claim survives cancellation without authorizing stale delivery. Reconcile any incompatible peer and rerun.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After bash scripts/native/ensure.sh debug run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/app/test_floor_lookahead.gd -gexit. Extend the queued actor test for any pilot. On an unchanged stop without an S23 implementation omit only its absent suite and reconcile its watch entries.",
+              "expect": "Require all available suites, exit zero within five minutes and no errors or skips. For a pilot require one cold open, cached reuse and fresh byte parity even with missing, truncated or substituted rows.",
+              "false_pass": "Two lookups share stale rows.",
+              "control": "Enable warmup, clear idle caches, independently sample with disk disabled and inspect opens before verification rereads. For unchanged stops trace ordinary calls and every exclusion. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load. Prove zero duplicate opens on the prepared Mac launch, including a delayed boot job.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In test_floor_lookahead.gd hold an S23 read through demand and restart for three frames with a three-second timeout. Release it and repeat without delay. Also change settings and contend with S24 when present.",
+              "expect": "No second launch, join, stale take or lost charge. Confirm one timely adoption. Without a pilot confirm refusal against a cold ordinary read and document why.",
+              "false_pass": "No work ever launches.",
+              "control": "Check counters and timings against ordinary covered demand. Exclude the class on any repeatable penalty. Correct any premature S23 release and repeat.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S25 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S25 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for exposed, adopted, waste, extraMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

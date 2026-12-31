@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Reduce redundant Laser and Live Rail work during combat without changing play or presentation.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "S21 · Skip empty beam work and reuse bounds",
+  "objective": "Test two independent CPU savings on dense volleys without losing any gameplay or visuals.",
+  "current": "Empty legs can still end a lane or carry its silhouette. Incoming rail segments face repeated overlap tests.",
+  "evidence": "Six historical High Rail frames exceeded 33.33 ms. Neither operation has been isolated.",
+  "expected": "Keep only independently useful changes.",
+  "cause": "The loop allocates before counting hits. Each candidate pair rebuilds a cast invariant.",
+  "path": "A held gun fires Twin Homing through Attacks. Laser sweeps each curved lane, shares hits, runs its end hook, stores Echo and mines, resolves Live Rail, embeds missed wall shots and records the glow. A later volley can discharge a prior lane.",
+  "strategy": "Compare unchanged, empty-leg only, bounds only and both if justified.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT per docs/macos/README.md or the Windows console editor. Use bash scripts/native/ensure.sh debug for local checks. Re-export each Windows candidate per docs/boost/README.md. Use only private test data.",
+  "exclusions": "No geometry simplification, render changes, persistent caches, new campaign or shipping instrumentation.",
+  "dependencies": "Use S00 controls. S19 and S20 share the replay tool but can proceed independently.",
+  "risks": "Skipping a tail loses child damage. Reordering crossings changes kill credit.",
+  "recovery": "Withdraw only the failing patch and repeat affected comparisons.",
+  "notes": "Impact is estimated. No loading gain assumed.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+  },
+  "tasks": [
+    {
+      "title": "Remove redundant work within a volley",
+      "objective": "Compare baseline, A alone, B alone and qualifying changes together.",
+      "current": "Laser.fire builds a context and mark per leg. LiveRail._touches calls paths.values() per visited old segment and rebuilds an incoming Rect2 per visited pair.",
+      "evidence": "Twin supports eight empty lanes. Missed wall shots embed needles. Hashes omit the glow record.",
+      "expected": "A saves contexts on empty legs except final main legs and avoids all empty keys. B computes each incoming bound at most once per cast.",
+      "cause": "AttackContext.make allocates. The existing rail broad phase builds both bounds before rejection.",
+      "ownership": "PlayerKit._fire_bolt → Attacks._shared_form → Laser.fire. LaserMods.plan sets end per lane. LiveRail.cast owns temporary paths, w.forge owns persistent marks. WorldReader.beams exposes recorded paths, omitting hits.",
+      "patterns": "Reuse trace, _contacts, _paths, FusionStrike, _targets and the existing replay meter.",
+      "approach": "Read logs first. In a separate diagnostic pass count legs by hits and end, contexts, key formats, old rails, visited old segments, incoming segments after coalescing, visited pairs and bounds built per cast. Compare visited pairs with all incoming segments to account for early exits. Time the damage loop and cast including preparation separately in µs. Skip A without measurable empty-leg cost. Skip B without costly repeated bounds.",
+      "changes": "A in laser.gd reads hits and kind first. Skip context setup and damage only when hits.is_empty() and not (kind == K_MAIN and end). Format mark only with hits. Keep the same post-hit context for run_on_end. B in live_rail.gd takes paths.values() once after _paths. On first old rail build per-lane arrays of Rect2(c, Vector2.ZERO).expand(d) at j−1. Keep an empty bounds array for each one-point path so lane indices stay aligned. Pass both lists to _touches, keeping k, lane, j order and early returns. Lay original points and discard bounds on return.",
+      "constraints": "Keep root, tags, feed, secondary and repeat flags, seen keys, rank falloff, flat Ring, Twin weights, hit order, RNG and landed. Preserve after_shot → cast → embed_beams → record with all legs and original guards.",
+      "edges": "Grow only the old bound by LINK. Keep intersects(..., true), the k == 1 and j == 1 muzzle exception with distance ≤ LINK and dot ≤ 0, strict crosses and all four Kin.length closest checks ≤ LINK. Do not square or round distances. Pulse each touched rail once. Collect all contacts, share by actor, add arcs and recheck eligibility before hits, then lay new rails.",
+      "fallback": "Withdraw A on lost hooks or negligible loop savings. Withdraw B if setup, scratch or early exits erase the cast gain. Revert any divergence. Keep the better single change if combined results regress. If neither qualifies, report the measured stop unchanged.",
+      "shared": "Required input from S00. Match S00 settings, cap, cache and input. Hold S19 seek_dart selection and S20 _turn_direct eligibility fixed across Rail pairs. If either changes Roost targets or turns a row twice, repair peer targeting or exclusions and refresh both controls independently. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S21, record rail95, contexts and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Rerun combined paths against predecessor and original control after peer changes.",
+      "regression": "In test_laser_mods.gd give an empty final main leg an ON_END burst hitting an off-axis dummy. In test_fusion_shrine.gd add a two-lane bend and border cases against original outcomes. Add cases only for attempted changes.",
+      "observations": "Inspect High Rail replay ordinals 107, 160, 301, 354, 404 and 457 individually. Match battle.clock with lz_shot_tick against w.tick−1 after step. Record current volleys and new spikes separately.",
+      "prohibited": "Never drop empty geometry, share mutable contexts or cache actor indices across casts.",
+      "sources": [
+        {
+          "file": "src/sim/combat/player_kit.gd",
+          "line": 253,
+          "anchor": "Attacks.launch(w, spec, ctx)",
+          "why": "Release the computed shot."
+        },
+        {
+          "file": "src/sim/combat/attacks.gd",
+          "line": 114,
+          "anchor": "return Laser.fire(w, spec, ctx)",
+          "why": "Dispatch a held beam."
+        },
+        {
+          "file": "src/sim/combat/laser_mods.gd",
+          "line": 326,
+          "anchor": "leg[\"end\"] = k == legs.size() - 1",
+          "why": "Each lane has its own final leg."
+        },
+        {
+          "file": "src/sim/combat/laser.gd",
+          "line": 193,
+          "anchor": "var root := w.take_root()",
+          "why": "One root even on misses."
+        },
+        {
+          "file": "src/sim/combat/laser.gd",
+          "line": 205,
+          "anchor": "var c := AttackContext.make(ctx.origin, ctx.angle, part, root, tags, ctx.effect_id)",
+          "why": "Context before hits."
+        },
+        {
+          "file": "src/sim/combat/attack_context.gd",
+          "line": 61,
+          "anchor": "var c := AttackContext.new()",
+          "why": "Allocates a fresh context."
+        },
+        {
+          "file": "src/sim/combat/laser.gd",
+          "line": 213,
+          "anchor": "var mark := \"%s:%d:\" % [kind, li]",
+          "why": "Per-leg mark."
+        },
+        {
+          "file": "src/sim/combat/laser.gd",
+          "line": 229,
+          "anchor": "rank[mark] = falloff_next(w, f)",
+          "why": "Falloff advances before hit."
+        },
+        {
+          "file": "src/sim/combat/laser.gd",
+          "line": 232,
+          "anchor": "Attacks.run_on_end(w, spec, c, b[\"to\"])",
+          "why": "Last main leg fires its hook."
+        },
+        {
+          "file": "src/sim/combat/attacks.gd",
+          "line": 980,
+          "anchor": "var dmg := k.damage_for(parent.base_damage)",
+          "why": "Child damage reads parent base."
+        },
+        {
+          "file": "src/sim/combat/laser.gd",
+          "line": 236,
+          "anchor": "LiveRail.cast(w, spec, beams, full)",
+          "why": "Order between modifiers and powers."
+        },
+        {
+          "file": "src/sim/abilities/power_salvos.gd",
+          "line": 58,
+          "anchor": "if b.kind != LaserMods.K_MAIN or not b.end or not b.wall or touched.has(b.lane):",
+          "why": "A missed wall lane can embed."
+        },
+        {
+          "file": "src/sim/combat/laser_mods.gd",
+          "line": 581,
+          "anchor": "static func record(w: World, beams: Array[Dictionary]) -> void:",
+          "why": "All recorded paths feed visuals."
+        },
+        {
+          "file": "src/sim/world/world_reader.gd",
+          "line": 597,
+          "anchor": "func beams() -> Array[Dictionary]:",
+          "why": "Readback of glow geometry."
+        },
+        {
+          "file": "src/sim/combat/live_rail.gd",
+          "line": 31,
+          "anchor": "if m.kind != &\"rail\" or not _touches(m.points, paths):",
+          "why": "Scan old rails first."
+        },
+        {
+          "file": "src/sim/combat/live_rail.gd",
+          "line": 43,
+          "anchor": "FusionStrike.hit(w, RECIPE, c.p, c.i, amount)",
+          "why": "Strike after collecting shared contacts."
+        },
+        {
+          "file": "src/sim/combat/live_rail.gd",
+          "line": 51,
+          "anchor": "rail.points = points",
+          "why": "New rails retain original points."
+        },
+        {
+          "file": "src/sim/combat/live_rail.gd",
+          "line": 69,
+          "anchor": "if Kin.length(q - points[count - 1]) \u003c 0.006:",
+          "why": "Coalesce before preparing bounds."
+        },
+        {
+          "file": "src/sim/combat/live_rail.gd",
+          "line": 85,
+          "anchor": "if not bounds.intersects(Rect2(c, Vector2.ZERO).expand(d), true):",
+          "why": "Inclusive overlap with ungrown incoming bounds."
+        },
+        {
+          "file": "src/sim/combat/live_rail.gd",
+          "line": 88,
+          "anchor": "if k == 1 and j == 1 and Kin.length(a - c) \u003c= LINK and (b - a).dot(d - c) \u003c= 0.0:",
+          "why": "Muzzle guard is segment-local."
+        },
+        {
+          "file": "src/sim/combat/live_rail.gd",
+          "line": 93,
+          "anchor": "Kin.length(a - FusionStrike.closest(c, d, a)) \u003c= LINK",
+          "why": "Four inclusive endpoint distances."
+        },
+        {
+          "file": "src/sim/combat/live_rail.gd",
+          "line": 126,
+          "anchor": "while k > 0 and best[k - 1].d > dist:",
+          "why": "Ordered ties."
+        },
+        {
+          "file": "src/sim/combat/fusion_strike.gd",
+          "line": 13,
+          "anchor": "if dmg \u003c= 0 or not eligible(w, i):",
+          "why": "An earlier contact can kill the target."
+        },
+        {
+          "file": "src/sim/combat/fusion_strike.gd",
+          "line": 54,
+          "anchor": "return t > 0.001 and t \u003c 0.999 and u > 0.001 and u \u003c 0.999",
+          "why": "Strict interior crossing."
+        },
+        {
+          "file": "src/presentation/world_view/attack_forms/fusion_fx.gd",
+          "line": 227,
+          "anchor": "var points: PackedVector2Array = m.points",
+          "why": "Draw actual rail bends."
+        },
+        {
+          "file": "tests/unit/sim/test_laser_mods.gd",
+          "line": 494,
+          "anchor": "assert_eq(w.state_hash(), h, \"the record is not hashed: it decides nothing\")",
+          "why": "Hash misses visual regressions."
+        },
+        {
+          "file": "tests/unit/sim/test_laser_mods.gd",
+          "line": 823,
+          "anchor": "func test_loop_five_twin_assigns_eight_actual_lanes_and_uses_actual_contacts() -> void:",
+          "why": "Eight-lane fixture."
+        },
+        {
+          "file": "tests/unit/sim/test_fusion_shrine.gd",
+          "line": 185,
+          "anchor": "func test_twin_lays_a_rail_per_lane_and_snapshot_replays_the_same_cast() -> void:",
+          "why": "Twin snapshot before recast."
+        },
+        {
+          "file": "tests/unit/sim/test_fusion_shrine.gd",
+          "line": 249,
+          "anchor": "func test_opposite_beams_with_only_a_shared_muzzle_keep_both_rails_charged() -> void:",
+          "why": "Opposite muzzle, then real crossing."
+        },
+        {
+          "file": "tests/unit/sim/test_run_powers.gd",
+          "line": 147,
+          "anchor": "func test_laser_misses_embed_one_per_lane_and_a_piercing_hit_is_never_a_miss() -> void:",
+          "why": "Miss and pierce control."
+        },
+        {
+          "file": "tests/unit/presentation/test_fusion_audio.gd",
+          "line": 72,
+          "anchor": "func test_live_rail_triggers_one_discharge_for_two_beam_casts() -> void:",
+          "why": "One discharge, two casts."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "GUT file selection."
+        },
+        {
+          "file": "scripts/checks/late_build_battle.gd",
+          "line": 205,
+          "anchor": "w.step(input())",
+          "why": "Clock increments after step."
+        },
+        {
+          "file": "scripts/checks/late_build_meter.gd",
+          "line": 97,
+          "anchor": "if w.mx.lz_shot_tick == stamp:",
+          "why": "Actual shot stamp."
+        },
+        {
+          "file": "scripts/checks/late_build_meter.gd",
+          "line": 177,
+          "anchor": "for ev in w.events_since(_event_cursor):",
+          "why": "Ordered events available before aggregation."
+        },
+        {
+          "file": "scripts/checks/late_build_replay.gd",
+          "line": 190,
+          "anchor": "func _after_draw() -> void:",
+          "why": "Frame callback can lag simulation."
+        },
+        {
+          "file": "scripts/checks/late_build_replay.gd",
+          "line": 230,
+          "anchor": "\"sim_ms\": _cpu_us / 1000.0,",
+          "why": "Simulation includes view note_tick."
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/STRESS.md",
+          "line": 213,
+          "anchor": "**Residual cost.** The two synthetic Loop 5 builds do not sustain 60 FPS throughout the encounter. High Live Rail crossed 33.33 ms on ticks 107, 160, 301, 354, 404 and 457. Its longest frame had 32.64 ms of combat and 13.46 ms of view synchronization, with a reported GPU time of 5.53 ms on tick 107. Those volleys remain expensive even with low effects. High Storm Roost had more frequent smaller misses with no frames beyond 33.33 ms. The real campaign is a separate measurement.",
+          "why": "Six historical replay spikes."
+        },
+        {
+          "file": "export_presets.cfg",
+          "line": 52,
+          "anchor": "exclude_filter=\"tests/*,docs/*,scripts/*,tools/*,addons/gut/*,addons/transition_shaders/*,art_raw/*,unprocessed_images/*,newVFX/*,*.uid,*.md,requirements-dev.txt,gdlintrc\"",
+          "why": "Boost excludes the test driver."
+        },
+        {
+          "file": "native/src/zd_shots.cpp",
+          "line": 287,
+          "anchor": "int ZdWorld::seek_dart(Object *actors, const PackedInt32Array &nearby, Vector2 at,",
+          "why": "S19 selection."
+        },
+        {
+          "file": "src/sim/world/native_shots.gd",
+          "line": 124,
+          "anchor": "or not w.mx.sk_hit_row.is_empty()",
+          "why": "S20 history gate."
+        },
+        {
+          "file": "src/sim/combat/laser.gd",
+          "line": 227,
+          "anchor": "c.base_damage = maxi(1, full_base * weight / 1000)",
+          "why": "A shared Twin hit changes the parent base before the end hook."
+        },
+        {
+          "file": "src/sim/combat/live_rail.gd",
+          "line": 64,
+          "anchor": "if Kin.length(b.to - points[count - 1]) \u003c 0.005:",
+          "why": "A lane can retain its start point without a segment."
+        }
+      ],
+      "watch": [
+        "src/sim/combat/player_kit.gd",
+        "src/sim/combat/attacks.gd",
+        "src/sim/combat/laser_mods.gd",
+        "src/sim/combat/laser.gd",
+        "src/sim/combat/attack_context.gd",
+        "src/sim/abilities/power_salvos.gd",
+        "src/sim/world/world_reader.gd",
+        "src/sim/combat/live_rail.gd",
+        "src/sim/combat/fusion_strike.gd",
+        "src/presentation/world_view/attack_forms/fusion_fx.gd",
+        "tests/unit/sim/test_laser_mods.gd",
+        "tests/unit/sim/test_fusion_shrine.gd",
+        "tests/unit/sim/test_run_powers.gd",
+        "tests/unit/presentation/test_fusion_audio.gd",
+        "scripts/ci/gut_shard.sh",
+        "scripts/checks/late_build_battle.gd",
+        "scripts/checks/late_build_meter.gd",
+        "scripts/checks/late_build_replay.gd",
+        "docs/roadmap/v0.15.0/STRESS.md",
+        "export_presets.cfg",
+        "native/src/zd_shots.cpp",
+        "src/sim/world/native_shots.gd",
+        "src/sim/core/kin.gd",
+        "tests/support/mx4_world.gd",
+        "tests/support/fusion_lab.gd",
+        "src/sim/combat/seeker_mods.gd",
+        "tests/unit/sim/test_seeker_mods.gd",
+        "tests/unit/native/test_native_shots.gd",
+        "project.godot",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Empty legs retain all end effects and original damage.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "Every rail discharges on exactly the original contacts in order.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "S19 and S20 keep the Roost control valid.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_laser_mods.gd,res://tests/unit/sim/test_fusion_shrine.gd,res://tests/unit/sim/test_run_powers.gd,res://tests/unit/presentation/test_fusion_audio.gd -gexit",
+          "expect": "Exit zero, all four headers, 70 current tests plus applicable additions, no errors or skips. Check burst damage, root and count, needle misses, Twin, Echo and snapshot replay.",
+          "false_pass": "A hookless miss cannot expose skipped ends.",
+          "control": "Confirm zero direct hits with one burst, none without the hook. Use a burst scaled by parent base damage. Compare child damage at both empty and shared-hit Twin endpoints against the original.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Compare original and B marks, points and ordered damage for opposed and perpendicular shared muzzles, later segments, true crossing, wall clipping and parallel offsets just below, at and above 0.18.",
+          "expect": "Exact baseline results including pulse count, target ties, expiry and restored recast.",
+          "false_pass": "Nominal 0.18 rounds in Vector2.",
+          "control": "Inspect actual coordinates and overlap decisions. Require accepted and rejected pairs. Let the first lane collapse to a single point and only the second touch. Check that only the second lays a rail.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Repeat the verification replay below with form=roost and identical native revisions. Trace S19 rank-zero targets and S20 mixed-history turns by projectile ID if present.",
+          "expect": "Same victims, velocities and at most one turn per dart.",
+          "false_pass": "The workload misses a branch.",
+          "control": "Check branch counts. Reuse delivered peer fixtures for missing coverage. Keep Roost timings separate.",
+          "covers": [
+            3
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S21 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S21 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for rail95, contexts and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            4
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P2",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Qualify each CPU gain independently without worse frame delivery, or document why it stays unchanged.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "All paths, hits, cues and controls survive real play and resume.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On both development hosts run \"$GODOT\" --windowed --fixed-fps 60 --resolution 1600x900 --path . -s scripts/checks/late_build_replay.gd -- out=\"$OUT\" hz=60 setting=high form=rail ticks=480 mode=timing with a fresh absolute OUT per run. Stop after five minutes. Separately compare the same authorized dense and quiet recordings on Metal, Boost and Safe.",
+      "expect": "Exit zero, clean REPLAY, 420 unique rows at 61–480, one step each. Report each named spike, sim, sync, render CPU and GPU separately. Across ≥3 alternating pairs require median loop or cast gain above max(timer resolution, baseline range) in both orders. Reject repeatable losses in memory, presented p95/p99, peak or 16.67/33.33 ms misses.",
+      "false_pass": "A shifted render callback hides a slow tick.",
+      "control": "Reject gaps or duplicates. Confirm ordinals on the main thread. Use external presentation traces on uninstrumented builds. Editor replay cannot qualify the export.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Repeat separately with mode=verify shots=107,160,301,354,404,457. Compare all nine hashes, actions and lanes. Trace ordered events at meter.tick before aggregation, beam records and marks in an untimed pass. Watch and listen through wall misses, crossings, Continue and next portal on each target.",
+      "expect": "No audit errors, exact simulation and glow records. Same arcs, bend continuity, warnings, discharge sound, visible walls and first response.",
+      "false_pass": "Lane counts conceal a missing middle leg.",
+      "control": "Match individual endpoints and flags plus captured and live frames against the original. Check the first restored shot.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S21 trial use python3 docs/optimization/measure.py template S21 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:24:16.353969+00:00",
+      "reason": "Distinguish empty and populated end-hook observations, independent measured stops and peer controls. Make the timing checks explicit for both hosts.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Retained work reduces measured CPU cost without worse frame delivery.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "All paths, hits, cues and controls survive real play and resume.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Run \"$GODOT\" --fixed-fps 60 --resolution 1600x900 --path . -s scripts/checks/late_build_replay.gd -- out=\"$OUT\" hz=60 setting=high form=rail ticks=480 mode=timing with a fresh absolute OUT per variant. Separately compare the same authorized dense and quiet recordings on Metal, Boost and Safe.",
+              "expect": "Require 420 unique rows at 61–480, one step each. Report each named spike, sim, sync, render CPU and GPU separately. Across three or more alternating pairs require median loop or cast gain above max(timer resolution, baseline range) in both orders. Reject repeatable losses in memory, presented p95/p99, peak or 16.67/33.33 ms misses.",
+              "false_pass": "A shifted render callback hides a slow tick.",
+              "control": "Reject gaps or duplicates. Confirm ordinals on the main thread. Use external presentation traces on uninstrumented builds. Editor replay cannot qualify the export.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Repeat separately with mode=verify shots=107,160,301,354,404,457. Compare all nine hashes, actions, lanes, ordered events from events_since before meter aggregation, beam records and marks. Watch and listen through wall misses, crossings, Continue and next portal on each target.",
+              "expect": "No audit errors, exact simulation and glow records. Same arcs, bend continuity, warnings, discharge sound, visible walls and first response.",
+              "false_pass": "Lane counts conceal a missing middle leg.",
+              "control": "Match individual endpoints and flags plus captured and live frames against the original. Check the first restored shot.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Empty legs retain all end effects and original damage.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Every rail discharges on exactly the original contacts in order.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S19 and S20 keep the Roost control valid.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_laser_mods.gd,res://tests/unit/sim/test_fusion_shrine.gd,res://tests/unit/sim/test_run_powers.gd,res://tests/unit/presentation/test_fusion_audio.gd -gexit",
+              "expect": "Exit zero, all four headers, 70 current tests plus proposed cases, no errors or skips. Check burst damage, root, endpoint and count, needle misses, Twin, Echo and snapshot replay.",
+              "false_pass": "A hookless miss cannot expose skipped ends.",
+              "control": "Confirm zero direct hits with one burst, then none without the hook. Check a populated final leg too.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare original and B marks, points and ordered damage for opposed and perpendicular shared muzzles, later segments, true crossing, wall clipping and parallel offsets just below, at and above 0.18.",
+              "expect": "Exact baseline results including pulse count, target ties, expiry and restored recast.",
+              "false_pass": "Nominal 0.18 rounds in Vector2.",
+              "control": "Inspect actual coordinates and overlap decisions. Require both accepted and rejected pairs and a second incoming lane that alone touches.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Replay form=roost with the same native revision on each side. Compare S19 rank-zero target IDs and S20 mixed-history turn counts where exercised.",
+              "expect": "Exact per-row parity and one turn per eligible dart.",
+              "false_pass": "The workload misses a branch.",
+              "control": "Check branch counts and use the corresponding peer fixture for missing coverage.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:24.717734+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce redundant Laser and Live Rail work during combat without changing play or presentation.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Qualify each CPU gain independently without worse frame delivery, or document why it stays unchanged.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "All paths, hits, cues and controls survive real play and resume.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On both development hosts run \"$GODOT\" --windowed --fixed-fps 60 --resolution 1600x900 --path . -s scripts/checks/late_build_replay.gd -- out=\"$OUT\" hz=60 setting=high form=rail ticks=480 mode=timing with a fresh absolute OUT per run. Stop after five minutes. Separately compare the same authorized dense and quiet recordings on Metal, Boost and Safe.",
+              "expect": "Exit zero, clean REPLAY, 420 unique rows at 61–480, one step each. Report each named spike, sim, sync, render CPU and GPU separately. Across ≥3 alternating pairs require median loop or cast gain above max(timer resolution, baseline range) in both orders. Reject repeatable losses in memory, presented p95/p99, peak or 16.67/33.33 ms misses.",
+              "false_pass": "A shifted render callback hides a slow tick.",
+              "control": "Reject gaps or duplicates. Confirm ordinals on the main thread. Use external presentation traces on uninstrumented builds. Editor replay cannot qualify the export.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Repeat separately with mode=verify shots=107,160,301,354,404,457. Compare all nine hashes, actions and lanes. Trace ordered events at meter.tick before aggregation, beam records and marks in an untimed pass. Watch and listen through wall misses, crossings, Continue and next portal on each target.",
+              "expect": "No audit errors, exact simulation and glow records. Same arcs, bend continuity, warnings, discharge sound, visible walls and first response.",
+              "false_pass": "Lane counts conceal a missing middle leg.",
+              "control": "Match individual endpoints and flags plus captured and live frames against the original. Check the first restored shot.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Empty legs retain all end effects and original damage.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Every rail discharges on exactly the original contacts in order.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S19 and S20 keep the Roost control valid.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_laser_mods.gd,res://tests/unit/sim/test_fusion_shrine.gd,res://tests/unit/sim/test_run_powers.gd,res://tests/unit/presentation/test_fusion_audio.gd -gexit",
+              "expect": "Exit zero, all four headers, 70 current tests plus applicable additions, no errors or skips. Check burst damage, root and count, needle misses, Twin, Echo and snapshot replay.",
+              "false_pass": "A hookless miss cannot expose skipped ends.",
+              "control": "Confirm zero direct hits with one burst, none without the hook. Inspect run_on_end at both empty and populated endpoints.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare original and B marks, points and ordered damage for opposed and perpendicular shared muzzles, later segments, true crossing, wall clipping and parallel offsets just below, at and above 0.18.",
+              "expect": "Exact baseline results including pulse count, target ties, expiry and restored recast.",
+              "false_pass": "Nominal 0.18 rounds in Vector2.",
+              "control": "Inspect actual coordinates and overlap decisions. Require both accepted and rejected pairs and a second incoming lane that alone touches.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Repeat the verification replay below with form=roost and identical native revisions. Trace S19 rank-zero targets and S20 mixed-history turns by projectile ID if present.",
+              "expect": "Same victims, velocities and at most one turn per dart.",
+              "false_pass": "The workload misses a branch.",
+              "control": "Check branch counts. Reuse delivered peer fixtures for missing coverage. Keep Roost timings separate.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:51.673111+00:00",
+      "reason": "At 4ab06365b, S21 retains performance, quality and baseline checks. Keep one-point lanes aligned and verify end hooks and early exits against identical input.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Empty legs retain all end effects and original damage.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Every rail discharges on exactly the original contacts in order.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S19 and S20 keep the Roost control valid.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_laser_mods.gd,res://tests/unit/sim/test_fusion_shrine.gd,res://tests/unit/sim/test_run_powers.gd,res://tests/unit/presentation/test_fusion_audio.gd -gexit",
+              "expect": "Exit zero, all four headers, 70 current tests plus applicable additions, no errors or skips. Check burst damage, root and count, needle misses, Twin, Echo and snapshot replay.",
+              "false_pass": "A hookless miss cannot expose skipped ends.",
+              "control": "Confirm zero direct hits with one burst, none without the hook. Inspect run_on_end at both empty and populated endpoints.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare original and B marks, points and ordered damage for opposed and perpendicular shared muzzles, later segments, true crossing, wall clipping and parallel offsets just below, at and above 0.18.",
+              "expect": "Exact baseline results including pulse count, target ties, expiry and restored recast.",
+              "false_pass": "Nominal 0.18 rounds in Vector2.",
+              "control": "Inspect actual coordinates and overlap decisions. Require both accepted and rejected pairs and a second incoming lane that alone touches.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Repeat the verification replay below with form=roost and identical native revisions. Trace S19 rank-zero targets and S20 mixed-history turns by projectile ID if present.",
+              "expect": "Same victims, velocities and at most one turn per dart.",
+              "false_pass": "The workload misses a branch.",
+              "control": "Check branch counts. Reuse delivered peer fixtures for missing coverage. Keep Roost timings separate.",
+              "covers": [
+                3
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S21 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S21 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for rail95, contexts and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                4
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

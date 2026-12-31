@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan a smaller, device-specific Metal startup archive if archive opening limits loading. Protect first-use performance and quality.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "M02 · Test a smaller Metal startup archive",
+  "objective": "Determine whether a menu and common pipeline set improves time to play on Apple silicon.",
+  "current": "The patched Mac game opens one optional biomes.metallib. Separate libraries-v1 binaries and shaders-v1 recovery files support lazy loading and first-floor preparation.",
+  "evidence": "The historical 308 MiB file and cold off/on pair predate compiled libraries. At 1af5bc147 three prepared M5 Pro runs reached Wispwood in a median 4.780 s from selection to cover removal. All used the full archive. Neither result isolates archive opening or measures first movement.",
+  "expected": "An evidence-based choice between the existing configuration and a smaller read-only archive, with a reproducible private comparison.",
+  "cause": "Less archive I/O could also remove costly pipeline coverage. M01 must separate those effects from stage compilation.",
+  "path": "At device startup pipeline_cache_create selects lazy loading before opening the file. The scene reader restores missing Godot shaders before loading Main. A shaders-v1 directory also lets MacFloorWarm queue floor programs and prebuild the view. A fresh recording serializes only when the driver exits.",
+  "strategy": "Compare a zero-floor recording and a nine-area recording against an absent archive. Vary only metal/biomes.metallib in clones of one prepared profile.",
+  "constraints": "Mac · Apple silicon Metal · P2 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Use matching imports, Mac debug extension, Xcode Metal tools and GODOT=$PWD/build/macos/Godot.app/Contents/MacOS/Godot. Use only approved bounded routes.",
+  "exclusions": "No player install, default change, Windows edit, cache flush, campaign, export or runtime archive mutation.",
+  "dependencies": "M01 supplies the trigger and controls. Reconcile M03 pose preparation, S12 viewport settings and S14 effect warmup.",
+  "risks": "A faster title can move compilation to a portal. An already primed driver can hide the cost.",
+  "recovery": "Discard only the experimental selection. Preserve the full preparation path and player files.",
+  "notes": "A smaller file is a hypothesis. Recording counts describe requests and can include speculative floor work. Check actual coverage with separate probes.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Mac · Apple silicon Metal",
+    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies."
+  },
+  "tasks": [
+    {
+      "title": "Compare boot and hall coverage against full and absent archives at fixed lazy loading",
+      "objective": "Prepare a smaller candidate using the existing recorder components only if M01 shows exposed opening cost.",
+      "current": "Lazy lookup precedes the file check. ZD_METAL_CACHE=0 also disables automatic lazy loading, binary lookup, Godot shader recovery and incremental preparation. Keep the flag on and omit only biomes.metallib for the absent case.",
+      "evidence": "The zero-floor route skips the picker and waits for common_done(). MacFloorWarm can still be building materials and the view then. The full installer creates shaders-v1 after recording and reuses a recording HOME across passes. In build/macos/metal-library-cold-timings.html at 1af5bc147, three scripted prepared runs logged 4, 4 and 0 source fallbacks. Those counts cannot explain an individual hitch.",
+      "cause": "Removing shaders-v1 changes both recovery and the timing of floor program creation. Even an empty directory enables that work. A shorter wait in a differently prepared profile cannot establish an archive benefit.",
+      "ownership": "The main Metal device owns one archive. Lazy libraries resolve under per-library locks. Render and compute attach the archive before state creation. Only a fresh recorder adds descriptors and serializes at shutdown.",
+      "patterns": "Use M01’s device-matched prepared bundle or run outer=$(mktemp -d) && HOME=\"$outer\" bash 'scripts/Prepare Mac Shaders.command'. Check all nine areas and zero source loads. Preserve the reference and use its libraries-v1 and populated shaders-v1 as fixed inputs. Exclude its installed runtime shader_cache from cold profiles. Match shaders-v1, prelaunch shader_cache, MacFloorWarm and icon preparation in each comparison. Check execution through the ordinary first floor even if the hall-only recording ended before the last owner slice.",
+      "approach": "Use M01’s full and absent trials only if both used lazy loading, identical prepared libraries and recovery files, with the archive as the sole difference. Otherwise repeat that pair with identical prepared folders, graphics and driver state. Proceed only for repeated blocking newBinaryArchive time beyond within-mode spread and useful full coverage. If absent or source compilation dominates, retain M01 policy and report why. Missing evidence stays pending.",
+      "changes": "Record both routes in separate fresh private HOMEs per attempt. Seed Library/Application Support/Zero Depth 090 Boost/metal with copies of both fixed folders, leaving boot_warm.cfg and runtime shader_cache absent. Keep record_route’s 1200 s limit, ZERO_DEPTH_RECORD_SHADERS=1, lazy strategy, fixed steps and both motion primers. For startup use -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=0 --boost-graphics. For full keep record_biomes.gd and the nine-area gate. Use ZD_METAL_CAPTURE=0 and a unique ZD_METAL_RECORD output outside each profile. Document only a verified recipe in docs/macos/metal-cache.md.",
+      "constraints": "Keep both motion primers and ordinary source fallback. Never extend a loaded file. Regenerate separately after engine, patch, GPU, OS, compiler, graphics, material or effect changes.",
+      "edges": "On a source miss run python3 scripts/macos/compile_libraries.py on that job’s library directory only for newly captured .metal files without a binary. Re-record both routes from the same expanded set via their respective invocations without installing. Cap at three rounds. Stop on no new stages, rejected output, timeout or interruption.",
+      "fallback": "Ignore partial or mismatched artifacts. Keep full coverage if the candidate shifts stalls to play. Godot 4.8 render_pipeline_create and compute_pipeline_create read archive.get() without the recording mutex. No late attachment. Reconsider only for measured later misses with proven retained reader snapshots, nonblocking publication, no duplicate residency, shutdown drain and normal fallback if unavailable.",
+      "shared": "Required input from M01. Require M01’s exact driver state and stage timings. A changed S12 AA path or S14 cold draw set invalidates the recording. Refresh both variants. A changed M03 pose source requires matched retiming. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For M02, record archive, archiveMiB, source and applicable common guardrails in the tracker. Use metal. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "expected": "Return per-device archive sizes, preparation cost, coverage, performance and a retain or adopt recommendation.",
+      "downstream": "M01 retains separate controls for the chosen variant. Keep experimental files outside Git.",
+      "regression": "A cold boot draws effects that a return launch may first show on the floor.",
+      "observations": "Check per-launch lazy status, private opens, restored file count, binary/source counts and archive bytes. Log the last MacFloorWarm step reached before zero-floor exit. Separate probe hit counts from Metal System Trace stall attribution. Record ordinary playback totals separately from recorder success and correlate individual compiles with first-use frames in a separate trace.",
+      "prohibited": "Never write to personal HOME or replace the full reference. Do not compare source-derived and binary-derived archives as a size effect.",
+      "sources": [
+        {
+          "file": "project.godot",
+          "line": 65,
+          "anchor": "rendering_device/pipeline_cache/metal_archive.macos=true",
+          "why": "Enables Metal setup."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 105,
+          "anchor": "+\t\t_shader_load_strategy = ShaderLoadStrategy::LAZY;",
+          "why": "Default lazy strategy."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 110,
+          "anchor": "+\t\tmetal_library_dir = OS::get_singleton()->get_user_data_dir().path_join(\"metal/libraries-v1\");",
+          "why": "Separate stage directory."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 69,
+          "anchor": "+\t\tMTL::Library *library = device->newLibrary(metal_archive_url(path + \".metallib\"), &error);",
+          "why": "Binary stage lookup."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 14,
+          "anchor": "+\t\t_library = NS::TransferPtr(_device->newLibrary(_source.get(), _options.get(), &error));",
+          "why": "Source fallback."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 78,
+          "anchor": "+\tif (capture_msl || !archive_output.is_empty()) {",
+          "why": "Recording captures previously unseen stages."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 116,
+          "anchor": "+\tString input = OS::get_singleton()->get_user_data_dir().path_join(\"metal/biomes.metallib\");",
+          "why": "Single archive path."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 119,
+          "anchor": "+\tif (!archive_output.is_empty() || !FileAccess::exists(input)) {",
+          "why": "Recording bypasses loaded input."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 132,
+          "anchor": "+\tarchive = NS::TransferPtr(device->newBinaryArchive(desc.get(), &error));",
+          "why": "Synchronous open to measure."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 167,
+          "anchor": "+\t\t\tpipeline->state = NS::TransferPtr(device->newRenderPipelineState(desc.get(), MTL::PipelineOptionNone, nullptr, &error));",
+          "why": "Render probe retries normally."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 177,
+          "anchor": "+\t\tMutexLock lock(archive_mutex);",
+          "why": "Mutex protects recording additions."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 199,
+          "anchor": "+\t\t\tstate = NS::TransferPtr(device->newComputePipelineState(desc.get(), MTL::PipelineOptionNone, nullptr, &error));",
+          "why": "Compute probe retries normally."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 221,
+          "anchor": "+\t\tprint_line(\"Metal libraries binary=\" + itos(binary_loads.get()) + \" source=\" + itos(source_loads.get()));",
+          "why": "Independent stage counters."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 226,
+          "anchor": "+\t\tif (archive->serializeToURL(metal_archive_url(archive_output), &error)) {",
+          "why": "Shutdown serialization."
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 24,
+          "anchor": "player=\"$HOME/$relative\"",
+          "why": "Outer HOME is the installation target."
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 39,
+          "anchor": "HOME=\"$job/home\" ZERO_DEPTH_RECORD_SHADERS=1 GODOT_MTL_SHADER_LOAD_STRATEGY=lazy \\",
+          "why": "Private recording environment."
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 45,
+          "anchor": "if ! grep -q '^TRACE DONE$' \"$log\" || ! grep -q '^BIOMES DONE$' \"$log\" ||",
+          "why": "Full route completion gate."
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 57,
+          "anchor": "for attempt in 1 2 3; do",
+          "why": "Bounded retries."
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 67,
+          "anchor": "if grep -Eq '^Metal libraries binary=[1-9][0-9]* source=0$' \"$log\"; then",
+          "why": "Binary coverage gate."
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 79,
+          "anchor": "rsync -a --ignore-existing \"$profile/shader_cache/\" \"$player/shader_cache/\"",
+          "why": "Extra shader cache copy."
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 82,
+          "anchor": "mv -f \"$stage\" \"$player/metal/biomes.metallib\"",
+          "why": "Full archive replacement."
+        },
+        {
+          "file": "scripts/macos/compile_libraries.py",
+          "line": 33,
+          "anchor": "if not p.with_suffix(\".metallib\").exists()",
+          "why": "Only missing outputs compile."
+        },
+        {
+          "file": "scripts/macos/compile_libraries.py",
+          "line": 36,
+          "anchor": "sys.exit(\"No new Metal stages captured. Check the Mac editor patch and recording log.\")",
+          "why": "Empty queue fails."
+        },
+        {
+          "file": "scripts/macos/record_biomes.gd",
+          "line": 13,
+          "anchor": "await _record_hero(&\"summoner\", 19, 6)",
+          "why": "Full recording adds more heroes."
+        },
+        {
+          "file": "scripts/checks/transition_frames.gd",
+          "line": 13,
+          "anchor": "_prime_motion.call_deferred()",
+          "why": "Recorder adds motion preparation."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 33,
+          "anchor": "# The normal timing route has a blank in-memory profile, skipping first-run graphics.",
+          "why": "Ordinary harness bypasses first-run settings."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 52,
+          "anchor": "count = clampi(int(arg.trim_prefix(\"--floors=\")), 0, 6)",
+          "why": "Zero floors supported."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 250,
+          "anchor": "_begin(\"hall\")",
+          "why": "Hall still runs."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 257,
+          "anchor": "if count > 0:",
+          "why": "Picker and gameplay skipped."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 284,
+          "anchor": "while not ViewWarmup.common_done():",
+          "why": "Common work drains before shutdown."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 298,
+          "anchor": "print(\"TRACE DONE\")",
+          "why": "Success signal."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 150,
+          "anchor": "RenderingServer.force_sync()",
+          "why": "Motion barrier before worker reads."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 349,
+          "anchor": "_prime_motion(tree.root)",
+          "why": "Root motion primer."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 468,
+          "anchor": "static func is_warm_start() -> bool:",
+          "why": "Warm marker and cache gate."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 136,
+          "anchor": "PackFxSessionWarm.start(self, not BootSplash.is_warm_start())",
+          "why": "Draw policy for effects."
+        },
+        {
+          "file": "src/application/graphics_settings.gd",
+          "line": 195,
+          "anchor": "vp.use_taa = false",
+          "why": "AA reconfiguration."
+        },
+        {
+          "file": "src/app/perf_scene_census.gd",
+          "line": 274,
+          "anchor": "c[\"taa\"] = int(root.use_taa)",
+          "why": "Effective TAA evidence."
+        },
+        {
+          "file": "src/presentation/world_view/actor_bakes.gd",
+          "line": 116,
+          "anchor": "q.add_next(\"actor_poses\", VatBake.pose_for.bind(kind))",
+          "why": "Actor pose preparation."
+        },
+        {
+          "file": "tests/e2e/test_e2e_boot_splash.gd",
+          "line": 187,
+          "anchor": "assert_false(fx_warm.draws, \"a later launch only reads the effect scenes\")",
+          "why": "Return launch reads effects without drawing."
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 44,
+          "anchor": "awk '/^(BEGIN |FLOOR |Metal archive |Metal libraries |ERROR|SCRIPT ERROR)/ {print; fflush()}'",
+          "why": "Console summary filters the completion line"
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 84,
+          "anchor": "rm -rf -- \"$job\"",
+          "why": "Successful installation removes the private job"
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 67,
+          "anchor": "+\tif (!capture_msl && FileAccess::exists(path + \".metallib\")) {",
+          "why": "Stage lookup during normal play"
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 220,
+          "anchor": "+\tif (!metal_library_dir.is_empty()) {",
+          "why": "Stage counts are distinct from archive probes"
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 36,
+          "anchor": "ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())",
+          "why": "Trace the extra Metal asset producer alongside kit work."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 34,
+          "anchor": "VatBake.warm_poses(kinds)",
+          "why": "Mac can populate poses before the covered queue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 61,
+          "anchor": "return ViewWarmup.common_done() and not main.loads.busy() and WorldViewRoot.prebuild(1.0)",
+          "why": "Owner preparation can still run after the common worker finishes."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 170,
+          "anchor": "extra.finish()",
+          "why": "The common job publishes after the extra worker joins."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 14,
+          "anchor": "and OS.get_environment(\"ZD_METAL_CACHE\") != \"0\"",
+          "why": "Verify the effective game switch alongside the Metal driver."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 274,
+          "anchor": "MacMetal.restore_shaders()",
+          "why": "Prepared shader recovery precedes Main."
+        },
+        {
+          "file": "scripts/Prepare Mac Shaders.command",
+          "line": 77,
+          "anchor": "rsync -a --include='*/' --include='*.metal.cache' --exclude='*' \"$profile/shader_cache/\" \"$player/metal/shaders-v1/\"",
+          "why": "The full installer copies recovery files after recording."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 40,
+          "anchor": "if FileAccess.file_exists(target):",
+          "why": "Existing Godot shader files survive recovery."
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 56,
+          "anchor": "if _mac != null and _mac.step(get_parent() as Main):",
+          "why": "BootWarm advances floor preparation independently each frame."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 55,
+          "anchor": "if not DirAccess.dir_exists_absolute(BootSplash.MacMetal.SOURCE):",
+          "why": "Directory presence controls early floor program creation and view preparation."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 135,
+          "anchor": "static func common_done() -> bool:",
+          "why": "Common worker completion does not guarantee completion of the Mac view work."
+        }
+      ],
+      "watch": [
+        "project.godot",
+        "docs/macos/godot-metal-cache.patch",
+        "scripts/Prepare Mac Shaders.command",
+        "scripts/macos/compile_libraries.py",
+        "scripts/macos/record_biomes.gd",
+        "scripts/checks/transition_frames.gd",
+        "scripts/checks/transition_route.gd",
+        "src/app/boot_splash.gd",
+        "src/app/main.gd",
+        "src/application/graphics_settings.gd",
+        "src/app/perf_scene_census.gd",
+        "src/presentation/world_view/actor_bakes.gd",
+        "tests/e2e/test_e2e_boot_splash.gd",
+        "docs/macos/metal-cache.md",
+        "docs/macos/README.md",
+        "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+        "src/app/perf_recorder.gd",
+        "src/app/boot_warm.gd",
+        "src/app/mac_floor_warm.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/mac_metal.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Only complete compatible recordings qualify. Failure leaves the existing pair intact.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "The M01 decision and peer settings match this comparison.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual For unchanged policy verify M01’s full bundle. If triggered, inspect startup and full logs and reopen isolated copies. Interrupt a private recording before serialization. Omit one used binary in a scratch copy to challenge retries. Preserve full logs with the bounded private record_route invocation. The installer filters stdout and removes its job after success.",
+          "expect": "Existing bundle verified or startup exits 0 with BOOST TAA true, RESULT boot and hall, no FLOOR, TRACE DONE, Metal archive recorded and nonempty output, binary>0 source=0 and no errors. For the full arm verify BIOMES DONE and nine areas in retained logs, or successful unmodified installer exit with the captured area and binary summary. Only a successful retry qualifies.",
+          "false_pass": "Stale files survive an interrupted pass.",
+          "control": "Check the unchanged reference before and after. Require unique outputs, a captured miss and fresh serialization. Verify matching stage and recovery inputs on the final two recordings. Reject a startup file that fails to shrink.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Reconcile M01 traces with ordinary --perf-log cfg, S12 TAA, S14 first versus repeat effect draws and M03 actor_poses. If untriggered, verify the unchanged decision from those same controls.",
+          "expect": "Record consistent inputs and trigger evidence or the measured reason to stop.",
+          "false_pass": "Recorder-only TAA draws mask ordinary startup.",
+          "control": "Compare actual first draws and library counters. Repeat changed blocks.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect M02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for archive, archiveMiB, source and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P2",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "The recommendation improves measured wait without a resource or frame regression, or preserves existing behavior when gains fail.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "First use and fallback preserve input, visuals and gameplay.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual For an unchanged stop verify M01’s matched evidence. Otherwise rotate absent, startup and full in repeated blocks. Clone the same populated metal/libraries-v1 and metal/shaders-v1 for every trial. Change only metal/biomes.metallib. Unset recording, capture, probe, fail-on-miss, cache and strategy overrides. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio and gun.",
+      "expect": "Report archive bytes and blocking open time separately from launch to responsive title, selection to cover removal, launch to first movement and two portal waits. Compare seconds and percent against full and absent. Measure first cast and boss, a matched late encounter from an approved Hollow Arena save, p95/p99/worst presented ms, missed frames, reads, footprint and pressure. Require repeatable end-to-control gain beyond spread versus full, value over absent and no repeatable regression.",
+      "false_pass": "A missing recovery folder defers material work, or an installer cache or preceding trial warms the device.",
+      "control": "Verify identical folder contents before launch. Cold clones start without boot_warm.cfg or shader_cache. Check restoration logs and investigate unequal counts. Keep warm clones with identical markers and runtime caches separate. Verify initially empty independent driver caches via file opens for cold trials and matched priming for returns. Match executable build, GPU, power, thermals, cap and TAA. Record OS cache state and separate unknowns. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Verify M01 quality evidence if unchanged. Otherwise compare matched inputs, ordinary first shots, warnings, consecutive portal reveals, Continue and death/restart against full. Separately replay with ZD_METAL_PROBE=1, an omitted archive and a rejected scratch copy in distinct diagnostics with both prepared folders intact.",
+      "expect": "Correct walls, motion, effects, audio, input and identical tick outcomes and saves. Misses retry, unavailable archives compile normally and shutdown stays clean.",
+      "false_pass": "A silent fallback looks correct.",
+      "control": "Verify loaded path and positive hits for both valid archives, warnings for rejection and successful first visible draws on observed misses. Exercise an unrecorded AA variant if necessary. Check walls against collision and minimap.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched M02 trial use python3 docs/optimization/measure.py template M02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:15:05.568220+00:00",
+      "reason": "Separate boot markers between retries and verify full-route late coverage because the historical Hollow Arena wait could mask a first-use regression.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation improves measured wait without a resource or frame regression, or preserves existing behavior when gains fail.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First use and fallback preserve input, visuals and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For an unchanged stop verify M01’s matched performance evidence. Otherwise stage absent, startup or full as metal/biomes.metallib in separate private profiles with identical stage sets. Rotate trial order repeatedly. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio and gun. Clear recording, capture, probe, fail-on-miss, cache and strategy overrides.",
+              "expect": "Measure archive open, launch to responsive title and first movement, two portal waits, first cast and boss, p95/p99/worst presented ms, missed frames, reads, footprint and pressure. Require repeatable end-to-control gain beyond spread versus full, value over absent and no repeatable regression.",
+              "false_pass": "Preparation, probes or the preceding mode warmed the device.",
+              "control": "Separate fresh profiles from cloned warm markers and shader caches. Verify independent initially empty Metal cache paths per cold trial, matched priming for returns, OS cache state, same executable, GPU, power, thermals, cap and TAA. Split unknowns.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Verify M01 quality evidence if unchanged. Otherwise compare ordinary first shots, warnings, consecutive portal reveals, Continue and death/restart against full. Separately replay with ZD_METAL_PROBE=1, an omitted archive and a rejected scratch copy in distinct diagnostics.",
+              "expect": "Correct walls, motion, effects, audio, input and identical tick outcomes and saves. Misses retry, unavailable archives compile normally and shutdown stays clean.",
+              "false_pass": "A silent fallback looks correct.",
+              "control": "Verify loaded path and positive hits in valid cases, warnings for rejection and successful first visible draws on misses. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only complete compatible recordings qualify. Failure leaves the existing pair intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M01 decision and peer settings match this comparison.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For unchanged policy verify M01’s pair. If triggered, inspect startup and full logs and reopen isolated copies. Interrupt a private recording before serialization. Omit one used binary in a scratch copy to challenge retries.",
+              "expect": "Existing pair verified or startup exits 0 with BOOST TAA true, RESULT boot and hall, no FLOOR, TRACE DONE, Metal archive recorded and nonempty output, binary>0 source=0 and no errors. Full retains BIOMES DONE and nine areas. Only a successful retry qualifies.",
+              "false_pass": "Stale files survive an interrupted pass.",
+              "control": "Use unique outputs and compare reference files before and after. Require a captured miss and fresh serialization.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reconcile M01 traces with ordinary --perf-log cfg, S12 TAA, S14 first versus repeat effect draws and M03 actor_poses. If untriggered, verify the unchanged decision from those same controls.",
+              "expect": "Record consistent inputs and trigger evidence or the measured reason to stop.",
+              "false_pass": "Recorder-only TAA draws mask ordinary startup.",
+              "control": "Compare actual first draws and library counters. Repeat changed blocks.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:37:01.147665+00:00",
+      "reason": "The newer scripted Mac pass has incomplete ordinary stage coverage. Distinguish playback counters from recorder evidence and verify later gates directly.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation improves measured wait without a resource or frame regression, or preserves existing behavior when gains fail.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First use and fallback preserve input, visuals and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For an unchanged stop verify M01’s matched performance evidence. Otherwise stage absent, startup or full as metal/biomes.metallib in separate private profiles with identical stage sets. Repeat rotated blocks. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio and gun. Unset recording, capture, probe, fail-on-miss, cache and strategy overrides before timing.",
+              "expect": "Measure archive open, launch to responsive title and first movement, two portal waits, first cast and boss, a matched late encounter from an approved Hollow Arena save, p95/p99/worst presented ms, missed frames, reads, footprint and pressure. Require repeatable end-to-control gain beyond spread versus full, value over absent and no repeatable regression.",
+              "false_pass": "Preparation, probes or the preceding mode warmed the device.",
+              "control": "Separate fresh profiles from matched warm clones including boot_warm.cfg and shader_cache. Verify separate initially empty driver cache paths via file opens for every cold trial, matched priming for returns, OS cache state, same executable, GPU, power, thermals, cap and TAA. Split unknowns.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Verify M01 quality evidence if unchanged. Otherwise compare matched inputs, ordinary first shots, warnings, consecutive portal reveals, Continue and death/restart against full. Separately replay with ZD_METAL_PROBE=1, an omitted archive and a rejected scratch copy in distinct diagnostics.",
+              "expect": "Correct walls, motion, effects, audio, input and identical tick outcomes and saves. Misses retry, unavailable archives compile normally and shutdown stays clean.",
+              "false_pass": "A silent fallback looks correct.",
+              "control": "Verify loaded path and positive hits for both valid archives, warnings for rejection and successful first visible draws on observed misses. Exercise an unrecorded AA variant if necessary. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only complete compatible recordings qualify. Failure leaves the existing pair intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M01 decision and peer settings match this comparison.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For unchanged policy verify M01’s pair. If triggered, inspect startup and full logs and reopen isolated copies. Interrupt a private recording before serialization. Omit one used binary in a scratch copy to challenge retries.",
+              "expect": "Existing pair verified or startup exits 0 with BOOST TAA true, RESULT boot and hall, no FLOOR, TRACE DONE, Metal archive recorded and nonempty output, binary>0 source=0 and no errors. Full retains BIOMES DONE and nine areas. Only a successful retry qualifies.",
+              "false_pass": "Stale files survive an interrupted pass.",
+              "control": "Check the unchanged reference before and after. For the experiment require unique outputs, a captured miss and fresh serialization.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reconcile M01 traces with ordinary --perf-log cfg, S12 TAA, S14 first versus repeat effect draws and M03 actor_poses. If untriggered, verify the unchanged decision from those same controls.",
+              "expect": "Record consistent inputs and trigger evidence or the measured reason to stop.",
+              "false_pass": "Recorder-only TAA draws mask ordinary startup.",
+              "control": "Compare actual first draws and library counters. Repeat changed blocks.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:23.959103+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan a smaller, device-specific Metal startup archive if archive opening limits loading. Protect first-use performance and quality.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation improves measured wait without a resource or frame regression, or preserves existing behavior when gains fail.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First use and fallback preserve input, visuals and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For an unchanged stop verify M01’s matched performance evidence. Otherwise stage absent, startup or full as metal/biomes.metallib in separate private profiles with identical stage sets. Repeat rotated blocks. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio and gun. Unset recording, capture, probe, fail-on-miss, cache and strategy overrides before timing.",
+              "expect": "Measure archive open, launch to responsive title and first movement, two portal waits, first cast and boss, a matched late encounter from an approved Hollow Arena save, p95/p99/worst presented ms, missed frames, reads, footprint and pressure. Require repeatable end-to-control gain beyond spread versus full, value over absent and no repeatable regression.",
+              "false_pass": "Preparation, probes or the preceding mode warmed the device.",
+              "control": "Separate fresh profiles from matched warm clones including boot_warm.cfg and shader_cache. Verify separate initially empty driver cache paths via file opens for every cold trial, matched priming for returns, OS cache state, same executable, GPU, power, thermals, cap and TAA. Split unknowns. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Verify M01 quality evidence if unchanged. Otherwise compare matched inputs, ordinary first shots, warnings, consecutive portal reveals, Continue and death/restart against full. Separately replay with ZD_METAL_PROBE=1, an omitted archive and a rejected scratch copy in distinct diagnostics.",
+              "expect": "Correct walls, motion, effects, audio, input and identical tick outcomes and saves. Misses retry, unavailable archives compile normally and shutdown stays clean.",
+              "false_pass": "A silent fallback looks correct.",
+              "control": "Verify loaded path and positive hits for both valid archives, warnings for rejection and successful first visible draws on observed misses. Exercise an unrecorded AA variant if necessary. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only complete compatible recordings qualify. Failure leaves the existing pair intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M01 decision and peer settings match this comparison.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For unchanged policy verify M01’s pair. If triggered, inspect startup and full logs and reopen isolated copies. Interrupt a private recording before serialization. Omit one used binary in a scratch copy to challenge retries. Preserve full logs with the bounded private record_route invocation. The installer filters stdout and removes its job after success.",
+              "expect": "Existing pair verified or startup exits 0 with BOOST TAA true, RESULT boot and hall, no FLOOR, TRACE DONE, Metal archive recorded and nonempty output, binary>0 source=0 and no errors. For the full arm verify BIOMES DONE and nine areas in retained logs, or successful unmodified installer exit with the captured area and binary summary. Only a successful retry qualifies.",
+              "false_pass": "Stale files survive an interrupted pass.",
+              "control": "Check the unchanged reference before and after. For the experiment require unique outputs, a captured miss and fresh serialization.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reconcile M01 traces with ordinary --perf-log cfg, S12 TAA, S14 first versus repeat effect draws and M03 actor_poses. If untriggered, verify the unchanged decision from those same controls.",
+              "expect": "Record consistent inputs and trigger evidence or the measured reason to stop.",
+              "false_pass": "Recorder-only TAA draws mask ordinary startup.",
+              "control": "Compare actual first draws and library counters. Repeat changed blocks.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:50.704725+00:00",
+      "reason": "At 4ab06365b, M02 retains performance, quality and baseline checks. A zero-floor run can still prepare materials. Hold recovery and compiled stages constant while testing archive size.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation improves measured wait without a resource or frame regression, or preserves existing behavior when gains fail.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First use and fallback preserve input, visuals and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For an unchanged stop verify M01’s matched performance evidence. Otherwise stage absent, startup or full as metal/biomes.metallib in separate private profiles with identical stage sets. Repeat rotated blocks. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio and gun. Unset recording, capture, probe, fail-on-miss, cache and strategy overrides before timing.",
+              "expect": "Measure archive open, launch to responsive title and first movement, two portal waits, first cast and boss, a matched late encounter from an approved Hollow Arena save, p95/p99/worst presented ms, missed frames, reads, footprint and pressure. Require repeatable end-to-control gain beyond spread versus full, value over absent and no repeatable regression.",
+              "false_pass": "Preparation, probes or the preceding mode warmed the device.",
+              "control": "Separate fresh profiles from matched warm clones including boot_warm.cfg and shader_cache. Verify separate initially empty driver cache paths via file opens for every cold trial, matched priming for returns, OS cache state, same executable, GPU, power, thermals, cap and TAA. Split unknowns. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Verify M01 quality evidence if unchanged. Otherwise compare matched inputs, ordinary first shots, warnings, consecutive portal reveals, Continue and death/restart against full. Separately replay with ZD_METAL_PROBE=1, an omitted archive and a rejected scratch copy in distinct diagnostics.",
+              "expect": "Correct walls, motion, effects, audio, input and identical tick outcomes and saves. Misses retry, unavailable archives compile normally and shutdown stays clean.",
+              "false_pass": "A silent fallback looks correct.",
+              "control": "Verify loaded path and positive hits for both valid archives, warnings for rejection and successful first visible draws on observed misses. Exercise an unrecorded AA variant if necessary. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M02 trial use python3 docs/optimization/measure.py template M02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only complete compatible recordings qualify. Failure leaves the existing pair intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M01 decision and peer settings match this comparison.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For unchanged policy verify M01’s pair. If triggered, inspect startup and full logs and reopen isolated copies. Interrupt a private recording before serialization. Omit one used binary in a scratch copy to challenge retries. Preserve full logs with the bounded private record_route invocation. The installer filters stdout and removes its job after success.",
+              "expect": "Existing pair verified or startup exits 0 with BOOST TAA true, RESULT boot and hall, no FLOOR, TRACE DONE, Metal archive recorded and nonempty output, binary>0 source=0 and no errors. For the full arm verify BIOMES DONE and nine areas in retained logs, or successful unmodified installer exit with the captured area and binary summary. Only a successful retry qualifies.",
+              "false_pass": "Stale files survive an interrupted pass.",
+              "control": "Check the unchanged reference before and after. For the experiment require unique outputs, a captured miss and fresh serialization.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reconcile M01 traces with ordinary --perf-log cfg, S12 TAA, S14 first versus repeat effect draws and M03 actor_poses. If untriggered, verify the unchanged decision from those same controls.",
+              "expect": "Record consistent inputs and trigger evidence or the measured reason to stop.",
+              "false_pass": "Recorder-only TAA draws mask ordinary startup.",
+              "control": "Compare actual first draws and library counters. Repeat changed blocks.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for archive, archiveMiB, source and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

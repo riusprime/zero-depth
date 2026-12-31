@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Reduce Mac first-floor loading work with exact precomputed animation rows when local sampling delays play.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "M03 · Supply fresh precomputed poses on Mac",
+  "objective": "Move expensive pose sampling to Mac preparation while preserving the live rigs.",
+  "current": "Metal game launches can warm actor poses in memory during boot. The checkout has no persistent Mac rows. Opted-in Windows exports supply packed rows.",
+  "evidence": "Three prepared cold M5 Pro runs at 1af5bc147 had medians of 19.136 s to title, 4.780 s from selection to Wispwood reveal and 24.756 s from launch to reveal. Multiple boot changes shipped together.",
+  "expected": "Faster first control, exact motion and unchanged Windows packaging.",
+  "cause": "Fresh processes may resample rigs. Only work that delays first control justifies a persistent Mac table.",
+  "path": "BootWarm → MacFloorWarm.prepare_assets → VatBake.warm_poses → Warden rows → RGBAF texture → floor reuse. Devices share _sample.",
+  "strategy": "Qualify existing baker output before use.",
+  "constraints": "Mac · Apple silicon Metal · P1 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Use a disposable checkout. Rows survive HOME changes.",
+  "exclusions": "No precision, shader policy, gameplay, Windows preset or player-profile changes.",
+  "dependencies": "M01 determines eligibility. Reconcile S06, S08, S25 and W02.",
+  "risks": "A same-size edit can defeat cached comparisons.",
+  "recovery": "Withdraw the candidate Mac index and restart. Preserve prior generations.",
+  "notes": "Reveal ends at cover removal. The incremental results leave sampling cost and time to first movement unresolved.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Mac · Apple silicon Metal",
+    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies."
+  },
+  "tasks": [
+    {
+      "title": "Admit only rows proven fresh on this Mac",
+      "objective": "Bypass measured grid work without changing the upload or draw.",
+      "current": "With VAT and shader warmup enabled, first_floor_assets can sample Warden alongside kit loading. The later actor_poses lookup can hit memory. Both worker and serial paths use _sample, which accepts packed rows by key and count.",
+      "expected": "Local preparation and read-only hits for verified rigs.",
+      "evidence": "Changing Warden’s SURGE upper bound from 0.15 to 0.16 changes the second slide but preserves both samples’ count. The baker can verify stale input from pose_for or bake against itself. Median first.phases view:actor_poses in mac-cold is only 0.051 ms. The queue marker misses earlier work. Prove an exposed launch or control wait before adding a second path.",
+      "cause": "Decoded length and compression round-trip cannot establish freshness.",
+      "ownership": "VatBake owns actor aliases and uploads. PropRig.prepare shares device clips. Keep uploads and publication on the invoking owner after sampling jobs join. ViewWarmup joins first_floor_assets before common_done.",
+      "patterns": "Reuse reference_of, make_reference, Zstd and RGBAF. Preserve Windows build/pose-tables/index.txt, plugin opt-in and packed POSE_PATH.",
+      "approach": "Set GODOT per docs/macos/README.md. Run bash scripts/native/ensure.sh debug. Trace M01 from first_floor_assets through common_done and actor_poses. Separate _sample_rows from model setup, upload and newLibraryWithSource. Measure time waiting after overlapping kit work and any later misses. If sampling delays stay within baseline spread, report and defer unchanged. Otherwise start with the largest exposed cost.",
+      "changes": "Document and add --mac-poses in bake_pose_tables.gd for ignored build/macos/pose-tables. Add VatBake.sample_fresh calling _sample with reads disabled before upload. Sample and free detached actor and device references directly. Reject conflicting duplicate keys. Publish a new Mac generation via atomic index replacement after byte-exact readback and stable inputs. For Mac project play, resolve the index before parallel sampling and pass immutable entries into _sample. Cover serial and device lookups too. Keep the editor UI untouched. Preserve read_rows and default Windows output. Extend test_shader_warmup with independent live references. Publish the generation before the first sampling group. Workers must never rebuild the index.",
+      "constraints": "Match schema, engine build, rig key, ordered grids, slots, parents, drives, scale and dimensions. Recompute content digests for each requested rig’s transitive sampler, joint scripts and effective model imports. Distinguish fallback bodies. Check decoded bytes against the indexed digest.",
+      "edges": "Read one index snapshot. Retain its generation for active readers. Missing, corrupt or unproven dependencies or rows must select _sample_rows directly.",
+      "fallback": "On failure withdraw the Mac index, restart and verify live sampling. Revert affected edits.",
+      "shared": "Required input from M01. Freeze M01 archive, strategy, compiled libraries and cache state. If S06 removes data after upload, keep fresh sampling upstream and diagnostic retention enabled before the first tool lookup. Recheck S08 filtering before file access, S25 duplicate staging and W02 plugin guards. Coordinate export changes with S09, S11 and W02. Keep the existing Windows row namespace and both shader archives intact with or without the optional geometry sets. Check bundle counts before and after the Mac bake. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For M03, record sampling, pose, bakes and applicable common guardrails in the tracker. Use metal. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Report hits, misses and marginal cost. Refresh affected M01 timings.",
+      "regression": "Keep full offline actor and device coverage, separate looks, reduced motion and VAT-off behavior.",
+      "observations": "Report offline bake time and bytes, first disk reads, live misses and in-memory reuse per rig. Separate boot and floor costs.",
+      "prohibited": "No runtime writes, tree-wide hashing, mid-job toggles or Windows format changes.",
+      "sources": [
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 432,
+          "anchor": "q.add(\"queue_actor_bakes\", ShaderWarmup.queue_actor_bakes.bind(q, actors))",
+          "why": "Starts covered actor work."
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 437,
+          "anchor": "batch.queue_capture(q, HORDE_KINDS, ViewPrefs.enemy_vat)",
+          "why": "Passes the VAT preference."
+        },
+        {
+          "file": "src/presentation/world_view/actor_bakes.gd",
+          "line": 116,
+          "anchor": "q.add_next(\"actor_poses\", VatBake.pose_for.bind(kind))",
+          "why": "Orders pose lookup before packing."
+        },
+        {
+          "file": "src/presentation/world_view/solo_vat.gd",
+          "line": 42,
+          "anchor": "WorldReader.KIND_WARDEN,",
+          "why": "Includes Warden."
+        },
+        {
+          "file": "src/presentation/world_view/warden_avatar.gd",
+          "line": 109,
+          "anchor": "[-0.15, 0.15, false],",
+          "why": "Raw drive bound."
+        },
+        {
+          "file": "src/presentation/world_view/warden_avatar.gd",
+          "line": 135,
+          "anchor": "2, 37, 49, 25, 33, 33, 41, 33, 129, 97, 41, 33, 129, 97, 33, 65, 73, 49, 33, 65, 73, 49",
+          "why": "Two samples for SURGE."
+        },
+        {
+          "file": "src/presentation/world_view/warden_avatar.gd",
+          "line": 362,
+          "anchor": "[SURGE, -1, null, SoloVat.slide(Vector3.RIGHT)],",
+          "why": "Surge translates along X."
+        },
+        {
+          "file": "src/presentation/world_view/solo_vat.gd",
+          "line": 217,
+          "anchor": "vals.append(lerpf(spec[0], spec[1], d[ax[0]]))",
+          "why": "Applies the bound while sampling."
+        },
+        {
+          "file": "src/presentation/world_view/enemy_models.gd",
+          "line": 114,
+          "anchor": "out = _read(load(path) as PackedScene, float(SPECS[id][\"height\"]))",
+          "why": "Reads the actual imported model."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 218,
+          "anchor": "static func pose_for(kind: int) -> Dictionary:",
+          "why": "Owns the in-memory hit."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 310,
+          "anchor": "var data := read_rows(POSE_PATH, rig.get(\"key\", \"\"), width * height * 4)",
+          "why": "Choose the verified source here."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 323,
+          "anchor": "if f == null or f.get_length() != count * 4:",
+          "why": "Current length guard."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 283,
+          "anchor": "pose.texture = ImageTexture.create_from_image(pose.image)",
+          "why": "S06 upload boundary."
+        },
+        {
+          "file": "src/presentation/world_view/vat_crowd.gd",
+          "line": 155,
+          "anchor": "var mat := VatLooks.material(pose, bool(mesh.get_meta(&\"two_sided\", false)))",
+          "why": "Draws the selected pose."
+        },
+        {
+          "file": "src/presentation/world_view/prop_vat.gd",
+          "line": 124,
+          "anchor": "_poses[key] = VatBake.bake(model)",
+          "why": "Shares device transforms."
+        },
+        {
+          "file": "scripts/assets/bake_pose_tables.gd",
+          "line": 40,
+          "anchor": "tables.append(VatBake.pose_for(kind))",
+          "why": "Can read a previous actor table."
+        },
+        {
+          "file": "scripts/assets/bake_pose_tables.gd",
+          "line": 43,
+          "anchor": "tables.append(VatBake.bake(model))",
+          "why": "Device reference follows the same reader."
+        },
+        {
+          "file": "scripts/assets/bake_pose_tables.gd",
+          "line": 60,
+          "anchor": "var restored := VatBake.read_rows(DEST, key, rows.size())",
+          "why": "Keep independent compression readback."
+        },
+        {
+          "file": "addons/transition_shaders/plugin.gd",
+          "line": 30,
+          "anchor": "if not features.has(\"windows\") or OS.get_environment(\"ZERO_DEPTH_RECORD_SHADERS\") == \"1\":",
+          "why": "Exclude Mac and shader recording."
+        },
+        {
+          "file": "addons/transition_shaders/plugin.gd",
+          "line": 95,
+          "anchor": "add_file(\"res://.godot/zero_depth/poses/\" + key + \".rows\", bytes, false)",
+          "why": "Windows pack destination."
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 78,
+          "anchor": "& $editor --headless --path $root -s res://scripts/assets/bake_pose_tables.gd",
+          "why": "Windows preparation call."
+        },
+        {
+          "file": "tests/export/verify_boost_rigs.gd",
+          "line": 134,
+          "anchor": "var saved := VatBake.read_rows(VatBake.POSE_PATH, key, values.size())",
+          "why": "Demands a real packaged file."
+        },
+        {
+          "file": "tests/unit/presentation/test_shader_warmup.gd",
+          "line": 207,
+          "anchor": "poses[kind] = VatBake.pose_for(kind).data",
+          "why": "Both comparison arms can read the same artifact."
+        },
+        {
+          "file": "tests/unit/presentation/test_warden_avatar.gd",
+          "line": 298,
+          "anchor": "assert_lt(float(e[\"max_m\"]), 0.002, \"within 2 mm (calm %s): %s\" % [calm, e])",
+          "why": "Live error bound."
+        },
+        {
+          "file": "tests/unit/presentation/test_device_vat.gd",
+          "line": 102,
+          "anchor": "func test_masonry_collapses_into_the_room_and_palettes_share_one_table() -> void:",
+          "why": "Shared clip across masonry looks."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused GUT invocation."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 311,
+          "anchor": "await _frames(40)",
+          "why": "Includes settling time."
+        },
+        {
+          "file": "scripts/Play Safe.cmd",
+          "line": 4,
+          "anchor": "start \"\" /D \"%~dp0.\" \"%~dp0ZeroDepth.exe\" --render-thread safe",
+          "why": "This wrapper does not forward the verification argument"
+        },
+        {
+          "file": "tests/export/verify_boost_rigs.gd",
+          "line": 39,
+          "anchor": "print(\"PACKED RIGS boot\")",
+          "why": "Boot marker proves probe activation"
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 71,
+          "anchor": "Set-Content -LiteralPath (Join-Path $dst 'override.cfg') -Encoding utf8 -Value @('[autoload]', $autoload)",
+          "why": "Create a disposable override beside the pack"
+        },
+        {
+          "file": "src/presentation/world_view/crack_relief.gd",
+          "line": 120,
+          "anchor": "var op := _tumble.bind(coast, side, id, inner)",
+          "why": "Bound operations define each prop pose"
+        },
+        {
+          "file": "src/presentation/world_view/crack_relief.gd",
+          "line": 144,
+          "anchor": "fall += 0.036 * thud",
+          "why": "Same-size change to a sampled transform"
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 36,
+          "anchor": "ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())",
+          "why": "Trace the extra Metal asset producer alongside kit work."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 34,
+          "anchor": "VatBake.warm_poses(kinds)",
+          "why": "Mac can populate poses before the covered queue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 61,
+          "anchor": "return ViewWarmup.common_done() and not main.loads.busy() and WorldViewRoot.prebuild(1.0)",
+          "why": "Owner preparation can still run after the common worker finishes."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 170,
+          "anchor": "extra.finish()",
+          "why": "The common job publishes after the extra worker joins."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 14,
+          "anchor": "and OS.get_environment(\"ZD_METAL_CACHE\") != \"0\"",
+          "why": "Verify the effective game switch alongside the Metal driver."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 274,
+          "anchor": "MacMetal.restore_shaders()",
+          "why": "Prepared shader recovery precedes Main."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 266,
+          "anchor": "_poses[job.key] = _upload(job.pose)",
+          "why": "The early cache owner can upload a pose after parallel sampling."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 273,
+          "anchor": "job.pose = _sample(job.avatar, job.rig)",
+          "why": "The sample path is shared with the boot group."
+        }
+      ],
+      "watch": [
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/presentation/world_view/actor_bakes.gd",
+        "src/presentation/world_view/solo_vat.gd",
+        "src/presentation/world_view/warden_avatar.gd",
+        "src/presentation/world_view/enemy_models.gd",
+        "src/presentation/world_view/vat_bake.gd",
+        "src/presentation/world_view/vat_crowd.gd",
+        "src/presentation/world_view/prop_vat.gd",
+        "scripts/assets/bake_pose_tables.gd",
+        "addons/transition_shaders/plugin.gd",
+        "scripts/export_boost.ps1",
+        "tests/export/verify_boost_rigs.gd",
+        "tests/unit/presentation/test_shader_warmup.gd",
+        "tests/unit/presentation/test_warden_avatar.gd",
+        "tests/unit/presentation/test_device_vat.gd",
+        "scripts/ci/gut_shard.sh",
+        "scripts/checks/transition_route.gd",
+        "project.godot",
+        "scripts/export_windows.ps1",
+        "assets/models/enemies/warden.glb",
+        "assets/models/enemies/warden.glb.import",
+        "docs/macos/README.md",
+        "scripts/Play Safe.cmd",
+        "scripts/checks/measure_transitions.ps1",
+        "src/presentation/world_view/crack_relief.gd",
+        "src/app/boot_warm.gd",
+        "src/app/mac_floor_warm.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/mac_metal.gd",
+        "src/app/boot_splash.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Each enabled row matches an independently sampled reference. Invalid inputs recover without changing visible motion.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "The baker retains exact inputs across the current upload policy, including S06 when present.",
+          "refs": [
+            "R1",
+            "C1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual Run \"$GODOT\" --headless --path . -s scripts/assets/bake_pose_tables.gd -- --mac-poses with Warden and masonry. Stage stale rows in the Mac directory and .godot/zero_depth/poses. Change SURGE as above, restart, then rebake. Interrupt another bake before publication. Test truncation, equal-length substitution and missing model. In a separate restored sample change only the fractured_wall thud coefficient in crack_relief.gd from 0.036 to 0.037. Keep the 209 samples and force evaluation of a nonzero thud.",
+          "expect": "Complete bakes exit zero with nonempty verified keys. Compare every decoded byte to fresh sampling. Warden misses, X reaches 0.16 m, then rebuilt rows hit. Interruption preserves the index. The changed prop misses before rebake, exactly matches fresh sampled bytes and hits after rebake. Verify both masonry palettes share the pose texture. Unchanged Warden still hits.",
+          "false_pass": "Sampling on every read also produces correct values.",
+          "control": "Observe _sample_rows on misses and baking, absent on matching hits in a new process. Restore fixtures before timing. Fingerprint the actual bound transform providers and relevant inputs. The generic PropRig type and geometric tolerance cannot prove exact freshness.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_warden_avatar.gd,res://tests/unit/presentation/test_device_vat.gd -gexit",
+          "expect": "Exit zero within five minutes. Require all suites, independent parity, queued handoff, Warden below 2 mm and masonry sharing. No errors or skipped paths.",
+          "false_pass": "The queue test can pass with warmup disabled or reuse the same disk data.",
+          "control": "Compare hits and misses against sample_fresh. Clear actor and device caches between idle cases. Verify full tool bytes and one gameplay texture per rig. Reconcile S06 retention and rerun affected consumers. Exercise the reader directly in headless tests. Verify the early worker handoff in the graphical run.",
+          "covers": [
+            1,
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect M03 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M03 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for sampling, pose, bakes and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P1",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Mac gains exceed matched variation without shifting stalls or increasing memory pressure.",
+      "refs": [
+        "R1",
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "text": "First draws and restored play match live poses and the Windows pack stays compatible.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On one fixed M01 configuration alternate three pairs of live sampling and verified rows in fresh processes each for fresh and returning profiles. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with gun, audio, matched TAA and cap. Time launch and selection to movement, two portals, Continue and two restarts.",
+      "expect": "Measure sampling, validation, reads, CPU, peak footprint, pressure and frame median, p95, p99, worst and misses. Require faster presented control beyond spread in both orders without repeatable regressions.",
+      "false_pass": "A compiled library or reduced roster changes between arms.",
+      "control": "Keep early warmup enabled in both arms. ZD_METAL_CACHE=0 changes multiple systems. Match the prepared metal/ bundle, runtime caches, M01 settings and rig counts. Vary only Mac row availability with packed rows absent. Confirm _sample_rows versus verified hits before floor reuse. Separate diagnostic traces with 40 settling frames. Keep live behavior on overlap. Require a verified early hit with no duplicate publication. Also exercise the synchronous fallback separately and count its reads.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Compare Warden tell, slam, gear, masonry, surge and late crowds at matched ticks. Check restored combat, VAT off, reduced motion and walls against collision after both gates and restarts.",
+      "expect": "Equal movement, shadows, sounds, response, RNG, damage and reload state.",
+      "false_pass": "A settled view hides bad first draws.",
+      "control": "Compare reveal and first attack against forced live references. Reject transient distortion.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual With private APPDATA and LOCALAPPDATA follow docs/boost/README.md for the x64 six-patch export. In disposable Boost and Safe copies register tests/export/verify_boost_rigs.gd as an external autoload by absolute path in override.cfg as in measure_transitions.ps1. From each respective disposable directory run ZeroDepth.exe -- --verify-boost-rigs and ZeroDepth.exe --render-thread safe -- --verify-boost-rigs using distinct private roots and logs. Allow five minutes per probe. The Safe wrapper drops appended flags.",
+      "expect": "Exit zero, PACKED RIGS boot, confirmed thread mode and a new user://packed_rigs.json per mode. Fresh packed_rigs.json shows VAT enabled, all indexed tables, expected models and zero errors.",
+      "false_pass": "Live fallback conceals a missing bundle.",
+      "control": "Match packed keys to the default index and verify both Vulkan archives. Compare control latency and frames without probes against each Windows mode’s baseline.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched M03 trial use python3 docs/optimization/measure.py template M03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:02:26.576956+00:00",
+      "reason": "Separate the M01 eligibility decision from the measured comparison. Preserve both validation arms and allow the observed S06 policy without making that plan a prerequisite.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Mac gains exceed matched variation without shifting stalls or increasing memory pressure.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First draws and restored play match live poses and the Windows pack stays compatible.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate three live and prepared pairs per fresh and returning M01 condition. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with gun, audio, matched TAA and cap. Time launch and selection to presented movement, two portals, Continue and two restarts.",
+              "expect": "Report actor sampling, validation and I/O, CPU, peak footprint, pressure and frame median, p95, p99, worst and misses. Require faster control beyond baseline spread in both orders without repeatable regressions.",
+              "false_pass": "A compiled library or reduced roster changes between arms.",
+              "control": "Verify identical M01 state and requested rigs. Separate diagnostic traces and their 40 settling frames. Retain live behavior on overlap.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare first Warden tell, slam, gear, masonry, surge and late crowd at matched ticks. Check restored combat, VAT off, reduced motion, walls against collision after both gates and restarts, audio and input.",
+              "expect": "Equal poses, shadows, cues, first legal response, RNG, damage and reload state.",
+              "false_pass": "A settled view hides bad first draws.",
+              "control": "Inspect reveal and first attack against forced live references. Reject transient distortion or pop-in.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual With private APPDATA and LOCALAPPDATA follow docs/boost/README.md for the matching x64 six-patch export. In disposable Boost and Safe copies register tests/export/verify_boost_rigs.gd as an external autoload and launch with -- --verify-boost-rigs.",
+              "expect": "Fresh packed_rigs.json reports VAT enabled, every indexed table, expected combined models and zero errors. Match first control and frame delivery to the same Windows mode.",
+              "false_pass": "Live fallback conceals a missing bundle.",
+              "control": "Reconcile actual packed keys with the default baker index and check both Vulkan archives. Compare ordinary launches without the probe separately.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each enabled row matches an independently sampled reference. Invalid inputs recover without changing visible motion.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined S06 reader, tool and upload path preserves exact inputs and the delivered retention policy.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In a disposable checkout run \"$GODOT\" --headless --path . -s scripts/assets/bake_pose_tables.gd -- --mac-poses. Include Warden and masonry as controls. Restart after the SURGE edit above with stale rows in both locations, then rebake. Interrupt a separate rebake before publication. Test a truncated row, equal-length substitution and missing model.",
+              "expect": "Exit zero for complete bakes with nonempty verified keys. Compare every decoded byte with fresh sampling. Old Warden misses, X reaches 0.16 m, then the rebuilt row hits. Interrupt leaves the prior index intact.",
+              "false_pass": "Sampling on every read also produces correct values.",
+              "control": "Observe _sample_rows on misses and inside the baker, absent on matching runtime hits in a new process. Restore the fixture before timing.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_warden_avatar.gd,res://tests/unit/presentation/test_device_vat.gd -gexit",
+              "expect": "Within five minutes exit zero. Require three suites, new parity coverage, queued handoff, Warden below 2 mm and masonry sharing. No errors or skipped paths.",
+              "false_pass": "The queue test can pass with warmup disabled or reuse the same disk data.",
+              "control": "Exercise hits and misses against sample_fresh. Clear both caches at idle between arms. Inspect full tool bytes and one gameplay texture per rig under the actual S06 policy. Repair and rerun any incompatible consumer.",
+              "covers": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:36:25.809865+00:00",
+      "reason": "Use direct per-mode launcher arguments that reach the rig probe. Require fresh bytes from each actual sampler.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Mac gains exceed matched variation without shifting stalls or increasing memory pressure.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First draws and restored play match live poses and the Windows pack stays compatible.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On one fixed M01 configuration alternate three live and prepared pairs each for fresh and returning profiles. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with gun, audio, matched TAA and cap. Time launch and selection to movement, two portals, Continue and two restarts.",
+              "expect": "Measure sampling, validation, reads, CPU, peak footprint, pressure and frame median, p95, p99, worst and misses. Require faster presented control beyond spread in both orders without repeatable regressions.",
+              "false_pass": "A compiled library or reduced roster changes between arms.",
+              "control": "Match M01 state and rig counts. Separate diagnostic traces with 40 settling frames. Keep live behavior on overlap.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare Warden tell, slam, gear, masonry, surge and late crowds at matched ticks. Check restored combat, VAT off, reduced motion and walls against collision after both gates and restarts.",
+              "expect": "Equal movement, shadows, sounds, response, RNG, damage and reload state.",
+              "false_pass": "A settled view hides bad first draws.",
+              "control": "Compare reveal and first attack against forced live references. Reject transient distortion.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual With private APPDATA and LOCALAPPDATA follow docs/boost/README.md for the x64 six-patch export. In disposable Boost and Safe copies register tests/export/verify_boost_rigs.gd as an external autoload. Launch with -- --verify-boost-rigs.",
+              "expect": "Fresh packed_rigs.json shows VAT enabled, all indexed tables, expected models and zero errors.",
+              "false_pass": "Live fallback conceals a missing bundle.",
+              "control": "Match packed keys to the default index and verify both Vulkan archives. Compare control latency and frames without probes against each Windows mode’s baseline.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each enabled row matches an independently sampled reference. Invalid inputs recover without changing visible motion.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The baker retains exact inputs across the current upload policy, including S06 when present.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Run \"$GODOT\" --headless --path . -s scripts/assets/bake_pose_tables.gd -- --mac-poses with Warden and masonry. Stage stale rows in the Mac directory and .godot/zero_depth/poses. Change SURGE as above, restart, then rebake. Interrupt another bake before publication. Test truncation, equal-length substitution and missing model.",
+              "expect": "Complete bakes exit zero with nonempty verified keys. Compare every decoded byte to fresh sampling. Warden misses, X reaches 0.16 m, then rebuilt rows hit. Interruption preserves the index.",
+              "false_pass": "Sampling on every read also produces correct values.",
+              "control": "Observe _sample_rows on misses and baking, absent on matching hits in a new process. Restore fixtures before timing.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_warden_avatar.gd,res://tests/unit/presentation/test_device_vat.gd -gexit",
+              "expect": "Exit zero within five minutes. Require all suites, independent parity, queued handoff, Warden below 2 mm and masonry sharing. No errors or skipped paths.",
+              "false_pass": "The queue test can pass with warmup disabled or reuse the same disk data.",
+              "control": "Compare hits and misses against sample_fresh. Clear actor and device caches between idle cases. Verify full tool bytes and one gameplay texture per rig. Reconcile S06 retention and rerun affected consumers.",
+              "covers": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:22.755019+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce Mac first-floor loading work with exact precomputed animation rows when local sampling delays play.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Mac gains exceed matched variation without shifting stalls or increasing memory pressure.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First draws and restored play match live poses and the Windows pack stays compatible.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On one fixed M01 configuration alternate three live and prepared pairs each for fresh and returning profiles. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with gun, audio, matched TAA and cap. Time launch and selection to movement, two portals, Continue and two restarts.",
+              "expect": "Measure sampling, validation, reads, CPU, peak footprint, pressure and frame median, p95, p99, worst and misses. Require faster presented control beyond spread in both orders without repeatable regressions.",
+              "false_pass": "A compiled library or reduced roster changes between arms.",
+              "control": "Match M01 state and rig counts. Separate diagnostic traces with 40 settling frames. Keep live behavior on overlap.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare Warden tell, slam, gear, masonry, surge and late crowds at matched ticks. Check restored combat, VAT off, reduced motion and walls against collision after both gates and restarts.",
+              "expect": "Equal movement, shadows, sounds, response, RNG, damage and reload state.",
+              "false_pass": "A settled view hides bad first draws.",
+              "control": "Compare reveal and first attack against forced live references. Reject transient distortion.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual With private APPDATA and LOCALAPPDATA follow docs/boost/README.md for the x64 six-patch export. In disposable Boost and Safe copies register tests/export/verify_boost_rigs.gd as an external autoload by absolute path in override.cfg as in measure_transitions.ps1. From each respective disposable directory run ZeroDepth.exe -- --verify-boost-rigs and ZeroDepth.exe --render-thread safe -- --verify-boost-rigs using distinct private roots and logs. Allow five minutes per probe. The Safe wrapper drops appended flags.",
+              "expect": "Exit zero, PACKED RIGS boot, confirmed thread mode and a new user://packed_rigs.json per mode. Fresh packed_rigs.json shows VAT enabled, all indexed tables, expected models and zero errors.",
+              "false_pass": "Live fallback conceals a missing bundle.",
+              "control": "Match packed keys to the default index and verify both Vulkan archives. Compare control latency and frames without probes against each Windows mode’s baseline.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each enabled row matches an independently sampled reference. Invalid inputs recover without changing visible motion.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The baker retains exact inputs across the current upload policy, including S06 when present.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Run \"$GODOT\" --headless --path . -s scripts/assets/bake_pose_tables.gd -- --mac-poses with Warden and masonry. Stage stale rows in the Mac directory and .godot/zero_depth/poses. Change SURGE as above, restart, then rebake. Interrupt another bake before publication. Test truncation, equal-length substitution and missing model. In a separate restored sample change only the fractured_wall thud coefficient in crack_relief.gd from 0.036 to 0.037. Keep the 209 samples and force evaluation of a nonzero thud.",
+              "expect": "Complete bakes exit zero with nonempty verified keys. Compare every decoded byte to fresh sampling. Warden misses, X reaches 0.16 m, then rebuilt rows hit. Interruption preserves the index. The changed prop misses before rebake, exactly matches fresh sampled bytes and hits after rebake. Verify both masonry palettes share the pose texture. Unchanged Warden still hits.",
+              "false_pass": "Sampling on every read also produces correct values.",
+              "control": "Observe _sample_rows on misses and baking, absent on matching hits in a new process. Restore fixtures before timing. Fingerprint the actual bound transform providers and relevant inputs. The generic PropRig type and geometric tolerance cannot prove exact freshness.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_warden_avatar.gd,res://tests/unit/presentation/test_device_vat.gd -gexit",
+              "expect": "Exit zero within five minutes. Require all suites, independent parity, queued handoff, Warden below 2 mm and masonry sharing. No errors or skipped paths.",
+              "false_pass": "The queue test can pass with warmup disabled or reuse the same disk data.",
+              "control": "Compare hits and misses against sample_fresh. Clear actor and device caches between idle cases. Verify full tool bytes and one gameplay texture per rig. Reconcile S06 retention and rerun affected consumers.",
+              "covers": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:49.268189+00:00",
+      "reason": "At 4ab06365b, M03 retains performance, quality and baseline checks. Check pose sampling before the floor queue and keep sampling time distinct from cache hits.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Mac gains exceed matched variation without shifting stalls or increasing memory pressure.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First draws and restored play match live poses and the Windows pack stays compatible.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On one fixed M01 configuration alternate three live and prepared pairs each for fresh and returning profiles. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with gun, audio, matched TAA and cap. Time launch and selection to movement, two portals, Continue and two restarts.",
+              "expect": "Measure sampling, validation, reads, CPU, peak footprint, pressure and frame median, p95, p99, worst and misses. Require faster presented control beyond spread in both orders without repeatable regressions.",
+              "false_pass": "A compiled library or reduced roster changes between arms.",
+              "control": "Match M01 state and rig counts. Separate diagnostic traces with 40 settling frames. Keep live behavior on overlap. Count boot and fallback reads separately with the extra worker active and absent. Require an actual early hit and no duplicate publication.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare Warden tell, slam, gear, masonry, surge and late crowds at matched ticks. Check restored combat, VAT off, reduced motion and walls against collision after both gates and restarts.",
+              "expect": "Equal movement, shadows, sounds, response, RNG, damage and reload state.",
+              "false_pass": "A settled view hides bad first draws.",
+              "control": "Compare reveal and first attack against forced live references. Reject transient distortion.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual With private APPDATA and LOCALAPPDATA follow docs/boost/README.md for the x64 six-patch export. In disposable Boost and Safe copies register tests/export/verify_boost_rigs.gd as an external autoload by absolute path in override.cfg as in measure_transitions.ps1. From each respective disposable directory run ZeroDepth.exe -- --verify-boost-rigs and ZeroDepth.exe --render-thread safe -- --verify-boost-rigs using distinct private roots and logs. Allow five minutes per probe. The Safe wrapper drops appended flags.",
+              "expect": "Exit zero, PACKED RIGS boot, confirmed thread mode and a new user://packed_rigs.json per mode. Fresh packed_rigs.json shows VAT enabled, all indexed tables, expected models and zero errors.",
+              "false_pass": "Live fallback conceals a missing bundle.",
+              "control": "Match packed keys to the default index and verify both Vulkan archives. Compare control latency and frames without probes against each Windows mode’s baseline.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M03 trial use python3 docs/optimization/measure.py template M03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each enabled row matches an independently sampled reference. Invalid inputs recover without changing visible motion.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The baker retains exact inputs across the current upload policy, including S06 when present.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Run \"$GODOT\" --headless --path . -s scripts/assets/bake_pose_tables.gd -- --mac-poses with Warden and masonry. Stage stale rows in the Mac directory and .godot/zero_depth/poses. Change SURGE as above, restart, then rebake. Interrupt another bake before publication. Test truncation, equal-length substitution and missing model. In a separate restored sample change only the fractured_wall thud coefficient in crack_relief.gd from 0.036 to 0.037. Keep the 209 samples and force evaluation of a nonzero thud.",
+              "expect": "Complete bakes exit zero with nonempty verified keys. Compare every decoded byte to fresh sampling. Warden misses, X reaches 0.16 m, then rebuilt rows hit. Interruption preserves the index. The changed prop misses before rebake, exactly matches fresh sampled bytes and hits after rebake. Verify both masonry palettes share the pose texture. Unchanged Warden still hits.",
+              "false_pass": "Sampling on every read also produces correct values.",
+              "control": "Observe _sample_rows on misses and baking, absent on matching hits in a new process. Restore fixtures before timing. Fingerprint the actual bound transform providers and relevant inputs. The generic PropRig type and geometric tolerance cannot prove exact freshness.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_warden_avatar.gd,res://tests/unit/presentation/test_device_vat.gd -gexit",
+              "expect": "Exit zero within five minutes. Require all suites, independent parity, queued handoff, Warden below 2 mm and masonry sharing. No errors or skipped paths.",
+              "false_pass": "The queue test can pass with warmup disabled or reuse the same disk data.",
+              "control": "Compare hits and misses against sample_fresh. Clear actor and device caches between idle cases. Verify full tool bytes and one gameplay texture per rig. Reconcile S06 retention and rerun affected consumers.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M03 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M03 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for sampling, pose, bakes and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

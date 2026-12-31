@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan how to improve resource use and loading for this opportunity. Release idle music after crossfades.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "S16 · Release idle music after crossfades",
+  "objective": "Recover memory from an old score only where pressure and a safe return path justify it.",
+  "current": "Two decks persist across floors. Each track requested during the session can remain in the music bank. On Mac, AudioServer.finish() retires residual playback only after the audio drivers stop at shutdown.",
+  "evidence": "The investigation counts 13 imported music streams totaling 15.28 MiB and 634 other samples totaling 7.69 MiB. Those are file sizes. Resident savings remain unmeasured.",
+  "expected": "Keep sound ready. Release one proven cold stream under pressure, or retain the existing cache when evidence is insufficient.",
+  "cause": "Stopping a fade clears its key while leaving the player assignment and bank entry intact.",
+  "path": "A portal detaches the old reader. The score continues under cover. At attach, outstanding work drains before Wispwood requests night_rocks and tempest. The new region starts only once ready. At zero power the outgoing regional position is saved, the player stops and its key clears. Another floor may still find the old resource in both owners.",
+  "strategy": "Measure live ownership first. Reuse an existing closed cover after a later attach for bounded cleanup. Compare subsequent reload and exit behavior.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the real audio driver for timing and listening. For GUT set GODOT to the matching editor and prepare imports with bash scripts/native/ensure.sh debug. Keep test profiles disposable.",
+  "exclusions": "No score edits, cue eviction, extra workers, speculative loads, save changes, engine changes or new gameplay controls.",
+  "dependencies": "S00 supplies matched controls. M04 or W04 supplies pressure where available. Coordinate with S23 on accounting.",
+  "risks": "A mistaken release can turn a warm reversal into a disk read, a late downbeat or a missing warning.",
+  "recovery": "Remove the trim hook and its bookkeeping together. Preserve loading, save and mixer behavior.",
+  "notes": "Low priority given the small imported collection. The pilot limit of one track per covered opportunity bounds release work.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+  },
+  "tasks": [
+    {
+      "title": "Retire one unused score under verified pressure",
+      "objective": "Prove the resource can actually leave memory without delaying its next use.",
+      "current": "Main attaches after restore. AudioDirector drains both banks before floor_music queues this floor. A null reader preserves the previous target. Wispwood and Night Rocks share night_rocks and tempest.",
+      "evidence": "MusicDirector._set_level stores regional playback position, stops and clears _keys. It never unassigns stream. AudioStreamBank.looped returns the same OGG object. A blank key can hide a retained player reference.",
+      "cause": "Erasing only _streams misses that reference. Reacquisition can also hit synchronous load if a threaded request fails.",
+      "expected": "Report the dropped key or the reason for retention, measured bytes and time to next audible use.",
+      "ownership": "Keep the release decision in MusicDirector. Main or FloorAssembly resolves the current run schedule, next biome and alternate routes. Pass copied biome IDs and validated pressure values for the private music bank. The app checks provider identity, generation and age immediately before the call. Presentation never imports World, RunState, FloorPlan or an app budget provider. Keep no world reference. AudioDirector owns a separate cue bank. Preserve its takes, overrides, held beds, ambience, captions, tick events, ducking and exit drain.",
+      "patterns": "Reuse warm_file, poll and ready_stream. Continue restores WorldSnapshot and primes events from the reader. Regional _resume offsets live only in this session.",
+      "approach": "First compare weak stream IDs, stopped player assignments and live allocation traces after mixer retirement over three distinct scores. Stop unchanged without material pressure, reclaimable bytes or measured frame slack. Pilot only covered campaign portals.",
+      "changes": "In Main._load_plan compose one call after _floor_live and before finish_view. Require Mode.FLOOR, is_covered(), no shutdown and room for measured cleanup. In music_director.gd record last request by key and floor_music serial. Pick at most one oldest ready regional or boss OGG. In audio_stream_bank.gd add a guarded erase for this private file bank only. Extend test_music.gd and test_door_boom.gd.",
+      "constraints": "Pin current, target, both deck keys, pending requests, this and prior floor pairs, menu, final and all Heart arrangements. Protect next scheduled and possible Void scores plus fights using REGION_SCORE and FIGHTS. Validate f = run_floor()+1 and biome_order[f−1] before indexing run_biomes. Skip last floor, arena, unclear routes or uncertain ownership.",
+      "edges": "Recheck both players and bank identity before mutation, without yielding. Skip a playing, paused, keyed or powered match, alias, failed entry or unfinished fade. Clear only matching stopped, unkeyed, zero-power stream assignments, then erase the identical ready entry. Never clear _resume. Let the mixer retire playback normally.",
+      "fallback": "Skip on uncertainty. Retain the old score until ready. If reacquisition adds a synchronous read, late start, stutter or no measurable gain, withdraw the hook and helper for that target.",
+      "shared": "Required input from S00. Consume fresh M04 or W04 elevated system memory pressure with matching device and generation and observed_us ≤ monotonic now \u003c expires_us. Watch delivered provider files. Missing samples, thermal refusal, isolated VRAM pressure and zero optional_bytes alone never qualify. If S23 credits predicted releases remove that credit and recheck admission. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S16, record musicMiB, audioGap and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Keep the existing floor requests and on-demand Playground final. Preserve Main’s 1,000-line limit by sharing the covered hook.",
+      "regression": "Test early reversal on the same deck, a third request waiting for reuse and door silence independent of Heart victory. In test_door_boom.gd restore an open-door snapshot into _world(), reattach and require no repeated boom, silence until entry and one fight onset.",
+      "observations": "Record key, weak identity, pin reason, sample age, stop, drop, destruction, reload and first audible time. Track weak expiry while the mixer is running and before reloading the same OGG. Count no savings for a stream seen to expire only at shutdown. Keep probes free of strong references.",
+      "prohibited": "No trimming on detach, on each frame or during quit. No new waits, forced cache purge, forced mixer cleanup or changes to simulation.",
+      "sources": [
+        {
+          "file": "src/app/main.gd",
+          "line": 415,
+          "anchor": "_floor_live(nodes, false)",
+          "why": "Covered attachment before hidden draws."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 498,
+          "anchor": "audio.attach(driver.reader, biome.id)",
+          "why": "Reader and actual biome enter the audio director."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 955,
+          "anchor": "audio.detach()",
+          "why": "Detach leaves persistent music intact."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 242,
+          "anchor": "err = WorldSnapshot.apply(w, resume[\"world\"])",
+          "why": "Continue applies the saved world first."
+        },
+        {
+          "file": "src/presentation/audio/audio_director.gd",
+          "line": 150,
+          "anchor": "finish_warm()",
+          "why": "Drains prior requests."
+        },
+        {
+          "file": "src/presentation/audio/audio_director.gd",
+          "line": 164,
+          "anchor": "music.floor_music(biome, reader)",
+          "why": "Queues the incoming score after the drain."
+        },
+        {
+          "file": "src/presentation/audio/audio_director.gd",
+          "line": 317,
+          "anchor": "music.advance(delta, _reader, paused, _duck_db)",
+          "why": "Render-time advancement receives duck and pause."
+        },
+        {
+          "file": "src/presentation/audio/audio_director.gd",
+          "line": 141,
+          "anchor": "finish_warm()",
+          "why": "Tree exit drains queued reads."
+        },
+        {
+          "file": "src/presentation/audio/music_director.gd",
+          "line": 56,
+          "anchor": "var score: StringName = REGION_SCORE.get(biome, biome)",
+          "why": "Several biomes share one score."
+        },
+        {
+          "file": "src/presentation/audio/music_director.gd",
+          "line": 61,
+          "anchor": "for key in HEART:",
+          "why": "Prepares Heart arrangements alongside encounter choices."
+        },
+        {
+          "file": "src/presentation/audio/music_director.gd",
+          "line": 81,
+          "anchor": "return _target  # Between floors, under the loading cover.",
+          "why": "Detached cover preserves target."
+        },
+        {
+          "file": "src/presentation/audio/music_director.gd",
+          "line": 113,
+          "anchor": "if changing and (_power[other] == 0.0 or _keys[other] == _target):",
+          "why": "Third request and reversal gate."
+        },
+        {
+          "file": "src/presentation/audio/music_director.gd",
+          "line": 125,
+          "anchor": "at = fposmod(_players[from].get_playback_position(), p.stream.get_length())",
+          "why": "Heart phase alignment uses the outgoing position."
+        },
+        {
+          "file": "src/presentation/audio/music_director.gd",
+          "line": 151,
+          "anchor": "var aligned := _keys[i] in HEART and _keys[1 - i] in HEART",
+          "why": "Related arrangements use linear power."
+        },
+        {
+          "file": "src/presentation/audio/music_director.gd",
+          "line": 157,
+          "anchor": "_resume[_keys[i]] = p.get_playback_position()",
+          "why": "Saves regional offset before stopping."
+        },
+        {
+          "file": "src/presentation/audio/music_director.gd",
+          "line": 159,
+          "anchor": "_keys[i] = &\"\"",
+          "why": "Clears key but leaves player stream assigned."
+        },
+        {
+          "file": "src/presentation/audio/audio_stream_bank.gd",
+          "line": 55,
+          "anchor": "if not _pending.has(id) and not _streams.has(id):",
+          "why": "Prevents duplicate requests."
+        },
+        {
+          "file": "src/presentation/audio/audio_stream_bank.gd",
+          "line": 69,
+          "anchor": "_finish(id, load(path))",
+          "why": "Failed submission can block on load."
+        },
+        {
+          "file": "src/presentation/audio/audio_stream_bank.gd",
+          "line": 155,
+          "anchor": "_streams[id] = s",
+          "why": "Retains ready or null results."
+        },
+        {
+          "file": "src/presentation/audio/audio_stream_bank.gd",
+          "line": 207,
+          "anchor": "(s as AudioStreamOggVorbis).loop = true",
+          "why": "OGG loops in place."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 145,
+          "anchor": "return biome_order[clampi(f - 1, 0, biome_order.size() - 1)]",
+          "why": "Out-of-range lookup clamps, so validate the slot first."
+        },
+        {
+          "file": "src/sim/world/world_reader.gd",
+          "line": 1983,
+          "anchor": "func awaiting_boss_entry() -> bool:",
+          "why": "Restored open door holds musical silence."
+        },
+        {
+          "file": "src/presentation/hud/loading_cover.gd",
+          "line": 195,
+          "anchor": "return phase == Phase.COVERED",
+          "why": "Require fully closed cover."
+        },
+        {
+          "file": "docs/macos/godot-audio-shutdown.patch",
+          "line": 12,
+          "anchor": "+\tfor (AudioStreamPlaybackListNode *playback : playback_list) {",
+          "why": "Mac engine retires residual playback after driver shutdown."
+        },
+        {
+          "file": "tests/unit/presentation/test_music.gd",
+          "line": 46,
+          "anchor": "func test_boss_crossfade_reverses_without_restarting_the_region_and_ducks() -> void:",
+          "why": "Existing reversal and duck fixture."
+        },
+        {
+          "file": "tests/unit/presentation/test_abyss_audio.gd",
+          "line": 132,
+          "anchor": "music.advance(3.0, _reader, false, 0.0)",
+          "why": "Large time steps miss the interior of a Heart fade."
+        },
+        {
+          "file": "tests/unit/presentation/test_door_boom.gd",
+          "line": 85,
+          "anchor": "assert_false(deck.playing, \"the score fades out within 200 ms\")",
+          "why": "Checks fade to door silence."
+        },
+        {
+          "file": "tests/unit/presentation/test_audio_director.gd",
+          "line": 260,
+          "anchor": "assert_true(d._bank._streams.has(id), \"%s is in the bank before any play\" % id)",
+          "why": "Checks each cue stays loaded."
+        },
+        {
+          "file": "tests/e2e/test_e2e_audio.gd",
+          "line": 81,
+          "anchor": "assert_eq(main.audio.music.current, main.audio.music.FIGHTS[_score(main)])",
+          "why": "Real input reaches boss music and caption."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused fixed-step runner."
+        },
+        {
+          "file": "src/presentation/audio/audio_events.gd",
+          "line": 135,
+          "anchor": "_last_seq = reader.last_event_seq()",
+          "why": "Starts after events already observed at restore."
+        },
+        {
+          "file": "tests/unit/sim/test_boss_door_press.gd",
+          "line": 121,
+          "anchor": "var restored := World.from_snapshot(bytes_to_var(var_to_bytes(snap)), _world(8305))",
+          "why": "Round-trip pattern for the door fixture."
+        },
+        {
+          "file": "tests/arch/test_layering.gd",
+          "line": 26,
+          "anchor": "return true",
+          "why": "App owns the campaign and budget inputs"
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 19,
+          "anchor": "func schedule(main: Main, plan: FloorPlan, driver: SimDriver, staged: bool) -> Dictionary:",
+          "why": "Read campaign state in the app layer"
+        }
+      ],
+      "watch": [
+        "src/app/main.gd",
+        "src/app/floor_plan.gd",
+        "src/presentation/audio/audio_director.gd",
+        "src/presentation/audio/music_director.gd",
+        "src/presentation/audio/audio_stream_bank.gd",
+        "src/sim/run/run_state.gd",
+        "src/sim/world/world_reader.gd",
+        "src/presentation/hud/loading_cover.gd",
+        "docs/macos/godot-audio-shutdown.patch",
+        "tests/unit/presentation/test_music.gd",
+        "tests/unit/presentation/test_abyss_audio.gd",
+        "tests/unit/presentation/test_door_boom.gd",
+        "tests/unit/presentation/test_audio_director.gd",
+        "tests/e2e/test_e2e_audio.gd",
+        "scripts/ci/gut_shard.sh",
+        "project.godot",
+        "gdlintrc",
+        "src/app/cover_loads.gd",
+        "src/app/training_flow.gd",
+        "src/app/the_trials/trial_session.gd",
+        "src/presentation/audio/audio_events.gd",
+        "docs/macos/README.md",
+        "tests/unit/sim/test_boss_door_press.gd",
+        "docs/boost/PLAYTESTS.md",
+        "tests/arch/test_layering.gd",
+        "src/app/floor_assembly.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Only a cold, unowned entry loses its bank and stopped deck references. Playback, pending loads and cue readiness survive.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "Delivered pressure and lookahead contracts prevent false releases and speculative reuse of bytes.",
+          "refs": [
+            "R1",
+            "C2"
+          ],
+          "why": "An exhausted optional budget can reflect timing alone."
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_music.gd,res://tests/unit/presentation/test_abyss_audio.gd,res://tests/unit/presentation/test_door_boom.gd,res://tests/unit/presentation/test_audio_director.gd,res://tests/e2e/test_e2e_audio.gd,res://tests/arch/test_layering.gd -gexit",
+          "expect": "Six files, 34 existing tests plus cold release, protected reversal and restored door cases. Exit zero, no skips or errors within five minutes. Both architecture cases must pass.",
+          "false_pass": "The helper finish_warm masks late targets.",
+          "control": "Use real OGG identities. Delay poll in a test bank subclass, bypass _step, reverse and request a third track, then drain once. Contrast an eligible stopped match with a playing match on the other deck. Check bank membership, assignments and a known nonzero _resume offset. Verify the presentation call receives value inputs only.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Replay identical pins against each available M04 or W04 sample. Vary expiry at equality, generation, missing data, thermal-only zero and elevated memory. Check S23 accounting or its planned contract.",
+          "expect": "Only fresh matching elevated memory permits release. S23 receives no projected bytes. Revise any incompatible peer and rerun.",
+          "false_pass": "All cases retain because the fixture remains pinned.",
+          "control": "Use the same eligible cold entry in each case and repeat elevated with a shared boss key protected.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S16 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S16 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for musicMiB, audioGap and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P3",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Pressure relief exceeds matched noise without added wait, dropped frames or delayed reloads.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Real playback, combat warnings, beat continuity, returns and shutdown match the baseline.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs with matched audio device, buffer, seed, cache and pressure. Traverse two portals into distinct scores, then revisit the released track. Repeat at normal pressure.",
+      "expect": "Report unique live bytes, peak and settled MiB, trim and reload ms, gate-to-control, p95/p99 and worst frames, misses and mixer underruns. Require repeatable savings and no regression beyond baseline spread.",
+      "false_pass": "A disappearing dictionary key still has a mixer owner.",
+      "control": "Keep the Mac audio patch and Metal launch settings identical across each pair. Confirm the candidate is eligible after resolving shared score keys. Correlate weak expiry with live allocator traces before revisiting it. Count actual reads and first audible latency. Keep off where pressure or reuse was not observed.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On each build listen through menu, gate silence, boss reversal, pause, Heart ruptures and victory, final shatter, immediate menu return and Continue from a saved fight, death and restart. Close the window during a confirmed two-deck fade.",
+      "expect": "Match cue timing, ducking, intentional silence, aligned Heart layers, regional resume, boss entry, input and visible walls. Require clean exit.",
+      "false_pass": "Headless logs cannot reveal clicks or beat resets.",
+      "control": "Trace both gains and positions at nonzero offsets. Compare Heart modulo loop length and resumed seek within baseline mixer jitter. Check restored tick, events and captions. Verify Mac binary includes docs/macos/godot-audio-shutdown.patch. Inspect exit logs for playback leaks despite zero exit.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S16 trial use python3 docs/optimization/measure.py template S16 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:27:47.555121+00:00",
+      "reason": "Real threaded loads may finish before a test can observe pending ownership. Hold collection explicitly and exercise a restored door with an in-memory snapshot, since normal Continue uses a room-entry checkpoint.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Pressure relief exceeds matched noise without added wait, dropped frames or delayed reloads.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Real playback, combat warnings, beat continuity, returns and shutdown match the baseline.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs with matched audio device, buffer, seed, cache and pressure. Traverse two portals into distinct scores, then revisit the released track. Repeat at normal pressure.",
+              "expect": "Report unique live bytes, peak and settled MiB, trim and reload ms, gate-to-control, p95/p99 and worst frames, misses and mixer underruns. Require repeatable savings and no regression beyond baseline spread.",
+              "false_pass": "A disappearing dictionary key still has a mixer owner.",
+              "control": "Correlate weak expiry and allocator traces after mixing. Count actual reads and first audible latency. Keep off where pressure or reuse was not observed.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build listen through menu, gate, boss reversal, pause, Heart ruptures and victory, final shatter, immediate Continue at an open door and mid-fight, death and restart. Close the window during a confirmed two-deck fade.",
+              "expect": "Match cue timing, ducking, intentional silence, aligned Heart layers, regional resume, boss entry, input and visible walls. Require clean exit.",
+              "false_pass": "Headless logs cannot reveal clicks or beat resets.",
+              "control": "Trace both gains and positions at nonzero offsets. Compare Heart modulo loop length and resumed seek within baseline mixer jitter. Check restored tick, events and captions. Verify Mac binary includes docs/macos/godot-audio-shutdown.patch. Inspect exit logs for playback leaks despite zero exit.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only a cold, unowned entry loses its bank and stopped deck references. Playback, pending loads and cue readiness survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Delivered pressure and lookahead contracts prevent false releases and speculative reuse of bytes.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An exhausted optional budget can reflect timing alone."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_music.gd,res://tests/unit/presentation/test_abyss_audio.gd,res://tests/unit/presentation/test_door_boom.gd,res://tests/unit/presentation/test_audio_director.gd,res://tests/e2e/test_e2e_audio.gd -gexit",
+              "expect": "All five files, 32 existing tests plus new cold-release and protected-reversal cases pass. Exit zero, no skips or errors within five minutes.",
+              "false_pass": "The helper finish_warm masks late targets.",
+              "control": "Use real OGG identities. For a held pending target bypass _step, advance through a reversal and third request, then drain once. Contrast an eligible stopped match with a playing match on the other deck. Check bank membership, stream assignments and a nonzero saved offset.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Replay identical candidate pins against delivered M04 and W04 samples. Vary expiry at equality, generation, thermal-only zero and elevated memory. Inspect S23 reservations before and after the drop.",
+              "expect": "Only fresh matching elevated memory permits release. S23 receives no projected bytes. Revise any incompatible peer and rerun.",
+              "false_pass": "All cases retain because the fixture remains pinned.",
+              "control": "Use the same eligible cold entry in each case and repeat elevated with a shared boss key protected.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:34:33.583400+00:00",
+      "reason": "The layer check forbids a presentation object from reaching through to the app or run state. Check both the boundary and the release behavior.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only a cold, unowned entry loses its bank and stopped deck references. Playback, pending loads and cue readiness survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Delivered pressure and lookahead contracts prevent false releases and speculative reuse of bytes.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An exhausted optional budget can reflect timing alone."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_music.gd,res://tests/unit/presentation/test_abyss_audio.gd,res://tests/unit/presentation/test_door_boom.gd,res://tests/unit/presentation/test_audio_director.gd,res://tests/e2e/test_e2e_audio.gd -gexit",
+              "expect": "Five files, 32 existing tests plus cold release, protected reversal and restored door cases. Exit zero, no skips or errors within five minutes.",
+              "false_pass": "The helper finish_warm masks late targets.",
+              "control": "Use real OGG identities. Delay poll in a test bank subclass, bypass _step, reverse and request a third track, then drain once. Contrast an eligible stopped match with a playing match on the other deck. Check bank membership, assignments and a known nonzero _resume offset.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Replay identical pins against each available M04 or W04 sample. Vary expiry at equality, generation, missing data, thermal-only zero and elevated memory. Check S23 accounting or its planned contract.",
+              "expect": "Only fresh matching elevated memory permits release. S23 receives no projected bytes. Revise any incompatible peer and rerun.",
+              "false_pass": "All cases retain because the fixture remains pinned.",
+              "control": "Use the same eligible cold entry in each case and repeat elevated with a shared boss key protected.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:25.261708+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Release idle music after crossfades.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Pressure relief exceeds matched noise without added wait, dropped frames or delayed reloads.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Real playback, combat warnings, beat continuity, returns and shutdown match the baseline.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs with matched audio device, buffer, seed, cache and pressure. Traverse two portals into distinct scores, then revisit the released track. Repeat at normal pressure.",
+              "expect": "Report unique live bytes, peak and settled MiB, trim and reload ms, gate-to-control, p95/p99 and worst frames, misses and mixer underruns. Require repeatable savings and no regression beyond baseline spread.",
+              "false_pass": "A disappearing dictionary key still has a mixer owner.",
+              "control": "Correlate weak expiry and allocator traces after mixing. Count actual reads and first audible latency. Keep off where pressure or reuse was not observed.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build listen through menu, gate silence, boss reversal, pause, Heart ruptures and victory, final shatter, immediate menu return and Continue from a saved fight, death and restart. Close the window during a confirmed two-deck fade.",
+              "expect": "Match cue timing, ducking, intentional silence, aligned Heart layers, regional resume, boss entry, input and visible walls. Require clean exit.",
+              "false_pass": "Headless logs cannot reveal clicks or beat resets.",
+              "control": "Trace both gains and positions at nonzero offsets. Compare Heart modulo loop length and resumed seek within baseline mixer jitter. Check restored tick, events and captions. Verify Mac binary includes docs/macos/godot-audio-shutdown.patch. Inspect exit logs for playback leaks despite zero exit.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only a cold, unowned entry loses its bank and stopped deck references. Playback, pending loads and cue readiness survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Delivered pressure and lookahead contracts prevent false releases and speculative reuse of bytes.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An exhausted optional budget can reflect timing alone."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_music.gd,res://tests/unit/presentation/test_abyss_audio.gd,res://tests/unit/presentation/test_door_boom.gd,res://tests/unit/presentation/test_audio_director.gd,res://tests/e2e/test_e2e_audio.gd,res://tests/arch/test_layering.gd -gexit",
+              "expect": "Six files, 34 existing tests plus cold release, protected reversal and restored door cases. Exit zero, no skips or errors within five minutes. Both architecture cases must pass.",
+              "false_pass": "The helper finish_warm masks late targets.",
+              "control": "Use real OGG identities. Delay poll in a test bank subclass, bypass _step, reverse and request a third track, then drain once. Contrast an eligible stopped match with a playing match on the other deck. Check bank membership, assignments and a known nonzero _resume offset. Verify the presentation call receives value inputs only.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Replay identical pins against each available M04 or W04 sample. Vary expiry at equality, generation, missing data, thermal-only zero and elevated memory. Check S23 accounting or its planned contract.",
+              "expect": "Only fresh matching elevated memory permits release. S23 receives no projected bytes. Revise any incompatible peer and rerun.",
+              "false_pass": "All cases retain because the fixture remains pinned.",
+              "control": "Use the same eligible cold entry in each case and repeat elevated with a shared boss key protected.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:52.335812+00:00",
+      "reason": "At 4ab06365b, S16 retains performance, quality and baseline checks. Shutdown can retire playback independently. Measure release during play before counting memory savings.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Pressure relief exceeds matched noise without added wait, dropped frames or delayed reloads.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Real playback, combat warnings, beat continuity, returns and shutdown match the baseline.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs with matched audio device, buffer, seed, cache and pressure. Traverse two portals into distinct scores, then revisit the released track. Repeat at normal pressure.",
+              "expect": "Report unique live bytes, peak and settled MiB, trim and reload ms, gate-to-control, p95/p99 and worst frames, misses and mixer underruns. Require repeatable savings and no regression beyond baseline spread.",
+              "false_pass": "A disappearing dictionary key still has a mixer owner.",
+              "control": "Correlate weak expiry and allocator traces after mixing. Count actual reads and first audible latency. Keep off where pressure or reuse was not observed.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build listen through menu, gate silence, boss reversal, pause, Heart ruptures and victory, final shatter, immediate menu return and Continue from a saved fight, death and restart. Close the window during a confirmed two-deck fade.",
+              "expect": "Match cue timing, ducking, intentional silence, aligned Heart layers, regional resume, boss entry, input and visible walls. Require clean exit.",
+              "false_pass": "Headless logs cannot reveal clicks or beat resets.",
+              "control": "Trace both gains and positions at nonzero offsets. Compare Heart modulo loop length and resumed seek within baseline mixer jitter. Check restored tick, events and captions. Verify Mac binary includes docs/macos/godot-audio-shutdown.patch. Inspect exit logs for playback leaks despite zero exit.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S16 trial use python3 docs/optimization/measure.py template S16 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

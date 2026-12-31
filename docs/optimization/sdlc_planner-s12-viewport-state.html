@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan how to avoid redundant viewport anti-aliasing changes during loading.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "S12 · Avoid redundant viewport reconfiguration",
+  "objective": "Reduce root render-buffer work at load time while preserving each camera cut and player setting.",
+  "current": "World entry reapplies AA. Startup can also apply the same AA twice in one settings batch.",
+  "evidence": "Godot 4.8 already ignores equal setters. Disabling then restoring an active mode can reconfigure allocated buffers twice. The cost here is unmeasured.",
+  "expected": "Identify which repetitions can safely disappear. Retain any sequence whose timing, memory or history equivalence remains uncertain.",
+  "cause": "An identical final setting can conceal a necessary history clear.",
+  "path": "Profile → Main → GameSettings → root display. FloorAssembly mounts WorldViewRoot → RenderSwitches → GraphicsSettings → RendererViewport → hidden floor draws → first movement.",
+  "strategy": "Check actual buffer lifetimes at mount first. Trial a duplicate inside the display batch separately when an existing change has already cleared history.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Set GODOT to the matching editor and prepare native debug imports with bash scripts/native/ensure.sh debug in the isolated environment.",
+  "exclusions": "Keep defaults, quality levels, simulation, profiles, shader archives, render threading and engine code unchanged.",
+  "dependencies": "S00 supplies matched timing, memory and first-frame references. Reconcile M01, W02 and S13 where implemented.",
+  "risks": "Retaining old color, indirect light or velocity can expose the previous biome. A recording boot can hide deferred shader work.",
+  "recovery": "Restore original writes for the affected branch and repeat cold and returning launches.",
+  "notes": "Godot references below use the pinned engine tree identified by docs/boost/README.md.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+  },
+  "tasks": [
+    {
+      "title": "Skip only duplicate writes with equivalent buffer history",
+      "objective": "Determine which repeated root AA transitions can be eliminated before the next draw.",
+      "current": "First-look TAA can run through set_anti_aliasing, apply_display and each floor mount. The blank route profile defaults to off. Staged attach enters the tree before the rig and floor_camera barrier.",
+      "expected": "Report safe cases, rejected cases and measured savings separately. Keep full prior behavior wherever proof fails.",
+      "evidence": "In Godot 6b1d9928d, scene/main/viewport.cpp 3852–3888 ignores equal values. Under servers/rendering, renderer_viewport.cpp 1429–1494 reconfigures on changes and counts motion users. With buffers present, renderer_rd/storage_rd/render_scene_buffers_rd.cpp 128–186 frees named textures and custom data. renderer_rd/effects/taa.cpp 97–126 bypasses resolve on fresh history and seeds previous velocity.",
+      "cause": "renderer_viewport.cpp 1272–1285 and 1319–1324 keep previous camera data separately from camera attachment. renderer_rd/forward_clustered/render_forward_clustered.cpp 134–136, 1493–1508 and 2597 show FSR2 context destruction, SSIL reprojection and reset_accumulation=false. Even flipping FXAA under FSR2 can discard temporal state.",
+      "ownership": "GameSettings.apply_many calls non-display keys before apply_display. GraphicsSettings owns requested AA and upscaler. RenderSwitches preserves its OLD_MSAA override. Compare live main-thread root properties, never a cached last request.",
+      "patterns": "Reuse PerfSceneCensus cfg and S00. In untimed diagnostics trace root identity, setter changes, renderer mode, configure and cleanup calls, draw order and history allocation through first reveal. Count only live buffer rebuilds. Stop unchanged if none are redundant. The default cap is off and the initial 100% bilinear setting can leave the root unchanged. A CLI cap alone can be overwritten by apply_all.",
+      "approach": "Treat every mount, including Continue and restart, as a potential cut. Require an existing equivalent reset before the next draw or proof no history can survive or be consumed, including SSIL and volumetric fog. No such mount guarantee is established. Keep full writes there unless a specific path proves it.",
+      "changes": "1. In graphics_settings.gd resolve (msaa_3d, screen_space_aa, use_taa) before writes. Compute locally from disabled values, selecting only FXAA, MSAA 2×, MSAA 4× or TAA. Under requested FSR2 suppress MSAA and TAA only. 2. At apply_display pilot a local guard after a real scale or mode change already rebuilt the same root without intervening draws. Verify renderer_viewport.cpp 1073–1085 and 1112–1124. Require the exact live tuple too. On FSR2 entry only an earlier scale change can qualify. The mode write follows AA. Pass a local proof flag defaulting to false into apply_anti_aliasing. Skip only its writes. Otherwise run the original disable and reapply sequence. 3. Extend test_graphics_settings.gd for combined settings, suppression and restoration.",
+      "constraints": "Keep null, detached and non-root guards. Drop conflicts before entering FSR2. Leave FSR2 before restoring the saved preference. Never skip scale, window or resolution work.",
+      "edges": "When staged Apply changes AA and upscaler together, the first setter sees the old scaler. Recompute for the new request. External root mutation, unsupported modes, reentry, pending resize or uncertain draw order invalidate reuse.",
+      "fallback": "Default to the full path. Revert the guard for any stale frame, lost warmup, ambiguous benefit or shifted hitch.",
+      "shared": "Required input from S00. Match S00 builds and M01 archive, strategy and library state. If W02 keys by requested TAA, correct its marker to use effective root properties after apply_all and retest cold then return. Ensure S13 draws still follow final AA. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S12, record resets, bufferMiB and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Keep the Forward+ private draw and sync before reads where enabled and Boost advanced group initialization. After apply_all, PackFxSessionWarm copies root MSAA only when drawing. After Main enters the tree, MotionWarmup checks live root TAA before BootWarm starts. Preserve hidden floor samples.",
+      "regression": "An unchanged final cfg can conceal two rebuilds. A stable screenshot can miss trails during cover fade.",
+      "observations": "Use ordinary launches for timing. transition_frames can add a root draw and force_sync during recording. transition_route bypasses normal first-run settings. On Metal, BootSplash checks the warm marker and cache directory before shader restoration. Main checks again afterward. With a valid marker, restoring a missing directory can move effect draws to the first floor. On Metal identify the early asset worker and remaining BootWarm._mac owner slices including view prebuild. common_done alone cannot certify idle time.",
+      "prohibited": "Avoid indirect resets. RenderingServer.instance_teleport targets mesh motion. RenderSceneBuffersRD.clear_context frees named buffers. Neither supplies a general viewport history reset.",
+      "sources": [
+        {
+          "file": "src/app/main.gd",
+          "line": 115,
+          "anchor": "GameSettings.apply_all(profile)",
+          "why": "Apply the prepared profile before boot warmup."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 100,
+          "anchor": "\"anti_aliasing\": \"taa\",",
+          "why": "Eligible first run requests TAA."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 137,
+          "anchor": "_apply_key(profile, key)",
+          "why": "AA can precede the display pass."
+        },
+        {
+          "file": "src/presentation/menus/options_menu.gd",
+          "line": 543,
+          "anchor": "GameSettings.apply_many(_profile, keys)",
+          "why": "Staged changes apply together before saving."
+        },
+        {
+          "file": "src/application/graphics_settings.gd",
+          "line": 115,
+          "anchor": "if chosen == \"fsr2\":",
+          "why": "Keep FSR2 entry and exit order."
+        },
+        {
+          "file": "src/application/graphics_settings.gd",
+          "line": 193,
+          "anchor": "vp.msaa_3d = Viewport.MSAA_DISABLED",
+          "why": "The unconditional reset starts here."
+        },
+        {
+          "file": "src/application/graphics_settings.gd",
+          "line": 197,
+          "anchor": "if upscaler == \"fsr2\" and (aa == \"taa\" or aa.begins_with(\"msaa\")):",
+          "why": "Preserve suppression without overwriting the preference."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 143,
+          "anchor": "main.add_child(_view)",
+          "why": "The mount enters the tree before staged camera work runs."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 456,
+          "anchor": "RenderSwitches.apply_viewport(get_viewport())",
+          "why": "Reapply the root setting on tree entry."
+        },
+        {
+          "file": "src/presentation/world_view/render_switches.gd",
+          "line": 85,
+          "anchor": "if not MSAA_OFF and GraphicsSettings.anti_aliasing == \"off\":",
+          "why": "Preserve the separate legacy branch."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 356,
+          "anchor": "GraphicsSettings.apply_to_stage(environment, sun, high, mood)",
+          "why": "Lighting can enable additional history consumers."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 127,
+          "anchor": "func _start_boot_read(path: String, label: String) -> void:",
+          "why": "Protect the stock pre-read draw."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 349,
+          "anchor": "_prime_motion(tree.root)",
+          "why": "Prime motion after root settings."
+        },
+        {
+          "file": "docs/boost/engine/godot-motion-init.patch",
+          "line": 11,
+          "anchor": "+\t\t\tshader.enable_group(SHADER_GROUP_ADVANCED);",
+          "why": "Boost primes the advanced group in the renderer."
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 133,
+          "anchor": "q.add_next_surface(\"warm_spell_draw\", w._draw_spells.bind(spells, pieces))",
+          "why": "Keep the first hidden spell draw."
+        },
+        {
+          "file": "src/app/perf_scene_census.gd",
+          "line": 272,
+          "anchor": "c[\"msaa3d\"] = root.msaa_3d",
+          "why": "Read actual root properties alongside scaler and environment."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 31,
+          "anchor": "ProfileStore.use_shared(ProfileStore.new(\"\"))",
+          "why": "This profile bypasses normal startup graphics."
+        },
+        {
+          "file": "scripts/checks/transition_frames.gd",
+          "line": 13,
+          "anchor": "_prime_motion.call_deferred()",
+          "why": "Recording can add a separate prime."
+        },
+        {
+          "file": "tests/unit/application/test_graphics_settings.gd",
+          "line": 104,
+          "anchor": "func test_anti_aliasing_modes_set_the_root_window() -> void:",
+          "why": "Extend root-mode coverage."
+        },
+        {
+          "file": "tests/unit/presentation/test_options_staging.gd",
+          "line": 66,
+          "anchor": "func test_apply_many_applies_the_display_group_once_in_order() -> void:",
+          "why": "Retain grouped display behavior."
+        },
+        {
+          "file": "tests/unit/presentation/test_shader_warmup.gd",
+          "line": 138,
+          "anchor": "func test_the_msaa_switch_leaves_a_tools_own_viewport_alone() -> void:",
+          "why": "Preserve the tool viewport."
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Use the same explicit GUT selection."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 46,
+          "anchor": "\"render_scale\": \"100\",",
+          "why": "Default scale may never reach the guarded branch."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 180,
+          "anchor": "Engine.max_fps = 0 if String(v) == \"off\" else int(v)",
+          "why": "Saved settings own the effective cap."
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 36,
+          "anchor": "ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())",
+          "why": "Trace the extra Metal asset producer alongside kit work."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 34,
+          "anchor": "VatBake.warm_poses(kinds)",
+          "why": "Mac can populate poses before the covered queue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 61,
+          "anchor": "return ViewWarmup.common_done() and not main.loads.busy() and WorldViewRoot.prebuild(1.0)",
+          "why": "Owner preparation can still run after the common worker finishes."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 170,
+          "anchor": "extra.finish()",
+          "why": "The common job publishes after the extra worker joins."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 14,
+          "anchor": "and OS.get_environment(\"ZD_METAL_CACHE\") != \"0\"",
+          "why": "Verify the effective game switch alongside the Metal driver."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 274,
+          "anchor": "MacMetal.restore_shaders()",
+          "why": "Prepared shader recovery precedes Main."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 115,
+          "anchor": "warm_start = is_warm_start()",
+          "why": "The title samples cache state before Main loads."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 34,
+          "anchor": "if DirAccess.make_dir_recursive_absolute(dst) != OK:",
+          "why": "Restoration may recreate the shader cache directory."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 472,
+          "anchor": "return DisplayServer.get_name() == \"headless\" or DirAccess.dir_exists_absolute(SHADER_CACHE)",
+          "why": "A matching marker on a rendered launch still depends on directory presence."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 136,
+          "anchor": "PackFxSessionWarm.start(self, not BootSplash.is_warm_start())",
+          "why": "Main selects effect draws after applying the profile."
+        },
+        {
+          "file": "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+          "line": 80,
+          "anchor": "_viewport.msaa_3d = get_tree().root.msaa_3d",
+          "why": "The private effect viewport samples the effective root MSAA once."
+        }
+      ],
+      "watch": [
+        "src/app/main.gd",
+        "src/application/game_settings.gd",
+        "src/presentation/menus/options_menu.gd",
+        "src/application/graphics_settings.gd",
+        "src/app/floor_assembly.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/render_switches.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "src/app/boot_splash.gd",
+        "docs/boost/engine/godot-motion-init.patch",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/app/perf_scene_census.gd",
+        "scripts/checks/transition_route.gd",
+        "scripts/checks/transition_frames.gd",
+        "tests/unit/application/test_graphics_settings.gd",
+        "tests/unit/presentation/test_options_staging.gd",
+        "tests/unit/presentation/test_shader_warmup.gd",
+        "scripts/ci/gut_shard.sh",
+        "project.godot",
+        ".gutconfig.json",
+        "tests/support/native_required_hook.gd",
+        "src/app/the_trials/trial_session.gd",
+        "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "src/app/boot_warm.gd",
+        "src/app/mac_floor_warm.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/mac_metal.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md"
+      ],
+      "acceptance": [
+        {
+          "text": "Root settings, saved requests and private viewports survive real changes, suppression, reapplication and fallback.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "Only proven duplicate rebuilds disappear. Where present, W02 and S13 consume the same effective root mode.",
+          "refs": [
+            "R1",
+            "C1",
+            "C2"
+          ],
+          "why": "An incorrect warm key can defer pipeline work into play."
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/application/test_graphics_settings.gd,res://tests/unit/presentation/test_options_staging.gd,res://tests/unit/presentation/test_shader_warmup.gd -gexit",
+          "expect": "All three files run and exit zero. Cover all five AA choices across bilinear, FSR1 and FSR2 in both directions. Reload saved TAA and MSAA and verify restoration.",
+          "false_pass": "Root end values alone miss stale shortcuts.",
+          "control": "Perturb one live field behind the settings owner and reapply. Confirm repair and unchanged tool MSAA. Reject missing native hooks, skipped cases or errors.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Trace a real 100→67% scale change with matching TAA, then a same-scale portal. Repeat with saved TAA under FSR2 and FXAA under FSR2. Compare W02 identity if present and S13 hidden draws.",
+          "expect": "Each qualified skip removes the off-on pair only after equivalent cleanup. Unproven cuts retain baseline writes. With saved TAA under FSR2, any W02 marker reads FSR2 enabled and TAA disabled after apply_all.",
+          "false_pass": "A cached request or empty root masks real differences.",
+          "control": "Use allocated buffers and the same camera sequence. Leave FSR2 and confirm restored TAA or retained FXAA. Compare cold and warm draw order. Correct any premature key or draw and repeat. At startup compare PackFx draw mode and sampled MSAA, then MotionWarmup presence against effective TAA. On Metal match both warm decisions, restoration state and launch flag across each pair.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S12 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S12 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for resets, bufferMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P2",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "A retained change reduces measured load work with no degraded frame delivery or resource shift.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "First presented motion and gameplay remain correct across camera and settings changes.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual Alternate at least three S00 pairs on Metal, Boost and Safe separately. Run -- --seed=12151695 with gun and audio. Preserve untouched launch as an uncapped 100% bilinear control. For 60 FPS use cloned synthetic profiles saved with frame_cap 60, 67% scale, TAA and matched VSync. Vary cold and returning caches separately. Compare first load and two gates. Time interactive settings changes separately.",
+      "expect": "Require a median reduction in allocated bytes or wait beyond the larger of control range and measurement resolution, favorable in both orders. Reject repeatable losses in gate-to-control, CPU, peak process or GPU MiB, p99, worst present or first cast.",
+      "false_pass": "A faster setter queues the same render cost.",
+      "control": "Verify cfg.max_fps and actual root scale, AA and VSync after apply_all. Trace a qualifying startup skip with allocated buffers and compare uninstrumented launches. If no eligible batch occurs, report no demonstrated startup benefit. Never credit an interactive change to loading. Repeat uncapped against both original and preceding builds.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual On all three targets inspect first hidden and visible frames through two portals, two death restarts, Continue and Trials. Switch AA and FSR2, resize, move and cast through reveal.",
+      "expect": "Same cues, lighting, edges, motion, first accepted input and tick outcomes. No stale silhouettes, smear, flashes, stalls or warnings.",
+      "false_pass": "Settled captures conceal cut artifacts.",
+      "control": "Compare consecutive frames against full writes, including high lighting with SSIL. Check walls past spawn against collision and minimap, plus damage, RNG and actor order.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S12 trial use python3 docs/optimization/measure.py template S12 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:21:51.156837+00:00",
+      "reason": "Live root properties distinguish FSR2 enabled from suppressed TAA. Clarify optional W02 coverage and retain explicit full-path control.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "A retained change reduces measured load work with no degraded frame delivery or resource shift.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First presented motion and gameplay remain correct across camera and settings changes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three S00 pairs per Metal, Windows Boost and Safe mode. Run -- --seed=12151695 with gun, audio, 60 FPS, fresh and returning profiles separately. Compare first load, two gates and the affected display batch.",
+              "expect": "Require lower buffer allocation work or wait beyond the larger of control range and resolution on median, favorable in both orders. Reject repeatable losses in gate-to-control, CPU, peak process or GPU MiB, p99, worst present or first cast.",
+              "false_pass": "A faster setter queues the same render cost.",
+              "control": "Compare render-thread and allocation traces separately from uninstrumented launches. Match actual AA, scale and caches. Repeat uncapped and against the original and preceding builds.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On all three targets inspect first hidden and visible frames through two portals, two death restarts, Continue and Trials. Switch AA and FSR2, resize, move and cast through reveal.",
+              "expect": "Same cues, lighting, edges, motion, first accepted input and tick outcomes. No stale silhouettes, smear, flashes, stalls or warnings.",
+              "false_pass": "Settled captures conceal cut artifacts.",
+              "control": "Compare consecutive frames against full writes, including high lighting with SSIL. Check walls past spawn against collision and minimap, plus damage, RNG and actor order.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Root settings, saved requests and private viewports survive real changes, suppression, reapplication and fallback.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Only proven duplicate rebuilds disappear. W02 and S13 consume the same effective root mode.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ],
+              "why": "An incorrect warm key can defer pipeline work into play."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/application/test_graphics_settings.gd,res://tests/unit/presentation/test_options_staging.gd,res://tests/unit/presentation/test_shader_warmup.gd -gexit",
+              "expect": "All three files run and exit zero. Cover all five AA choices across bilinear, FSR1 and FSR2 in both directions. Reload saved TAA and MSAA and verify restoration.",
+              "false_pass": "Root end values alone miss stale shortcuts.",
+              "control": "Perturb one live field behind the settings owner and reapply. Confirm repair and unchanged tool MSAA. Reject missing native hooks, skipped cases or errors.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a real 100→67% scale change with matching TAA, then a same-scale portal. Repeat with saved TAA under FSR2 and FXAA under FSR2. Compare W02 identity if present and S13 hidden draws.",
+              "expect": "Each qualified skip removes the off-on pair only after equivalent cleanup. Unproven cuts retain baseline writes. W02 sees FSR2 and TAA off before warm selection.",
+              "false_pass": "A cached request or empty root masks real differences.",
+              "control": "Use allocated buffers and the same camera sequence. Change scaler back, confirm restored TAA and compare cold and warm draw order. Correct any premature key or draw and repeat.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:42:07.428783+00:00",
+      "reason": "Distinguish an untouched first launch from a capped profile that can reach the display guard.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "A retained change reduces measured load work with no degraded frame delivery or resource shift.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First presented motion and gameplay remain correct across camera and settings changes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three S00 pairs per Metal, Windows Boost and Safe mode. Run -- --seed=12151695 with gun, audio, 60 FPS, fresh and returning profiles separately. Compare first load, two gates and the affected display batch.",
+              "expect": "Require a median reduction in allocated bytes or wait beyond the larger of control range and measurement resolution, favorable in both orders. Reject repeatable losses in gate-to-control, CPU, peak process or GPU MiB, p99, worst present or first cast.",
+              "false_pass": "A faster setter queues the same render cost.",
+              "control": "Compare render-thread and allocation traces separately from uninstrumented launches. Match actual AA, scale and caches. Repeat uncapped and against the original and preceding builds.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On all three targets inspect first hidden and visible frames through two portals, two death restarts, Continue and Trials. Switch AA and FSR2, resize, move and cast through reveal.",
+              "expect": "Same cues, lighting, edges, motion, first accepted input and tick outcomes. No stale silhouettes, smear, flashes, stalls or warnings.",
+              "false_pass": "Settled captures conceal cut artifacts.",
+              "control": "Compare consecutive frames against full writes, including high lighting with SSIL. Check walls past spawn against collision and minimap, plus damage, RNG and actor order.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:24.398560+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to avoid redundant viewport anti-aliasing changes during loading.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "A retained change reduces measured load work with no degraded frame delivery or resource shift.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First presented motion and gameplay remain correct across camera and settings changes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three S00 pairs on Metal, Boost and Safe separately. Run -- --seed=12151695 with gun and audio. Preserve untouched launch as an uncapped 100% bilinear control. For 60 FPS use cloned synthetic profiles saved with frame_cap 60, 67% scale, TAA and matched VSync. Vary cold and returning caches separately. Compare first load and two gates. Time interactive settings changes separately.",
+              "expect": "Require a median reduction in allocated bytes or wait beyond the larger of control range and measurement resolution, favorable in both orders. Reject repeatable losses in gate-to-control, CPU, peak process or GPU MiB, p99, worst present or first cast.",
+              "false_pass": "A faster setter queues the same render cost.",
+              "control": "Verify cfg.max_fps and actual root scale, AA and VSync after apply_all. Trace a qualifying startup skip with allocated buffers and compare uninstrumented launches. If no eligible batch occurs, report no demonstrated startup benefit. Never credit an interactive change to loading. Repeat uncapped against both original and preceding builds.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On all three targets inspect first hidden and visible frames through two portals, two death restarts, Continue and Trials. Switch AA and FSR2, resize, move and cast through reveal.",
+              "expect": "Same cues, lighting, edges, motion, first accepted input and tick outcomes. No stale silhouettes, smear, flashes, stalls or warnings.",
+              "false_pass": "Settled captures conceal cut artifacts.",
+              "control": "Compare consecutive frames against full writes, including high lighting with SSIL. Check walls past spawn against collision and minimap, plus damage, RNG and actor order.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Root settings, saved requests and private viewports survive real changes, suppression, reapplication and fallback.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Only proven duplicate rebuilds disappear. Where present, W02 and S13 consume the same effective root mode.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ],
+              "why": "An incorrect warm key can defer pipeline work into play."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/application/test_graphics_settings.gd,res://tests/unit/presentation/test_options_staging.gd,res://tests/unit/presentation/test_shader_warmup.gd -gexit",
+              "expect": "All three files run and exit zero. Cover all five AA choices across bilinear, FSR1 and FSR2 in both directions. Reload saved TAA and MSAA and verify restoration.",
+              "false_pass": "Root end values alone miss stale shortcuts.",
+              "control": "Perturb one live field behind the settings owner and reapply. Confirm repair and unchanged tool MSAA. Reject missing native hooks, skipped cases or errors.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a real 100→67% scale change with matching TAA, then a same-scale portal. Repeat with saved TAA under FSR2 and FXAA under FSR2. Compare W02 identity if present and S13 hidden draws.",
+              "expect": "Each qualified skip removes the off-on pair only after equivalent cleanup. Unproven cuts retain baseline writes. With saved TAA under FSR2, any W02 marker reads FSR2 enabled and TAA disabled after apply_all.",
+              "false_pass": "A cached request or empty root masks real differences.",
+              "control": "Use allocated buffers and the same camera sequence. Leave FSR2 and confirm restored TAA or retained FXAA. Compare cold and warm draw order. Correct any premature key or draw and repeat.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:51.256552+00:00",
+      "reason": "At 4ab06365b, S12 retains performance, quality and baseline checks. Match the viewport write order and both warm decisions around Godot shader recovery.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Root settings, saved requests and private viewports survive real changes, suppression, reapplication and fallback.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Only proven duplicate rebuilds disappear. Where present, W02 and S13 consume the same effective root mode.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ],
+              "why": "An incorrect warm key can defer pipeline work into play."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/application/test_graphics_settings.gd,res://tests/unit/presentation/test_options_staging.gd,res://tests/unit/presentation/test_shader_warmup.gd -gexit",
+              "expect": "All three files run and exit zero. Cover all five AA choices across bilinear, FSR1 and FSR2 in both directions. Reload saved TAA and MSAA and verify restoration.",
+              "false_pass": "Root end values alone miss stale shortcuts.",
+              "control": "Perturb one live field behind the settings owner and reapply. Confirm repair and unchanged tool MSAA. Reject missing native hooks, skipped cases or errors.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a real 100→67% scale change with matching TAA, then a same-scale portal. Repeat with saved TAA under FSR2 and FXAA under FSR2. Compare W02 identity if present and S13 hidden draws.",
+              "expect": "Each qualified skip removes the off-on pair only after equivalent cleanup. Unproven cuts retain baseline writes. With saved TAA under FSR2, any W02 marker reads FSR2 enabled and TAA disabled after apply_all.",
+              "false_pass": "A cached request or empty root masks real differences.",
+              "control": "Use allocated buffers and the same camera sequence. Leave FSR2 and confirm restored TAA or retained FXAA. Compare cold and warm draw order. Correct any premature key or draw and repeat.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S12 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S12 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for resets, bufferMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

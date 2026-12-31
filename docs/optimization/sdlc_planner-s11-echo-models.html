@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Reduce cold Continue work for eligible boss echoes. Evaluate the covered worker and geometry without unused textures.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "S11 · Prepare cold boss echoes without unused maps",
+  "objective": "Reduce cold Continue cost while keeping the first cast ready.",
+  "current": "Mac boot prepares shared floor assets and enemy poses. Final-arena echoes still select their models from the restored world under cover.",
+  "evidence": "Stone Sentinel’s two texture imports total 29.00 MiB in the investigation. Runtime cost is unmeasured.",
+  "expected": "Reuse warm models and qualify the smallest effective cold path.",
+  "cause": "The light shader overrides materials after loading their maps.",
+  "path": "Continue restores beaten IDs and the world snapshot. Gatekeeper expands to stone_sentinel before boss staging. Hidden draws precede play.",
+  "strategy": "Start with the existing serialized worker. On current targets preserve immediate normal summons. Consider a separate ghost bake only on a path already proven free of normal consumers.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Set GODOT to the matching console editor with the debug extension registered and assets imported. Use private QA saves only.",
+  "exclusions": "No predictive reads, altered boss eligibility, reduced geometry, save changes or new gameplay controls.",
+  "dependencies": "S00 supplies baselines. Reconcile delivered warm and cache changes.",
+  "risks": "Earlier uploads can increase peak residency. Repacked skins can retain GLB dependencies.",
+  "recovery": "Withdraw baked data, reverse the trial and recheck a fresh export.",
+  "notes": "Stone is a proposed pilot. Qualification remains open.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+  },
+  "tasks": [
+    {
+      "title": "Prepare eligible ghosts before owner-thread construction",
+      "objective": "Remove measured cold reads from echoes while preserving the original first cast.",
+      "current": "Saved gatekeeper selects stone_sentinel. Empty or unrelated histories select Judge and Tidecaller. Wardens require both bodies and an independent amber shade.",
+      "expected": "Prepare each missing path once before first sync. Record the qualifying variant.",
+      "evidence": "Final arenas bypass preload_all. FallenLooks.ghost loads before overriding materials. Existing view tests bypass the queue.",
+      "cause": "boss_plan runs later. Extra threaded jobs each force a queue yield.",
+      "ownership": "WorldViewRoot.queue_pools reads the restored world. ViewWarmup.warm owns serialized model preparation. BossModels caches by path. FallenRememberedViews.build constructs hidden ghosts once on the owner.",
+      "patterns": "Reuse add_render, headless fallback and run_all order. Keep echo reads out of warm_common and MacFloorWarm. Compare the wait for common_done separately from view:models and view:echoes in CoverLoads.",
+      "approach": "Measure cold misses, uploads, owner stalls and retention. Stop unchanged without measurable cost. Test the existing models job first. Before adding a baker, prove per source that no immediate normal consumer can request its model. Check the real DevGate and arena tables. F10 Tools can currently spawn all four sources, including the paired Wardens. Keep those normal reads on the worker. A worker-only gain qualifies. Never disable a panel to create eligibility. If an independently eligible path remains and maps still cost wait or memory beyond S00 spread, pilot Stone first where eligible.",
+      "changes": "In FallenLooks expand reader.fallen_sources() on the owner for final arenas. Include SHADE_MODEL only with Wardens. Deduplicate MODELS paths in source order. Pass echo_ids through the optional warm selection. Call BossModels.get_model in ViewWarmup.warm outside kit filters. Extend test_fallen_remembered_views.gd. Only for a qualifying path, use the proposed scripts/assets/bake_echo_models.gd. Save fresh conversions as independent compressed .res files under .godot/zero_depth/echoes. Preserve normalized mesh or local skinned hierarchy, binds, normals, LODs, transform and both bounds. Strip materials and external scene references on private copies. Publish the generation index after uncached readback. Bake after Mac import and in opt-in export_boost.ps1 trials. Bundle via transition_shaders/plugin.gd like poses.",
+      "constraints": "Preserve Playground, standalone sync, absent selection and normal bosses. Move binding into ViewWarmup to keep WorldViewRoot within 1,000 lines.",
+      "edges": "For baked trials probe normal hits before get_model. On a miss try validated ghost data first, then the normal loader. Bind private results separately to models and echoes. Join before passing entries through build to FallenLooks.ghost. Keep independent materials. Drain once on quit and release through queue cleanup.",
+      "fallback": "Resolve normally on alternate dir, missing source or invalid data. Check source and import content, SPECS, converter and engine revision at bake and handoff, including same-size changes. Reject uncertain freshness.",
+      "shared": "Required input from S00. Use matched spread. Keep S05 surface, S07 kit and S08 enemy fields independent. If a filter drops echoes, move their call outside it and rerun all three selections. If S10 landed preserve its weak root pins on every normal hit and fallback including shade. Keep baked data outside its cache. Recount S01 shared handles and verify S13 retains marked draws. With S09, M03 and W02, keep echo packaging independent of kit, pose and shader injection. Verify the packed cold echo has no map dependency and all previously bundled tables and both shader groups remain present. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. On a justified stop, reconcile conditional file watches and unused commands. Keep untested results pending. For S11, record echoWait, continueMove and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Report paths, pins, gain and pack delta. Retain normal worker preparation wherever baking moves a warm SpawnBoss read into play. Preserve DevGate access.",
+      "regression": "An emblem count hides a missing Warden.",
+      "observations": "Inspect both tints, alpha, shade placement and actual proxy draws before reveal.",
+      "prohibited": "No worker access to live nodes or reader, shared mesh mutations or first-cast loading.",
+      "sources": [
+        {
+          "file": "src/app/main.gd",
+          "line": 624,
+          "anchor": "var err := await _load_plan(FloorPlan.continued(RUN_ID, save, ViewPrefs.reduced_motion))",
+          "why": "Covered Continue entry"
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 142,
+          "anchor": "run = RunSaver.run_from(resume, ContentCompiler.compile_run(run_def))",
+          "why": "Restore the run"
+        },
+        {
+          "file": "src/application/run_saver.gd",
+          "line": 324,
+          "anchor": "\"beaten\": _ids(run.bosses_beaten),  # The bosses killed: The Fallen remembers them",
+          "why": "Persist beaten IDs"
+        },
+        {
+          "file": "src/application/run_saver.gd",
+          "line": 263,
+          "anchor": "run.bosses_beaten = _names(r[\"beaten\"])",
+          "why": "Read the saved IDs"
+        },
+        {
+          "file": "src/app/final_arena_scenario.gd",
+          "line": 52,
+          "anchor": "run.prepare(w)",
+          "why": "Prepare arena state"
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 283,
+          "anchor": "w.boss_fight.fl_beaten = PackedStringArray(bosses_beaten)  # The bosses The Fallen remembers",
+          "why": "Populate fl_beaten"
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 242,
+          "anchor": "err = WorldSnapshot.apply(w, resume[\"world\"])",
+          "why": "Apply snapshot before selection"
+        },
+        {
+          "file": "src/sim/ai/boss_remembered.gd",
+          "line": 108,
+          "anchor": "return out if not out.is_empty() else FALLBACK.duplicate()",
+          "why": "Fallback pool"
+        },
+        {
+          "file": "src/sim/world/world_reader.gd",
+          "line": 2983,
+          "anchor": "for kind: int in BossRemembered.pool(_w):",
+          "why": "Read eligibility without RNG"
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 168,
+          "anchor": "while _retiring > 0:",
+          "why": "Wait for old view retirement"
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 96,
+          "anchor": "_view.queue_pools(q, _reader, _biome.palette)",
+          "why": "Expand pool jobs"
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 123,
+          "anchor": "if staged and main.loads.stopping:",
+          "why": "Exit during load"
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 394,
+          "anchor": "encounter_bosses.is_empty() and not reader.has_gate() and not reader.final_arena(),",
+          "why": "Exclude final arenas from all-boss preload"
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 39,
+          "anchor": "if all_bosses:",
+          "why": "Serialized model extension point"
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 112,
+          "anchor": "func add_render(job_name: String, job: Callable) -> void:",
+          "why": "Owner fallback"
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 221,
+          "anchor": "_task.finish()",
+          "why": "Join before next job"
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 248,
+          "anchor": "_task.start(j[\"job\"], _task_name, j[\"work\"] == Work.THREAD)",
+          "why": "Thread launch yields"
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 420,
+          "anchor": "q.add(\"echoes\", fallen_remembered.build.bind(reader))",
+          "why": "Owner job before stage"
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 441,
+          "anchor": "q.add(\"boss_plan\", ShaderWarmup.queue_bosses.bind(q, kinds, bosses))",
+          "why": "Later fighting bodies"
+        },
+        {
+          "file": "src/presentation/world_view/fallen_remembered_views.gd",
+          "line": 87,
+          "anchor": "if not _built and (reader.final_arena() or reader.final_fight()):",
+          "why": "Standalone sync"
+        },
+        {
+          "file": "src/presentation/world_view/fallen_remembered_views.gd",
+          "line": 110,
+          "anchor": "sources = reader.fallen_sources()",
+          "why": "Final arena filter"
+        },
+        {
+          "file": "src/presentation/world_view/fallen_remembered_views.gd",
+          "line": 138,
+          "anchor": "_shade = FallenLooks.ghost(FallenLooks.SHADE_MODEL, _shade_mat, SHADE_H)",
+          "why": "Separate shade instance"
+        },
+        {
+          "file": "src/presentation/world_view/fallen_looks.gd",
+          "line": 23,
+          "anchor": "&\"gatekeeper\": [[&\"stone_sentinel\", 0]],",
+          "why": "Gatekeeper mapping and Warden pair"
+        },
+        {
+          "file": "src/presentation/world_view/fallen_looks.gd",
+          "line": 42,
+          "anchor": "float facing = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);",
+          "why": "Normal-dependent rim"
+        },
+        {
+          "file": "src/presentation/world_view/fallen_looks.gd",
+          "line": 82,
+          "anchor": "var m := BossModels.get_model(id)",
+          "why": "Normal lookup before override"
+        },
+        {
+          "file": "src/presentation/world_view/fallen_looks.gd",
+          "line": 103,
+          "anchor": "g.material_override = mat",
+          "why": "Override all materials"
+        },
+        {
+          "file": "src/presentation/world_view/boss_models.gd",
+          "line": 74,
+          "anchor": "if _cache.has(path):",
+          "why": "Path hit"
+        },
+        {
+          "file": "src/presentation/world_view/boss_models.gd",
+          "line": 79,
+          "anchor": "var scene := load(path) as PackedScene",
+          "why": "Cold load"
+        },
+        {
+          "file": "src/presentation/world_view/boss_models.gd",
+          "line": 150,
+          "anchor": "out.custom_aabb = box.grow(1.5)",
+          "why": "Static model culling bounds"
+        },
+        {
+          "file": "src/presentation/world_view/boss_models.gd",
+          "line": 306,
+          "anchor": "\"scene\": scene,",
+          "why": "Skinned scene and transform"
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 213,
+          "anchor": "var all := warm or n.has_meta(WARM_META)",
+          "why": "Marked subtree"
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 259,
+          "anchor": "var key := \"m/%d/%d\" % [mi.mesh.get_instance_id(), _material_id(mi)]",
+          "why": "Proxy uniqueness"
+        },
+        {
+          "file": "tests/unit/presentation/test_fallen_remembered_views.gd",
+          "line": 45,
+          "anchor": "_sync()",
+          "why": "Direct sync fixture"
+        },
+        {
+          "file": "tests/unit/presentation/test_fallen_remembered_views.gd",
+          "line": 107,
+          "anchor": "func test_empty_run_loads_only_the_two_fallback_casts() -> void:",
+          "why": "Fallback cast coverage"
+        },
+        {
+          "file": "tests/unit/presentation/test_fallen_remembered_views.gd",
+          "line": 119,
+          "anchor": "assert_eq(_fallen.get_node(\"Emblem_twin_wardens\").get_child_count(), 2)",
+          "why": "Pair count"
+        },
+        {
+          "file": "tests/unit/presentation/test_fallen_remembered_views.gd",
+          "line": 280,
+          "anchor": "assert_true(_fallen.shade_shown(), \"the amber Warden's shade\")",
+          "why": "Live shade"
+        },
+        {
+          "file": "tests/unit/sim/test_fallen_remembered.gd",
+          "line": 103,
+          "anchor": "var payload := RunSaver.payload_of(w, run, 1, PackedByteArray())",
+          "why": "Run payload fixture"
+        },
+        {
+          "file": "tests/unit/sim/test_fallen_remembered.gd",
+          "line": 654,
+          "anchor": "assert_eq(WorldSnapshot.apply(w2, snap), \"\", \"kind %d restores\" % kind)",
+          "why": "Mid-mechanic restore"
+        },
+        {
+          "file": "tests/support/fallen_lab.gd",
+          "line": 36,
+          "anchor": "fs.fl_beaten = PackedStringArray([String(R.SOURCES[kind])])",
+          "why": "Forced cast rewrites eligibility"
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 78,
+          "anchor": "& $editor --headless --path $root -s res://scripts/assets/bake_pose_tables.gd",
+          "why": "Existing post-import bake"
+        },
+        {
+          "file": "addons/transition_shaders/plugin.gd",
+          "line": 95,
+          "anchor": "add_file(\"res://.godot/zero_depth/poses/\" + key + \".rows\", bytes, false)",
+          "why": "Existing pack insertion"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 166,
+          "anchor": "and DevGate.enabled()",
+          "why": "Actual panel gate"
+        },
+        {
+          "file": "src/application/debug_api.gd",
+          "line": 171,
+          "anchor": "return world.spawn_boss(k, boss_spot(world, world.boss_tables[k].radius_m))",
+          "why": "Spawn reaches a normal boss on the next tick"
+        },
+        {
+          "file": "src/app/final_arena_scenario.gd",
+          "line": 46,
+          "anchor": "var all: Array[BossTable] = []",
+          "why": "Regional bosses remain in the arena tables"
+        },
+        {
+          "file": "project.godot",
+          "line": 45,
+          "anchor": "dev/panel_enabled=true",
+          "why": "Panel enabled unless the release override applies"
+        },
+        {
+          "file": "export_presets.cfg",
+          "line": 49,
+          "anchor": "custom_features=\"zd_parallel\"",
+          "why": "Boost does not set public_release"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 662,
+          "anchor": "tools = DevPanel.new(driver.debug)",
+          "why": "F10 constructs in-run tools even outside debug"
+        },
+        {
+          "file": "src/debug/dev_panel.gd",
+          "line": 43,
+          "anchor": "[\"SpawnBoss\", \"UI_DEV_SPAWN_BOSS\", api.request_boss],",
+          "why": "Summon command from the Tools page"
+        },
+        {
+          "file": "src/application/debug_api.gd",
+          "line": 107,
+          "anchor": "if world.boss_tables[boss_choice].kind != ActorStore.Kind.HEART_OF_THE_ABYSS:",
+          "why": "Every listed normal boss except the Heart can be selected"
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 24,
+          "anchor": "Assembly._warm_assets()",
+          "why": "Speculative shared assets precede restored echo selection"
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 80,
+          "anchor": "and (preparing_hall or not (ViewWarmup.hall_ready() if hall else ViewWarmup.common_done()))",
+          "why": "Separate the common boot wait from covered model reads"
+        }
+      ],
+      "watch": [
+        "src/app/main.gd",
+        "src/app/floor_plan.gd",
+        "src/application/run_saver.gd",
+        "src/app/final_arena_scenario.gd",
+        "src/sim/run/run_state.gd",
+        "src/sim/ai/boss_remembered.gd",
+        "src/sim/world/world_reader.gd",
+        "src/app/cover_loads.gd",
+        "src/app/floor_assembly.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/view_build_queue.gd",
+        "src/presentation/world_view/fallen_remembered_views.gd",
+        "src/presentation/world_view/fallen_looks.gd",
+        "src/presentation/world_view/boss_models.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "tests/unit/presentation/test_fallen_remembered_views.gd",
+        "tests/unit/sim/test_fallen_remembered.gd",
+        "tests/support/fallen_lab.gd",
+        "scripts/export_boost.ps1",
+        "addons/transition_shaders/plugin.gd",
+        "src/presentation/asset_job.gd",
+        "tests/support/final_lab.gd",
+        "gdlintrc",
+        "scripts/ci/gut_shard.sh",
+        "assets/models/bosses/stone_sentinel.glb",
+        "assets/models/bosses/stone_sentinel.glb.import",
+        "assets/models/bosses/boss_clockwork_judge.glb",
+        "assets/models/bosses/boss_clockwork_judge.glb.import",
+        "assets/models/bosses/boss_tidecaller.glb",
+        "assets/models/bosses/boss_tidecaller.glb.import",
+        "assets/models/bosses/boss_twin_warden_amber.glb",
+        "assets/models/bosses/boss_twin_warden_amber.glb.import",
+        "assets/models/bosses/boss_twin_warden_violet.glb",
+        "assets/models/bosses/boss_twin_warden_violet.glb.import",
+        "src/application/debug_api.gd",
+        "src/application/dev_gate.gd",
+        "src/debug/dev_panel.gd",
+        "project.godot",
+        "export_presets.cfg",
+        "scripts/assets/bake_echo_models.gd",
+        "scripts/assets/bake_echo_models.gd.uid",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "src/app/mac_floor_warm.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "Cold preparation covers exactly the eligible IDs. Warm hits, restored casts and fallback remain intact.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "Combined warm selection and S10 ownership preserve both Wardens and their independent shade.",
+          "refs": [
+            "R1",
+            "C2"
+          ]
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_fallen_remembered_views.gd -gexit",
+          "expect": "Exit zero with all 11 existing tests. For changes add cold preparation and restored cast cases. Round-trip FinalLab seed 811 via payload_of and run_from. Check exact prepared paths before build. Apply a mid-cast snapshot and confirm the first emblem.",
+          "false_pass": "FallenLab.due rewrites fl_beaten or sync fills the cache.",
+          "control": "Check eligibility before forcing casts. Start empty. Bypass preparation to fail the path assertion. For baked trials reject recursive texture dependencies, compare arrays, skin and bounds and force stale fallback.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Compare default and filtered warm selections with Wardens. Trace normal hits and forced bake fallback if enabled. Free the paired emblem first, then the shade. In a separate final arena with DevGate enabled, use F10 Tools to summon Gatekeeper after its cold echo setup. Repeat per eligible source including both Warden bodies.",
+          "expect": "Amber retains its own live shade pin until destruction under S10. Ordinary arena actors and echo IDs survive all filters. No new normal model load on the spawn tick. No duplicate geometry package for an excluded source.",
+          "false_pass": "Recent use protects an unpinned entry.",
+          "control": "Inspect weak owners. Age out recent use and compare an eligible unpinned victim under S10 pressure. Without S10 check normal cache identity and shade lifetime. Verify access on each real preset. Restore the normal path if a first-use read moves onto the summon tick.",
+          "covers": [
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S11 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S11 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for echoWait, continueMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P2",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "Cold Continue gains survive the entire gate without moving costs to another interval.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "First casts, restored play and subsequent transitions preserve presentation and gameplay.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual Alternate at least three matched S00 pairs per target and variant. Separate fresh Gatekeeper Continue and warm reuse. Match saves, settings, inputs and OS cache state through first movement, cast and menu return. On Mac hold the launch flag, shader cache state and menu dwell fixed. Confirm the selected BossModels paths are cold at models entry in both fresh runs.",
+      "expect": "Require shorter wait, fewer missed cover frames or lower real residency beyond matched spread in both orders. Reject repeatable regressions in gate time, combat p99, worst frames, paging or peaks.",
+      "false_pass": "A shorter echoes job only lengthens models.",
+      "control": "Compare full timelines, unique map uploads, process and GPU memory, I/O and added PCK bytes. Confirm worker and join in rendered builds. Reject baking without incremental gain. Separate worker-only results. No bake or package change is expected on the current F10-enabled targets.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Compare audio-on cold and warm runs with fallback, paired and Gatekeeper saves through approach, all bodies and restored casts. Repeat reduced motion, immediate skip, quit during loading, two portals and death with two restarts.",
+      "expect": "Match silhouettes, fades, charge lane, dash warnings, sound and first input. No missing walls, leaks or first-use hitch.",
+      "false_pass": "State parity hides a skipped proxy or missing mesh.",
+      "control": "Compare rendered frames and draw coverage alongside tick inputs, RNG, damage, actor order and reload. Check walls against collision and minimap after leaving spawn.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S11 trial use python3 docs/optimization/measure.py template S11 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:17:09.498634+00:00",
+      "reason": "Clarify eligibility and recovery, preserving performance and quality gates.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Cold Continue gains survive the entire gate without moving costs to another interval.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First casts, restored play and subsequent transitions preserve presentation and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three S00 pairs per target and variant with identical saves, settings, inputs and OS cache state. Separate fresh Gatekeeper Continue from normal warm reuse. Measure through presented movement, first cast and menu return.",
+              "expect": "Require shorter wait, fewer missed cover frames or lower real residency beyond matched spread in both orders. Reject repeatable regressions in gate time, combat p99, worst frames, paging or peaks.",
+              "false_pass": "A shorter echoes job only lengthens models.",
+              "control": "Compare full timelines, unique map uploads, process and GPU memory, I/O and added PCK bytes. Confirm worker thread and join on rendered targets. Reject geometry without incremental benefit.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare audio-on cold and warm runs with fallback, paired and Gatekeeper saves through approach, all bodies and restored casts. Repeat reduced motion, immediate skip, quit during loading, two portals and death with two restarts.",
+              "expect": "Match silhouettes, fades, charge lane, dash warnings, sound and first input. No missing walls, leaks or first-use hitch.",
+              "false_pass": "State parity hides a skipped proxy or missing mesh.",
+              "control": "Compare rendered frames and draw coverage alongside tick inputs, RNG, damage, actor order and reload. Check walls against collision and minimap after leaving spawn.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Cold preparation covers exactly the eligible IDs. Warm hits, restored casts and fallback remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Combined warm selection and S10 ownership preserve both Wardens and their independent shade.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_fallen_remembered_views.gd -gexit",
+              "expect": "Exit zero with all 11 existing tests and proposed cold preparation and restored cast cases for changed code. Use FinalLab seed 811 with beaten IDs through payload_of and run_from. Check model membership before build and restore a mid-cast snapshot.",
+              "false_pass": "FallenLab.due rewrites fl_beaten or sync fills the cache.",
+              "control": "Assert eligibility before forcing a cast. Start empty. Bypass preparation to prove the pre-build assertion fails. For baked trials reject recursive texture dependencies, compare original arrays, skin and bounds and force a stale entry to exercise fallback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On the combined build compare default and filtered warm selections with Wardens. Trace normal warm hits and forced bake fallback if enabled. Free the paired emblem first and then the shade.",
+              "expect": "Amber retains its own live shade pin until destruction under S10. Ordinary arena actors and echo IDs survive all filters.",
+              "false_pass": "Recent use protects an unpinned entry.",
+              "control": "Inspect actual weak owners. With S10 age out recent use and compare an eligible unpinned victim under its pressure fixture. Without S10 compare normal cache identity and shade lifetime.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:17:51.389069+00:00",
+      "reason": "Check the existing normal model consumer reached by DevGate after an echo-only load.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Cold preparation covers exactly the eligible IDs. Warm hits, restored casts and fallback remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Combined warm selection and S10 ownership preserve both Wardens and their independent shade.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_fallen_remembered_views.gd -gexit",
+              "expect": "Exit zero with all 11 existing tests. For changes add cold preparation and restored cast cases. Round-trip FinalLab seed 811 via payload_of and run_from. Check exact prepared paths before build. Apply a mid-cast snapshot and confirm the first emblem.",
+              "false_pass": "FallenLab.due rewrites fl_beaten or sync fills the cache.",
+              "control": "Check eligibility before forcing casts. Start empty. Bypass preparation to fail the path assertion. For baked trials reject recursive texture dependencies, compare arrays, skin and bounds and force stale fallback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare default and filtered warm selections with Wardens. Trace normal hits and forced bake fallback if enabled. Free the paired emblem first, then the shade.",
+              "expect": "Amber retains its own live shade pin until destruction under S10. Ordinary arena actors and echo IDs survive all filters.",
+              "false_pass": "Recent use protects an unpinned entry.",
+              "control": "Inspect weak owners. Age out recent use and compare an eligible unpinned victim under S10 pressure. Without S10 check normal cache identity and shade lifetime.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:33:34.996780+00:00",
+      "reason": "The current F10 tools can request every normal echo body. Gate baking before writing any package and qualify the serialized worker independently.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Cold Continue gains survive the entire gate without moving costs to another interval.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First casts, restored play and subsequent transitions preserve presentation and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three matched S00 pairs per target and variant. Separate fresh Gatekeeper Continue and warm reuse. Match saves, settings, inputs and OS cache state through first movement, cast and menu return.",
+              "expect": "Require shorter wait, fewer missed cover frames or lower real residency beyond matched spread in both orders. Reject repeatable regressions in gate time, combat p99, worst frames, paging or peaks.",
+              "false_pass": "A shorter echoes job only lengthens models.",
+              "control": "Compare full timelines, unique map uploads, process and GPU memory, I/O and added PCK bytes. Confirm worker and join in rendered builds. Reject baking without incremental gain.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare audio-on cold and warm runs with fallback, paired and Gatekeeper saves through approach, all bodies and restored casts. Repeat reduced motion, immediate skip, quit during loading, two portals and death with two restarts.",
+              "expect": "Match silhouettes, fades, charge lane, dash warnings, sound and first input. No missing walls, leaks or first-use hitch.",
+              "false_pass": "State parity hides a skipped proxy or missing mesh.",
+              "control": "Compare rendered frames and draw coverage alongside tick inputs, RNG, damage, actor order and reload. Check walls against collision and minimap after leaving spawn.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Cold preparation covers exactly the eligible IDs. Warm hits, restored casts and fallback remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Combined warm selection and S10 ownership preserve both Wardens and their independent shade.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_fallen_remembered_views.gd -gexit",
+              "expect": "Exit zero with all 11 existing tests. For changes add cold preparation and restored cast cases. Round-trip FinalLab seed 811 via payload_of and run_from. Check exact prepared paths before build. Apply a mid-cast snapshot and confirm the first emblem.",
+              "false_pass": "FallenLab.due rewrites fl_beaten or sync fills the cache.",
+              "control": "Check eligibility before forcing casts. Start empty. Bypass preparation to fail the path assertion. For baked trials reject recursive texture dependencies, compare arrays, skin and bounds and force stale fallback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare default and filtered warm selections with Wardens. Trace normal hits and forced bake fallback if enabled. Free the paired emblem first, then the shade. In a separate final arena with DevGate enabled, summon Gatekeeper after its cold echo setup.",
+              "expect": "Amber retains its own live shade pin until destruction under S10. Ordinary arena actors and echo IDs survive all filters. No new normal model load on the spawn tick.",
+              "false_pass": "Recent use protects an unpinned entry.",
+              "control": "Inspect weak owners. Age out recent use and compare an eligible unpinned victim under S10 pressure. Without S10 check normal cache identity and shade lifetime.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:23.841064+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce cold Continue work for eligible boss echoes. Evaluate the covered worker and geometry without unused textures.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Cold Continue gains survive the entire gate without moving costs to another interval.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First casts, restored play and subsequent transitions preserve presentation and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three matched S00 pairs per target and variant. Separate fresh Gatekeeper Continue and warm reuse. Match saves, settings, inputs and OS cache state through first movement, cast and menu return.",
+              "expect": "Require shorter wait, fewer missed cover frames or lower real residency beyond matched spread in both orders. Reject repeatable regressions in gate time, combat p99, worst frames, paging or peaks.",
+              "false_pass": "A shorter echoes job only lengthens models.",
+              "control": "Compare full timelines, unique map uploads, process and GPU memory, I/O and added PCK bytes. Confirm worker and join in rendered builds. Reject baking without incremental gain. Separate worker-only results. No bake or package change is expected on the current F10-enabled targets.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare audio-on cold and warm runs with fallback, paired and Gatekeeper saves through approach, all bodies and restored casts. Repeat reduced motion, immediate skip, quit during loading, two portals and death with two restarts.",
+              "expect": "Match silhouettes, fades, charge lane, dash warnings, sound and first input. No missing walls, leaks or first-use hitch.",
+              "false_pass": "State parity hides a skipped proxy or missing mesh.",
+              "control": "Compare rendered frames and draw coverage alongside tick inputs, RNG, damage, actor order and reload. Check walls against collision and minimap after leaving spawn.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Cold preparation covers exactly the eligible IDs. Warm hits, restored casts and fallback remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Combined warm selection and S10 ownership preserve both Wardens and their independent shade.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_fallen_remembered_views.gd -gexit",
+              "expect": "Exit zero with all 11 existing tests. For changes add cold preparation and restored cast cases. Round-trip FinalLab seed 811 via payload_of and run_from. Check exact prepared paths before build. Apply a mid-cast snapshot and confirm the first emblem.",
+              "false_pass": "FallenLab.due rewrites fl_beaten or sync fills the cache.",
+              "control": "Check eligibility before forcing casts. Start empty. Bypass preparation to fail the path assertion. For baked trials reject recursive texture dependencies, compare arrays, skin and bounds and force stale fallback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare default and filtered warm selections with Wardens. Trace normal hits and forced bake fallback if enabled. Free the paired emblem first, then the shade. In a separate final arena with DevGate enabled, use F10 Tools to summon Gatekeeper after its cold echo setup. Repeat per eligible source including both Warden bodies.",
+              "expect": "Amber retains its own live shade pin until destruction under S10. Ordinary arena actors and echo IDs survive all filters. No new normal model load on the spawn tick. No duplicate geometry package for an excluded source.",
+              "false_pass": "Recent use protects an unpinned entry.",
+              "control": "Inspect weak owners. Age out recent use and compare an eligible unpinned victim under S10 pressure. Without S10 check normal cache identity and shade lifetime. Verify access on each real preset. Restore the normal path if a first-use read moves onto the summon tick.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:50.560023+00:00",
+      "reason": "At 4ab06365b, S11 retains performance, quality and baseline checks. Separate the shared boot wait from the restored fight’s echo work.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Cold Continue gains survive the entire gate without moving costs to another interval.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First casts, restored play and subsequent transitions preserve presentation and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three matched S00 pairs per target and variant. Separate fresh Gatekeeper Continue and warm reuse. Match saves, settings, inputs and OS cache state through first movement, cast and menu return.",
+              "expect": "Require shorter wait, fewer missed cover frames or lower real residency beyond matched spread in both orders. Reject repeatable regressions in gate time, combat p99, worst frames, paging or peaks.",
+              "false_pass": "A shorter echoes job only lengthens models.",
+              "control": "Compare full timelines, unique map uploads, process and GPU memory, I/O and added PCK bytes. Confirm worker and join in rendered builds. Reject baking without incremental gain. Separate worker-only results. No bake or package change is expected on the current F10-enabled targets.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare audio-on cold and warm runs with fallback, paired and Gatekeeper saves through approach, all bodies and restored casts. Repeat reduced motion, immediate skip, quit during loading, two portals and death with two restarts.",
+              "expect": "Match silhouettes, fades, charge lane, dash warnings, sound and first input. No missing walls, leaks or first-use hitch.",
+              "false_pass": "State parity hides a skipped proxy or missing mesh.",
+              "control": "Compare rendered frames and draw coverage alongside tick inputs, RNG, damage, actor order and reload. Check walls against collision and minimap after leaving spawn.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S11 trial use python3 docs/optimization/measure.py template S11 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>

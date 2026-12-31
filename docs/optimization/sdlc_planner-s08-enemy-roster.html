@@ -1,0 +1,1088 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Implementation plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fff; --ink:#191919; --muted:#606060; --rule:#dfdfdf;
+  --wash:#f5f5f5; --link:#284d96; --alert:#96391d;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#171717; --ink:#f3f3f3; --muted:#b3b3b3; --rule:#3a3a3a;
+  --wash:#242424; --link:#abc6ff; --alert:#ffa989;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 var(--sans);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:3}
+.bar,.wrap{width:min(100%,1216px);padding-inline:clamp(24px,4vw,56px);margin:auto;display:flex}
+.bar{height:64px;align-items:center;gap:18px}
+.bar strong{font-size:18px;letter-spacing:-.045em;display:flex;gap:10px;align-items:center}
+.bar strong:before{content:"";width:14px;height:18px;border:1.5px solid currentColor;border-radius:2px;background:linear-gradient(currentColor 0 0) 3px 5px/8px 1px no-repeat,linear-gradient(currentColor 0 0) 3px 9px/6px 1px no-repeat}
+#count{margin-left:auto}
+progress{width:112px;height:4px;border:none;appearance:none;background:var(--rule);accent-color:var(--ink)}
+progress::-webkit-progress-bar{background:var(--rule)}
+progress::-webkit-progress-value{background:var(--ink)}
+progress::-moz-progress-bar{background:var(--ink)}
+button,input,select{font:14px var(--sans);min-width:0;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:10px 12px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+a{color:var(--link);text-underline-offset:3px}
+.wrap{align-items:flex-start;gap:clamp(38px,6vw,92px)}
+aside{position:sticky;top:88px;width:clamp(185px,21vw,242px);flex-shrink:0;max-height:calc(100vh - 108px);overflow:auto;padding:30px 0 24px}
+nav{display:grid;gap:2px}
+nav:before,.tag,small,#count{font:500 12px/1.5 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+nav:before{content:"Contents";margin-bottom:14px}
+nav:before,.tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+nav a{font-size:14px;font-weight:550;line-height:1.4;text-decoration:none;color:var(--muted);padding:7px 0}
+nav a[data-task]{font-size:13px;padding:5px 10px;border-left:1px solid var(--rule);font-weight:400}
+nav a:hover,summary:hover{color:var(--link)}
+nav a[aria-current]{color:var(--ink);font-weight:650;border-color:var(--ink)}
+main{width:min(100%,772px);min-width:0;padding:56px 0 110px}
+h1,h2,h3,figure,p{margin:0}
+h1{font:normal clamp(36px,4.35vw,60px)/1.07 Georgia,"Times New Roman",serif;letter-spacing:-.044em;margin:14px 0 18px;text-wrap:balance}
+h2{font-size:27px;letter-spacing:-.038em;margin:52px 0 20px;line-height:1.16;border-top:1px solid var(--ink);padding-top:18px}
+h3{font-size:18px;letter-spacing:-.022em;line-height:1.32}
+p{margin:6px 0 19px;white-space:pre-wrap;max-width:74ch}
+.intro{font-size:clamp(18px,1.7vw,21px);line-height:1.48;letter-spacing:-.013em;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;border-block:1px solid var(--rule);padding:23px 0;margin:32px 0}
+.grid p{margin:8px 0 0;font-size:15px}
+.grid .tag,.section-label{font:600 14px/1.5 var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.grid .card:first-child p{color:var(--muted)}
+details{border-top:1px solid var(--rule);font-size:15px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;font-size:15px;font-weight:550;padding:13px 0;letter-spacing:-.01em}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:18px var(--mono);color:var(--muted)}
+details[open]>summary:after{content:"−"}
+details[open]{padding-bottom:10px}
+.field{display:block;font-size:14px;font-weight:600;margin-top:14px}
+.field+p{margin:3px 0 16px}
+code,pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre{padding:14px 16px;background:var(--wash);border-left:2px solid var(--rule)}
+li{margin:7px 0}ol{padding-left:25px;margin:5px 0 24px}
+li::marker{font:13px var(--mono);color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:135px}#state{max-width:100%}
+#filters{margin:18px 0 26px}
+article{margin:0 0 34px;border-top:1px solid var(--ink);padding-top:18px}
+article h3{font-size:22px;margin:10px 0 6px}
+article:target{border-top:2px solid var(--link)}
+.badge{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:550}
+.badge:before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%}
+[data-status="[x]"] .badge:before{background:currentColor}
+[data-status="[verify]"] .badge,[data-status="[wip]"] .badge{color:var(--link)}
+[data-status="[blocked]"] .badge,[data-status="[f]"] .badge{color:var(--alert)}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font:13px var(--mono)}
+.focus{border-left:2px solid var(--ink);padding-left:15px;margin:18px 0}
+.focus p{font-size:15px;margin-bottom:6px}
+#design dl{margin:20px 0;display:grid;grid-template-columns:150px minmax(0,1fr)}
+dt,dd{border-top:1px solid var(--rule);padding:14px 0;margin:0}
+dt{font-size:14px;font-weight:600}
+dd{font-size:15px;white-space:pre-wrap}
+[id]{scroll-margin-top:86px}
+img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20px}
+@media(max-width:800px){
+  .bar,.wrap{padding-inline:18px;gap:10px}
+  .bar{height:55px}.bar strong{font-size:16px}
+  progress{display:none}.wrap{display:block}
+  aside{top:55px;width:100%;z-index:2;background:var(--paper);padding:5px 0;overflow-x:auto;max-height:none;border-bottom:1px solid var(--rule)}
+  nav{display:flex;width:max-content;gap:18px}nav:before{display:none}
+  nav a,nav a[data-task]{white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;border:none;padding:9px 0}
+  main{width:100%;padding:30px 0 64px}
+  [id]{scroll-margin-top:116px}#count{font-size:11px}.bar button{padding:8px}
+  .grid{gap:18px}h2{margin-top:38px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr;margin:24px 0;padding:18px 0}
+  #design dl{display:block}dt{padding:12px 0 4px}dd{border:none;padding:0 0 14px}
+  #matches{width:100%}#filters{gap:8px}
+  .bar strong:before{display:none}#state{max-width:45%}
+}
+@media print{
+  :root,:root[data-theme=dark]{color-scheme:light;--paper:white;--ink:black;--muted:#444;--rule:#aaa;--wash:#eee;--link:black;--alert:black}
+  header,aside,#filters,summary:after{display:none}
+  .wrap,main{display:block;width:100%;padding:0}
+  h1,h2,h3,summary,dt{break-after:avoid}
+  pre,figure{break-inside:avoid}
+  body{font-size:11pt}
+}
+</style></head>
+<body>
+<header><div class="bar"><strong>Frontier</strong><span id="count"></span><progress aria-label="Accepted tasks"></progress><button id="theme"></button></div></header>
+<div class="wrap"><aside><nav aria-label="Plan sections"></nav></aside>
+<main><noscript>Enable JavaScript to view this offline plan.</noscript>
+<section id="overview"><div class="tag">Implementation plan</div></section>
+<section id="design" hidden></section>
+<section id="tasks"><h2>Work plan</h2><div class="row" id="filters"><input type="search" id="q" placeholder="Search tasks, files or commands" aria-label="Search tasks"><select id="state" aria-label="Filter by state"><option value="">All states</option></select><small aria-live="polite" id="matches"></small></div></section>
+<section id="integration"><h2>Integrated verification</h2></section>
+<section id="notes"><h2>Notes</h2></section></main></div>
+<script type="application/json" id="plan">{
+  "version": 3,
+  "design": null,
+  "requirements": {
+    "R1": "Plan how to improve resource use and loading for this opportunity. Warm the actual enemy roster.",
+    "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+    "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+  },
+  "title": "S08 · Warm the actual enemy roster",
+  "objective": "Reduce avoidable enemy preparation while keeping every spawn ready.",
+  "current": "Boot and floor jobs traverse the full catalog. On enabled Metal launches, MacFloorWarm also starts pose preparation and incremental imported mesh reads before the destination is known.",
+  "evidence": "Source establishes 39 model entries. Current dev controls make every ordinary kind selectable. Savings remain unmeasured.",
+  "expected": "A proven smaller set on eligible builds or an explicit full-set decision on unrestricted builds.",
+  "cause": "Global warm lists and side-effecting eligibility checks independently reach cold models.",
+  "path": "BootWarm → ViewWarmup → optional MacFloorWarm. FloorPlan → FloorAssembly → covered models → capture → first sync → samples → live surge.",
+  "strategy": "Prove reachability first. Measure boot, covered preparation and first live use together.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the matching imported project and debug extension for GUT with GODOT pointing to the editor. Limit new runs to authorized targeted cases.",
+  "exclusions": "No edits to game rules, dev access, export features or user settings.",
+  "dependencies": "S00 supplies matched baseline observations. Related plans remain independently eligible.",
+  "risks": "A late wave, debug action or Continue can cause a visible cold miss. No current preset qualifies for narrowing while DevGate permits free spawns. The impact estimate applies only to proven eligible targets.",
+  "recovery": "Return to the complete selection and repeat the failing case in a fresh process.",
+  "notes": "The eligibility rule is a conservative proposal. A locked test cell cannot qualify ordinary playtests.",
+  "metadata": {
+    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "platform": "Shared · Mac Metal and Windows Boost",
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+  },
+  "tasks": [
+    {
+      "title": "Prove the spawn set before omitting any enemy",
+      "objective": "Skip only unreachable enemy models, captures and samples on a known campaign floor.",
+      "expected": "One ordered ID set and one matching logical kind set across all covered consumers. Record full-set decisions separately from measured eligible results.",
+      "current": "Boot and every floor traverse 39 IDs even without a kit. Wispwood assigns Acorn Beetle, Rootbinder and Thornback. Later jobs still enumerate every horde and solo kind.",
+      "evidence": "VatCrowd.supports can load an omitted GLB through has_model even for critters. Signature avatars resolve models during setup. MacFloorWarm publishes the imported mesh list before probing kinds for warm_poses. A late import here can mutate EnemyModels._surfaces while its owner reads it.",
+      "cause": "The mix includes other districts. A tick-zero sample misses late rows, saved queues and boss summons. F10 can spawn any compiled normal enemy, even if the panel starts closed.",
+      "ownership": "FloorAssembly.schedule reads the completed plan.world after WorldSnapshot.apply, before either pool path. Own one immutable value selection per view. Pass no World, reader or Nodes to the model worker.",
+      "patterns": "Use CritterModel.KINDS for nine kinds and eight files. Star and Void share star_mote but retain separate looks. Restrict signature filtering to rootbinder/thornback, bell_keeper/chain_wraith and carpet_rider/glassblower from BiomeFoes.MODELS. Preserve the other 25 imports and all procedural bodies.",
+      "approach": "Check DevGate.enabled first. Current presets allow unrestricted spawns. Keep those paths full, including boot. Pilot only on an authorized isolated build where arbitrary spawns are already locked. If none qualifies or S00 shows no avoidable cost, document the boundary and stop unchanged.",
+      "changes": "In floor_assembly.gd collect the actual critter_kind, roster_kinds, every spawner row with biome_only zero across all phases, actors.kinds, pending_enemies_of and arena, lockdown and shrine later_kinds after restore. Decode negative elites as −1 − value. Include body_kind dependencies, the first non-boss mix row with a table even if region-locked, boss attack enemy_kind, forge and lens drones. Pairings and room draws use open rows. Retain all elites, Fault Regent, Splitlings and scripted adds. In BootWarm pass the eligible common set through start_common and _start_floor_models to warm_common. Bind the matching common kinds to MacFloorWarm.prepare_assets. Filter before supports and warm_poses so all needed imports precede the mesh snapshot. For floors pass common plus demanded IDs via both queue_pools calls to ViewWarmup.warm. Filter _warm_shared in SPECS order before get_model. Carry matching per-kind membership through WorldViewRoot.queue_stage and _warm_shaders. Gate ActorBakes.queue_capture and ShaderWarmup._queue_enemies before supports, avatar creation, poses, shadows, variants and proxy work. Keep full defaults on omitted selection. Apply the common filter before the worker snapshots EnemyModels._surfaces. Recheck full DevGate coverage with the extra job active.",
+      "constraints": "Preserve cover, queue order, original handles, boot stop polling, pre-sync bakes, hidden draws, tints, glow, shadows and missing-file fallbacks. CritterCrowd._set_of uses VatBake even with enemy VAT off. Keep full warming for that setting unless readiness is proven. Keep the Mac worker join before common_done and surface reads on the render owner. ActorBakes.read must finish interrupted or newly demanded reads under cover before baking.",
+      "edges": "For a Wispwood Continue fixture with an off-region actor and queued replacement, inspect actual restored state. Union both before first sync. A canceled build must drain its own jobs and release its selection. A Belfry restart must use a fresh set even with old cache hits.",
+      "fallback": "Use full preparation for unproven content, malformed row flags, live overrides, custom waves, challenges, Trials, Playground, training, final encounters, tools and ambiguous saves. Restore full boot and floor defaults if either only shifts cost, delays synchronous setup or leaves a new live miss.",
+      "shared": "Required input from S00. Use S00 timings and spread. Compose one optional selection with S05 surface and S07 kit fields, preserving independent full defaults. Keep WorldViewRoot within 1,000 lines. Recount S01 shared textures. If S06 removes raw rows, use its diagnostic mode for parity. Check M03 reads only selected rigs. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S08, record enemyMiB, spawnWorst and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "downstream": "Give S22 and S25 confirmed model paths only. A hint cannot exclude an actual actor.",
+      "regression": "In test_regional_roster.gd freeze selection before _ordinary, _others and _side_rooms. Check arrivals against it in _count before removal. In test_shader_warmup.gd extend selective capture and untouched full defaults.",
+      "observations": "Record boot, model, capture, pose and draw IDs, cold misses and first live uses separately. Distinguish unique mesh surface reads from cache hits across boot and floor jobs.",
+      "prohibited": "No disabling tools, moving work into combat, cache eviction, simulation changes or global filtering of the offline baker.",
+      "sources": [
+        {
+          "file": "project.godot",
+          "line": 45,
+          "anchor": "dev/panel_enabled=true",
+          "why": "Dev panel enabled by default"
+        },
+        {
+          "file": "export_presets.cfg",
+          "line": 49,
+          "anchor": "custom_features=\"zd_parallel\"",
+          "why": "Boost does not set public_release"
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 662,
+          "anchor": "tools = DevPanel.new(driver.debug)",
+          "why": "F10 constructs in-run tools"
+        },
+        {
+          "file": "src/debug/dev_panel.gd",
+          "line": 47,
+          "anchor": "[\"SpawnEnemy\", \"UI_DEV_SPAWN_ENEMY\", api.request_enemy],",
+          "why": "Off-region spawn control"
+        },
+        {
+          "file": "src/application/debug_api.gd",
+          "line": 118,
+          "anchor": "func enemy_kinds() -> PackedInt32Array:",
+          "why": "Enumerates compiled enemies"
+        },
+        {
+          "file": "data/biomes/wispwood.tres",
+          "line": 111,
+          "anchor": "critter_id = &\"acorn_beetle\"",
+          "why": "Example surge and nearby signature rows"
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 185,
+          "anchor": "w.critter_kind = critter_kind_of(repo, biome)  # Its surges' critter",
+          "why": "Actual critter and regional roster"
+        },
+        {
+          "file": "src/application/variant_compiler.gd",
+          "line": 57,
+          "anchor": "static func biome_only_rows(",
+          "why": "Mix row classification"
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 242,
+          "anchor": "err = WorldSnapshot.apply(w, resume[\"world\"])",
+          "why": "Continue applies after roster setup"
+        },
+        {
+          "file": "src/sim/world/spawn_director.gd",
+          "line": 56,
+          "anchor": "static func allows(w: World, t: SpawnTable, row: int, ticks: int) -> bool:",
+          "why": "Local or shared rows across phases"
+        },
+        {
+          "file": "src/sim/world/pairings.gd",
+          "line": 31,
+          "anchor": "if SpawnDirector.Region.partner(pt.partner[r], open_kinds) \u003c 0:",
+          "why": "Partner membership uses the open list"
+        },
+        {
+          "file": "src/sim/world/surges.gd",
+          "line": 141,
+          "anchor": "w.add_enemy(w.critter_kind, spots[rng.range_int(0, spots.size() - 1)])",
+          "why": "Real surge spawn"
+        },
+        {
+          "file": "src/sim/world/lockdowns.gd",
+          "line": 278,
+          "anchor": "var eid := Elites.spawn(w, -1 - kind, q, Elites.Source.LOCKDOWN)",
+          "why": "Queued elite encoding"
+        },
+        {
+          "file": "src/sim/ai/boss_gates.gd",
+          "line": 127,
+          "anchor": "if out.is_empty():  # nothing open yet (the floor's first seconds): the mix's first kind",
+          "why": "Fallback ignores regional flags"
+        },
+        {
+          "file": "src/sim/ai/boss_ai.gd",
+          "line": 686,
+          "anchor": "w.queue_enemy(atk.enemy_kind, spots[k])",
+          "why": "Authored summon bypasses ordinary mix"
+        },
+        {
+          "file": "src/sim/world/world.gd",
+          "line": 1502,
+          "anchor": "func pending_enemies_of(kind: int) -> int:",
+          "why": "Pending spawns by kind"
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 36,
+          "anchor": "ViewWarmup.start_common(_prefetch, _mac.prepare_assets if _mac != null else Callable())",
+          "why": "Boot now passes a Mac asset callback to the common worker."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 19,
+          "anchor": "func schedule(main: Main, plan: FloorPlan, driver: SimDriver, staged: bool) -> Dictionary:",
+          "why": "Both staged and synchronous floor builds"
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 393,
+          "anchor": "ViewWarmup.warm.bind(",
+          "why": "Serialized model binding"
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 154,
+          "anchor": "for id: StringName in EnemyModels.SPECS:",
+          "why": "Shared boot and floor loop"
+        },
+        {
+          "file": "src/presentation/world_view/critter_model.gd",
+          "line": 26,
+          "anchor": "const KINDS := {",
+          "why": "Shared mote model"
+        },
+        {
+          "file": "src/presentation/world_view/biome_foes/avatar.gd",
+          "line": 85,
+          "anchor": "var model: Dictionary = {} if _fold != null else EnemyModels.get_model(info[1])",
+          "why": "Signature lookup"
+        },
+        {
+          "file": "src/presentation/world_view/horde_avatar.gd",
+          "line": 172,
+          "anchor": "return CritterModel.KINDS[p_kind]",
+          "why": "Model resolver"
+        },
+        {
+          "file": "src/presentation/world_view/vat_crowd.gd",
+          "line": 124,
+          "anchor": "or EnemyModels.has_model(model)",
+          "why": "Support probe loads models"
+        },
+        {
+          "file": "src/presentation/world_view/enemy_models.gd",
+          "line": 120,
+          "anchor": "return not get_model(id).is_empty()",
+          "why": "Delegates to loading cache"
+        },
+        {
+          "file": "src/presentation/world_view/actor_bakes.gd",
+          "line": 34,
+          "anchor": "for kind: int in horde + chargers + SoloVat.KINDS:",
+          "why": "Capture enumerates solo kinds too"
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 452,
+          "anchor": "for kind in HORDE_KINDS:",
+          "why": "Separate horde and solo draws"
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 432,
+          "anchor": "q.add(\"queue_actor_bakes\", ShaderWarmup.queue_actor_bakes.bind(q, actors))",
+          "why": "Bakes precede first sync and shader samples"
+        },
+        {
+          "file": "src/presentation/world_view/critter_crowd.gd",
+          "line": 293,
+          "anchor": "var mesh := VatBake.mesh_for(kind, enemy_tint, role_glow, outline)",
+          "why": "Live mesh and pose consumer"
+        },
+        {
+          "file": "tests/unit/sim/test_regional_roster.gd",
+          "line": 47,
+          "anchor": "func _count(w: World, source: StringName) -> void:",
+          "why": "Observe spawned IDs before removal"
+        },
+        {
+          "file": "tests/unit/presentation/test_shader_warmup.gd",
+          "line": 205,
+          "anchor": "for kind: int in ShaderWarmup.HORDE_KINDS + chargers + SoloVat.KINDS:",
+          "why": "Existing full test itself warms the cache"
+        },
+        {
+          "file": "tests/e2e/test_e2e_horde_surge.gd",
+          "line": 56,
+          "anchor": "assert_gte(seen.size(), 30, \"the critters came in numbers (%d)\" % seen.size())",
+          "why": "Real loop with accelerated cue"
+        },
+        {
+          "file": "scripts/ci/gut_shard.sh",
+          "line": 90,
+          "anchor": "\"$EDITOR_BIN\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=\"$LIST\" \\",
+          "why": "Focused GUT invocation"
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 34,
+          "anchor": "VatBake.warm_poses(kinds)",
+          "why": "Mac can populate poses before the covered queue."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 61,
+          "anchor": "return ViewWarmup.common_done() and not main.loads.busy() and WorldViewRoot.prebuild(1.0)",
+          "why": "Owner preparation can still run after the common worker finishes."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 170,
+          "anchor": "extra.finish()",
+          "why": "The common job publishes after the extra worker joins."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 266,
+          "anchor": "_poses[job.key] = _upload(job.pose)",
+          "why": "The early cache owner can upload a pose after parallel sampling."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 273,
+          "anchor": "job.pose = _sample(job.avatar, job.rig)",
+          "why": "The sample path is shared with the boot group."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 22,
+          "anchor": "_meshes = EnemyModels._surfaces.keys()",
+          "why": "Mesh snapshot is published before speculative pose lookup"
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 32,
+          "anchor": "if VatCrowd.supports(kind):",
+          "why": "Early pose eligibility can load excluded models"
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 74,
+          "anchor": "EnemyModels.surface_arrays(mesh, _surface)",
+          "why": "Owner reads immutable imported surfaces incrementally"
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 12,
+          "anchor": "and DisplayServer.get_name() != \"headless\"",
+          "why": "Headless bypasses Mac preparation"
+        },
+        {
+          "file": "src/presentation/world_view/actor_bakes.gd",
+          "line": 95,
+          "anchor": "(row[2] as Array).assign(EnemyModels.surface_arrays(mesh, row[1]))",
+          "why": "Covered capture consumes the same surface cache"
+        }
+      ],
+      "watch": [
+        "project.godot",
+        "export_presets.cfg",
+        "src/app/main.gd",
+        "src/debug/dev_panel.gd",
+        "src/application/debug_api.gd",
+        "data/biomes/wispwood.tres",
+        "src/app/floor_plan.gd",
+        "src/application/variant_compiler.gd",
+        "src/sim/world/spawn_director.gd",
+        "src/sim/world/pairings.gd",
+        "src/sim/world/surges.gd",
+        "src/sim/world/lockdowns.gd",
+        "src/sim/ai/boss_gates.gd",
+        "src/sim/ai/boss_ai.gd",
+        "src/sim/world/world.gd",
+        "src/app/boot_warm.gd",
+        "src/app/floor_assembly.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/view_warmup.gd",
+        "src/presentation/world_view/critter_model.gd",
+        "src/presentation/world_view/biome_foes/avatar.gd",
+        "src/presentation/world_view/horde_avatar.gd",
+        "src/presentation/world_view/vat_crowd.gd",
+        "src/presentation/world_view/enemy_models.gd",
+        "src/presentation/world_view/actor_bakes.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/presentation/world_view/critter_crowd.gd",
+        "tests/unit/sim/test_regional_roster.gd",
+        "tests/unit/presentation/test_shader_warmup.gd",
+        "tests/e2e/test_e2e_horde_surge.gd",
+        "scripts/ci/gut_shard.sh",
+        "src/application/dev_gate.gd",
+        "src/app/live_tuning.gd",
+        "src/app/training_flow.gd",
+        "src/app/the_trials/trial_session.gd",
+        "src/app/cover_loads.gd",
+        "src/sim/core/world_snapshot.gd",
+        "src/sim/world/arenas.gd",
+        "src/sim/world/shrines.gd",
+        "src/sim/world/spawn_table.gd",
+        "src/sim/world/boss_table.gd",
+        "src/sim/ai/elites.gd",
+        "src/sim/ai/boss_forge.gd",
+        "src/sim/ai/boss_signatures.gd",
+        "src/sim/ai/abyss_siege.gd",
+        "src/presentation/world_view/actor_views.gd",
+        "src/presentation/world_view/solo_vat.gd",
+        "src/presentation/world_view/vat_bake.gd",
+        "data/spawning/floor_1.tres",
+        "gdlintrc",
+        "data/biomes/belfry.tres",
+        "data/biomes/frozen_shore.tres",
+        "data/biomes/hanging_market.tres",
+        "data/biomes/night_rocks.tres",
+        "data/biomes/red_canyon.tres",
+        "data/biomes/ruins.tres",
+        "data/biomes/starfall.tres",
+        "data/biomes/void.tres",
+        "src/sim/world/world_reader.gd",
+        "src/presentation/world_view/view_build_queue.gd",
+        "src/presentation/theme/view_prefs.gd",
+        "docs/boost/PLAYTESTS.md",
+        "docs/macos/README.md",
+        "src/app/mac_floor_warm.gd",
+        "docs/optimization/measure.py",
+        "docs/process/PERF_LOG.md",
+        "src/presentation/mac_metal.gd"
+      ],
+      "acceptance": [
+        {
+          "text": "Every actual or pending actor has its required model and original preparation. Unrestricted and direct calls retain full coverage.",
+          "refs": [
+            "R1",
+            "C1"
+          ]
+        },
+        {
+          "text": "Enemy filtering leaves the active kit selection intact, including S07 when present.",
+          "refs": [
+            "R1",
+            "C2"
+          ],
+          "why": "Both use the same worker binding."
+        },
+        {
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "refs": [
+            "R1",
+            "C3"
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "command": "manual Before coding, inspect effective DevGate and both panels on the actual targets. Trace an off-region choice through request_enemy and apply_pending. Confirm a locked comparison build exists before selective work.",
+          "expect": "With free spawn, retain full warming. Without an eligible target, record the no-change finding and leave selective qualification pending.",
+          "false_pass": "A closed panel or a release template appears to prevent cross-region spawning.",
+          "control": "Check the preset feature and effective project setting. Inspect F10 independently of the debug-only key.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_regional_roster.gd,res://tests/unit/presentation/test_shader_warmup.gd,res://tests/e2e/test_e2e_horde_surge.gd -gexit",
+          "expect": "Exit 0. Require nine regional census rows, accelerated surge, existing full parity and new restored, restricted and unrestricted cases. No skipped branches. Verify no lookup of excluded IDs through hidden draws.",
+          "false_pass": "Prior supports calls preload everything.",
+          "control": "Supply restricted eligibility in the fixture only. Start with empty model, VAT, shadow and merge caches. Inspect keys before accessor calls. Restore a foreign actor and queued kind. Force a first legal boss fallback outside the region. Removing each inclusion must fail. The region census observes simulation. The surge test covers one floor. For each of the nine selectable critter kinds across eight models, exercise a fresh eligible selection through model, pose, proxy and first draw. Explicitly pair Star and Void with their shared star_mote geometry and distinct appearances.",
+          "covers": [
+            1
+          ]
+        },
+        {
+          "command": "manual Compare the existing kit selection with combined selection in both queue modes on cold Wispwood, then a direct full setup. Use the original full kit if S07 is absent. With Mac Metal preparation enabled, enter Wispwood once during speculative surface reads and once after they finish in a fresh process.",
+          "expect": "Same ordered kit IDs. Enemy omissions only on eligible calls. Preserve S05 surface decisions. No excluded probe, pose or import during boot. The covered queue completes the selected surfaces and poses before first sync.",
+          "false_pass": "A positional argument suppresses another set.",
+          "control": "Exercise each field alone and together. On disagreement repair the shared binding and repeat S07 hall and S08 roster checks. Trace actual Metal runs with the same flag and prepared cache on both sides. Headless skips MacFloorWarm and ZD_METAL_CACHE=0 changes multiple features.",
+          "covers": [
+            1,
+            2
+          ]
+        },
+        {
+          "command": "manual Before changing the measured path, inspect S08 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S08 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+          "expect": "Reopen the tracker. Check the original readings for enemyMiB, spawnWorst and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "covers": [
+            3
+          ]
+        }
+      ],
+      "kind": "deliver",
+      "id": "T001",
+      "phase": 1,
+      "priority": "P3",
+      "status": "[]",
+      "record": [],
+      "depends": []
+    }
+  ],
+  "acceptance": [
+    {
+      "text": "An enabled change saves measured resources or loading time without shifting stalls.",
+      "refs": [
+        "R1",
+        "C1"
+      ]
+    },
+    {
+      "text": "The combined build preserves gameplay, rendering and audio across all tested modes.",
+      "refs": [
+        "R1",
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "refs": [
+        "R1",
+        "C1",
+        "C3"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per eligible configuration, audio on, gun seed 12151695, fixed cap, matched cache and profile states. Measure launch through movement, two portals, first surge, boss and repeat visit.",
+      "expect": "Require lower unique resident bytes or exposed time beyond matched spread in both orders. Reject repeatable regressions in CPU, peak memory, p95, p99, worst frames or missed deadlines.",
+      "false_pass": "A faster menu shifts reads into a later load.",
+      "control": "Inspect per-phase I/O, actor jobs and first-use pipeline deltas. Compare unrestricted defaults separately. Count shared allocations once.",
+      "covers": [
+        1
+      ]
+    },
+    {
+      "command": "manual Compare same-input baseline and combined builds on those targets. Observe Wispwood → Belfry → Hanging Market, Star and Void motes, mid-wave Continue, first boss adds, death and two restarts. Check VAT on and off, proxy and blob shadows. Exercise unrestricted F10 off-region spawning and immediate Playground entry. Check Training and Trials on first entry and cancel a covered load.",
+      "expect": "Match tick hashes, RNG, actor order, damage, HUD, sounds, poses, dyes, shadows and warnings. No new visible model, pose or shader misses.",
+      "false_pass": "Hashes miss pop-in and missing walls.",
+      "control": "Start cold. Inspect first visible frames through first attack and after leaving spawn. Compare walls to collision and minimap across both portals and restarts. On each eligible target confirm the selected kind visibly renders on the first surge for all nine kinds. Never infer this from census rows.",
+      "covers": [
+        2
+      ]
+    },
+    {
+      "command": "manual For each matched S08 trial use python3 docs/optimization/measure.py template S08 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "covers": [
+        3
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-31T20:09:29.082922+00:00",
+      "reason": "Trace free-spawn eligibility before work. Freeze the roster oracle before spawns, verify independent kit defaults and retain first-entry and cancellation checks.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "An enabled change saves measured resources or loading time without shifting stalls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined build preserves gameplay, rendering and audio across all tested modes.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per eligible configuration, audio on, gun seed 12151695, fixed cap, matched cache and profile states. Measure launch through movement, two portals, first surge, boss and repeat visit.",
+              "expect": "Require lower unique resident bytes or exposed time beyond matched spread in both orders. Reject repeatable regressions in CPU, peak memory, p95, p99, worst frames or missed deadlines.",
+              "false_pass": "A faster menu shifts reads into a later load.",
+              "control": "Inspect per-phase I/O, actor jobs and first-use pipeline deltas. Compare unrestricted defaults separately. Count shared allocations once.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare same-input baseline and combined builds on those targets. Observe Wispwood → Belfry → Market, Star and Void motes, mid-wave Continue, first boss adds, death and two restarts. Check VAT on and off, proxy and blob shadows. Exercise unrestricted F10 off-region spawning and immediate Playground entry.",
+              "expect": "Match tick hashes, RNG, actor order, damage, HUD, sounds, poses, dyes, shadows and warnings. No new visible model, pose or shader misses.",
+              "false_pass": "Hashes miss pop-in and missing walls.",
+              "control": "Start cold. Inspect first visible frames through first attack and after leaving spawn. Compare walls to collision and minimap across both portals and restarts.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Every actual or pending actor has its required model and original preparation. Unrestricted and direct calls retain full coverage.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S07 kit selection and S08 enemy selection leave each other intact.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "Both use the same worker binding."
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_regional_roster.gd,res://tests/unit/presentation/test_shader_warmup.gd,res://tests/e2e/test_e2e_horde_surge.gd -gexit",
+              "expect": "Exit 0. Require nine regional census rows, accelerated surge, existing full parity and new restored, restricted and unrestricted cases. No skipped branches. Require no omitted lookup even after hidden draws.",
+              "false_pass": "Prior supports calls preload everything.",
+              "control": "Supply restricted eligibility in the test fixture only. Start selective tests with empty model, VAT, shadow and merge caches. Inspect keys before accessor calls. Inject a nonlocal queued kind and an empty-open boss fallback. Removing either inclusion must fail.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare kit-only S07 with combined selection in both queue modes on cold Wispwood, then a direct full setup.",
+              "expect": "Same ordered kit IDs. Enemy omissions only on eligible calls. Preserve S05 surface decisions.",
+              "false_pass": "A positional argument suppresses another set.",
+              "control": "Exercise each field alone and together. On disagreement repair the shared binding and repeat S07 hall and S08 roster checks.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T20:35:18.215004+00:00",
+      "reason": "A single rendered surge does not cover the full nine-kind reachability boundary.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "An enabled change saves measured resources or loading time without shifting stalls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined build preserves gameplay, rendering and audio across all tested modes.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per eligible configuration, audio on, gun seed 12151695, fixed cap, matched cache and profile states. Measure launch through movement, two portals, first surge, boss and repeat visit.",
+              "expect": "Require lower unique resident bytes or exposed time beyond matched spread in both orders. Reject repeatable regressions in CPU, peak memory, p95, p99, worst frames or missed deadlines.",
+              "false_pass": "A faster menu shifts reads into a later load.",
+              "control": "Inspect per-phase I/O, actor jobs and first-use pipeline deltas. Compare unrestricted defaults separately. Count shared allocations once.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare same-input baseline and combined builds on those targets. Observe Wispwood → Belfry → Hanging Market, Star and Void motes, mid-wave Continue, first boss adds, death and two restarts. Check VAT on and off, proxy and blob shadows. Exercise unrestricted F10 off-region spawning and immediate Playground entry. Check Training and Trials on first entry and cancel a covered load.",
+              "expect": "Match tick hashes, RNG, actor order, damage, HUD, sounds, poses, dyes, shadows and warnings. No new visible model, pose or shader misses.",
+              "false_pass": "Hashes miss pop-in and missing walls.",
+              "control": "Start cold. Inspect first visible frames through first attack and after leaving spawn. Compare walls to collision and minimap across both portals and restarts.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Every actual or pending actor has its required model and original preparation. Unrestricted and direct calls retain full coverage.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Enemy filtering leaves the active kit selection intact, including S07 when present.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "Both use the same worker binding."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before coding, inspect effective DevGate and both panels on the actual targets. Trace an off-region choice through request_enemy and apply_pending. Confirm a locked comparison build exists before selective work.",
+              "expect": "With free spawn, retain full warming. Without an eligible target, record the no-change finding and leave selective qualification pending.",
+              "false_pass": "A closed panel or a release template appears to prevent cross-region spawning.",
+              "control": "Check the preset feature and effective project setting. Inspect F10 independently of the debug-only key.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_regional_roster.gd,res://tests/unit/presentation/test_shader_warmup.gd,res://tests/e2e/test_e2e_horde_surge.gd -gexit",
+              "expect": "Exit 0. Require nine regional census rows, accelerated surge, existing full parity and new restored, restricted and unrestricted cases. No skipped branches. Verify no lookup of excluded IDs through hidden draws.",
+              "false_pass": "Prior supports calls preload everything.",
+              "control": "Supply restricted eligibility in the fixture only. Start with empty model, VAT, shadow and merge caches. Inspect keys before accessor calls. Restore a foreign actor and queued kind. Force a first legal boss fallback outside the region. Removing each inclusion must fail.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare the existing kit selection with combined selection in both queue modes on cold Wispwood, then a direct full setup. Use the original full kit if S07 is absent.",
+              "expect": "Same ordered kit IDs. Enemy omissions only on eligible calls. Preserve S05 surface decisions.",
+              "false_pass": "A positional argument suppresses another set.",
+              "control": "Exercise each field alone and together. On disagreement repair the shared binding and repeat S07 hall and S08 roster checks.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T21:58:25.630227+00:00",
+      "reason": "User follow-up requests existing baseline logs in the tracker and updates to the same values during verification.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Warm the actual enemy roster.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "An enabled change saves measured resources or loading time without shifting stalls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined build preserves gameplay, rendering and audio across all tested modes.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per eligible configuration, audio on, gun seed 12151695, fixed cap, matched cache and profile states. Measure launch through movement, two portals, first surge, boss and repeat visit.",
+              "expect": "Require lower unique resident bytes or exposed time beyond matched spread in both orders. Reject repeatable regressions in CPU, peak memory, p95, p99, worst frames or missed deadlines.",
+              "false_pass": "A faster menu shifts reads into a later load.",
+              "control": "Inspect per-phase I/O, actor jobs and first-use pipeline deltas. Compare unrestricted defaults separately. Count shared allocations once.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare same-input baseline and combined builds on those targets. Observe Wispwood → Belfry → Hanging Market, Star and Void motes, mid-wave Continue, first boss adds, death and two restarts. Check VAT on and off, proxy and blob shadows. Exercise unrestricted F10 off-region spawning and immediate Playground entry. Check Training and Trials on first entry and cancel a covered load.",
+              "expect": "Match tick hashes, RNG, actor order, damage, HUD, sounds, poses, dyes, shadows and warnings. No new visible model, pose or shader misses.",
+              "false_pass": "Hashes miss pop-in and missing walls.",
+              "control": "Start cold. Inspect first visible frames through first attack and after leaving spawn. Compare walls to collision and minimap across both portals and restarts. On each eligible target confirm the selected kind visibly renders on the first surge for all nine kinds. Never infer this from census rows.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Every actual or pending actor has its required model and original preparation. Unrestricted and direct calls retain full coverage.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Enemy filtering leaves the active kit selection intact, including S07 when present.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "Both use the same worker binding."
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before coding, inspect effective DevGate and both panels on the actual targets. Trace an off-region choice through request_enemy and apply_pending. Confirm a locked comparison build exists before selective work.",
+              "expect": "With free spawn, retain full warming. Without an eligible target, record the no-change finding and leave selective qualification pending.",
+              "false_pass": "A closed panel or a release template appears to prevent cross-region spawning.",
+              "control": "Check the preset feature and effective project setting. Inspect F10 independently of the debug-only key.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_regional_roster.gd,res://tests/unit/presentation/test_shader_warmup.gd,res://tests/e2e/test_e2e_horde_surge.gd -gexit",
+              "expect": "Exit 0. Require nine regional census rows, accelerated surge, existing full parity and new restored, restricted and unrestricted cases. No skipped branches. Verify no lookup of excluded IDs through hidden draws.",
+              "false_pass": "Prior supports calls preload everything.",
+              "control": "Supply restricted eligibility in the fixture only. Start with empty model, VAT, shadow and merge caches. Inspect keys before accessor calls. Restore a foreign actor and queued kind. Force a first legal boss fallback outside the region. Removing each inclusion must fail. The region census observes simulation. The surge test covers one floor. For each of the nine selectable critter kinds across eight models, exercise a fresh eligible selection through model, pose, proxy and first draw. Explicitly pair Star and Void with their shared star_mote geometry and distinct appearances.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare the existing kit selection with combined selection in both queue modes on cold Wispwood, then a direct full setup. Use the original full kit if S07 is absent.",
+              "expect": "Same ordered kit IDs. Enemy omissions only on eligible calls. Preserve S05 surface decisions.",
+              "false_pass": "A positional argument suppresses another set.",
+              "control": "Exercise each field alone and together. On disagreement repair the shared binding and repeat S07 hall and S08 roster checks.",
+              "covers": [
+                2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T22:05:52.806527+00:00",
+      "reason": "At 4ab06365b, S08 retains performance, quality and baseline checks. A pose probe can load an excluded model. Check worker and main-thread reads together with the unrestricted spawn path.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Every actual or pending actor has its required model and original preparation. Unrestricted and direct calls retain full coverage.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Enemy filtering leaves the active kit selection intact, including S07 when present.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "Both use the same worker binding."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before coding, inspect effective DevGate and both panels on the actual targets. Trace an off-region choice through request_enemy and apply_pending. Confirm a locked comparison build exists before selective work.",
+              "expect": "With free spawn, retain full warming. Without an eligible target, record the no-change finding and leave selective qualification pending.",
+              "false_pass": "A closed panel or a release template appears to prevent cross-region spawning.",
+              "control": "Check the preset feature and effective project setting. Inspect F10 independently of the debug-only key.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_regional_roster.gd,res://tests/unit/presentation/test_shader_warmup.gd,res://tests/e2e/test_e2e_horde_surge.gd -gexit",
+              "expect": "Exit 0. Require nine regional census rows, accelerated surge, existing full parity and new restored, restricted and unrestricted cases. No skipped branches. Verify no lookup of excluded IDs through hidden draws.",
+              "false_pass": "Prior supports calls preload everything.",
+              "control": "Supply restricted eligibility in the fixture only. Start with empty model, VAT, shadow and merge caches. Inspect keys before accessor calls. Restore a foreign actor and queued kind. Force a first legal boss fallback outside the region. Removing each inclusion must fail. The region census observes simulation. The surge test covers one floor. For each of the nine selectable critter kinds across eight models, exercise a fresh eligible selection through model, pose, proxy and first draw. Explicitly pair Star and Void with their shared star_mote geometry and distinct appearances.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare the existing kit selection with combined selection in both queue modes on cold Wispwood, then a direct full setup. Use the original full kit if S07 is absent.",
+              "expect": "Same ordered kit IDs. Enemy omissions only on eligible calls. Preserve S05 surface decisions.",
+              "false_pass": "A positional argument suppresses another set.",
+              "control": "Exercise each field alone and together. On disagreement repair the shared binding and repeat S07 hall and S08 roster checks.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S08 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S08 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for enemyMiB, spawnWorst and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    }
+  ]
+}</script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), p=JSON.parse($("#plan").textContent);
+const names={"[]":"Pending","[wip]":"In progress","[verify]":"Verify","[f]":"Failed","[blocked]":"Blocked","[x]":"Accepted"};
+function el(parent,type,text,cls){const n=document.createElement(type);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n}
+function link(parent,id,text){const a=el(parent,"a",text);a.href="#"+id;return a}
+function detail(node,title,cls){const d=el(node,"details");el(d,"summary",title,cls);return d}
+function fields(node,data,keys){for(const k of keys.split(" ")){el(node,"div",({false_pass:"How a defect could slip through",control:"Control",expect:"Expected result"})[k]||k[0].toUpperCase()+k.slice(1).replaceAll("_"," "),"field");el(node,"p",data[k])}}
+function checks(node,data){
+ const list=el(node,"ol");
+ for(const s of data.acceptance){
+   const item=el(list,"li",typeof s==="string"?s:s.text);
+   if(s.refs){
+     const refs=el(item,"div",null,"flow");
+     for(const ref of s.refs)link(refs,ref,ref);
+     if(s.why)el(item,"p",s.why)
+   }
+ }
+ data.checks.forEach((c,i)=>{el(node,"small","CHECK "+(i+1)+"  /  Criteria "+c.covers.join(", "),"verify");el(node,"pre",c.command).dataset.command=c.command;fields(node,c,"expect false_pass control")})
+}
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("#theme").textContent=dark?"Light mode":"Dark mode"}
+theme(window.matchMedia?.("(prefers-color-scheme: dark)").matches);$("#theme").onclick=()=>theme(document.documentElement.dataset.theme!=="dark");
+const nav=$("nav"), o=$("#overview"), count=p.tasks.filter(t=>t.status==="[x]").length;
+document.title=p.title;$("#count").textContent=count+" / "+p.tasks.length+" accepted";$("progress").max=p.tasks.length;$("progress").value=count;
+link(nav,"overview","Overview");el(o,"h1",p.title);el(o,"p",p.objective,"intro");
+if(p.requirements){
+ const scope=el(o,"section");scope.id="scope";link(nav,"scope","User requirements");
+ el(scope,"h2","User requirements");
+ for(const [ref,value] of Object.entries(p.requirements)){
+   const row=el(scope,"div");row.id=ref;
+   el(row,"small",ref+" · "+(ref.startsWith("R")?"Outcome":"Constraint"));
+   el(row,"p",value)
+ }
+}else el(o,"p","Legacy plan · Confirm the original request before relying on inferred scope.");
+const grid=el(o,"div",null,"grid");
+for(const [key,title,cls] of [["current","Current behavior","problem"],["expected","Target behavior",""]]){const b=el(grid,"div",null,"card");el(b,"div",title,"tag "+cls);el(b,"p",p[key])}
+const analysis=el(o,"div",null,"card");el(analysis,"h3","Root cause","problem");el(analysis,"p",p.cause);el(analysis,"h3","Approach");el(analysis,"p",p.strategy);
+fields(detail(analysis,"Evidence and execution path"),p,"evidence path");
+fields(detail(analysis,"Scope, dependencies and recovery"),p,"constraints exclusions dependencies risks recovery");
+if(p.metadata)el(detail(analysis,"Project metadata"),"pre",JSON.stringify(p.metadata,null,2));
+for(const f of p.figures||[]){const fig=el(o,"figure"),img=el(fig,"img");img.src=f.data;img.alt=f.caption;el(fig,"figcaption",f.caption)}
+if(p.design){
+ const section=$("#design");section.hidden=false;
+ link(nav,"design","Product design");
+ el(section,"h2","Product design");el(section,"p",p.design.direction,"intro");
+ const list=el(section,"dl");
+ for(const [key,title] of Object.entries({audience:"Audience",basis:"Rationale",hierarchy:"Visual hierarchy",layout:"Layout",typography:"Typography",palette:"Color",interaction:"Interaction"})){
+   el(list,"dt",title);el(list,"dd",p.design[key])
+ }
+ link(section,"integration","Integrated visual review · Check "+p.design.review);
+}
+link(nav,"tasks","Work plan");
+const ready=new Set(p.tasks.filter(t=>t.status==="[x]").map(t=>t.id)), rows=[];
+for(const [s,n] of Object.entries(names))el($("#state"),"option",n).value=s;
+for(const t of p.tasks){
+ const a=el($("#tasks"),"article");a.id=t.id;a.dataset.status=t.status;a.dataset.depends=t.depends.join(" ");
+ const n=link(nav,t.id,t.id+"  "+t.title), top=el(a,"div",null,"row");
+ n.dataset.task=t.id;
+ el(top,"small",t.id+"   /   PHASE "+t.phase+"   /   "+t.priority+(t.kind?"   /   "+t.kind:""));
+ el(top,"span",t.status==="[]"&&t.depends.every(d=>ready.has(d))?"Ready":names[t.status],"badge");
+ el(a,"h3",t.title);el(a,"p",t.objective);
+ if(t.kind){
+   const refs=el(a,"div",null,"flow");el(refs,"small","Supports");
+   for(const ref of new Set(t.acceptance.flatMap(c=>c.refs)))link(refs,ref,ref)
+ }
+ if(t.depends.length){const flow=el(a,"div",null,"flow");el(flow,"small","Requires");for(const d of t.depends)link(flow,d,d);el(flow,"span","→ "+t.id)}
+ if(t.visual){
+   const focus=el(a,"div",null,"focus");link(focus,"design","Product design");
+   el(focus,"p",t.visual.focus);el(focus,"small","Visual review · Check "+t.visual.check)
+ }
+ const why=detail(a,"Behavior and technical analysis","problem");fields(why,t,"current expected evidence cause ownership patterns");
+ for(const s of t.sources){el(why,"code",s.file+":"+s.line+" · "+s.anchor);el(why,"p",s.why)}
+ const how=detail(a,"Implementation and recovery","tag");fields(how,t,"approach changes constraints edges fallback shared downstream");el(how,"div","Watched files","field");el(how,"pre",t.watch.join("\n"));
+ if(t.absent?.length){el(how,"div","Required deletions","field");el(how,"pre",t.absent.join("\n"))}
+ const test=detail(a,"Acceptance and verification","verify");checks(test,t);fields(test,t,"regression observations prohibited");
+ if(t===p.tasks.at(-1))link(test,"integration","Also run the integrated checks ↓");
+ const log=detail(a,"Execution record ("+t.record.length+")");
+ for(const e of [...t.record].reverse()){el(log,"small",e.at+" · "+e.actor+" · "+e.from+" → "+e.to);fields(log,e,"changes");for(const r of e.results)el(log,"pre",r);fields(log,e,"issues next");if(Object.keys(e.metrics).length)el(log,"code",JSON.stringify(e.metrics))}
+ rows.push({a,n,t,text:JSON.stringify({...t,record:t.record.map(({snapshot,...e})=>e)}).toLowerCase()})
+}
+link(nav,"integration","Verification");link(nav,"notes","Notes");checks($("#integration"),p);el($("#notes"),"p",p.notes);
+if(p.history?.length){
+ const log=detail($("#notes"),"Revision history · Historical evidence only");
+ for(const h of [...p.history].reverse()){
+   el(log,"small",h.at);el(log,"p",h.reason);
+   if(h.retired.length)el(log,"p","Retired tasks · "+h.retired.map(t=>t.id+" "+t.title).join(", "));
+   el(detail(log,"Previous criteria and records"),"pre",JSON.stringify({previous:h.previous,retired:h.retired},null,2))
+ }
+}
+function filter(){let num=0;for(const r of rows){r.a.hidden=r.n.hidden=!r.text.includes($("#q").value.toLowerCase().trim())||($("#state").value!==""&&r.t.status!==$("#state").value);if(!r.a.hidden)num++}$("#matches").textContent=num+" shown"}
+$("#q").oninput=$("#state").onchange=filter;filter();
+function reveal(){
+ for(const a of nav.querySelectorAll("a")){
+   if(a.hash===(location.hash||"#overview"))a.setAttribute("aria-current","location");
+   else a.removeAttribute("aria-current")
+ }
+ const row=rows.find(r=>"#"+r.t.id===location.hash);if(row?.a.hidden){$("#q").value=$("#state").value="";filter();row.a.scrollIntoView()}}
+window.addEventListener("hashchange",reveal);reveal();
+let printing;
+window.addEventListener("beforeprint",()=>{
+ printing=Array.from(document.querySelectorAll("details:not([open]),article[hidden]"));
+ for(const n of printing){if(n.tagName==="DETAILS")n.open=true;else n.hidden=false}
+});
+window.addEventListener("afterprint",()=>{
+ for(const n of printing||[]){if(n.tagName==="DETAILS")n.open=false;else n.hidden=true}
+ printing=null;
+});
+</script></body></html>
