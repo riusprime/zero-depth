@@ -30,7 +30,10 @@ class BiomeRoute extends "res://scripts/checks/transition_route.gd":
 
 
 func _start() -> void:
-	if not OS.has_feature("macos") or OS.get_environment("ZD_METAL_RECORD").is_empty():
+	if not OS.has_feature("macos") or (
+		OS.get_environment("ZD_METAL_RECORD").is_empty()
+		and OS.get_environment("ZD_METAL_CAPTURE") != "1"
+	):
 		quit(2)
 		return
 	root.add_child(BiomeRoute.new())
