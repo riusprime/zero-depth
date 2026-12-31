@@ -168,6 +168,12 @@ const _BODY_FRAGMENT := (
 	METALLIC = 0.0;
 	SPECULAR = zd_unshaded > 0.5 ? 0.0 : 0.5;
 	ROUGHNESS = 1.0;
+#ifdef ZD_VAULT
+	if (abs(zd_mode + 0.25) < 0.01) {
+		ROUGHNESS = 0.55;
+		METALLIC = 0.15;
+	}
+#endif
 	if (zd_region != 0 && zd_mode < 0.5 && zd_shown < 0.5 && zd_unshaded < 0.5) {
 """
 	+ Field.PLATE
@@ -176,6 +182,11 @@ const _BODY_FRAGMENT := (
 	EMISSION = zd_mode > 2.5 || (zd_mode > 0.5 && zd_mode < 1.5)
 		? zd_emit * zd_glow
 		: (zd_mode > 1.5 ? vec3(0.0) : mix(zd_emit, zd_hit, zd_shown));
+#ifdef ZD_VAULT
+	if (abs(zd_mode + 0.25) < 0.01 && zd_shown < 0.5) {
+		EMISSION = zd_emit * lum * 1.72;
+	}
+#endif
 #ifdef ZD_CRITTER
 	// Catch grazing faces without washing out the centre.
 	// Keep the glowing eyes and the hit/status colours in charge when active.
@@ -205,6 +216,17 @@ const _TEX_ALBEDO := (
 	+ "\t\t: zd_albedo * (zd_mode > 0.5 ? vec3(1.0) : zd_tx);"
 )
 
+## Mode -.25 is the Warden's enamel. Keep the stone, emissive seam and hit flash independent.
+const _VAULT := """
+	vec3 raw = texture(vault_original, UV).rgb;
+	float lum = dot(raw, vec3(0.299, 0.587, 0.114));
+	if (abs(zd_mode + 0.25) < 0.01) {
+		AO = mix(0.55, 1.0, smoothstep(0.07, 0.54, lum));
+		AO_LIGHT_AFFECT = 0.45;
+		ALBEDO = zd_albedo * lum * 1.72 * 1.45;
+	}
+"""
+
 static var _shaders := {}
 
 
@@ -225,6 +247,10 @@ static func material(pose: Dictionary, two_sided := false) -> ShaderMaterial:
 	var tex: Texture2D = pose.get("albedo_tex")
 	if tex != null:
 		m.set_shader_parameter("zd_tex", tex)
+		if pose.get("key") == "warden":
+			m.set_shader_parameter(
+				"vault_original", preload("res://assets/models/enemies/vault_paint.jpg")
+			)
 	_set_pose(m, pose)
 	return m
 
@@ -265,6 +291,9 @@ uniform vec4 zd_second : source_color = vec4(1.0, 0.67, 0.06, 1.0);
 		head = head.replace("cull_back", "cull_disabled")
 	var tex: Texture2D = pose.get("albedo_tex")
 	var id := "body%d%d%d%d" % [int(two_sided), int(tex != null), int(critter), int(ice)]
+	if tex != null and pose.get("key") == "warden":
+		id += "_vault"
+		head += "#define ZD_VAULT\nuniform sampler2D vault_original : source_color, filter_linear_mipmap;\n"
 	if inlay:
 		id += "_inlay"
 	if _shaders.has(id):
@@ -281,7 +310,10 @@ uniform vec4 zd_second : source_color = vec4(1.0, 0.67, 0.06, 1.0);
 			+ vertex
 			+ (_ONE_SIDED if two_sided else "")
 			+ (
-				_BODY_FRAGMENT.replace("ALBEDO = zd_albedo;", _TEX_ALBEDO)
+				_BODY_FRAGMENT.replace(
+					"ALBEDO = zd_albedo;",
+					_TEX_ALBEDO + (_VAULT if pose.get("key") == "warden" else "")
+				)
 				if tex != null
 				else _BODY_FRAGMENT
 			)

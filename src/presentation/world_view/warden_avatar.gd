@@ -1,6 +1,6 @@
 class_name WardenAvatar
 extends AvatarBase
-## The Warden on the owner's model (EnemyModels &"warden", cut by scripts/assets/warden_prep.py into the body under
+## The Vault Warden (EnemyModels &"warden", cut by scripts/assets/vault_warden.py into the body under
 ## its bronze shell, the head, each arm's shoulder boulder and forearm with its fist, each leg's thigh, shin and foot):
 ## a hulking rock golem that walks on its feet and its knuckles. Animated in code from the sim's state and drawn by the
 ## VAT crowd (SoloVat) while the switch is on. The owner asked for the enemies to be "animated as good as you can, if
@@ -33,6 +33,7 @@ extends AvatarBase
 
 const KIND := WorldReader.KIND_WARDEN
 const MODEL := &"warden"
+const Vault := preload("regional_gear/vault.gd")
 const HEIGHT := 1.25
 ## The cracks' glow (the bronze shell takes the tank's role colour, EnemyPalettes' body).
 const CRACK_COLOR := Color("#FF8A3C")
@@ -209,6 +210,9 @@ func setup() -> void:
 	_eye_mat.emission_energy_multiplier = 2.4
 	_eye_mat.set_meta(SoloVat.GLOW, EYE + 1)  # a VAT Warden's eye glows at its EYE drive
 	var crack := EnemyPalettes.Swatch.cracks(look_kind, enemy_tint, CRACK_COLOR)
+	var style := Vault.style(look_kind, enemy_tint)
+	if Vault.COLORS.has(style) and EnemyPalettes.active == EnemyPalettes.SHIPPED:
+		crack = Color(Vault.COLORS[style][1])
 	_crack_mat.albedo_color = crack
 	_crack_mat.emission_enabled = true
 	_crack_mat.emission = crack
@@ -279,14 +283,23 @@ func _frame_of(part: StringName) -> Array:
 ## greyscale in the map, tinted in the role colour) and the glow (the eye on the head, the cracks on the body).
 func _build_model(m: Dictionary) -> void:
 	var tex: Texture2D = m["texture"]
+	var style := Vault.style(look_kind, enemy_tint)
+	var enamel := _look_color(KIND, &"body")
+	if Vault.COLORS.has(style) and EnemyPalettes.active == EnemyPalettes.SHIPPED:
+		enamel = Color(Vault.COLORS[style][0])
 	var parts_in: Dictionary = m["parts"]
 	var mats := {}
 	for slot: StringName in [&"base", &"role"]:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = tex
-		mat.albedo_color = _look_color(KIND, &"body") if slot == &"role" else Color.WHITE
-		mat.roughness = 1.0
+		mat.albedo_color = enamel if slot == &"role" else Color.WHITE
+		mat.roughness = .55 if slot == &"role" else 1.0
 		mat.set_meta(&"enemy_tex", true)
+		if slot == &"role":
+			mat.metallic = .15
+			mat.set_meta(&"vault_shell", true)
+		else:
+			mat.set_meta(&"vault_stone", true)
 		mats[slot] = ActorViews.flashable(mat)
 		body_materials.append(mat)
 	for pname: StringName in parts_in:

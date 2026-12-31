@@ -4,7 +4,7 @@ uniform float phase;
 
 void fragment() {
 	vec4 art = texture(TEXTURE,UV);
-	vec2 d = (UV-vec2(0.5,0.515))*vec2(1.9,1.0);
+	vec2 d = (UV-vec2(0.5,0.48))*vec2(TEXTURE_PIXEL_SIZE.y/TEXTURE_PIXEL_SIZE.x,1.0);
 	float beat = 0.5 + 0.5*sin(phase*2.35);
 	float jewel = smoothstep(0.10,0.55,art.b-art.r);
 	float sweep = fract(phase/8.5+0.12)*3.2;

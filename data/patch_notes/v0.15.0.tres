@@ -6,27 +6,29 @@
 script = ExtResource("1_0pdh4")
 version = "0.15.0"
 body_en = "# Zero Depth v0.15.0 — The Long Run
-_2026-12-29_
+_2026-12-30_
 
 ## Step into the Void
 
 - Awaken the purple dais for a second exit after the boss. Take blue to stay on the ordinary route or purple to enter the Void and earn Deep rewards. You can still choose either gate after activation.
 - Obsidian Stalkers, Rift Sentries and Abyssal Knights now hunt alongside three more Void natives. Sidestep the Rift Ray’s dive, stand inside the Hollow Bloom’s ring and move before the Gloam Weaver’s two shots cross.
 - Every new Void floor ends at the Heart of the Abyss. Stones break from the rim of the crater beneath the Heart and spiral into the black hole. Lure the beam through gravity wells to destroy them.
-- When the Heart swallows your shots, dash into two gold crystals to crack its shell. You’ll need three the second time. Each rupture changes the music and gives you five seconds to hit harder.
+- While the Heart absorbs attacks, dodge its patterns and then defend one marked pillar at a time. Two Stalkers attack through the same rift. Watch the countdown for the next pillar. Lose too many pillars and the Heart swallows you.
+- When the pillars open, dash through two gold cores on the first cycle and three on later cycles. The Heart falls silent for up to nine seconds. Attack the exposed core before it seals again.
 - Defeat the Heart to unlock the Void gun form. Existing unlocks carry over. The final choice on Floor 5 still leads to the same endings.
 - Fourteen familiar enemies now wear regional gear and fight a little differently in each of the eight ordinary biomes. Watch for ice in Frozen Shore and feints in Night Rocks. Starfall glows pink and violet again.
 - Reinforcements respond to where you fight and how quickly you clear a room. A risky detour can change the next encounter.
 
 ## Build around a new attack
 
-- On every loop, the Fusion Shrine in the Floor 3 arrival room offers one free fusion. Preview the ten recipes and merge two compatible cards to keep both levels and free one slot.
-- Try Laser with Lightning to leave charged rails. Cross one with your next beam to shock nearby enemies. With Glaive and Mine, steer the returning disc through your mines.
+- The Fusion Shrine in the Floor 3 arrival room offers one free fusion per loop. Combine two compatible cards to keep both levels and free one slot. Discover 14 recipes by playing. The Codex records the combinations you’ve made.
 - Nine new passives include Treasure Fleet, which banks three rockets per chest and copy. A failed Fortune Shrine roll can now store dice with Bad Luck Charm.
 - Three new automatic spells join the pool. Coat Rune Beetle with elements, crack the ground with Fault Line or let Second Hand replay your hits in reverse.
 
 ## Across the loops
 
+- Hold Tab or controller Select to inspect items, passive powers, elemental combos and stats alongside the map. Combat continues while you look.
+- Vampiric Core now has a 12% chance to restore up to 3 HP on a kill. Rare upgrades in later loops raise that chance to 18%, 24% and finally 30%.
 - Twin adds a shot at every level. With Twin at level 7, Laser fires eight beams. Homing leaves the pool after one pick.
 - The first loop keeps its attack speed curve. Later loops let you fire faster. Cards show how much speed becomes damage.
 - From Loop 2, crit chance above 100% can trigger double critical hits. At 150%, every hit that can crit does so and half the rolls are double crits.
@@ -36,6 +38,8 @@ _2026-12-29_
 
 ## Secrets, endings and the hall
 
+- Defeating the Hollow Crown unlocks three single-run Challenges. Convert bonus damage to attack speed in Overdrive, deal and take double damage in Double Edge, or survive on 1 HP in Last Breath. Each first clear unlocks a robe and a power.
+- Earn an achievement for a hitless run. Defeat the Hollow Crown with each of the 24 attack forms equipped to unlock the animated Firmament robe.
 - Dash into a cracked wall to open it with any hero.
 - The Floor 5 exits appear after the boss falls. Face the final boss once to unlock looping on later visits, even if you lose.
 - Review your route, build, damage dealt and damage taken at the end of a run. Newly found runes light up in the hall.
@@ -43,27 +47,29 @@ _2026-12-29_
 - This release runs on Godot 4.8 with the updated Boost loading screen and renderer.
 "
 body_es = "# Zero Depth v0.15.0 — Una larga travesía
-_2026-12-29_
+_2026-12-30_
 
 ## Entra en el Vacío
 
 - Activa el pedestal morado para abrir una segunda salida tras derrotar al jefe. El portal azul mantiene la ruta normal. El morado te lleva al Vacío con las recompensas de la ruta profunda. Activarlo te permite elegir entre los dos.
 - A los acechadores de obsidiana, centinelas de la grieta y caballeros abisales se suman tres criaturas del Vacío. Esquiva de lado a la Mantarraya de la grieta, colócate dentro del anillo de la Flor hueca y muévete antes de que se crucen los disparos de la Tejedora del ocaso.
 - Al final de cada piso nuevo del Vacío te espera el Corazón del Abismo. Las piedras se desprenden del borde del cráter y ascienden en espiral hacia el agujero negro. Haz que el rayo atraviese los pozos de gravedad para destruirlos.
-- Cuando el Corazón se trague tus disparos, usa el impulso contra dos cristales dorados para romper la coraza. La segunda vez necesitarás tres. Con cada rotura cambia la música y tienes cinco segundos para infligir más daño.
+- Mientras el Corazón absorbe tus ataques, esquiva los suyos y después defiende los pilares de uno en uno. Dos acechadores salen de la misma grieta y atacan el pilar marcado. La cuenta atrás te avisa del cambio de objetivo. Si pierdes demasiados pilares, el Corazón te devora.
+- Cuando se abran los pilares, usa el impulso contra dos núcleos dorados la primera vez y tres en las siguientes. El Corazón enmudece durante un máximo de nueve segundos. Ataca el núcleo expuesto antes de que vuelva a cerrarse.
 - Derrota al Corazón para desbloquear la forma Vacío del arma. Si ya la tenías, la conservas. La decisión del piso 5 mantiene los finales de siempre.
 - Catorce enemigos conocidos cambian de aspecto y de táctica en cada uno de los ocho biomas normales. Cuidado con el hielo y las fintas de los rivales. Caída Estelar recupera sus tonos rosas y violetas.
 - Los refuerzos dependen de dónde luches y de cuánto tardes en despejar la sala. Un desvío arriesgado puede cambiar el siguiente encuentro.
 
 ## Crea un ataque nuevo
 
-- En cada ciclo, el Altar de fusión de la sala de llegada del piso 3 te ofrece una fusión gratuita. Consulta las diez recetas y combina dos cartas compatibles para conservar ambos niveles y liberar un hueco.
-- Combina el láser con el rayo para dejar rieles cargados. Crúzalos con el siguiente disparo para electrocutar a los enemigos cercanos. Si combinas el disco con las minas, guía su regreso para detonarlas.
+- En cada ciclo, el Altar de fusión de la sala de llegada del piso 3 te ofrece una fusión gratuita. Combina dos cartas compatibles para conservar ambos niveles y liberar un hueco. Descubre 14 recetas jugando. El Códice registra las combinaciones que has probado.
 - Entre los nueve poderes pasivos nuevos está Flota del tesoro. Cada copia guarda tres cohetes por cofre. Con el Amuleto de mala suerte, perder en el Santuario de la Fortuna te permite acumular dados.
 - Hay tres hechizos automáticos nuevos. Imbuye al Escarabajo rúnico con elementos, abre una Falla sísmica o deja que la Manecilla espectral repita tus golpes en orden inverso.
 
 ## A lo largo de los ciclos
 
+- Mantén pulsado Tab o Select en el mando para consultar objetos, poderes pasivos, combinaciones elementales y atributos junto al mapa. El combate continúa mientras lo consultas.
+- El Núcleo Vampírico tiene un 12 % de probabilidad de restaurar hasta 3 puntos de vida por baja. En ciclos posteriores pueden aparecer mejoras poco frecuentes que suben la probabilidad al 18 %, al 24 % y finalmente al 30 %.
 - Cada nivel de Gemelo añade un disparo. Con Gemelo al nivel 7, el láser dispara ocho rayos. Teledirigido deja de aparecer tras elegirlo una vez.
 - El primer ciclo conserva su curva de velocidad de ataque. En los siguientes puedes disparar más rápido. Las cartas indican cuánta velocidad se convierte en daño.
 - A partir del ciclo 2, la probabilidad de crítico que supere el 100 % permite asestar críticos dobles. Al 150 %, cada golpe que pueda ser crítico lo será y la mitad serán dobles.
@@ -73,6 +79,8 @@ _2026-12-29_
 
 ## Secretos, desenlaces y el salón
 
+- Al derrotar a Hollow Crown se desbloquean tres desafíos sin ciclos. Sobrecarga convierte el daño adicional en velocidad de ataque, Doble filo duplica el daño que infliges y recibes y Último aliento te deja con un solo punto de vida. La primera victoria en cada desafío desbloquea una túnica y un poder.
+- Completa una partida sin recibir golpes para conseguir un logro. Derrota a Hollow Crown con cada una de las 24 formas de ataque equipadas para desbloquear la túnica animada Firmamento.
 - Usa el impulso contra la grieta para abrir la pared con cualquier héroe.
 - Las salidas del piso 5 aparecen tras derrotar al jefe. Enfréntate una vez al jefe final para desbloquear los ciclos en futuras visitas, aunque pierdas.
 - Al acabar la partida puedes revisar la ruta, las cartas y el daño infligido y recibido. Las runas nuevas se iluminan al volver al salón.

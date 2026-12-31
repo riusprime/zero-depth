@@ -3,6 +3,7 @@ extends RefCounted
 ## mesh on live actors and its CPU arrays during asynchronous VAT preparation.
 ## The cache holds no actors, source materials or skeletons.
 const Pieces := preload("pieces.gd")
+const Vault := preload("vault.gd")
 const ARRAYS := &"regional_arrays"
 const PROFILE := &"regional_profile"
 
@@ -23,9 +24,16 @@ static func live(root: Node3D, kind: int) -> void:
 
 
 static func mount(avatar: AvatarBase, kind: int) -> void:
-	if not EnemyPalettes.KIND_IDS.has(kind) or avatar == null or avatar.has_meta(PROFILE):
+	if avatar == null or avatar.has_meta(PROFILE) or avatar.has_meta(&"vault_variant"):
 		return
 	var key := EnemyPalettes.Swatch.region(avatar.enemy_tint)
+	if avatar is WardenAvatar:
+		if not avatar.has_model or avatar.vat:
+			return
+		key = Vault.style(avatar.look_kind, avatar.enemy_tint)
+		kind = WorldReader.KIND_WARDEN
+	elif not EnemyPalettes.KIND_IDS.has(kind):
+		return
 	if key == &"":
 		return
 	if _district != key:
@@ -33,7 +41,8 @@ static func mount(avatar: AvatarBase, kind: int) -> void:
 		_district = key
 	if not _kits.has(kind):
 		_kits[kind] = _make(EnemyPalettes.KIND_IDS[kind], key)
-	avatar.set_meta(PROFILE, key)
+	# Rubble and Echo fittings belong to the variant itself, not the floor's overlay.
+	avatar.set_meta(&"vault_variant" if key in [&"crust", &"echo"] else PROFILE, key)
 	var kit: Dictionary = _kits[kind]
 	for slot: StringName in kit:
 		var parent := _joint(avatar, kind, slot)
@@ -55,7 +64,11 @@ static func _make(id: StringName, district: StringName) -> Dictionary:
 		# A nonemissive accent uses linear vertex albedo, never the atlas UV at (0,0).
 		_metal.set_meta(SoloVat.LOOK, &"accent")
 	var kit := {}
-	var parts := Pieces.new().fit(id, district, EnemyPalettes.ROLES[id])
+	var parts := (
+		Vault.pieces(district)
+		if id == &"warden"
+		else Pieces.new().fit(id, district, EnemyPalettes.ROLES[id])
+	)
 	for slot: StringName in parts:
 		var arrays: Array = parts[slot].vertex_arrays()
 		var mesh := ArrayMesh.new()

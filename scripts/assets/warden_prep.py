@@ -1,4 +1,9 @@
-"""Prepares the owner's Warden (unprocessed_images/models_v0120_b/warden.glb) for the game:
+"""Legacy Warden preparation and shared mesh helpers.
+
+Use vault_warden.py for the current model. Running this legacy command overwrites
+the current Warden with unprocessed_images/models_v0120_b/warden.glb.
+
+Original output:
 assets/models/enemies/warden.glb, cut into the parts WardenAvatar animates.
 
 The raw file is a Tripo export: one closed textured mesh (4,892 triangles, a 2048 px colour map), about one unit tall,

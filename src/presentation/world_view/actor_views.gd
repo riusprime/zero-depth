@@ -680,6 +680,8 @@ static func tint_greys(node: Node3D, tint: Color) -> void:
 	if not node.has_meta(&"elite") and not node.has_meta(&"boss"):
 		tint = EnemyPalettes.Swatch.frame(tint)
 	for m: StandardMaterial3D in node.get_meta(&"mats", []):
+		if m.has_meta(&"vault_stone") or m.has_meta(&"vault_shell"):
+			continue
 		if m.albedo_texture != null and not m.has_meta(&"enemy_tex"):
 			continue
 		if m.albedo_color.s < GREY_SATURATION:
@@ -715,16 +717,14 @@ static func role_glow(node: Node3D, kind: int, energy: float) -> void:
 	if energy <= 0.0 or not EnemyPalettes.KIND_IDS.has(kind):
 		return
 	for m: StandardMaterial3D in node.get_meta(&"mats", []):
-		if (
-			(m.albedo_texture != null and not m.has_meta(&"enemy_tex"))
-			or m.has_meta(CAST_GREY)
-			or not role_glows(m.albedo_color)
-		):
+		if m.has_meta(CAST_GREY) or (m.albedo_texture != null and not m.has_meta(&"enemy_tex")):
 			continue
-		var c := Color(m.albedo_color, 1.0)
-		m.emission = c
-		m.emission_energy_multiplier = energy
-		m.set_meta(&"rest", [c, energy])
+		if not m.has_meta(&"vault_shell") and not role_glows(m.albedo_color):
+			continue
+		m.emission = Color(m.albedo_color, 1.0)
+		var strength := .05 if m.has_meta(&"vault_shell") else energy
+		m.emission_energy_multiplier = strength
+		m.set_meta(&"rest", [m.emission, strength])
 
 
 ## Makes a body material ready for the hit flash and tints: emission on, dark (energy 0), so a flash changes
