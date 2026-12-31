@@ -27,7 +27,12 @@ The editor UI and project manager skip it. The stock editor ignores this setting
 The archive lives at `~/Library/Application Support/Zero Depth 090 Boost/metal/biomes.metallib`.
 Game launches read it without writing to it. Missing variants compile normally.
 
+The same feature override selects Godot's lazy Metal library loading, including on the
+first run before an archive exists. This defers compiling shader libraries until a pipeline
+uses them. Set `GODOT_MTL_SHADER_LOAD_STRATEGY=immediate` to compare against archive-only
+behavior. With no override, the editor keeps its usual library loading behavior.
+
 To check a launch, look for `Metal archive loaded` in the output. For diagnostic hit and miss
 counts at shutdown, launch the game with `ZD_METAL_PROBE=1`. This probes each
 pipeline and retries misses normally. Use `ZD_METAL_CACHE=0`
-to skip the archive for one launch without deleting it.
+to disable both changes for one launch without deleting the archive.

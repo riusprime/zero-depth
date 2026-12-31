@@ -1,5 +1,5 @@
 diff --git a/drivers/metal/rendering_device_driver_metal.cpp b/drivers/metal/rendering_device_driver_metal.cpp
-index f5db66e..56e8c3c 100644
+index f5db66e..6943214 100644
 --- a/drivers/metal/rendering_device_driver_metal.cpp
 +++ b/drivers/metal/rendering_device_driver_metal.cpp
 @@ -52,6 +52,7 @@
@@ -10,7 +10,19 @@ index f5db66e..56e8c3c 100644
  #include "core/io/marshalls.h"
  #include "core/os/os.h"
  #include "core/string/ustring.h"
-@@ -1637,14 +1638,45 @@ String RenderingDeviceDriverMetal::_pipeline_get_cache_path() const {
+@@ -1243,6 +1244,11 @@ RDD::ShaderID RenderingDeviceDriverMetal::shader_create_from_container(const Ref
+ #endif
+ 					binary);
+ 		} else {
++			// MDLazyLibrary retains the options. Do not let a later stage
++			// change the vertex position invariance before compilation.
++			if (cache_lazy_libraries) {
++				options = NS::TransferPtr(options->copy());
++			}
+ 			options->setPreserveInvariance(shader_data.is_position_invariant);
+ #if __MAC_OS_X_VERSION_MIN_REQUIRED >= 150000 || __IPHONE_OS_VERSION_MIN_REQUIRED >= 180000 || __TV_OS_VERSION_MIN_REQUIRED >= 180000 || defined(VISIONOS_ENABLED)
+ 			options->setMathMode(MTL::MathModeFast);
+@@ -1637,14 +1643,52 @@ String RenderingDeviceDriverMetal::_pipeline_get_cache_path() const {
  	return path;
  }
  
@@ -29,6 +41,13 @@ index f5db66e..56e8c3c 100644
 +			OS::get_singleton()->get_environment("ZD_METAL_CACHE") == "0") {
 +		return false;
 +	}
++	// A pipeline archive does not prevent eager compilation of every MSL
++	// library. Resolve only the libraries requested by this game launch.
++	if (OS::get_singleton()->get_environment("GODOT_MTL_SHADER_LOAD_STRATEGY").is_empty()) {
++		_shader_load_strategy = ShaderLoadStrategy::LAZY;
++	}
++	cache_lazy_libraries = _shader_load_strategy == ShaderLoadStrategy::LAZY;
++	print_line(cache_lazy_libraries ? "Metal shader libraries: lazy" : "Metal shader libraries: immediate");
 +	String input = OS::get_singleton()->get_user_data_dir().path_join("metal/biomes.metallib");
 +	archive_output = OS::get_singleton()->get_environment("ZD_METAL_RECORD");
 +	// Never extend a loaded archive. Metal can crash when serializing it.
@@ -62,7 +81,7 @@ index f5db66e..56e8c3c 100644
  }
  
  void RenderingDeviceDriverMetal::pipeline_cache_free() {
-@@ -2256,19 +2288,29 @@ RDD::PipelineID RenderingDeviceDriverMetal::render_pipeline_create(
+@@ -2256,19 +2300,29 @@ RDD::PipelineID RenderingDeviceDriverMetal::render_pipeline_create(
  	if (arc) {
  		NS::SharedPtr<NS::Array> archives = NS::TransferPtr(NS::Array::array(reinterpret_cast<NS::Object *const *>(&arc), 1)->retain());
  		desc->setBinaryArchives(archives.get());
@@ -94,7 +113,7 @@ index f5db66e..56e8c3c 100644
  		if (arc->addRenderPipelineFunctions(desc.get(), &error)) {
  			archive_count += 1;
  		} else {
-@@ -2348,13 +2390,22 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
+@@ -2348,13 +2402,22 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
  	if (arc) {
  		NS::SharedPtr<NS::Array> archives = NS::TransferPtr(NS::Array::array(reinterpret_cast<NS::Object *const *>(&arc), 1)->retain());
  		desc->setBinaryArchives(archives.get());
@@ -118,7 +137,7 @@ index f5db66e..56e8c3c 100644
  	ERR_FAIL_COND_V_MSG(error != nullptr, PipelineID(), String("error creating pipeline: ") + error->localizedDescription()->utf8String());
  	ERR_FAIL_COND_V_MSG(!state, PipelineID(), "Failed to create compute pipeline state");
  
-@@ -2362,7 +2413,8 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
+@@ -2362,7 +2425,8 @@ RDD::PipelineID RenderingDeviceDriverMetal::compute_pipeline_create(ShaderID p_s
  	pipeline->compute_state.local = shader->local;
  	pipeline->shader = shader;
  
@@ -128,7 +147,7 @@ index f5db66e..56e8c3c 100644
  		if (arc->addComputePipelineFunctions(desc.get(), &error)) {
  			archive_count += 1;
  		} else {
-@@ -2888,6 +2940,20 @@ RenderingDeviceDriverMetal::RenderingDeviceDriverMetal(RenderingContextDriverMet
+@@ -2888,6 +2952,20 @@ RenderingDeviceDriverMetal::RenderingDeviceDriverMetal(RenderingContextDriverMet
  }
  
  RenderingDeviceDriverMetal::~RenderingDeviceDriverMetal() {
@@ -150,10 +169,10 @@ index f5db66e..56e8c3c 100644
  		memdelete(kv.value);
  	}
 diff --git a/drivers/metal/rendering_device_driver_metal.h b/drivers/metal/rendering_device_driver_metal.h
-index 8e66000..089b5b8 100644
+index 8e66000..6b6f883 100644
 --- a/drivers/metal/rendering_device_driver_metal.h
 +++ b/drivers/metal/rendering_device_driver_metal.h
-@@ -99,7 +99,12 @@ protected:
+@@ -99,7 +99,13 @@ protected:
  	RDD::FragmentDensityMapCapabilities fdm_capabilities;
  
  	NS::SharedPtr<MTL::BinaryArchive> archive;
@@ -161,6 +180,7 @@ index 8e66000..089b5b8 100644
 +	Mutex archive_mutex;
  	uint32_t archive_count = 0;
 +	bool archive_probe = false;
++	bool cache_lazy_libraries = false;
 +	SafeNumeric<uint32_t> archive_hits;
 +	SafeNumeric<uint32_t> archive_misses;
  	// DEV: When true, attempting to create a pipeline will fail if it cannot use the archive.
