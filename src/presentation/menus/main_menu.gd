@@ -16,7 +16,7 @@ signal quit_pressed
 const LEFT := 100.0
 const LOGO := "res://assets/ui/menu/logo.png"
 const LOGO_W := 448.0  # owner, 2026-10-26: "make it 30% smaller and move it up a bit" (640 -> 448)
-const LOGO_LIFT := 56.0  # the space under the logo, so it sits higher over the plates
+const LOGO_LIFT := 24.0  # The square crest includes transparent padding below the lettering.
 const BACKDROP := "res://assets/ui/menu/backdrop.png"
 const TitleArt := preload("res://src/presentation/menus/title_art.gd")
 
@@ -81,7 +81,7 @@ func _logo() -> TextureRect:
 	l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	l.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	l.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	l.custom_minimum_size = Vector2(LOGO_W, LOGO_W * 910.0 / 1728.0)
+	l.custom_minimum_size = Vector2(LOGO_W, LOGO_W * l.texture.get_height() / l.texture.get_width())
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.accessibility_name = tr("UI_TITLE")
 	return l

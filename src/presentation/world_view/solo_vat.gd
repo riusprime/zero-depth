@@ -175,7 +175,7 @@ static func surface_look(m: StandardMaterial3D) -> Array:
 	var e := m.emission.srgb_to_linear() if m.emission_enabled else Color.BLACK
 	var k := m.emission_energy_multiplier if role == &"plate" else 1.0
 	return [
-		[a.r, a.g, a.b, 0.0 if role == &"plate" else 1.0],
+		[a.r, a.g, a.b, -.25 if m.has_meta(&"vault_shell") else (0.0 if role == &"plate" else 1.0)],
 		[e.r * k, e.g * k, e.b * k, 0.0],
 		m.cull_mode == BaseMaterial3D.CULL_DISABLED,
 		float(m.get_meta(GLOW, 0)),
