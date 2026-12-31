@@ -119,7 +119,7 @@ Nodes (325): audio / cues / abyss_absorb, audio / cues / abyss_anchor, audio / c
 
 ### Community 1 - "World rendering and effects"
 Cohesion: 0.0773
-Nodes (103): Presentation contracts, Physics interpolation, EffectStage, Occlusion, BossBarTones, ScaldHud, ArenaViews, AstralSenseView (+95 more)
+Nodes (109): Presentation contracts, Physics interpolation, EffectStage, Occlusion, BossBarTones, ScaldHud, ArenaViews, AstralSenseView (+101 more)
 
 ### Community 2 - "Combat and enemy AI"
 Cohesion: 0.1477
@@ -127,31 +127,31 @@ Nodes (98): Simulation contracts, EffectQueue, RngStream, AbyssAnchors, AbyssAtt
 
 ### Community 3 - "Movement and collision"
 Cohesion: 0.0917
-Nodes (92): HeroTactics, FinalArenaScenario, FloorScenario, RunRecap, DebugApi, RunSaver, DevPanel, Offers (+84 more)
+Nodes (97): HeroTactics, FinalArenaScenario, FloorScenario, RunRecap, DebugApi, RunSaver, DevPanel, Offers (+89 more)
 
 ### Community 4 - "Enemy models and animation"
 Cohesion: 0.1036
-Nodes (76): PerfMarks, ThemePalette, ActorParts, ActorViews, ArcCasterAvatar, AvatarBase, BarChunks, BatchArcCaster (+68 more)
+Nodes (90): PerfMarks, ThemePalette, ActorParts, ActorViews, ArcCasterAvatar, AvatarBase, BarChunks, BatchArcCaster (+82 more)
 
 ### Community 5 - "Sessions and player profiles"
 Cohesion: 0.0763
-Nodes (69): credits / licences, Architecture, Room entry snapshot, Runtime layers, BootSplash, BootWarm, ChallengeBook, ChallengeRewards (+61 more)
+Nodes (80): credits / licences, Architecture, Room entry snapshot, Runtime layers, BootSplash, BootWarm, ChallengeBook, ChallengeRewards (+72 more)
 
 ### Community 6 - "Attacks and player builds"
 Cohesion: 0.1649
-Nodes (78): Modifier engine, The Long Run design, Loop 5 build diversity, The Void, Abilities, AbilityMods, Aegis, AttackRate (+70 more)
+Nodes (79): Modifier engine, The Long Run design, Loop 5 build diversity, The Void, Abilities, AbilityMods, Aegis, AttackRate (+71 more)
 
 ### Community 7 - "World state and replay"
 Cohesion: 0.0894
-Nodes (70): Item interactions, Named item combos, ProcLedger, AbilityState, PowerCombat, PowerGuard, PowerMagic, PowerSalvos (+62 more)
+Nodes (73): Item interactions, Named item combos, ProcLedger, AbilityState, PowerCombat, PowerGuard, PowerMagic, PowerSalvos (+65 more)
 
 ### Community 8 - "Camera and scene objects"
 Cohesion: 0.0646
-Nodes (42): IsoRig, LoadingCover, ViewPrefs, AltarStage, AscensionPortal, SpellShapes, BossDoorModels, BossDoorView (+34 more)
+Nodes (72): IsoRig, LoadingCover, ViewPrefs, AltarStage, AscensionPortal, SpellShapes, BossDoorModels, BossDoorView (+64 more)
 
 ### Community 9 - "Native simulation and rendering"
 Cohesion: 0.0523
-Nodes (25): SimDriver, 60 Hz gameplay clock, InputFrame, Cross-platform determinism, Native core, ZdWorld, Replay state hashes, World.step phase order (+17 more)
+Nodes (71): SimDriver, 60 Hz gameplay clock, InputFrame, Cross-platform determinism, Native core, ZdWorld, Replay state hashes, World.step phase order (+63 more)
 
 ### Community 10 - "Achievement definitions"
 Cohesion: 0.0303
@@ -159,7 +159,7 @@ Nodes (66): achievements / ascend_1, achievements / ascend_5, achievements / bio
 
 ### Community 11 - "Stage assembly and warmup"
 Cohesion: 0.0825
-Nodes (28): CoverLoads, ArtLayers, BiomeBackdrop, BiomeEdge, BossPieceModels, CodeProps, ContactShadows, FxTextures (+20 more)
+Nodes (66): CoverLoads, ArtLayers, BiomeBackdrop, BiomeEdge, BossPieceModels, CodeProps, ContactShadows, FxTextures (+58 more)
 
 ### Community 12 - "Item definitions"
 Cohesion: 0.0323
@@ -175,7 +175,7 @@ Nodes (59): bosses / brood_mother, bosses / clockwork_judge, bosses / foundry, b
 
 ### Community 15 - "Heads-up display"
 Cohesion: 0.0906
-Nodes (56): FloorHud, VentLesson, InputRebind, AbilitySquares, AstralHudParts, AttackSlowHud, BossBar, BossDoorHud (+48 more)
+Nodes (59): FloorHud, VentLesson, InputRebind, AbilitySquares, AstralHudParts, AttackSlowHud, BossBar, BossDoorHud (+51 more)
 
 ### Community 16 - "Floor and content compilation"
 Cohesion: 0.074
@@ -187,7 +187,7 @@ Nodes (55): enemies / acorn_beetle, enemies / arc_caster, enemies / bell_keeper,
 
 ### Community 19 - "World reader and cues"
 Cohesion: 0.066
-Nodes (21): AudioEvents, FallenCues, ForgeCues, JudgeTimeCues, LensCues, SiegeCues, TideDanceCues, WardenCues (+13 more)
+Nodes (53): AudioEvents, FallenCues, ForgeCues, JudgeTimeCues, LensCues, SiegeCues, TideDanceCues, WardenCues (+45 more)
 
 ### Community 20 - "Modifier definitions"
 Cohesion: 0.0792
@@ -199,15 +199,15 @@ Nodes (46): bullet_patterns / arc_caster_plasma_fan, bullet_patterns / arc_caste
 
 ### Community 22 - "Reward and shop panels"
 Cohesion: 0.096
-Nodes (40): AbilityIcons, BladeCardIcons, CardBack, CardDeal, CardFrames, CardFx, CardMark, CardPaint (+32 more)
+Nodes (45): AbilityIcons, BladeCardIcons, CardBack, CardDeal, CardFrames, CardFx, CardMark, CardPaint (+37 more)
 
 ### Community 23 - "Player avatar and skills"
 Cohesion: 0.1066
-Nodes (19): AbilityVisuals, AffinityRunes, AttackView, BladePack, BladeSwingFx, ClothMesh, DashTrail, DuelistAvatar (+11 more)
+Nodes (39): AbilityVisuals, AffinityRunes, AttackView, BladePack, BladeSwingFx, ClothMesh, DashTrail, DuelistAvatar (+31 more)
 
 ### Community 24 - "Boss animation"
 Cohesion: 0.1408
-Nodes (37): BonePoser, BossAnimator, BossClip, BroodMotherClips, ClockworkJudgeClips, ColossusClips, FoundryClips, GatekeeperClips (+29 more)
+Nodes (38): BonePoser, BossAnimator, BossClip, BroodMotherClips, ClockworkJudgeClips, ColossusClips, FoundryClips, GatekeeperClips (+30 more)
 
 ### Community 25 - "Room layouts"
 Cohesion: 0.1577
@@ -215,11 +215,11 @@ Nodes (37): room_layouts / 1x1_1, room_layouts / 1x1_2, room_layouts / 1x1_3, ro
 
 ### Community 26 - "Menus and build selection"
 Cohesion: 0.1682
-Nodes (29): AstralCardArt, AstralChrome, AstralMedallion, FusionPanel, SlotGlyph, SwapPanel, ArchivePage, ArchiveTile (+21 more)
+Nodes (37): AstralCardArt, AstralChrome, AstralMedallion, FusionPanel, SlotGlyph, SwapPanel, ArchivePage, ArchiveTile (+29 more)
 
 ### Community 27 - "Element and attack visuals"
 Cohesion: 0.1492
-Nodes (28): AttackFormLooks, AttackFormView, BeamLooks, BlastLook, BombView, ElementLooks, FormLook, FormPack (+20 more)
+Nodes (36): AttackFormLooks, AttackFormView, BeamLooks, BlastLook, BombView, ElementLooks, FormLook, FormPack (+28 more)
 
 ### Community 28 - "Content validation"
 Cohesion: 0.0723
@@ -231,11 +231,11 @@ Nodes (31): arenas / arena, boss_pools / floor_1, boss_pools / floor_2, boss_poo
 
 ### Community 30 - "Actor state and heat"
 Cohesion: 0.1502
-Nodes (21): BoundSpirit, EngineerRig, SummonerPack, BiomeAttacks, BossRicochet, CanyonShore, CritterAi, NativeKindTable (+13 more)
+Nodes (29): BoundSpirit, EngineerRig, SummonerPack, BiomeAttacks, BossRicochet, CanyonShore, CritterAi, NativeKindTable (+21 more)
 
 ### Community 31 - "Power effects"
 Cohesion: 0.1323
-Nodes (11): ScreenCull, AttackFormCanvas, AttackFormMeshes, AttackFormPool, BurstBudget, FormParticles, FormRing, LiveBoltLook (+3 more)
+Nodes (28): ScreenCull, AttackFormCanvas, AttackFormMeshes, AttackFormPool, BurstBudget, FormParticles, FormRing, LiveBoltLook (+20 more)
 
 ### Community 32 - "Stat cards"
 Cohesion: 0.0769
@@ -247,7 +247,7 @@ Nodes (26): vfx / pack_fx_aegis, vfx / pack_fx_bh, vfx / pack_fx_bl, vfx / pack_
 
 ### Community 34 - "Shop and build progression"
 Cohesion: 0.2367
-Nodes (24): Character combos, PlaygroundApi, PlaygroundPanel, AttackSlots, BuildSlots, CardLevels, Fusions, Starbound (+16 more)
+Nodes (25): Character combos, PlaygroundApi, PlaygroundPanel, AttackSlots, BuildSlots, CardLevels, Fusions, Starbound (+17 more)
 
 ### Community 35 - "Runes and collectibles"
 Cohesion: 0.0996
@@ -255,11 +255,11 @@ Nodes (22): collectibles / aligned_key, collectibles / blood_coin, collectibles 
 
 ### Community 36 - "Hub scenery"
 Cohesion: 0.2
-Nodes (17): hub / rune_ring, Rune Archive, Return to the Rune Ring, Hall rune discovery order, Rune Ring reveal, HubLayout, HubDefinition, HubStateDefinition (+9 more)
+Nodes (21): hub / rune_ring, Rune Archive, Return to the Rune Ring, Hall rune discovery order, Rune Ring reveal, HubLayout, HubDefinition, HubStateDefinition (+13 more)
 
 ### Community 37 - "Workshop and drones"
 Cohesion: 0.1474
-Nodes (2): ZdEffects · zd_effects.h, WorkshopParts
+Nodes (20): ZdEffects · zd_effects.h, WorkshopParts (+18 more)
 
 ### Community 38 - "Events and curses"
 Cohesion: 0.1579
@@ -283,7 +283,7 @@ Nodes (16): wardrobe / robe_abyssal, wardrobe / robe_ash, wardrobe / robe_canyon
 
 ### Community 43 - "Final arena scenery"
 Cohesion: 0.1429
-Nodes (1): FinalArenaStage
+Nodes (15): FinalArenaStage (+14 more)
 
 ### Community 44 - "Special rooms"
 Cohesion: 0.1538
@@ -303,7 +303,7 @@ Nodes (8): elites / breaker, elites / conduit, elites / fault_regent, elites / r
 
 ### Community 48 - "Character kit design"
 Cohesion: 0.25
-Nodes (7): modifiers / gun_threadline, spells / spitter_vine, Moonwheel with Brood and Blood Scent, Rail Saw with Junction and Splitter, Character kits, Engineer, Summoner
+Nodes (8): modifiers / gun_threadline, spells / spitter_vine, Moonwheel with Brood and Blood Scent, Rail Saw with Junction and Splitter, Character kits, Engineer, Summoner (+1 more)
 
 ### Community 49 - "Difficulty curves"
 Cohesion: 0.5238
@@ -311,7 +311,7 @@ Nodes (7): curves / floor_1, curves / floor_2, curves / floor_3, curves / floor_
 
 ### Community 50 - "Audio playback"
 Cohesion: 0.381
-Nodes (6): AbyssCues, AudioDirector, AudioStreamBank, AudioVoicePool, ProximityLoops, SfxMixer
+Nodes (7): AbyssCues, AudioDirector, AudioStreamBank, AudioVoicePool, ProximityLoops, SfxMixer (+1 more)
 
 ### Community 51 - "Fusion shrine design"
 Cohesion: 0.4

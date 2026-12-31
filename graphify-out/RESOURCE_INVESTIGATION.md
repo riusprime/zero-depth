@@ -1,7 +1,7 @@
 # Zero Depth · Resource and floor-loading investigation
 
 **v0.15.1 · Godot 4.8 · Apple silicon / Metal and Windows x64 / Vulkan Boost**<br>
-Research only. The observations below come from the [runtime graph](graph.html), source, local Godot imports and existing measurements. No game code, assets, configuration, profiles or caches were changed. No new builds, benchmarks or playthroughs were run.
+The original investigation used the [runtime graph](graph.html), local imports and earlier reports. The [verification results](#verification-results) below distinguish subsequent private trials from that research. Production behavior is unchanged.
 
 [Trace the graph](#where-the-graph-leads) · [Two-floor loading](#a-rolling-two-floor-window) · [Asset measurements](#file-level-findings) · [Mac](#mac-metal) · [Windows](#windows-boost) · [More opportunities](#more-opportunities) · [Validation](#validation)
 
@@ -26,13 +26,13 @@ The file counts are measured locally. GPU payloads below are models. Changes in 
 
 [Graph data](graph.json) · [Coverage and limitations](GRAPH_REPORT.md) · [Interactive map](graph.html)
 
-The graph contains 2,467 nodes and 10,889 undirected links. Search these class names in the map. Arrows below follow references and the runtime order confirmed in source. The graph shows dependencies. The timings come from the separate measurements linked below. Its base is `fbeb1081b`. The runtime paths were checked against `4d872ef7e` on `feature/macos-native`. The intervening Metal setting, driver patch, recorder, imported files and local timings were inspected separately. Dynamic resource names and native dispatch require that extra step.
+The JSON and offline map agree on 2,493 nodes, 11,003 unique undirected links and 58 communities. All 2,422 indexed files still exist. The runtime base is `4ab06365b`. Neither the handoff `bfa9ed943` nor the verification edits change indexed sources. The report now counts filename labels as well as class names. The custom Godot extraction, semantic links, grouped evidence and community assignments are intact. The arrows below follow the source, including dynamic calls. Timing evidence comes from the trials, never from edge counts.
 
 | Starting point and path | What owns the cost |
 |---|---|
-| [BootSplash](../src/app/boot_splash.gd#L32) → [BootWarm](../src/app/boot_warm.gd#L18) → [ViewWarmup](../src/presentation/world_view/view_warmup.gd#L105) → KitModels, EnemyModels | The hall goes first. A serialized worker then requests 100 kit and 39 enemy models. The same loops run on kit-enabled floors, normally hitting static caches. Changing boot alone just moves misses into the next load. |
-| [Main](../src/app/main.gd#L525) → [CoverLoads](../src/app/cover_loads.gd#L137) → [FloorPlan](../src/app/floor_plan.gd#L312) → [FloorScenario](../src/app/floor_scenario.gd#L54) → [FloorGenerator](../src/sim/map/floor_generator.gd#L66) | The portal closes, [run state commits](../src/sim/run/run_state.gd#L317), the old floor retires and a worker constructs a new world. Definitions can already be reused. |
-| [Main](../src/app/main.gd#L448) → [FloorAssembly](../src/app/floor_assembly.gd#L87) → [WorldViewRoot](../src/presentation/world_view/world_view_root.gd#L383) → [StageView](../src/presentation/world_view/stage_view.gd#L658) → [StageKit](../src/presentation/world_view/stage_kit.gd#L139) | Construction of walls, pools, icons, actors and scenery. On eligible CPUs, dressing already overlaps pool preparation. A first-use miss here can involve reading, decoding, mesh readback and GPU work. |
+| [BootSplash](../src/app/boot_splash.gd#L343) → [BootWarm](../src/app/boot_warm.gd#L36) → [ViewWarmup](../src/presentation/world_view/view_warmup.gd#L105) → KitModels, EnemyModels | The hall goes first. A serialized worker then requests 100 kit and 39 enemy models. The same loops run on kit-enabled floors, normally hitting static caches. Changing boot alone just moves misses into the next load. |
+| [Main](../src/app/main.gd#L538) → [CoverLoads](../src/app/cover_loads.gd#L137) → [FloorPlan](../src/app/floor_plan.gd#L312) → [FloorScenario](../src/app/floor_scenario.gd#L54) → [FloorGenerator](../src/sim/map/floor_generator.gd#L66) | The portal closes, [run state commits](../src/sim/run/run_state.gd#L317), the old floor retires and a worker constructs a new world. Definitions can already be reused. |
+| [Main](../src/app/main.gd#L448) → [FloorAssembly](../src/app/floor_assembly.gd#L93) → [WorldViewRoot](../src/presentation/world_view/world_view_root.gd#L383) → [StageView](../src/presentation/world_view/stage_view.gd#L658) → [StageKit](../src/presentation/world_view/stage_kit.gd#L139) | Construction of walls, pools, icons, actors and scenery. On eligible CPUs, dressing already overlaps pool preparation. A first-use miss here can involve reading, decoding, mesh readback and GPU work. |
 | [WorldViewRoot](../src/presentation/world_view/world_view_root.gd#L425) → [ShaderWarmup](../src/presentation/world_view/shader_warmup.gd#L515) → BossModels, actor_bakes.gd → VatBake | Encounter-specific assets, pose textures, hidden first draws and first sync. A loaded file can still have an expensive first render. |
 | [Main](../src/app/main.gd#L136) → PackFxSessionWarm → PackFx and [WorldViewRoot](../src/presentation/world_view/world_view_root.gd#L485) → PackPrefill → PackFx | Session-wide scene cache, a cold-start viewport and per-floor effect instances have different lifetimes. |
 | [Main](../src/app/main.gd#L498) → [AudioDirector](../src/presentation/audio/audio_director.gd#L86) → [music_director.gd](../src/presentation/audio/music_director.gd#L54) → AudioStreamBank | Gameplay cues and two music decks have different readiness and release requirements. |
@@ -49,7 +49,7 @@ New world                                       └─→ Build world + setup �
                  On a miss, follow the existing build path under cover.
 ```
 
-[CoverLoads](../src/app/cover_loads.gd#L152) waits for retirement before new renderer work. In a simplified timeline, let **R** be the time left to free the previous floor and **W** be world preparation plus main-thread setup over the same interval. If early work saves **s** from W, the best possible saving in this section is `max(R, W) − max(R, W − s)`. When retirement already dominates, moving generation earlier buys **zero** there. It may still consume cycles and memory in combat.
+[CoverLoads](../src/app/cover_loads.gd#L168) waits for retirement before new renderer work. In a simplified timeline, let **R** be the time left to free the previous floor and **W** be world preparation plus main-thread setup over the same interval. If early work saves **s** from W, the best possible saving in this section is `max(R, W) − max(R, W − s)`. When retirement already dominates, moving generation earlier buys **zero** there. It may still consume cycles and memory in combat.
 
 Measure the retirement tail separately. The existing `view` timer starts **before** the wait for `_retiring`. The `floor_dress` wait sees only the unfinished part of a worker that started earlier. Do not sum concurrent job timers. Track the player action through the first frame that displays the new floor and accepts real input, alongside each internal phase. Preserve [hidden draws on Continue](../src/app/cover_loads.gd#L193) so a restored fight cannot advance while the screen is black.
 
@@ -176,7 +176,7 @@ The [local M5 Pro record](../build/macos/metal-timings.md#L3) covers v0.15.1 at 
 
 The archive-plus-lazy runs reached the title 5.56–5.73 s later than the single control and spent 2.79–2.98 s less in the first-floor segment. **Do not conclude that the archive speeds up or slows down the full experience.** The last column adds paired segments only. It omits hall and roster, and [the harness waits 40 additional frames](../scripts/checks/transition_route.gd#L302). Its scripted boss visits and 654 sampled frames per run do not establish live combat performance. The control ran last. These are warm-cache observations with too few repetitions for a release decision.
 
-The 308 MiB archive recorded 1,919 pipeline requests. A separate diagnostic replay saw 1,434 hits and zero misses through Hanging Market. That is useful coverage evidence. It does not show how much opening the archive costs, whether the same pipeline is requested repeatedly, or what happens on other settings. [Godot creates the pipeline cache during device initialization](https://github.com/godotengine/godot/blob/4.8-stable/servers/rendering/rendering_device.cpp#L7992-L8000). The [local patch](../docs/macos/godot-metal-cache.patch#L39) calls `newBinaryArchive` there. [Lazy library creation](https://github.com/godotengine/godot/blob/4.8-stable/drivers/metal/metal_objects_shared.cpp#L735-L749) can still spend time in `newLibrary` at first demand. Measure each separately.
+The 308 MiB archive recorded 1,919 pipeline requests. A separate diagnostic replay saw 1,434 hits and zero misses through Hanging Market. That is useful coverage evidence. It does not show how much opening the archive costs, whether the same pipeline is requested repeatedly, or what happens on other settings. [Godot creates the pipeline cache during device initialization](https://github.com/godotengine/godot/blob/4.8-stable/servers/rendering/rendering_device.cpp#L7992-L8000). The [local patch](../docs/macos/godot-metal-cache.patch#L132) calls `newBinaryArchive` there. [Lazy library creation](https://github.com/godotengine/godot/blob/4.8-stable/drivers/metal/metal_objects_shared.cpp#L735-L749) can still spend time in `newLibrary` at first demand. Measure each separately.
 
 **Most informative experiment.** Repeat the four cells in interleaved order on the same patched binary, preserving the user's archive. In an isolated profile, leave the feature enabled, omit the archive file and leave strategy and recording unset for lazy alone. The patch sets lazy before testing file existence. Use `GODOT_MTL_SHADER_LOAD_STRATEGY=immediate` with the archive for the archive-only control and `ZD_METAL_CACHE=0` with no strategy override for the stock-behavior control. Confirm actual strategy and archive status. Keep hit probes and recording out of timings. Compare clean game caches and matched returns separately, with OS cache state recorded. Include normal launches. The [TAA recording harness](../scripts/checks/transition_frames.gd#L8) can add its own draws and synchronization before [the game's motion-vector priming](../src/app/boot_splash.gd#L122). Preserve the latter until the worker hazard is resolved.
 
@@ -284,3 +284,57 @@ Use exact imported-file comparisons within each row. Re-evaluate on a fresh expo
 | Enemies · 1024 | bell_keeper, chain_wraith |
 | Bosses · 4096 | final_boss_colossus, final_boss_nemesis, final_boss_prism |
 | Scenery · 619 | split_bell and tower_gear bronze maps |
+
+## Verification results
+
+### S00 · Shared baseline
+
+**Metal first movement is measurable. Full qualification remains open.** See the [tracker](../docs/optimization/index.html#S00) for the individual readings. The conditions below apply only to this verification. No gameplay or loading code changed.
+
+**Setup.** Source `bfa9ed943168b886bd85e42325325a781e98992b`, v0.15.1. Patched arm64 Godot 4.8 `6b1d9928daae3867beddb1110a99468b4b09cf34`, debug arm64 extension, Metal 4.0 Forward+, M5 Pro (18 CPU, 20 GPU, 64 GiB), macOS 27.3.1 (26C91), internal display reported 120 Hz. Private app copies used distinct bundle IDs to isolate driver storage. Checked native availability, user paths and open files. The OS file cache stayed shared. Prepared launches began with 672 recovery files, 1,928 binary libraries and the 261,025,280-byte archive, without a runtime shader cache or warm marker. Recovery and incremental preparation stayed on. The audio device was enabled except in the fixed-rate replay.
+
+**Ordinary play.** `S00-visible60` used cloned test settings, no personal progress, gun, seed 12151695, 1280 × 720, TAA, 2× filtering, native scale, VSync, AO and glow off. Play, W to the portal, E, select with Return, then hold D. No game recorder. Window-only samples and directed key events used a common monotonic clock. The neutral control stayed at spawn. Values below are seconds from process launch. Movement is bounded by the last sample without clear displacement and the first with it.
+
+| Trial | Title | Play | Hall | Picker | Select | Fully revealed | Movement bracket |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 60-1 | 19.742 | 20.239 | 20.864 | 23.840 | 24.589 | 30.648 | 34.612–34.713 |
+| 60-2 | 19.633 | 20.060 | 20.649 | 23.625 | 24.402 | 30.589 | 34.544–34.651 |
+| 60-3 | 19.705 | 20.187 | 20.846 | 23.775 | 24.533 | 30.558 | 34.464–34.562 |
+
+Selection to full reveal took **6.059 s** at the median. Movement appeared by **10.124 s**, with **4.062 s** from reveal to response (medians of independent trial differences). This includes the portal walk and [designed arrival](../src/sim/world/boss_flow.gd#L51). The range of the three upper samples is 0.220342 s after selection and 0.1508 s after launch. Both exceed the roughly 0.10 s sampling interval. Use those margins only for the corresponding controls. One walk skip, E at +0.541 s, showed movement by +9.051 s. A warm room-entry Continue took up to 10.114 s. Neither changes the baseline.
+
+**Pacing.** Single three-second gameplay samples ending 0.25 s before release, full game CSV, quiet room with up to one enemy. Times are update intervals in ms. Nearest-rank percentiles, reciprocal of the mean of the slowest rounded-up 1% for lows. The budget counts use 1,000 divided by the cap or reported refresh. Off uses 120 Hz for context. Small tails and update counts do not measure display deadlines.
+
+| Setting | Samples | Updates/s | 1% low | p50 / p95 / p99 | Worst | Above budget / longest streak |
+|---|---:|---:|---:|---|---:|---:|
+| 60 | 180 | 60.0 | 56.9 | 16.669 / 16.943 / 17.422 | 17.700 | 92 / 3 |
+| 120 | 360 | 120.0 | 102.3 | 8.022 / 9.500 / 9.686 | 9.954 | 180 / 1 |
+| Off | 1,028 | 342.9 | 86.5 | 2.035 / 7.427 / 10.322 | 12.798 | 28 / 1 |
+| First run, 3024 × 1898, off | 717 | 239.3 | 146.1 | 4.074 / 5.413 / 6.203 | 8.499 | 1 / 1 |
+
+The [default cap is off](../src/application/game_settings.gd#L64). The 60 FPS profile is a repeatable comparison. [Simulation](../src/app/sim_driver.gd#L3) stays at 60 Hz. No active sample above exceeded 33.333 ms. At 60 the Play-to-hall worst was 21.241 ms (frame 458), whole hub 25.371 ms (667), and first enemy window 17.408 ms (1640). The default run includes 11.084 s on the menu. A prior 18,000-frame attempt ended in the picker with cleanup errors. The longer bounded repeat exited cleanly.
+
+**Loading trace.** The unmodified three-floor check with `--cap=60 --breakdown` uses an in-memory profile, VSync, AO and glow on, TAA off. Its first RESULT includes [40 settling frames](../scripts/checks/transition_route.gd#L311). The first build took 20,632 ms, including 20,491 ms for view and 70.9 ms for hidden draws. Phase 2 peaks were 258.758 ms (first, row 555), 32.098 ms (Belfry) and 42.711 ms (Market). The largest phase 1 or 3 update was 17.424 ms.
+
+For Belfry / Market the detach took 3.2 / 2.6 ms, world worker plus polling 49.6 / 67.0 ms, remaining dress wait 83.4 / 99.7 ms, attach 0.3 / 0.3 ms, first sync 5.8 / 5.8 ms, HUD mount 4.1 / 4.5 ms and first draws 63.4 / 63.3 ms. The queue first shows floor parts around the final retirement sample. Labels can persist a frame. The [view timer](../src/app/cover_loads.gd#L168) includes waiting, and [dress starts before pool assembly](../src/app/floor_assembly.gd#L93). Exact worker-end and exposed join times remain unresolved. Do not sum those nested spans. With retirement at 90 ms and preparation at 70 ms, saving 20 ms of preparation would expose zero at the join.
+
+**Recorder interference.** In the isolated full replay, first row 804 reached 7,495.777 ms under cover. CSV frame 1449 took 7,482.620 ms, including 7,479.204 ms in the [preceding recorder callback](../src/app/perf_recorder.gd#L300). Light mode also stalled (frame 1411, 5,635.027 ms, 5,631.936 ms inside the callback). Both logged zero ticks there. The label `wait:warm_specializations` cannot apportion that wait. Keep the unlogged control. Exclude the earlier overlapping `route-cfg` outlier of 6,285.358 ms from comparisons.
+
+**Quality and resources.** Two scripted checks used real portals with staged kills, two forced deaths and restart seeds 12151696 and 12151697. In `contact-long`, first and restart arrivals released at tick 240 and moved at 241. Gate arrivals released at 48 and moved at 49. In `motion`, sustained input, viewport snapshots and extra counters yielded the following observations. Movement here is a simulation poll. RSS is the median of the final second before each confirmed wall stop or menu sample. Godot reports video allocation separately and shares physical memory with the process.
+
+| Segment | Trigger to uncover / movement (s) | RSS (MiB) | Godot video (MiB) |
+|---|---:|---:|---:|
+| Pick | 6.942 / 10.947 | 6,344 | 2,265 |
+| Belfry | 3.933 / 4.733 | 6,420 | 2,425 |
+| Hanging Market | 4.248 / 5.048 | 6,505 | 2,489 |
+| Restart 1 | 2.410 / 6.411 | 6,536 | 2,489 |
+| Restart 2 | 2.369 / 6.369 | 6,554 | 2,489 |
+| Menu after three seconds | — | 6,554 | 2,489 |
+
+All ten stops had drawn wall geometry and minimap boundaries. Travel stopped for 15 physics polls with at most 0.00000152 m penetration. The shorter exploratory wall searches are excluded. Five floor cues, two portal opens and two death cues appeared in the audio log. Master peaks exceeded −32 dB in all 4,011 samples. Sampling gaps reached 254 ms, so audible continuity remains open. The 91.2 s diagnostic consumed 246.0 J by process counter with pressure level 1 and zero system swap growth. The three ordinary controls peaked at a median 10,009 MiB RSS around launch +6 s and settled near 6,311 MiB in play. These are editor process observations. Three seconds back on the menu cannot establish a leak.
+
+**Continue needs review.** Three private boss snapshots restored the same state and tick 370. Physics stayed frozen through [hidden draws](../src/app/cover_loads.gd#L197). With right held, tick 371 moved 0.0319 m while [cover amount](../src/presentation/hud/loading_cover.gd#L272) was still 1.0 at physics and 0.963 before drawing. Neutral input held position. The warning was already active before saving. Window samples at 38.4883, 38.5868, 38.6916 and 38.9881 s show the cover, a faint warning, the emerging hero and the fight in progress. This establishes attack progression during the fade. Exact first visible displacement and warning readability remain open. The separate warm keyboard replay logged four loading frames with the boss and zero ticks. macOS denied its window capture (−3801).
+
+**Regression checks.** 55 focused GUT tests passed (6,075 assertions), including hub skip, surge, portal, save, late purple choice, legacy Deep, Void, Loop, Ascension and final bodies. In the 18 rendered 480-tick Rail and Roost cases, state checkpoints and combat outcomes agreed per form at fixed 30/60/144 with low, high and reduced settings. No missing hazard or damage mismatch was reported. Each Roost case still logged two early effect removals and one full tick. These were staged refill fights with Dummy audio. Recorded late rooms, speaker output, physical input and scanout, complete route coverage, long-term retention, and matching Windows Boost and Safe runs remain pending.
+
+**Evidence.** Local `build/macos/verification/S00/` holds named runs, logs, launch metadata, window samples, private observer copies and `checks/compare.json`. The [historical archive](../build/macos/first-floor-traces.zip) and [report](../build/macos/metal-library-cold-timings.html) remain separate. Recomputed d1six/d2six/d3six, 1,197 active intervals each, including segment openings. Medians were 24.7562 s launch to reveal, 4.7799 s after selection, 14.1201 s for five gates, 133.26 updates/s, 59.63 low and 11.784 ms p95. Worst active interval was 20.966 ms (d1six, active_1[200]). All 16 first/gate intervals over 33.333 ms were phase 2. All 793 historical values across 30 references reconciled. No historical run serves as a matched candidate.

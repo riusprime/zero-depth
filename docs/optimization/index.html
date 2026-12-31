@@ -190,6 +190,13 @@ footer p{max-width:850px}footer a{white-space:nowrap}
 
 .bench .routeTable{margin:18px 0}.bench .routeTable h3{margin-bottom:5px}.bench .visit{white-space:normal}.bench .routeTable tr:last-child td{border-radius:0 0 6px 6px}
 .runJump{display:block;color:var(--accent);font-size:13px;margin:6px 0;text-decoration:underline;overflow-wrap:anywhere}
+.observed{margin:0 0 17px;padding:14px 20px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.observed h2{font-size:16px;letter-spacing:-.3px}.observed h2 span{color:var(--slate);font-size:13px;font-weight:400;margin-left:8px}
+.observed article{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:baseline;margin-top:10px}
+.observed article+article{border-top:1px solid var(--line);padding-top:10px}
+.observed p{font-size:13px;line-height:1.55;color:var(--slate)}.observed b{color:var(--ink);font-weight:620}
+.observed button,.observed a{font-size:13px;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:590px){.observed{padding:13px}.observed article{grid-template-columns:1fr;justify-items:start;gap:4px}.observed h2 span{display:block;margin-left:0}}
 </style>
 </head>
 <body>
@@ -199,14 +206,18 @@ footer p{max-width:850px}footer a{white-space:nowrap}
 </div></header>
 <main class="wrap">
  <div class="hero">
-  <div><div class="kicker">Planning only · v0.15.1 · Godot 4.8 · 4ab06365b</div>
+  <div><div class="kicker">Targeted verification · v0.15.1 · Godot 4.8 · bfa9ed943</div>
   <h1>Resource optimization</h1>
   <p>Keep the current floor fully playable. Prepare only the work the next floor can safely reuse. Measure the wait through the first visible response to input.</p></div>
   <div class="stats"><div><b id="total">37</b><span>Individual plans</span></div><div><b id="verified">0</b><span>Fully verified</span></div></div>
  </div>
+ <section class="observed" id="observed" aria-label="Current verification">
+  <h2>Current verification <span>v0.15.1 · acceptance pending</span></h2>
+  <article><button type="button" data-reading="S00-visible60">S00 · Metal</button><p><b>34.651 s to visible movement</b> from launch. After selection, the cover cleared at 6.059 s and movement appeared by 10.124 s. Three prepared 60 FPS trials with sound, sampled about every 0.1 s. The <button type="button" data-reading="S00-default">default frame rate is uncapped</button>. Check the <button type="button" data-reading="S00-boss60">boss resume</button> during the fade.</p></article>
+ </section>
  <section id="baseline" class="bench" aria-label="Recorded performance baselines">
   <div class="benchbar">
-   <h2>Performance baseline</h2>
+   <h2>Historical performance</h2>
    <div><select id="benchTarget" aria-label="Baseline platform"></select>
    <select id="benchRef" aria-label="Recorded scenario"></select></div>
   </div>
@@ -238,7 +249,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
     <p>For <a href="#M01">M01</a>, keep recovery and incremental work fixed while varying lazy loading and archive presence. <a href="#M02">M02</a> changes only the archive. <a href="#M03">M03</a> measures whether sampling during boot still delays play before proposing an offline bake.</p></div>
    <div><h3>What the timings establish</h3>
     <p>At <code>1af5bc147</code> on an M5 Pro, three cold runs with prepared files reached the title in a median 19.14 s and the first visible floor in 24.76 s from launch. Selection to Wispwood fell from an earlier 27.50 s to 4.78 s. One run without the recovery files took 20.98 s after selection.</p>
-    <p>Menu focus changed correctly on 320 of 320 inputs. The entry timer stopped when the cover cleared. <a href="#S00">S00</a> still needs first visible movement, normal audio and platform-specific results. <a href="../../build/macos/metal-library-cold-timings.html">Local timing report ↗</a></p></div>
+    <p>Menu focus changed correctly on 320 of 320 inputs. That entry timer stopped when the cover cleared. See <a href="#S00">S00</a> for separate keyboard and sound-on observations. <a href="../../build/macos/metal-library-cold-timings.html">Local timing report ↗</a></p></div>
   </div>
  </details>
  <nav id="priorities" class="priorities" aria-label="Filter by priority"></nav>
@@ -255,7 +266,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    <p>Start live work only with proven room in the frame and memory budgets on that target. Use <a href="#M04">M04 on Mac</a> or <a href="#W04">W04 on Windows</a>. Without evidence, keep optional work off. During the skippable hub walk, check actual rendered frames while the hub simulation is paused. Consider <a href="#M06">Mac file hints</a> or <a href="#W05">Windows mapped ranges</a> only if cold reads still delay control.</p>
    </div>
    <div><h3>Priority, impact and risk</h3>
-    <p>Start <a href="#S00">S00</a>, <a href="#M01">M01</a> and <a href="#W01">W01</a> in parallel. Reuse matching captures. Measure each P1 change on its own first. P2 and P3 require evidence that the specific work matters on the target machine. Rank within a tier is the suggested review order. Required inputs can run independently of unrelated branches.</p>
+    <p>Verify <a href="#S00">S00</a>, <a href="#M01">M01</a> and <a href="#W01">W01</a> in order. Run one measurement at a time. Reuse matching captures. Measure each P1 change on its own first. P2 and P3 require evidence that the specific work matters on the target machine. Rank within a tier is the suggested review order. Required inputs can run independently of unrelated branches.</p>
     <p><b>Impact</b> estimates the benefit for a major wait, a memory peak or the decision it unlocks. Medium is narrower. Low is local or rare. <b>Risk</b> reflects the cost of a mistake. High covers data loss, simulation drift, missing assets or stalls. Medium needs focused regression checks. Low is isolated or observational.</p>
    </div>
    <div><h3>What counts as an improvement</h3>
@@ -268,7 +279,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    </div>
    <div><h3>Recording evidence</h3>
     <p>Open a plan title for the full brief or select Pending for its integrated checks. Expand a row for separate performance and quality slots on each target. Keep the source of acceptance in the corresponding Frontier plan.</p>
-    <p>Select Compare values in a plan to review the recorded references and its matched controls. Use the measurement instructions there. Keep prior runs intact. After checking numeric readback, include the run IDs and update the matching row in this file’s <code>evidence</code> data. Set <code>accepted</code> to true only after Frontier acceptance. Record which revision of each dependency was tested. Use <code>PASS RUN_ID evidence</code> or <code>FAIL RUN_ID evidence</code>. Include build, comparison, observation and source. Both passing fields must name the same run for that plan and platform. Unlinked results cannot count toward completion. Reset affected slots to <code>null</code> when evidence expires. A plan counts as fully verified only after every required target passes both checks and the plan is accepted.</p>
+    <p>Select Compare values in a plan to review the recorded references and its matched controls. Use the measurement instructions there. Keep prior runs intact. After checking numeric readback, include the run IDs and update the matching row in this file’s <code>evidence</code> data. Set <code>accepted</code> to true only after Frontier acceptance. Record which revision of each dependency was tested. Use <code>PASS RUN_ID evidence</code> or <code>FAIL RUN_ID evidence</code>. Include build, comparison, observation and source. Both passing fields must name the same run for that plan and platform. Unlinked results cannot count toward completion. Reset affected slots to <code>null</code> when evidence expires. A plan counts as fully verified only after every required target passes both checks and the plan is accepted. FAIL with “incomplete” identifies a missing qualification check. Read the observation for what passed. Targets with no current trials remain pending.</p>
    </div>
   </div>
  </details>
@@ -2333,7 +2344,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
     "inputMax",
     "menu95"
    ],
-   "details": "One sample per run in the listed order. Times end when the cover clears, before 40 settling frames. Frame rates are scripted update rates. Use all active_* intervals including each partial opening row, as in the log. Exclude loading and menus. FPS = count / elapsed active seconds. The 1% low uses the mean duration of the slowest 1% rounded up in count. Percentiles use nearest rank. Report medians across runs per metric. Sum the five gates within each run first. The OS file cache was left intact. Floor phase counters describe Wispwood only. The view and world intervals can overlap other work."
+   "details": "One sample per run in the listed order. Times end when the cover clears, before 40 settling frames. Frame rates are scripted update rates. Use all active_* intervals including each partial opening row, as in the log. Exclude loading and menus. FPS = count / elapsed active seconds. The 1% low uses the mean duration of the slowest 1% rounded up in count. Active percentiles use nearest rank. The historical menu and focus p95 use zero-based index floor(0.95 × count) in the sorted samples. Report medians across runs per metric. Sum the five gates within each run first. The OS file cache was left intact. Floor phase counters describe Wispwood only. The view and world intervals can overlap other work."
   },
   "mac-walls": {
    "target": "metal",
@@ -2458,7 +2469,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
     "restartVisible",
     "menu95"
    ],
-   "details": "One sample per run in the listed order. Times end when the cover clears, before 40 settling frames. Frame rates are scripted update rates. Use all active_* intervals including each partial opening row, as in the log. Exclude loading and menus. FPS = count / elapsed active seconds. The 1% low uses the mean duration of the slowest 1% rounded up in count. Percentiles use nearest rank. Report medians across runs per metric. Sum the five gates within each run first. The OS file cache was left intact. Floor phase counters describe Wispwood only. The view and world intervals can overlap other work."
+   "details": "One sample per run in the listed order. Times end when the cover clears, before 40 settling frames. Frame rates are scripted update rates. Use all active_* intervals including each partial opening row, as in the log. Exclude loading and menus. FPS = count / elapsed active seconds. The 1% low uses the mean duration of the slowest 1% rounded up in count. Active percentiles use nearest rank. The historical menu and focus p95 use zero-based index floor(0.95 × count) in the sorted samples. Report medians across runs per metric. Sum the five gates within each run first. The OS file cache was left intact. Floor phase counters describe Wispwood only. The view and world intervals can overlap other work."
   },
   "mac-normal": {
    "target": "metal",
@@ -2870,7 +2881,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
     "five",
     "load99"
    ],
-   "details": "Medians from transition input to regained control. The route crosses Belfry, Starfall and Wispwood and restarts in Red Canyon. P99 and peak describe full game update intervals during loads. Five waits is the median of route totals. Raw Windows recordings are external. Keep 0.15.1 qualification separate. Menu timing comes from a separate matched startup observer through menu input. Excludes process startup."
+   "details": "Medians from transition input to regained control. The route crosses Belfry, Starfall and Wispwood and restarts in Red Canyon. P99 and peak describe full game update intervals during loads. Five waits is the median of route totals. Raw Windows recordings are external. Keep 0.15.1 qualification separate. Menu timing comes from the separate matched startup observer in docs/roadmap/v0.15.0/QA.md lines 129–131, through menu input. Excludes process startup."
   },
   "win-uncapped-return": {
    "target": "boost",
@@ -2914,7 +2925,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
     "five",
     "load99"
    ],
-   "details": "Medians from transition input to regained control. The route crosses Belfry, Starfall and Wispwood and restarts in Red Canyon. P99 and peak describe full game update intervals during loads. Five waits is the median of route totals. Raw Windows recordings are external. Keep 0.15.1 qualification separate. Menu timing comes from a separate matched startup observer through menu input. Excludes process startup."
+   "details": "Medians from transition input to regained control. The route crosses Belfry, Starfall and Wispwood and restarts in Red Canyon. P99 and peak describe full game update intervals during loads. Five waits is the median of route totals. Raw Windows recordings are external. Keep 0.15.1 qualification separate. Menu timing comes from the separate matched startup observer in docs/roadmap/v0.15.0/QA.md lines 129–131, through menu input. Excludes process startup."
   },
   "win-60-new": {
    "target": "boost",
@@ -2958,7 +2969,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
     "five",
     "load99"
    ],
-   "details": "Medians from transition input to regained control. The route crosses Belfry, Starfall and Wispwood and restarts in Red Canyon. P99 and peak describe full game update intervals during loads. Five waits is the median of route totals. Raw Windows recordings are external. Keep 0.15.1 qualification separate. Menu timing comes from a separate matched startup observer through menu input. Excludes process startup."
+   "details": "Medians from transition input to regained control. The route crosses Belfry, Starfall and Wispwood and restarts in Red Canyon. P99 and peak describe full game update intervals during loads. Five waits is the median of route totals. Raw Windows recordings are external. Keep 0.15.1 qualification separate. Menu timing comes from the separate matched startup observer in docs/roadmap/v0.15.0/QA.md lines 129–131, through menu input. Excludes process startup."
   },
   "win-60-return": {
    "target": "boost",
@@ -3002,7 +3013,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
     "five",
     "load99"
    ],
-   "details": "Medians from transition input to regained control. The route crosses Belfry, Starfall and Wispwood and restarts in Red Canyon. P99 and peak describe full game update intervals during loads. Five waits is the median of route totals. Raw Windows recordings are external. Keep 0.15.1 qualification separate. Menu timing comes from a separate matched startup observer through menu input. Excludes process startup."
+   "details": "Medians from transition input to regained control. The route crosses Belfry, Starfall and Wispwood and restarts in Red Canyon. P99 and peak describe full game update intervals during loads. Five waits is the median of route totals. Raw Windows recordings are external. Keep 0.15.1 qualification separate. Menu timing comes from the separate matched startup observer in docs/roadmap/v0.15.0/QA.md lines 129–131, through menu input. Excludes process startup."
   },
   "win-peaks": {
    "target": "boost",
@@ -3473,7 +3484,1231 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   }
  }
 }</script>
-<script type="application/json" id="measurements">[]</script>
+<script type="application/json" id="measurements">[
+ {
+  "id": "S00-route60",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · transition_frames.gd --cap=60 --floors=3 --breakdown",
+  "evidence": "build/macos/verification/S00/route/{game.log,route.json,usage.csv,outcome.json} and route-cfg/perf_*.csv",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood → Belfry → Hanging Market. Forced boss kills and gate crossings.",
+   "display": "1280×720 · reported 120 Hz · cap 60 · VSync on · TAA off · AO and glow on, checked separately in route-cfg.",
+   "profile": "Blank in-memory profile, no normal first look.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace observed via open files. This first control did not precheck the Darwin cache parent. Shared OS file cache left intact. Complete prepared bundle.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Script probes and process samples. Separate full --perf-log replay for cfg.",
+   "timing_window": "First-floor phases from route.json. Script endpoint includes 40 settling frames. Process counters through shutdown."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10043.671875
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    43770.991833
+   ],
+   "gpu95": null,
+   "io": [
+    535.101562
+   ],
+   "build": [
+    20632.453
+   ],
+   "world": [
+    49.607
+   ],
+   "view": [
+    20491.297
+   ],
+   "firstDraw": [
+    70.876
+   ],
+   "pose": [
+    0.03
+   ],
+   "viewframes": [
+    1215
+   ],
+   "longstep": [
+    22.262
+   ],
+   "footprint": [
+    10077.555092
+   ],
+   "binary": [
+    1598
+   ],
+   "source": [
+    245
+   ],
+   "elapsed": [
+    73.11611
+   ]
+  },
+  "quality": "Three FLOOR markers, TRACE DONE, exit 0. No error or leak lines. No held input or movement endpoint.",
+  "notes": "Do not pair with TAA or fixed-clock history. No active_* windows. View includes retirement wait. Body timing, shader counts and RSS measure different things."
+ },
+ {
+  "id": "S00-walls60",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · private observer derived from transition_route.gd",
+  "evidence": "build/macos/verification/S00/contact-long/ · game.log, route.json, usage.csv, screen/, *-wall.png and death*.png",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood → Belfry → Hanging Market → two forced deaths and restarts at seeds 12151696 and 12151697.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60",
+   "profile": "Cloned synthetic 60 FPS settings, no progress. No player progress. In-memory run save.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Route timestamps, audio bus peaks, movement and structural mesh checks, window samples and viewport stills. QA only.",
+   "timing_window": "BEGIN to UNCOVERED. First movement measured separately at simulation ticks. Both gate times are individual waits. Process counters through exit."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10055.1875
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    52186.70525
+   ],
+   "gpu95": null,
+   "io": [
+    544.382812
+   ],
+   "build": [
+    3776.288
+   ],
+   "world": [
+    49.682
+   ],
+   "view": [
+    3640.16
+   ],
+   "firstDraw": [
+    65.427
+   ],
+   "pose": [
+    0.033
+   ],
+   "viewframes": [
+    218
+   ],
+   "longstep": [
+    19.859
+   ],
+   "footprint": [
+    10088.898933
+   ],
+   "binary": [
+    1754
+   ],
+   "source": [
+    0
+   ],
+   "title": [
+    19.719272
+   ],
+   "launch": [
+    28.724428
+   ],
+   "wait": [
+    7.192551
+   ],
+   "gate2": [
+    3.849863
+   ],
+   "gate3": [
+    3.963578
+   ],
+   "elapsed": [
+    83.734256
+   ]
+  },
+  "quality": "Five wall contacts with visible meshes after held input. All stopped for 15 physics frames, maximum penetration below 0.000002 m. Mixer activity on UI, SFX, ambience and music. Both death panels and restart seeds confirmed.",
+  "notes": "Scripted boss, travel and death setup. No claim about physical input, audible cue timing, display deadlines or complete late-game coverage. The first attempt missed the gate. The second stopped its wall search at 18 m. Neither enters this control."
+ },
+ {
+  "id": "S00-cfg-60",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · ordinary launch with --perf-log · cap 60",
+  "evidence": "build/macos/verification/S00/ordinary-cfg/ · perf_*.csv, actions.log, game.log, usage.csv, screen/",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · keyboard through hall, pick and held D.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · frame_cap 60",
+   "profile": "Cloned synthetic frame_cap 60 settings, no progress. Play about 0.45 s after title recognition.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Full game CSV plus window timestamps, action log and process samples. No fixed FPS.",
+   "timing_window": "Three seconds ending 0.25 s before D release in quiet play. CSV t_s aligned to recording line. Process counters through exit."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": [
+    60.00526
+   ],
+   "low": [
+    56.944365
+   ],
+   "p50": [
+    16.669
+   ],
+   "p95": [
+    16.943
+   ],
+   "p99": [
+    17.422
+   ],
+   "worst": [
+    17.7
+   ],
+   "frames": [
+    180
+   ],
+   "seconds": [
+    2.999737
+   ],
+   "over16": [
+    90
+   ],
+   "over33": [
+    0
+   ],
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10008.3125
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    36468.870833
+   ],
+   "gpu95": [
+    4.931
+   ],
+   "io": [
+    541.15625
+   ],
+   "footprint": [
+    10033.289467
+   ],
+   "binary": [
+    1636
+   ],
+   "source": [
+    0
+   ]
+  },
+  "quality": "Runs on the normal sound driver. See S00-walls60 for separate contact checks. No full audible or late-room qualification.",
+  "notes": "Update intervals, including hitches. Nearest rank, slowest ceil(1%) for lows. Short tail. No presented FPS. Separate from the uninstrumented control."
+ },
+ {
+  "id": "S00-cfg-120",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · ordinary launch with --perf-log · cap 120",
+  "evidence": "build/macos/verification/S00/120/ · perf_*.csv, actions.log, game.log, usage.csv, screen/",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · keyboard through hall, pick and held D.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · frame_cap 120",
+   "profile": "Cloned synthetic frame_cap 120 settings, no progress. Play about 0.45 s after title recognition.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Full game CSV plus window timestamps, action log and process samples. No fixed FPS.",
+   "timing_window": "Three seconds ending 0.25 s before D release in quiet play. CSV t_s aligned to recording line. Process counters through exit."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": [
+    120.00408
+   ],
+   "low": [
+    102.322726
+   ],
+   "p50": [
+    8.022
+   ],
+   "p95": [
+    9.5
+   ],
+   "p99": [
+    9.686
+   ],
+   "worst": [
+    9.954
+   ],
+   "frames": [
+    360
+   ],
+   "seconds": [
+    2.999898
+   ],
+   "over16": [
+    0
+   ],
+   "over33": [
+    0
+   ],
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10015.21875
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    39168.80425
+   ],
+   "gpu95": [
+    4.481
+   ],
+   "io": [
+    541.488281
+   ],
+   "footprint": [
+    10040.180138
+   ],
+   "binary": [
+    1642
+   ],
+   "source": [
+    1
+   ]
+  },
+  "quality": "Runs on the normal sound driver. See S00-walls60 for separate contact checks. No full audible or late-room qualification.",
+  "notes": "Update intervals, including hitches. Nearest rank, slowest ceil(1%) for lows. Short tail. No presented FPS. Separate from the uninstrumented control."
+ },
+ {
+  "id": "S00-cfg-off",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · ordinary launch with --perf-log · cap off",
+  "evidence": "build/macos/verification/S00/off/ · perf_*.csv, actions.log, game.log, usage.csv, screen/",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · keyboard through hall, pick and held D.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · frame_cap off",
+   "profile": "Cloned synthetic frame_cap off settings, no progress. Play about 0.45 s after title recognition.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Full game CSV plus window timestamps, action log and process samples. No fixed FPS.",
+   "timing_window": "Three seconds ending 0.25 s before D release in quiet play. CSV t_s aligned to recording line. Process counters through exit."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": [
+    342.856152
+   ],
+   "low": [
+    86.479347
+   ],
+   "p50": [
+    2.035
+   ],
+   "p95": [
+    7.427
+   ],
+   "p99": [
+    10.322
+   ],
+   "worst": [
+    12.798
+   ],
+   "frames": [
+    1028
+   ],
+   "seconds": [
+    2.998342
+   ],
+   "over16": [
+    0
+   ],
+   "over33": [
+    0
+   ],
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10008.03125
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    51791.343875
+   ],
+   "gpu95": [
+    1.769
+   ],
+   "io": [
+    541.453125
+   ],
+   "footprint": [
+    10033.758194
+   ],
+   "binary": [
+    1643
+   ],
+   "source": [
+    5
+   ]
+  },
+  "quality": "Runs on the normal sound driver. See S00-walls60 for separate contact checks. No full audible or late-room qualification.",
+  "notes": "Update intervals, including hitches. Nearest rank, slowest ceil(1%) for lows. Short tail. No presented FPS. Separate from the uninstrumented control."
+ },
+ {
+  "id": "S00-visible60",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · ordinary keyboard · prepared cold · cap 60",
+  "evidence": "build/macos/verification/S00/60-{1,2,3}/ · actions.log, screen/*.jpg, screen/screen.csv, game.log, usage.csv. Neutral sibling omits D.",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · Return, walk to portal, interact, pick, hold D through reveal.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60 · settings confirmed by separate full log",
+   "profile": "Cloned synthetic 60 FPS settings, no progress. Play about 0.45 s after title recognition.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Window-only ScreenCaptureKit timestamps and PID-directed keys on a common monotonic clock. No game recorder. Process samples via proc_pid_rusage v2 approximately every 0.10 s.",
+   "timing_window": "Launch to first fully revealed Wispwood sample, then first clear rightward displacement from spawn. Selection starts at the second Return down. Resources span launch to exit."
+  },
+  "trials": 3,
+  "metrics": {
+   "processFirst": [
+    34.7127,
+    34.6512,
+    34.5619
+   ],
+   "firstMove": [
+    10.123708,
+    10.249214,
+    10.028872
+   ],
+   "gateMove": null,
+   "restartMove": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    9993.84375,
+    10013.375,
+    10008.53125
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    36324.003125,
+    36069.318208,
+    36364.3965
+   ],
+   "gpu95": null,
+   "io": [
+    541.1875,
+    541.195312,
+    541.179688
+   ],
+   "title": [
+    19.7415,
+    19.6325,
+    19.7051
+   ],
+   "launch": [
+    30.6479,
+    30.589,
+    30.5578
+   ],
+   "wait": [
+    6.058908,
+    6.187014,
+    6.024772
+   ],
+   "footprint": [
+    10018.789467,
+    10038.336365,
+    10033.57074
+   ],
+   "binary": [
+    1639,
+    1642,
+    1638
+   ],
+   "source": [
+    0,
+    0,
+    0
+   ]
+  },
+  "quality": "Three visible responses in the game window. Separate neutral control and two-portal wall checks. Qualified only for this first landing.",
+  "notes": "Upper samples at about 0.10 s spacing. Compare the preceding still for each bound. Window capture is not physical scanout. No engine update series here. See S00-cfg-60 for a separate logged pass. No matched change."
+ },
+ {
+  "id": "S00-default",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · ordinary first launch with --perf-log",
+  "evidence": "build/macos/verification/S00/default/ · game.log, actions.log, usage.csv, screen/ and perf_*.csv",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · Normal Play, hub and pick. Hold D.",
+   "display": "Default 3024×1898 fullscreen · native TAA · 120 Hz reported · frame_cap off · VSync, AO and glow off · 2× filtering",
+   "profile": "No initial profile. Play at 30.469 s after rematching the fullscreen image.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Full CSV. Game window sampled near 10 Hz. proc_pid_rusage v6.",
+   "timing_window": "Launch to first fully revealed Wispwood sample, then first clear rightward displacement from spawn. Selection starts at the second Return down. Resources span launch to exit. Update series spans three seconds ending 0.25 s before D release."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": [
+    43.9728
+   ],
+   "firstMove": [
+    9.15643
+   ],
+   "gateMove": null,
+   "restartMove": null,
+   "fps": [
+    239.339942
+   ],
+   "low": [
+    146.126728
+   ],
+   "p50": [
+    4.074
+   ],
+   "p95": [
+    5.413
+   ],
+   "p99": [
+    6.203
+   ],
+   "worst": [
+    8.499
+   ],
+   "frames": [
+    717
+   ],
+   "seconds": [
+    2.995739
+   ],
+   "over16": [
+    0
+   ],
+   "over33": [
+    0
+   ],
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10010.40625
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    50866.326417
+   ],
+   "gpu95": [
+    4.839
+   ],
+   "io": [
+    541.625
+   ],
+   "title": [
+    19.3853
+   ],
+   "launch": [
+    39.9441
+   ],
+   "wait": [
+    5.12773
+   ],
+   "footprint": [
+    10040.914513
+   ],
+   "binary": [
+    1639
+   ],
+   "source": [
+    5
+   ]
+  },
+  "quality": "Observed Wispwood and held movement, clean shutdown. Separate from wall and boss checks.",
+  "notes": "Timing starts at process creation. Includes 11.084 s on title. The earlier 18,000-frame attempt ended at the picker with cleanup errors and is excluded. Upper samples only. No display deadlines or physical scanout. Peak RSS and graphics allocations overlap."
+ },
+ {
+  "id": "S00-light60",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · ordinary --perf-log=light",
+  "evidence": "build/macos/verification/S00/light/ · game.log, actions.log, usage.csv, screen/ and perf_*.csv",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · Normal Play, hub and pick. Hold D.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60",
+   "profile": "Cloned synthetic 60 FPS settings, no progress. Play about 0.45 s after title recognition.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Light CSV. Game window sampled near 10 Hz. proc_pid_rusage v6.",
+   "timing_window": "Launch to first fully revealed Wispwood sample, then first clear rightward displacement from spawn. Selection starts at the second Return down. Resources span launch to exit. Update series spans three seconds ending 0.25 s before D release."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": [
+    36.294
+   ],
+   "firstMove": [
+    10.24811
+   ],
+   "gateMove": null,
+   "restartMove": null,
+   "fps": [
+    59.99718
+   ],
+   "low": [
+    56.980057
+   ],
+   "p50": [
+    16.661
+   ],
+   "p95": [
+    16.962
+   ],
+   "p99": [
+    17.532
+   ],
+   "worst": [
+    17.568
+   ],
+   "frames": [
+    180
+   ],
+   "seconds": [
+    3.000141
+   ],
+   "over16": [
+    86
+   ],
+   "over33": [
+    0
+   ],
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10014.421875
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    39559.3795
+   ],
+   "gpu95": [
+    5.115
+   ],
+   "io": [
+    541.394531
+   ],
+   "title": [
+    21.1761
+   ],
+   "launch": [
+    32.1941
+   ],
+   "wait": [
+    6.14821
+   ],
+   "footprint": [
+    10039.164536
+   ],
+   "binary": [
+    1641
+   ],
+   "source": [
+    0
+   ]
+  },
+  "quality": "Observed Wispwood and held movement, clean shutdown. Separate from wall and boss checks.",
+  "notes": "Settings from the private copy and separate full pass. No cfg field in light mode. Upper samples only. No display deadlines or physical scanout. Peak RSS and graphics allocations overlap."
+ },
+ {
+  "id": "S00-skip60",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · ordinary keyboard with walk skip",
+  "evidence": "build/macos/verification/S00/skip/ · actions.log, game.log, usage.csv and screen/",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · Play, pick, then E down 0.541 s after confirmation and hold D through reveal.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60",
+   "profile": "Cloned synthetic 60 FPS settings, no progress. Play about 0.45 s after title recognition.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Window-only ScreenCaptureKit timestamps and PID-directed keys on a common monotonic clock. No game recorder. Process samples via proc_pid_rusage v6 approximately every 0.10 s.",
+   "timing_window": "Launch to first fully revealed Wispwood sample, then first clear rightward displacement from spawn. Selection starts at the second Return down. Resources span launch to exit."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": [
+    34.04
+   ],
+   "firstMove": [
+    9.050755
+   ],
+   "gateMove": null,
+   "restartMove": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    9973.171875
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    37567.173458
+   ],
+   "gpu95": null,
+   "io": [
+    541.445312
+   ],
+   "title": [
+    20.1941
+   ],
+   "launch": [
+    29.9332
+   ],
+   "wait": [
+    4.943955
+   ],
+   "footprint": [
+    9997.992546
+   ],
+   "binary": [
+    1638
+   ],
+   "source": [
+    1
+   ]
+  },
+  "quality": "Hero and HUD present after skip. No recorder or audio timing.",
+  "notes": "One skip. Same landing, changed input schedule. No matched gain. Use the same skip timing for subsequent comparisons."
+ },
+ {
+  "id": "S00-entry60",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · private room-entry Continue with full log",
+  "evidence": "build/macos/verification/S00/continue/ · game.log, actions.log, usage.csv, screen/ and perf_*.csv",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · Return on Continue, hold D. Entry save from ordinary-cfg.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60",
+   "profile": "Same test home and first floor autosave. No mid-fight snapshot.",
+   "caches": "Return to the same ordinary-cfg application, saved game, boot and shader caches. Archive, libraries and recovery files retained.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Full CSV and late-started game window sampling. Process counters v2.",
+   "timing_window": "Return to first clear movement. Process resources span the much longer launch through exit."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "continueMove": [
+    10.114191
+   ],
+   "processPeak": [
+    10326.859375
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    32568.563667
+   ],
+   "gpu95": null,
+   "io": [
+    1.136719
+   ],
+   "footprint": [
+    10416.821037
+   ],
+   "binary": [
+    1540
+   ],
+   "source": [
+    0
+   ]
+  },
+  "quality": "Entry altar and held movement at 67.5316 s. Boss resume has a different start.",
+  "notes": "Warm title dwelled until 57.417409 s. Preceding window sample 67.4297 s. No process-to-movement comparison."
+ },
+ {
+  "id": "S00-boss60",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · screened boss Continue · private observer",
+  "evidence": "build/macos/verification/S00/fight/ · game.log, route.json, usage.csv, boss.png, resume.png and screen/. Also fight-live/perf_*.csv.",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · Staged boss 9, synthetic save at tick 370. Return to menu, then Continue. Hold right.",
+   "display": "1280×720 · cap 60 · TAA · VSync, AO and glow off · 2× filtering · 120 Hz reported",
+   "profile": "Cloned synthetic 60 FPS settings, no progress. Temporary run.save from RunSaver.payload_of.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Route timestamps, snapshots and tick samples. Window stills near 10 Hz. Process counters v6.",
+   "timing_window": "Respawn phases for the boss Continue only. Whole process counters include setup and menu return."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10048.296875
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    37695.611292
+   ],
+   "gpu95": null,
+   "io": [
+    541.421875
+   ],
+   "build": [
+    1516.627
+   ],
+   "world": [
+    48.737
+   ],
+   "view": [
+    1383.606
+   ],
+   "firstDraw": [
+    64.091
+   ],
+   "longstep": [
+    8.47
+   ],
+   "viewframes": [
+    83
+   ],
+   "footprint": [
+    10082.023888
+   ],
+   "binary": [
+    1662
+   ],
+   "source": [
+    9
+   ]
+  },
+  "quality": "Saved tick and hash match at loads.finished. Warning advances during fade. Compare fight/screen/00038.4883.jpg through 00038.9881.jpg. Retain the timing issue.",
+  "notes": "The first post-resume physics sample moved at amount 1.0 in UNVEILING. A draw can see a lower amount in the same update. Exact displayed movement remains unresolved. Separate warm keyboard replay lost external capture (-3801)."
+ },
+ {
+  "id": "S00-routeFull",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · transition_frames.gd --cap=60 --floors=3 --breakdown --perf-log",
+  "evidence": "build/macos/verification/S00/isolated-cfg/ · game.log, route.json, usage.csv, perf_*.csv",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · Both gates after scripted pick. No arrival input.",
+   "display": "1280×720 · reported 120 Hz · cap 60 · VSync on · TAA off · AO and glow on, checked separately in route-cfg.",
+   "profile": "Blank in-memory profile, no normal first look.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "--perf-log plus script trace and process counters.",
+   "timing_window": "First-floor phases. Longest phase-2 interval across first and the two gates. Process counters through exit."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10044.203125
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    45145.115917
+   ],
+   "gpu95": null,
+   "io": [
+    570.363281
+   ],
+   "build": [
+    22911.457
+   ],
+   "world": [
+    50.041
+   ],
+   "view": [
+    22773.677
+   ],
+   "firstDraw": [
+    67.12
+   ],
+   "pose": [
+    0.036
+   ],
+   "viewframes": [
+    890
+   ],
+   "longstep": [
+    17.692
+   ],
+   "warmGap": [
+    7495.777
+   ],
+   "elapsed": [
+    78.95282
+   ],
+   "footprint": [
+    10077.914558
+   ],
+   "binary": [
+    1601
+   ],
+   "source": [
+    251
+   ]
+  },
+  "quality": "All three floors completed. Multi-second gap under cover. No movement or scanout measurement.",
+  "notes": "Frame 1449 took 7482.620 ms including 7479204 µs in recorder. Different probes or launch conditions require different controls. Do not infer customer latency."
+ },
+ {
+  "id": "S00-routeLight",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · transition_frames.gd --cap=60 --floors=3 --breakdown --perf-log=light",
+  "evidence": "build/macos/verification/S00/route-light/ · game.log, route.json, usage.csv, perf_*.csv",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood · Both gates after scripted pick. No arrival input.",
+   "display": "1280×720 · reported 120 Hz · cap 60 · VSync on · TAA off · AO and glow on, checked separately in route-cfg.",
+   "profile": "Blank in-memory profile, no normal first look.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "--perf-log=light plus script trace and process counters.",
+   "timing_window": "First-floor phases. Longest phase-2 interval across first and the two gates. Process counters through exit."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10041.5625
+   ],
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": [
+    43015.464083
+   ],
+   "gpu95": null,
+   "io": [
+    534.4375
+   ],
+   "build": [
+    20951.203
+   ],
+   "world": [
+    65.854
+   ],
+   "view": [
+    20790.962
+   ],
+   "firstDraw": [
+    72.995
+   ],
+   "pose": [
+    0.045
+   ],
+   "viewframes": [
+    871
+   ],
+   "longstep": [
+    22.842
+   ],
+   "warmGap": [
+    5648.859
+   ],
+   "elapsed": [
+    73.397518
+   ],
+   "footprint": [
+    10075.289536
+   ],
+   "binary": [
+    1600
+   ],
+   "source": [
+    243
+   ]
+  },
+  "quality": "All three floors completed. Multi-second gap under cover. No movement or scanout measurement.",
+  "notes": "Frame 1411 took 5635.027 ms including 5631936 µs in recorder. Different probes or launch conditions require different controls. Do not infer customer latency."
+ },
+ {
+  "id": "S00-motion60",
+  "plan": "S00",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 bfa9ed943 · private held-movement and menu-return observer",
+  "evidence": "build/macos/verification/S00/motion/ · game.log, render.csv, route.json, usage.csv, *-hold*.png, *-wall.png, menu-return.png",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC at preflight. Thermal state unverified.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
+   "workload": "Gun · seed 12151695 · Wispwood, two gates and two restarts (12151696, 12151697), then menu. Hold right beyond arrival, then walk into a wall.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60",
+   "profile": "Copied synthetic private profile. Temporary in-memory run save.",
+   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "audio": "Default device enabled, no Dummy override.",
+   "instrumentation": "Scripted QA. Godot post-draw stills, mixer peaks, cue log, render counters and process v6. No external capture.",
+   "timing_window": "Gate start to uncovered. Process lifetime RSS and footprint peaks sampled around 10 Hz. Settled = median RSS over the last second of three seconds back on menu. GPU = peak Godot video memory after title, not additive. Swap is systemwide."
+  },
+  "trials": 1,
+  "metrics": {
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "continueMove": null,
+   "processPeak": [
+    10046.90625
+   ],
+   "settled": [
+    6553.65625
+   ],
+   "gpuPeak": [
+    2489.359375
+   ],
+   "cpu": [
+    57542.675542
+   ],
+   "gpu95": null,
+   "io": [
+    545.320312
+   ],
+   "build": [
+    3526.639
+   ],
+   "world": [
+    65.821
+   ],
+   "view": [
+    3371.638
+   ],
+   "firstDraw": [
+    67.687
+   ],
+   "pose": [
+    0.034
+   ],
+   "viewframes": [
+    202
+   ],
+   "longstep": [
+    19.704
+   ],
+   "footprint": [
+    10080.602058
+   ],
+   "binary": [
+    1759
+   ],
+   "source": [
+    2
+   ],
+   "swap": [
+    0
+   ],
+   "gate2": [
+    3.932727
+   ],
+   "gate3": [
+    4.247947
+   ]
+  },
+  "quality": "Five visible walls stopped travel. Five floor cues, two portal opens and two death cues. All 4,011 bus samples above −32 dB on Master. No continuous output or physical display test.",
+  "notes": "QA captures can stall. No latency gain inferred. Peak process energy counter 246.008 J. RSS and engine allocation counters share memory. Peak 1,674 sampled file descriptors, pressure level 1. These are not unique Metal handles. No completed leak test."
+ }
+]</script>
 <script type="application/json" id="portfolio">[
  {
   "id": "S00",
@@ -6726,8 +7961,8 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   "accepted": false,
   "targets": {
    "Mac · Metal": {
-    "performance": null,
-    "quality": null
+    "performance": "FAIL S00-visible60 incomplete · bfa9ed943, prepared 60 FPS. Three windows show movement by a median 34.651 s. Missing direct presentation and complete route timings. See build/macos/verification/S00/60-{1,2,3}/.",
+    "quality": "FAIL S00-boss60 incomplete · bfa9ed943. Boss action continued through the fade. See S00/fight/game.log and screen/. S00-motion60 confirmed five wall contacts. External sound and display qualification are open."
    },
    "Windows · Boost": {
     "performance": null,
@@ -7520,7 +8755,8 @@ function renderMatches(selected){
  runPick.replaceChildren();
  for(const r of matches)option(runPick,r.id,(r.after?'Trial · ':'Control · ')+r.id);
  option(runPick,'','New control');
- runPick.value=selected===undefined?matches[0]?.id||'':selected;
+ const primary=document.querySelector('[data-reading^="'+planPick.value+'-"]')?.dataset.reading;
+ runPick.value=selected===undefined?(matches.find(r=>r.id===primary)||matches[0])?.id||'':selected;
  const run=runMap.get(runPick.value);
  if(run)refPick.value=run.reference||'';
  renderRef();renderComparison()
@@ -7532,7 +8768,7 @@ function renderComparison(){
  const area=byId('compareData');area.replaceChildren();
  const label=el(area,'p');link(label,'Open '+p.id+' verification ↗',p.file+'#integration');
  label.append(' · '+p.perf);
- const head=el(area,'p');el(head,'b','Recorded ');head.append('is archival context. The first matched control anchors this series. Deltas compare the trial with that control and its immediate predecessor. A dash means unmeasured.');
+ const head=el(area,'p');el(head,'b','Recorded ');head.append('is archival context. The first matched control anchors this series. Deltas compare the trial with that control and its immediate predecessor. A dash means unmeasured. Deltas alone do not establish an improvement.');
  if(active){
   const items=[['Original',root],['Previous',parent],['Trial',parent?active:null]];
   for(const [name,r] of items)if(r){
@@ -7577,8 +8813,11 @@ function comparePlan(id,preferred){
  planPick.focus({preventScroll:true});byId('baseline').scrollIntoView({block:'start'})
 }
 for(const [k,v] of Object.entries(book.targets))option(target,k,v);
-for(const id of ['samples','compare'])byId(id+'Btn').onclick=()=>panelOpen(id,byId(id).hidden);
-target.onchange=()=>{fillRefs(target.value);renderMatches()};
+for(const id of ['samples','compare'])byId(id+'Btn').onclick=()=>{
+ if(id==='compare'&&byId(id).hidden&&!runPick.value)renderMatches();
+ panelOpen(id,byId(id).hidden)
+};
+target.onchange=()=>{fillRefs(target.value);renderMatches(byId('compare').hidden?'':undefined)};
 refPick.onchange=()=>{renderMatches('')};
 planPick.onchange=()=>renderMatches();
 runPick.onchange=()=>renderMatches(runPick.value);
@@ -7595,7 +8834,11 @@ for(const p of plans){
   }
  }
 }
-fillRefs('metal');renderMatches();
+for(const b of document.querySelectorAll('[data-reading]'))b.onclick=()=>{
+ const r=runMap.get(b.dataset.reading);
+ comparePlan(r.plan,r.target);renderMatches(r.id)
+};
+fillRefs('metal');renderMatches('');
 
 </script>
 </body></html>
