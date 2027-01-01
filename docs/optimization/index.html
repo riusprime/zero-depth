@@ -336,20 +336,20 @@ footer p{max-width:850px}footer a{white-space:nowrap}
 </div></header>
 <main class="wrap">
  <div class="hero">
-  <div><div class="kicker">v0.15.1 · Godot 4.8 · Review at 4db5a65b4</div>
+  <div><div class="kicker">v0.15.1 · Godot 4.8 · Original game at 4db5a65b4</div>
   <h1>Resource optimization</h1>
   <p>Use less memory, processing time and energy from the first room to the final boss. Keep graphics and performance at least as good. A 33-second start on Mac is fine.</p></div>
   <div class="stats"><div><b id="total">37</b><span>Individual plans</span></div><div><b id="verified">0</b><span>Fully verified</span></div></div>
  </div>
  <section id="report" aria-labelledby="outcome">
   <div class="reportHead">
-   <div><p class="caps">Zero Depth · Progress report</p><h2 id="outcome">No verified savings yet</h2></div>
+   <div><p class="caps">Zero Depth · Progress report</p><h2 id="outcome">Less temporary scenery data on Mac</h2></div>
    <div class="reportActions">
     <a href="#priorities">Ranked plans ↓</a><a href="#baseline">Compare runs ↓</a>
     <button id="printReport" type="button">Print report</button>
    </div>
   </div>
-  <p id="outcomeDetail">The game is unchanged. The tests below compare existing settings. We still need a before-and-after test of a code change.</p>
+  <p id="outcomeDetail">S03 released 0.43 MiB on the Ruins test floor. Overall game memory varied more than this saving.</p>
   <section id="changeReport" hidden aria-label="Results for one change">
    <label for="changePick">Build and test</label>
    <select id="changePick"></select>
@@ -379,9 +379,9 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    </details>
   </div>
   <div class="nextWork">
-   <h3>What to try first <span>Low risk · one change at a time</span></h3>
+   <h3>Low-risk changes <span>Mac results · one change at a time</span></h3>
    <ol>
-    <li><a href="#S03">S03 · Free room-building data</a><p><strong>Medium potential.</strong> Check memory after a room is built and on repeat visits.</p></li>
+    <li><a href="#S03">S03 · Free room-building data</a><p><strong>Kept on Mac.</strong> Temporary scenery data fell from 0.43 MiB to zero in Ruins. Total game memory varied more than the saving.</p></li>
     <li><a href="#S17">S17 · Stop repeated updates</a><p><strong>Low potential.</strong> Check if finished pedestals can use less CPU time every frame.</p></li>
     <li><a href="#S04">S04 · Skip unused boss setup</a><p><strong>Low potential.</strong> Time the work spent preparing final boss attacks on ordinary floors.</p></li>
    </ol>
@@ -448,7 +448,8 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   </div>
  </section>
  <section class="observed" id="observed" aria-label="Current verification">
-  <h2>Baseline checks <span>v0.15.1 · acceptance pending</span></h2>
+  <h2>Verification results <span>v0.15.1 · Windows checks pending</span></h2>
+  <article><button type="button" data-reading="S03-d0-trial">S03 · Metal</button><p><b>0.43 MiB of scenery inputs released in Ruins.</b> Each of the three ordinary floors freed 37–70 KiB. Whole-process memory was too variable to show a gain. <a href="../../graphify-out/RESOURCE_INVESTIGATION.md#s03-room-memory">Read the comparisons</a>.</p></article>
   <article><button type="button" data-reading="S00-visible60">S00 · Metal</button><p><b>Movement visible by 34.651 s</b> from launch. After selection, the cover cleared at 6.059 s and movement appeared by 10.124 s. Three prepared 60 FPS trials with sound, sampled about every 0.1 s. Check the <button type="button" data-reading="S00-boss60">boss resume</button> during the fade.</p></article>
   <article><button type="button" data-reading="S00-cfg-60">Frame cap</button><p>The 60 FPS comparison gives each mode the same 16.67 ms frame budget. <a href="../../src/presentation/menus/options_menu.gd">Options → Display → Frame cap</a> offers 30, 60, 120, 144 and Off. The <button type="button" data-reading="S00-default">first-run cap is off</button> and this build starts with VSync off. Separate 720p quiet-room tests recorded 60.0, <button type="button" data-reading="S00-cfg-120">120.0</button> and <button type="button" data-reading="S00-cfg-off">342.9 uncapped</button> updates/s. Simulation stays at 60 Hz. Displayed FPS remains unverified.</p></article>
   <article><button type="button" data-reading="M01-fresh-Dplus">M01 · Metal</button><p><b>33.018 s to a movement tick with the prepared pair.</b> Two fresh launches per mode. With identical compiled stages, the matching archive brought movement forward by about 14 s and added 6.54–6.94 GiB to peak resident memory across fresh and return trials. One separate C probe crashed before title. Quitting after preparation leaked objects in A and D+. Retain defaults. <a href="../../graphify-out/RESOURCE_INVESTIGATION.md">Read the evidence</a>, <button type="button" data-reading="M01-return-Dplus">compare return launches</button> or <button type="button" data-reading="M01-late-Dplus">check the three late gates</button>.</p></article>
@@ -8166,6 +8167,3627 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   },
   "quality": "Each room released at tick 48, moved at 49 and registered fire at 77. All 908 observed tick rows and four ordered actor and state checkpoints per trial matched late-Dplus. Four floor, two portal, one Ascension, 12 shot and three warning cues per route. Exit clean. Visual and audio diagnostics are separate.",
   "notes": "Continue to control 11.275 / 11.020 s. Worst incoming active update 23.628 ms in late2-Dplus at frame 1384 (continue-active, 23.573 s). Descriptors 1693 / 1693 peak. Stage counts span the whole route. No gun selection or first-floor timing. Metal API time and displayed response remain unavailable."
+ },
+ {
+  "id": "S03-imap-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-imap-freeze.json · freeze-i1, freeze-i2, freeze-i3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Wispwood only. Then 48 synthetic Tab transitions at 12–15 update intervals.",
+   "instrumentation": "Separate window-only ScreenCaptureKit presentation samples at up to 120 Hz. Map panel pixel band and verified HUD state. Root viewport GPU counter and Godot video allocation.",
+   "timing_window": "Key injection to first changed window sample, nearest-rank p95 of 48. GPU readings during first 180 controlled ticks before toggles."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": [
+    2265.359375,
+    2265.359375,
+    2265.359375
+   ],
+   "cpu": null,
+   "gpu95": [
+    4.86600018,
+    4.8119998,
+    4.6789999
+   ],
+   "io": null,
+   "input": [
+    16.06978886,
+    16.60674927,
+    15.08833673
+   ],
+   "footprint": null
+  },
+  "quality": "Verified open and closed states on every transition. Game window only.",
+  "notes": "Includes capture load. No physical input or panel scanout. Engine allocation, not resident GPU memory. Clean CPU, process, movement and frame metrics separate. GPU samples 179, 179, 179. Original before runtime edits."
+ },
+ {
+  "id": "S03-pfirst-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-pfirst-freeze.json · freeze-p1, freeze-p2, freeze-p3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 1 Wispwood.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Control through tick +179. Both endpoints of each process interval inside window. Settled RSS median +1.9 to +2.9 s. Phase times span build. Selection or portal to movement tick includes arrival."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    60.14531514,
+    60.22154084,
+    60.16054077
+   ],
+   "low": [
+    56.42067253,
+    53.72156115,
+    52.90025657
+   ],
+   "p50": [
+    16.654,
+    16.665,
+    16.657
+   ],
+   "p95": [
+    17.127,
+    17.6,
+    18.24
+   ],
+   "p99": [
+    17.624,
+    18.614,
+    18.876
+   ],
+   "worst": [
+    17.824,
+    18.615,
+    18.931
+   ],
+   "frames": [
+    178,
+    178,
+    178
+   ],
+   "seconds": [
+    2.959499,
+    2.955753,
+    2.95875
+   ],
+   "over16": [
+    80,
+    86,
+    86
+   ],
+   "over33": [
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10330.59375,
+    10330.578125,
+    10331.015625
+   ],
+   "settled": [
+    6242.484375,
+    6238.03125,
+    6238.546875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    878.0617858,
+    896.1157514,
+    905.2807809
+   ],
+   "gpu95": null,
+   "io": [
+    0.27414531,
+    0.31774575,
+    0.19500754
+   ],
+   "writes": null,
+   "view95": null,
+   "finalMs": null,
+   "finalCount": null,
+   "world": [
+    65.742,
+    49.592,
+    67.46
+   ],
+   "input": null,
+   "footprint": [
+    10418.55543518,
+    10418.52416229,
+    10418.7585144
+   ],
+   "view": [
+    6684.289,
+    6481.099,
+    6651.191
+   ],
+   "build": [
+    6842.394,
+    6621.589,
+    6811.325
+   ],
+   "firstDraw": [
+    70.657,
+    70.149,
+    70.905
+   ],
+   "longstep": [
+    24.05,
+    22.088,
+    22.719
+   ],
+   "viewframes": [
+    400,
+    388,
+    398
+   ],
+   "firstControl": [
+    13.03284,
+    12.799346,
+    12.984401
+   ]
+  },
+  "quality": "Control, first shot and state recorded. Clean update intervals exclude the loading cover. Visuals, speakers, GPU and input assessed separately as available.",
+  "notes": "Update rate only. No scanout, displayed movement, isolated memory, live callback or final compilation counters here. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 1.484 / 2.977, 1.352 / 2.973, 1.433 / 2.975. Original before runtime edits."
+ },
+ {
+  "id": "S03-pgate2-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-pgate2-freeze.json · freeze-p1, freeze-p2, freeze-p3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 2 Belfry.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Control through tick +179. Both endpoints of each process interval inside window. Settled RSS median +1.9 to +2.9 s. Phase times span build. Selection or portal to movement tick includes arrival."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    60.01700707,
+    59.99301654,
+    60.02105458
+   ],
+   "low": [
+    56.29362756,
+    53.68406925,
+    53.69848302
+   ],
+   "p50": [
+    16.663,
+    16.612,
+    16.639
+   ],
+   "p95": [
+    17.029,
+    17.784,
+    17.115
+   ],
+   "p99": [
+    17.699,
+    18.512,
+    18.471
+   ],
+   "worst": [
+    17.829,
+    18.743,
+    18.774
+   ],
+   "frames": [
+    178,
+    178,
+    178
+   ],
+   "seconds": [
+    2.965826,
+    2.967012,
+    2.965626
+   ],
+   "over16": [
+    83,
+    76,
+    87
+   ],
+   "over33": [
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10330.59375,
+    10330.578125,
+    10331.015625
+   ],
+   "settled": [
+    6304.40625,
+    6295.15625,
+    6302.6875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    924.20495467,
+    988.91130277,
+    988.51191838
+   ],
+   "gpu95": null,
+   "io": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "writes": null,
+   "view95": null,
+   "finalMs": null,
+   "finalCount": null,
+   "world": [
+    67.597,
+    55.672,
+    68.687
+   ],
+   "input": null,
+   "footprint": [
+    10418.55543518,
+    10418.52416229,
+    10418.7585144
+   ],
+   "view": [
+    2381.05,
+    2433.196,
+    2464.602
+   ],
+   "build": [
+    2564.458,
+    2599.725,
+    2649.622
+   ],
+   "firstDraw": [
+    63.301,
+    63.42,
+    63.334
+   ],
+   "longstep": [
+    21.468,
+    21.09,
+    21.16
+   ],
+   "viewframes": [
+    133,
+    137,
+    139
+   ],
+   "gateControl": [
+    4.953999,
+    4.969882,
+    5.039401
+   ]
+  },
+  "quality": "Control, first shot and state recorded. Clean update intervals exclude the loading cover. Visuals, speakers, GPU and input assessed separately as available.",
+  "notes": "Update rate only. No scanout, displayed movement, isolated memory, live callback or final compilation counters here. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 1.263 / 2.982, 1.075 / 2.984, 1.038 / 2.982. Original before runtime edits."
+ },
+ {
+  "id": "S03-pgate3-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-pgate3-freeze.json · freeze-p1, freeze-p2, freeze-p3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 3 Hanging Market.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Control through tick +179. Both endpoints of each process interval inside window. Settled RSS median +1.9 to +2.9 s. Phase times span build. Selection or portal to movement tick includes arrival."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    60.02443467,
+    60.07328941,
+    59.99143942
+   ],
+   "low": [
+    56.82786839,
+    48.6700898,
+    53.13355118
+   ],
+   "p50": [
+    16.67,
+    16.603,
+    16.641
+   ],
+   "p95": [
+    17.285,
+    19.425,
+    18.329
+   ],
+   "p99": [
+    17.569,
+    20.531,
+    18.615
+   ],
+   "worst": [
+    17.625,
+    20.562,
+    19.026
+   ],
+   "frames": [
+    178,
+    177,
+    178
+   ],
+   "seconds": [
+    2.965459,
+    2.946401,
+    2.96709
+   ],
+   "over16": [
+    89,
+    81,
+    85
+   ],
+   "over33": [
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10330.59375,
+    10330.578125,
+    10331.015625
+   ],
+   "settled": [
+    6361.921875,
+    6355.203125,
+    6360.421875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    952.49853136,
+    999.7010346,
+    982.02006181
+   ],
+   "gpu95": null,
+   "io": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "writes": null,
+   "view95": null,
+   "finalMs": null,
+   "finalCount": null,
+   "world": [
+    67.435,
+    79.39,
+    74.44
+   ],
+   "input": null,
+   "footprint": [
+    10418.55543518,
+    10418.52416229,
+    10418.7585144
+   ],
+   "view": [
+    2518.006,
+    2451.292,
+    2318.49
+   ],
+   "build": [
+    2683.435,
+    2634.912,
+    2502.459
+   ],
+   "firstDraw": [
+    63.77,
+    63.736,
+    63.863
+   ],
+   "longstep": [
+    10.116,
+    9.782,
+    9.99
+   ],
+   "viewframes": [
+    141,
+    138,
+    129
+   ],
+   "gateControl": [
+    5.069358,
+    5.022784,
+    4.87063
+   ]
+  },
+  "quality": "Control, first shot and state recorded. Clean update intervals exclude the loading cover. Visuals, speakers, GPU and input assessed separately as available.",
+  "notes": "Update rate only. No scanout, displayed movement, isolated memory, live callback or final compilation counters here. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 1.320 / 2.982, 1.180 / 2.964, 1.236 / 2.984. Original before runtime edits."
+ },
+ {
+  "id": "S03-d3-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-d3-freeze.json · freeze-d1, freeze-d2, freeze-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. direct build. Static test view, no player input. Inline dress after three retired views.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.42731857,
+    0.42731857,
+    0.42731857
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10330.953125,
+    10331.453125,
+    10333.015625
+   ],
+   "settled": [
+    5683.390625,
+    5693.21875,
+    5685.609375
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10367.4147644,
+    10367.80532074,
+    10369.10224152
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 448076, 448076, 448076. Original before runtime edits."
+ },
+ {
+  "id": "S03-d2-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-d2-freeze.json · freeze-d1, freeze-d2, freeze-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. second revisit. Static test view, no player input. Sliced floor_dress. Previous view freed before each return.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.42731857,
+    0.42731857,
+    0.42731857
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10330.953125,
+    10331.453125,
+    10333.015625
+   ],
+   "settled": [
+    5649.234375,
+    5656.6875,
+    5651.515625
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10367.4147644,
+    10367.80532074,
+    10369.10224152
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 448076, 448076, 448076. Original before runtime edits."
+ },
+ {
+  "id": "S03-d1-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-d1-freeze.json · freeze-d1, freeze-d2, freeze-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. first revisit. Static test view, no player input. Sliced floor_dress. Previous view freed before each return.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.42731857,
+    0.42731857,
+    0.42731857
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10330.953125,
+    10331.453125,
+    10333.015625
+   ],
+   "settled": [
+    5645.46875,
+    5654.03125,
+    5649.25
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10367.4147644,
+    10367.80532074,
+    10369.10224152
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 448076, 448076, 448076. Original before runtime edits."
+ },
+ {
+  "id": "S03-d0-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-d0-freeze.json · freeze-d1, freeze-d2, freeze-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. first visit. Static test view, no player input. Sliced floor_dress. Previous view freed before each return.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.42731857,
+    0.42731857,
+    0.42731857
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10330.953125,
+    10331.453125,
+    10333.015625
+   ],
+   "settled": [
+    5680.375,
+    5683.359375,
+    5686.671875
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10367.4147644,
+    10367.80532074,
+    10369.10224152
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 448076, 448076, 448076. Original before runtime edits."
+ },
+ {
+  "id": "S03-lfirst-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-lfirst-freeze.json · freeze-l1, freeze-l2, freeze-l3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 1 Wispwood. Reveal hidden room after measuring Belfry.",
+   "instrumentation": "Distinct private records after control. Drop both references synchronously in disposable stage and subtract empty repeat. Check state and children.",
+   "timing_window": "After the 180th controlled tick, before departure. One isolated build probe per floor."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.03616333,
+    0.03616333,
+    0.03616333
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": null
+  },
+  "quality": "Same visible kit count. Hidden pieces checked before and after two reveals.",
+  "notes": "Destructive diagnostic only. No timing, GPU, process, display or input claims. See separate clean runs. Private bytes 37920, 37920, 37920. Original before runtime edits."
+ },
+ {
+  "id": "S03-lgate2-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-lgate2-freeze.json · freeze-l1, freeze-l2, freeze-l3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 2 Belfry. Reveal hidden room after measuring Belfry.",
+   "instrumentation": "Distinct private records after control. Drop both references synchronously in disposable stage and subtract empty repeat. Check state and children.",
+   "timing_window": "After the 180th controlled tick, before departure. One isolated build probe per floor."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.04883194,
+    0.04883194,
+    0.04883194
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": null
+  },
+  "quality": "Same visible kit count. Hidden pieces checked before and after two reveals.",
+  "notes": "Destructive diagnostic only. No timing, GPU, process, display or input claims. See separate clean runs. Private bytes 51204, 51204, 51204. Original before runtime edits."
+ },
+ {
+  "id": "S03-lgate3-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-lgate3-freeze.json · freeze-l1, freeze-l2, freeze-l3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 3 Hanging Market. Reveal hidden room after measuring Belfry.",
+   "instrumentation": "Distinct private records after control. Drop both references synchronously in disposable stage and subtract empty repeat. Check state and children.",
+   "timing_window": "After the 180th controlled tick, before departure. One isolated build probe per floor."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.06846619,
+    0.06846619,
+    0.06846619
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": null
+  },
+  "quality": "Same visible kit count. Hidden pieces checked before and after two reveals.",
+  "notes": "Destructive diagnostic only. No timing, GPU, process, display or input claims. See separate clean runs. Private bytes 71792, 71792, 71792. Original before runtime edits."
+ },
+ {
+  "id": "S03-bfight-freeze",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-bfight-freeze.json · freeze-b1, freeze-b2, freeze-b3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Wispwood fight. Advance run timer to one second before the scheduled wave at tick 420. Invulnerable player targets nearest foe at 934 through 971.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Ticks 421 through 1079. Both endpoints of each process interval inside. Settled RSS median +8 s to 80 ms before end."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    60.00634091,
+    59.99618107,
+    59.99363355
+   ],
+   "low": [
+    47.91960459,
+    54.32167745,
+    51.81999215
+   ],
+   "p50": [
+    16.647,
+    16.654,
+    16.661
+   ],
+   "p95": [
+    17.109,
+    17.176,
+    17.16
+   ],
+   "p99": [
+    20.161,
+    17.903,
+    18.306
+   ],
+   "worst": [
+    23.624,
+    19.342,
+    20.172
+   ],
+   "frames": [
+    656,
+    657,
+    657
+   ],
+   "seconds": [
+    10.932178,
+    10.950697,
+    10.951162
+   ],
+   "over16": [
+    301,
+    309,
+    322
+   ],
+   "over33": [
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10329.390625,
+    10331.0625,
+    10328.75
+   ],
+   "settled": [
+    6244.046875,
+    6232.078125,
+    6234.703125
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    3517.68404951,
+    3619.51659783,
+    3621.58767173
+   ],
+   "gpu95": null,
+   "io": [
+    0.10546875,
+    0.10546875,
+    0.13671875
+   ],
+   "input": null,
+   "footprint": [
+    10415.2741394,
+    10419.22733307,
+    10414.58666229
+   ]
+  },
+  "quality": "Start and end simulation states, target, shot and damage checked against the separate visible fight.",
+  "notes": "Clean updates only. No display, movement, GPU or allocation claims. Active energy excludes startup. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 5.348 / 10.950, 5.563 / 10.968, 5.900 / 10.968. Original before runtime edits."
+ },
+ {
+  "id": "S03-lfirst-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-lfirst-base.json · base-l1, base-l2, base-l3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 1 Wispwood. Reveal hidden room after measuring Belfry.",
+   "instrumentation": "Distinct private records after control. Drop both references synchronously in disposable stage and subtract empty repeat. Check state and children.",
+   "timing_window": "After the 180th controlled tick, before departure. One isolated build probe per floor."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.03616333,
+    0.03616333,
+    0.03616333
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": null
+  },
+  "quality": "Same visible kit count. Hidden pieces checked before and after two reveals.",
+  "notes": "Destructive diagnostic only. No timing, GPU, process, display or input claims. See separate clean runs. Private bytes 37920, 37920, 37920. AB, BA, AB pairs. A is the same original game as S03-lfirst-freeze."
+ },
+ {
+  "id": "S03-lfirst-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-lfirst-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-lfirst-trial.json · trial-l1, trial-l2, trial-l3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 1 Wispwood. Reveal hidden room after measuring Belfry.",
+   "instrumentation": "Distinct private records after control. Drop both references synchronously in disposable stage and subtract empty repeat. Check state and children.",
+   "timing_window": "After the 180th controlled tick, before departure. One isolated build probe per floor."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": null
+  },
+  "quality": "Same visible kit count. Hidden pieces checked before and after two reveals. No retained placement records on the candidate.",
+  "notes": "Destructive diagnostic only. No timing, GPU, process, display or input claims. See separate clean runs. Private bytes 0, 0, 0. AB, BA, AB pairs. A is the same original game as S03-lfirst-freeze."
+ },
+ {
+  "id": "S03-lgate2-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-lgate2-base.json · base-l1, base-l2, base-l3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 2 Belfry. Reveal hidden room after measuring Belfry.",
+   "instrumentation": "Distinct private records after control. Drop both references synchronously in disposable stage and subtract empty repeat. Check state and children.",
+   "timing_window": "After the 180th controlled tick, before departure. One isolated build probe per floor."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.04883194,
+    0.04883194,
+    0.04883194
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": null
+  },
+  "quality": "Same visible kit count. Hidden pieces checked before and after two reveals.",
+  "notes": "Destructive diagnostic only. No timing, GPU, process, display or input claims. See separate clean runs. Private bytes 51204, 51204, 51204. AB, BA, AB pairs. A is the same original game as S03-lgate2-freeze."
+ },
+ {
+  "id": "S03-lgate2-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-lgate2-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-lgate2-trial.json · trial-l1, trial-l2, trial-l3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 2 Belfry. Reveal hidden room after measuring Belfry.",
+   "instrumentation": "Distinct private records after control. Drop both references synchronously in disposable stage and subtract empty repeat. Check state and children.",
+   "timing_window": "After the 180th controlled tick, before departure. One isolated build probe per floor."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": null
+  },
+  "quality": "Same visible kit count. Hidden pieces checked before and after two reveals. No retained placement records on the candidate.",
+  "notes": "Destructive diagnostic only. No timing, GPU, process, display or input claims. See separate clean runs. Private bytes 0, 0, 0. AB, BA, AB pairs. A is the same original game as S03-lgate2-freeze."
+ },
+ {
+  "id": "S03-lgate3-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-lgate3-base.json · base-l1, base-l2, base-l3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 3 Hanging Market. Reveal hidden room after measuring Belfry.",
+   "instrumentation": "Distinct private records after control. Drop both references synchronously in disposable stage and subtract empty repeat. Check state and children.",
+   "timing_window": "After the 180th controlled tick, before departure. One isolated build probe per floor."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.06846619,
+    0.06846619,
+    0.06846619
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": null
+  },
+  "quality": "Same visible kit count. Hidden pieces checked before and after two reveals.",
+  "notes": "Destructive diagnostic only. No timing, GPU, process, display or input claims. See separate clean runs. Private bytes 71792, 71792, 71792. AB, BA, AB pairs. A is the same original game as S03-lgate3-freeze."
+ },
+ {
+  "id": "S03-lgate3-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-lgate3-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-lgate3-trial.json · trial-l1, trial-l2, trial-l3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 3 Hanging Market. Reveal hidden room after measuring Belfry.",
+   "instrumentation": "Distinct private records after control. Drop both references synchronously in disposable stage and subtract empty repeat. Check state and children.",
+   "timing_window": "After the 180th controlled tick, before departure. One isolated build probe per floor."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": null
+  },
+  "quality": "Same visible kit count. Hidden pieces checked before and after two reveals. No retained placement records on the candidate.",
+  "notes": "Destructive diagnostic only. No timing, GPU, process, display or input claims. See separate clean runs. Private bytes 0, 0, 0. AB, BA, AB pairs. A is the same original game as S03-lgate3-freeze."
+ },
+ {
+  "id": "S03-pfirst-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-pfirst-base.json · base-p1, base-p2, base-p3, base-p4, base-p5, base-p6",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 1 Wispwood.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Control through tick +179. Both endpoints of each process interval inside window. Settled RSS median +1.9 to +2.9 s. Phase times span build. Selection or portal to movement tick includes arrival."
+  },
+  "trials": 6,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    60.21824038,
+    60.22484166,
+    60.17233628,
+    60.1909134,
+    60.10006999,
+    60.05485235
+   ],
+   "low": [
+    49.32060862,
+    49.67463117,
+    53.56042955,
+    54.35816596,
+    56.16873087,
+    54.26966597
+   ],
+   "p50": [
+    16.645,
+    16.654,
+    16.638,
+    16.647,
+    16.661,
+    16.664
+   ],
+   "p95": [
+    18.241,
+    19.256,
+    17.441,
+    16.939,
+    17.013,
+    17.061
+   ],
+   "p99": [
+    20.202,
+    19.981,
+    18.592,
+    18.357,
+    17.137,
+    18.418
+   ],
+   "worst": [
+    20.349,
+    20.281,
+    18.749,
+    18.436,
+    18.47,
+    18.435
+   ],
+   "frames": [
+    178,
+    178,
+    178,
+    178,
+    178,
+    178
+   ],
+   "seconds": [
+    2.955915,
+    2.955591,
+    2.95817,
+    2.957257,
+    2.961727,
+    2.963957
+   ],
+   "over16": [
+    74,
+    83,
+    73,
+    84,
+    86,
+    87
+   ],
+   "over33": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10329.09375,
+    10329.59375,
+    10329.46875,
+    10330.265625,
+    10329.203125,
+    10328.953125
+   ],
+   "settled": [
+    6240.96875,
+    6233.96875,
+    6232.140625,
+    6243.1875,
+    6238.296875,
+    6246.453125
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    866.42333786,
+    870.46511282,
+    881.5931927,
+    911.76565862,
+    1031.03984953,
+    1033.58659044
+   ],
+   "gpu95": null,
+   "io": [
+    0.21127282,
+    0.18610837,
+    0.1953125,
+    0.2504033,
+    0.28644332,
+    0.32949896
+   ],
+   "writes": null,
+   "view95": null,
+   "finalMs": null,
+   "finalCount": null,
+   "world": [
+    67.595,
+    64.587,
+    65.88,
+    65.886,
+    65.621,
+    66.456
+   ],
+   "input": null,
+   "footprint": [
+    10417.3210144,
+    10415.82108307,
+    10417.80543518,
+    10418.02418518,
+    10417.27418518,
+    10415.16481018
+   ],
+   "view": [
+    6880.996,
+    6864.577,
+    6764.688,
+    6703.252,
+    6657.101,
+    6645.681
+   ],
+   "build": [
+    7039.586,
+    7022.554,
+    6923.686,
+    6861.204,
+    6814.466,
+    6805.471
+   ],
+   "firstDraw": [
+    69.301,
+    71.643,
+    71.504,
+    70.561,
+    70.174,
+    69.972
+   ],
+   "longstep": [
+    25.451,
+    24.348,
+    25.04,
+    24.741,
+    25.049,
+    25.678
+   ],
+   "viewframes": [
+    412,
+    411,
+    405,
+    401,
+    398,
+    398
+   ],
+   "firstControl": [
+    13.196159,
+    13.19985,
+    13.099094,
+    13.020968,
+    12.970441,
+    12.974615
+   ]
+  },
+  "quality": "Control, first shot and state recorded. Clean update intervals exclude the loading cover. Visuals, speakers, GPU and input assessed separately as available.",
+  "notes": "Update rate only. No scanout, displayed movement, isolated memory, live callback or final compilation counters here. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 1.401 / 2.975, 1.352 / 2.972, 1.372 / 2.975, 1.316 / 2.974, 1.652 / 2.977, 1.688 / 2.980. Six pairs alternating AB then BA. Repeated to check early memory variation. A is the same original game as S03-pfirst-freeze."
+ },
+ {
+  "id": "S03-pfirst-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-pfirst-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-pfirst-trial.json · trial-p1, trial-p2, trial-p3, trial-p4, trial-p5, trial-p6",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 1 Wispwood.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Control through tick +179. Both endpoints of each process interval inside window. Settled RSS median +1.9 to +2.9 s. Phase times span build. Selection or portal to movement tick includes arrival."
+  },
+  "trials": 6,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    60.1942923,
+    60.14133213,
+    60.16387558,
+    60.15314043,
+    60.15131096,
+    60.09412496
+   ],
+   "low": [
+    53.47164666,
+    53.50884234,
+    54.29913393,
+    54.52414056,
+    55.61271307,
+    53.59631257
+   ],
+   "p50": [
+    16.651,
+    16.645,
+    16.674,
+    16.662,
+    16.648,
+    16.639
+   ],
+   "p95": [
+    17.439,
+    17.035,
+    17.451,
+    16.955,
+    17.084,
+    17.227
+   ],
+   "p99": [
+    18.554,
+    18.513,
+    18.404,
+    18.34,
+    17.946,
+    17.505
+   ],
+   "worst": [
+    18.849,
+    18.864,
+    18.429,
+    18.341,
+    18.017,
+    19.811
+   ],
+   "frames": [
+    178,
+    178,
+    178,
+    178,
+    178,
+    178
+   ],
+   "seconds": [
+    2.957091,
+    2.959695,
+    2.958586,
+    2.959114,
+    2.959204,
+    2.96202
+   ],
+   "over16": [
+    87,
+    77,
+    91,
+    81,
+    80,
+    87
+   ],
+   "over33": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10329.578125,
+    10328.609375,
+    10329.25,
+    10330.9375,
+    10328.5,
+    10328.5
+   ],
+   "settled": [
+    6252.6875,
+    6241.5,
+    6229.71875,
+    6243.8125,
+    6240.609375,
+    6247.140625
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    906.68850562,
+    873.662834,
+    889.26447629,
+    889.8647468,
+    990.18530533,
+    978.30442695
+   ],
+   "gpu95": null,
+   "io": [
+    0.24259368,
+    0.27067244,
+    0.26395117,
+    0.23747485,
+    0.30846981,
+    0.33288035
+   ],
+   "writes": null,
+   "view95": null,
+   "finalMs": null,
+   "finalCount": null,
+   "world": [
+    49.477,
+    66.538,
+    66.38,
+    65.463,
+    65.985,
+    66.201
+   ],
+   "input": null,
+   "footprint": [
+    10417.78978729,
+    10415.97731018,
+    10415.2741394,
+    10418.16474152,
+    10414.69606018,
+    10419.82106018
+   ],
+   "view": [
+    6358.015,
+    6673.686,
+    6569.336,
+    6706.011,
+    6692.25,
+    6604.05
+   ],
+   "build": [
+    6496.284,
+    6831.867,
+    6726.06,
+    6862.662,
+    6849.24,
+    6759.941
+   ],
+   "firstDraw": [
+    68.116,
+    70.005,
+    68.599,
+    69.551,
+    69.509,
+    67.982
+   ],
+   "longstep": [
+    24.738,
+    24.683,
+    24.593,
+    27.331,
+    24.393,
+    25.104
+   ],
+   "viewframes": [
+    380,
+    399,
+    393,
+    401,
+    400,
+    395
+   ],
+   "firstControl": [
+    12.673199,
+    12.987816,
+    12.884037,
+    13.020684,
+    13.007352,
+    12.915274
+   ]
+  },
+  "quality": "Control, first shot and state recorded. Clean update intervals exclude the loading cover. Visuals, speakers, GPU and input assessed separately as available.",
+  "notes": "Update rate only. No scanout, displayed movement, isolated memory, live callback or final compilation counters here. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 1.403 / 2.972, 1.382 / 2.977, 1.351 / 2.975, 1.356 / 2.976, 1.710 / 2.975, 1.603 / 2.978. Six pairs alternating AB then BA. Repeated to check early memory variation. A is the same original game as S03-pfirst-freeze."
+ },
+ {
+  "id": "S03-pgate2-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-pgate2-base.json · base-p1, base-p2, base-p3, base-p4, base-p5, base-p6",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 2 Belfry.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Control through tick +179. Both endpoints of each process interval inside window. Settled RSS median +1.9 to +2.9 s. Phase times span build. Selection or portal to movement tick includes arrival."
+  },
+  "trials": 6,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    59.99552393,
+    59.99077221,
+    60.02388816,
+    59.98790132,
+    59.98048276,
+    59.98507113
+   ],
+   "low": [
+    53.62649149,
+    54.2269942,
+    48.05843906,
+    53.13355118,
+    55.99574432,
+    53.47593583
+   ],
+   "p50": [
+    16.626,
+    16.623,
+    16.644,
+    16.658,
+    16.7,
+    16.661
+   ],
+   "p95": [
+    18.436,
+    17.208,
+    19.131,
+    18.18,
+    17.468,
+    17.673
+   ],
+   "p99": [
+    18.622,
+    18.393,
+    20.755,
+    18.768,
+    17.811,
+    18.43
+   ],
+   "worst": [
+    18.673,
+    18.489,
+    20.861,
+    18.873,
+    17.906,
+    18.97
+   ],
+   "frames": [
+    178,
+    178,
+    178,
+    178,
+    178,
+    178
+   ],
+   "seconds": [
+    2.966888,
+    2.967123,
+    2.965486,
+    2.967265,
+    2.967632,
+    2.967405
+   ],
+   "over16": [
+    80,
+    75,
+    78,
+    81,
+    93,
+    88
+   ],
+   "over33": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10329.09375,
+    10329.59375,
+    10329.46875,
+    10330.265625,
+    10329.203125,
+    10328.953125
+   ],
+   "settled": [
+    6302.34375,
+    6299.609375,
+    6297.984375,
+    6303.578125,
+    6300.6875,
+    6305.296875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    917.22617526,
+    982.40379287,
+    959.72771854,
+    959.9744005,
+    1078.06423653,
+    1085.24395359
+   ],
+   "gpu95": null,
+   "io": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "writes": null,
+   "view95": null,
+   "finalMs": null,
+   "finalCount": null,
+   "world": [
+    68.656,
+    68.608,
+    68.66,
+    58.718,
+    50.872,
+    57.968
+   ],
+   "input": null,
+   "footprint": [
+    10417.3210144,
+    10415.82108307,
+    10417.80543518,
+    10418.02418518,
+    10417.27418518,
+    10415.16481018
+   ],
+   "view": [
+    2434.117,
+    2449.523,
+    2447.91,
+    2381.275,
+    2332.352,
+    2499.221
+   ],
+   "build": [
+    2619.881,
+    2634.213,
+    2636.92,
+    2565.895,
+    2497.937,
+    2682.15
+   ],
+   "firstDraw": [
+    63.387,
+    63.387,
+    63.387,
+    64.427,
+    63.38,
+    63.655
+   ],
+   "longstep": [
+    21.33,
+    20.917,
+    21.355,
+    21.251,
+    24.964,
+    21.001
+   ],
+   "viewframes": [
+    135,
+    138,
+    136,
+    133,
+    130,
+    141
+   ],
+   "gateControl": [
+    4.990517,
+    5.022954,
+    5.011089,
+    4.9542,
+    4.8687,
+    5.069653
+   ]
+  },
+  "quality": "Control, first shot and state recorded. Clean update intervals exclude the loading cover. Visuals, speakers, GPU and input assessed separately as available.",
+  "notes": "Update rate only. No scanout, displayed movement, isolated memory, live callback or final compilation counters here. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 1.187 / 2.984, 1.045 / 2.984, 1.043 / 2.982, 1.034 / 2.984, 1.347 / 2.985, 1.272 / 2.985. Six pairs alternating AB then BA. Repeated to check early memory variation. A is the same original game as S03-pgate2-freeze."
+ },
+ {
+  "id": "S03-pgate2-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-pgate2-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-pgate2-trial.json · trial-p1, trial-p2, trial-p3, trial-p4, trial-p5, trial-p6",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 2 Belfry.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Control through tick +179. Both endpoints of each process interval inside window. Settled RSS median +1.9 to +2.9 s. Phase times span build. Selection or portal to movement tick includes arrival."
+  },
+  "trials": 6,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    60.01670353,
+    60.01678447,
+    59.98972086,
+    60.00496895,
+    59.97975515,
+    60.00090338
+   ],
+   "low": [
+    55.95031612,
+    54.27261133,
+    53.42451117,
+    55.05243745,
+    54.34782609,
+    54.34782609
+   ],
+   "p50": [
+    16.667,
+    16.667,
+    16.703,
+    16.655,
+    16.667,
+    16.659
+   ],
+   "p95": [
+    17.203,
+    18.091,
+    17.8,
+    17.448,
+    17.779,
+    18.176
+   ],
+   "p99": [
+    17.841,
+    18.355,
+    18.636,
+    18.109,
+    18.301,
+    18.373
+   ],
+   "worst": [
+    17.905,
+    18.496,
+    18.8,
+    18.22,
+    18.499,
+    18.427
+   ],
+   "frames": [
+    178,
+    178,
+    178,
+    178,
+    178,
+    178
+   ],
+   "seconds": [
+    2.965841,
+    2.965837,
+    2.967175,
+    2.966421,
+    2.967668,
+    2.966622
+   ],
+   "over16": [
+    89,
+    86,
+    94,
+    82,
+    88,
+    86
+   ],
+   "over33": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10329.578125,
+    10328.609375,
+    10329.25,
+    10330.9375,
+    10328.5,
+    10328.5
+   ],
+   "settled": [
+    6303.546875,
+    6302.578125,
+    6289.921875,
+    6299.859375,
+    6297.65625,
+    6301.921875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    998.27636227,
+    964.02275368,
+    970.97883079,
+    945.28237501,
+    1094.71657541,
+    1069.33972984
+   ],
+   "gpu95": null,
+   "io": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "writes": null,
+   "view95": null,
+   "finalMs": null,
+   "finalCount": null,
+   "world": [
+    53.056,
+    68.648,
+    68.625,
+    51.943,
+    57.326,
+    68.603
+   ],
+   "input": null,
+   "footprint": [
+    10417.78978729,
+    10415.97731018,
+    10415.2741394,
+    10418.16474152,
+    10414.69606018,
+    10419.82106018
+   ],
+   "view": [
+    2400.624,
+    2483.071,
+    2397.631,
+    2429.873,
+    2248.873,
+    2451.318
+   ],
+   "build": [
+    2567.944,
+    2668.594,
+    2583.38,
+    2611.5,
+    2431.4,
+    2638.933
+   ],
+   "firstDraw": [
+    63.183,
+    63.334,
+    63.352,
+    63.448,
+    63.602,
+    63.587
+   ],
+   "longstep": [
+    21.018,
+    21.03,
+    20.982,
+    20.742,
+    24.726,
+    21.01
+   ],
+   "viewframes": [
+    135,
+    139,
+    134,
+    137,
+    126,
+    138
+   ],
+   "gateControl": [
+    4.955666,
+    5.041491,
+    4.971557,
+    4.984067,
+    4.818873,
+    5.010716
+   ]
+  },
+  "quality": "Control, first shot and state recorded. Clean update intervals exclude the loading cover. Visuals, speakers, GPU and input assessed separately as available.",
+  "notes": "Update rate only. No scanout, displayed movement, isolated memory, live callback or final compilation counters here. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 0.982 / 2.982, 1.094 / 2.982, 1.052 / 2.984, 1.019 / 2.983, 1.331 / 2.984, 1.497 / 2.984. Six pairs alternating AB then BA. Repeated to check early memory variation. A is the same original game as S03-pgate2-freeze."
+ },
+ {
+  "id": "S03-pgate3-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-pgate3-base.json · base-p1, base-p2, base-p3, base-p4, base-p5, base-p6",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 3 Hanging Market.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Control through tick +179. Both endpoints of each process interval inside window. Settled RSS median +1.9 to +2.9 s. Phase times span build. Selection or portal to movement tick includes arrival."
+  },
+  "trials": 6,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    60.01684518,
+    60.00448348,
+    60.01012755,
+    60.01150333,
+    60.01534775,
+    59.99859779
+   ],
+   "low": [
+    53.17593257,
+    53.98256363,
+    51.64088926,
+    53.74465912,
+    55.56790398,
+    55.47542439
+   ],
+   "p50": [
+    16.65,
+    16.696,
+    16.622,
+    16.651,
+    16.682,
+    16.676
+   ],
+   "p95": [
+    18.422,
+    18.114,
+    17.248,
+    18.086,
+    16.976,
+    17.503
+   ],
+   "p99": [
+    18.69,
+    18.482,
+    18.227,
+    18.519,
+    17.805,
+    17.939
+   ],
+   "worst": [
+    18.921,
+    18.567,
+    20.502,
+    18.694,
+    18.187,
+    18.113
+   ],
+   "frames": [
+    178,
+    178,
+    178,
+    178,
+    178,
+    178
+   ],
+   "seconds": [
+    2.965834,
+    2.966445,
+    2.966166,
+    2.966098,
+    2.965908,
+    2.966736
+   ],
+   "over16": [
+    85,
+    96,
+    60,
+    85,
+    97,
+    92
+   ],
+   "over33": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10329.09375,
+    10329.59375,
+    10329.46875,
+    10330.265625,
+    10329.203125,
+    10328.953125
+   ],
+   "settled": [
+    6362.015625,
+    6358.015625,
+    6356.28125,
+    6363.21875,
+    6359.890625,
+    6363.671875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    957.66843348,
+    1008.19945459,
+    1001.01080017,
+    1001.57891307,
+    1097.20449642,
+    1110.51035612
+   ],
+   "gpu95": null,
+   "io": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "writes": null,
+   "view95": null,
+   "finalMs": null,
+   "finalCount": null,
+   "world": [
+    79.619,
+    76.038,
+    77.545,
+    75.946,
+    61.15,
+    76.983
+   ],
+   "input": null,
+   "footprint": [
+    10417.3210144,
+    10415.82108307,
+    10417.80543518,
+    10418.02418518,
+    10417.27418518,
+    10415.16481018
+   ],
+   "view": [
+    2379.547,
+    2418.556,
+    2498.567,
+    2497.572,
+    2396.737,
+    2363.189
+   ],
+   "build": [
+    2566.371,
+    2603.337,
+    2682.259,
+    2680.967,
+    2566.869,
+    2546.943
+   ],
+   "firstDraw": [
+    63.805,
+    64.001,
+    62.938,
+    63.874,
+    63.925,
+    62.632
+   ],
+   "longstep": [
+    9.987,
+    9.954,
+    10.0,
+    9.761,
+    10.074,
+    9.89
+   ],
+   "viewframes": [
+    134,
+    136,
+    140,
+    140,
+    134,
+    134
+   ],
+   "gateControl": [
+    4.935746,
+    4.972413,
+    5.052805,
+    5.050092,
+    4.936718,
+    4.91724
+   ]
+  },
+  "quality": "Control, first shot and state recorded. Clean update intervals exclude the loading cover. Visuals, speakers, GPU and input assessed separately as available.",
+  "notes": "Update rate only. No scanout, displayed movement, isolated memory, live callback or final compilation counters here. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 1.368 / 2.983, 1.279 / 2.983, 1.206 / 2.983, 1.196 / 2.983, 1.427 / 2.983, 1.454 / 2.984. Six pairs alternating AB then BA. Repeated to check early memory variation. A is the same original game as S03-pgate3-freeze."
+ },
+ {
+  "id": "S03-pgate3-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-pgate3-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-pgate3-trial.json · trial-p1, trial-p2, trial-p3, trial-p4, trial-p5, trial-p6",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Two forced boss defeats and portals. 3 Hanging Market.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Control through tick +179. Both endpoints of each process interval inside window. Settled RSS median +1.9 to +2.9 s. Phase times span build. Selection or portal to movement tick includes arrival."
+  },
+  "trials": 6,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    60.01862601,
+    60.00579831,
+    60.00537351,
+    60.00242032,
+    60.02071052,
+    60.00179331
+   ],
+   "low": [
+    56.5131393,
+    54.05551501,
+    53.89528147,
+    54.5970736,
+    54.31535495,
+    54.27997612
+   ],
+   "p50": [
+    16.611,
+    16.646,
+    16.667,
+    16.663,
+    16.648,
+    16.667
+   ],
+   "p95": [
+    17.072,
+    18.031,
+    18.416,
+    17.393,
+    17.265,
+    17.079
+   ],
+   "p99": [
+    17.402,
+    18.46,
+    18.536,
+    18.23,
+    18.159,
+    18.319
+   ],
+   "worst": [
+    17.988,
+    18.539,
+    18.573,
+    18.402,
+    18.663,
+    18.527
+   ],
+   "frames": [
+    178,
+    178,
+    178,
+    178,
+    178,
+    178
+   ],
+   "seconds": [
+    2.965746,
+    2.96638,
+    2.966401,
+    2.966547,
+    2.965643,
+    2.966578
+   ],
+   "over16": [
+    87,
+    78,
+    89,
+    85,
+    84,
+    88
+   ],
+   "over33": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10329.578125,
+    10328.609375,
+    10329.25,
+    10330.9375,
+    10328.5,
+    10328.5
+   ],
+   "settled": [
+    6362.890625,
+    6362.28125,
+    6347.1875,
+    6357.75,
+    6354.75,
+    6358.546875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    1007.73496043,
+    978.7202594,
+    1017.7952904,
+    995.95694628,
+    1048.53226382,
+    1160.52673616
+   ],
+   "gpu95": null,
+   "io": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "writes": null,
+   "view95": null,
+   "finalMs": null,
+   "finalCount": null,
+   "world": [
+    75.869,
+    64.443,
+    77.465,
+    76.697,
+    63.567,
+    62.462
+   ],
+   "input": null,
+   "footprint": [
+    10417.78978729,
+    10415.97731018,
+    10415.2741394,
+    10418.16474152,
+    10414.69606018,
+    10419.82106018
+   ],
+   "view": [
+    2461.493,
+    2413.706,
+    2433.204,
+    2466.159,
+    2496.547,
+    2383.625
+   ],
+   "build": [
+    2648.518,
+    2584.263,
+    2618.44,
+    2651.614,
+    2666.356,
+    2552.066
+   ],
+   "firstDraw": [
+    63.836,
+    63.805,
+    64.01,
+    63.824,
+    63.91,
+    63.765
+   ],
+   "longstep": [
+    9.997,
+    9.925,
+    9.939,
+    9.906,
+    9.895,
+    9.898
+   ],
+   "viewframes": [
+    138,
+    135,
+    137,
+    139,
+    140,
+    134
+   ],
+   "gateControl": [
+    5.034746,
+    4.951709,
+    4.987347,
+    5.036948,
+    5.035712,
+    4.921087
+   ]
+  },
+  "quality": "Control, first shot and state recorded. Clean update intervals exclude the loading cover. Visuals, speakers, GPU and input assessed separately as available.",
+  "notes": "Update rate only. No scanout, displayed movement, isolated memory, live callback or final compilation counters here. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 1.137 / 2.983, 1.239 / 2.983, 1.185 / 2.984, 1.183 / 2.983, 1.761 / 2.982, 1.471 / 2.983. Six pairs alternating AB then BA. Repeated to check early memory variation. A is the same original game as S03-pgate3-freeze."
+ },
+ {
+  "id": "S03-bfight-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-bfight-base.json · base-b1, base-b2, base-b3, base-b4, base-b5, base-b6",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Wispwood fight. Advance run timer to one second before the scheduled wave at tick 420. Invulnerable player targets nearest foe at 934 through 971.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Ticks 421 through 1079. Both endpoints of each process interval inside. Settled RSS median +8 s to 80 ms before end."
+  },
+  "trials": 6,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    59.99698645,
+    59.99345825,
+    59.99873427,
+    60.00034521,
+    59.99670703,
+    59.99287756
+   ],
+   "low": [
+    53.85029618,
+    53.36748853,
+    53.72300419,
+    53.33820997,
+    53.27001811,
+    53.78368203
+   ],
+   "p50": [
+    16.657,
+    16.66,
+    16.661,
+    16.663,
+    16.65,
+    16.667
+   ],
+   "p95": [
+    17.139,
+    17.038,
+    17.038,
+    17.827,
+    18.048,
+    17.132
+   ],
+   "p99": [
+    18.248,
+    18.274,
+    18.197,
+    18.635,
+    18.615,
+    17.95
+   ],
+   "worst": [
+    19.419,
+    20.537,
+    19.913,
+    18.904,
+    18.983,
+    20.445
+   ],
+   "frames": [
+    657,
+    657,
+    657,
+    657,
+    657,
+    657
+   ],
+   "seconds": [
+    10.95055,
+    10.951194,
+    10.950231,
+    10.949937,
+    10.950601,
+    10.9513
+   ],
+   "over16": [
+    293,
+    311,
+    301,
+    323,
+    314,
+    328
+   ],
+   "over33": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10328.078125,
+    10329.890625,
+    10330.671875,
+    10328.84375,
+    10329.4375,
+    10330.0
+   ],
+   "settled": [
+    6235.78125,
+    6253.515625,
+    6245.453125,
+    6249.90625,
+    6251.265625,
+    6230.75
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    3556.06181897,
+    3662.60418873,
+    3644.79933506,
+    3838.37494609,
+    3909.17882889,
+    3732.67234652
+   ],
+   "gpu95": null,
+   "io": [
+    0.10546875,
+    0.10546875,
+    0.10546875,
+    0.10546875,
+    0.10546875,
+    0.10546875
+   ],
+   "input": null,
+   "footprint": [
+    10416.6335144,
+    10418.1491394,
+    10416.64916229,
+    10415.11791229,
+    10415.61793518,
+    10417.89916229
+   ]
+  },
+  "quality": "Start and end simulation states, target, shot and damage checked against the separate visible fight.",
+  "notes": "Clean updates only. No display, movement, GPU or allocation claims. Active energy excludes startup. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 5.642 / 10.967, 5.526 / 10.968, 5.452 / 10.967, 6.399 / 10.967, 6.162 / 10.967, 6.070 / 10.968. Six pairs alternating AB then BA. Repeated to check early memory variation. A is the same original game as S03-bfight-freeze."
+ },
+ {
+  "id": "S03-bfight-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-bfight-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-bfight-trial.json · trial-b1, trial-b2, trial-b3, trial-b4r, trial-b5, trial-b6",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Wispwood fight. Advance run timer to one second before the scheduled wave at tick 420. Invulnerable player targets nearest foe at 934 through 971.",
+   "instrumentation": "Light observer. No screenshots, profiler, GPU queries or callback counters. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "Ticks 421 through 1079. Both endpoints of each process interval inside. Settled RSS median +8 s to 80 ms before end."
+  },
+  "trials": 6,
+  "metrics": {
+   "dressRetained": null,
+   "fps": [
+    59.99478402,
+    60.00025206,
+    59.99350755,
+    59.99482236,
+    59.99585234,
+    59.99921097
+   ],
+   "low": [
+    48.97536539,
+    53.39354091,
+    54.47470817,
+    52.72632776,
+    55.23641184,
+    53.96196452
+   ],
+   "p50": [
+    16.662,
+    16.647,
+    16.669,
+    16.637,
+    16.672,
+    16.666
+   ],
+   "p95": [
+    17.53,
+    17.657,
+    17.065,
+    17.282,
+    17.595,
+    17.325
+   ],
+   "p99": [
+    19.818,
+    18.521,
+    17.577,
+    18.794,
+    17.848,
+    18.268
+   ],
+   "worst": [
+    21.154,
+    19.02,
+    19.53,
+    19.134,
+    18.479,
+    18.929
+   ],
+   "frames": [
+    657,
+    657,
+    657,
+    657,
+    657,
+    657
+   ],
+   "seconds": [
+    10.950952,
+    10.949954,
+    10.951185,
+    10.950945,
+    10.950757,
+    10.950144
+   ],
+   "over16": [
+    319,
+    293,
+    326,
+    307,
+    329,
+    323
+   ],
+   "over33": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10328.5625,
+    10329.859375,
+    10330.171875,
+    10329.125,
+    10328.25,
+    10329.84375
+   ],
+   "settled": [
+    6249.015625,
+    6248.921875,
+    6251.578125,
+    6241.5,
+    6250.875,
+    6234.484375
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    3533.59118528,
+    3526.19921868,
+    3717.43498728,
+    3844.72017002,
+    3815.41641462,
+    3857.65710037
+   ],
+   "gpu95": null,
+   "io": [
+    0.10546875,
+    0.10546875,
+    0.10546875,
+    0.10546875,
+    0.10546875,
+    0.10546875
+   ],
+   "input": null,
+   "footprint": [
+    10416.74293518,
+    10416.08666229,
+    10416.10228729,
+    10418.27418518,
+    10414.39916229,
+    10415.9460144
+   ]
+  },
+  "quality": "Start and end simulation states, target, shot and damage checked against the separate visible fight.",
+  "notes": "Clean updates only. No display, movement, GPU or allocation claims. Active energy excludes startup. Active process energy from ri_energy_nj interpolated at tick boundaries, J / s for each run 5.619 / 10.968, 5.735 / 10.967, 5.686 / 10.968, 6.370 / 10.968, 6.347 / 10.967, 6.095 / 10.967. Trial-b4 crashed in character animation warm-up before the stage loaded. Its log remains separate. Trial-b4r repeated that slot on a fresh profile. Six pairs alternating AB then BA. Repeated to check early memory variation. A is the same original game as S03-bfight-freeze."
+ },
+ {
+  "id": "S03-imap-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-imap-base.json · base-i1, base-i3, base-i4",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Wispwood only. Then 48 synthetic Tab transitions at 12–15 update intervals.",
+   "instrumentation": "Separate window-only ScreenCaptureKit presentation samples at up to 120 Hz. Map panel pixel band and verified HUD state. Root viewport GPU counter and Godot video allocation.",
+   "timing_window": "Key injection to first changed window sample, nearest-rank p95 of 48. GPU readings during first 180 controlled ticks before toggles."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": [
+    2265.359375,
+    2265.359375,
+    2265.359375
+   ],
+   "cpu": null,
+   "gpu95": [
+    5.00400019,
+    4.67799997,
+    4.69000006
+   ],
+   "io": null,
+   "input": [
+    18.12873718,
+    16.77782713,
+    17.2103213
+   ],
+   "footprint": null
+  },
+  "quality": "Verified open and closed states on every transition. Game window only.",
+  "notes": "Includes capture load. No physical input or panel scanout. Engine allocation, not resident GPU memory. Clean CPU, process, movement and frame metrics separate. GPU samples 179, 179, 179. Base-i5 crashed in character animation warm-up before the stage loaded. Its log remains separate. Base-i5r completed that slot on a fresh profile. That whole pair stayed out of the primary timing results. Three valid foreground pairs. Ran AB, BA, AB, BA, AB. Excluded pair 2 after a focus change and pair 5 including its repeat for clock drift above 0.5 ms. Matched indices 1, 3, 4 on both sides. See input-sensitivity.json. A matches the original frozen control."
+ },
+ {
+  "id": "S03-imap-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-imap-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-imap-trial.json · trial-i1, trial-i3, trial-i4",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Gun 12151695. Enter, W for 126 ticks, E, select Gun, hold right during loading, aim east and fire at +28. Wispwood only. Then 48 synthetic Tab transitions at 12–15 update intervals.",
+   "instrumentation": "Separate window-only ScreenCaptureKit presentation samples at up to 120 Hz. Map panel pixel band and verified HUD state. Root viewport GPU counter and Godot video allocation.",
+   "timing_window": "Key injection to first changed window sample, nearest-rank p95 of 48. GPU readings during first 180 controlled ticks before toggles."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": null,
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": null,
+   "settled": null,
+   "gpuPeak": [
+    2265.359375,
+    2265.359375,
+    2265.359375
+   ],
+   "cpu": null,
+   "gpu95": [
+    4.75899982,
+    4.87300014,
+    4.84899998
+   ],
+   "io": null,
+   "input": [
+    15.98151826,
+    16.85870149,
+    16.68824052
+   ],
+   "footprint": null
+  },
+  "quality": "Verified open and closed states on every transition. Game window only.",
+  "notes": "Includes capture load. No physical input or panel scanout. Engine allocation, not resident GPU memory. Clean CPU, process, movement and frame metrics separate. GPU samples 179, 179, 179. Trial-i2 lost focus while the map was held. See trial-i2/screen. Its immediate retry, trial-i2r, was in the background for most of the measurement. Fresh pair 4 repeated that order. See window-title.json. Three valid foreground pairs. Ran AB, BA, AB, BA, AB. Excluded pair 2 after a focus change and pair 5 including its repeat for clock drift above 0.5 ms. Matched indices 1, 3, 4 on both sides. See input-sensitivity.json. A matches the original frozen control."
+ },
+ {
+  "id": "S03-d3-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-d3-base.json · base-d1, base-d2, base-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. direct build. Static test view, no player input. Inline dress after three retired views.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.42731857,
+    0.42731857,
+    0.42731857
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10332.609375,
+    10332.859375,
+    10332.890625
+   ],
+   "settled": [
+    5693.4375,
+    5676.53125,
+    5689.34375
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10368.82103729,
+    10369.14916229,
+    10369.11784363
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 448076, 448076, 448076. AB, BA, AB pairs. A is the same original game as S03-d3-freeze."
+ },
+ {
+  "id": "S03-d3-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-d3-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-d3-trial.json · trial-d1, trial-d2, trial-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. direct build. Static test view, no player input. Inline dress after three retired views.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10333.8125,
+    10330.546875,
+    10331.34375
+   ],
+   "settled": [
+    5679.453125,
+    5691.265625,
+    5675.359375
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10369.6335144,
+    10369.33661652,
+    10367.85228729
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 0, 0, 0. AB, BA, AB pairs. A is the same original game as S03-d3-freeze."
+ },
+ {
+  "id": "S03-d2-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-d2-base.json · base-d1, base-d2, base-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. second revisit. Static test view, no player input. Sliced floor_dress. Previous view freed before each return.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.42731857,
+    0.42731857,
+    0.42731857
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10332.609375,
+    10332.859375,
+    10332.890625
+   ],
+   "settled": [
+    5657.203125,
+    5645.890625,
+    5655.0
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10368.82103729,
+    10369.14916229,
+    10369.11784363
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 448076, 448076, 448076. AB, BA, AB pairs. A is the same original game as S03-d2-freeze."
+ },
+ {
+  "id": "S03-d2-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-d2-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-d2-trial.json · trial-d1, trial-d2, trial-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. second revisit. Static test view, no player input. Sliced floor_dress. Previous view freed before each return.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10333.8125,
+    10330.546875,
+    10331.34375
+   ],
+   "settled": [
+    5646.078125,
+    5657.21875,
+    5645.0
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10369.6335144,
+    10369.33661652,
+    10367.85228729
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 0, 0, 0. AB, BA, AB pairs. A is the same original game as S03-d2-freeze."
+ },
+ {
+  "id": "S03-d1-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-d1-base.json · base-d1, base-d2, base-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. first revisit. Static test view, no player input. Sliced floor_dress. Previous view freed before each return.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.42731857,
+    0.42731857,
+    0.42731857
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10332.609375,
+    10332.859375,
+    10332.890625
+   ],
+   "settled": [
+    5654.3125,
+    5643.453125,
+    5652.796875
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10368.82103729,
+    10369.14916229,
+    10369.11784363
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 448076, 448076, 448076. AB, BA, AB pairs. A is the same original game as S03-d1-freeze."
+ },
+ {
+  "id": "S03-d1-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-d1-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-d1-trial.json · trial-d1, trial-d2, trial-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. first revisit. Static test view, no player input. Sliced floor_dress. Previous view freed before each return.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10333.8125,
+    10330.546875,
+    10331.34375
+   ],
+   "settled": [
+    5643.15625,
+    5654.890625,
+    5643.390625
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10369.6335144,
+    10369.33661652,
+    10367.85228729
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 0, 0, 0. AB, BA, AB pairs. A is the same original game as S03-d1-freeze."
+ },
+ {
+  "id": "S03-d0-base",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212",
+  "evidence": "build/macos/verification/S03/S03-d0-base.json · base-d1, base-d2, base-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. first visit. Static test view, no player input. Sliced floor_dress. Previous view freed before each return.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.42731857,
+    0.42731857,
+    0.42731857
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10332.609375,
+    10332.859375,
+    10332.890625
+   ],
+   "settled": [
+    5686.34375,
+    5681.0,
+    5680.765625
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10368.82103729,
+    10369.14916229,
+    10369.11784363
+   ]
+  },
+  "quality": "Original placements, rooms, light, walls, 78 clusters, 202 kit children and state checked. View freed between visits.",
+  "notes": "No CPU, input, active frame, GPU or movement inference from a disabled view. Queue and teardown sizes in raw extracts. Private bytes 448076, 448076, 448076. AB, BA, AB pairs. A is the same original game as S03-d0-freeze."
+ },
+ {
+  "id": "S03-d0-trial",
+  "plan": "S03",
+  "target": "metal",
+  "reference": null,
+  "after": "S03-d0-base",
+  "build": "8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob)",
+  "evidence": "build/macos/verification/S03/S03-d0-trial.json · trial-d1, trial-d2, trial-d3",
+  "conditions": {
+   "machine": "M5 Pro 18 CPU / 20 GPU, 64 GB, macOS 27.3.1 (26C91), AC, nominal or fair thermal state.",
+   "player": "v0.15.1 · patched arm64 Godot 4.8 6b1d9928d Metal 4 Forward+ · ZdWorld template_debug 715928 B.",
+   "caches": "Fresh private bundle and home. D+ recovery 740, lazy 1928 libraries, 261025280 B archive, same 740 shader caches and boot warm marker. No system cache reset.",
+   "display": "1280×720 window 100%, 120 Hz, 60 cap, vsync off, TAA, 2×, high lighting, shadows and effects, AO and glow off.",
+   "profile": "Isolated snapshot of test settings, default mix. No personal saves.",
+   "audio": "System output untouched. Game audio enabled, 44.1 kHz, seven buses on play route. Mix checked separately.",
+   "workload": "Ruins 7, Blade, floor 1. first visit. Static test view, no player input. Sliced floor_dress. Previous view freed before each return.",
+   "instrumentation": "Distinct dictionary identity at handoff. Godot static bytes freed by dropping both references after queue release less repeat-empty overhead. proc_pid_rusage v6 about every 40 ms. Sampled process RSS and footprint peaks include launch.",
+   "timing_window": "50 draws after queue release. Settled RSS median 490 to 40 ms before release probe. Draw clocks and clean play kept separate."
+  },
+  "trials": 3,
+  "metrics": {
+   "dressRetained": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fps": null,
+   "low": null,
+   "p50": null,
+   "p95": null,
+   "p99": null,
+   "worst": null,
+   "frames": null,
+   "seconds": null,
+   "over16": null,
+   "over33": null,
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10333.8125,
+    10330.546875,
+    10331.34375
+   ],
+   "settled": [
+    5684.546875,
+    5681.796875,
+    5680.453125
+   ],
+   "gpuPeak": null,
+   "cpu": null,
+   "gpu95": null,
+   "io": null,
+   "input": null,
+   "footprint": [
+    10369.6335144,
+    10369.33661652,
+    10367.85228729
+   ]
+  },
+  "quality": "Both builds drew the same rooms, lights, crystals and Market props. Both art tools found the same placements. Walls aligned with collision and the minimap after two gates and two restarts. All 659 fight ticks agreed. The game mix had no gaps from discarded frames or full-scale samples.",
+  "notes": "The saving lasts while a room is in use. The three ordinary rooms saved 37, 50 and 70 KiB each. Total process memory was too variable to claim a saving. After teardown Godot used about 2–4 KiB more in the paired medians. See the separate combat, input and portal trials. Physical keys, panel, speakers and Windows remain unverified. Both builds showed a crowded wall overlap, a stale Continue warning and nine errors in the observatory capture. Each build had a crash in animation warm-up before floor setup. See trial-b4 and base-i5. Both retries completed. AB, BA, AB pairs. A is the same original game as S03-d0-freeze."
  }
 ]</script>
 <script type="application/json" id="windowsHistory">{
@@ -14453,8 +18075,8 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   "accepted": false,
   "targets": {
    "Mac · Metal": {
-    "performance": null,
-    "quality": null
+    "performance": "PASS S03-d0-trial Three matched pairs removed 448,076 retained bytes in Ruins. Both paths and two returns agree. See paired-d, paired-l, paired-p, paired-b and paired-i in build/macos/verification/S03.",
+    "quality": "PASS S03-d0-trial Matching scenery, tool shots, 659 fight ticks, movement, game mix, two portals and two restarts. Existing crowded overlap, Continue warning and Starfall errors remain. See build/macos/verification/S03/quality-comparison.json."
    },
    "Windows · Boost": {
     "performance": null,

@@ -132,7 +132,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
     "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
     "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
-    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+    "C5": "Review S03, S17 and S04 one at a time in this order. Freeze a matched control before edits and compare with both the previous verified game and 4db5a65b4. Report gains and losses plainly. Keep audio and responsiveness intact."
   },
   "title": "S03 · Release finished stage dressing inputs",
   "objective": "Release dressing inputs after their last reader.",
@@ -142,14 +142,14 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Queue cleanup leaves stage references alive.",
   "path": "Ruins 7 → dressing → kit slices and shard classification → room meshes → first sync → retirement.",
   "strategy": "Measure distinct records before shortening lifetimes.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Medium impact · Low risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Set GODOT to the matching editor for focused checks. Prepare imports with bash scripts/native/ensure.sh debug.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Medium impact · Low risk. Authorized on 1 January for this low-risk change only. No speculative loading, external submission or edits to other optimizations. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Set GODOT to the matching editor for focused checks. Prepare imports with bash scripts/native/ensure.sh debug.",
   "exclusions": "No global diagnostics switch, worker rescheduling, cache eviction, simulation changes or new benchmark harness.",
-  "dependencies": "Use S00. Reconcile kit edits with S02, S07 and S09.",
+  "dependencies": "Use S00. Reconcile kit edits with S02, S07 and S09. S00 has prior wall, audio and Continue observations but no retained-input control. S02, S07 and S09 have no delivered changes at 4db5a65b4. Keep both StageKit maps untouched. Windows Boost and Play Safe still lack matching hardware and player.",
   "risks": "Premature clearing changes stone classification.",
   "recovery": "Restore stage and shot changes together. Replay affected rooms.",
   "notes": "The per-view switch is a proposed internal choice. Earlier estimate · P1 · Medium impact · Low risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
-    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "baseline": "4db5a65b4b8b2b21db69d3898467bfe50fb5ac24 · feature/macos-native · v0.15.1 · original game 4db5a65b4 · origin/main fbeb1081b",
     "platform": "Shared · Mac Metal and Windows Boost",
     "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
     "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
@@ -169,7 +169,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "constraints": "Preserve clusters, _by_room, room order, shadows, geometry, hidden nodes, lights and cosmetic RNG.",
       "edges": "Market variants share unchanged records. Vistas, Void and missing floors skip shards. Keep arena and box fallbacks. During shutdown collect pending placement before teardown without publishing partial rooms.",
       "fallback": "Retain any newly required input through its last read. Restore stage and shots together on regression.",
-      "shared": "Required input from S00. Preserve S02’s private surfaces and fold transfers per map and borrowed StageKit.build callers. If S07 changes available models or S09 delays mesh creation, recheck market selection and move release past new readers. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S03, record dressRetained and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "shared": "Required input from S00. Preserve S02’s private surfaces and fold transfers per map and borrowed StageKit.build callers. If S07 changes available models or S09 delays mesh creation, recheck market selection and move release past new readers. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S03, record dressRetained and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task. S00 has prior wall, audio and Continue observations but no retained-input control. S02, S07 and S09 have no delivered changes at 4db5a65b4. Keep both StageKit maps untouched. Windows Boost and Play Safe still lack matching hardware and player. Use separate probes for distinct allocation after queue release and clean play, including two returns after retirement. Coordinator runs all Metal measurements and capture checks. Record original controls before editing, then alternate both orders. Do not retain diagnostic copies.",
       "downstream": "First sync and occlusion need completed nodes. Diagnostic requests must stay per-view.",
       "regression": "Sliced and direct views can lose identical detail. Compare captures too.",
       "observations": "Rebinding _shard_placed saves no cluster payload.",
@@ -207,25 +207,25 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 670,
+          "line": 672,
           "anchor": "_queue.add_next_isolated(\"dress\", _dress_plan.bake)",
           "why": "Direct builds insert the isolated bake."
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 679,
-          "anchor": "_placements = _dress_plan.placements",
-          "why": "The original array escapes the plan."
+          "line": 681,
+          "anchor": "var placements := _dress_plan.placements",
+          "why": "Keep originals local, with retention only for the requesting stage."
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 702,
+          "line": 705,
           "anchor": "kit.queue_build(_queue, displayed, wall_specs.size(), palette[\"cover\"], mood, geometry, tex)",
           "why": "Only the displayed variant goes to the kit."
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 711,
+          "line": 714,
           "anchor": "if prop_style in BiomeBackdrop.VISTAS:",
           "why": "Vistas and Void bypass the crystal path."
         },
@@ -255,7 +255,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 857,
+          "line": 860,
           "anchor": "\"pieces\": placements,",
           "why": "The shard worker keeps the original list."
         },
@@ -279,7 +279,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 887,
+          "line": 892,
           "anchor": "_queue.add_next(\"shards\", shards.build_room.bind(r, _shard_surfaces))",
           "why": "All room jobs bind the same surface map."
         },
@@ -297,13 +297,13 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "scripts/shots/art_direction.gd",
-          "line": 298,
+          "line": 307,
           "anchor": "for t in stage._placements:",
           "why": "Wreck capture needs raw transforms."
         },
         {
           "file": "scripts/shots/observatory_floor.gd",
-          "line": 62,
+          "line": 63,
           "anchor": "for p: Dictionary in _view.stage._placements:",
           "why": "Each Starfall search checks this stage."
         },
@@ -321,7 +321,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "tests/unit/presentation/test_view_build_queue.gd",
-          "line": 318,
+          "line": 329,
           "anchor": "func test_a_view_built_in_slices_is_the_view_built_in_one_call() -> void:",
           "why": "Compares direct and sliced Ruins and Night Rocks."
         },
@@ -345,7 +345,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 820,
+          "line": 823,
           "anchor": "clear.append(SimPlane.to_sim((p[\"xform\"] as Transform3D).origin))",
           "why": "Light props need clearance before shard placement."
         },
@@ -415,8 +415,164 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "id": "T001",
       "phase": 1,
       "priority": "P1",
-      "status": "[]",
-      "record": [],
+      "status": "[blocked]",
+      "record": [
+        {
+          "changes": "Coordinator preparing isolated S03 controls at 4db5a65b4. No runtime edits.",
+          "results": [
+            "Fetched main fbeb1081b. No newer commits or staged work. Same v0.15.1 game code as S00, M01 and W01. Existing ranking, handoff and investigation work preserved separately.",
+            "Verified 4.8 arm64 6b1d9928d, native ZdWorld, private user and shader roots and fresh import. Prior S00 scope and peer plans reviewed."
+          ],
+          "issues": "No current Windows Boost or Safe target. Prior data cannot isolate these inputs.",
+          "next": "Establish retained allocations, variants, wall and motion evidence and paired controls before S03 dispatch.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T10:38:51.194491+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Original saved as 8d00d4414f254beb0feb2c738a53b6fb27e5a212, same game as 4db5a65b4. Twelve pre-change Metal controls recorded in the tracker. Authorize the four assigned S03 files only. Keep the queue, geometry and other optimizations intact.",
+          "results": [
+            "S03-d0-freeze through d3. Each of three controls retained 448076 bytes in 576 original placements and related inputs, once per view on both queue paths including both returns, after the last reader. Alias counted once. No payload credit for a shared cluster array.",
+            "S03-lfirst-freeze, lgate2 and lgate3 measured 37920, 51204 and 71792 bytes after 180 controlled ticks. Real but small and below RSS variation. The looped room, mixed ordinary rooms and direct tool path justify discarding the private references after use.",
+            "35 queue and shard tests plus 13 wall tests pass. Void seed 77 owner 88 keeps its surfaces and fold through both uploads, fades and restores. Handoff and raw Metal controls under build/macos/verification/S03. Tracker checked independently at 1280 and 390 widths.",
+            "S03-pfirst, pgate2, pgate3, bfight and imap controls are separate from diagnostic holds. Inputs and movement checked separately. Both art tools completed. A scheduled wave drew up to 49 enemies and consumed the same shots in all tested controls."
+          ],
+          "issues": "Baseline contains an observatory initialization warning, a crowded overlap and a stale Continue warning. No changes to those systems. No Windows machine. Preserve unrelated S01 documentation and the tracker.",
+          "next": "Implement StageView and both shot tools together, plus targeted queue test coverage. Only the executor runs the two specified headless GUT groups on a private candidate snapshot. Report paths, tests and outstanding checks to the coordinator. Coordinator alone handles Metal runs, tracker, plans, verification and commits.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T11:00:57.010431+00:00",
+          "to": "[wip]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T11:05:04.637053+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Reconciled the moved placement anchor to the new local variable. No change to ownership, scope or controls. Continue the same four-file assignment with the preserved S03 controls.",
+          "results": [
+            "Candidate 07d1bc43520a212c039470b6922c1e6888b3076c is the private diff from 8d00d4414. Queue and shard suite 35/35, 28278 assertions. Source and graph links checked.",
+            "All 12 controls were recorded before this diff. Both queue paths and two returns measured 448076 bytes. Three separate ordinary floors held 37920, 51204 and 71792 bytes."
+          ],
+          "issues": "Validation of the earlier anchor expired when the planned assignment became a local variable. The unrelated S01 working draft remains separate. Windows hardware is unavailable.",
+          "next": "Finish the matching wall check. Keep game code fixed for alternating Metal trials, visual checks and independent review.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T11:05:20.230175+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "StageView keeps original placements local unless the stage requests them. The kit receives displayed placements and the shard worker uses originals. After the worker finishes, _build_shard_rooms releases the input and drops the stage reference to the clusters once the room jobs are bound. The wreck and observatory tools opt in on their own views. The queue comparison checks both opt-ins, released inputs, populated clusters, room order and surface equality. No StageKit or queue changes.",
+          "results": [
+            "Original freeze-d1 retained 576 distinct placements and 448076 bytes through two returns and the direct build. Both paths consumed all placements and produced 78 clusters. Candidate 8d00d4414 plus Git diff blob 07d1bc43520a212c039470b6922c1e6888b3076c matches the four files. Diff whitespace check passed.",
+            "Godot 4.8 6b1d9928d, native extension and private roots. build/macos/verification/S03/trial-queue/gut.log reports 35/35, 28278 assertions in 120.836 s. Ruins 7 and Night Rocks 11 keep placements only on request, preserving meshes, fragments, paths, hero light and simulation.",
+            "trial-wall/gut.log reports 13/13, 9126 assertions in 41.624 s. Wall output differs only by private path and elapsed time. No errors, warnings, skips or pending cases in either suite. Baseline Void 77 ownership and fade recorded in base-borrow."
+          ],
+          "issues": "Used s03-code to avoid the case-insensitive S03 evidence directory. Coordinator owns candidate measurements, separate Void trace, art, live transitions and hardware review. No Windows machine available.",
+          "next": "Compare the fixed candidate against the original on Metal. Review the real draws and logs independently before sign-off.",
+          "metrics": {
+            "model": "GPT-6",
+            "seconds": 290
+          },
+          "actor": "executor",
+          "at": "2027-01-01T11:06:28.488898+00:00",
+          "to": "[verify]",
+          "from": "[wip]",
+          "snapshot": {
+            "contract": "46c14701600abaf1345f59124cf183c4bc7309fa388add780dad50f39d8d72a9",
+            "files": {
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/app/floor_assembly.gd": "609b07078c83168d8ce3ec70fa37394317a4e66b59414df98bc4ed6ad1d26c8b",
+              "src/presentation/world_view/world_view_root.gd": "744ab6313f81213d0c73f07b224683cfe0d5de8d017d45e2e43c5dd56ada2791",
+              "src/presentation/world_view/stage_dress_plan.gd": "bf69667bf55353f2d4fb69ab3309d3d786b77b3f3e9e5d15e9f5487d5bc3e3de",
+              "src/presentation/world_view/stage_view.gd": "0506c9c00bf844c84dd9289fbd8d27d0f46f41c9cfa9099206874e3c753f6fc5",
+              "src/presentation/world_view/region_scenery.gd": "1493004f1f55a7d6e8dc94d1b4cbb7774baa7f9f04738a5a6033a7d9860fec6b",
+              "src/presentation/world_view/stage_kit.gd": "61e2543a6992cac98be8ae5567d2e7a442abc2e71f57c764df6746d67ced5d37",
+              "src/presentation/world_view/shard_dressing.gd": "6a6386ab099caa32997e49cfd37668fcf86b7147f2b8efe0bea233456f6133bd",
+              "src/presentation/world_view/view_build_queue.gd": "37ca829a95bcccba28066f658743926c8ed269570023def4c196a307e2d675fc",
+              "src/presentation/world_view/shard_cluster.gd": "1651bccade3b01b138af18a3b6fd9fabe550da7e8570d22b8542fb7982748287",
+              "scripts/shots/art_direction.gd": "2cdf8226d521bfa44b2a40d36fb563d5cb7780af1a0a33b756b5e90ee8e7fa3b",
+              "scripts/shots/observatory_floor.gd": "d786ba0ac5ebeac0865d502026e94f3ac80e32c2e737c183f8c189f204bf2e29",
+              "tests/unit/presentation/test_shard_dressing.gd": "6f1a77e54d9b9893fa3ee88a482720cbb74be8213e857b02739a002a830911d2",
+              "tests/unit/presentation/test_view_build_queue.gd": "2c22abcf368236289a1a5ad5da8a2058c999108f041ee157e04a00dafe09f854",
+              "tests/unit/presentation/test_procedural_wall.gd": "662dec66cadc246a938cdfce96432741be9df8939625c1156fa0994a8474590d",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7"
+            }
+          }
+        },
+        {
+          "changes": "Verified the S03-only candidate at 8d00d4414f254beb0feb2c738a53b6fb27e5a212 + S03 07d1bc43520a212c039470b6922c1e6888b3076c (Git diff blob). The original and previous builds have identical game code. The queue retains the reader inputs through the join. The stage releases the remaining references. Wreck and Starfall request transforms per view.",
+          "results": [
+            "Ruins 7 at 60 FPS. Three matched pairs on Metal, both run orders. Distinct private inputs fell from 448076 bytes to zero in both paths and on both returns. Ordinary floors freed 37920, 51204 and 71792 bytes. A 2–4 KiB increase in the paired engine reading after teardown did not grow between returns. No whole-process saving established. Six pairs per clean route and fight showed no consistent loss beyond control variation. Map response p95 17.21 → 16.69 ms. See build/macos/verification/S03/paired-*.json.",
+            "63 focused tests passed. Compared both art tools, crystal close-ups, two gates and two restarts, clear-wall collisions and minimaps, Market, hidden reveal, fades, shutdown, Continue and the game mix. All 659 combat ticks agreed. Inspected the actual images and logs. See quality-comparison.json and crystal-views.json.",
+            "Recorded twelve Metal controls before edits. Matched rows use the same fields, original game and verified predecessor. Recomputed the worst intervals from source. S03-d0-trial is linked to both Metal checks. Verified plan links, graph, previous and original tracker values."
+          ],
+          "issues": "Windows Boost and Play Safe pending. Both builds had a warm-up crash before floor setup in the same animation path as the M01 failure. Interrupted input pair 2 was excluded. Repeated in the same order. No physical input, scanout or speaker claim. The two builds share an old Continue warning, crowded wall overlap and nine Starfall errors.",
+          "next": "Finish independent review and isolate the four-file implementation, its tracker, plan and affected references for one local commit. Keep Windows slots open.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T11:58:42.722167+00:00",
+          "to": "[verify]",
+          "from": "[verify]",
+          "snapshot": {
+            "contract": "46c14701600abaf1345f59124cf183c4bc7309fa388add780dad50f39d8d72a9",
+            "files": {
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/app/floor_assembly.gd": "609b07078c83168d8ce3ec70fa37394317a4e66b59414df98bc4ed6ad1d26c8b",
+              "src/presentation/world_view/world_view_root.gd": "744ab6313f81213d0c73f07b224683cfe0d5de8d017d45e2e43c5dd56ada2791",
+              "src/presentation/world_view/stage_dress_plan.gd": "bf69667bf55353f2d4fb69ab3309d3d786b77b3f3e9e5d15e9f5487d5bc3e3de",
+              "src/presentation/world_view/stage_view.gd": "0506c9c00bf844c84dd9289fbd8d27d0f46f41c9cfa9099206874e3c753f6fc5",
+              "src/presentation/world_view/region_scenery.gd": "1493004f1f55a7d6e8dc94d1b4cbb7774baa7f9f04738a5a6033a7d9860fec6b",
+              "src/presentation/world_view/stage_kit.gd": "61e2543a6992cac98be8ae5567d2e7a442abc2e71f57c764df6746d67ced5d37",
+              "src/presentation/world_view/shard_dressing.gd": "6a6386ab099caa32997e49cfd37668fcf86b7147f2b8efe0bea233456f6133bd",
+              "src/presentation/world_view/view_build_queue.gd": "37ca829a95bcccba28066f658743926c8ed269570023def4c196a307e2d675fc",
+              "src/presentation/world_view/shard_cluster.gd": "1651bccade3b01b138af18a3b6fd9fabe550da7e8570d22b8542fb7982748287",
+              "scripts/shots/art_direction.gd": "2cdf8226d521bfa44b2a40d36fb563d5cb7780af1a0a33b756b5e90ee8e7fa3b",
+              "scripts/shots/observatory_floor.gd": "d786ba0ac5ebeac0865d502026e94f3ac80e32c2e737c183f8c189f204bf2e29",
+              "tests/unit/presentation/test_shard_dressing.gd": "6f1a77e54d9b9893fa3ee88a482720cbb74be8213e857b02739a002a830911d2",
+              "tests/unit/presentation/test_view_build_queue.gd": "2c22abcf368236289a1a5ad5da8a2058c999108f041ee157e04a00dafe09f854",
+              "tests/unit/presentation/test_procedural_wall.gd": "662dec66cadc246a938cdfce96432741be9df8939625c1156fa0994a8474590d",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7"
+            }
+          }
+        },
+        {
+          "changes": "Keep the reviewed local S03 implementation on Mac. Leave full acceptance open. The local SHA and parent are recorded after the commit in build/macos/verification/S03/verified-commit.txt.",
+          "results": [
+            "Room inputs are released after the last reader. No simulation, renderer options, speculative loading or scheduling changes. The coordinator and independent reviewer inspected the matching source and raw Mac runs. See the S03 room memory section in graphify-out/RESOURCE_INVESTIGATION.md."
+          ],
+          "issues": "Windows verification requires the matching v0.15.1 six-patch export and archives on Windows hardware. Neither mode was available. Hardware input, display and speaker checks are outstanding. Existing character warm-up, Continue warning, crowding and capture errors remain open.",
+          "next": "Windows QA should freeze both Boost and Play Safe before matching each against the original and the local S03 change, then repeat the movement, image, memory, sound and response checks. Reopen for full acceptance when evidence is available.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T12:00:32.032785+00:00",
+          "to": "[blocked]",
+          "from": "[verify]"
+        }
+      ],
       "depends": [],
       "watch": [
         "src/app/main.gd",
@@ -472,7 +628,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   ],
   "checks": [
     {
-      "command": "manual Alternate three S00 pairs per renderer at 60 FPS with matched hero, seed and cache. Revisit a shard floor twice after retirement. Track unique records, engine and process MiB at queue completion, control and teardown, peak MiB, portal-to-motion ms and frame tails.",
+      "command": "manual Alternate three S00 pairs per renderer at 60 FPS with matched hero, seed and cache. Revisit a shard floor twice after retirement. Track unique records, engine and process MiB at queue completion, control and teardown, peak MiB, portal-to-motion ms and frame tails. Use separate probes for distinct allocation after queue release and clean play, including two returns after retirement. Coordinator runs all Metal measurements and capture checks. Record original controls before editing, then alternate both orders. Do not retain diagnostic copies.",
       "expect": "Repeatably fewer retained inputs. No regression beyond baseline variation including first combat.",
       "false_pass": "Scenery or retiring views differ.",
       "control": "Match rooms, disable capture and verify prior view freed. Separate cold and warm visits. Withhold ambiguous wins.",
@@ -491,7 +647,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     },
     {
       "command": "manual For each matched S03 trial use python3 docs/optimization/measure.py template S03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone. Review active energy when available and include the limits of audio, input and real fight coverage. Never infer a pass on an untested device.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -790,6 +946,79 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Reopen the tracker. Check the original readings for dressRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
               "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
               "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:38:51.064508+00:00",
+      "reason": "Alex authorized S03 then S17 then S04 only in docs/optimization/NEXT_SESSION.md and the 1 January request. Compare both baselines and preserve audio and response. Scope and prior checks retained.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce retained stage dressing data after construction while preserving art tools and dressing tests.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+          "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+          "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Retained inputs fall without slower control, worse pacing or revisit growth.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "The combined candidate preserves art captures and playable scenery through transitions and restart.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C5"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate three S00 pairs per renderer at 60 FPS with matched hero, seed and cache. Revisit a shard floor twice after retirement. Track unique records, engine and process MiB at queue completion, control and teardown, peak MiB, portal-to-motion ms and frame tails.",
+              "expect": "Repeatably fewer retained inputs. No regression beyond baseline variation including first combat.",
+              "false_pass": "Scenery or retiring views differ.",
+              "control": "Match rooms, disable capture and verify prior view freed. Separate cold and warm visits. Withhold ambiguous wins.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Run \"$GODOT\" --path . --fixed-fps 60 -s scripts/shots/art_direction.gd -- wreck and \"$GODOT\" --path . --resolution 1920x1080 -s scripts/shots/observatory_floor.gd. On each S00 player cross two portals, die and restart twice. Include a shard floor and a separate Market fixture if needed.",
+              "expect": "Both exit 0. Match wreck transform, Starfall seed, lighting, fragments, stall, hidden reveals, clear paths, controls and fades.",
+              "false_pass": "Stale captures or hashes conceal missing props.",
+              "control": "Verify fresh images and placement logs. Leave spawn and compare camera walls against collision and minimap from first control.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S03 trial use python3 docs/optimization/measure.py template S03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
               "covers": [
                 3
               ]

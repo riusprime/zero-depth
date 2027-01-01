@@ -121,6 +121,11 @@ func _title(sizes: bool) -> void:
 			_save(img, "title_%03d" % i)
 
 
+func _retain_wreck_placements(child: Node) -> void:
+	if child is WorldViewRoot:
+		child.stage.retain_placements = true
+
+
 func _floor(key: String, level: int) -> void:
 	var seed_value := RUINS
 	if key == "shore":
@@ -131,7 +136,11 @@ func _floor(key: String, level: int) -> void:
 	plan.repo = _repo
 	plan.build()
 	_main._adopt_run(plan)
+	if key == "wreck":
+		_main.child_entered_tree.connect(_retain_wreck_placements)
 	_main._open_floor_now(plan)
+	if key == "wreck":
+		_main.child_entered_tree.disconnect(_retain_wreck_placements)
 	var driver := _main.driver
 	driver.set_physics_process(false)
 	driver.set_process(false)

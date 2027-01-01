@@ -1,6 +1,8 @@
 # Zero Depth · Runtime and design graph
 
-v0.15.1 · Local branch at `4ab06365b` · [Interactive map](graph.html) · [Standard Graphify view](graphify.html) · [Graph data](graph.json)
+v0.15.1 · Original extraction at `4ab06365b` · [Interactive map](graph.html) · [Standard Graphify view](graphify.html) · [Graph data](graph.json)
+
+S03 refreshed the [StageView](../src/presentation/world_view/stage_view.gd#L676) symbol and evidence locations in the runtime map. The original class relationships, communities and semantic evidence are unchanged. [Measurements](RESOURCE_INVESTIGATION.md#s03-room-memory) are separate from source links.
 
 ## Corpus Check
 - Selected scope covers 2,422 files, including eight updated and three newly indexed files. The initial scan skipped 11 sensitive files.

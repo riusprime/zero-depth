@@ -21976,55 +21976,55 @@
       "source_file": "src/presentation/world_view/stage_view.gd",
       "source_location": "L1",
       "symbols": {
-        "build()": "L105",
-        "queue_build()": "L112",
-        "_build_environment_and_light()": "L133",
-        "build_lighting_only()": "L139",
-        "_build_floor_ground()": "L143",
-        "_build_structure()": "L161",
-        "_build_dressing()": "L166",
-        "_queue_final_arena()": "L173",
-        "_mount_arena()": "L183",
-        "_finish_arena()": "L190",
-        "_build_ice()": "L203",
-        "_build_edge()": "L219",
-        "_connect_fold()": "L233",
-        "_mat()": "L242",
-        "_build_environment()": "L251",
-        "_mood_environment()": "L265",
-        "apply_mood()": "L322",
-        "_apply_deep()": "L339",
-        "set_lighting()": "L351",
-        "_build_vignette()": "L370",
-        "_build_light()": "L395",
-        "_build_ground()": "L420",
-        "_add_ground()": "L433",
-        "_build_room_ground()": "L441",
-        "room_ground_cells()": "L460",
-        "_add_ground_tiles()": "L483",
-        "_hide()": "L508",
-        "reveal_hidden()": "L519",
-        "_hide_kit_walls()": "L534",
-        "_tile_xform()": "L544",
-        "_ground_material()": "L549",
-        "covers_ground()": "L559",
-        "_build_walls()": "L569",
-        "_build_props()": "L601",
-        "_build_contact_shadows()": "L645",
-        "start_dress()": "L658",
-        "_build_kit()": "L667",
-        "_build_kit_nodes()": "L674",
-        "_add_snowbanks()": "L726",
-        "_build_atmosphere()": "L735",
-        "structural_wall_stats()": "L749",
-        "mesh_tris()": "L767",
-        "wall_textures()": "L782",
-        "_names()": "L800",
-        "_build_shards()": "L811",
-        "_place_shards()": "L875",
-        "_build_shard_rooms()": "L880",
-        "apply_occlusion()": "L891",
-        "_build_biome_props()": "L900"
+        "build()": "L107",
+        "queue_build()": "L114",
+        "_build_environment_and_light()": "L135",
+        "build_lighting_only()": "L141",
+        "_build_floor_ground()": "L145",
+        "_build_structure()": "L163",
+        "_build_dressing()": "L168",
+        "_queue_final_arena()": "L175",
+        "_mount_arena()": "L185",
+        "_finish_arena()": "L192",
+        "_build_ice()": "L205",
+        "_build_edge()": "L221",
+        "_connect_fold()": "L235",
+        "_mat()": "L244",
+        "_build_environment()": "L253",
+        "_mood_environment()": "L267",
+        "apply_mood()": "L324",
+        "_apply_deep()": "L341",
+        "set_lighting()": "L353",
+        "_build_vignette()": "L372",
+        "_build_light()": "L397",
+        "_build_ground()": "L422",
+        "_add_ground()": "L435",
+        "_build_room_ground()": "L443",
+        "room_ground_cells()": "L462",
+        "_add_ground_tiles()": "L485",
+        "_hide()": "L510",
+        "reveal_hidden()": "L521",
+        "_hide_kit_walls()": "L536",
+        "_tile_xform()": "L546",
+        "_ground_material()": "L551",
+        "covers_ground()": "L561",
+        "_build_walls()": "L571",
+        "_build_props()": "L603",
+        "_build_contact_shadows()": "L647",
+        "start_dress()": "L660",
+        "_build_kit()": "L669",
+        "_build_kit_nodes()": "L676",
+        "_add_snowbanks()": "L729",
+        "_build_atmosphere()": "L738",
+        "structural_wall_stats()": "L752",
+        "mesh_tris()": "L770",
+        "wall_textures()": "L785",
+        "_names()": "L803",
+        "_build_shards()": "L814",
+        "_place_shards()": "L878",
+        "_build_shard_rooms()": "L883",
+        "apply_occlusion()": "L897",
+        "_build_biome_props()": "L906"
       },
       "id": "src_presentation_world_view_stage_view_gd",
       "community": 11,
@@ -87578,35 +87578,35 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L356",
+          "source_location": "L358",
           "relation": "references",
           "detail": "GraphicsSettings",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L366",
+          "source_location": "L368",
           "relation": "references",
           "detail": "GraphicsSettings",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L412",
+          "source_location": "L414",
           "relation": "references",
           "detail": "GraphicsSettings",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L704",
+          "source_location": "L707",
           "relation": "references",
           "detail": "GraphicsSettings",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L356",
+      "source_location": "L358",
       "relation": "references",
       "detail": "GraphicsSettings",
       "confidence_score": 1.0,
@@ -176400,14 +176400,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L699",
+          "source_location": "L702",
           "relation": "references",
           "detail": "ViewPrefs",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L699",
+      "source_location": "L702",
       "relation": "references",
       "detail": "ViewPrefs",
       "confidence_score": 1.0,
@@ -185590,21 +185590,21 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L698",
+          "source_location": "L701",
           "relation": "references",
           "detail": "ArtLayers",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L793",
+          "source_location": "L796",
           "relation": "references",
           "detail": "ArtLayers",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L698",
+      "source_location": "L701",
       "relation": "references",
       "detail": "ArtLayers",
       "confidence_score": 1.0,
@@ -203238,21 +203238,21 @@
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L130",
+          "source_location": "L132",
           "relation": "references",
           "detail": "BiomeBackdrop",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L689",
+          "source_location": "L692",
           "relation": "references",
           "detail": "BiomeBackdrop",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L711",
+          "source_location": "L714",
           "relation": "references",
           "detail": "BiomeBackdrop",
           "confidence_score": 1.0
@@ -203761,14 +203761,14 @@
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L220",
+          "source_location": "L222",
           "relation": "references",
           "detail": "BiomeEdge",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L222",
+          "source_location": "L224",
           "relation": "references",
           "detail": "BiomeEdge",
           "confidence_score": 1.0
@@ -223538,14 +223538,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L651",
+          "source_location": "L653",
           "relation": "references",
           "detail": "ContactShadows",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L651",
+      "source_location": "L653",
       "relation": "references",
       "detail": "ContactShadows",
       "confidence_score": 1.0,
@@ -233384,7 +233384,7 @@
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L175",
+          "source_location": "L177",
           "relation": "references",
           "detail": "FinalArenaStage",
           "confidence_score": 1.0
@@ -243650,21 +243650,21 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L153",
+          "source_location": "L155",
           "relation": "references",
           "detail": "HiddenRoom",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L154",
+          "source_location": "L156",
           "relation": "references",
           "detail": "HiddenRoom",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L153",
+      "source_location": "L155",
       "relation": "references",
       "detail": "HiddenRoom",
       "confidence_score": 1.0,
@@ -248190,7 +248190,7 @@
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L212",
+          "source_location": "L214",
           "relation": "references",
           "detail": "IceViews",
           "confidence_score": 1.0
@@ -251122,28 +251122,28 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L162",
+          "source_location": "L164",
           "relation": "references",
           "detail": "KitModels",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L659",
+          "source_location": "L661",
           "relation": "references",
           "detail": "KitModels",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L759",
+          "source_location": "L762",
           "relation": "references",
           "detail": "KitModels",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L162",
+      "source_location": "L164",
       "relation": "references",
       "detail": "KitModels",
       "confidence_score": 1.0,
@@ -258715,14 +258715,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L415",
+          "source_location": "L417",
           "relation": "references",
           "detail": "RenderSwitches",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L415",
+      "source_location": "L417",
       "relation": "references",
       "detail": "RenderSwitches",
       "confidence_score": 1.0,
@@ -261653,14 +261653,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L510",
+          "source_location": "L512",
           "relation": "references",
           "detail": "ShaderWarmup",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L510",
+      "source_location": "L512",
       "relation": "references",
       "detail": "ShaderWarmup",
       "confidence_score": 1.0,
@@ -261794,21 +261794,21 @@
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L877",
+          "source_location": "L880",
           "relation": "references",
           "detail": "ShardCluster",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L881",
+          "source_location": "L886",
           "relation": "references",
           "detail": "ShardCluster",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L885",
+          "source_location": "L890",
           "relation": "references",
           "detail": "ShardCluster",
           "confidence_score": 1.0
@@ -261910,14 +261910,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L876",
+          "source_location": "L879",
           "relation": "references",
           "detail": "ShardDressing",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L876",
+      "source_location": "L879",
       "relation": "references",
       "detail": "ShardDressing",
       "confidence_score": 1.0,
@@ -264024,84 +264024,84 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L473",
+          "source_location": "L475",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L584",
+          "source_location": "L586",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L593",
+          "source_location": "L595",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L594",
+          "source_location": "L596",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L622",
+          "source_location": "L624",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L637",
+          "source_location": "L639",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L820",
+          "source_location": "L823",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L923",
+          "source_location": "L929",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L937",
+          "source_location": "L943",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L952",
+          "source_location": "L958",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L975",
+          "source_location": "L981",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L473",
+      "source_location": "L475",
       "relation": "references",
       "detail": "SimPlane",
       "confidence_score": 1.0,
@@ -267128,7 +267128,7 @@
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L738",
+          "source_location": "L741",
           "relation": "references",
           "detail": "StageAtmosphere",
           "confidence_score": 1.0
@@ -267316,14 +267316,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L582",
+          "source_location": "L584",
           "relation": "references",
           "detail": "StageDresser",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L582",
+      "source_location": "L584",
       "relation": "references",
       "detail": "StageDresser",
       "confidence_score": 1.0,
@@ -267410,14 +267410,14 @@
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L690",
+          "source_location": "L693",
           "relation": "references",
           "detail": "StageKit",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L789",
+          "source_location": "L792",
           "relation": "references",
           "detail": "StageKit",
           "confidence_score": 1.0
@@ -267464,7 +267464,7 @@
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L207",
+          "source_location": "L209",
           "relation": "references",
           "detail": "StarglowViews",
           "confidence_score": 1.0
@@ -267484,56 +267484,56 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L91",
+          "source_location": "L93",
           "relation": "references",
           "detail": "ViewBuildQueue",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L106",
+          "source_location": "L108",
           "relation": "references",
           "detail": "ViewBuildQueue",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L113",
+          "source_location": "L115",
           "relation": "references",
           "detail": "ViewBuildQueue",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L173",
+          "source_location": "L175",
           "relation": "references",
           "detail": "ViewBuildQueue",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L183",
+          "source_location": "L185",
           "relation": "references",
           "detail": "ViewBuildQueue",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L658",
+          "source_location": "L660",
           "relation": "references",
           "detail": "ViewBuildQueue",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L662",
+          "source_location": "L664",
           "relation": "references",
           "detail": "ViewBuildQueue",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L91",
+      "source_location": "L93",
       "relation": "references",
       "detail": "ViewBuildQueue",
       "confidence_score": 1.0,
@@ -267546,14 +267546,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L686",
+          "source_location": "L689",
           "relation": "references",
           "detail": "WallCalm",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L686",
+      "source_location": "L689",
       "relation": "references",
       "detail": "WallCalm",
       "confidence_score": 1.0,
@@ -267566,98 +267566,98 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L105",
+          "source_location": "L107",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L113",
+          "source_location": "L115",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L143",
+          "source_location": "L145",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L161",
+          "source_location": "L163",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L166",
+          "source_location": "L168",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L173",
+          "source_location": "L175",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L203",
+          "source_location": "L205",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L219",
+          "source_location": "L221",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L569",
+          "source_location": "L571",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L658",
+          "source_location": "L660",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L667",
+          "source_location": "L669",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L674",
+          "source_location": "L676",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/stage_view.gd",
-          "source_location": "L812",
+          "source_location": "L815",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/stage_view.gd",
-      "source_location": "L105",
+      "source_location": "L107",
       "relation": "references",
       "detail": "WorldReader",
       "confidence_score": 1.0,

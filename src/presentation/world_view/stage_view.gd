@@ -72,6 +72,8 @@ var floor_material: ShaderMaterial
 var atmosphere: StageAtmosphere
 ## The crystal-shard clusters dressing the floor (null without the kit or a floor).
 var shards: ShardCluster
+## Art tools can request the original transforms before building this stage.
+var retain_placements := false
 ## A Deep floor (WorldReader.floor_is_deep) keeps its biome's
 ## mood and gets a violet haze on top: violet-tinted fog (thicker), ambient, sun and void (_apply_deep).
 var deep := false
@@ -676,7 +678,8 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	var rooms := _dress_plan.rooms
 	var doors := _dress_plan.doors
 	var keep := _dress_plan.keep
-	_placements = _dress_plan.placements
+	var placements := _dress_plan.placements
+	_placements = placements if retain_placements else []
 	wall_build_ms = _dress_plan.wall_build_ms
 	var geometry := _dress_plan.geometry
 	if not _dress_plan.snow.is_empty():
@@ -692,13 +695,13 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	kit.prop_style = prop_style
 	add_child(kit)
 	# In parts (StageKit.queue_build), then the shadows and the shards after them.
-	var displayed := _placements
+	var displayed := placements
 	if (
 		prop_style == &"hanging_market"
 		and ArtLayers.has(ArtLayers.SCENERY)
 		and ViewPrefs.effects_density != "low"
 	):
-		displayed = StoryScenery.market_variant(_placements)
+		displayed = StoryScenery.market_variant(placements)
 	kit.queue_build(_queue, displayed, wall_specs.size(), palette["cover"], mood, geometry, tex)
 	_queue.add_next(
 		"kit_shadows", func() -> void: kit.set_shadows(GraphicsSettings.torch_shadows(lighting))
@@ -711,7 +714,7 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	if prop_style in BiomeBackdrop.VISTAS:
 		District.queue(self, _queue, reader, prop_style, rooms, doors)
 	elif prop_style != &"void":
-		_build_shards(reader, walls, rooms, doors, keep, _placements)
+		_build_shards(reader, walls, rooms, doors, keep, placements)
 		if District.has_outposts(prop_style) and not rooms.is_empty():
 			var trim := {}
 			var scenery := StoryScenery.new()
@@ -878,6 +881,8 @@ func _place_shards() -> void:
 
 
 func _build_shard_rooms() -> void:
+	# The queue has joined shards_place or run it inline. Its original pieces can go now.
+	_shard_input = {}
 	shards = ShardCluster.new()
 	shards.name = "Shards"
 	add_child(shards)
@@ -885,6 +890,7 @@ func _build_shard_rooms() -> void:
 		_shard_placed, ShardCluster.tint_key(prop_style, deep), lighting == "high"
 	):
 		_queue.add_next("shards", shards.build_room.bind(r, _shard_surfaces))
+	_shard_placed = []  # ShardCluster keeps the clusters and their room order.
 
 
 ## Fades the walls at the given indices (dithered alpha) and restores the rest.

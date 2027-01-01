@@ -169,7 +169,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "constraints": "Keep wall_pieces indexing, node order, overrides, _fade_mesh, _faded, fold_materials, visibility, counts, cutaways and RNG. Leave arena and box fallbacks alone.",
       "edges": "If the measured problem peaks before upload, smaller upload jobs alone cannot help. Core, pillars and faces revisit owners. Trial two ordered CPU batches for private masonry only. In ProceduralWall._tri retain compact post-winding triangle data and exact UV state, expand through _vert in owner order. Split by bytes at an owner boundary in DressPlan.bake. After the first half uploads, insert one isolated expansion ahead of the second half’s surface jobs. Release consumed records including bound references. Keep direct build unchanged. Defer only explicitly opted-in private dress buffers. Keep ledge() synchronous. It translates all vertices before upload. ProceduralWall is at 998 of 1,000 lines. Put the conditional batching logic in a small helper with its UID added to watch if needed.",
       "fallback": "Reject batching if packed inputs differ, scratch defeats the peak reduction or the added join stalls the cover. Keep only independently proven retirement. On alias uncertainty retain borrowed behavior. Drain on exit without publishing partial walls.",
-      "shared": "Required input from S00. S03 may change _build_kit_nodes. Keep placement cleanup independent of geometry transfer. If S13 changes warm_view ordering, restore mesh reads after registration. Give S23 measured overlap including scratch, never estimated free capacity. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S02, record wallPeak, wallRetained and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "shared": "Required input from S00. S03 uses local originals in _build_kit_nodes and releases shard inputs after placement. Keep those lifetimes separate from surfaces and fold. Keep placement cleanup independent of geometry transfer. If S13 changes warm_view ordering, restore mesh reads after registration. Give S23 measured overlap including scratch, never estimated free capacity. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S02, record wallPeak, wallRetained and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
       "downstream": "ShaderWarmup must still sample both faded materials. Preserve hidden walls until reveal and allow the next floor a fresh map.",
       "regression": "A newer pool task waiting on the old job once allowed attach with empty geometry. Preserve owner polling in step and collection in run_all. Never mix queue modes.",
       "observations": "Measure masonry bytes, indexed Fold channels and allocator peaks separately. MacFloorWarm reads imported enemy meshes before play. Exclude that cache from private wall bytes and keep its preparation state matched across Metal trials.",
@@ -195,13 +195,13 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 120,
+          "line": 122,
           "anchor": "if reader.final_arena():  # The final arena draws itself",
           "why": "Separate arena"
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 670,
+          "line": 672,
           "anchor": "_queue.add_next_isolated(\"dress\", _dress_plan.bake)",
           "why": "Isolated fallback"
         },
@@ -255,7 +255,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 702,
+          "line": 705,
           "anchor": "kit.queue_build(_queue, displayed, wall_specs.size(), palette[\"cover\"], mood, geometry, tex)",
           "why": "Private handoff"
         },
@@ -303,19 +303,19 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 706,
+          "line": 709,
           "anchor": "_queue.add_next(\"kit_hidden\", _hide_kit_walls)  # v0.9.0 TD",
           "why": "Hide after upload"
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 714,
-          "anchor": "_build_shards(reader, walls, rooms, doors, keep, _placements)",
+          "line": 717,
+          "anchor": "_build_shards(reader, walls, rooms, doors, keep, placements)",
           "why": "S03 placement consumer"
         },
         {
           "file": "src/presentation/world_view/stage_view.gd",
-          "line": 749,
+          "line": 752,
           "anchor": "func structural_wall_stats() -> Dictionary:",
           "why": "Structural probe"
         },

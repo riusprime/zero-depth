@@ -5200,9 +5200,9 @@
     "semantic_hash": "d49cb9f6009693ea240f6510e5b23bb3"
   },
   "src/presentation/world_view/stage_view.gd": {
-    "mtime": 1798741534.8323724,
-    "ast_hash": "f678860ca9cc9474097e3399f32d71f6",
-    "semantic_hash": "f678860ca9cc9474097e3399f32d71f6"
+    "mtime": 1798801335.2337942,
+    "ast_hash": "85a3dc90e62b3f40c205a7c713148743",
+    "semantic_hash": "85a3dc90e62b3f40c205a7c713148743"
   },
   "src/presentation/world_view/star_void.gd": {
     "mtime": 1798741534.8325334,
