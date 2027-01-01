@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce resource use and loading by skipping only proven unused dungeon surfaces in Hollow Arena.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S05 · Skip unused dungeon surfaces in Hollow Arena",
   "objective": "Avoid fallback dungeon texture work during entry to Hollow Arena while preserving its complete presentation.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "The kit flag couples surface retention with shared model, shader and effect preparation.",
   "path": "Ascension or Continue → FloorPlan resolves hollow_arena → FloorAssembly sets style and mood → WorldViewRoot queues models → ViewWarmup holds fallbacks → echoes and devices → dedicated arena geometry → boss preparation, first sync, hidden draws and control.",
   "strategy": "Separate the two texture calls inside the existing job after confirming actual readers.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Use the imported editor with matching debug extension for GUT. Set GODOT per docs/macos/README.md or the Windows 4.8 console editor. Never touch personal saves.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Use the imported editor with matching debug extension for GUT. Set GODOT per docs/macos/README.md or the Windows 4.8 console editor. Never touch personal saves.",
   "exclusions": "No global cache eviction, content edits, new loading stage, changes to simulation, shader coverage or lookahead execution.",
   "dependencies": "Use S00 matched timing and quality references. Reconcile arena identity with S04, scenery with S07, ghosts with S11 and route hints with S22.",
   "risks": "A broad skip loses shader preparation. Skipping reassignment keeps prior textures alive. The hub can reload shared ground.",
   "recovery": "Restore the original two assignments and caller signature together, then repeat the failed transition.",
-  "notes": "The five candidate paths describe source selection. Runtime residency and time saved are unmeasured.",
+  "notes": "The five candidate paths describe source selection. Runtime residency and time saved are unmeasured. Earlier estimate · P1 · Medium impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "An early return or disabling kit would also bypass shader RIDs and combat preparation. Trials uses its own combat_fx branch.",
       "ownership": "FloorAssembly supplies the resolved stage. CoverLoads drains retirement before queue work. ViewWarmup owns static _kept across jobs. The array can include metadata and nulls. Dropping its references cannot guarantee texture destruction.",
       "patterns": "Use the existing models job, with a value captured alongside FloorDevices.model_ids. Keep synchronous setup and the worker join before device construction. Headless runs these jobs on the owner and cannot verify live scheduling.",
-      "approach": "First trace requests, resource paths, material bindings and unique texture IDs through the approach, Heart room, direct ring, restored fight and hub return. Inspect indirect calls and remaps. If either group has a consumer, retain that group. Stop unchanged if neither can safely be omitted or earlier work already meets the goal.",
+      "approach": "Review #12 of 34 · Arena textures. Check which dungeon maps the final arena actually uses. Skip only unused requests that still cost memory or time after sharing. Check first draw and first hit. First trace requests, resource paths, material bindings and unique texture IDs through the approach, Heart room, direct ring, restored fight and hub return. Inspect indirect calls and remaps. If either group has a consumer, retain that group. Stop unchanged if neither can safely be omitted or earlier work already meets the goal.",
       "changes": "At queue_pools capture a value-only selection on the owner thread. Bind it as the last optional input to ViewWarmup.warm. Set skip_dungeon_surfaces true only for build_floor, a mood, hollow_arena style, reader.final_arena() and neither has_boss_room() nor has_timed_door(). Missing selection or field means false. Within if kit replace _kept with a fresh empty array on the verified skip, otherwise keep both existing texture assignments. For a partial skip populate only the needed group. Leave the following RID and VfxCore calls unconditional within kit. Extend test_e2e_final_approach.gd to check nonempty ordinary texture paths before Ascension. After landing require exactly the verified remaining paths, empty on a full skip. Exclude nulls and metadata. Do not retain texture objects in the test.",
       "constraints": "Keep every model, device, FloorPrograms pass, contact shadow, mark, digit, ink, crack, wire, spark, swirl and District.warm_shaders call. Preserve Crown materials, Starfall sky and motes, fallback stars, cosmetics, actor bakes, echoes, hidden draws and boss handoff.",
       "edges": "After a Starfall floor, skipping assignment strands prior holds. Replace them only at the serialized handoff. On interrupted loading join the worker before another setup. Preserve kit=false behavior.",
@@ -455,7 +458,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "The arena drops prior holds and omits only unused texture requests. Ordinary staging remains intact.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -466,10 +470,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -494,7 +499,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for dungeonMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for dungeonMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -505,7 +510,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P1",
+      "priority": "P2",
       "status": "[]",
       "record": [],
       "depends": []
@@ -516,7 +521,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "A retained change reduces measured resource use or exposed wait without shifting costs into play or return.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -527,11 +533,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -555,8 +562,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S05 trial use python3 docs/optimization/measure.py template S05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S05 trial use python3 docs/optimization/measure.py template S05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -834,6 +841,128 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
               "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
               "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:26.102010+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce resource use and loading by skipping only proven unused dungeon surfaces in Hollow Arena.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "A retained change reduces measured resource use or exposed wait without shifting costs into play or return.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First frames, controls, combat, cues and restored state match the reference on all targets.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate baseline and candidate under S00 on Metal, Boost and Safe separately. Match graphics, audio, cache state, hero, seed and input. Repeat Ascension from Ruins and Starfall, fresh-process Prism Continue and hall return.",
+              "expect": "Compare view:models, view:arena_sky, action to visible movement in ms, unique texture handles, I/O, peak and settled process and GPU MiB. Require a repeatable gain beyond baseline spread with no regression in wait, first use, p95/p99, worst frame or missed deadlines.",
+              "false_pass": "A shorter job may save no visible time or just defer ground_b until hall return.",
+              "control": "Match Metal launch settings, prepared caches and hall staging within each pair. ZD_METAL_CACHE=0 changes multiple boot paths. Compare full intervals through first attack and hall movement. Separate cache hits from reads, measure without breakpoints and never add shared memory counters.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare matched frames, sound and inputs at approach, immediate skip, pylons, all three bodies, first echo cast, Heart reveal and mid-fight restore. Cross consecutive ordinary portals, die and check two restarts.",
+              "expect": "Match lighting, banners, stairs, gate, star layers, ring fades, warning timing, controls, audio, actor order, RNG, damage and saves. No pop-in, fallback substitutions or new stalls.",
+              "false_pass": "Matching state hides missing walls and static views miss effect failures.",
+              "control": "Walk beyond spawn, compare walls to collision and minimap, move behind walls and inspect the first attack at normal and reduced motion. Check restored phase before movement.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S05 trial use python3 docs/optimization/measure.py template S05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "The arena drops prior holds and omits only unused texture requests. Ordinary staging remains intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Combined S04, S07, S11 and any S22 changes preserve actual stage selection, islands and eligible echoes.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/e2e/test_e2e_final_approach.gd,res://tests/e2e/test_e2e_final_boss.gd -gexit",
+              "expect": "Both cases run to completion with exit zero, no skips or errors. Observe ordinary holds, their replacement, two pylons, Prism restore and victory.",
+              "false_pass": "A prior Starfall array lacks Ruins paths but still pins old textures. A cleared array can hide discarded loads.",
+              "control": "Trace both lookup call sites separately. Require baseline calls, preserved ordinary calls and zero calls for skipped groups on approach and restore. Verify the phase-zero save and victory assertions.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare Loop and Ascension from the same last-floor save. Trace reader flags, island mesh source and ghost holders on a cold Continue with Wardens among fallen_sources().",
+              "expect": "Only the resolved arena skips. The Starfall island uses its imported mesh. Both Warden ghosts in the emblem and the amber shade are ready behind cover.",
+              "false_pass": "A prior Starfall visit or cached bosses hide missing S07 or S11 reads.",
+              "control": "Start a fresh process from the private save. Compare model request order before first draw and check the procedural island fallback did not replace imported art.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for dungeonMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 3
               ]

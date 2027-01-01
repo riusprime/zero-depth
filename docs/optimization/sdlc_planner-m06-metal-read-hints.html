@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to improve resource use and loading for this opportunity. Test advisory reads on Mac.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "M06 · Test advisory reads on Mac",
   "objective": "Reduce a proven Mac portal stall with a bounded advisory read.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Only physical waits on the critical path can justify this experiment.",
   "path": "Portal → carry → retirement → models → Belfry CTEX → material → visible movement.",
   "strategy": "Trace first. Test the smallest eligible span and reject displaced costs.",
-  "constraints": "Mac · Apple silicon Metal · P3 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Use the real Mac launcher configuration and isolated saves.",
+  "constraints": "Mac · Apple silicon Metal · P3 · Low impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Use the real Mac launcher configuration and isolated saves.",
   "exclusions": "No renderer, simulation, Windows loader or packaging changes.",
   "dependencies": "S25 range evidence and M04 budget via S23. Align M03 and W05.",
   "risks": "Advisory I/O may outlive its requester and compete with required reads.",
   "recovery": "Stop issuing, collect the worker and keep the loader unchanged.",
-  "notes": "Technical references for execution · Apple fcntl(2) https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fcntl.2.html · XNU https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_descrip.c#L3500-L3522 · Godot https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/core/io/file_access_pack.cpp#L276-L342",
+  "notes": "Technical references for execution · Apple fcntl(2) https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fcntl.2.html · XNU https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_descrip.c#L3500-L3522 · Godot https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/core/io/file_access_pack.cpp#L276-L342 Earlier estimate · P3 · Medium impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Mac · Apple silicon Metal",
-    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies."
+    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "S25 can supply ranges. Texture loading still belongs to Godot. Apple F_RDADVISE has no completion or residency receipt.",
       "ownership": "Main’s floor_lookahead.gd owns the S25 claim. Only its S23 worker owns a private descriptor. Preserve Main._next_floor carry, retirement, queue_pools, ViewWarmup and RegionalStage.paving.",
       "patterns": "Use register_types.cpp scene registration and SConstruct’s existing C++ glob. Export GODOT as $PWD/build/macos/Godot.app/Contents/MacOS/Godot and export a temporary HOME. After native edits close editor and players, follow native/README.md lines 58–85 for both builds, import and fixtures, then restart.",
-      "approach": "Join Instruments File Activity, physical disk reads and Metal System Trace to S00 demand and first presented movement. Start with Wispwood → Belfry. Admit only an S22 confirmed next-floor dependency at a quiet portal before entry. Require repeated blocking on the same cold span and useful lead time. Confirm the active remap and first open against S25’s immutable build metadata. Reject warm, unknown, resident, claimed, ambiguous, remote or mutable inputs. Without a reliable, inexpensive cold signal, restrict testing to independently verified cold trials and leave runtime disabled. On the first Wispwood → Belfry visit, S22 can confirm unseen Belfry ground only from S25 evidence already in memory for the exact build, settings, active remap and mount generation. It must identify the winning import and range unambiguously. Never inspect a new file to decide during play. If absent or stale, keep the item tentative until ordinary covered demand and skip advice.",
+      "approach": "Review #33 of 34 · Mac file hints. Consider hints only after proving the requested files are cold and the operating system still delays demand. Count wasted reads and extra memory. Join Instruments File Activity, physical disk reads and Metal System Trace to S00 demand and first presented movement. Start with Wispwood → Belfry. Admit only an S22 confirmed next-floor dependency at a quiet portal before entry. Require repeated blocking on the same cold span and useful lead time. Confirm the active remap and first open against S25’s immutable build metadata. Reject warm, unknown, resident, claimed, ambiguous, remote or mutable inputs. Without a reliable, inexpensive cold signal, restrict testing to independently verified cold trials and leave runtime disabled. On the first Wispwood → Belfry visit, S22 can confirm unseen Belfry ground only from S25 evidence already in memory for the exact build, settings, active remap and mount generation. It must identify the winning import and range unambiguously. Never inspect a new file to decide during play. If absent or stale, keep the item tentative until ordinary covered demand and skip advice.",
       "changes": "Only if justified, add optional arm64 macOS ZdReadAdvice in native/src/zd_read_advice.h and .cpp, registered under the same guard. Dispatch one copied range from floor_lookahead.gd off by default. On the worker open the verified local import read-only, close-on-exec and no-follow. Pin the S25 import revision. Check the opened regular file’s device, inode, size and modification time against that snapshot with fstat. Require offset ≥ 0, 0 \u003c count ≤ INT_MAX and offset ≤ size − count in signed off_t bounds. Check an atomic cancellation flag and monotonic expiry immediately before fcntl(fd, F_RDADVISE, &advice) using SDK radvisory. Capture result and errno on failure. Close once after return on all paths. Extend test_floor_lookahead.gd with refusal and race cases.",
       "constraints": "For packs require the actual mounted, untransformed winning entry and stable backing identity. Godot 4.8 PackedFile.offset already includes the adjusted file base. Add only the checked entry-relative start. Bound by both entry and file. No such Mac provider today. Skip packs, overlays and uncertain offsets. Guard the complete native unit, headers, registration and linkage for arm64 macOS. In shared scripts and tests use ClassDB.class_exists and ClassDB.instantiate by name as Object. Avoid optional type annotations and direct constructors even inside platform branches.",
       "edges": "Cancel before submission on lost eligibility. After issue, death or quit cannot recall kernel I/O. Drain the worker once, drop stale status and let covered demand proceed immediately. For this trial allow one attempt per process. Charge page-rounded bytes plus bounded read amplification through process exit even after close. Include open through close in the worker cost. Unknown bound means zero work. Distinguish restored shader I/O and mesh readback from a confirmed imported file miss.",
@@ -394,7 +397,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Only a verified range reaches advice once. Covered demand remains independent.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -406,10 +410,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "One physical extent can have several logical names."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -443,7 +448,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect M06 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M06 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for hintBytes, io, exposed and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for hintBytes, io, exposed and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -465,7 +470,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Only retain a reproducible net wait reduction without performance regression.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -476,11 +482,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -504,8 +511,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched M06 trial use python3 docs/optimization/measure.py template M06 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched M06 trial use python3 docs/optimization/measure.py template M06 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -933,6 +940,138 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "One valid attempt, zero for invalid ranges, normal load even on error, no duplicate disk read or leaked descriptor. Otherwise record the disqualifying trace.",
               "false_pass": "Successful return hides a second read.",
               "control": "Inspect physical reads and loader calls across both issue and demand, including overlapping pages. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_lookahead.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Exit 0. Verify both suites, 19 queue tests and new alias, expiry and restart cases with no skips or errors. If the earlier S23 trial stopped without adding its suite, omit only that file, verify zero advisory attempts on the existing path and keep live advice unqualified.",
+              "false_pass": "A stub always declines.",
+              "control": "Drive one valid submission, then overlap an S25 claim, expire M04 before issue and restart during a held call separately. Assert no duplicate, stale grant or blocked demand.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If the optional helper is added, check the normal Windows debug import and core native fixtures with that helper absent. Set GODOT and use the matching Windows 4.8 console editor and disposable APPDATA and LOCALAPPDATA under Git Bash. Confirm disposable user:// and migration sources. With editors closed and ZD_NATIVE_PREBUILT unset, run bash scripts/native/ensure.sh debug then \"$GODOT\" --headless --path . -s scripts/checks/native_fixtures.gd. Repeat the focused GUT command above with the missing-provider branch exercised.",
+              "expect": "Core extension present, optional class absent, no script or link errors, zero dispatch through the missing provider. Require exit zero and actual test collection. Require native_fixtures: ok and no skips or engine errors.",
+              "false_pass": "A host-only run resolves the class by accident.",
+              "control": "Check the loaded library, a positive core class and the negative helper lookup. Compare with the targeted hardware case. Do not remove the required core extension.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M06 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M06 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for hintBytes, io, exposed and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:29.137564+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Test advisory reads on Mac.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only retain a reproducible net wait reduction without performance regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve gameplay and first-use visual and audio quality on hits, misses and cancellation.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On smaller Apple silicon and M5 Pro separately alternate three matched audio-on pairs per cold and warm condition against S25 with advice off. Use ordinary gun seed 12151695 launches at 60 FPS and supported high refresh. Include late combat and repeat visits.",
+              "expect": "Cold median portal-to-movement gain exceeds the larger of control range and clock resolution with favorable direction in both orders. Warm paths issue nothing. Reject repeatable p95, p99, worst-frame, input, memory, swap, energy or I/O regressions.",
+              "false_pass": "A clean profile inherits warm OS pages.",
+              "control": "Verify disk activity and route. Require the candidate to reach the syscall in cold trials. Isolate other lookahead first, then repeat combined against S00 and predecessor.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare immediate skip, consecutive portals, late Void choice, mid-fight Continue, death and two restarts. Hold movement through reveal and inspect first boss use.",
+              "expect": "Identical first legal input, ground, shadows, cues, warnings, RNG, damage, loot and save reload. No pop-in or hidden ticks.",
+              "false_pass": "Matching hashes hide missing walls.",
+              "control": "Leave spawn, compare camera walls against collision and minimap and capture first visible frames after forced refusal and late cancellation.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M06 trial use python3 docs/optimization/measure.py template M06 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only a verified range reaches advice once. Covered demand remains independent.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S25 exclusivity and M04 refusal survive cancellation and superseding work.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One physical extent can have several logical names."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Trace the actual CTEX open and byte span first. For an eligible pilot observe descriptor lifetime with Instruments and force an unsupported call, replacement inode, overflow and end past EOF in isolated fixtures.",
+              "expect": "One valid attempt, zero for invalid ranges, normal load even on error, no duplicate disk read or leaked descriptor. Otherwise record the disqualifying trace.",
+              "false_pass": "Successful return hides a second read.",
+              "control": "Trace from launch through covered demand. Separate shared asset and kit reads from the exact Belfry CTEX span. A mesh surface read can wait for Metal without touching that file. Reject prior warming or duplicate reads across issue and demand, including overlapping pages. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load.",
               "covers": [
                 1
               ]

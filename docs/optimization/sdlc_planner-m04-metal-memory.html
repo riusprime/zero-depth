@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan Mac unified-memory, energy and frame-pacing checks to protect play during one-floor lookahead and resource retention changes.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "M04 · Protect unified memory and frame pacing",
   "objective": "Establish how much optional work an Apple silicon Mac can safely carry through a floor change, including the case where none fits.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Unified allocations can appear in both measures. A quiet room can precede a large decode and retirement overlap.",
   "path": "Gun seed 12151695 → leave Wispwood → Main._on_tick → portal pause → _next_floor → retirement overlaps world generation → build_view waits → hidden draws → first movement in Belfry.",
   "strategy": "Calibrate from existing observations and targeted traces. Add a read-only adapter only if supported, useful and cheap.",
-  "constraints": "Mac · Apple silicon Metal · P1 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Export GODOT=\"$PWD/build/macos/Godot.app/Contents/MacOS/Godot\" and verify user data resolves inside a disposable HOME. Use existing evidence before authorized short captures.",
+  "constraints": "Mac · Apple silicon Metal · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Export GODOT=\"$PWD/build/macos/Godot.app/Contents/MacOS/Godot\" and verify user data resolves inside a disposable HOME. Use existing evidence before authorized short captures.",
   "exclusions": "No new speculative loads, cache eviction, engine patch, renderer changes, simulation changes or campaign sweep.",
   "dependencies": "Independent of S00. Reconcile its timing windows and W04 signal vocabulary. S23 controls admission, S10 and S16 own release decisions, M05 checks visibility and M06 requires qualified headroom.",
   "risks": "A delayed green sample can overwrite a warning. A conservative refusal can be mistaken for permission to evict.",
   "recovery": "Withdraw eligibility, stop sampling, rebuild without the adapter if needed and repeat the same route.",
-  "notes": "Verify Godot 4.8 render ownership and logical-device mapping\nhttps://github.com/godotengine/godot/blob/4.8-stable/servers/rendering/rendering_device.cpp#L8110\nhttps://github.com/godotengine/godot/blob/4.8-stable/drivers/metal/rendering_device_driver_metal.cpp#L2291-L2298\n\nApple allocation and working set guidance\nhttps://developer.apple.com/documentation/metal/mtldevice/currentallocatedsize\nhttps://developer.apple.com/documentation/metal/mtldevice/recommendedmaxworkingsetsize",
+  "notes": "Verify Godot 4.8 render ownership and logical-device mapping\nhttps://github.com/godotengine/godot/blob/4.8-stable/servers/rendering/rendering_device.cpp#L8110\nhttps://github.com/godotengine/godot/blob/4.8-stable/drivers/metal/rendering_device_driver_metal.cpp#L2291-L2298\n\nApple allocation and working set guidance\nhttps://developer.apple.com/documentation/metal/mtldevice/currentallocatedsize\nhttps://developer.apple.com/documentation/metal/mtldevice/recommendedmaxworkingsetsize Earlier estimate · P1 · High impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Mac · Apple silicon Metal",
-    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies."
+    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "expected": "One immutable snapshot keyed by device and generation. Include observed_us and expires_us on a monotonic clock, pressure (normal, elevated, unknown), thermal state, drawable status, reason and optional_bytes before outstanding reservations. Absence means unknown and zero.",
       "ownership": "Main owns lifetime on demand. One pending callback reads the active Metal device on its render thread. Pressure events invalidate older samples immediately. Only the main thread consumes snapshots.",
       "patterns": "Reuse BuildBudget’s callback pattern. Keep PerfRecorder, Game Memory, Game Performance and Metal System Trace diagnostic. Keep the untouched first launch as a separate uncapped, VSync-off observation. For 60 or 120 FPS clone a synthetic profile saved with that frame_cap and matched graphics. Vary cache state independently. Confirm cfg.max_fps and VSync after Main in a separate full --perf-log pass. A seed alone never sets the cap.",
-      "approach": "For process footprint and Metal separately derive a conservative ceiling below measured pressure, compression, swap or pacing onset for the matched hardware, settings and workload. Bound Metal again by current recommendedMaxWorkingSetSize. Count resident surfaces and poses once in current use. Reserve each channel’s worst measured rise above that level during overlapping first-floor preparation, lazy shader loads, retirement, incoming floor, decode and upload, plus sampling lag and variability. Recheck the reserve if the cache path or preparation schedule changes. Compute optional_bytes = max(0, min(process ceiling − footprint − process reserve, Metal ceiling − currentAllocatedSize − Metal reserve)). Never sum channels, heaps and their resources, or concurrent phase peaks.",
+      "approach": "Review #8 of 34 · Mac memory checks. Find when memory pressure starts to hurt play on Mac. Separate process memory from Metal use and measure the cost of checking. This check earns no savings on its own. For process footprint and Metal separately derive a conservative ceiling below measured pressure, compression, swap or pacing onset for the matched hardware, settings and workload. Bound Metal again by current recommendedMaxWorkingSetSize. Count resident surfaces and poses once in current use. Reserve each channel’s worst measured rise above that level during overlapping first-floor preparation, lazy shader loads, retirement, incoming floor, decode and upload, plus sampling lag and variability. Recheck the reserve if the cache path or preparation schedule changes. Compute optional_bytes = max(0, min(process ceiling − footprint − process reserve, Metal ceiling − currentAllocatedSize − Metal reserve)). Never sum channels, heaps and their resources, or concurrent phase peaks.",
       "changes": "First verify public signals against traces. If justified, add src/app/metal_budget.gd to evaluate samples and manage expiry, activated from Main only for a consumer or diagnostic. Register an optional presentation helper in register_types.cpp. Restrict its new zd_metal_budget.h and .mm, Metal and Foundation linkage to arm64 macOS in native/SConstruct. Read the logical device via get_driver_resource(DRIVER_RESOURCE_LOGICAL_DEVICE, RID(), 0) only under Metal. Return scalars only. Check process footprint, Dispatch memory pressure and ProcessInfo thermal state. Add focused test_metal_budget.gd cases for the decision. For disposable diagnostics only, gate Main attachment on a temporary --budget-probe user argument beside the existing perf_mode dispatch. Compare identical builds with and without that argument. Remove the diagnostic switch before delivery.",
       "constraints": "Use the slowest sampling rate and maximum age proven safe within reserve. Date from the oldest input. Publish zero unless pressure is confirmed normal, thermals nominal, the window drawable and fresh samples sustained. Silence is unknown. Guard the complete native unit, headers, registration and linkage for arm64 macOS. In shared scripts and tests use ClassDB.class_exists and ClassDB.instantiate by name as Object. Avoid optional type annotations and direct constructors even inside platform branches.",
       "edges": "A warning, lost drawable, settings change, wake or shutdown invalidates the generation before late callbacks publish. Drop stale results, cancel observers safely on teardown and never retain a scene or borrowed device.",
@@ -427,7 +430,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Admission respects both independent limits and rejects unsafe observations without blocking.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -438,10 +442,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -475,7 +480,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect M04 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M04 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for footprint, swap, gpuPeak, poll and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for footprint, swap, gpuPeak, poll and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -486,7 +491,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P1",
+      "priority": "P2",
       "status": "[]",
       "record": [],
       "depends": []
@@ -498,7 +503,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C2"
+        "C2",
+        "C4"
       ]
     },
     {
@@ -509,11 +515,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -537,8 +544,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched M04 trial use python3 docs/optimization/measure.py template M04 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched M04 trial use python3 docs/optimization/measure.py template M04 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -975,6 +982,138 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
               "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
               "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:25.306114+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan Mac unified-memory, energy and frame-pacing checks to protect play during one-floor lookahead and resource retention changes.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Each qualified Mac has defensible margins with no repeatable performance loss. Unproven configurations decline work.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First-frame quality and gameplay survive interruptions and pressure changes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On a lower-memory Mac and M5 Pro alternate three matched baseline and sampling-on pairs if supported. Use audio-on gun seed 12151695, matching resolution, power, thermals, caches and 60 Hz, then sustained 120 Hz where supported. Trace launch, immediate Play through the hall, first movement and combat, two gates, settled play, a recorded late crowd, final arena and menu. In test builds pass --budget-probe after -- on the sampled arm only. Confirm new samples by PID, adapter and timestamp. Use identical private settings for the disabled arm.",
+              "expect": "Compare footprint, Metal heaps and allocations, compression, swap, pressure, CPU, energy, input-to-control and frame p95/p99, worst and missed deadlines. Reject repeatable regressions beyond baseline spread or unsafe positive samples.",
+              "false_pass": "Short CPU submissions hide GPU or display stalls. A quiet menu sample misses the remaining first-floor work or a shader fallback in combat.",
+              "control": "Keep the Metal flag and lazy strategy fixed. ZD_METAL_CACHE=0 disables several features at once. Match private metal/ contents, boot marker, runtime shader and driver caches per pair. Separate prepared cold and repeat launches. Record archive load and binary/source counts. Align submission, GPU and presentation intervals. Verify device, sample ages and callback cost. Require actual sample counts above zero, intervals, reasons and expiry with the probe and no samples without it. Without a provider keep baseline traces and verify zero optional requests. Repeat without Instruments and recheck the final uninstrumented build.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare visible and audible baseline against candidate. Occlude and restore during a boss transition. Leave spawn after both gates and two death restarts. Resume a mid-fight private save and try immediate skip.",
+              "expect": "Same first legal movement, camera, walls, warnings, effects, boss appearance, music continuity and save state. No hidden combat advance.",
+              "false_pass": "Matching tick hashes hide missing walls or sound.",
+              "control": "Compare walls to collision and minimap, listen across fades and inspect first restored frame alongside matched tick, damage, RNG and event order.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M04 trial use python3 docs/optimization/measure.py template M04 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Admission respects both independent limits and rejects unsafe observations without blocking.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S23, S10 and S16 distinguish reservations, refusal and affirmative pressure.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Without an adapter trace missing-provider behavior. For native edits close the editor, follow native/README.md through both fixture checks, then run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_perf_recorder.gd,res://tests/unit/app/test_metal_budget.gd -gexit",
+              "expect": "Absent provider yields unknown, zero and no queued work. With adapter expect both fixture passes, exit zero and all seven recorder tests plus new budget cases without errors or skips.",
+              "false_pass": "Only the headless fallback runs.",
+              "control": "With an adapter inject 48 and 20 MiB remaining in either order for 20, exhaust either for zero. Deliver normal after a newer warning or expiry and expect zero. Without one verify no sampler starts even in a quiet room.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Walk the same samples through delivered peer tests or pending interfaces. Reserve 8 MiB against 20 MiB, then inject hot, stale and memory-warning cases separately.",
+              "expect": "S23 has at most 12 MiB before timing checks, then zero. Only the fresh warning prompts pin checks.",
+              "false_pass": "Every zero triggers eviction.",
+              "control": "Inspect boss cache ownership and both music decks. Confirm the thermal-only case keeps all references and a warning protects active entries.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If the optional helper is added, check the normal Windows debug import and core native fixtures with that helper absent. Set GODOT and use the matching Windows 4.8 console editor and disposable APPDATA and LOCALAPPDATA under Git Bash. Confirm disposable user:// and migration sources. With editors closed and ZD_NATIVE_PREBUILT unset, run bash scripts/native/ensure.sh debug then \"$GODOT\" --headless --path . -s scripts/checks/native_fixtures.gd. Repeat the focused GUT command above with the missing-provider branch exercised.",
+              "expect": "Core extension present, optional class absent, no script or link errors, zero dispatch through the missing provider. Require exit zero and actual test collection. Boot Main with the optional class missing and confirm no import or startup errors. Require native_fixtures: ok and no skips or engine errors.",
+              "false_pass": "A host-only run resolves the class by accident.",
+              "control": "Check the loaded library, a positive core class and the negative helper lookup. Compare with the targeted hardware case. Do not remove the required core extension.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M04 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M04 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for footprint, swap, gpuPeak, poll and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 3
               ]

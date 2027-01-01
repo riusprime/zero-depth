@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce repeated material writes on completed event pedestals.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S17 · Apply settled pedestal materials once",
   "objective": "Let each spent pedestal settle once while nearby events keep animating.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "The loop distinguishes animation states but never remembers which nodes already received their final values.",
   "path": "A Wandering Drone choice sets ACTIVE. Holding the ring finishes the defence. WorldReader exposes DONE and EventPedestalViews._process applies a dim, lowered crystal while sync updates the ring separately.",
   "strategy": "Measure assignment counts first. Memoize only completed output within the existing floor view.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Low impact · Low risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use existing logs and bounded, authorized room captures. Confirm actual profile paths. Run local GUT with GODOT set to the matching editor and bash scripts/native/ensure.sh debug completed.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Low impact · Low risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use existing logs and bounded, authorized room captures. Confirm actual profile paths. Run local GUT with GODOT set to the matching editor and bash scripts/native/ensure.sh debug completed.",
   "exclusions": "No simulation, shader, reward visibility, scheduling, asset or loader changes.",
   "dependencies": "Use S00 matched controls. Reconcile S18 reward visibility and M05 Mac occlusion independently.",
   "risks": "Skipping an initial or resumed update could leave a bright or elevated crystal. A whole-view shortcut would freeze its neighbors.",
   "recovery": "Remove the per-slot guard and flags together and repeat the same transitions. No save migration.",
-  "notes": "A runtime resource opportunity. No load-time or GPU gain has been established.",
+  "notes": "A runtime resource opportunity. No load-time or GPU gain has been established. Earlier estimate · P2 · Low impact · Low risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -157,11 +160,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "objective": "Stop repeated setters without changing when any event becomes visible, active or spent.",
       "current": "WorldViewRoot attaches a floor-local EventPedestalViews. Its sync refreshes the reader, ring and crowns. Independent _process callbacks advance _t, read each state and write the visuals.",
       "evidence": "A normal DONE callback assigns three material properties. A curse altar rewrites energy and both light properties again. The sync profiler misses these writes. Existing tests check dimming but could pass with a stale light or height.",
-      "expected": "One complete application per entry into DONE, including a view built already spent. No skipped updates for other states.",
+      "expected": "One complete application per entry into DONE, including a view built already spent. No skipped updates for other states. Count material writes per second. Time EventPedestalViews._process in the diagnostic pass only. View sync p95 (view95) sits outside this callback. Report clean CPU and frame timings separately.",
       "cause": "Scheduling sync less often cannot suppress these setters. A state-only shortcut across all states would also suppress pulses and motion.",
       "ownership": "Events.advance finishes defence in w.ev.state. WorldReader.event_state reads it. Only EventPedestalViews owns the per-index crystal, material, light and new applied flag. CurseRoomView animates sigils independently.",
       "patterns": "Reuse setup’s ordered arrays, existing state branches, EventLab interactions and DamageFlashKeys.",
-      "approach": "Count actual process calls and assignments before editing. Stop unchanged if repeats are absent. Keep dynamic branches intact and avoid per-frame allocations.",
+      "approach": "Review #2 of 34 · CPU during play. Finished pedestals still receive material updates every frame. Count writes and time spent at 60 and 120 FPS. Check changing lights, curses and reuse. Count actual process calls and assignments before editing. Stop unchanged if repeats are absent. Keep dynamic branches intact and avoid per-frame allocations.",
       "changes": "In event_pedestal_views.gd append one false flag per root in setup. After advancing _t once and reading state, continue only for DONE with its flag set. Clear on every non-DONE. Mark DONE only after the existing material, light, curse override and pose writes finish. Extend test_event_views.gd for repeat, reset and fresh-view cases and test_curse_room_view.gd for final light and pose.",
       "constraints": "Keep last yaw, Y = GLYPH_Y − 0.2, GLOW albedo and emission, glyph energy 0.15 and light energy 0.15 × (curse 0.8 or ordinary 1.3) / 2.6. Spent curse light uses GLOW. Preserve READY reduced-motion handling, ACTIVE pulse, range, shadows and fade.",
       "edges": "Never share flags between views or indices. Invalidate if a peer replaces the target resource. Preserve elapsed time even with every slot settled. Empty floors and repeated sync without processing must remain safe. Main resumes the last room entry.",
@@ -330,7 +333,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Repeated DONE writes disappear while first application, reactivation, subsequent completion, fresh views and dynamic values match controls.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -341,10 +345,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -378,7 +383,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S17 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S17 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for writes, view95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for writes, view95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -389,7 +394,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P1",
       "status": "[]",
       "record": [],
       "depends": []
@@ -400,7 +405,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Matched play shows reduced setter work without a repeatable frame or transition penalty.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -411,11 +417,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -424,7 +431,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "command": "manual On Metal, Boost and Safe separately alternate three matched baseline and candidate pairs at 60 and supported high refresh with audio on. Replay the same private room entry and inputs to DONE. Match the camera and settings for 20 seconds, then compare an active control and floor exit.",
       "expect": "Setter reduction exceeds S00 control range and resolution in both orders. Without probes compare CPU time, frame p95/p99, worst consecutive misses and exit-to-control time. Reject repeatable losses beyond control variation.",
       "false_pass": "A different callback rate or artificial EventLab density inflates savings.",
-      "control": "Normalize counts by actual callbacks and completed slots. Match natural occupancy. Compare combined changes to predecessor and S00. Infer no GPU uploads from assignment counts.",
+      "control": "Normalize counts by actual callbacks and completed slots. Match natural occupancy. Compare combined changes to predecessor and S00. Infer no GPU uploads from assignment counts. Verify the diagnostic timer surrounds _process and report view95 separately. A lower setter count alone proves no CPU saving.",
       "covers": [
         1
       ]
@@ -439,8 +446,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S17 trial use python3 docs/optimization/measure.py template S17 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S17 trial use python3 docs/optimization/measure.py template S17 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -699,6 +706,201 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Reopen the tracker. Check the original readings for writes, view95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
               "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
               "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:24.429273+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce repeated material writes on completed event pedestals.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched play shows reduced setter work without a repeatable frame or transition penalty.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Completed and live cues, interactions and outcomes match on each target.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three matched baseline and candidate pairs at 60 and supported high refresh with audio on. Replay the same private room entry and inputs to DONE. Match the camera and settings for 20 seconds, then compare an active control and floor exit.",
+              "expect": "Setter reduction exceeds S00 control range and resolution in both orders. Without probes compare CPU time, frame p95/p99, worst consecutive misses and exit-to-control time. Reject repeatable losses beyond control variation.",
+              "false_pass": "A different callback rate or artificial EventLab density inflates savings.",
+              "control": "Normalize counts by actual callbacks and completed slots. Match natural occupancy. Compare combined changes to predecessor and S00. Infer no GPU uploads from assignment counts.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare rendered frames and input for a normal choice, held Drone defence and curse choice with both motion settings. Enter a new room after completion so Continue can restore DONE. Check revisit, next floor and restart at reused indices.",
+              "expect": "Match active cyan pulse, ring progress, spent height and hue, adjacent motion, lighting, sounds, response tick, events and payout exactly once.",
+              "false_pass": "Correct simulation masks a first-frame flash or frozen neighbor.",
+              "control": "Verify the restored reader reports DONE. Inspect last active and first spent frames, revisit and first visible frame alongside matched tick and inventory records.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S17 trial use python3 docs/optimization/measure.py template S17 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Repeated DONE writes disappear while first application, reactivation, subsequent completion, fresh views and dynamic values match controls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S18 and M05 changes preserve each owner’s first visible update. Any conflicting suppression is revised and retested.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_event_views.gd,res://tests/unit/presentation/test_curse_room_view.gd -gexit",
+              "expect": "Both files collected, all 17 existing tests and added cases pass, exit 0 without script errors. Assert actual light, material, height, yaw and shader keys.",
+              "false_pass": "Checking only glyph brightness misses the wrong light multiplier or stale pose.",
+              "control": "Process unequal deltas without sync after a pick. Reset via EventLab.set_event and process READY before completing again. Construct another view already DONE. Toggle reduced motion while READY and compare phase to summed deltas.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Search EventLab.world seeds 300–359 for two ordinary slots. Complete the first and activate wandering_drone in the second. Repeat with the curse altar spent and an earlier ordinary Drone active. Count the spent slot’s setters for 120 _process callbacks after first application.",
+              "expect": "Zero repeated writes per settled slot. ACTIVE still turns and pulses. First completion reaches the final setter.",
+              "false_pass": "A disabled callback also produces zero counts. Testing only the last slot hides an early return.",
+              "control": "Confirm 120 clock advances, unchanged neighbor motion and 360 ordinary or 480 curse material assignments per baseline target. Count both curse energy writes. Remove probes.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace S18 hiding and M05 drawable loss against the combined diff. With delivered gates, inspect defence completion across Mac occlusion and a hidden reward’s reveal on both platforms. Observe the first drawable frame and a still-animated neighbor.",
+              "expect": "Each view reflects its own current state before first draw. Record independent paths where peers remain absent.",
+              "false_pass": "The next frame repairs a stale reveal.",
+              "control": "Compare frame zero with continuous processing at matching elapsed deltas. Verify actual loss and return, plus partial visibility.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S17 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S17 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for writes, view95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:24:02.404668+00:00",
+      "reason": "EventPedestalViews.sync and _process run separately. Distinguish the repeated material writes and their cost from view synchronization to avoid attributing unrelated timing changes.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched play shows reduced setter work without a repeatable frame or transition penalty.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Completed and live cues, interactions and outcomes match on each target.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C5"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three matched baseline and candidate pairs at 60 and supported high refresh with audio on. Replay the same private room entry and inputs to DONE. Match the camera and settings for 20 seconds, then compare an active control and floor exit.",
+              "expect": "Setter reduction exceeds S00 control range and resolution in both orders. Without probes compare CPU time, frame p95/p99, worst consecutive misses and exit-to-control time. Reject repeatable losses beyond control variation.",
+              "false_pass": "A different callback rate or artificial EventLab density inflates savings.",
+              "control": "Normalize counts by actual callbacks and completed slots. Match natural occupancy. Compare combined changes to predecessor and S00. Infer no GPU uploads from assignment counts.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare rendered frames and input for a normal choice, held Drone defence and curse choice with both motion settings. Enter a new room after completion so Continue can restore DONE. Check revisit, next floor and restart at reused indices.",
+              "expect": "Match active cyan pulse, ring progress, spent height and hue, adjacent motion, lighting, sounds, response tick, events and payout exactly once.",
+              "false_pass": "Correct simulation masks a first-frame flash or frozen neighbor.",
+              "control": "Verify the restored reader reports DONE. Inspect last active and first spent frames, revisit and first visible frame alongside matched tick and inventory records.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S17 trial use python3 docs/optimization/measure.py template S17 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
               "covers": [
                 3
               ]

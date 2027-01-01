@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how identical imported maps can share a single resident copy before scene load.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S01 · Share identical texture imports",
   "objective": "Reduce texture work in common loading and the final arena without changing the art.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Model-path caching retains distinct image dependencies.",
   "path": "Art preparation → GLB and texture imports → serialized PackedScene → model cache → warmed first draw.",
   "strategy": "Pilot large common groups, then bosses, then smaller groups. Verify each step before widening.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P1 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Check existing traces first. Limit new runs to authorized targeted cases.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Check existing traces first. Limit new runs to authorized targeted cases.",
   "exclusions": "No artist asset replacement, rendering changes or speculative loading.",
   "dependencies": "Use S00 matched runs. Reconcile simultaneous model sets and pin counts with downstream consumers.",
   "risks": "Stale canonical bindings can silently alter unrelated models. A smaller live set can leave the pack unchanged.",
   "recovery": "Restore individual imports, reimport the affected group and rerun package and visual checks.",
-  "notes": "Impact is estimated from overlapping file inventories. Count unique resident resources separately.",
+  "notes": "Impact is estimated from overlapping file inventories. Count unique resident resources separately. Earlier estimate · P1 · High impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "A material swap in get_piece happens after decoding. Changing the scenery splitter alone misses the pilot.",
       "ownership": "Use the first ID per row as the proposed canonical owner. Preserve each texture and scene UID. Let Godot references retain the immutable texture until the last material releases it.",
       "patterns": "First compare both 2048² rows together, rug_chest / spice_cart / spice_stall and root_masonry / shelf_log / wisp_hollow. Next test 4096² final_boss_colossus / final_boss_prism / final_boss_nemesis. Gate each expansion on measured benefit.",
-      "approach": "Then check the remaining kit groups — canopy_arch / split_oak, moon_bloom / seed_lantern, oath_sentinel / silk_trader / sun_bell, bell_weight / broken_cogs / fallen_bell / sundial, carpet_rack / fruit_dome / rope_bollard, bronze_winch / clapper_cradle / lancet_pier, fallen_arch / ivy_pier / root_buttress / saffron_stump, flower_pier / mosaic_font / spice_baskets. Enemy pairs — carpet_rider / glassblower, rootbinder / thornback, bell_keeper / chain_wraith. Test split_bell / tower_gear bronze only as tooling. Keep rock separate.",
+      "approach": "Review #4 of 34 · Texture memory. Six textures in two groups have 22.02 MiB of duplicate local files. Verify separate live allocations before sharing anything. Count package, RAM and graphics savings separately. Then check the remaining kit groups — canopy_arch / split_oak, moon_bloom / seed_lantern, oath_sentinel / silk_trader / sun_bell, bell_weight / broken_cogs / fallen_bell / sundial, carpet_rack / fruit_dome / rope_bollard, bronze_winch / clapper_cradle / lancet_pier, fallen_arch / ivy_pier / root_buttress / saffron_stump, flower_pier / mosaic_font / spice_baskets. Enemy pairs — carpet_rider / glassblower, rootbinder / thornback, bell_keeper / chain_wraith. Test split_bell / tower_gear bronze only as tooling. Keep rock separate.",
       "changes": "After ordinary import, compare full source JPG and target .ctex bytes, channel role, color space, format, alpha, mips and import parameters. For proven pairs add an @tool EditorScenePostImport hook in scripts/assets/share_model_albedo.gd with its Godot .uid. Set import_script/path on alias .glb.import files. In _post_import validate the exact source pair again. Inspect root and descendant mesh surfaces and overrides. Rebind only matching local material albedo slots to the existing external texture before scene serialization. Confirm UID and fallback path both resolve to it.",
       "constraints": "Set GODOT per docs/macos/README.md or the matching Windows console. Prepare debug imports with bash scripts/native/ensure.sh debug. Never edit generated .scn or .ctex files.",
       "edges": "A change to any source image or its import settings can leave stale aliases. Watch every member, including aliases. After extraction or settings changes let texture imports settle, then explicitly reimport the group in the editor. Verify dependencies before F5 and export. If ordinary incremental imports leave stale aliases, wire guarded group reimport into the existing editor plugin after a source change, suppress recursive events and verify one bounded retry. Otherwise avoid plugin edits. Keep original bindings whenever equivalence or import order is uncertain.",
@@ -546,7 +549,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Each eligible imported scene references its canonical texture before runtime load. Divergent inputs retain their own maps.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -564,10 +568,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -601,7 +606,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for mapCopies, textureMiB, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for mapCopies, textureMiB, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -612,7 +617,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P1",
+      "priority": "P2",
       "status": "[]",
       "record": [],
       "depends": []
@@ -624,7 +629,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C2"
+        "C2",
+        "C4"
       ]
     },
     {
@@ -635,11 +641,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -672,8 +679,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S01 trial use python3 docs/optimization/measure.py template S01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S01 trial use python3 docs/optimization/measure.py template S01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -1120,6 +1127,154 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Each alias switches between shared and original dependencies correctly. All 15 rows accounted for, unchanged UIDs and no import errors.",
               "false_pass": "An old .scn still points at edited art.",
               "control": "Inspect an unchanged alias immediately after each canonical-only edit, then after group reimport. Preserve the independent rock map. No stale pack may pass. Before F5 and in both fresh packs require spice_cart to split while spice_stall still uses rug_chest. After restoring, require all three to share again.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_final_boss_views.gd -gexit",
+              "expect": "Exit 0, both files collected, all 18 existing tests pass.",
+              "false_pass": "A filtered run omits final clips.",
+              "control": "Inspect both file headers, every-piece bounds, missing-piece fallback and every-body clip results.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Check S10 pin accounting against BossModels. With S10 pending, retain three get_model results in an isolated process, clear the cache and drop one result. Otherwise release one pin through S10.",
+              "expect": "One map remains valid for survivors. Reconcile any per-scene triple charge and repeat the count.",
+              "false_pass": "Only one body was loaded.",
+              "control": "Verify three distinct scenes and their active materials before release.",
+              "covers": [
+                3
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for mapCopies, textureMiB, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                4
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:24.719511+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how identical imported maps can share a single resident copy before scene load.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Measured resource work falls on affected routes without transferring stalls or losing packaged content.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Appearance, control and gameplay remain unchanged through first draws and transitions.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Windows run bash scripts/ci/export_smoke.sh and pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" with matching templates, archives and native pair. Read each fresh PCK externally as in export_smoke.sh with expect_pack=1. Use a temporary copy of tests/export/export_smoke.gd to enumerate remaps, sum packed .ctex lengths and inspect each affected scene. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+              "expect": "Zero misses and unresolved references. Report actual duplicate payload and total pack deltas for Desktop and Boost separately. Require exit zero, manifest equality and the 600-tick fixture.",
+              "false_pass": "Editor resources mask a broken export.",
+              "control": "Require project.godot absent and verify each textured surface from the pack. If excluding entries, repeat with a divergent pair and require its original dependency to ship.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate S00 controls and candidate on Metal, Boost and Safe separately. Match seeds, inputs, settings, cache state and audio. Repeat both orders. Compare launch to control, first district, late crowd, final entry, repeat and return to menu. Keep the Metal launch flag and prepared shader state fixed across each pair. Vary only the import bindings.",
+              "expect": "One valid texture RID per co-resident group. Require repeatably lower uploads, residency or exposed wait beyond baseline spread with no repeatable regression in peak memory, waits, p95/p99, worst frames or deadline misses.",
+              "false_pass": "Identical payload sizes conceal separate GPU allocations.",
+              "control": "Correlate active RIDs with GPU allocations and process peaks separately. Check first-use stalls after reveal.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare matched close-ups under regional lighting, distance mips, hits, role tints and all final phases including restored combat. Cross two portals, die and restart twice.",
+              "expect": "Same materials, animations, warnings, audio, input and walls. Identical ticks, actor order, RNG, damage and saves.",
+              "false_pass": "A valid shared RID conceals material bleed.",
+              "control": "Inspect adjacent differently glossed pieces, enemy glow, unaffected rock and first frame of each body. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S01 trial use python3 docs/optimization/measure.py template S01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Each eligible imported scene references its canonical texture before runtime load. Divergent inputs retain their own maps.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Kit geometry and final body animations remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Peer changes preserve actual dependency ownership and avoid counting a shared allocation twice.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Compare ResourceLoader.get_dependencies including UID and fallback paths before load on fresh and incremental imports. In a disposable copy vary the canonical mip setting, replace only its image with a different same-size input and simulate an unavailable target in turn. Restore between cases. Change only spice_cart__albedo.jpg and then only its mip flag. Restore between cases.",
+              "expect": "Each alias switches between shared and original dependencies correctly. All 15 rows accounted for, unchanged UIDs and no import errors.",
+              "false_pass": "An old .scn still points at edited art.",
+              "control": "Inspect unchanged aliases immediately after canonical edits and again after group reimport. Before F5 and in both fresh packs require both aliases to avoid a divergent or unavailable rug_chest. For spice_cart-only edits require spice_stall to keep using rug_chest. Restore sharing across all three after each reset. Preserve the independent rock map. Reject stale packs.",
               "covers": [
                 1
               ]

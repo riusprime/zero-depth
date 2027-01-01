@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce wall construction memory during floor loads and investigate smaller CPU batches if the peak precedes upload.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S02 · Retire wall buffers after upload",
   "objective": "Let each floor release its own wall arrays as soon as the mesh has consumed them.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "The queue keeps completed callables for the whole build. Removing a local reference leaves the bound maps alive.",
   "path": "Portal → FloorAssembly._plan_pools → original dress job joined before attach → WorldViewRoot.queue_stage → StageView._build_kit_nodes → StageKit.queue_build → wall and Fold uploads → hidden room masking → shader rehearsal → first camera fade.",
   "strategy": "Measure the overlap, shorten private lifetimes first, then test bounded generation only if the earlier peak warrants it.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P1 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the S00 private profiles and matched build settings. For GUT set GODOT to the matching editor and prepare the native debug extension and imports with bash scripts/native/ensure.sh debug.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the S00 private profiles and matched build settings. For GUT set GODOT to the matching editor and prepare the native debug extension and imports with bash scripts/native/ensure.sh debug.",
   "exclusions": "No changes to simulation, art fidelity, queue scheduling policy, public saves or speculative wall loading.",
   "dependencies": "Use S00 timings and memory spread. Reconcile the stage handoff with S03, shader preparation with S13 and compulsory memory reserves with S23.",
   "risks": "A map may be borrowed, a Void owner may appear twice and a missing wall may leave collision intact.",
   "recovery": "Withdraw a failed batching trial first. Restore shared lifetime for any unsafe ownership change. Repeat the same route before accepting.",
-  "notes": "The recorded mesh counts in docs/boost/MEASUREMENTS.md apply only to that route.",
+  "notes": "The recorded mesh counts in docs/boost/MEASUREMENTS.md apply only to that route. Earlier estimate · P1 · High impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "Even disjoint key slices reference the full map. A queued dress callable may also retain its plan.",
       "ownership": "Only StageView._build_kit_nodes may transfer completed private geometry. In the parallel path the queue adopts the original AssetJob. Otherwise isolated dress precedes kit_nodes. A late worker must finish once on the owner before any read.",
       "patterns": "Use ShardCluster.build_room’s erase-after-upload pattern. Keep add_next_surface ordering, kit_hidden and kit_surfaces.",
-      "approach": "Using S00, compare live owner counts and bytes at bake completion, each upload and queue release. Audit all aliases first. Stop unchanged if already released, no measurable retention or no safe handoff.",
+      "approach": "Review #6 of 34 · Peak memory. Wall jobs can keep old mesh data until the queue drains. Measure peak overlap during upload and release each owned buffer only after its last use. Test visible walls and collision. Using S00, compare live owner counts and bytes at bake completion, each upload and queue release. Audit all aliases first. Stop unchanged if already released, no measurable retention or no safe handoff.",
       "changes": "In stage_kit.gd default queue_build to borrowed input. Opt in only at stage_view.gd’s joined handoff. Bind that choice to both _build_proc paths. Snapshot keys as today. For each transferred owner erase its key from that map after every nonempty array uploads and triangle counts update, before the zero-surface continue. Verify surface count against nonempty inputs. On upload mismatch retain the key and fail qualification. Extend test_procedural_wall.gd.",
       "constraints": "Keep wall_pieces indexing, node order, overrides, _fade_mesh, _faded, fold_materials, visibility, counts, cutaways and RNG. Leave arena and box fallbacks alone.",
       "edges": "If the measured problem peaks before upload, smaller upload jobs alone cannot help. Core, pillars and faces revisit owners. Trial two ordered CPU batches for private masonry only. In ProceduralWall._tri retain compact post-winding triangle data and exact UV state, expand through _vert in owner order. Split by bytes at an owner boundary in DressPlan.bake. After the first half uploads, insert one isolated expansion ahead of the second half’s surface jobs. Release consumed records including bound references. Keep direct build unchanged. Defer only explicitly opted-in private dress buffers. Keep ledge() synchronous. It translates all vertices before upload. ProceduralWall is at 998 of 1,000 lines. Put the conditional batching logic in a small helper with its UID added to watch if needed.",
@@ -468,7 +471,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Owned maps lose only fully consumed keys, including empty owners. Borrowed data and queued neighbors survive.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ],
           "why": "The fade test reuses caller data."
         },
@@ -481,10 +485,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "One owner can supply two distinct meshes."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -509,7 +514,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for wallPeak, wallRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for wallPeak, wallRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -520,7 +525,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P1",
+      "priority": "P2",
       "status": "[]",
       "record": [],
       "depends": []
@@ -531,7 +536,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Private wall memory falls measurably without slower loads, worse frame delivery or increased pressure.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -542,11 +548,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -570,8 +577,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S02 trial use python3 docs/optimization/measure.py template S02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S02 trial use python3 docs/optimization/measure.py template S02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -838,6 +845,130 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Exit 0. Verify all four files including the six Prism tests, both parallel_floor_dress cases, fade and new ownership case, no skips or errors.",
               "false_pass": "Only the final empty queue is inspected.",
               "control": "New case uses fresh step(0) and run_all queues with a trailing observer. Check keys after each paced pair and before release. Include three owners, multiple arrays, empty vertices, an empty owner and a matching Fold index. Compare borrowed rebuilds, meshes and fades. Disabling retirement must fail. For batching compare all four packed channels byte for byte with unbatched output before upload. Compare ledge vertex heights, material channels and visible landmark seating against the original before and after the batch pilot.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Ruins through shard placement and Void through rim upload with S03 and S13 if present. Inspect maps, placements and warm_looks. Otherwise record current boundaries and repeat on integration.",
+              "expect": "Ruins consumes placements before cleanup. Both Void meshes survive for one rim owner. Fade samples retain live meshes.",
+              "false_pass": "A solid wall survives while its second material disappears.",
+              "control": "Match both material identities before and after the hidden draw and exercise fade then restore. Revise any premature cleanup and rerun.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for wallPeak, wallRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:25.008278+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce wall construction memory during floor loads and investigate smaller CPU batches if the peak precedes upload.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Private wall memory falls measurably without slower loads, worse frame delivery or increased pressure.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Rendered geometry and gameplay match at reveal, across portals and on both restarts.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately repeat the S00 gun route with -- --seed=12151695 at 60 FPS. Alternate baseline and candidate for at least three matched pairs. Include Void and a dense recorded room. Split retirement and batching trials.",
+              "expect": "Lower source residency (sum of live MiB × seconds per interval) or peak MiB beyond baseline spread in both orders. No repeatable regression in process or GPU peaks, pressure, gate-to-control ms, cover stalls, first fade, p99 or worst presented frame.",
+              "false_pass": "Missing geometry looks faster or a later sample misses the bake peak.",
+              "control": "Align bake, upload, first draw, reveal and teardown. Compare actual counts and allocator traces. Confirm timing without probes. Keep ambiguous gains unproven.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In each ordinary visible player cross two consecutive portals in one process. Die, press Restart on the end panel, walk to a boundary, then repeat death and Restart. Check the first controllable frame and walk beyond spawn on every arrival. Include a Void rim and a hidden room reveal.",
+              "expect": "Camera walls agree with collision and minimap. Textures, shadows, fades, reveal timing and movement match. No late walls, gaps or exposed secrets.",
+              "false_pass": "State hashes match despite invisible blockers.",
+              "control": "Compare matched camera frames, per-owner meshes, triangles and intentionally hidden sets against baseline. Verify identical tick inputs, actor order, RNG and damage. Reject spawn-only captures.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S02 trial use python3 docs/optimization/measure.py template S02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Owned maps lose only fully consumed keys, including empty owners. Borrowed data and queued neighbors survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ],
+              "why": "The fade test reuses caller data."
+            },
+            {
+              "text": "S03 and S13 changes preserve the last reader of each transferred input and both fade pairs.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One owner can supply two distinct meshes."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_procedural_wall.gd,res://tests/unit/presentation/test_view_build_queue.gd,res://tests/unit/presentation/test_void_landscape.gd,res://tests/unit/presentation/test_prism.gd -gexit",
+              "expect": "Exit 0. Verify all four files including the six Prism tests, both parallel_floor_dress cases, fade and new ownership case, no skips or errors.",
+              "false_pass": "Only the final empty queue is inspected.",
+              "control": "New case uses fresh step(0) and run_all queues with a trailing observer. Check keys after each paced pair and before release. Include three owners, multiple arrays, empty vertices, an empty owner and a matching Fold index. Compare borrowed rebuilds, meshes and fades. Disabling retirement must fail. For batching compare all four packed channels byte for byte with unbatched output before upload. Compare ledge vertex heights, material channels and visible landmark seating against the original before and after the batch pilot. In untimed mesh readbacks compare the Fold index stream and derive indexed triangles from index count. Keep proc_tris unchanged.",
               "covers": [
                 1
               ]

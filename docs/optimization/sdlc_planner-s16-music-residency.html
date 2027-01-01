@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to improve resource use and loading for this opportunity. Release idle music after crossfades.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S16 · Release idle music after crossfades",
   "objective": "Recover memory from an old score only where pressure and a safe return path justify it.",
@@ -145,11 +147,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "dependencies": "S00 supplies matched controls. M04 or W04 supplies pressure where available. Coordinate with S23 on accounting.",
   "risks": "A mistaken release can turn a warm reversal into a disk read, a late downbeat or a missing warning.",
   "recovery": "Remove the trim hook and its bookkeeping together. Preserve loading, save and mixer behavior.",
-  "notes": "Low priority given the small imported collection. The pilot limit of one track per covered opportunity bounds release work.",
+  "notes": "Low priority given the small imported collection. The pilot limit of one track per covered opportunity bounds release work. Earlier estimate · P3 · Low impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "expected": "Report the dropped key or the reason for retention, measured bytes and time to next audible use.",
       "ownership": "Keep the release decision in MusicDirector. Main or FloorAssembly resolves the current run schedule, next biome and alternate routes. Pass copied biome IDs and validated pressure values for the private music bank. The app checks provider identity, generation and age immediately before the call. Presentation never imports World, RunState, FloorPlan or an app budget provider. Keep no world reference. AudioDirector owns a separate cue bank. Preserve its takes, overrides, held beds, ambience, captions, tick events, ducking and exit drain.",
       "patterns": "Reuse warm_file, poll and ready_stream. Continue restores WorldSnapshot and primes events from the reader. Regional _resume offsets live only in this session.",
-      "approach": "First compare weak stream IDs, stopped player assignments and live allocation traces after mixer retirement over three distinct scores. Stop unchanged without material pressure, reclaimable bytes or measured frame slack. Pilot only covered campaign portals.",
+      "approach": "Review #24 of 34 · Music memory. Only real system pressure and unused tracks after a completed crossfade justify eviction. Test for gaps, delayed cues and rapid returns. First compare weak stream IDs, stopped player assignments and live allocation traces after mixer retirement over three distinct scores. Stop unchanged without material pressure, reclaimable bytes or measured frame slack. Pilot only covered campaign portals.",
       "changes": "In Main._load_plan compose one call after _floor_live and before finish_view. Require Mode.FLOOR, is_covered(), no shutdown and room for measured cleanup. In music_director.gd record last request by key and floor_music serial. Pick at most one oldest ready regional or boss OGG. In audio_stream_bank.gd add a guarded erase for this private file bank only. Extend test_music.gd and test_door_boom.gd.",
       "constraints": "Pin current, target, both deck keys, pending requests, this and prior floor pairs, menu, final and all Heart arrangements. Protect next scheduled and possible Void scores plus fights using REGION_SCORE and FIGHTS. Validate f = run_floor()+1 and biome_order[f−1] before indexing run_biomes. Skip last floor, arena, unclear routes or uncertain ownership.",
       "edges": "Recheck both players and bank identity before mutation, without yielding. Skip a playing, paused, keyed or powered match, alias, failed entry or unfinished fade. Clear only matching stopped, unkeyed, zero-power stream assignments, then erase the identical ready entry. Never clear _resume. Let the mixer retire playback normally.",
@@ -412,7 +415,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Only a cold, unowned entry loses its bank and stopped deck references. Playback, pending loads and cue readiness survive.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -424,10 +428,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "An exhausted optional budget can reflect timing alone."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -452,7 +457,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S16 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S16 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for musicMiB, audioGap and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for musicMiB, audioGap and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -474,7 +479,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Pressure relief exceeds matched noise without added wait, dropped frames or delayed reloads.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -485,11 +491,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -513,8 +520,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S16 trial use python3 docs/optimization/measure.py template S16 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S16 trial use python3 docs/optimization/measure.py template S16 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -795,6 +802,129 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
               "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
               "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:27.838941+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Release idle music after crossfades.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Pressure relief exceeds matched noise without added wait, dropped frames or delayed reloads.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Real playback, combat warnings, beat continuity, returns and shutdown match the baseline.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs with matched audio device, buffer, seed, cache and pressure. Traverse two portals into distinct scores, then revisit the released track. Repeat at normal pressure.",
+              "expect": "Report unique live bytes, peak and settled MiB, trim and reload ms, gate-to-control, p95/p99 and worst frames, misses and mixer underruns. Require repeatable savings and no regression beyond baseline spread.",
+              "false_pass": "A disappearing dictionary key still has a mixer owner.",
+              "control": "Keep the Mac audio patch and Metal launch settings identical across each pair. Confirm the candidate is eligible after resolving shared score keys. Correlate weak expiry with live allocator traces before revisiting it. Count actual reads and first audible latency. Keep off where pressure or reuse was not observed.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build listen through menu, gate silence, boss reversal, pause, Heart ruptures and victory, final shatter, immediate menu return and Continue from a saved fight, death and restart. Close the window during a confirmed two-deck fade.",
+              "expect": "Match cue timing, ducking, intentional silence, aligned Heart layers, regional resume, boss entry, input and visible walls. Require clean exit.",
+              "false_pass": "Headless logs cannot reveal clicks or beat resets.",
+              "control": "Trace both gains and positions at nonzero offsets. Compare Heart modulo loop length and resumed seek within baseline mixer jitter. Check restored tick, events and captions. Verify Mac binary includes docs/macos/godot-audio-shutdown.patch. Inspect exit logs for playback leaks despite zero exit.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S16 trial use python3 docs/optimization/measure.py template S16 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only a cold, unowned entry loses its bank and stopped deck references. Playback, pending loads and cue readiness survive.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Delivered pressure and lookahead contracts prevent false releases and speculative reuse of bytes.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An exhausted optional budget can reflect timing alone."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_music.gd,res://tests/unit/presentation/test_abyss_audio.gd,res://tests/unit/presentation/test_door_boom.gd,res://tests/unit/presentation/test_audio_director.gd,res://tests/e2e/test_e2e_audio.gd,res://tests/arch/test_layering.gd -gexit",
+              "expect": "Six files, 34 existing tests plus cold release, protected reversal and restored door cases. Exit zero, no skips or errors within five minutes. Both architecture cases must pass.",
+              "false_pass": "The helper finish_warm masks late targets.",
+              "control": "Use real OGG identities. Delay poll in a test bank subclass, bypass _step, reverse and request a third track, then drain once. Contrast an eligible stopped match with a playing match on the other deck. Check bank membership, assignments and a known nonzero _resume offset. Verify the presentation call receives value inputs only.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Replay identical pins against each available M04 or W04 sample. Vary expiry at equality, generation, missing data, thermal-only zero and elevated memory. Check S23 accounting or its planned contract.",
+              "expect": "Only fresh matching elevated memory permits release. S23 receives no projected bytes. Revise any incompatible peer and rerun.",
+              "false_pass": "All cases retain because the fixture remains pinned.",
+              "control": "Use the same eligible cold entry in each case and repeat elevated with a shared boss key protected.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S16 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S16 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for musicMiB, audioGap and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 3
               ]

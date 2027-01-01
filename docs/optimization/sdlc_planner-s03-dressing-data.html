@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce retained stage dressing data after construction while preserving art tools and dressing tests.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S03 · Release finished stage dressing inputs",
   "objective": "Release dressing inputs after their last reader.",
@@ -145,11 +147,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "dependencies": "Use S00. Reconcile kit edits with S02, S07 and S09.",
   "risks": "Premature clearing changes stone classification.",
   "recovery": "Restore stage and shot changes together. Replay affected rooms.",
-  "notes": "The per-view switch is a proposed internal choice.",
+  "notes": "The per-view switch is a proposed internal choice. Earlier estimate · P1 · Medium impact · Low risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "Clearing breaks wood and metal exclusions. Rebinding only _placements leaves the shard alias.",
       "ownership": "StageView owns floor fields. StageKit binds slices and transforms. ShardCluster.begin retains clusters by room. Each build_room drains its surface entry after upload.",
       "patterns": "Reuse queue joins and _release. Avoid retaining arrays in probes.",
-      "approach": "On S00 identify floor_dress or dress in the queue timings. Count distinct inputs at handoff and again after _release, when bound kit slices and the isolated bake callable are gone. Stop unchanged if retention is negligible or ownership uncertain.",
+      "approach": "Review #1 of 34 · Room memory. Count unique scenery data still held after the room is built. Release only what has no readers and check memory again after two revisits. On S00 identify floor_dress or dress in the queue timings. Count distinct inputs at handoff and again after _release, when bound kit slices and the isolated bake callable are gone. Stop unchanged if retention is negligible or ownership uncertain.",
       "changes": "In stage_view.gd keep original placements local to _build_kit_nodes. Pass displayed to the kit and originals to _build_shards. Store originals in _placements only on per-stage request, default off. In observatory_floor.gd opt in before each setup. For art_direction.gd wreck, connect _main.child_entered_tree around _open_floor_now. Flag only WorldViewRoot.stage before run_all and disconnect on return. Rebind _shard_input to {} in _build_shard_rooms after step joins shards_place or run_all completes it inline. Rebind _shard_placed to [] after begin and room binding. Extend the sliced view comparison.",
       "constraints": "Preserve clusters, _by_room, room order, shadows, geometry, hidden nodes, lights and cosmetic RNG.",
       "edges": "Market variants share unchanged records. Vistas, Void and missing floors skip shards. Keep arena and box fallbacks. During shutdown collect pending placement before teardown without publishing partial rooms.",
@@ -358,7 +361,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Only requesting tools retain original placements. Both modes build identical rooms and release temporary inputs.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -370,10 +374,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "A borrowed map still has readers after upload."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -398,7 +403,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S03 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S03 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for dressRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for dressRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -443,7 +448,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Retained inputs fall without slower control, worse pacing or revisit growth.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -455,11 +461,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -483,8 +490,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S03 trial use python3 docs/optimization/measure.py template S03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S03 trial use python3 docs/optimization/measure.py template S03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -661,6 +668,130 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "control": "Verify both entries then check the sibling survives first upload. Without S02 preserve existing lifetimes.",
               "covers": [
                 2
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:24.295566+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce retained stage dressing data after construction while preserving art tools and dressing tests.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Retained inputs fall without slower control, worse pacing or revisit growth.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined candidate preserves art captures and playable scenery through transitions and restart.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate three S00 pairs per renderer at 60 FPS with matched hero, seed and cache. Revisit a shard floor twice after retirement. Track unique records, engine and process MiB at queue completion, control and teardown, peak MiB, portal-to-motion ms and frame tails.",
+              "expect": "Repeatably fewer retained inputs. No regression beyond baseline variation including first combat.",
+              "false_pass": "Scenery or retiring views differ.",
+              "control": "Match rooms, disable capture and verify prior view freed. Separate cold and warm visits. Withhold ambiguous wins.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Run \"$GODOT\" --path . --fixed-fps 60 -s scripts/shots/art_direction.gd -- wreck and \"$GODOT\" --path . --resolution 1920x1080 -s scripts/shots/observatory_floor.gd. On each S00 player cross two portals, die and restart twice. Include a shard floor and a separate Market fixture if needed.",
+              "expect": "Both exit 0. Match wreck transform, Starfall seed, lighting, fragments, stall, hidden reveals, clear paths, controls and fades.",
+              "false_pass": "Stale captures or hashes conceal missing props.",
+              "control": "Verify fresh images and placement logs. Leave spawn and compare camera walls against collision and minimap from first control.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S03 trial use python3 docs/optimization/measure.py template S03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only requesting tools retain original placements. Both modes build identical rooms and release temporary inputs.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S02 geometry ownership remains intact across the shared kit handoff.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A borrowed map still has readers after upload."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_view_build_queue.gd,res://tests/unit/presentation/test_shard_dressing.gd -gexit",
+              "expect": "Exit 0. Check 35 existing cases including staged arrays and isolated ordering. Opt in opposite builds on Ruins 7 and Night Rocks 11. Verify requested placements only, empty shard inputs, populated clusters and matching room keys, surface arrays, paths and simulation hashes.",
+              "false_pass": "Both builds skip shards or a pending hero check hides lost light.",
+              "control": "Show original retention. Inspect skips and errors. If seed 7 is pending, verify fragments and hero light on another confirmed seed.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Repeat GUT with only res://tests/unit/presentation/test_procedural_wall.gd. Trace a Void owner present in both surfaces and fold.",
+              "expect": "Exit 0. Seed 77 reads borrowed surfaces and fades then restores. Each private map follows its own lifetime.",
+              "false_pass": "An ordinary wall never exercises both maps.",
+              "control": "Verify both entries then check the sibling survives first upload. Without S02 preserve existing lifetimes.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S03 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S03 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for dressRetained and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
               ]
             }
           ]

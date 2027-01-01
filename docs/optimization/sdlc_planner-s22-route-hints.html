@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan the dependency hints needed to reduce next-floor loading and resource use while keeping the current floor fully playable.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S22 · Predict one possible next floor safely",
   "objective": "Give one-floor lookahead reliable inputs without changing a single player decision.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Using the default route or clamped biome as a prediction can target the wrong floor.",
   "path": "Hero selection → hub walk or skip → covered FloorPlan → live second floor → late purple activation → entry → carry → Void in slot three → covered view.",
   "strategy": "Check predictions against real requests before considering background work.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P1 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md. Run bash scripts/native/ensure.sh debug before local GUT. Use Git Bash on Windows.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md. Run bash scripts/native/ensure.sh debug before local GUT. Use Git Bash on Windows.",
   "exclusions": "No speculative reads, cache mutations, layout generation, worker, GPU calls, second world or simulation changes.",
   "dependencies": "Use S00 timings and comparison routes. Publish the exact identity and invalidation rules to S23–S25.",
   "risks": "Retaining an unconfirmed path, or losing an otherwise valid prediction during normal teardown.",
   "recovery": "Detach the hint producer and retain the original cover path. No migration.",
-  "notes": "High potential applies to downstream lookahead. Hints alone have no demonstrated loading benefit.",
+  "notes": "High potential applies to downstream lookahead. Hints alone have no demonstrated loading benefit. Earlier estimate · P1 · High impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "expected": "Expose one value snapshot or empty. Key by monotonic run instance and target generation, run ID and seed, mode, hero, affinity, loop, absolute floor, slot, floor seed, final flag, void_from_floor, save version plus room and attack revisions, current repository identity and tuning epoch, ArtLayers.active, effective graphics settings and renderer. Each item adds exact route and biome or the common branch set and identical dependency inputs.",
       "ownership": "Main owns the slot. Add src/app/floor_hint.gd and its editor-generated .gd.uid. Pass copied values only. Keep run, reader, profile, resources and driver references out. Separate from tutorial hints. Main is at 998 lines. Use a single delegate and compose S23 on the same hooks, keeping Main within the 1,000-line limit. Do not accumulate independent calls per platform.",
       "patterns": "At campaign.gd _enter after _seeds.next(), use the current hub repository, Roster.selected and Wardrobe affinity and private RunState.start with ContentCompiler.compile_run to obtain slot one. Preserve the one-shot walk callback, immediate interact or accept skip and direct bypass. Never advance RunSeeds again. During the walk, use only published values. Never poll, join or inspect in-flight boot caches for a hint. Keep potentially overlapping boot assets tentative until the normal handoff.",
-      "approach": "At _floor_live after restore, rule out final_fight and test is_last_floor before lookup. For another slot use f = run_floor() + 1, floor_seed(f), checked biome_order[f−1] and floor_index + 1 for size. Pilot fresh floor one with no site. With deep_portal_site(), intersect NORMAL and DEEP needs even after boss death. An empty intersection is valid. DEEP selects Void only at f ≥ void_from_floor, without shifting the order. Recheck nonfinal Void for a new site.",
+      "approach": "Review #29 of 34 · Prediction. Predicting the next floor costs work without freeing current resources. Revisit only for a measured wait with a reliable destination. At _floor_live after restore, rule out final_fight and test is_last_floor before lookup. For another slot use f = run_floor() + 1, floor_seed(f), checked biome_order[f−1] and floor_index + 1 for size. Pilot fresh floor one with no site. With deep_portal_site(), intersect NORMAL and DEEP needs even after boss death. An empty intersection is valid. DEEP selects Void only at f ≥ void_from_floor, without shifting the order. Recheck nonfinal Void for a new site.",
       "changes": "Split path selection from loading in StageView.wall_textures and regional_stage.surface_textures. Enumerate the wall pair with Ruins fallback, ground, trim, backdrop, Starfall extras, Void clouds and file doors via BossDoorModels.SPECS and path_of. Record availability and resident paths from existing covered lookups after join. Keep unresolved logical paths tentative until confirmed. Deduplicate and subtract resident paths. Intersect only equal resolved items. Confirm against queue_pools and queue_stage, adding actual optional rooms, vendor, device IDs and encounter kinds only when known, including guardian overrides, prior draws, twins and final bodies. On the first Wispwood → Belfry visit, S22 can confirm unseen Belfry ground only from S25 evidence already in memory for the exact build, settings, active remap and mount generation. It must identify the winning import and range unambiguously. Never inspect a new file to decide during play. If absent or stale, keep the item tentative until ordinary covered demand and skip advice.",
       "constraints": "In _on_tick latch the first route_taken() ≥ 0 when portal_loads() on the current driver. No polling allocations. Preserve 60 or 24 entry ticks. For last-slot choices honor LoopAccess, wait for ascension_choice and finish_floor. Loop uses the newly drawn order at slot one. Ascension with a final encounter retains the absolute floor and selects the arena. A win emits nothing further.",
       "edges": "Recheck after MetaHooks.finish_floor, before covered build after tuning.apply, then against actual FloorPlan and view requests. Transfer a matching target across normal hub or floor teardown once. Advance generation on replacement or cancellation, even when values repeat. Common items survive narrowing only for a member route with identical inputs. Reject all other stale generations. Invalidate before restart including same-seed floor reset, reseed, death, win, menu, quit, driver replacement, settings, tuning or content changes.",
@@ -495,7 +498,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Hints are conservative across every branch and stale snapshots are rejected without side effects.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -507,10 +511,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "A removed arena surface or same-seed retry can invalidate a previously correct list."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -535,7 +540,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S22 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S22 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for hintCost, wrong and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for hintCost, wrong and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -546,7 +551,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P1",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -557,7 +562,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Hints give usable advance notice without measurable play or loading regression.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -568,11 +574,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -596,8 +603,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S22 trial use python3 docs/optimization/measure.py template S22 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S22 trial use python3 docs/optimization/measure.py template S22 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -878,6 +885,129 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
               "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
               "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:28.552478+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan the dependency hints needed to reduce next-floor loading and resource use while keeping the current floor fully playable.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Hints give usable advance notice without measurable play or loading regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Player control, routes and presentation remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate hints off and hints only for three S00 pairs with matched build, cache, hero, seed and input. Hold the Metal launch flag and prepared shaders fixed within each pair. Include skip, ordinary portal and dense combat.",
+              "expect": "Report first entry and subsequent portals separately. Measure lead ms to first demand, correct and wrong paths, CPU cost, peak MiB, frame tails and interaction-to-control. Require useful advance notice for a known path, zero wrong admissions and no repeatable regression beyond baseline spread.",
+              "false_pass": "Metadata work moves a stall into selection.",
+              "control": "Check process through first use and verify zero added live I/O, uploads and held frames. Leave inconclusive paths off.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare visible and audible launches, skipped walk, challenge bypass, two gates, late purple, Void, legacy Deep, unlocked versus locked Loop, Ascension, mid-fight Continue, canceled hint, death and two restarts.",
+              "expect": "Unchanged first legal movement, gate cues, enemy warnings, final approach and all bodies. No hidden combat ticks.",
+              "false_pass": "Identical hashes hide missing walls.",
+              "control": "Leave spawn after every transition and compare camera walls against collision and minimap. Compare seed progression, tick hashes, events, carry, visits and reload against control.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S22 trial use python3 docs/optimization/measure.py template S22 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Hints are conservative across every branch and stale snapshots are rejected without side effects.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S05 and S23 agree on eligible paths and expiration.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A removed arena surface or same-seed retry can invalidate a previously correct list."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/unit/presentation/test_routes_view.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd,res://tests/e2e/test_e2e_ascension.gd -gexit",
+              "expect": "Extend test_floor_plan.gd with late blue versus purple and same-seed cancellation cases. All six headers, 23 existing plus both new tests, exit zero and no errors or skips.",
+              "false_pass": "Only the early activation runs.",
+              "control": "At seed 1 floor two, open blue first, light later, compare intersection before entry and each chosen result with real builds. Reject an old token after floor reset. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare the S23 contract or delivered consumer against actual arena requests after Void five, applying S05 exclusions only if shipped. Replay an old slot-five hint, then change graphics and restore them.",
+              "expect": "Same absolute index, different destination. Reject stale generations even after reverting settings. Revise any incompatible peer and rerun.",
+              "false_pass": "Equality by floor number passes.",
+              "control": "Trace actual arena paths and a matching ordinary control. Compare path calls independently of retained textures.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S22 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S22 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for hintCost, wrong and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 3
               ]

@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan suspension of speculative work and proven invisible decoration updates under full Mac occlusion, preserving foreground cap, simulation, saves, sound and the first visible frame.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "M05 · Pause invisible work while fully occluded",
   "objective": "Reduce wasted Mac energy while every game pixel is hidden. Recover the exact decoration phase on the first presented frame.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Stopping an entire scene would also stop required work. Presentation can resume between a script check and draw.",
   "path": "Cover the game at a curse altar → AppKit occlusion changes → window_can_draw becomes false → SimDriver and CurseRoomView still process → uncover → first draw must show the current pulse or spent altar.",
   "strategy": "Measure remaining work after engine suppression. Reuse existing scheduling gates and pilot one independently recoverable visual effect.",
-  "constraints": "Mac · Apple silicon Metal · P3 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Set GODOT=\"$PWD/build/macos/Godot.app/Contents/MacOS/Godot\", verify user data stays in the disposable HOME and prepare with bash scripts/native/ensure.sh debug.",
+  "constraints": "Mac · Apple silicon Metal · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Set GODOT=\"$PWD/build/macos/Godot.app/Contents/MacOS/Godot\", verify user data stays in the disposable HOME and prepare with bash scripts/native/ensure.sh debug.",
   "exclusions": "No global throttle, engine patch, gameplay pause, camera culling, shader edits, new worker or Windows policy.",
   "dependencies": "Use S00 timings. Reconcile M04 and S23 admission with S17 and S18 reveal behavior where delivered.",
   "risks": "A focus proxy freezes a partly visible game. A stale budget can authorize another worker after hiding.",
   "recovery": "Revert only the failing branch and rerun matched occlusion and reveal. Retain conservative refusal of unsafe optional work.",
-  "notes": "Pinned Godot sources for DisplayServerMacOS::window_can_draw and can_any_window_draw at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/macos/display_server_macos.mm and windowDidChangeOcclusionState at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/macos/godot_window_delegate.mm . Check Main::iteration at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/main/main.cpp and RenderingServerDefault::draw at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/servers/rendering/rendering_server_default.cpp .",
+  "notes": "Pinned Godot sources for DisplayServerMacOS::window_can_draw and can_any_window_draw at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/macos/display_server_macos.mm and windowDidChangeOcclusionState at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/macos/godot_window_delegate.mm . Check Main::iteration at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/main/main.cpp and RenderingServerDefault::draw at https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/servers/rendering/rendering_server_default.cpp . Earlier estimate · P3 · Medium impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Mac · Apple silicon Metal",
-    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies."
+    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "expected": "A fresh main-thread visibility decision for each eligible consumer. Decoration remains current on any draw. Hidden or uncertain Mac visibility allows zero new speculative chunks.",
       "ownership": "CurseRoomView owns its gate and dirty bit. M04 and S23 check visibility at admission independently of any room. BootWarm drives MacFloorWarm independently of the room.",
       "patterns": "Reuse HudStill’s render signal lifetime and any delivered main-thread drawable query. FxTextures creates individual sigil materials.",
-      "approach": "Measure residual work first. On standalone Mac Metal validate the sole root ID against DisplayServer.get_window_list(). After observing it drawable, defer only while window_can_draw(id) returns false and has_additional_outputs() is false. Recheck each process. Keep normal writes for uncertainty, partial visibility, SubViewport consumers, embedded editor, movie output, scripted shots and captures.",
+      "approach": "Review #9 of 34 · Background energy. Measure power and wakeups with the window completely hidden. Check immediate response on return. No benefit is expected while the game is visible. Measure residual work first. On standalone Mac Metal validate the sole root ID against DisplayServer.get_window_list(). After observing it drawable, defer only while window_can_draw(id) returns false and has_additional_outputs() is false. Recheck each process. Keep normal writes for uncertainty, partial visibility, SubViewport consumers, embedded editor, movie output, scripted shots and captures.",
       "changes": "In curse_room_view.gd preserve setup, _t, calm and wall motion. Split private sigil alpha, turn and emission writes from _apply. Mark dirty on deferral. Clear after applying current values during normal processing or, if still dirty, at frame_pre_draw before submission. Never advance time twice. Disconnect on exit and refresh on reentry. Extend test_curse_room_view.gd with injected visibility cases. In MacFloorWarm.step, keep the stop/run/view handoff first. Check visibility before optional surface, material and prebuild slices. Preserve partial progress for the floor queue. Never pause BootWarm._process or block a worker on visibility.",
       "constraints": "Do not wait for a tick or frame_post_draw to resume. Keep shader restoration, icon cleanup, ViewWarmup joins, covered work and shutdown live. The first_floor_assets worker must finish before common_done() publishes the caches.",
       "edges": "The altar can become spent while hidden or retire before a draw. Recompute from the attached room only. Never replay skipped setters.",
@@ -439,7 +442,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Deferred materials match continuous processing at the next draw and no retired view receives callbacks.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -451,10 +455,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -479,7 +484,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect M05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for power, wakeups, input and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for power, wakeups, input and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -490,7 +495,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P3",
+      "priority": "P2",
       "status": "[]",
       "record": [],
       "depends": []
@@ -502,7 +507,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C2"
+        "C2",
+        "C4"
       ]
     },
     {
@@ -513,11 +519,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -541,8 +548,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched M05 trial use python3 docs/optimization/measure.py template M05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched M05 trial use python3 docs/optimization/measure.py template M05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -770,6 +777,130 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Zero new starts until fresh visibility, budget and timing return. No stale adoption, early charge release or skipped sibling state. Document absent hooks.",
               "false_pass": "The worker was never eligible.",
               "control": "Prove a visible positive control with valid injected headroom and timing. Check a late completion and a fresh eligible retry. With no worker, trace the compulsory boot path separately.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for power, wakeups, input and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:25.533531+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan suspension of speculative work and proven invisible decoration updates under full Mac occlusion, preserving foreground cap, simulation, saves, sound and the first visible frame.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched Mac measurements justify each retained change without shifting work into foreground play or loading.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First-frame visuals, active and paused gameplay, audio, settings and durable progress match baseline.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate three baseline and candidate pairs with S00 settings, identical Mac, power, thermals, caches and audio. Launch \"$GODOT\" --path . -- --seed=N with a verified ordinary blade curse floor. Compare 30 seconds each visible, unfocused but partly exposed, fully covered by another app and restored. Repeat at 120 Hz where supported and at a quiet eligible portal.",
+              "expect": "Lower hidden CPU time or energy beyond baseline spread. Compare wakeups, GPU and submission time, p95/p99, worst, misses, first response and portal-to-control. Reject repeatable losses beyond spread, including wake spikes.",
+              "false_pass": "App Nap or native draw suppression explains both results.",
+              "control": "Use Instruments to align actual visibility with presentation. Isolate each gate and repeat without probes. Seek N in 300–359 with EventLab.world(N, 1, &\"blade\", [], true), confirm in play or use a known private save. Stop unchanged on no residual gain.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Minimize, hide, switch Spaces and rapidly uncover during altar animation, pause, combat and portal. Test another game window and temporarily register then unregister an additional output. Close while hidden and Continue from the private save. Compare consecutive portals and two death restarts.",
+              "expect": "First visible sigils, crystal pulse, pedestal, reward, warnings, walls and shadows match. Tick order, RNG, damage, input, cap, music, cues and restored room agree.",
+              "false_pass": "Recording forces drawing or a later correct frame masks the first.",
+              "control": "Check actual drawable transitions and first presented frame against elapsed-phase reference without registering capture, using an external view if necessary. Compare collision and minimap after leaving spawn. Verify additional output separately and check save readback after relaunch.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M05 trial use python3 docs/optimization/measure.py template M05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Deferred materials match continuous processing at the next draw and no retired view receives callbacks.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Actual optional admission stops on lost visibility despite an earlier valid sample. Neighboring views keep their independent update rules.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_curse_room_view.gd,res://tests/unit/presentation/test_event_views.gd -gexit",
+              "expect": "Exit zero with all 17 existing tests and added cases if implemented. No errors or skips. Exercise hidden intervals with unequal deltas, calm, spent and detach.",
+              "false_pass": "Headless always bypasses the gate or a clock getter hides stale pixels.",
+              "control": "If changed, inject visible then hidden. Verify skipped writes, call the draw handler before another process and compare actual uniforms, crystal emission and wall height to a continuously updated twin. Repeat with additional output and invalid ID for uninterrupted updates.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace delivered M04 and S23 together. Hide after a positive sample, deliver an older success, then restore. Inspect S17 completion and S18 reward reveal across that interval. On prepared cold and repeat Mac launches, hide mid-slice, then uncover and press Play immediately. Repeat with a hidden quit.",
+              "expect": "Zero new speculative starts until fresh visibility and any required budget and timing return. No stale adoption, early charge release or skipped sibling state. Document absent hooks. Confirm common_done(), first-floor completion and clean shutdown without waiting for visibility in a worker.",
+              "false_pass": "The worker was never eligible.",
+              "control": "Prove a visible positive control with valid injected headroom and timing. Check a late completion and a fresh eligible retry. Keep Metal preparation enabled in both builds. Trace actual owner slices separately from compulsory boot, joins and covered work. Compare time to control and first combat stalls.",
               "covers": [
                 2
               ]

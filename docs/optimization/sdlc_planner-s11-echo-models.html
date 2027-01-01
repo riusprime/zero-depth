@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce cold Continue work for eligible boss echoes. Evaluate the covered worker and geometry without unused textures.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S11 · Prepare cold boss echoes without unused maps",
   "objective": "Reduce cold Continue cost while keeping the first cast ready.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "The light shader overrides materials after loading their maps.",
   "path": "Continue restores beaten IDs and the world snapshot. Gatekeeper expands to stone_sentinel before boss staging. Hidden draws precede play.",
   "strategy": "Start with the existing serialized worker. On current targets preserve immediate normal summons. Consider a separate ghost bake only on a path already proven free of normal consumers.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Set GODOT to the matching console editor with the debug extension registered and assets imported. Use private QA saves only.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Set GODOT to the matching console editor with the debug extension registered and assets imported. Use private QA saves only.",
   "exclusions": "No predictive reads, altered boss eligibility, reduced geometry, save changes or new gameplay controls.",
   "dependencies": "S00 supplies baselines. Reconcile delivered warm and cache changes.",
   "risks": "Earlier uploads can increase peak residency. Repacked skins can retain GLB dependencies.",
   "recovery": "Withdraw baked data, reverse the trial and recheck a fresh export.",
-  "notes": "Stone is a proposed pilot. Qualification remains open.",
+  "notes": "Stone is a proposed pilot. Qualification remains open. Earlier estimate · P2 · Medium impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "boss_plan runs later. Extra threaded jobs each force a queue yield.",
       "ownership": "WorldViewRoot.queue_pools reads the restored world. ViewWarmup.warm owns serialized model preparation. BossModels caches by path. FallenRememberedViews.build constructs hidden ghosts once on the owner.",
       "patterns": "Reuse add_render, headless fallback and run_all order. Keep echo reads out of warm_common and MacFloorWarm. Compare the wait for common_done separately from view:models and view:echoes in CoverLoads.",
-      "approach": "Measure cold misses, uploads, owner stalls and retention. Stop unchanged without measurable cost. Test the existing models job first. Before adding a baker, prove per source that no immediate normal consumer can request its model. Check the real DevGate and arena tables. F10 Tools can currently spawn all four sources, including the paired Wardens. Keep those normal reads on the worker. A worker-only gain qualifies. Never disable a panel to create eligibility. If an independently eligible path remains and maps still cost wait or memory beyond S00 spread, pilot Stone first where eligible.",
+      "approach": "Review #14 of 34 · Boss textures. Check for otherwise unused maps on a cold boss echo. Only a few saved routes qualify. Keep the reveal, both Warden bodies and the shade intact. Measure cold misses, uploads, owner stalls and retention. Stop unchanged without measurable cost. Test the existing models job first. Before adding a baker, prove per source that no immediate normal consumer can request its model. Check the real DevGate and arena tables. F10 Tools can currently spawn all four sources, including the paired Wardens. Keep those normal reads on the worker. A worker-only gain qualifies. Never disable a panel to create eligibility. If an independently eligible path remains and maps still cost wait or memory beyond S00 spread, pilot Stone first where eligible.",
       "changes": "In FallenLooks expand reader.fallen_sources() on the owner for final arenas. Include SHADE_MODEL only with Wardens. Deduplicate MODELS paths in source order. Pass echo_ids through the optional warm selection. Call BossModels.get_model in ViewWarmup.warm outside kit filters. Extend test_fallen_remembered_views.gd. Only for a qualifying path, use the proposed scripts/assets/bake_echo_models.gd. Save fresh conversions as independent compressed .res files under .godot/zero_depth/echoes. Preserve normalized mesh or local skinned hierarchy, binds, normals, LODs, transform and both bounds. Strip materials and external scene references on private copies. Publish the generation index after uncached readback. Bake after Mac import and in opt-in export_boost.ps1 trials. Bundle via transition_shaders/plugin.gd like poses.",
       "constraints": "Preserve Playground, standalone sync, absent selection and normal bosses. Move binding into ViewWarmup to keep WorldViewRoot within 1,000 lines.",
       "edges": "For baked trials probe normal hits before get_model. On a miss try validated ghost data first, then the normal loader. Bind private results separately to models and echoes. Join before passing entries through build to FallenLooks.ghost. Keep independent materials. Drain once on quit and release through queue cleanup.",
@@ -533,7 +536,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Cold preparation covers exactly the eligible IDs. Warm hits, restored casts and fallback remain intact.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -544,10 +548,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -572,7 +577,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S11 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S11 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for echoWait, continueMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for echoWait, continueMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -594,7 +599,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Cold Continue gains survive the entire gate without moving costs to another interval.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -605,11 +611,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -633,8 +640,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S11 trial use python3 docs/optimization/measure.py template S11 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S11 trial use python3 docs/optimization/measure.py template S11 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -995,6 +1002,128 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
               "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
               "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:26.378963+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce cold Continue work for eligible boss echoes. Evaluate the covered worker and geometry without unused textures.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Cold Continue gains survive the entire gate without moving costs to another interval.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First casts, restored play and subsequent transitions preserve presentation and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three matched S00 pairs per target and variant. Separate fresh Gatekeeper Continue and warm reuse. Match saves, settings, inputs and OS cache state through first movement, cast and menu return. On Mac hold the launch flag, shader cache state and menu dwell fixed. Confirm the selected BossModels paths are cold at models entry in both fresh runs.",
+              "expect": "Require shorter wait, fewer missed cover frames or lower real residency beyond matched spread in both orders. Reject repeatable regressions in gate time, combat p99, worst frames, paging or peaks.",
+              "false_pass": "A shorter echoes job only lengthens models.",
+              "control": "Compare full timelines, unique map uploads, process and GPU memory, I/O and added PCK bytes. Confirm worker and join in rendered builds. Reject baking without incremental gain. Separate worker-only results. No bake or package change is expected on the current F10-enabled targets.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare audio-on cold and warm runs with fallback, paired and Gatekeeper saves through approach, all bodies and restored casts. Repeat reduced motion, immediate skip, quit during loading, two portals and death with two restarts.",
+              "expect": "Match silhouettes, fades, charge lane, dash warnings, sound and first input. No missing walls, leaks or first-use hitch.",
+              "false_pass": "State parity hides a skipped proxy or missing mesh.",
+              "control": "Compare rendered frames and draw coverage alongside tick inputs, RNG, damage, actor order and reload. Check walls against collision and minimap after leaving spawn.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S11 trial use python3 docs/optimization/measure.py template S11 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Cold preparation covers exactly the eligible IDs. Warm hits, restored casts and fallback remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Combined warm selection and S10 ownership preserve both Wardens and their independent shade.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_fallen_remembered_views.gd -gexit",
+              "expect": "Exit zero with all 11 existing tests. For changes add cold preparation and restored cast cases. Round-trip FinalLab seed 811 via payload_of and run_from. Check exact prepared paths before build. Apply a mid-cast snapshot and confirm the first emblem.",
+              "false_pass": "FallenLab.due rewrites fl_beaten or sync fills the cache.",
+              "control": "Check eligibility before forcing casts. Start empty. Bypass preparation to fail the path assertion. For baked trials reject recursive texture dependencies, compare arrays, skin and bounds and force stale fallback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare default and filtered warm selections with Wardens. Trace normal hits and forced bake fallback if enabled. Free the paired emblem first, then the shade. In a separate final arena with DevGate enabled, use F10 Tools to summon Gatekeeper after its cold echo setup. Repeat per eligible source including both Warden bodies.",
+              "expect": "Amber retains its own live shade pin until destruction under S10. Ordinary arena actors and echo IDs survive all filters. No new normal model load on the spawn tick. No duplicate geometry package for an excluded source.",
+              "false_pass": "Recent use protects an unpinned entry.",
+              "control": "Inspect weak owners. Age out recent use and compare an eligible unpinned victim under S10 pressure. Without S10 check normal cache identity and shade lifetime. Verify access on each real preset. Restore the normal path if a first-use read moves onto the summon tick.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S11 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S11 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for echoWait, continueMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 3
               ]

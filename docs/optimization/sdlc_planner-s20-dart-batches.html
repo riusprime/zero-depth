@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce steering work for untouched darts alongside piercing darts while keeping exact scalar results.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S20 · Keep unaffected darts in batch steering",
   "objective": "Test whether batching untouched darts reduces CPU cost in late Seekers fights.",
@@ -145,11 +147,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "dependencies": "Use S00 comparisons. Refresh costs after S19. Separate S21 beam trials.",
   "risks": "Confusing projectile IDs with row IDs or seeding ranks out of order can silently change hits.",
   "recovery": "Restore the global veto, repeat the first divergent tick and recheck the same build.",
-  "notes": "The recorded Windows stress figures motivate a probe. They cannot attribute time to this branch.",
+  "notes": "The recorded Windows stress figures motivate a probe. They cannot attribute time to this branch. Earlier estimate · P3 · Medium impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "The veto avoids personal targeting errors. Simply deleting it would let hero ranks override hit exclusions.",
       "ownership": "ProjectileContacts.apply → SeekerMods.on_hit appends sk_id and actor ID. Next tick resolve k = row_of(mx, p.ids[i]) via sk_pid. Removal compacts both stores independently. Never retain indices.",
       "patterns": "Reuse PackedInt32Array.find, existing volley counts, Seekers._ranked and atomic ZdWorld.turn_darts.",
-      "approach": "Read logs first. In a separate diagnostic pass count would-be eligible targets, personal calls by rank, refusals and mixed ticks in Roost and an authorized late Pierce room. Stop unchanged without repeated eligible work and measurable proj.steer cost.",
+      "approach": "Review #20 of 34 · Combat CPU. Measure mixed volleys again after simpler dart work. Batching may change the order of targets and hits. Only proceed for a distinct remaining cost. Read logs first. In a separate diagnostic pass count would-be eligible targets, personal calls by rank, refusals and mixed ticks in Roost and an authorized late Pierce room. Stop unchanged without repeated eligible work and measurable proj.steer cost.",
       "changes": "In native_shots.gd replace only the history veto. On mixed passes, check every player homing shot and live Seeker row before writing any ranks. Require one nonempty key resolved by Modifiers.book(w).find(key) to direct Seekers with a positive count. Decline ambiguous keys, special movement or phases. Retain all other guards and the history-free path. In projectile store order keep a mapped dart scalar if F_CHILD is set or sk_hit_row.find(sk_id[k]) ≥ 0. Only ordinary rows use projectile ID modulo count. On each missing rank fill through count−1 as today.",
       "constraints": "For mixed batches verify indexed column lengths, paired hit arrays, unique positive row IDs and unique live projectile bindings. Test (sk_kind[k] & KIND_MASK) == K_BALL because K_BALL is zero and flags can coexist. Queued and ring rows use PID zero. Decline malformed, missing or stale ownership without modifying state. Recheck after cull and restore.",
       "edges": "Empty and unknown nonempty keys both fall back to the current bolt in Attacks.projectile_spec. A launching Mine can fill ranks before homing. Never preempt either. Leave target slots −1 unless a valid actor row exists. STRAIGHT (−2) skips homing, ordinary −1 permits nearest. Native seek_dart −1 invokes pick_reference.",
@@ -492,7 +495,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Mixed eligibility is positive and selective. Fallback, gravity and resumed play match scalar exactly.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -503,10 +507,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -540,7 +545,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S20 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S20 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for scalar, seek95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for scalar, seek95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -563,7 +568,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C2"
+        "C2",
+        "C4"
       ]
     },
     {
@@ -574,11 +580,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -602,8 +609,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S20 trial use python3 docs/optimization/measure.py template S20 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S20 trial use python3 docs/optimization/measure.py template S20 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -846,6 +853,138 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Unsafe mixed inputs return empty before memo writes. No shared target still allows generic nearest. Refusal commits nothing and clears provisional ranks. Fallback matches one scalar pass.",
               "false_pass": "An invalid first slot misses partial writes.",
               "control": "Prove slot one would turn. Include a dart near an enemy beyond hero reach. Exercise malformed data at the helper boundary only.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace S19 hits and Split children at ranks zero and one, including an exhausted target set. Force seek_dart −1 with a scoped double. Check S21 replay form tags.",
+              "expect": "Original personal calls, victim IDs and straight outcomes match pick_reference. Rail excluded.",
+              "false_pass": "Roost omits Split.",
+              "control": "Use the Split fixture and check actual child flags and skip IDs.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S20 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S20 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for scalar, seek95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:27.237879+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce steering work for untouched darts alongside piercing darts while keeping exact scalar results.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Mixed steering saves CPU without shifting stalls, or the measured stop leaves dispatch unchanged.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Target order and player experience survive on each build.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On both development hosts use the replay below with mode=timing. For this diagnostic only, attach PerfBreakdown.PhaseTimer to _fight.w.phase_probe after step 60. Compare cumulative proj.steer µs through 480, including eligibility. Alternate ≥3 matched S00 pairs. Separately replay quiet, dense and next portal windows with audio on Metal, fresh Boost export per docs/boost/README.md and Safe.",
+              "expect": "Clean REPLAY, 420 measured ticks. Median saving exceeds max(timer resolution, three-control range) with gains in both orders. Reject repeatable losses beyond noise in simulation, memory, presented p95/p99, worst, misses or first response.",
+              "false_pass": "Fewer projectiles reduce CPU.",
+              "control": "Match tick populations, settings, cap, cache and inputs. Remove probe edits. Verify actual presentation independently.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On both editors run \"$GODOT\" --path . --windowed --resolution 1600x900 --fixed-fps 60 -s scripts/checks/late_build_replay.gd -- out=\"$OUT\" hz=60 setting=high form=roost ticks=480 mode=verify shots=112,318 with fresh absolute OUT. Stop after five minutes. Watch and listen through Pierce, Split and Continue on each live target.",
+              "expect": "Exit zero, clean REPLAY, nine matching hashes, same trajectories, impacts, warnings, cues and controls.",
+              "false_pass": "Totals hide switched victims.",
+              "control": "Compare ordered damage events at meter.tick, visible hit frames and first restored input on identical builds except dispatch.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S20 trial use python3 docs/optimization/measure.py template S20 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Mixed eligibility is positive and selective. Fallback, gravity and resumed play match scalar exactly.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S19 personal targeting survives and S21 timings remain separate.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_seekers.gd,res://tests/unit/sim/test_seeker_mods.gd,res://tests/unit/native/test_native_shots.gd -gexit",
+              "expect": "Exit zero, three headers, 48 current tests plus additions, no skips or errors. Compare per-tick velocity bytes, positions, life, ledgers, events, RNG and hashes through resume. Memo empty and off between ticks.",
+              "false_pass": "All rows remain scalar.",
+              "control": "On a separate world call _turn_direct once with memo enabled. Baseline returns empty. Candidate selects an untouched sibling and excludes hit rows and children. Trace turns by ID with real gravity and a held Mine control.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Isolate three versus four projectiles, absent targets, empty, unknown or differing keys, orphan history, malformed lengths and duplicate IDs. Give native turn_darts a full mask with valid first and invalid last targets. Force false at _turn_direct with a scoped double.",
+              "expect": "Unsafe mixed inputs return empty before memo writes. No shared target still allows generic nearest. Refusal commits nothing and clears provisional ranks. Fallback matches one scalar pass.",
+              "false_pass": "An invalid first slot misses partial writes.",
+              "control": "Prove slot one would turn. Include a dart near an enemy beyond hero reach. Place an unknown key after a valid candidate with Seekers active to catch premature rank writes. Exercise malformed data at the helper boundary only.",
               "covers": [
                 1
               ]

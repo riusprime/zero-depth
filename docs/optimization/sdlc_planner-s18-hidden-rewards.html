@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce hidden reward visual work while retaining gameplay, animation phase and every visible cue.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S18 · Skip proven invisible reward writes",
   "objective": "Avoid invisible child updates in secret rooms and preserve the first frame of discovery.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Visibility suppresses drawing. RewardViews still runs the same loop over all live IDs.",
   "path": "Both timed switches → TimedDoor.press increments opened → Secrets.hidden_rooms drops that room → WorldReader.reward_hidden clears → RewardViews.sync shows the reward before its next process callback.",
   "strategy": "Start with absolute transforms that can be reconstructed exactly. Preserve incremental transitions and test individual redundant setters only if justified.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Verify private profile paths. Use existing captures first and only bounded authorized rooms. For GUT set GODOT to the matching editor and run bash scripts/native/ensure.sh debug.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Verify private profile paths. Use existing captures first and only bounded authorized rooms. For GUT set GODOT to the matching editor and run bash scripts/native/ensure.sh debug.",
   "exclusions": "No simulation, content, camera, warning, scheduling, shader warmup or save changes.",
   "dependencies": "Use S00 measurements. Reconcile S17 event updates and M05 drawable restoration independently.",
   "risks": "Small savings can disappear into per-ID bookkeeping. A wrong reach sample or stale interpolated transform can spoil the first visible frame.",
   "recovery": "Remove the affected guard and its private state together. Recheck the original loop at reveal and after restart.",
-  "notes": "Priority reflects sparse, temporary eligibility. No load-time improvement is assumed.",
+  "notes": "Priority reflects sparse, temporary eligibility. No load-time improvement is assumed. Earlier estimate · P3 · Low impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "expected": "At visibility_changed, match continuous processing through the previous callback. The next callback uses current reach and advances once.",
       "ownership": "RewardViews alone owns live nodes, reach, shake, opening chests and pending poses per floor. Key by stable reward ID, never by packed index.",
       "patterns": "Reuse reward_hidden once per reward per sync, existing node metadata, _t and TimedLab switch inputs. Keep creation, interpolation setup and warming intact.",
-      "approach": "Profile real hidden intervals first. Confirm the whole subtree including casting crystals and lights is hidden and no other reader needs intermediate poses. Leave uncertain cases unchanged. Stop if work is absent or savings fail the matched gate.",
+      "approach": "Review #11 of 34 · CPU during play. Measure work on rewards completely out of view. Leave animated, lit or visible children alone and check the first frame back on screen. Profile real hidden intervals first. Confirm the whole subtree including casting crystals and lights is hidden and no other reader needs intermediate poses. Leave uncertain cases unchanged. Stop if work is absent or savings fail the matched gate.",
       "changes": "Register only proven hidden altars in reward_views.gd, setting a null pending pose once on entry. Keep chests and dropped cores on the original path. Extract the spin block unchanged. While a registered root remains locally invisible, save the latest processed hot boolean. Before reveal restore any non-null pose, including false, with unchanged _t and that boolean. Refresh seal and price before showing. Clear pending state on reveal and removal. Extend test_reward_views.gd with hidden altar and chest cases.",
       "constraints": "Continue light, _glow_toward, denial latch, shake decay and final zero, seal, price and affordability at original cadence. Only elide measured redundant hidden setters on exact equality. Keep emission enabled. Preserve separate lid, flare and deletion timing.",
       "edges": "With no skipped callback retain the existing pose. Never advance on sync. Check interpolation at reveal. If stale blending occurs, test a local spin reset after restoration and retain it only with baseline parity.",
@@ -434,7 +437,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Hidden spin and bob writes stop while reveal, incremental effects, neighbors and disposal match continuous processing.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -446,10 +450,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "Parent suppression could bypass restoration."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -474,7 +479,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S18 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S18 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for hiddenWrites, view95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for hiddenWrites, view95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -485,7 +490,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P3",
+      "priority": "P2",
       "status": "[]",
       "record": [],
       "depends": []
@@ -496,7 +501,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Matched trials reduce hidden work with no frame or loading regression.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -507,11 +513,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -535,8 +542,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S18 trial use python3 docs/optimization/measure.py template S18 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S18 trial use python3 docs/optimization/measure.py template S18 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -808,6 +815,129 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Exit 0. Six files, 29 existing tests plus both new cases pass without skips or engine errors.",
               "false_pass": "A visible-only test misses a stale pose repaired on the next callback.",
               "control": "Step two views on one world, overriding only reward_hidden to false for the reference. Force both kinds in fixtures. Assert actual hidden IDs, stationary hidden spin and bobs, moving control and continuous shake. Vary deltas, repeat sync without processing and invert reach at reveal. Sync the reference first. Compare yaw, heights, each fragment, energies, alpha, shake, price and seal at visibility_changed and after the next process. Verify denial expiry and removal.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace S17 and M05 on the combined checkout. Step an active pedestal alongside hidden rewards. Where supported, restore the Mac window during discovery.",
+              "expect": "Each clock advances once per expected callback. First drawable matches continuous poses and pulse.",
+              "false_pass": "A later frame conceals a missed update.",
+              "control": "Compare callback order and the first visible frame to uninterrupted play. If peers are absent record the boundary for retest.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S18 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S18 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for hiddenWrites, view95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:25.965656+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce hidden reward visual work while retaining gameplay, animation phase and every visible cue.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched trials reduce hidden work with no frame or loading regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Discovery, combat readability and reward outcomes remain identical across targets.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three matched baseline and candidate pairs at 60 and supported high refresh. Compare 20 seconds of identical camera movement before discovery, reveal, all-visible control and floor exit.",
+              "expect": "Reduce hidden setters per eligible frame. Require median view CPU savings above S00 control range and resolution in both orders. Reject repeatable p95, p99, missed-frame streak or exit-to-input losses beyond noise.",
+              "false_pass": "The sync profiler omits _process or a different reward mix inflates savings.",
+              "control": "Match seed, kind, count, audio and settings. Time both callbacks. Report savings per hidden altar frame. Use chest-only intervals to detect added overhead. Remove counters for frame comparisons against predecessor and S00.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target verify floor-one seeds 99 and 40 still give timed and cracked rooms. Activate both switches or dash through the wall. Cover both loot kinds using matched private rooms. Approach, attempt an unaffordable purchase, buy or choose, then Continue from a saved room entry and restart.",
+              "expect": "Match reveal tick, motion, color, lighting, shadows, sounds, prompt, price, seal, shake, lid, flare, inventory, RNG and single payout.",
+              "false_pass": "A late screenshot misses a flash or edge warning.",
+              "control": "Compare the last hidden and first two visible frames, camera snaps and edge lighting with active warnings. Match inputs and events. Use RuneLab for disabled rune puzzles.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S18 trial use python3 docs/optimization/measure.py template S18 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Hidden spin and bob writes stop while reveal, incremental effects, neighbors and disposal match continuous processing.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S17 and M05 changes preserve independent clocks and reveal order.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "Parent suppression could bypass restoration."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_reward_views.gd,res://tests/unit/presentation/test_shard_altar.gd,res://tests/unit/presentation/test_kit_chest.gd,res://tests/unit/presentation/test_timed_door_view.gd,res://tests/unit/presentation/test_rune_alignment_view.gd,res://tests/unit/presentation/test_breakables_view.gd -gexit",
+              "expect": "Exit 0. Six files, 29 existing tests plus both new cases pass without skips or engine errors.",
+              "false_pass": "A visible-only test misses a stale pose repaired on the next callback.",
+              "control": "Manually step two views on one world, overriding only reward_hidden to false for the reference. Force each loot kind. Verify actual hidden IDs, stationary altar spin and bobs against a moving control, and continuous chest shake with no pending pose. Vary deltas, repeat sync without processing and invert reach at reveal. Sync the reference first. Compare yaw, heights, each fragment, energies, alpha, shake, price and seal at visibility_changed and after the next process. Verify denial expiry and removal.",
               "covers": [
                 1
               ]

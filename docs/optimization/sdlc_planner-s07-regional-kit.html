@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to improve resource use and loading for this opportunity. Warm only reachable scenery.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S07 · Warm only reachable scenery",
   "objective": "Defer unreachable scenery without moving stalls into a transition or play.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Common and district models share one unconditional loop.",
   "path": "Hall → common → actual floor → parallel dressing and models → market substitution and court → retirement.",
   "strategy": "Verify the 26 candidates before narrowing both passes. Evaluate retirement separately.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the matching GODOT editor and bash scripts/native/ensure.sh debug for GUT. Inspect existing traces first. Limit new runs to authorized targeted cases.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the matching GODOT editor and bash scripts/native/ensure.sh debug for GUT. Inspect existing traces first. Limit new runs to authorized targeted cases.",
   "exclusions": "No asset repacking or changes to visual fidelity.",
   "dependencies": "S00 supplies matched reference runs. Reconcile implemented S01, S03, S05, S08, S09, S22 and S25 contracts.",
   "risks": "A shorter kit pass may leave the same wait for first-floor assets. Late reads, fallback changes and reload churn can erase a gain.",
   "recovery": "Restore full selection and retain cache entries. Recheck the affected route.",
-  "notes": "File totals overlap texture sharing. The permanent detail library can limit savings.",
+  "notes": "File totals overlap texture sharing. The permanent detail library can limit savings. Earlier estimate · P2 · High impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "Tags alone omit scenery. A boot-only filter shifts unused reads to the first floor. Waiting for placements would serialize dressing and pool setup.",
       "ownership": "FloorAssembly owns the actual reader and look. On eligible CPUs start_dress calls has_structure before queue_pools. StageDresser checks file existence, then bakes without mesh reads. The models job joins before view setup and floor_dress joins before attach. On Metal, leave kit reads on boot_models. The first_floor_assets worker starts after enemy imports and must join even if _warm_kit stops early.",
       "patterns": "Audit these groups against KIT, OTHER, landmark composition, court STAGE and FALLBACK, stories, generated names and actual placements. Wispwood includes root_buttress, ivy_pier, saffron_stump, fallen_arch, canopy_arch, seed_lantern, moon_bloom, split_oak. Belfry includes lancet_pier, bronze_winch, belfry_yoke, clapper_cradle, sundial, broken_cogs, bell_weight, fallen_bell, sun_bell. Hanging Market includes rug_booth, flower_pier, spice_baskets, mosaic_font, mooring_crane, carpet_rack, rope_bollard, fruit_dome, silk_trader.",
-      "approach": "Trace ID, caller, phase, hit and mesh identity in a temporary diagnostic run. Promote uncertain or shared IDs to common. Keep at least 74, including all wall and cover roles, purpose pieces, hazards, shop dependencies and chest. Recompute distinct district dependencies minus common and resident paths after S01. Stop unchanged if no meaningful avoidable work remains.",
+      "approach": "Review #16 of 34 · Regional scenery. Recount unique scenery after texture sharing. Keeping fewer pieces ready could save memory across rooms but risks a missing variant or a hitch on first use. Trace ID, caller, phase, hit and mesh identity in a temporary diagnostic run. Promote uncertain or shared IDs to common. Keep at least 74, including all wall and cover roles, purpose pieces, hazards, shop dependencies and chest. Recompute distinct district dependencies minus common and resident paths after S01. Stop unchanged if no meaningful avoidable work remains.",
       "changes": "In KitModels define proven groups in SPECS order. Boot selects common. Both FloorAssembly paths select common plus the actual style group and extras. Before queue_pools collect wall_piece and layout_prop names, all look pool and square_cover keys and decor_swap values on the main thread. Include edge choices. Feed immutable IDs through queue_pools into the same optional value-only ViewWarmup.warm selection as S05 and S08. Missing kit IDs mean full coverage. Pass IDs through _warm_shared. In _warm_kit skip excluded IDs after the boot stop check and before get_piece. Preserve hall isolation, chest split, decor and Arena.warm. Extend test_regional_kit.gd with cold reader and cache checks.",
       "constraints": "Keep full warming for unclassified kit requests, overrides and tools. Preserve kit=false. Leave availability checks, cache-miss behavior, CodeProps, original scenery switches and fallbacks intact. Keep world_view_root.gd within 1,000 lines by moving binding into ViewWarmup if needed.",
       "edges": "Only if retained bytes warrant it, retire prior selection minus current in staged _plan_pools before dress, after common and retirement joins. Confirm old view destruction with a weak reference. Skip direct builds, pending frees, other live owners, cancellation and uncertain pins. Drop only privately owned decor keys before path entries. Keep split, hall and shared library references. Never clear all caches. Keep the Mac after_models callback, stop signals and extra.finish independent of any early kit return. Recheck overlaps against the incremental preparation baseline.",
@@ -523,7 +526,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Boot excludes only proven district pieces. Both build orders serve real readers before first use.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -535,10 +539,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -563,7 +568,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S07 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S07 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for kitMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for kitMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -574,7 +579,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -585,7 +590,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Matched performance improves without a repeatable regression.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -596,11 +602,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -624,8 +631,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S07 trial use python3 docs/optimization/measure.py template S07 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S07 trial use python3 docs/optimization/measure.py template S07 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -906,6 +913,129 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Retained IDs remain usable. Only eligible old meshes and matching decor keys retire. Oath Sentinel retains its map when shared. The trader preserves stall ownership.",
               "false_pass": "Cache size falls while textures remain or a retained court loses detail.",
               "control": "Compare live mesh and texture handles and returned court geometry. Without S01 use distinct import identities. Repeat after any peer correction.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S07 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S07 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for kitMiB, firstMove and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:26.657786+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Warm only reachable scenery.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Matched performance improves without a repeatable regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "All affected routes retain scenery and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate full, filtered and conditional retirement runs using S00 matched settings, audio and cache states. Repeat each order. Measure launch through control, first district, portals, Continue, restart, return and late combat. Keep the Metal flag fixed across kit variants. ZD_METAL_CACHE=0 also disables early preparation.",
+              "expect": "Exposed wait, peak MiB or settled MiB improves beyond baseline spread. No repeatable loss in any gate, p95/p99 or worst frames, missed deadlines or first use.",
+              "false_pass": "Deferred work hides behind boot or shared maps are counted twice.",
+              "control": "Compare models and dress joins against presented movement. Count unique imports, live handles, CPU, I/O, process and GPU memory separately. Recheck repeated visits for growth.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each build compare all eight styles, Void, legacy Deep, Hollow Arena and restored districts at first draw. Exercise high and low effects, hall, shop, chest, court, hidden reveal, consecutive portals and death/restart.",
+              "expect": "Same walls, collision, silhouettes, shading, shadows, fades, sound, warnings and immediate response. No pop-in or unexpected fallback.",
+              "false_pass": "Identical hashes hide absent meshes.",
+              "control": "Compare matched camera frames, including a real stall substitution and Ruins outpost. Replay equal inputs and compare ticks, RNG, damage, loot, navigation and reload.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S07 trial use python3 docs/optimization/measure.py template S07 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Boot excludes only proven district pieces. Both build orders serve real readers before first use.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Release preserves shared textures, current pins and prior peer behavior.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_regional_kit.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_prism.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "Exit 0. Check four files, new cases and no errors or skips. For 519, 537 and 525 compare sliced and synchronous placement IDs, transforms, wall owners and hash with full warming. Verify hall and structure hits, each of 26 decisions, no unwanted district warm and zero new late reads.",
+              "false_pass": "Earlier tests load everything.",
+              "control": "Reset isolated test caches between cold cases. Assert membership before consumer lookups. Inject a foreign pool ID and omit silk_trader in a negative control that must expose a miss. Verify genuine missing art still falls back.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace Wispwood → Belfry → Market → Wispwood across separate private fixtures in one process. Hold an old view across one handoff, then free it. Inspect S01 atlas UIDs and S03 market wall binding. Separately quit the Metal game while the kit and first_floor_assets overlap.",
+              "expect": "Retained IDs remain usable. Only eligible old meshes and matching decor keys retire. Oath Sentinel retains its map when shared. The trader preserves stall ownership. Shutdown joins both jobs without hanging or accessing released caches.",
+              "false_pass": "Cache size falls while textures remain or a retained court loses detail.",
+              "control": "Compare live mesh and texture handles and returned court geometry. Without S01 use distinct import identities. Repeat after any peer correction. Confirm both jobs actually started before cancellation.",
               "covers": [
                 2
               ]

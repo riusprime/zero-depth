@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce next-floor wait on Windows where existing mapped ranges permit safe advisory reads.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "W05 · Test mapped-range hints on Windows",
   "objective": "Determine whether an existing Windows mapping can hide costly page faults during one-floor lookahead.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Offset-based speculation cannot address a process view that the reader never owned.",
   "path": "Portal → committed biome → models → Belfry CTEX → PCK read → kit surfaces → movement.",
   "strategy": "Check ownership first. Restrict any later trial to a measured limiting range.",
-  "constraints": "Windows · Vulkan Boost and Play Safe · P3 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Use approved private Windows sessions. Verify effective Vulkan, quality and thread mode.",
+  "constraints": "Windows · Vulkan Boost and Play Safe · P3 · Low impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Use approved private Windows sessions. Verify effective Vulkan, quality and thread mode.",
   "exclusions": "No loader redesign, simulation or renderer changes.",
   "dependencies": "S25 supplies physical demand and W04 supplies budget via S23. Reconcile W01 and M06.",
   "risks": "Stale mappings, competing I/O and additional physical pressure can harm play.",
   "recovery": "Stop hints and retain normal demand. Revert only a qualified trial if needed.",
-  "notes": "References · Godot pack reader https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/core/io/file_access_pack.cpp · Windows reader https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/drivers/windows/file_access_windows.cpp · Registration https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/windows/os_windows.cpp · Microsoft https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-prefetchvirtualmemory",
+  "notes": "References · Godot pack reader https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/core/io/file_access_pack.cpp · Windows reader https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/drivers/windows/file_access_windows.cpp · Registration https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/windows/os_windows.cpp · Microsoft https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-prefetchvirtualmemory Earlier estimate · P3 · Medium impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Windows · Vulkan Boost and Play Safe",
-    "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -162,7 +165,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "expected": "For each mode return reader, eligible range count, decision and any measured exposed interval. Expect zero qualifying mappings here. Leave unmeasured intervals unknown.",
       "ownership": "Only the native loader could retain an existing readable process view. S25 owns the physical range claim. S23 controls admission and cancellation. The ordinary covered reader always owns demand and decode.",
       "patterns": "Use W01 clocks and S25 evidence first. Check core/io/file_access_pack.cpp, platform/windows/os_windows.cpp and drivers/windows/file_access_windows.cpp at the manifest revision against actual patch headers and loaded extension.",
-      "approach": "Resolve the winning exported remap, PCK revision, entry offset and length. For each S25 candidate require a live mapping before dispatch through demand, with an owner that can defer unmap without blocking play. Match WPR/WPA hard faults by process, reader stack, virtual address, file offset and time. Require repeated cold faults dominating avoidable wait after retirement overlap, plus lead time. Reject uncorrelated faults, streamed reads, cache hits and unknowns.",
+      "approach": "Review #34 of 34 · Windows file hints. The current pack reader uses fread. This check needs an existing mapped range and costly faults. Keep it closed without both. Resolve the winning exported remap, PCK revision, entry offset and length. For each S25 candidate require a live mapping before dispatch through demand, with an owner that can defer unmap without blocking play. Match WPR/WPA hard faults by process, reader stack, virtual address, file offset and time. Require repeated cold faults dominating avoidable wait after retirement overlap, plus lead time. Reject uncorrelated faults, streamed reads, cache hits and unknowns.",
       "changes": "Verify only. If a changed loader proves all conditions, have the coordinator revise this task to delivery first, naming and watching the actual native owner, S23 hook and tests. Rebuild both DLLs per native/README.md and re-export for any native changes. Trial one disabled-by-default call inside that owner via floor_lookahead.gd’s existing worker. Retain the view by opaque generation-bound handle. Validate entry bounds, offset ≥ view file start, delta = offset − start ≤ view size and 0 \u003c bytes ≤ size − delta. Check pointer arithmetic and page-rounded footprint. Resolve Kernel32 support, then PrefetchVirtualMemory(GetCurrentProcess(), 1, &range, 0) using WIN32_MEMORY_RANGE_ENTRY {base + delta, bytes}.",
       "constraints": "Require a cheap cold signal, bounded time and physical cost including read amplification. Recheck S22 confirmed key, generation, cancellation and budget immediately before issue. Never pass a raw address to script. A successful hint guarantees neither residency nor adoption.",
       "edges": "On skip or portal entry, stop submissions. If death, pressure or close races an issued hint, retain ownership through return, drain once and drop stale status. Do not retry. Keep physical cost reserved through process exit for a one-attempt trial. Never delay demand or unload a live view.",
@@ -334,7 +337,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "A real address owner and limiting fault are proven together or the build stays unchanged.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -345,10 +349,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -373,7 +378,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect W05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for faults, hintBytes, exposed and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for faults, hintBytes, exposed and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -394,7 +399,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Only retain repeatable exposed savings with no pressure or pacing regression.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -405,11 +411,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -433,8 +440,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched W05 trial use python3 docs/optimization/measure.py template W05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched W05 trial use python3 docs/optimization/measure.py template W05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -648,6 +655,128 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Expect release=true, gate_2 and gate_3, verified styles, TRACE DONE, exit 0 and clean logs. Document the reader and refusal reason or owner proof.",
               "false_pass": "An unrelated mapped DLL or driver fault overlaps models.",
               "control": "Require matching file, address and lifetime. Inspect actual PCK reads. The helper copies the pack and may warm caches, so never use it to establish cold delay.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace delivered S25 and W04 cases through S23 or their recorded zero-work outcomes. Compare an offset alone, pages overlapping a CPU claim, expiry at issue and same-seed restart during a held call.",
+              "expect": "No unsupported, duplicate, expired or stale grant. Hold any issued slot through drain. Record each peer disposition.",
+              "false_pass": "An always-disabled stub masks bad accounting.",
+              "control": "Without a mapping verify rejection before reservation and no new call site. For a revised pilot require one valid in-bounds attempt. Refuse a one-byte overrun. Simulate API failure separately and check normal demand without retry.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W05 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W05 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for faults, hintBytes, exposed and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:29.285092+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce next-floor wait on Windows where existing mapped ranges permit safe advisory reads.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only retain repeatable exposed savings with no pressure or pacing regression.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve visual fidelity, gameplay, audio and input through cancellation and normal demand.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Reuse matched S25 and W01 evidence for an unchanged build. For a qualified trial alternate three audio-on off/on pairs per mode and cold or warm condition. Match gun seed 12151695, route, settings, cap and hardware. Compare alone then combined through late combat.",
+              "expect": "For eligible cold reads require median portal-to-displayed-movement gain above control spread and clock error in both orders. Require zero attempts when warm. Reject repeatable p95, p99, worst-frame, input, CPU, GPU, paging or I/O regression. Credit zero savings on refusal.",
+              "false_pass": "Hints warm the next comparison or shift faults into combat.",
+              "control": "Check storage state, issue count and subsequent demand. Inspect private bytes, available physical memory and adapter budgets separately from working set.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reuse matching S25 evidence where unchanged. In each ordinary visible player compare consecutive portals, late Void choice, mid-fight Continue, death and two restarts against S25 with hints off. Include refusal and any qualified late cancellation.",
+              "expect": "Identical wall face and top, shadows, boss cues, RNG, damage, loot and reload. No pop-in or missed controls.",
+              "false_pass": "State equality hides missing walls and arrival motion hides delayed input.",
+              "control": "Walk edges against collision and minimap. Reverse direction at reveal and compare first visible movement and attack with audio on.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched W05 trial use python3 docs/optimization/measure.py template W05 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A real address owner and limiting fault are proven together or the build stays unchanged.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S25 exclusivity and W04 expiry survive cancellation. Resolve changed dependencies before any trial.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Trace the Belfry face through the actual pack and all six patch lists. If W01 lacks route evidence use pwsh -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 12151695 -Floors 3 -Cap 60 and repeat with -Safe.",
+              "expect": "Expect release=true, gate_2 and gate_3, verified styles, TRACE DONE, exit 0 and clean logs. Document the reader and refusal reason or owner proof.",
+              "false_pass": "An unrelated mapped DLL or driver fault overlaps models.",
+              "control": "Require matching file, address and lifetime. Inspect actual PCK reads. The helper hashes the source PCK and runs a copy in standalone mode. Use its trace for route identity only and verify cold storage separately.",
               "covers": [
                 1
               ]

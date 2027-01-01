@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce redundant Laser and Live Rail work during combat without changing play or presentation.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S21 · Skip empty beam work and reuse bounds",
   "objective": "Test two independent CPU savings on dense volleys without losing any gameplay or visuals.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "The loop allocates before counting hits. Each candidate pair rebuilds a cast invariant.",
   "path": "A held gun fires Twin Homing through Attacks. Laser sweeps each curved lane, shares hits, runs its end hook, stores Echo and mines, resolves Live Rail, embeds missed wall shots and records the glow. A later volley can discharge a prior lane.",
   "strategy": "Compare unchanged, empty-leg only, bounds only and both if justified.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT per docs/macos/README.md or the Windows console editor. Use bash scripts/native/ensure.sh debug for local checks. Re-export each Windows candidate per docs/boost/README.md. Use only private test data.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT per docs/macos/README.md or the Windows console editor. Use bash scripts/native/ensure.sh debug for local checks. Re-export each Windows candidate per docs/boost/README.md. Use only private test data.",
   "exclusions": "No geometry simplification, render changes, persistent caches, new campaign or shipping instrumentation.",
   "dependencies": "Use S00 controls. S19 and S20 share the replay tool but can proceed independently.",
   "risks": "Skipping a tail loses child damage. Reordering crossings changes kill credit.",
   "recovery": "Withdraw only the failing patch and repeat affected comparisons.",
-  "notes": "Impact is estimated. No loading gain assumed.",
+  "notes": "Impact is estimated. No loading gain assumed. Earlier estimate · P2 · Medium impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "AttackContext.make allocates. The existing rail broad phase builds both bounds before rejection.",
       "ownership": "PlayerKit._fire_bolt → Attacks._shared_form → Laser.fire. LaserMods.plan sets end per lane. LiveRail.cast owns temporary paths, w.forge owns persistent marks. WorldReader.beams exposes recorded paths, omitting hits.",
       "patterns": "Reuse trace, _contacts, _paths, FusionStrike, _targets and the existing replay meter.",
-      "approach": "Read logs first. In a separate diagnostic pass count legs by hits and end, contexts, key formats, old rails, visited old segments, incoming segments after coalescing, visited pairs and bounds built per cast. Compare visited pairs with all incoming segments to account for early exits. Time the damage loop and cast including preparation separately in µs. Skip A without measurable empty-leg cost. Skip B without costly repeated bounds.",
+      "approach": "Review #18 of 34 · Combat CPU. Replay a crowded beam fight and attribute slow frames first. Empty segments can still end a lane or draw effects. Test each proposed change separately. Read logs first. In a separate diagnostic pass count legs by hits and end, contexts, key formats, old rails, visited old segments, incoming segments after coalescing, visited pairs and bounds built per cast. Compare visited pairs with all incoming segments to account for early exits. Time the damage loop and cast including preparation separately in µs. Skip A without measurable empty-leg cost. Skip B without costly repeated bounds.",
       "changes": "A in laser.gd reads hits and kind first. Skip context setup and damage only when hits.is_empty() and not (kind == K_MAIN and end). Format mark only with hits. Keep the same post-hit context for run_on_end. B in live_rail.gd takes paths.values() once after _paths. On first old rail build per-lane arrays of Rect2(c, Vector2.ZERO).expand(d) at j−1. Keep an empty bounds array for each one-point path so lane indices stay aligned. Pass both lists to _touches, keeping k, lane, j order and early returns. Lay original points and discard bounds on return.",
       "constraints": "Keep root, tags, feed, secondary and repeat flags, seen keys, rank falloff, flat Ring, Twin weights, hit order, RNG and landed. Preserve after_shot → cast → embed_beams → record with all legs and original guards.",
       "edges": "Grow only the old bound by LINK. Keep intersects(..., true), the k == 1 and j == 1 muzzle exception with distance ≤ LINK and dot ≤ 0, strict crosses and all four Kin.length closest checks ≤ LINK. Do not square or round distances. Pulse each touched rail once. Collect all contacts, share by actor, add arcs and recheck eligibility before hits, then lay new rails.",
@@ -471,7 +474,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Empty legs retain all end effects and original damage.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -489,10 +493,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -526,7 +531,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S21 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S21 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for rail95, contexts and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for rail95, contexts and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -537,7 +542,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -548,7 +553,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Qualify each CPU gain independently without worse frame delivery, or document why it stays unchanged.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -559,11 +565,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -587,8 +594,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S21 trial use python3 docs/optimization/measure.py template S21 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S21 trial use python3 docs/optimization/measure.py template S21 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -850,6 +857,144 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Exact baseline results including pulse count, target ties, expiry and restored recast.",
               "false_pass": "Nominal 0.18 rounds in Vector2.",
               "control": "Inspect actual coordinates and overlap decisions. Require both accepted and rejected pairs and a second incoming lane that alone touches.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Repeat the verification replay below with form=roost and identical native revisions. Trace S19 rank-zero targets and S20 mixed-history turns by projectile ID if present.",
+              "expect": "Same victims, velocities and at most one turn per dart.",
+              "false_pass": "The workload misses a branch.",
+              "control": "Check branch counts. Reuse delivered peer fixtures for missing coverage. Keep Roost timings separate.",
+              "covers": [
+                3
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S21 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S21 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for rail95, contexts and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                4
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:26.953517+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce redundant Laser and Live Rail work during combat without changing play or presentation.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Qualify each CPU gain independently without worse frame delivery, or document why it stays unchanged.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "All paths, hits, cues and controls survive real play and resume.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On both development hosts run \"$GODOT\" --windowed --fixed-fps 60 --resolution 1600x900 --path . -s scripts/checks/late_build_replay.gd -- out=\"$OUT\" hz=60 setting=high form=rail ticks=480 mode=timing with a fresh absolute OUT per run. Stop after five minutes. Separately compare the same authorized dense and quiet recordings on Metal, Boost and Safe.",
+              "expect": "Exit zero, clean REPLAY, 420 unique rows at 61–480, one step each. Report each named spike, sim, sync, render CPU and GPU separately. Across ≥3 alternating pairs require median loop or cast gain above max(timer resolution, baseline range) in both orders. Reject repeatable losses in memory, presented p95/p99, peak or 16.67/33.33 ms misses.",
+              "false_pass": "A shifted render callback hides a slow tick.",
+              "control": "Reject gaps or duplicates. Confirm ordinals on the main thread. Use external presentation traces on uninstrumented builds. Editor replay cannot qualify the export.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Repeat separately with mode=verify shots=107,160,301,354,404,457. Compare all nine hashes, actions and lanes. Trace ordered events at meter.tick before aggregation, beam records and marks in an untimed pass. Watch and listen through wall misses, crossings, Continue and next portal on each target.",
+              "expect": "No audit errors, exact simulation and glow records. Same arcs, bend continuity, warnings, discharge sound, visible walls and first response.",
+              "false_pass": "Lane counts conceal a missing middle leg.",
+              "control": "Match individual endpoints and flags plus captured and live frames against the original. Check the first restored shot.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S21 trial use python3 docs/optimization/measure.py template S21 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Empty legs retain all end effects and original damage.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Every rail discharges on exactly the original contacts in order.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S19 and S20 keep the Roost control valid.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_laser_mods.gd,res://tests/unit/sim/test_fusion_shrine.gd,res://tests/unit/sim/test_run_powers.gd,res://tests/unit/presentation/test_fusion_audio.gd -gexit",
+              "expect": "Exit zero, all four headers, 70 current tests plus applicable additions, no errors or skips. Check burst damage, root and count, needle misses, Twin, Echo and snapshot replay.",
+              "false_pass": "A hookless miss cannot expose skipped ends.",
+              "control": "Confirm zero direct hits with one burst, none without the hook. Use a burst scaled by parent base damage. Compare child damage at both empty and shared-hit Twin endpoints against the original.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare original and B marks, points and ordered damage for opposed and perpendicular shared muzzles, later segments, true crossing, wall clipping and parallel offsets just below, at and above 0.18.",
+              "expect": "Exact baseline results including pulse count, target ties, expiry and restored recast.",
+              "false_pass": "Nominal 0.18 rounds in Vector2.",
+              "control": "Inspect actual coordinates and overlap decisions. Require accepted and rejected pairs. Let the first lane collapse to a single point and only the second touch. Check that only the second lays a rail.",
               "covers": [
                 2
               ]

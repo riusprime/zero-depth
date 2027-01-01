@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to improve resource use and loading for this opportunity. Prepare normalized scenery meshes offline.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S09 · Prepare normalized scenery meshes offline",
   "objective": "Avoid converting scenery on the loading path where offline preparation wins.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Full and reduced consumers share one dictionary assembled after scene readback.",
   "path": "ViewWarmup → KitModels.get_piece → ModelLibrary.first_surface → _normalise → _add_detail → StageKit or full model consumer.",
   "strategy": "Measure once per cache miss. Test individual prepared pieces against the same ordinary detail policy.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md. Run bash scripts/native/ensure.sh all. Keep isolated profiles.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md. Run bash scripts/native/ensure.sh all. Keep isolated profiles.",
   "exclusions": "No edits to source art, shader variants, collision, saves or gameplay. No release.",
   "dependencies": "S00 supplies matched timing and memory baselines. Reconcile S01, S03 and S07 when present.",
   "risks": "Stale imported arrays, duplicate maps and eager material dependencies can erase the gain.",
   "recovery": "Retain GLBs, original conversion and the established reduced meshes. Rebuild the ordinary pack if needed.",
-  "notes": "The per-piece layout is a proposed experiment. Package growth buys no benefit unless the affected loads improve.",
+  "notes": "The per-piece layout is a proposed experiment. Package growth buys no benefit unless the affected loads improve. Earlier estimate · P2 · Medium impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "The existing bake stores counts and reduced geometry alone. Matching counts cannot prove a fresh full mesh. Even unchanged GLBs imported differently for 15 pieces during the 4.8 upgrade.",
       "ownership": "Keep get_piece as sole path-cache writer with separate hall storage. Join hall before hub reads and common before early structural checks, which precede floor warming. Publish complete entries and preserve boot cancellation between IDs. On Mac, keep first_floor_assets parallel to _warm_kit and preserve its join before common_done.",
       "patterns": "Reuse _normalise, _with_lods, _add_detail and glossed. Keep the current detail library and its vertex and index guards. Split and decor_mesh may still read arrays independently.",
-      "approach": "Using S00, time cold scene load, first_surface, normalization, LODs and upload separately for the selected IDs. Separate hall, common and dress waits. MacFloorWarm slices enemy surface reads. Time KitModels misses separately and measure how long the floor waits for both jobs at common_done. Stop unchanged if conversion adds no repeatable exposed wait or memory pressure. Pilot wall_2m, star_crystal and the largest measured contributor. Extend only to beneficial IDs.",
+      "approach": "Review #13 of 34 · Mesh preparation. Time repeated scenery conversion first. Moving it offline can enlarge the download and duplicates can outlive a floor. Compare both costs with the time saved. Using S00, time cold scene load, first_surface, normalization, LODs and upload separately for the selected IDs. Separate hall, common and dress waits. MacFloorWarm slices enemy surface reads. Time KitModels misses separately and measure how long the floor waits for both jobs at common_done. Stop unchanged if conversion adds no repeatable exposed wait or memory pressure. Pilot wall_2m, star_crystal and the largest measured contributor. Extend only to beneficial IDs.",
       "changes": "Add a normalized mode in bake_stage_meshes.gd. Read fresh imports through first_surface and _normalise before gloss or detail. Save compressed per-ID .res files under a fresh .godot/zero_depth/kit generation. Embed the full ArrayMesh, size and private copy of the active material with external textures. Reject scene dependencies. Publish a value-only index last by atomic rename after uncached readback. On Mac read local output after preparation. Add a trial-only -PreparedKit switch to export_boost.ps1. Only with it, bake after import and use transition_shaders/plugin.gd to add exactly that generation like poses. In KitModels try one ID after the existing path and source checks, then share the ordinary detail and gloss tail. Extend test_stage_detail.gd.",
       "constraints": "Bind ID, engine and converter revision, spec, imported scene content and material dependencies. Verify per requested ID against current editor import digests and recheck all selected entries at packaging. Include baked file identity. Reject unknown or mixed generations. Pin one immutable snapshot through reads. Never republish over live files.",
       "edges": "Keep --original-scenery on live conversion without the library. Preserve --original-props and --original-scatter independently, including coarsest generated scatter where available. Keep extract, pack and shade independent of the new cache.",
@@ -441,7 +444,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Verified hits skip scene load, first_surface and LOD rebuilding with full geometry, overrides and fallback intact.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -452,10 +456,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -489,7 +494,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S09 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S09 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for conversion, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for conversion, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -511,7 +516,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "A real package demonstrates repeatable useful savings with accounted size and no displaced stalls.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -522,11 +528,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -559,8 +566,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S09 trial use python3 docs/optimization/measure.py template S09 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S09 trial use python3 docs/optimization/measure.py template S09 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -845,6 +852,146 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
               "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
               "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:26.239402+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Prepare normalized scenery meshes offline.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "A real package demonstrates repeatable useful savings with accounted size and no displaced stalls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Original, fallback and prepared scenery preserve appearance and play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Use separate disposable checkouts. Run pwsh -File scripts/export_boost.ps1 -GodotBin \"$GODOT\" for the ordinary package. Repeat in the candidate with the proposed -PreparedKit switch. Retain both packs separately. Use the external staging steps in scripts/ci/export_smoke.sh for each Boost PCK. Keep the external smoke runner and full non-PR arguments from the same revision. Pass expect_pack=1, manifest=\u003cabsolute build/check/manifest.txt> from print_manifest.gd and world_hash=\u003cabsolute tests/golden/fixtures/export_smoke_hash.txt>. Use a fresh run directory and matching debug DLL each time.",
+              "expect": "Zero misses. Report PCK byte delta, per-ID bytes and dependencies, actual hits and GLB reachability. Require exit zero, manifest equality and the 600-tick fixture.",
+              "false_pass": "The smoke script builds Desktop by default.",
+              "control": "Verify the Boost path and generation. Inspect prepared IDs in an external diagnostic copy of export_smoke.gd. Verify the ordinary export omits the prepared generation even with old bake files present.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Alternate three matched S00 pairs per Metal, Boost and Safe target, identical audio, settings, route and cache states. Compare launch through control, first district, two portals, repeat visit and dense combat.",
+              "expect": "Require repeatable improvement beyond baseline spread in exposed ms or peak MiB in both orders. Reject repeatable losses in waits, residency, first-use frames, p95, p99, worst or misses. Trim costly entries and retest.",
+              "false_pass": "Disabling detail changes rendering cost.",
+              "control": "Use identical reduced meshes on both sides. Measure cold and warm separately with ordinary launches. On Metal, hold ZD_METAL_CACHE enabled and match shader cache state. Vary only the prepared kit generation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare hall, Ruins painted cover, glossy scatter, Market, chest and preview near and far, after two portals and death/restart twice. Separately compare each original switch against its own baseline.",
+              "expect": "Same silhouettes, seams, LOD transitions, lighting, shadows, fades, wall visibility, collision, sound, warnings, input and simulation hashes.",
+              "false_pass": "Similar distant views hide a missing override.",
+              "control": "Inspect close first frames, move behind a wall and leave spawn. Exercise missing bake and missing art independently.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S09 trial use python3 docs/optimization/measure.py template S09 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Verified hits skip scene load, first_surface and LOD rebuilding with full geometry, overrides and fallback intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined reader preserves texture sharing, regional isolation and Market selection.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After matching native builds and import run \"$GODOT\" --headless --path . -s res://scripts/assets/bake_stage_meshes.gd -- normalized --original-scenery. In a fresh process compare each hit against live conversion.",
+              "expect": "Exit 0. Match surface count, packed channels, indices, LOD distances and buffers, AABB, pivot, size, shadow mesh, material slots and texture paths. Inspect serialized _surfaces only in diagnostics.",
+              "false_pass": "A cached resource masks stale bytes.",
+              "control": "In private fixtures replace one import at unchanged counts and remove another baked entry. Both fall back live. Interrupt rebaking before publication. Only still-valid neighbors can reuse the previous generation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_stage_detail.gd,res://tests/unit/presentation/test_stage_cover.gd,res://tests/unit/presentation/test_kit_models.gd,res://tests/unit/presentation/test_kit_decor_lod.gd,res://tests/unit/presentation/test_kit_chest.gd -gexit",
+              "expect": "Exit 0. Five files, 12 existing tests plus new hit and fallback cases, no errors or skips.",
+              "false_pass": "All cases use fallback.",
+              "control": "Count actual conversions before reference reads. Require valid hits, one miss then cache reuse, unchanged low meshes and actual chest split.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In isolation load one prepared piece before enumeration. Include Wispwood root_buttress and ivy_pier in a diagnostic bake. Visit Market and return. Trace dependencies and live handles.",
+              "expect": "Only demanded baked IDs load. Match S01 texture RIDs where shared, S07 retained IDs and S03 trader wall owner.",
+              "false_pass": "A resource index loads all districts.",
+              "control": "Check the first ID cannot load the second mesh or another district. Compare the full warm list if S07 is absent. Recheck after teardown and peer revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S09 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S09 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for conversion, packMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 3
               ]

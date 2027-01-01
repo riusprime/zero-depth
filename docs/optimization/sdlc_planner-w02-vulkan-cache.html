@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to distinguish Windows shader reuse from pipeline work and prevent stale warm starts without moving stalls into play.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "W02 · Distinguish Vulkan cache hits and invalidation",
   "objective": "Identify the work a returning Vulkan player still pays for. Tighten warm eligibility only where it improves the measured experience.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "A directory can be recreated before the splash runs. A combined counter cannot identify whether first use waited on a draw.",
   "path": "ZIP pair → export plugin → PCK shader groups → Vulkan startup → splash → settings → effects and models → marker after completion → return → first covered draw and first cast.",
   "strategy": "Read W01 first. Reuse its intervals and existing monitors. Trial stricter marker matching only for demonstrably stale classifications.",
-  "constraints": "Windows · Vulkan Boost and Play Safe · P1 · High impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Use matching debug builds for GUT, Git Bash with GODOT set to the console editor and disposable profile roots. Keep actual drivers and display settings identified.",
+  "constraints": "Windows · Vulkan Boost and Play Safe · P2 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Use matching debug builds for GUT, Git Bash with GODOT set to the console editor and disposable profile roots. Keep actual drivers and display settings identified.",
   "exclusions": "No template changes, recording campaign, new cache format for Godot, quality reductions or skipped draws.",
   "dependencies": "W01 supplies the packaged baseline. Coordinate settings, sample coverage, cleanup and pose export with S12, S13, S14 and M03.",
   "risks": "An unnecessary cold path delays the menu. A false warm path can leave expensive work for first use.",
   "recovery": "Roll back the affected classifier or logging change and restore the matched package. Preserve user caches and saves.",
-  "notes": "The pinned 4.8 RenderingDevice initializes its pipeline cache before scene startup. A successful marker match predicts prior preparation only.",
+  "notes": "The pinned 4.8 RenderingDevice initializes its pipeline cache before scene startup. A successful marker match predicts prior preparation only. Earlier estimate · P1 · High impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Windows · Vulkan Boost and Play Safe",
-    "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "Two launches with identical pipe_compiles may differ entirely in draw versus background specialization. Adding settings to both existing reads can give conflicting decisions.",
       "ownership": "Main owns effective options. BootSplash controls lift, input and marker persistence. Godot owns shader selection and driver cache validation.",
       "patterns": "Reuse the five monitors in transition_route._measure_draw, ConfigFile and the perf flag. Keep the zd_parallel motion guard independent of warm eligibility. Preserve _prime_motion after Main enters the tree. Avoid new splash preloads. The recorder starts in Main and misses early boot. Keep the untouched first launch as a separate uncapped, VSync-off observation. For 60 or 120 FPS clone a synthetic profile saved with that frame_cap and matched graphics. Vary cache state independently. Confirm cfg.max_fps and VSync after Main in a separate full --perf-log pass. A seed alone never sets the cap.",
-      "approach": "On W01 private snapshot copies vary only marker, shader directory, device cache or effective AA. Check verbose rejection diagnostics separately. If attribution already suffices and stale classifications cause no measurable harm, retain behavior.",
+      "approach": "Review #15 of 34 · Windows shader work. Use Windows traces to find repeated shader builds that cause stalls. A cache marker alone cannot establish extra work or a saving. On W01 private snapshot copies vary only marker, shader directory, device cache or effective AA. Check verbose rejection diagnostics separately. If attribution already suffices and stale classifications cause no measurable harm, retain behavior.",
       "changes": "1. In PerfSceneCensus._monitors expose pipe_draw and pipe_spec plus Time.get_ticks_usec() at sampling. Keep their sum as pipe_compiles and separate canvas, mesh and surface. Persist PerfRecorder._t0 in full diagnostics at start and include the census begin row ID. Join the begin sample and its effective cfg by process and row. Convert the sample into CSV seconds with (sample_us − _t0) / 1e6 and boot log ms with sample_us / 1000. Allow for log rounding and never use the later emission row. Document sc and both time origins in PERF_LOG.md. Subtract adjacent samples per process. Label first, reset and straddling intervals unknown. If needed, take five full-log-only snapshots of counters at boot entry, decision, lift, finish_view entry and unveil to narrow attribution. 2. Only for proven stale starts, have plugin.gd embed the ordered pair of archive digests at export under res://.godot/zero_depth/ for validated Boost groups. 3. On that path evaluate BootSplash.is_warm_start once in Main._ready after apply_all before PackFx. Pass the launch result back through _swap after add_child for BootWarm and lift. Bypass the early read only on packaged Windows zd_parallel Vulkan. Match boot.build plus versioned fields for active RenderingDevice.get_device_pipeline_cache_uuid(), driver name, rendering method, effective root AA, scaler, shadows, glow, AO and archive revision.",
       "constraints": "For the conditional classifier trial only, keep the shader directory check. Check the nonempty user://vulkan/pipelines.\u003cmethod>.\u003cdevice>.cache using get_device_name().validate_filename(), replacing spaces with underscores and lowercasing. If directory recreation masks removal, require a matching completion token inside shader_cache. Never scan groups at startup.",
       "edges": "If trialing classification, missing, stale, malformed or unsupported evidence means cold. Preserve boot_warm.cfg and its build prefix for recording. Invalidate stale eligibility before replacement data can revive it. Only publish the captured identity through write_marker after complete cold jobs and safe finish. On timeout, close, changed identity or failed write leave no new valid match. Never wait for shutdown cache serialization. Keep a per-launch veto across _lift retries on this path. An incomplete timed-out PackFxSessionWarm may clear its todo before BootWarm rejects the lift. The next progress sample cannot turn that aborted preparation into a valid marker.",
@@ -463,7 +466,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Census rows preserve the legacy sum and attribute each source to its true sample interval. Report observed classifications and why they merit change or retention. Only a trialed marker change must pass the new interruption and mismatch rules.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -475,10 +479,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "An in-memory route can silently exercise different graphics."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -512,7 +517,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect W02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for drawCompiles, specCompiles, groupMiss and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for drawCompiles, specCompiles, groupMiss and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -523,7 +528,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P1",
+      "priority": "P2",
       "status": "[]",
       "record": [],
       "depends": []
@@ -534,7 +539,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Packaged comparisons establish the effect on loading and first-use pacing for each mode, or support leaving scheduling unchanged.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -545,11 +551,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -573,8 +580,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched W02 trial use python3 docs/optimization/measure.py template W02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched W02 trial use python3 docs/optimization/measure.py template W02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -1020,6 +1027,138 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
               "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
               "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:26.518393+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to distinguish Windows shader reuse from pipeline work and prevent stale warm starts without moving stalls into play.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Packaged comparisons establish the effect on loading and first-use pacing for each mode, or support leaving scheduling unchanged.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Cold and returning players keep complete visuals, sound and control through every tested transition.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In PowerShell run pwsh -File scripts/export_boost.ps1 -GodotBin $GodotBin. Verify both inventories, bundled count, poses, DLL and template. Alternate three baseline and candidate launches per matched cold-cache and returning profile with build/parallel/ZeroDepth.exe -- --seed=1239528712, matched W01 hero, 60 FPS and audio. Repeat separately with --render-thread safe before --. Capture --perf-log diagnostics after the seed in separate passes.",
+              "expect": "Report process to control, two gates, p95, p99, worst present gap, CPU, I/O and peak private and GPU MiB. Require gains beyond repeat spread in both orders and no repeatable regression.",
+              "false_pass": "Instrumentation or a missing group moves work.",
+              "control": "Prime each package and mode separately through clean exit. Clone its own return state and preserve executable and PCK modification times between runs. Compare new *.vulkan.cache names against both inventories. Vary one stale field per clone. Always record actual decisions and cost against intact returns on the same driver. With no classifier trial, document any stale decisions and why current scheduling remains. Leave untested fixes unqualified. With a trial, require cold on mismatch, no eligible marker after interruption and a complete packaged cold launch followed by a valid warm return in both modes.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In each player interrupt cold work, relaunch to completion, return and press Play immediately. Inspect first spell, boss effects, two portals and death restart. Check Mac cold and return behavior in private HOME per docs/macos/README.md.",
+              "expect": "Title blocks input until fade. Hidden draws complete before exposure. Walls, cues, first movement and damage match baseline. Mac retains its previous cold and warm choices.",
+              "false_pass": "A visible menu hides missed effects.",
+              "control": "Compare rendered first and repeat casts, audio and input at matching ticks. Walk beyond spawn and check walls against collisions and minimap.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched W02 trial use python3 docs/optimization/measure.py template W02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Census rows preserve the legacy sum and attribute each source to its true sample interval. Report observed classifications and why they merit change or retention. Only a trialed marker change must pass the new interruption and mismatch rules.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "W01 and S12 agree with observed effective settings and intervals.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An in-memory route can silently exercise different graphics."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_perf_recorder.gd,res://tests/e2e/test_e2e_boot_splash.gd,res://tests/e2e/test_e2e_perf_log.gd -gexit",
+              "expect": "Add changed-branch counter and clock cases to test_perf_recorder. All three suites exit zero with real timeout, warm tail and full CSV coverage. Only if trialing the classifier, extend test_e2e_boot_splash for the new path.",
+              "false_pass": "Headless counters stay zero and bypass Vulkan.",
+              "control": "Feed draw-only and specialization-only values with equal sums to the changed formatter. Force a nonzero recorder origin and a delayed census across a known gate. Verify begin attribution and exclude deltas spanning gates. Only in a classifier trial, inject packaged-path eligibility and device evidence into the real matcher to exercise it despite the headless shortcut. Challenge that matcher with missing UUID, stale pair and interrupted publication. Require cold on each mismatch, warm after a valid return. Extend the timeout case with two ordered jobs. Let the first report complete only after abandoning draws and the second veto once. On retry allow both to finish. Require menu access, pending IDs ready under the first floor cover, no warm marker and a genuine complete-launch control that does write one.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/check_shader_retention.ps1",
+              "expect": "Exit 0 and all eleven retention cases pass.",
+              "false_pass": "Synthetic groups omit the real marker writer.",
+              "control": "Check actual completed marker against prepare_windows_shaders and retain_windows_shaders engine extraction.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Match one W01 diagnostic gate to full census sample times and cfg within that run. Compare ordinary TAA then FSR2 with TAA selected against S12. Keep transition_route separate.",
+              "expect": "Effective AA and recorded intervals agree or affected evidence is corrected and repeated.",
+              "false_pass": "Using requests or emission time gives a false match.",
+              "control": "Read root viewport values. Exclude samples spanning both gates and label missing peers pending.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for drawCompiles, specCompiles, groupMiss and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 3
               ]

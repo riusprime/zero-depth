@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce loading overhead by testing one ordered preparation job for warm spell and fragment geometry while retaining every hidden sample.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S13 · Combine two warm shader preparation jobs",
   "objective": "Save one render worker launch on eligible floor changes while keeping the cover responsive and the first cast ready.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "An otherwise complete set of immutable shapes still takes two worker handoffs.",
   "path": "After a portal, FloorAssembly mounts the next view. WorldViewRoot queues first sync, ShaderWarmup and pack effects. The two sample arrays reach _draw_spells after both workers finish. Attachment hides proxies until paced reveal. CoverLoads holds simulation through first draws.",
   "strategy": "Measure the second launch on the critical path. Reuse both builders unchanged and compare a single surface job with the original pair.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the matching native extension and imported content. Keep saves and caches private.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Low impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use the matching native extension and imported content. Keep saves and caches private.",
   "exclusions": "No live-floor warming, shader edits, fewer effects, shared instance state, new workers or global budget changes.",
   "dependencies": "Use S00 timings. Reconcile S02 wall registration, S12 viewport settings, S14 effects lifetime and W02 compiler counters.",
   "risks": "A shorter queue can concentrate registration work or hide a later first-use stall.",
   "recovery": "Return to the two original render jobs and repeat matched first-use checks.",
-  "notes": "The eligibility test and qualification margin are proposed implementation choices. No live result is claimed.",
+  "notes": "The eligibility test and qualification margin are proposed implementation choices. No live result is claimed. Earlier estimate · P2 · Medium impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "ViewBuildQueue._step yields even when preparation finishes before the next poll. Queue ms includes the wait through collection.",
       "ownership": "SpellCrests._meshes and AstralFragments._shapes own immutable geometry. Each invocation binds fresh arrays. The queue joins before the owner creates nodes. PowerWarmup owns its separate readiness and drawn state.",
       "patterns": "Follow Powers.ready for read-only availability checks. Preserve add_next_render surface marking, adaptive holds and submission feedback. Worker cost is absent from the main-thread estimate.",
-      "approach": "First align S00 gates with CoverLoads.phases and launch, join and presentation times. Use temporary scoped timings in diagnostic builds if needed. Stop unchanged if the second launch exposes no repeatable wait or the work cannot fit one surface slice.",
+      "approach": "Review #25 of 34 · Shader preparation. Combining two preparation jobs may save a wait. Require a delay that reaches the player and check that first combat stays smooth. First align S00 gates with CoverLoads.phases and launch, join and presentation times. Use temporary scoped timings in diagnostic builds if needed. Stop unchanged if the second launch exposes no repeatable wait or the work cannot fit one surface slice.",
       "changes": "1. Add read-only readiness helpers in spell_crests.gd and astral_fragments.gd. Require a valid Mesh for every Facets.Form value and every CAPACITY index respectively. Never build on lookup. 2. In shader_warmup.gd extract the spell queue block. Require q.steps > 0, PipelinePace.supported(), _primed_first and both stores ready. Otherwise retain both jobs. 3. Use one add_next_render named warm_spell_samples calling the existing prepare_samples functions in spell then fragment order. Keep the single owner warm_spell_draw. 4. Extend test_covered_draws.gd to exercise that block with real queues. 5. Treat insertion as provisional. At dispatch, before _task.start, compare a conservative measured combined cost against remaining surface and CPU allowances after preceding owner jobs. The owner-only _cost estimate cannot certify this worker. Keep the two original descriptors until this decision. If unmeasured, too large or uncertain, choose the original split before either builder runs. Respect full holds and bounded progress. Scope this choice to this pair and leave unrelated jobs unchanged.",
       "constraints": "Preserve warm_first, warm_first_programs, 24-child paced reveals between warm_surfaces and warm_specializations, warm_complete, camera frames, finished and boss transfer. Keep all nine power samples when due, separate on supported stepped queues and inline otherwise.",
       "edges": "If close arrives between builders, keep both arrays private until the normal drain and join. Never retry a half-filled array. Preserve disabled warmup, absent camera, run_all, owner slices, headless and Safe behavior.",
@@ -454,7 +457,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "All 16 ordered proxies retain live layouts and private mutable state. Partial geometry, headless and synchronous builds preserve the split.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -466,10 +470,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "Both affect the first real draw."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -503,7 +508,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S13 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S13 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for warmJobs, warmGap and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for warmJobs, warmGap and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -514,7 +519,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -525,7 +530,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Warm transitions improve beyond matched noise without a worse covered hitch, pressure or first-use cost.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -536,11 +542,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -564,8 +571,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S13 trial use python3 docs/optimization/measure.py template S13 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S13 trial use python3 docs/optimization/measure.py template S13 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -873,6 +880,138 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
               "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
               "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:27.977362+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce loading overhead by testing one ordered preparation job for warm spell and fragment geometry while retaining every hidden sample.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Warm transitions improve beyond matched noise without a worse covered hitch, pressure or first-use cost.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Campaign and Trials preserve hidden draws, combat feedback and first input.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate at least three S00 pairs with gun, -- --seed=12151695, audio and 60 FPS. Separate fresh and immediate return processes, first floor, two portals and two death restarts. Repeat uncapped.",
+              "expect": "Median warm gate-to-control gain exceeds the larger of control range and timing resolution with gains in both orders. Reject longer attributable covered gaps, new stalls or repeatable losses in first entry, p99, worst present, misses, CPU or peak process and GPU MiB.",
+              "false_pass": "One fewer launch hides burst submissions.",
+              "control": "On Metal, match the launch flag, cache state and boot progress within pairs. Record both stores after first_sync. Count gains only on eligible gates. Measure direct preparation µs against the remaining surface allowance at launch. Reject overruns, including when render_us drops to 1,000 µs. Inspect next draws, first casts, lag and pressure frames. Confirm ordinary launches without probes. Keep ambiguous results pending.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each player compare matched first and repeat lance, field, fragment and power effects, Trials court and mid-fight Continue. Hold movement through reveal and walk beyond spawn after portals and restarts.",
+              "expect": "Cover keeps moving. Same effects, timing, audio, warnings, walls, collisions, minimap and first legal response.",
+              "false_pass": "Repeat casts hide compilation or missing first effects.",
+              "control": "Verify all 16 proxies through paced reveal and nine powers when due. Inspect first-use frames and draw versus specialization deltas separately. Compare tick inputs, actor order, RNG and damage. Reject hidden combat progress or late geometry.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S13 trial use python3 docs/optimization/measure.py template S13 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "All 16 ordered proxies retain live layouts and private mutable state. Partial geometry, headless and synchronous builds preserve the split.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S12 viewport state and S14 pack readiness survive the earlier handoff.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "Both affect the first real draw."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_covered_draws.gd,res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_view_build_queue.gd -gexit",
+              "expect": "With GODOT set per README after bash scripts/native/ensure.sh debug, require exit 0, all three files, new cases, power tests and pressure tests without skips or errors.",
+              "false_pass": "Direct builders pass while the queue drops a form.",
+              "control": "Keep SHADER_WARMUP enabled. Snapshot and restore both stores and _primed_first. Replace each key in turn with an unrelated key, check rejection before preparation, then drain and verify order and identity. Exercise run_all, run_owner_slice and step separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Repeat test_covered_draws.gd alone without --headless on Metal and Windows editors. Insert the extracted block inside a running job. Step with complete, partial and unprimed stores. Check launch counts and final q.ms keys. In addition force preceding warm_badge_draw work with partial surface time left. Measure a case in which only the first preparation fits, then one where both fit.",
+              "expect": "Only complete primed supported steps with verified remaining headroom may use one combined job. A partial allowance splits the jobs and a full hold delays them. Every path reaches one owner draw with eight plus eight correct proxies.",
+              "false_pass": "A synchronous call never exercises threading.",
+              "control": "Log measured costs and allowance at dispatch, including a 1,000 µs budget. Force budget shrink after insertion. Prove a missing worker estimate never counts as free. Confirm one yield and join before node creation. In a separate diagnostic player delay the worker and close mid-preparation. Require clean drain without duplicate proxies or leaked resources.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace S12 effective AA through warm_attach and S14 pending_warm_ids through pack_prefill on a returning immediate Play.",
+              "expect": "Viewport matches through reveal and each pending effect completes before use.",
+              "false_pass": "A fully primed pack masks early retirement.",
+              "control": "Compare with a cold draw-enabled launch and confirm actual pending IDs on return.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S13 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S13 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for warmJobs, warmGap and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 3
               ]

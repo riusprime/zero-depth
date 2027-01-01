@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce resources retained by the private effect warmup while keeping first use smooth.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S14 · Retire the private effect warmup pool",
   "objective": "Recover cold title effect instances after their final use without extending the wait for play.",
@@ -145,11 +147,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "dependencies": "S00 supplies matched controls. Check S13 shader samples, W02 completion, W03 read admission and M01 cache conditions.",
   "risks": "A premature handoff can lose final draws. Bulk destruction or driver recreation can shift a stall into combat.",
   "recovery": "Remove only the private drain and its new expectations. Recheck the disabled viewport and first casts from a fresh process.",
-  "notes": "One root per frame is a proposed trial. Neither savings nor renderer retention have been measured.",
+  "notes": "One root per frame is a proposed trial. Neither savings nor renderer retention have been measured. Earlier estimate · P2 · Medium impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "A whole viewport free invokes synchronous detached cleanup. CoverLoads.retire also queues everything together outside a load.",
       "ownership": "Keep PackFxSessionWarm in the boot group for progress, finish retries and exit. It owns the viewport, camera and private fx. PackFx statics own scenes, read queues, warmed IDs and peak history. Each floor has its own pool. Have Main pass a readiness Callable to start that combines CoverLoads state with a passive check for the BootWarm child. Keep app dependencies out of presentation. Preserve isolated fixture callers. Treat a missing or invalid app owner conservatively in production.",
       "patterns": "Borrow CoverLoads.free_slowly’s _release_idle transfer. Keep the stack in the session job so direct quit can reclaim it. Leave the 1,000-line PackFx unchanged.",
-      "approach": "Use S00 to compare cold and returning launches. Inspect private live, resting, detached and processing counts after settling. Stop unchanged if already absent or no measurable cost.",
+      "approach": "Review #5 of 34 · Idle effects. Check if unused effects and their private viewport still occupy memory after a cold start. Keep first effects smooth. The title exit leaks have different owners. Use S00 to compare cold and returning launches. Inspect private live, resting, detached and processing counts after settling. Stop unchanged if already absent or no measurable cost.",
       "changes": "1. In PackFxSessionWarm._process preserve the hidden pass, ready probe, real draws, pumping and STEP_FRAMES disable. Return on disable so it is observable. Keep processing for pending reads or private cleanup. Preserve the viewport-free read-only branch. 2. On subsequent frames require done(), disabled viewport, no queued or requested reads, empty _warm_nodes and zero live effects. Let normal resting and deferred parks finish until _resting and fx children are empty. Stop fx processing and take _release_idle() once. 3. Free one detached root per main-thread frame, popping ownership first. In a final permitted slice detach and free the empty viewport subtree from its owner, clear references and stop the job. Do not leave a deferred free crossing into a new busy phase. Drain remaining transferred roots exactly once in _exit_tree alongside existing probe and submitted-read cleanup. Before transfer leave ownership to PackFx predelete. 4. Check owner readiness before transfer and again before every deletion, including the viewport. Yield when common model work is unfinished, preparing_hall, busy, stopping, retiring or any other renderer build is active. Check for BootWarm on each attempt. The splash adds it after Main starts the effect job. Wait for that sibling to exit, including when a run takes over partial Mac preparation. Never advance common_done() to poll readiness or wait on the whole group, which includes this job. Resume on the next safe frame. Do not acquire the cover retirement barrier, stall a build or gate the read pump, drawing, timeout or worker collection. At shutdown respect existing worker joins before freeing transferred roots.",
       "constraints": "Never hold title progress or first input for retirement. Preserve per-ID colors, caps, peak prefill, separate shot and elite pools and all first draws.",
       "edges": "A timeout during a probe still vetoes lift. Once safe, leave undrawn IDs pending for the floor and keep background pumping. Early Play can collect the last read. Never call finish_reads to accelerate retirement. A disabled viewport may still own hundreds of roots when an immediate Continue starts. Preserve the existing exclusion between worker renderer allocations and pool destruction, also across consecutive covers and a deferred hall. Veto transfer and cleanup while the Mac owner is prebuilding. Prove later resumption without holding that owner or the cover.",
@@ -437,7 +440,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Final frames and reads survive, only private roots drain, and exit is safe before and during transfer.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -448,10 +452,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -476,7 +481,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S14 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S14 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for privateFX, privateFXMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for privateFX, privateFXMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -498,7 +503,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Lower settled resource cost survives combined platform checks without shifted waits or hitches.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -509,11 +515,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -537,8 +544,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S14 trial use python3 docs/optimization/measure.py template S14 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S14 trial use python3 docs/optimization/measure.py template S14 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -944,6 +951,128 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
               "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
               "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:24.869888+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce resources retained by the private effect warmup while keeping first use smooth.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Lower settled resource cost survives combined platform checks without shifted waits or hitches.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Every reachable family retains first-use quality through handoff, restart and shutdown.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Mac Metal, Windows Boost and Safe separately alternate three matched S00 pairs per cold and returning state at 60 FPS with audio, gun and -- --seed=12151695. Compare immediate Play and ten seconds at menu. Repeat after peer integration.",
+              "expect": "Preselect cold settled footprint or idle CPU. Require a median reduction beyond the larger of control range and resolution in both orders. Report transfer and worst slice ms, peak and settled process and GPU MiB separately, title to control, p95, p99 and worst presents. Reject repeatable losses or shifted first-use compilation.",
+              "false_pass": "Tree counts omit detached roots.",
+              "control": "Match device, cache and settings. Hold the Metal flag and prepared shader state fixed. Toggle only private retirement. Compare private root counts including orphans against unchanged floor capacity. Returning launches have no private viewport. Include immediate Continue and a delayed hall. Sample after cleanup actually completes and compare the interval through earliest first combat as well as a fixed menu interval.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each renderer run \"$GODOT\" --path . -s scripts/checks/pack_first_use_probe.gd -- --warm=menu --count=242 then repeat with --restart. Use current table size. Include a cold private run with --idle=10000 in milliseconds. Confirm cleanup completed before Play or repeat with a longer recorded interval. Separately observe ordinary target builds on cold, returning and interrupted launches, two portals and death restart.",
+              "expect": "Verify distinct successful spawns across the full current table. Compare first and repeat casts per family including bx_rail, colors, trails, timing, audio, input, damage and walls beyond spawn. Close during reads and drain without leaked objects or RIDs.",
+              "false_pass": "The probe loads Main directly, omits BootWarm and prints timings for null spawns.",
+              "control": "Inspect non-null returns in a diagnostic pass and compare first presented frames at equal ticks. Verify hidden registration, final real draws, read completion and cold marker separately on hardware. In a real cold Metal launch with prepared shaders, delay a MacFloorWarm slice past full progress. Verify no private transfer or deletion until BootWarm exits and loads are idle, then confirm cleanup resumes. Repeat with early Continue taking over.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S14 trial use python3 docs/optimization/measure.py template S14 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Final frames and reads survive, only private roots drain, and exit is safe before and during transfer.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve pending identities through retries, verify the W02 marker policy in effect and retain W03 read ownership until collection.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_pack_fx_session_warm.gd,res://tests/unit/presentation/test_pack_fx.gd,res://tests/unit/presentation/test_shader_warmup.gd,res://tests/e2e/test_e2e_boot_splash.gd -gexit",
+              "expect": "Extend test_pack_fx_session_warm first. Require exit zero, four suites, no skips or leak errors. Replace persistent-reference assertions with observed disable at STEP_FRAMES, processing through drain, then null weak references and stopped processing. Check timeout leftovers through a new floor pack.",
+              "false_pass": "Clearing _todo exercises an empty pool.",
+              "control": "Warm explosion_fire_a and fumes_cloud. Observe done while still active, then resting and detached states. Age rest timestamps and reset _rest_check_ms in the fixture. Verify distinct slices, close midway, same scene identity and an untouched second pack. Require the original implementation to retain private roots. Toggle the owner veto before transfer, mid-drain and before the viewport release. Check zero private releases during each veto followed by bounded resumption.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In test_e2e_boot_splash exercise timeout with a second job registered after PackFxSessionWarm and vetoing once after effect handoff. Retry after reads finish. Trace an admitted read through early Play and close if W03 applies. Delay the hall renderer job, then issue immediate Continue with transferred roots outstanding. Record busy and worker intervals, read progress and each release. Resume to completion and repeat with close midway.",
+              "expect": "Same undrawn IDs before floor takeover, no timeout marker if the W02 classifier is in use, one collection per started path. Recheck the complete launch writes its marker. No private frees overlap renderer work. Cover and read progress continue. Once idle, every transferred root and the viewport disappear exactly once without an orphan.",
+              "false_pass": "A still-incomplete second job masks the retry.",
+              "control": "Make every job report full progress on retry. Inspect actual cfg and queue ownership. Record absent peer changes separately. For the existing classifier report its actual timeout behavior to W02 and prevent any new false warm result.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S14 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S14 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for privateFX, privateFXMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 3
               ]

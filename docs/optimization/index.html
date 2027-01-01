@@ -218,6 +218,115 @@ footer p{max-width:850px}footer a{white-space:nowrap}
  .bench .winHistory td:first-child{position:static;grid-column:1/-1;min-width:0;max-width:none;box-shadow:none;background:#f4f8f6;color:var(--ink);font-weight:600}
  .bench .winHistory td[data-label]::before{display:block;content:attr(data-label);font-size:11px;color:var(--slate)}
 }
+/* A short printable result sits above the full engineering evidence. */
+#report,.handoff{background:white;border:1px solid var(--line);border-radius:12px;padding:24px 28px;color:var(--slate);font-size:15px;overflow-wrap:anywhere}
+.reportHead,.reportActions,.handoff,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.reportHead .caps{color:var(--accent);margin-bottom:5px}
+#report h2{color:var(--ink);font:normal clamp(27px,2.4vw,36px)/1.15 Georgia,serif;letter-spacing:-.9px;text-wrap:balance}
+.reportActions{font-size:14px;justify-content:flex-start;font-weight:600;gap:10px 19px}
+.reportActions a{text-decoration:none}.reportActions a:hover{text-decoration:underline}
+.reportActions button,#changeResult button{padding:8px 14px;border:1px solid var(--accent);color:var(--accent);border-radius:7px;font-size:14px;font-weight:600}
+.reportActions button:hover,#changeResult button:hover{background:#e2f5ee}
+#outcomeDetail{margin:8px 0 0;max-width:94ch}
+#report b,#report h3,.ram figcaption,.handoff h2{color:var(--ink)}
+#report h3,.ram figcaption,.handoff h2{font-size:17px;font-weight:650;line-height:1.35;letter-spacing:-.3px}
+.findings{display:grid;grid-template-columns:0.91fr 1.15fr;gap:clamp(20px,3vw,48px);align-items:stretch;margin-top:22px}
+.ram{background:#f0f6f2;border-radius:9px;padding:21px 23px;margin:0;display:flex;flex-direction:column;justify-content:center}
+.legend{justify-content:flex-start;gap:4px 18px;font-size:13px;font-weight:550;margin-top:7px}
+.legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--accent)}
+.legend span+span:before,.meter+.meter i{background:#8398bd}
+.ram h4{font-weight:600;font-size:14px;color:var(--ink);margin:14px 0 4px}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) 66px;align-items:center;gap:5px;font:600 13px/1.6 var(--mono);text-align:right;color:var(--ink)}
+.meter i{background:var(--accent);height:12px;border-radius:0 3px 3px 0}
+.ram .smallPrint,#memoryDetail p,.receipt{font-size:13px;line-height:1.5;margin:13px 0 0}
+.takeaways{align-self:center}.takeaways p{margin-top:8px;font-size:14px}
+#memoryDetail{margin-top:12px}.nextWork{border-top:1px solid var(--line);margin-top:19px;padding-top:18px}
+.nextWork h3 span{color:var(--slate);margin-left:8px;font-size:14px;font-weight:400;letter-spacing:0}
+.nextWork ol{list-style:none;padding:0;display:flex;gap:14px 28px;counter-reset:suggestion;margin:14px 0}
+.nextWork li{flex:1;counter-increment:suggestion;padding-left:34px;position:relative;font-size:14px}
+.nextWork li:before{position:absolute;top:0;left:0;content:counter(suggestion);background:var(--tint);display:grid;place-items:center;width:25px;height:25px;border-radius:50%;font-weight:650;color:var(--accent)}
+.nextWork a{font-weight:620}.nextWork li p{margin-top:3px}.nextRisk{font-size:14px;padding-top:4px}
+.receipt{display:none}.handoff{padding:15px 23px;gap:10px 24px;margin:15px 0 24px;background:#edf5f0;font-size:14px}
+.handoff h2{margin-bottom:3px}.handoff button{color:white;background:var(--accent)}.handoff button:hover{background:#004f43}
+#promptFallback,#copyStatus:not(:empty){flex-basis:100%}#copyStatus:empty{display:none}
+#promptText{background:white;border:1px solid var(--line);border-radius:7px;resize:vertical;color:var(--ink);font:14px/1.55 var(--sans);width:100%;margin-top:5px;padding:10px}
+#changeReport{margin-top:16px}#changeReport label{margin-right:12px;font-size:14px;font-weight:600;color:var(--ink)}
+#changePick{background:var(--soft);border:1px solid var(--line);padding:7px;border-radius:5px;max-width:100%;font-size:14px}
+#changeResult h3{margin-top:18px}#changeResult p{margin-top:8px;font-size:14px}
+#changeResult button{margin-top:14px}#changeResult .changed{font-size:16px;color:var(--ink);font-weight:600}
+#changeResult .limits{font-size:13px}#changeResult .trialFlag{color:var(--mid);font-weight:600}
+#changeResult .trialFlag.reviewed{color:var(--accent)}
+#report table{display:table;margin-top:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+#report th{letter-spacing:0;font:600 13px/1.4 var(--sans);text-transform:none;color:var(--slate)}
+#report td,#report th{padding:8px 10px;text-align:right}#report tr>:first-child{text-align:left}
+#report tbody th{background:white;border-top:1px solid var(--line);color:var(--ink)}
+#report .emphasis>*{background:#f0f6f2}
+#priorities,#report,#baseline,#observed{scroll-margin:16px}
+#observed{margin-top:26px}
+.order{display:block;color:var(--slate);margin-top:6px;font:600 12px/1.25 var(--mono);text-align:center}
+.line td:first-child{text-align:center}.extra .reason{margin-bottom:10px}
+@media(max-width:970px){
+ #report,.handoff{padding:20px}.findings{grid-template-columns:1fr 1.1fr;gap:18px}.ram{padding:17px}
+ .nextWork ol{gap:15px}.nextWork li{padding-left:0}.nextWork li:before{display:none}
+ #report thead{display:table-header-group}#report tbody{display:table-row-group}#report table{font-size:13px}
+}
+@media(max-width:800px){
+ .findings{grid-template-columns:1fr;margin-top:17px}
+ #report table,#report tbody{display:block}#report thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #report tbody tr{display:flex;gap:6px 12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:9px 0;break-inside:avoid}
+ #report tbody td,#report tbody th{flex:1 0 29%;padding:0 4px;text-align:left;border-top:none;line-height:1.35}
+ #report tbody th{flex-basis:100%;font-size:14px}
+ #report td:before{display:block;content:attr(data-label);font-size:12px;color:var(--slate);margin-bottom:3px}
+ .nextWork ol{display:grid;grid-template-columns:1fr;gap:11px}.nextWork li{padding-left:33px}.nextWork li:before{display:grid}
+ .nextWork h3 span{display:block;margin:4px 0}.handoff .reportActions{margin-top:4px}
+}
+@media(max-width:590px){
+ #report,.handoff{font-size:14px;padding:16px}.reportActions{font-size:13px;gap:9px 14px}
+ .ram{padding:14px}.reportActions button{font-size:13px;padding:6px 10px}#outcomeDetail{margin-top:13px}
+ .order{margin-top:4px;font-size:11px}#report td{font-size:12px}
+ #report h3,.ram figcaption,.handoff h2{font-size:16px}
+}
+@media print{
+ @page{size:letter portrait;margin:14mm}
+ body{background:white;color:#182b28}.wrap{width:100%}
+ body.reportPrint header,body.reportPrint footer,body.reportPrint main>:not(#report),.reportActions,.handoff,#memoryDetail,#changePick,#changeReport label,#changeResult button{display:none!important}
+ #report{padding:0;border:none;font-size:11pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #report h2{font-size:25pt}#report .caps{font-size:9pt}#report h3,.ram figcaption{font-size:13pt}
+ #report p,.nextWork li{font-size:10.5pt;line-height:1.45}
+ .findings{grid-template-columns:1fr;gap:16px;margin-top:16px}.ram{padding:15px 18px}
+ #memoryBars{display:grid;grid-template-columns:1fr 1fr;gap:26px}.ram h4{margin-top:9px}
+ .ram .smallPrint,.receipt{font-size:9pt}
+ .takeaways p{margin-top:6px}.nextWork{margin-top:15px;padding-top:14px}
+ .nextWork ol{display:grid;grid-template-columns:1fr;gap:9px;margin:12px 0}
+ .nextWork li{padding-left:31px}.nextWork li:before{display:grid}.nextWork li p{margin-top:0}
+ .nextWork h3 span{display:inline-block;margin-left:10px}.receipt{display:block;border-top:1px solid var(--line);padding-top:8px}
+ #report a{text-decoration:none}#report h2,#report h3{break-after:avoid}
+ #report table{display:table;font-size:9pt}#report thead{display:table-header-group;position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+ #report tbody{display:table-row-group}#report tbody tr{display:table-row}#report tbody th,#report tbody td,#report th{font-size:9pt;padding:5px 6px!important}
+ #report tbody td{text-align:right}#report td:before{display:none}
+}
+
+.nextWork strong{font-weight:600;color:var(--ink)}
+#report th:nth-child(2){width:auto}
+#report td,#report th{overflow-wrap:normal;word-break:normal;text-wrap:pretty}
+#report .finding{margin:11px 0;color:var(--ink)}
+#report .finding p{font-size:15px}
+#report .finding b{color:var(--accent)}
+@media(min-width:801px),print{
+ #report thead th,#report tbody td{font-variant-numeric:tabular-nums}
+ #report tbody td{white-space:normal;text-wrap:balance}
+ #report tbody th{width:26%}
+}
+@media(max-width:970px){
+ .line td:nth-child(2){padding-right:44px}
+ .line .note{margin-top:13px}
+}
+@media print{body.reportPrint #changeReport:not([hidden])~.nextWork{display:none}}
+#oldSnapshot{margin-top:16px}
+#oldSnapshot>summary{font-size:14px}
+.gain small{display:block;color:var(--slate);font-size:11px;font-weight:450;margin-left:14px}
+#priorities+.guide{margin-bottom:20px}
+@media print{body.reportPrint #oldSnapshot{display:none!important}}
 </style>
 </head>
 <body>
@@ -227,13 +336,119 @@ footer p{max-width:850px}footer a{white-space:nowrap}
 </div></header>
 <main class="wrap">
  <div class="hero">
-  <div><div class="kicker">Targeted verification · v0.15.1 · Godot 4.8 · base bfa9ed943</div>
+  <div><div class="kicker">v0.15.1 · Godot 4.8 · Review at 4db5a65b4</div>
   <h1>Resource optimization</h1>
-  <p>Keep the current floor fully playable. Prepare only the work the next floor can safely reuse. Measure the wait through the first visible response to input.</p></div>
+  <p>Use less memory, processing time and energy from the first room to the final boss. Keep graphics and performance at least as good. A 33-second start on Mac is fine.</p></div>
   <div class="stats"><div><b id="total">37</b><span>Individual plans</span></div><div><b id="verified">0</b><span>Fully verified</span></div></div>
  </div>
+ <section id="report" aria-labelledby="outcome">
+  <div class="reportHead">
+   <div><p class="caps">Zero Depth · Progress report</p><h2 id="outcome">No verified savings yet</h2></div>
+   <div class="reportActions">
+    <a href="#priorities">Ranked plans ↓</a><a href="#baseline">Compare runs ↓</a>
+    <button id="printReport" type="button">Print report</button>
+   </div>
+  </div>
+  <p id="outcomeDetail">The game is unchanged. The tests below compare existing settings. We still need a before-and-after test of a code change.</p>
+  <section id="changeReport" hidden aria-label="Results for one change">
+   <label for="changePick">Build and test</label>
+   <select id="changePick"></select>
+   <div id="changeResult" aria-live="polite"></div>
+  </section>
+  <div id="startingPoint">
+   <div class="findings">
+    <figure class="ram" aria-labelledby="ramTitle">
+     <figcaption id="ramTitle">Game memory during play on Mac</figcaption>
+     <p class="legend"><span>Current setup</span><span>Archive off</span></p>
+     <div id="memoryBars"></div>
+     <p class="smallPrint">Memory held by the game. We tested the first room and a saved route separately, twice per setting.</p>
+    </figure>
+    <div class="takeaways">
+     <h3>Keep the current Mac settings</h3>
+     <p>In all ten comparisons, the game used <b>about 3 GiB more memory</b> with the graphics archive on. Turning it off delayed the first movement update from <b>33.0 to 46.8 seconds</b> on a fresh start. We don’t yet know how much we can save while keeping the same performance.</p>
+     <p><b>Smoothness</b> · With the archive, the fresh route averaged 60 updates per second at the test limit. The slowest 1% averaged 55 updates per second. We still need to check displayed FPS and heavy combat.</p>
+     <p><b>Quality</b> · Walls were visible and solid after two portals and two forced restarts. An old warning returned after Continue. We still need to check speaker output and the delay between input and visible movement.</p>
+     <p><b>Windows</b> · Boost and Play Safe still need separate v0.15.1 tests. Earlier results belong to a different build.</p>
+    </div>
+   </div>
+   <details id="memoryDetail"><summary>See all ten room comparisons and how we measured them</summary>
+    <p>Apple M5 Pro · 64 GiB · v0.15.1 at <code>208c1dc2a</code> · patched Godot 4.8 editor · Metal · 1280 × 720 · TAA · sound on · 60 FPS test cap. Both setups used lazy loading, shader recovery and the same 1,928 compiled stages. D+ included the archive and B+ did not.</p>
+    <div id="roomRows"></div>
+    <p>Each row uses the median process memory from 1.9 to 2.9 seconds after simulated movement, then the median of two launches per setting in opposite orders. Rooms share launches. The ten comparisons come from 12 launches in total. The extra memory column uses unrounded medians. These short samples do not predict a long fight or show how much memory can be freed safely.</p>
+    <p>The bars share a zero baseline. Startup peaks, process memory and graphics allocations overlap and cannot be added. Times to a movement update and to movement seen on screen come from different tests. See the <a href="../../graphify-out/RESOURCE_INVESTIGATION.md#resource-priorities-during-play">method and raw evidence</a> or <a href="#observed">verification notes</a>.</p>
+   </details>
+  </div>
+  <div class="nextWork">
+   <h3>What to try first <span>Low risk · one change at a time</span></h3>
+   <ol>
+    <li><a href="#S03">S03 · Free room-building data</a><p><strong>Medium potential.</strong> Check memory after a room is built and on repeat visits.</p></li>
+    <li><a href="#S17">S17 · Stop repeated updates</a><p><strong>Low potential.</strong> Check if finished pedestals can use less CPU time every frame.</p></li>
+    <li><a href="#S04">S04 · Skip unused boss setup</a><p><strong>Low potential.</strong> Time the work spent preparing final boss attacks on ordinary floors.</p></li>
+   </ol>
+   <p class="nextRisk"><b>High potential · Medium risk</b> · <a href="#S01">S01</a> could share identical textures. Two groups of files contain 22.02 MiB of duplicate data on disk. Check for separate copies in memory before changing assets.</p>
+  </div>
+  <p class="receipt">Mac Metal v0.15.1 · 208c1dc2a · Apple M5 Pro, 64 GiB · 720p · TAA · sound on · 60 FPS test limit</p>
+ </section>
+ <div class="handoff">
+  <div><h2>Next session</h2><p>Compare one change at a time. Keep a change only if it helps and play stays at least as good.</p></div>
+  <div class="reportActions"><a href="NEXT_SESSION.md">Read the full prompt ↗</a><button type="button" id="copyPrompt">Copy starter prompt</button></div>
+  <div id="promptFallback" hidden><label for="promptText">Copy this text into a new session</label>
+   <textarea id="promptText" rows="4" readonly>In /Users/alex/workspace/zero_depth, read AGENTS.md and follow docs/optimization/NEXT_SESSION.md. I authorize low-risk S03, S17 and S04 only, in that order, one at a time, with targeted tests, documentation and local commits. Measure each baseline before editing. Report the gains and trade-offs in plain English against the previous verified build and the original. Preserve graphics, performance and gameplay. No speculative loading, wider changes or publishing.</textarea>
+  </div>
+  <span id="copyStatus" role="status"></span>
+ </div>
+ <nav id="priorities" class="priorities" aria-label="Filter by priority"></nav>
+ <details class="guide" id="guide"><summary>How to sequence the work and judge a result</summary>
+  <div class="rules">
+   <div class="path"><h3>What comes next</h3>
+   <div class="route" aria-label="Low-risk review order">
+    <a href="#S00">Match the baseline</a><span>→</span>
+    <a href="#S03">1 · Room memory</a><span>→</span>
+    <a href="#S17">2 · Pedestal updates</a><span>→</span>
+    <a href="#S04">3 · Boss setup</a>
+   </div>
+   <p>Measure the cost before touching each system. If it is small enough to disappear in normal variation, record that and move on from the unchanged build. Check the same rooms with the same graphics, sound and inputs. Count time and memory saved in play, including busy fights and repeat visits. A shorter wait at launch is secondary.</p>
+   <p><b>Hold speculative loading.</b> Keep <a href="#S22">prediction</a>, <a href="#S23">optional scheduling</a>, <a href="#S24">early layouts</a> and <a href="#S25">file staging</a> off. Any later proposal must justify its cost against a real wait. Keep one live world and use fresh measurements from <a href="#M04">M04 on Mac</a> or <a href="#W04">W04 on Windows</a>. See the <a href="../../graphify-out/RESOURCE_INVESTIGATION.md#a-rolling-two-floor-window">original proposal and limits</a>.</p>
+   </div>
+   <div><h3>Priority, impact and risk</h3>
+    <p>The three P0 checks establish comparisons and have high decision value. They save nothing on their own. Of 34 follow-ups, P1 contains three low-risk changes. P2 needs medium-risk authorization and evidence of the cost. Hold P3 for further evidence, unmet prerequisites or a separate risk decision. Rank favors a repeatable saving across rooms, then confidence and safety. Preserve all original risk ratings. A rank never grants approval.</p>
+    <p><b>Impact</b> estimates potential benefit under the new goal. High covers broad memory use. Medium covers more limited costs or pressure checks that guide later decisions. Low covers small, rare or mainly startup benefits. <b>Risk</b> reflects what could break. High includes progress, simulation, missing assets and stalls. Medium needs focused regression checks. Low is isolated or observational. There is no untested high-impact, low-risk implementation.</p>
+   </div>
+   <div><h3>What counts as an improvement</h3>
+    <p>Compare the same route, inputs, settings and build conditions in alternating order. Keep the untouched first launch as a control. For fixed caps, clone a saved test profile and verify the actual cap and graphics after settings apply. Vary cache state independently. Report Metal, Windows Boost and Play Safe separately. Inspect the first room, first boss and a real late fight with sound. Compare p95, p99, worst frames, missed deadlines and memory pressure.</p>
+    <p>For the primary metric, require a median paired gain above both timing or counter resolution and the matched control range, with improvement in both run orders. Recheck the combined build against its predecessor and the original control. Reject a repeatable regression, shifted stall, missing wall, altered tick, missed cue or blocked skip. Keep equivocal outcomes pending. If an experiment stops, record why and credit zero savings. A verified refusal means the protection worked. File sizes, application memory and GPU allocations answer different questions. Never add overlapping estimates.</p>
+   </div>
+   <div><h3>When another plan changes the design</h3>
+    <p>Before editing, compare the delivered code, outputs and tests with the brief. If an earlier change already solves the problem, verify it and retire the redundant step. Otherwise coordinate the smallest correction in the owning code and each consumer. Serialize overlapping edits.</p>
+    <p>For each affected plan, start with a fresh Frontier <code>export</code>. Update dependencies and source anchors using <code>revise</code> with a reason. Preserve history. Invalidate outdated evidence. Rerun <code>validate --sources</code> and <code>preview --all</code> before handoff, then repeat affected checks on the combined build.</p><p>The Needs column lists direct prerequisites. “By target” means M04 on Mac or W04 on Windows for activation. Each platform can qualify separately. “Used by” shows direct consumers, including activation on that target. Follow those links when a dependency changes. “Review with” shows other plans that may need coordinated revisions. Select a filename in an expanded row to find plans that watch the same source. A match flags a possible overlap. You can also search by test, filename or resource path. Keep this index in sync when a plan’s watch list changes. For example, after S01 changes image sharing, S07 must count the remaining unique maps again. Removing a reference may save nothing if another scene still holds the same image.</p>
+   </div>
+   <div><h3>Recording evidence</h3>
+    <p>Open a plan title for the full brief or select Pending for its integrated checks. Expand a row for separate performance and quality slots on each target. Keep the source of acceptance in the corresponding Frontier plan.</p>
+    <p>The <a href="#report">plain English report</a> shows the latest follow-up by default. Choose a run to see its quality notes and median changes against its own controls. Prior configuration tests stay separate. Use the print button for the selected report. Select Compare values in a plan to review the recorded references and its matched controls. Use the measurement instructions there. Keep prior runs intact. After checking numeric readback, include the run IDs and update the matching row in this file’s <code>evidence</code> data. Set <code>accepted</code> to true only after Frontier acceptance. Record which revision of each dependency was tested. Use <code>PASS RUN_ID evidence</code> or <code>FAIL RUN_ID evidence</code>. Include build, comparison, observation and source. Both passing fields must name the same run for that plan and platform. Unlinked results cannot count toward completion. Reset affected slots to <code>null</code> when evidence expires. A plan counts as fully verified only after every required target passes both checks and the plan is accepted. FAIL with “incomplete” identifies a missing qualification check. Read the observation for what passed. Targets with no current trials remain pending.</p>
+   </div>
+  </div>
+ </details>
+ <div class="tools" id="filters">
+  <nav class="tabs" aria-label="Filter by platform" id="tabs"></nav>
+  <div class="aux">
+   <label class="search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 5.5 5.5"/></svg><input id="query" type="search" aria-label="Search plans" autocomplete="off" placeholder="Search IDs, plans, files"></label>
+   <select id="impact" aria-label="Impact"><option value="">All impacts</option><option value="High">High impact</option><option value="Medium">Medium impact</option><option value="Low">Low impact</option></select>
+   <select id="risk" aria-label="Risk"><option value="">All risks</option><option value="High">High risk</option><option value="Medium">Medium risk</option><option value="Low">Low risk</option></select>
+   <button id="clear" type="button">Reset</button>
+  </div>
+ </div>
+ <section aria-label="Prioritized optimization plans">
+  <div class="tally"><span id="matches" aria-live="polite"></span><div><span id="state">All work is proposed</span><button type="button" id="expandAll">Expand all</button></div></div>
+  <div class="panel">
+   <table aria-label="Plans ranked by suggested priority, with separate performance and quality checks">
+    <thead><tr><th scope="col">Priority</th><th scope="col">Optimization</th><th scope="col">Impact</th><th scope="col">Risk</th><th scope="col">Needs</th><th scope="col">Performance</th><th scope="col">Quality</th><th scope="col" aria-label="Show details"></th></tr></thead>
+    <tbody id="plans"></tbody>
+   </table>
+   <p class="empty" hidden id="empty">No plans match these filters. <button id="resetEmpty" type="button"><u>Show all plans</u></button></p>
+  </div>
+ </section>
  <section class="observed" id="observed" aria-label="Current verification">
-  <h2>Current verification <span>v0.15.1 · acceptance pending</span></h2>
+  <h2>Baseline checks <span>v0.15.1 · acceptance pending</span></h2>
   <article><button type="button" data-reading="S00-visible60">S00 · Metal</button><p><b>Movement visible by 34.651 s</b> from launch. After selection, the cover cleared at 6.059 s and movement appeared by 10.124 s. Three prepared 60 FPS trials with sound, sampled about every 0.1 s. Check the <button type="button" data-reading="S00-boss60">boss resume</button> during the fade.</p></article>
   <article><button type="button" data-reading="S00-cfg-60">Frame cap</button><p>The 60 FPS comparison gives each mode the same 16.67 ms frame budget. <a href="../../src/presentation/menus/options_menu.gd">Options → Display → Frame cap</a> offers 30, 60, 120, 144 and Off. The <button type="button" data-reading="S00-default">first-run cap is off</button> and this build starts with VSync off. Separate 720p quiet-room tests recorded 60.0, <button type="button" data-reading="S00-cfg-120">120.0</button> and <button type="button" data-reading="S00-cfg-off">342.9 uncapped</button> updates/s. Simulation stays at 60 Hz. Displayed FPS remains unverified.</p></article>
   <article><button type="button" data-reading="M01-fresh-Dplus">M01 · Metal</button><p><b>33.018 s to a movement tick with the prepared pair.</b> Two fresh launches per mode. With identical compiled stages, the matching archive brought movement forward by about 14 s and added 6.54–6.94 GiB to peak resident memory across fresh and return trials. One separate C probe crashed before title. Quitting after preparation leaked objects in A and D+. Retain defaults. <a href="../../graphify-out/RESOURCE_INVESTIGATION.md">Read the evidence</a>, <button type="button" data-reading="M01-return-Dplus">compare return launches</button> or <button type="button" data-reading="M01-late-Dplus">check the three late gates</button>.</p></article>
@@ -262,7 +477,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    <p>Run one command at a time from the project root. Save each template as a new UTF-8 JSON file outside the game folder. Replace the sample paths and CONTROL_ID with your own. Start a private control before changing the game, then repeat with the same device, build configuration, input, cache state, graphics, audio, timing boundaries and sample count. Use a separate control for each scenario and target. The optional reference adds its metrics for context.</p>
    <pre id="recordExample"></pre>
    <p>Fill each file before adding it. Choose a unique ID, specify the revision, build and dependency versions, raw evidence path, conditions, trial count, quality observations and limitations. Use one number per trial in each metric array, in paired order. Use the same units as the table. Leave unavailable fields null on both sides and explain each gap. Capture new metrics in a new series before applying the next change.</p>
-   <p>For a shared baseline add <code>--also S03 S04</code> to the first template command to include other plans’ metrics on this target. Keep the hardware and test conditions fixed, and describe the exact experimental change under build. Use the accepted predecessor as the next control only if the comparison still matches. Alternate run order. Recheck the combined build against the original control too. Each addition appends to this page. Reload to review the values and verify the evidence. Keep superseded or failed runs in history. The reviewer records both slots in the evidence block using <code>PASS RUN_ID evidence</code> or <code>FAIL RUN_ID evidence</code>, then runs the check again. Confirm the plan independently.</p>
+   <p>For a shared S03 route with all the counters available add <code>--also S17 S04</code> to the first template command to include other plans’ metrics on this target. Keep the hardware and test conditions fixed, and describe the exact experimental change under build. Use the accepted predecessor as the next control only if the comparison still matches. Alternate run order. Recheck the combined build against the original control too. Each addition appends to this page. Reload to review the values and verify the evidence. Keep superseded or failed runs in history. The reviewer records both slots in the evidence block using <code>PASS RUN_ID evidence</code> or <code>FAIL RUN_ID evidence</code>, then runs the check again. Confirm the plan independently.</p>
    </details>
   </div>
  </section>
@@ -276,59 +491,9 @@ footer p{max-width:850px}footer a{white-space:nowrap}
     <p>Menu focus changed correctly on 320 of 320 inputs. That entry timer stopped when the cover cleared. See <a href="#S00">S00</a> for separate keyboard and sound-on observations. <a href="../../build/macos/metal-library-cold-timings.html">Local timing report ↗</a></p></div>
   </div>
  </details>
- <nav id="priorities" class="priorities" aria-label="Filter by priority"></nav>
- <details class="guide" id="guide"><summary>How to sequence the work and judge a result</summary>
-  <div class="rules">
-   <div class="path"><h3>The path to one-floor lookahead</h3>
-   <div class="route" aria-label="Lookahead dependencies">
-    <a href="#S00">S00 · Measure</a><span>→</span>
-    <a href="#S22">S22 · Predict</a><span>→</span>
-    <a href="#S23">S23 · Check slack</a><span>→</span>
-    <a href="#S24">S24 · Layout</a><b>or</b><a href="#S25">S25 · File staging</a>
-   </div>
-   <p>Keep one live world and run at most one optional job at a time. Charge a finished layout against memory before staging a file. At a fork, prepare only work shared by all remaining destinations. A Void exit can replace the predicted biome. Keep the existing covered path whenever a prediction misses. Compare off, hints, layout, staging and both together. A faster job saves no time if retiring the outgoing floor still takes longer.</p>
-   <p>Start live work only with proven room in the frame and memory budgets on that target. Use <a href="#M04">M04 on Mac</a> or <a href="#W04">W04 on Windows</a>. Without evidence, keep optional work off. During the skippable hub walk, check actual rendered frames while the hub simulation is paused. Consider <a href="#M06">Mac file hints</a> or <a href="#W05">Windows mapped ranges</a> only if cold reads still delay control.</p>
-   </div>
-   <div><h3>Priority, impact and risk</h3>
-    <p>Verify <a href="#S00">S00</a>, <a href="#M01">M01</a> and <a href="#W01">W01</a> in order. Run one measurement at a time. Reuse matching captures. Measure each P1 change on its own first. P2 and P3 require evidence that the specific work matters on the target machine. Rank within a tier is the suggested review order. Required inputs can run independently of unrelated branches.</p>
-    <p><b>Impact</b> estimates the benefit for a major wait, a memory peak or the decision it unlocks. Medium is narrower. Low is local or rare. <b>Risk</b> reflects the cost of a mistake. High covers data loss, simulation drift, missing assets or stalls. Medium needs focused regression checks. Low is isolated or observational.</p>
-   </div>
-   <div><h3>What counts as an improvement</h3>
-    <p>Compare the same route, inputs, settings and build conditions in alternating order. Keep the untouched first launch as a control. For fixed caps, clone a saved test profile and verify the actual cap and graphics after settings apply. Vary cache state independently. Report Metal, Windows Boost and Play Safe separately. Inspect the first room, first boss and a real late fight with sound. Compare p95, p99, worst frames, missed deadlines and memory pressure.</p>
-    <p>For the primary metric, require a median paired gain above both timing or counter resolution and the matched control range, with improvement in both run orders. Recheck the combined build against its predecessor and the original control. Reject a repeatable regression, shifted stall, missing wall, altered tick, missed cue or blocked skip. Keep equivocal outcomes pending. If an experiment stops, record why and credit zero savings. A verified refusal means the protection worked. File sizes, application memory and GPU allocations answer different questions. Never add overlapping estimates.</p>
-   </div>
-   <div><h3>When another plan changes the design</h3>
-    <p>Before editing, compare the delivered code, outputs and tests with the brief. If an earlier change already solves the problem, verify it and retire the redundant step. Otherwise coordinate the smallest correction in the owning code and each consumer. Serialize overlapping edits.</p>
-    <p>For each affected plan, start with a fresh Frontier <code>export</code>. Update dependencies and source anchors using <code>revise</code> with a reason. Preserve history. Invalidate outdated evidence. Rerun <code>validate --sources</code> and <code>preview --all</code> before handoff, then repeat affected checks on the combined build.</p><p>The Needs column lists direct prerequisites. “By target” means M04 on Mac or W04 on Windows for activation. Each platform can qualify separately. “Used by” shows direct consumers, including activation on that target. Follow those links when a dependency changes. “Review with” shows other plans that may need coordinated revisions. Select a filename in an expanded row to find plans that watch the same source. A match flags a possible overlap. You can also search by test, filename or resource path. Keep this index in sync when a plan’s watch list changes. For example, after S01 changes image sharing, S07 must count the remaining unique maps again. Removing a reference may save nothing if another scene still holds the same image.</p>
-   </div>
-   <div><h3>Recording evidence</h3>
-    <p>Open a plan title for the full brief or select Pending for its integrated checks. Expand a row for separate performance and quality slots on each target. Keep the source of acceptance in the corresponding Frontier plan.</p>
-    <p>Select Compare values in a plan to review the recorded references and its matched controls. Use the measurement instructions there. Keep prior runs intact. After checking numeric readback, include the run IDs and update the matching row in this file’s <code>evidence</code> data. Set <code>accepted</code> to true only after Frontier acceptance. Record which revision of each dependency was tested. Use <code>PASS RUN_ID evidence</code> or <code>FAIL RUN_ID evidence</code>. Include build, comparison, observation and source. Both passing fields must name the same run for that plan and platform. Unlinked results cannot count toward completion. Reset affected slots to <code>null</code> when evidence expires. A plan counts as fully verified only after every required target passes both checks and the plan is accepted. FAIL with “incomplete” identifies a missing qualification check. Read the observation for what passed. Targets with no current trials remain pending.</p>
-   </div>
-  </div>
- </details>
- <div class="tools" id="filters">
-  <nav class="tabs" aria-label="Filter by platform" id="tabs"></nav>
-  <div class="aux">
-   <label class="search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12.5 12.5 5.5 5.5"/></svg><input id="query" type="search" aria-label="Search plans" autocomplete="off" placeholder="Search IDs, plans, files"></label>
-   <select id="impact" aria-label="Impact"><option value="">All impacts</option><option value="High">High impact</option><option value="Medium">Medium impact</option><option value="Low">Low impact</option></select>
-   <select id="risk" aria-label="Risk"><option value="">All risks</option><option value="High">High risk</option><option value="Medium">Medium risk</option><option value="Low">Low risk</option></select>
-   <button id="clear" type="button">Reset</button>
-  </div>
- </div>
- <section aria-label="Prioritized optimization plans">
-  <div class="tally"><span id="matches" aria-live="polite"></span><div><span id="state">All work is proposed</span><button type="button" id="expandAll">Expand all</button></div></div>
-  <div class="panel">
-   <table aria-label="Plans ranked by suggested priority, with separate performance and quality checks">
-    <thead><tr><th scope="col">Priority</th><th scope="col">Optimization</th><th scope="col">Impact</th><th scope="col">Risk</th><th scope="col">Needs</th><th scope="col">Performance</th><th scope="col">Quality</th><th scope="col" aria-label="Show details"></th></tr></thead>
-    <tbody id="plans"></tbody>
-   </table>
-   <p class="empty" hidden id="empty">No plans match these filters. <button id="resetEmpty" type="button"><u>Show all plans</u></button></p>
-  </div>
- </section>
  <noscript>Open this local file with JavaScript enabled to browse the offline tracker.</noscript>
 </main>
-<footer class="wrap"><p>Plan baseline <code>4ab06365b</code> · <code>origin/main fbeb1081b</code>. Impact and risk are estimates. Recorded references retain their own build and measurement window. The investigation and graph links use the adjacent checkout.</p><a href="#top">Back to top ↑</a></footer>
+<footer class="wrap"><p>Resource review <code>4db5a65b4</code> · Original plan baseline <code>4ab06365b</code> · <code>origin/main fbeb1081b</code>. Impact and risk are estimates. Recorded references retain their own build and measurement window. The investigation and graph links use the adjacent checkout.</p><a href="#top">Back to top ↑</a></footer>
 <script type="application/json" id="benchmarks">{
  "metrics": {
   "fps": [
@@ -10533,6 +10698,18 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   ]
  }
 }</script>
+<script type="application/json" id="roomMemory">[
+ {"group": "fresh", "room": "wispwood", "control": "first-control", "rssMiB": {"Bplus": [3147.53125, 3150.46875], "Dplus": [6306.96875, 6294.5]}, "footprintMiB": {"Bplus": [4953.722183227539, 4965.675308227539], "Dplus": [7972.068222045898, 7962.927619934082]}},
+ {"group": "fresh", "room": "belfry", "control": "gate2-control", "rssMiB": {"Bplus": [3221.28125, 3225.828125], "Dplus": [6368.140625, 6369.390625]}, "footprintMiB": {"Bplus": [5023.737899780273, 4898.65193939209], "Dplus": [8013.787017822266, 8015.521438598633]}},
+ {"group": "fresh", "room": "hanging_market", "control": "gate3-control", "rssMiB": {"Bplus": [3301.328125, 3306.578125], "Dplus": [6442.078125, 6447.375]}, "footprintMiB": {"Bplus": [5076.753593444824, 5094.894195556641], "Dplus": [8061.052734375, 8066.396484375]}},
+ {"group": "return", "room": "wispwood", "control": "first-control", "rssMiB": {"Bplus": [3077.40625, 3084.359375], "Dplus": [6239.234375, 6231.25]}, "footprintMiB": {"Bplus": [5009.315933227539, 4995.018989562988], "Dplus": [7992.380699157715, 7994.911972045898]}},
+ {"group": "return", "room": "belfry", "control": "gate2-control", "rssMiB": {"Bplus": [3152.953125, 3158.4375], "Dplus": [6301.15625, 6297.5625]}, "footprintMiB": {"Bplus": [4898.75350189209, 4918.894081115723], "Dplus": [7882.521369934082, 7886.505767822266]}},
+ {"group": "return", "room": "hanging_market", "control": "gate3-control", "rssMiB": {"Bplus": [3218.234375, 3224.0625], "Dplus": [6359.0, 6358.59375]}, "footprintMiB": {"Bplus": [5075.58162689209, 5095.86287689209], "Dplus": [8051.294853210449, 8059.630813598633]}},
+ {"group": "late", "room": "hanging_market", "control": "continue-control", "rssMiB": {"Bplus": [3106.890625, 3100.7265625], "Dplus": [6260.4375, 6257.578125]}, "footprintMiB": {"Bplus": [4902.534683227539, 4887.675331115723], "Dplus": [7917.786994934082, 7905.568244934082]}},
+ {"group": "late", "room": "ruins", "control": "gate4-control", "rssMiB": {"Bplus": [3374.359375, 3358.203125], "Dplus": [6481.09375, 6482.375]}, "footprintMiB": {"Bplus": [4962.128799438477, 4939.816299438477], "Dplus": [7905.943519592285, 7901.037315368652]}},
+ {"group": "late", "room": "starfall", "control": "gate5-control", "rssMiB": {"Bplus": [3470.640625, 3450.3203125], "Dplus": [6565.109375, 6570.0]}, "footprintMiB": {"Bplus": [5168.972640991211, 5148.894493103027], "Dplus": [8108.349884033203, 8106.896781921387]}},
+ {"group": "late", "room": "hollow_arena", "control": "gate6-control", "rssMiB": {"Bplus": [3935.390625, 3857.203125], "Dplus": [6973.859375, 6966.71875]}, "footprintMiB": {"Bplus": [6014.957450866699, 5900.316665649414], "Dplus": [8859.615852355957, 8853.959602355957]}}
+]</script>
 <script type="application/json" id="portfolio">[
  {
   "id": "S00",
@@ -10611,7 +10788,9 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "StageKit",
    "ViewBuildQueue",
    "ViewWarmup"
-  ]
+  ],
+  "area": "Baseline",
+  "reason": "Compare play on the same route and hardware first. Sound, display timing, busy combat and Windows coverage are still incomplete."
  },
  {
   "id": "M01",
@@ -10740,7 +10919,9 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "ViewBuildQueue",
    "ViewWarmup",
    "WorldViewRoot"
-  ]
+  ],
+  "area": "Baseline",
+  "reason": "Keep the current Mac defaults. The archive trades about 3 GiB of extra memory in sampled rooms for about 14 seconds less waiting at startup."
  },
  {
   "id": "W01",
@@ -10857,12 +11038,234 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "ViewBuildQueue",
    "World",
    "tuning / sim"
-  ]
+  ],
+  "area": "Baseline",
+  "reason": "Capture v0.15.1 on Windows before making Windows decisions. Boost and Play Safe each need their own control."
+ },
+ {
+  "id": "S03",
+  "file": "sdlc_planner-s03-dressing-data.html",
+  "p": "P1",
+  "impact": "Medium",
+  "risk": "Low",
+  "title": "Release finished stage dressing inputs",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S02",
+   "S07",
+   "S09"
+  ],
+  "why": "Release temporary placement and shard data after the last queued reader.",
+  "failure": "An art tool or unfinished dressing job can still use the data.",
+  "perf": "Compare retained private arrays after dress, after teardown and on repeat visits. Check gate time.",
+  "quality": "Match prop positions, shard silhouettes, visibility and diagnostics with paced and synchronous construction.",
+  "source": [
+   "src/presentation/world_view/stage_view.gd",
+   "src/presentation/world_view/stage_dress_plan.gd",
+   "src/presentation/world_view/shard_cluster.gd"
+  ],
+  "trace": [
+   "src/app/main.gd",
+   "src/app/floor_assembly.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/stage_dress_plan.gd",
+   "src/presentation/world_view/stage_view.gd",
+   "src/presentation/world_view/region_scenery.gd",
+   "src/presentation/world_view/stage_kit.gd",
+   "src/presentation/world_view/shard_dressing.gd",
+   "src/presentation/world_view/view_build_queue.gd",
+   "src/presentation/world_view/shard_cluster.gd",
+   "scripts/shots/art_direction.gd",
+   "scripts/shots/observatory_floor.gd",
+   "tests/unit/presentation/test_shard_dressing.gd",
+   "tests/unit/presentation/test_view_build_queue.gd",
+   "tests/unit/presentation/test_procedural_wall.gd",
+   "scripts/ci/gut_shard.sh",
+   "src/app/cover_loads.gd",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "CoverLoads",
+   "Main",
+   "ShardCluster",
+   "ShardDressing",
+   "StageKit",
+   "StageView",
+   "ViewBuildQueue",
+   "WorldViewRoot"
+  ],
+  "earlier": {
+   "position": 4,
+   "tier": "P1",
+   "impact": "Medium"
+  },
+  "rank": 1,
+  "area": "Room memory",
+  "reason": "Count unique scenery data still held after the room is built. Release only what has no readers and check memory again after two revisits."
+ },
+ {
+  "id": "S17",
+  "file": "sdlc_planner-s17-pedestal-writes.html",
+  "p": "P1",
+  "impact": "Low",
+  "risk": "Low",
+  "title": "Apply settled pedestal materials once",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S18",
+   "M05"
+  ],
+  "why": "Count ordinary and curse writes separately. At 120 callbacks, a spent pedestal receives 360 or 480 material assignments respectively.",
+  "failure": "A reused material could retain a previous pedestal’s state.",
+  "perf": "Count setters and actual frame CPU at 60 and 120 Hz. Measure renderer work separately.",
+  "quality": "Complete, reuse and restore the pedestal. Match the first settled frame, glow and animation.",
+  "source": [
+   "src/presentation/world_view/event_pedestal_views.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/sim/world/world_reader.gd"
+  ],
+  "trace": [
+   "src/presentation/world_view/world_view_root.gd",
+   "src/sim/events/events.gd",
+   "src/sim/world/world_reader.gd",
+   "src/presentation/world_view/event_pedestal_views.gd",
+   "src/presentation/world_view/curse_room_view.gd",
+   "src/presentation/world_view/reward_views.gd",
+   "tests/support/event_lab.gd",
+   "tests/unit/presentation/test_event_views.gd",
+   "tests/unit/presentation/test_curse_room_view.gd",
+   "tests/unit/sim/test_events.gd",
+   "scripts/ci/gut_shard.sh",
+   ".gutconfig.json",
+   "tests/support/native_required_hook.gd",
+   "src/presentation/theme/view_prefs.gd",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "CurseRoomView",
+   "EventPedestalViews",
+   "Events",
+   "RewardViews",
+   "ViewPrefs",
+   "WorldReader",
+   "WorldViewRoot"
+  ],
+  "earlier": {
+   "position": 24,
+   "tier": "P2",
+   "impact": "Low"
+  },
+  "rank": 2,
+  "area": "CPU during play",
+  "reason": "Finished pedestals still receive material updates every frame. Count writes and time spent at 60 and 120 FPS. Check changing lights, curses and reuse."
+ },
+ {
+  "id": "S04",
+  "file": "sdlc_planner-s04-final-definitions.html",
+  "p": "P1",
+  "impact": "Low",
+  "risk": "Low",
+  "title": "Compile final bodies only in the arena",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S05",
+   "S24"
+  ],
+  "why": "Avoid compiling 33 attacks and five phase entries when the arena is absent.",
+  "failure": "A shared scaled table could alter damage on later floors.",
+  "perf": "Compare allocations and CPU time per ordinary floor and final entry. Count actual compiles.",
+  "quality": "Check attack order, scaling, phase transitions, saves and a direct final-arena Continue.",
+  "source": [
+   "src/app/floor_plan.gd",
+   "src/app/final_arena_scenario.gd",
+   "src/application/content_compiler.gd"
+  ],
+  "trace": [
+   "src/app/main.gd",
+   "src/sim/run/run_state.gd",
+   "src/app/cover_loads.gd",
+   "src/app/floor_plan.gd",
+   "src/application/content_compiler.gd",
+   "src/app/final_arena_scenario.gd",
+   "src/sim/world/final_approach.gd",
+   "src/application/run_saver.gd",
+   "src/sim/core/world_snapshot.gd",
+   "src/app/playground_scenario.gd",
+   "src/app/studio/rehearsal.gd",
+   "src/app/floor_scenario.gd",
+   "src/sim/world/world_reader.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "tests/unit/app/test_floor_plan.gd",
+   "tests/unit/app/test_region_save_compatibility.gd",
+   "tests/e2e/test_e2e_first_encounter.gd",
+   "tests/e2e/test_e2e_final_boss.gd",
+   "tests/e2e/test_e2e_prism.gd",
+   "tests/support/final_lab.gd",
+   "scripts/ci/gut_shard.sh",
+   "src/app/meta_hooks.gd",
+   "src/application/final_body_compiler.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "data/run/five_floors.tres",
+   "data/run/three_floors.tres",
+   "data/final_boss/colossus.tres",
+   "data/final_boss/prism.tres",
+   "data/final_boss/nemesis.tres",
+   "data/final_boss/hollow_arena.tres",
+   "project.godot",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "ContentCompiler",
+   "CoverLoads",
+   "FinalApproach",
+   "FinalArenaScenario",
+   "FinalBodyCompiler",
+   "FloorPlan",
+   "FloorScenario",
+   "Main",
+   "MetaHooks",
+   "PlaygroundScenario",
+   "RunSaver",
+   "RunState",
+   "ViewWarmup",
+   "WorldReader",
+   "WorldSnapshot",
+   "WorldViewRoot",
+   "final_boss / colossus",
+   "final_boss / hollow_arena",
+   "final_boss / nemesis",
+   "final_boss / prism",
+   "run / five_floors",
+   "run / three_floors"
+  ],
+  "earlier": {
+   "position": 3,
+   "tier": "P1",
+   "impact": "Medium"
+  },
+  "rank": 3,
+  "area": "CPU between floors",
+  "reason": "Ordinary floors build and discard final boss tables. Count work avoided per floor and confirm the same boss attacks on arrival and resume."
  },
  {
   "id": "S01",
   "file": "sdlc_planner-s01-shared-textures.html",
-  "p": "P1",
+  "p": "P2",
   "impact": "High",
   "risk": "Medium",
   "title": "Share identical texture imports",
@@ -11087,13 +11490,142 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "ModelLibrary",
    "ShaderWarmup",
    "ViewWarmup"
-  ]
+  ],
+  "earlier": {
+   "position": 1,
+   "tier": "P1",
+   "impact": "High"
+  },
+  "rank": 4,
+  "area": "Texture memory",
+  "reason": "Six textures in two groups have 22.02 MiB of duplicate local files. Verify separate live allocations before sharing anything. Count package, RAM and graphics savings separately."
+ },
+ {
+  "id": "S14",
+  "file": "sdlc_planner-s14-effect-pools.html",
+  "p": "P2",
+  "impact": "Medium",
+  "risk": "Medium",
+  "title": "Retire the private effect warmup pool",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S13",
+   "W02",
+   "M01",
+   "W03"
+  ],
+  "why": "Release the idle session warmup viewport and its private effect instances.",
+  "failure": "The model worker can finish while Mac view preparation is still active. Retiring effects then can disrupt first use.",
+  "perf": "Count idle instances, callbacks, retained bytes, retirement spikes and first-use stalls.",
+  "quality": "Test each effect family, variants, colors and rare boss effects. Check delayed hall, early Continue, timeout, resumed cleanup and shutdown.",
+  "source": [
+   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+   "src/presentation/world_view/vfx/pack_fx.gd",
+   "src/app/boot_splash.gd"
+  ],
+  "trace": [
+   "src/app/main.gd",
+   "src/app/boot_splash.gd",
+   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+   "src/presentation/world_view/vfx/pack_fx.gd",
+   "src/app/cover_loads.gd",
+   "src/presentation/world_view/vfx/pack_prefill.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "tests/unit/presentation/test_pack_fx_session_warm.gd",
+   "tests/e2e/test_e2e_boot_splash.gd",
+   "scripts/checks/pack_first_use_probe.gd",
+   "src/presentation/world_view/pipeline_pace.gd",
+   "src/app/boot_warm.gd",
+   "project.godot",
+   "tests/unit/presentation/test_pack_fx.gd",
+   "tests/unit/presentation/test_shader_warmup.gd",
+   "data/vfx/pack_fx.tres",
+   "data/vfx/pack_fx_aegis.tres",
+   "data/vfx/pack_fx_bh.tres",
+   "data/vfx/pack_fx_bl.tres",
+   "data/vfx/pack_fx_cj.tres",
+   "data/vfx/pack_fx_fo.tres",
+   "data/vfx/pack_fx_hl.tres",
+   "data/vfx/pack_fx_o13a.tres",
+   "data/vfx/pack_fx_o13d.tres",
+   "data/vfx/pack_fx_o14b.tres",
+   "data/vfx/pack_fx_p10l.tres",
+   "data/vfx/pack_fx_se.tres",
+   "data/vfx/pack_fx_sh.tres",
+   "data/vfx/pack_fx_tc.tres",
+   "data/vfx/pack_fx_tw.tres",
+   "data/vfx/pack_fx_vx1.tres",
+   "data/vfx/pack_fx_vx2.tres",
+   "data/vfx/pack_fx_vx3.tres",
+   "data/vfx/pack_fx_vx4.tres",
+   "data/vfx/pack_fx_vx5.tres",
+   "data/vfx/pack_fx_vx6.tres",
+   "data/vfx/pack_fx_vx7.tres",
+   "data/vfx/pack_fx_vx8.tres",
+   "data/vfx/pack_fx_w3o7.tres",
+   "data/vfx/pack_fx_wl.tres",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "src/app/hub_flow.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "src/app/mac_floor_warm.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "BootSplash",
+   "BootWarm",
+   "CoverLoads",
+   "HubFlow",
+   "MacFloorWarm",
+   "Main",
+   "PackFx",
+   "PackFxSessionWarm",
+   "PackPrefill",
+   "ViewWarmup",
+   "WorldViewRoot",
+   "vfx / pack_fx",
+   "vfx / pack_fx_aegis",
+   "vfx / pack_fx_bh",
+   "vfx / pack_fx_bl",
+   "vfx / pack_fx_cj",
+   "vfx / pack_fx_fo",
+   "vfx / pack_fx_hl",
+   "vfx / pack_fx_o13a",
+   "vfx / pack_fx_o13d",
+   "vfx / pack_fx_o14b",
+   "vfx / pack_fx_p10l",
+   "vfx / pack_fx_se",
+   "vfx / pack_fx_sh",
+   "vfx / pack_fx_tc",
+   "vfx / pack_fx_tw",
+   "vfx / pack_fx_vx1",
+   "vfx / pack_fx_vx2",
+   "vfx / pack_fx_vx3",
+   "vfx / pack_fx_vx4",
+   "vfx / pack_fx_vx5",
+   "vfx / pack_fx_vx6",
+   "vfx / pack_fx_vx7",
+   "vfx / pack_fx_vx8",
+   "vfx / pack_fx_w3o7",
+   "vfx / pack_fx_wl"
+  ],
+  "earlier": {
+   "position": 22,
+   "tier": "P2",
+   "impact": "Medium"
+  },
+  "rank": 5,
+  "area": "Idle effects",
+  "reason": "Check if unused effects and their private viewport still occupy memory after a cold start. Keep first effects smooth. The title exit leaks have different owners."
  },
  {
   "id": "S02",
   "file": "sdlc_planner-s02-wall-buffers.html",
-  "p": "P1",
-  "impact": "High",
+  "p": "P2",
+  "impact": "Medium",
   "risk": "Medium",
   "title": "Retire wall buffers after upload",
   "deps": [
@@ -11157,155 +11689,20 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "ViewBuildQueue",
    "WallPillars",
    "WorldViewRoot"
-  ]
- },
- {
-  "id": "S04",
-  "file": "sdlc_planner-s04-final-definitions.html",
-  "p": "P1",
-  "impact": "Medium",
-  "risk": "Low",
-  "title": "Compile final bodies only in the arena",
-  "deps": [
-   "S00"
   ],
-  "peers": [
-   "S05",
-   "S24"
-  ],
-  "why": "Avoid compiling 33 attacks and five phase entries when the arena is absent.",
-  "failure": "A shared scaled table could alter damage on later floors.",
-  "perf": "Compare allocations and CPU time per ordinary floor and final entry. Count actual compiles.",
-  "quality": "Check attack order, scaling, phase transitions, saves and a direct final-arena Continue.",
-  "source": [
-   "src/app/floor_plan.gd",
-   "src/app/final_arena_scenario.gd",
-   "src/application/content_compiler.gd"
-  ],
-  "trace": [
-   "src/app/main.gd",
-   "src/sim/run/run_state.gd",
-   "src/app/cover_loads.gd",
-   "src/app/floor_plan.gd",
-   "src/application/content_compiler.gd",
-   "src/app/final_arena_scenario.gd",
-   "src/sim/world/final_approach.gd",
-   "src/application/run_saver.gd",
-   "src/sim/core/world_snapshot.gd",
-   "src/app/playground_scenario.gd",
-   "src/app/studio/rehearsal.gd",
-   "src/app/floor_scenario.gd",
-   "src/sim/world/world_reader.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "tests/unit/app/test_floor_plan.gd",
-   "tests/unit/app/test_region_save_compatibility.gd",
-   "tests/e2e/test_e2e_first_encounter.gd",
-   "tests/e2e/test_e2e_final_boss.gd",
-   "tests/e2e/test_e2e_prism.gd",
-   "tests/support/final_lab.gd",
-   "scripts/ci/gut_shard.sh",
-   "src/app/meta_hooks.gd",
-   "src/application/final_body_compiler.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "data/run/five_floors.tres",
-   "data/run/three_floors.tres",
-   "data/final_boss/colossus.tres",
-   "data/final_boss/prism.tres",
-   "data/final_boss/nemesis.tres",
-   "data/final_boss/hollow_arena.tres",
-   "project.godot",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "ContentCompiler",
-   "CoverLoads",
-   "FinalApproach",
-   "FinalArenaScenario",
-   "FinalBodyCompiler",
-   "FloorPlan",
-   "FloorScenario",
-   "Main",
-   "MetaHooks",
-   "PlaygroundScenario",
-   "RunSaver",
-   "RunState",
-   "ViewWarmup",
-   "WorldReader",
-   "WorldSnapshot",
-   "WorldViewRoot",
-   "final_boss / colossus",
-   "final_boss / hollow_arena",
-   "final_boss / nemesis",
-   "final_boss / prism",
-   "run / five_floors",
-   "run / three_floors"
-  ]
- },
- {
-  "id": "S03",
-  "file": "sdlc_planner-s03-dressing-data.html",
-  "p": "P1",
-  "impact": "Medium",
-  "risk": "Low",
-  "title": "Release finished stage dressing inputs",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S02",
-   "S07",
-   "S09"
-  ],
-  "why": "Release temporary placement and shard data after the last queued reader.",
-  "failure": "An art tool or unfinished dressing job can still use the data.",
-  "perf": "Compare retained private arrays after dress, after teardown and on repeat visits. Check gate time.",
-  "quality": "Match prop positions, shard silhouettes, visibility and diagnostics with paced and synchronous construction.",
-  "source": [
-   "src/presentation/world_view/stage_view.gd",
-   "src/presentation/world_view/stage_dress_plan.gd",
-   "src/presentation/world_view/shard_cluster.gd"
-  ],
-  "trace": [
-   "src/app/main.gd",
-   "src/app/floor_assembly.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/presentation/world_view/stage_dress_plan.gd",
-   "src/presentation/world_view/stage_view.gd",
-   "src/presentation/world_view/region_scenery.gd",
-   "src/presentation/world_view/stage_kit.gd",
-   "src/presentation/world_view/shard_dressing.gd",
-   "src/presentation/world_view/view_build_queue.gd",
-   "src/presentation/world_view/shard_cluster.gd",
-   "scripts/shots/art_direction.gd",
-   "scripts/shots/observatory_floor.gd",
-   "tests/unit/presentation/test_shard_dressing.gd",
-   "tests/unit/presentation/test_view_build_queue.gd",
-   "tests/unit/presentation/test_procedural_wall.gd",
-   "scripts/ci/gut_shard.sh",
-   "src/app/cover_loads.gd",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "CoverLoads",
-   "Main",
-   "ShardCluster",
-   "ShardDressing",
-   "StageKit",
-   "StageView",
-   "ViewBuildQueue",
-   "WorldViewRoot"
-  ]
+  "earlier": {
+   "position": 2,
+   "tier": "P1",
+   "impact": "High"
+  },
+  "rank": 6,
+  "area": "Peak memory",
+  "reason": "Wall jobs can keep old mesh data until the queue drains. Measure peak overlap during upload and release each owned buffer only after its last use. Test visible walls and collision."
  },
  {
   "id": "S06",
   "file": "sdlc_planner-s06-pose-copies.html",
-  "p": "P1",
+  "p": "P2",
   "impact": "Medium",
   "risk": "Medium",
   "title": "Release redundant CPU animation data",
@@ -11382,13 +11779,21 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "ViewBuildQueue",
    "ViewWarmup",
    "WorldViewRoot"
-  ]
+  ],
+  "earlier": {
+   "position": 5,
+   "tier": "P1",
+   "impact": "Medium"
+  },
+  "rank": 7,
+  "area": "Animation memory",
+  "reason": "Count CPU copies left after animations reach the GPU. Resolve the Mac pose worker crash and prove recovery and art tools can still read what they need."
  },
  {
   "id": "M04",
   "file": "sdlc_planner-m04-metal-memory.html",
-  "p": "P1",
-  "impact": "High",
+  "p": "P2",
+  "impact": "Medium",
   "risk": "Medium",
   "title": "Protect unified memory and frame pacing",
   "deps": [],
@@ -11462,13 +11867,98 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "PerfRecorder",
    "PerfSceneCensus",
    "ViewWarmup"
-  ]
+  ],
+  "earlier": {
+   "position": 6,
+   "tier": "P1",
+   "impact": "High"
+  },
+  "rank": 8,
+  "area": "Mac memory checks",
+  "reason": "Find when memory pressure starts to hurt play on Mac. Separate process memory from Metal use and measure the cost of checking. This check earns no savings on its own."
+ },
+ {
+  "id": "M05",
+  "file": "sdlc_planner-m05-metal-occlusion.html",
+  "p": "P2",
+  "impact": "Medium",
+  "risk": "Medium",
+  "title": "Pause invisible work while fully occluded",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "M04",
+   "S17",
+   "S18",
+   "S23"
+  ],
+  "why": "Suspend optional starts and test skipped sigil updates only when Mac output is fully hidden.",
+  "failure": "Pausing all boot work can strand the floor handoff or a hidden quit. Defer only optional slices and invisible decoration.",
+  "perf": "Compare energy, CPU wakeups, GPU work and recovery time for partial and complete occlusion.",
+  "quality": "Check partial visibility, multiple windows and capture. Verify correct first frame, audio, simulation, saves, active input and the original frame limit.",
+  "source": [
+   "src/app/main.gd",
+   "src/app/sim_driver.gd",
+   "src/app/mac_floor_warm.gd"
+  ],
+  "trace": [
+   "docs/macos/README.md",
+   "native/api/extension_api.json",
+   "src/app/run_seeds.gd",
+   "scripts/shots/tour.gd",
+   "src/app/sim_driver.gd",
+   "src/app/main.gd",
+   "src/app/boot_warm.gd",
+   "src/app/cover_loads.gd",
+   "src/application/game_settings.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/event_pedestal_views.gd",
+   "src/presentation/world_view/reward_views.gd",
+   "src/presentation/world_view/curse_room_view.gd",
+   "src/presentation/world_view/fx_textures.gd",
+   "src/presentation/hud/hud_still.gd",
+   "tests/unit/presentation/test_curse_room_view.gd",
+   "tests/support/event_lab.gd",
+   "scripts/ci/gut_shard.sh",
+   "project.godot",
+   "tests/unit/presentation/test_event_views.gd",
+   "src/app/mac_floor_warm.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md",
+   "src/app/floor_assembly.gd"
+  ],
+  "symbols": [
+   "BootWarm",
+   "CoverLoads",
+   "CurseRoomView",
+   "EventPedestalViews",
+   "FxTextures",
+   "GameSettings",
+   "HudStill",
+   "MacFloorWarm",
+   "Main",
+   "RewardViews",
+   "RunSeeds",
+   "SimDriver",
+   "ViewWarmup",
+   "WorldViewRoot"
+  ],
+  "earlier": {
+   "position": 27,
+   "tier": "P3",
+   "impact": "Medium"
+  },
+  "rank": 9,
+  "area": "Background energy",
+  "reason": "Measure power and wakeups with the window completely hidden. Check immediate response on return. No benefit is expected while the game is visible."
  },
  {
   "id": "W04",
   "file": "sdlc_planner-w04-windows-memory.html",
-  "p": "P1",
-  "impact": "High",
+  "p": "P2",
+  "impact": "Medium",
   "risk": "Medium",
   "title": "Track memory pressure on the active adapter",
   "deps": [
@@ -11529,165 +12019,104 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "Main",
    "PerfRecorder",
    "PerfSceneCensus"
-  ]
+  ],
+  "earlier": {
+   "position": 7,
+   "tier": "P1",
+   "impact": "High"
+  },
+  "rank": 10,
+  "area": "Windows memory checks",
+  "reason": "Measure graphics memory pressure on the selected adapter in each Windows mode. Count monitoring overhead. The readings help decide when to release assets."
  },
  {
-  "id": "W02",
-  "file": "sdlc_planner-w02-vulkan-cache.html",
-  "p": "P1",
-  "impact": "High",
+  "id": "S18",
+  "file": "sdlc_planner-s18-hidden-rewards.html",
+  "p": "P2",
+  "impact": "Low",
   "risk": "Medium",
-  "title": "Distinguish Vulkan cache hits and invalidation",
+  "title": "Skip proven invisible reward writes",
   "deps": [
-   "W01"
+   "S00"
   ],
   "peers": [
-   "S12",
-   "S13",
-   "S14",
-   "M03",
-   "S09",
-   "S11",
-   "S01"
+   "S17",
+   "M05"
   ],
-  "why": "Time actual draw and specialization compiles. Change marker matching only if stale decisions create a measurable wait.",
-  "failure": "Delayed counters can name the wrong floor. A timeout followed by a retry can also give a false warm result.",
-  "perf": "Join all five counter deltas at sample start, with the recorder and boot clock origins aligned. Separate cold, returning and changed settings.",
-  "quality": "Check a stale marker, missing bank and settings change. Inspect first visible effects under both threading modes.",
+  "why": "Skip hidden reward updates only when their output is invisible.",
+  "failure": "Dropped cores also spin, while chests have no spin work to save. Keep active cues and the first visible frame intact.",
+  "perf": "Count hidden writes and view time while moving the camera. Check reveal and frame tails.",
+  "quality": "Match the exact reveal phase, light spill, shadows and warnings at edges and after camera snaps.",
   "source": [
-   "src/app/boot_splash.gd",
-   "src/app/perf_scene_census.gd",
-   "addons/transition_shaders/plugin.gd"
+   "src/presentation/world_view/reward_views.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/app/main.gd"
   ],
   "trace": [
-   "scripts/export_boost.ps1",
-   "addons/transition_shaders/plugin.gd",
-   "scripts/prepare_windows_shaders.ps1",
-   "src/app/boot_splash.gd",
    "src/app/main.gd",
-   "src/application/game_settings.gd",
-   "src/application/graphics_settings.gd",
-   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+   "src/app/sim_driver.gd",
    "src/presentation/world_view/world_view_root.gd",
-   "src/presentation/world_view/shader_warmup.gd",
-   "src/app/perf_scene_census.gd",
-   "src/app/perf_recorder.gd",
-   "scripts/checks/transition_route.gd",
-   "tests/unit/app/test_perf_recorder.gd",
-   "tests/e2e/test_e2e_boot_splash.gd",
-   "scripts/ci/gut_shard.sh",
-   "scripts/checks/check_shader_retention.ps1",
-   "docs/process/PERF_LOG.md",
-   "docs/boost/engine/godot-template.json",
-   "scripts/retain_windows_shaders.ps1",
-   "src/app/boot_warm.gd",
-   "tests/e2e/test_e2e_perf_log.gd",
-   "tests/unit/application/test_graphics_settings.gd",
+   "src/sim/world/timed_door.gd",
+   "src/sim/world/secrets.gd",
+   "src/sim/world/world_reader.gd",
+   "src/sim/items/rewards.gd",
+   "src/presentation/world_view/reward_views.gd",
+   "src/presentation/world_view/shard_mesh.gd",
    "project.godot",
-   "export_presets.cfg",
-   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34.zip",
-   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34-art.zip",
-   "src/app/cover_loads.gd",
-   "tests/unit/presentation/test_pack_fx_session_warm.gd",
+   "src/presentation/world_view/event_pedestal_views.gd",
+   "data/secrets/secrets.tres",
+   "tests/unit/presentation/test_reward_views.gd",
+   "tests/unit/presentation/test_shard_altar.gd",
+   "tests/unit/presentation/test_kit_chest.gd",
+   "tests/unit/presentation/test_timed_door_view.gd",
+   "tests/unit/presentation/test_rune_alignment_view.gd",
+   "tests/unit/presentation/test_breakables_view.gd",
+   "tests/support/timed_lab.gd",
+   "tests/e2e/test_e2e_timed_door.gd",
+   "tests/e2e/test_e2e_cracked_wall.gd",
+   "scripts/ci/gut_shard.sh",
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/presentation/world_view/view_schedule.gd",
+   "tests/support/rune_lab.gd",
+   "tests/support/crack_lab.gd",
+   "src/sim/world/rune_alignment.gd",
+   "src/sim/world/breakables.gd",
    "docs/boost/PLAYTESTS.md",
-   "docs/optimization/measure.py"
-  ],
-  "symbols": [
-   "BootSplash",
-   "BootWarm",
-   "CoverLoads",
-   "GameSettings",
-   "GraphicsSettings",
-   "Main",
-   "PackFxSessionWarm",
-   "PerfRecorder",
-   "PerfSceneCensus",
-   "ShaderWarmup",
-   "WorldViewRoot"
-  ]
- },
- {
-  "id": "M03",
-  "file": "sdlc_planner-m03-metal-poses.html",
-  "p": "P1",
-  "impact": "High",
-  "risk": "Medium",
-  "title": "Supply fresh precomputed poses on Mac",
-  "deps": [
-   "M01"
-  ],
-  "peers": [
-   "S06",
-   "S08",
-   "S25",
-   "W02",
-   "S09",
-   "S11"
-  ],
-  "why": "Measure live sampling during boot and at first entry. Supply fresh pose rows offline only if sampling still delays control.",
-  "failure": "A fast floor lookup can hide sampling on the model worker. Stale rows can have the correct dimensions.",
-  "perf": "Compare pose sampling and packing time, first-control latency, footprint and local file growth.",
-  "quality": "Compare fresh full-precision samples, equipment and motion. Change a same-size rig and prove fallback.",
-  "source": [
-   "src/presentation/world_view/vat_bake.gd",
-   "scripts/assets/bake_pose_tables.gd",
-   "src/app/mac_floor_warm.gd"
-  ],
-  "trace": [
-   "src/presentation/world_view/world_view_root.gd",
-   "src/presentation/world_view/shader_warmup.gd",
-   "src/presentation/world_view/actor_bakes.gd",
-   "src/presentation/world_view/solo_vat.gd",
-   "src/presentation/world_view/warden_avatar.gd",
-   "src/presentation/world_view/enemy_models.gd",
-   "src/presentation/world_view/vat_bake.gd",
-   "src/presentation/world_view/vat_crowd.gd",
-   "src/presentation/world_view/prop_vat.gd",
-   "scripts/assets/bake_pose_tables.gd",
-   "addons/transition_shaders/plugin.gd",
-   "scripts/export_boost.ps1",
-   "tests/export/verify_boost_rigs.gd",
-   "tests/unit/presentation/test_shader_warmup.gd",
-   "tests/unit/presentation/test_warden_avatar.gd",
-   "tests/unit/presentation/test_device_vat.gd",
-   "scripts/ci/gut_shard.sh",
-   "scripts/checks/transition_route.gd",
-   "project.godot",
-   "scripts/export_windows.ps1",
-   "assets/models/enemies/warden.glb",
-   "assets/models/enemies/warden.glb.import",
    "docs/macos/README.md",
-   "scripts/Play Safe.cmd",
-   "scripts/checks/measure_transitions.ps1",
-   "src/presentation/world_view/crack_relief.gd",
-   "src/app/boot_warm.gd",
-   "src/app/mac_floor_warm.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "src/presentation/mac_metal.gd",
-   "src/app/boot_splash.gd",
    "docs/optimization/measure.py",
    "docs/process/PERF_LOG.md"
   ],
   "symbols": [
-   "BootSplash",
-   "BootWarm",
-   "EnemyModels",
-   "MacFloorWarm",
-   "MacMetal",
+   "Breakables",
+   "EventPedestalViews",
+   "Main",
+   "RewardViews",
+   "Rewards",
+   "RuneAlignment",
+   "Secrets",
    "ShaderWarmup",
-   "SoloVat",
-   "VatBake",
-   "VatCrowd",
-   "ViewWarmup",
-   "WardenAvatar",
-   "WorldViewRoot"
-  ]
+   "ShardMesh",
+   "SimDriver",
+   "TimedDoor",
+   "ViewSchedule",
+   "WorldReader",
+   "WorldViewRoot",
+   "secrets / secrets"
+  ],
+  "earlier": {
+   "position": 28,
+   "tier": "P3",
+   "impact": "Low"
+  },
+  "rank": 11,
+  "area": "CPU during play",
+  "reason": "Measure work on rewards completely out of view. Leave animated, lit or visible children alone and check the first frame back on screen."
  },
  {
   "id": "S05",
   "file": "sdlc_planner-s05-arena-surfaces.html",
-  "p": "P1",
-  "impact": "Medium",
+  "p": "P2",
+  "impact": "Low",
   "risk": "Medium",
   "title": "Skip unused dungeon surfaces in Hollow Arena",
   "deps": [
@@ -11770,117 +12199,299 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "WorldReader",
    "WorldViewRoot",
    "final_boss / hollow_arena"
-  ]
+  ],
+  "earlier": {
+   "position": 10,
+   "tier": "P1",
+   "impact": "Medium"
+  },
+  "rank": 12,
+  "area": "Arena textures",
+  "reason": "Check which dungeon maps the final arena actually uses. Skip only unused requests that still cost memory or time after sharing. Check first draw and first hit."
  },
  {
-  "id": "S22",
-  "file": "sdlc_planner-s22-route-hints.html",
-  "p": "P1",
-  "impact": "High",
+  "id": "S09",
+  "file": "sdlc_planner-s09-mesh-preparation.html",
+  "p": "P2",
+  "impact": "Low",
   "risk": "Medium",
-  "title": "Predict one possible next floor safely",
+  "title": "Prepare normalized scenery meshes offline",
   "deps": [
    "S00"
   ],
   "peers": [
-   "S05",
+   "S01",
+   "S03",
    "S07",
-   "S08",
-   "S15",
-   "S23",
-   "S24",
-   "S25"
+   "S11",
+   "M03",
+   "W02"
   ],
-  "why": "Identify one possible destination. Keep only common dependencies until the player chooses a route.",
-  "failure": "A late purple choice or new loop can invalidate a predicted floor.",
-  "perf": "Measure prediction cost and accuracy by gate. Keep first entry separate and compare later portals with the same graphics and cache state.",
-  "quality": "Match seed, route, RNG, loot and save state for ordinary, secret, restored, skipped and canceled entries.",
+  "why": "Move repeated normalization and mesh readback into content preparation if they are expensive.",
+  "failure": "A seemingly identical mesh can change pivots, shadows or material overrides.",
+  "perf": "Compare conversion time, bytes loaded, export size, control time and stable residency.",
+  "quality": "Match bounds, tangents, detail levels, lighting and original scenery with fresh and stale bakes.",
   "source": [
-   "src/sim/run/run_state.gd",
-   "src/sim/world/world_reader.gd",
-   "src/app/main.gd"
+   "src/presentation/world_view/kit_models.gd",
+   "src/presentation/world_view/model_library.gd",
+   "src/app/mac_floor_warm.gd"
   ],
   "trace": [
-   "src/app/character_trial/campaign.gd",
-   "src/app/hub_session.gd",
-   "src/app/floor_plan.gd",
-   "src/sim/run/run_state.gd",
-   "src/sim/world/world_reader.gd",
-   "src/sim/world/purple_runes.gd",
-   "src/sim/world/boss_flow.gd",
-   "src/app/main.gd",
-   "src/application/run_saver.gd",
-   "src/application/content_repository.gd",
-   "src/presentation/world_view/stage_view.gd",
-   "src/presentation/world_view/regional_stage.gd",
-   "src/presentation/world_view/boss_door_models.gd",
    "src/presentation/world_view/view_warmup.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "tests/unit/app/test_floor_plan.gd",
-   "tests/unit/sim/test_void_floor.gd",
-   "tests/unit/presentation/test_routes_view.gd",
-   "tests/e2e/test_e2e_purple_portal.gd",
-   "tests/e2e/test_e2e_portal.gd",
-   "tests/e2e/test_e2e_ascension.gd",
+   "src/presentation/world_view/kit_models.gd",
+   "src/presentation/world_view/model_library.gd",
+   "src/presentation/world_view/stage_kit.gd",
+   "src/presentation/world_view/hub_props.gd",
+   "src/presentation/world_view/region_scenery.gd",
+   "src/presentation/world_view/stage_view.gd",
+   "scripts/assets/bake_stage_meshes.gd",
+   "docs/boost/GODOT_4_8.md",
+   "scripts/export_boost.ps1",
+   "addons/transition_shaders/plugin.gd",
+   "tests/export/export_smoke.gd",
    "scripts/ci/gut_shard.sh",
-   "src/app/floor_hint.gd",
-   "src/app/run_seeds.gd",
-   "src/app/character_trial/roster.gd",
-   "src/app/meta_hooks.gd",
+   "tests/unit/presentation/test_stage_detail.gd",
+   "tests/unit/presentation/test_kit_models.gd",
+   "tests/unit/presentation/test_stage_cover.gd",
+   "tests/unit/presentation/test_kit_decor_lod.gd",
+   "tests/unit/presentation/test_kit_chest.gd",
+   "src/presentation/world_view/detail_kit.res",
+   "src/presentation/world_view/stage_cover.gd",
+   "export_presets.cfg",
+   "scripts/ci/export_smoke.sh",
+   "assets/models/kit/wall_2m.glb.import",
+   "assets/models/kit/star_crystal.glb.import",
    "src/app/cover_loads.gd",
    "src/app/floor_assembly.gd",
-   "src/application/loop_access.gd",
-   "src/application/content_compiler.gd",
-   "src/application/run_content_compiler.gd",
-   "src/sim/run/floor_shape.gd",
-   "src/presentation/world_view/art_layers.gd",
-   "src/presentation/world_view/biome_backdrop.gd",
-   "src/presentation/theme/view_prefs.gd",
-   "data/run/five_floors.tres",
-   "data/secrets/secrets.tres",
-   "src/app/floor_hint.gd.uid",
-   "gdlintrc",
+   "assets/models/kit/wall_2m.glb",
+   "assets/models/kit/star_crystal.glb",
+   "assets/models/kit/root_buttress.glb",
+   "assets/models/kit/ivy_pier.glb",
+   "assets/models/kit/root_buttress.glb.import",
+   "assets/models/kit/ivy_pier.glb.import",
    "docs/boost/PLAYTESTS.md",
    "docs/macos/README.md",
-   "src/app/boot_warm.gd",
-   "src/app/mac_floor_warm.gd",
+   "scripts/content/print_manifest.gd",
+   "tests/golden/fixtures/export_smoke_hash.txt",
    "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
+   "docs/process/PERF_LOG.md",
+   "src/app/mac_floor_warm.gd"
   ],
   "symbols": [
-   "ArtLayers",
-   "BiomeBackdrop",
-   "BootWarm",
-   "BossDoorModels",
-   "BossFlow",
-   "ContentCompiler",
-   "ContentRepository",
    "CoverLoads",
+   "HubProps",
+   "KitModels",
+   "MacFloorWarm",
+   "ModelLibrary",
+   "StageKit",
+   "StageView",
+   "ViewWarmup"
+  ],
+  "earlier": {
+   "position": 17,
+   "tier": "P2",
+   "impact": "Medium"
+  },
+  "rank": 13,
+  "area": "Mesh preparation",
+  "reason": "Time repeated scenery conversion first. Moving it offline can enlarge the download and duplicates can outlive a floor. Compare both costs with the time saved."
+ },
+ {
+  "id": "S11",
+  "file": "sdlc_planner-s11-echo-models.html",
+  "p": "P2",
+  "impact": "Low",
+  "risk": "Medium",
+  "title": "Prepare cold boss echoes without unused maps",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S01",
+   "S05",
+   "S10",
+   "S13",
+   "S08",
+   "S07",
+   "S09",
+   "W02",
+   "M03"
+  ],
+  "why": "Try the existing covered worker first. F10 can summon all four normal sources, so keep their models ready.",
+  "failure": "An echo-only asset could move the normal model load into combat or lose skinning, shading or a paired cast.",
+  "perf": "Compare cold Continue reads, CPU wait and first cast against warm reuse. Count package cost only for eligible precomputed assets.",
+  "quality": "Exercise eligible, fallback, paired and restored casts. Match ghost motion, normals, shade and timing.",
+  "source": [
+   "src/presentation/world_view/fallen_looks.gd",
+   "src/presentation/world_view/fallen_remembered_views.gd",
+   "src/presentation/world_view/boss_models.gd"
+  ],
+  "trace": [
+   "src/app/main.gd",
+   "src/app/floor_plan.gd",
+   "src/application/run_saver.gd",
+   "src/app/final_arena_scenario.gd",
+   "src/sim/run/run_state.gd",
+   "src/sim/ai/boss_remembered.gd",
+   "src/sim/world/world_reader.gd",
+   "src/app/cover_loads.gd",
+   "src/app/floor_assembly.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "src/presentation/world_view/view_build_queue.gd",
+   "src/presentation/world_view/fallen_remembered_views.gd",
+   "src/presentation/world_view/fallen_looks.gd",
+   "src/presentation/world_view/boss_models.gd",
+   "src/presentation/world_view/shader_warmup.gd",
+   "tests/unit/presentation/test_fallen_remembered_views.gd",
+   "tests/unit/sim/test_fallen_remembered.gd",
+   "tests/support/fallen_lab.gd",
+   "scripts/export_boost.ps1",
+   "addons/transition_shaders/plugin.gd",
+   "src/presentation/asset_job.gd",
+   "tests/support/final_lab.gd",
+   "gdlintrc",
+   "scripts/ci/gut_shard.sh",
+   "assets/models/bosses/stone_sentinel.glb",
+   "assets/models/bosses/stone_sentinel.glb.import",
+   "assets/models/bosses/boss_clockwork_judge.glb",
+   "assets/models/bosses/boss_clockwork_judge.glb.import",
+   "assets/models/bosses/boss_tidecaller.glb",
+   "assets/models/bosses/boss_tidecaller.glb.import",
+   "assets/models/bosses/boss_twin_warden_amber.glb",
+   "assets/models/bosses/boss_twin_warden_amber.glb.import",
+   "assets/models/bosses/boss_twin_warden_violet.glb",
+   "assets/models/bosses/boss_twin_warden_violet.glb.import",
+   "src/application/debug_api.gd",
+   "src/application/dev_gate.gd",
+   "src/debug/dev_panel.gd",
+   "project.godot",
+   "export_presets.cfg",
+   "scripts/assets/bake_echo_models.gd",
+   "scripts/assets/bake_echo_models.gd.uid",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md",
+   "src/app/mac_floor_warm.gd"
+  ],
+  "symbols": [
+   "BossModels",
+   "BossRemembered",
+   "CoverLoads",
+   "DebugApi",
+   "DevGate",
+   "DevPanel",
+   "FallenLooks",
+   "FallenRememberedViews",
+   "FinalArenaScenario",
    "FloorPlan",
-   "FloorShape",
-   "HubSession",
-   "LoopAccess",
    "MacFloorWarm",
    "Main",
-   "MetaHooks",
-   "PurpleRunes",
-   "RunContentCompiler",
    "RunSaver",
-   "RunSeeds",
    "RunState",
-   "StageView",
-   "ViewPrefs",
+   "ShaderWarmup",
+   "ViewBuildQueue",
    "ViewWarmup",
    "WorldReader",
-   "WorldViewRoot",
-   "run / five_floors",
-   "secrets / secrets"
-  ]
+   "WorldViewRoot"
+  ],
+  "earlier": {
+   "position": 18,
+   "tier": "P2",
+   "impact": "Medium"
+  },
+  "rank": 14,
+  "area": "Boss textures",
+  "reason": "Check for otherwise unused maps on a cold boss echo. Only a few saved routes qualify. Keep the reveal, both Warden bodies and the shade intact."
+ },
+ {
+  "id": "W02",
+  "file": "sdlc_planner-w02-vulkan-cache.html",
+  "p": "P2",
+  "impact": "Low",
+  "risk": "Medium",
+  "title": "Distinguish Vulkan cache hits and invalidation",
+  "deps": [
+   "W01"
+  ],
+  "peers": [
+   "S12",
+   "S13",
+   "S14",
+   "M03",
+   "S09",
+   "S11",
+   "S01"
+  ],
+  "why": "Time actual draw and specialization compiles. Change marker matching only if stale decisions create a measurable wait.",
+  "failure": "Delayed counters can name the wrong floor. A timeout followed by a retry can also give a false warm result.",
+  "perf": "Join all five counter deltas at sample start, with the recorder and boot clock origins aligned. Separate cold, returning and changed settings.",
+  "quality": "Check a stale marker, missing bank and settings change. Inspect first visible effects under both threading modes.",
+  "source": [
+   "src/app/boot_splash.gd",
+   "src/app/perf_scene_census.gd",
+   "addons/transition_shaders/plugin.gd"
+  ],
+  "trace": [
+   "scripts/export_boost.ps1",
+   "addons/transition_shaders/plugin.gd",
+   "scripts/prepare_windows_shaders.ps1",
+   "src/app/boot_splash.gd",
+   "src/app/main.gd",
+   "src/application/game_settings.gd",
+   "src/application/graphics_settings.gd",
+   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/app/perf_scene_census.gd",
+   "src/app/perf_recorder.gd",
+   "scripts/checks/transition_route.gd",
+   "tests/unit/app/test_perf_recorder.gd",
+   "tests/e2e/test_e2e_boot_splash.gd",
+   "scripts/ci/gut_shard.sh",
+   "scripts/checks/check_shader_retention.ps1",
+   "docs/process/PERF_LOG.md",
+   "docs/boost/engine/godot-template.json",
+   "scripts/retain_windows_shaders.ps1",
+   "src/app/boot_warm.gd",
+   "tests/e2e/test_e2e_perf_log.gd",
+   "tests/unit/application/test_graphics_settings.gd",
+   "project.godot",
+   "export_presets.cfg",
+   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34.zip",
+   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34-art.zip",
+   "src/app/cover_loads.gd",
+   "tests/unit/presentation/test_pack_fx_session_warm.gd",
+   "docs/boost/PLAYTESTS.md",
+   "docs/optimization/measure.py"
+  ],
+  "symbols": [
+   "BootSplash",
+   "BootWarm",
+   "CoverLoads",
+   "GameSettings",
+   "GraphicsSettings",
+   "Main",
+   "PackFxSessionWarm",
+   "PerfRecorder",
+   "PerfSceneCensus",
+   "ShaderWarmup",
+   "WorldViewRoot"
+  ],
+  "earlier": {
+   "position": 8,
+   "tier": "P1",
+   "impact": "High"
+  },
+  "rank": 15,
+  "area": "Windows shader work",
+  "reason": "Use Windows traces to find repeated shader builds that cause stalls. A cache marker alone cannot establish extra work or a saving."
  },
  {
   "id": "S07",
   "file": "sdlc_planner-s07-regional-kit.html",
-  "p": "P2",
+  "p": "P3",
   "impact": "High",
   "risk": "High",
   "title": "Warm only reachable scenery",
@@ -11988,12 +12599,20 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "biomes / wispwood",
    "final_boss / hollow_arena",
    "run / five_floors"
-  ]
+  ],
+  "earlier": {
+   "position": 12,
+   "tier": "P2",
+   "impact": "High"
+  },
+  "rank": 16,
+  "area": "Regional scenery",
+  "reason": "Recount unique scenery after texture sharing. Keeping fewer pieces ready could save memory across rooms but risks a missing variant or a hitch on first use."
  },
  {
   "id": "S10",
   "file": "sdlc_planner-s10-boss-cache.html",
-  "p": "P2",
+  "p": "P3",
   "impact": "High",
   "risk": "High",
   "title": "Bound inactive boss residency",
@@ -12085,13 +12704,1110 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   "byTarget": [
    "M04",
    "W04"
-  ]
+  ],
+  "earlier": {
+   "position": 13,
+   "tier": "P2",
+   "impact": "High"
+  },
+  "rank": 17,
+  "area": "Boss memory",
+  "reason": "Release inactive boss assets only under measured pressure after teardown. Check reloads, revisits and rapid restarts for new pauses or missing bodies."
+ },
+ {
+  "id": "S21",
+  "file": "sdlc_planner-s21-laser-work.html",
+  "p": "P3",
+  "impact": "Medium",
+  "risk": "High",
+  "title": "Skip empty beam work and reuse bounds",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S19",
+   "S20"
+  ],
+  "why": "Skip work for empty laser segments while preserving final effects. Test rail bounds separately.",
+  "failure": "The last empty leg can still trigger a power or change hit order.",
+  "perf": "Isolate both edits. Inspect six historical outliers separately and compare real late-combat tails.",
+  "quality": "Check inclusive boundaries, muzzle exceptions, final hooks, Fusion triggers, beam shapes and replay events.",
+  "source": [
+   "src/sim/combat/live_rail.gd",
+   "src/sim/combat/laser.gd",
+   "src/sim/combat/attacks.gd"
+  ],
+  "trace": [
+   "src/sim/combat/player_kit.gd",
+   "src/sim/combat/attacks.gd",
+   "src/sim/combat/laser_mods.gd",
+   "src/sim/combat/laser.gd",
+   "src/sim/combat/attack_context.gd",
+   "src/sim/abilities/power_salvos.gd",
+   "src/sim/world/world_reader.gd",
+   "src/sim/combat/live_rail.gd",
+   "src/sim/combat/fusion_strike.gd",
+   "src/presentation/world_view/attack_forms/fusion_fx.gd",
+   "tests/unit/sim/test_laser_mods.gd",
+   "tests/unit/sim/test_fusion_shrine.gd",
+   "tests/unit/sim/test_run_powers.gd",
+   "tests/unit/presentation/test_fusion_audio.gd",
+   "scripts/ci/gut_shard.sh",
+   "scripts/checks/late_build_battle.gd",
+   "scripts/checks/late_build_meter.gd",
+   "scripts/checks/late_build_replay.gd",
+   "docs/roadmap/v0.15.0/STRESS.md",
+   "export_presets.cfg",
+   "native/src/zd_shots.cpp",
+   "src/sim/world/native_shots.gd",
+   "src/sim/core/kin.gd",
+   "tests/support/mx4_world.gd",
+   "tests/support/fusion_lab.gd",
+   "src/sim/combat/seeker_mods.gd",
+   "tests/unit/sim/test_seeker_mods.gd",
+   "tests/unit/native/test_native_shots.gd",
+   "project.godot",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "AttackContext",
+   "Attacks",
+   "FusionStrike",
+   "Kin",
+   "Laser",
+   "LaserMods",
+   "LiveRail",
+   "NativeShots",
+   "PlayerKit",
+   "PowerSalvos",
+   "SeekerMods",
+   "WorldReader"
+  ],
+  "earlier": {
+   "position": 26,
+   "tier": "P2",
+   "impact": "Medium"
+  },
+  "rank": 18,
+  "area": "Combat CPU",
+  "reason": "Replay a crowded beam fight and attribute slow frames first. Empty segments can still end a lane or draw effects. Test each proposed change separately."
+ },
+ {
+  "id": "S19",
+  "file": "sdlc_planner-s19-dart-selection.html",
+  "p": "P3",
+  "impact": "Medium",
+  "risk": "High",
+  "title": "Avoid rank-zero dart allocations",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S20",
+   "S21"
+  ],
+  "why": "Test a single local winner for rank-zero Pierce and Split searches.",
+  "failure": "Rounding or a tie can change the next target and combat outcome.",
+  "perf": "Count rank-zero allocations and CPU during fights. Use a separate positive-rank Split sample to prove the allocation counter works.",
+  "quality": "Match the scalar result for near ties, equal distances and no target. Verify positive ranks and fallbacks.",
+  "source": [
+   "native/src/zd_shots.cpp",
+   "src/sim/combat/seeker_mods.gd",
+   "src/sim/world/native_shots.gd"
+  ],
+  "trace": [
+   "src/sim/combat/projectile_contacts.gd",
+   "src/sim/combat/seeker_mods.gd",
+   "src/sim/world/world.gd",
+   "src/sim/combat/seekers.gd",
+   "src/sim/combat/projectile_moves.gd",
+   "src/sim/world/native_shots.gd",
+   "native/src/zd_world.cpp",
+   "native/src/zd_shots.cpp",
+   "tests/unit/native/test_native_shots.gd",
+   "tests/unit/sim/test_seeker_mods.gd",
+   "tests/support/native_fixtures.gd",
+   "scripts/native/check_release.sh",
+   "scripts/ci/gut_shard.sh",
+   "scripts/checks/seeker_probe.gd",
+   "scripts/checks/probe_build.gd",
+   "scripts/checks/late_build_battle.gd",
+   "scripts/checks/late_build_replay.gd",
+   "scripts/checks/late_build_meter.gd",
+   "docs/roadmap/v0.15.0/STRESS.md",
+   "native/SConstruct",
+   "native/src/zd_world.h",
+   "native/zd_native.gdextension.in",
+   "scripts/native/build.sh",
+   "scripts/native/ensure.sh",
+   "scripts/checks/native_fixtures.gd",
+   "src/sim/combat/laser.gd",
+   "src/sim/combat/live_rail.gd",
+   "src/sim/combat/fusion_arsenal.gd",
+   "project.godot",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "FusionArsenal",
+   "Laser",
+   "LiveRail",
+   "NativeShots",
+   "ProjectileContacts",
+   "ProjectileMoves",
+   "SeekerMods",
+   "Seekers",
+   "World",
+   "ZdWorld · zd_world.h"
+  ],
+  "earlier": {
+   "position": 25,
+   "tier": "P2",
+   "impact": "Medium"
+  },
+  "rank": 19,
+  "area": "Combat allocations",
+  "reason": "Count allocations in real dart volleys. Protect target order, hit history, damage and random choices before considering a cheaper search."
+ },
+ {
+  "id": "S20",
+  "file": "sdlc_planner-s20-dart-batches.html",
+  "p": "P3",
+  "impact": "Medium",
+  "risk": "High",
+  "title": "Keep unaffected darts in batch steering",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S19",
+   "S21"
+  ],
+  "why": "Keep eligible darts batched even when a neighbor has hit history.",
+  "failure": "A dart can turn twice or use a stale target after compaction.",
+  "perf": "Count batch rows, fallbacks and CPU time at mixed-history densities after the simpler optimization.",
+  "quality": "Compare per-tick direction, target, impact order and saved state with scalar steering.",
+  "source": [
+   "src/sim/world/native_shots.gd",
+   "native/src/zd_shots.cpp",
+   "src/sim/combat/seeker_mods.gd"
+  ],
+  "trace": [
+   "src/sim/world/world.gd",
+   "src/sim/world/native_shots.gd",
+   "src/sim/combat/projectile_contacts.gd",
+   "src/sim/combat/seeker_mods.gd",
+   "src/sim/combat/modifier_state.gd",
+   "src/sim/core/world_snapshot.gd",
+   "src/sim/combat/attacks.gd",
+   "src/sim/combat/seekers.gd",
+   "src/sim/combat/projectile_moves.gd",
+   "src/sim/ai/starfall_kinds.gd",
+   "native/src/zd_shots.cpp",
+   "src/sim/combat/laser.gd",
+   "tests/unit/sim/test_seeker_mods.gd",
+   "tests/unit/sim/test_seekers.gd",
+   "tests/unit/native/test_native_shots.gd",
+   "tests/unit/sim/test_starfall_kinds.gd",
+   "scripts/ci/gut_shard.sh",
+   "scripts/checks/late_build_battle.gd",
+   "scripts/checks/late_build_meter.gd",
+   "scripts/checks/late_build_replay.gd",
+   "scripts/checks/shot_phases.gd",
+   "src/sim/world/projectile_store.gd",
+   "tests/support/mx4_world.gd",
+   "src/sim/combat/live_rail.gd",
+   "project.godot",
+   "src/app/perf_breakdown.gd",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "Attacks",
+   "Laser",
+   "LiveRail",
+   "ModifierState",
+   "NativeShots",
+   "PerfBreakdown",
+   "ProjectileContacts",
+   "ProjectileMoves",
+   "ProjectileStore",
+   "SeekerMods",
+   "Seekers",
+   "StarfallKinds",
+   "World",
+   "WorldSnapshot"
+  ],
+  "earlier": {
+   "position": 31,
+   "tier": "P3",
+   "impact": "Medium"
+  },
+  "rank": 20,
+  "area": "Combat CPU",
+  "reason": "Measure mixed volleys again after simpler dart work. Batching may change the order of targets and hits. Only proceed for a distinct remaining cost."
+ },
+ {
+  "id": "W03",
+  "file": "sdlc_planner-w03-vulkan-uploads.html",
+  "p": "P3",
+  "impact": "Medium",
+  "risk": "High",
+  "title": "Bound concurrent Vulkan upload pressure",
+  "deps": [
+   "W01"
+  ],
+  "peers": [
+   "W04",
+   "S06",
+   "S23",
+   "S01",
+   "S14"
+  ],
+  "why": "Identify concurrent uploads before limiting reads. The covered effects normally finish before the boss queue starts.",
+  "failure": "Changing queue ownership or fence handling can corrupt a texture or stall submission.",
+  "perf": "Measure concurrent staging bytes, waits, queue lag, frame tails and control on constrained VRAM.",
+  "quality": "Check the size threshold and boss textures in Boost and Safe. Quit with a read deferred and mandatory covered work still pending.",
+  "source": [
+   "docs/boost/engine/godot-loading.patch",
+   "src/presentation/world_view/view_build_queue.gd",
+   "src/presentation/world_view/shader_warmup.gd"
+  ],
+  "trace": [
+   "src/sim/world/world_reader.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/colossus_avatar.gd",
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/presentation/world_view/boss_models.gd",
+   "src/presentation/world_view/view_build_queue.gd",
+   "src/presentation/asset_job.gd",
+   "src/presentation/world_view/vfx/pack_fx.gd",
+   "src/presentation/world_view/vat_bake.gd",
+   "docs/boost/engine/godot-loading.patch",
+   "docs/boost/engine/Build.txt",
+   "docs/boost/README.md",
+   "docs/boost/GODOT_4_8.md",
+   "scripts/export_boost.ps1",
+   "scripts/checks/measure_transitions.ps1",
+   "scripts/checks/transition_route.gd",
+   "tests/unit/presentation/test_shader_warmup.gd",
+   "tests/unit/presentation/test_pack_fx_session_warm.gd",
+   "tests/unit/presentation/test_final_boss_views.gd",
+   "docs/boost/engine/godot-template.json",
+   "scripts/Play Safe.cmd",
+   "scripts/prepare_windows_shaders.ps1",
+   "scripts/ci/gut_shard.sh",
+   "project.godot",
+   "export_presets.cfg",
+   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34.zip",
+   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34-art.zip",
+   "docs/boost/engine/godot-125355.patch",
+   "docs/boost/engine/godot-125324.patch",
+   "docs/boost/engine/godot-126350.patch",
+   "docs/boost/engine/godot-particle-visibility.patch",
+   "docs/boost/engine/godot-motion-init.patch",
+   "assets/models/bosses/final_boss_colossus.glb.import",
+   "assets/models/bosses/final_boss_prism.glb.import",
+   "assets/models/bosses/final_boss_nemesis.glb.import",
+   "gdlintrc",
+   "docs/boost/PLAYTESTS.md",
+   "src/app/main.gd",
+   "src/app/cover_loads.gd",
+   "src/app/floor_assembly.gd",
+   "src/presentation/world_view/vfx/pack_prefill.gd",
+   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "src/presentation/world_view/pipeline_pace.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "BossModels",
+   "ColossusAvatar",
+   "CoverLoads",
+   "Main",
+   "PackFx",
+   "PackFxSessionWarm",
+   "PackPrefill",
+   "ShaderWarmup",
+   "VatBake",
+   "ViewBuildQueue",
+   "ViewWarmup",
+   "WorldReader",
+   "WorldViewRoot"
+  ],
+  "earlier": {
+   "position": 20,
+   "tier": "P2",
+   "impact": "High"
+  },
+  "rank": 21,
+  "area": "Upload spikes",
+  "reason": "Require repeated Windows traces linking overlapping graphics uploads to memory pressure or missed frames. Limiting uploads can increase visible waits."
+ },
+ {
+  "id": "S08",
+  "file": "sdlc_planner-s08-enemy-roster.html",
+  "p": "P3",
+  "impact": "High",
+  "risk": "High",
+  "title": "Warm the actual enemy roster",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S01",
+   "S06",
+   "S07",
+   "S22",
+   "M03",
+   "S05",
+   "S25",
+   "S10"
+  ],
+  "why": "F10 can spawn off-biome enemies. Keep current builds fully warm. Test a smaller roster only where free spawning is already locked.",
+  "failure": "A pose support check can reload excluded meshes. With F10 enabled, every valid spawn still needs coverage.",
+  "perf": "Measure unique model reads, capture and shader jobs, resident bytes and first spawn spikes.",
+  "quality": "Trigger every surge kind, restore actors and test adds, special modes and unknown rosters with the full fallback.",
+  "source": [
+   "src/presentation/world_view/enemy_models.gd",
+   "src/presentation/world_view/actor_bakes.gd",
+   "src/app/mac_floor_warm.gd"
+  ],
+  "trace": [
+   "project.godot",
+   "export_presets.cfg",
+   "src/app/main.gd",
+   "src/debug/dev_panel.gd",
+   "src/application/debug_api.gd",
+   "data/biomes/wispwood.tres",
+   "src/app/floor_plan.gd",
+   "src/application/variant_compiler.gd",
+   "src/sim/world/spawn_director.gd",
+   "src/sim/world/pairings.gd",
+   "src/sim/world/surges.gd",
+   "src/sim/world/lockdowns.gd",
+   "src/sim/ai/boss_gates.gd",
+   "src/sim/ai/boss_ai.gd",
+   "src/sim/world/world.gd",
+   "src/app/boot_warm.gd",
+   "src/app/floor_assembly.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "src/presentation/world_view/critter_model.gd",
+   "src/presentation/world_view/biome_foes/avatar.gd",
+   "src/presentation/world_view/horde_avatar.gd",
+   "src/presentation/world_view/vat_crowd.gd",
+   "src/presentation/world_view/enemy_models.gd",
+   "src/presentation/world_view/actor_bakes.gd",
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/presentation/world_view/critter_crowd.gd",
+   "tests/unit/sim/test_regional_roster.gd",
+   "tests/unit/presentation/test_shader_warmup.gd",
+   "tests/e2e/test_e2e_horde_surge.gd",
+   "scripts/ci/gut_shard.sh",
+   "src/application/dev_gate.gd",
+   "src/app/live_tuning.gd",
+   "src/app/training_flow.gd",
+   "src/app/the_trials/trial_session.gd",
+   "src/app/cover_loads.gd",
+   "src/sim/core/world_snapshot.gd",
+   "src/sim/world/arenas.gd",
+   "src/sim/world/shrines.gd",
+   "src/sim/world/spawn_table.gd",
+   "src/sim/world/boss_table.gd",
+   "src/sim/ai/elites.gd",
+   "src/sim/ai/boss_forge.gd",
+   "src/sim/ai/boss_signatures.gd",
+   "src/sim/ai/abyss_siege.gd",
+   "src/presentation/world_view/actor_views.gd",
+   "src/presentation/world_view/solo_vat.gd",
+   "src/presentation/world_view/vat_bake.gd",
+   "data/spawning/floor_1.tres",
+   "gdlintrc",
+   "data/biomes/belfry.tres",
+   "data/biomes/frozen_shore.tres",
+   "data/biomes/hanging_market.tres",
+   "data/biomes/night_rocks.tres",
+   "data/biomes/red_canyon.tres",
+   "data/biomes/ruins.tres",
+   "data/biomes/starfall.tres",
+   "data/biomes/void.tres",
+   "src/sim/world/world_reader.gd",
+   "src/presentation/world_view/view_build_queue.gd",
+   "src/presentation/theme/view_prefs.gd",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "src/app/mac_floor_warm.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md",
+   "src/presentation/mac_metal.gd"
+  ],
+  "symbols": [
+   "AbyssSiege",
+   "ActorViews",
+   "Arenas",
+   "BootWarm",
+   "BossAi",
+   "BossForge",
+   "BossGates",
+   "BossSignatures",
+   "BossTable",
+   "CoverLoads",
+   "CritterCrowd",
+   "CritterModel",
+   "DebugApi",
+   "DevGate",
+   "DevPanel",
+   "Elites",
+   "EnemyModels",
+   "FloorPlan",
+   "HordeAvatar",
+   "LiveTuning",
+   "Lockdowns",
+   "MacFloorWarm",
+   "MacMetal",
+   "Main",
+   "Pairings",
+   "ShaderWarmup",
+   "Shrines",
+   "SoloVat",
+   "SpawnDirector",
+   "SpawnTable",
+   "Surges",
+   "TrainingFlow",
+   "VariantCompiler",
+   "VatBake",
+   "VatCrowd",
+   "ViewBuildQueue",
+   "ViewPrefs",
+   "ViewWarmup",
+   "World",
+   "WorldReader",
+   "WorldSnapshot",
+   "WorldViewRoot",
+   "biomes / belfry",
+   "biomes / frozen_shore",
+   "biomes / hanging_market",
+   "biomes / night_rocks",
+   "biomes / red_canyon",
+   "biomes / ruins",
+   "biomes / starfall",
+   "biomes / void",
+   "biomes / wispwood",
+   "spawning / floor_1"
+  ],
+  "earlier": {
+   "position": 32,
+   "tier": "P3",
+   "impact": "High"
+  },
+  "rank": 22,
+  "area": "Enemy memory",
+  "reason": "Current builds allow any enemy to spawn through F10. A smaller roster risks missing models or first-use pauses. Reconsider only where arbitrary spawning is already locked."
+ },
+ {
+  "id": "S12",
+  "file": "sdlc_planner-s12-viewport-state.html",
+  "p": "P3",
+  "impact": "Low",
+  "risk": "High",
+  "title": "Avoid redundant viewport reconfiguration",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "M01",
+   "W02",
+   "S13"
+  ],
+  "why": "Test duplicate anti-aliasing resets during a settings change. Keep the reset at each camera cut unless proven safe.",
+  "failure": "With a valid marker and a missing runtime cache, shader recovery can change the second warm check. Record both decisions.",
+  "perf": "Compare root resets and buffer churn at 67% scale with TAA using a saved 60 FPS profile. Keep the untouched launch and interactive changes separate.",
+  "quality": "Inspect moving cuts and re-entry for ghosting, motion vectors and correct FSR2 interactions.",
+  "source": [
+   "src/application/graphics_settings.gd",
+   "src/presentation/world_view/render_switches.gd",
+   "src/presentation/world_view/world_view_root.gd"
+  ],
+  "trace": [
+   "src/app/main.gd",
+   "src/application/game_settings.gd",
+   "src/presentation/menus/options_menu.gd",
+   "src/application/graphics_settings.gd",
+   "src/app/floor_assembly.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/render_switches.gd",
+   "src/presentation/world_view/stage_view.gd",
+   "src/app/boot_splash.gd",
+   "docs/boost/engine/godot-motion-init.patch",
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/app/perf_scene_census.gd",
+   "scripts/checks/transition_route.gd",
+   "scripts/checks/transition_frames.gd",
+   "tests/unit/application/test_graphics_settings.gd",
+   "tests/unit/presentation/test_options_staging.gd",
+   "tests/unit/presentation/test_shader_warmup.gd",
+   "scripts/ci/gut_shard.sh",
+   "project.godot",
+   ".gutconfig.json",
+   "tests/support/native_required_hook.gd",
+   "src/app/the_trials/trial_session.gd",
+   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "src/app/boot_warm.gd",
+   "src/app/mac_floor_warm.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "src/presentation/mac_metal.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "BootSplash",
+   "BootWarm",
+   "GameSettings",
+   "GraphicsSettings",
+   "MacFloorWarm",
+   "MacMetal",
+   "Main",
+   "OptionsMenu",
+   "PackFxSessionWarm",
+   "PerfSceneCensus",
+   "RenderSwitches",
+   "ShaderWarmup",
+   "StageView",
+   "ViewWarmup",
+   "WorldViewRoot"
+  ],
+  "earlier": {
+   "position": 23,
+   "tier": "P2",
+   "impact": "Medium"
+  },
+  "rank": 23,
+  "area": "Render buffers",
+  "reason": "Check for repeated buffer resets during settings changes. Preserve camera cuts and image history on every floor, especially after Continue and restart."
+ },
+ {
+  "id": "S16",
+  "file": "sdlc_planner-s16-music-residency.html",
+  "p": "P3",
+  "impact": "Low",
+  "risk": "Medium",
+  "title": "Release idle music after crossfades",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S23",
+   "M04",
+   "W04"
+  ],
+  "why": "Consider releasing a track only under memory pressure when neither deck needs it.",
+  "failure": "A track may be queued to resume before its fade has finished.",
+  "perf": "Measure distinct stream bytes, reload wait, mixer gaps and gate times under pressure.",
+  "quality": "Listen across both decks, the Heart beat transition, resume, immediate return and short cues.",
+  "source": [
+   "src/presentation/audio/music_director.gd",
+   "src/app/main.gd",
+   "src/app/floor_plan.gd"
+  ],
+  "trace": [
+   "src/app/main.gd",
+   "src/app/floor_plan.gd",
+   "src/presentation/audio/audio_director.gd",
+   "src/presentation/audio/music_director.gd",
+   "src/presentation/audio/audio_stream_bank.gd",
+   "src/sim/run/run_state.gd",
+   "src/sim/world/world_reader.gd",
+   "src/presentation/hud/loading_cover.gd",
+   "docs/macos/godot-audio-shutdown.patch",
+   "tests/unit/presentation/test_music.gd",
+   "tests/unit/presentation/test_abyss_audio.gd",
+   "tests/unit/presentation/test_door_boom.gd",
+   "tests/unit/presentation/test_audio_director.gd",
+   "tests/e2e/test_e2e_audio.gd",
+   "scripts/ci/gut_shard.sh",
+   "project.godot",
+   "gdlintrc",
+   "src/app/cover_loads.gd",
+   "src/app/training_flow.gd",
+   "src/app/the_trials/trial_session.gd",
+   "src/presentation/audio/audio_events.gd",
+   "docs/macos/README.md",
+   "tests/unit/sim/test_boss_door_press.gd",
+   "docs/boost/PLAYTESTS.md",
+   "tests/arch/test_layering.gd",
+   "src/app/floor_assembly.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "AudioDirector",
+   "AudioEvents",
+   "AudioStreamBank",
+   "CoverLoads",
+   "FloorPlan",
+   "LoadingCover",
+   "Main",
+   "RunState",
+   "TrainingFlow",
+   "WorldReader"
+  ],
+  "byTarget": [
+   "M04",
+   "W04"
+  ],
+  "earlier": {
+   "position": 29,
+   "tier": "P3",
+   "impact": "Low"
+  },
+  "rank": 24,
+  "area": "Music memory",
+  "reason": "Only real system pressure and unused tracks after a completed crossfade justify eviction. Test for gaps, delayed cues and rapid returns."
+ },
+ {
+  "id": "S13",
+  "file": "sdlc_planner-s13-warmup-jobs.html",
+  "p": "P3",
+  "impact": "Low",
+  "risk": "Medium",
+  "title": "Combine two warm shader preparation jobs",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S02",
+   "S12",
+   "S14",
+   "W02"
+  ],
+  "why": "Check whether one ordered job saves a render yield after first sync. Keep earlier material requests separate from sample geometry.",
+  "failure": "A pair that fit when queued may overrun the remaining frame time at dispatch. Preserve a split fallback.",
+  "perf": "Compare queue yields, worst covered frame, first-use compiles and control time on warm gates.",
+  "quality": "Exercise all eight spells, eight fragments and the separately paced power effects on real first use.",
+  "source": [
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/presentation/world_view/view_build_queue.gd",
+   "src/app/mac_floor_warm.gd"
+  ],
+  "trace": [
+   "src/app/floor_assembly.gd",
+   "src/app/the_trials/trial_session.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/presentation/world_view/attack_forms/power_warmup.gd",
+   "src/presentation/world_view/attack_forms/spell_crests.gd",
+   "src/presentation/world_view/attack_forms/spell_facets.gd",
+   "src/presentation/world_view/attack_forms/astral_fragments.gd",
+   "src/presentation/world_view/floor_programs.gd",
+   "src/presentation/world_view/view_build_queue.gd",
+   "src/presentation/world_view/build_budget.gd",
+   "src/app/cover_loads.gd",
+   "tests/unit/presentation/test_covered_draws.gd",
+   "tests/unit/presentation/test_shader_warmup.gd",
+   "tests/unit/presentation/test_view_build_queue.gd",
+   "scripts/checks/transition_route.gd",
+   "scripts/ci/gut_shard.sh",
+   "project.godot",
+   "src/presentation/asset_job.gd",
+   "src/presentation/world_view/pipeline_pace.gd",
+   "src/presentation/world_view/render_switches.gd",
+   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+   "src/app/perf_scene_census.gd",
+   "src/presentation/world_view/attack_forms/spell_fx.gd",
+   "src/presentation/world_view/attack_forms/astral_fragments.gdshader",
+   "src/presentation/world_view/attack_forms/spell_facets.gdshader",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "src/app/boot_warm.gd",
+   "src/app/mac_floor_warm.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md",
+   "src/presentation/world_view/attack_forms/attack_form_view.gd"
+  ],
+  "symbols": [
+   "AttackFormView",
+   "BootWarm",
+   "CoverLoads",
+   "MacFloorWarm",
+   "PackFxSessionWarm",
+   "PerfSceneCensus",
+   "RenderSwitches",
+   "ShaderWarmup",
+   "SpellFx",
+   "ViewBuildQueue",
+   "ViewWarmup",
+   "WorldViewRoot"
+  ],
+  "earlier": {
+   "position": 21,
+   "tier": "P2",
+   "impact": "Medium"
+  },
+  "rank": 25,
+  "area": "Shader preparation",
+  "reason": "Combining two preparation jobs may save a wait. Require a delay that reaches the player and check that first combat stays smooth."
+ },
+ {
+  "id": "M03",
+  "file": "sdlc_planner-m03-metal-poses.html",
+  "p": "P3",
+  "impact": "Low",
+  "risk": "Medium",
+  "title": "Supply fresh precomputed poses on Mac",
+  "deps": [
+   "M01"
+  ],
+  "peers": [
+   "S06",
+   "S08",
+   "S25",
+   "W02",
+   "S09",
+   "S11"
+  ],
+  "why": "Measure live sampling during boot and at first entry. Supply fresh pose rows offline only if sampling still delays control.",
+  "failure": "A fast floor lookup can hide sampling on the model worker. Stale rows can have the correct dimensions.",
+  "perf": "Compare pose sampling and packing time, first-control latency, footprint and local file growth.",
+  "quality": "Compare fresh full-precision samples, equipment and motion. Change a same-size rig and prove fallback.",
+  "source": [
+   "src/presentation/world_view/vat_bake.gd",
+   "scripts/assets/bake_pose_tables.gd",
+   "src/app/mac_floor_warm.gd"
+  ],
+  "trace": [
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/presentation/world_view/actor_bakes.gd",
+   "src/presentation/world_view/solo_vat.gd",
+   "src/presentation/world_view/warden_avatar.gd",
+   "src/presentation/world_view/enemy_models.gd",
+   "src/presentation/world_view/vat_bake.gd",
+   "src/presentation/world_view/vat_crowd.gd",
+   "src/presentation/world_view/prop_vat.gd",
+   "scripts/assets/bake_pose_tables.gd",
+   "addons/transition_shaders/plugin.gd",
+   "scripts/export_boost.ps1",
+   "tests/export/verify_boost_rigs.gd",
+   "tests/unit/presentation/test_shader_warmup.gd",
+   "tests/unit/presentation/test_warden_avatar.gd",
+   "tests/unit/presentation/test_device_vat.gd",
+   "scripts/ci/gut_shard.sh",
+   "scripts/checks/transition_route.gd",
+   "project.godot",
+   "scripts/export_windows.ps1",
+   "assets/models/enemies/warden.glb",
+   "assets/models/enemies/warden.glb.import",
+   "docs/macos/README.md",
+   "scripts/Play Safe.cmd",
+   "scripts/checks/measure_transitions.ps1",
+   "src/presentation/world_view/crack_relief.gd",
+   "src/app/boot_warm.gd",
+   "src/app/mac_floor_warm.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "src/presentation/mac_metal.gd",
+   "src/app/boot_splash.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "BootSplash",
+   "BootWarm",
+   "EnemyModels",
+   "MacFloorWarm",
+   "MacMetal",
+   "ShaderWarmup",
+   "SoloVat",
+   "VatBake",
+   "VatCrowd",
+   "ViewWarmup",
+   "WardenAvatar",
+   "WorldViewRoot"
+  ],
+  "earlier": {
+   "position": 9,
+   "tier": "P1",
+   "impact": "High"
+  },
+  "rank": 26,
+  "area": "Mac startup",
+  "reason": "Pose sampling overlaps other work. Revisit only if it still delays control enough to justify an extra file. Keep the worker crash investigation separate."
+ },
+ {
+  "id": "M02",
+  "file": "sdlc_planner-m02-metal-archive.html",
+  "p": "P3",
+  "impact": "Low",
+  "risk": "High",
+  "title": "Test a smaller Metal startup archive",
+  "deps": [
+   "M01"
+  ],
+  "peers": [
+   "M03",
+   "S12",
+   "S14"
+  ],
+  "why": "Test a smaller archive only if opening the full one delays control. Match library and recovery files across runs.",
+  "failure": "A faster title can leave first-use compilation for the hall, a later portal or the first fight.",
+  "perf": "Compare smaller, full and absent archives at fixed lazy loading with identical libraries and recovery files. Check wait, memory and first use.",
+  "quality": "Check supported variants, changed settings, absent or rejected data and every first-use effect.",
+  "source": [
+   "docs/macos/godot-metal-cache.patch",
+   "scripts/macos/compile_libraries.py",
+   "src/app/mac_floor_warm.gd"
+  ],
+  "trace": [
+   "project.godot",
+   "docs/macos/godot-metal-cache.patch",
+   "scripts/Prepare Mac Shaders.command",
+   "scripts/macos/compile_libraries.py",
+   "scripts/macos/record_biomes.gd",
+   "scripts/checks/transition_frames.gd",
+   "scripts/checks/transition_route.gd",
+   "src/app/boot_splash.gd",
+   "src/app/main.gd",
+   "src/application/graphics_settings.gd",
+   "src/app/perf_scene_census.gd",
+   "src/presentation/world_view/actor_bakes.gd",
+   "tests/e2e/test_e2e_boot_splash.gd",
+   "docs/macos/metal-cache.md",
+   "docs/macos/README.md",
+   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+   "src/app/perf_recorder.gd",
+   "src/app/boot_warm.gd",
+   "src/app/mac_floor_warm.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "src/presentation/mac_metal.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "BootSplash",
+   "BootWarm",
+   "GraphicsSettings",
+   "MacFloorWarm",
+   "MacMetal",
+   "Main",
+   "PackFxSessionWarm",
+   "PerfRecorder",
+   "PerfSceneCensus",
+   "ViewWarmup"
+  ],
+  "earlier": {
+   "position": 19,
+   "tier": "P2",
+   "impact": "High"
+  },
+  "rank": 27,
+  "area": "Mac startup",
+  "reason": "The full archive costs memory but speeds up first movement. This plan tests opening time. Its trigger still needs proof and dropping coverage can cause visible stalls."
+ },
+ {
+  "id": "S15",
+  "file": "sdlc_planner-s15-profile-writes.html",
+  "p": "P3",
+  "impact": "Low",
+  "risk": "High",
+  "title": "Coalesce duplicate profile writes",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S22",
+   "S24"
+  ],
+  "why": "Verify failed writes preserve the old file before reusing one confirmed save. Proceed only if duplicate writes have measurable cost.",
+  "failure": "The current writer ignores the return from store_string. Removing the second write can also remove the only working retry.",
+  "perf": "Count serializations, renames, exit wait and retries for each dirty combination.",
+  "quality": "Reopen immediately after each attempt. Check a short write, failed open, failed rename, recovery, milestone saves and the separate run save.",
+  "source": [
+   "src/app/main.gd",
+   "src/app/meta_hooks.gd",
+   "src/app/hub_flow.gd"
+  ],
+  "trace": [
+   "src/app/main.gd",
+   "src/app/vent_lesson.gd",
+   "src/application/hint_store.gd",
+   "src/application/codex_recorder.gd",
+   "src/application/codex_store.gd",
+   "src/application/achievement_store.gd",
+   "src/app/meta_hooks.gd",
+   "src/application/achievement_tracker.gd",
+   "src/application/profile_store.gd",
+   "src/app/hub_flow.gd",
+   "src/application/run_saver.gd",
+   "tests/support/e2e.gd",
+   "tests/integration/test_floor_lifecycle.gd",
+   "tests/e2e/test_e2e_saves.gd",
+   "scripts/checks/transition_route.gd",
+   "scripts/ci/gut_shard.sh",
+   "src/application/game_version.gd",
+   "src/application/run_save_store.gd",
+   "src/app/cover_loads.gd",
+   "tests/e2e/test_e2e_old_save.gd",
+   "native/api/extension_api.json",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "tests/unit/application/test_meta_progress.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "AchievementStore",
+   "AchievementTracker",
+   "CodexRecorder",
+   "CodexStore",
+   "CoverLoads",
+   "GameVersion",
+   "HintStore",
+   "HubFlow",
+   "Main",
+   "MetaHooks",
+   "ProfileStore",
+   "RunSaveStore",
+   "RunSaver",
+   "VentLesson"
+  ],
+  "earlier": {
+   "position": 30,
+   "tier": "P3",
+   "impact": "Low"
+  },
+  "rank": 28,
+  "area": "Save writes",
+  "reason": "A few repeated writes are a poor trade for any risk to player progress. Prove a material cost and safe recovery from failed writes first."
+ },
+ {
+  "id": "S22",
+  "file": "sdlc_planner-s22-route-hints.html",
+  "p": "P3",
+  "impact": "Low",
+  "risk": "Medium",
+  "title": "Predict one possible next floor safely",
+  "deps": [
+   "S00"
+  ],
+  "peers": [
+   "S05",
+   "S07",
+   "S08",
+   "S15",
+   "S23",
+   "S24",
+   "S25"
+  ],
+  "why": "Identify one possible destination. Keep only common dependencies until the player chooses a route.",
+  "failure": "A late purple choice or new loop can invalidate a predicted floor.",
+  "perf": "Measure prediction cost and accuracy by gate. Keep first entry separate and compare later portals with the same graphics and cache state.",
+  "quality": "Match seed, route, RNG, loot and save state for ordinary, secret, restored, skipped and canceled entries.",
+  "source": [
+   "src/sim/run/run_state.gd",
+   "src/sim/world/world_reader.gd",
+   "src/app/main.gd"
+  ],
+  "trace": [
+   "src/app/character_trial/campaign.gd",
+   "src/app/hub_session.gd",
+   "src/app/floor_plan.gd",
+   "src/sim/run/run_state.gd",
+   "src/sim/world/world_reader.gd",
+   "src/sim/world/purple_runes.gd",
+   "src/sim/world/boss_flow.gd",
+   "src/app/main.gd",
+   "src/application/run_saver.gd",
+   "src/application/content_repository.gd",
+   "src/presentation/world_view/stage_view.gd",
+   "src/presentation/world_view/regional_stage.gd",
+   "src/presentation/world_view/boss_door_models.gd",
+   "src/presentation/world_view/view_warmup.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "tests/unit/app/test_floor_plan.gd",
+   "tests/unit/sim/test_void_floor.gd",
+   "tests/unit/presentation/test_routes_view.gd",
+   "tests/e2e/test_e2e_purple_portal.gd",
+   "tests/e2e/test_e2e_portal.gd",
+   "tests/e2e/test_e2e_ascension.gd",
+   "scripts/ci/gut_shard.sh",
+   "src/app/floor_hint.gd",
+   "src/app/run_seeds.gd",
+   "src/app/character_trial/roster.gd",
+   "src/app/meta_hooks.gd",
+   "src/app/cover_loads.gd",
+   "src/app/floor_assembly.gd",
+   "src/application/loop_access.gd",
+   "src/application/content_compiler.gd",
+   "src/application/run_content_compiler.gd",
+   "src/sim/run/floor_shape.gd",
+   "src/presentation/world_view/art_layers.gd",
+   "src/presentation/world_view/biome_backdrop.gd",
+   "src/presentation/theme/view_prefs.gd",
+   "data/run/five_floors.tres",
+   "data/secrets/secrets.tres",
+   "src/app/floor_hint.gd.uid",
+   "gdlintrc",
+   "docs/boost/PLAYTESTS.md",
+   "docs/macos/README.md",
+   "src/app/boot_warm.gd",
+   "src/app/mac_floor_warm.gd",
+   "docs/optimization/measure.py",
+   "docs/process/PERF_LOG.md"
+  ],
+  "symbols": [
+   "ArtLayers",
+   "BiomeBackdrop",
+   "BootWarm",
+   "BossDoorModels",
+   "BossFlow",
+   "ContentCompiler",
+   "ContentRepository",
+   "CoverLoads",
+   "FloorPlan",
+   "FloorShape",
+   "HubSession",
+   "LoopAccess",
+   "MacFloorWarm",
+   "Main",
+   "MetaHooks",
+   "PurpleRunes",
+   "RunContentCompiler",
+   "RunSaver",
+   "RunSeeds",
+   "RunState",
+   "StageView",
+   "ViewPrefs",
+   "ViewWarmup",
+   "WorldReader",
+   "WorldViewRoot",
+   "run / five_floors",
+   "secrets / secrets"
+  ],
+  "earlier": {
+   "position": 11,
+   "tier": "P1",
+   "impact": "High"
+  },
+  "rank": 29,
+  "area": "Prediction",
+  "reason": "Predicting the next floor costs work without freeing current resources. Revisit only for a measured wait with a reliable destination."
  },
  {
   "id": "S23",
   "file": "sdlc_planner-s23-lookahead-budget.html",
-  "p": "P2",
-  "impact": "High",
+  "p": "P3",
+  "impact": "Low",
   "risk": "High",
   "title": "Admit optional work only with proven slack",
   "deps": [
@@ -12177,13 +13893,21 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   "byTarget": [
    "M04",
    "W04"
-  ]
+  ],
+  "earlier": {
+   "position": 14,
+   "tier": "P2",
+   "impact": "High"
+  },
+  "rank": 30,
+  "area": "Optional work",
+  "reason": "Scheduling extra work can raise CPU use and memory. Keep it off without spare time, spare memory and a separately justified use on the specific device."
  },
  {
   "id": "S24",
   "file": "sdlc_planner-s24-layout-ahead.html",
-  "p": "P2",
-  "impact": "High",
+  "p": "P3",
+  "impact": "Low",
   "risk": "High",
   "title": "Prepare only the next base layout",
   "deps": [
@@ -12354,13 +14078,21 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   "byTarget": [
    "M04",
    "W04"
-  ]
+  ],
+  "earlier": {
+   "position": 15,
+   "tier": "P2",
+   "impact": "High"
+  },
+  "rank": 31,
+  "area": "Early layouts",
+  "reason": "Preparing another layout keeps more data alive. Reconsider only when layout work delays control even after allowing for the old floor to close."
  },
  {
   "id": "S25",
   "file": "sdlc_planner-s25-file-staging.html",
-  "p": "P2",
-  "impact": "High",
+  "p": "P3",
+  "impact": "Low",
   "risk": "High",
   "title": "Stage the smallest useful file set",
   "deps": [
@@ -12452,1314 +14184,21 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   "byTarget": [
    "M04",
    "W04"
-  ]
- },
- {
-  "id": "S09",
-  "file": "sdlc_planner-s09-mesh-preparation.html",
-  "p": "P2",
-  "impact": "Medium",
-  "risk": "Medium",
-  "title": "Prepare normalized scenery meshes offline",
-  "deps": [
-   "S00"
   ],
-  "peers": [
-   "S01",
-   "S03",
-   "S07",
-   "S11",
-   "M03",
-   "W02"
-  ],
-  "why": "Move repeated normalization and mesh readback into content preparation if they are expensive.",
-  "failure": "A seemingly identical mesh can change pivots, shadows or material overrides.",
-  "perf": "Compare conversion time, bytes loaded, export size, control time and stable residency.",
-  "quality": "Match bounds, tangents, detail levels, lighting and original scenery with fresh and stale bakes.",
-  "source": [
-   "src/presentation/world_view/kit_models.gd",
-   "src/presentation/world_view/model_library.gd",
-   "src/app/mac_floor_warm.gd"
-  ],
-  "trace": [
-   "src/presentation/world_view/view_warmup.gd",
-   "src/presentation/world_view/kit_models.gd",
-   "src/presentation/world_view/model_library.gd",
-   "src/presentation/world_view/stage_kit.gd",
-   "src/presentation/world_view/hub_props.gd",
-   "src/presentation/world_view/region_scenery.gd",
-   "src/presentation/world_view/stage_view.gd",
-   "scripts/assets/bake_stage_meshes.gd",
-   "docs/boost/GODOT_4_8.md",
-   "scripts/export_boost.ps1",
-   "addons/transition_shaders/plugin.gd",
-   "tests/export/export_smoke.gd",
-   "scripts/ci/gut_shard.sh",
-   "tests/unit/presentation/test_stage_detail.gd",
-   "tests/unit/presentation/test_kit_models.gd",
-   "tests/unit/presentation/test_stage_cover.gd",
-   "tests/unit/presentation/test_kit_decor_lod.gd",
-   "tests/unit/presentation/test_kit_chest.gd",
-   "src/presentation/world_view/detail_kit.res",
-   "src/presentation/world_view/stage_cover.gd",
-   "export_presets.cfg",
-   "scripts/ci/export_smoke.sh",
-   "assets/models/kit/wall_2m.glb.import",
-   "assets/models/kit/star_crystal.glb.import",
-   "src/app/cover_loads.gd",
-   "src/app/floor_assembly.gd",
-   "assets/models/kit/wall_2m.glb",
-   "assets/models/kit/star_crystal.glb",
-   "assets/models/kit/root_buttress.glb",
-   "assets/models/kit/ivy_pier.glb",
-   "assets/models/kit/root_buttress.glb.import",
-   "assets/models/kit/ivy_pier.glb.import",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "scripts/content/print_manifest.gd",
-   "tests/golden/fixtures/export_smoke_hash.txt",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md",
-   "src/app/mac_floor_warm.gd"
-  ],
-  "symbols": [
-   "CoverLoads",
-   "HubProps",
-   "KitModels",
-   "MacFloorWarm",
-   "ModelLibrary",
-   "StageKit",
-   "StageView",
-   "ViewWarmup"
-  ]
- },
- {
-  "id": "S11",
-  "file": "sdlc_planner-s11-echo-models.html",
-  "p": "P2",
-  "impact": "Medium",
-  "risk": "Medium",
-  "title": "Prepare cold boss echoes without unused maps",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S01",
-   "S05",
-   "S10",
-   "S13",
-   "S08",
-   "S07",
-   "S09",
-   "W02",
-   "M03"
-  ],
-  "why": "Try the existing covered worker first. F10 can summon all four normal sources, so keep their models ready.",
-  "failure": "An echo-only asset could move the normal model load into combat or lose skinning, shading or a paired cast.",
-  "perf": "Compare cold Continue reads, CPU wait and first cast against warm reuse. Count package cost only for eligible precomputed assets.",
-  "quality": "Exercise eligible, fallback, paired and restored casts. Match ghost motion, normals, shade and timing.",
-  "source": [
-   "src/presentation/world_view/fallen_looks.gd",
-   "src/presentation/world_view/fallen_remembered_views.gd",
-   "src/presentation/world_view/boss_models.gd"
-  ],
-  "trace": [
-   "src/app/main.gd",
-   "src/app/floor_plan.gd",
-   "src/application/run_saver.gd",
-   "src/app/final_arena_scenario.gd",
-   "src/sim/run/run_state.gd",
-   "src/sim/ai/boss_remembered.gd",
-   "src/sim/world/world_reader.gd",
-   "src/app/cover_loads.gd",
-   "src/app/floor_assembly.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "src/presentation/world_view/view_build_queue.gd",
-   "src/presentation/world_view/fallen_remembered_views.gd",
-   "src/presentation/world_view/fallen_looks.gd",
-   "src/presentation/world_view/boss_models.gd",
-   "src/presentation/world_view/shader_warmup.gd",
-   "tests/unit/presentation/test_fallen_remembered_views.gd",
-   "tests/unit/sim/test_fallen_remembered.gd",
-   "tests/support/fallen_lab.gd",
-   "scripts/export_boost.ps1",
-   "addons/transition_shaders/plugin.gd",
-   "src/presentation/asset_job.gd",
-   "tests/support/final_lab.gd",
-   "gdlintrc",
-   "scripts/ci/gut_shard.sh",
-   "assets/models/bosses/stone_sentinel.glb",
-   "assets/models/bosses/stone_sentinel.glb.import",
-   "assets/models/bosses/boss_clockwork_judge.glb",
-   "assets/models/bosses/boss_clockwork_judge.glb.import",
-   "assets/models/bosses/boss_tidecaller.glb",
-   "assets/models/bosses/boss_tidecaller.glb.import",
-   "assets/models/bosses/boss_twin_warden_amber.glb",
-   "assets/models/bosses/boss_twin_warden_amber.glb.import",
-   "assets/models/bosses/boss_twin_warden_violet.glb",
-   "assets/models/bosses/boss_twin_warden_violet.glb.import",
-   "src/application/debug_api.gd",
-   "src/application/dev_gate.gd",
-   "src/debug/dev_panel.gd",
-   "project.godot",
-   "export_presets.cfg",
-   "scripts/assets/bake_echo_models.gd",
-   "scripts/assets/bake_echo_models.gd.uid",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md",
-   "src/app/mac_floor_warm.gd"
-  ],
-  "symbols": [
-   "BossModels",
-   "BossRemembered",
-   "CoverLoads",
-   "DebugApi",
-   "DevGate",
-   "DevPanel",
-   "FallenLooks",
-   "FallenRememberedViews",
-   "FinalArenaScenario",
-   "FloorPlan",
-   "MacFloorWarm",
-   "Main",
-   "RunSaver",
-   "RunState",
-   "ShaderWarmup",
-   "ViewBuildQueue",
-   "ViewWarmup",
-   "WorldReader",
-   "WorldViewRoot"
-  ]
- },
- {
-  "id": "M02",
-  "file": "sdlc_planner-m02-metal-archive.html",
-  "p": "P2",
-  "impact": "High",
-  "risk": "High",
-  "title": "Test a smaller Metal startup archive",
-  "deps": [
-   "M01"
-  ],
-  "peers": [
-   "M03",
-   "S12",
-   "S14"
-  ],
-  "why": "Test a smaller archive only if opening the full one delays control. Match library and recovery files across runs.",
-  "failure": "A faster title can leave first-use compilation for the hall, a later portal or the first fight.",
-  "perf": "Compare smaller, full and absent archives at fixed lazy loading with identical libraries and recovery files. Check wait, memory and first use.",
-  "quality": "Check supported variants, changed settings, absent or rejected data and every first-use effect.",
-  "source": [
-   "docs/macos/godot-metal-cache.patch",
-   "scripts/macos/compile_libraries.py",
-   "src/app/mac_floor_warm.gd"
-  ],
-  "trace": [
-   "project.godot",
-   "docs/macos/godot-metal-cache.patch",
-   "scripts/Prepare Mac Shaders.command",
-   "scripts/macos/compile_libraries.py",
-   "scripts/macos/record_biomes.gd",
-   "scripts/checks/transition_frames.gd",
-   "scripts/checks/transition_route.gd",
-   "src/app/boot_splash.gd",
-   "src/app/main.gd",
-   "src/application/graphics_settings.gd",
-   "src/app/perf_scene_census.gd",
-   "src/presentation/world_view/actor_bakes.gd",
-   "tests/e2e/test_e2e_boot_splash.gd",
-   "docs/macos/metal-cache.md",
-   "docs/macos/README.md",
-   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
-   "src/app/perf_recorder.gd",
-   "src/app/boot_warm.gd",
-   "src/app/mac_floor_warm.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "src/presentation/mac_metal.gd",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "BootSplash",
-   "BootWarm",
-   "GraphicsSettings",
-   "MacFloorWarm",
-   "MacMetal",
-   "Main",
-   "PackFxSessionWarm",
-   "PerfRecorder",
-   "PerfSceneCensus",
-   "ViewWarmup"
-  ]
- },
- {
-  "id": "W03",
-  "file": "sdlc_planner-w03-vulkan-uploads.html",
-  "p": "P2",
-  "impact": "High",
-  "risk": "High",
-  "title": "Bound concurrent Vulkan upload pressure",
-  "deps": [
-   "W01"
-  ],
-  "peers": [
-   "W04",
-   "S06",
-   "S23",
-   "S01",
-   "S14"
-  ],
-  "why": "Identify concurrent uploads before limiting reads. The covered effects normally finish before the boss queue starts.",
-  "failure": "Changing queue ownership or fence handling can corrupt a texture or stall submission.",
-  "perf": "Measure concurrent staging bytes, waits, queue lag, frame tails and control on constrained VRAM.",
-  "quality": "Check the size threshold and boss textures in Boost and Safe. Quit with a read deferred and mandatory covered work still pending.",
-  "source": [
-   "docs/boost/engine/godot-loading.patch",
-   "src/presentation/world_view/view_build_queue.gd",
-   "src/presentation/world_view/shader_warmup.gd"
-  ],
-  "trace": [
-   "src/sim/world/world_reader.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/presentation/world_view/colossus_avatar.gd",
-   "src/presentation/world_view/shader_warmup.gd",
-   "src/presentation/world_view/boss_models.gd",
-   "src/presentation/world_view/view_build_queue.gd",
-   "src/presentation/asset_job.gd",
-   "src/presentation/world_view/vfx/pack_fx.gd",
-   "src/presentation/world_view/vat_bake.gd",
-   "docs/boost/engine/godot-loading.patch",
-   "docs/boost/engine/Build.txt",
-   "docs/boost/README.md",
-   "docs/boost/GODOT_4_8.md",
-   "scripts/export_boost.ps1",
-   "scripts/checks/measure_transitions.ps1",
-   "scripts/checks/transition_route.gd",
-   "tests/unit/presentation/test_shader_warmup.gd",
-   "tests/unit/presentation/test_pack_fx_session_warm.gd",
-   "tests/unit/presentation/test_final_boss_views.gd",
-   "docs/boost/engine/godot-template.json",
-   "scripts/Play Safe.cmd",
-   "scripts/prepare_windows_shaders.ps1",
-   "scripts/ci/gut_shard.sh",
-   "project.godot",
-   "export_presets.cfg",
-   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34.zip",
-   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34-art.zip",
-   "docs/boost/engine/godot-125355.patch",
-   "docs/boost/engine/godot-125324.patch",
-   "docs/boost/engine/godot-126350.patch",
-   "docs/boost/engine/godot-particle-visibility.patch",
-   "docs/boost/engine/godot-motion-init.patch",
-   "assets/models/bosses/final_boss_colossus.glb.import",
-   "assets/models/bosses/final_boss_prism.glb.import",
-   "assets/models/bosses/final_boss_nemesis.glb.import",
-   "gdlintrc",
-   "docs/boost/PLAYTESTS.md",
-   "src/app/main.gd",
-   "src/app/cover_loads.gd",
-   "src/app/floor_assembly.gd",
-   "src/presentation/world_view/vfx/pack_prefill.gd",
-   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "src/presentation/world_view/pipeline_pace.gd",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "BossModels",
-   "ColossusAvatar",
-   "CoverLoads",
-   "Main",
-   "PackFx",
-   "PackFxSessionWarm",
-   "PackPrefill",
-   "ShaderWarmup",
-   "VatBake",
-   "ViewBuildQueue",
-   "ViewWarmup",
-   "WorldReader",
-   "WorldViewRoot"
-  ]
- },
- {
-  "id": "S13",
-  "file": "sdlc_planner-s13-warmup-jobs.html",
-  "p": "P2",
-  "impact": "Medium",
-  "risk": "Medium",
-  "title": "Combine two warm shader preparation jobs",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S02",
-   "S12",
-   "S14",
-   "W02"
-  ],
-  "why": "Check whether one ordered job saves a render yield after first sync. Keep earlier material requests separate from sample geometry.",
-  "failure": "A pair that fit when queued may overrun the remaining frame time at dispatch. Preserve a split fallback.",
-  "perf": "Compare queue yields, worst covered frame, first-use compiles and control time on warm gates.",
-  "quality": "Exercise all eight spells, eight fragments and the separately paced power effects on real first use.",
-  "source": [
-   "src/presentation/world_view/shader_warmup.gd",
-   "src/presentation/world_view/view_build_queue.gd",
-   "src/app/mac_floor_warm.gd"
-  ],
-  "trace": [
-   "src/app/floor_assembly.gd",
-   "src/app/the_trials/trial_session.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/presentation/world_view/shader_warmup.gd",
-   "src/presentation/world_view/attack_forms/power_warmup.gd",
-   "src/presentation/world_view/attack_forms/spell_crests.gd",
-   "src/presentation/world_view/attack_forms/spell_facets.gd",
-   "src/presentation/world_view/attack_forms/astral_fragments.gd",
-   "src/presentation/world_view/floor_programs.gd",
-   "src/presentation/world_view/view_build_queue.gd",
-   "src/presentation/world_view/build_budget.gd",
-   "src/app/cover_loads.gd",
-   "tests/unit/presentation/test_covered_draws.gd",
-   "tests/unit/presentation/test_shader_warmup.gd",
-   "tests/unit/presentation/test_view_build_queue.gd",
-   "scripts/checks/transition_route.gd",
-   "scripts/ci/gut_shard.sh",
-   "project.godot",
-   "src/presentation/asset_job.gd",
-   "src/presentation/world_view/pipeline_pace.gd",
-   "src/presentation/world_view/render_switches.gd",
-   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
-   "src/app/perf_scene_census.gd",
-   "src/presentation/world_view/attack_forms/spell_fx.gd",
-   "src/presentation/world_view/attack_forms/astral_fragments.gdshader",
-   "src/presentation/world_view/attack_forms/spell_facets.gdshader",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "src/app/boot_warm.gd",
-   "src/app/mac_floor_warm.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md",
-   "src/presentation/world_view/attack_forms/attack_form_view.gd"
-  ],
-  "symbols": [
-   "AttackFormView",
-   "BootWarm",
-   "CoverLoads",
-   "MacFloorWarm",
-   "PackFxSessionWarm",
-   "PerfSceneCensus",
-   "RenderSwitches",
-   "ShaderWarmup",
-   "SpellFx",
-   "ViewBuildQueue",
-   "ViewWarmup",
-   "WorldViewRoot"
-  ]
- },
- {
-  "id": "S14",
-  "file": "sdlc_planner-s14-effect-pools.html",
-  "p": "P2",
-  "impact": "Medium",
-  "risk": "Medium",
-  "title": "Retire the private effect warmup pool",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S13",
-   "W02",
-   "M01",
-   "W03"
-  ],
-  "why": "Release the idle session warmup viewport and its private effect instances.",
-  "failure": "The model worker can finish while Mac view preparation is still active. Retiring effects then can disrupt first use.",
-  "perf": "Count idle instances, callbacks, retained bytes, retirement spikes and first-use stalls.",
-  "quality": "Test each effect family, variants, colors and rare boss effects. Check delayed hall, early Continue, timeout, resumed cleanup and shutdown.",
-  "source": [
-   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
-   "src/presentation/world_view/vfx/pack_fx.gd",
-   "src/app/boot_splash.gd"
-  ],
-  "trace": [
-   "src/app/main.gd",
-   "src/app/boot_splash.gd",
-   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
-   "src/presentation/world_view/vfx/pack_fx.gd",
-   "src/app/cover_loads.gd",
-   "src/presentation/world_view/vfx/pack_prefill.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "tests/unit/presentation/test_pack_fx_session_warm.gd",
-   "tests/e2e/test_e2e_boot_splash.gd",
-   "scripts/checks/pack_first_use_probe.gd",
-   "src/presentation/world_view/pipeline_pace.gd",
-   "src/app/boot_warm.gd",
-   "project.godot",
-   "tests/unit/presentation/test_pack_fx.gd",
-   "tests/unit/presentation/test_shader_warmup.gd",
-   "data/vfx/pack_fx.tres",
-   "data/vfx/pack_fx_aegis.tres",
-   "data/vfx/pack_fx_bh.tres",
-   "data/vfx/pack_fx_bl.tres",
-   "data/vfx/pack_fx_cj.tres",
-   "data/vfx/pack_fx_fo.tres",
-   "data/vfx/pack_fx_hl.tres",
-   "data/vfx/pack_fx_o13a.tres",
-   "data/vfx/pack_fx_o13d.tres",
-   "data/vfx/pack_fx_o14b.tres",
-   "data/vfx/pack_fx_p10l.tres",
-   "data/vfx/pack_fx_se.tres",
-   "data/vfx/pack_fx_sh.tres",
-   "data/vfx/pack_fx_tc.tres",
-   "data/vfx/pack_fx_tw.tres",
-   "data/vfx/pack_fx_vx1.tres",
-   "data/vfx/pack_fx_vx2.tres",
-   "data/vfx/pack_fx_vx3.tres",
-   "data/vfx/pack_fx_vx4.tres",
-   "data/vfx/pack_fx_vx5.tres",
-   "data/vfx/pack_fx_vx6.tres",
-   "data/vfx/pack_fx_vx7.tres",
-   "data/vfx/pack_fx_vx8.tres",
-   "data/vfx/pack_fx_w3o7.tres",
-   "data/vfx/pack_fx_wl.tres",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "src/app/hub_flow.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "src/app/mac_floor_warm.gd",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "BootSplash",
-   "BootWarm",
-   "CoverLoads",
-   "HubFlow",
-   "MacFloorWarm",
-   "Main",
-   "PackFx",
-   "PackFxSessionWarm",
-   "PackPrefill",
-   "ViewWarmup",
-   "WorldViewRoot",
-   "vfx / pack_fx",
-   "vfx / pack_fx_aegis",
-   "vfx / pack_fx_bh",
-   "vfx / pack_fx_bl",
-   "vfx / pack_fx_cj",
-   "vfx / pack_fx_fo",
-   "vfx / pack_fx_hl",
-   "vfx / pack_fx_o13a",
-   "vfx / pack_fx_o13d",
-   "vfx / pack_fx_o14b",
-   "vfx / pack_fx_p10l",
-   "vfx / pack_fx_se",
-   "vfx / pack_fx_sh",
-   "vfx / pack_fx_tc",
-   "vfx / pack_fx_tw",
-   "vfx / pack_fx_vx1",
-   "vfx / pack_fx_vx2",
-   "vfx / pack_fx_vx3",
-   "vfx / pack_fx_vx4",
-   "vfx / pack_fx_vx5",
-   "vfx / pack_fx_vx6",
-   "vfx / pack_fx_vx7",
-   "vfx / pack_fx_vx8",
-   "vfx / pack_fx_w3o7",
-   "vfx / pack_fx_wl"
-  ]
- },
- {
-  "id": "S12",
-  "file": "sdlc_planner-s12-viewport-state.html",
-  "p": "P2",
-  "impact": "Medium",
-  "risk": "High",
-  "title": "Avoid redundant viewport reconfiguration",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "M01",
-   "W02",
-   "S13"
-  ],
-  "why": "Test duplicate anti-aliasing resets during a settings change. Keep the reset at each camera cut unless proven safe.",
-  "failure": "With a valid marker and a missing runtime cache, shader recovery can change the second warm check. Record both decisions.",
-  "perf": "Compare root resets and buffer churn at 67% scale with TAA using a saved 60 FPS profile. Keep the untouched launch and interactive changes separate.",
-  "quality": "Inspect moving cuts and re-entry for ghosting, motion vectors and correct FSR2 interactions.",
-  "source": [
-   "src/application/graphics_settings.gd",
-   "src/presentation/world_view/render_switches.gd",
-   "src/presentation/world_view/world_view_root.gd"
-  ],
-  "trace": [
-   "src/app/main.gd",
-   "src/application/game_settings.gd",
-   "src/presentation/menus/options_menu.gd",
-   "src/application/graphics_settings.gd",
-   "src/app/floor_assembly.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/presentation/world_view/render_switches.gd",
-   "src/presentation/world_view/stage_view.gd",
-   "src/app/boot_splash.gd",
-   "docs/boost/engine/godot-motion-init.patch",
-   "src/presentation/world_view/shader_warmup.gd",
-   "src/app/perf_scene_census.gd",
-   "scripts/checks/transition_route.gd",
-   "scripts/checks/transition_frames.gd",
-   "tests/unit/application/test_graphics_settings.gd",
-   "tests/unit/presentation/test_options_staging.gd",
-   "tests/unit/presentation/test_shader_warmup.gd",
-   "scripts/ci/gut_shard.sh",
-   "project.godot",
-   ".gutconfig.json",
-   "tests/support/native_required_hook.gd",
-   "src/app/the_trials/trial_session.gd",
-   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "src/app/boot_warm.gd",
-   "src/app/mac_floor_warm.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "src/presentation/mac_metal.gd",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "BootSplash",
-   "BootWarm",
-   "GameSettings",
-   "GraphicsSettings",
-   "MacFloorWarm",
-   "MacMetal",
-   "Main",
-   "OptionsMenu",
-   "PackFxSessionWarm",
-   "PerfSceneCensus",
-   "RenderSwitches",
-   "ShaderWarmup",
-   "StageView",
-   "ViewWarmup",
-   "WorldViewRoot"
-  ]
- },
- {
-  "id": "S17",
-  "file": "sdlc_planner-s17-pedestal-writes.html",
-  "p": "P2",
-  "impact": "Low",
-  "risk": "Low",
-  "title": "Apply settled pedestal materials once",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S18",
-   "M05"
-  ],
-  "why": "Count ordinary and curse writes separately. At 120 callbacks, a spent pedestal receives 360 or 480 material assignments respectively.",
-  "failure": "A reused material could retain a previous pedestal’s state.",
-  "perf": "Count setters and actual frame CPU at 60 and 120 Hz. Measure renderer work separately.",
-  "quality": "Complete, reuse and restore the pedestal. Match the first settled frame, glow and animation.",
-  "source": [
-   "src/presentation/world_view/event_pedestal_views.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/sim/world/world_reader.gd"
-  ],
-  "trace": [
-   "src/presentation/world_view/world_view_root.gd",
-   "src/sim/events/events.gd",
-   "src/sim/world/world_reader.gd",
-   "src/presentation/world_view/event_pedestal_views.gd",
-   "src/presentation/world_view/curse_room_view.gd",
-   "src/presentation/world_view/reward_views.gd",
-   "tests/support/event_lab.gd",
-   "tests/unit/presentation/test_event_views.gd",
-   "tests/unit/presentation/test_curse_room_view.gd",
-   "tests/unit/sim/test_events.gd",
-   "scripts/ci/gut_shard.sh",
-   ".gutconfig.json",
-   "tests/support/native_required_hook.gd",
-   "src/presentation/theme/view_prefs.gd",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "CurseRoomView",
-   "EventPedestalViews",
-   "Events",
-   "RewardViews",
-   "ViewPrefs",
-   "WorldReader",
-   "WorldViewRoot"
-  ]
- },
- {
-  "id": "S19",
-  "file": "sdlc_planner-s19-dart-selection.html",
-  "p": "P2",
-  "impact": "Medium",
-  "risk": "High",
-  "title": "Avoid rank-zero dart allocations",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S20",
-   "S21"
-  ],
-  "why": "Test a single local winner for rank-zero Pierce and Split searches.",
-  "failure": "Rounding or a tie can change the next target and combat outcome.",
-  "perf": "Count rank-zero allocations and CPU during fights. Use a separate positive-rank Split sample to prove the allocation counter works.",
-  "quality": "Match the scalar result for near ties, equal distances and no target. Verify positive ranks and fallbacks.",
-  "source": [
-   "native/src/zd_shots.cpp",
-   "src/sim/combat/seeker_mods.gd",
-   "src/sim/world/native_shots.gd"
-  ],
-  "trace": [
-   "src/sim/combat/projectile_contacts.gd",
-   "src/sim/combat/seeker_mods.gd",
-   "src/sim/world/world.gd",
-   "src/sim/combat/seekers.gd",
-   "src/sim/combat/projectile_moves.gd",
-   "src/sim/world/native_shots.gd",
-   "native/src/zd_world.cpp",
-   "native/src/zd_shots.cpp",
-   "tests/unit/native/test_native_shots.gd",
-   "tests/unit/sim/test_seeker_mods.gd",
-   "tests/support/native_fixtures.gd",
-   "scripts/native/check_release.sh",
-   "scripts/ci/gut_shard.sh",
-   "scripts/checks/seeker_probe.gd",
-   "scripts/checks/probe_build.gd",
-   "scripts/checks/late_build_battle.gd",
-   "scripts/checks/late_build_replay.gd",
-   "scripts/checks/late_build_meter.gd",
-   "docs/roadmap/v0.15.0/STRESS.md",
-   "native/SConstruct",
-   "native/src/zd_world.h",
-   "native/zd_native.gdextension.in",
-   "scripts/native/build.sh",
-   "scripts/native/ensure.sh",
-   "scripts/checks/native_fixtures.gd",
-   "src/sim/combat/laser.gd",
-   "src/sim/combat/live_rail.gd",
-   "src/sim/combat/fusion_arsenal.gd",
-   "project.godot",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "FusionArsenal",
-   "Laser",
-   "LiveRail",
-   "NativeShots",
-   "ProjectileContacts",
-   "ProjectileMoves",
-   "SeekerMods",
-   "Seekers",
-   "World",
-   "ZdWorld · zd_world.h"
-  ]
- },
- {
-  "id": "S21",
-  "file": "sdlc_planner-s21-laser-work.html",
-  "p": "P2",
-  "impact": "Medium",
-  "risk": "High",
-  "title": "Skip empty beam work and reuse bounds",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S19",
-   "S20"
-  ],
-  "why": "Skip work for empty laser segments while preserving final effects. Test rail bounds separately.",
-  "failure": "The last empty leg can still trigger a power or change hit order.",
-  "perf": "Isolate both edits. Inspect six historical outliers separately and compare real late-combat tails.",
-  "quality": "Check inclusive boundaries, muzzle exceptions, final hooks, Fusion triggers, beam shapes and replay events.",
-  "source": [
-   "src/sim/combat/live_rail.gd",
-   "src/sim/combat/laser.gd",
-   "src/sim/combat/attacks.gd"
-  ],
-  "trace": [
-   "src/sim/combat/player_kit.gd",
-   "src/sim/combat/attacks.gd",
-   "src/sim/combat/laser_mods.gd",
-   "src/sim/combat/laser.gd",
-   "src/sim/combat/attack_context.gd",
-   "src/sim/abilities/power_salvos.gd",
-   "src/sim/world/world_reader.gd",
-   "src/sim/combat/live_rail.gd",
-   "src/sim/combat/fusion_strike.gd",
-   "src/presentation/world_view/attack_forms/fusion_fx.gd",
-   "tests/unit/sim/test_laser_mods.gd",
-   "tests/unit/sim/test_fusion_shrine.gd",
-   "tests/unit/sim/test_run_powers.gd",
-   "tests/unit/presentation/test_fusion_audio.gd",
-   "scripts/ci/gut_shard.sh",
-   "scripts/checks/late_build_battle.gd",
-   "scripts/checks/late_build_meter.gd",
-   "scripts/checks/late_build_replay.gd",
-   "docs/roadmap/v0.15.0/STRESS.md",
-   "export_presets.cfg",
-   "native/src/zd_shots.cpp",
-   "src/sim/world/native_shots.gd",
-   "src/sim/core/kin.gd",
-   "tests/support/mx4_world.gd",
-   "tests/support/fusion_lab.gd",
-   "src/sim/combat/seeker_mods.gd",
-   "tests/unit/sim/test_seeker_mods.gd",
-   "tests/unit/native/test_native_shots.gd",
-   "project.godot",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "AttackContext",
-   "Attacks",
-   "FusionStrike",
-   "Kin",
-   "Laser",
-   "LaserMods",
-   "LiveRail",
-   "NativeShots",
-   "PlayerKit",
-   "PowerSalvos",
-   "SeekerMods",
-   "WorldReader"
-  ]
- },
- {
-  "id": "M05",
-  "file": "sdlc_planner-m05-metal-occlusion.html",
-  "p": "P3",
-  "impact": "Medium",
-  "risk": "Medium",
-  "title": "Pause invisible work while fully occluded",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "M04",
-   "S17",
-   "S18",
-   "S23"
-  ],
-  "why": "Suspend optional starts and test skipped sigil updates only when Mac output is fully hidden.",
-  "failure": "Pausing all boot work can strand the floor handoff or a hidden quit. Defer only optional slices and invisible decoration.",
-  "perf": "Compare energy, CPU wakeups, GPU work and recovery time for partial and complete occlusion.",
-  "quality": "Check partial visibility, multiple windows and capture. Verify correct first frame, audio, simulation, saves, active input and the original frame limit.",
-  "source": [
-   "src/app/main.gd",
-   "src/app/sim_driver.gd",
-   "src/app/mac_floor_warm.gd"
-  ],
-  "trace": [
-   "docs/macos/README.md",
-   "native/api/extension_api.json",
-   "src/app/run_seeds.gd",
-   "scripts/shots/tour.gd",
-   "src/app/sim_driver.gd",
-   "src/app/main.gd",
-   "src/app/boot_warm.gd",
-   "src/app/cover_loads.gd",
-   "src/application/game_settings.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/presentation/world_view/event_pedestal_views.gd",
-   "src/presentation/world_view/reward_views.gd",
-   "src/presentation/world_view/curse_room_view.gd",
-   "src/presentation/world_view/fx_textures.gd",
-   "src/presentation/hud/hud_still.gd",
-   "tests/unit/presentation/test_curse_room_view.gd",
-   "tests/support/event_lab.gd",
-   "scripts/ci/gut_shard.sh",
-   "project.godot",
-   "tests/unit/presentation/test_event_views.gd",
-   "src/app/mac_floor_warm.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md",
-   "src/app/floor_assembly.gd"
-  ],
-  "symbols": [
-   "BootWarm",
-   "CoverLoads",
-   "CurseRoomView",
-   "EventPedestalViews",
-   "FxTextures",
-   "GameSettings",
-   "HudStill",
-   "MacFloorWarm",
-   "Main",
-   "RewardViews",
-   "RunSeeds",
-   "SimDriver",
-   "ViewWarmup",
-   "WorldViewRoot"
-  ]
- },
- {
-  "id": "S18",
-  "file": "sdlc_planner-s18-hidden-rewards.html",
-  "p": "P3",
-  "impact": "Low",
-  "risk": "Medium",
-  "title": "Skip proven invisible reward writes",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S17",
-   "M05"
-  ],
-  "why": "Skip hidden reward updates only when their output is invisible.",
-  "failure": "Dropped cores also spin, while chests have no spin work to save. Keep active cues and the first visible frame intact.",
-  "perf": "Count hidden writes and view time while moving the camera. Check reveal and frame tails.",
-  "quality": "Match the exact reveal phase, light spill, shadows and warnings at edges and after camera snaps.",
-  "source": [
-   "src/presentation/world_view/reward_views.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/app/main.gd"
-  ],
-  "trace": [
-   "src/app/main.gd",
-   "src/app/sim_driver.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/sim/world/timed_door.gd",
-   "src/sim/world/secrets.gd",
-   "src/sim/world/world_reader.gd",
-   "src/sim/items/rewards.gd",
-   "src/presentation/world_view/reward_views.gd",
-   "src/presentation/world_view/shard_mesh.gd",
-   "project.godot",
-   "src/presentation/world_view/event_pedestal_views.gd",
-   "data/secrets/secrets.tres",
-   "tests/unit/presentation/test_reward_views.gd",
-   "tests/unit/presentation/test_shard_altar.gd",
-   "tests/unit/presentation/test_kit_chest.gd",
-   "tests/unit/presentation/test_timed_door_view.gd",
-   "tests/unit/presentation/test_rune_alignment_view.gd",
-   "tests/unit/presentation/test_breakables_view.gd",
-   "tests/support/timed_lab.gd",
-   "tests/e2e/test_e2e_timed_door.gd",
-   "tests/e2e/test_e2e_cracked_wall.gd",
-   "scripts/ci/gut_shard.sh",
-   "src/presentation/world_view/shader_warmup.gd",
-   "src/presentation/world_view/view_schedule.gd",
-   "tests/support/rune_lab.gd",
-   "tests/support/crack_lab.gd",
-   "src/sim/world/rune_alignment.gd",
-   "src/sim/world/breakables.gd",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "Breakables",
-   "EventPedestalViews",
-   "Main",
-   "RewardViews",
-   "Rewards",
-   "RuneAlignment",
-   "Secrets",
-   "ShaderWarmup",
-   "ShardMesh",
-   "SimDriver",
-   "TimedDoor",
-   "ViewSchedule",
-   "WorldReader",
-   "WorldViewRoot",
-   "secrets / secrets"
-  ]
- },
- {
-  "id": "S16",
-  "file": "sdlc_planner-s16-music-residency.html",
-  "p": "P3",
-  "impact": "Low",
-  "risk": "Medium",
-  "title": "Release idle music after crossfades",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S23",
-   "M04",
-   "W04"
-  ],
-  "why": "Consider releasing a track only under memory pressure when neither deck needs it.",
-  "failure": "A track may be queued to resume before its fade has finished.",
-  "perf": "Measure distinct stream bytes, reload wait, mixer gaps and gate times under pressure.",
-  "quality": "Listen across both decks, the Heart beat transition, resume, immediate return and short cues.",
-  "source": [
-   "src/presentation/audio/music_director.gd",
-   "src/app/main.gd",
-   "src/app/floor_plan.gd"
-  ],
-  "trace": [
-   "src/app/main.gd",
-   "src/app/floor_plan.gd",
-   "src/presentation/audio/audio_director.gd",
-   "src/presentation/audio/music_director.gd",
-   "src/presentation/audio/audio_stream_bank.gd",
-   "src/sim/run/run_state.gd",
-   "src/sim/world/world_reader.gd",
-   "src/presentation/hud/loading_cover.gd",
-   "docs/macos/godot-audio-shutdown.patch",
-   "tests/unit/presentation/test_music.gd",
-   "tests/unit/presentation/test_abyss_audio.gd",
-   "tests/unit/presentation/test_door_boom.gd",
-   "tests/unit/presentation/test_audio_director.gd",
-   "tests/e2e/test_e2e_audio.gd",
-   "scripts/ci/gut_shard.sh",
-   "project.godot",
-   "gdlintrc",
-   "src/app/cover_loads.gd",
-   "src/app/training_flow.gd",
-   "src/app/the_trials/trial_session.gd",
-   "src/presentation/audio/audio_events.gd",
-   "docs/macos/README.md",
-   "tests/unit/sim/test_boss_door_press.gd",
-   "docs/boost/PLAYTESTS.md",
-   "tests/arch/test_layering.gd",
-   "src/app/floor_assembly.gd",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "AudioDirector",
-   "AudioEvents",
-   "AudioStreamBank",
-   "CoverLoads",
-   "FloorPlan",
-   "LoadingCover",
-   "Main",
-   "RunState",
-   "TrainingFlow",
-   "WorldReader"
-  ],
-  "byTarget": [
-   "M04",
-   "W04"
-  ]
- },
- {
-  "id": "S15",
-  "file": "sdlc_planner-s15-profile-writes.html",
-  "p": "P3",
-  "impact": "Low",
-  "risk": "High",
-  "title": "Coalesce duplicate profile writes",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S22",
-   "S24"
-  ],
-  "why": "Verify failed writes preserve the old file before reusing one confirmed save. Proceed only if duplicate writes have measurable cost.",
-  "failure": "The current writer ignores the return from store_string. Removing the second write can also remove the only working retry.",
-  "perf": "Count serializations, renames, exit wait and retries for each dirty combination.",
-  "quality": "Reopen immediately after each attempt. Check a short write, failed open, failed rename, recovery, milestone saves and the separate run save.",
-  "source": [
-   "src/app/main.gd",
-   "src/app/meta_hooks.gd",
-   "src/app/hub_flow.gd"
-  ],
-  "trace": [
-   "src/app/main.gd",
-   "src/app/vent_lesson.gd",
-   "src/application/hint_store.gd",
-   "src/application/codex_recorder.gd",
-   "src/application/codex_store.gd",
-   "src/application/achievement_store.gd",
-   "src/app/meta_hooks.gd",
-   "src/application/achievement_tracker.gd",
-   "src/application/profile_store.gd",
-   "src/app/hub_flow.gd",
-   "src/application/run_saver.gd",
-   "tests/support/e2e.gd",
-   "tests/integration/test_floor_lifecycle.gd",
-   "tests/e2e/test_e2e_saves.gd",
-   "scripts/checks/transition_route.gd",
-   "scripts/ci/gut_shard.sh",
-   "src/application/game_version.gd",
-   "src/application/run_save_store.gd",
-   "src/app/cover_loads.gd",
-   "tests/e2e/test_e2e_old_save.gd",
-   "native/api/extension_api.json",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "tests/unit/application/test_meta_progress.gd",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "AchievementStore",
-   "AchievementTracker",
-   "CodexRecorder",
-   "CodexStore",
-   "CoverLoads",
-   "GameVersion",
-   "HintStore",
-   "HubFlow",
-   "Main",
-   "MetaHooks",
-   "ProfileStore",
-   "RunSaveStore",
-   "RunSaver",
-   "VentLesson"
-  ]
- },
- {
-  "id": "S20",
-  "file": "sdlc_planner-s20-dart-batches.html",
-  "p": "P3",
-  "impact": "Medium",
-  "risk": "High",
-  "title": "Keep unaffected darts in batch steering",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S19",
-   "S21"
-  ],
-  "why": "Keep eligible darts batched even when a neighbor has hit history.",
-  "failure": "A dart can turn twice or use a stale target after compaction.",
-  "perf": "Count batch rows, fallbacks and CPU time at mixed-history densities after the simpler optimization.",
-  "quality": "Compare per-tick direction, target, impact order and saved state with scalar steering.",
-  "source": [
-   "src/sim/world/native_shots.gd",
-   "native/src/zd_shots.cpp",
-   "src/sim/combat/seeker_mods.gd"
-  ],
-  "trace": [
-   "src/sim/world/world.gd",
-   "src/sim/world/native_shots.gd",
-   "src/sim/combat/projectile_contacts.gd",
-   "src/sim/combat/seeker_mods.gd",
-   "src/sim/combat/modifier_state.gd",
-   "src/sim/core/world_snapshot.gd",
-   "src/sim/combat/attacks.gd",
-   "src/sim/combat/seekers.gd",
-   "src/sim/combat/projectile_moves.gd",
-   "src/sim/ai/starfall_kinds.gd",
-   "native/src/zd_shots.cpp",
-   "src/sim/combat/laser.gd",
-   "tests/unit/sim/test_seeker_mods.gd",
-   "tests/unit/sim/test_seekers.gd",
-   "tests/unit/native/test_native_shots.gd",
-   "tests/unit/sim/test_starfall_kinds.gd",
-   "scripts/ci/gut_shard.sh",
-   "scripts/checks/late_build_battle.gd",
-   "scripts/checks/late_build_meter.gd",
-   "scripts/checks/late_build_replay.gd",
-   "scripts/checks/shot_phases.gd",
-   "src/sim/world/projectile_store.gd",
-   "tests/support/mx4_world.gd",
-   "src/sim/combat/live_rail.gd",
-   "project.godot",
-   "src/app/perf_breakdown.gd",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
-  ],
-  "symbols": [
-   "Attacks",
-   "Laser",
-   "LiveRail",
-   "ModifierState",
-   "NativeShots",
-   "PerfBreakdown",
-   "ProjectileContacts",
-   "ProjectileMoves",
-   "ProjectileStore",
-   "SeekerMods",
-   "Seekers",
-   "StarfallKinds",
-   "World",
-   "WorldSnapshot"
-  ]
- },
- {
-  "id": "S08",
-  "file": "sdlc_planner-s08-enemy-roster.html",
-  "p": "P3",
-  "impact": "High",
-  "risk": "High",
-  "title": "Warm the actual enemy roster",
-  "deps": [
-   "S00"
-  ],
-  "peers": [
-   "S01",
-   "S06",
-   "S07",
-   "S22",
-   "M03",
-   "S05",
-   "S25",
-   "S10"
-  ],
-  "why": "F10 can spawn off-biome enemies. Keep current builds fully warm. Test a smaller roster only where free spawning is already locked.",
-  "failure": "A pose support check can reload excluded meshes. With F10 enabled, every valid spawn still needs coverage.",
-  "perf": "Measure unique model reads, capture and shader jobs, resident bytes and first spawn spikes.",
-  "quality": "Trigger every surge kind, restore actors and test adds, special modes and unknown rosters with the full fallback.",
-  "source": [
-   "src/presentation/world_view/enemy_models.gd",
-   "src/presentation/world_view/actor_bakes.gd",
-   "src/app/mac_floor_warm.gd"
-  ],
-  "trace": [
-   "project.godot",
-   "export_presets.cfg",
-   "src/app/main.gd",
-   "src/debug/dev_panel.gd",
-   "src/application/debug_api.gd",
-   "data/biomes/wispwood.tres",
-   "src/app/floor_plan.gd",
-   "src/application/variant_compiler.gd",
-   "src/sim/world/spawn_director.gd",
-   "src/sim/world/pairings.gd",
-   "src/sim/world/surges.gd",
-   "src/sim/world/lockdowns.gd",
-   "src/sim/ai/boss_gates.gd",
-   "src/sim/ai/boss_ai.gd",
-   "src/sim/world/world.gd",
-   "src/app/boot_warm.gd",
-   "src/app/floor_assembly.gd",
-   "src/presentation/world_view/world_view_root.gd",
-   "src/presentation/world_view/view_warmup.gd",
-   "src/presentation/world_view/critter_model.gd",
-   "src/presentation/world_view/biome_foes/avatar.gd",
-   "src/presentation/world_view/horde_avatar.gd",
-   "src/presentation/world_view/vat_crowd.gd",
-   "src/presentation/world_view/enemy_models.gd",
-   "src/presentation/world_view/actor_bakes.gd",
-   "src/presentation/world_view/shader_warmup.gd",
-   "src/presentation/world_view/critter_crowd.gd",
-   "tests/unit/sim/test_regional_roster.gd",
-   "tests/unit/presentation/test_shader_warmup.gd",
-   "tests/e2e/test_e2e_horde_surge.gd",
-   "scripts/ci/gut_shard.sh",
-   "src/application/dev_gate.gd",
-   "src/app/live_tuning.gd",
-   "src/app/training_flow.gd",
-   "src/app/the_trials/trial_session.gd",
-   "src/app/cover_loads.gd",
-   "src/sim/core/world_snapshot.gd",
-   "src/sim/world/arenas.gd",
-   "src/sim/world/shrines.gd",
-   "src/sim/world/spawn_table.gd",
-   "src/sim/world/boss_table.gd",
-   "src/sim/ai/elites.gd",
-   "src/sim/ai/boss_forge.gd",
-   "src/sim/ai/boss_signatures.gd",
-   "src/sim/ai/abyss_siege.gd",
-   "src/presentation/world_view/actor_views.gd",
-   "src/presentation/world_view/solo_vat.gd",
-   "src/presentation/world_view/vat_bake.gd",
-   "data/spawning/floor_1.tres",
-   "gdlintrc",
-   "data/biomes/belfry.tres",
-   "data/biomes/frozen_shore.tres",
-   "data/biomes/hanging_market.tres",
-   "data/biomes/night_rocks.tres",
-   "data/biomes/red_canyon.tres",
-   "data/biomes/ruins.tres",
-   "data/biomes/starfall.tres",
-   "data/biomes/void.tres",
-   "src/sim/world/world_reader.gd",
-   "src/presentation/world_view/view_build_queue.gd",
-   "src/presentation/theme/view_prefs.gd",
-   "docs/boost/PLAYTESTS.md",
-   "docs/macos/README.md",
-   "src/app/mac_floor_warm.gd",
-   "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md",
-   "src/presentation/mac_metal.gd"
-  ],
-  "symbols": [
-   "AbyssSiege",
-   "ActorViews",
-   "Arenas",
-   "BootWarm",
-   "BossAi",
-   "BossForge",
-   "BossGates",
-   "BossSignatures",
-   "BossTable",
-   "CoverLoads",
-   "CritterCrowd",
-   "CritterModel",
-   "DebugApi",
-   "DevGate",
-   "DevPanel",
-   "Elites",
-   "EnemyModels",
-   "FloorPlan",
-   "HordeAvatar",
-   "LiveTuning",
-   "Lockdowns",
-   "MacFloorWarm",
-   "MacMetal",
-   "Main",
-   "Pairings",
-   "ShaderWarmup",
-   "Shrines",
-   "SoloVat",
-   "SpawnDirector",
-   "SpawnTable",
-   "Surges",
-   "TrainingFlow",
-   "VariantCompiler",
-   "VatBake",
-   "VatCrowd",
-   "ViewBuildQueue",
-   "ViewPrefs",
-   "ViewWarmup",
-   "World",
-   "WorldReader",
-   "WorldSnapshot",
-   "WorldViewRoot",
-   "biomes / belfry",
-   "biomes / frozen_shore",
-   "biomes / hanging_market",
-   "biomes / night_rocks",
-   "biomes / red_canyon",
-   "biomes / ruins",
-   "biomes / starfall",
-   "biomes / void",
-   "biomes / wispwood",
-   "spawning / floor_1"
-  ]
+  "earlier": {
+   "position": 16,
+   "tier": "P2",
+   "impact": "High"
+  },
+  "rank": 32,
+  "area": "Early file reads",
+  "reason": "Advance reads may be wasted or duplicate cached data. Require costly cold reads, actual reuse and no pressure or pacing penalty."
  },
  {
   "id": "M06",
   "file": "sdlc_planner-m06-metal-read-hints.html",
   "p": "P3",
-  "impact": "Medium",
+  "impact": "Low",
   "risk": "High",
   "title": "Test advisory reads on Mac",
   "deps": [
@@ -13832,13 +14271,21 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "ViewBuildQueue",
    "ViewWarmup",
    "WorldViewRoot"
-  ]
+  ],
+  "earlier": {
+   "position": 33,
+   "tier": "P3",
+   "impact": "Medium"
+  },
+  "rank": 33,
+  "area": "Mac file hints",
+  "reason": "Consider hints only after proving the requested files are cold and the operating system still delays demand. Count wasted reads and extra memory."
  },
  {
   "id": "W05",
   "file": "sdlc_planner-w05-windows-read-hints.html",
   "p": "P3",
-  "impact": "Medium",
+  "impact": "Low",
   "risk": "High",
   "title": "Test mapped-range hints on Windows",
   "deps": [
@@ -13900,7 +14347,15 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "StageView",
    "ViewWarmup",
    "WorldViewRoot"
-  ]
+  ],
+  "earlier": {
+   "position": 34,
+   "tier": "P3",
+   "impact": "Medium"
+  },
+  "rank": 34,
+  "area": "Windows file hints",
+  "reason": "The current pack reader uses fread. This check needs an existing mapped range and costly faults. Keep it closed without both."
  }
 ]</script>
 <script type="application/json" id="evidence">{
@@ -14470,7 +14925,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
 'use strict';
 const byId=id=>document.getElementById(id);
 const plans=JSON.parse(byId('portfolio').textContent), evidence=JSON.parse(byId('evidence').textContent);
-const names={S:'Shared',M:'Mac · Metal',W:'Windows · Boost'},tiers=['Baselines','First changes','Targeted trials','Conditional work'];
+const names={S:'Shared',M:'Mac · Metal',W:'Windows · Boost'},tiers=['Baseline checks','Low risk first','Needs evidence','On hold'];
 const lookup=Object.fromEntries(plans.map(p=>[p.id,p]));
 const refs={},controls=[],query=byId('query'),risk=byId('risk'),impact=byId('impact');
 const model={lane:'',priority:'',shown:[]};
@@ -14530,11 +14985,14 @@ function tally(){
 for(const p of plans){
  const id=p.id, lane=id[0], row=el(byId('plans'),'tr','','line');row.id=id;
  const cell=label=>{const td=el(row,'td');if(label)td.dataset.label=label;return td};
- el(cell(),'span',p.p,'priority '+p.p);
+ const priority=cell();
+ el(priority,'span',p.p,'priority '+p.p);
+ if(p.rank)el(priority,'span','#'+p.rank,'order');
  const title=el(cell(),'div','','row');const code=el(title,'span',id,'id '+lane);code.title=names[lane];
  const info=el(title,'div');const a=link(info,p.title,p.file,'plan');a.setAttribute('aria-label',id+' · '+p.title);
- el(info,'p',p.why,'note');
- el(cell('Impact'),'span',p.impact,'level gain '+p.impact);
+ el(info,'p',p.reason,'note');
+ const impactLabel=el(cell('Impact'),'span',p.impact,'level gain '+p.impact);
+ if(!p.rank)el(impactLabel,'small','Decision');
  el(cell('Risk'),'span',p.risk,'level risk '+p.risk);
  const need=cell('Needs');need.className='deps';showIDs(need,p.deps);
  if(p.byTarget){
@@ -14549,7 +15007,11 @@ for(const p of plans){
  const extra=el(byId('plans'),'tr','','extra');extra.id=id+'-more';more.setAttribute('aria-controls',extra.id);
  const full=el(extra,'td');full.colSpan=8;
  const box=el(full,'section');box.setAttribute('aria-label',id+' verification and risks');
- const first=el(box,'div');el(first,'span',names[lane]+' · '+p.risk+' risk','caps');el(first,'p',p.failure);
+ const first=el(box,'div');
+ el(first,'span',p.area+' · '+names[lane],'caps');
+ el(first,'p',p.why,'reason');
+ el(first,'span','What could go wrong · '+p.risk+' risk','caps');el(first,'p',p.failure);
+ if(p.earlier)el(first,'div','Earlier order #'+p.earlier.position+' · '+p.earlier.tier+' · '+p.earlier.impact+' impact','peers');
  if(p.byTarget){
   const gates=el(first,'div','For activation · Mac ','peers');showIDs(gates,[p.byTarget[0]]);gates.append(' or Windows ');showIDs(gates,[p.byTarget[1]])
  }
@@ -14575,7 +15037,7 @@ for(const p of plans){
   }
  }
  const actions=el(full,'div','','navrow');link(actions,'Open '+id+' plan ↗',p.file);link(actions,'Implementation steps ↗',p.file+'#tasks');link(actions,'Full verification ↗',p.file+'#integration');
- refs[id]={row,extra,more,search:[id,names[lane],p.title,p.why,p.failure,p.perf,p.quality,...p.trace,...p.symbols].join(' ').toLowerCase()};
+ refs[id]={row,extra,more,search:[id,names[lane],p.title,p.area,p.reason,p.why,p.failure,p.perf,p.quality,...p.trace,...p.symbols].join(' ').toLowerCase()};
  details(id,false)
 }
 function filter(){
@@ -14964,7 +15426,7 @@ function renderComparison(){
  const area=byId('compareData');area.replaceChildren();
  const label=el(area,'p');link(label,'Open '+p.id+' verification ↗',p.file+'#integration');
  label.append(' · '+p.perf);
- const head=el(area,'p');el(head,'b','Recorded ');head.append('is archival context. The first matched control anchors this series. Deltas compare the trial with that control and its immediate predecessor. A dash means unmeasured. Deltas alone do not establish an improvement.');
+ const head=el(area,'p');el(head,'b','Recorded ');head.append('is archival context. Original means the first matched control in this series. Deltas compare the trial with that control and its immediate predecessor. A series that starts later cannot show total savings from the original build. A dash means unmeasured. Deltas alone do not establish an improvement.');
  if(active){
   const items=[['Original',root],['Previous',parent],['Trial',parent?active:null]];
   for(const [name,r] of items)if(r){
@@ -15041,6 +15503,156 @@ for(const b of document.querySelectorAll('[data-reading]'))b.onclick=()=>{
  comparePlan(r.plan,r.target);renderMatches(r.id)
 };
 fillRefs('metal');renderMatches('');
+// The two M01 configurations are diagnostic comparisons, never implementation results.
+function resultTable(area,label,headers){
+ const table=el(area,'table');table.setAttribute('aria-label',label);
+ const head=el(el(table,'thead'),'tr');
+ for(const name of headers)el(head,'th',name).scope='col';
+ const body=el(table,'tbody');
+ return (cells,highlight=false)=>{
+  const row=el(body,'tr', '',highlight?'emphasis':'');
+  el(row,'th',cells[0]).scope='row';
+  for(let i=1;i<headers.length;i++)el(row,'td',cells[i]).dataset.label=headers[i];
+ }
+}
+function roomReport(){
+ const rooms=JSON.parse(byId('roomMemory').textContent);
+ const append=resultTable(byId('roomRows'),'Mac process memory by room, in MiB',['Route and room','Current · MiB','Archive off · MiB','Extra · MiB']);
+ const names={fresh:'Fresh',return:'Return',late:'Continue'};
+ const limit=Math.ceil(Math.max(...rooms.flatMap(r=>Object.values(r.rssMiB).map(med)))/1024)*1024;
+ for(const r of rooms){
+  const room=r.room.replaceAll('_',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
+  const a=med(r.rssMiB.Dplus),b=med(r.rssMiB.Bplus);
+  const featured=r.group==='fresh'&&r.room==='wispwood'||r.room==='hollow_arena';
+  append([names[r.group]+' · '+room,fmt(a,0),fmt(b,0),'+'+fmt(a-b,0)],featured);
+  if(!featured)continue;
+  const pair=el(byId('memoryBars'),'div');
+  el(pair,'h4',room+(r.group==='fresh'?' · First room':' · Final arena'));
+  for(const [v,label] of [[a,'Current setup'],[b,'Archive off']]){
+   const line=el(pair,'div','','meter');
+   const value=(v/1024).toFixed(2)+' GiB';
+   line.setAttribute('role','img');line.setAttribute('aria-label',label+' '+value);
+   el(line,'i').style.width=(100*v/limit)+'%';
+   el(line,'span',value)
+  }
+ }
+}
+// A comparison describes observations. Only the exact trial linked in both slots
+// can carry its plan's review. A control, replacement run or rejected test cannot.
+function trialReview(r){
+ if(!r.after)return ['Starting measurement only. There is no change to compare yet.',false];
+ const p=lookup[r.plan],slots=evidence[p.id].targets[book.targets[r.target]];
+ const fields=[slots.performance,slots.quality].map(v=>(v||'').trim().split(/\s+/));
+ if(fields.some(([status,id])=>status==='FAIL'&&id===r.id))return ['Needs another check. No gain credited.',false];
+ if(!fields.every(([status,id])=>status==='PASS'&&id===r.id))return ['This trial has no current sign-off for both performance and quality. No gain credited.',false];
+ if(!good(p))return ['Both checks passed on this target. The full plan is still open.',false];
+ return ['Performance and quality checks passed for this run. The plan was accepted.',true]
+}
+const plainNames={
+ dressRetained:'Room-building data still in memory',writes:'Material updates per second',view95:'Time to sync the view (p95)',
+ finalCount:'Final boss setup calls',finalMs:'Time spent preparing the final boss',world:'Time to build the world',
+ settled:'Memory during play',processPeak:'Highest process memory',gpuPeak:'Peak graphics memory',
+ cpu:'CPU time for the test',gpu95:'GPU time (p95)',fps:'Game updates per second',low:'Slowest 1% of updates',
+ p95:'Time per update (p95)',p99:'Time per update (p99)',worst:'Longest active update',over33:'Updates over 33.3 ms',
+ input:'Input to visible response (p95)',missed:'Missed display deadlines',power:'Power while fully hidden',
+ gateMove:'Portal to visible movement',restartMove:'Restart to visible movement',firstMove:'Selection to visible movement'
+};
+function reportUnit(k,n){
+ const unit=['fps','low'].includes(k)?'updates/s':book.metrics[k][1];
+ return Math.abs(n)===1&&unit!=='ms'&&unit.length>1&&/^[a-z]+s$/.test(unit)?unit.slice(0,-1):unit
+}
+function reportValue(n,k){
+ const unit=reportUnit(k,n);
+ return n==null?'Unknown':fmt(n,6)+(unit?' '+unit:'')
+}
+function movement(v,old,k){
+ if(old==null||v==null)return 'Unknown';
+ const d=v-old;
+ if(d===0)return 'Unchanged';
+ const magnitude=n=>n<0.000001?'<0.000001':fmt(n,6);
+ const ratio=old>0?Math.abs(100*d/old):null;
+ const unit=reportUnit(k,d);
+ return (d<0?'Down ':'Up ')+magnitude(Math.abs(d))+(unit?' '+unit:'')+(ratio==null?'':' ('+(ratio<0.01?'<0.01':fmt(ratio,2))+'%)')
+}
+function renderTrial(r){
+ const area=byId('changeResult'),p=lookup[r.plan],prior=runMap.get(r.after);
+ area.replaceChildren();
+ let first=r;while(first.after)first=runMap.get(first.after);
+ const chain=prior&&first!==prior,focus=book.focus[p.id];
+ const [message,reviewed]=trialReview(r);
+ byId('outcome').textContent=p.id+' · '+(prior?'What changed':'Starting measurements');
+ byId('outcomeDetail').textContent=p.title+' · '+book.targets[r.target]+' · '+r.trials+(r.trials===1?' trial':' trials')+(prior?' per build':'');
+ el(area,'p',message,'trialFlag'+(reviewed?' reviewed':''));
+ const primary=focus[0],value=med(r.metrics[primary]);
+ if(prior&&value!=null){
+  const numbers=prior.metrics[primary],start=med(numbers);
+  const observed=med(r.metrics[primary].map((v,i)=>v-numbers[i]));
+  el(area,'p',(plainNames[primary]||book.metrics[primary][0])+' · '+reportValue(start,primary)+' → '+reportValue(value,primary)+' · '+movement(value,start,primary),'changed');
+  el(area,'p','The median change within pairs was '+(observed>0?'+':'')+reportValue(observed,primary)+'. The previous build varied by '+reportValue(Math.max(...numbers)-Math.min(...numbers),primary)+' across its trials. Check both run orders and measurement precision before drawing a conclusion.','limits')
+ }else if(value==null)el(area,'p','No reading for '+(plainNames[primary]||book.metrics[primary][0])+'.');
+ const finding=el(area,'div','','finding');
+ for(const [title,txt] of [['Quality',r.quality],['Trade-offs and limits',r.notes]]){
+  const line=el(finding,'p');el(line,'b',title+' · ');line.append(txt)
+ }
+ const headers=chain?['Measured value','Series start','Previous','Trial','Since previous','Since series start']:prior?['Measured value','Before','Trial','Change']:['Measured value','Baseline'];
+ const append=resultTable(area,'Results for '+r.id,headers);
+ const keys=new Set([...focus,'settled','processPeak','cpu','gpuPeak','gpu95','fps','low','p95','p99','worst','over33','missed','input','gateMove','restartMove','firstMove','power','io']);
+ const missing=[];
+ for(const k of keys){
+  const current=med(r.metrics[k]),prev=med(prior?.metrics[k]),orig=med(first.metrics[k]);
+  const name=plainNames[k]||book.metrics[k][0];
+  if(current==null){
+   if(focus.includes(k)||['settled','processPeak','cpu','gpuPeak','gpu95','p95','input','missed'].includes(k))missing.push(name.toLowerCase());
+   continue
+  }
+  const row=[name];
+  if(chain)row.push(reportValue(orig,k));
+  if(prior)row.push(reportValue(prev,k));
+  row.push(reportValue(current,k));
+  if(prior)row.push(movement(current,prev,k));
+  if(chain)row.push(movement(current,orig,k));
+  append(row,focus.includes(k))
+ }
+ el(area,'p','Values are medians. Lower frame times are better. The p95 time covers 95% of updates. Game updates and frames shown on screen can differ.'+(prior?' Each percentage uses the corresponding control. Zero baselines show amounts only.':''),'limits');
+ if(missing.length)el(area,'p','Unmeasured here · '+missing.join(', ')+'.','limits');
+ if(chain)el(area,'p','The series start is '+first.id+'. This is the total change only if the series began with the original build.','limits');
+ const ids=chain?[first,prior,r]:prior?[prior,r]:[r];
+ el(area,'p',ids.map(x=>x.id).join(' → ')+' · '+r.conditions.workload,'limits');
+ button(area,'See builds, raw readings and all metrics','',()=>{comparePlan(r.plan,r.target);renderMatches(r.id)})
+}
+function setupReport(){
+ roomReport();
+ const pick=byId('changePick'),followups=runs.filter(r=>lookup[r.plan]?.rank).reverse();
+ if(followups.length){
+  byId('changeReport').hidden=false;
+  for(const r of followups)option(pick,r.id,r.plan+' · '+book.targets[r.target]+' · '+(r.after?'Trial':'Control')+' · '+r.id);
+  pick.onchange=()=>renderTrial(runMap.get(pick.value));
+  pick.onchange();
+  const fold=document.createElement('details'),snapshot=byId('startingPoint');
+  fold.id='oldSnapshot';snapshot.before(fold);
+  el(fold,'summary','Earlier Mac configuration tests and Windows status at baseline');fold.append(snapshot);
+  document.querySelector('.receipt').hidden=true
+ }
+ for(const li of document.querySelectorAll('.nextWork li')){
+  if(good(lookup[li.querySelector('a').hash.slice(1)]))li.hidden=true
+ }
+ if(!document.querySelector('.nextWork li:not([hidden])')){
+  document.querySelector('.nextWork h3').textContent='Low-risk checks complete. Further changes need approval.';
+  document.querySelector('.handoff').hidden=true
+ }
+ byId('printReport').onclick=()=>{document.body.classList.add('reportPrint');window.print()};
+ window.addEventListener('afterprint',()=>document.body.classList.remove('reportPrint'));
+ byId('copyPrompt').onclick=async()=>{
+  const text=byId('promptText');
+  try{
+   await navigator.clipboard.writeText(text.value);
+   byId('promptFallback').hidden=true;byId('copyStatus').textContent='Starter copied. Paste it into a new session in this checkout.'
+  }catch{
+   byId('copyStatus').textContent='';byId('promptFallback').hidden=false;text.focus();text.select()
+  }
+ }
+}
+setupReport();
 
 </script>
 </body></html>

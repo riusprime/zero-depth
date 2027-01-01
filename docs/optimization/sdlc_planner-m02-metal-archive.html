@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan a smaller, device-specific Metal startup archive if archive opening limits loading. Protect first-use performance and quality.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "M02 · Test a smaller Metal startup archive",
   "objective": "Determine whether a menu and common pipeline set improves time to play on Apple silicon.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Less archive I/O could also remove costly pipeline coverage. M01 must separate those effects from stage compilation.",
   "path": "At device startup pipeline_cache_create selects lazy loading before opening the file. The scene reader restores missing Godot shaders before loading Main. A shaders-v1 directory also lets MacFloorWarm queue floor programs and prebuild the view. A fresh recording serializes only when the driver exits.",
   "strategy": "Compare a zero-floor recording and a nine-area recording against an absent archive. Vary only metal/biomes.metallib in clones of one prepared profile.",
-  "constraints": "Mac · Apple silicon Metal · P2 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Use matching imports, Mac debug extension, Xcode Metal tools and GODOT=$PWD/build/macos/Godot.app/Contents/MacOS/Godot. Use only approved bounded routes.",
+  "constraints": "Mac · Apple silicon Metal · P3 · Low impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Use matching imports, Mac debug extension, Xcode Metal tools and GODOT=$PWD/build/macos/Godot.app/Contents/MacOS/Godot. Use only approved bounded routes.",
   "exclusions": "No player install, default change, Windows edit, cache flush, campaign, export or runtime archive mutation.",
   "dependencies": "M01 supplies the trigger and controls. Reconcile M03 pose preparation, S12 viewport settings and S14 effect warmup.",
   "risks": "A faster title can move compilation to a portal. An already primed driver can hide the cost.",
   "recovery": "Discard only the experimental selection. Preserve the full preparation path and player files.",
-  "notes": "A smaller file is a hypothesis. Recording counts describe requests and can include speculative floor work. Check actual coverage with separate probes.",
+  "notes": "A smaller file is a hypothesis. Recording counts describe requests and can include speculative floor work. Check actual coverage with separate probes. Earlier estimate · P2 · High impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Mac · Apple silicon Metal",
-    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies."
+    "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -160,7 +163,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "Removing shaders-v1 changes both recovery and the timing of floor program creation. Even an empty directory enables that work. A shorter wait in a differently prepared profile cannot establish an archive benefit.",
       "ownership": "The main Metal device owns one archive. Lazy libraries resolve under per-library locks. Render and compute attach the archive before state creation. Only a fresh recorder adds descriptors and serializes at shutdown.",
       "patterns": "Use M01’s device-matched prepared bundle or run outer=$(mktemp -d) && HOME=\"$outer\" bash 'scripts/Prepare Mac Shaders.command'. Check all nine areas and zero source loads. Preserve the reference and use its libraries-v1 and populated shaders-v1 as fixed inputs. Exclude its installed runtime shader_cache from cold profiles. Match shaders-v1, prelaunch shader_cache, MacFloorWarm and icon preparation in each comparison. Check execution through the ordinary first floor even if the hall-only recording ended before the last owner slice.",
-      "approach": "Use M01’s full and absent trials only if both used lazy loading, identical prepared libraries and recovery files, with the archive as the sole difference. Otherwise repeat that pair with identical prepared folders, graphics and driver state. Proceed only for repeated blocking newBinaryArchive time beyond within-mode spread and useful full coverage. If absent or source compilation dominates, retain M01 policy and report why. Missing evidence stays pending.",
+      "approach": "Review #27 of 34 · Mac startup. The full archive costs memory but speeds up first movement. This plan tests opening time. Its trigger still needs proof and dropping coverage can cause visible stalls. Use M01’s full and absent trials only if both used lazy loading, identical prepared libraries and recovery files, with the archive as the sole difference. Otherwise repeat that pair with identical prepared folders, graphics and driver state. Proceed only for repeated blocking newBinaryArchive time beyond within-mode spread and useful full coverage. If absent or source compilation dominates, retain M01 policy and report why. Missing evidence stays pending.",
       "changes": "Record both routes in separate fresh private HOMEs per attempt. Seed Library/Application Support/Zero Depth 090 Boost/metal with copies of both fixed folders, leaving boot_warm.cfg and runtime shader_cache absent. Keep record_route’s 1200 s limit, ZERO_DEPTH_RECORD_SHADERS=1, lazy strategy, fixed steps and both motion primers. For startup use -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=0 --boost-graphics. For full keep record_biomes.gd and the nine-area gate. Use ZD_METAL_CAPTURE=0 and a unique ZD_METAL_RECORD output outside each profile. Document only a verified recipe in docs/macos/metal-cache.md.",
       "constraints": "Keep both motion primers and ordinary source fallback. Never extend a loaded file. Regenerate separately after engine, patch, GPU, OS, compiler, graphics, material or effect changes.",
       "edges": "On a source miss run python3 scripts/macos/compile_libraries.py on that job’s library directory only for newly captured .metal files without a binary. Re-record both routes from the same expanded set via their respective invocations without installing. Cap at three rounds. Stop on no new stages, rejected output, timeout or interruption.",
@@ -527,7 +530,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Only complete compatible recordings qualify. Failure leaves the existing pair intact.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -538,10 +542,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -566,7 +571,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect M02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for archive, archiveMiB, source and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for archive, archiveMiB, source and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -577,7 +582,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -588,7 +593,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "The recommendation improves measured wait without a resource or frame regression, or preserves existing behavior when gains fail.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -599,11 +605,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -627,8 +634,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched M02 trial use python3 docs/optimization/measure.py template M02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched M02 trial use python3 docs/optimization/measure.py template M02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -980,6 +987,128 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Existing pair verified or startup exits 0 with BOOST TAA true, RESULT boot and hall, no FLOOR, TRACE DONE, Metal archive recorded and nonempty output, binary>0 source=0 and no errors. For the full arm verify BIOMES DONE and nine areas in retained logs, or successful unmodified installer exit with the captured area and binary summary. Only a successful retry qualifies.",
               "false_pass": "Stale files survive an interrupted pass.",
               "control": "Check the unchanged reference before and after. For the experiment require unique outputs, a captured miss and fresh serialization.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reconcile M01 traces with ordinary --perf-log cfg, S12 TAA, S14 first versus repeat effect draws and M03 actor_poses. If untriggered, verify the unchanged decision from those same controls.",
+              "expect": "Record consistent inputs and trigger evidence or the measured reason to stop.",
+              "false_pass": "Recorder-only TAA draws mask ordinary startup.",
+              "control": "Compare actual first draws and library counters. Repeat changed blocks.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M02 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M02 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for archive, archiveMiB, source and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:28.251344+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan a smaller, device-specific Metal startup archive if archive opening limits loading. Protect first-use performance and quality.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation improves measured wait without a resource or frame regression, or preserves existing behavior when gains fail.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First use and fallback preserve input, visuals and gameplay.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For an unchanged stop verify M01’s matched evidence. Otherwise rotate absent, startup and full in repeated blocks. Clone the same populated metal/libraries-v1 and metal/shaders-v1 for every trial. Change only metal/biomes.metallib. Unset recording, capture, probe, fail-on-miss, cache and strategy overrides. Run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio and gun.",
+              "expect": "Report archive bytes and blocking open time separately from launch to responsive title, selection to cover removal, launch to first movement and two portal waits. Compare seconds and percent against full and absent. Measure first cast and boss, a matched late encounter from an approved Hollow Arena save, p95/p99/worst presented ms, missed frames, reads, footprint and pressure. Require repeatable end-to-control gain beyond spread versus full, value over absent and no repeatable regression.",
+              "false_pass": "A missing recovery folder defers material work, or an installer cache or preceding trial warms the device.",
+              "control": "Verify identical folder contents before launch. Cold clones start without boot_warm.cfg or shader_cache. Check restoration logs and investigate unequal counts. Keep warm clones with identical markers and runtime caches separate. Verify initially empty independent driver caches via file opens for cold trials and matched priming for returns. Match executable build, GPU, power, thermals, cap and TAA. Record OS cache state and separate unknowns. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Verify M01 quality evidence if unchanged. Otherwise compare matched inputs, ordinary first shots, warnings, consecutive portal reveals, Continue and death/restart against full. Separately replay with ZD_METAL_PROBE=1, an omitted archive and a rejected scratch copy in distinct diagnostics with both prepared folders intact.",
+              "expect": "Correct walls, motion, effects, audio, input and identical tick outcomes and saves. Misses retry, unavailable archives compile normally and shutdown stays clean.",
+              "false_pass": "A silent fallback looks correct.",
+              "control": "Verify loaded path and positive hits for both valid archives, warnings for rejection and successful first visible draws on observed misses. Exercise an unrecorded AA variant if necessary. Check walls against collision and minimap.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M02 trial use python3 docs/optimization/measure.py template M02 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Only complete compatible recordings qualify. Failure leaves the existing pair intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The M01 decision and peer settings match this comparison.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual For unchanged policy verify M01’s full bundle. If triggered, inspect startup and full logs and reopen isolated copies. Interrupt a private recording before serialization. Omit one used binary in a scratch copy to challenge retries. Preserve full logs with the bounded private record_route invocation. The installer filters stdout and removes its job after success.",
+              "expect": "Existing bundle verified or startup exits 0 with BOOST TAA true, RESULT boot and hall, no FLOOR, TRACE DONE, Metal archive recorded and nonempty output, binary>0 source=0 and no errors. For the full arm verify BIOMES DONE and nine areas in retained logs, or successful unmodified installer exit with the captured area and binary summary. Only a successful retry qualifies.",
+              "false_pass": "Stale files survive an interrupted pass.",
+              "control": "Check the unchanged reference before and after. Require unique outputs, a captured miss and fresh serialization. Verify matching stage and recovery inputs on the final two recordings. Reject a startup file that fails to shrink.",
               "covers": [
                 1
               ]

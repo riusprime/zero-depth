@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to improve resource use and loading for this opportunity. Bound concurrent Vulkan upload pressure.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "W03 · Bound concurrent Vulkan upload pressure",
   "objective": "Reduce proven simultaneous upload pressure without delaying control or disturbing the loading cover.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Staging remains private per worker.",
   "path": "Final gate → boss_plan → cold GLB → texture initialization → hidden draw → actor pool.",
   "strategy": "Measure actual overlap before changing producers.",
-  "constraints": "Windows · Vulkan Boost and Play Safe · P2 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Preserve personal profiles and previous exports.",
+  "constraints": "Windows · Vulkan Boost and Play Safe · P3 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Preserve personal profiles and previous exports.",
   "exclusions": "No texture degradation, early GPU lookahead, larger worker pool, broad engine rewrite or Mac scheduling change.",
   "dependencies": "W01 timings and variation. Reconcile delivered S01, S06, W04 and S23 changes.",
   "risks": "Virtual queues can share hardware. Blocking can freeze shutdown.",
   "recovery": "Restore the matching player set and retest shutdown.",
-  "notes": "Qualification awaits Windows hardware.",
+  "notes": "Qualification awaits Windows hardware. Earlier estimate · P2 · High impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Windows · Vulkan Boost and Play Safe",
-    "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "Each qualifying call requests 8 MiB beyond the decoded source and allocated destination. Busy fallback into ordinary staging could increase memory.",
       "ownership": "Keep the complete patch predicate. Initial required_size including mips must exceed 32 MiB off main and render threads. Require immutable single-layer 2D RGBA8 UNORM or SRGB, no immediate flush and all existing sample, size, layout, driver and granularity guards. One private graphics-family virtual queue and buffer serve each worker. Fence every whole-width aligned strip before reuse. Publish the sampling barrier only after all mip bytes retire.",
       "patterns": "Use W01 spans and Vulkan capture. If needed, add temporary patch-six guard, allocation, submit, wait and cleanup markers. Join request, path, thread, texture, mip, bytes, family and hardware queue index on one clock. PackFx is already at the 1,000-line gdlintrc limit. Keep a single owner call there. Isolate any shared allowance in the existing loading layer, with no change to unrelated effects. Distinguish the session pump from the explicit demand pump at PackPrefill. Pass the admission mode from the owner, with no presentation import of Main. Reconcile the fixed PackFx.background_workers hint with the actual possible worker occupancy including prior admissions and bypasses before PipelinePace computes its width. Avoid adding logic to the nearly full Main script.",
-      "approach": "Separate live scratch overlap from submitted strips. Align queue delay and fence spans with memory, faults and exposed waits. Change only for repeatable pressure or missed frames tied to overlapping qualifying workers. Missing attribution leaves qualification open.",
+      "approach": "Review #21 of 34 · Upload spikes. Require repeated Windows traces linking overlapping graphics uploads to memory pressure or missed frames. Limiting uploads can increase visible waits. Separate live scratch overlap from submitted strips. Align queue delay and fence spans with memory, faults and exposed waits. Change only for repeatable pressure or missed frames tied to overlapping qualifying workers. Missing attribution leaves qualification open.",
       "changes": "Try admitting one proven large request at a time before decode. For competing PackFx reads, limit Windows zd_parallel Vulkan admissions in pump_requests after collections, before erasing queued paths. Only if a different overlapping producer is proven, test one shared owner-side allowance across pump_requests and ViewBuildQueue._step before _task.start. Carry the model path from queue_bosses, since the boss_models label alone cannot classify size. Reserve for identified large paths until start failure, terminal collection or join, including cancellation. Defer only independent background work, retry next frame and let mandatory demand proceed even if it breaks the trial limit. Count direct _scene starts as demand bypasses. Attribute a join of an existing request to its original start and release it once. Reject unsafe classification or delays at first use.",
       "constraints": "Preserve graphics-family ownership, driver submit synchronization and queue allocation lock scope. Keep render access, shader priority, synchronous tools, queued image snapshots and Safe command draining. No admission lock across loading, submission or fence waits.",
       "edges": "At window close signal the admission owner before awaiting loads.stop. Stop independent background starts only. Keep polling submitted reads. The PackPrefill wait and all work required by the active cover must bypass deferral and drain even during close. Never freeze a nonempty _queued or suspend ViewBuildQueue. After the cover drains, finish_reads clears unstarted paths and collects remaining submissions. Make direct tree exit and repeated cleanup idempotent. Setup failure can restart stock initialization only after prior strips retire. Submit rejection returns FAILED after cleanup. Unconfirmed retirement returns FAILED before freeing scratch. Pinned rendering_device.cpp lines 1823–1831 ignore the initializer result and return the RID. Never signal contention via FAILED or retry an unhealthy device. Keep deferred work in _queued. A rejected request must release its reservation, retain the previous failure path and never leave a phantom in-flight job.",
@@ -472,7 +475,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Identify actual overlap or demonstrate its absence. Any trial preserves upload ownership and caller progress.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -484,10 +488,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "One shared backing image changes the request count and burst reserve."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -548,7 +553,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect W03 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W03 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for stageMiB, fence and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for stageMiB, fence and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -559,7 +564,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -570,7 +575,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Reduce measured pressure or exposed delay without degrading play. Retain the baseline if concurrency is harmless.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -581,11 +587,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -609,8 +616,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched W03 trial use python3 docs/optimization/measure.py template W03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched W03 trial use python3 docs/optimization/measure.py template W03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -1062,6 +1069,165 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Background competitor defers, small reads proceed and ownership drains exactly once. On close no new independent work starts. Covered demand still drains, the owner joins each start once, and quit completes without timeout.",
               "false_pass": "A cached request never contends.",
               "control": "Verify initial misses, distinct worker intervals and no new demand wait. Without a trial record the observed stop condition. Verify the forced close reaches the waiting pump before the mount shortcut. Record last queue, bypass and collected path IDs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W03 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W03 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for stageMiB, fence and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:27.411727+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Bound concurrent Vulkan upload pressure.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Reduce measured pressure or exposed delay without degrading play. Retain the baseline if concurrency is harmless.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve full visible detail, control, gameplay and clean shutdown in both modes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three matched ordinary baseline and trial pairs per mode and device using W01 with audio, identical cap, hero, route and settings. Separate fresh, returning and OS cache states. Include late recorded combat.",
+              "expect": "Require a repeatable gain above baseline spread and clock error. Compare private bytes, local and nonlocal usage, faults, queue delays, input-to-control and p95, p99, worst frames and missed deadlines by phase.",
+              "false_pass": "A faster cover moves stalls into combat.",
+              "control": "Remove probes. Reject repeatable losses through first boss use, combat and return. Without a trial confirm the stop condition in repeated baseline traces.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On visible Boost and Play Safe inspect two portals, two death restarts, private Continue and all three final bodies. Close during a read and after idle.",
+              "expect": "Moving cover, walls, warnings, cues, first attack, restored tick and damage match. No hung exit, lost effects or validation errors.",
+              "false_pass": "A distant shot conceals corrupt mips or a launcher exits before the player.",
+              "control": "Compare near and distant frames and every mip in a separate GPU capture. Verify the child exits and Safe drains outstanding commands.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched W03 trial use python3 docs/optimization/measure.py template W03 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Identify actual overlap or demonstrate its absence. Any trial preserves upload ownership and caller progress.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Reconcile W01 timing, S01 physical texture identity and available memory consumers against this build.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "One shared backing image changes the request count and burst reserve."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Verify manifest source 6b1d9928d, six patches and template. For diagnostic engine changes follow isolated Build.txt with reviewed hashes, reverse checks, version and driver checks. Use GODOT_4_8.md native setup and both fixtures. Refresh both shader ZIPs after renderer changes. Run pwsh -NoProfile -File scripts/export_boost.ps1 -GodotBin $GodotBin per isolated build.",
+              "expect": "Both fixtures report ok. Export exits zero with matching hashes, pose and shader counts.",
+              "false_pass": "An older template passes with a warning.",
+              "control": "Check hashes and import logs against reviewed inputs.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "& $GodotBin --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd \"-gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_pack_fx_session_warm.gd,res://tests/unit/presentation/test_final_boss_views.gd\" -gexit",
+              "expect": "Exit zero. Verify queued handoff, exit collection and final models. Extend test_shader_warmup with deferred admission, explicit demand and close during the active cover.",
+              "false_pass": "Dummy rendering runs synchronously.",
+              "control": "Check three file headers, named assertions and no disabled warmup. Require live coverage separately. Force a multi-frame in-flight read in a controlled seam and assert progress while optional work stays deferred. Observe PipelinePace reservations before and after the change.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Standalone -Pack build/parallel/ZeroDepth.pck -Seed 1239528712 -Hero blade -Floors 6 -Cap 60",
+              "expect": "Exit zero, release=true, gate_6 frames, FLOOR 6 and TRACE DONE.",
+              "false_pass": "Offscreen Dummy audio route skips first-run settings.",
+              "control": "Repeat with -Safe. Inspect actual threads, JSON, hashes and engine errors even on exit zero.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Align W01 traces. Inspect S01 scene bindings and GPU backing across final bodies. Compare cold uploads, reuse and S06 RGBAF. If none qualify, verify exclusion reasons for every large candidate.",
+              "expect": "Report actual multiplicity, updated W04 reserve and S23 fit if present. No float strips.",
+              "false_pass": "Three views alias one allocation.",
+              "control": "Check actual image identity and overlap times. Recompute affected peers after revisions.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trace 4096 × 2048 RGBA8 without mips (32 MiB) and with mips, mapping failure after retirement, rejected submit and failed wait in source. For actual strips check rows = floor(8388608 / (4 × mip width × granule)) × granule, clipped at mip end.",
+              "expect": "Boundary bypasses. Eligible bytes match the source across mips. Only retired setup failures fall through.",
+              "false_pass": "A returned RID masks failure.",
+              "control": "Trace failure branches through texture_create independently. Reject added retries, premature frees or false completion.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual For any trial follow two confirmed competing reads and an unrelated small read. Quit during transfer, then repeat through first effect use. In Boost and Safe trigger window close with the large request active, another deferred and mandatory covered effects pending. Repeat by direct quit and at menu.",
+              "expect": "Background competitor defers, small reads proceed and ownership drains exactly once. On close no new independent work starts. Covered demand still drains, the owner joins each start once, and quit completes without timeout.",
+              "false_pass": "A cached request never contends.",
+              "control": "Verify initial misses, distinct worker intervals and no new demand wait. Compare first use of a deferred path with first use of an already submitted path. Only the former starts a new read. Without a trial record the observed stop condition. Verify the forced close reaches the waiting pump before the mount shortcut. Record last queue, bypass and collected path IDs.",
               "covers": [
                 1
               ]

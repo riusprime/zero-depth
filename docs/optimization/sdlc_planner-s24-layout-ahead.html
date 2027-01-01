@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to prepare the next floor’s base layout to shorten loading while keeping the current floor playable.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S24 · Prepare only the next base layout",
   "objective": "Move only deterministic map generation into spare time when it demonstrably shortens a wait.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "The world timer includes more than map work. Retirement may hide the entire cost.",
   "path": "For seed 519 and gun, the real roster pick leads to Wispwood, slot one. Its map uses 9–11 rooms and district furniture. The covered plan adds the boss room, constructs and equips the world, builds navigation and starts the save. The arrival hold ends before movement.",
   "strategy": "Measure the exposed fraction and bound the whole call first. Reuse the existing generator and covered scenario unchanged except for selecting its base.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT per docs/macos/README.md or docs/boost/GODOT_4_8.md. Use Git Bash on Windows. Prepare local GUT with bash scripts/native/ensure.sh debug.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Low impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT per docs/macos/README.md or docs/boost/GODOT_4_8.md. Use Git Bash on Windows. Prepare local GUT with bash scripts/native/ensure.sh debug.",
   "exclusions": "No second world, speculative carry, save, loot, visit, nav, assets or rendering. Preserve RNG streams, 60 Hz simulation and save formats.",
   "dependencies": "S23 supplies admission, memory accounting and ownership using S22 hints and S00 timing.",
   "risks": "A late call can overlap a second generation. An apparently equivalent map can change room order, blockers or drawn pieces.",
   "recovery": "Stop layout submissions, invalidate and drain through S23. Remove the optional handoff while retaining covered generation and peer changes.",
-  "notes": "Estimated impact assumes generation lies on the critical path. No timing or safe concurrency is established here.",
+  "notes": "Estimated impact assumes generation lies on the critical path. No timing or safe concurrency is established here. Earlier estimate · P2 · High impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "expected": "An eligible S23 job yields one untouched base keyed by the exact target and ordered map values. Covered generation consumes it once or rebuilds immediately.",
       "ownership": "Main keeps the S23 hook. In floor_lookahead.gd reserve before copying. Use current in-memory definitions on the owner thread only. Extract RunSaver’s map branch for reuse by floor_tables and the producer.",
       "patterns": "On the owner thread, compile fresh FloorParams with RunContentCompiler. Apply FloorShape.sized and size_floor to that private map by within-loop slot. Use floor_seed of the absolute floor. Preserve unsized defaults. Copy every parameter including ordered footprints and weights, limits, clearances and district.",
-      "approach": "For non-districts compile fresh room_layouts by sorted ID. Compare typed values in draw order per footprint, including ID, cells, weight, keep_clear, groups, anchors and every piece’s name, position, size, angle, height and solidity. Recompilation creates private RefCounted children. Container duplication alone can alias them.",
+      "approach": "Review #31 of 34 · Early layouts. Preparing another layout keeps more data alive. Reconsider only when layout work delays control even after allowing for the old floor to close. For non-districts compile fresh room_layouts by sorted ID. Compare typed values in draw order per footprint, including ID, cells, weight, keep_clear, groups, anchors and every piece’s name, position, size, angle, height and solidity. Recompilation creates private RefCounted children. Container duplication alone can alias them.",
       "changes": "Audit the full generator path against concurrent play and fallback. Require private Plan, layout, map and regional RNGs, furnishing state, path queues, FloorReach grids and collision boxes. Verify Kin tables are initialized and read-only. Exclude shared lazy or mutable scratch including WorldSnapshot and NavField. Submit only FloorGenerator.generate with its exact key, worst live bytes and time bound in µs. Publish complete success through S23 and release producer references.",
       "constraints": "After any finish_floor and tuning.apply, take once before build_plan. Require fresh pressure clearance, the full S22 token including run instance, generation, seed, shape, mode, hero, affinity, loop, slot, absolute floor, compatibility, revisions, settings, repository and confirmed route/biome membership. A normal/Void fork qualifies only with identical full inputs. Reject district versus generic.",
       "edges": "Move the candidate into FloorPlan, clearing its slot. In _floor_world pass it once to FloorScenario.build through an optional trailing input. Keep actual map sizing even on hits. Recheck actual run, repo, seed and sized values before substituting only generate. Reject partial, attached or mismatched results. Preserve boss, markers, spawn, carry before rewards, shop, purposes, secrets and nav order.",
@@ -597,7 +600,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "A prepared hit matches direct generation, including after attachment and play. Misses preserve the original floor.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -609,10 +613,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "A previous run can return while its replacement is loading."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -647,7 +652,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S24 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S24 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for exposed, layouts, world and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for exposed, layouts, world and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -658,7 +663,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -669,7 +674,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Only measured exposed gains within the frame and memory budgets qualify.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -680,11 +686,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -708,8 +715,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S24 trial use python3 docs/optimization/measure.py template S24 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S24 trial use python3 docs/optimization/measure.py template S24 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -1054,6 +1061,139 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Proceed only with demonstrated headroom and exposed time. Unknown bounds mean zero dispatch.",
               "false_pass": "A short average hides expensive seeds or retirement.",
               "control": "Check the largest eligible slot and overlap with a mandatory miss. With retirement 90 ms and world preparation 70 ms from the same start, moving 20 ms saves zero.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/app/test_floor_plan.gd,res://tests/unit/sim/test_void_floor.gd,res://tests/e2e/test_e2e_portal.gd,res://tests/e2e/test_e2e_purple_portal.gd -gexit",
+              "expect": "Extend test_floor_plan.gd for gun seeds 519, 537, 525, a designed map and loop two slot two (absolute seven, 12–14 rooms). Require all four files, ten existing tests plus new cases, zero errors, skips or failures and exit zero.",
+              "false_pass": "Every case regenerates.",
+              "control": "Trace object identity and one attach. Compare ordered wall geometry, doors, props, tags, spawns and spots against direct generation before attachment. First compare through equal arrival lengths. Default first arrival holds input for 240 ticks. Then compare 120 active ticks of identical movement and attack inputs with proved displacement and matching navigation, events, RNG and hashes. Repeat after restoring the same room. Change one nested piece after capture. Require an unchanged private input and a miss at demand. Repeat with reordered groups.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Extend S23 test_floor_lookahead.gd and run it alone with the same GUT command. Inject admissible samples. Pause the real generator inside a scratch-using stage for three frames across demand or same-seed restart with a three-second timeout. Release and retry with a ready result.",
+              "expect": "New cases must run without skips or errors and exit zero. Observe continuing ticks during play, immediate fallback, charged drain, one discard, then one successful take and no second take.",
+              "false_pass": "Headless always denies dispatch.",
+              "control": "Confirm actual worker entry. Change only settings or pressure before demand. Test equal generic and unequal regional forks and a competing slot request using S25 when available. Repeat on the combined revision. Let covered fallback generate while the worker still owns its scratch. Compare both runs against isolated generation. A delayed reply alone cannot expose shared scratch.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S24 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S24 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for exposed, layouts, world and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:28.839573+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to prepare the next floor’s base layout to shorten loading while keeping the current floor playable.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only measured exposed gains within the frame and memory budgets qualify.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Play and first presentation match the covered control.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per available variant against lookahead disabled and hints alone. On Metal hold ZD_METAL_CACHE and prepared shader availability fixed. Compare layout, staging and both. Match build, settings, cache, seed, hero and input. Include walk, gates, late crowd, surge and boss.",
+              "expect": "Require action-to-presented-control improvement beyond baseline spread in both orders. Report adopted, late, canceled and wasted bytes, CPU, peak process and GPU memory, faults and held frames.",
+              "false_pass": "Faster generation hides under retirement.",
+              "control": "Align retirement and first renderer step. Reject paging, shifted stalls, input delay or repeatable p95, p99, worst-frame or missed-streak regressions. Leave unqualified paths off. For a combined result, prove both jobs ran serially and both outputs were used on that transition. Label partial hits separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each visible audio-on build compare hit and forced miss, immediate skip, two consecutive gates, late purple, Void, legacy Deep, Loop versus Ascension, final bodies, mid-fight Continue, canceled work, death and two restarts.",
+              "expect": "Identical first movement, reveals, shadows, cues, warnings, actor order, damage, loot, carry, visits and saved progress. No hidden ticks.",
+              "false_pass": "Hashes can hide absent walls.",
+              "control": "Leave spawn after every transition. Compare camera walls with collisions and minimap. Restart the process and reload the saved room.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S24 trial use python3 docs/optimization/measure.py template S24 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "A prepared hit matches direct generation, including after attachment and play. Misses preserve the original floor.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S22 and S23 admit only exact, timely layouts and account for every transfer or discard.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "A previous run can return while its replacement is loading."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before implementation use S00 traces or a temporary covered span around generate. Include placement retries, district replay and full-grid searches. Compare worst whole-call µs plus capture, dispatch and disposal against S23 slack and live bytes against its reservation.",
+              "expect": "Proceed only with demonstrated headroom and exposed time. Unknown bounds mean zero dispatch.",
+              "false_pass": "A short average hides expensive seeds or retirement.",
+              "control": "Check the largest eligible slot and overlap with a mandatory miss. With retirement 90 ms and world preparation 70 ms from the same start, moving 20 ms saves zero. For the first floor, separate the common-model wait from generation. Check both immediate skip and full walk for slower warm-up under contention.",
               "covers": [
                 1,
                 2

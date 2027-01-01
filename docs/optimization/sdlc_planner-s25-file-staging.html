@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce next-floor waiting by preparing only useful file data for one destination.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S25 · Stage the smallest useful file set",
   "objective": "Find the smallest confirmed read that delays control. Move it only if the covered reader can use it once, without waiting.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "A logical dependency can already be resident, trigger renderer work or become certain too late.",
   "path": "Gun seed 12151695 reaches Wispwood then Belfry. ViewWarmup retains surface loads. After common_done, ShaderWarmup queues pose lookups before mesh packing and first sync.",
   "strategy": "Check real cache misses first. Separate privately consumable rows from imported ranges that only the engine can load.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · High impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md. Use disposable profiles throughout.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Low impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md. Use disposable profiles throughout.",
   "exclusions": "No speculative renderer requests or live warmup, extra mappings, source-image reads, second world, save changes or new platform API.",
   "dependencies": "Use S23 admission and its S22 destination. Serialize with S24. M06 and W05 evaluate optional operating-system hints separately.",
   "risks": "An immediate skip can make ordinary demand race a read. Guessing a route wastes memory or supplies stale bytes.",
   "recovery": "Disable new submissions, invalidate deliveries and drain existing claims before removing the adapter. Keep all covered loads intact.",
-  "notes": "High potential depends on exposed storage stalls. Import sizes predict neither disk reads nor resident savings.",
+  "notes": "High potential depends on exposed storage stalls. Import sizes predict neither disk reads nor resident savings. Earlier estimate · P2 · High impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "Reading a PNG or GLB cannot supply load(path). A session pose hit has no file read to hide.",
       "ownership": "Main owns S23 claims. The hall can open while first_floor_assets still owns poses. Exclude its whole set from staging until common_done publishes the cache. Never inspect mutable pose maps during boot. FloorAssembly.schedule creates the per-build queue. Only the covered owner may take staged rows and publish textures before packing.",
       "patterns": "Reuse VatBake.read_rows for ZSTD decoding and the existing _sample_rows fallback. Preserve PropRig, offline baking and verification reads.",
-      "approach": "Trace S00 gates by path, owner, hit, read, decode, upload and exposed ms. Resolve actual remaps to file or PCK identity, revision, offset and length. Merge overlapping ranges and subtract resident and pending work. For Wispwood → Belfry check both walls, ground, both backdrops, abbey trim, door and confirmed Tollmaster dependencies. Exclude shared craft and textile hits. Recount later floors, including first device uses. Rank actual exposed read time per peak byte. Leave late devices covered. On the first Wispwood → Belfry visit, S22 can confirm unseen Belfry ground only from S25 evidence already in memory for the exact build, settings, active remap and mount generation. It must identify the winning import and range unambiguously. Never inspect a new file to decide during play. If absent or stale, keep the item tentative until ordinary covered demand and skip advice.",
+      "approach": "Review #32 of 34 · Early file reads. Advance reads may be wasted or duplicate cached data. Require costly cold reads, actual reuse and no pressure or pacing penalty. Trace S00 gates by path, owner, hit, read, decode, upload and exposed ms. Resolve actual remaps to file or PCK identity, revision, offset and length. Merge overlapping ranges and subtract resident and pending work. For Wispwood → Belfry check both walls, ground, both backdrops, abbey trim, door and confirmed Tollmaster dependencies. Exclude shared craft and textile hits. Recount later floors, including first device uses. Rank actual exposed read time per peak byte. Leave late devices covered. On the first Wispwood → Belfry visit, S22 can confirm unseen Belfry ground only from S25 evidence already in memory for the exact build, settings, active remap and mount generation. It must identify the winning import and range unambiguously. Never inspect a new file to decide during play. If absent or stale, keep the item tentative until ordinary covered demand and skip advice.",
       "changes": "Pilot one confirmed cold row such as warden.rows during the selected hub walk only on a build where boot leaves it unread, or use a proven later roster miss. Reject cached aliases and absent files. Keep the optional lookup out of warm_poses and its sampling workers. Require trusted, already available rig identity, shape, content generation, size and digest. Use a verified M03 index or equivalent existing build information. Keys alone disqualify a pilot. In floor_lookahead.gd reserve the canonical path across generations before dispatch. Charge input, decoder scratch, byte buffer, float array, publication and measured worst µs to S23. Submit one read_rows call on copied values and verify decoded bytes privately. In FloorAssembly.schedule bind an optional main-thread lookup on ViewBuildQueue. Pass it via ActorBakes.queue_bake through pose_for and bake. Consult it inside _sample after deriving actual dimensions. Keep default callers intact.",
       "constraints": "Stop submissions at entry. After finish_floor where applicable and tuning.apply, revalidate S22 run instance, generation, full target, branch membership, settings, fresh pressure clearance, exact path and rig at demand. Accept a complete matching digest and width × height × 16 decoded bytes once in place of read_rows. Preserve upload, aliases, first sync and hidden draws. On Metal exclude every rig already requested or reachable by the boot group. Do not remove preparation to manufacture a miss.",
       "edges": "On skip or same-seed restart, a claimed path may still be reading. Poll once without waiting. Pending, invalid or failed claims bypass reopening and use independent live sampling only if proven equivalent and no slower. Retain the claim and byte charge through drain, discard late data and release once. Remember failed attempts through covered demand to prevent retries. Unclaimed misses use the ordinary reader. Exclude any path with an unguarded competing caller or slower fallback before shipping.",
@@ -426,7 +429,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "One useful row transfers exactly once or the measured candidate list justifies zero dispatch. No duplicate read or blocking fallback.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -437,10 +441,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -465,7 +470,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S25 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S25 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for exposed, adopted, waste, extraMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for exposed, adopted, waste, extraMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -476,7 +481,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -487,7 +492,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Only enable staging where it removes exposed wait without measurable harm.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -498,11 +504,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -526,8 +533,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S25 trial use python3 docs/optimization/measure.py template S25 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S25 trial use python3 docs/optimization/measure.py template S25 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -895,6 +902,128 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "No second launch, join, stale take or lost charge. Confirm one timely adoption. Without a pilot confirm refusal against a cold ordinary read and document why.",
               "false_pass": "No work ever launches.",
               "control": "Check counters and timings against ordinary covered demand. Exclude the class on any repeatable penalty. Correct any premature S23 release and repeat.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S25 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S25 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for exposed, adopted, waste, extraMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:28.984288+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce next-floor waiting by preparing only useful file data for one destination.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Only enable staging where it removes exposed wait without measurable harm.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Preserve gameplay and first-use fidelity through hits, misses and cancellation.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three matched audio-on S00 pairs per available variant. Compare current, hints, layout alone, staging alone and both with gun seed 12151695. Match build, settings, cap, route and input. Separate cold and warm caches. Include late combat, boss and menu.",
+              "expect": "Require action-to-control gains beyond baseline spread in both orders. Reject repeatable p95, p99, worst-frame, input, CPU, GPU or memory regressions and paging.",
+              "false_pass": "A shorter job remains hidden by retirement.",
+              "control": "Align I/O and adoption with retirement, cover and presented movement. Report unavailable cells without credit. For a combined result, prove both jobs ran serially and both outputs were used on that transition. Label partial hits separately. On Metal keep the archive, shader cache state and launch flag matched. Vary staging independently. Separate boot and common_done waits, CPU sampling and mesh readback stalls from file I/O. ZD_METAL_CACHE=0 also disables boot preparation and changes mesh readback scheduling.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare immediate skip, consecutive portals, late purple, legacy Deep, Void, Loop versus Ascension, final bodies, mid-fight Continue, death and two restarts on each build.",
+              "expect": "Same movement timing, poses, shadows, cues, warnings, RNG, damage, loot and reload. No pop-in or hidden ticks.",
+              "false_pass": "Hashes miss absent walls.",
+              "control": "Leave spawn, compare camera walls against collision and minimap. Inspect first visible actors and doors on forced misses and any qualified hits.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S25 trial use python3 docs/optimization/measure.py template S25 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "One useful row transfers exactly once or the measured candidate list justifies zero dispatch. No duplicate read or blocking fallback.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The actual S23 claim survives cancellation without authorizing stale delivery. Reconcile any incompatible peer and rerun.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual After bash scripts/native/ensure.sh debug run \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/app/test_floor_lookahead.gd -gexit. Extend the queued actor test for any pilot. On an unchanged stop without an S23 implementation omit only its absent suite and reconcile its watch entries.",
+              "expect": "Require all available suites, exit zero within five minutes and no errors or skips. For a pilot require one cold open, cached reuse and fresh byte parity even with missing, truncated or substituted rows.",
+              "false_pass": "Two lookups share stale rows.",
+              "control": "Enable warmup, clear idle caches, independently sample with disk disabled and inspect opens before verification rereads. For unchanged stops trace ordinary calls and every exclusion. Compare a valid pre-resolved Belfry entry, an absent entry and a changed import generation before first visit. Only the valid one may advance to cold and budget checks. Confirm exact identity against the eventual covered load. Prove zero duplicate opens on the prepared Mac launch, including a delayed boot job.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual In test_floor_lookahead.gd hold an S23 read through demand and restart for three frames with a three-second timeout. Release it and repeat without delay. Also change settings and contend with S24 when present.",
+              "expect": "No second launch, join, stale take or lost charge. Confirm one timely adoption. Without a pilot confirm refusal against a cold ordinary read and document why.",
+              "false_pass": "No work ever launches.",
+              "control": "Check counters and timings against ordinary covered demand. Exclude the class on any repeatable penalty. Correct any premature S23 release and repeat. In the windowed Metal game, enter promptly and after boot completes. Trace the existing warm_poses requests and verify zero overlapping S23 opens or repeat reads of warmed rigs. Headless checks skip this path.",
               "covers": [
                 2
               ]

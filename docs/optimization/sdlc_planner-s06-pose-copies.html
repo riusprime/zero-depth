@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce retained CPU animation data without compromising loading or play.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S06 · Release redundant CPU animation data",
   "objective": "Release redundant pose sources after texture ownership transfers.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "Diagnostic consumers keep the full schema useful after upload.",
   "path": "A rig loads packed rows or samples them, then VatBake uploads an RGBAF image. Mac Metal can fill the pose cache during boot. The floor queue resolves each body, then VatLooks binds the texture for first movement.",
   "strategy": "Separate diagnostic retention from gameplay at the shared upload point.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use authorized targeted captures and disposable saves only.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · Medium risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Use authorized targeted captures and disposable saves only.",
   "exclusions": "No changes to simulation, row format, wardrobe, renderer or loading order.",
   "dependencies": "S00 supplies matched windows and variability. Reconcile M03, S08, S10 and W03 as delivered.",
   "risks": "A late reader can encounter a compact cache. Shared rigs can conceal distinct looks.",
   "recovery": "Return to full retention for affected paths and rerun matched checks.",
-  "notes": "The historical sample is a scale estimate. Neither current residency nor savings have been measured.",
+  "notes": "The historical sample is a scale estimate. Neither current residency nor savings have been measured. Earlier estimate · P1 · Medium impact · Medium risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "The upload returns its input dictionary unchanged apart from adding a texture.",
       "ownership": "With Mac Metal preparation, VAT and shader warmup enabled, MacFloorWarm calls warm_poses on first_floor_assets. ViewWarmup joins it before common_done. ActorBakes resolves cached or missing rigs before mesh packing and body_shader selection. Kind aliases share a rig pose. PropRig.prepare shares a clip across looks in a separate cache. All uploads reach VatBake._upload. Preserve each upload owner and release only after the last CPU consumer.",
       "patterns": "At engine 6b1d9928d, image_texture.cpp 57–81 calls texture_2d_create. rendering_server_default.h 147–155 and 214 initialize directly for RenderingDevice (renderer_compositor_rd.h 149). texture_storage.cpp 1036–1040 hands bytes to rendering_device.cpp 1823 and 2263, which copies into staging. The alternate queued branch stores Ref\u003cImage> by value through invocation (command_queue_mt.h 56–70). GPU completion may follow.",
-      "approach": "Recheck that chain against both patched binaries. Inspect retained allocations after first draw. Stop unchanged if already released or ownership or restoration is uncertain. Fix session retention before BootWarm.start or any earlier cache access.",
+      "approach": "Review #7 of 34 · Animation memory. Count CPU copies left after animations reach the GPU. Resolve the Mac pose worker crash and prove recovery and art tools can still read what they need. Recheck that chain against both patched binaries. Inspect retained allocations after first draw. Stop unchanged if already released or ownership or restoration is uncertain. Fix session retention before BootWarm.start or any earlier cache access.",
       "changes": "In VatBake document optional fields. Set one session flag to drop references only on proven renderers. Opt into full poses at _initialize in bake_pose_tables, vat_bake_report and vat_sheet, in the successful GUT pre-run hook and in verify_boost_rigs._ready before deferred work. Keep native failure handling. In _upload after valid creation erase only data and image before publication. Preserve failure reporting and inputs on null or invalid output. Extend test_shader_warmup with a focused compact case and full control.",
       "constraints": "From repository root set GODOT per docs/macos/README.md or docs/boost/GODOT_4_8.md and prepare debug imports via bash scripts/native/ensure.sh debug. Isolate profiles and generated baker outputs. Keep PackedFloat32Array rows, RGBAF, albedo, all joint and grid metadata and drive textures.",
       "edges": "A restart can retire a crowd before the first transfer executes. Drop references only. Never mutate the image, free its RID or change mode while jobs run. Keep owner uploads after the optional warm_poses group joins. Rebuild through read_rows or sampling after cache reset.",
@@ -452,7 +455,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Compact and full consumers receive the intended payload on cold and reused entries.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -463,10 +467,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -500,7 +505,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S06 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S06 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for poseMiB, pose, bakes and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for poseMiB, pose, bakes and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -511,7 +516,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P1",
+      "priority": "P2",
       "status": "[]",
       "record": [],
       "depends": []
@@ -523,7 +528,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C2"
+        "C2",
+        "C4"
       ]
     },
     {
@@ -534,11 +540,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -562,8 +569,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S06 trial use python3 docs/optimization/measure.py template S06 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S06 trial use python3 docs/optimization/measure.py template S06 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -914,6 +921,138 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
             {
               "command": "manual Trace M03 or current reader with fresh and missing rows through the same rig. Inspect W03 or current patch against the pinned create and update branches.",
               "expect": "A hit and a sampled miss each reach one owned RGBAF upload. Record branch and lifetime. Reconcile any changed conditions.",
+              "false_pass": "Mistaking the queued update snapshot for creation safety.",
+              "control": "Follow initial texture creation to staging and contrast a qualifying large RGBA8 asset. Recheck both after patch changes.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual In a disposable checkout use \"$GODOT\" --headless --path . -s scripts/assets/bake_pose_tables.gd with no input rows. Run scripts/checks/vat_bake_report.gd likewise with -- --samples=4. Run scripts/shots/vat_sheet.gd graphically with -- --kind=warden. In a separate disposable copy of the scripts/export_boost.ps1 output register tests/export/verify_boost_rigs.gd as an external autoload by absolute path in override.cfg as in measure_transitions.ps1. From each respective disposable directory run ZeroDepth.exe -- --verify-boost-rigs and ZeroDepth.exe --render-thread safe -- --verify-boost-rigs using distinct private roots and logs. Allow five minutes per probe. The Safe wrapper drops appended flags.",
+              "expect": "Exit zero, PACKED RIGS boot, confirmed thread mode and a new user://packed_rigs.json per mode. Inspect nonempty verified index, pose errors, visible sheet and fresh packed_rigs.json with VAT enabled, all indexed tables, registered models and zero errors.",
+              "false_pass": "Live fallback disguises absent packaged rows.",
+              "control": "In the external probe copy request a nonexistent key for one saved-row comparison. Require the exact table error. Keep overrides outside export and play paths.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S06 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S06 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for poseMiB, pose, bakes and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:25.144294+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce retained CPU animation data without compromising loading or play.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Retained CPU bytes fall without delayed control, added pressure or worse frame delivery on the combined candidate.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "First and restored draws preserve pose precision, appearance and play.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On patched Mac Metal, Windows Boost and Safe separately alternate three matched S00 baseline and candidate pairs with audio, identical seed, gear, route and cache state. Measure ordinary play through two portals, two death restarts, Continue, late crowds and menu return.",
+              "expect": "Settled allocator bytes fall beyond baseline spread in both orders. No repeatable regression in peak memory, control time, p95, p99, worst frames or missed deadlines.",
+              "false_pass": "Diagnostic retention or a smaller roster changes the comparison.",
+              "control": "Confirm compact entries and equal unique rigs and looks. Compare immediate parent and original baseline separately. Split CPU and GPU readings and fresh versus returning profiles. Confirm early Mac pose hits survive handoff and a synchronous fallback retains the same image and precision contract. Keep early Mac preparation enabled in both builds. Disabling the flag also changes pose loading.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target compare untimed first draws after load, both gates, restarts and restored combat. Inspect Warden windup, critter gait, two districts, masonry collapse and power props. Try reduced motion, VAT off and early quit during loading.",
+              "expect": "Match timing, gear, albedo, warnings, shadows, walls, sounds and first movement. No pop-in, invalid resources or renderer errors. Match tick order, RNG, damage and saved state.",
+              "false_pass": "CPU verification succeeds while the uploaded texture is wrong.",
+              "control": "In untimed GPU captures compare compact texture bytes after draw with full RGBAF references. Check ordinary play frames at the same ticks.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S06 trial use python3 docs/optimization/measure.py template S06 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Compact and full consumers receive the intended payload on cold and reused entries.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The current reader and transfer path preserve source selection and safe ownership after reconciling M03 and W03.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/presentation/test_shader_warmup.gd,res://tests/unit/presentation/test_device_vat.gd,res://tests/unit/presentation/test_regional_gear.gd -gexit",
+              "expect": "Within five minutes exit zero with all three files, new compact test, queued parity, masonry sharing and 112 looks exercised. No skips or script errors.",
+              "false_pass": "GUT retains everything or reuses a full cache.",
+              "control": "Force compact policy in the isolated headless test only. At idle clear both actor and prop caches between cases and reset mode afterward. Check absent keys only in compact, texture reuse by rig, distinct tinted meshes, full row and image bytes in control. Reject switched-off passes.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace M03 or current reader with fresh and missing rows through the same rig. Inspect W03 or current patch against the pinned create and update branches. On Mac trace the boot worker through the group join. Inspect the serial pose_for fallback separately and record which branch ran.",
+              "expect": "A hit and a sampled miss each reach one owned RGBAF upload. Record branch and lifetime. Reconcile any changed conditions. After common_done, the floor must reuse each prewarmed rig texture without resampling or uploading again.",
               "false_pass": "Mistaking the queued update snapshot for creation safety.",
               "control": "Follow initial texture creation to staging and contrast a qualifying large RGBA8 asset. Recheck both after patch changes.",
               "covers": [

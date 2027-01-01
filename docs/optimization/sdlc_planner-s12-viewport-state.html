@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to avoid redundant viewport anti-aliasing changes during loading.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S12 · Avoid redundant viewport reconfiguration",
   "objective": "Reduce root render-buffer work at load time while preserving each camera cut and player setting.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "An identical final setting can conceal a necessary history clear.",
   "path": "Profile → Main → GameSettings → root display. FloorAssembly mounts WorldViewRoot → RenderSwitches → GraphicsSettings → RendererViewport → hidden floor draws → first movement.",
   "strategy": "Check actual buffer lifetimes at mount first. Trial a duplicate inside the display batch separately when an existing change has already cleared history.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Set GODOT to the matching editor and prepare native debug imports with bash scripts/native/ensure.sh debug in the isolated environment.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Low impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md. Set GODOT to the matching editor and prepare native debug imports with bash scripts/native/ensure.sh debug in the isolated environment.",
   "exclusions": "Keep defaults, quality levels, simulation, profiles, shader archives, render threading and engine code unchanged.",
   "dependencies": "S00 supplies matched timing, memory and first-frame references. Reconcile M01, W02 and S13 where implemented.",
   "risks": "Retaining old color, indirect light or velocity can expose the previous biome. A recording boot can hide deferred shader work.",
   "recovery": "Restore original writes for the affected branch and repeat cold and returning launches.",
-  "notes": "Godot references below use the pinned engine tree identified by docs/boost/README.md.",
+  "notes": "Godot references below use the pinned engine tree identified by docs/boost/README.md. Earlier estimate · P2 · Medium impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "renderer_viewport.cpp 1272–1285 and 1319–1324 keep previous camera data separately from camera attachment. renderer_rd/forward_clustered/render_forward_clustered.cpp 134–136, 1493–1508 and 2597 show FSR2 context destruction, SSIL reprojection and reset_accumulation=false. Even flipping FXAA under FSR2 can discard temporal state.",
       "ownership": "GameSettings.apply_many calls non-display keys before apply_display. GraphicsSettings owns requested AA and upscaler. RenderSwitches preserves its OLD_MSAA override. Compare live main-thread root properties, never a cached last request.",
       "patterns": "Reuse PerfSceneCensus cfg and S00. In untimed diagnostics trace root identity, setter changes, renderer mode, configure and cleanup calls, draw order and history allocation through first reveal. Count only live buffer rebuilds. Stop unchanged if none are redundant. The default cap is off and the initial 100% bilinear setting can leave the root unchanged. A CLI cap alone can be overwritten by apply_all.",
-      "approach": "Treat every mount, including Continue and restart, as a potential cut. Require an existing equivalent reset before the next draw or proof no history can survive or be consumed, including SSIL and volumetric fog. No such mount guarantee is established. Keep full writes there unless a specific path proves it.",
+      "approach": "Review #23 of 34 · Render buffers. Check for repeated buffer resets during settings changes. Preserve camera cuts and image history on every floor, especially after Continue and restart. Treat every mount, including Continue and restart, as a potential cut. Require an existing equivalent reset before the next draw or proof no history can survive or be consumed, including SSIL and volumetric fog. No such mount guarantee is established. Keep full writes there unless a specific path proves it.",
       "changes": "1. In graphics_settings.gd resolve (msaa_3d, screen_space_aa, use_taa) before writes. Compute locally from disabled values, selecting only FXAA, MSAA 2×, MSAA 4× or TAA. Under requested FSR2 suppress MSAA and TAA only. 2. At apply_display pilot a local guard after a real scale or mode change already rebuilt the same root without intervening draws. Verify renderer_viewport.cpp 1073–1085 and 1112–1124. Require the exact live tuple too. On FSR2 entry only an earlier scale change can qualify. The mode write follows AA. Pass a local proof flag defaulting to false into apply_anti_aliasing. Skip only its writes. Otherwise run the original disable and reapply sequence. 3. Extend test_graphics_settings.gd for combined settings, suppression and restoration.",
       "constraints": "Keep null, detached and non-root guards. Drop conflicts before entering FSR2. Leave FSR2 before restoring the saved preference. Never skip scale, window or resolution work.",
       "edges": "When staged Apply changes AA and upscaler together, the first setter sees the old scaler. Recompute for the new request. External root mutation, unsupported modes, reentry, pending resize or uncertain draw order invalidate reuse.",
@@ -421,7 +424,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Root settings, saved requests and private viewports survive real changes, suppression, reapplication and fallback.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -434,10 +438,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "An incorrect warm key can defer pipeline work into play."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -462,7 +467,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S12 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S12 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for resets, bufferMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for resets, bufferMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -473,7 +478,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -484,7 +489,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "A retained change reduces measured load work with no degraded frame delivery or resource shift.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -495,11 +501,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -523,8 +530,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S12 trial use python3 docs/optimization/measure.py template S12 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S12 trial use python3 docs/optimization/measure.py template S12 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -798,6 +805,130 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Each qualified skip removes the off-on pair only after equivalent cleanup. Unproven cuts retain baseline writes. With saved TAA under FSR2, any W02 marker reads FSR2 enabled and TAA disabled after apply_all.",
               "false_pass": "A cached request or empty root masks real differences.",
               "control": "Use allocated buffers and the same camera sequence. Leave FSR2 and confirm restored TAA or retained FXAA. Compare cold and warm draw order. Correct any premature key or draw and repeat.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S12 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S12 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for resets, bufferMiB and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:27.700598+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to avoid redundant viewport anti-aliasing changes during loading.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "A retained change reduces measured load work with no degraded frame delivery or resource shift.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "First presented motion and gameplay remain correct across camera and settings changes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate at least three S00 pairs on Metal, Boost and Safe separately. Run -- --seed=12151695 with gun and audio. Preserve untouched launch as an uncapped 100% bilinear control. For 60 FPS use cloned synthetic profiles saved with frame_cap 60, 67% scale, TAA and matched VSync. Vary cold and returning caches separately. Compare first load and two gates. Time interactive settings changes separately.",
+              "expect": "Require a median reduction in allocated bytes or wait beyond the larger of control range and measurement resolution, favorable in both orders. Reject repeatable losses in gate-to-control, CPU, peak process or GPU MiB, p99, worst present or first cast.",
+              "false_pass": "A faster setter queues the same render cost.",
+              "control": "Verify cfg.max_fps and actual root scale, AA and VSync after apply_all. Trace a qualifying startup skip with allocated buffers and compare uninstrumented launches. If no eligible batch occurs, report no demonstrated startup benefit. Never credit an interactive change to loading. Repeat uncapped against both original and preceding builds.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On all three targets inspect first hidden and visible frames through two portals, two death restarts, Continue and Trials. Switch AA and FSR2, resize, move and cast through reveal.",
+              "expect": "Same cues, lighting, edges, motion, first accepted input and tick outcomes. No stale silhouettes, smear, flashes, stalls or warnings.",
+              "false_pass": "Settled captures conceal cut artifacts.",
+              "control": "Compare consecutive frames against full writes, including high lighting with SSIL. Check walls past spawn against collision and minimap, plus damage, RNG and actor order.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S12 trial use python3 docs/optimization/measure.py template S12 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Root settings, saved requests and private viewports survive real changes, suppression, reapplication and fallback.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Only proven duplicate rebuilds disappear. Where present, W02 and S13 consume the same effective root mode.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ],
+              "why": "An incorrect warm key can defer pipeline work into play."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/application/test_graphics_settings.gd,res://tests/unit/presentation/test_options_staging.gd,res://tests/unit/presentation/test_shader_warmup.gd -gexit",
+              "expect": "All three files run and exit zero. Cover all five AA choices across bilinear, FSR1 and FSR2 in both directions. Reload saved TAA and MSAA and verify restoration.",
+              "false_pass": "Root end values alone miss stale shortcuts.",
+              "control": "Perturb one live field behind the settings owner and reapply. Confirm repair and unchanged tool MSAA. Reject missing native hooks, skipped cases or errors.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a real 100→67% scale change with matching TAA, then a same-scale portal. Repeat with saved TAA under FSR2 and FXAA under FSR2. Compare W02 identity if present and S13 hidden draws.",
+              "expect": "Each qualified skip removes the off-on pair only after equivalent cleanup. Unproven cuts retain baseline writes. With saved TAA under FSR2, any W02 marker reads FSR2 enabled and TAA disabled after apply_all.",
+              "false_pass": "A cached request or empty root masks real differences.",
+              "control": "Use allocated buffers and the same camera sequence. Leave FSR2 and confirm restored TAA or retained FXAA. Compare cold and warm draw order. Correct any premature key or draw and repeat. At startup compare PackFx draw mode and sampled MSAA, then MotionWarmup presence against effective TAA. On Metal match both warm decisions, restoration state and launch flag across each pair.",
               "covers": [
                 2
               ]

@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Reduce ordinary floor construction work by avoiding unused final boss compilation and scaling.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S04 · Compile final bodies only in the arena",
   "objective": "Build final boss tables only for campaign worlds that resolve a final arena.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "The call precedes the only branch that passes its result into a World.",
   "path": "Main._next_floor commits Ascension via MetaHooks. RunState sets final_fight without advancing the floor number. CoverLoads builds the plan. Hollow Arena appends bodies after floor bosses, then the pylons start combat. RunSaver records the final flag and phase snapshot. Continue rebuilds tables before restoring the active actor.",
   "strategy": "Move two calls under the existing resolved arena guard. Carry only the compiled count across loadout setup for legacy saves.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Medium impact · Low risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Consult existing samples first. Limit future captures to matched private routes. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md for GUT. Verify each live build separately.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Low impact · Low risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Consult existing samples first. Limit future captures to matched private routes. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md for GUT. Verify each live build separately.",
   "exclusions": "No global compiler gate, mutable cache, renderer edits, save migration or scheduling changes.",
   "dependencies": "Use S00 timings and gameplay references. Reconcile S05 arena warmup and S24 ordinary layout reuse if present.",
   "risks": "A floor-number test activates too early. Reusing an already scaled table compounds damage.",
   "recovery": "Restore the previous call site and late size expression together. Recheck the same save and route.",
-  "notes": "The estimate concerns temporary simulation work. Asset imports and model residency are separate.",
+  "notes": "The estimate concerns temporary simulation work. Asset imports and model residency are separate. Earlier estimate · P1 · Medium impact · Low risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "Reusing content leaves per-build work in place. A global check would break those independent callers.",
       "ownership": "Main applies tuning before dispatch. The build owns its tables until World takes the entries. Within FloorPlan only the arena appends finals. Its approach stores their indices before a fight exists.",
       "patterns": "Reuse the arena_def guard and existing compile then scale sequence. The last ordinary floor and Ascension can share a floor index.",
-      "approach": "First trace calls per FloorPlan on the current checkout. If already gated, verify and stop. If a new ordinary consumer exists, reconcile it before moving anything.",
+      "approach": "Review #3 of 34 · CPU between floors. Ordinary floors build and discard final boss tables. Count work avoided per floor and confirm the same boss attacks on arrival and resume. First trace calls per FloorPlan on the current checkout. If already gated, verify and stop. If a new ordinary consumer exists, reconcile it before moving anything.",
       "changes": "In src/app/floor_plan.gd replace the unconditional pair with var final_count := 0. Inside if arena_def != null just before FinalArenaScenario.build, compile local finals from repo and run.table, call run.scale_bosses(finals), then set final_count = finals.size(). Pass finals unchanged to build. Use final_count in the later begin call under its original guard.",
       "constraints": "Leave ordinary BossOrder compilation and scaling unconditional. Keep begin after CatchUp, before snapshot application. Preserve approach_of, navigation, tuning, loadout and error returns.",
       "edges": "A missing arena definition retains ordinary fallback. A missing body ID changes the compiled count. After refusal or restart, rebuild from current definitions. Never publish a partial world or rescale a prior one.",
@@ -431,7 +434,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Calls follow the resolved arena. Fresh entries and legacy starts retain baseline values.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -450,10 +454,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "An overlapping change could skip preparation or recreate the discarded work."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -487,7 +492,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S04 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S04 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for finalMs, finalCount, world and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for finalMs, finalCount, world and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -510,7 +515,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C2"
+        "C2",
+        "C4"
       ]
     },
     {
@@ -521,11 +527,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -549,8 +556,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S04 trial use python3 docs/optimization/measure.py template S04 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S04 trial use python3 docs/optimization/measure.py template S04 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -769,6 +776,146 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Baseline compiles and scales finals once per build. Candidate skips only ordinary pairs. Ring begins once, approach waits. Compare ordered tables recursively via WorldSnapshot.script_fields against baseline including 33 attacks and five phases. Check distinct table and attack instances in two retained worlds.",
               "false_pass": "Snapshot restoration hides a wrong start or stale loadout.",
               "control": "Check the count and first body before apply, then the restored actor. Compare HP and attack damage across loops. Reject a copy with p.world.format = -1 with err set and no world. Retry the original through a fresh plan. Remove diagnostics.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "bash scripts/native/ensure.sh debug && \"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=tests/unit/app/test_floor_plan.gd,tests/unit/app/test_region_save_compatibility.gd,tests/e2e/test_e2e_first_encounter.gd,tests/e2e/test_e2e_final_boss.gd,tests/e2e/test_e2e_prism.gd -gexit",
+              "expect": "Require clean import, exit zero and all nine tests across five files.",
+              "false_pass": "Ordinary worker hashes pass despite missing arena coverage.",
+              "control": "Check both 120-tick comparisons, legacy rows, approach and Prism Continue, victory and Playground phase two. Reject skips or engine errors.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Trace the combined checkout through an ordinary portal and Ascension. Exercise S24 hit and miss when available. Inspect boss_plan and first_sync with S05 present or compare the current boundaries if absent.",
+              "expect": "Only ordinary generation admits layout reuse. All three arena kinds reach preparation before sync. Record peer revisions and rechecks.",
+              "false_pass": "A live boss masks missing queued bodies.",
+              "control": "Check the approach before either pylon and a fresh-process Prism Continue. Confirm rehearsal still lists all three attack sets.",
+              "covers": [
+                3
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S04 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S04 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for finalMs, finalCount, world and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                4
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:24.564154+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce ordinary floor construction work by avoiding unused final boss compilation and scaling.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Ordinary builds remove measurable work without shifting cost to control or combat.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Player response, simulation, rendering and audio match on every target.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately repeat S00 with matching seed, hero, settings, cache and saves. Alternate combined candidate and immediate parent for at least three pairs. Compare original reference too. Measure worker CPU, temporary allocations, world and action-to-control ms, peak MiB and presented p95, p99 and worst frame ms across portals, restart, arena and first attack.",
+              "expect": "Verify removed constructions per ordinary build. Require no repeatable regression beyond matched spread. Claim faster loads only for repeatable exposed savings.",
+              "false_pass": "Retirement or frame polling hides the difference.",
+              "control": "Compare clean audio-on runs with scoped attribution. Keep arena builds as unchanged controls.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target leave spawn after consecutive portals, death and two restarts. Compare walls against collision and minimap. Take Loop and Ascension from matched saves. Light pylons, fight all bodies and Continue at Prism.",
+              "expect": "Match first legal input, telegraphs, cues, shatters, health bars and victory. No missing geometry or late models.",
+              "false_pass": "Developer kills bypass attacks.",
+              "control": "Observe actual attacks and sound. Separately replay identical ticks and compare RNG, actor order, events, damage, loot and restored phase.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S04 trial use python3 docs/optimization/measure.py template S04 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Calls follow the resolved arena. Fresh entries and legacy starts retain baseline values.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Threaded builds, restored indices, active phases and Playground summons remain correct.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S05 and S24 retain their respective encounter and layout boundaries.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "An overlapping change could skip preparation or recreate the discarded work."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Trace FloorPlan before and after on ordinary floor five, Loop, Ascension and Continue. Compare fresh main and CoverLoads worker builds for floor five and Ascension at tick 0 and 120. For a ring use r = FinalLab.run_state(81), p = RunSaver.payload_of(FinalLab.arena(r), r, 81, PackedByteArray()). Build FloorPlan.continued(RunSaver.RUN_ID, p, false). Repeat with loop two using the same repository.",
+              "expect": "Baseline compiles and scales finals once per build. Candidate skips only ordinary pairs. Ring begins once, approach waits. Compare ordered tables recursively via WorldSnapshot.script_fields against baseline including 33 attacks and five phases. Check distinct table and attack instances in two retained worlds.",
+              "false_pass": "Snapshot restoration hides a wrong start or stale loadout.",
+              "control": "In one diagnostic ring build append an unresolved ID to the private run.table.final_bosses before compilation. Require count three and Colossus before apply, then verify the restored actor. Compare HP and attack damage across loops. Reject a copy with p.world.format = -1 with err set and no world. Retry the original through a fresh plan. Remove diagnostics.",
               "covers": [
                 1
               ]

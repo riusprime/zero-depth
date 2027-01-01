@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to improve resource use and loading for this opportunity. Warm the actual enemy roster.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S08 · Warm the actual enemy roster",
   "objective": "Reduce avoidable enemy preparation while keeping every spawn ready.",
@@ -145,11 +147,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "dependencies": "S00 supplies matched baseline observations. Related plans remain independently eligible.",
   "risks": "A late wave, debug action or Continue can cause a visible cold miss. No current preset qualifies for narrowing while DevGate permits free spawns. The impact estimate applies only to proven eligible targets.",
   "recovery": "Return to the complete selection and repeat the failing case in a fresh process.",
-  "notes": "The eligibility rule is a conservative proposal. A locked test cell cannot qualify ordinary playtests.",
+  "notes": "The eligibility rule is a conservative proposal. A locked test cell cannot qualify ordinary playtests. Earlier estimate · P3 · High impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Check the Mac build against docs/macos/README.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "The mix includes other districts. A tick-zero sample misses late rows, saved queues and boss summons. F10 can spawn any compiled normal enemy, even if the panel starts closed.",
       "ownership": "FloorAssembly.schedule reads the completed plan.world after WorldSnapshot.apply, before either pool path. Own one immutable value selection per view. Pass no World, reader or Nodes to the model worker.",
       "patterns": "Use CritterModel.KINDS for nine kinds and eight files. Star and Void share star_mote but retain separate looks. Restrict signature filtering to rootbinder/thornback, bell_keeper/chain_wraith and carpet_rider/glassblower from BiomeFoes.MODELS. Preserve the other 25 imports and all procedural bodies.",
-      "approach": "Check DevGate.enabled first. Current presets allow unrestricted spawns. Keep those paths full, including boot. Pilot only on an authorized isolated build where arbitrary spawns are already locked. If none qualifies or S00 shows no avoidable cost, document the boundary and stop unchanged.",
+      "approach": "Review #22 of 34 · Enemy memory. Current builds allow any enemy to spawn through F10. A smaller roster risks missing models or first-use pauses. Reconsider only where arbitrary spawning is already locked. Check DevGate.enabled first. Current presets allow unrestricted spawns. Keep those paths full, including boot. Pilot only on an authorized isolated build where arbitrary spawns are already locked. If none qualifies or S00 shows no avoidable cost, document the boundary and stop unchanged.",
       "changes": "In floor_assembly.gd collect the actual critter_kind, roster_kinds, every spawner row with biome_only zero across all phases, actors.kinds, pending_enemies_of and arena, lockdown and shrine later_kinds after restore. Decode negative elites as −1 − value. Include body_kind dependencies, the first non-boss mix row with a table even if region-locked, boss attack enemy_kind, forge and lens drones. Pairings and room draws use open rows. Retain all elites, Fault Regent, Splitlings and scripted adds. In BootWarm pass the eligible common set through start_common and _start_floor_models to warm_common. Bind the matching common kinds to MacFloorWarm.prepare_assets. Filter before supports and warm_poses so all needed imports precede the mesh snapshot. For floors pass common plus demanded IDs via both queue_pools calls to ViewWarmup.warm. Filter _warm_shared in SPECS order before get_model. Carry matching per-kind membership through WorldViewRoot.queue_stage and _warm_shaders. Gate ActorBakes.queue_capture and ShaderWarmup._queue_enemies before supports, avatar creation, poses, shadows, variants and proxy work. Keep full defaults on omitted selection. Apply the common filter before the worker snapshots EnemyModels._surfaces. Recheck full DevGate coverage with the extra job active.",
       "constraints": "Preserve cover, queue order, original handles, boot stop polling, pre-sync bakes, hidden draws, tints, glow, shadows and missing-file fallbacks. CritterCrowd._set_of uses VatBake even with enemy VAT off. Keep full warming for that setting unless readiness is proven. Keep the Mac worker join before common_done and surface reads on the render owner. ActorBakes.read must finish interrupted or newly demanded reads under cover before baking.",
       "edges": "For a Wispwood Continue fixture with an off-region actor and queued replacement, inspect actual restored state. Union both before first sync. A canceled build must drain its own jobs and release its selection. A Belfry restart must use a fresh set even with old cache hits.",
@@ -505,7 +508,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Every actual or pending actor has its required model and original preparation. Unrestricted and direct calls retain full coverage.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -517,10 +521,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "why": "Both use the same worker binding."
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -555,7 +560,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S08 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S08 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for enemyMiB, spawnWorst and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for enemyMiB, spawnWorst and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -577,7 +582,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "An enabled change saves measured resources or loading time without shifting stalls.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -589,11 +595,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -617,8 +624,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S08 trial use python3 docs/optimization/measure.py template S08 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S08 trial use python3 docs/optimization/measure.py template S08 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -959,6 +966,140 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "false_pass": "A positional argument suppresses another set.",
               "control": "Exercise each field alone and together. On disagreement repair the shared binding and repeat S07 hall and S08 roster checks.",
               "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S08 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S08 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for enemyMiB, spawnWorst and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:27.558278+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to improve resource use and loading for this opportunity. Warm the actual enemy roster.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "An enabled change saves measured resources or loading time without shifting stalls.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "The combined build preserves gameplay, rendering and audio across all tested modes.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately alternate three S00 pairs per eligible configuration, audio on, gun seed 12151695, fixed cap, matched cache and profile states. Measure launch through movement, two portals, first surge, boss and repeat visit.",
+              "expect": "Require lower unique resident bytes or exposed time beyond matched spread in both orders. Reject repeatable regressions in CPU, peak memory, p95, p99, worst frames or missed deadlines.",
+              "false_pass": "A faster menu shifts reads into a later load.",
+              "control": "Inspect per-phase I/O, actor jobs and first-use pipeline deltas. Compare unrestricted defaults separately. Count shared allocations once.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare same-input baseline and combined builds on those targets. Observe Wispwood → Belfry → Hanging Market, Star and Void motes, mid-wave Continue, first boss adds, death and two restarts. Check VAT on and off, proxy and blob shadows. Exercise unrestricted F10 off-region spawning and immediate Playground entry. Check Training and Trials on first entry and cancel a covered load.",
+              "expect": "Match tick hashes, RNG, actor order, damage, HUD, sounds, poses, dyes, shadows and warnings. No new visible model, pose or shader misses.",
+              "false_pass": "Hashes miss pop-in and missing walls.",
+              "control": "Start cold. Inspect first visible frames through first attack and after leaving spawn. Compare walls to collision and minimap across both portals and restarts. On each eligible target confirm the selected kind visibly renders on the first surge for all nine kinds. Never infer this from census rows.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S08 trial use python3 docs/optimization/measure.py template S08 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Every actual or pending actor has its required model and original preparation. Unrestricted and direct calls retain full coverage.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Enemy filtering leaves the active kit selection intact, including S07 when present.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "Both use the same worker binding."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Before coding, inspect effective DevGate and both panels on the actual targets. Trace an off-region choice through request_enemy and apply_pending. Confirm a locked comparison build exists before selective work.",
+              "expect": "With free spawn, retain full warming. Without an eligible target, record the no-change finding and leave selective qualification pending.",
+              "false_pass": "A closed panel or a release template appears to prevent cross-region spawning.",
+              "control": "Check the preset feature and effective project setting. Inspect F10 independently of the debug-only key.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/sim/test_regional_roster.gd,res://tests/unit/presentation/test_shader_warmup.gd,res://tests/e2e/test_e2e_horde_surge.gd -gexit",
+              "expect": "Exit 0. Require nine regional census rows, accelerated surge, existing full parity and new restored, restricted and unrestricted cases. No skipped branches. Verify no lookup of excluded IDs through hidden draws.",
+              "false_pass": "Prior supports calls preload everything.",
+              "control": "Supply restricted eligibility in the fixture only. Start with empty model, VAT, shadow and merge caches. Inspect keys before accessor calls. Restore a foreign actor and queued kind. Force a first legal boss fallback outside the region. Removing each inclusion must fail. The region census observes simulation. The surge test covers one floor. For each of the nine selectable critter kinds across eight models, exercise a fresh eligible selection through model, pose, proxy and first draw. Explicitly pair Star and Void with their shared star_mote geometry and distinct appearances.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare the existing kit selection with combined selection in both queue modes on cold Wispwood, then a direct full setup. Use the original full kit if S07 is absent. With Mac Metal preparation enabled, enter Wispwood once during speculative surface reads and once after they finish in a fresh process.",
+              "expect": "Same ordered kit IDs. Enemy omissions only on eligible calls. Preserve S05 surface decisions. No excluded probe, pose or import during boot. The covered queue completes the selected surfaces and poses before first sync.",
+              "false_pass": "A positional argument suppresses another set.",
+              "control": "Exercise each field alone and together. On disagreement repair the shared binding and repeat S07 hall and S08 roster checks. Trace actual Metal runs with the same flag and prepared cache on both sides. Headless skips MacFloorWarm and ZD_METAL_CACHE=0 changes multiple features.",
+              "covers": [
+                1,
                 2
               ]
             },

@@ -130,7 +130,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "R1": "Plan how to reduce rank-zero dart targeting allocations on both platforms.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
   },
   "title": "S19 · Avoid rank-zero dart allocations",
   "objective": "Reduce temporary allocations during dense Seeker combat while preserving every target and hit.",
@@ -140,16 +142,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "A general ranked insertion list also handles the common first choice.",
   "path": "Pierce contact → hit ledger → next steering pass → personal search → native row or script fallback → turn → sweep and ordered damage.",
   "strategy": "Attribute allocation traffic first. Specialize only the single winner and retain the independent script oracle.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P2 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT per docs/macos/README.md or docs/boost/GODOT_4_8.md. Use native/README.md dependencies and Git Bash on Windows. Inspect existing logs first. Use only authorized recorded rooms.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P3 · Medium impact · High risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Set GODOT per docs/macos/README.md or docs/boost/GODOT_4_8.md. Use native/README.md dependencies and Git Bash on Windows. Inspect existing logs first. Use only authorized recorded rooms.",
   "exclusions": "No changes to flight, caps, tick rate, hit history, saves, batch dispatch, beams or renderer.",
   "dependencies": "Use S00 controls. Reconcile S20 steering eligibility and S21 combat comparisons independently.",
   "risks": "Rounding distances at the wrong step can redirect a dart and change later damage or Fusion chains.",
   "recovery": "Restore the previous selector and matching native pair. Re-export the Windows set and recheck the first divergent tick.",
-  "notes": "A reduction in allocation traffic alone establishes neither lower resident memory nor faster loading.",
+  "notes": "A reduction in allocation traffic alone establishes neither lower resident memory nor faster loading. Earlier estimate · P2 · Medium impact · High risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
     "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
     "platform": "Shared · Mac Metal and Windows Boost",
-    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
+    "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
+    "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
   },
   "tasks": [
     {
@@ -161,7 +164,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "cause": "best.reserve(nearby.size()) precedes filtering. Switching native_dart_search off also changes turning and batching, confounding any timing comparison.",
       "ownership": "GDScript owns the hit ledger and ascending grid query. seek_dart borrows columns for one call. Return a row, never an actor ID. No reuse after death, compaction or restore.",
       "patterns": "Use pick_reference and its grouped insertion on valid rows. Native skips negative nearby indices. The script guard checks only the upper bound, so negative indices can read from the end. Use literal native expectations for those cases. Keep the existing binding, strict compiler flags and count-based rank modulo.",
-      "approach": "Before editing, profile calls by rank, nearby length, eligible count and actual allocation count and bytes under reserve and insertion. Use symbolized allocation stacks plus debugger counts separately from timing. Confirm repeated rank-zero traffic on a recorded late Pierce or Split fight. Stop unchanged if absent or already eliminated.",
+      "approach": "Review #19 of 34 · Combat allocations. Count allocations in real dart volleys. Protect target order, hit history, damage and random choices before considering a cheaper search. Before editing, profile calls by rank, nearby length, eligible count and actual allocation count and bytes under reserve and insertion. Use symbolized allocation stacks plus debugger counts separately from timing. Confirm repeated rank-zero traffic on a recorded late Pierce or Split fight. Stop unchanged if absent or already eliminated.",
       "changes": "First extend test_native_shots.gd. In zd_shots.cpp after validation, share the scan via an inlineable local lambda. Handle rank zero before constructing the vector. Use one stack Candidate, initially empty. Keep the incumbent exactly when old.distance \u003c d or (old.distance == d and old.index \u003c= i). Otherwise store {float(d), i}. Return −2 if still empty. Retain positive-rank insertion unchanged.",
       "constraints": "Visit nearby in supplied order. Skip invalid rows, player team, dead, invulnerable, skipped and hit IDs as today. Use float deltas, double products, sum and sqrt. Reject only d > reach + radius after filtering. Never square the threshold or round incoming d.",
       "edges": "Null actors, inconsistent columns or negative rank return native −1. SeekerMods.pick falls back to pick_reference for −1, disabled or unavailable search. Empty nearby or no eligible target yields STRAIGHT (−2), preserving heading. Script NO_PICK (−3) delegates to ordinary volley ranking. A −1 from that ranking permits generic nearest.",
@@ -405,7 +408,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "Both native targets preserve exact winners, fallback and positive ranks.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -416,10 +420,11 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           ]
         },
         {
-          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+          "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C5"
           ]
         }
       ],
@@ -453,7 +458,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "command": "manual Before changing the measured path, inspect S19 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S19 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
-          "expect": "Reopen the tracker. Check the original readings for rankAlloc, seek95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+          "expect": "Reopen the tracker. Check the original readings for rankAlloc, seek95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
           "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
           "covers": [
@@ -464,7 +469,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "deliver",
       "id": "T001",
       "phase": 1,
-      "priority": "P2",
+      "priority": "P3",
       "status": "[]",
       "record": [],
       "depends": []
@@ -476,7 +481,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C2"
+        "C2",
+        "C4"
       ]
     },
     {
@@ -487,11 +493,12 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+      "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C5"
       ]
     }
   ],
@@ -515,8 +522,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       ]
     },
     {
-      "command": "manual For each matched S19 trial use python3 docs/optimization/measure.py template S19 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+      "command": "manual For each matched S19 trial use python3 docs/optimization/measure.py template S19 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -805,6 +812,138 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Run on original and candidate. Exit zero, both files, 34 existing tests plus new near-tie and refusal cases. Match both orders, exact distance-5 ties choosing row 1, ranks 1–8, hit and skip, 12.5 m boundary at radius 0.5, empty and malformed inputs.",
               "false_pass": "Sweep fixtures alone miss selection. Uniform float or double picks row 1 on ascending near-tie.",
               "control": "Assert literal winners and −2 for no target alongside reference for valid inputs. Assert −1 directly for malformed columns and negative rank. Repeat focused tests with the release mapping and restoration trap from check_release.sh in isolation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Trace a Twin Pierce volley of at least four darts after one hit, plus Split children. Compare native and native_dart_search=false through contact and snapshot resume. Inspect Rail and Roost configuration separately.",
+              "expect": "Same per-tick velocities, hit IDs, events and hashes. Personal rows never batch. Separate S21 samples.",
+              "false_pass": "A straight path masks double turns.",
+              "control": "Use off-axis untouched targets and an exhausted row. Count turns by projectile ID. Verify Pierce test totals [3,3,3,0].",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect S19 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template S19 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for rankAlloc, seek95 and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T10:15:27.096194+00:00",
+      "reason": "Alex asked to reprioritize all 37 plans for lower resource use throughout the game, preserve or improve graphics and performance, compare one change at a time with a baseline and report gains in plain English. About 33 seconds to start is acceptable.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to reduce rank-zero dart targeting allocations on both platforms.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Measured rank-zero allocation traffic disappears without repeatable performance loss.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "Targeting, damage, cues and controls remain intact.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Alternate matched S00 baseline and candidate in the same recorded late fight, quiet room and next portal. Use Metal, fresh Windows Boost export per docs/boost/README.md and Safe separately. Match inputs, cap, cache, settings and audio.",
+              "expect": "Zero candidate allocations at equal positive rank-zero call counts. Median bytes saved exceed resolution and three-control spread in both orders. No repeatable loss beyond that screening margin per metric in steering, simulation, frame p95/p99, worst, misses or control delay.",
+              "false_pass": "Fewer shots or changed S20 eligibility reduce calls.",
+              "control": "Match target traces and rank histograms. A Pierce-only Roost has no Split and may produce only rank zero. In a separate same-module sample use Split children or test_native_shots ranks 1–8 with nonempty nearby. Require observable positive-rank reserve allocations under the same filter before accepting zero at rank zero. Confirm original rank-zero allocations too. Exclude controls and probes from ordinary timed playback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On both development hosts run \"$GODOT\" --path . --windowed --resolution 1600x900 --fixed-fps 60 -s scripts/checks/late_build_replay.gd -- out=\"$PRIVATE_ABSOLUTE_DIR\" hz=60 setting=high form=roost ticks=480 mode=verify shots=112,318 with distinct output folders. Repeat visual checks live with audio in each target build.",
+              "expect": "Exit zero, clean REPLAY, nine matching hashes, same shots, contacts and damage. Positive dart samples, none missing. Same arcs, impact timing, alerts, sound and response after Continue.",
+              "false_pass": "Totals mask switched victims.",
+              "control": "Trace ordered victim IDs and ticked damage at late_build_meter._damage in a separate debugger pass. Inspect javelins or needles and first hit frames. Fixed playback cannot establish live timing.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S19 trial use python3 docs/optimization/measure.py template S19 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Both native targets preserve exact winners, fallback and positive ranks.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "S20 still routes personal searches correctly and S21 remains isolated.",
+              "refs": [
+                "R1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual Close players and editors. Unset ZD_NATIVE_PREBUILT. On both hosts run bash scripts/native/ensure.sh all then \"$GODOT\" --headless --path . -s scripts/checks/native_fixtures.gd then bash scripts/native/check_release.sh alone.",
+              "expect": "All exit zero, clean import, both print native_fixtures: ok.",
+              "false_pass": "A stale library loads.",
+              "control": "Check loaded module paths and generated descriptor restoration. Restart after replacement.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "\"$GODOT\" --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd -gtest=res://tests/unit/native/test_native_shots.gd,res://tests/unit/sim/test_seeker_mods.gd -gexit",
+              "expect": "Run on original and candidate. Exit zero, both files, 34 existing tests plus new near-tie and refusal cases. Match both orders, exact distance-5 ties choosing row 1, ranks 1–8, hit and skip, 12.5 m boundary at radius 0.5, empty and malformed inputs.",
+              "false_pass": "Sweep fixtures alone miss selection. Uniform float or double picks row 1 on ascending near-tie.",
+              "control": "Assert literal winners and −2 for no target alongside reference for valid inputs. With an eligible last row, nearby [−1] alone must return native −2. Assert −1 directly for malformed columns and negative rank. Repeat focused tests with the release mapping and restoration trap from check_release.sh in isolation.",
               "covers": [
                 1
               ]
