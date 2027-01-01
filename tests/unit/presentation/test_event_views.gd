@@ -41,6 +41,77 @@ func test_pedestals_glow_and_go_dark_without_changing_a_shader() -> void:
 	assert_eq(DamageFlashKeys.of(view), before, "no shader changed")
 
 
+func _assert_spent(view: EventPedestalViews, yaw: float) -> void:
+	var mat := view._glyph_mats[0]
+	assert_eq(mat.albedo_color, EventPedestalViews.GLOW)
+	assert_eq(mat.emission, EventPedestalViews.GLOW)
+	assert_almost_eq(view.glyph_energy(0), 0.15, 0.0001)
+	assert_eq(view._lights[0].light_color, EventPedestalViews.GLOW)
+	assert_almost_eq(view._lights[0].light_energy, 0.15 * 1.3 / 2.6, 0.0001)
+	assert_almost_eq(view._glyphs[0].position.y, EventPedestalViews.GLYPH_Y - 0.2, 0.0001)
+	assert_almost_eq(view._glyphs[0].rotation.y, yaw, 0.0001)
+
+
+func test_a_pedestal_settles_once_per_choice_and_again_in_a_fresh_view() -> void:
+	var w := EventLab.world(3)
+	var reader := WorldReader.new(w)
+	var view := EventPedestalViews.new()
+	add_child_autofree(view)
+	view.setup(reader)
+	w.shards = 999
+	var elapsed := 0.0
+	for attempt in 2:
+		EventLab.set_event(w, &"scrap_heap")
+		view._process(0.13)
+		elapsed += 0.13
+		assert_almost_eq(view.glyph_energy(0), EventPedestalViews.GLYPH_ENERGY, 0.0001)
+		var y := EventPedestalViews.GLYPH_Y + sin(elapsed * 2.0) * 0.06
+		assert_almost_eq(view._glyphs[0].position.y, y, 0.0001, "the clock runs while spent")
+		var yaw := view._glyphs[0].rotation.y
+		EventLab.open(w)
+		EventLab.pick(w, 1)
+		assert_eq(reader.event_state(0), WorldReader.EVENT_DONE)
+		view._process(0.07)  # No intervening sync.
+		_assert_spent(view, yaw)
+		# A test-only marker exposes a redundant setter even when the real value stays constant.
+		view._glyph_mats[0].emission_energy_multiplier = 0.5
+		view._process(0.29)
+		assert_eq(view.glyph_energy(0), 0.5, "no rewrite after choice %d" % (attempt + 1))
+		elapsed += 0.07 + 0.29
+	var fresh := EventPedestalViews.new()
+	add_child_autofree(fresh)
+	fresh.setup(reader)
+	fresh.sync(reader)
+	fresh.sync(reader)
+	fresh._process(0.19)
+	_assert_spent(fresh, 0.0)
+
+
+func test_a_spent_first_pedestal_keeps_the_next_drone_pulsing_and_turning() -> void:
+	var w := EventLab.world(301)  # Two ordinary pedestals.
+	var reader := WorldReader.new(w)
+	EventLab.set_event(w, &"scrap_heap")
+	w.shards = 999
+	EventLab.open(w)
+	EventLab.pick(w, 1)
+	EventLab.set_event(w, &"wandering_drone", 1)
+	EventLab.open(w, 1)
+	EventLab.pick(w, 1)
+	assert_eq(reader.event_state(0), WorldReader.EVENT_DONE)
+	assert_eq(reader.event_state(1), WorldReader.EVENT_ACTIVE)
+	var view := EventPedestalViews.new()
+	add_child_autofree(view)
+	view.setup(reader)
+	view._process(0.11)
+	var energy := view.glyph_energy(1)
+	var yaw := view._glyphs[1].rotation.y
+	view._process(0.17)
+	_assert_spent(view, 0.0)
+	assert_eq(view._lights[1].light_color, EventPedestalViews.GUARD)
+	assert_ne(view.glyph_energy(1), energy, "the drone still pulses")
+	assert_almost_eq(view._glyphs[1].rotation.y, yaw + 2.4 * 0.17, 0.0001)
+
+
 func test_the_drone_ring_and_elite_crowns_follow_the_sim() -> void:
 	var w := EventLab.world(3)
 	var reader := WorldReader.new(w)

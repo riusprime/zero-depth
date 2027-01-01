@@ -48,6 +48,7 @@ var _roots: Array[Node3D] = []
 var _glyphs: Array[Node3D] = []
 var _glyph_mats: Array[StandardMaterial3D] = []
 var _lights: Array[OmniLight3D] = []
+var _done_applied: Array[bool] = []
 var _ring: MeshInstance3D
 var _ring_fill: MeshInstance3D
 var _ring_mat := StandardMaterial3D.new()
@@ -81,6 +82,7 @@ func setup(reader: WorldReader) -> void:
 		root.position = SimPlane.to_3d(reader.event_pos(k))
 		add_child(root)
 		_roots.append(root)
+		_done_applied.append(false)
 	if reader.event_curse_altar() >= 0:  # The dark room round it
 		curse_room = CurseRoomView.new()
 		add_child(curse_room)
@@ -138,6 +140,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	for k in _roots.size():
 		var state := _reader.event_state(k)
+		var done := state == WorldReader.EVENT_DONE
+		if done and _done_applied[k]:
+			continue
 		var c := GLOW
 		var energy := GLYPH_ENERGY
 		var turn := 0.9
@@ -162,8 +167,9 @@ func _process(delta: float) -> void:
 			_lights[k].light_energy = CURSE_LIGHT_ENERGY * pulse * energy / GLYPH_ENERGY
 		_glyphs[k].rotation.y += turn * delta
 		_glyphs[k].position.y = (
-			GLYPH_Y + (sin(_t * 2.0 + k) * 0.06 if state != WorldReader.EVENT_DONE else -0.2)
+			GLYPH_Y + (sin(_t * 2.0 + k) * 0.06 if not done else -0.2)
 		)
+		_done_applied[k] = done
 
 
 ## The pedestal model: stepped hexagonal base, a slanted lectern, the glyph crystal and its light.

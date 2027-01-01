@@ -4125,9 +4125,9 @@
     "semantic_hash": "7308e94c7aab1dc83ec7c45f25e8f785"
   },
   "src/presentation/world_view/event_pedestal_views.gd": {
-    "mtime": 1798741534.8009827,
-    "ast_hash": "bc5fba496e1974d3630fb5bed839cf4d",
-    "semantic_hash": "bc5fba496e1974d3630fb5bed839cf4d"
+    "mtime": 1798814790.8411946,
+    "ast_hash": "78b7824084aeffc1450921dacba5261b",
+    "semantic_hash": "78b7824084aeffc1450921dacba5261b"
   },
   "src/presentation/world_view/fallen_looks.gd": {
     "mtime": 1798741534.8011482,

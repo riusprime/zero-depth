@@ -16842,29 +16842,29 @@
       "source_file": "src/presentation/world_view/event_pedestal_views.gd",
       "source_location": "L1",
       "symbols": {
-        "_init()": "L61",
-        "setup()": "L77",
-        "pedestal_count()": "L100",
-        "label_count()": "L105",
-        "pedestal_root()": "L109",
-        "glyph_energy()": "L113",
-        "crown_count()": "L118",
-        "ring_visible()": "L125",
-        "sync()": "L129",
-        "_process()": "L135",
-        "make_pedestal()": "L170",
-        "make_curse_altar()": "L199",
-        "curse_pulse()": "L246",
-        "curse_light()": "L253",
-        "_glyph_node()": "L258",
-        "_add_light()": "L272",
-        "_sync_ring()": "L283",
-        "_sync_crowns()": "L297",
-        "_crown_band()": "L323",
-        "arc_mesh()": "L344",
-        "_stone()": "L360",
-        "_mesh()": "L368",
-        "_lifted()": "L375"
+        "_init()": "L62",
+        "setup()": "L78",
+        "pedestal_count()": "L102",
+        "label_count()": "L107",
+        "pedestal_root()": "L111",
+        "glyph_energy()": "L115",
+        "crown_count()": "L120",
+        "ring_visible()": "L127",
+        "sync()": "L131",
+        "_process()": "L137",
+        "make_pedestal()": "L176",
+        "make_curse_altar()": "L205",
+        "curse_pulse()": "L252",
+        "curse_light()": "L259",
+        "_glyph_node()": "L264",
+        "_add_light()": "L278",
+        "_sync_ring()": "L289",
+        "_sync_crowns()": "L303",
+        "_crown_band()": "L329",
+        "arc_mesh()": "L350",
+        "_stone()": "L366",
+        "_mesh()": "L374",
+        "_lifted()": "L381"
       },
       "id": "src_presentation_world_view_event_pedestal_views_gd",
       "community": 8,
@@ -173968,14 +173968,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L247",
+          "source_location": "L253",
           "relation": "references",
           "detail": "ViewPrefs",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-      "source_location": "L247",
+      "source_location": "L253",
       "relation": "references",
       "detail": "ViewPrefs",
       "confidence_score": 1.0,
@@ -182598,14 +182598,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L365",
+          "source_location": "L371",
           "relation": "references",
           "detail": "ActorViews",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-      "source_location": "L365",
+      "source_location": "L371",
       "relation": "references",
       "detail": "ActorViews",
       "confidence_score": 1.0,
@@ -226914,14 +226914,14 @@
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L85",
+          "source_location": "L87",
           "relation": "references",
           "detail": "CurseRoomView",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L249",
+          "source_location": "L255",
           "relation": "references",
           "detail": "CurseRoomView",
           "confidence_score": 1.0
@@ -232144,28 +232144,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L175",
+          "source_location": "L181",
           "relation": "references",
           "detail": "RewardViews",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L176",
-          "relation": "references",
-          "detail": "RewardViews",
-          "confidence_score": 1.0
-        },
-        {
-          "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L177",
-          "relation": "references",
-          "detail": "RewardViews",
-          "confidence_score": 1.0
-        },
-        {
-          "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L178",
+          "source_location": "L182",
           "relation": "references",
           "detail": "RewardViews",
           "confidence_score": 1.0
@@ -232179,35 +232165,42 @@
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L187",
+          "source_location": "L184",
           "relation": "references",
           "detail": "RewardViews",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L211",
+          "source_location": "L189",
           "relation": "references",
           "detail": "RewardViews",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L212",
+          "source_location": "L193",
           "relation": "references",
           "detail": "RewardViews",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L213",
+          "source_location": "L217",
           "relation": "references",
           "detail": "RewardViews",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L215",
+          "source_location": "L218",
+          "relation": "references",
+          "detail": "RewardViews",
+          "confidence_score": 1.0
+        },
+        {
+          "source_file": "src/presentation/world_view/event_pedestal_views.gd",
+          "source_location": "L219",
           "relation": "references",
           "detail": "RewardViews",
           "confidence_score": 1.0
@@ -232221,14 +232214,21 @@
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L228",
+          "source_location": "L227",
+          "relation": "references",
+          "detail": "RewardViews",
+          "confidence_score": 1.0
+        },
+        {
+          "source_file": "src/presentation/world_view/event_pedestal_views.gd",
+          "source_location": "L234",
           "relation": "references",
           "detail": "RewardViews",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-      "source_location": "L175",
+      "source_location": "L181",
       "relation": "references",
       "detail": "RewardViews",
       "confidence_score": 1.0,
@@ -232241,14 +232241,14 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L202",
+          "source_location": "L208",
           "relation": "references",
           "detail": "ShopModels",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-      "source_location": "L202",
+      "source_location": "L208",
       "relation": "references",
       "detail": "ShopModels",
       "confidence_score": 1.0,
@@ -232261,28 +232261,28 @@
       "evidence": [
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L81",
+          "source_location": "L82",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L289",
+          "source_location": "L295",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L314",
+          "source_location": "L320",
           "relation": "references",
           "detail": "SimPlane",
           "confidence_score": 1.0
         }
       ],
       "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-      "source_location": "L81",
+      "source_location": "L82",
       "relation": "references",
       "detail": "SimPlane",
       "confidence_score": 1.0,
@@ -232302,63 +232302,63 @@
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L77",
+          "source_location": "L78",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L129",
+          "source_location": "L131",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L145",
+          "source_location": "L143",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L149",
+          "source_location": "L150",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L159",
+          "source_location": "L154",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L161",
+          "source_location": "L164",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L165",
+          "source_location": "L166",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L283",
+          "source_location": "L289",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0
         },
         {
           "source_file": "src/presentation/world_view/event_pedestal_views.gd",
-          "source_location": "L297",
+          "source_location": "L303",
           "relation": "references",
           "detail": "WorldReader",
           "confidence_score": 1.0

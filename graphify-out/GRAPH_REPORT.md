@@ -4,6 +4,8 @@ v0.15.1 · Original extraction at `4ab06365b` · [Interactive map](graph.html) �
 
 S03 refreshed the [StageView](../src/presentation/world_view/stage_view.gd#L676) symbol and evidence locations in the runtime map. The original class relationships, communities and semantic evidence are unchanged. [Measurements](RESOURCE_INVESTIGATION.md#s03-room-memory) are separate from source links.
 
+S17 refreshed the 23 symbols and 34 location entries across 29 source lines for [EventPedestalViews](../src/presentation/world_view/event_pedestal_views.gd#L137). Its state stays inside the existing view. The graph keeps its original edges, including the independent view sync and reward paths. [See the measured results](RESOURCE_INVESTIGATION.md#s17-completed-pedestals).
+
 ## Corpus Check
 - Selected scope covers 2,422 files, including eight updated and three newly indexed files. The initial scan skipped 11 sensitive files.
 
