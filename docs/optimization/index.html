@@ -197,6 +197,10 @@ footer p{max-width:850px}footer a{white-space:nowrap}
 .observed p{font-size:13px;line-height:1.55;color:var(--slate)}.observed b{color:var(--ink);font-weight:620}
 .observed button,.observed a{font-size:13px;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:590px){.observed{padding:13px}.observed article{grid-template-columns:1fr;justify-items:start;gap:4px}.observed h2 span{display:block;margin-left:0}}
+.metalPairs,.metalRuns,.metalRunsDiagnostic{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:8px}
+.metalPairs summary,.metalRuns summary,.metalRunsDiagnostic summary{font-weight:620;font-size:14px}.metalPairs .benchbar{margin:10px 0;gap:8px}
+.metalQuality{margin:12px 0;padding:10px 0;border-block:1px solid var(--line);font-size:13px}.metalQuality a,.metalRunsDiagnostic a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}.metalQuality p{line-height:1.55}.metalPairs select{max-width:100%}.metalPairs .scroll{max-height:425px}
+@media(max-width:590px){.metalPairs{padding:9px}.metalPairs .benchbar{display:block}.metalPairs .runJump{margin:10px 0}}
 </style>
 </head>
 <body>
@@ -206,14 +210,16 @@ footer p{max-width:850px}footer a{white-space:nowrap}
 </div></header>
 <main class="wrap">
  <div class="hero">
-  <div><div class="kicker">Targeted verification · v0.15.1 · Godot 4.8 · bfa9ed943</div>
+  <div><div class="kicker">Targeted verification · v0.15.1 · Godot 4.8 · base bfa9ed943</div>
   <h1>Resource optimization</h1>
   <p>Keep the current floor fully playable. Prepare only the work the next floor can safely reuse. Measure the wait through the first visible response to input.</p></div>
   <div class="stats"><div><b id="total">37</b><span>Individual plans</span></div><div><b id="verified">0</b><span>Fully verified</span></div></div>
  </div>
  <section class="observed" id="observed" aria-label="Current verification">
   <h2>Current verification <span>v0.15.1 · acceptance pending</span></h2>
-  <article><button type="button" data-reading="S00-visible60">S00 · Metal</button><p><b>34.651 s to visible movement</b> from launch. After selection, the cover cleared at 6.059 s and movement appeared by 10.124 s. Three prepared 60 FPS trials with sound, sampled about every 0.1 s. The <button type="button" data-reading="S00-default">default frame rate is uncapped</button>. Check the <button type="button" data-reading="S00-boss60">boss resume</button> during the fade.</p></article>
+  <article><button type="button" data-reading="S00-visible60">S00 · Metal</button><p><b>Movement visible by 34.651 s</b> from launch. After selection, the cover cleared at 6.059 s and movement appeared by 10.124 s. Three prepared 60 FPS trials with sound, sampled about every 0.1 s. Check the <button type="button" data-reading="S00-boss60">boss resume</button> during the fade.</p></article>
+  <article><button type="button" data-reading="S00-cfg-60">Frame cap</button><p>The 60 FPS comparison gives each mode the same 16.67 ms frame budget. <a href="../../src/presentation/menus/options_menu.gd">Options → Display → Frame cap</a> offers 30, 60, 120, 144 and Off. The <button type="button" data-reading="S00-default">first-run cap is off</button> and this build starts with VSync off. Separate 720p quiet-room tests recorded 60.0, <button type="button" data-reading="S00-cfg-120">120.0</button> and <button type="button" data-reading="S00-cfg-off">342.9 uncapped</button> updates/s. Simulation stays at 60 Hz. Displayed FPS remains unverified.</p></article>
+  <article><button type="button" data-reading="M01-fresh-Dplus">M01 · Metal</button><p><b>33.018 s to a movement tick with the prepared pair.</b> Two fresh launches per mode. With identical compiled stages, the matching archive brought movement forward by about 14 s and added 6.54–6.94 GiB to peak resident memory across fresh and return trials. One separate C probe crashed before title. Quitting after preparation leaked objects in A and D+. Retain defaults. <a href="../../graphify-out/RESOURCE_INVESTIGATION.md">Read the evidence</a>, <button type="button" data-reading="M01-return-Dplus">compare return launches</button> or <button type="button" data-reading="M01-late-Dplus">check the three late gates</button>.</p></article>
  </section>
  <section id="baseline" class="bench" aria-label="Recorded performance baselines">
   <div class="benchbar">
@@ -3499,7 +3505,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood → Belfry → Hanging Market. Forced boss kills and gate crossings.",
    "display": "1280×720 · reported 120 Hz · cap 60 · VSync on · TAA off · AO and glow on, checked separately in route-cfg.",
    "profile": "Blank in-memory profile, no normal first look.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace observed via open files. This first control did not precheck the Darwin cache parent. Shared OS file cache left intact. Complete prepared bundle.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace observed via open files. This first control did not precheck the Darwin cache parent. Shared OS file cache left intact. Complete prepared bundle.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Script probes and process samples. Separate full --perf-log replay for cfg.",
    "timing_window": "First-floor phases from route.json. Script endpoint includes 40 settling frames. Process counters through shutdown."
@@ -3584,8 +3590,8 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+.",
    "workload": "Gun · seed 12151695 · Wispwood → Belfry → Hanging Market → two forced deaths and restarts at seeds 12151696 and 12151697.",
    "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60",
-   "profile": "Cloned synthetic 60 FPS settings, no progress. No player progress. In-memory run save.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "profile": "Private synthetic settings. DISPLAY confirmed the 60 FPS cap. In-memory run save.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Route timestamps, audio bus peaks, movement and structural mesh checks, window samples and viewport stills. QA only.",
    "timing_window": "BEGIN to UNCOVERED. First movement measured separately at simulation ticks. Both gate times are individual waits. Process counters through exit."
@@ -3686,7 +3692,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · keyboard through hall, pick and held D.",
    "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · frame_cap 60",
    "profile": "Cloned synthetic frame_cap 60 settings, no progress. Play about 0.45 s after title recognition.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Full game CSV plus window timestamps, action log and process samples. No fixed FPS.",
    "timing_window": "Three seconds ending 0.25 s before D release in quiet play. CSV t_s aligned to recording line. Process counters through exit."
@@ -3770,7 +3776,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · keyboard through hall, pick and held D.",
    "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · frame_cap 120",
    "profile": "Cloned synthetic frame_cap 120 settings, no progress. Play about 0.45 s after title recognition.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Full game CSV plus window timestamps, action log and process samples. No fixed FPS.",
    "timing_window": "Three seconds ending 0.25 s before D release in quiet play. CSV t_s aligned to recording line. Process counters through exit."
@@ -3854,7 +3860,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · keyboard through hall, pick and held D.",
    "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · frame_cap off",
    "profile": "Cloned synthetic frame_cap off settings, no progress. Play about 0.45 s after title recognition.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Full game CSV plus window timestamps, action log and process samples. No fixed FPS.",
    "timing_window": "Three seconds ending 0.25 s before D release in quiet play. CSV t_s aligned to recording line. Process counters through exit."
@@ -3938,7 +3944,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · Return, walk to portal, interact, pick, hold D through reveal.",
    "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60 · settings confirmed by separate full log",
    "profile": "Cloned synthetic 60 FPS settings, no progress. Play about 0.45 s after title recognition.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Window-only ScreenCaptureKit timestamps and PID-directed keys on a common monotonic clock. No game recorder. Process samples via proc_pid_rusage v2 approximately every 0.10 s.",
    "timing_window": "Launch to first fully revealed Wispwood sample, then first clear rightward displacement from spawn. Selection starts at the second Return down. Resources span launch to exit."
@@ -4035,7 +4041,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · Normal Play, hub and pick. Hold D.",
    "display": "Default 3024×1898 fullscreen · native TAA · 120 Hz reported · frame_cap off · VSync, AO and glow off · 2× filtering",
    "profile": "No initial profile. Play at 30.469 s after rematching the fullscreen image.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Full CSV. Game window sampled near 10 Hz. proc_pid_rusage v6.",
    "timing_window": "Launch to first fully revealed Wispwood sample, then first clear rightward displacement from spawn. Selection starts at the second Return down. Resources span launch to exit. Update series spans three seconds ending 0.25 s before D release."
@@ -4132,7 +4138,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · Normal Play, hub and pick. Hold D.",
    "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60",
    "profile": "Cloned synthetic 60 FPS settings, no progress. Play about 0.45 s after title recognition.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Light CSV. Game window sampled near 10 Hz. proc_pid_rusage v6.",
    "timing_window": "Launch to first fully revealed Wispwood sample, then first clear rightward displacement from spawn. Selection starts at the second Return down. Resources span launch to exit. Update series spans three seconds ending 0.25 s before D release."
@@ -4229,7 +4235,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · Play, pick, then E down 0.541 s after confirmation and hold D through reveal.",
    "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60",
    "profile": "Cloned synthetic 60 FPS settings, no progress. Play about 0.45 s after title recognition.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Window-only ScreenCaptureKit timestamps and PID-directed keys on a common monotonic clock. No game recorder. Process samples via proc_pid_rusage v6 approximately every 0.10 s.",
    "timing_window": "Launch to first fully revealed Wispwood sample, then first clear rightward displacement from spawn. Selection starts at the second Return down. Resources span launch to exit."
@@ -4368,7 +4374,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · Staged boss 9, synthetic save at tick 370. Return to menu, then Continue. Hold right.",
    "display": "1280×720 · cap 60 · TAA · VSync, AO and glow off · 2× filtering · 120 Hz reported",
    "profile": "Cloned synthetic 60 FPS settings, no progress. Temporary run.save from RunSaver.payload_of.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Route timestamps, snapshots and tick samples. Window stills near 10 Hz. Process counters v6.",
    "timing_window": "Respawn phases for the boss Continue only. Whole process counters include setup and menu return."
@@ -4448,7 +4454,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · Both gates after scripted pick. No arrival input.",
    "display": "1280×720 · reported 120 Hz · cap 60 · VSync on · TAA off · AO and glow on, checked separately in route-cfg.",
    "profile": "Blank in-memory profile, no normal first look.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "--perf-log plus script trace and process counters.",
    "timing_window": "First-floor phases. Longest phase-2 interval across first and the two gates. Process counters through exit."
@@ -4537,7 +4543,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood · Both gates after scripted pick. No arrival input.",
    "display": "1280×720 · reported 120 Hz · cap 60 · VSync on · TAA off · AO and glow on, checked separately in route-cfg.",
    "profile": "Blank in-memory profile, no normal first look.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "--perf-log=light plus script trace and process counters.",
    "timing_window": "First-floor phases. Longest phase-2 interval across first and the two gates. Process counters through exit."
@@ -4626,7 +4632,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "workload": "Gun · seed 12151695 · Wispwood, two gates and two restarts (12151696, 12151697), then menu. Hold right beyond arrival, then walk into a wall.",
    "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · cap 60",
    "profile": "Copied synthetic private profile. Temporary in-memory run save.",
-   "caches": "Fresh private HOME per launch, 672 recovery files, no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
+   "caches": "Fresh private HOME per launch, 740 recovery files (672 restored on fresh startup), no initial runtime shader cache or boot marker. Unique Metal cache namespace checked before launch and with open files. Shared OS file cache left intact. Full archive and binaries.",
    "audio": "Default device enabled, no Dummy override.",
    "instrumentation": "Scripted QA. Godot post-draw stills, mixer peaks, cue log, render counters and process v6. No external capture.",
    "timing_window": "Gate start to uncovered. Process lifetime RSS and footprint peaks sampled around 10 Hz. Settled = median RSS over the last second of three seconds back on menu. GPU = peak Godot video memory after title, not additive. Swap is systemwide."
@@ -4707,8 +4713,5754 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   },
   "quality": "Five visible walls stopped travel. Five floor cues, two portal opens and two death cues. All 4,011 bus samples above −32 dB on Master. No continuous output or physical display test.",
   "notes": "QA captures can stall. No latency gain inferred. Peak process energy counter 246.008 J. RSS and engine allocation counters share memory. Peak 1,674 sampled file descriptors, pressure level 1. These are not unique Metal handles. No completed leak test."
+ },
+ {
+  "id": "M01-fresh-A",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 · 208c1dc2a · A · Immediate · no archive · no precompiled stage files",
+  "evidence": "build/macos/verification/M01/ · fresh-7-A and fresh-8-A · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "No initial marker or shader cache. 672 restored. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    189.877538,
+    192.599586
+   ],
+   "launch": [
+    291.191236,
+    296.799739
+   ],
+   "wait": [
+    96.851999,
+    98.981088
+   ],
+   "archive": null,
+   "source": null,
+   "fps": [
+    59.965433,
+    59.986552
+   ],
+   "low": [
+    44.970095,
+    46.554935
+   ],
+   "p50": [
+    16.649,
+    16.646
+   ],
+   "p95": [
+    17.786,
+    17.254
+   ],
+   "p99": [
+    19.136,
+    18.206
+   ],
+   "worst": [
+    34.828,
+    37.528
+   ],
+   "frames": [
+    536,
+    536
+   ],
+   "seconds": [
+    8.938483,
+    8.935336
+   ],
+   "over16": [
+    255,
+    242
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    4348.90625,
+    4347.21875
+   ],
+   "settled": [
+    4188.90625,
+    4174.578125
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    62224.071667,
+    63099.0725
+   ],
+   "gpu95": null,
+   "io": [
+    0.980469,
+    1.019531
+   ],
+   "footprint": [
+    5581.316872,
+    5517.223122
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    0,
+    0
+   ],
+   "gateControl": [
+    5.704587,
+    5.717789
+   ],
+   "load99": [
+    22.371,
+    22.36
+   ],
+   "loadMax": [
+    22265.293,
+    22314.504
+   ],
+   "loadOver": [
+    15,
+    17
+   ],
+   "visibleMax": [
+    19.284,
+    18.509
+   ],
+   "startupMax": [
+    39237.811,
+    43774.973
+   ],
+   "elapsed": [
+    321.665985,
+    327.304932
+   ],
+   "firstControl": [
+    100.869832,
+    103.000411
+   ],
+   "build": [
+    94701.02,
+    96813.454
+   ],
+   "view": [
+    94549.818,
+    96661.615
+   ],
+   "world": [
+    65.449,
+    65.93
+   ],
+   "firstDraw": [
+    63.62,
+    64.605
+   ],
+   "pose": [
+    0.034,
+    0.032
+   ],
+   "bakes": [
+    294.3,
+    364.882
+   ],
+   "viewframes": [
+    4045,
+    4144
+   ],
+   "longstep": [
+    615.393,
+    655.58
+   ],
+   "pressure": [
+    13,
+    15
+   ],
+   "gate2": [
+    5.071653,
+    5.120519
+   ],
+   "gate3": [
+    4.719561,
+    4.716158
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. No warm marker at exit in fresh-8-A. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 37.528 ms in fresh-8-A at frame 6106 (first-active, 300.783 s). Peak open descriptors 14 / 13. Thermal states 0, 1. Immediate loading exposes no lazy counters. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-fresh-C",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-fresh-A",
+  "build": "v0.15.1 · 208c1dc2a · C · Immediate · source-derived archive (323,139,248 B) · no precompiled stage files",
+  "evidence": "build/macos/verification/M01/ · fresh-7-C and fresh-8-C · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "No initial marker or shader cache. 672 restored. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    192.513024,
+    193.686884
+   ],
+   "launch": [
+    284.837139,
+    287.610833
+   ],
+   "wait": [
+    87.889886,
+    89.490823
+   ],
+   "archive": null,
+   "source": null,
+   "fps": [
+    60.009984,
+    60.011345
+   ],
+   "low": [
+    51.99487,
+    53.463547
+   ],
+   "p50": [
+    16.656,
+    16.651
+   ],
+   "p95": [
+    17.883,
+    17.263
+   ],
+   "p99": [
+    18.469,
+    18.172
+   ],
+   "worst": [
+    21.158,
+    20.341
+   ],
+   "frames": [
+    537,
+    537
+   ],
+   "seconds": [
+    8.948511,
+    8.948308
+   ],
+   "over16": [
+    253,
+    253
+   ],
+   "over33": [
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10014.421875,
+    9609.59375
+   ],
+   "settled": [
+    6869.859375,
+    6927.265625
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    70808.213167,
+    69206.890875
+   ],
+   "gpu95": null,
+   "io": [
+    0.449219,
+    0.429688
+   ],
+   "footprint": [
+    10022.352104,
+    9573.711136
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    308.169601,
+    308.169601
+   ],
+   "gateControl": [
+    5.603547,
+    5.479711
+   ],
+   "load99": [
+    20.672,
+    20.241
+   ],
+   "loadMax": [
+    13398.344,
+    13605.579
+   ],
+   "loadOver": [
+    9,
+    9
+   ],
+   "visibleMax": [
+    19.237,
+    18.634
+   ],
+   "startupMax": [
+    32839.825,
+    33656.297
+   ],
+   "elapsed": [
+    315.127225,
+    317.652273
+   ],
+   "firstControl": [
+    91.893797,
+    93.494069
+   ],
+   "build": [
+    85723.594,
+    87340.159
+   ],
+   "view": [
+    85571.61,
+    87187.51
+   ],
+   "world": [
+    66.937,
+    66.296
+   ],
+   "firstDraw": [
+    65.354,
+    64.575
+   ],
+   "pose": [
+    0.036,
+    0.036
+   ],
+   "bakes": [
+    363.445,
+    328.813
+   ],
+   "viewframes": [
+    4230,
+    4317
+   ],
+   "longstep": [
+    13392.044,
+    13599.53
+   ],
+   "pressure": [
+    6,
+    6
+   ],
+   "gate2": [
+    4.806098,
+    4.771277
+   ],
+   "gate3": [
+    4.802755,
+    4.589109
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 21.158 ms in fresh-7-C at frame 7379 (first-active, 288.820 s). Peak open descriptors 15 / 15. Thermal states 0, 1. Immediate loading exposes no lazy counters. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-fresh-B",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 · 208c1dc2a · B · Lazy · no archive · no precompiled stage files",
+  "evidence": "build/macos/verification/M01/ · fresh-7-B and fresh-8-B · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "No initial marker or shader cache. 672 restored. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    92.042957,
+    98.128181
+   ],
+   "launch": [
+    166.317555,
+    172.392946
+   ],
+   "wait": [
+    69.641086,
+    69.613531
+   ],
+   "archive": null,
+   "source": [
+    1707,
+    1701
+   ],
+   "fps": [
+    58.719229,
+    58.710195
+   ],
+   "low": [
+    18.794578,
+    18.641298
+   ],
+   "p50": [
+    16.657,
+    16.663
+   ],
+   "p95": [
+    17.311,
+    17.593
+   ],
+   "p99": [
+    17.898,
+    18.336
+   ],
+   "worst": [
+    228.722,
+    229.841
+   ],
+   "frames": [
+    535,
+    535
+   ],
+   "seconds": [
+    9.111155,
+    9.112557
+   ],
+   "over16": [
+    251,
+    257
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    3548.734375,
+    3539.3125
+   ],
+   "settled": [
+    3388.65625,
+    3377.34375
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    47033.4795,
+    47823.434292
+   ],
+   "gpu95": null,
+   "io": [
+    0.636719,
+    0.785156
+   ],
+   "footprint": [
+    5370.128731,
+    5368.941208
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    0,
+    0
+   ],
+   "gateControl": [
+    6.11829,
+    6.101455
+   ],
+   "load99": [
+    21.85,
+    22.153
+   ],
+   "loadMax": [
+    4431.66,
+    3052.195
+   ],
+   "loadOver": [
+    8,
+    7
+   ],
+   "visibleMax": [
+    18.863,
+    19.453
+   ],
+   "startupMax": [
+    5855.668,
+    5156.189
+   ],
+   "elapsed": [
+    197.798064,
+    203.841291
+   ],
+   "firstControl": [
+    73.852315,
+    73.825602
+   ],
+   "build": [
+    67474.4,
+    67446.476
+   ],
+   "view": [
+    67328.731,
+    67287.92
+   ],
+   "world": [
+    49.914,
+    65.885
+   ],
+   "firstDraw": [
+    74.75,
+    71.262
+   ],
+   "pose": [
+    0.038,
+    0.049
+   ],
+   "bakes": [
+    233.001,
+    230.499
+   ],
+   "viewframes": [
+    3227,
+    3308
+   ],
+   "longstep": [
+    1898.808,
+    3045.23
+   ],
+   "pressure": [
+    6,
+    6
+   ],
+   "gate2": [
+    5.434261,
+    5.51799
+   ],
+   "gate3": [
+    5.202777,
+    5.08572
+   ],
+   "binary": [
+    0,
+    0
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 229.841 ms in fresh-8-B at frame 6376 (first-active, 176.376 s). Peak open descriptors 13 / 15. Thermal states 0, 1. Source and binary counts are per launch, independent of archive hits. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-fresh-D",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-fresh-B",
+  "build": "v0.15.1 · 208c1dc2a · D · Lazy · source-derived archive (323,139,248 B) · no precompiled stage files",
+  "evidence": "build/macos/verification/M01/ · fresh-7-D and fresh-8-D · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "No initial marker or shader cache. 672 restored. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    90.412467,
+    88.86164
+   ],
+   "launch": [
+    156.853837,
+    156.799819
+   ],
+   "wait": [
+    61.823656,
+    63.351826
+   ],
+   "archive": null,
+   "source": [
+    1702,
+    1704
+   ],
+   "fps": [
+    58.775262,
+    58.773228
+   ],
+   "low": [
+    19.198464,
+    19.135887
+   ],
+   "p50": [
+    16.65,
+    16.668
+   ],
+   "p95": [
+    17.325,
+    17.749
+   ],
+   "p99": [
+    18.333,
+    18.449
+   ],
+   "worst": [
+    220.397,
+    220.767
+   ],
+   "frames": [
+    535,
+    535
+   ],
+   "seconds": [
+    9.102469,
+    9.102784
+   ],
+   "over16": [
+    240,
+    266
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    9580.625,
+    9589.484375
+   ],
+   "settled": [
+    6103.59375,
+    6095.890625
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    50914.875333,
+    51427.024458
+   ],
+   "gpu95": null,
+   "io": [
+    0.53125,
+    0.199219
+   ],
+   "footprint": [
+    9549.89859,
+    9558.711067
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    308.169601,
+    308.169601
+   ],
+   "gateControl": [
+    5.917789,
+    5.925599
+   ],
+   "load99": [
+    22.611,
+    21.919
+   ],
+   "loadMax": [
+    2885.526,
+    5303.29
+   ],
+   "loadOver": [
+    7,
+    7
+   ],
+   "visibleMax": [
+    18.656,
+    18.639
+   ],
+   "startupMax": [
+    7804.866,
+    5076.632
+   ],
+   "elapsed": [
+    187.925368,
+    187.887376
+   ],
+   "firstControl": [
+    66.026451,
+    67.555113
+   ],
+   "build": [
+    59656.534,
+    61184.773
+   ],
+   "view": [
+    59488.814,
+    61020.633
+   ],
+   "world": [
+    65.706,
+    65.839
+   ],
+   "firstDraw": [
+    80.131,
+    76.882
+   ],
+   "pose": [
+    0.061,
+    0.054
+   ],
+   "bakes": [
+    246.926,
+    244.608
+   ],
+   "viewframes": [
+    2944,
+    3031
+   ],
+   "longstep": [
+    2818.573,
+    1612.662
+   ],
+   "pressure": [
+    5,
+    5
+   ],
+   "gate2": [
+    5.134964,
+    5.184318
+   ],
+   "gate3": [
+    5.101058,
+    5.067665
+   ],
+   "binary": [
+    0,
+    0
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 220.767 ms in fresh-8-D at frame 5808 (first-active, 160.784 s). Peak open descriptors 15 / 14. Thermal states 0, 1. Source and binary counts are per launch, independent of archive hits. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-fresh-Bplus",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-fresh-B",
+  "build": "v0.15.1 · 208c1dc2a · B+ · Lazy · no archive · 1,928 binary stage files",
+  "evidence": "build/macos/verification/M01/ · fresh-7-Bplus and fresh-8-Bplus · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "No initial marker or shader cache. 672 restored. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    24.622562,
+    24.447236
+   ],
+   "launch": [
+    42.991464,
+    42.621123
+   ],
+   "wait": [
+    13.906914,
+    13.697238
+   ],
+   "archive": null,
+   "source": [
+    2,
+    2
+   ],
+   "fps": [
+    59.991011,
+    59.995804
+   ],
+   "low": [
+    47.999616,
+    45.24921
+   ],
+   "p50": [
+    16.663,
+    16.658
+   ],
+   "p95": [
+    17.13,
+    17.514
+   ],
+   "p99": [
+    17.592,
+    19.385
+   ],
+   "worst": [
+    36.361,
+    34.627
+   ],
+   "frames": [
+    537,
+    537
+   ],
+   "seconds": [
+    8.951341,
+    8.950626
+   ],
+   "over16": [
+    262,
+    256
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    3301.359375,
+    3306.625
+   ],
+   "settled": [
+    3147.53125,
+    3150.46875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    39657.441583,
+    39626.4835
+   ],
+   "gpu95": null,
+   "io": [
+    0.136719,
+    0.054688
+   ],
+   "footprint": [
+    5240.534821,
+    5261.737946
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    0,
+    0
+   ],
+   "gateControl": [
+    5.13541,
+    5.126939
+   ],
+   "load99": [
+    26.134,
+    25.167
+   ],
+   "loadMax": [
+    903.823,
+    574.219
+   ],
+   "loadOver": [
+    7,
+    7
+   ],
+   "visibleMax": [
+    19.287,
+    17.911
+   ],
+   "startupMax": [
+    1668.253,
+    1144.479
+   ],
+   "elapsed": [
+    72.345256,
+    71.955792
+   ],
+   "firstControl": [
+    17.925445,
+    17.714502
+   ],
+   "build": [
+    11739.641,
+    11530.242
+   ],
+   "view": [
+    11575.765,
+    11372.31
+   ],
+   "world": [
+    65.653,
+    65.7
+   ],
+   "firstDraw": [
+    76.767,
+    70.693
+   ],
+   "pose": [
+    0.033,
+    0.052
+   ],
+   "bakes": [
+    227.975,
+    229.599
+   ],
+   "viewframes": [
+    566,
+    575
+   ],
+   "longstep": [
+    297.192,
+    398.106
+   ],
+   "pressure": [
+    5,
+    5
+   ],
+   "gate2": [
+    4.335185,
+    4.367973
+   ],
+   "gate3": [
+    4.33469,
+    4.268819
+   ],
+   "binary": [
+    1699,
+    1701
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Shutdown failed in fresh-7-Bplus with one ObjectDB leak warning after TRACE DONE. Kept all timings. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 36.361 ms in fresh-7-Bplus at frame 2358 (first-active, 46.974 s). Peak open descriptors 1652 / 1652. Thermal states 0, 1. Source and binary counts are per launch, independent of archive hits. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-fresh-Dplus",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-fresh-D",
+  "build": "v0.15.1 · 208c1dc2a · D+ · Lazy · binary-derived archive (261,025,280 B) · 1,928 binary stage files",
+  "evidence": "build/macos/verification/M01/ · fresh-7-Dplus and fresh-8-Dplus · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "No initial marker or shader cache. 672 restored. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    18.547578,
+    18.8954
+   ],
+   "launch": [
+    28.975571,
+    29.054266
+   ],
+   "wait": [
+    5.994099,
+    5.725801
+   ],
+   "archive": null,
+   "source": [
+    2,
+    6
+   ],
+   "fps": [
+    60.008307,
+    60.005625
+   ],
+   "low": [
+    54.319781,
+    56.540832
+   ],
+   "p50": [
+    16.65,
+    16.658
+   ],
+   "p95": [
+    17.073,
+    17.014
+   ],
+   "p99": [
+    17.533,
+    17.352
+   ],
+   "worst": [
+    21.714,
+    18.614
+   ],
+   "frames": [
+    537,
+    537
+   ],
+   "seconds": [
+    8.948761,
+    8.949161
+   ],
+   "over16": [
+    235,
+    246
+   ],
+   "over33": [
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10002.796875,
+    10008.125
+   ],
+   "settled": [
+    6306.96875,
+    6294.5
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    42972.617042,
+    42926.928792
+   ],
+   "gpu95": null,
+   "io": [
+    0.046875,
+    0.03125
+   ],
+   "footprint": [
+    10029.523842,
+    10034.039513
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    248.933105,
+    248.933105
+   ],
+   "gateControl": [
+    4.936974,
+    4.938778
+   ],
+   "load99": [
+    26.494,
+    25.921
+   ],
+   "loadMax": [
+    44.975,
+    45.981
+   ],
+   "loadOver": [
+    3,
+    2
+   ],
+   "visibleMax": [
+    18.281,
+    17.927
+   ],
+   "startupMax": [
+    557.758,
+    544.593
+   ],
+   "elapsed": [
+    57.930045,
+    58.012393
+   ],
+   "firstControl": [
+    9.998623,
+    9.727268
+   ],
+   "build": [
+    3844.145,
+    3558.688
+   ],
+   "view": [
+    3691.203,
+    3408.0
+   ],
+   "world": [
+    66.724,
+    65.97
+   ],
+   "firstDraw": [
+    65.057,
+    63.371
+   ],
+   "pose": [
+    0.064,
+    0.053
+   ],
+   "bakes": [
+    246.004,
+    228.933
+   ],
+   "viewframes": [
+    221,
+    204
+   ],
+   "longstep": [
+    22.868,
+    22.303
+   ],
+   "pressure": [
+    0,
+    0
+   ],
+   "gate2": [
+    4.036586,
+    4.072183
+   ],
+   "gate3": [
+    4.236527,
+    4.205006
+   ],
+   "binary": [
+    1700,
+    1697
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 21.714 ms in fresh-7-Dplus at frame 1911 (first-active, 32.959 s). Peak open descriptors 1652 / 1652. Thermal states 0. Source and binary counts are per launch, independent of archive hits. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-return-A",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 · 208c1dc2a · A · Immediate · no archive · no precompiled stage files",
+  "evidence": "build/macos/verification/M01/ · return-7-A and return-8-A · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker only. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    47.055063,
+    49.016209
+   ],
+   "launch": [
+    288.61789,
+    299.788453
+   ],
+   "wait": [
+    193.489369,
+    194.403502
+   ],
+   "archive": null,
+   "source": null,
+   "fps": [
+    59.942374,
+    59.999564
+   ],
+   "low": [
+    42.78685,
+    47.167586
+   ],
+   "p50": [
+    16.648,
+    16.66
+   ],
+   "p95": [
+    17.413,
+    17.551
+   ],
+   "p99": [
+    20.017,
+    17.984
+   ],
+   "worst": [
+    36.213,
+    36.262
+   ],
+   "frames": [
+    534,
+    537
+   ],
+   "seconds": [
+    8.908556,
+    8.950065
+   ],
+   "over16": [
+    240,
+    263
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    4401.421875,
+    4371.125
+   ],
+   "settled": [
+    4236.90625,
+    4197.46875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    71823.215,
+    74134.377667
+   ],
+   "gpu95": null,
+   "io": [
+    0.824219,
+    0.492188
+   ],
+   "footprint": [
+    5497.457359,
+    5432.629211
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    0,
+    0
+   ],
+   "gateControl": [
+    5.794509,
+    5.650864
+   ],
+   "load99": [
+    21.612,
+    20.512
+   ],
+   "loadMax": [
+    21740.005,
+    22711.468
+   ],
+   "loadOver": [
+    48,
+    44
+   ],
+   "visibleMax": [
+    5035.923,
+    4321.727
+   ],
+   "startupMax": [
+    32418.398,
+    33973.617
+   ],
+   "elapsed": [
+    319.255552,
+    330.173955
+   ],
+   "firstControl": [
+    197.50876,
+    198.422071
+   ],
+   "build": [
+    175473.655,
+    181252.639
+   ],
+   "view": [
+    175299.649,
+    181098.744
+   ],
+   "world": [
+    84.839,
+    67.92
+   ],
+   "firstDraw": [
+    66.602,
+    63.93
+   ],
+   "pose": [
+    0.04,
+    0.039
+   ],
+   "bakes": [
+    329.657,
+    330.29
+   ],
+   "viewframes": [
+    8158,
+    8222
+   ],
+   "longstep": [
+    996.626,
+    1088.926
+   ],
+   "pressure": [
+    39,
+    35
+   ],
+   "gate2": [
+    5.250681,
+    5.050106
+   ],
+   "gate3": [
+    4.699962,
+    4.650075
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 36.262 ms in return-8-A at frame 11370 (first-active, 303.772 s). Peak open descriptors 15 / 17. Thermal states 0, 1. Immediate loading exposes no lazy counters. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-return-C",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-return-A",
+  "build": "v0.15.1 · 208c1dc2a · C · Immediate · source-derived archive (323,139,248 B) · no precompiled stage files",
+  "evidence": "build/macos/verification/M01/ · return-7-C and return-8-C · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker only. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    51.080861,
+    53.070406
+   ],
+   "launch": [
+    279.737087,
+    283.888879
+   ],
+   "wait": [
+    130.252658,
+    93.566942
+   ],
+   "archive": null,
+   "source": null,
+   "fps": [
+    52.210653,
+    59.991259
+   ],
+   "low": [
+    14.237389,
+    52.765808
+   ],
+   "p50": [
+    16.639,
+    16.662
+   ],
+   "p95": [
+    52.451,
+    17.965
+   ],
+   "p99": [
+    66.96,
+    18.647
+   ],
+   "worst": [
+    76.621,
+    19.88
+   ],
+   "frames": [
+    468,
+    537
+   ],
+   "seconds": [
+    8.963688,
+    8.951304
+   ],
+   "over16": [
+    227,
+    252
+   ],
+   "over33": [
+    69,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    9942.421875,
+    9933.6875
+   ],
+   "settled": [
+    6821.515625,
+    6886.46875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    71531.229125,
+    67541.478125
+   ],
+   "gpu95": null,
+   "io": [
+    0.429688,
+    0.640625
+   ],
+   "footprint": [
+    9954.242638,
+    9945.867661
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    308.169601,
+    308.169601
+   ],
+   "gateControl": [
+    11.928359,
+    5.58449
+   ],
+   "load99": [
+    58.938,
+    22.356
+   ],
+   "loadMax": [
+    13311.325,
+    13782.925
+   ],
+   "loadOver": [
+    254,
+    18
+   ],
+   "visibleMax": [
+    2574.581,
+    18.731
+   ],
+   "startupMax": [
+    32229.154,
+    34049.285
+   ],
+   "elapsed": [
+    322.73796,
+    314.140305
+   ],
+   "firstControl": [
+    134.26645,
+    97.569571
+   ],
+   "build": [
+    107123.974,
+    91416.081
+   ],
+   "view": [
+    106969.627,
+    91264.075
+   ],
+   "world": [
+    68.259,
+    65.719
+   ],
+   "firstDraw": [
+    64.097,
+    65.49
+   ],
+   "pose": [
+    0.045,
+    0.041
+   ],
+   "bakes": [
+    398.07,
+    395.543
+   ],
+   "viewframes": [
+    5268,
+    4417
+   ],
+   "longstep": [
+    13303.637,
+    13777.999
+   ],
+   "pressure": [
+    20,
+    15
+   ],
+   "gate2": [
+    13.224814,
+    4.850521
+   ],
+   "gate3": [
+    9.019931,
+    4.719579
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 76.621 ms in return-7-C at frame 10306 (gate2-active, 305.337 s). Peak open descriptors 14 / 15. Thermal states 0, 1. Immediate loading exposes no lazy counters. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-return-B",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 · 208c1dc2a · B · Lazy · no archive · no precompiled stage files",
+  "evidence": "build/macos/verification/M01/ · return-7-B and return-8-B · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker only. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    14.902003,
+    14.895684
+   ],
+   "launch": [
+    148.806295,
+    150.421247
+   ],
+   "wait": [
+    89.186869,
+    88.965959
+   ],
+   "archive": null,
+   "source": [
+    1698,
+    1702
+   ],
+   "fps": [
+    58.794911,
+    58.769412
+   ],
+   "low": [
+    19.359772,
+    19.060568
+   ],
+   "p50": [
+    16.657,
+    16.657
+   ],
+   "p95": [
+    17.364,
+    17.241
+   ],
+   "p99": [
+    18.1,
+    18.395
+   ],
+   "worst": [
+    217.875,
+    222.356
+   ],
+   "frames": [
+    535,
+    535
+   ],
+   "seconds": [
+    9.099427,
+    9.103375
+   ],
+   "over16": [
+    250,
+    243
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    3459.4375,
+    3450.609375
+   ],
+   "settled": [
+    3313.851562,
+    3313.359375
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    44162.116958,
+    44309.531167
+   ],
+   "gpu95": null,
+   "io": [
+    0.71875,
+    0.25
+   ],
+   "footprint": [
+    5355.050583,
+    5349.300606
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    0,
+    0
+   ],
+   "gateControl": [
+    7.13078,
+    7.171522
+   ],
+   "load99": [
+    31.581,
+    31.942
+   ],
+   "loadMax": [
+    4153.313,
+    3370.928
+   ],
+   "loadOver": [
+    38,
+    39
+   ],
+   "visibleMax": [
+    18.509,
+    18.638
+   ],
+   "startupMax": [
+    1357.398,
+    1356.453
+   ],
+   "elapsed": [
+    182.299438,
+    184.003482
+   ],
+   "firstControl": [
+    93.385805,
+    93.170224
+   ],
+   "build": [
+    87019.495,
+    86798.892
+   ],
+   "view": [
+    86884.41,
+    86647.68
+   ],
+   "world": [
+    49.234,
+    65.672
+   ],
+   "firstDraw": [
+    65.3,
+    64.345
+   ],
+   "pose": [
+    0.031,
+    0.042
+   ],
+   "bakes": [
+    228.956,
+    230.484
+   ],
+   "viewframes": [
+    3096,
+    3132
+   ],
+   "longstep": [
+    3347.547,
+    3359.807
+   ],
+   "pressure": [
+    32,
+    32
+   ],
+   "gate2": [
+    7.576349,
+    7.594214
+   ],
+   "gate3": [
+    5.08289,
+    5.150822
+   ],
+   "binary": [
+    0,
+    0
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 222.356 ms in return-8-B at frame 4873 (first-active, 154.404 s). Peak open descriptors 14 / 17. Thermal states 0, 1. Source and binary counts are per launch, independent of archive hits. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-return-D",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-return-B",
+  "build": "v0.15.1 · 208c1dc2a · D · Lazy · source-derived archive (323,139,248 B) · no precompiled stage files",
+  "evidence": "build/macos/verification/M01/ · return-7-D and return-8-D · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker only. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    18.590613,
+    18.783445
+   ],
+   "launch": [
+    137.738794,
+    139.435113
+   ],
+   "wait": [
+    79.111894,
+    79.554975
+   ],
+   "archive": null,
+   "source": [
+    1699,
+    1698
+   ],
+   "fps": [
+    56.203839,
+    58.853833
+   ],
+   "low": [
+    12.254602,
+    20.232471
+   ],
+   "p50": [
+    16.658,
+    16.664
+   ],
+   "p95": [
+    34.111,
+    17.153
+   ],
+   "p99": [
+    51.313,
+    17.417
+   ],
+   "worst": [
+    209.895,
+    208.892
+   ],
+   "frames": [
+    512,
+    535
+   ],
+   "seconds": [
+    9.109698,
+    9.090317
+   ],
+   "over16": [
+    241,
+    259
+   ],
+   "over33": [
+    28,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    9913.53125,
+    9913.703125
+   ],
+   "settled": [
+    6004.445312,
+    5996.6875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    47052.60175,
+    47850.806625
+   ],
+   "gpu95": null,
+   "io": [
+    0.167969,
+    0.226562
+   ],
+   "footprint": [
+    9940.523911,
+    9939.19574
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    308.169601,
+    308.169601
+   ],
+   "gateControl": [
+    6.178656,
+    5.950585
+   ],
+   "load99": [
+    38.104,
+    28.186
+   ],
+   "loadMax": [
+    3939.803,
+    3995.029
+   ],
+   "loadOver": [
+    39,
+    33
+   ],
+   "visibleMax": [
+    67.191,
+    18.121
+   ],
+   "startupMax": [
+    1083.315,
+    1094.951
+   ],
+   "elapsed": [
+    169.321175,
+    170.557237
+   ],
+   "firstControl": [
+    83.303668,
+    83.745773
+   ],
+   "build": [
+    76945.067,
+    77388.036
+   ],
+   "view": [
+    76810.52,
+    77254.525
+   ],
+   "world": [
+    49.738,
+    49.664
+   ],
+   "firstDraw": [
+    64.334,
+    63.675
+   ],
+   "pose": [
+    0.038,
+    0.038
+   ],
+   "bakes": [
+    231.31,
+    230.114
+   ],
+   "viewframes": [
+    2858,
+    2929
+   ],
+   "longstep": [
+    3931.595,
+    3987.168
+   ],
+   "pressure": [
+    31,
+    29
+   ],
+   "gate2": [
+    5.635059,
+    5.284009
+   ],
+   "gate3": [
+    5.096064,
+    5.015744
+   ],
+   "binary": [
+    0,
+    0
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 209.895 ms in return-7-D at frame 4510 (first-active, 141.722 s). Peak open descriptors 14 / 15. Thermal states 0, 1. Source and binary counts are per launch, independent of archive hits. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-return-Bplus",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-return-B",
+  "build": "v0.15.1 · 208c1dc2a · B+ · Lazy · no archive · 1,928 binary stage files",
+  "evidence": "build/macos/verification/M01/ · return-7-Bplus and return-8-Bplus · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker only. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    7.486488,
+    7.40075
+   ],
+   "launch": [
+    40.076217,
+    39.973332
+   ],
+   "wait": [
+    21.329516,
+    21.34597
+   ],
+   "archive": null,
+   "source": [
+    2,
+    2
+   ],
+   "fps": [
+    60.004197,
+    59.976418
+   ],
+   "low": [
+    47.414338,
+    43.774851
+   ],
+   "p50": [
+    16.649,
+    16.646
+   ],
+   "p95": [
+    17.454,
+    18.112
+   ],
+   "p99": [
+    18.575,
+    20.533
+   ],
+   "worst": [
+    32.515,
+    30.836
+   ],
+   "frames": [
+    537,
+    537
+   ],
+   "seconds": [
+    8.949374,
+    8.953519
+   ],
+   "over16": [
+    233,
+    242
+   ],
+   "over33": [
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    3218.28125,
+    3224.0625
+   ],
+   "settled": [
+    3077.40625,
+    3084.359375
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    37013.532,
+    37041.372583
+   ],
+   "gpu95": null,
+   "io": [
+    0.660156,
+    0.144531
+   ],
+   "footprint": [
+    5242.222252,
+    5262.784752
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    0,
+    0
+   ],
+   "gateControl": [
+    5.10944,
+    5.062432
+   ],
+   "load99": [
+    65.327,
+    168.179
+   ],
+   "loadMax": [
+    839.182,
+    863.399
+   ],
+   "loadOver": [
+    22,
+    22
+   ],
+   "visibleMax": [
+    18.714,
+    19.564
+   ],
+   "startupMax": [
+    289.389,
+    294.732
+   ],
+   "elapsed": [
+    69.377353,
+    69.175945
+   ],
+   "firstControl": [
+    25.344172,
+    25.358429
+   ],
+   "build": [
+    19163.848,
+    19178.359
+   ],
+   "view": [
+    19023.362,
+    19038.815
+   ],
+   "world": [
+    50.971,
+    49.239
+   ],
+   "firstDraw": [
+    68.287,
+    69.165
+   ],
+   "pose": [
+    0.052,
+    0.044
+   ],
+   "bakes": [
+    233.08,
+    233.091
+   ],
+   "viewframes": [
+    855,
+    844
+   ],
+   "longstep": [
+    610.352,
+    613.782
+   ],
+   "pressure": [
+    20,
+    19
+   ],
+   "gate2": [
+    4.268416,
+    4.233706
+   ],
+   "gate3": [
+    4.351547,
+    4.268953
+   ],
+   "binary": [
+    1702,
+    1702
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 32.515 ms in return-7-Bplus at frame 2242 (first-active, 44.059 s). Peak open descriptors 1649 / 1649. Thermal states 0, 1. Source and binary counts are per launch, independent of archive hits. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-return-Dplus",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-return-D",
+  "build": "v0.15.1 · 208c1dc2a · D+ · Lazy · binary-derived archive (261,025,280 B) · 1,928 binary stage files",
+  "evidence": "build/macos/verification/M01/ · return-7-Dplus and return-8-Dplus · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Seed 12151695 · Play, W, E, gun, hold right, fire. Wispwood → Belfry → Hanging Market. Staged boss kills. Orders ABCD and DCBA. Prepared stages tested separately, B+ D+ then D+ B+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical synthetic settings. New private HOME per trial, no initial save. Each gate starts at portal placement.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker only. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private SceneTree observer starts the real splash. Replayed stick aim checked against fixed movement and shot angles. No game CSV, profiler or hit probe. Updates span 180 simulation ticks of movement, firing and recovery per floor, pooled. No display clock.",
+   "timing_window": "Minimum observed stdout offset aligns engine time to launch. Control is the first displaced tick. Gate control is the mean of two gates. Load tails span selection or portal entry to uncover. Settled RSS uses seconds 1.9–2.9 after first control. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    11.540882,
+    11.502601
+   ],
+   "launch": [
+    25.944981,
+    25.860097
+   ],
+   "wait": [
+    8.607463,
+    8.601288
+   ],
+   "archive": null,
+   "source": [
+    2,
+    2
+   ],
+   "fps": [
+    60.007395,
+    60.012123
+   ],
+   "low": [
+    54.403018,
+    52.156225
+   ],
+   "p50": [
+    16.665,
+    16.664
+   ],
+   "p95": [
+    17.829,
+    17.173
+   ],
+   "p99": [
+    18.283,
+    18.463
+   ],
+   "worst": [
+    18.468,
+    21.915
+   ],
+   "frames": [
+    537,
+    537
+   ],
+   "seconds": [
+    8.948897,
+    8.948192
+   ],
+   "over16": [
+    260,
+    260
+   ],
+   "over33": [
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10328.46875,
+    10329.25
+   ],
+   "settled": [
+    6239.234375,
+    6231.25
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    40405.900208,
+    40336.677958
+   ],
+   "gpu95": null,
+   "io": [
+    0.058594,
+    0.0
+   ],
+   "footprint": [
+    10416.321037,
+    10416.649139
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    248.933105,
+    248.933105
+   ],
+   "gateControl": [
+    5.018065,
+    4.969917
+   ],
+   "load99": [
+    26.267,
+    26.433
+   ],
+   "loadMax": [
+    44.503,
+    46.175
+   ],
+   "loadOver": [
+    4,
+    5
+   ],
+   "visibleMax": [
+    18.937,
+    18.625
+   ],
+   "startupMax": [
+    95.807,
+    94.166
+   ],
+   "elapsed": [
+    55.063206,
+    54.881963
+   ],
+   "firstControl": [
+    12.606638,
+    12.606314
+   ],
+   "build": [
+    6440.297,
+    6433.768
+   ],
+   "view": [
+    6284.194,
+    6278.21
+   ],
+   "world": [
+    65.369,
+    65.85
+   ],
+   "firstDraw": [
+    69.076,
+    69.083
+   ],
+   "pose": [
+    0.031,
+    0.036
+   ],
+   "bakes": [
+    229.603,
+    231.529
+   ],
+   "viewframes": [
+    376,
+    376
+   ],
+   "longstep": [
+    25.016,
+    23.791
+   ],
+   "pressure": [
+    2,
+    1
+   ],
+   "gate2": [
+    4.152462,
+    4.139815
+   ],
+   "gate3": [
+    4.284235,
+    4.201402
+   ],
+   "binary": [
+    1695,
+    1694
+   ]
+  },
+  "quality": "Both trials moved at ticks 241 / 49 / 49 and registered fire 28 ticks later. Floor / portal / shot / warning cues 3 / 2 / 9 / 2 each. Clean route exits. Separate title shutdown and presentation gates remain open.",
+  "notes": "Worst active update 21.915 ms in return-8-Dplus at frame 1757 (first-active, 29.843 s). Peak open descriptors 1649 / 1649. Thermal states 0. Source and binary counts are per launch, independent of archive hits. Exact API duration, displayed movement and missed deadlines unavailable here."
+ },
+ {
+  "id": "M01-late-A",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 · 208c1dc2a · A · Immediate · no archive · no precompiled stage files · saved route",
+  "evidence": "build/macos/verification/M01/ · late-A and late2-A · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Fixed entry save, gun, seed 12151695. Down twice, Up twice, Continue in Hanging Market → Ruins → Starfall → Hollow Arena. Hold right, fire, stage three boss kills. D+ B+ D B C A then A C B D B+ D+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical new private HOME layout per launch. Pilot2 private entry save (16,162 B, group 109707db44aa) and test settings. No existing player data.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker and the matched saved room. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private observer starts the real splash. No capture, recording, game CSV, profiler or archive probe. Replayed first movement and fire. Four windows of 180 simulation ticks. Includes the incoming update. Display clock unavailable.",
+   "timing_window": "Launch alignment uses the minimum receipt offset. Continue and three staged portals to no cover. Gate control is the mean of three portal-to-displacement intervals. Load counts use >33 ms. Active counts use >33.333 ms. Settled RSS is the median 1.9–2.9 s after first displacement. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    48.327168,
+    46.849887
+   ],
+   "launch": null,
+   "wait": null,
+   "archive": null,
+   "source": null,
+   "fps": [
+    59.974466,
+    59.98853
+   ],
+   "low": [
+    47.516096,
+    48.220948
+   ],
+   "p50": [
+    16.659,
+    16.655
+   ],
+   "p95": [
+    17.271,
+    17.969
+   ],
+   "p99": [
+    18.426,
+    18.332
+   ],
+   "worst": [
+    37.394,
+    35.87
+   ],
+   "frames": [
+    716,
+    716
+   ],
+   "seconds": [
+    11.938414,
+    11.935615
+   ],
+   "over16": [
+    334,
+    337
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    5196.609375,
+    5126.03125
+   ],
+   "settled": [
+    4297.359375,
+    4194.140625
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    77805.944125,
+    74393.915542
+   ],
+   "gpu95": null,
+   "io": [
+    1.253906,
+    0.40625
+   ],
+   "footprint": [
+    6130.692719,
+    6083.786469
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    0,
+    0
+   ],
+   "gateControl": [
+    14.807343,
+    14.219542
+   ],
+   "load99": [
+    18.962,
+    18.98
+   ],
+   "loadMax": [
+    42389.178,
+    44164.157
+   ],
+   "loadOver": [
+    41,
+    40
+   ],
+   "visibleMax": [
+    19.065,
+    18.702
+   ],
+   "startupMax": [
+    32893.469,
+    31940.488
+   ],
+   "elapsed": [
+    359.127977,
+    351.963591
+   ],
+   "gate4": [
+    10.345589,
+    10.067738
+   ],
+   "gate5": [
+    9.091509,
+    8.705896
+   ],
+   "gate6": [
+    22.582799,
+    21.484292
+   ]
+  },
+  "quality": "Each room released at tick 48, moved at 49 and registered fire at 77. All 908 observed tick rows and four ordered actor and state checkpoints per trial matched late-Dplus. Four floor, two portal, one Ascension, 12 shot and three warning cues per route. Exit clean. Visual and audio diagnostics are separate.",
+  "notes": "Continue to control 242.793 / 238.872 s. Worst incoming active update 37.394 ms in late-A at frame 10801 (continue-active, 292.067 s). Descriptors 14 / 16 peak. Immediate mode lacks lazy counters. No gun selection or first-floor timing. Metal API time and displayed response remain unavailable."
+ },
+ {
+  "id": "M01-late-C",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-late-A",
+  "build": "v0.15.1 · 208c1dc2a · C · Immediate · source-derived archive (323,139,248 B) · no precompiled stage files · saved route",
+  "evidence": "build/macos/verification/M01/ · late-C and late2-C · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Fixed entry save, gun, seed 12151695. Down twice, Up twice, Continue in Hanging Market → Ruins → Starfall → Hollow Arena. Hold right, fire, stage three boss kills. D+ B+ D B C A then A C B D B+ D+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical new private HOME layout per launch. Pilot2 private entry save (16,162 B, group 109707db44aa) and test settings. No existing player data.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker and the matched saved room. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private observer starts the real splash. No capture, recording, game CSV, profiler or archive probe. Replayed first movement and fire. Four windows of 180 simulation ticks. Includes the incoming update. Display clock unavailable.",
+   "timing_window": "Launch alignment uses the minimum receipt offset. Continue and three staged portals to no cover. Gate control is the mean of three portal-to-displacement intervals. Load counts use >33 ms. Active counts use >33.333 ms. Settled RSS is the median 1.9–2.9 s after first displacement. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    52.297876,
+    50.966248
+   ],
+   "launch": null,
+   "wait": null,
+   "archive": null,
+   "source": null,
+   "fps": [
+    60.010044,
+    59.997347
+   ],
+   "low": [
+    51.71199,
+    52.325886
+   ],
+   "p50": [
+    16.662,
+    16.644
+   ],
+   "p95": [
+    17.274,
+    17.835
+   ],
+   "p99": [
+    18.236,
+    18.416
+   ],
+   "worst": [
+    22.468,
+    21.283
+   ],
+   "frames": [
+    716,
+    716
+   ],
+   "seconds": [
+    11.931336,
+    11.933861
+   ],
+   "over16": [
+    346,
+    324
+   ],
+   "over33": [
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    9943.078125,
+    9934.6875
+   ],
+   "settled": [
+    7009.25,
+    6908.015625
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    82812.0895,
+    85765.626208
+   ],
+   "gpu95": null,
+   "io": [
+    0.207031,
+    0.640625
+   ],
+   "footprint": [
+    9955.273888,
+    9946.305161
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    308.169601,
+    308.169601
+   ],
+   "gateControl": [
+    13.216253,
+    13.916733
+   ],
+   "load99": [
+    18.648,
+    18.577
+   ],
+   "loadMax": [
+    13483.335,
+    13463.263
+   ],
+   "loadOver": [
+    39,
+    30
+   ],
+   "visibleMax": [
+    19.249,
+    18.722
+   ],
+   "startupMax": [
+    33153.269,
+    31941.778
+   ],
+   "elapsed": [
+    344.471748,
+    342.750429
+   ],
+   "gate4": [
+    9.433171,
+    9.705507
+   ],
+   "gate5": [
+    8.211482,
+    8.699625
+   ],
+   "gate6": [
+    19.605,
+    20.942703
+   ]
+  },
+  "quality": "Each room released at tick 48, moved at 49 and registered fire at 77. All 908 observed tick rows and four ordered actor and state checkpoints per trial matched late-Dplus. Four floor, two portal, one Ascension, 12 shot and three warning cues per route. Exit clean. Visual and audio diagnostics are separate.",
+  "notes": "Continue to control 228.934 / 226.443 s. Worst incoming active update 22.468 ms in late-C at frame 13035 (continue-active, 282.193 s). Descriptors 16 / 15 peak. Immediate mode lacks lazy counters. No gun selection or first-floor timing. Metal API time and displayed response remain unavailable."
+ },
+ {
+  "id": "M01-late-B",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": null,
+  "build": "v0.15.1 · 208c1dc2a · B · Lazy · no archive · no precompiled stage files · saved route",
+  "evidence": "build/macos/verification/M01/ · late-B and late2-B · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Fixed entry save, gun, seed 12151695. Down twice, Up twice, Continue in Hanging Market → Ruins → Starfall → Hollow Arena. Hold right, fire, stage three boss kills. D+ B+ D B C A then A C B D B+ D+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical new private HOME layout per launch. Pilot2 private entry save (16,162 B, group 109707db44aa) and test settings. No existing player data.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker and the matched saved room. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private observer starts the real splash. No capture, recording, game CSV, profiler or archive probe. Replayed first movement and fire. Four windows of 180 simulation ticks. Includes the incoming update. Display clock unavailable.",
+   "timing_window": "Launch alignment uses the minimum receipt offset. Continue and three staged portals to no cover. Gate control is the mean of three portal-to-displacement intervals. Load counts use >33 ms. Active counts use >33.333 ms. Settled RSS is the median 1.9–2.9 s after first displacement. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    14.927326,
+    14.930238
+   ],
+   "launch": null,
+   "wait": null,
+   "archive": null,
+   "source": [
+    1783,
+    1784
+   ],
+   "fps": [
+    59.014834,
+    59.083314
+   ],
+   "low": [
+    21.99089,
+    22.816009
+   ],
+   "p50": [
+    16.657,
+    16.666
+   ],
+   "p95": [
+    17.804,
+    17.656
+   ],
+   "p99": [
+    18.601,
+    18.652
+   ],
+   "worst": [
+    232.638,
+    216.379
+   ],
+   "frames": [
+    714,
+    713
+   ],
+   "seconds": [
+    12.098653,
+    12.067705
+   ],
+   "over16": [
+    333,
+    344
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    4099.125,
+    4098.75
+   ],
+   "settled": [
+    3304.015625,
+    3272.828125
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    53111.02925,
+    52679.654208
+   ],
+   "gpu95": null,
+   "io": [
+    0.335938,
+    0.367188
+   ],
+   "footprint": [
+    6020.004417,
+    6019.113815
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    0,
+    0
+   ],
+   "gateControl": [
+    14.473963,
+    14.355217
+   ],
+   "load99": [
+    22.567,
+    22.633
+   ],
+   "loadMax": [
+    4457.717,
+    5208.492
+   ],
+   "loadOver": [
+    47,
+    48
+   ],
+   "visibleMax": [
+    18.664,
+    19.082
+   ],
+   "startupMax": [
+    1345.632,
+    1357.778
+   ],
+   "elapsed": [
+    209.856429,
+    207.289781
+   ],
+   "gate4": [
+    18.038102,
+    17.561817
+   ],
+   "gate5": [
+    8.117613,
+    8.095674
+   ],
+   "gate6": [
+    14.864431,
+    14.990141
+   ],
+   "binary": [
+    0,
+    0
+   ]
+  },
+  "quality": "Each room released at tick 48, moved at 49 and registered fire at 77. All 908 observed tick rows and four ordered actor and state checkpoints per trial matched late-Dplus. Four floor, two portal, one Ascension, 12 shot and three warning cues per route. Exit clean. Visual and audio diagnostics are separate.",
+  "notes": "Continue to control 127.577 / 125.386 s. Worst incoming active update 232.638 ms in late-B at frame 6247 (continue-active, 143.256 s). Descriptors 15 / 14 peak. Stage counts span the whole route. No gun selection or first-floor timing. Metal API time and displayed response remain unavailable."
+ },
+ {
+  "id": "M01-late-D",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-late-B",
+  "build": "v0.15.1 · 208c1dc2a · D · Lazy · source-derived archive (323,139,248 B) · no precompiled stage files · saved route",
+  "evidence": "build/macos/verification/M01/ · late-D and late2-D · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Fixed entry save, gun, seed 12151695. Down twice, Up twice, Continue in Hanging Market → Ruins → Starfall → Hollow Arena. Hold right, fire, stage three boss kills. D+ B+ D B C A then A C B D B+ D+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical new private HOME layout per launch. Pilot2 private entry save (16,162 B, group 109707db44aa) and test settings. No existing player data.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker and the matched saved room. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private observer starts the real splash. No capture, recording, game CSV, profiler or archive probe. Replayed first movement and fire. Four windows of 180 simulation ticks. Includes the incoming update. Display clock unavailable.",
+   "timing_window": "Launch alignment uses the minimum receipt offset. Continue and three staged portals to no cover. Gate control is the mean of three portal-to-displacement intervals. Load counts use >33 ms. Active counts use >33.333 ms. Settled RSS is the median 1.9–2.9 s after first displacement. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    18.53524,
+    18.771402
+   ],
+   "launch": null,
+   "wait": null,
+   "archive": null,
+   "source": [
+    1782,
+    1786
+   ],
+   "fps": [
+    59.152092,
+    59.098843
+   ],
+   "low": [
+    24.158018,
+    22.707339
+   ],
+   "p50": [
+    16.664,
+    16.653
+   ],
+   "p95": [
+    17.623,
+    17.39
+   ],
+   "p99": [
+    18.245,
+    19.075
+   ],
+   "worst": [
+    202.142,
+    213.084
+   ],
+   "frames": [
+    714,
+    713
+   ],
+   "seconds": [
+    12.070579,
+    12.064534
+   ],
+   "over16": [
+    340,
+    321
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    9917.15625,
+    9906.578125
+   ],
+   "settled": [
+    6007.953125,
+    6011.796875
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    54804.239583,
+    55528.967292
+   ],
+   "gpu95": null,
+   "io": [
+    0.234375,
+    0.214844
+   ],
+   "footprint": [
+    9939.805161,
+    9930.820786
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    308.169601,
+    308.169601
+   ],
+   "gateControl": [
+    12.319618,
+    12.344616
+   ],
+   "load99": [
+    22.772,
+    22.889
+   ],
+   "loadMax": [
+    3306.794,
+    3301.775
+   ],
+   "loadOver": [
+    43,
+    41
+   ],
+   "visibleMax": [
+    18.242,
+    18.678
+   ],
+   "startupMax": [
+    1098.565,
+    1088.145
+   ],
+   "elapsed": [
+    189.460762,
+    190.326198
+   ],
+   "gate4": [
+    14.320811,
+    14.363776
+   ],
+   "gate5": [
+    7.318109,
+    7.428513
+   ],
+   "gate6": [
+    12.916913,
+    12.820898
+   ],
+   "binary": [
+    0,
+    0
+   ]
+  },
+  "quality": "Each room released at tick 48, moved at 49 and registered fire at 77. All 908 observed tick rows and four ordered actor and state checkpoints per trial matched late-Dplus. Four floor, two portal, one Ascension, 12 shot and three warning cues per route. Exit clean. Visual and audio diagnostics are separate.",
+  "notes": "Continue to control 110.060 / 110.633 s. Worst incoming active update 213.084 ms in late2-D at frame 5659 (continue-active, 130.176 s). Descriptors 16 / 14 peak. Stage counts span the whole route. No gun selection or first-floor timing. Metal API time and displayed response remain unavailable."
+ },
+ {
+  "id": "M01-late-Bplus",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-late-B",
+  "build": "v0.15.1 · 208c1dc2a · B+ · Lazy · no archive · 1,928 binary stage files · saved route",
+  "evidence": "build/macos/verification/M01/ · late-Bplus and late2-Bplus · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Fixed entry save, gun, seed 12151695. Down twice, Up twice, Continue in Hanging Market → Ruins → Starfall → Hollow Arena. Hold right, fire, stage three boss kills. D+ B+ D B C A then A C B D B+ D+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical new private HOME layout per launch. Pilot2 private entry save (16,162 B, group 109707db44aa) and test settings. No existing player data.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker and the matched saved room. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private observer starts the real splash. No capture, recording, game CSV, profiler or archive probe. Replayed first movement and fire. Four windows of 180 simulation ticks. Includes the incoming update. Display clock unavailable.",
+   "timing_window": "Launch alignment uses the minimum receipt offset. Continue and three staged portals to no cover. Gate control is the mean of three portal-to-displacement intervals. Load counts use >33 ms. Active counts use >33.333 ms. Settled RSS is the median 1.9–2.9 s after first displacement. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    7.467813,
+    7.566993
+   ],
+   "launch": null,
+   "wait": null,
+   "archive": null,
+   "source": [
+    2,
+    2
+   ],
+   "fps": [
+    59.992169,
+    59.991732
+   ],
+   "low": [
+    47.56893,
+    48.441105
+   ],
+   "p50": [
+    16.657,
+    16.655
+   ],
+   "p95": [
+    17.255,
+    17.677
+   ],
+   "p99": [
+    18.826,
+    18.579
+   ],
+   "worst": [
+    34.985,
+    34.324
+   ],
+   "frames": [
+    716,
+    716
+   ],
+   "seconds": [
+    11.934891,
+    11.934978
+   ],
+   "over16": [
+    333,
+    328
+   ],
+   "over33": [
+    1,
+    1
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    3935.4375,
+    3857.203125
+   ],
+   "settled": [
+    3106.890625,
+    3100.726562
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    41648.076417,
+    42135.018292
+   ],
+   "gpu95": null,
+   "io": [
+    0.339844,
+    0.550781
+   ],
+   "footprint": [
+    6022.769951,
+    5907.238541
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    0,
+    0
+   ],
+   "gateControl": [
+    6.27813,
+    6.263445
+   ],
+   "load99": [
+    44.88,
+    47.645
+   ],
+   "loadMax": [
+    1079.022,
+    1080.676
+   ],
+   "loadOver": [
+    30,
+    32
+   ],
+   "visibleMax": [
+    18.258,
+    18.598
+   ],
+   "startupMax": [
+    282.98,
+    283.2
+   ],
+   "elapsed": [
+    79.248932,
+    79.223645
+   ],
+   "gate4": [
+    5.307518,
+    5.27451
+   ],
+   "gate5": [
+    4.532142,
+    4.518348
+   ],
+   "gate6": [
+    6.591973,
+    6.596486
+   ],
+   "binary": [
+    1782,
+    1779
+   ]
+  },
+  "quality": "Each room released at tick 48, moved at 49 and registered fire at 77. All 908 observed tick rows and four ordered actor and state checkpoints per trial matched late-Dplus. Four floor, two portal, one Ascension, 12 shot and three warning cues per route. Exit clean. Visual and audio diagnostics are separate.",
+  "notes": "Continue to control 29.367 / 29.285 s. Worst incoming active update 34.985 ms in late-Bplus at frame 2182 (continue-active, 37.784 s). Descriptors 1693 / 1693 peak. Stage counts span the whole route. No gun selection or first-floor timing. Metal API time and displayed response remain unavailable."
+ },
+ {
+  "id": "M01-late-Dplus",
+  "plan": "M01",
+  "target": "metal",
+  "reference": null,
+  "after": "M01-late-D",
+  "build": "v0.15.1 · 208c1dc2a · D+ · Lazy · binary-derived archive (261,025,280 B) · 1,928 binary stage files · saved route",
+  "evidence": "build/macos/verification/M01/ · late-Dplus and late2-Dplus · initial.json, launch.json, files.log, game.log, route.json, usage.csv, outcome.json, final.json",
+  "conditions": {
+   "machine": "Apple M5 Pro · 18 CPU / 20 GPU cores · 64 GiB · macOS 27.3.1 (26C91) · AC and thermal state sampled every second in mains.csv.",
+   "player": "Godot 4.8 arm64 custom 6b1d9928d · local patched editor in private app copies · matching zd_native.macos.template_debug.arm64.dylib · Metal 4.0 Forward+. Same code section and executable timestamp. Arm64 build 6b1d9928daae3867beddb1110a99468b4b09cf34.",
+   "workload": "Fixed entry save, gun, seed 12151695. Down twice, Up twice, Continue in Hanging Market → Ruins → Starfall → Hollow Arena. Hold right, fire, stage three boss kills. D+ B+ D B C A then A C B D B+ D+.",
+   "display": "1280×720 window · native scale · internal 120 Hz reported · TAA · VSync, AO and glow off · 2× filtering · 60 FPS cap · macOS, no screen lock reported throughout sampling (session.csv). No display qualification.",
+   "profile": "Identical new private HOME layout per launch. Pilot2 private entry save (16,162 B, group 109707db44aa) and test settings. No existing player data.",
+   "caches": "Cloned S00/60-1 shader cache and matching boot marker and the matched saved room. Warm start confirmed. No new restorations. Same 740-file recovery bundle. Fresh per-app Metal namespace. Shared system caches untouched. Strategy, archive and binaries as listed for each arm.",
+   "audio": "System output enabled · 44.1 kHz. Cue log only in timed runs.",
+   "instrumentation": "Private observer starts the real splash. No capture, recording, game CSV, profiler or archive probe. Replayed first movement and fire. Four windows of 180 simulation ticks. Includes the incoming update. Display clock unavailable.",
+   "timing_window": "Launch alignment uses the minimum receipt offset. Continue and three staged portals to no cover. Gate control is the mean of three portal-to-displacement intervals. Load counts use >33 ms. Active counts use >33.333 ms. Settled RSS is the median 1.9–2.9 s after first displacement. Process counters through exit."
+  },
+  "trials": 2,
+  "metrics": {
+   "title": [
+    11.536153,
+    11.59274
+   ],
+   "launch": null,
+   "wait": null,
+   "archive": null,
+   "source": [
+    2,
+    2
+   ],
+   "fps": [
+    60.010537,
+    59.998035
+   ],
+   "low": [
+    54.971106,
+    47.447615
+   ],
+   "p50": [
+    16.65,
+    16.653
+   ],
+   "p95": [
+    17.139,
+    17.407
+   ],
+   "p99": [
+    17.454,
+    20.13
+   ],
+   "worst": [
+    19.206,
+    23.628
+   ],
+   "frames": [
+    716,
+    715
+   ],
+   "seconds": [
+    11.931238,
+    11.917057
+   ],
+   "over16": [
+    328,
+    328
+   ],
+   "over33": [
+    0,
+    0
+   ],
+   "missed": null,
+   "processFirst": null,
+   "firstMove": null,
+   "gateMove": null,
+   "restartMove": null,
+   "continueMove": null,
+   "processPeak": [
+    10329.453125,
+    10326.390625
+   ],
+   "settled": [
+    6260.4375,
+    6257.578125
+   ],
+   "gpuPeak": null,
+   "cpu": [
+    44140.896167,
+    44604.147042
+   ],
+   "gpu95": null,
+   "io": [
+    115.710938,
+    0.015625
+   ],
+   "footprint": [
+    10415.461639,
+    10412.086662
+   ],
+   "swap": [
+    0.0,
+    0.0
+   ],
+   "archiveMiB": [
+    248.933105,
+    248.933105
+   ],
+   "gateControl": [
+    5.42413,
+    5.493525
+   ],
+   "load99": [
+    25.359,
+    27.237
+   ],
+   "loadMax": [
+    128.728,
+    130.737
+   ],
+   "loadOver": [
+    9,
+    8
+   ],
+   "visibleMax": [
+    17.761,
+    19.313
+   ],
+   "startupMax": [
+    88.74,
+    98.34
+   ],
+   "elapsed": [
+    62.694962,
+    62.665459
+   ],
+   "gate4": [
+    4.629978,
+    4.701111
+   ],
+   "gate5": [
+    4.507801,
+    4.577713
+   ],
+   "gate6": [
+    4.731766,
+    4.781648
+   ],
+   "binary": [
+    1783,
+    1786
+   ]
+  },
+  "quality": "Each room released at tick 48, moved at 49 and registered fire at 77. All 908 observed tick rows and four ordered actor and state checkpoints per trial matched late-Dplus. Four floor, two portal, one Ascension, 12 shot and three warning cues per route. Exit clean. Visual and audio diagnostics are separate.",
+  "notes": "Continue to control 11.275 / 11.020 s. Worst incoming active update 23.628 ms in late2-Dplus at frame 1384 (continue-active, 23.573 s). Descriptors 1693 / 1693 peak. Stage counts span the whole route. No gun selection or first-floor timing. Metal API time and displayed response remain unavailable."
  }
 ]</script>
+<script type="application/json" id="metalDiagnostics">{"traces": [["Fresh A", "trace-A", null, null, 36.119, 28.166, 532, 16.666499999985263, 36.601249999989705, 39.564125000026706, 99.99916599997505, 34],
+ ["Fresh B", "trace-B", 0, 1702, 222.082, 215.8626, 528, 16.666500000013684, 31.724749999995083, 37.95925000000011, 106.72429199999556, 9],
+ ["Fresh C", "trace-C", null, null, 20.245, 10.1633, 533, 16.666500000042106, 35.4902079999988, 39.07037499999433, 98.39083299999629, 36],
+ ["Fresh D", "trace-Dfull", 0, 1700, 208.947, 202.7115, 532, 16.666499999985263, 38.94700000000739, 39.5642080000016, 115.04091700001595, 47],
+ ["Fresh B+", "trace-Bplus", 1697, 2, 32.655, 24.3291, 531, 16.66650000000658, 37.83599999999865, 39.317416000002936, 99.99941699999226, 49],
+ ["Fresh D+", "trace-preparedFull", 1699, 2, 16.707, 8.0623, 531, 16.666499999999473, 31.601375000001042, 39.44083399999698, 99.99933400000316, 11],
+ ["Saved D", "trace-late-D", 0, 1786, 216.101, 216.101, 708, 16.666500000013684, 36.724749999990536, 39.070334000001594, 100.01574999998297, 48],
+ ["Saved D+", "trace-late", 1787, 2, 15.905, 6.5603, 703, 16.66650000000658, 31.724834000002033, 39.31733299999962, 100.01579200000066, 29]], "probes": [["C", "hit-C-repeat", 1442, 13, 1455],
+ ["D", "hit-D", 1442, 5, 1447],
+ ["D+", "hit-Dplus", 1431, 16, 1447]]}</script>
+<script type="application/json" id="metalIntervals">{
+ "M01-fresh-A": {
+  "playHall": [
+   0.567075,
+   1.323295
+  ],
+  "hallPicker": [
+   2.682645,
+   2.682158
+  ],
+  "menuDwell": [
+   0.451478,
+   0.449968
+  ],
+  "pickerDwell": [
+   0.760501,
+   0.763644
+  ],
+  "first_covered": [
+   94.751737,
+   96.86475
+  ],
+  "gate2_covered": [
+   3.536203,
+   3.602078
+  ],
+  "gate3_covered": [
+   3.184403,
+   3.18075
+  ],
+  "gate2_control": [
+   5.889312,
+   5.919653
+  ],
+  "gate3_control": [
+   5.519862,
+   5.515924
+  ],
+  "observed": [
+   {
+    "trial": "fresh-7-A",
+    "archiveLog": null,
+    "fds": 14,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 34.828,
+    "shot": 16.92,
+    "beforeMsg": null,
+    "peakRSS": 4348.906,
+    "peakS": 319.289934,
+    "first": 4188.906,
+    "market": 4348.477
+   },
+   {
+    "trial": "fresh-8-A",
+    "archiveLog": null,
+    "fds": 13,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 37.528,
+    "shot": 17.219,
+    "beforeMsg": null,
+    "peakRSS": 4347.219,
+    "peakS": 324.805238,
+    "first": 4174.578,
+    "market": 4346.781
+   }
+  ],
+  "first_release": [
+   34.303,
+   36.655
+  ],
+  "gate2_release": [
+   34.374,
+   15.721
+  ],
+  "gate3_release": [
+   17.437,
+   16.549
+  ],
+  "boss1_peak": [
+   18.899,
+   18.555
+  ],
+  "boss1_cue": [
+   1033.056,
+   1033.362
+  ],
+  "boss2_peak": [
+   21.685,
+   18.174
+  ],
+  "boss2_cue": [
+   1033.432,
+   1033.43
+  ],
+  "bracket": [
+   23.64284,
+   23.70365
+  ],
+  "actor_poses": [
+   0.034,
+   0.032
+  ],
+  "actor_capture": [
+   397.313,
+   402.803
+  ],
+  "actor_bakes": [
+   294.3,
+   364.882
+  ],
+  "warm_surfaces": [
+   14461.567,
+   13514.43
+  ],
+  "warm_specializations": [
+   2799.774,
+   2899.828
+  ]
+ },
+ "M01-fresh-C": {
+  "playHall": [
+   0.567581,
+   0.567376
+  ],
+  "hallPicker": [
+   2.682522,
+   2.682973
+  ],
+  "menuDwell": [
+   0.451182,
+   0.45005
+  ],
+  "pickerDwell": [
+   0.732944,
+   0.732727
+  ],
+  "first_covered": [
+   85.772322,
+   87.389742
+  ],
+  "gate2_covered": [
+   3.270537,
+   3.236123
+  ],
+  "gate3_covered": [
+   3.267539,
+   3.071293
+  ],
+  "gate2_control": [
+   5.605076,
+   5.570408
+  ],
+  "gate3_control": [
+   5.602019,
+   5.389014
+  ],
+  "observed": [
+   {
+    "trial": "fresh-7-C",
+    "archiveLog": 4870.172,
+    "fds": 15,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 21.158,
+    "shot": 16.975,
+    "beforeMsg": 9237.906,
+    "peakRSS": 10014.422,
+    "peakS": 13.843588,
+    "first": 6869.859,
+    "market": 7029.484
+   },
+   {
+    "trial": "fresh-8-C",
+    "archiveLog": 4780.284,
+    "fds": 15,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 20.341,
+    "shot": 16.717,
+    "beforeMsg": 9326.141,
+    "peakRSS": 9609.594,
+    "peakS": 9.899851,
+    "first": 6927.266,
+    "market": 7057.172
+   }
+  ],
+  "first_release": [
+   21.151,
+   20.441
+  ],
+  "gate2_release": [
+   15.686,
+   15.862
+  ],
+  "gate3_release": [
+   17.268,
+   16.987
+  ],
+  "boss1_peak": [
+   18.867,
+   18.559
+  ],
+  "boss1_cue": [
+   1033.346,
+   1033.58
+  ],
+  "boss2_peak": [
+   18.709,
+   18.375
+  ],
+  "boss2_cue": [
+   1033.612,
+   1033.187
+  ],
+  "bracket": [
+   24.031786,
+   22.465356
+  ],
+  "actor_poses": [
+   0.036,
+   0.036
+  ],
+  "actor_capture": [
+   47.304,
+   48.338
+  ],
+  "actor_bakes": [
+   363.445,
+   328.813
+  ],
+  "warm_surfaces": [
+   14060.681,
+   14309.917
+  ],
+  "warm_specializations": [
+   633.183,
+   783.187
+  ]
+ },
+ "M01-fresh-B": {
+  "playHall": [
+   0.747913,
+   0.758208
+  ],
+  "hallPicker": [
+   2.676219,
+   2.683931
+  ],
+  "menuDwell": [
+   0.45035,
+   0.450388
+  ],
+  "pickerDwell": [
+   0.75903,
+   0.758707
+  ],
+  "first_covered": [
+   67.524093,
+   67.497247
+  ],
+  "gate2_covered": [
+   3.899185,
+   3.98288
+  ],
+  "gate3_covered": [
+   3.684023,
+   3.566328
+  ],
+  "gate2_control": [
+   6.233723,
+   6.317339
+  ],
+  "gate3_control": [
+   6.002858,
+   5.885571
+  ],
+  "observed": [
+   {
+    "trial": "fresh-7-B",
+    "archiveLog": null,
+    "fds": 13,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 228.722,
+    "shot": 16.931,
+    "beforeMsg": null,
+    "peakRSS": 3548.734,
+    "peakS": 197.526528,
+    "first": 3388.656,
+    "market": 3548.703
+   },
+   {
+    "trial": "fresh-8-B",
+    "archiveLog": null,
+    "fds": 15,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 229.841,
+    "shot": 17.226,
+    "beforeMsg": null,
+    "peakRSS": 3539.312,
+    "peakS": 203.88883,
+    "first": 3377.344,
+    "market": 3537.656
+   }
+  ],
+  "first_release": [
+   227.761,
+   228.786
+  ],
+  "gate2_release": [
+   16.617,
+   16.462
+  ],
+  "gate3_release": [
+   17.158,
+   16.869
+  ],
+  "boss1_peak": [
+   18.009,
+   18.575
+  ],
+  "boss1_cue": [
+   1033.461,
+   1033.334
+  ],
+  "boss2_peak": [
+   18.666,
+   18.87
+  ],
+  "boss2_cue": [
+   1033.214,
+   1033.37
+  ],
+  "bracket": [
+   13.811142,
+   13.09436
+  ],
+  "actor_poses": [
+   0.038,
+   0.049
+  ],
+  "actor_capture": [
+   1938.056,
+   1923.771
+  ],
+  "actor_bakes": [
+   233.001,
+   230.499
+  ],
+  "warm_surfaces": [
+   11400.649,
+   11289.232
+  ],
+  "warm_specializations": [
+   12217.527,
+   12249.423
+  ]
+ },
+ "M01-fresh-D": {
+  "playHall": [
+   0.752301,
+   0.719853
+  ],
+  "hallPicker": [
+   2.68487,
+   2.684727
+  ],
+  "menuDwell": [
+   0.44975,
+   0.450312
+  ],
+  "pickerDwell": [
+   0.730793,
+   0.731461
+  ],
+  "first_covered": [
+   59.706388,
+   61.235288
+  ],
+  "gate2_covered": [
+   3.616816,
+   3.65055
+  ],
+  "gate3_covered": [
+   3.564237,
+   3.533964
+  ],
+  "gate2_control": [
+   5.934352,
+   5.983329
+  ],
+  "gate3_control": [
+   5.901227,
+   5.867868
+  ],
+  "observed": [
+   {
+    "trial": "fresh-7-D",
+    "archiveLog": 4799.032,
+    "fds": 15,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 220.397,
+    "shot": 17.099,
+    "beforeMsg": 9268.547,
+    "peakRSS": 9580.625,
+    "peakS": 11.06613,
+    "first": 6103.594,
+    "market": 6243.141
+   },
+   {
+    "trial": "fresh-8-D",
+    "archiveLog": 4727.678,
+    "fds": 14,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 220.767,
+    "shot": 18.546,
+    "beforeMsg": 9323.484,
+    "peakRSS": 9589.484,
+    "peakS": 11.126522,
+    "first": 6095.891,
+    "market": 6247.172
+   }
+  ],
+  "first_release": [
+   219.407,
+   219.71
+  ],
+  "gate2_release": [
+   15.987,
+   16.183
+  ],
+  "gate3_release": [
+   16.927,
+   17.077
+  ],
+  "boss1_peak": [
+   18.84,
+   18.578
+  ],
+  "boss1_cue": [
+   1033.481,
+   1033.308
+  ],
+  "boss2_peak": [
+   18.505,
+   18.668
+  ],
+  "boss2_cue": [
+   1032.688,
+   1033.084
+  ],
+  "bracket": [
+   6.746206,
+   11.531153
+  ],
+  "actor_poses": [
+   0.061,
+   0.054
+  ],
+  "actor_capture": [
+   1609.37,
+   1649.801
+  ],
+  "actor_bakes": [
+   246.926,
+   244.608
+  ],
+  "warm_surfaces": [
+   9393.306,
+   9562.248
+  ],
+  "warm_specializations": [
+   11782.773,
+   11866.33
+  ]
+ },
+ "M01-fresh-Bplus": {
+  "playHall": [
+   0.56718,
+   0.584179
+  ],
+  "hallPicker": [
+   2.687259,
+   2.686161
+  ],
+  "menuDwell": [
+   0.448873,
+   0.449998
+  ],
+  "pickerDwell": [
+   0.758676,
+   0.756311
+  ],
+  "first_covered": [
+   11.789285,
+   11.578962
+  ],
+  "gate2_covered": [
+   2.800325,
+   2.83194
+  ],
+  "gate3_covered": [
+   2.816006,
+   2.749918
+  ],
+  "gate2_control": [
+   5.135359,
+   5.168287
+  ],
+  "gate3_control": [
+   5.135462,
+   5.085591
+  ],
+  "observed": [
+   {
+    "trial": "fresh-7-Bplus",
+    "archiveLog": null,
+    "fds": 1652,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 36.361,
+    "shot": 16.968,
+    "beforeMsg": null,
+    "peakRSS": 3301.359,
+    "peakS": 70.061489,
+    "first": 3147.531,
+    "market": 3301.328
+   },
+   {
+    "trial": "fresh-8-Bplus",
+    "archiveLog": null,
+    "fds": 1652,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 34.627,
+    "shot": 17.148,
+    "beforeMsg": null,
+    "peakRSS": 3306.625,
+    "peakS": 69.798622,
+    "first": 3150.469,
+    "market": 3306.578
+   }
+  ],
+  "first_release": [
+   35.885,
+   34.115
+  ],
+  "gate2_release": [
+   16.754,
+   17.446
+  ],
+  "gate3_release": [
+   18.049,
+   33.705
+  ],
+  "boss1_peak": [
+   17.936,
+   17.675
+  ],
+  "boss1_cue": [
+   1033.549,
+   1032.83
+  ],
+  "boss2_peak": [
+   18.167,
+   18.101
+  ],
+  "boss2_cue": [
+   1033.716,
+   1033.711
+  ],
+  "bracket": [
+   3.47279,
+   3.286764
+  ],
+  "actor_poses": [
+   0.033,
+   0.052
+  ],
+  "actor_capture": [
+   313.319,
+   311.734
+  ],
+  "actor_bakes": [
+   227.975,
+   229.599
+  ],
+  "warm_surfaces": [
+   2057.712,
+   2059.957
+  ],
+  "warm_specializations": [
+   2698.816,
+   2699.735
+  ]
+ },
+ "M01-fresh-Dplus": {
+  "playHall": [
+   0.567616,
+   0.567033
+  ],
+  "hallPicker": [
+   2.683317,
+   2.680571
+  ],
+  "menuDwell": [
+   0.449644,
+   0.450012
+  ],
+  "pickerDwell": [
+   0.733317,
+   0.735449
+  ],
+  "first_covered": [
+   3.89398,
+   3.60845
+  ],
+  "gate2_covered": [
+   2.501459,
+   2.53673
+  ],
+  "gate3_covered": [
+   2.701908,
+   2.669417
+  ],
+  "gate2_control": [
+   4.836219,
+   4.871854
+  ],
+  "gate3_control": [
+   5.037729,
+   5.005701
+  ],
+  "observed": [
+   {
+    "trial": "fresh-7-Dplus",
+    "archiveLog": 4972.109,
+    "fds": 1652,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 21.714,
+    "shot": 16.829,
+    "beforeMsg": 9652.938,
+    "peakRSS": 10002.797,
+    "peakS": 5.947935,
+    "first": 6306.969,
+    "market": 6442.078
+   },
+   {
+    "trial": "fresh-8-Dplus",
+    "archiveLog": 4897.53,
+    "fds": 1652,
+    "work": [
+     "released"
+    ],
+    "hall": "prepared",
+    "kit": false,
+    "common": false,
+    "incoming": 18.614,
+    "shot": 16.872,
+    "beforeMsg": 9653.375,
+    "peakRSS": 10008.125,
+    "peakS": 5.755591,
+    "first": 6294.5,
+    "market": 6447.375
+   }
+  ],
+  "first_release": [
+   21.81,
+   18.617
+  ],
+  "gate2_release": [
+   16.823,
+   16.795
+  ],
+  "gate3_release": [
+   17.244,
+   17.936
+  ],
+  "boss1_peak": [
+   17.718,
+   17.872
+  ],
+  "boss1_cue": [
+   1032.718,
+   1033.424
+  ],
+  "boss2_peak": [
+   17.818,
+   17.963
+  ],
+  "boss2_cue": [
+   1033.581,
+   1033.302
+  ],
+  "bracket": [
+   1.934751,
+   2.384313
+  ],
+  "actor_poses": [
+   0.064,
+   0.053
+  ],
+  "actor_capture": [
+   42.908,
+   39.818
+  ],
+  "actor_bakes": [
+   246.004,
+   228.933
+  ],
+  "warm_surfaces": [
+   145.351,
+   128.754
+  ],
+  "warm_specializations": [
+   649.996,
+   599.942
+  ]
+ },
+ "M01-return-A": {
+  "playHall": [
+   33.998644,
+   34.980488
+  ],
+  "hallPicker": [
+   8.242513,
+   10.707054
+  ],
+  "menuDwell": [
+   0.449989,
+   0.450017
+  ],
+  "pickerDwell": [
+   5.382312,
+   10.231183
+  ],
+  "first_covered": [
+   175.540813,
+   181.316992
+  ],
+  "gate2_covered": [
+   3.715372,
+   3.531651
+  ],
+  "gate3_covered": [
+   3.183288,
+   3.115912
+  ],
+  "gate2_control": [
+   6.067992,
+   5.850275
+  ],
+  "gate3_control": [
+   5.521025,
+   5.451452
+  ],
+  "observed": [
+   {
+    "trial": "return-7-A",
+    "archiveLog": null,
+    "fds": 15,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": true,
+    "common": true,
+    "incoming": 36.213,
+    "shot": 16.523,
+    "beforeMsg": null,
+    "peakRSS": 4401.422,
+    "peakS": 319.271446,
+    "first": 4236.906,
+    "market": 4398.875
+   },
+   {
+    "trial": "return-8-A",
+    "archiveLog": null,
+    "fds": 17,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": true,
+    "common": true,
+    "incoming": 36.262,
+    "shot": 17.262,
+    "beforeMsg": null,
+    "peakRSS": 4371.125,
+    "peakS": 330.234956,
+    "first": 4197.469,
+    "market": 4368.484
+   }
+  ],
+  "first_release": [
+   35.684,
+   35.705
+  ],
+  "gate2_release": [
+   34.185,
+   16.395
+  ],
+  "gate3_release": [
+   35.997,
+   17.709
+  ],
+  "boss1_peak": [
+   20.073,
+   18.426
+  ],
+  "boss1_cue": [
+   1033.441,
+   1033.254
+  ],
+  "boss2_peak": [
+   21.92,
+   17.934
+  ],
+  "boss2_cue": [
+   1034.348,
+   1033.554
+  ],
+  "bracket": [
+   9.468378,
+   9.601713
+  ],
+  "actor_poses": [
+   0.04,
+   0.039
+  ],
+  "actor_capture": [
+   397.692,
+   396.623
+  ],
+  "actor_bakes": [
+   329.657,
+   330.29
+  ],
+  "warm_surfaces": [
+   13845.829,
+   14552.8
+  ],
+  "warm_specializations": [
+   2816.487,
+   2766.607
+  ]
+ },
+ "M01-return-C": {
+  "playHall": [
+   52.014119,
+   102.343593
+  ],
+  "hallPicker": [
+   2.683361,
+   32.350087
+  ],
+  "menuDwell": [
+   0.45,
+   0.450031
+  ],
+  "pickerDwell": [
+   43.256088,
+   2.10782
+  ],
+  "first_covered": [
+   107.191601,
+   91.4658
+  ],
+  "gate2_covered": [
+   11.725718,
+   3.332197
+  ],
+  "gate3_covered": [
+   7.485161,
+   3.184989
+  ],
+  "gate2_control": [
+   14.032738,
+   5.650274
+  ],
+  "gate3_control": [
+   9.823981,
+   5.518706
+  ],
+  "observed": [
+   {
+    "trial": "return-7-C",
+    "archiveLog": 4809.903,
+    "fds": 14,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": true,
+    "common": true,
+    "incoming": 32.07,
+    "shot": 16.947,
+    "beforeMsg": 9325.578,
+    "peakRSS": 9942.422,
+    "peakS": 13.812257,
+    "first": 6821.516,
+    "market": 6986.516
+   },
+   {
+    "trial": "return-8-C",
+    "archiveLog": 4876.876,
+    "fds": 15,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": false,
+    "common": true,
+    "incoming": 19.88,
+    "shot": 16.906,
+    "beforeMsg": 9211.844,
+    "peakRSS": 9933.688,
+    "peakS": 13.908303,
+    "first": 6886.469,
+    "market": 7039.578
+   }
+  ],
+  "first_release": [
+   31.225,
+   19.962
+  ],
+  "gate2_release": [
+   16.877,
+   18.256
+  ],
+  "gate3_release": [
+   20.589,
+   16.528
+  ],
+  "boss1_peak": [
+   61.542,
+   18.632
+  ],
+  "boss1_cue": [
+   1042.787,
+   1033.188
+  ],
+  "boss2_peak": [
+   67.384,
+   18.556
+  ],
+  "boss2_cue": [
+   1046.836,
+   1031.391
+  ],
+  "bracket": [
+   7.383143,
+   6.638789
+  ],
+  "actor_poses": [
+   0.045,
+   0.041
+  ],
+  "actor_capture": [
+   54.731,
+   52.674
+  ],
+  "actor_bakes": [
+   398.07,
+   395.543
+  ],
+  "warm_surfaces": [
+   10646.213,
+   13980.982
+  ],
+  "warm_specializations": [
+   4066.383,
+   783.257
+  ]
+ },
+ "M01-return-B": {
+  "playHall": [
+   13.994859,
+   19.100766
+  ],
+  "hallPicker": [
+   18.157012,
+   25.174765
+  ],
+  "menuDwell": [
+   0.449984,
+   0.449961
+  ],
+  "pickerDwell": [
+   12.115568,
+   1.834112
+  ],
+  "first_covered": [
+   87.069429,
+   86.849712
+  ],
+  "gate2_covered": [
+   6.058714,
+   6.059181
+  ],
+  "gate3_covered": [
+   3.549173,
+   3.615559
+  ],
+  "gate2_control": [
+   8.376849,
+   8.392718
+  ],
+  "gate3_control": [
+   5.88471,
+   5.950326
+  ],
+  "observed": [
+   {
+    "trial": "return-7-B",
+    "archiveLog": null,
+    "fds": 14,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": false,
+    "common": true,
+    "incoming": 217.875,
+    "shot": 16.901,
+    "beforeMsg": null,
+    "peakRSS": 3459.438,
+    "peakS": 182.305904,
+    "first": 3313.852,
+    "market": 3459.375
+   },
+   {
+    "trial": "return-8-B",
+    "archiveLog": null,
+    "fds": 17,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": false,
+    "common": true,
+    "incoming": 222.356,
+    "shot": 17.211,
+    "beforeMsg": null,
+    "peakRSS": 3450.609,
+    "peakS": 184.03879,
+    "first": 3313.359,
+    "market": 3449.141
+   }
+  ],
+  "first_release": [
+   216.706,
+   221.228
+  ],
+  "gate2_release": [
+   16.603,
+   15.339
+  ],
+  "gate3_release": [
+   17.185,
+   16.315
+  ],
+  "boss1_peak": [
+   18.308,
+   18.637
+  ],
+  "boss1_cue": [
+   1032.625,
+   1033.43
+  ],
+  "boss2_peak": [
+   18.156,
+   18.237
+  ],
+  "boss2_cue": [
+   1033.281,
+   1032.628
+  ],
+  "bracket": [
+   14.031386,
+   13.604716
+  ],
+  "actor_poses": [
+   0.031,
+   0.042
+  ],
+  "actor_capture": [
+   1937.203,
+   1919.621
+  ],
+  "actor_bakes": [
+   228.956,
+   230.484
+  ],
+  "warm_surfaces": [
+   11402.627,
+   11163.415
+  ],
+  "warm_specializations": [
+   12116.084,
+   12116.745
+  ]
+ },
+ "M01-return-D": {
+  "playHall": [
+   15.242167,
+   16.60363
+  ],
+  "hallPicker": [
+   23.409595,
+   23.111073
+  ],
+  "menuDwell": [
+   0.450014,
+   0.450012
+  ],
+  "pickerDwell": [
+   0.934511,
+   0.931978
+  ],
+  "first_covered": [
+   76.994889,
+   77.438006
+  ],
+  "gate2_covered": [
+   4.1157,
+   3.76576
+  ],
+  "gate3_covered": [
+   3.564608,
+   3.497396
+  ],
+  "gate2_control": [
+   6.434907,
+   6.08438
+  ],
+  "gate3_control": [
+   5.922405,
+   5.81679
+  ],
+  "observed": [
+   {
+    "trial": "return-7-D",
+    "archiveLog": 4727.966,
+    "fds": 14,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": false,
+    "common": true,
+    "incoming": 209.895,
+    "shot": 16.906,
+    "beforeMsg": 9305.984,
+    "peakRSS": 9913.531,
+    "peakS": 12.651936,
+    "first": 6004.445,
+    "market": 6161.0
+   },
+   {
+    "trial": "return-8-D",
+    "archiveLog": 4869.124,
+    "fds": 15,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": false,
+    "common": true,
+    "incoming": 208.892,
+    "shot": 16.899,
+    "beforeMsg": 9230.516,
+    "peakRSS": 9913.703,
+    "peakS": 12.768343,
+    "first": 5996.688,
+    "market": 6157.938
+   }
+  ],
+  "first_release": [
+   208.675,
+   207.68
+  ],
+  "gate2_release": [
+   17.084,
+   17.294
+  ],
+  "gate3_release": [
+   1.71,
+   17.905
+  ],
+  "boss1_peak": [
+   17.758,
+   17.84
+  ],
+  "boss1_cue": [
+   1033.339,
+   1033.513
+  ],
+  "boss2_peak": [
+   18.638,
+   17.799
+  ],
+  "boss2_cue": [
+   1033.295,
+   1033.088
+  ],
+  "bracket": [
+   11.809192,
+   12.289439
+  ],
+  "actor_poses": [
+   0.038,
+   0.038
+  ],
+  "actor_capture": [
+   1616.938,
+   1687.79
+  ],
+  "actor_bakes": [
+   231.31,
+   230.114
+  ],
+  "warm_surfaces": [
+   9412.456,
+   9586.378
+  ],
+  "warm_specializations": [
+   11899.524,
+   11849.441
+  ]
+ },
+ "M01-return-Bplus": {
+  "playHall": [
+   4.73236,
+   4.71841
+  ],
+  "hallPicker": [
+   4.45041,
+   4.426045
+  ],
+  "menuDwell": [
+   0.449984,
+   0.449981
+  ],
+  "pickerDwell": [
+   1.627459,
+   1.632176
+  ],
+  "first_covered": [
+   19.211997,
+   19.228039
+  ],
+  "gate2_covered": [
+   2.733896,
+   2.700857
+  ],
+  "gate3_covered": [
+   2.816612,
+   2.749622
+  ],
+  "gate2_control": [
+   5.067582,
+   5.053566
+  ],
+  "gate3_control": [
+   5.151298,
+   5.071298
+  ],
+  "observed": [
+   {
+    "trial": "return-7-Bplus",
+    "archiveLog": null,
+    "fds": 1649,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": false,
+    "common": true,
+    "incoming": 32.515,
+    "shot": 16.998,
+    "beforeMsg": null,
+    "peakRSS": 3218.281,
+    "peakS": 67.140376,
+    "first": 3077.406,
+    "market": 3218.234
+   },
+   {
+    "trial": "return-8-Bplus",
+    "archiveLog": null,
+    "fds": 1649,
+    "work": [
+     "await_surfaces"
+    ],
+    "hall": "absent",
+    "kit": false,
+    "common": true,
+    "incoming": 30.836,
+    "shot": 17.048,
+    "beforeMsg": null,
+    "peakRSS": 3224.062,
+    "peakS": 66.899454,
+    "first": 3084.359,
+    "market": 3224.062
+   }
+  ],
+  "first_release": [
+   31.872,
+   30.148
+  ],
+  "gate2_release": [
+   15.877,
+   34.096
+  ],
+  "gate3_release": [
+   16.443,
+   2.919
+  ],
+  "boss1_peak": [
+   18.794,
+   18.365
+  ],
+  "boss1_cue": [
+   1032.742,
+   1033.759
+  ],
+  "boss2_peak": [
+   18.67,
+   19.706
+  ],
+  "boss2_cue": [
+   1031.729,
+   1032.421
+  ],
+  "bracket": [
+   4.192328,
+   4.130372
+  ],
+  "actor_poses": [
+   0.052,
+   0.044
+  ],
+  "actor_capture": [
+   296.194,
+   296.291
+  ],
+  "actor_bakes": [
+   233.08,
+   233.091
+  ],
+  "warm_surfaces": [
+   2126.639,
+   2077.875
+  ],
+  "warm_specializations": [
+   2683.139,
+   2733.606
+  ]
+ },
+ "M01-return-Dplus": {
+  "playHall": [
+   1.918815,
+   1.884644
+  ],
+  "hallPicker": [
+   2.683706,
+   2.682371
+  ],
+  "menuDwell": [
+   0.449991,
+   0.449987
+  ],
+  "pickerDwell": [
+   0.744124,
+   0.739206
+  ],
+  "first_covered": [
+   6.491325,
+   6.484521
+  ],
+  "gate2_covered": [
+   2.617294,
+   2.604333
+  ],
+  "gate3_covered": [
+   2.747687,
+   2.666051
+  ],
+  "gate2_control": [
+   4.951742,
+   4.938765
+  ],
+  "gate3_control": [
+   5.084389,
+   5.001069
+  ],
+  "observed": [
+   {
+    "trial": "return-7-Dplus",
+    "archiveLog": 5005.917,
+    "fds": 1649,
+    "work": [
+     "surfaces",
+     309,
+     1
+    ],
+    "hall": "absent",
+    "kit": false,
+    "common": true,
+    "incoming": 16.189,
+    "shot": 17.139,
+    "beforeMsg": 9679.484,
+    "peakRSS": 10328.469,
+    "peakS": 6.438956,
+    "first": 6239.234,
+    "market": 6359.0
+   },
+   {
+    "trial": "return-8-Dplus",
+    "archiveLog": 5023.874,
+    "fds": 1649,
+    "work": [
+     "surfaces",
+     309,
+     1
+    ],
+    "hall": "absent",
+    "kit": false,
+    "common": true,
+    "incoming": 21.915,
+    "shot": 16.916,
+    "beforeMsg": 9682.734,
+    "peakRSS": 10329.25,
+    "peakS": 6.457402,
+    "first": 6231.25,
+    "market": 6358.594
+   }
+  ],
+  "first_release": [
+   16.21,
+   22.03
+  ],
+  "gate2_release": [
+   16.027,
+   16.039
+  ],
+  "gate3_release": [
+   17.187,
+   16.444
+  ],
+  "boss1_peak": [
+   18.003,
+   18.299
+  ],
+  "boss1_cue": [
+   1033.627,
+   1033.363
+  ],
+  "boss2_peak": [
+   18.118,
+   18.817
+  ],
+  "boss2_cue": [
+   1033.472,
+   1033.232
+  ],
+  "bracket": [
+   2.067342,
+   1.967059
+  ],
+  "actor_poses": [
+   0.031,
+   0.036
+  ],
+  "actor_capture": [
+   44.698,
+   42.857
+  ],
+  "actor_bakes": [
+   229.603,
+   231.529
+  ],
+  "warm_surfaces": [
+   151.156,
+   163.716
+  ],
+  "warm_specializations": [
+   617.058,
+   599.924
+  ]
+ },
+ "M01-late-A": {
+  "continue_wait": [
+   241.972234,
+   238.052204
+  ],
+  "fds": [
+   14,
+   16
+  ],
+  "continue_covered": [
+   241.487303,
+   237.55062
+  ],
+  "continue_control": [
+   242.793232,
+   238.871722
+  ],
+  "continue_incoming": [
+   37.394,
+   35.87
+  ],
+  "continue_shot": [
+   17.731,
+   17.185
+  ],
+  "continue_worst": [
+   37.394,
+   35.87
+  ],
+  "gate4_covered": [
+   8.810198,
+   8.548741
+  ],
+  "gate4_control": [
+   11.146524,
+   10.867589
+  ],
+  "gate4_incoming": [
+   17.982,
+   16.557
+  ],
+  "gate4_shot": [
+   16.919,
+   18.26
+  ],
+  "gate4_worst": [
+   18.739,
+   18.513
+  ],
+  "gate5_covered": [
+   7.556305,
+   7.170584
+  ],
+  "gate5_control": [
+   9.89224,
+   9.506368
+  ],
+  "gate5_incoming": [
+   18.178,
+   17.433
+  ],
+  "gate5_shot": [
+   16.96,
+   17.019
+  ],
+  "gate5_worst": [
+   18.426,
+   18.782
+  ],
+  "gate6_covered": [
+   21.033112,
+   19.933997
+  ],
+  "gate6_control": [
+   23.383266,
+   22.284669
+  ],
+  "gate6_incoming": [
+   17.5,
+   17.856
+  ],
+  "gate6_shot": [
+   16.849,
+   16.852
+  ],
+  "gate6_worst": [
+   18.83,
+   17.978
+  ],
+  "continue_release": [
+   37.839,
+   36.403
+  ],
+  "gate4_release": [
+   18.097,
+   16.789
+  ],
+  "gate5_release": [
+   18.14,
+   17.525
+  ],
+  "gate6_release": [
+   17.516,
+   17.955
+  ],
+  "boss3_peak": [
+   36.138,
+   31.145
+  ],
+  "boss3_cue": [
+   1037.288,
+   1033.572
+  ],
+  "boss4_peak": [
+   18.785,
+   18.606
+  ],
+  "boss4_cue": [
+   1031.305,
+   1031.674
+  ],
+  "boss5_peak": [
+   18.653,
+   18.412
+  ],
+  "boss5_cue": [
+   1031.489,
+   1031.107
+  ],
+  "bracket": [
+   45.805706,
+   2.400253
+  ],
+  "actor_poses": [
+   0.034,
+   0.039
+  ],
+  "actor_capture": [
+   398.695,
+   385.507
+  ],
+  "actor_bakes": [
+   298.155,
+   309.18
+  ],
+  "warm_surfaces": [
+   14049.576,
+   14542.928
+  ],
+  "warm_specializations": [
+   3133.135,
+   2983.157
+  ]
+ },
+ "M01-late-C": {
+  "continue_wait": [
+   228.126038,
+   225.636057
+  ],
+  "fds": [
+   16,
+   15
+  ],
+  "continue_covered": [
+   227.625564,
+   225.152356
+  ],
+  "continue_control": [
+   228.934233,
+   226.442655
+  ],
+  "continue_incoming": [
+   22.468,
+   21.283
+  ],
+  "continue_shot": [
+   16.975,
+   16.021
+  ],
+  "continue_worst": [
+   22.468,
+   21.283
+  ],
+  "gate4_covered": [
+   7.897263,
+   8.169758
+  ],
+  "gate4_control": [
+   10.232311,
+   10.50615
+  ],
+  "gate4_incoming": [
+   16.007,
+   17.48
+  ],
+  "gate4_shot": [
+   16.796,
+   17.231
+  ],
+  "gate4_worst": [
+   18.487,
+   18.129
+  ],
+  "gate5_covered": [
+   6.675283,
+   7.164494
+  ],
+  "gate5_control": [
+   9.011352,
+   9.501186
+  ],
+  "gate5_incoming": [
+   16.72,
+   19.627
+  ],
+  "gate5_shot": [
+   16.731,
+   16.745
+  ],
+  "gate5_worst": [
+   21.789,
+   19.627
+  ],
+  "gate6_covered": [
+   18.071726,
+   19.392345
+  ],
+  "gate6_control": [
+   20.405096,
+   21.742862
+  ],
+  "gate6_incoming": [
+   17.519,
+   17.119
+  ],
+  "gate6_shot": [
+   16.89,
+   17.492
+  ],
+  "gate6_worst": [
+   17.657,
+   18.416
+  ],
+  "continue_release": [
+   23.746,
+   22.528
+  ],
+  "gate4_release": [
+   16.548,
+   17.503
+  ],
+  "gate5_release": [
+   16.848,
+   19.704
+  ],
+  "gate6_release": [
+   17.522,
+   17.056
+  ],
+  "boss3_peak": [
+   21.343,
+   21.161
+  ],
+  "boss3_cue": [
+   1032.841,
+   1031.663
+  ],
+  "boss4_peak": [
+   18.37,
+   17.743
+  ],
+  "boss4_cue": [
+   1031.49,
+   1031.845
+  ],
+  "boss5_peak": [
+   18.645,
+   18.684
+  ],
+  "boss5_cue": [
+   1029.766,
+   1031.42
+  ],
+  "bracket": [
+   2.818972,
+   5.263739
+  ],
+  "actor_poses": [
+   0.045,
+   0.046
+  ],
+  "actor_capture": [
+   45.935,
+   46.08
+  ],
+  "actor_bakes": [
+   344.391,
+   347.696
+  ],
+  "warm_surfaces": [
+   12671.545,
+   7831.749
+  ],
+  "warm_specializations": [
+   733.254,
+   5367.906
+  ]
+ },
+ "M01-late-B": {
+  "continue_wait": [
+   126.563445,
+   124.386873
+  ],
+  "fds": [
+   15,
+   14
+  ],
+  "continue_covered": [
+   126.062528,
+   123.885955
+  ],
+  "continue_control": [
+   127.577025,
+   125.386018
+  ],
+  "continue_incoming": [
+   232.638,
+   216.379
+  ],
+  "continue_shot": [
+   16.734,
+   16.812
+  ],
+  "continue_worst": [
+   232.638,
+   216.379
+  ],
+  "gate4_covered": [
+   16.50307,
+   16.043696
+  ],
+  "gate4_control": [
+   18.837868,
+   18.362539
+  ],
+  "gate4_incoming": [
+   16.474,
+   17.589
+  ],
+  "gate4_shot": [
+   16.903,
+   16.912
+  ],
+  "gate4_worst": [
+   18.468,
+   17.667
+  ],
+  "gate5_covered": [
+   6.582923,
+   6.5773
+  ],
+  "gate5_control": [
+   8.91858,
+   8.895722
+  ],
+  "gate5_incoming": [
+   17.862,
+   17.085
+  ],
+  "gate5_shot": [
+   16.932,
+   16.896
+  ],
+  "gate5_worst": [
+   18.791,
+   18.746
+  ],
+  "gate6_covered": [
+   13.332472,
+   13.456695
+  ],
+  "gate6_control": [
+   15.665442,
+   15.807391
+  ],
+  "gate6_incoming": [
+   17.36,
+   20.142
+  ],
+  "gate6_shot": [
+   16.961,
+   17.007
+  ],
+  "gate6_worst": [
+   18.418,
+   20.142
+  ],
+  "continue_release": [
+   231.981,
+   215.71
+  ],
+  "gate4_release": [
+   16.687,
+   17.714
+  ],
+  "gate5_release": [
+   17.879,
+   17.154
+  ],
+  "gate6_release": [
+   17.403,
+   34.84
+  ],
+  "boss3_peak": [
+   445.471,
+   440.626
+  ],
+  "boss3_cue": [
+   1413.56,
+   1408.922
+  ],
+  "boss4_peak": [
+   19.527,
+   18.689
+  ],
+  "boss4_cue": [
+   1031.795,
+   1031.654
+  ],
+  "boss5_peak": [
+   20.912,
+   18.85
+  ],
+  "boss5_cue": [
+   1031.851,
+   1029.795
+  ],
+  "bracket": [
+   2.116572,
+   2.065172
+  ],
+  "actor_poses": [
+   0.042,
+   0.035
+  ],
+  "actor_capture": [
+   2119.957,
+   2076.167
+  ],
+  "actor_bakes": [
+   229.999,
+   227.872
+  ],
+  "warm_surfaces": [
+   11870.768,
+   11492.959
+  ],
+  "warm_specializations": [
+   12417.451,
+   12316.14
+  ]
+ },
+ "M01-late-D": {
+  "continue_wait": [
+   109.075028,
+   109.636897
+  ],
+  "fds": [
+   16,
+   14
+  ],
+  "continue_covered": [
+   108.573558,
+   109.13591
+  ],
+  "continue_control": [
+   110.059943,
+   110.632709
+  ],
+  "continue_incoming": [
+   202.142,
+   213.084
+  ],
+  "continue_shot": [
+   16.879,
+   16.836
+  ],
+  "continue_worst": [
+   202.142,
+   213.084
+  ],
+  "gate4_covered": [
+   12.804401,
+   12.829279
+  ],
+  "gate4_control": [
+   15.123026,
+   15.164947
+  ],
+  "gate4_incoming": [
+   17.904,
+   17.866
+  ],
+  "gate4_shot": [
+   17.976,
+   17.051
+  ],
+  "gate4_worst": [
+   18.203,
+   18.856
+  ],
+  "gate5_covered": [
+   5.798226,
+   5.895049
+  ],
+  "gate5_control": [
+   8.118575,
+   8.247396
+  ],
+  "gate5_incoming": [
+   18.756,
+   21.749
+  ],
+  "gate5_shot": [
+   16.232,
+   17.253
+  ],
+  "gate5_worst": [
+   18.756,
+   21.749
+  ],
+  "gate6_covered": [
+   11.366328,
+   11.271083
+  ],
+  "gate6_control": [
+   13.717252,
+   13.621504
+  ],
+  "gate6_incoming": [
+   17.866,
+   17.685
+  ],
+  "gate6_shot": [
+   16.81,
+   17.072
+  ],
+  "gate6_worst": [
+   18.265,
+   18.516
+  ],
+  "continue_release": [
+   201.453,
+   212.39
+  ],
+  "gate4_release": [
+   18.067,
+   17.834
+  ],
+  "gate5_release": [
+   18.744,
+   35.384
+  ],
+  "gate6_release": [
+   17.89,
+   17.705
+  ],
+  "boss3_peak": [
+   423.924,
+   422.268
+  ],
+  "boss3_cue": [
+   1391.753,
+   1390.352
+  ],
+  "boss4_peak": [
+   18.28,
+   18.875
+  ],
+  "boss4_cue": [
+   1030.923,
+   1032.157
+  ],
+  "boss5_peak": [
+   18.652,
+   21.011
+  ],
+  "boss5_cue": [
+   1031.771,
+   1031.579
+  ],
+  "bracket": [
+   1.933247,
+   1.899945
+  ],
+  "actor_poses": [
+   0.033,
+   0.085
+  ],
+  "actor_capture": [
+   1784.749,
+   1797.627
+  ],
+  "actor_bakes": [
+   246.091,
+   245.066
+  ],
+  "warm_surfaces": [
+   9753.447,
+   9689.095
+  ],
+  "warm_specializations": [
+   11932.817,
+   11966.073
+  ]
+ },
+ "M01-late-Bplus": {
+  "continue_wait": [
+   28.548398,
+   28.466302
+  ],
+  "fds": [
+   1693,
+   1693
+  ],
+  "continue_covered": [
+   28.046803,
+   27.981553
+  ],
+  "continue_control": [
+   29.367098,
+   29.284711
+  ],
+  "continue_incoming": [
+   34.985,
+   34.324
+  ],
+  "continue_shot": [
+   16.586,
+   16.791
+  ],
+  "continue_worst": [
+   34.985,
+   34.324
+  ],
+  "gate4_covered": [
+   3.772169,
+   3.739382
+  ],
+  "gate4_control": [
+   6.108145,
+   6.07499
+  ],
+  "gate4_incoming": [
+   17.143,
+   17.571
+  ],
+  "gate4_shot": [
+   16.91,
+   17.06
+  ],
+  "gate4_worst": [
+   17.617,
+   18.579
+  ],
+  "gate5_covered": [
+   2.996641,
+   2.999581
+  ],
+  "gate5_control": [
+   5.333828,
+   5.318992
+  ],
+  "gate5_incoming": [
+   18.929,
+   18.081
+  ],
+  "gate5_shot": [
+   17.185,
+   17.265
+  ],
+  "gate5_worst": [
+   19.574,
+   18.486
+  ],
+  "gate6_covered": [
+   5.04164,
+   5.045663
+  ],
+  "gate6_control": [
+   7.392416,
+   7.396354
+  ],
+  "gate6_incoming": [
+   17.871,
+   17.148
+  ],
+  "gate6_shot": [
+   17.065,
+   17.407
+  ],
+  "gate6_worst": [
+   17.871,
+   19.091
+  ],
+  "continue_release": [
+   35.459,
+   34.826
+  ],
+  "gate4_release": [
+   17.386,
+   17.62
+  ],
+  "gate5_release": [
+   18.864,
+   18.087
+  ],
+  "gate6_release": [
+   17.89,
+   17.131
+  ],
+  "boss3_peak": [
+   24.392,
+   25.127
+  ],
+  "boss3_cue": [
+   1032.089,
+   1032.273
+  ],
+  "boss4_peak": [
+   17.607,
+   18.348
+  ],
+  "boss4_cue": [
+   1031.75,
+   1030.964
+  ],
+  "boss5_peak": [
+   19.04,
+   18.717
+  ],
+  "boss5_cue": [
+   1031.398,
+   1031.548
+  ],
+  "bracket": [
+   1.924878,
+   1.94213
+  ],
+  "actor_poses": [
+   0.035,
+   0.038
+  ],
+  "actor_capture": [
+   317.408,
+   308.619
+  ],
+  "actor_bakes": [
+   227.422,
+   229.991
+  ],
+  "warm_surfaces": [
+   2375.437,
+   2348.067
+  ],
+  "warm_specializations": [
+   2933.112,
+   2916.428
+  ]
+ },
+ "M01-late-Dplus": {
+  "continue_wait": [
+   10.474046,
+   10.212849
+  ],
+  "fds": [
+   1693,
+   1693
+  ],
+  "continue_covered": [
+   9.972103,
+   9.710757
+  ],
+  "continue_control": [
+   11.275166,
+   11.020444
+  ],
+  "continue_incoming": [
+   17.448,
+   23.628
+  ],
+  "continue_shot": [
+   16.531,
+   17.271
+  ],
+  "continue_worst": [
+   17.448,
+   23.628
+  ],
+  "gate4_covered": [
+   3.094825,
+   3.166223
+  ],
+  "gate4_control": [
+   5.430821,
+   5.519968
+  ],
+  "gate4_incoming": [
+   18.064,
+   22.494
+  ],
+  "gate4_shot": [
+   16.949,
+   17.014
+  ],
+  "gate4_worst": [
+   18.064,
+   22.494
+  ],
+  "gate5_covered": [
+   2.972591,
+   3.042365
+  ],
+  "gate5_control": [
+   5.309025,
+   5.378501
+  ],
+  "gate5_incoming": [
+   18.495,
+   17.821
+  ],
+  "gate5_shot": [
+   16.787,
+   16.349
+  ],
+  "gate5_worst": [
+   19.206,
+   18.8
+  ],
+  "gate6_covered": [
+   3.182391,
+   3.247784
+  ],
+  "gate6_control": [
+   5.532545,
+   5.582107
+  ],
+  "gate6_incoming": [
+   17.891,
+   17.432
+  ],
+  "gate6_shot": [
+   17.714,
+   17.116
+  ],
+  "gate6_worst": [
+   17.891,
+   18.242
+  ],
+  "continue_release": [
+   18.334,
+   24.846
+  ],
+  "gate4_release": [
+   18.21,
+   35.667
+  ],
+  "gate5_release": [
+   18.496,
+   17.854
+  ],
+  "gate6_release": [
+   17.904,
+   17.44
+  ],
+  "boss3_peak": [
+   20.936,
+   21.406
+  ],
+  "boss3_cue": [
+   1031.95,
+   1032.72
+  ],
+  "boss4_peak": [
+   17.578,
+   20.473
+  ],
+  "boss4_cue": [
+   1032.273,
+   1031.681
+  ],
+  "boss5_peak": [
+   20.453,
+   18.987
+  ],
+  "boss5_cue": [
+   1030.581,
+   1030.084
+  ],
+  "bracket": [
+   1.98832,
+   2.006291
+  ],
+  "actor_poses": [
+   0.075,
+   0.058
+  ],
+  "actor_capture": [
+   46.75,
+   41.3
+  ],
+  "actor_bakes": [
+   246.182,
+   231.48
+  ],
+  "warm_surfaces": [
+   145.548,
+   150.528
+  ],
+  "warm_specializations": [
+   666.6,
+   666.628
+  ]
+ }
+}</script>
 <script type="application/json" id="portfolio">[
  {
   "id": "S00",
@@ -4763,7 +10515,11 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "docs/boost/MEASUREMENTS.md",
    "docs/optimization/measure.py",
    "docs/process/PERF_LOG.md",
-   "docs/macos/metal-cache.md"
+   "docs/macos/metal-cache.md",
+   "src/presentation/hud/loading_cover.gd",
+   "src/application/run_saver.gd",
+   "src/presentation/world_view/stage_kit.gd",
+   "scripts/checks/late_build_replay.gd"
   ],
   "symbols": [
    "BootSplash",
@@ -4771,13 +10527,16 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "BossFlow",
    "CoverLoads",
    "GameSettings",
+   "LoadingCover",
    "MacFloorWarm",
    "MacMetal",
    "Main",
    "PerfRecorder",
    "PerfSceneCensus",
+   "RunSaver",
    "RunSeeds",
    "SimDriver",
+   "StageKit",
    "ViewBuildQueue",
    "ViewWarmup"
   ]
@@ -4798,8 +10557,8 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   ],
   "why": "Keep early preparation and shader recovery fixed. Cross immediate and lazy loading with the archive present and absent.",
   "failure": "Turning off the flag also skips recovery and early work. That hides which feature changed the wait.",
-  "perf": "Time the four matched modes, then vary compiled libraries separately. Compare menu response, first control and source fallbacks.",
-  "quality": "Inspect first drawn effects, first boss and every gate during normal play with audio. Confirm active strategy independently.",
+  "perf": "36 launches across fresh, return and saved-room tests. Compare launch, control, peaks at boss entry, actor and graphics waits, memory and file usage.",
+  "quality": "Keep current settings. Check the stale surge banner, warning time during fade, contacts, cue playback, title leaks and descriptor limits. Display deadlines are open.",
   "source": [
    "docs/macos/godot-metal-cache.patch",
    "scripts/macos/compile_libraries.py",
@@ -4829,20 +10588,86 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "src/presentation/world_view/view_warmup.gd",
    "src/presentation/mac_metal.gd",
    "docs/optimization/measure.py",
-   "docs/process/PERF_LOG.md"
+   "docs/process/PERF_LOG.md",
+   "src/app/sim_driver.gd",
+   "src/presentation/world_view/world_view_root.gd",
+   "src/presentation/world_view/utility_view.gd",
+   "src/presentation/world_view/modifier_overlays.gd",
+   "src/application/run_saver.gd",
+   "src/app/character_trial/campaign.gd",
+   "src/app/floor_assembly.gd",
+   "src/presentation/world_view/view_build_queue.gd",
+   "scripts/Play Zero Depth.command",
+   "src/application/run_save_store.gd",
+   "src/sim/run/run_state.gd",
+   "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+   "src/presentation/input/player_input.gd",
+   "src/presentation/world_view/build_budget.gd",
+   "src/presentation/hud/phase_hud.gd",
+   "src/presentation/world_view/vat_bake.gd",
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/presentation/world_view/pipeline_pace.gd",
+   "src/sim/world/surges.gd",
+   "src/presentation/audio/audio_events.gd",
+   "src/presentation/audio/regional_boss_cues.gd",
+   "src/presentation/audio/audio_director.gd",
+   "src/presentation/audio/audio_voice_pool.gd",
+   "src/sim/core/sim_tick.gd",
+   "native/src/zd_collide.cpp",
+   "tests/unit/app/test_native_move.gd",
+   "src/presentation/world_view/stage_view.gd",
+   "src/presentation/world_view/final_arena_stage.gd",
+   "src/presentation/world_view/portal_transit_view.gd",
+   "src/presentation/menus/main_menu.gd",
+   "src/presentation/menus/options_menu.gd",
+   "src/presentation/world_view/horde_avatar.gd",
+   "src/presentation/world_view/horde_vat.gd",
+   "src/presentation/world_view/critter_model.gd",
+   "src/presentation/world_view/enemy_models.gd",
+   "src/presentation/world_view/vat_crowd.gd",
+   "tests/unit/presentation/test_critter_model.gd",
+   "tests/unit/presentation/test_flyer_model.gd"
   ],
   "symbols": [
+   "AudioDirector",
+   "AudioEvents",
+   "AudioVoicePool",
    "BootSplash",
    "BootWarm",
    "CoverLoads",
+   "CritterModel",
+   "EnemyModels",
+   "FinalArenaStage",
    "GameSettings",
+   "HordeAvatar",
+   "HordeVat",
    "MacFloorWarm",
    "MacMetal",
    "Main",
+   "MainMenu",
+   "ModifierOverlays",
+   "OptionsMenu",
+   "PackFxSessionWarm",
    "PerfRecorder",
    "PerfSceneCensus",
+   "PhaseHud",
+   "PlayerInput",
+   "PortalTransitView",
+   "RunSaveStore",
+   "RunSaver",
    "RunSeeds",
-   "ViewWarmup"
+   "RunState",
+   "ShaderWarmup",
+   "SimDriver",
+   "SimTick",
+   "StageView",
+   "Surges",
+   "UtilityView",
+   "VatBake",
+   "VatCrowd",
+   "ViewBuildQueue",
+   "ViewWarmup",
+   "WorldViewRoot"
   ]
  },
  {
@@ -7978,8 +13803,8 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   "accepted": false,
   "targets": {
    "Mac · Metal": {
-    "performance": null,
-    "quality": null
+    "performance": "FAIL M01-fresh-Dplus incomplete · 208c1dc2a, 36 timed runs across six modes. Movement at 33.018 s fresh and 29.905 s on return with D+. Exact archive API time, displayed movement and missed deadlines are unresolved. See build/macos/verification/M01/ and the separate profile table.",
+    "quality": "FAIL M01-fresh-Dplus incomplete · All modes showed a stale horde warning on Continue. Clear walls held. The crowded check reached 6.25 cm overlap. Peak 1,693 open descriptors on saved routes. The first C probe crashed in a pose worker. A 256-descriptor launch failed. Title exits leaked objects. See build/macos/verification/M01/qa2-Dplus/, launch-256/ and graphify-out/RESOURCE_INVESTIGATION.md."
    }
   }
  },
@@ -8750,6 +14575,199 @@ function comparisonCell(row,k,after,before){
  const cell=el(row,'td',text);
  if(direction!=='count'&&d!==0)cell.className=(d>0)===(direction==='up')?'deltaGood':'deltaBad';
 }
+// Supplementary interval samples sit alongside the standard measurement records.
+// All changes use the starting arm as denominator and keep the two orders aligned.
+const metalTiming=JSON.parse(byId('metalIntervals').textContent);
+function metalPairs(area,active){
+ if(!active||!Object.hasOwn(metalTiming,active.id))return;
+ const [,state,arm]=active.id.split('-'),key=a=>'M01-'+state+'-'+a;
+ const late=state==='late';
+ const pairs=[
+  ['A','C','Add the archive · immediate'],
+  ['B','D','Add the archive · lazy'],
+  ['A','B','Lazy without archive'],
+  ['C','D','Lazy with archive'],
+  ['B','Bplus','Add compiled stages'],
+  ['D','Dplus','Use prepared pair'],
+  ['Bplus','Dplus','Add prepared archive']
+ ];
+ const label=s=>s.replace('plus','+');
+ const panel=el(area,'details','','metalPairs');panel.open=true;
+ el(panel,'summary','Metal experiment · '+(late?'saved late floors':state==='fresh'?'fresh launch':'return launch'));
+ const bar=el(panel,'div','','benchbar');
+ const pick=el(bar,'select');pick.setAttribute('aria-label','Matched Metal configuration pair');
+ pairs.forEach(([a,b,text],i)=>option(pick,String(i),label(a)+' → '+label(b)+' · '+text));
+ // The overview compares the prepared archive with the same compiled stages.
+ const index=pairs.findIndex(([a,b])=>b===arm&&(arm!=='Dplus'||a==='Bplus'));
+ pick.value=String(index<0?(arm==='B'?1:0):index);
+ const linkTo=key(arm).replace('-'+state+'-',state==='fresh'?'-return-':'-fresh-');
+ const other=button(bar,state==='fresh'?'See return launches':'See fresh launches','runJump',()=>{
+  const selected=pick.value;renderMatches(linkTo);
+  const next=area.querySelector('.metalPairs select');
+  if(next){next.value=selected;next.onchange();next.focus()}
+ });
+ other.hidden=!metalTiming[linkTo];
+ el(panel,'p','A and C load immediately. B and D load lazily. Only C and D use the same source-derived archive. B+ adds compiled stages to B. D+ uses compiled stages and a different, matching archive.');
+ const warning=el(panel,'p');
+ el(warning,'b','Quality remains open. ');
+ warning.append(late?'On entering the Market boss room, B and D stalled for 422–445 ms with no cover. The final gate plays the Ascension cue. This route skips gun selection.':'Quit at title reported 70 leaked objects with both A and D+. A trial with a 256-file limit rejected stage files even without the archive. '+(state==='fresh'?'One A launch wrote no warm marker and one B+ exit reported a leaked object.':'One B+ entry save differed by one cumulative tick at a staged kill.'));
+ const data=el(panel,'div');
+ const plus=(x,y)=>x.map((v,i)=>v+y[i]),diff=(x,y)=>x.map((v,i)=>v-y[i]);
+ function values(id){
+  const m=runMap.get(id).metrics,t=metalTiming[id];
+  const guard=['elapsed','fps','low','p50','p95','p99','worst','over33','startupMax','visibleMax','load99','loadMax','loadOver','pressure','processPeak','settled','footprint','cpu','io','swap','archiveMiB','archive','binary','source'].map(k=>[book.metrics[k][0],m[k],k]);
+  const floors=late?[['continue','Market'],['gate4','Ruins'],['gate5','Starfall'],['gate6','Hollow Arena']]:[['first','Wispwood'],['gate2','Belfry'],['gate3','Market']];
+  const phases=[
+   ['Surface reads to program queue · s',t.bracket],
+   ['Residual actor poses · ms',t.actor_poses],['Actor capture · ms',t.actor_capture],
+   ['Actor bakes · ms',t.actor_bakes],['Surface pipeline wait · ms',t.warm_surfaces],
+   ['Specialization wait · ms',t.warm_specializations]
+  ];
+  const exposure=floors.map(([k,label])=>[label+' release to movement · ms',t[k+'_release']]);
+  floors.slice(0,-1).forEach(([,label],i)=>{
+   const key='boss'+(i+(late?3:1));
+   exposure.push([label+' boss peak · ms',t[key+'_peak']],[label+' boss entry to cue · ms',t[key+'_cue']])
+  });
+  if(late){
+   const rows=[['Continue to control',t.continue_control],['Launch to title',m.title]];
+   for(const [k,name] of floors){
+    const wait=k==='continue'?t.continue_wait:m[k],cover=t[k+'_covered'],control=t[k+'_control'];
+    rows.push([name+' to reveal',wait],[name+' fully covered',cover],
+     [name+' visible or fading',diff(wait,cover)],[name+' reveal to control',diff(control,wait)]);
+    if(k!=='continue')rows.push([name+' entry to control',control]);
+    rows.push([name+' first movement · ms',t[k+'_incoming']],[name+' fire to tick · ms',t[k+'_shot']],
+     [name+' worst active · ms',t[k+'_worst']]);
+   }
+   return [...rows,...exposure,['Peak descriptors',t.fds],...phases,...guard]
+  }
+  return [
+   ['Launch to control',plus(diff(m.launch,m.wait),m.firstControl)],
+   ['Launch to title',m.title],['Title dwell',t.menuDwell],['Play to hall',t.playHall],
+   ['Hall to picker',t.hallPicker],['Picker dwell',t.pickerDwell],
+   ['Launch to reveal',m.launch],['Pick to reveal',m.wait],
+   ['Wispwood fully covered',t.first_covered],['Wispwood visible or fading',diff(m.wait,t.first_covered)],
+   ['Wispwood reveal to control',diff(m.firstControl,m.wait)],['Pick to control',m.firstControl],
+   ['Belfry entry to reveal',m.gate2],['Belfry fully covered',t.gate2_covered],
+   ['Belfry visible or fading',diff(m.gate2,t.gate2_covered)],
+   ['Belfry reveal to control',diff(t.gate2_control,m.gate2)],['Belfry entry to control',t.gate2_control],
+   ['Market entry to reveal',m.gate3],['Market fully covered',t.gate3_covered],
+   ['Market visible or fading',diff(m.gate3,t.gate3_covered)],
+   ['Market reveal to control',diff(t.gate3_control,m.gate3)],['Market entry to control',t.gate3_control],
+   ...exposure,...phases,...guard
+  ]
+ }
+ pick.onchange=()=>{
+  data.replaceChildren();
+  const [a,b]=pairs[Number(pick.value)],x=key(a),y=key(b);
+  if(![x,y].every(id=>runMap.has(id)&&metalTiming[id])){el(data,'p','This pair still needs both trials.');return}
+  const qa=el(data,'details','','metalQuality');
+  el(qa,'summary','Check visuals, input and sound · '+label(a)+' and '+label(b));
+  el(qa,'p','Untimed checks used warm private copies. Open the local logs and game viewport images for either side. These captures cannot show display latency or speaker output.');
+  el(qa,'p',late?
+   'All four arrival checkpoints include a shot and a separate wall approach. The boss route uses staged entries and forced kills. The stair image shows the same corner four ticks later.':
+   'Each mode matched the 659 combat rows and the repeated 120 ticks after Continue. All six showed the old horde warning on resume. The crowded wall approach reached 6.25 cm of overlap. Clear paths after two gates and two restarts stopped at the wall.');
+  el(qa,'p',late?
+   'The game logged each warning before the staged boss kill. The observer matched 47 of 48 cues to playing voices.':
+   'Each run logged 78 cues and the observer matched 77 to playing voices.');
+  el(qa,'p','Separate warm checks caught the first menu sound finishing 583–648 ms before title input in all six modes. Speaker playback remains unverified.');
+  for(const mode of [a,b]){
+   const name=late?'qa-late-'+mode:mode==='Dplus'?'qa2-Dplus':'qa-'+mode;
+   const box=el(qa,'p');
+   el(box,'b',label(mode)+' ');
+   const shots=late?
+    [['Market','continue-wall'],['Ruins','gate4-wall'],['Starfall','gate5-wall'],['Arena','gate6-wall'],['Second view','arena-stair'],['Market boss','boss3-warning']]:
+    [['Crowd','first-wall'],['Belfry','gate2-wall'],['Market','gate3-wall'],['Restart 1','restart1-wall'],['Restart 2','restart2-wall'],['Warning','boss1-warning'],['Resume','resume-clear'],['Resumed warning','resume-threat']];
+   const anchors=[...shots.map(([text,file])=>[text,name+'/'+file+'.png']),['Log',name+'/game.log'],['Route',name+'/route.json']];
+   anchors.push(['Menu audio','titlevoice-'+mode+'/game.log']);
+   if(!late)anchors.push(['Fixed input','tick-'+mode+'/route.json']);
+   for(const [text,file] of anchors){
+    box.append(' · ');
+    const item=link(box,text,'../../build/macos/verification/M01/'+file);
+    item.title=file;item.setAttribute('aria-label',label(mode)+' · '+text+' · '+file.split('/')[0])
+   }
+  }
+  link(qa,'Methods, exceptions and diagnostics','../../graphify-out/RESOURCE_INVESTIGATION.md');
+  const before=values(x),after=values(y);
+  const vx=before[0][1],vy=after[0][1];
+  const spread=z=>Math.abs(z[1]-z[0]);
+  const margin=Math.max(spread(vx),spread(vy));
+  const lead=el(data,'p');el(lead,'b',late?'Continue to control · ':'Launch to control · ');
+  lead.append(label(a)+' '+vx.map(v=>fmt(v,3)).join(' / ')+' s · '+label(b)+' '+vy.map(v=>fmt(v,3)).join(' / ')+' s. Larger within-mode range '+fmt(margin,3)+' s. ');
+  lead.append(vx.every((v,i)=>v-vy[i]>margin)?'Both reductions exceeded this range. Quality checks still apply.':'The repeated reduction criterion was not met.');
+  const order=late?'The saved route ran D+ B+ D B C A then A C B D B+ D+. Each started in Hanging Market.':'Order 1 ran A B C D and order 2 ran D C B A. The additional B+ and D+ trials ran separately in opposite orders.';
+  el(data,'p',order+' Deltas compare each order and the two medians. Control means a movement tick. Release ends the arrival lock. Frame times use game updates. Boss peaks cover updates inside each staged encounter, separate from the 180-tick samples. Cue timing ends at the game log. Display and speaker response remain open.');
+  el(data,'p','Queue timings refer to '+(late?'Hanging Market after Continue':'Wispwood')+'. The surface-read interval overlaps asset and pose preparation. Graphics waits include polling. Do not add these to total load time. Floor pressure counts view frames. The separate macOS pressure reading stayed at level 1.');
+  const table=grid(data,['Interval · s unless shown',label(a)+' median',label(b)+' median','Δ medians','Δ order 1','Δ order 2']);
+  table.parentElement.setAttribute('aria-label',x+' and '+y+' · matched intervals and guardrails');
+  before.forEach(([name,u,k],i)=>{
+   const v=after[i][1],row=el(table,'tr');
+   if(name.endsWith('to control'))row.className='focusMetric';
+   if(k)metricName(row,k);else el(row,'td',name);
+   for(const z of [u,v])el(row,'td',fmt(med(z),6));
+   comparisonCell(row,k||'wait',med(v),med(u));
+   for(const j of [0,1])comparisonCell(row,k||'wait',v?.[j],u?.[j])
+  });
+  el(data,'p','Δ uses the starting mode for each pair. A dash means the measurement is unavailable. A missing immediate-mode counter is unknown. A zero denominator has no percentage. The comparison below follows the selected run’s own control chain.');
+ };
+ pick.onchange()
+ const diagnostic=el(area,'details','','metalRunsDiagnostic');
+ el(diagnostic,'summary','Profiler and archive probes · separate diagnostic runs');
+ el(diagnostic,'p','One Instruments trace per listed route, using the same private starting files. Each link opens that local run. The profiler affects pacing. These samples are excluded from all deltas above.');
+ const base='../../build/macos/verification/M01/';
+ const {traces,probes}=JSON.parse(byId('metalDiagnostics').textContent);
+ const events=grid(diagnostic,['Profile','Binary loads','Source loads','Movement update · ms','Compiler overlap · ms','Direct intervals','p50 · ms','p95 · ms','p99 · ms','Worst · ms','>33.333 ms']);
+ events.parentNode.setAttribute('aria-label','Separate Metal compiler and surface diagnostics');
+ for(const [name,folder,...numbers] of traces){
+  const entry=el(events,'tr');
+  link(el(entry,'td'),name,base+folder+'/surface-summary.json');
+  for(const z of numbers)el(entry,'td',fmt(z,3));
+ }
+ el(diagnostic,'p','Movement includes the update ending at first displacement. Compiler overlap counts time once across concurrent events. Immediate mode has no lazy load counters. Surface intervals use consecutive direct, game-only starts within each 180-tick window. Long intervals crossing its edges are excluded. Starts under 2 ms apart and missing target timestamps prevent a displayed FPS or missed-deadline claim.');
+ const probesTable=grid(diagnostic,['Probe log','Hits','Misses','Requests','Hit rate']);
+ probesTable.parentNode.setAttribute('aria-label','Metal render and compute pipeline archive probes');
+ for(const [mode,folder,hits,misses,total] of probes){
+  const entry=el(probesTable,'tr');
+  link(el(entry,'td'),mode,base+folder+'/game.log');
+  for(const z of [hits,misses,total])el(entry,'td',fmt(z,0));
+  el(entry,'td',fmt(100*hits/total,2)+'%');
+ }
+ el(diagnostic,'p','Each separate probe retried failed archive lookups normally. The driver combines render and compute requests. A hit can still require stage work. These totals cannot assign a hitch to a particular call.');
+ const failed=el(diagnostic,'p');
+ link(failed,'First C probe',base+'hit-C/game.log');
+ failed.append(' crashed in a pose worker before title. Only the fresh repeat produced counters. The C profiler run also reported a leaked object at exit. Keep startup and shutdown verification open. ');
+ link(failed,'Worker frames',base+'hit-C/worker-frames.json');
+ const quit=el(diagnostic,'p');
+ quit.append('A separate warm D+ title test found no leaks ');
+ link(quit,'during preparation',base+'titleowner-early/teardown.json');
+ quit.append('. Quitting ');
+ link(quit,'after preparation',base+'titleowner-late/teardown.json');
+ quit.append(' left 70 objects, including 51 nodes matched by ID. The warm A and C processes took about 30 and 40 seconds to exit in separate tests.');
+ const timing=el(diagnostic,'p');
+ link(timing,'Display request timings',base+'trace-preparedFull/display-requests.json');
+ timing.append(' match both ends of all 531 direct intervals on the D+ fresh route. They cannot show the pixels or a physical refresh deadline.');
+ link(diagnostic,'Review frame boundaries and exceptions','../../graphify-out/RESOURCE_INVESTIGATION.md');
+ if(late)return;
+ const raw=el(area,'details','','metalRuns');
+ el(raw,'summary','Individual runs · '+(state==='fresh'?'fresh':'return')+' · archive, preparation and first input');
+ el(raw,'p','Archive log time runs from the strategy message to successful loading. It includes setup and output delivery. The exact Metal call stays unmeasured. The count includes all open process descriptors. Memory columns show MiB of resident memory just before the archive message, at the whole-process peak, and 1.9–2.9 s into control on the two named floors. Measurements include engine and driver allocations. Kit and common work are polled at Play. The movement column includes the update leading into the first displacement. Fire is the game clock from the injected action to the first held shot.');
+ const listing=grid(raw,['Local trial','Archive log · ms','Peak descriptors','Floor worker at Play','Hall','Pending work','Movement update · ms','Fire to tick · ms','RSS before archive message','Peak RSS','Peak time · s','Wispwood RSS','Market RSS']);
+ listing.parentNode.setAttribute('aria-label','Metal '+state+' launch details');
+ for(const mode of ['A','B','C','D','Bplus','Dplus']){
+  const id=key(mode);
+  for(const obs of metalTiming[id]?.observed||[]){
+   const row=el(listing,'tr'),go=el(row,'td');
+   button(go,obs.trial,'runJump',()=>{renderMatches(id);runPick.focus()});
+   el(row,'td',fmt(obs.archiveLog,3));el(row,'td',fmt(obs.fds,0));
+   const [phase,n,step]=obs.work;
+   const work={released:'Released',await_surfaces:'Before surface reads',surfaces:n+' meshes, surface '+step,programs:n+' programs',finish:'Program queue empty'};
+   el(row,'td',work[phase]||phase);
+   el(row,'td',obs.hall);
+   el(row,'td',[obs.kit?'Kit':'',obs.common?'Common':''].filter(Boolean).join(' + ')||'Neither');
+   el(row,'td',fmt(obs.incoming,3));el(row,'td',fmt(obs.shot,3));
+   for(const value of [obs.beforeMsg,obs.peakRSS,obs.peakS,obs.first,obs.market])el(row,'td',fmt(value,3))
+  }
+ }
+}
 function renderMatches(selected){
  const matches=runs.filter(r=>r.plan===planPick.value&&r.target===target.value).reverse();
  runPick.replaceChildren();
@@ -8777,6 +14795,7 @@ function renderComparison(){
   el(area,'p',Object.values(active.conditions).join(' · '));
   el(area,'p','Quality · '+active.quality+' · '+active.notes)
  }else el(area,'p','No matched results selected. Capture the highlighted plan metrics and relevant guardrails before the first change.');
+ metalPairs(area,active);
  const table=grid(area,['Metric','Recorded','Original','Previous','Trial','Δ previous','Δ original']);
  const keys=new Set([...focus,...Object.keys(ref?.values||{}),...book.common,...Object.keys(active?.metrics||{})]);
  for(const k of keys){

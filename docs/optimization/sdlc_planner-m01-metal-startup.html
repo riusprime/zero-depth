@@ -127,27 +127,28 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "version": 3,
   "design": null,
   "requirements": {
-    "R1": "Plan how to reduce Mac Metal loading and resource costs by isolating archive reuse from lazy shader library creation.",
+    "R1": "Measure Metal startup with immediate and lazy loading crossed with archive presence and absence. Keep shader recovery and incremental preparation enabled.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Verification only. No production changes, speculative loading, unbounded campaigns, player profiles, installed artifact changes or cache clearing. Leave unavailable checks pending and keep historical evidence separate."
   },
   "title": "M01 · Isolate Metal archive and library costs",
   "objective": "Find where the Metal launch spends player time and which work a change could remove.",
-  "current": "The Mac game flag enables archive reuse, lazy stage lookup, restoration of missing Godot shaders and incremental first-floor work. ZD_METAL_CACHE=0 disables the entire group.",
-  "evidence": "Local M5 Pro results in build/macos/metal-library-cold-timings.html at 1af5bc147 show three prepared cold runs with medians of 19.136 s to title, 4.780 s from selection to Wispwood cover removal and 24.756 s from launch to reveal. Selection took 27.500 s at 72b99194c, 20.98 s once without the recovery copy on the newer code and 209.428 s once with the flag off. These scripted fixed-step, dummy-audio comparisons combine changes and measure reveal separately from settling. Time to control remains unknown. They cannot isolate lazy loading.",
+  "current": "The Mac game flag enables archive reuse, lazy stage lookup, restoration of missing Godot shaders and incremental first-floor work. ZD_METAL_CACHE=0 disables the entire group. This phase changes no runtime behavior. The game already supports both compiled stages and a matching prepared archive. Preserve the active preparation policy.",
+  "evidence": "Local M5 Pro results in build/macos/metal-library-cold-timings.html at 1af5bc147 show three prepared cold runs with medians of 19.136 s to title, 4.780 s from selection to Wispwood cover removal and 24.756 s from launch to reveal. Selection took 27.500 s at 72b99194c, 20.98 s once without the recovery copy on the newer code and 209.428 s once with the flag off. These scripted fixed-step, dummy-audio comparisons combine changes and measure reveal separately from settling. Those runs do not establish control. S00 now separates sampled ordinary movement from release of the cover. They cannot isolate lazy loading. At 208c1dc2a, 24 normal-audio launch samples span four configurations plus two staged controls. Median launch to first movement with the prepared pair was 33.018 s fresh and 29.905 s on return. See M01-fresh-Dplus and M01-return-Dplus. Prior timings retain their original clocks and settings. Twelve matched saved-room launches follow the 24 fresh and return trials at the same revision. See M01-late-Dplus and the paired elapsed times for all six arms. The first Market boss approach exposed a separate 422–445 ms update in the lazy source cases. Separate diagnostics at the same revision recorded a 423.556 ms update and a 424.997 ms direct game-only surface at the staged Market boss. Shader work overlapped. Do not infer frame contents or exclusive blocking time.",
   "expected": "A matched four-cell comparison separates startup cost, deferred work and first-use quality. Keep current defaults unless the mechanism and player benefit are clear.",
   "cause": "An archive hit can still require library creation. Omitting metal/shaders-v1 changes both Godot shader restoration and the timing of material work.",
   "path": "Device strategy and archive → warm-start check → motion primer → shader restoration before Main → menu and overlapping floor preparation → gun selection → Wispwood → Belfry → Hanging Market.",
   "strategy": "Keep the game flag on. Cross immediate and lazy strategy with absent and present archive, holding the recovery bundle and preparation policy fixed. Compare each cache condition separately.",
-  "constraints": "Mac · Apple silicon Metal · P0 · High impact · Low risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Use the matching imported project and debug extension. Bound execution to approved samples.",
+  "constraints": "Mac · Apple silicon Metal · P0 · High impact · Low risk. Targeted verification authorized. Keep all existing exclusions. From the project root use Godot 4.8. Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Use the matching imported project and debug extension. Bound execution to approved samples.",
   "exclusions": "No engine, game, recorder, profile policy or Windows changes. No system cache flush or new campaign.",
-  "dependencies": "No prerequisite. Supply the Mac observations to S00, M02, M03 and S12.",
+  "dependencies": "Independent verification. Reuse S00 input and presentation boundaries. M02, M03 and S12 supplied no new implementation at 208c1dc2a. Each must recheck the measured path if its archive, pose work or draw policy changes. Carry open quality gates forward. S00 covers 60, 120 and uncapped controls. Treat detached component lifetimes and per-process descriptor capacity as constraints when reviewing archive or shader policy. The matched matrix does not require the pending Windows capture. A later-rooms comparison starts with the same private Hanging Market entry. Give S00 and S12 both the control boundaries and post-resume warning behavior. No implementation transfers to this check. Keep the S00 screen observations, M01 input ticks and profiled swaps distinct. The graph and runtime have no intervening implementation changes. Verify asset and shader identity again if M02 or M03 changes their inputs. Re-evaluate the diagnostic join against the pinned Metal constructor and the local patch whenever the editor changes. No game code changed. Earlier same-thread results remain usable for synchronous paths. Review pose ownership before drawing conclusions for M03. The C failure was in a separate probe. Preserve it alongside the repeat and leave the concurrency question open. A lifecycle change would also invalidate title exit evidence.",
   "risks": "Mixing source and precompiled archive variants, extra draws or a delayed first shot can reverse an apparent win.",
   "recovery": "Discard contaminated trial data and restore fresh private copies. Preserve the working editor and archive.",
-  "notes": "High impact reflects the size of the observed waits. Savings remain unknown.",
+  "notes": "High impact reflects the size of the observed waits. Measured differences describe configurations of the same executable. Keep defaults until all gates pass. Execution starts at 208c1dc2a. Report incomplete gates separately from measurements. Only the coordinator writes verification documents and the tracker.",
   "metadata": {
-    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "baseline": "208c1dc2a · v0.15.1 · feature/macos-native · main fbeb1081b · game sources unchanged since 4ab06365b",
     "platform": "Mac · Apple silicon Metal",
     "setup": "Use the project-local patched arm64 Metal editor per docs/macos/README.md in a private HOME. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies."
   },
@@ -156,21 +157,21 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "verify",
       "title": "Separate archive opening from compilation and first use",
       "objective": "Measure four configurations on one patched arm64 executable and identify the limiting stage.",
-      "current": "The patch checks metal/libraries-v1 only for lazy loads, even without an archive. Confirm ZD_METAL_CAPTURE support and shutdown counters on the actual patched binary before testing.",
+      "current": "The patch checks metal/libraries-v1 only for lazy loads, even without an archive. The patched binary exposes ZD_METAL_CAPTURE and lazy shutdown counters. Keep capture off. At 208c1dc2a the local editor exposes the Metal controls. build/macos/verification/M01/source-archive/game.log confirms 18 floor visits across nine areas, zero binary requests, 2,269 source fallbacks and 1,927 recorded entries in a clean preparation pass. Only the resulting read-only 323,139,248-byte archive is eligible for C and D.",
       "expected": "Return per-trial state, stage times, resource peaks, first-use evidence and a retain or investigate decision by cache condition.",
-      "evidence": "An earlier cold sample saw newLibraryWithSource during Wispwood. A separate replay counted 1,434 archive hits. At 72b99194c, build/macos/metal-library-cold-timings.md reports 2,268 binary loads and zero source builds during recording. Ordinary playback served 1,916 of 1,920 from binaries and had a 151.21 ms gameplay frame. A separate recorder replay made six fewer requests. At 1af5bc147, prepared cold runs had 4, 4 and 0 source fallbacks with no sampled gameplay frame over 33.3 ms. Aggregate counts cannot explain an individual hitch. The matching launch-to-uncover times were 25.0488, 24.7562 and 24.0552 s, with 672 files restored per run. One immediate return took 19.0907 s. See build/macos/first-floor-traces.zip for the local traces. Measure visible response separately.",
+      "evidence": "An earlier cold sample saw newLibraryWithSource during Wispwood. A separate replay counted 1,434 archive hits. At 72b99194c, build/macos/metal-library-cold-timings.md reports 2,268 binary loads and zero source builds during recording. Ordinary playback served 1,916 of 1,920 from binaries and had a 151.21 ms gameplay frame. A separate recorder replay made six fewer requests. At 1af5bc147, prepared cold runs had 4, 4 and 0 source fallbacks with no sampled gameplay frame over 33.3 ms. Aggregate counts cannot explain an individual hitch. The matching launch-to-uncover times were 25.0488, 24.7562 and 24.0552 s, with 672 files restored per run. One immediate return took 19.0907 s. See build/macos/first-floor-traces.zip for the local traces. Measure visible response separately. No archive was present for B or B+. Fresh B → B+ reached the first displaced tick 123.519 and 129.967 seconds sooner. Current D → D+ changes the archive as well. Clean title shutdown failed in A and D+. A test process limited to 256 open files rejected staged libraries even without an archive. The prepared archive with compiled stages reached movement 18.092 and 18.264 seconds earlier than the same stages alone on Continue. All 12 later launches shared the same final save. None of their four observation windows contained an enemy. In separate quality trials the first room can show the old surge announcement after restoring a private boss save. Six private tick replays matched on 120 recorded input and world rows despite 27–28 ticks under cover. Six saved-route checks reproduced four visible stops each. Their two single-tick differences were confined to the decoded cumulative counter. On C, 11,157 of the first 11,415 observed shader requests crossed threads. A same-thread filter undercounts the asynchronous constructor. One ObjectDB instance was reported after TRACE DONE on trace-C. Ten thousand or more immediate requests were visible in each profile. The separate first C probe reached a live pose row in CritterModel.on_model before an invalid access. The new private repeat completed with 1,442 hits and 13 misses. The original process had no counters. D and D+ produced 1,442/5 and 1,431/16 respectively. These are pipeline totals.",
       "cause": "The driver sets the strategy before checking the archive. Disabling the shared flag also removes the early game work that could hide a library stall.",
       "ownership": "BootSplash checks the warm marker before restoring shaders and releases input after fade. BootWarm starts icons and the model worker. MacFloorWarm prepares assets and poses, reads surfaces across frames and queues materials only with the recovery directory present. The floor can inherit unfinished work.",
       "patterns": "Set GODOT to $PWD/build/macos/Godot.app/Contents/MacOS/Godot. Use separate disposable HOME directories and stage the same complete metal/shaders-v1 in all four profiles under Library/Application Support/Zero Depth 090 Boost. Omit metal/libraries-v1. Use one read-only, device-matched, source-derived metal/biomes.metallib for C and D. If missing, use the bounded record_route invocation in a separate private HOME with an empty writable metal/libraries-v1, capture unset and ZD_METAL_RECORD pointing to a fresh output. Verify all nine areas and serialization. Transfer only the archive. Exclude preparation time. Keep a missing recovery directory in its own matched block. Its presence enables owner-side program preparation.",
       "approach": "Unset ZD_METAL_CAPTURE, ZD_METAL_RECORD, ZD_METAL_PROBE, ZERO_DEPTH_RECORD_SHADERS, GODOT_MTL_ARCHIVE_FAIL_ON_MISS, ZD_METAL_CACHE and GODOT_MTL_SHADER_LOAD_STRATEGY before each case. Set GODOT_MTL_SHADER_LOAD_STRATEGY=immediate for A and C. Leave the lazy default for B and D. A and B omit biomes.metallib. C and D load the identical file. Reserve ZD_METAL_CACHE=0 for a separate whole-feature diagnostic.",
-      "changes": "No code edits. Alternate ABCD and DCBA in separate fresh and return blocks. Fresh lacks shader_cache and boot_warm.cfg. Clone one completed warm snapshot per return trial. Verify initial state, restored entries and effective warm status. Record OS and Metal cache state separately. Claim driver-cold only with verified empty isolated caches and independent open paths.",
-      "constraints": "Match revision, executable identity and mtime, extension, GPU, OS, power, thermals, refresh, cap, render size, TAA, route, input and menu dwell. Log preparation remaining at Play. Preserve both game motion primers. No shader capture, recording or hit probes during timings.",
-      "edges": "After timeout or early close, check marker and shader directory before reuse. An incomplete warmup may leave a directory alone. Reject interrupted trials and archive fallback in C or D.",
+      "changes": "No code edits. Alternate ABCD and DCBA in separate fresh and return blocks. Fresh lacks shader_cache and boot_warm.cfg. Clone one completed warm snapshot per return trial. Verify initial state, restored entries and effective warm status. Record OS and Metal cache state separately. Claim driver-cold only with verified empty isolated caches and independent open paths. For a disposable observer record strategy independently from archive eligibility. Keep diagnostic and ordinary launches separate. Measure archive-on minus archive-off only within a strategy at the same cache state.",
+      "constraints": "Match revision, executable identity and mtime, extension, GPU, OS, power, thermals, refresh, cap, render size, TAA, route, input and menu dwell. Log preparation remaining at Play. Preserve both game motion primers. No shader capture, recording or hit probes during timings. Keep power and session observations with the samples. Account for the 60 FPS comparison setting separately from the uncapped default and the fixed 60 Hz simulation.",
+      "edges": "After timeout or early close, check marker and shader directory before reuse. An incomplete warmup may leave a directory alone. Reject interrupted trials and archive fallback in C or D. Keep setup inventory separate from restorations. The prepared S00 bundle held 740 entries. The fresh log reports 672 restored after early draws. Check the return marker against build_id and the full runtime shader directory before launch. A return can release before hall staging. No camera or world environment at title removes the entire optional block from the census. Verify device and options and check the on-floor environment. Stalls after a draw callback require separate presentation evidence. Keep the up-to-one-tick spread in scripted boss kills visible. An exit code of zero did not guarantee cleanup. A 256-descriptor launch can fail before the observer can finish. Keep ordinary uncrowded stops separate from the post-surge approach. An unmatched first menu sound in an observer attached at title is inconclusive. The Hollow Arena uses its own mesh owner. An Instruments launch can finish the game while its recorder waits for authorization. Preserve only completed evidence and stop the affected recorder. Use ordinary user-level attachment to the private game if available. A CPU sample gap does not by itself identify a wait. Concurrent pose jobs can reach the same flag map. The serial check inserted nine kind flags after 39 models had already been read. No interleaving or particular cause was established. Never intentionally force an unsafe interleaving.",
       "fallback": "Keep existing policy if data overlap, a required state is unverified or costs shift into visible play. Preserve any installed library and archive pair.",
-      "shared": "Independent entry. Use S00 control and presentation boundaries when available. If S12 changes first draws, M03 supplies pose rows or M02 changes the archive, separate that revision and rerun affected blocks with the same inputs. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, return it to the relevant plan to revise the owning implementation and its consumers together. Keep this measurement task read-only. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For M01, record title, launch, wait, archive, source and applicable common guardrails in the tracker. Use metal. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "shared": "Independent entry. Use S00 control and presentation boundaries when available. If S12 changes first draws, M03 supplies pose rows or M02 changes the archive, separate that revision and rerun affected blocks with the same inputs. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, return it to the relevant plan to revise the owning implementation and its consumers together. Keep this measurement task read-only. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For M01, record title, launch, wait, archive, source and applicable common guardrails in the tracker. Use metal. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task. S00 commit 208c1dc2a adds evidence only. Keep 60 FPS and default mode separate and use no CSV recorder in primary timing. M02, M03 and S12 have no implementation here. The executor reviews archive provenance and startup measurement controls read-only. The coordinator owns all launches, acceptance and edits. S00, parent 208c1dc2a513f0fbb534e2aeb6138cb0f9b4347c, supplied the settings and response boundaries. Its precompiled-bundle controls cannot serve as A–D. The installed binary-derived pair remains an independent comparison.",
       "downstream": "Give M02 archive cost and first-use coverage, M03 early warm_poses, reads and exposed actor_poses time. If newLibraryWithSource dominates, defer archive resizing. A smaller pipeline file cannot remove source compilation. Evaluate existing compiled stages separately.",
       "regression": "An earlier menu can expose a longer covered wait or a first-cast hitch.",
-      "observations": "Use separate Instruments traces around newBinaryArchive, library creation, pipeline creation and actor sampling. Correlate blocking spans with presentation. Keep overlapping worker times separate. Record lazy binary and source totals separately from archive hits. Trace immediate creation directly because A and C lack lazy counters. Correlate individual late compiles with first-use frames in a separate trace. Do not attribute a hitch from aggregate counters.",
+      "observations": "Use separate Instruments traces around newBinaryArchive, library creation, pipeline creation and actor sampling. Correlate blocking spans with presentation. Keep overlapping worker times separate. Record lazy binary and source totals separately from archive hits. Trace immediate creation directly because A and C lack lazy counters. Correlate individual late compiles with first-use frames in a separate trace. Do not attribute a hitch from aggregate counters. Attribute profiler samples to the tested PID and distinguish simultaneous compiler work from elapsed time. Keep mixed display rows and missing intervals separate from a continuous frame series. A stdout gap around the strategy and archive lines includes other work. Report strategy to successful archive message as a log interval including path checks and setup. Do not use it as an exact API duration. Discard cross-state deltas if the screen locks or the power source changes during comparison. Inspect OS surface attribution and presentation requests alongside the actual stack samples. Label intervals that straddle a phase boundary. A swap record can contain multiple owners or be shorter than a refresh interval. Compare the owner queue and actor fields only within the same entry route. Surface reads can overlap the model worker. A graphics wait includes polling. Trace both the first movement and the staged Market boss entrance because the 180-tick sample ends before the approach. For synchronous lazy work pair complete intervals by PID, thread, event and signpost ID. Immediate creation completes in a callback. For that shader_compile event require process scope, a private PID, event name, ID, a single open begin and an ordered end. Permit another ending thread. Check reuse only after completion and preserve the failed same-thread count separately. The lazy shader_compile span includes the binary lookup. Resolve overlaps by union. Compare with compiler events, archive probes and the game log separately. An attachment already in an API call is left-censored. Keep partial traces outside the primary series. Use only available user-level access. Verify the selected process and version before using its failure report. For a shader probe, require all three rooms, shutdown totals and unchanged archive inputs. Check the first insertion into the critter flag map separately from the imported model cache. For title exits distinguish a close while the worker is preparing from a close after the prebuilt objects exist. Check object identities across teardown.",
       "prohibited": "Never target the player HOME, serialize a loaded archive, bypass motion synchronization or substitute a stock editor.",
       "sources": [
         {
@@ -448,6 +449,468 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "line": 77,
           "anchor": "rsync -a --include='*/' --include='*.metal.cache' --exclude='*' \"$profile/shader_cache/\" \"$player/metal/shaders-v1/\"",
           "why": "Keep the recovery copy distinct from the runtime shader cache."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 115,
+          "anchor": "warm_start = is_warm_start()",
+          "why": "Read the warm marker before restoration."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 485,
+          "anchor": "static func _perf_logging() -> bool:",
+          "why": "Boot logging and CSV mode use different predicates."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 114,
+          "anchor": "static func mode_of(args: PackedStringArray) -> String:",
+          "why": "Only exact modes enable the CSV recorder."
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 27,
+          "anchor": "main.tree_exiting.connect(WorldViewRoot.drop_prebuilt)",
+          "why": "Cancel unused prebuilt components at title exit."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 59,
+          "anchor": "_programs.run_owner_slice(SLICE_US * .001)",
+          "why": "Owner slices can overlap Play."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 123,
+          "anchor": "if _kit_pending and not _common_task.pending():",
+          "why": "Polling hall_ready can advance a job. Avoid probing it."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 185,
+          "anchor": "phases[\"view_pressure_frames\"] = delays.pressure_frames",
+          "why": "Separate view budget pressure from OS memory pressure."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 471,
+          "anchor": "d.hold = loads.cover.showing  # The arrival starts once the loading cover opened",
+          "why": "The cover holds arrivals."
+        },
+        {
+          "file": "src/app/sim_driver.gd",
+          "line": 133,
+          "anchor": "ticked.emit()",
+          "why": "Movement after the simulation step."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 319,
+          "anchor": "_made[script] = script.new()",
+          "why": "Create detached components during prebuild."
+        },
+        {
+          "file": "src/presentation/world_view/world_view_root.gd",
+          "line": 326,
+          "anchor": "static func drop_prebuilt() -> void:",
+          "why": "Release unused prebuilt roots."
+        },
+        {
+          "file": "src/presentation/world_view/utility_view.gd",
+          "line": 24,
+          "anchor": "var dash_trail := DashTrail.new()",
+          "why": "Effects exist before the view enters the tree."
+        },
+        {
+          "file": "src/presentation/world_view/utility_view.gd",
+          "line": 51,
+          "anchor": "add_child(_plain)",
+          "why": "Parent the effect parts at ready."
+        },
+        {
+          "file": "src/presentation/world_view/modifier_overlays.gd",
+          "line": 25,
+          "anchor": "var shell := MeshInstance3D.new()",
+          "why": "Overlay construction precedes parenting."
+        },
+        {
+          "file": "src/presentation/world_view/modifier_overlays.gd",
+          "line": 41,
+          "anchor": "add_child(shell)",
+          "why": "Parent the shell at ready."
+        },
+        {
+          "file": "src/application/run_saver.gd",
+          "line": 286,
+          "anchor": "static func payload_of(",
+          "why": "Controlled save inside an active encounter."
+        },
+        {
+          "file": "src/app/perf_scene_census.gd",
+          "line": 285,
+          "anchor": "var env := _environment(root)",
+          "why": "The environment block is conditional."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 237,
+          "anchor": "if warm_start:  # The bar follows the settling frames: the jobs go on behind the menu",
+          "why": "A return can release with outstanding preparation."
+        },
+        {
+          "file": "src/app/character_trial/campaign.gd",
+          "line": 49,
+          "anchor": "main.hub.walk_into_portal(go, main._close_station)",
+          "why": "Selection precedes the portal walk and full cover."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 140,
+          "anchor": "q.add_next_graphics(\"floor_camera\")",
+          "why": "The camera label includes graphics readiness."
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 207,
+          "anchor": "if not _graphics.ready(ViewWarmup.active_workers()):",
+          "why": "Distinguish polling from CPU work."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 180,
+          "anchor": "Engine.max_fps = 0 if String(v) == \"off\" else int(v)",
+          "why": "Off maps to the uncapped engine setting."
+        },
+        {
+          "file": "scripts/Play Zero Depth.command",
+          "line": 13,
+          "anchor": "exec \"${GODOT:-$editor}\" --path \"$PWD\" \"$@\"",
+          "why": "Reproduce through the launcher using only a private editor copy."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 69,
+          "anchor": "+\t\tMTL::Library *library = device->newLibrary(metal_archive_url(path + \".metallib\"), &error);",
+          "why": "Compare staged library rejections with files held open."
+        },
+        {
+          "file": "src/application/run_save_store.gd",
+          "line": 74,
+          "anchor": "static func decode(bytes: PackedByteArray) -> Array:",
+          "why": "Check the actual entry envelope before comparing payloads."
+        },
+        {
+          "file": "src/sim/run/run_state.gd",
+          "line": 318,
+          "anchor": "ticks_done += w.run_ticks",
+          "why": "A staged kill may affect the cumulative save tick."
+        },
+        {
+          "file": "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+          "line": 112,
+          "anchor": "func boot_warm_finish() -> bool:",
+          "why": "An incomplete effects job can affect marker creation."
+        },
+        {
+          "file": "src/presentation/input/player_input.gd",
+          "line": 43,
+          "anchor": "if event is InputEventMouseMotion or event is InputEventMouseButton:",
+          "why": "Mouse motion can change the active aim device."
+        },
+        {
+          "file": "src/presentation/world_view/build_budget.gd",
+          "line": 41,
+          "anchor": "if Engine.max_fps > 0:",
+          "why": "The matched cap affects preparation budgets as well as pacing."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 64,
+          "anchor": "\"frame_cap\": \"off\",",
+          "why": "The default graphics profile has the frame limiter off."
+        },
+        {
+          "file": "src/app/sim_driver.gd",
+          "line": 3,
+          "anchor": "## Steps the sim in _physics_process at 60 Hz (ARCHITECTURE §4). Godot's catch-up cap",
+          "why": "Decouple simulation rate from render caps."
+        },
+        {
+          "file": "src/presentation/hud/phase_hud.gd",
+          "line": 110,
+          "anchor": "_queue.insert(0, PackedStringArray([\"HUD_SURGE\", \"\"]))",
+          "why": "Compare the event with the announcement and visible crowd."
+        },
+        {
+          "file": "src/app/mac_floor_warm.gd",
+          "line": 23,
+          "anchor": "_available.post()",
+          "why": "A handoff can precede pose work and overlap owner reads."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 233,
+          "anchor": "static func warm_poses(kinds: Array[int]) -> void:",
+          "why": "Pose sampling can batch across workers before floor assembly."
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 157,
+          "anchor": "q.add_next_graphics(\"warm_surfaces\")",
+          "why": "A graphics wait brackets hidden draws."
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 212,
+          "anchor": "_note(_graphics_name, _graphics_from, false)",
+          "why": "Queue totals include the duration of a graphics wait."
+        },
+        {
+          "file": "src/presentation/world_view/pipeline_pace.gd",
+          "line": 41,
+          "anchor": "func ready(reserved := 0) -> bool:",
+          "why": "The queue polls its probe once a frame."
+        },
+        {
+          "file": "src/presentation/hud/phase_hud.gd",
+          "line": 34,
+          "anchor": "var _surges := 0",
+          "why": "The new HUD begins with no recorded surges."
+        },
+        {
+          "file": "src/sim/world/surges.gd",
+          "line": 43,
+          "anchor": "return w.surge_next + (1 if running(w) else 0)",
+          "why": "A completed event still counts toward the HUD total."
+        },
+        {
+          "file": "src/presentation/audio/audio_events.gd",
+          "line": 171,
+          "anchor": "_regional.prime(reader)",
+          "why": "Initialize the regional warning history at resume."
+        },
+        {
+          "file": "src/presentation/audio/regional_boss_cues.gd",
+          "line": 47,
+          "anchor": "var changed: bool = d.state != before.get(\"state\") or d.attack != before.get(\"attack\")",
+          "why": "Only a state or attack change is new."
+        },
+        {
+          "file": "src/presentation/audio/audio_director.gd",
+          "line": 369,
+          "anchor": "_log(id)",
+          "why": "The cue log and actual stream starts differ."
+        },
+        {
+          "file": "src/presentation/audio/audio_voice_pool.gd",
+          "line": 94,
+          "anchor": "p.call(&\"play\")",
+          "why": "Check the actual player and bus after the cue."
+        },
+        {
+          "file": "src/sim/core/sim_tick.gd",
+          "line": 17,
+          "anchor": "const COLLIDE_ITERS := 2",
+          "why": "Collision uses two passes."
+        },
+        {
+          "file": "native/src/zd_collide.cpp",
+          "line": 23,
+          "anchor": "pushes += pair_pass(walls, ghost0);",
+          "why": "The final pair pass follows wall correction."
+        },
+        {
+          "file": "tests/unit/app/test_native_move.gd",
+          "line": 46,
+          "anchor": "func test_a_crowd_at_a_wall_ends_no_deeper_than_the_gdscript_passes_did() -> void:",
+          "why": "Use the existing separate crowd fixture only for its intended comparison."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 197,
+          "anchor": "_wall_nodes = final_arena.wall_nodes",
+          "why": "The final approach uses dedicated arena geometry."
+        },
+        {
+          "file": "src/presentation/world_view/final_arena_stage.gd",
+          "line": 217,
+          "anchor": "node.name = \"Wall%d\" % i",
+          "why": "Match solid walls by index and center before testing contact."
+        },
+        {
+          "file": "src/presentation/world_view/portal_transit_view.gd",
+          "line": 440,
+          "anchor": "if q >= STEP_FROM and not landed:",
+          "why": "Later arrivals have a separate threshold before the player emerges."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 11,
+          "anchor": "+\t_library = NS::TransferPtr(_entry->owner._load_cached_library(_entry->key, _source.get(), _options.get()));",
+          "why": "The lazy library interval includes the binary lookup."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 16,
+          "anchor": "os_signpost_interval_end(LOG_INTERVALS, compile_id, \"shader_compile\");",
+          "why": "Match the beginning and end of the actual signpost."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 165,
+          "anchor": "extra.start(_after_models, \"first_floor_assets\")",
+          "why": "An independent asset thread can overlap kit work."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 262,
+          "anchor": "_sample_job.bind(jobs), jobs.size(), parallelism, true, \"Enemy pose tables\"",
+          "why": "Identify the bound group callback for pose tables."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 264,
+          "anchor": "WorkerThreadPool.wait_for_group_task_completion(group)",
+          "why": "The preparation caller joins the worker group."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 312,
+          "anchor": "data = _sample_rows(rig, js, table, width, height)",
+          "why": "No local pose rows were staged on this revision."
+        },
+        {
+          "file": "src/presentation/world_view/pipeline_pace.gd",
+          "line": 60,
+          "anchor": "_check, _width, _width, true, \"Graphics queue availability\"",
+          "why": "Separate later graphics availability probes from early pose samples."
+        },
+        {
+          "file": "docs/macos/README.md",
+          "line": 30,
+          "anchor": "test \"$(git -C \"$engine\" rev-parse HEAD)\" = 6b1d9928daae3867beddb1110a99468b4b09cf34",
+          "why": "Verify upstream drivers/metal/metal_objects_shared.cpp at the exact 4.8 commit for immediate callback semantics."
+        },
+        {
+          "file": "docs/macos/godot-metal-cache.patch",
+          "line": 193,
+          "anchor": "+\tif (arc && archive_probe) {",
+          "why": "Compute probes contribute to the combined count."
+        },
+        {
+          "file": "src/presentation/audio/audio_voice_pool.gd",
+          "line": 30,
+          "anchor": "parent.add_child(p)",
+          "why": "Observe ordinary nonpositional voice players from construction."
+        },
+        {
+          "file": "src/presentation/menus/main_menu.gd",
+          "line": 49,
+          "anchor": "add_button(\"UI_QUIT\", func() -> void: quit_pressed.emit()).name = \"Quit\"",
+          "why": "Check the actual Quit control and its focus."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 222,
+          "anchor": "func() -> void: get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)",
+          "why": "Quit propagates the close request."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 18,
+          "anchor": "const FRAME_CAPS: Array[String] = [\"30\", \"60\", \"120\", \"144\", \"off\"]",
+          "why": "Use the available cap modes when explaining the matched 60 FPS control."
+        },
+        {
+          "file": "src/presentation/menus/options_menu.gd",
+          "line": 273,
+          "anchor": "_cycler(box, \"UI_FRAME_CAP\", \"frame_cap\", GameSettings.FRAME_CAPS)",
+          "why": "The frame cap is separate from the VSync option under Display."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 230,
+          "anchor": "## A cold floor has several very large stance grids. Each task samples one",
+          "why": "Check the contract for detached jobs and single-owner publication."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 273,
+          "anchor": "job.pose = _sample(job.avatar, job.rig)",
+          "why": "Probe C reached the group worker on the detached reference."
+        },
+        {
+          "file": "src/presentation/world_view/vat_bake.gd",
+          "line": 368,
+          "anchor": "var xfs: Array = row_of.call(g, d)",
+          "why": "The row callback still reaches the model flag lookup."
+        },
+        {
+          "file": "src/presentation/world_view/horde_avatar.gd",
+          "line": 690,
+          "anchor": "_pose_parts(HordeVat.natural(kind, u, phase))",
+          "why": "The sampled horde pose delegates to the drive mapping."
+        },
+        {
+          "file": "src/presentation/world_view/horde_vat.gd",
+          "line": 168,
+          "anchor": "if CritterModel.on_model(kind):",
+          "why": "The natural drives depend on the critter model flag."
+        },
+        {
+          "file": "src/presentation/world_view/critter_model.gd",
+          "line": 126,
+          "anchor": "static var _on := {}",
+          "why": "The flag dictionary is shared by the critter kinds."
+        },
+        {
+          "file": "src/presentation/world_view/critter_model.gd",
+          "line": 138,
+          "anchor": "_on[kind] = EnemyModels.has_model(KINDS[kind])",
+          "why": "An unsatisfied lookup can insert a missing kind."
+        },
+        {
+          "file": "src/presentation/world_view/critter_model.gd",
+          "line": 139,
+          "anchor": "return _on[kind]",
+          "why": "The private hit-C process reported this lookup twice in the crash stacks."
+        },
+        {
+          "file": "src/presentation/world_view/enemy_models.gd",
+          "line": 110,
+          "anchor": "if _cache.has(path):",
+          "why": "The model cache is separate from the shared critter flags."
+        },
+        {
+          "file": "src/presentation/world_view/view_warmup.gd",
+          "line": 154,
+          "anchor": "for id: StringName in EnemyModels.SPECS:",
+          "why": "Account for imports before the independent asset job."
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 54,
+          "anchor": "const HORDE_KINDS: Array[int] = [",
+          "why": "The supported horde roster includes the nine critter entries."
+        },
+        {
+          "file": "src/presentation/world_view/vat_crowd.gd",
+          "line": 116,
+          "anchor": "static func supports(kind: int) -> bool:",
+          "why": "Filter supported kinds before constructing references."
+        },
+        {
+          "file": "tests/unit/presentation/test_critter_model.gd",
+          "line": 260,
+          "anchor": "func test_the_vat_bake_matches_the_live_pose() -> void:",
+          "why": "Serial bake and live avatar comparison."
+        },
+        {
+          "file": "tests/unit/presentation/test_flyer_model.gd",
+          "line": 287,
+          "anchor": "func test_the_vat_bake_matches_the_live_pose() -> void:",
+          "why": "Serial flyer pose checks cannot verify concurrent cache access."
         }
       ],
       "watch": [
@@ -474,14 +937,53 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         "src/presentation/world_view/view_warmup.gd",
         "src/presentation/mac_metal.gd",
         "docs/optimization/measure.py",
-        "docs/process/PERF_LOG.md"
+        "docs/process/PERF_LOG.md",
+        "src/app/sim_driver.gd",
+        "src/presentation/world_view/world_view_root.gd",
+        "src/presentation/world_view/utility_view.gd",
+        "src/presentation/world_view/modifier_overlays.gd",
+        "src/application/run_saver.gd",
+        "src/app/character_trial/campaign.gd",
+        "src/app/floor_assembly.gd",
+        "src/presentation/world_view/view_build_queue.gd",
+        "scripts/Play Zero Depth.command",
+        "src/application/run_save_store.gd",
+        "src/sim/run/run_state.gd",
+        "src/presentation/world_view/vfx/pack_fx_session_warm.gd",
+        "src/presentation/input/player_input.gd",
+        "src/presentation/world_view/build_budget.gd",
+        "src/presentation/hud/phase_hud.gd",
+        "src/presentation/world_view/vat_bake.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/presentation/world_view/pipeline_pace.gd",
+        "src/sim/world/surges.gd",
+        "src/presentation/audio/audio_events.gd",
+        "src/presentation/audio/regional_boss_cues.gd",
+        "src/presentation/audio/audio_director.gd",
+        "src/presentation/audio/audio_voice_pool.gd",
+        "src/sim/core/sim_tick.gd",
+        "native/src/zd_collide.cpp",
+        "tests/unit/app/test_native_move.gd",
+        "src/presentation/world_view/stage_view.gd",
+        "src/presentation/world_view/final_arena_stage.gd",
+        "src/presentation/world_view/portal_transit_view.gd",
+        "src/presentation/menus/main_menu.gd",
+        "src/presentation/menus/options_menu.gd",
+        "src/presentation/world_view/horde_avatar.gd",
+        "src/presentation/world_view/horde_vat.gd",
+        "src/presentation/world_view/critter_model.gd",
+        "src/presentation/world_view/enemy_models.gd",
+        "src/presentation/world_view/vat_crowd.gd",
+        "tests/unit/presentation/test_critter_model.gd",
+        "tests/unit/presentation/test_flyer_model.gd"
       ],
       "acceptance": [
         {
           "text": "All four modes have proven library and file state.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
@@ -489,14 +991,16 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "refs": [
             "R1",
             "C1",
-            "C2"
+            "C2",
+            "C4"
           ]
         },
         {
           "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C4"
           ]
         }
       ],
@@ -505,7 +1009,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "command": "manual In untimed verbose launches inspect environment, strategy and file opens. Trace MDImmediateLibrary initialization for A and C. Verify matching recovery files and BootWarm activity in A–D. Recheck paths and stdout per timed trial.",
           "expect": "A and C log immediate, B and D log lazy. A and B report a missing archive in verbose mode. C and D load the same archive. B and D report zero binary loads and positive source counts. Only a separate flag-off diagnostic bypasses driver setup and Mac preparation.",
           "false_pass": "A silent stock or flag-off launch can look like immediate without an archive.",
-          "control": "Reject mismatched paths, strategy, unavailable warnings, unexpected binaries or missing positive controls. Check shader recovery files, bytes restored and MacFloorWarm activity in every arm. Exclude a missing worker or unexpected mixed directory. Reject missing strategy logs or a failed archive open in C or D.",
+          "control": "Reject mismatched paths, strategy, unavailable warnings, unexpected binaries or missing positive controls. Check shader recovery files, bytes restored and MacFloorWarm activity in every arm. Exclude a missing worker or unexpected mixed directory. Reject missing strategy logs or a failed archive open in C or D. For the automated screen, keep the production splash, both motion primers and real profile settings. Poll the end of splash input capture, advance through Play, W, E and gun selection, and log held movement inside the game on the first displaced tick. Compare post-draw and presentation in independent diagnostics. Retain the ordinary-launch check separately. For immediate loads, correlate process-scoped Metal markers with the exact engine source and Time Profiler stacks with both shader creation and the source API. Never copy those interval counts into the lazy counters. Probe pipeline hits in separate private launches only. Distinguish menu voice completion from a cue log and from what reaches speakers. A profile that aborts with a restored shader directory and no boot marker is excluded from successful trials. Preserve the failed state. Use a new private copy for any independent repeat. Never infer a causal link from a cache setting, a warning during crash handling, a nearby worker or a clean serial replay.",
           "covers": [
             1
           ]
@@ -514,7 +1018,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "command": "manual Compare S00 and S12 assumptions with ordinary --perf-log cfg and a private \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --breakdown --trace=\"$HOME/route.json\" diagnostic. Check M03 pose status and M02 archive identity.",
           "expect": "Verify effective TAA and prime order. Confirm three FLOOR lines, TRACE DONE and exit 0 without errors. Separate actor_poses, forced kills and 40 settling frames. Check fresh JSON first.phases[\"view:actor_poses\"] when present. Separate residual queue time from earlier MacFloorWarm pose work and pure CPU sampling. Mark missing phases unknown.",
           "false_pass": "The in-memory route defaults to AA off. Enabling recording for TAA adds synchronization.",
-          "control": "Compare first draw and actual input against ordinary play. Revise any merged samples and repeat the affected check.",
+          "control": "Compare first draw and actual input against ordinary play. Revise any merged samples and repeat the affected check. Confirm a title-only Quit after prebuilding and a close after gameplay. Inspect resource, renderer and detached-object diagnostics even on exit 0. Verify a private boss save restores the same world before the first tick. Inspect the warning and cover at physics and draw.",
           "covers": [
             2
           ]
@@ -532,8 +1036,344 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "id": "T001",
       "phase": 1,
       "priority": "P0",
-      "status": "[]",
-      "record": [],
+      "status": "[blocked]",
+      "record": [
+        {
+          "changes": "Begin targeted verification on feature/macos-native at 208c1dc2a. S00 commit 208c1dc2a adds evidence only. Keep 60 FPS and default mode separate and use no CSV recorder in primary timing. M02, M03 and S12 have no implementation here. The executor reviews archive provenance and startup measurement controls read-only. The coordinator owns all launches, acceptance and edits.",
+          "results": [
+            "Export, eligibility, source anchors and preview reviewed. No accepted evidence to invalidate."
+          ],
+          "issues": "Independent quality and performance gates remain open.",
+          "next": "Reconcile independent evidence analysis with available local checks and record only measured trials.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2026-12-31T23:08:52.776333+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2026-12-31T23:31:56.778785+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Reconciled the S00 parent and source-only preparation. Run the same timed arms after refining the exit and attribution checks.",
+          "results": [
+            "Profiled verbose-A at 208c1dc2a on the patched M5 Pro editor. The game logged immediate loading, no archive and 672 restorations. Its title close reported 70 leaked objects.",
+            "Excluded pilot after premature worker lookup. pilot2 observed both primers and the worker in the boot group. Input moved at ticks 241, 49 and 49. Three floors and clean exit."
+          ],
+          "issues": "Prior title-only shutdown requires a private reproduction. No timer or acceptance evidence carried forward from the failed observer. The revised checks leave the measured boot and gameplay path intact.",
+          "next": "Check two opposite orders per cache state, compiled stages separately, late gates, quality, presentation attribution and shutdown.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2026-12-31T23:32:04.551689+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Excluded the initial fresh comparison and added independent one-second IOKit power-source sampling. Preserve all raw runs and require complete matched power records on replacements.",
+          "results": [
+            "At 00:35:17 and 00:35:58 local time on 1 January 2027 the power log reports battery during fresh-1-C. At 00:39:27 it reports battery during fresh-1-D even though both endpoints of D were AC. See build/macos/verification/M01/power-transitions.txt and fresh-1-C/final.json.",
+            "In the exploratory B and D pair the 240th tick finished before a gap of 237.677 and 218.202 ms respectively in incoming updates. D repeated at 223.131 ms in the reverse screen."
+          ],
+          "issues": "Power-supply changes invalidate matched deltas. Earlier comparisons are diagnostic only. An absent archive, a mixed profile or a battery interval cannot be fixed by deleting individual frames.",
+          "next": "Re-establish fresh ABCD / DCBA on AC. Check power coverage, exact setting and shot identity, cover timing and frame tails for all timed comparisons. Keep the two profiles and additional prepared stages separate.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2026-12-31T23:47:10.285247+00:00",
+          "to": "[wip]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Kept the original game observer. Corrected its external validator for the complete optional environment block at return title. Re-read the saved trace before resuming the sequence.",
+          "results": [
+            "return-1-A at 208c1dc2a exited cleanly. All 63 observer times match, 328 power samples are AC and the largest sample gap is 1.114 s. Both recovery and shader_cache hold 740 entries. No staged binaries or archive.",
+            "PerfSceneCensus.config_string omits exactly eight environment observations without a world or camera environment. All device, rendering and opt.* fields still match. No prepared hall at Play. The boot worker is active.",
+            "Selection to reveal 191.600 s includes 145.123 s of sampled opaque cover. Updates 2811–2812 with the cover hidden spanned 27.738 s. The first moving update took 38.414 ms."
+          ],
+          "issues": "The previous equality check stopped on missing conditional title fields. Every requested setting remains mandatory. Do not treat omission as evidence of equal on-floor effects or as a zero.",
+          "next": "Sample the actual environment after each reveal during the separate quality checks. Keep hardware presentation distinct from viewport draws. Use matched opposite orders.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T00:09:32.273535+00:00",
+          "to": "[wip]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T00:42:59.415502+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Added session-state monitoring alongside AC and thermal samples. Preserve the earlier return block and the first prepared runs as diagnostics. Re-establish the affected comparisons in one observed state.",
+          "results": [
+            "return-1-A and return-2-A reached movement at 303.195 / 308.882 s. D took 142.155 / 143.542 s but its first moving updates took 208.767 / 212.954 ms.",
+            "fresh-1-Bplus update 2548→2549 took 192.081 ms with 187.788 ms after post-draw. Two early D+ launches also show irregular updates. The first three prepared runs ended before the reported 00:38:59 UTC session lock time. No cause inferred.",
+            "M01/session.csv starts at 00:39:32 UTC on 1 January 2027, during fresh-2-Bplus. Fresh and return profile identity, source archive and settings remain unchanged."
+          ],
+          "issues": "Do not infer foreground availability for earlier trials or qualify player presentation while locked. The first fresh set also lacks matched power. Keep evidence and rerun affected cells only.",
+          "next": "Inspect both orders per cache state. Test matched late gates, graphics, state, audio, collisions and shutdown outside the timing series. Preserve unverified presentation gates.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T00:42:59.600811+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T02:52:41.215236+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Recorded both matched orders, including earlier failures outside the matrix. Checking the late saved route, independent quality readings and traces before the final recommendation.",
+          "results": [
+            "All 24 launches were on sampled AC with no lock indication. B and D deferred a 209–230 ms update into movement. Return D+ reached title at 11.522 s and movement at 29.905 s.",
+            "A and D+ each reported 70 leaked objects on a title exit. The ordinary full entry path had no reported errors. D+ completed with a 1,652 descriptor peak and lost assets under a test-only limit of 256.",
+            "See build/macos/verification/M01/{fresh,return}-{7,8}-*, title-quit, launch-normal, launch-256, noarchive-256 and save-review. Tracker has 12 primary records with like-for-like fields."
+          ],
+          "issues": "Keep all quality gates open. The 24 decoded saves have one different cumulative tick at a scripted kill. Attachment and unprofiled limits differ. Timing the archive message cannot replace timing its API.",
+          "next": "Independently verify late gates, inputs, collision, cues, mix, boss save recovery, resource pressure, closure and display evidence. Keep current runtime policy.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T02:52:41.429366+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T03:50:51.270780+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Reconciled the later route and expanded the checks outside the active sample. Matched results remain separate from visual captures and Instruments.",
+          "results": [
+            "Twelve late launches and their reverse order checks reproduced all four checkpoint states, 908 observed tick rows, 46 cue names and the final private save. Market to boss was staged.",
+            "The two D+ trials reached control from Continue in 11.275 and 11.020 s. The D trials exposed 423.924 and 422.268 ms updates at the Market boss. See late-D and late2-D under build/macos/verification/M01/."
+          ],
+          "issues": "Check the separate boss restore, voice, wall and rendered-frame evidence. A display interval crossing a route boundary can be absent from an active-only summary. The driver limit and title exit findings remain open.",
+          "next": "Complete the bounded quality and trace review. Retain the current loading policy and keep unsupported clocks blank.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T03:50:51.870234+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T05:02:01.785295+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Finished matched timing and the visual controls. Started the independent driver and presentation review.",
+          "results": [
+            "All 24 later wall checks and 24 post-gate or restart checks stopped on visible boundaries. All six modes retained the old horde warning on Continue. One crowded approach repeated the same residual 0.062526 m overlap across modes.",
+            "The 12 timed later saves agreed. In the separate QA run B forced a boss kill one tick later in Starfall, C in Ruins. See build/macos/verification/M01/save-review/qa-qadecode.log.",
+            "Recorder launch trace-D reached TRACE DONE but the recorder waited on authorization. It was stopped with no credentials. trace-late-D attached to the private process and recorded 1,786 source lookups, including nine overlapping the uncovered 423.556 ms boss update."
+          ],
+          "issues": "A profiler can miss startup or change application timing. Keep signal, game and display clocks separate. The trace-D recorder has no valid Instruments export.",
+          "next": "Independently verify the diagnostic joins and the retained risk decision, then reconcile metrics and acceptance without changing the product.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T05:02:02.000131+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T05:29:44.544580+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Reviewed the private trace-C process and the exact Godot 4.8 constructor at the pinned revision.",
+          "results": [
+            "The recorded shader intervals have process scope. A strict thread match retained only 258 of 11,415 initial pairs. Repeated IDs were closed before reuse. Analyze the callbacks separately.",
+            "All 36 timed routes independently matched their movement and pacing controls. The overview now opens the matching B+ and D+ comparison."
+          ],
+          "issues": "One exit warning on trace-C invalidates a clean-exit claim. The previous diagnostic join cannot measure immediate callbacks.",
+          "next": "Keep the initial strict count as a false-pass control. Cross-check process-scoped pairs against the source stacks, track the warning, review probes and close only supported checks.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T05:29:44.772501+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T05:58:16.311067+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Added the missing startup failure and title lifecycle checks without changing the product.",
+          "results": [
+            "C worker crash at 90.984 s. Matching PID and private bundle, no title or counters. The input archive was unchanged. A new copy reached all three floors and exited cleanly.",
+            "Compiled and ran the isolated single-threaded first-row check. The nine critter entries were absent through rig construction and present after first use. Both existing model test files passed 27 cases with 969 assertions.",
+            "The eight attached diagnostics and four archive probes are separated from the 36 timed routes. See build/macos/verification/M01/ and graphify-out/RESOURCE_INVESTIGATION.md."
+          ],
+          "issues": "Failure cause unresolved. Preserve both outcomes. Serial pose validation cannot qualify concurrent loading.",
+          "next": "Review the early and delayed exit evidence, recheck the tracker, accept only complete results and leave unresolved cases pending.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T05:58:16.894974+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Independent read-only review of the launcher, all 36 timing routes, traces, quality checks and startup and exit failures. No changes to the game or measurements.",
+          "results": [
+            "Launch and return comparisons use two orders per mode. Prepared D+ reached movement at 33.018 and 29.905 s. Against B+ the peak RSS increase spans 6.54–6.94 GiB. Twelve saved-entry routes agree on 908 tick rows. B and D stalled at the first saved boss entrance outside the 180-tick sample.",
+            "Startup stacks confirm immediate source requests. Matching callbacks by event and process accounts for 11,472 A and 11,415 C. The first C probe alone failed in the pose path. Controller files and the repeat were intact. No race or archive cause is established.",
+            "All six navigation checks observed four UI move completions each. Quit during preparation had no ObjectDB leak in the warm D+ control. After release both tracked owners went away but all 51 tracked node IDs match leaked nodes. Nineteen other resource IDs lack ownership proof. Two separate immediate closes took 29.832 and 39.918 seconds.",
+            "Linked requests in trace-prepared give 2,770 direct matches without frame content. The quality checks show the old surge message on Continue and crowd overlap. Timed exit and input exceptions remain visible."
+          ],
+          "issues": "One crash, early use and descriptor errors, detached nodes, stale warning and crowded contact prevent qualification. Neither the display events nor playback callbacks prove physical response. No change recommended.",
+          "next": "Coordinator to recheck original files, comparison selection and deltas, source and graph links, and preserve failures with acceptance pending.",
+          "metrics": {},
+          "actor": "executor",
+          "at": "2027-01-01T06:06:05.621090+00:00",
+          "to": "[verify]",
+          "from": "[wip]",
+          "snapshot": {
+            "contract": "b502c2d9b40cb6cab006044126ccf92e3c1f79c1e324128fbb5c21cb8368326d",
+            "files": {
+              "project.godot": "612527f45f9983a451c4873f61b657906a7a1bf41680b606ba367533d197f167",
+              "docs/macos/godot-metal-cache.patch": "547a4864b7d71d9e40b55a6f1092fa6d7a61df0ccd4e6ece6df49f9440167964",
+              "scripts/Prepare Mac Shaders.command": "5010208188c7871cc488ed04f505ac53ba08fbff41dfdda8266cb12f1c298654",
+              "src/app/boot_splash.gd": "469af02cc47edbdb3d3e8f8794bd626b2458886d7035f6444f1b20dc7c9e679e",
+              "tests/e2e/test_e2e_boot_splash.gd": "3ef4049e0f90b43aaa3882117b25f17262ac02ba9e97d8e3c8d82c16ecefd057",
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/application/game_settings.gd": "b7559ce11409b7f3c81bf84d61838a9035282b6177b17237438ff7f419541e80",
+              "src/app/run_seeds.gd": "5176e181d36c122165d629f3ab226d42397225228b3268114425a562136aa59b",
+              "scripts/checks/transition_frames.gd": "0bf6a0952576d94637bbc7962f89d9f5c655d199b9304a904d6fc7537a2102a8",
+              "scripts/checks/transition_route.gd": "72348dda278b6f4276bbe22fe3122e1e5676f76c8a2c0c4fd535386b43a3a238",
+              "src/app/perf_scene_census.gd": "e3623a5a7317126ece59efbcffa9c48519c87caa96929c3f1ced0e9ad2dcbb1d",
+              "src/presentation/world_view/actor_bakes.gd": "d1bed6703f8607f7337f63c25471cf42f80768bdeec01caf9ff5ae6c8b7c7687",
+              "docs/macos/metal-cache.md": "0d09b5459e93e905b38ab89c0e26bd35ee2d45238706af212e688b7c1ebe44b2",
+              "src/app/perf_recorder.gd": "b866f01c8017cf92bb54a2be5f4bc8eec2985f87ba312307d3187c63874f5f2d",
+              "scripts/macos/record_biomes.gd": "c2dee97fa0a6dd53b10bdb956635d16ca78fad3ab36be9899e2e10c22a828540",
+              "scripts/macos/compile_libraries.py": "25363b5414bc49a9c774a87f88e211b337cbac3612f78e2bf97ec552c9eab364",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "src/app/boot_warm.gd": "bcd96288d6d5973a5e2cf161f6b343cad3919ec701654e215a6ab1fc3fb12734",
+              "src/app/mac_floor_warm.gd": "15116dcbc0e2ecabebf03b9f3151a416f6ac27da07084200b7fe503995beeddf",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "src/presentation/mac_metal.gd": "e223d1aa539ea4170ea84c74a587d971b6614c157e07d0eb445f03384462ac8b",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7",
+              "src/app/sim_driver.gd": "1c6aad01d646fb4584c9b0e5683926b37813b5e2075463b19ff54ebac09447e7",
+              "src/presentation/world_view/world_view_root.gd": "744ab6313f81213d0c73f07b224683cfe0d5de8d017d45e2e43c5dd56ada2791",
+              "src/presentation/world_view/utility_view.gd": "3da4230b84d8cf53a8e1799ae28a5f5e6e04899423ad3e1e71005faac7a4c672",
+              "src/presentation/world_view/modifier_overlays.gd": "8fb2cc85074d788b214ffdecbb0e9b70ff22c5dea8ed28cc2576fbf8e1de3739",
+              "src/application/run_saver.gd": "cb198df89bd2cbd607dfd87197d531714f8b327dcc5c8c5680026e1e733da917",
+              "src/app/character_trial/campaign.gd": "bd75d123b603c537f1fa71caff48db3e2b10d302af8281a12778a68568e41b7a",
+              "src/app/floor_assembly.gd": "609b07078c83168d8ce3ec70fa37394317a4e66b59414df98bc4ed6ad1d26c8b",
+              "src/presentation/world_view/view_build_queue.gd": "37ca829a95bcccba28066f658743926c8ed269570023def4c196a307e2d675fc",
+              "scripts/Play Zero Depth.command": "60b5f97fcd291d91197e23ebafd095e26f4df4634dd41dd44d0ce5d255687e52",
+              "src/application/run_save_store.gd": "2be3e7f92e333612b6f69c2b2006340d130df5c46797e8ba777740ae8035b943",
+              "src/sim/run/run_state.gd": "6a408107946007b836afc21b06eff6394b86743fc5ca6223621192d42f6ecad3",
+              "src/presentation/world_view/vfx/pack_fx_session_warm.gd": "f2b798c7dc6ca177aa0399dec43755b7cca0402e7860fdf7ab546ddf1cd9fe3c",
+              "src/presentation/input/player_input.gd": "4508ee502b94032f7fd84604660a7c6d417fe7b64c7355c12063ed35f87feb0b",
+              "src/presentation/world_view/build_budget.gd": "693cdba54a50819697d26d8ad288ab33c53495097e4e8a6b841e6a26c836d3bb",
+              "src/presentation/hud/phase_hud.gd": "8428338343af303e8e8f6d0076614c9b3e9562d607d3e4e0ba834bcacc8121aa",
+              "src/presentation/world_view/vat_bake.gd": "6db1d1338805aecebb48c78446ce54599edc8d19911f734a6d752ee22a252b78",
+              "src/presentation/world_view/shader_warmup.gd": "851211fd6e6e865d800fbb38ee76bc19673e38d09efbd4ed409eab7b0c609f8d",
+              "src/presentation/world_view/pipeline_pace.gd": "5d6f3a17a54ac7f3ef9e15a463fcbfa324ffc5eb5e0895d14289e9caec6e8e80",
+              "src/sim/world/surges.gd": "f615199b0cd39c7d0af7a5557399f3e6357dd080cf605c2a0299c95605d71a26",
+              "src/presentation/audio/audio_events.gd": "5e4ceb71c109a0a21bbdd692610a4d162a43b58d649f24a815d10172eb7d7629",
+              "src/presentation/audio/regional_boss_cues.gd": "cff1ba9512d79307e378c55d266a060ee5a74f0debb813a37a18589112b285c1",
+              "src/presentation/audio/audio_director.gd": "91f021e880a20987b306066bf5c928643441fea895151ec49eb35d7fa71d4ed7",
+              "src/presentation/audio/audio_voice_pool.gd": "a0ddd7b8be20042f4944806df9966bd9daa1cff8e27fe985e69e5470f0a3c2f6",
+              "src/sim/core/sim_tick.gd": "e1fb5a4f26cb7627e41b90165db53439c2253f5fcb4f43cbb8a68b6e86b32f30",
+              "native/src/zd_collide.cpp": "a0673575ece1500847f5f6ce9415c7e394d18408e5c15b35fea28f94339b0bb9",
+              "tests/unit/app/test_native_move.gd": "20f0f6da57907de8673251deb63707f88d8307de41cc53cc4fa4dd204dd64cf8",
+              "src/presentation/world_view/stage_view.gd": "142f73726709f7b7eccb697fb88bc55edb2cb041b7ddbca030e4b2127715d478",
+              "src/presentation/world_view/final_arena_stage.gd": "33375732ad283a5338eadf7f8a2c3670523d332b08fb230135d585b61171fd9a",
+              "src/presentation/world_view/portal_transit_view.gd": "fd9db0fd173eaf0c0a1d80b67e41deed65db0d4bc364675dff19dab9db6d212a",
+              "src/presentation/menus/main_menu.gd": "a1cc840f92cceadaad781134980d59c9b38ff14e43d05d08d7521868b57551b2",
+              "src/presentation/menus/options_menu.gd": "a20a39d87b33bd388c5722c38144debcda718860e9b20d9473493dcfff9814f5",
+              "src/presentation/world_view/horde_avatar.gd": "caf233f687cf64e091b52d36254269e1380d74b736436ccdd1e5ebc781768561",
+              "src/presentation/world_view/horde_vat.gd": "3bdde068c6df63640eb5bb5eb20eb9941169041f85a26280fa3ad9c91cf7c860",
+              "src/presentation/world_view/critter_model.gd": "93c7d80e39346a1d4df16615573d6c67be71192d6a8dcc4e48854ba75a416726",
+              "src/presentation/world_view/enemy_models.gd": "7ad6c2b2693d812ae483481ea485abd3abf31c7ae2809f3ffa33fea0f968f5e7",
+              "src/presentation/world_view/vat_crowd.gd": "296c90b81c05858d56c6f7591da0b93dc42ead03ae0c8e63e3904dec52cab9dd",
+              "tests/unit/presentation/test_critter_model.gd": "40a85ed8663f04fddabee22741939e3fe9375a1aa22c95c33b056ccdb6d15106",
+              "tests/unit/presentation/test_flyer_model.gd": "1e10f74ff308c1291ca48f8b2581f38e53fdd3ae700f035349ee2ce62d07ab0d"
+            }
+          }
+        },
+        {
+          "changes": "Measured v0.15.1 at 208c1dc2a513f0fbb534e2aeb6138cb0f9b4347c. Kept the archive, recovery and preparation policy unchanged. Added 18 Metal comparison records and their diagnostics. Reconciled S00 cache metadata (740 inputs, 672 restorations) and the wall profile without changing earlier readings.",
+          "results": [
+            "36 timed private launches on M5 Pro, two orders for each of six modes on fresh, return and saved entries. Fresh A/B/C/D movement medians were 298.014, 173.567, 290.228 and 161.030 s. B+ and D+ reached movement at 46.824 and 33.018 s fresh, 44.038 and 29.905 s returning. With stages fixed the archive added 6.54–6.94 GiB peak RSS. Keep the existing defaults.",
+            "Eight diagnostic traces and three completed probe counters are separate. Saved B/D first boss peaks 441–445 and 422–424 ms were uncovered. D+ was 21 ms. Intervals can overlap. The D+ trace linked 531 direct intervals to display requests including 57 under 2 ms. Exact archive API time, deadlines and visible movement remain unverified.",
+            "All six modes agreed on 659 combat rows and the 120-tick resume replay. Wall stops held on clear approaches after two gates, two forced restarts and all saved-room arrivals. All modes showed a stale alert on reload and up to 6.25 cm overlap after a surge. The first menu sound completed in six separate warm checks. 79 focused tests passed with 4,961 assertions.",
+            "The first C probe crashed before title during pose sampling. A separate 256-file test rejected stages. After preparation 51 node IDs matched leaks among 70 reported objects. During preparation a matching D+ exit had none. Preserve failed trials and timing caveats in graphify-out/RESOURCE_INVESTIGATION.md and build/macos/verification/M01/.",
+            "Checked all 32 tracker rows, original reference arrays, 124 metric definitions, 123 M01 anchors and 6,720 interval and resource cells per viewport. The unchanged graph preserves 63 relevant nodes and 976 incident edges."
+          ],
+          "issues": "Quality and performance remain unaccepted. Cause of the startup failure, other leaked resources and shutdown stalls, behavior with actual player file limits, physical controls, audibility, wall contact in crowds, resume warning and display timing remain open. No new runtime or speculative work.",
+          "next": "The Mac verifier needs a symbolized engine and synchronized input, frame and audio capture under ordinary launch conditions. Resolve the observed lifecycle, resource and gameplay failures before accepting a candidate. Recheck M02, M03 and S12 dependencies if they change. Proceed only to the independently authorized W01 verification.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T06:06:57.732074+00:00",
+          "to": "[blocked]",
+          "from": "[verify]"
+        }
+      ],
       "depends": []
     }
   ],
@@ -543,14 +1383,16 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C2"
+        "C2",
+        "C4"
       ]
     },
     {
       "text": "No recommended mode loses visual, audio, input or gameplay fidelity.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -558,7 +1400,8 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C4"
       ]
     }
   ],
@@ -567,7 +1410,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "command": "manual In each prepared environment run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio. Time process start to responsive title, Play to hall and hall to picker. Measure gun selection to Wispwood reveal and first controlled movement, then each portal to reveal and control in Belfry and Hanging Market. Separate visible and covered intervals. Repeat with peer revisions reconciled.",
       "expect": "For each interval report paired seconds and percentage change relative to the starting mode for archive A→C and B→D, lazy A→B and especially C→D. Include peak footprint, CPU, reads, pressure, presentation median, p95, p99, worst frame in ms and missed deadlines.",
       "false_pass": "Counting only title or averaging warm and cold hides a later stall.",
-      "control": "Require repeated end-to-control gains beyond within-mode spread without repeatable first-room, boss, frame or pressure regression. Otherwise retain defaults. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback.",
+      "control": "Require repeated end-to-control gains beyond within-mode spread without repeatable first-room, boss, frame or pressure regression. Otherwise retain defaults. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback. While comparing the same number of menu frames, include the wall time those frames consumed. Label the cover amount separately from loading phase. Include the incoming update on first movement. Track AC source during playback and separate lock states. A background timing cannot qualify presentation. Reconcile entry save payloads and forced-kill ticks separately. Use the same private continuation for the three later gates and hold settings, profile, boot state, staged inputs and display state constant. Time first movement through the incoming update. Measure the arrival release and movement ticks independently. Include the first incoming update. Inspect adjacent uncovered boss updates, warning timing and cross-boundary surface intervals outside the active sample. For a diagnostic surface join, map this game PID, command buffer, frame and surface. Report direct-only intervals separately from mixed labels. Use nearest-rank percentiles. An explicit presentation deadline and the corresponding image content require independent evidence.",
       "covers": [
         1
       ]
@@ -576,7 +1419,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "command": "manual Compare each mode with D during menu navigation, immediate Play, first movement, shot, surge, boss warning, portal reveals, Continue and death with two restarts. Replay matched inputs and inspect frames, sound, state and shutdown.",
       "expect": "Identical tick outcomes, damage, RNG, saves, prompt response and cues. Stable lighting, geometry and motion with clean exit.",
       "false_pass": "Settled screenshots and matching hashes miss transient faults.",
-      "control": "Inspect first presented draws and camera cuts, walk past spawn and compare walls to minimap and collision. Reject pop-in, missing cues or input delay.",
+      "control": "Inspect first presented draws and camera cuts, walk past spawn and compare walls to minimap and collision. Reject pop-in, missing cues or input delay. Check display settings at the floor as well as the title. A return title can have no world environment. Use the same input sequence and compare tick outcomes, actor order, damage and RNG. Keep warning progression during fades explicit. Confirm title shutdown through both the menu and normal close. Inspect shutdown output even with exit code zero. Keep compact mix diagnostics and viewport reads outside timing. Only classify the displayed response where the trace contains frame content and timing. Compare rows by the simulation tick, recording any missing prefix separately. Check a controlled crowded encounter through damage, ordering and RNG. Distinguish crowded residual wall penetration from clear-wall contact and inspect geometry, minimap and travel after both gate transitions and both restarts. On a private boss save, check the active warning and the HUD surge state before and after the fade. Distinguish logged cues, playing voices, game mix and physical output. Fix held movement and release by simulation tick. A saved sequence starting at 1570 has 28 held and 92 neutral movement ticks. Keep the two delayed staged kills visible when comparing later save payloads. A wall-adjacent view cannot establish stair traversal. Review the startup crash and object warnings even when later launches complete. Look for natural cue completion before input. A title voice or a nonzero UI meter cannot establish output at the speakers.",
       "covers": [
         2
       ]
@@ -585,7 +1428,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "command": "manual If compiled stages are available, repeat B with only libraries-v1 added. Separately compare D with the complete matching binary-derived pair from scripts/Prepare Mac Shaders.command in a disposable outer HOME. Keep both comparisons outside the four-cell estimate. Keep shaders-v1 and starting shader_cache contents identical in each pair. A bare-bundle comparison belongs in its own series.",
       "expect": "Verify positive binary loads, source fallback counts, private paths, first-use quality and identical performance gates. Attribute paired gains only to the combination.",
       "false_pass": "The installer also copies shader_cache. Mixing archive variants or warm profiles masks compilation.",
-      "control": "Match boot state, profile and metal/shaders-v1 across comparisons. Confirm removing staged binaries from the private B copy restores the source path. Keep missing recovery tests separate because they also defer material work. Leave unsupported comparisons unclaimed.",
+      "control": "Match boot state, profile and metal/shaders-v1 across comparisons. Confirm removing staged binaries from the private B copy restores the source path. Keep missing recovery tests separate because they also defer material work. Leave unsupported comparisons unclaimed. Keep all power or display transitions as separate diagnostics. Do not mix an earlier unmonitored block with a locked run. Cross-check a healthy pilot if frame intervals shift after draw. Record descriptor peaks, check library warnings against actual open files and document the inherited limit. Reject any failed opens from timing. An isolated child with lower capacity is a diagnostic only. Never change host limits.",
       "covers": [
         1,
         2
@@ -992,6 +1835,708 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Verify effective TAA and prime order. Confirm three FLOOR lines, TRACE DONE and exit 0 without errors. Separate actor_poses, forced kills and 40 settling frames. Check fresh JSON first.phases[\"view:actor_poses\"] when present. Distinguish that queue duration from pure CPU sampling. Mark missing phases unknown.",
               "false_pass": "The in-memory route defaults to AA off. Enabling recording for TAA adds synchronization.",
               "control": "Compare first draw and actual input against ordinary play. Revise any merged samples and repeat the affected check.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for title, launch, wait, archive, source and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T23:08:52.742951+00:00",
+      "reason": "User authorized sequential S00, M01 and W01 verification, private targeted measurements, documentation and local commits only. Preserve existing checks and separate unavailable hardware from historical evidence.",
+      "previous": {
+        "requirements": {
+          "R1": "Plan how to reduce Mac Metal loading and resource costs by isolating archive reuse from lazy shader library creation.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation accounts for exposed delays, frame delivery and resource use across fresh and return launches.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "No recommended mode loses visual, audio, input or gameplay fidelity.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In each prepared environment run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio. Time process start to responsive title, Play to hall and hall to picker. Measure gun selection to Wispwood reveal and first controlled movement, then each portal to reveal and control in Belfry and Hanging Market. Separate visible and covered intervals. Repeat with peer revisions reconciled.",
+              "expect": "For each interval report paired seconds and percentage change relative to the starting mode for archive A→C and B→D, lazy A→B and especially C→D. Include peak footprint, CPU, reads, pressure, presentation median, p95, p99, worst frame in ms and missed deadlines.",
+              "false_pass": "Counting only title or averaging warm and cold hides a later stall.",
+              "control": "Require repeated end-to-control gains beyond within-mode spread without repeatable first-room, boss, frame or pressure regression. Otherwise retain defaults. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare each mode with D during menu navigation, immediate Play, first movement, shot, surge, boss warning, portal reveals, Continue and death with two restarts. Replay matched inputs and inspect frames, sound, state and shutdown.",
+              "expect": "Identical tick outcomes, damage, RNG, saves, prompt response and cues. Stable lighting, geometry and motion with clean exit.",
+              "false_pass": "Settled screenshots and matching hashes miss transient faults.",
+              "control": "Inspect first presented draws and camera cuts, walk past spawn and compare walls to minimap and collision. Reject pop-in, missing cues or input delay.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If compiled stages are available, repeat B with only libraries-v1 added. Separately compare D with the complete matching binary-derived pair from scripts/Prepare Mac Shaders.command in a disposable outer HOME. Keep both comparisons outside the four-cell estimate. Keep shaders-v1 and starting shader_cache contents identical in each pair. A bare-bundle comparison belongs in its own series.",
+              "expect": "Verify positive binary loads, source fallback counts, private paths, first-use quality and identical performance gates. Attribute paired gains only to the combination.",
+              "false_pass": "The installer also copies shader_cache. Mixing archive variants or warm profiles masks compilation.",
+              "control": "Match boot state, profile and metal/shaders-v1 across comparisons. Confirm removing staged binaries from the private B copy restores the source path. Keep missing recovery tests separate because they also defer material work. Leave unsupported comparisons unclaimed.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M01 trial use python3 docs/optimization/measure.py template M01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "All four modes have proven library and file state.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Peer timings use matching graphics and player boundaries or are kept separate.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In untimed verbose launches inspect environment, strategy and file opens. Trace MDImmediateLibrary initialization for A and C. Verify matching recovery files and BootWarm activity in A–D. Recheck paths and stdout per timed trial.",
+              "expect": "A and C log immediate, B and D log lazy. A and B report a missing archive in verbose mode. C and D load the same archive. B and D report zero binary loads and positive source counts. Only a separate flag-off diagnostic bypasses driver setup and Mac preparation.",
+              "false_pass": "A silent stock or flag-off launch can look like immediate without an archive.",
+              "control": "Reject mismatched paths, strategy, unavailable warnings, unexpected binaries or missing positive controls. Check shader recovery files, bytes restored and MacFloorWarm activity in every arm. Exclude a missing worker or unexpected mixed directory. Reject missing strategy logs or a failed archive open in C or D.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare S00 and S12 assumptions with ordinary --perf-log cfg and a private \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --breakdown --trace=\"$HOME/route.json\" diagnostic. Check M03 pose status and M02 archive identity.",
+              "expect": "Verify effective TAA and prime order. Confirm three FLOOR lines, TRACE DONE and exit 0 without errors. Separate actor_poses, forced kills and 40 settling frames. Check fresh JSON first.phases[\"view:actor_poses\"] when present. Separate residual queue time from earlier MacFloorWarm pose work and pure CPU sampling. Mark missing phases unknown.",
+              "false_pass": "The in-memory route defaults to AA off. Enabling recording for TAA adds synchronization.",
+              "control": "Compare first draw and actual input against ordinary play. Revise any merged samples and repeat the affected check.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for title, launch, wait, archive, source and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2026-12-31T23:31:56.778553+00:00",
+      "reason": "Ordinary title shutdown logged renderer leaks despite exit 0. Add the separate title-only check, distinguish splash lift from control, and preserve the original verification requirements. Correct the S00 recovery inventory without changing observed values.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "All four modes have proven library and file state.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Peer timings use matching graphics and player boundaries or are kept separate.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In untimed verbose launches inspect environment, strategy and file opens. Trace MDImmediateLibrary initialization for A and C. Verify matching recovery files and BootWarm activity in A–D. Recheck paths and stdout per timed trial.",
+              "expect": "A and C log immediate, B and D log lazy. A and B report a missing archive in verbose mode. C and D load the same archive. B and D report zero binary loads and positive source counts. Only a separate flag-off diagnostic bypasses driver setup and Mac preparation.",
+              "false_pass": "A silent stock or flag-off launch can look like immediate without an archive.",
+              "control": "Reject mismatched paths, strategy, unavailable warnings, unexpected binaries or missing positive controls. Check shader recovery files, bytes restored and MacFloorWarm activity in every arm. Exclude a missing worker or unexpected mixed directory. Reject missing strategy logs or a failed archive open in C or D.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare S00 and S12 assumptions with ordinary --perf-log cfg and a private \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --breakdown --trace=\"$HOME/route.json\" diagnostic. Check M03 pose status and M02 archive identity.",
+              "expect": "Verify effective TAA and prime order. Confirm three FLOOR lines, TRACE DONE and exit 0 without errors. Separate actor_poses, forced kills and 40 settling frames. Check fresh JSON first.phases[\"view:actor_poses\"] when present. Separate residual queue time from earlier MacFloorWarm pose work and pure CPU sampling. Mark missing phases unknown.",
+              "false_pass": "The in-memory route defaults to AA off. Enabling recording for TAA adds synchronization.",
+              "control": "Compare first draw and actual input against ordinary play. Revise any merged samples and repeat the affected check.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for title, launch, wait, archive, source and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T00:42:59.415261+00:00",
+      "reason": "Separate power and session states. A return title can lack an environment and leave jobs pending. A delay after post-draw in the compiled-stage screen needs independent attribution. Keep historical and unmatched blocks outside qualified deltas.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation accounts for exposed delays, frame delivery and resource use across fresh and return launches.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "No recommended mode loses visual, audio, input or gameplay fidelity.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In each prepared environment run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio. Time process start to responsive title, Play to hall and hall to picker. Measure gun selection to Wispwood reveal and first controlled movement, then each portal to reveal and control in Belfry and Hanging Market. Separate visible and covered intervals. Repeat with peer revisions reconciled.",
+              "expect": "For each interval report paired seconds and percentage change relative to the starting mode for archive A→C and B→D, lazy A→B and especially C→D. Include peak footprint, CPU, reads, pressure, presentation median, p95, p99, worst frame in ms and missed deadlines.",
+              "false_pass": "Counting only title or averaging warm and cold hides a later stall.",
+              "control": "Require repeated end-to-control gains beyond within-mode spread without repeatable first-room, boss, frame or pressure regression. Otherwise retain defaults. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare each mode with D during menu navigation, immediate Play, first movement, shot, surge, boss warning, portal reveals, Continue and death with two restarts. Replay matched inputs and inspect frames, sound, state and shutdown.",
+              "expect": "Identical tick outcomes, damage, RNG, saves, prompt response and cues. Stable lighting, geometry and motion with clean exit.",
+              "false_pass": "Settled screenshots and matching hashes miss transient faults.",
+              "control": "Inspect first presented draws and camera cuts, walk past spawn and compare walls to minimap and collision. Reject pop-in, missing cues or input delay.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If compiled stages are available, repeat B with only libraries-v1 added. Separately compare D with the complete matching binary-derived pair from scripts/Prepare Mac Shaders.command in a disposable outer HOME. Keep both comparisons outside the four-cell estimate. Keep shaders-v1 and starting shader_cache contents identical in each pair. A bare-bundle comparison belongs in its own series.",
+              "expect": "Verify positive binary loads, source fallback counts, private paths, first-use quality and identical performance gates. Attribute paired gains only to the combination.",
+              "false_pass": "The installer also copies shader_cache. Mixing archive variants or warm profiles masks compilation.",
+              "control": "Match boot state, profile and metal/shaders-v1 across comparisons. Confirm removing staged binaries from the private B copy restores the source path. Keep missing recovery tests separate because they also defer material work. Leave unsupported comparisons unclaimed.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M01 trial use python3 docs/optimization/measure.py template M01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T02:52:41.214956+00:00",
+      "reason": "Keep the matched startup matrix separate from failed or instrumented launches. Include file lifetime, shutdown on real menu input, the save tick exception and the limits of surface timing. Preserve earlier evidence and check later gates against an identical private save.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation accounts for exposed delays, frame delivery and resource use across fresh and return launches.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "No recommended mode loses visual, audio, input or gameplay fidelity.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In each prepared environment run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio. Time process start to responsive title, Play to hall and hall to picker. Measure gun selection to Wispwood reveal and first controlled movement, then each portal to reveal and control in Belfry and Hanging Market. Separate visible and covered intervals. Repeat with peer revisions reconciled.",
+              "expect": "For each interval report paired seconds and percentage change relative to the starting mode for archive A→C and B→D, lazy A→B and especially C→D. Include peak footprint, CPU, reads, pressure, presentation median, p95, p99, worst frame in ms and missed deadlines.",
+              "false_pass": "Counting only title or averaging warm and cold hides a later stall.",
+              "control": "Require repeated end-to-control gains beyond within-mode spread without repeatable first-room, boss, frame or pressure regression. Otherwise retain defaults. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback. While comparing the same number of menu frames, include the wall time those frames consumed. Label the cover amount separately from loading phase. Include the incoming update on first movement. Track AC source during playback and separate lock states. A background timing cannot qualify presentation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare each mode with D during menu navigation, immediate Play, first movement, shot, surge, boss warning, portal reveals, Continue and death with two restarts. Replay matched inputs and inspect frames, sound, state and shutdown.",
+              "expect": "Identical tick outcomes, damage, RNG, saves, prompt response and cues. Stable lighting, geometry and motion with clean exit.",
+              "false_pass": "Settled screenshots and matching hashes miss transient faults.",
+              "control": "Inspect first presented draws and camera cuts, walk past spawn and compare walls to minimap and collision. Reject pop-in, missing cues or input delay. Check display settings at the floor as well as the title. A return title can have no world environment. Use the same input sequence and compare tick outcomes, actor order, damage and RNG. Keep warning progression during fades explicit.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If compiled stages are available, repeat B with only libraries-v1 added. Separately compare D with the complete matching binary-derived pair from scripts/Prepare Mac Shaders.command in a disposable outer HOME. Keep both comparisons outside the four-cell estimate. Keep shaders-v1 and starting shader_cache contents identical in each pair. A bare-bundle comparison belongs in its own series.",
+              "expect": "Verify positive binary loads, source fallback counts, private paths, first-use quality and identical performance gates. Attribute paired gains only to the combination.",
+              "false_pass": "The installer also copies shader_cache. Mixing archive variants or warm profiles masks compilation.",
+              "control": "Match boot state, profile and metal/shaders-v1 across comparisons. Confirm removing staged binaries from the private B copy restores the source path. Keep missing recovery tests separate because they also defer material work. Leave unsupported comparisons unclaimed. Keep all power or display transitions as separate diagnostics. Do not mix an earlier unmonitored block with a locked run. Cross-check a healthy pilot if frame intervals shift after draw.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M01 trial use python3 docs/optimization/measure.py template M01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T03:50:51.270361+00:00",
+      "reason": "Separate the later saved route, boss-room spikes, pose and graphics clocks, and correct the quality comparison for tick alignment, current warning state and wall ownership. Earlier partial traces do not qualify these additional boundaries. Preserve the 36 measured launches with unchanged timing definitions.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation accounts for exposed delays, frame delivery and resource use across fresh and return launches.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "No recommended mode loses visual, audio, input or gameplay fidelity.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In each prepared environment run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio. Time process start to responsive title, Play to hall and hall to picker. Measure gun selection to Wispwood reveal and first controlled movement, then each portal to reveal and control in Belfry and Hanging Market. Separate visible and covered intervals. Repeat with peer revisions reconciled.",
+              "expect": "For each interval report paired seconds and percentage change relative to the starting mode for archive A→C and B→D, lazy A→B and especially C→D. Include peak footprint, CPU, reads, pressure, presentation median, p95, p99, worst frame in ms and missed deadlines.",
+              "false_pass": "Counting only title or averaging warm and cold hides a later stall.",
+              "control": "Require repeated end-to-control gains beyond within-mode spread without repeatable first-room, boss, frame or pressure regression. Otherwise retain defaults. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback. While comparing the same number of menu frames, include the wall time those frames consumed. Label the cover amount separately from loading phase. Include the incoming update on first movement. Track AC source during playback and separate lock states. A background timing cannot qualify presentation. Reconcile entry save payloads and forced-kill ticks separately. Use the same private continuation for the three later gates and hold settings, profile, boot state, staged inputs and display state constant. Time first movement through the incoming update.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare each mode with D during menu navigation, immediate Play, first movement, shot, surge, boss warning, portal reveals, Continue and death with two restarts. Replay matched inputs and inspect frames, sound, state and shutdown.",
+              "expect": "Identical tick outcomes, damage, RNG, saves, prompt response and cues. Stable lighting, geometry and motion with clean exit.",
+              "false_pass": "Settled screenshots and matching hashes miss transient faults.",
+              "control": "Inspect first presented draws and camera cuts, walk past spawn and compare walls to minimap and collision. Reject pop-in, missing cues or input delay. Check display settings at the floor as well as the title. A return title can have no world environment. Use the same input sequence and compare tick outcomes, actor order, damage and RNG. Keep warning progression during fades explicit. Confirm title shutdown through both the menu and normal close. Inspect shutdown output even with exit code zero. Keep compact mix diagnostics and viewport reads outside timing. Only classify the displayed response where the trace contains frame content and timing.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If compiled stages are available, repeat B with only libraries-v1 added. Separately compare D with the complete matching binary-derived pair from scripts/Prepare Mac Shaders.command in a disposable outer HOME. Keep both comparisons outside the four-cell estimate. Keep shaders-v1 and starting shader_cache contents identical in each pair. A bare-bundle comparison belongs in its own series.",
+              "expect": "Verify positive binary loads, source fallback counts, private paths, first-use quality and identical performance gates. Attribute paired gains only to the combination.",
+              "false_pass": "The installer also copies shader_cache. Mixing archive variants or warm profiles masks compilation.",
+              "control": "Match boot state, profile and metal/shaders-v1 across comparisons. Confirm removing staged binaries from the private B copy restores the source path. Keep missing recovery tests separate because they also defer material work. Leave unsupported comparisons unclaimed. Keep all power or display transitions as separate diagnostics. Do not mix an earlier unmonitored block with a locked run. Cross-check a healthy pilot if frame intervals shift after draw. Record descriptor peaks, check library warnings against actual open files and document the inherited limit. Reject any failed opens from timing. An isolated child with lower capacity is a diagnostic only. Never change host limits.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M01 trial use python3 docs/optimization/measure.py template M01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T05:02:01.785030+00:00",
+      "reason": "Keep request timestamps, presented surfaces and their content separate. Resolve the frame-scheduled input ambiguity with a fixed-tick follow-up. Distinguish archive hits from stage lookup signposts and an inferred worker interval from a direct timer. No timing control, profile or runtime changed.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation accounts for exposed delays, frame delivery and resource use across fresh and return launches.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "No recommended mode loses visual, audio, input or gameplay fidelity.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In each prepared environment run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio. Time process start to responsive title, Play to hall and hall to picker. Measure gun selection to Wispwood reveal and first controlled movement, then each portal to reveal and control in Belfry and Hanging Market. Separate visible and covered intervals. Repeat with peer revisions reconciled.",
+              "expect": "For each interval report paired seconds and percentage change relative to the starting mode for archive A→C and B→D, lazy A→B and especially C→D. Include peak footprint, CPU, reads, pressure, presentation median, p95, p99, worst frame in ms and missed deadlines.",
+              "false_pass": "Counting only title or averaging warm and cold hides a later stall.",
+              "control": "Require repeated end-to-control gains beyond within-mode spread without repeatable first-room, boss, frame or pressure regression. Otherwise retain defaults. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback. While comparing the same number of menu frames, include the wall time those frames consumed. Label the cover amount separately from loading phase. Include the incoming update on first movement. Track AC source during playback and separate lock states. A background timing cannot qualify presentation. Reconcile entry save payloads and forced-kill ticks separately. Use the same private continuation for the three later gates and hold settings, profile, boot state, staged inputs and display state constant. Time first movement through the incoming update. Measure the arrival release and movement ticks independently. Include the first incoming update. Inspect adjacent uncovered boss updates, warning timing and cross-boundary surface intervals outside the active sample.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare each mode with D during menu navigation, immediate Play, first movement, shot, surge, boss warning, portal reveals, Continue and death with two restarts. Replay matched inputs and inspect frames, sound, state and shutdown.",
+              "expect": "Identical tick outcomes, damage, RNG, saves, prompt response and cues. Stable lighting, geometry and motion with clean exit.",
+              "false_pass": "Settled screenshots and matching hashes miss transient faults.",
+              "control": "Inspect first presented draws and camera cuts, walk past spawn and compare walls to minimap and collision. Reject pop-in, missing cues or input delay. Check display settings at the floor as well as the title. A return title can have no world environment. Use the same input sequence and compare tick outcomes, actor order, damage and RNG. Keep warning progression during fades explicit. Confirm title shutdown through both the menu and normal close. Inspect shutdown output even with exit code zero. Keep compact mix diagnostics and viewport reads outside timing. Only classify the displayed response where the trace contains frame content and timing. Compare rows by the simulation tick, recording any missing prefix separately. Check a controlled crowded encounter through damage, ordering and RNG. Distinguish crowded residual wall penetration from clear-wall contact and inspect geometry, minimap and travel after both gate transitions and both restarts. On a private boss save, check the active warning and the HUD surge state before and after the fade. Distinguish logged cues, playing voices, game mix and physical output.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If compiled stages are available, repeat B with only libraries-v1 added. Separately compare D with the complete matching binary-derived pair from scripts/Prepare Mac Shaders.command in a disposable outer HOME. Keep both comparisons outside the four-cell estimate. Keep shaders-v1 and starting shader_cache contents identical in each pair. A bare-bundle comparison belongs in its own series.",
+              "expect": "Verify positive binary loads, source fallback counts, private paths, first-use quality and identical performance gates. Attribute paired gains only to the combination.",
+              "false_pass": "The installer also copies shader_cache. Mixing archive variants or warm profiles masks compilation.",
+              "control": "Match boot state, profile and metal/shaders-v1 across comparisons. Confirm removing staged binaries from the private B copy restores the source path. Keep missing recovery tests separate because they also defer material work. Leave unsupported comparisons unclaimed. Keep all power or display transitions as separate diagnostics. Do not mix an earlier unmonitored block with a locked run. Cross-check a healthy pilot if frame intervals shift after draw. Record descriptor peaks, check library warnings against actual open files and document the inherited limit. Reject any failed opens from timing. An isolated child with lower capacity is a diagnostic only. Never change host limits.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M01 trial use python3 docs/optimization/measure.py template M01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T05:29:44.544057+00:00",
+      "reason": "Invalidate the same-thread test for immediate shader completions only. The pinned engine finishes them in an asynchronous callback. Keep raw records, synchronous joins, paired timings and quality failures. Verify private voice playback and actual title exit independently.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "All four modes have proven library and file state.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Peer timings use matching graphics and player boundaries or are kept separate.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In untimed verbose launches inspect environment, strategy and file opens. Trace MDImmediateLibrary initialization for A and C. Verify matching recovery files and BootWarm activity in A–D. Recheck paths and stdout per timed trial.",
+              "expect": "A and C log immediate, B and D log lazy. A and B report a missing archive in verbose mode. C and D load the same archive. B and D report zero binary loads and positive source counts. Only a separate flag-off diagnostic bypasses driver setup and Mac preparation.",
+              "false_pass": "A silent stock or flag-off launch can look like immediate without an archive.",
+              "control": "Reject mismatched paths, strategy, unavailable warnings, unexpected binaries or missing positive controls. Check shader recovery files, bytes restored and MacFloorWarm activity in every arm. Exclude a missing worker or unexpected mixed directory. Reject missing strategy logs or a failed archive open in C or D. For the automated screen, keep the production splash, both motion primers and real profile settings. Poll the end of splash input capture, advance through Play, W, E and gun selection, and log held movement inside the game on the first displaced tick. Compare post-draw and presentation in independent diagnostics. Retain the ordinary-launch check separately.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare S00 and S12 assumptions with ordinary --perf-log cfg and a private \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --breakdown --trace=\"$HOME/route.json\" diagnostic. Check M03 pose status and M02 archive identity.",
+              "expect": "Verify effective TAA and prime order. Confirm three FLOOR lines, TRACE DONE and exit 0 without errors. Separate actor_poses, forced kills and 40 settling frames. Check fresh JSON first.phases[\"view:actor_poses\"] when present. Separate residual queue time from earlier MacFloorWarm pose work and pure CPU sampling. Mark missing phases unknown.",
+              "false_pass": "The in-memory route defaults to AA off. Enabling recording for TAA adds synchronization.",
+              "control": "Compare first draw and actual input against ordinary play. Revise any merged samples and repeat the affected check. Confirm a title-only Quit after prebuilding and a close after gameplay. Inspect resource, renderer and detached-object diagnostics even on exit 0. Verify a private boss save restores the same world before the first tick. Inspect the warning and cover at physics and draw.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect M01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template M01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for title, launch, wait, archive, source and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T05:58:16.310585+00:00",
+      "reason": "One archive probe crashed before title. The successful repeat cannot qualify stability. Keep the failed diagnostic out of the hit-rate denominator. Distinguish shared flag writes from imported assets and early title close from shutdown after preparation. S00 and the matched performance controls remain valid.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "The recommendation accounts for exposed delays, frame delivery and resource use across fresh and return launches.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "No recommended mode loses visual, audio, input or gameplay fidelity.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In each prepared environment run \"$GODOT\" --path . --windowed --resolution 1280x720 -- --seed=12151695 with normal audio. Time process start to responsive title, Play to hall and hall to picker. Measure gun selection to Wispwood reveal and first controlled movement, then each portal to reveal and control in Belfry and Hanging Market. Separate visible and covered intervals. Repeat with peer revisions reconciled.",
+              "expect": "For each interval report paired seconds and percentage change relative to the starting mode for archive A→C and B→D, lazy A→B and especially C→D. Include peak footprint, CPU, reads, pressure, presentation median, p95, p99, worst frame in ms and missed deadlines.",
+              "false_pass": "Counting only title or averaging warm and cold hides a later stall.",
+              "control": "Require repeated end-to-control gains beyond within-mode spread without repeatable first-room, boss, frame or pressure regression. Otherwise retain defaults. Repeat matched private saves at Ruins, Starfall and Hollow Arena with recording off. Compare first-use frame outliers, source fallbacks and input through each later gate. A clean recording alone never qualifies playback. While comparing the same number of menu frames, include the wall time those frames consumed. Label the cover amount separately from loading phase. Include the incoming update on first movement. Track AC source during playback and separate lock states. A background timing cannot qualify presentation. Reconcile entry save payloads and forced-kill ticks separately. Use the same private continuation for the three later gates and hold settings, profile, boot state, staged inputs and display state constant. Time first movement through the incoming update. Measure the arrival release and movement ticks independently. Include the first incoming update. Inspect adjacent uncovered boss updates, warning timing and cross-boundary surface intervals outside the active sample. For a diagnostic surface join, map this game PID, command buffer, frame and surface. Report direct-only intervals separately from mixed labels. Use nearest-rank percentiles. An explicit presentation deadline and the corresponding image content require independent evidence.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare each mode with D during menu navigation, immediate Play, first movement, shot, surge, boss warning, portal reveals, Continue and death with two restarts. Replay matched inputs and inspect frames, sound, state and shutdown.",
+              "expect": "Identical tick outcomes, damage, RNG, saves, prompt response and cues. Stable lighting, geometry and motion with clean exit.",
+              "false_pass": "Settled screenshots and matching hashes miss transient faults.",
+              "control": "Inspect first presented draws and camera cuts, walk past spawn and compare walls to minimap and collision. Reject pop-in, missing cues or input delay. Check display settings at the floor as well as the title. A return title can have no world environment. Use the same input sequence and compare tick outcomes, actor order, damage and RNG. Keep warning progression during fades explicit. Confirm title shutdown through both the menu and normal close. Inspect shutdown output even with exit code zero. Keep compact mix diagnostics and viewport reads outside timing. Only classify the displayed response where the trace contains frame content and timing. Compare rows by the simulation tick, recording any missing prefix separately. Check a controlled crowded encounter through damage, ordering and RNG. Distinguish crowded residual wall penetration from clear-wall contact and inspect geometry, minimap and travel after both gate transitions and both restarts. On a private boss save, check the active warning and the HUD surge state before and after the fade. Distinguish logged cues, playing voices, game mix and physical output. Fix held movement and release by simulation tick. A saved sequence starting at 1570 has 28 held and 92 neutral movement ticks. Keep the two delayed staged kills visible when comparing later save payloads. A wall-adjacent view cannot establish stair traversal.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual If compiled stages are available, repeat B with only libraries-v1 added. Separately compare D with the complete matching binary-derived pair from scripts/Prepare Mac Shaders.command in a disposable outer HOME. Keep both comparisons outside the four-cell estimate. Keep shaders-v1 and starting shader_cache contents identical in each pair. A bare-bundle comparison belongs in its own series.",
+              "expect": "Verify positive binary loads, source fallback counts, private paths, first-use quality and identical performance gates. Attribute paired gains only to the combination.",
+              "false_pass": "The installer also copies shader_cache. Mixing archive variants or warm profiles masks compilation.",
+              "control": "Match boot state, profile and metal/shaders-v1 across comparisons. Confirm removing staged binaries from the private B copy restores the source path. Keep missing recovery tests separate because they also defer material work. Leave unsupported comparisons unclaimed. Keep all power or display transitions as separate diagnostics. Do not mix an earlier unmonitored block with a locked run. Cross-check a healthy pilot if frame intervals shift after draw. Record descriptor peaks, check library warnings against actual open files and document the inherited limit. Reject any failed opens from timing. An isolated child with lower capacity is a diagnostic only. Never change host limits.",
+              "covers": [
+                1,
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched M01 trial use python3 docs/optimization/measure.py template M01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "All four modes have proven library and file state.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Peer timings use matching graphics and player boundaries or are kept separate.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In untimed verbose launches inspect environment, strategy and file opens. Trace MDImmediateLibrary initialization for A and C. Verify matching recovery files and BootWarm activity in A–D. Recheck paths and stdout per timed trial.",
+              "expect": "A and C log immediate, B and D log lazy. A and B report a missing archive in verbose mode. C and D load the same archive. B and D report zero binary loads and positive source counts. Only a separate flag-off diagnostic bypasses driver setup and Mac preparation.",
+              "false_pass": "A silent stock or flag-off launch can look like immediate without an archive.",
+              "control": "Reject mismatched paths, strategy, unavailable warnings, unexpected binaries or missing positive controls. Check shader recovery files, bytes restored and MacFloorWarm activity in every arm. Exclude a missing worker or unexpected mixed directory. Reject missing strategy logs or a failed archive open in C or D. For the automated screen, keep the production splash, both motion primers and real profile settings. Poll the end of splash input capture, advance through Play, W, E and gun selection, and log held movement inside the game on the first displaced tick. Compare post-draw and presentation in independent diagnostics. Retain the ordinary-launch check separately. For immediate loads, correlate process-scoped Metal markers with the exact engine source and Time Profiler stacks with both shader creation and the source API. Never copy those interval counts into the lazy counters. Probe pipeline hits in separate private launches only. Distinguish menu voice completion from a cue log and from what reaches speakers.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Compare S00 and S12 assumptions with ordinary --perf-log cfg and a private \"$GODOT\" --path . -s scripts/checks/transition_frames.gd -- --seed=12151695 --hero=gun --floors=3 --breakdown --trace=\"$HOME/route.json\" diagnostic. Check M03 pose status and M02 archive identity.",
+              "expect": "Verify effective TAA and prime order. Confirm three FLOOR lines, TRACE DONE and exit 0 without errors. Separate actor_poses, forced kills and 40 settling frames. Check fresh JSON first.phases[\"view:actor_poses\"] when present. Separate residual queue time from earlier MacFloorWarm pose work and pure CPU sampling. Mark missing phases unknown.",
+              "false_pass": "The in-memory route defaults to AA off. Enabling recording for TAA adds synchronization.",
+              "control": "Compare first draw and actual input against ordinary play. Revise any merged samples and repeat the affected check. Confirm a title-only Quit after prebuilding and a close after gameplay. Inspect resource, renderer and detached-object diagnostics even on exit 0. Verify a private boss save restores the same world before the first tick. Inspect the warning and cover at physics and draw.",
               "covers": [
                 2
               ]
