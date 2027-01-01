@@ -9,6 +9,8 @@ The original investigation used the [runtime graph](graph.html), local imports a
 
 **Keep the current loading behavior.** The [Metal comparison](../docs/optimization/index.html#M01) reached a first movement tick about 14 seconds sooner with the prepared archive than with the same compiled stages alone. Peak resident memory rose by 6.54–6.94 GiB. One separate C probe crashed in a pose worker before title. Other checks exposed failed stage opens under a 256-file limit, uncovered stalls on the source path, a stale alert when resuming combat and 51 detached nodes at Quit. Check those risks before changing defaults. The measured trials used the existing preparation policy. No new lookahead was enabled.
 
+**Keep Windows timings separate by build and mode.** The [W01 checks](#w01-windows-verification) verified the six patches and 900 archive entries. The available gate times describe an earlier 887-group build. Regular Boost and Play Safe both need a matching Windows capture.
+
 ### Original investigation priorities
 
 **Keep the current floor playable.** The original proposal was to prepare one small set of work for its successor, starting with a test of whether identical texture files can share a single resident copy. A second complete level would duplicate expensive renderer state and could be wrong when the player takes a different portal. Even a perfectly predicted biome does not give us the player's final build, pickups, route or save state.
@@ -200,7 +202,7 @@ Windows x64 with the custom Vulkan player and matching native extension.
 
 ### What the last comparable release measured
 
-The [v0.15.0 pacing comparison](../docs/roadmap/v0.15.0/PACING.md#L43) used the patched 4.8 player, i7-10700K, RTX 3060, 32 GB RAM, 2560 × 1440 High, TAA, enemy vertex animation textures and silent audio. Driver and OS caches were shared. There were 60 measured loads per build in the final round. The figures below are **historical** input-to-control medians in seconds for Blade seed `1239528712`. [The follow-up explicitly separates v0.15.1](../docs/roadmap/v0.15.0/FOLLOW-UP.md#L32).
+The [v0.15.0 pacing comparison](../docs/roadmap/v0.15.0/PACING.md#L43) used the patched 4.8 player, i7-10700K, RTX 3060, 32 GB RAM, 2560 × 1440 High, TAA, enemy vertex animation textures and silent audio. Driver and OS caches were shared. There were 60 measured loads per build in the final round. The figures below are **historical** input-to-control medians in seconds for Blade seed `1239528712`. The [later v0.15.0 preview](../docs/roadmap/v0.15.0/FOLLOW-UP.md#L32) had separate checks. [v0.15.1](../docs/patch-notes/v0.15.1.md#L8) also changes the title artwork. See [current Windows verification](#w01-windows-verification).
 
 | Frame limit | Profile | First floor | Gate | Death restart |
 |---|---|---:|---:|---:|
@@ -672,3 +674,66 @@ In the [fresh D+ attachment](../build/macos/verification/M01/trace-preparedFull/
 **Retain the prepared pair and existing defaults.** With compiled stages held constant, the archive added roughly four seconds before the returning title and over 6.5 GiB at peak, while movement arrived roughly fourteen seconds earlier. The matched source-only modes still exposed substantial work during first movement and a boss entrance. Investigate the startup failure, file limits, unused parts at Quit and contact and warning failures before considering a runtime change. For memory work, measure the archive's peak and settled resident cost independently of the overlapping pose and surface jobs. The comparison cannot assign a saving to removing either job. No candidate has passed all quality checks.
 
 The [local observer and analysis copies](../build/macos/verification/M01/observer/) accompany the raw runs outside Git. The plan's 62 watched paths map to 63 existing graph nodes, 160 internal edges and 976 incident edges. The JSON and HTML agree on 2,493 nodes, 11,003 edges and 58 communities. Source and runtime relationships are unchanged. The shared baseline and Windows verification remain separate.
+
+### W01 Windows verification
+
+**Both Windows targets remain pending.** At `81518c03337de15104bd64d776fc93ee4f466ff7` the [local preflight](../build/macos/verification/W01/preflight.json) found a Mac arm64 host without a Windows graphics session, PowerShell, WPR/WPA, the x64 template, release player, PCK, Windows DLLs or baked pose index. The earlier raw Windows route and playback files were also absent. The [comparison](../docs/optimization/index.html#W01) has separate Boost and Play Safe views. Without a historical reference both templates expose the same 27 fields. Selecting the older fresh 60 FPS group in Boost adds four fields for the five-wait total, maximum interval, count above 33 ms and menu time. Neither has a current control or trial. No gate ranking, measured timeline or performance gain is supported yet.
+
+#### What the source check establishes
+
+Applied the [six patches in order](../docs/boost/engine/Build.txt#L101) to disposable copies of the nine affected engine files from Godot 4.8 `6b1d9928daae3867beddb1110a99468b4b09cf34`. The patch checks, all nine [result hashes](../build/macos/verification/W01/pinned-source.json) and reverse check passed. The native descriptor and pinned `godot-cpp` checkout match. The [manifest](../docs/boost/engine/godot-template.json#L25) calls for a 63,733,248-byte x64 release template. No Windows binary was compiled or launched here.
+
+The [bank comparison](../build/macos/verification/W01/archive-comparison.json) checks ZIP integrity, unique case-insensitive paths across both archives, GDSC v4 headers, slot counts, payload bounds and exact final offsets. All earlier entries retained the same length and SHA-256. Sizes below are expanded bytes.
+
+| Source checkpoint | Base | Art | Total groups | Bytes |
+|---|---:|---:|---:|---:|
+| [run6 source](../docs/roadmap/v0.15.0/QA.md#L5) `654572d98` and record `52af4cae8` | 596 | 291 | 887 | 200,376,760 |
+| [Later v0.15.0](../docs/roadmap/v0.15.0/FOLLOW-UP.md#L36) tag `17e180b1c` | 596 | 302 | 898 | 203,138,780 |
+| v0.15.1 `b66e0d138` and `81518c033` | 596 | 304 | 900 | 203,335,992 |
+
+The later preview added eleven clustered scene groups. The current banks add one canvas and one clustered scene group. The [export helper](../scripts/export_boost.ps1#L46) can warn and continue on a different template. Check the [actual EXE digest](../scripts/delivery/package_boost.py#L209), loaded release DLL, [pack version and profile](../scripts/delivery/package_boost.py#L125), and extracted [shader and pose bytes](../addons/transition_shaders/plugin.gd#L78) against the current inputs. An export count alone cannot establish inclusion or driver behavior. The older 61 poses and zero group misses do not qualify this pack.
+
+The diagnostic route, cover, view queue, simulation driver and recorder match the run6 source checkpoint. The current [floor plan](../src/app/floor_plan.gd#L94) also reads [challenge unlocks](../src/app/challenge_rewards.gd#L26). Match those, the active challenge, locked cards and restart seeds across paired profiles. The added [Mac preparation](../src/app/boot_warm.gd#L25) requires [macOS and Metal](../src/presentation/mac_metal.gd#L10).
+
+#### Reading the published runs
+
+Reconciled [109 values across 16 references](../build/macos/verification/W01/published-groups.json) with the original tables. The [historical setup](../docs/roadmap/v0.15.0/PACING.md#L7) used three starts, six gates and six restarts per cap and profile condition, 12 launches and 60 loads per build. The four historical comparisons in the tracker subtract the corresponding 4.8 Tuned group statistic. They cannot recover paired variance from medians.
+
+- At 60 FPS the fresh and returning gate differences were **+200 ms (+2.91%)** and **+183 ms (+2.68%)**. Uncapped they were +151 and +97 ms. The fresh 60 FPS five-wait median was 46.796 s. Adding the component medians with their visit counts gives 46.846 s, a different statistic.
+- Run6 counted 58 complete load intervals above 33 ms under full cover across the four groups. The longest transition interval outside full cover was 18.06 ms. The [separate menu observer](../docs/roadmap/v0.15.0/QA.md#L124) measured script updates through menu availability. Its 64.14 ms capped peak has a different window from the 142.33 ms startup maximum. The working set and graphics peaks above are maxima of group medians.
+- The [synthetic 420-frame High cases](../docs/roadmap/v0.15.0/STRESS.md#L198) at 1600 × 900 exceeded 16.67 ms on 21 Live Rail and 97 Storm Roost frames. Six Rail frames and zero Roost frames exceeded 33.33 ms. The [older 34,725 intervals](../docs/boost/MEASUREMENTS.md#L26) belong to a different engine and recording set. Neither dataset supports a current FPS guarantee.
+- The [91.91 ms Safe probe](../docs/roadmap/v0.15.0/PACING.md#L36) was a surface setup interval. The [returning Safe check](../docs/roadmap/v0.15.0/QA.md#L114) reached a menu. Neither report gives a Safe gate time.
+
+#### When control really returns
+
+The patched Mac debug editor ran the shared scripts headlessly with private profiles at a fixed 60 FPS. The [recorder](../build/macos/verification/W01/record/gut.log), [control](../build/macos/verification/W01/control/gut.log) and [motion](../build/macos/verification/W01/motion/gut.log) suites passed 8, 19 and 20 cases respectively, 3,090 assertions total. The [migration fixture](../tests/unit/application/test_user_dir_migration.gd#L94) deliberately blocked a synthetic destination and verified both errors. Four [portable package tests](../build/macos/verification/W01/portable/archive.log) passed. Three Windows launcher tests skipped. These are functional checks only.
+
+Re-read [eight full and light CSVs](../build/macos/verification/W01/csv-summary.json) with 4,159 rows and checked the [summarizer](../build/macos/verification/W01/record/summarizer.log). The [3,824-row fixture](../build/macos/verification/W01/record/perf_e2e_4910735/perf_20270101_071153.csv) shows why the recorder's [run label](../src/app/perf_recorder.gd#L564) cannot end a control measurement.
+
+| [Frame IDs](../build/macos/verification/W01/phase-rows.json) | Rows | Evidence after the run label appeared |
+|---|---:|---|
+| 3344–3372 | 29 | No simulation tick |
+| 3373–3612 | 240 | One step each, no ordinary AI, actions or movement phase |
+| 3613–3823 | 211 | All three phases present. One scripted F9 mark at 3793 |
+
+[Transit returns before normal input](../src/sim/world/world.gd#L944). After cover clearance the [authored holds](../data/tuning/sim.tres#L10) take 240 ticks on first entry, 48 on later gates or 18 with reduced motion. In open space the next tick can first use normal movement. Those phase names alone cannot prove displacement or a displayed input response. A restored active fight can already step during the fade.
+
+#### Windows capture still required
+
+Use the [W01 verification plan](../docs/optimization/sdlc_planner-w01-boost-trace.html#integration). Before starting any child, isolate `APPDATA`, `LOCALAPPDATA`, `TEMP` and `TMP`, including the [old sibling directory](../src/application/user_dir_migration.gd#L17). Confirm the [resolved Windows roots](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/platform/windows/os_windows.cpp#L2452-L2477). Use a new private copy with no junctions or personal saves. Preserve OS and driver caches. Verify [boot identity](../src/app/boot_splash.gd#L457) after copying or renaming files.
+
+| Private release child | Mode check | Ordinary timing |
+|---|---|---|
+| `ZeroDepth.exe -- --seed=1239528712` | Regular Boost, separate renderer, verify live activity | Pending |
+| `ZeroDepth.exe --render-thread safe -- --seed=1239528712` | [Safe override](https://github.com/godotengine/godot/blob/6b1d9928daae3867beddb1110a99468b4b09cf34/main/main.cpp#L1535-L1546) on the same player and shaders | Pending |
+
+The [Safe launcher](../scripts/Play%20Safe.cmd#L4) starts a child asynchronously without forwarding the seed. Follow the actual PID. In each mode alternate at least three unlogged and three light runs per matched cache state with sound and a synthetic Blade profile. Separate [untouched defaults](../src/application/game_settings.gd#L77) from the in-game 60 FPS comparison at native 2560 × 1440 High, TAA and enemy VAT, VSync, AO and glow off. Check effective settings in a separate full capture. Use independent timestamps for overhead.
+
+1. Record initiating input, [iris motion](../src/app/main.gd#L536), outgoing pause, save writes, detach and last free. The [total timer](../src/app/cover_loads.gd#L268) starts after the initial portal wait and ends around unveil. Mark the first and last fully covered frames separately.
+2. On one clock let R end at final retirement and W at [view entry after world setup](../src/app/main.gd#L408). With those two prerequisites alone, the exposed setup interval lies between `max(0, W_low − R_high)` and `max(0, W_high − R_low)` before frame rounding. The [view timer](../src/app/cover_loads.gd#L168) includes residual retirement. Never sum overlapping children and parents.
+3. Check [early dressing](../src/app/floor_assembly.gd#L92) and the [later fallback](../src/presentation/world_view/stage_view.gd#L670). The queue times adoption through polling and join. [Dedicated jobs](../src/presentation/asset_job.gd#L12) can run outside the four-worker pool. With no reserved workers the [capacity probe](../src/presentation/world_view/pipeline_pace.gd#L56) can request three slots in Boost or four in Safe. Establish actual GPU waits from submissions and stacks.
+4. Track HUD binding, [four hidden process boundaries](../src/app/cover_loads.gd#L201), unveiling, clearance, release, first displacement, first attack and displayed change. Check frame tails, memory, physical reads, faults, audio and effects through the fight. Confirm side walls, blocked movement and minimap after both consecutive gates and both death restarts. Include crowd contact and a mid-warning Continue. Verify actor order, damage and RNG alongside visible results.
+
+The [standalone wrapper](../scripts/checks/measure_transitions.ps1#L103) uses a hidden window, Dummy sound and an initial 144 FPS setting. The [route](../scripts/checks/transition_route.gd#L33) skips ordinary first-run graphics, applies its requested cap and warps. Its [40-update tail](../scripts/checks/transition_route.gd#L311) can end the timed floor segment before movement. The [next gate setup](../scripts/checks/transition_route.gd#L328) waits out any remaining arrival outside that segment. Inspect stderr and the game log even on exit zero. [DRAW deltas](../scripts/checks/transition_route.gd#L135) appear only above 30 ms and can span unlabeled gaps. Space F9 presses across rows because [only one mark is pending](../src/app/perf_recorder.gd#L232). Keep missing GPU lag unknown, preserve blank threaded draw times and check for [forced synchronization](../src/app/perf_recorder.gd#L309). Compare like percentiles from complete intervals.
+
+The [local checks](../build/macos/verification/W01/observer/) remain outside Git. Of 70 watched paths, 27 map to 30 graph nodes with 51 internal and 821 incident edges. Reviewed the wrapper, manifests and tests directly. The JSON and HTML still agree on 2,493 nodes, 11,003 relationships and 58 communities. No runtime source, relationship or optimization changed.

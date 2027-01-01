@@ -127,27 +127,28 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "version": 3,
   "design": null,
   "requirements": {
-    "R1": "Identify what delays control in packaged Windows Boost and Play Safe before moving load work into play.",
+    "R1": "Verify the Windows loading critical path separately on matching v0.15.1 six-patch Boost and Play Safe exports.",
     "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
-    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+    "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+    "C4": "Verification only. No production changes, speculative loading, unbounded campaigns, player profiles, installed artifact changes or cache clearing. Leave unavailable checks pending and keep historical evidence separate."
   },
   "title": "W01 · Measure the packaged Windows critical path",
   "objective": "Rank avoidable milliseconds per gate and renderer mode. High decision impact, low risk from observation alone.",
-  "current": "At 60 FPS the earlier returning-profile route took roughly seven seconds per gate.",
-  "evidence": "PACING.md records a 7.017 s median on v0.15.0 with silent audio. It measured updates and excluded early startup. The current v0.15.1 path requires fresh observation.",
+  "current": "At 81518c033 the Windows preset is v0.15.1. All six patches reproduce the nine source outputs and both current Vulkan archives pass input checks. This Mac lacks the x64 template, release pack, DLLs and Windows graphics session. Boost and Play Safe have no current run IDs.",
+  "evidence": "The measured v0.15.0 run6 player used 887 groups and a silent driver. Its 60 FPS gate medians were 7.075 s fresh and 7.017 s returning. The later tag has 898 groups. This source has 900. Do not assign run6 results, a 91.91 ms Safe probe or a menu-only Safe test to this build.",
   "expected": "A Gantt chart for each mode links observed waits to their owners and shows what can overlap.",
   "cause": "A long job may finish entirely inside another mandatory interval.",
   "path": "Portal input → held driver → carry and retirement → world worker → view queue → hidden frames → reveal → end of arrival → displayed response.",
-  "strategy": "Reconcile existing records, a short release diagnostic and visible Windows captures. Use the same binary for both modes.",
-  "constraints": "Windows · Vulkan Boost and Play Safe · P0 · High impact · Low risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Only use authorized private Windows sessions. Check the actual version in project.godot and the pack.",
+  "strategy": "Check actual exported artifacts before running. For each thread mode keep hidden diagnosis, matched unlogged and light runs, full configuration checks and visible quality captures distinct. Report a measured timeline only when the clocks, same-run anchors and player endpoint support one.",
+  "constraints": "Windows · Vulkan Boost and Play Safe · P0 · High impact · Low risk. Targeted verification authorized. Keep all existing exclusions. From the project root use Godot 4.8. Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Only use authorized private Windows sessions. Check the actual version in project.godot and the pack.",
   "exclusions": "No scheduling, archive, cache, renderer, simulation, asset or lookahead changes. No broad campaign.",
-  "dependencies": "Can start alongside S00. Reuse matching captures across plans.",
-  "risks": "Recording overhead, asynchronous samples and warm caches can reverse the apparent ranking.",
+  "dependencies": "Independent of S00 acceptance. S00 (208c1dc2a) separates reveal, first accepted movement and screen evidence. M01 (81518c033) found first-use stalls beyond an active window and error logs despite exit code 0. Both changed documentation only. W02, W03 and W04 depend on mode-specific W01 timings. W05 can use attributed file reads only. All four are unstarted. No prior Windows acceptance to invalidate.",
+  "risks": "Boot identity includes the executable filename, EXE and PCK times and adapter details. Renaming a diagnostic copy changes that identity. A marker alone cannot establish a warm launch. The recorder can wait for a render sample. An exit code of zero can hide engine errors.",
   "recovery": "Stop recording, close the private copy and repeat only the affected case without intrusive probes.",
-  "notes": "The fixture and repetition count below are proposed screening choices. This plan alone claims no speedup.",
+  "notes": "The coordinator owns the documents and results. Targeted verification authorized at 81518c033. Controls and repeats remain independent by mode, instrumentation, graphics, cap, route, build and cache state. Hold off on avoidable-time rankings, caching, lookahead and renderer work until the missing capture is available.",
   "metadata": {
-    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "baseline": "81518c033 · v0.15.1 · feature/macos-native · main fbeb1081b · game sources unchanged since 4ab06365b",
     "platform": "Windows · Vulkan Boost and Play Safe",
     "setup": "Use docs/boost/README.md and the matching six-patch x64 player, release DLL and PCK. Isolate APPDATA and LOCALAPPDATA. Check Play Safe separately. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md."
   },
@@ -156,21 +157,21 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "kind": "verify",
       "title": "Separate time under cover from time saved at the gate",
       "objective": "Find the last prerequisite for each join between entering a portal and steering on the next floor.",
-      "current": "The standalone diagnostic uses blank in-memory stores, skips first-run graphics, warps to bosses and runs hidden with dummy audio. It omits --boost-graphics. Never assume High or TAA from these timings.",
-      "evidence": "The route waits 40 process frames after cover clearance, about 0.67 s at a steady 60 FPS. Arrival takes 4.0 s on floor one and 0.8 s at later gates in simulation time, or 0.3 s with reduced motion. The trace can end on either side of control. The recorder starts in Main and misses process launch. The tracker has run6 rows for v0.15.0, editor-independent release checks, a separate startup observer and two synthetic fights. The four-session FPS total is from 0.14.1 on 4.7.2. No matched current Safe run is supplied. Capture fresh controls independently before comparing any change.",
+      "current": "Offscreen diagnostics use in-memory stores and Dummy sound. They skip first-run graphics. The ordinary Boost and Safe players share a packaged feature and patched motion initialization, with different thread modes. Check effective settings in the actual private child. Keep failed launches visible.",
+      "evidence": "The historical route ends at regained control. The timed diagnostic segment ends 40 process frames after readiness and cover clearance. The next gate setup waits out the remaining arrival separately. Arrival normally holds 240 first-floor or 48 later ticks, reduced motion 18. In a shared fixed-clock test, run rows 3344–3372 reported no ticks. Rows 3373–3612 each advanced one simulation step without AI, action or movement phases. Those phases first appeared at 3613. No player displacement or presented response was measured.",
       "expected": "Return a Gantt chart per mode in milliseconds, build identities, resource peaks, exposed intervals, uncertainty and next decision in the verification record.",
-      "cause": "The view timer includes retirement. A dressing wait counts only the remainder when the queue adopts the running job.",
+      "cause": "View timing includes residual retirement. Dressing can begin before queue adoption. Its recorded duration can include a late poll and join even when the work already finished.",
       "ownership": "Main handles outcome 3 and teardown. CoverLoads pauses the outgoing driver and overlaps sliced frees with FloorPlan.build. The queue waits for all retirements, joins workers and paces draws. Main binds input before finish_view restores physics. Transit still gates movement.",
-      "patterns": "Use prior logs first. Confirm template manifest, export revision, DLL, PCK, poses and both shader archives. Verify effective Vulkan, resolution, quality, TAA, VAT, VSync and cap in each ordinary player. Check settings against cfg from a separate full --perf-log sample if needed. Keep private cache and temp directories clear of personal launchers and junctions. Keep the untouched first launch as a separate uncapped, VSync-off observation. For 60 or 120 FPS clone a synthetic profile saved with that frame_cap and matched graphics. Vary cache state independently. Confirm cfg.max_fps and VSync after Main in a separate full --perf-log pass. A seed alone never sets the cap.",
+      "patterns": "Use a verified v0.15.1 standard export with the source revision, exact six-patch EXE, linked release DLL, packed game version, baked rows and both Vulkan archives. Check all 900 expected portable groups by path and bytes. Check detached copies, command line, child PID, effective Vulkan driver, thread activity and logs. Start with a new private root per test, including APPDATA, LOCALAPPDATA, TEMP, TMP and any legacy sibling. Never use a personal launcher or junction. Separate untouched first launch (cap and VSync off) from a synthetic Blade profile with the 60 FPS cap set in game, native 2560×1440, high lighting, shadows and effects, TAA and enemy VAT, VSync, AO and glow off. Match challenge mode, earned rewards, locked cards and the effective seed at each restart. Check the actual configuration after Main. Keep OS and driver caches intact. Use independent private fresh and return groups.",
       "approach": "On a visible gate, record initiating movement, iris closure, detach and save writes, world start and join, last free, queue steps, dressing, HUD, hidden draws, reveal, transit end, first accepted move and its displayed frame. Match reduced motion within pairs and hold a distinct direction into open space through arrival. Separate intentional waits and partial boundary frames.",
-      "changes": "No shipping edits. Align Windows Performance Recorder and Analyzer CPU scheduling, file reads, faults, GPU queues and presents with game rows by PID and two common events such as F9 marks captured alongside timestamped input. Report clock error and GPU sample lag. For missing spans, observe retirement, cover and job changes per process frame in a disposable diagnostic copy. Keep that timeline separate. Confirm upload waits from worker stacks and matching submissions where visible.",
+      "changes": "Verification only. In each mode align the child PID, input, CPU and GPU scheduling, physical reads, faults and presentation to the same clock. Use at least two recorded input anchors such as time-stamped F9 presses with matching marks plus a cross-check. Space F9 presses across process rows. Only the last pending mark survives between rows. Retain the adjacent-event uncertainty, including polling, GPU lag and any partial frames. Keep separate instrumented diagnostics for retirement and queue changes. The view and world timers already include waits. Never add child intervals to their parents.",
       "constraints": "Keep four shared workers, shader priority, graphics ownership, teardown and hidden draws. Use PowerShell from the project root. Compare normal mode with its own control and Safe with its own.",
-      "edges": "Measure retirement R and world plus setup W from a common origin. Only max(0,W−R) can be removed from W at this join. Count frame rounding separately. A stopped load with a pending worker must drain and stay out of completed samples.",
+      "edges": "From one origin let R end at the last free and W at build_view entry after world and owner setup. Before other prerequisites and frame rounding, exposed W is bounded by max(0,W_low−R_high) and max(0,W_high−R_low). The worker duration alone is insufficient. Early dressing depends on CPU count, worker settings and stage contents. The floor_dress timer starts on adoption, including polling and join. Check for a later dress job if absent. AssetJob can use a dedicated thread. The pipeline probe samples worker capacity. Confirm fences with stacks and submissions. Exclude stopped or failed loads from timings while preserving their evidence.",
       "fallback": "If attribution is unclear, record the unresolved interval and bound it by adjacent events. Never infer a fence from a slow job label or splice different runs. Leave speculation off without repeatable exposed work.",
-      "shared": "Independent entry. Align action and displayed response with S00. If it ends at unveiling, correct the shared calculation and recheck both modes. Keep W02 compilation deltas, W03 worker fence spans and W04 adapter budgets tied to this run. Recompute affected rows if their definitions change. If a peer is pending, document the interface for later reconciliation. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, return it to the relevant plan to revise the owning implementation and its consumers together. Keep this measurement task read-only. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For W01, record firstControl, gateControl, restartControl, load99, working and applicable common guardrails in the tracker. Use boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "shared": "Recheck peer delivery before a resume. Keep S00 reveal, control and displayed motion separate. M01 values describe a different build path. W02 requires real compilation deltas, W03 fenced submissions, W04 adapter budgets and W05 attributed reads. Recheck consumers when definitions change. No Windows controls or accepted peers exist yet. Only the coordinator writes verification documents. Do not edit the runtime or enable future plans.",
       "downstream": "Give W02–W04 separate evidence per mode and flag disk stalls for W05. With no visible gain beyond noise, recommend no change.",
-      "regression": "A fast trace ending on the last hidden frame can conceal a frozen arrival or delayed first attack.",
-      "observations": "Record adapter, driver, renderer, thread mode, refresh, settings, profile, cache evidence, seed, hero, route and capture overhead. For a diagnostic cfg trace, replay the disposable child executable with the same autoload and arguments and append --perf-log after --. The PowerShell wrapper does not enable full logging.",
+      "regression": "After consecutive portals and both death restarts, leave spawn. Check visible side walls, movement blocked at contact, minimap and camera. Include a crowded approach, a surge followed by a mid-warning save and Continue. Check stale banners, hidden AI, sound, first attack, effects, damage, actor order, RNG and hashes. Separate ordinary tests from staged captures.",
+      "observations": "Track gate entry, first closing frame, paused driver, last detached node, final free, world dispatch and join, setup, queue, dressing adoption and completion, HUD, hidden draws, unveil, clear cover, release, actual movement, first attack and displayed response. A restored active fight can step during the fade. Record data gaps. Keep combat and first warning readable. Reject a faster load that shifts the delay into play.",
       "prohibited": "Never clear system caches, use personal saves, alter the public package or change worker counts.",
       "sources": [
         {
@@ -195,7 +196,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "file": "project.godot",
           "line": 70,
           "anchor": "worker_pool/max_threads=4",
-          "why": "Pool ceiling"
+          "why": "Pool size does not limit dedicated threads."
         },
         {
           "file": "src/app/main.gd",
@@ -207,7 +208,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "file": "src/app/cover_loads.gd",
           "line": 141,
           "anchor": "driver.paused = true",
-          "why": "Pause before closure"
+          "why": "The driver pauses before forcing the iris fully shut."
         },
         {
           "file": "src/app/main.gd",
@@ -247,9 +248,9 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/presentation/world_view/view_build_queue.gd",
-          "line": 245,
-          "anchor": "_task = j[\"task\"]",
-          "why": "Reuse running task"
+          "line": 246,
+          "anchor": "continue  # Poll now. A warm load may already have the result.",
+          "why": "The queue polls the adopted dressing job immediately."
         },
         {
           "file": "docs/boost/engine/godot-loading.patch",
@@ -297,7 +298,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "file": "tests/e2e/test_e2e_perf_log.gd",
           "line": 73,
           "anchor": "assert_eq(marked, 1, \"one row carries the F9 mark\")",
-          "why": "One mark per press"
+          "why": "One scripted F9 press produced one mark in this fixture."
         },
         {
           "file": "scripts/checks/measure_transitions.ps1",
@@ -388,6 +389,540 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "line": 11,
           "anchor": "arrival_seconds = 0.8",
           "why": "Authored arrival durations in seconds"
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/QA.md",
+          "line": 10,
+          "anchor": "| ZeroDepth.pck · 909,739,500 bytes | `a2fd04fbf77940ddfdbde06a708f76a5851fab1a73fe36b5ad5636eb8a0e69d0` |",
+          "why": "Original run6 pack identity, distinct from the intermediate and later packs."
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/QA.md",
+          "line": 114,
+          "anchor": "On December 30 two standalone launches from the original ZIP reached a cold menu and exited normally. The new user received no progress. The returning user ran Safe, retained 37 of 86 earned fragments, portal access and the exact synthetic Continue hash. The menu observer independently verified disabled and enabled Continue respectively. See `QA/AccountTrials/AccountJ/review.json` for the unmodified game and `QA/AccountTrials/AccountC/review.json` for the separate observer. Both trials are private. The public ZIP stayed unchanged.",
+          "why": "The Safe account observation reached a menu."
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/QA.md",
+          "line": 131,
+          "anchor": "| Original v0.15.0 | 60 fps | 22.024 s | 11.720 s | 64.14 ms |",
+          "why": "Separate menu observer, excluding process launch."
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/FOLLOW-UP.md",
+          "line": 36,
+          "anchor": "The preview retains all 887 previous portable shader groups and adds eleven from the new visuals. The unchanged primary bank has 596 groups. The supplemental archive has 302. These are engine programs only. The build contains 61 baked enemy pose tables and 874 content entries. The reference campaign snapshot and the original ten practice files remain outside the game.",
+          "why": "The later preview added eleven groups before the v0.15.0 tag."
+        },
+        {
+          "file": "docs/patch-notes/v0.15.1.md",
+          "line": 8,
+          "anchor": "- The new Zero Depth logo appears on startup and in the main menu.",
+          "why": "The title assets subsequently changed."
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/PACING.md",
+          "line": 13,
+          "anchor": "Each load timing starts at the input that initiates the transition and stops when the player regains control. The cover may lift earlier. The reported intervals measure time between game updates. Partial handoff frames are itemized in the boundary file. Counts use the complete intervals ending before control. Startup, Hall and character selection have their own windows, starting after the test controller initializes. The timings do not measure display presentation or the interval from launching Windows to the first script update.",
+          "why": "Timing endpoint and the excluded partial boundaries."
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/PACING.md",
+          "line": 36,
+          "anchor": "- Using the safe render thread left a 91.91 ms gap during surface setup. Several other intervals became longer. The normal renderer remains the default.",
+          "why": "A single earlier Safe probe cannot serve as a gate control."
+        },
+        {
+          "file": "docs/roadmap/v0.15.0/PACING.md",
+          "line": 45,
+          "anchor": "The table gives median waits in seconds, then the 99th percentile and maximum interval between updates in milliseconds. Each first-floor row covers three starts. Gate and restart columns each cover six visits. The five-wait total is the median of the route totals.",
+          "why": "Route totals and component medians use different denominators."
+        },
+        {
+          "file": "docs/boost/engine/Build.txt",
+          "line": 101,
+          "anchor": "git apply --check @patches",
+          "why": "Check all six patches together on disposable pinned source files."
+        },
+        {
+          "file": "docs/boost/engine/godot-template.json",
+          "line": 25,
+          "anchor": "\"sha256\": \"5a60ad5f60d951690cabac17b0d96cd805671edcaab7577d04a753e305250591\",",
+          "why": "The measured EXE must be identified separately from the source."
+        },
+        {
+          "file": "docs/boost/engine/godot-motion-init.patch",
+          "line": 10,
+          "anchor": "+\t\tif (ProjectSettings::get_singleton()->has_custom_feature(\"zd_parallel\")) {",
+          "why": "Safe still has the Boost feature and motion shader group."
+        },
+        {
+          "file": "docs/boost/engine/godot-loading.patch",
+          "line": 296,
+          "anchor": "+\tif (required_size > (32U \u003c\u003c 20) && !Thread::is_main_thread() && Thread::get_caller_id() != render_thread_id &&",
+          "why": "Only a restricted initial texture upload path reaches the strip fence."
+        },
+        {
+          "file": "export_presets.cfg",
+          "line": 49,
+          "anchor": "custom_features=\"zd_parallel\"",
+          "why": "Both threading modes carry this same custom feature."
+        },
+        {
+          "file": "export_presets.cfg",
+          "line": 62,
+          "anchor": "custom_template/release=\"res://build/templates/ZeroDepth.exe\"",
+          "why": "Expected tuned template rather than the other Windows preset."
+        },
+        {
+          "file": "native/zd_native.gdextension.in",
+          "line": 10,
+          "anchor": "windows.release.x86_64 = \"res://native/bin/zd_native.windows.template_release.x86_64.dll\"",
+          "why": "x64 release extension."
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 46,
+          "anchor": "if ($actual -ne $expected) { Write-Warning 'Local template differs from the measured build. Verify the patch set and toolchain.' }",
+          "why": "A mismatch is a warning in the export helper."
+        },
+        {
+          "file": "scripts/export_boost.ps1",
+          "line": 97,
+          "anchor": "if (!$AllowRuntimeShaders -and $shaders -ne $expectedGroups) {",
+          "why": "Require both archives and the expected distinct count."
+        },
+        {
+          "file": "scripts/delivery/package_boost.py",
+          "line": 125,
+          "anchor": "require(PROFILE.encode() in data and version.encode() in data, \"Wrong profile or version in export\")",
+          "why": "Check the packed version and profile markers separately from resource verification."
+        },
+        {
+          "file": "scripts/delivery/package_boost.py",
+          "line": 209,
+          "anchor": "require(digest(player / PLAYER[0]) == template[\"sha256\"].lower(), \"Unexpected Windows template\")",
+          "why": "Check against the actual recorded EXE hash."
+        },
+        {
+          "file": "scripts/retain_windows_shaders.ps1",
+          "line": 60,
+          "anchor": "if ($offset -ne $bytes.Length -or $offset -eq (12 + 4 * $count)) { throw \"Invalid shader size $name\" }",
+          "why": "Group counts, offsets and sizes must agree."
+        },
+        {
+          "file": "addons/transition_shaders/plugin.gd",
+          "line": 78,
+          "anchor": "add_file(\"res://.godot/shader_cache/\" + file, bytes, false)",
+          "why": "Verify the expanded portable groups in the current PCK."
+        },
+        {
+          "file": "addons/transition_shaders/plugin.gd",
+          "line": 95,
+          "anchor": "add_file(\"res://.godot/zero_depth/poses/\" + key + \".rows\", bytes, false)",
+          "why": "Read back generated pose rows independently of the archive count."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 70,
+          "anchor": "Copy-Item -LiteralPath $dll -Destination $dst",
+          "why": "Check the copied release extension in the child directory."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 98,
+          "anchor": "$env:LOCALAPPDATA = (New-Item -ItemType Directory -Force -Path (Join-Path $job \"$Profile-local\")).FullName",
+          "why": "A private roaming root alone cannot isolate temporary files."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 106,
+          "anchor": "if ($Safe) { $runArgs += @('--render-thread', 'safe') }",
+          "why": "The same measured release child receives the thread override."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 148,
+          "anchor": "Write-RunNote \"Engine error logged in $Name. Check shutdown and diagnostics.\"",
+          "why": "A generic error may leave the harness successful."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 159,
+          "anchor": "Write-RunNote \"$file $((Get-FileHash -LiteralPath $file).Hash)\"",
+          "why": "Distinguish source inputs from the exact copies used by the child."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 50,
+          "anchor": "GameSettings.set_value(ProfileStore.shared(), \"frame_cap\", limit)",
+          "why": "The user argument updates the diagnostic frame cap before Main."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 78,
+          "anchor": "if frame - ViewBuildQueue.probe_frame \u003c= 1:",
+          "why": "Probe labels may describe the previous update."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 144,
+          "anchor": "(draw_end - draw_start) * .001,",
+          "why": "The draw estimate has no same-draw check."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 184,
+          "anchor": "values[floori(n * .99)],",
+          "why": "Preserve the printed percentile indexing convention."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 232,
+          "anchor": "RenderingServer.get_current_rendering_method()",
+          "why": "The printed render method alone cannot establish driver or thread mode."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 347,
+          "anchor": "_put(floor.portal_pos + Kin.dir(floor.portal_angle) * (FloorLayout.GATE_HALF_DEPTH + 0.6))",
+          "why": "The diagnostic warps to the portal."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 128,
+          "anchor": "var patched := OS.has_feature(\"zd_parallel\") and not OS.has_feature(\"editor\")",
+          "why": "Patched behavior follows the export feature."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 457,
+          "anchor": "\"%s@%d\" % [exe.get_file(), FileAccess.get_modified_time(exe)],",
+          "why": "A renamed private child changes marker identity."
+        },
+        {
+          "file": "src/app/boot_splash.gd",
+          "line": 472,
+          "anchor": "return DisplayServer.get_name() == \"headless\" or DirAccess.dir_exists_absolute(SHADER_CACHE)",
+          "why": "Check both marker and local cache state."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 98,
+          "anchor": "UserDirMigration.run_for_user_dir()  # Carry the saves over from the pre-name folder",
+          "why": "Isolation must already be in force at migration."
+        },
+        {
+          "file": "src/application/user_dir_migration.gd",
+          "line": 17,
+          "anchor": "return migrate(new_dir.get_base_dir().path_join(OLD_FOLDER), new_dir)",
+          "why": "The sibling path is part of the private root."
+        },
+        {
+          "file": "src/application/game_settings.gd",
+          "line": 78,
+          "anchor": "if profile.path != ProfileStore.PLAYER_PATH or FileAccess.file_exists(profile.path):",
+          "why": "The in-memory diagnostic skips first-run choices."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 140,
+          "anchor": "perf = PerfRecorder.attach(self, perf_mode == \"full\")",
+          "why": "Recording starts after startup work."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 408,
+          "anchor": "var nodes := _floor_nodes(plan, true)",
+          "why": "World completion is followed by owner setup before the join."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 493,
+          "anchor": "driver.input_source = player_input.sample",
+          "why": "Binding input alone cannot prove displacement."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 558,
+          "anchor": "await get_tree().process_frame  # Flush retired HUD and driver before allocation.",
+          "why": "There is a process boundary before the plan starts."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 624,
+          "anchor": "var err := await _load_plan(FloorPlan.continued(RUN_ID, save, ViewPrefs.reduced_motion))",
+          "why": "Continue uses stored state without forcing a fresh arrival."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 631,
+          "anchor": "_stage_seed = _seeds.next()",
+          "why": "Each restart advances the fixed seed."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 965,
+          "anchor": "var kept := profile.save_file() or profile.path.is_empty()",
+          "why": "Conditional profile writes are distinct from node disposal."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 156,
+          "anchor": "while task.pending():",
+          "why": "World timing includes polling before joining."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 190,
+          "anchor": "phases[\"view\"] = (Time.get_ticks_usec() - from) / 1000.0",
+          "why": "View includes residual retirement and an extra process boundary."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 201,
+          "anchor": "for i in ShaderWarmup.FRAMES + 1:",
+          "why": "Wait for hidden draws before restoring physics."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 277,
+          "anchor": "_running = false",
+          "why": "Busy ends before confirmed movement."
+        },
+        {
+          "file": "src/presentation/world_view/shader_warmup.gd",
+          "line": 39,
+          "anchor": "const FRAMES := 3",
+          "why": "The floor waits one more process boundary than this constant."
+        },
+        {
+          "file": "src/presentation/world_view/pipeline_pace.gd",
+          "line": 56,
+          "anchor": "var renderer := 0 if RenderingServer.is_on_render_thread() else 1",
+          "why": "Availability probe width depends on the active thread mode."
+        },
+        {
+          "file": "src/presentation/world_view/view_build_queue.gd",
+          "line": 241,
+          "anchor": "_task_from = Time.get_ticks_usec()",
+          "why": "The counter starts on adoption. Earlier work can overlap."
+        },
+        {
+          "file": "src/sim/world/boss_flow.gd",
+          "line": 246,
+          "anchor": "arrive_left -= 1",
+          "why": "Final held tick decrements the counter."
+        },
+        {
+          "file": "src/sim/world/boss_flow.gd",
+          "line": 329,
+          "anchor": "w.emit_event(SimEvent.Kind.FLOOR_EXIT, 0, 0, 0, p).amount = route",
+          "why": "The portal event precedes the outgoing pause."
+        },
+        {
+          "file": "src/sim/world/world.gd",
+          "line": 953,
+          "anchor": "move_intent = frame.move",
+          "why": "Normal move intent is recorded after the transit branch."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 174,
+          "anchor": "_threaded = not RenderingServer.is_on_render_thread()",
+          "why": "Use the live render-thread check to interpret the CSV."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 309,
+          "anchor": "RenderingServer.force_sync()",
+          "why": "A pending render sample may force synchronization."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 471,
+          "anchor": "var same_draw := not _threaded and _t_post >= _t_pre and _t_pre >= _last_us",
+          "why": "The full log leaves threaded draw times blank."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 496,
+          "anchor": "var post := pre if _threaded else _t_post",
+          "why": "Threaded span calculation substitutes the pre-draw clock."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 564,
+          "anchor": "if loads != null and loads.call(&\"busy\"):",
+          "why": "The CSV loading label follows busy."
+        },
+        {
+          "file": "scripts/perf/summarize_perf.py",
+          "line": 74,
+          "anchor": "k = max(0, min(len(sorted_vals) - 1, int(-(-q * len(sorted_vals) // 1)) - 1))",
+          "why": "Recompute nearest-rank percentiles."
+        },
+        {
+          "file": "scripts/perf/summarize_perf.py",
+          "line": 134,
+          "anchor": "self.lag = self.lags.most_common(1)[0][0] if self.lags else 0",
+          "why": "No pass-lag data defaults to zero in the summary."
+        },
+        {
+          "file": "tests/unit/application/test_user_dir_migration.gd",
+          "line": 94,
+          "anchor": "assert_engine_error(\"Failed to open\")",
+          "why": "A synthetic file collision deliberately emits two diagnostics."
+        },
+        {
+          "file": "tests/unit/app/test_floor_plan.gd",
+          "line": 62,
+          "anchor": "func test_a_later_floor_and_the_last_floor_built_on_a_worker_are_the_main_thread_builds() -> void:",
+          "why": "Shared worker and synchronous plan checks."
+        },
+        {
+          "file": "tests/unit/presentation/test_view_build_queue.gd",
+          "line": 114,
+          "anchor": "func test_parallel_floor_dress_finishes_before_attach_without_blocking_frames() -> void:",
+          "why": "Independent pending and ready worker tests."
+        },
+        {
+          "file": "tests/e2e/test_e2e_arrival.gd",
+          "line": 211,
+          "anchor": "assert_almost_eq(got[0], 48, 1, \"floor 2's arrival: ~0.8 s of ticks (%d)\" % got[0])",
+          "why": "Check transit versus motion on the second floor."
+        },
+        {
+          "file": "tests/unit/sim/test_portal_transit.gd",
+          "line": 119,
+          "anchor": "func test_reduced_motion_shortens_both() -> void:",
+          "why": "Reduced motion changes entry and arrival durations."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 536,
+          "anchor": "loads.closing(driver.reader)  # The portal's iris closes as the hero goes in",
+          "why": "The iris can start closing before outcome 3."
+        },
+        {
+          "file": "src/app/cover_loads.gd",
+          "line": 129,
+          "anchor": "cover.set_closing(",
+          "why": "Portal progress drives the iris before the pause."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 59,
+          "anchor": "Copy-Item -LiteralPath $route -Destination $routeCopy",
+          "why": "Verify the route copy alongside the PCK."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 69,
+          "anchor": "Copy-Item -LiteralPath $packs[$key] -Destination (Join-Path $dst \"$stem.pck\")",
+          "why": "Verify the PCK copy separately from the logged original."
+        },
+        {
+          "file": "scripts/checks/measure_transitions.ps1",
+          "line": 71,
+          "anchor": "Set-Content -LiteralPath (Join-Path $dst 'override.cfg') -Encoding utf8 -Value @('[autoload]', $autoload)",
+          "why": "The child override autoloads the diagnostic route."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 232,
+          "anchor": "_mark_pending = marks",
+          "why": "Only one mark can survive until the next row."
+        },
+        {
+          "file": "src/app/perf_recorder.gd",
+          "line": 418,
+          "anchor": "str(drv.ticks_this_frame if drv != null else 0),",
+          "why": "Ticks do not indicate normal movement during transit."
+        },
+        {
+          "file": "src/app/floor_assembly.gd",
+          "line": 92,
+          "anchor": "if OS.get_processor_count() >= 4 and (limit \u003c 0 or limit >= 3):",
+          "why": "Early work requires adequate CPU and pool capacity."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 659,
+          "anchor": "if reader.final_arena() or mood == null or not KitModels.has_structure():",
+          "why": "A qualifying machine can still skip early dressing."
+        },
+        {
+          "file": "src/presentation/world_view/stage_view.gd",
+          "line": 670,
+          "anchor": "_queue.add_next_isolated(\"dress\", _dress_plan.bake)",
+          "why": "Check for a later dressing job."
+        },
+        {
+          "file": "src/presentation/asset_job.gd",
+          "line": 12,
+          "anchor": "func start(work: Callable, label: String, dedicated := true) -> void:",
+          "why": "Dedicated first, worker pool on fallback."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 135,
+          "anchor": "if took > 30.0:",
+          "why": "Pipeline count differences are logged only above 30 ms."
+        },
+        {
+          "file": "src/sim/world/world.gd",
+          "line": 982,
+          "anchor": "pp.begin(&\"ai\")",
+          "why": "The AI phase follows the transit branch."
+        },
+        {
+          "file": "src/app/run_seeds.gd",
+          "line": 35,
+          "anchor": "if a.begins_with(\"--seed=\") and a.substr(7).is_valid_int():",
+          "why": "Use the same explicit seed in each test."
+        },
+        {
+          "file": "scripts/checks/transition_route.gd",
+          "line": 329,
+          "anchor": "while main.driver.reader.arriving():",
+          "why": "Any remaining arrival before another gate is outside the segment."
+        },
+        {
+          "file": "src/app/main.gd",
+          "line": 429,
+          "anchor": "RUN_ID, _stage_seed, profile, ViewPrefs.reduced_motion, challenges.active",
+          "why": "Keep the ordinary route separate from active challenges."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 94,
+          "anchor": "plan.locked_challenge_cards = Rewards.locked(profile if challenge == &\"\" else null)",
+          "why": "A synthetic profile must reproduce access to the same rewards."
+        },
+        {
+          "file": "src/app/floor_plan.gd",
+          "line": 189,
+          "anchor": "w.reward_powers = Rewards.available(run.locked_cards)",
+          "why": "Locked cards feed the world reward mask."
+        },
+        {
+          "file": "src/app/challenge_rewards.gd",
+          "line": 26,
+          "anchor": "if profile == null or not AchievementStore.new(profile).is_unlocked(id):",
+          "why": "A return with new achievements can change the eligible cards."
+        },
+        {
+          "file": "src/app/boot_warm.gd",
+          "line": 25,
+          "anchor": "if BootSplash.MacMetal.enabled():",
+          "why": "The added Mac warmup jobs are conditional."
+        },
+        {
+          "file": "src/presentation/mac_metal.gd",
+          "line": 10,
+          "anchor": "OS.has_feature(\"macos\")",
+          "why": "Metal preparation requires the macOS feature."
         }
       ],
       "watch": [
@@ -417,21 +952,66 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         "docs/boost/MEASUREMENTS.md",
         "docs/optimization/measure.py",
         "docs/process/PERF_LOG.md",
-        "data/tuning/sim.tres"
+        "data/tuning/sim.tres",
+        "docs/roadmap/v0.15.0/QA.md",
+        "docs/roadmap/v0.15.0/FOLLOW-UP.md",
+        "docs/patch-notes/v0.15.1.md",
+        "docs/boost/engine/Build.txt",
+        "docs/boost/engine/godot-motion-init.patch",
+        "export_presets.cfg",
+        "native/zd_native.gdextension.in",
+        "scripts/delivery/package_boost.py",
+        "scripts/retain_windows_shaders.ps1",
+        "addons/transition_shaders/plugin.gd",
+        "src/app/boot_splash.gd",
+        "src/application/user_dir_migration.gd",
+        "src/presentation/world_view/shader_warmup.gd",
+        "src/presentation/world_view/pipeline_pace.gd",
+        "src/sim/world/boss_flow.gd",
+        "scripts/perf/summarize_perf.py",
+        "tests/unit/application/test_user_dir_migration.gd",
+        "tests/unit/app/test_floor_plan.gd",
+        "tests/unit/presentation/test_view_build_queue.gd",
+        "tests/e2e/test_e2e_arrival.gd",
+        "tests/unit/sim/test_portal_transit.gd",
+        "docs/boost/GODOT_4_8.md",
+        "native/README.md",
+        "native/GODOT_CPP_COMMIT",
+        "docs/boost/engine/InsidersSCons.py",
+        "scripts/delivery/test_package_boost.py",
+        "tests/unit/app/test_perf_recorder.gd",
+        "tests/e2e/test_e2e_loading_cover.gd",
+        "tests/unit/presentation/test_loading_cover.gd",
+        "tests/unit/presentation/test_arrival_warnings.gd",
+        "tests/unit/presentation/test_shader_warmup.gd",
+        "tests/unit/sim/test_arrival.gd",
+        "docs/boost/engine/godot-125355.patch",
+        "docs/boost/engine/godot-125324.patch",
+        "docs/boost/engine/godot-126350.patch",
+        "docs/boost/engine/godot-particle-visibility.patch",
+        "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34.zip",
+        "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34-art.zip",
+        "src/presentation/world_view/stage_view.gd",
+        "src/presentation/asset_job.gd",
+        "src/app/challenge_rewards.gd",
+        "src/app/boot_warm.gd",
+        "src/presentation/mac_metal.gd"
       ],
       "acceptance": [
         {
           "text": "Both diagnostic routes reach two gates on the correct export and remain separate from player measurements.",
           "refs": [
             "R1",
-            "C1"
+            "C1",
+            "C4"
           ]
         },
         {
           "text": "Reconciled peer intervals use the same event, clock and renderer identity.",
           "refs": [
             "R1",
-            "C2"
+            "C2",
+            "C4"
           ],
           "why": "Different cutoffs would corrupt attribution."
         },
@@ -439,25 +1019,26 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
           "refs": [
             "R1",
-            "C3"
+            "C3",
+            "C4"
           ]
         }
       ],
       "checks": [
         {
           "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 1239528712 -Hero blade -Floors 3 -Cap 60",
-          "expect": "Exit 0, release=true, gate_2 and gate_3 frames and phases, FLOOR 3, TRACE DONE.",
+          "expect": "Exit 0, release=true, nonempty first, gate_2 and gate_3 frames and phases, FLOOR 3, TRACE DONE. Confirm the exact device, resolution, settings and seed. Retain the 480 s wrapper deadline.",
           "false_pass": "A logged engine error can leave exit zero.",
-          "control": "Check both logs, hashes, device, seed and nonempty JSON.",
+          "control": "First verify the release manifest against the player. Set private TEMP and TMP outside the wrapper. Confirm the copied PCK, DLL, EXE, route and override. The wrapper logs some original inputs only. Inspect the game log, stdout and stderr including engine errors and leaks. Reject unexpected errors and truncated data. Check cfg separately by replaying the same disposable child and appending --perf-log after --. Do not include these traces as ordinary results. The wrapper sets 144 initially. Verify the later --cap=60 in Main. DRAW reports pipeline deltas only above 30 ms and can span an unlabeled gap. The saved frame rows have no continuous compilation count.",
           "covers": [
             1
           ]
         },
         {
-          "command": "manual Repeat that command with -Safe. Inspect runs.log and the child command line.",
+          "command": "manual Repeat the diagnostic with -Safe. Check runs.log and the child command line. In a separate ordinary private copy use ZeroDepth.exe --render-thread safe -- --seed=1239528712 with the same synthetic Blade profile. Leave out the thread override for ordinary Boost.",
           "expect": "Same checks and artifacts, separate private output, safe rendering requested and confirmed by thread activity.",
           "false_pass": "The launcher returns before its child.",
-          "control": "Check actual player exit and --render-thread safe.",
+          "control": "Check actual player exit and --render-thread safe. A renamed EXE, timestamps and portable shaders affect cache state. Play Safe.cmd returns asynchronously without forwarding profile or seed arguments. Run the same private EXE directly with the override before -- and confirm the PID.",
           "covers": [
             1
           ]
@@ -466,7 +1047,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "command": "manual Reconcile one gate per mode with S00 and available W02–W04 data. Challenge the endpoint with a held arrival.",
           "expect": "Preserve time after unveil and record any revised producer and rechecked consumers.",
           "false_pass": "A missing channel is counted as zero.",
-          "control": "Verify event provenance and reject mismatched runs or unsupported counters. Require displayed movement even when the 40-frame diagnostic tail ends during transit.",
+          "control": "Verify event provenance and reject mismatched runs or unsupported counters. Require displayed movement even when the 40-frame diagnostic tail ends during transit. Check same-clock input, two distinct reversal directions, simulation reply and presented pixels. Recompute nearest ranks from raw complete intervals and keep the route’s floor-index summaries separate. Do not assign a missing or unaligned GPU reading to the frame.",
           "covers": [
             2
           ]
@@ -475,7 +1056,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
           "command": "manual Before changing the measured path, inspect W01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
           "expect": "Reopen the tracker. Check the original readings for firstControl, gateControl, restartControl, load99, working and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
           "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
-          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+          "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial. With no reference both targets have 27 fields. The fresh 60 FPS Boost reference adds five, loadMax, loadOver and menu. Keep the same keys when repeating a control. Play Safe has no reference.",
           "covers": [
             3
           ]
@@ -484,8 +1065,211 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "id": "T001",
       "phase": 1,
       "priority": "P0",
-      "status": "[]",
-      "record": [],
+      "status": "[blocked]",
+      "record": [
+        {
+          "changes": "Begin targeted verification on feature/macos-native at 81518c033. S00 at 208c1dc2a separated reveal, motion and display. M01 at 81518c033 confirmed that an active window can omit first use and that a zero exit can accompany errors. Neither changed gameplay or provided Windows trials. W02 through W05 have no delivered changes. Independently audit published windows, release identity and the path to control. Keep diagnostics and ordinary launches separate.",
+          "results": [
+            "Export, eligibility, source anchors and preview reviewed. No accepted evidence to invalidate."
+          ],
+          "issues": "Independent quality and performance gates remain open.",
+          "next": "Reconcile independent evidence analysis with available local checks and record only measured trials.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T06:08:52.011014+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T06:19:07.510580+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Checked the release inputs, shared tests, phase boundaries and earlier Windows reports. No Windows runtime or profile changes.",
+          "results": [
+            "Verified the six patches, nine patched source hashes and 900 distinct complete Vulkan groups. The 887 measured groups are byte-identical. Two more groups arrived after the later v0.15.0 tag.",
+            "The shared recorder, control and cover checks passed 47 cases with 3,090 assertions. Four portable archive checks passed. Three Windows launcher tests skipped. Read all eight private CSVs including the F9 mark at row ID 3793.",
+            "Both W01 templates contain the same 27 fields. All 109 historical Windows values reconcile to the review documents. Original run6 recordings and the current x64 player and DLLs are absent."
+          ],
+          "issues": "No Windows instrumented or ordinary samples. No rank or release claim. A Mac fixed-clock source test cannot establish Windows gate time.",
+          "next": "Verify the tracker, graph, raw readback and unresolved endpoints. Leave both target slots pending until genuine trial IDs exist.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T06:19:07.719869+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T06:25:46.546800+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Rechecked all 3,824 rows of the shared recorder fixture against the movement and transit branches. Reconciled the diagnostic launch with both ordinary modes.",
+          "results": [
+            "The 480 run rows consist of 29 rows with no tick, 240 single-tick rows without normal movement and 211 rows with movement phases. No displayed response is recorded.",
+            "An isolated F9 marker occurs at 3793. Use distinct rows for independent timing anchors. Only slow labeled DRAW lines contain pipeline deltas."
+          ],
+          "issues": "All timings on the shipped Windows paths remain unobserved on this host.",
+          "next": "Check the two mode selectors and paired historical calculations. Review provenance and evidence against the updated plan.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T06:25:46.748741+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Prior assignment expired",
+          "results": [
+            "Assignment revised"
+          ],
+          "issues": "Inspect partial work before restarting",
+          "next": "Reconcile current files against the revised brief",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T06:31:32.956994+00:00",
+          "to": "[]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "Checked the changes since the measured build, the mode selectors and the profile-dependent settings.",
+          "results": [
+            "At 81518c033 the timing route, cover, view queue, driver and recorder match the run6 source checkpoint. Current challenge rewards can vary by achievement. The Mac warmup is gated by platform.",
+            "The two W01 templates share 27 fields. The selected historical Boost example adds four. Verified 128 published numbers and calculated differences at 1450, 390 and 320 px with no borrowed result for Safe."
+          ],
+          "issues": "An intact diagnostic script cannot establish equivalent game content or hardware. Both Windows quality and timing claims remain open.",
+          "next": "Review current evidence and record an explicit pending handoff for both Windows targets.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T06:31:33.165418+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Independent review of the W01 export inputs, archived comparisons, shared recorder, source sequence and current evidence. No Windows run or production edit.",
+          "results": [
+            "All six patch hashes, nine resulting source hashes and four distinct Vulkan ZIPs across five checkpoints matched. The earlier 887 groups remain byte-identical. The current archives contain 900 groups. Compiled identity is open.",
+            "Checked 109 historical Windows values and 32 Tuned counterparts. At 60 FPS the earlier gate medians exceed Tuned by 200 ms fresh and 183 ms returning. There is no published Safe gate comparator.",
+            "Read eight CSVs covering 4,159 rows. In the 480 run rows, 29 had no tick, 240 stepped without normal movement and 211 included movement phases. The next gate waits for any remaining arrival outside the timed segment.",
+            "The three logs show 47 shared GUT passes with 3,090 assertions. The two migration diagnostics match the expected synthetic failure. Four portable packaging checks passed and three Windows cases skipped. Neither mode has current evidence."
+          ],
+          "issues": "Windows hardware, the actual release files, same-clock timing, presentation and visible quality remain unverified. Preserve mode-specific null results. Match profile unlocks and confirm the copied child, clock and real cap.",
+          "next": "Coordinator to reconcile the final sources, diagnostic boundaries, comparison UI, graph and telemetry before retaining the Windows block.",
+          "metrics": {},
+          "actor": "executor",
+          "at": "2027-01-01T06:33:34.610653+00:00",
+          "to": "[verify]",
+          "from": "[wip]",
+          "snapshot": {
+            "contract": "3496fb7fa21f6e1b161b985c47edb189cb5d45dfe2c0f8cf45adaf6c466e9f74",
+            "files": {
+              "docs/roadmap/v0.15.0/PACING.md": "c3ed6e2f193be873a70f08825c7f78b8df48b595900fe011cf99870726a1423c",
+              "scripts/export_boost.ps1": "c8d84daacb47aa11a062c3eec2d142ddba0928c51ed13f732e10cdcdc35b1b24",
+              "scripts/Play Safe.cmd": "cbecbd9d7c23aa27ad5b695b23b07ac2f2c3a9b1bf4692ba34a504bc17639b9d",
+              "project.godot": "612527f45f9983a451c4873f61b657906a7a1bf41680b606ba367533d197f167",
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "src/app/floor_assembly.gd": "609b07078c83168d8ce3ec70fa37394317a4e66b59414df98bc4ed6ad1d26c8b",
+              "src/presentation/world_view/view_build_queue.gd": "37ca829a95bcccba28066f658743926c8ed269570023def4c196a307e2d675fc",
+              "docs/boost/engine/godot-loading.patch": "bb6d4972fb24aed6d8c04448d123ba10f217aa720023ef23bd738046d51a7bb2",
+              "src/app/sim_driver.gd": "1c6aad01d646fb4584c9b0e5683926b37813b5e2075463b19ff54ebac09447e7",
+              "src/sim/world/world.gd": "c769fcda4d84bbda3d3ff4ec23035fa6bc210fbe618ecc75c57d1837ebc6e518",
+              "src/app/run_seeds.gd": "5176e181d36c122165d629f3ab226d42397225228b3268114425a562136aa59b",
+              "src/app/perf_recorder.gd": "b866f01c8017cf92bb54a2be5f4bc8eec2985f87ba312307d3187c63874f5f2d",
+              "tests/e2e/test_e2e_perf_log.gd": "2dc84431caa9f6930c4c6414041ec4862a6ad073c25a536e4893a70bfee17135",
+              "scripts/checks/measure_transitions.ps1": "ce04e17811454658e688fb1586e1e6040dc97a307c2133f8679b4c044f0e76e3",
+              "scripts/checks/transition_route.gd": "72348dda278b6f4276bbe22fe3122e1e5676f76c8a2c0c4fd535386b43a3a238",
+              "docs/boost/engine/godot-template.json": "7301e2f8b998f58d88a09812fade4e32a6598620c6183ebf37433dd7fc216523",
+              "docs/boost/README.md": "123742b57b6f671f5dddde60dd9f245e0030f5e7ff6613bf6b0ba3e217ceb550",
+              "src/app/floor_plan.gd": "6f258842a4c4f120652d1ad045f46bbba809ab25ab26ff6e5e1e990c52676415",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "src/application/game_settings.gd": "b7559ce11409b7f3c81bf84d61838a9035282b6177b17237438ff7f419541e80",
+              "src/app/perf_scene_census.gd": "e3623a5a7317126ece59efbcffa9c48519c87caa96929c3f1ced0e9ad2dcbb1d",
+              "docs/roadmap/v0.15.0/STRESS.md": "0f682792a5e94d1bb0880f6d2d53ec2f394ba7239b6003dd2138300847381e25",
+              "docs/boost/MEASUREMENTS.md": "ca6eacee4fb019dbc61afec1454e3ce7f15c0e5b04d06d5a35961b6bbb9b0962",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7",
+              "data/tuning/sim.tres": "90ccf5fea580646f48e59b908cd2de9649525b718880b720262f42012429059d",
+              "docs/roadmap/v0.15.0/QA.md": "5bf04f52804e27ee78ef8ecb40ec556d1a1c65fcdc7c76048d96e4a1c2e464c7",
+              "docs/roadmap/v0.15.0/FOLLOW-UP.md": "03d5c9886a9007316752cdf6ef0d1b1d73706a572c1153f264a2f8d889602fbb",
+              "docs/patch-notes/v0.15.1.md": "6df5f308afa02650e463a837b16f0001707dbd10fe79a93f721c7bc28bb01057",
+              "docs/boost/engine/Build.txt": "e42ef587f7e56bb4fc757af5de48422b3cfc9f64d7b06da3d6249a8d204e6959",
+              "docs/boost/engine/godot-motion-init.patch": "aedd1a9636e6bdf162bd494acdc655b381743c6c4d02b93cc48e450548ed7e98",
+              "export_presets.cfg": "e5e3dd1e1ea3c50b64a42ddf71fbd909727478d269cd5e2621fe374f093fb454",
+              "native/zd_native.gdextension.in": "22f45919deedde9940fc78ce8ec8bb58f4048b6737a6835fcd7af9b766dd3731",
+              "scripts/delivery/package_boost.py": "fdb13f57f7cdb3d12719b37bde26cb10d15a74ea7c4edb876da3a4e1632f5c5f",
+              "scripts/retain_windows_shaders.ps1": "24acbd21722531518c1252286e5bc997a6b4357e387cbb76ed2311f9806d7405",
+              "addons/transition_shaders/plugin.gd": "457994cd397bb4c62efbae97cf983dc23216f4d64f81cc48ae72b1b6603cccd3",
+              "src/app/boot_splash.gd": "469af02cc47edbdb3d3e8f8794bd626b2458886d7035f6444f1b20dc7c9e679e",
+              "src/application/user_dir_migration.gd": "31805017616ed624820ba6a16b71541e4cd001fe39f8efaa65a578a4ccd0c03a",
+              "src/presentation/world_view/shader_warmup.gd": "851211fd6e6e865d800fbb38ee76bc19673e38d09efbd4ed409eab7b0c609f8d",
+              "src/presentation/world_view/pipeline_pace.gd": "5d6f3a17a54ac7f3ef9e15a463fcbfa324ffc5eb5e0895d14289e9caec6e8e80",
+              "src/sim/world/boss_flow.gd": "3e3f9a933b1ba5f5296c81bbce562e4f70acd72c11a77841be50aa7af53e4a65",
+              "scripts/perf/summarize_perf.py": "dffe0c3d74117964a1e5a55ce2c6ddd4d74e8574ddea31ef4fc8ba4a3c08fe20",
+              "tests/unit/application/test_user_dir_migration.gd": "fad0fa8d13753c446200f7f6ac8bb33cbd6163b2a8efd9ddfbf9c5abf2353328",
+              "tests/unit/app/test_floor_plan.gd": "1f79bb68d40546e069e39f1fb5c9fe84d879c72e1219876bc00e7daef8cd2d3c",
+              "tests/unit/presentation/test_view_build_queue.gd": "f565fe8f457d6ba6d2eab01064b2e7fa08245d1ffda9719b33783261ff76161b",
+              "tests/e2e/test_e2e_arrival.gd": "d6464ea0ab0534f8b8d23dd6c8bd818a6830537d9efddc88df6a08f4ac0b41de",
+              "tests/unit/sim/test_portal_transit.gd": "8d94deb023b0cbf921a2b87516b8182aa958dcd2b1a61206d9b3fdd2a33c0811",
+              "docs/boost/GODOT_4_8.md": "4505237b9ffdd07566e87876a9d0c1057d12d03c33cbb83b38a3a07e541a9d4e",
+              "native/README.md": "6918941c6c965fc5936cea6213ca81888584fc7d540b9e9f21e6c77f47b31ae3",
+              "native/GODOT_CPP_COMMIT": "878710a117f41573fd1e2231819ee18be53ce627468c1d3eab75f08e73844e65",
+              "docs/boost/engine/InsidersSCons.py": "d1a93cf84d5e6279f9ddaec2ef7a2a431aa58563a2179965206bafc5b94c01c0",
+              "scripts/delivery/test_package_boost.py": "37c98db0c286086fdc58ae3c26fe173e86255a092aca6c125b01a7e93c4a299b",
+              "tests/unit/app/test_perf_recorder.gd": "b5c562c08f8331367cdbd0eb760a2e570eabb4fcdb8dd1c0de3b8803312767fb",
+              "tests/e2e/test_e2e_loading_cover.gd": "c90f696c18b861ea75c71a40a5ee5ed543857fbef4b0d414acc5697b05904839",
+              "tests/unit/presentation/test_loading_cover.gd": "f1afe04edaed79d6da0ef224d36d5c2c15cb7c23702b67998feb4bddefebde20",
+              "tests/unit/presentation/test_arrival_warnings.gd": "629de61dc123515660adeba6f62eae1716effd227bb05bcc2a73e916b77b9a10",
+              "tests/unit/presentation/test_shader_warmup.gd": "092b9dc10d1242f80c4b67ef32051c15506329ee50db8e26ba2b2b322676d5ef",
+              "tests/unit/sim/test_arrival.gd": "e786a02770df47e8609607d3afa2e8e74ccdff19b40e9e7141a21f684d842417",
+              "docs/boost/engine/godot-125355.patch": "777b189395c9296fba30d831462560c7263ba9656d5759670e716ca1f8fa33c1",
+              "docs/boost/engine/godot-125324.patch": "aa7b18dff9cebebf9a8862279762d2100c3607dd462e7d99d33d94ed792861ed",
+              "docs/boost/engine/godot-126350.patch": "b340a7fcde94d2db1bf554c2379b4c1239cae9fa06cdf088d083a2bcaeea7e14",
+              "docs/boost/engine/godot-particle-visibility.patch": "7beb9109dbb578fe7866c4c1dfc9970fd521a8153a5f46e07031e9712e74a1f3",
+              "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34.zip": "cbb8aa690a212e44d821194bd94e755972180802f38c3bc694301df5c5bbe745",
+              "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34-art.zip": "ed27775ed4901df42683b919753d0fe7b6e59b11a453551a24c20a8507e4b636",
+              "src/presentation/world_view/stage_view.gd": "142f73726709f7b7eccb697fb88bc55edb2cb041b7ddbca030e4b2127715d478",
+              "src/presentation/asset_job.gd": "9e5f3b0cd3e0401318b162397a093940df498eb0c3d246e361f6fe4ccc41a860",
+              "src/app/challenge_rewards.gd": "5643304e2978cc7ff6abca4867335bbed644521645c45f81c9e97bfcb76bfb23",
+              "src/app/boot_warm.gd": "bcd96288d6d5973a5e2cf161f6b343cad3919ec701654e215a6ab1fc3fb12734",
+              "src/presentation/mac_metal.gd": "e223d1aa539ea4170ea84c74a587d971b6614c157e07d0eb445f03384462ac8b"
+            }
+          }
+        },
+        {
+          "changes": "Verified the Windows inputs and shared diagnostics at 81518c03337de15104bd64d776fc93ee4f466ff7 on macOS arm64. Updated the two tracker views, capture instructions, graph findings and plan. Left both modes pending with all four evidence fields empty.",
+          "results": [
+            "Reproduced nine files with all six Godot 4.8 patches on disposable source copies. Verified the pinned native checkout and descriptor. Confirmed 596 base and 304 art groups, 203,335,992 expanded bytes. The measured v0.15.0 source had 887 groups. No binary or current Windows timing claim.",
+            "Reconciled the 16 Windows references and 32 Tuned values. Verified 128 historical values and differences at widths 1450, 390 and 320. Unreferenced templates have 27 identical fields, or 31 for Boost with win-60-new. All 32 existing measurement records and original arrays are preserved.",
+            "Checked 47 shared Godot cases, four portable package cases, logs and eight raw CSVs. The 240 transit ticks before movement phases and the diagnostic tail show why control and presentation need independent timestamps. See graphify-out/RESOURCE_INVESTIGATION.md and build/macos/verification/W01/.",
+            "Validated 125 anchors and 70 watched paths. Of those, 27 map to 30 graph nodes with 51 internal and 821 incident edges. No runtime or graph relationship changed."
+          ],
+          "issues": "The available Mac has no Windows graphics session, PowerShell, WPR/WPA, tuned x64 player, current PCK, release DLL or baked rows. Three Windows launcher tests skipped. Original raw run6 playback and route files are unavailable. No defensible Gantt chart, avoidable milliseconds, overhead, current memory, presented input, audible output or wall verdict for either Windows mode.",
+          "next": "Resume only in an authorized Windows session. Verify actual export identity, private paths and effective mode first. Run the hidden checks and separate visible paired controls for regular Boost and Play Safe. Include two portals, two restarts, saved combat and clear and crowded wall contact. Leave W02–W05 unstarted. End this verification phase here.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T06:33:35.411805+00:00",
+          "to": "[blocked]",
+          "from": "[verify]"
+        }
+      ],
       "depends": []
     }
   ],
@@ -494,14 +1278,16 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "text": "Both modes have repeatable gate breakdowns and quantified measurement overhead.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
       "text": "Normal input, visuals, sound and restore survive both routes.",
       "refs": [
         "R1",
-        "C1"
+        "C1",
+        "C4"
       ]
     },
     {
@@ -509,16 +1295,17 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "refs": [
         "R1",
         "C1",
-        "C3"
+        "C3",
+        "C4"
       ]
     }
   ],
   "checks": [
     {
       "command": "manual In each mode alternate at least three unlogged and three traced launches per matching cache state at matched 60 FPS with audio. Use build/parallel/ZeroDepth.exe -- --seed=1239528712 and add --perf-log=light after the seed for traces. Insert --render-thread safe before -- for Safe. Separate untouched uncapped first launch from controlled private profiles, OS cache state and any uncapped samples. Match unlocked hero and actual route within pairs.",
-      "expect": "Capture process through first control, two portals and first combat. Report wait, median, p95, p99, worst present gap, missed and consecutive deadlines by play, visible transition and closed cover. Separate private bytes, working set, GPU usage, faults and I/O.",
+      "expect": "Capture process through first control, two portals and first combat. Report wait, median, p95, p99, worst present gap, missed and consecutive deadlines by play, visible transition and closed cover. Separate private bytes, working set, GPU usage, faults and I/O. Retain actual configuration, input, loaded modules and renderer activity. A repeat with a changed arrival, condition or missing input timestamp is not a matched comparison.",
       "false_pass": "Logging shifts a stall or a new profile is mistaken for cold disk.",
-      "control": "Verify effective graphics in ordinary launches. Use independent input and display timing. Reject repeatable overhead beyond matched control spread. Rank only supported delays above clock error and run variation.",
+      "control": "Verify effective graphics in ordinary launches. Use independent input and display timing. Reject repeatable overhead beyond matched control spread. Rank only supported delays above clock error and run variation. For a given cache state, estimate recorder overhead against a paired unlogged run on the same release. Compare only equivalent external timestamps. Classify effects inside the measurement uncertainty as unresolved. Keep changes in the first combat frames in the verdict.",
       "covers": [
         1
       ]
@@ -527,7 +1314,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "command": "manual On both visible players compare traced and ordinary arrivals, two death restarts and a private mid-fight Continue. Leave spawn and walk wall edges.",
       "expect": "Cover animates, walls match collision and minimap, HUD and cues arrive intact, first movement and attack respond, restored combat stays held during hidden draws.",
       "false_pass": "Arrival animation resembles input or concealed walls pass state checks.",
-      "control": "Reverse movement, check displayed response and compare first damage and room state with the same save and inputs. Reject pop-in, lost cues or blocked control.",
+      "control": "Reverse movement, check displayed response and compare first damage and room state with the same save and inputs. Reject pop-in, lost cues or blocked control. Check the early warning frame during fade, stale surge text and clear and crowded wall contact after two consecutive gates and both death restarts. Confirm no relocation of stalls into play.",
       "covers": [
         2
       ]
@@ -536,7 +1323,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "command": "manual For each matched W01 trial use python3 docs/optimization/measure.py template W01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
       "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
-      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+      "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes. Without an eligible control leave both mode-specific slots Pending. Never put run6 aggregates into current arrays.",
       "covers": [
         3
       ]
@@ -784,6 +1571,418 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "expect": "Preserve time after unveil and record any revised producer and rechecked consumers.",
               "false_pass": "A missing channel is counted as zero.",
               "control": "Verify event provenance and reject mismatched runs or unsupported counters.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for firstControl, gateControl, restartControl, load99, working and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T06:08:51.976749+00:00",
+      "reason": "User authorized sequential S00, M01 and W01 verification, private targeted measurements, documentation and local commits only. Preserve existing checks and separate unavailable hardware from historical evidence.",
+      "previous": {
+        "requirements": {
+          "R1": "Identify what delays control in packaged Windows Boost and Play Safe before moving load work into play.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Both modes have repeatable gate breakdowns and quantified measurement overhead.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Normal input, visuals, sound and restore survive both routes.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In each mode alternate at least three unlogged and three traced launches per matching cache state at matched 60 FPS with audio. Use build/parallel/ZeroDepth.exe -- --seed=1239528712 and add --perf-log=light after the seed for traces. Insert --render-thread safe before -- for Safe. Separate untouched uncapped first launch from controlled private profiles, OS cache state and any uncapped samples. Match unlocked hero and actual route within pairs.",
+              "expect": "Capture process through first control, two portals and first combat. Report wait, median, p95, p99, worst present gap, missed and consecutive deadlines by play, visible transition and closed cover. Separate private bytes, working set, GPU usage, faults and I/O.",
+              "false_pass": "Logging shifts a stall or a new profile is mistaken for cold disk.",
+              "control": "Verify effective graphics in ordinary launches. Use independent input and display timing. Reject repeatable overhead beyond matched control spread. Rank only supported delays above clock error and run variation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On both visible players compare traced and ordinary arrivals, two death restarts and a private mid-fight Continue. Leave spawn and walk wall edges.",
+              "expect": "Cover animates, walls match collision and minimap, HUD and cues arrive intact, first movement and attack respond, restored combat stays held during hidden draws.",
+              "false_pass": "Arrival animation resembles input or concealed walls pass state checks.",
+              "control": "Reverse movement, check displayed response and compare first damage and room state with the same save and inputs. Reject pop-in, lost cues or blocked control.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched W01 trial use python3 docs/optimization/measure.py template W01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Both diagnostic routes reach two gates on the correct export and remain separate from player measurements.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Reconciled peer intervals use the same event, clock and renderer identity.",
+              "refs": [
+                "R1",
+                "C2"
+              ],
+              "why": "Different cutoffs would corrupt attribution."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 1239528712 -Hero blade -Floors 3 -Cap 60",
+              "expect": "Exit 0, release=true, gate_2 and gate_3 frames and phases, FLOOR 3, TRACE DONE.",
+              "false_pass": "A logged engine error can leave exit zero.",
+              "control": "Check both logs, hashes, device, seed and nonempty JSON.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Repeat that command with -Safe. Inspect runs.log and the child command line.",
+              "expect": "Same checks and artifacts, separate private output, safe rendering requested and confirmed by thread activity.",
+              "false_pass": "The launcher returns before its child.",
+              "control": "Check actual player exit and --render-thread safe.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reconcile one gate per mode with S00 and available W02–W04 data. Challenge the endpoint with a held arrival.",
+              "expect": "Preserve time after unveil and record any revised producer and rechecked consumers.",
+              "false_pass": "A missing channel is counted as zero.",
+              "control": "Verify event provenance and reject mismatched runs or unsupported counters. Require displayed movement even when the 40-frame diagnostic tail ends during transit.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for firstControl, gateControl, restartControl, load99, working and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T06:19:07.510139+00:00",
+      "reason": "S00 and M01 changed evidence only. Distinguish the 887-group benchmark, 898-group later tag and 900-group source. The recorder fixture reached the run label before any physics tick there. Separate effective settings, waits, movement and display, and verify actual child inputs. Both Windows targets still need a release capture.",
+      "previous": {
+        "project": {
+          "acceptance": [
+            {
+              "text": "Both modes have repeatable gate breakdowns and quantified measurement overhead.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Normal input, visuals, sound and restore survive both routes.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual In each mode alternate at least three unlogged and three traced launches per matching cache state at matched 60 FPS with audio. Use build/parallel/ZeroDepth.exe -- --seed=1239528712 and add --perf-log=light after the seed for traces. Insert --render-thread safe before -- for Safe. Separate untouched uncapped first launch from controlled private profiles, OS cache state and any uncapped samples. Match unlocked hero and actual route within pairs.",
+              "expect": "Capture process through first control, two portals and first combat. Report wait, median, p95, p99, worst present gap, missed and consecutive deadlines by play, visible transition and closed cover. Separate private bytes, working set, GPU usage, faults and I/O.",
+              "false_pass": "Logging shifts a stall or a new profile is mistaken for cold disk.",
+              "control": "Verify effective graphics in ordinary launches. Use independent input and display timing. Reject repeatable overhead beyond matched control spread. Rank only supported delays above clock error and run variation.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On both visible players compare traced and ordinary arrivals, two death restarts and a private mid-fight Continue. Leave spawn and walk wall edges.",
+              "expect": "Cover animates, walls match collision and minimap, HUD and cues arrive intact, first movement and attack respond, restored combat stays held during hidden draws.",
+              "false_pass": "Arrival animation resembles input or concealed walls pass state checks.",
+              "control": "Reverse movement, check displayed response and compare first damage and room state with the same save and inputs. Reject pop-in, lost cues or blocked control.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched W01 trial use python3 docs/optimization/measure.py template W01 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        },
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Both diagnostic routes reach two gates on the correct export and remain separate from player measurements.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Reconciled peer intervals use the same event, clock and renderer identity.",
+              "refs": [
+                "R1",
+                "C2",
+                "C4"
+              ],
+              "why": "Different cutoffs would corrupt attribution."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 1239528712 -Hero blade -Floors 3 -Cap 60",
+              "expect": "Exit 0, release=true, gate_2 and gate_3 frames and phases, FLOOR 3, TRACE DONE.",
+              "false_pass": "A logged engine error can leave exit zero.",
+              "control": "Check both logs, hashes, device, seed and nonempty JSON.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Repeat that command with -Safe. Inspect runs.log and the child command line.",
+              "expect": "Same checks and artifacts, separate private output, safe rendering requested and confirmed by thread activity.",
+              "false_pass": "The launcher returns before its child.",
+              "control": "Check actual player exit and --render-thread safe.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reconcile one gate per mode with S00 and available W02–W04 data. Challenge the endpoint with a held arrival.",
+              "expect": "Preserve time after unveil and record any revised producer and rechecked consumers.",
+              "false_pass": "A missing channel is counted as zero.",
+              "control": "Verify event provenance and reject mismatched runs or unsupported counters. Require displayed movement even when the 40-frame diagnostic tail ends during transit.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for firstControl, gateControl, restartControl, load99, working and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T06:25:46.546552+00:00",
+      "reason": "Independent CSV review found 240 transit ticks after the run label and before ordinary movement phases. Distinguish early iris motion, adopted jobs, dedicated threads and sparse DRAW counters. Identify the exact route and child files. No trial or previously accepted Windows evidence changed.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Both diagnostic routes reach two gates on the correct export and remain separate from player measurements.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Reconciled peer intervals use the same event, clock and renderer identity.",
+              "refs": [
+                "R1",
+                "C2",
+                "C4"
+              ],
+              "why": "Different cutoffs would corrupt attribution."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 1239528712 -Hero blade -Floors 3 -Cap 60",
+              "expect": "Exit 0, release=true, gate_2 and gate_3 frames and phases, FLOOR 3, TRACE DONE. Confirm nonempty first, gate_2 and gate_3 frames and phases and the exact device, resolution, settings and seed. Retain the 480 s wrapper deadline.",
+              "false_pass": "A logged engine error can leave exit zero.",
+              "control": "First verify the release manifest against the player. Set private TEMP and TMP outside the wrapper. Confirm the copied PCK, DLL, EXE, route and override. The wrapper logs some original inputs only. Inspect the game log, stdout and stderr including engine errors and leaks. Reject unexpected errors and truncated data. Check cfg separately by replaying the same disposable child and appending --perf-log after --. Do not include these traces as ordinary results.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Repeat that command with -Safe. Inspect runs.log and the child command line.",
+              "expect": "Same checks and artifacts, separate private output, safe rendering requested and confirmed by thread activity.",
+              "false_pass": "The launcher returns before its child.",
+              "control": "Check actual player exit and --render-thread safe. A renamed EXE, timestamps and portable shaders affect cache state. Play Safe.cmd returns asynchronously without forwarding profile or seed arguments. Run the same private EXE directly with the override before -- and confirm the PID.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reconcile one gate per mode with S00 and available W02–W04 data. Challenge the endpoint with a held arrival.",
+              "expect": "Preserve time after unveil and record any revised producer and rechecked consumers.",
+              "false_pass": "A missing channel is counted as zero.",
+              "control": "Verify event provenance and reject mismatched runs or unsupported counters. Require displayed movement even when the 40-frame diagnostic tail ends during transit. Check same-clock input, two distinct reversal directions, simulation reply and presented pixels. Recompute nearest ranks from raw complete intervals and keep the route’s floor-index summaries separate. Do not assign a missing or unaligned GPU reading to the frame.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual Before changing the measured path, inspect W01 → Compare values in docs/optimization/index.html. For each applicable target use python3 docs/optimization/measure.py template W01 TARGET to prepare the control. Add --reference ID only for the corresponding recorded scenario. Fill the JSON outside the game tree with unique ID, revision, setup, trial arrays, quality, limitations and evidence path. Have the coordinator run python3 docs/optimization/measure.py add FILE for the control before the change. Reuse an existing control only when all conditions match.",
+              "expect": "Reopen the tracker. Check the original readings for firstControl, gateControl, restartControl, load99, working and applicable FPS, low, frame tails, waits and memory against raw evidence. Use the displayed units. Leave unavailable fields null with reasons. Separate cache states, ordinary play, scripted updates, presentation and diagnostic passes.",
+              "false_pass": "A faster update clock, an older build or a different audio or cache condition gives a plausible but invalid baseline.",
+              "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
+              "covers": [
+                3
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T06:31:32.956729+00:00",
+      "reason": "Review found the 40-frame endpoint belongs to each diagnostic segment. The next gate waits separately. Match challenge unlocks and current profile settings. A reference adds fields to the empty Boost template. Historical Safe evidence gives no gate time. No matched Windows control exists.",
+      "previous": {
+        "T001": {
+          "acceptance": [
+            {
+              "text": "Both diagnostic routes reach two gates on the correct export and remain separate from player measurements.",
+              "refs": [
+                "R1",
+                "C1",
+                "C4"
+              ]
+            },
+            {
+              "text": "Reconciled peer intervals use the same event, clock and renderer identity.",
+              "refs": [
+                "R1",
+                "C2",
+                "C4"
+              ],
+              "why": "Different cutoffs would corrupt attribution."
+            },
+            {
+              "text": "The pre-change readings and later observations use the same named metrics, units, timing window and workload. Any missing baseline or unsupported target remains explicit.",
+              "refs": [
+                "R1",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "pwsh -NoProfile -File scripts/checks/measure_transitions.ps1 -Pack build/parallel/ZeroDepth.pck -Standalone -Seed 1239528712 -Hero blade -Floors 3 -Cap 60",
+              "expect": "Exit 0, release=true, nonempty first, gate_2 and gate_3 frames and phases, FLOOR 3, TRACE DONE. Confirm the exact device, resolution, settings and seed. Retain the 480 s wrapper deadline.",
+              "false_pass": "A logged engine error can leave exit zero.",
+              "control": "First verify the release manifest against the player. Set private TEMP and TMP outside the wrapper. Confirm the copied PCK, DLL, EXE, route and override. The wrapper logs some original inputs only. Inspect the game log, stdout and stderr including engine errors and leaks. Reject unexpected errors and truncated data. Check cfg separately by replaying the same disposable child and appending --perf-log after --. Do not include these traces as ordinary results. The wrapper sets 144 initially. Verify the later --cap=60 in Main. DRAW reports pipeline deltas only above 30 ms and can span an unlabeled gap. The saved frame rows have no continuous compilation count.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Repeat the diagnostic with -Safe. Check runs.log and the child command line. In a separate ordinary private copy use ZeroDepth.exe --render-thread safe -- --seed=1239528712 with the same synthetic Blade profile. Leave out the thread override for ordinary Boost.",
+              "expect": "Same checks and artifacts, separate private output, safe rendering requested and confirmed by thread activity.",
+              "false_pass": "The launcher returns before its child.",
+              "control": "Check actual player exit and --render-thread safe. A renamed EXE, timestamps and portable shaders affect cache state. Play Safe.cmd returns asynchronously without forwarding profile or seed arguments. Run the same private EXE directly with the override before -- and confirm the PID.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual Reconcile one gate per mode with S00 and available W02–W04 data. Challenge the endpoint with a held arrival.",
+              "expect": "Preserve time after unveil and record any revised producer and rechecked consumers.",
+              "false_pass": "A missing channel is counted as zero.",
+              "control": "Verify event provenance and reject mismatched runs or unsupported counters. Require displayed movement even when the 40-frame diagnostic tail ends during transit. Check same-clock input, two distinct reversal directions, simulation reply and presented pixels. Recompute nearest ranks from raw complete intervals and keep the route’s floor-index summaries separate. Do not assign a missing or unaligned GPU reading to the frame.",
               "covers": [
                 2
               ]

@@ -201,6 +201,23 @@ footer p{max-width:850px}footer a{white-space:nowrap}
 .metalPairs summary,.metalRuns summary,.metalRunsDiagnostic summary{font-weight:620;font-size:14px}.metalPairs .benchbar{margin:10px 0;gap:8px}
 .metalQuality{margin:12px 0;padding:10px 0;border-block:1px solid var(--line);font-size:13px}.metalQuality a,.metalRunsDiagnostic a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}.metalQuality p{line-height:1.55}.metalPairs select{max-width:100%}.metalPairs .scroll{max-height:425px}
 @media(max-width:590px){.metalPairs{padding:9px}.metalPairs .benchbar{display:block}.metalPairs .runJump{margin:10px 0}}
+.windowsEvidence{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:var(--slate)}
+.windowsEvidence .winHead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-bottom:6px}
+.windowsEvidence h3{margin:0;color:var(--ink)}.windowsEvidence .runJump{margin:0}
+.windowsEvidence a,.windowsEvidence summary{color:var(--accent);font-weight:600}
+.windowsEvidence details{border-top:1px solid var(--line);margin-top:11px;padding-top:10px}
+.windowsEvidence summary{font-size:14px;line-height:1.55}.windowsEvidence summary+p{margin-top:8px}
+.windowsEvidence ol{margin:9px 0;padding-left:22px;line-height:1.55}
+.windowsEvidence li+li{margin-top:6px}.windowsEvidence li b{color:var(--ink)}
+@media(max-width:680px){
+ .bench .winHistory .scroll{max-height:none}
+ .bench .winHistory table,.bench .winHistory tbody{display:block;min-width:0}
+ .bench .winHistory thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .bench .winHistory tbody tr{display:grid;grid-template-columns:1fr 1fr max-content}
+ .bench .winHistory td{padding:7px 6px;font-size:12px}
+ .bench .winHistory td:first-child{position:static;grid-column:1/-1;min-width:0;max-width:none;box-shadow:none;background:#f4f8f6;color:var(--ink);font-weight:600}
+ .bench .winHistory td[data-label]::before{display:block;content:attr(data-label);font-size:11px;color:var(--slate)}
+}
 </style>
 </head>
 <body>
@@ -220,6 +237,7 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   <article><button type="button" data-reading="S00-visible60">S00 · Metal</button><p><b>Movement visible by 34.651 s</b> from launch. After selection, the cover cleared at 6.059 s and movement appeared by 10.124 s. Three prepared 60 FPS trials with sound, sampled about every 0.1 s. Check the <button type="button" data-reading="S00-boss60">boss resume</button> during the fade.</p></article>
   <article><button type="button" data-reading="S00-cfg-60">Frame cap</button><p>The 60 FPS comparison gives each mode the same 16.67 ms frame budget. <a href="../../src/presentation/menus/options_menu.gd">Options → Display → Frame cap</a> offers 30, 60, 120, 144 and Off. The <button type="button" data-reading="S00-default">first-run cap is off</button> and this build starts with VSync off. Separate 720p quiet-room tests recorded 60.0, <button type="button" data-reading="S00-cfg-120">120.0</button> and <button type="button" data-reading="S00-cfg-off">342.9 uncapped</button> updates/s. Simulation stays at 60 Hz. Displayed FPS remains unverified.</p></article>
   <article><button type="button" data-reading="M01-fresh-Dplus">M01 · Metal</button><p><b>33.018 s to a movement tick with the prepared pair.</b> Two fresh launches per mode. With identical compiled stages, the matching archive brought movement forward by about 14 s and added 6.54–6.94 GiB to peak resident memory across fresh and return trials. One separate C probe crashed before title. Quitting after preparation leaked objects in A and D+. Retain defaults. <a href="../../graphify-out/RESOURCE_INVESTIGATION.md">Read the evidence</a>, <button type="button" data-reading="M01-return-Dplus">compare return launches</button> or <button type="button" data-reading="M01-late-Dplus">check the three late gates</button>.</p></article>
+  <article><button type="button" data-windows="boost">W01 · Boost</button><p><b>Both Windows modes need a v0.15.1 capture.</b> All nine patched files match the template manifest. The two archives contain 900 verified shader groups. The 7.075 s fresh gate median belongs to v0.15.0 at 60 FPS. <button type="button" data-windows="safe">Check Play Safe separately</button>.</p></article>
  </section>
  <section id="baseline" class="bench" aria-label="Recorded performance baselines">
   <div class="benchbar">
@@ -7985,6 +8003,60 @@ footer p{max-width:850px}footer a{white-space:nowrap}
   "notes": "Continue to control 11.275 / 11.020 s. Worst incoming active update 23.628 ms in late2-Dplus at frame 1384 (continue-active, 23.573 s). Descriptors 1693 / 1693 peak. Stage counts span the whole route. No gun selection or first-floor timing. Metal API time and displayed response remain unavailable."
  }
 ]</script>
+<script type="application/json" id="windowsHistory">{
+ "metrics": [
+  "firstControl",
+  "gateControl",
+  "restartControl",
+  "five",
+  "load99",
+  "loadMax",
+  "loadOver",
+  "menu"
+ ],
+ "tuned": {
+  "win-60-new": [
+   15.481,
+   6.875,
+   8.061,
+   45.282,
+   24.53,
+   38.62,
+   12.0,
+   20.784
+  ],
+  "win-60-return": [
+   17.198,
+   6.834,
+   8.052,
+   47.038,
+   25.53,
+   71.67,
+   25.0,
+   10.694
+  ],
+  "win-uncapped-new": [
+   13.115,
+   6.508,
+   6.929,
+   39.989,
+   8.56,
+   79.47,
+   7.0,
+   18.684
+  ],
+  "win-uncapped-return": [
+   13.313,
+   6.394,
+   6.903,
+   40.033,
+   9.16,
+   42.59,
+   8.0,
+   10.371
+  ]
+ }
+}</script>
 <script type="application/json" id="metalDiagnostics">{"traces": [["Fresh A", "trace-A", null, null, 36.119, 28.166, 532, 16.666499999985263, 36.601249999989705, 39.564125000026706, 99.99916599997505, 34],
  ["Fresh B", "trace-B", 0, 1702, 222.082, 215.8626, 528, 16.666500000013684, 31.724749999995083, 37.95925000000011, 106.72429199999556, 9],
  ["Fresh C", "trace-C", null, null, 20.245, 10.1633, 533, 16.666500000042106, 35.4902079999988, 39.07037499999433, 98.39083299999629, 36],
@@ -10685,10 +10757,10 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "W04",
    "W05"
   ],
-  "why": "Check which waits still delay control. Earlier Windows gates took about seven seconds.",
-  "failure": "An offscreen scripted run can conceal a visible stall or a different graphics preset.",
-  "perf": "Correlate player input, retirement, CPU, I/O, Vulkan submission and presentation for Boost and Play Safe separately.",
-  "quality": "Use the packaged player with sound. Reach control and inspect walls, HUD and first attacks after portals and restarts.",
+  "why": "Find which work delays input after a Windows gate. The 7.075 s fresh and 7.017 s returning medians at 60 FPS come from v0.15.0 run6.",
+  "failure": "A run label can precede simulation ticks. The hidden route can stop timing a floor before control returns. It skips normal first-run graphics.",
+  "perf": "No v0.15.1 release timings yet. Verify the x64 player and measure separate input, overlap, control and presentation times for regular Boost and Play Safe.",
+  "quality": "Both modes need a visible Windows run with audio, clear and crowded wall contact after two gates and two restarts, then a saved fight with a readable warning.",
   "source": [
    "src/app/perf_recorder.gd",
    "src/app/main.gd",
@@ -10721,9 +10793,56 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "docs/boost/MEASUREMENTS.md",
    "docs/optimization/measure.py",
    "docs/process/PERF_LOG.md",
-   "data/tuning/sim.tres"
+   "data/tuning/sim.tres",
+   "docs/roadmap/v0.15.0/QA.md",
+   "docs/roadmap/v0.15.0/FOLLOW-UP.md",
+   "docs/patch-notes/v0.15.1.md",
+   "docs/boost/engine/Build.txt",
+   "docs/boost/engine/godot-motion-init.patch",
+   "export_presets.cfg",
+   "native/zd_native.gdextension.in",
+   "scripts/delivery/package_boost.py",
+   "scripts/retain_windows_shaders.ps1",
+   "addons/transition_shaders/plugin.gd",
+   "src/app/boot_splash.gd",
+   "src/application/user_dir_migration.gd",
+   "src/presentation/world_view/shader_warmup.gd",
+   "src/presentation/world_view/pipeline_pace.gd",
+   "src/sim/world/boss_flow.gd",
+   "scripts/perf/summarize_perf.py",
+   "tests/unit/application/test_user_dir_migration.gd",
+   "tests/unit/app/test_floor_plan.gd",
+   "tests/unit/presentation/test_view_build_queue.gd",
+   "tests/e2e/test_e2e_arrival.gd",
+   "tests/unit/sim/test_portal_transit.gd",
+   "docs/boost/GODOT_4_8.md",
+   "native/README.md",
+   "native/GODOT_CPP_COMMIT",
+   "docs/boost/engine/InsidersSCons.py",
+   "scripts/delivery/test_package_boost.py",
+   "tests/unit/app/test_perf_recorder.gd",
+   "tests/e2e/test_e2e_loading_cover.gd",
+   "tests/unit/presentation/test_loading_cover.gd",
+   "tests/unit/presentation/test_arrival_warnings.gd",
+   "tests/unit/presentation/test_shader_warmup.gd",
+   "tests/unit/sim/test_arrival.gd",
+   "docs/boost/engine/godot-125355.patch",
+   "docs/boost/engine/godot-125324.patch",
+   "docs/boost/engine/godot-126350.patch",
+   "docs/boost/engine/godot-particle-visibility.patch",
+   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34.zip",
+   "addons/transition_shaders/vulkan-6b1d9928daae3867beddb1110a99468b4b09cf34-art.zip",
+   "src/presentation/world_view/stage_view.gd",
+   "src/presentation/asset_job.gd",
+   "src/app/challenge_rewards.gd",
+   "src/app/boot_warm.gd",
+   "src/presentation/mac_metal.gd"
   ],
   "symbols": [
+   "BootSplash",
+   "BootWarm",
+   "BossFlow",
+   "ChallengeRewards",
    "CoverLoads",
    "FloorPlan",
    "GameSettings",
@@ -10731,7 +10850,10 @@ footer p{max-width:850px}footer a{white-space:nowrap}
    "PerfRecorder",
    "PerfSceneCensus",
    "RunSeeds",
+   "ShaderWarmup",
    "SimDriver",
+   "StageView",
+   "UserDirMigration",
    "ViewBuildQueue",
    "World",
    "tuning / sim"
@@ -14768,6 +14890,62 @@ function metalPairs(area,active){
   }
  }
 }
+// Published group statistics stay out of the matched run chain.
+const windowsHistory=JSON.parse(byId('windowsHistory').textContent);
+function windowsEvidence(area,plan,active){
+ if(plan!=='W01'||active)return;
+ const safe=target.value==='safe',mode=safe?'Play Safe':'Regular Boost';
+ const card=el(area,'section','','windowsEvidence');
+ const title=el(card,'div','','winHead');
+ el(title,'h3',mode+' · v0.15.1');
+ button(title,'View '+(safe?'regular Boost':'Play Safe'),'runJump',()=>comparePlan('W01',safe?'boost':'safe'));
+ const status=el(card,'p');
+ el(status,'b','Windows capture pending. ');
+ status.append(safe?
+  'Use the same six-patch export with safe threading. The earlier Safe evidence covers a menu visit and an isolated graphics probe. Neither supplies a portal time.':
+  'The earlier regular player used 887 shader groups. The current archives retain all 887 and add 13. The player, release DLL and game pack still need verification on Windows.');
+ const links=el(card,'div','','linkshelf');
+ link(links,'Evidence and open checks','../../graphify-out/RESOURCE_INVESTIGATION.md#w01-windows-verification');
+ link(links,'Template manifest','../boost/engine/godot-template.json');
+ link(links,safe?'Safe command':'Export checks',safe?'../../scripts/Play%20Safe.cmd':'../../scripts/export_boost.ps1');
+ const route=el(card,'details','','winRoute');
+ el(route,'summary','What to time in '+mode);
+ el(route,'p',safe?
+  'Start the private player with --render-thread safe before --. Confirm the child PID and render activity. The same export still uses the Boost shaders.':
+  'Confirm the separate rendering thread in the private player. A blank draw time is expected on this path. Viewport timings may belong to earlier frames.');
+ const list=el(route,'ol');
+ for(const [name,note] of [
+  ['Portal entry','Record the input and iris, outgoing pause, save writes and detachment.'],
+  ['Overlapping work','Measure retirement and world setup from a common start. Count only the part that delays the next step.'],
+  ['Drawing the floor','Separate the view queue, remaining dressing wait, HUD and hidden draws. Track the first and last fully covered frames.'],
+  ['Taking control','Mark cover clearance, arrival release, first displacement and the displayed change separately. Test the first attack and warning as play starts.']
+ ]){
+  const step=el(list,'li');el(step,'b',name+'. ');step.append(note)
+ }
+ el(route,'p','The diagnostic stops timing the floor 40 updates after it is ready and the cover clears. Arrival normally holds 48 simulation ticks after a gate. The next gate setup waits out any remaining hold. Test two consecutive portals, both death restarts and a mid-fight Continue with visible wall contact, sound and held input.');
+ if(safe)return;
+ const id=refPick.value;
+ if(!Object.hasOwn(windowsHistory.tuned,id))return;
+ const old=windowsHistory.tuned[id],ref=book.references[id],k=windowsHistory.metrics.indexOf('gateControl');
+ const change=Math.round(1000*(med(ref.values.gateControl)-old[k]));
+ const past=el(card,'details','','winHistory');
+ el(past,'summary','Historical · '+ref.label+' · gate '+(change>0?'+':'')+change+' ms vs Tuned');
+ el(past,'p','The published v0.15.0 run6 comparison used Blade, seed 1239528712, silent audio and an RTX 3060. Three launches gave three first floors, six gates and six restarts. These differences compare published group statistics. Use Recorded scenario above to change the group.');
+ const rows=grid(past,['Historical metric','4.8 Tuned','v0.15.0 run6','Δ vs Tuned']);
+ rows.parentNode.setAttribute('aria-label','Historical Windows comparison · '+ref.label);
+ windowsHistory.metrics.forEach((key,i)=>{
+  const row=el(rows,'tr');metricName(row,key);
+  const reading=med(ref.values[key]);
+  for(const z of [old[i],reading])el(row,'td',fmt(z,3));
+  comparisonCell(row,key,reading,old[i])
+  for(const [j,label] of ['Tuned','run6','Δ vs Tuned'].entries())row.cells[j+1].dataset.label=label
+ });
+ el(past,'p','The five-wait total is the median of the complete route totals. Menu input comes from a separate observer that excludes process startup. All 58 load intervals above 33 ms across the four release groups fell under full cover. Displayed movement, recorder overhead and raw paired differences remain unknown.');
+ const sources=el(past,'div','','linkshelf');
+ link(sources,'Load measurements','../roadmap/v0.15.0/PACING.md');
+ link(sources,'Menu observations','../roadmap/v0.15.0/QA.md');
+ link(sources,'Later preview','../roadmap/v0.15.0/FOLLOW-UP.md')
+}
 function renderMatches(selected){
  const matches=runs.filter(r=>r.plan===planPick.value&&r.target===target.value).reverse();
  runPick.replaceChildren();
@@ -14795,6 +14973,7 @@ function renderComparison(){
   el(area,'p',Object.values(active.conditions).join(' · '));
   el(area,'p','Quality · '+active.quality+' · '+active.notes)
  }else el(area,'p','No matched results selected. Capture the highlighted plan metrics and relevant guardrails before the first change.');
+ windowsEvidence(area,p.id,active);
  metalPairs(area,active);
  const table=grid(area,['Metric','Recorded','Original','Previous','Trial','Δ previous','Δ original']);
  const keys=new Set([...focus,...Object.keys(ref?.values||{}),...book.common,...Object.keys(active?.metrics||{})]);
@@ -14845,6 +15024,9 @@ for(const p of plans){
  const num=runs.filter(x=>x.plan===p.id).length;
  button(extra.querySelector('.navrow'),'Compare values'+(num?' ('+num+')':''),'compareRow',()=>comparePlan(p.id));
  const slot=extra.querySelector('section>div:nth-child(2)');
+ if(p.id==='W01')for(const [k,v] of [['boost','Regular Boost'],['safe','Play Safe']]){
+  if(!runs.some(r=>r.plan===p.id&&r.target===k))button(slot,'Check '+v,'runJump',()=>comparePlan(p.id,k))
+ }
  for(const [k,v] of Object.entries(book.targets))if(hasPlan(p,k)){
   const saved=runs.filter(r=>r.plan===p.id&&r.target===k);
   if(saved.length){
@@ -14853,6 +15035,7 @@ for(const p of plans){
   }
  }
 }
+for(const b of document.querySelectorAll('[data-windows]'))b.onclick=()=>comparePlan('W01',b.dataset.windows);
 for(const b of document.querySelectorAll('[data-reading]'))b.onclick=()=>{
  const r=runMap.get(b.dataset.reading);
  comparePlan(r.plan,r.target);renderMatches(r.id)
