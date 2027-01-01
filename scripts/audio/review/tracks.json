@@ -1,0 +1,54 @@
+{
+  "beds": {
+    "ruins": "Water drops · hollow stone",
+    "night_rocks": "Cold air · nocturnal insects",
+    "red_canyon": "Open wind · rolling gusts",
+    "frozen_shore": "Waves · ice and meltwater",
+    "starfall": "Deep resonance · drifting air",
+    "wispwood": "Leaves · scattered birds",
+    "belfry": "High draft · distant machinery",
+    "hanging_market": "Fabric · bridge creaks"
+  },
+  "music": {
+    "menu": [
+      "Main menu",
+      "The Descent"
+    ],
+    "ruins": [
+      "Ruins exploration",
+      "Buried Stair"
+    ],
+    "night_rocks": [
+      "Night Rocks and Wispwood exploration",
+      "Night Path"
+    ],
+    "red_canyon": [
+      "Red Canyon and Hanging Market exploration",
+      "Dust Road"
+    ],
+    "frozen_shore": [
+      "Frozen Shore exploration",
+      "Beneath the Ice"
+    ],
+    "starfall": [
+      "Starfall and Belfry exploration",
+      "Astral Clock"
+    ],
+    "iron": [
+      "Ruins, Red Canyon and Hanging Market bosses",
+      "Iron Oath"
+    ],
+    "tempest": [
+      "Night Rocks, Wispwood and Frozen Shore bosses",
+      "Undertow"
+    ],
+    "eclipse": [
+      "Starfall and Belfry bosses",
+      "Devouring Light"
+    ],
+    "final": [
+      "Final fight until victory",
+      "Zero Depth"
+    ]
+  }
+}

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zero Depth · Sound room</title>
+    <link rel="stylesheet" href="studio.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          width="37"
+          height="37"
+          viewBox="0 0 42 42"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+        >
+          <path
+            d="M4 10l17-7 17 7-17 8zM4 17l17 8 17-8M4 24l17 9 17-9M12 32l9 5 9-5"
+          />
+        </svg>
+        <div>ZERO DEPTH<small>SOUND ROOM</small></div>
+      </div>
+      <div class="progress">
+        <div id="count"></div>
+        <div class="track"><div id="done"></div></div>
+      </div>
+      <div class="actions">
+        <button id="info" title="Shortcuts and mix notes">Guide</button
+        ><button id="restore">Import</button
+        ><input id="file" type="file" accept=".json" hidden /><button
+          class="primary"
+          id="save"
+        >
+          Export review ↓
+        </button>
+      </div>
+    </header>
+    <main>
+      <nav>
+        <div id="cats"></div>
+        <div class="version">
+          v0.14.1 · 0ba5a804<br />Offline audition • No game edits
+        </div>
+      </nav>
+      <section id="shelf">
+        <div class="filters">
+          <input
+            type="search"
+            id="q"
+            placeholder="Search cues, uses, materials…"
+            aria-label="Search"
+          />
+          <select id="status" aria-label="Decision filter">
+            <option value="">All decisions</option>
+            <option>Pending</option>
+            <option>Keep</option>
+            <option>Replace</option>
+            <option>Remake</option>
+            <option>Locked</option>
+          </select>
+        </div>
+        <div id="listhead"></div>
+        <div id="list"></div>
+      </section>
+      <section id="desk">
+        <div id="detail"></div>
+        <div id="controls">
+          <div class="line">
+            <button class="bright" id="both">▶ &nbsp; A then B</button
+            ><button id="stop" aria-label="Stop">■ &nbsp; Stop</button
+            ><label><input id="loop" type="checkbox" /> Loop</label>
+            <label
+              ><input id="match" type="checkbox" checked /> Match levels</label
+            >
+          </div>
+          <div class="line volume">
+            <label for="vol">Monitor</label
+            ><input
+              id="vol"
+              type="range"
+              min="0"
+              max="1"
+              step=".01"
+              value=".72"
+            /><span id="v"></span><span id="state" role="status">Ready</span>
+          </div>
+        </div>
+        <div id="bottom"></div>
+      </section>
+    </main>
+    <dialog id="guide">
+      <button id="close" style="float: right">Close</button>
+      <h2>Listening guide</h2>
+      <p>
+        Start with Gatekeeper rush. A uses the shipped sounds. B uses the new
+        library with a proposed voice budget. Both follow the same scripted
+        action. These previews approximate the mixer. They omit the engine’s
+        spatialization, jitter, device output and user sliders.
+      </p>
+      <p>
+        In both swarm scenes, A permits four simultaneous defeat sounds. B
+        allows one, at least 320 ms apart, with a 7 dB cut. Other ordinary enemy
+        actions drop 5 dB. The boss warning lowers attacks and interactions by 2
+        dB and hits by 3 dB in B, compared with 9 dB across SFX in A. Individual
+        clips play solo without bus gain.
+      </p>
+      <p>
+        Match levels turns down the louder side using the strongest filtered 100
+        ms of short sounds, or average energy for long sounds. Switch it off for
+        file levels. Click a waveform to seek. Loop repeats your selection or
+        the full pair.
+      </p>
+      <p>
+        <b>A / B</b> play each side. <b>Space</b> stops or plays.
+        <b>↑ ↓</b> browse. <b>1 / 2 / 3</b> keep, replace or remake. A choice
+        covers all takes of a cue. Mention any exceptions by take number in the
+        notes. Click a selected choice to clear it.
+      </p>
+      <p>
+        Decisions stay in this browser when local storage is available. Export a
+        JSON copy for handoff. Import merges entries and overwrites matching
+        decisions. The two Rius originals are locked. Mix tests are examples and
+        do not count toward review progress.
+      </p>
+      <p>
+        Generated with OpenAI Sound. Effects use edited recordings, layered
+        transients, filtered tails and short reflections. The stereo music and
+        ambience proposals are crossfaded loops. Original sources and credits
+        are in the game’s audio manifest. Base version 0.14.1, commit 0ba5a804.
+      </p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script src="catalog.js"></script>
+    <script src="studio.js"></script>
+  </body>
+</html>

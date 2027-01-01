@@ -1,0 +1,207 @@
+#Player attacks
+blade_slash_1|Right-to-left blade stroke|swipe ring air
+blade_slash_2|Left-to-right blade stroke|whip draw air
+blade_slash_3|Heavy finisher or Twin Arc echo|air swipe clang
+blade_thrust|Straight thrust motion|zip edge string
+blade_spin|Rotating finisher|swipe whirl chain whip
+blade_wave|Projectile sent by the blade finisher|wave draw whip
+skill_lunge_cleave|Lunging skill strike|air blade smash tear
+bolt_fire|Default orb projectile release|snap zap thud zip
+scatter_fire|One cue for the whole scatter volley|shot snap spray
+skill_scatter_blast|Scatter Blast skill activation|burst shot shatter
+laser_fire|Beam starts firing|ray zap beam
+laser_loop|Sustained player beam|coil hum
+void_hum|Void projectile launch|vacuum bass whisper
+lance_draw|Sustained charge, gain and pitch rise with charge|hum coil
+lance_release|Lance fires with pitch and gain scaled by charge|rail snap beam
+glaive_throw|Spinning glaive release|whirl draw zip
+seekers_fire|Homing projectile volley|dart snap glass
+wave_fire|Wave projectile leaves the player|wave rush bass
+wisp_cast|Summon wisps|chime wing pop
+wisp_fire|Individual wisp launches a shot|pluck zip sparkle
+rune_eclipse|New player rune burst, including Twin bursts|portal boom star
+bomb_throw|Player bomb leaves the hand|throw latch air
+bomb_blast|Bomb detonation, also used by Bomb Drone|burst splinter fire
+arc_field|Arc field discharge|zap coil chain
+frost_nova|Frost Nova expands|shatter wave glass
+flame_trail|Flame trail ignition|flare spark cloth
+#Impacts
+blade_hit|Blade or finisher connects|tear punch edge
+bolt_hit|Fallback projectile contact|tap pop zap
+armor_hit|Metal contact overrides weapon hit|clang thud ring
+ice_hit|Frozen target overrides weapon hit|glass crack shard
+rock_hit|Stone target or cracked wall takes a strike|crack stone grit
+enemy_hit|Default non-projectile contact, also used on cracked walls|punch thud crunch
+hit_taken|Player takes damage|smash tear bass
+guard_block|Damage stopped by guard|shield clang chain
+stress_break|Stress breaks on target|splinter punch glass
+laser_hit|Laser contact|zap hiss tap
+void_hit|Void contact|suck pop thud
+lance_hit|Charged lance contact|steel crack ring
+glaive_hit|Spinning blade contact|edge tear tap
+seekers_hit|Seeker contact|tick glass punch
+wave_hit|Wave contact|splash thud crack
+wisp_hit|Wisp contact|drop ping snap
+rune_hit|Runic explosion contact|stone bell crunch
+#Bosses
+lance_charge|Hive Lens lattice cast|rise string sparkle
+rune_burst|Fallen or Warden ward comes up|gong crack flare
+boss_telegraph|Shared boss warning|brass drum ping
+boss_telegraph_gatekeeper|Gatekeeper prepares a strike|chain horn lock
+boss_telegraph_colossus|Colossus prepares a strike|grind drum roar
+boss_telegraph_brood_mother|Brood Mother prepares a strike|hive rattle pulse
+boss_telegraph_siege_engine|Siege Engine prepares a strike|gear chain cannon
+boss_telegraph_warlord|Warlord prepares a strike|drum brass shield
+boss_telegraph_hive_lens|Hive Lens prepares a strike|coil gear ping
+boss_telegraph_foundry|Foundry prepares a strike|steam clang fire
+boss_telegraph_tidecaller|Tidecaller prepares a strike|bell tide splash
+boss_telegraph_twin_wardens|Either Twin Warden prepares a strike|chain steel chain
+boss_telegraph_clockwork_judge|Clockwork Judge prepares a strike|clock lock clock gong
+boss_telegraph_lantern_shade|Lantern Shade prepares a strike|flare whisper spark
+boss_telegraph_prism|Prism prepares a strike|crystal shatter rise
+boss_telegraph_nemesis|Nemesis prepares a strike|roar vacuum blade
+gate_slam|Gatekeeper attack, separate from the tower door|slam chain smash
+stone_spikes|Gatekeeper spike lanes or Colossus spike chase and burst|stone crack grit
+colossus_fist|Early punches in a Colossus combo|smash rock thud
+colossus_slam|Colossus finisher or slam|quake smash rock
+boss_slam|Ring, leap, charge, burrow or marked strike|boom punch splinter
+siege_cannon|Siege Engine pattern or lanes|boom gear blast
+siege_explosion|Siege Engine grid, marks or slam ring|blast fire debris
+shade_wisps|Lantern Shade pattern fires|whisper wing star
+shade_reap|Lantern Shade reaps|blade howl vacuum
+prism_lance|Prism cross or lances|crystal rail shard
+prism_ray|Prism beam held active|hum ray
+fallen_sever|Nemesis uses Fallen Severance|edge thunder rip
+fallen_return|Nemesis uses Fallen Return|portal roar whip
+boss_floor_burst|Floor flood, molten rows or melt|burst flare grit
+boss_mortar|Boss barrage, bolt fan or deployment|burst throw blast
+boss_tide_pull|Tidecaller pull or pitched wave|tide rush splash
+boss_twin_chain|Warden chain sweep and shared chain attacks|chain whip clang
+boss_judge_echo|Judge ghost strike or Bell Keeper beat|clock bell thud
+boss_phase|Boss phase changes|horn gong roar
+boss_stagger|Stagger window opens|shield break rumble
+boss_death|Boss defeated|thunder roar quake dust
+boss_laser|Sweep, rail, gaze or lane beam starts|beam brass coil
+boss_shade_snuff|Lantern Shade darkens the room or snuffs a lamp|suck whisper cloth
+boss_shade_relight|Lantern lights again|flare chime fire
+#Interactions
+shard_collect|Shard pickup, pitched up in a rapid collection sequence|ping tile
+item_pickup|Item acquired|lock sparkle pluck
+chest_open|Chest reward opens|latch creak gold
+chest_refuse|Chest or shop action refused|lock wood tap
+shop_open|Shop terminal wakes|latch chime coins
+shop_buy|Purchase, shop heal or reroll completes|gold ping clasp
+shop_sell|Sale cue in catalog, no direct playback reference found|coins clasp pluck
+gamble_fail|Gamble shrine loss|crack low dust
+gamble_win|Gamble shrine payout|gold harp sparkle
+altar_open|Altar reward opens|bell portal charm
+arrival_altar|Arrival altar sequence|gong wind crystal
+final_altar|Final approach altar builds up|rise gong thunder
+purple_runes|Purple dais awakens|star suck chime
+shrine_blood|Blood shrine used|pulse splash low
+shrine_chaos|Chaos shrine used|howl crystal zap
+fountain_heal|Fountain or sealed boss room heal|water charm shimmer
+combo_unlock|Combo unlocks|harp ring chime
+portal_open|Exit portal opens|portal flare shimmer
+deep_portal_open|Deep portal opens|vacuum howl gong
+pylon_lock|Approach pylon or timed switch activates|gear lock ping
+pillar_turn|Rune pillar turns or rotating room device moves|grind gear tap
+timer_beep|Timed door countdown|clock ping
+floor_enter|Entry to a new floor|wind drum dust
+event_open|Event panel opens|cloth low bell
+event_done|Event reward resolved|harp chime tile
+curse_gain|Event curse acquired|howl low chain
+lockdown_close|Lockdown begins|slam lock grind
+lockdown_open|Lockdown releases|gear metal charm
+overrun_enter|Entering an Overrun room|horn rumble chain
+overrun_clear|Overrun or ordinary arena cleared|harp brass sparkle
+ambush_start|Horde surge signal at lowered pitch|horn drum hiss
+boss_door_seal|Ordinary arena seals, separate from the boss door pair|lock thunder chain
+container_break|Prop or Lockdown target breaks|splinter glass grit
+wall_break|Cracked wall gives way|rock boom debris
+barrel_blast|Explosive barrel breaks|blast splinter debris
+barrel_fuse|Barrel fuse lit|spark fire hiss
+prox_chest|Near chest or altar|hum crystal
+prox_item|Ground item nearby|shimmer star
+prox_crack|Breakable wall nearby|rumble grit
+#Player & UI
+dash|Dash starts, also pitched down for Nemesis|cloth zip air
+dash_refund|Dash refunded after a perfect Vent|chime wave sparkle
+blink_out|Blink leaves original position|vacuum whip
+blink_in|Blink reaches destination|suck glass rush
+low_hp_heartbeat|Heartbeat below 30% health|pulse bass
+player_death|Player dies|low drum wind
+heat_threshold|Overclock threshold crossed|tick steam ring
+heat_overheat|Overclock overheats|hiss shield fire
+heat_vent|Overclock vents|steam lock zap
+vent_cold|Cooled forge slab, end of scald or lens break|tile hiss
+heat_hiss|Sustained high heat|hiss fire
+ui_move|Focus moves|tile glass
+ui_confirm|Selection confirmed|clasp ping
+ui_back|Return to previous menu|wood low
+#Enemies
+enemy_windup|Default attack preparation|cloth string
+enemy_fire|Ordinary enemy projectile release|twang puff
+charge_windup|Charging enemy braces|growl dirt
+guard_windup|Shield raised to attack|shield chain
+needle_windup|Needle or sniper draws aim|draw string
+spell_windup|Caster gathers energy|rise hum
+bomb_lob|Bomb Drone winds up|gear throw
+sniper_shot|Sniper releases a shot|snap rail
+shield_bash|Shield strike or shared melee attack|shield thud
+arc_bolt|Arc projectile from a foe|zap zip
+stone_grind|Stone foe readies an attack|grind stone
+rock_land|Thrown rock lands at target|rock grit
+rock_rumble|Rock Lurker starts rumbling|rumble dirt
+rune_erupt|Enemy rune or root device erupts|stone flare
+mine_arm|Mine placed and armed|clasp tick
+mine_blast|Armed mine detonates|burst debris
+hound_call|Scrap Hound windup|growl chain
+shell_rattle|Armored insect or Splitter windup|rattle shell
+drone_lock|Drone, weaver or gravity node locks on|gear tick
+ice_charge|Frost enemy winds up|glass rise
+mender_heal|Mender restores health|pluck water
+elite_arrive|Elite enters the fight|drum brass chain
+elite_charge|Elite attack charges|growl gear
+elite_rift|Elite rift opens|portal rip
+elite_beam|Elite beam fires|ray coil
+elite_slam|Elite slam lands|boom shield
+elite_slash|Elite slash|whip tear
+prox_enemy|Enemy in proximity|growl wind
+#Enemy deaths
+enemy_death_charger|Defeat|growl punch
+enemy_death_warden|Defeat|shield cloth
+enemy_death_needle|Defeat|string tick
+enemy_death_hatchling|Defeat|squeak shell
+enemy_death_arc_caster|Defeat|zap puff
+enemy_death_bomb_drone|Defeat|gear pop
+enemy_death_lens_drone|Defeat|ping glass
+enemy_death_swarmer|Defeat|wing crunch
+enemy_death_splitter|Defeat|squish rip
+enemy_death_splitling|Defeat|pop drop
+enemy_death_shield_bearer|Defeat|chain thud
+enemy_death_mender|Defeat|charm whisper
+enemy_death_mine_layer|Defeat|lock dirt
+enemy_death_sniper|Defeat|snap cloth
+enemy_death_rock_lurker|Defeat|grit rock
+enemy_death_stone_thrower|Defeat|crack rumble
+enemy_death_wire_weaver|Defeat|string zap
+enemy_death_scrap_hound|Defeat|bark gear
+enemy_death_star_warper|Defeat|wind bell
+enemy_death_gravity_node|Defeat|suck hum
+enemy_death_kiln_beetle|Defeat|shell fire
+enemy_death_cinder_priest|Defeat|puff spark
+enemy_death_frost_spitter|Defeat|hiss shard
+enemy_death_glacier_turtle|Defeat|stone glass
+enemy_death_dust_mite|Defeat|dirt tick
+enemy_death_cave_bat|Defeat|squeak wing
+enemy_death_ember_flea|Defeat|spark pop
+enemy_death_ice_crab|Defeat|shard shell
+enemy_death_star_mote|Defeat|sparkle drop
+enemy_death_rubble_warden|Defeat|debris shield
+enemy_death_breaker|Defeat|smash chain
+enemy_death_rift_hunter|Defeat|rip whisper
+enemy_death_conduit|Defeat|coil clasp
+#Protected
+boss_door_opening|Rius • Tower door opening, also rune and timed doors|
+boss_door_impact|Rius • Tower door impact aligned with camera shake, also timed doors|

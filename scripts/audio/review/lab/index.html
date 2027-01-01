@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Zero Depth · Sound Direction Lab</title>
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          width="33"
+          height="33"
+          viewBox="0 0 42 42"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+        >
+          <path
+            d="M4 10l17-7 17 7-17 8zM4 17l17 8 17-8M4 24l17 9 17-9M12 32l9 5 9-5"
+          /></svg
+        >ZERO DEPTH
+      </div>
+      <div class="tag">SOUND DIRECTION LAB</div>
+      <span class="space"></span
+      ><button id="references">Gameplay references ↗</button
+      ><button id="load">Import</button
+      ><input id="file" type="file" accept=".json" hidden /><button
+        class="primary"
+        id="save"
+      >
+        Export picks ↓
+      </button>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <div class="eyebrow">01 &nbsp; / &nbsp; Choose a direction</div>
+          <h1>One fight, four mixes.</h1>
+        </div>
+        <p>
+          Press play on a card, then switch mid-fight with
+          <kbd>0</kbd>–<kbd>3</kbd>. Start your mix with a favorite and change
+          only what stands out.
+        </p>
+      </div>
+      <section id="cards"></section>
+      <section class="console">
+        <div class="transport">
+          <button id="play" aria-label="Play or pause">▶</button
+          ><button id="stop" aria-label="Stop">■</button
+          ><b id="playing">Original</b><span id="clock"></span
+          ><span class="space"></span><button id="mine">▶ My mix</button
+          ><label><input id="loop" type="checkbox" checked /> Loop</label
+          ><label><input id="score" type="checkbox" checked /> Music</label
+          ><label
+            >Enemies
+            <select id="density">
+              <option value="0">Off</option>
+              <option value="1" selected>Restrained</option>
+              <option value="2">Swarm</option>
+            </select></label
+          ><label
+            >Volume <input type="range" id="vol" min="0" max="100" value="65"
+          /></label>
+        </div>
+        <div id="map">
+          <canvas id="wave"></canvas>
+          <div id="cursor"></div>
+          <div id="markers"></div>
+        </div>
+        <div class="under">
+          <span id="now">Ready</span><span class="space"></span
+          ><span
+            >12 s scripted fight · matched cue levels · <kbd>Space</kbd> play /
+            pause</span
+          >
+        </div>
+      </section>
+      <div class="heading">
+        <div class="eyebrow">02 &nbsp; / &nbsp; Fine-tune your mix</div>
+        <span id="saved"></span>
+      </div>
+      <section class="editor">
+        <div class="shelf">
+          <div class="line">
+            <strong>Ten defining cues</strong><span class="space"></span
+            ><span class="small">YOUR PICK</span>
+          </div>
+          <div id="list"></div>
+        </div>
+        <div id="details">
+          <div class="line">
+            <h2 id="name"></h2>
+            <span class="space"></span
+            ><button id="sequence">▶ Compare all</button>
+          </div>
+          <p id="question"></p>
+          <div id="options"></div>
+          <div id="tune">
+            <label
+              >Weight
+              <input
+                type="range"
+                id="bass"
+                min="-6"
+                max="6"
+                step="1" /><output></output></label
+            ><label
+              >Brightness
+              <input
+                type="range"
+                id="air"
+                min="-6"
+                max="6"
+                step="1" /><output></output></label
+            ><label
+              >Gain
+              <input
+                type="range"
+                id="gain"
+                min="-9"
+                max="6"
+                step="1" /><output></output
+            ></label>
+          </div>
+          <div class="line">
+            <button id="solo">▶ My cue</button
+            ><button id="context">▶ In fight</button
+            ><button id="reset">Reset cue</button><span class="space"></span
+            ><label><input type="checkbox" id="redo" /> Rethink</label>
+          </div>
+          <textarea
+            id="notes"
+            placeholder="What should change? Try “Keep the opening of A and the weight of B.”"
+            aria-label="Cue notes"
+            maxlength="1600"
+          ></textarea>
+        </div>
+      </section>
+      <section class="footer">
+        <div>
+          <b>Overall direction</b>
+          <p>
+            Exporting saves your picks and notes as JSON. This session is
+            independent of the full library and never applies changes to the
+            game.
+          </p>
+        </div>
+        <textarea
+          maxlength="3200"
+          id="overall"
+          aria-label="Overall feedback"
+          placeholder="What should carry through the rest of the game?"
+        ></textarea>
+      </section>
+      <footer>
+        ZERO DEPTH &nbsp; / &nbsp; 0.14.1 &nbsp; • &nbsp; Original recordings,
+        new Sound performances and project Foley. Both tower door recordings are
+        excluded.
+      </footer>
+    </main>
+    <dialog id="refs">
+      <div class="line">
+        <h2>Gameplay references</h2>
+        <span class="space"></span><button id="dismiss">Close</button>
+      </div>
+      <p>
+        Open a chapter, listen for one detail, then try the related cue in the
+        lab. These are listening prompts based on published chapters. The
+        audition tracks use no audio from these videos.
+      </p>
+      <article>
+        <b>A &nbsp; Hades II · attack timing</b>
+        <p>
+          Can you tell a light swing from a heavy one before contact? Compare
+          the gap between the swing and the hit.
+        </p>
+        <a href="https://www.youtube.com/watch?v=-4KwXB9tm_4&t=21s"
+          >00:21 Sister Blades ↗</a
+        ><a href="https://www.youtube.com/watch?v=-4KwXB9tm_4&t=63s"
+          >01:03 Moonstone Axe ↗</a
+        >
+      </article>
+      <article>
+        <b>B &nbsp; Diablo IV · physical weight</b>
+        <p>
+          Follow the strike through the crowd. Which part carries the weight
+          once the attack ends?
+        </p>
+        <a href="https://www.youtube.com/watch?v=0S0JkyPCNB8&t=94s"
+          >01:34 Obelisk event ↗</a
+        ><a href="https://www.youtube.com/watch?v=0S0JkyPCNB8&t=1266s"
+          >21:06 Boss fight ↗</a
+        ><a
+          href="https://news.blizzard.com/en-us/article/23731236/diablo-iv-quarterly-updateoctober-2021"
+          >Blizzard audio diary ↗</a
+        >
+      </article>
+      <article>
+        <b>C &nbsp; Hollow Knight · space and warning</b>
+        <p>
+          Listen across a pause in the fight. What tells you that the next
+          movement is coming? Try that with the boss warning and slam.
+        </p>
+        <a href="https://www.youtube.com/watch?v=rwZmf4u366o&t=478s"
+          >07:58 Sisters of Battle ↗</a
+        ><a href="https://www.youtube.com/watch?v=rwZmf4u366o&t=1360s"
+          >22:40 Soul Master ↗</a
+        >
+      </article>
+    </dialog>
+    <dialog id="confirm">
+      <h2>Start from this mix?</h2>
+      <p>
+        This replaces your ten sound choices and resets their sliders. Your
+        notes and rethink flags stay.
+      </p>
+      <div class="line">
+        <button id="cancel">Cancel</button
+        ><button id="apply" class="primary">Use direction</button>
+      </div>
+    </dialog>
+    <div id="notice" hidden role="status"></div>
+    <script src="audio.js"></script>
+    <script src="lab.js"></script>
+  </body>
+</html>
