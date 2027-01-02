@@ -429,10 +429,10 @@ func _draw_live_form(f: Dictionary, now: float) -> void:
 	_emit(f, look, pts, now, fade)
 
 
-## A low bed of coals and sparks for the hero's on-kill patch. Enemy burn
+## A half-sized, flat coal mark for the hero's on-kill patch. Enemy burn
 ## telegraphs keep their own silhouette and colour. All eight patches share one draw.
 func _draw_ember_bed(f: Dictionary, now: float) -> void:
-	var r := float(f["radius"])
+	var r := float(f["radius"]) * 0.5
 	var fade := float(f["fade"])
 	if fade <= 0.0 or _off_screen(f["pos"], r + CULL_PAD_M):
 		return
@@ -442,10 +442,8 @@ func _draw_ember_bed(f: Dictionary, now: float) -> void:
 	if _ember_pool.used == 0:
 		var mat := _ember_pool.material_override as ShaderMaterial
 		mat.set_shader_parameter(&"ember_time", 0.0 if ViewPrefs.reduced_motion else now / 60.0)
-		mat.set_shader_parameter(&"detail", 0.0 if ViewPrefs.reduced_motion else particle_scale())
-	var xf := Transform3D(Basis.from_scale(Vector3(r, minf(r, 1.2) * 0.62, r)), c)
-	if _put_in(_ember_pool, xf, Color(VfxLayer.FIRE_PATCH_TINT, fade * 0.68)) and vfx != null:
-		vfx._light_merged(c + Vector3.UP * 0.24, VfxLayer.WARM, 0.24 * fade, 1.0 + r, 2.5)
+	var xf := Transform3D(Basis.from_scale(Vector3(r, 1.0, r)), c)
+	_put_in(_ember_pool, xf, Color(VfxLayer.FIRE_PATCH_TINT, fade * 0.68))
 
 
 static func _ring_arc(

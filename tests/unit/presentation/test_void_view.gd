@@ -168,3 +168,82 @@ func test_w3o8_a_held_mine_has_no_trail_and_draws_in_front_of_its_catch() -> voi
 	assert_eq((dust[0] as ShaderMaterial).get_shader_parameter(&"to_cam"), VoidView.TO_CAMERA_M)
 	var ring: ShaderMaterial = _view.get("_ring_mat")
 	assert_eq(ring.get_shader_parameter(&"to_cam"), 0.0, "the ground ring stays on the ground")
+
+
+class Volley:
+	extends WorldReader
+	var rows: Array[Dictionary] = []
+
+	func void_shots() -> Array[Dictionary]:
+		return rows
+
+
+func test_every_element_reaches_the_lens_without_an_extra_trail() -> void:
+	var save := ViewPrefs.effects_density
+	for density in ["low", "high"]:
+		ViewPrefs.effects_density = density
+		for i in range(1, VoidView.ELEMENTS.size()):
+			var e: StringName = VoidView.ELEMENTS[i]
+			var key := &"shared_bleed" if e == &"bleed" else StringName("%s_core" % e)
+			var w := _world([key])
+			var reader := WorldReader.new(w)
+			W.run(w, 2, 0, W.S)
+			_view.sync(reader)
+			W.run(w, 7, 0, W.S)
+			_view.sync(reader)
+			assert_eq(_view.voids, 1)
+			assert_eq(_view.puffs, 0)
+			assert_false(_view._dust[0].visible)
+			assert_true(_view._lenses[0].visible)
+			assert_eq(_view._lens_mat.get_shader_parameter(&"primary"), i, String(e))
+			assert_eq(_view._burst.material.get_shader_parameter(&"primary"), i)
+	ViewPrefs.effects_density = save
+
+
+func test_pulse_uses_the_contact_clock_and_expires_before_the_next_aura_tick() -> void:
+	var w := _world([&"ember_core"], [[Vector2(3.0, 0.0), 100000]])
+	var reader := WorldReader.new(w)
+	var pulse := false
+	for k in 50:
+		W.run(w, 1, 0, W.S)
+		_view.sync(reader)
+		if _view.voids == 0:
+			continue
+		var amount: float = _view._lenses[0].get_instance_shader_parameter(&"contact")
+		if w.mx.void_next.is_empty():
+			assert_eq(amount, 0.0)
+		elif amount > 0.0:
+			pulse = true
+			_view.sync(reader)
+			assert_eq(_view._lenses[0].get_instance_shader_parameter(&"contact"), amount)
+		elif pulse:
+			break
+	assert_true(pulse)
+
+
+func test_extreme_mixed_volley_only_sheds_decoration() -> void:
+	var w := _world([&"ember_core", &"storm_core"])
+	var reader := Volley.new(w)
+	var initial := _view.get_child_count()
+	for n in [1, 18, 72, 128, 72, 13, 0]:
+		reader.rows.clear()
+		for i in n:
+			reader.rows.append(
+				{
+					"id": 900 + i,
+					"pos": Vector2(0, i),
+					"dir": Vector2.RIGHT,
+					"aura": 1.0,
+					"hit_age": i % 18
+				}
+			)
+		w.tick += 1
+		_view.sync(reader)
+		assert_eq(_view.voids, n)
+		assert_eq(_view.get_child_count(), initial, "no node growth during Split")
+		assert_eq(_view._burst.material.get_shader_parameter(&"primary"), 1)
+		assert_eq(_view._burst.material.get_shader_parameter(&"secondary"), 2)
+		var compact := maxi(0, n - VoidView.DETAIL)
+		for layer: MultiMesh in [_view._burst.core, _view._burst.disk, _view._burst.ring]:
+			assert_eq(layer.visible_instance_count, compact)
+		assert_eq(_view.puffs, 0)

@@ -80,7 +80,7 @@ const DEFAULTS := {
 	"big_pull_mm": 4000,
 	"big_speed": 700,
 	"big_damage": 1200,
-	"rapid_period_ms": 400,
+	"rapid_period_ms": 534,  # 32 ticks, keeping Rapid Fire at 1.5x the base fire rate.
 	"rapid_life": 500,
 	"rapid_aura_mm": 700,
 	"rapid_damage": 700,
@@ -201,7 +201,7 @@ static func bounces(w: World, spec: AttackSpec) -> int:
 	)
 
 
-## Rapid Fire: the throw period `base` (ticks) of the plain 0.6 s becomes rapid_period_ms.
+## Rapid Fire: the throw period `base` (ticks) of the plain 0.8 s becomes rapid_period_ms.
 static func period(w: World, spec: AttackSpec, base: int) -> int:
 	if mask(spec) & RAPID == 0 or spec.period_ticks <= 0:
 		return base
@@ -278,9 +278,13 @@ static func held(w: World) -> bool:
 # --- Rows -----------------------------------------------------------------------------------------------------------
 ## The row of void projectile `sid` (a K_SHOT), or -1.
 static func row_of(s: ModifierState, sid: int) -> int:
-	for k in s.vm_kind.size():
-		if s.vm_kind[k] & KIND_MASK == K_SHOT and s.vm_pid[k] == sid:
+	# Six or more passes can ask for every live shot in a tick. Search the
+	# packed ID column natively, still excluding echoes and pending rings.
+	var k := s.vm_pid.find(sid)
+	while k >= 0:
+		if s.vm_kind[k] & KIND_MASK == K_SHOT:
 			return k
+		k = s.vm_pid.find(sid, k + 1)
 	return -1
 
 

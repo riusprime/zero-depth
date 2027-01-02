@@ -12,29 +12,29 @@ extends Node3D
 ## the rest skipped). Presentation only (EI-07): the sim decides where, how big and which way; the swirl's clock is the
 ## shader's.
 
+const Burst := preload("void_burst.gd")
 const VOIDS_MAX := 128
+const DETAIL := 16
 ## Ring's lightning rings drawn at once, and the ring shader's phase that puts its band at ARC_FRONT of the
 ## quad's half-width (0.25 + 0.72 u), so a ring of radius r is drawn at r / ARC_FRONT.
 const ARCS_MAX := 6
 const ARC_U := 0.7
 const ARC_FRONT := 0.754
 const TRAIL := 3
-## Spacing for elemental accent sparks behind the shot (m).
-const TRAIL_GAP_M := 0.38
+## Keep ids in sync with void_elements.gdshaderinc. Zero is plain Void.
+const ELEMENTS := [&"", &"ember", &"storm", &"frost", &"venom", &"bleed"]
+const PULSE_TICKS := 10.0
 const HEIGHT := SimPlane.CORE_HEIGHT
 const CORE_SIZE := 0.42
 const LENS_SIZE := 1.5
 const VIOLET := Color("#8B55FF")
 const RIM := Color("#D9C2FF")
 ## VFX_AUDIT.md V12, V14, V15, V47: the lens grows from a point over GROW_TICKS; a shot that ends collapses
-## to a point with a violet flash over COLLAPSE_TICKS (COLLAPSE_MAX at once); the element tints the rim and the trail
-## this much (the body stays violet) and adds its accent to the trail from ACCENT_DENSITY (Medium) up.
+## to a point with a flash over COLLAPSE_TICKS (COLLAPSE_MAX at once).
 const GROW_TICKS := 6.0
 const COLLAPSE_TICKS := 8.0
 const COLLAPSE_MAX := 6
-const RIM_TINT := 0.6
-const TRAIL_TINT := 0.55
-const ACCENT_DENSITY := 0.5
+const RIM_TINT := 0.45
 ## VFX_PACK R7: the shot's body (the dark core, the dust disc and the trail puffs) is the pack's huge orb
 ## in the Void violet, and its collapse the pack's orb flash (the screen-distortion lens and the ground ring stay).
 ## False: the old body, for before/after shots. The orbs' scales per metre of the lens (LENS_SIZE).
@@ -50,6 +50,7 @@ const SPARK_ID := &"vx7_void_spark"
 const SPARK_EVERY := 9
 const SPARK_PER_LENS := 0.15
 const SPARK_SIDE_M := 0.3
+const TRAIL_GAP_M := 0.38
 ## - the body (core, lens, dust, trail) is sized by the shot's own aura against the plain Void's BASE_AURA_M (clamped
 ##   to SIZE_MIN..SIZE_MAX), so Split's minis (0.6 m) draw smaller than the void they came from;
 ## - a void that stands still (Split's minis, a held Mine: the sim reports no flight, its way reads as +x) draws no
@@ -120,9 +121,10 @@ var dust_on := true
 var sizes: PackedFloat32Array = PackedFloat32Array()
 var moving: Array[bool] = []
 var collapse_sizes: PackedFloat32Array = PackedFloat32Array()
-## v0.9.0 VX V15: the element tint of the bent-light rim and the dust trail (the body stays violet).
+## The first element shapes the hot gas. A second element flows around the far side.
 var rim_color := RIM
-var trail_color := VIOLET
+var element_id := 0
+var secondary_id := 0
 ## The pack the shots draw with (WorldViewRoot hands it in) and the orbs it holds, by shot id.
 var pack_fx: PackFx = null:
 	set(v):
@@ -130,6 +132,7 @@ var pack_fx: PackFx = null:
 		hold.pack = v if PACK_VOID else null
 var hold := FormPackHold.new()
 
+var _burst := Burst.new()
 var _cores: Array[MeshInstance3D] = []
 var _lenses: Array[MeshInstance3D] = []
 var _dust: Array[MeshInstance3D] = []
@@ -187,7 +190,8 @@ func _init() -> void:
 	_lens_mat.render_priority = 1
 	_ring_mat = _dust_mat(0.45, false)
 	_ring_mat.set_shader_parameter(&"arm_color", AttackFormLooks.ground_safe(VIOLET))  # V49
-	_grow(16, ball, black, quad, flat)
+	_grow(DETAIL, ball, black, quad, flat)
+	_burst.setup(self, _cores[0], _lenses[0], _rings[0], VOIDS_MAX - DETAIL)
 	_init_impacts(ball, black, quad, flat)
 
 
@@ -271,14 +275,7 @@ func sync(reader: WorldReader) -> void:
 	else:
 		quiet = false
 	var previous := voids
-	if shots.size() > _cores.size():
-		_grow(
-			mini(VOIDS_MAX, shots.size()),
-			_cores[0].mesh,
-			_cores[0].material_override,
-			_lenses[0].mesh,
-			_rings[0].mesh
-		)
+	var latched := reader as LatchedReader
 	voids = 0
 	puffs = 0
 	growth = 1.0
@@ -313,10 +310,20 @@ func sync(reader: WorldReader) -> void:
 		sizes.append(size)
 		moving.append(moved)
 		_drawn[id] = size * g
-		_place_shot(voids, p, dir, float(v["aura"]) * fade, id, g * size, moved)
-		_seed_shot(voids, reader as LatchedReader, fresh)
+		var pulse := impact(float(v.get("hit_age", PULSE_TICKS))) if element_id > 0 else 0.0
+		var aura := float(v["aura"]) * fade
+		if voids < DETAIL:
+			_place_shot(voids, p, dir, aura, id, g * size, moved)
+			if element_id > 0:
+				_lenses[voids].set_instance_shader_parameter(&"contact", pulse)
+			_seed_shot(voids, latched, fresh)
+		else:
+			var dims := Vector3(CORE_SIZE * g * size, LENS_SIZE * maxf(g * size, 0.05), aura)
+			var before: Variant = latched.projectile_pos_before(id) if latched != null else null
+			_burst.put(voids - DETAIL, p, dims, _orbit(id), pulse, fresh, before)
 		voids += 1
-	for k in range(voids, previous):
+	_burst.finish(maxi(0, voids - DETAIL))
+	for k in range(voids, mini(previous, DETAIL)):
 		_hide_shot(k)
 	hold.end()
 	_collapse_gone(reader as LatchedReader)
@@ -400,6 +407,10 @@ func _moved(id: int, p: Vector2) -> bool:
 	return trail.moving
 
 
+static func impact(age: float) -> float:
+	return clampf(1.0 - age / PULSE_TICKS, 0.0, 1.0)
+
+
 ## Keep the phase with the projectile through pool reuse and collapse.
 func _orbit(id: int) -> float:
 	return (_tick - float(_born[id])) / 60.0 + float(id % 97) * 0.37
@@ -417,11 +428,12 @@ func _place_shot(
 	lens.visible = true
 	lens.transform = Transform3D(Basis.from_scale(Vector3.ONE * LENS_SIZE * maxf(g, 0.05)), at)
 	var dust := _dust[k]
-	dust.visible = dust_on
+	dust.visible = dust_on and element_id == 0
 	dust.transform = Transform3D(Basis.from_scale(Vector3.ONE * LENS_SIZE * 1.35 * g), at)
 	var orbit := _orbit(id)
 	lens.set_instance_shader_parameter(&"orbit", orbit)
-	_dust_mats[k].set_shader_parameter(&"orbit", orbit)
+	if dust.visible:
+		_dust_mats[k].set_shader_parameter(&"orbit", orbit)
 	var ring := _rings[k]
 	ring.visible = true
 	ring.transform = Transform3D(
@@ -430,7 +442,7 @@ func _place_shot(
 	for t in TRAIL:
 		var puff := _trail[k * TRAIL + t]
 		var waking := not puff.visible
-		puff.visible = dust_on and moved
+		puff.visible = dust_on and moved and element_id == 0
 		if not puff.visible:
 			continue
 		var back := _prev[id].points[t]
@@ -536,6 +548,7 @@ func _place_collapses() -> void:
 		_gone_cores[k].transform = Transform3D(Basis.from_scale(Vector3.ONE * CORE_SIZE * s), at)
 		var orbit := float(_gone[k][4]) + u * COLLAPSE_TICKS / 60.0
 		_gone_lenses[k].set_instance_shader_parameter(&"orbit", orbit)
+		_gone_lenses[k].set_instance_shader_parameter(&"contact", u if element_id > 0 else 0.0)
 		_gone_lenses[k].transform = Transform3D(
 			Basis.from_scale(Vector3.ONE * LENS_SIZE * maxf(s, 0.02)), at
 		)
@@ -546,14 +559,24 @@ func _place_collapses() -> void:
 			_collapse_ids[k] = id
 
 
-## The element tints the bent-light rim and the dust trail; the body, the dark core and the dust disc stay violet.
+## Plain Void keeps its violet wake. With an element the silhouette itself
+## carries the effect, even on a stationary mini or at Low density.
 func _tint() -> void:
-	var c := _form.edge if _form.element != &"" else VIOLET
-	rim_color = RIM if _form.element == &"" else RIM.lerp(c, RIM_TINT)
-	trail_color = VIOLET if _form.element == &"" else VIOLET.lerp(c, TRAIL_TINT)
-	_lens_mat.set_shader_parameter(&"rim", rim_color)
-	for m in _trail_mat:
-		m.set_shader_parameter(&"arm_color", trail_color)
+	element_id = maxi(0, ELEMENTS.find(_form.element))
+	secondary_id = maxi(0, ELEMENTS.find(ElementLooks.second(_form.elements)))
+	if secondary_id == element_id:
+		secondary_id = 0
+	rim_color = RIM
+	var glow := VIOLET
+	if element_id > 0:
+		rim_color = ElementLooks.hot(_form.element).lerp(_form.edge, RIM_TINT)
+		glow = ElementLooks.deep(_form.element).lerp(ElementLooks.core(_form.element), 0.43)
+	for mat: ShaderMaterial in [_lens_mat, _burst.material]:
+		mat.set_shader_parameter(&"primary", element_id)
+		mat.set_shader_parameter(&"secondary", secondary_id)
+		mat.set_shader_parameter(&"rim", rim_color)
+		mat.set_shader_parameter(&"glow", glow)
+	_ring_mat.set_shader_parameter(&"arm_color", AttackFormLooks.ground_safe(glow))
 
 
 ## Reduced motion stills the dust's swirl (the shots and their lens stay).
@@ -563,6 +586,7 @@ func _update_motion() -> void:
 		return
 	_motion = m
 	_lens_mat.set_shader_parameter(&"motion", m)
+	_burst.material.set_shader_parameter(&"motion", m)
 	_ring_mat.set_shader_parameter(&"motion", m)
 	for d in _dust_mats:
 		d.set_shader_parameter(&"motion", m)
@@ -570,18 +594,9 @@ func _update_motion() -> void:
 		d.set_shader_parameter(&"motion", m)
 
 
-## The effects layer's drawer (WorldViewRoot appends it): V15's element accent along each shot's trail (Medium and
-## High: HeroFx.accent leaves Low out) and V14's collapse flash (a violet core, glow, ring and sparks).
+## A brief release when the disk collapses. No external element sprites.
 func draw_fx(layer: VfxCore) -> void:
 	var now := layer.now()
-	if _form.kind != &"" and layer.density >= ACCENT_DENSITY:
-		for k in _at.size():
-			if not moving[k]:
-				continue  # W3-O8: a still void leaves no trail
-			var d3 := SimPlane.to_3d(_dir[k], 0.0)
-			for t in 2:
-				var back := SimPlane.to_3d(_at[k] - _dir[k] * TRAIL_GAP_M * (t + 1), HEIGHT)
-				HeroFx.accent(layer, _form.kind, _form.element, back, d3, _ids[k] * 7 + t, 1.2)
 	for k in _gone.size():
 		if _gone[k][2]:
 			continue  # the pack's flash plays
@@ -589,5 +604,12 @@ func draw_fx(layer: VfxCore) -> void:
 		var at := SimPlane.to_3d(_gone[k][0], HEIGHT)
 		var size := 1.1 * float(_gone[k][3])
 		HeroFx.flash(
-			layer, at, RIM, VIOLET.lerp(rim_color, 0.4), u, size, 811 + int(_gone[k][5]) * 13, 5
+			layer,
+			at,
+			rim_color,
+			_form.edge if element_id > 0 else VIOLET.lerp(RIM, 0.4),
+			u,
+			size,
+			811 + int(_gone[k][5]) * 13,
+			5
 		)

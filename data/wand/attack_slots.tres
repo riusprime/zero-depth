@@ -82,7 +82,7 @@ params = {
 "big_pull_mm": 4000,
 "big_speed": 700,
 "big_damage": 1200,
-"rapid_period_ms": 400,
+"rapid_period_ms": 534,
 "rapid_life": 500,
 "rapid_aura_mm": 700,
 "rapid_damage": 700,

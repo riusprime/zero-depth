@@ -1,10 +1,8 @@
 extends GutTest
 ## v0.9.0 VP (owner C §6.4, §8; Q10 "No pull on them"; PLAN C54–C58, C70; ATTACK_FORMS.md F4): the Void form. One shot
-## every 0.6 s at 0.6 × the orbs' speed; it passes through enemies; its 1.0 m aura hits an enemy as it comes in and 5
-## times a second while it stays; its single-target DPS sits with the orbs'; the pull (3 m, at most 1.0 m/s toward the
-## path) never stacks across voids, keeps enemies apart, is half on heavies and none on bosses and elites; Twin throws
-## 2 (3 at Lv 5) at its share; the elements apply on the aura's hits at Laser's fair rate; the row; the floor black hole
-## is gone (an old snapshot holding black holes still restores).
+## every 0.8 s at one third of the orbs' speed. Its 1 m aura hits on entry, then every 0.3 s.
+## Overlapping pulls never stack. Heavies move at half strength and bosses and elites are immune.
+## Twin and elements use the same release and hit clocks. Legacy floor wells still load from older saves.
 
 const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
@@ -68,27 +66,58 @@ func test_the_card_makes_the_shot_a_slow_void() -> void:
 	var orb := Modifiers.bolt(W.world(&"gun"))
 	assert_true(VoidShots.is_void(s))
 	assert_eq(s.form, AttackSpec.Form.BOLT, "a projectile, thrown along the aim")
-	assert_eq(s.period_ticks, 36, "one every 0.6 s")
+	assert_eq(s.period_ticks, 48, "one every 0.8 s")
 	assert_almost_eq(s.speed / orb.speed, 1.0 / 3.0, 0.001, "one third of basic speed")
 	assert_almost_eq(s.speed * s.life_ticks, orb.speed * orb.life_ticks, 0.1, "as far as an orb")
 	assert_eq(
 		[s.void_mm, s.void_tick_ticks, s.void_pull_mm, s.void_pull_mmps], [1000, 18, 3000, 1000]
 	)
-	assert_eq(s.damage, 20, "each aura hit 4 × the orb's 5, every 0.4 s")
+	assert_eq(s.damage, 20, "each aura hit 4 × the orb's 5, every 0.3 s")
 	var def: ItemDefinition = W.repo().get_def(&"items", &"gun_void")
 	assert_eq([def.rarity, def.requires_weapon], [ItemDefinition.Rarity.RARE, &"gun"])
 	assert_eq(w.item_tables[W.item(w, &"gun_void")].slot_category, AttackSlots.FORM)
 	assert_eq([def.name_key, def.desc_key], [&"ITEM_GUN_VOID", &"ITEM_GUN_VOID_DESC"])
 
 
-func test_one_shot_every_point_six_seconds() -> void:
+func test_one_shot_every_point_eight_seconds() -> void:
 	var w := _world([], [])
 	var seen := {}
-	for k in 360:
+	for k in 480:
 		W.run(w, 1, 0, W.S)
 		for i in _voids(w):
 			seen[w.projectiles.ids[i]] = true
-	assert_eq(seen.size(), 10, "10 shots in 6 s")
+	assert_eq(seen.size(), 10, "10 shots in 8 s")
+
+
+func test_taps_and_alternating_triggers_cannot_skip_a_void_cooldown() -> void:
+	for mode in ["held", "taps", "alternating"]:
+		var w := _world([], [])
+		var r := WorldReader.new(w)
+		var launched := []
+		for t in 241:
+			var button := W.S
+			if mode == "alternating" and t % 2 == 1:
+				button = W.P
+			if mode == "taps" and t % 2 == 1:
+				button = 0
+			w.step(W.frame(button if t == 0 or mode != "held" else 0, button))
+			if r.shot_fired():
+				launched.append(t)
+		assert_eq(launched, [0, 48, 96, 144, 192, 240], mode)
+
+
+func test_the_lean_read_reuses_the_actual_pull_without_writing_back_to_simulation() -> void:
+	var w := _world([], [Vector2(3.0, 1.1)])
+	W.run(w, 16, 0, W.S)
+	var reader := WorldReader.new(w)
+	var before := w.state_hash()
+	var leans := reader.void_leans()
+	assert_true(leans.has(w.actors.ids[1]))
+	assert_eq(w.step_cache[&"void_leans"][0], w.tick)
+	leans.clear()
+	assert_true(reader.void_leans().has(w.actors.ids[1]), "detached view")
+	assert_eq(before, w.state_hash(), "visual motion is not gameplay")
+	assert_false(WorldSnapshot.take(w)["world"].has(&"step_cache"))
 
 
 func test_it_passes_through_enemies_and_its_aura_ticks_during_a_pass() -> void:
@@ -129,13 +158,13 @@ func test_sustained_void_contact_rewards_the_unlock() -> void:
 			)
 		)
 	)
-	assert_between(ratio, 1.8, 2.2, "sustained contact rewards keeping the target inside the hole")
+	assert_between(ratio, 1.4, 1.6, "75% of the former sustained 2x orb damage")
 	for dist: float in [3.0, 6.0, 8.0]:
 		var d := _world([], [Vector2(dist, 0.0)])
 		W.run(d, 720, 0, W.S)
 		var r := float(_dealt(d, 1, 120, 720)[1]) / float(orbs[1])
 		gut.p("VP one target %.0f m out: ratio %.3f" % [dist, r])
-		assert_between(r, 1.75, 2.25, "%.0f m out" % dist)
+		assert_between(r, 1.4, 1.6, "%.0f m out" % dist)
 
 
 func test_the_pull_draws_toward_the_path_at_most_one_metre_a_second() -> void:
