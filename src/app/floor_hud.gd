@@ -25,6 +25,7 @@ static func build(main: Main, prepared: Hud = null) -> Hud:
 	main.teach.setup(main.hint_store, hud, teach_fx)
 	hud.add_child(main.teach)
 	main.hints.stack_under = hud.phase_hud  # A top hint sits under the phase lines
+	main.hints.follow_rewards(hud.pick_panel())
 	MetaHooks.archive_reward(main, main.view.actors.actor_node(main.driver.reader.actor_id(0)))
 	main.vent_lesson = VentLesson.new(main, hud.heat_meter)
 	hud.kit_hud.follow_device(main.hints, main.driver.reader)

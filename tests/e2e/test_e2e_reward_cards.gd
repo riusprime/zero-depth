@@ -29,11 +29,21 @@ func test_an_altar_deals_three_cards_and_the_pick_flies_to_the_hud() -> void:
 	assert_gte(i, 0, "an altar on the floor")
 	var id := w.rewards.ids[i]
 	assert_true(await e.walk_to(w.rewards.pos(i), w.reward_table.interact_radius_m * 0.6))
+	# Reproduce the first Codex hint on an upper floor with a reward already in reach.
+	main.hints.begin_floor(2, reader)
+	await e.frames(3)
+	assert_eq(main.hints.current_id(), &"codex")
+	assert_true(main.hints.showing())
+	assert_true(hud.phase_hud.visible)
 	await e.tap(KEY_E)
 	await e.frames(2)
 	var panel := hud.pick_panel()
 	assert_eq(w.choosing, id, "E opened the altar")
 	assert_true(panel.is_open())
+	assert_false(main.hints.showing(), "keep the card keyboard instructions clear")
+	assert_false(hud.phase_hud.visible, "the phase line would cross the title")
+	assert_false(hud._gate.visible, "a portal message would cross the help line")
+	var elapsed := main.hints._t
 	var n := panel.card_count()
 	assert_eq(n, 3, "three cards")
 	# v0.8.0 FL (owner O91): floor 1's first regular altar shows a modifier compatible with the wand
@@ -64,6 +74,8 @@ func test_an_altar_deals_three_cards_and_the_pick_flies_to_the_hud() -> void:
 	assert_eq(w.choosing, -1, "Enter took the focused card")
 	assert_true(_took(w, offer[0]), "the card is applied")
 	assert_true(panel.outro_playing(), "the outro plays")
+	assert_false(main.hints.showing(), "keep the hint paused until the cards disappear")
+	assert_eq(main.hints._t, elapsed, "a choice does not consume any reading time")
 	assert_eq(hud.flights.flying(), 1, "its icon flies")
 	var fly := hud.flights.get_child(0) as CardFly
 	assert_eq(fly.to, hud.flights.slot_rect_for(reader, offer[0]), "to the HUD slot it landed in")
@@ -74,6 +86,11 @@ func test_an_altar_deals_three_cards_and_the_pick_flies_to_the_hud() -> void:
 	await e.frames(60)
 	assert_false(panel.outro_playing(), "and are gone")
 	assert_false(panel.visible)
+	assert_true(main.hints.showing())
+	assert_eq(main.hints.current_id(), &"codex")
+	assert_gt(main.hints._t, elapsed, "resume the tip after the card flight")
+	assert_true(hud.phase_hud.visible)
+	assert_true(hud._gate.visible)
 
 
 func test_a_chest_deals_one_card_and_a_press_takes_it() -> void:

@@ -360,9 +360,16 @@ func sync(reader: WorldReader) -> void:
 		overrun_hud.hide()
 		lockdown_hud.hide()
 		shrine_hud.hide()
-	if boss_bar.heart_active:
+	# Keep the reward title and controls clear through the deal and the outgoing card.
+	_gate.visible = not _pick.visible
+	notices.visible = not _pick.visible
+	if boss_bar.heart_active or _pick.visible:
 		phase_hud.hide()
-	_pillars.visible = not reader.pillar_rooms().is_empty() and reader.boss_door_progress() >= 0.0
+	_pillars.visible = (
+		not _pick.visible
+		and not reader.pillar_rooms().is_empty()
+		and reader.boss_door_progress() >= 0.0
+	)
 	if _pillars.visible:
 		var lit := reader.pillars_lit()
 		var opened := reader.boss_door_progress() >= 1.0
@@ -423,7 +430,8 @@ func _sync_floor_lines(reader: WorldReader) -> void:
 
 func _process(delta: float) -> void:
 	_corner.advance(delta)
-	notices.advance(delta)  # v0.11.0 F12
+	if notices.visible:
+		notices.advance(delta)  # v0.11.0 F12
 	if _floor_card_left > 0.0 and not _landing:  # The card shows once the hero landed
 		_floor_card_left -= delta
 		_floor_card.modulate.a = clampf(_floor_card_left / FLOOR_CARD_FADE, 0.0, 1.0)
@@ -431,6 +439,7 @@ func _process(delta: float) -> void:
 		# Keep its timer running so it cannot reappear after a long choice.
 		_floor_card.visible = (
 			_floor_card_left > 0.0
+			and not _pick.visible
 			and not events.panel.visible
 			and not constellation.visible
 			and not minimap.full_map_showing()
