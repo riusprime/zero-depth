@@ -332,6 +332,32 @@ func test_hidden_rift_still_shows_its_bearing_and_reserved_count_until_release()
 			assert_lt(cue.timer.get_rect().end.x, cue.flank.position.x)
 
 
+func test_long_dash_binding_keeps_all_crystal_and_rift_cues_inside_the_bar() -> void:
+	TranslationServer.set_locale("es")
+	AbyssWaves.begin(_w, _heart)
+	_heart.defense_ticks = AbyssWaves.DURATION
+	AbyssAnchors.begin(_w, _i, _heart)
+	_heart.hunter_mask = 3
+	var cue := _bar.heart
+	cue.pad_active = false
+	var normal := cue.glyph.custom_minimum_size
+	cue.glyph.custom_minimum_size.x = 156
+	_bar.sync(_reader)
+	assert_lte(cue._used, BossBar.BAR.x)
+	assert_lt(cue.glyph.get_rect().end.x, cue.instruction.position.x)
+	assert_lte(cue.instruction.get_rect().end.x, BossBar.BAR.x)
+	assert_lt(cue.instruction.get_rect().end.y, cue.timer.position.y)
+	assert_lt(cue.tally.get_rect().end.x, cue.timer.position.x)
+	assert_lt(cue.timer.get_rect().end.x, cue.flank.position.x)
+	assert_gte(cue.size.y, cue.flank.get_rect().end.y)
+	cue.glyph.custom_minimum_size = normal
+	cue.pad_active = true
+	cue.joy_name = "Xbox Controller"
+	_bar.sync(_reader)
+	assert_eq(cue.size.y, BossBar.HeartObjective.TALL)
+	assert_lte(cue._used, BossBar.BAR.x)
+
+
 func test_last_shell_has_an_action_cue_and_no_false_timer() -> void:
 	_heart.defense_ticks = AbyssWaves.DURATION
 	_heart.exposed = 540

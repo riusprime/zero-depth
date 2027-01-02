@@ -187,9 +187,11 @@ func _arrange(width: float) -> void:
 	var row := [compass, glyph, instruction, tally, timer, flank]
 	var gap := 8.0 if flank.visible else SPACE
 	var required := -gap
+	var count := 0
 	for part: Control in row:
 		if not part.visible:
 			continue
+		count += 1
 		var box := part.get_combined_minimum_size()
 		if part == timer:
 			box.x = maxf(69.0, box.x)
@@ -197,11 +199,21 @@ func _arrange(width: float) -> void:
 			box.x = maxf(34.0, box.x)
 		part.size = box
 		required += box.x + gap
-	var x := floorf((width - required) * 0.5)
-	for part: Control in row:
-		if part.visible:
-			part.position = Vector2(x, roundf((TALL - part.size.y) * 0.5))
-			x += part.size.x + gap
+	if required > width and count > 1:
+		var tighter := maxf(4.0, gap - ceilf((required - width) / (count - 1)))
+		required -= (gap - tighter) * (count - 1)
+		gap = tighter
+	# A wide custom key can exhaust even the compact gaps. Keep the
+	# instruction and binding together and move all counters as a group.
+	if required > width and glyph.visible and not detail.visible:
+		var top := glyph.size.x + gap + instruction.size.x
+		var bottom := required - top - gap
+		size.y = TALL * 2.0
+		_center_row([glyph, instruction], top, gap, 0.0)
+		_center_row([tally, timer, flank], bottom, gap, TALL)
+		required = maxf(top, bottom)
+	else:
+		_center_row(row, required, gap, 0.0)
 	if detail.visible:
 		var subsize := detail.get_combined_minimum_size()
 		detail.size = subsize
@@ -210,6 +222,14 @@ func _arrange(width: float) -> void:
 	if _used != required:
 		_used = required
 		queue_redraw()
+
+
+func _center_row(row: Array, span: float, gap: float, y: float) -> void:
+	var x := floorf((size.x - span) * 0.5)
+	for part: Control in row:
+		if part.visible:
+			part.position = Vector2(x, y + roundf((TALL - part.size.y) * 0.5))
+			x += part.size.x + gap
 
 
 func _draw() -> void:
