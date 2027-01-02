@@ -206,7 +206,7 @@ def build(workspace, player, licenses, preview=None, evidence=None):
     require(not any(p.exists() for p in (folder, kit, direct(workspace / f"Play Zero Depth {label}.cmd"))),
             "Use a fresh build label and preserve earlier builds")
     template = json.loads((REPO / "docs/boost/engine/godot-template.json").read_text())
-    require(digest(player / PLAYER[0]) == template["sha256"].lower(), "Unexpected Windows template")
+    require(digest(player / PLAYER[0]) == template["exported_exe_sha256"].lower(), "Unexpected Boost executable")
     require(digest(player / PLAYER[2]) == digest(REPO / "native/bin" / PLAYER[2]), "Native release DLL differs")
     if evidence is not None:
         require(evidence == {p: digest(player / p) for p in PLAYER}, "The tested build has changed")

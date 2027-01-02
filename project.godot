@@ -19,7 +19,8 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 run/flush_stdout_on_print=true
 boot_splash/bg_color=Color(0.027451, 0.035294, 0.07451, 1)
 boot_splash/image="res://assets/ui/menu/boot_splash.png"
-config/icon="res://icon.svg"
+config/icon="res://assets/ui/menu/app_icon.png"
+config/windows_native_icon="res://assets/ui/menu/app_icon.ico"
 
 [debug]
 
