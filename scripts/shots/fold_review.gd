@@ -49,7 +49,8 @@ func _review() -> void:
 		if child is GameCursor:
 			child.set_process(false)
 	_main._set_menu(null)
-	_main.toast.hold = func() -> bool: return true
+	if not args.has("--play"):
+		_main.toast.hold = func() -> bool: return true
 	_repo = ContentRepository.load_all()
 	await process_frame
 	ViewPrefs.reduced_motion = _variant == "calm"
@@ -134,10 +135,15 @@ func _plan() -> FloorPlan:
 
 
 func _step(count: int) -> void:
+	step_review(_main, count)
+
+
+static func step_review(main: Main, count: int) -> void:
+	var driver := main.driver
 	for step in count:
-		_world.step(InputFrame.new())
-		_main.driver.ticked.emit()
-	_main.driver.frame_ticked.emit()
+		driver.world.step(InputFrame.new())
+		driver.ticked.emit()
+	driver.frame_ticked.emit()
 
 
 func _focus(at: Vector2, width: float = -1.0) -> void:

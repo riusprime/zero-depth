@@ -80,10 +80,50 @@ func _region() -> void:
 	card.queue_free()
 	await _enamel()
 	await _keeper()
+	if not await record_forgotten(_main, _save):
+		push_error("Missing the seal, reflection or soul light")
+		_failed = true
 	if not await HeartShaders.record(self):
 		push_error("Missing one or more Heart passes")
 		_failed = true
 	_finish_pass()
+
+
+## The gate route skips this side room. Record the seal, woven outfit, threads,
+## spherical shell and light spill before visiting the Heart in the same world.
+## This recorder also runs against the shipping pack without tests or shortcuts.
+static func record_forgotten(main: Main, draw: Callable) -> bool:
+	var w := main.driver.world
+	var z := w.forgotten
+	var view := main.view.forgotten
+	if z == null or view == null or z.phase != ForgottenState.Phase.WAIT:
+		return false
+	w.actors.set_pos(0, ForgottenEncounter.fit(w, z.spawn - Vector2(3.0, 0.0)))
+	w.vel = Vector2.ZERO
+	step_review(main, 1)
+	if z.phase != ForgottenState.Phase.INTRO:
+		return false
+	step_review(main, 106)
+	main.view.rig.view_size = 10.1
+	main.view.rig.snap_to(SimPlane.to_3d(z.spawn, 0.55))
+	await draw.call("forgotten-cloth")
+	if not view.reflection.is_visible_in_tree():
+		return false
+	step_review(main, ForgottenState.INTRO_TICKS - 106 + ForgottenDuel.READY + 9)
+	var i := w.actors.index_of(z.actor_id)
+	if i <= 0:
+		return false
+	await draw.call("forgotten-aim")
+	Damage.share(w, i, w.actors.hp[i], w.actors.ids[0], z.spawn, &"echo")
+	step_review(main, 1 + ForgottenState.IGNITE + 8)
+	main.view.rig.snap_to(SimPlane.to_3d(z.spawn, 0.55))
+	await draw.call("forgotten-winner")
+	if z.winner < 0 or not view.rising[z.winner].is_visible_in_tree():
+		return false
+	step_review(main, ForgottenState.REVEAL_TICKS - ForgottenState.IGNITE)
+	main.view.rig.snap_to(SimPlane.to_3d(w.player_pos(), 0.55))
+	await draw.call("forgotten-bound")
+	return w.soul != null and view.follower.ball.is_visible_in_tree()
 
 
 ## The palette sheet shares its material across all eight districts. Record

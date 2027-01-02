@@ -41,8 +41,9 @@ record_route() {
 		--windowed --position -10000,-10000 --resolution 1280x720 --fixed-fps 60 \
 		-s scripts/macos/record_biomes.gd -- --seed=12151695 --hero=gun \
 		--floors=6 --boost-graphics 2>&1 | tee "$log" | \
-		awk '/^(BEGIN |FLOOR |Metal archive |Metal libraries |ERROR|SCRIPT ERROR)/ {print; fflush()}'
+		awk '/^(BEGIN |FLOOR |METAL forgotten-|Metal archive |Metal libraries |ERROR|SCRIPT ERROR)/ {print; fflush()}'
 	if ! grep -q '^TRACE DONE$' "$log" || ! grep -q '^BIOMES DONE$' "$log" ||
+		! grep -q '^METAL forgotten-bound$' "$log" ||
 		! grep -q '^BOOST TAA true$' "$log" || grep -Eq '^(ERROR|SCRIPT ERROR)' "$log" ||
 		[[ $(awk '/^FLOOR / {seen[$3]=1} END {print length(seen)}' "$log") -lt 9 ]]; then
 		echo "Incomplete shader recording. See $log" >&2
