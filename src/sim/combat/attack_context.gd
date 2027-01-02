@@ -45,6 +45,9 @@ var size_permille := 1000
 var extra_pierce := 0
 ## A wisp's own shot (Wisps._fire): a repeat in every other way, but Echo's repeat is open to it.
 var wisp := false
+var emitter := -1
+var keeper := false
+var wand := {}
 ## A Lance release at full charge (Halo's six lances, Ricochet's bounce; PlayerKit._fire_bolt).
 var lance_full := false
 ## A Starbound Echo Cast repeat (ModifierRuntime.queue_again): with no ShotCap room its damage merges

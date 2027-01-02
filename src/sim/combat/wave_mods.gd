@@ -354,10 +354,12 @@ static func _fly(w: World, pi: int, k: int, m: int) -> void:
 	var s := w.mx
 	var p := w.projectiles
 	var flags: int = s.wm_kind[k]
+	if KeeperVolley.lane(w, pi).get("returning", false):
+		return
 	if flags & F_HELD != 0 or Vector2(p.vel_x[pi], p.vel_y[pi]) == Vector2.ZERO:
 		return
 	if flags & F_SMALL == 0:
-		if m & HOMING != 0:
+		if m & HOMING != 0 and KeeperFlight.can_home(w, pi):
 			_bend(w, pi, k)
 		var v := Vector2(p.vel_x[pi], p.vel_y[pi])
 		s.wm_ang[k] = Kin.angle_of(v)
@@ -386,6 +388,8 @@ static func on_end(w: World, spec: AttackSpec, pi: int, at: Vector2) -> void:
 	if k < 0 or s.wm_kind[k] & (F_SPLIT | F_NOFOLLOW | F_SMALL):
 		return
 	s.wm_kind[k] |= F_SPLIT
+	if KeeperPatterns.branch(w, pi, spec, at):
+		return
 	var ang: int = s.wm_ang[k]
 	var dmg := share(p.damage[pi], spec.split_value(param(w, "split_share")))
 	var turn := SimTick.ANGLE_UNITS * param(w, "split_deg") / 360

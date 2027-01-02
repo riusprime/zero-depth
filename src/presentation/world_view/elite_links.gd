@@ -63,10 +63,13 @@ func standard(r: WorldReader, i: int) -> void:
 	target.position = n.position + facing.x * EliteAvatar.POLE_FORWARD
 
 
-func tether(r: WorldReader, i: int) -> void:
+func tether(r: WorldReader, i: int, owner_avatar: EliteAvatar) -> void:
 	var yaw := SimPlane.yaw_of(r.actor_facing(i))
 	var origin := SimPlane.to_3d(r.actor_pos(i))
 	var start := origin + Basis(Vector3.UP, yaw) * EliteAvatar.HOOK_START
+	if owner_avatar != null and owner_avatar.posing != null:
+		var point := owner_avatar.posing.rig.socket(&"HookTip")
+		start = to_local(owner_avatar.body.to_global(point))
 	var wrist := SimPlane.to_sim(start)
 	var tip := r.harpoon_tip(i, wrist)
 	if tip == Vector2.INF:

@@ -13,7 +13,10 @@ func test_new_elites_display_their_rig_warning_and_live_attack() -> void:
 		K.HARPOONER: &"elite_draw"
 	}
 	var joints := {
-		K.IRON_DUELIST: "blade", K.RAMPART: "plate", K.STANDARD_BEARER: "staff", K.HARPOONER: "hook"
+		K.IRON_DUELIST: "BladeTip",
+		K.RAMPART: "Brow",
+		K.STANDARD_BEARER: "PoleBase",
+		K.HARPOONER: "HookTip"
 	}
 	for kind: int in joints:
 		var w := CombatLab.world()
@@ -27,6 +30,7 @@ func test_new_elites_display_their_rig_warning_and_live_attack() -> void:
 			a.cd[2] = 5000
 		var views := ActorViews.new()
 		var fx := EliteViews.new()
+		fx.actors = views
 		var tell := TelegraphViews.new()
 		add_child_autofree(views)
 		add_child_autofree(fx)
@@ -37,8 +41,13 @@ func test_new_elites_display_their_rig_warning_and_live_attack() -> void:
 		var node := views.actor_node(id)
 		assert_true(node.has_meta(&"elite_bar"))
 		var avatar := node.get_meta(&"enemy_avatar") as EliteAvatar
-		assert_true(avatar.parts.has(joints[kind]))
-		assert_not_null(avatar.merged_rig)
+		assert_true(avatar.has_model())
+		assert_null(avatar.merged_rig, "keep authored weights instead of merging rigid meshes")
+		var skin := avatar.posing.rig
+		assert_gte(skin.skeleton.find_bone(joints[kind]), 0)
+		assert_gt(skin.mesh.skin.get_bind_count(), 10)
+		assert_same(skin.mesh.get_node(skin.mesh.skeleton), skin.skeleton)
+		assert_same(EliteAvatar.active(views, id), avatar)
 		var cues := []
 		var warnings := 0
 		for tick in 155:
@@ -108,9 +117,11 @@ func test_hook_socket_and_reel_stay_on_the_committed_lane() -> void:
 			break
 		if a.state[1] == S.WINDUP:
 			continue
-		var hook: Node3D = avatar.parts.hook
-		var socket := avatar.body.to_local(hook.to_global(Vector3(.68, 0, 0)))
-		assert_almost_eq(socket, EliteAvatar.HOOK_START, Vector3.ONE * .001)
+		var socket := avatar.posing.rig.socket(&"HookTip")
+		if a.state[1] == S.ACTIVE:
+			assert_almost_eq(socket, EliteAvatar.HOOK_START, Vector3.ONE * .01)
+		else:
+			assert_eq(avatar.posing.rig.clip, &"miss")
 		var tip := r.harpoon_tip(1, hand)
 		assert_almost_eq((tip - lane.center).dot(lane.axis_v), 0.0, .001)
 		var remaining := hand.distance_to(tip)
@@ -120,6 +131,44 @@ func test_hook_socket_and_reel_stay_on_the_committed_lane() -> void:
 		seen += 1
 	assert_gt(seen, 60)
 	assert_lt(previous, .2, "returns to the wrist")
+
+
+func test_tether_follows_the_moving_stinger_through_brace_and_reel() -> void:
+	var w := CombatLab.world()
+	w.actors.set_pos(0, Vector2(-4, 5))
+	var id := Elites.spawn(w, K.HARPOONER, Vector2(.5, .5), Elites.Source.DEV)
+	w.actors.cd[1] = 0
+	var reader := WorldReader.new(w)
+	var views := ActorViews.new()
+	var fx := EliteViews.new()
+	fx.actors = views
+	add_child_autofree(views)
+	add_child_autofree(fx)
+	var span := AABB()
+	var seen := 0
+	for tick in 220:
+		w.step(InputFrame.new())
+		views.sync(reader)
+		views._process(DT)
+		fx.sync(reader)
+		if fx._links._ropes.is_empty():
+			continue
+		var rope: MeshInstance3D = fx._links._ropes[0]
+		if not rope.visible:
+			assert_gt(seen, 44)
+			assert_gt(span.size.length(), .05, "stinger recoiled")
+			return
+		var avatar := EliteAvatar.active(views, id)
+		var point := avatar.body.to_global(avatar.posing.rig.socket(&"HookTip"))
+		if seen == 0:
+			span = AABB(point, Vector3.ZERO)
+		span = span.expand(point)
+		var vertices: PackedVector3Array = rope.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		assert_eq(vertices.size(), 26)
+		var socket := rope.to_global((vertices[0] + vertices[1]) * .5)
+		assert_almost_eq(socket, point, Vector3.ONE * .001)
+		seen += 1
+	fail_test("the hook should pull and release")
 
 
 func test_planted_target_marks_only_the_hittable_pole_base() -> void:
@@ -247,8 +296,9 @@ func test_breaker_knuckles_reach_the_far_edge_on_the_damage_frame() -> void:
 
 
 func test_blade_and_pole_cross_the_middle_of_the_warning_at_contact() -> void:
-	for kind in [K.IRON_DUELIST, K.STANDARD_BEARER]:
-		var blade: bool = kind == K.IRON_DUELIST
+	for swing in [1, -1, 0]:
+		var blade: bool = swing != 0
+		var kind := K.IRON_DUELIST if blade else K.STANDARD_BEARER
 		var w := CombatLab.world()
 		var a := w.actors
 		var r := WorldReader.new(w)
@@ -257,20 +307,35 @@ func test_blade_and_pole_cross_the_middle_of_the_warning_at_contact() -> void:
 		rig.setup(kind)
 		rig.set_process(false)
 		a.set_pos(0, Vector2(4.5 if blade else 2.1, 0))
-		Elites.spawn(w, kind, Vector2.ZERO, Elites.Source.DEV)
+		var id := Elites.spawn(w, kind, Vector2.ZERO, Elites.Source.DEV)
+		if swing < 0:
+			w.elites.left_sweeps.append(id)
 		a.cd[1] = 0
 		a.fire_cd[1] = 9999
 		var hit := false
+		var first := false
 		for t in 265:
 			w.step(InputFrame.new())
 			rig.sync(r, 1)
 			rig._process(DT)
+			var skin := rig.posing.rig
+			if blade and not first and a.hp[0] < a.max_hp[0]:
+				first = true
+				assert_eq(skin.clip, &"charged" if swing > 0 else &"rise")
+				assert_almost_eq(skin.at, 84.0, .001)
+				var sword := skin.socket(&"BladeTip")
+				assert_between(sword.y, .90, 1.25)
+				assert_almost_eq(sword.z, 0.0, .03)
+				assert_between(sword.x, 2.0, 2.4)
 			if a.state[1] != S.ACTIVE or a.pick[1] != EliteAi.Attack.BASIC:
 				continue
 			hit = true
-			var socket: Node3D = rig.parts.blade if blade else rig.parts.staff
-			var tip := rig.body.to_local(socket.to_global(Vector3.UP * (1.17 if blade else 1.93)))
-			var target := Kin.dir(ElitePatterns.SWEEP_TURN) if blade else Vector2.RIGHT
+			var tip := rig.posing.rig.socket(&"BladeTip" if blade else &"PoleTip")
+			var target := Kin.dir(ElitePatterns.SWEEP_TURN * swing) if blade else Vector2.RIGHT
+			if blade:
+				assert_true(first)
+				assert_eq(skin.clip, &"cut" if swing > 0 else &"reverse")
+				assert_almost_eq(skin.at, 48.0, .001)
 			var point := SimPlane.to_sim(tip)
 			var radius := 2.1 if blade else 3.15
 			assert_gt(point.dot(target), radius - .34, "weapon reaches the leading edge")

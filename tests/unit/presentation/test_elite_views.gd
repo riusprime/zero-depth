@@ -77,14 +77,20 @@ func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
 	add_child_autofree(views)
 	views.elites.prepare(views.enemy_tint, ActorViews.role_glow_energy)
 	var retired: Array[Node3D] = []
-	for kind: int in EliteAvatar.HEIGHTS:
+	for kind: int in EliteAvatar.HEIGHTS.keys() + EliteAvatar.Poses.HEIGHTS.keys():
 		var prepared: EliteAvatar = views.elites._spares[kind]
 		var root := views._make_actor(kind, false, 0.8)
 		views.add_child(root)
 		views.elites.add_bar(root, "Elite")
 		var avatar: EliteAvatar = root.get_meta(&"enemy_avatar")
 		assert_same(avatar, prepared)
-		if avatar.has_model():
+		if avatar.posing != null:
+			assert_true(avatar.has_model())
+			assert_null(avatar.merged_rig)
+			assert_eq(avatar._hit_pieces.size(), 1)
+			avatar.apply_state({"state": WorldReader.STATE_ACTIVE, "age": 5})
+			assert_ne(avatar.posing.rig.clip, &"idle")
+		elif avatar.has_model():
 			assert_not_null(avatar.merged_rig)
 			assert_eq(avatar.merged_rig.get_meta(&"stats")["surfaces"], 1)
 			assert_eq(avatar._hit_pieces.size(), 1)
@@ -102,6 +108,9 @@ func test_elite_reserve_reuses_body_and_resets_the_fall_and_flash() -> void:
 		assert_same(avatar, fresh.get_meta(&"enemy_avatar"))
 		assert_false(avatar.dying())
 		assert_true(avatar._fresh)
+		if avatar.posing != null:
+			assert_eq(avatar.posing.rig.clip, &"idle")
+			assert_eq(avatar.posing.rig.at, 0.0)
 		assert_eq(avatar._hit, EnemyLooks.HIT_OFF)
 		assert_true(avatar.body.scale.is_equal_approx(Vector3.ONE))
 	# Retirement queues the old actor and the skeleton's old physics helpers.

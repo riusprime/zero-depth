@@ -43,6 +43,13 @@ static func _radius(stage: int) -> float:
 	return 0.21 + 0.087 * stage
 
 
+static func _held_radius(w: World, stage: int) -> float:
+	var rank := KeeperWandCards.rank(w, &"gun_expansion")
+	if rank <= 0:
+		return _radius(stage)
+	return KeeperVolley.starting_size(rank, _radius(stage), Modifiers.bolt(w).form_radius_m)
+
+
 static func _muzzle(w: World, radius: float) -> Vector2:
 	var here := w.player_pos()
 	var point := here + Kin.dir(w.aim_angle) * (w.player.radius_m + radius + Attacks.MUZZLE_GAP_M)
@@ -62,8 +69,8 @@ static func advance(w: World, at: int, can_attack: bool) -> int:
 	if m.is_empty():
 		if not shoot:
 			return 0
-		var point := _muzzle(w, _radius(0))
-		m = w.forge.add(RECIPE, &"choir", point, point, 600, 0, _radius(0))
+		var point := _muzzle(w, _held_radius(w, 0))
+		m = w.forge.add(RECIPE, &"choir", point, point, 600, 0, _held_radius(w, 0))
 		m.hits = PackedInt32Array([0, 3 + w.fusions[at + Fusions.UPGRADES], gap(w, spec)])
 	if shoot:
 		m.hits[0] += 1
@@ -71,13 +78,13 @@ static func advance(w: World, at: int, can_attack: bool) -> int:
 		if m.hits[0] == maxi(1, int(m.hits[2]) - feed_time):
 			var count := maxi(1, WispMods.count(w, spec))
 			var from := Wisps.pos(w, int(m.n) % count, count)
-			var to := _muzzle(w, _radius(m.n))
+			var to := _muzzle(w, _held_radius(w, m.n))
 			w.forge.add(RECIPE, &"offering", from, to, feed_time, 0, 0.18)
 		if m.hits[0] >= m.hits[2]:
 			m.n += 1
 			m.hits[0] = 0
 			m.hits[2] = gap(w, spec)
-		m.radius = _radius(m.n)
+		m.radius = _held_radius(w, m.n)
 		m.a = _muzzle(w, m.radius)
 		m.b = m.a
 		m.left = 600
@@ -95,7 +102,7 @@ static func adjust(w: World, ctx: AttackContext, spec: AttackSpec) -> void:
 	for m in w.forge.marks:
 		if m.kind != &"choir_release":
 			continue
-		ctx.size_permille = maxi(1, roundi(float(m.radius) * 1000.0 / maxf(0.01, spec.radius_m)))
+		ctx.size_permille = maxi(1, roundi(_radius(m.n) * 1000.0 / maxf(0.01, spec.radius_m)))
 		ctx.muzzle_m = Kin.length(m.a - w.player_pos())
 		return
 

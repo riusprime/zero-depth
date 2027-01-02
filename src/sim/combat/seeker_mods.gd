@@ -499,6 +499,8 @@ static func on_hit(w: World, pi: int, target: int) -> void:
 	if m & SPLIT == 0 or flags & (F_SPLIT | F_NOFOLLOW | F_CHILD) != 0:
 		return
 	s.sk_kind[k] |= F_SPLIT
+	if KeeperPatterns.branch(w, pi, spec, tpos, target):
+		return
 	var ang := Kin.angle_of(Vector2(p.vel_x[pi], p.vel_y[pi]))
 	var n := param(w, "split_count") + spec.split_extra
 	var turn := SimTick.ANGLE_UNITS * param(w, "split_deg") / 360

@@ -18,6 +18,8 @@ const SHOT := 95
 ## ATTACK_FORMS.md F2: Twin on; Halo, Ring, Backfire, Spiral, Swirl off; every Secondary off (v0.11.0 O1: Pierce and
 ## Mine too, Q6, Q28); the five elements on (Void, gravity_well, leaves in VP: off).
 const LASER_ON: Array[StringName] = [
+	&"gun_shotgun",
+	&"gun_rewind",
 	&"gun_twin",
 	&"halo_shot",  # v0.9.5 FC1: the cards LaserMods reads
 	&"gun_ring",

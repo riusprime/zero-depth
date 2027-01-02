@@ -8,15 +8,21 @@ uniform vec4 rim : source_color;
 uniform vec4 glow : source_color;
 instance uniform float orbit = 0.0;
 instance uniform float contact = 0.0;
+// Heading and signed speed. A negative speed marks the returning front.
+instance uniform vec2 flight = vec2(0.0);
 uniform int primary = 0;
 uniform int secondary = 0;
 uniform bool batched = false;
 varying vec2 state;
+varying vec3 leading;
 uniform float motion = 1.0;
 uniform float to_cam = 0.0;
 
 void vertex() {
 	state = batched ? INSTANCE_CUSTOM.xy : vec2(orbit, contact);
+	vec2 course = batched ? INSTANCE_CUSTOM.zw : flight;
+	vec3 velocity = mat3(VIEW_MATRIX) * vec3(cos(course.x), 0.0, -sin(course.x));
+	leading = vec3(velocity.xy * vec2(1.0, -1.0) / max(length(velocity.xy), 0.001), course.y);
 	float s = length(MODEL_MATRIX[0].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s,
 		INV_VIEW_MATRIX[2] * s, MODEL_MATRIX[3]);
@@ -106,6 +112,21 @@ void fragment() {
 	vec3 disk = white * (1.10 + 1.9 * near_spot) * band(y, width)
 		+ tint * (0.77 + 1.3 * near_spot) * band(y, width * 2.45);
 	col += disk * (1.0 - smoothstep(0.48, 0.95, abs(x)));
+	// Compress the leading rim as a well gathers speed. On a return
+	// the glint bends inward and runs into the shadow, even at Low.
+	if (abs(leading.z) > 0.01) {
+		float front = smoothstep(0.13, 0.99, dot(n, leading.xy));
+		float ramp = clamp((abs(leading.z) - 0.75) * 0.5, 0.0, 1.0);
+		float bow = band(r - 0.67 - 0.10 * front, pixel + 0.021 + 0.012 * ramp);
+		if (leading.z < 0.0) {
+			float inward = fract(1.9 * time + 0.26 * dot(tangent, leading.xy));
+			float edge = band(r - mix(0.38, 0.78, inward), pixel + 0.034);
+			vec3 ice = vec3(0.42, 0.96, 1.0);
+			col += ice * (1.3 * front * bow + edge * outer * (0.32 + 0.48 * front));
+		} else {
+			col += white * (0.16 + ramp * 1.40) * front * bow;
+		}
+	}
 	ALBEDO = col;
 	ALPHA = 1.0 - smoothstep(0.82, 1.0, r);
 }

@@ -89,6 +89,11 @@ static func items(repo: ContentRepository, id: StringName) -> Array[ItemTable]:
 	var tables := ContentCompiler.compile_items(repo)
 	if not enabled(id):
 		return tables
+	# Personal cards follow the shared items by numeric index in existing saves.
+	# These Keeper-only additions must leave that boundary in place.
+	for i in range(tables.size() - 1, -1, -1):
+		if KeeperWandCards.IDS.has(tables[i].id):
+			tables.remove_at(i)
 	var count := Hero.Hunt.NAMES.size() if id == SPIRIT else WorkshopParts.NAMES.size()
 	for i in FORMS + count:
 		var card := ItemTable.new()

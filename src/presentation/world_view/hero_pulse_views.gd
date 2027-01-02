@@ -110,6 +110,7 @@ var _now := {}
 var _before := {}
 var _vel := {}
 var _radius := {}
+var _trail_scales := {}
 var _key := {}
 ## By projectile id, [table id, colours, drawn size per metre of radius] the pack draws it with.
 var _pk := {}
@@ -135,6 +136,7 @@ func sync(reader: WorldReader) -> void:
 	_now = {}
 	_drawn = {}
 	_packed.clear()
+	_trail_scales.clear()
 	var lance := reader.lance_active()
 	var forged := AttackFormView.forged_shots(reader) if forms != null else PackedInt32Array()
 	for i in LatchedReader.shots(reader, 0):
@@ -147,6 +149,12 @@ func sync(reader: WorldReader) -> void:
 		_now[id] = p
 		_vel[id] = reader.projectile_vel(i)
 		_radius[id] = reader.projectile_radius(i)
+		if not lance:
+			var lane := reader.keeper_lane(i)
+			if not lane.is_empty():
+				# Short tails on fresh pellets, longer streaks at speed. Width
+				# and the lit head still come from the collision radius alone.
+				_trail_scales[id] = clampf(sqrt(lane.size) * lane.speed, 0.35, 3.0)
 		var was: Variant = latched.projectile_pos_before(id) if latched != null else null
 		if was != null:
 			_before[id] = was  # Drawn between the last two ticks, not from the last sync
@@ -363,6 +371,8 @@ func _draw(f: float) -> void:
 				thin
 			)
 			if not buffers.is_empty():
+				if not _trail_scales.is_empty():
+					_scale_trails(buffers[2], ids, thin)
 				_show(parts["core"], buffers[0], n)
 				_show(parts["glow"], buffers[1], n)
 				_show(parts["trail"], buffers[2], buffers[3])
@@ -390,8 +400,9 @@ func _draw(f: float) -> void:
 			rows += 1
 			if thin and k % 2 == 1:
 				continue
-			var back := p - d * (len * 0.5 + r * 0.5)
-			_put(trails, t, d, len, r * TRAIL_WIDTH_SCALE * width, back.x, -back.y)
+			var length := len * float(_trail_scales.get(id, 1.0))
+			var back := p - d * (length * 0.5 + r * 0.5)
+			_put(trails, t, d, length, r * TRAIL_WIDTH_SCALE * width, back.x, -back.y)
 			t += 1
 		_balls[key] = n
 		_trails[key] = t
@@ -401,6 +412,19 @@ func _draw(f: float) -> void:
 		shown += n
 	hold.end()
 	_shown = shown
+
+
+## Native pulse batches use one length. Stretch their longitudinal axis and
+## shift the midpoint back by half the extra length so the head stays anchored.
+func _scale_trails(buf: PackedFloat32Array, ids: PackedInt32Array, thin: bool) -> void:
+	var o := 0
+	for k in range(0, ids.size(), 2 if thin else 1):
+		var factor := float(_trail_scales.get(ids[k], 1.0))
+		buf[o + 3] -= buf[o] * (factor - 1.0) * 0.5
+		buf[o + 11] -= buf[o + 8] * (factor - 1.0) * 0.5
+		buf[o] *= factor
+		buf[o + 8] *= factor
+		o += 12
 
 
 ## A buffer for `n` rows of `mi`'s MultiMesh (grown, doubling, when it holds fewer; the hidden tail is zeros).

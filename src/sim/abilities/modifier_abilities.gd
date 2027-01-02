@@ -56,6 +56,9 @@ static func add_ring(
 static func ring_radius(w: World, k: int, t: int) -> float:
 	var st := w.ab
 	if st.ring_pulse[k] > 0:
+		var meta := KeeperRings.get_ring(w, k)
+		if not meta.is_empty():
+			return travel_radius(st.ring_r[k], 1, ceili(meta.extent), meta.ring_age) * meta.size
 		return travel_radius(
 			st.ring_r[k], st.ring_pulse[k], st.ring_end[k] - st.ring_start[k], t - st.ring_start[k]
 		)
@@ -68,6 +71,9 @@ static func ring_centre(w: World, k: int, t: int) -> Vector2:
 	var st := w.ab
 	if k >= st.ring_pulse.size() or st.ring_pulse[k] <= 0:
 		return st.ring_pos[k]
+	var meta := KeeperRings.get_ring(w, k)
+	if not meta.is_empty():
+		return meta.ring_pos
 	return travel_centre(
 		st.ring_pos[k],
 		st.ring_vel[k],
@@ -149,7 +155,12 @@ static func advance_rings(w: World) -> void:
 				var end_ctx := AttackContext.make(at, 0, st.ring_dmg[k], st.ring_root[k], 0, &"")
 				end_ctx.depth = st.ring_depth[k]
 				end_ctx.proc_pct = st.ring_proc[k]
+				end_ctx.wand = KeeperRings.get_ring(w, k)
 				Attacks.run_on_end(w, spec, end_ctx, at)
+				if not end_ctx.wand.is_empty():
+					w.wand_fields.travel.erase(st.ring_root[k])
+					if w.wand_fields.travel.is_empty():
+						w.wand_fields.erase("travel")
 			_remove_ring(st, k)
 			continue
 		k += 1
@@ -160,6 +171,9 @@ static func advance_rings(w: World) -> void:
 static func _travel_step(w: World, k: int, spec: AttackSpec) -> Vector2:
 	var st := w.ab
 	var a := w.actors
+	var meta := KeeperRings.get_ring(w, k)
+	if not meta.is_empty():
+		KeeperRings.advance(w, k, meta)
 	var c := ring_centre(w, k, w.tick)
 	if spec == null:
 		return c
@@ -167,6 +181,8 @@ static func _travel_step(w: World, k: int, spec: AttackSpec) -> Vector2:
 	var pulses := maxi(1, st.ring_pulse[k])
 	var seg := maxi(1, (st.ring_end[k] - st.ring_start[k]) / pulses)
 	var tag := st.ring_k[k] * 8 + mini((w.tick - st.ring_start[k]) / seg, pulses - 1)
+	if not meta.is_empty() and meta.returning:
+		tag += 4
 	var root := st.ring_root[k]
 	var ctx := AttackContext.make(
 		c, 0, st.ring_dmg[k], root, Attacks.lingering_tags(spec), spec.effect_id
@@ -179,6 +195,8 @@ static func _travel_step(w: World, k: int, spec: AttackSpec) -> Vector2:
 	var hit := {}
 	for i in w.enemies_near(c, now + 0.01):
 		if a.invuln[i] != 0 or Kin.length(a.pos(i) - c) - a.radius[i] > now:
+			continue
+		if not meta.is_empty() and WaveShots._walled(w, c, a.pos(i)):
 			continue
 		queries += 1
 		var id := a.ids[i]
@@ -194,6 +212,9 @@ static func _travel_step(w: World, k: int, spec: AttackSpec) -> Vector2:
 				continue
 			hit[id] = true
 		st.ring_seen.append_array(PackedInt32Array([root, tag, id]))
+		if not meta.is_empty():
+			ctx.wand = meta
+			ctx.damage = KeeperVolley.damage(w, meta, id, meta.base)
 		Attacks.land(w, spec, ctx, i, c, a.pos(i))
 	return c
 

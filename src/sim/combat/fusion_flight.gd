@@ -35,6 +35,11 @@ static func slot(w: World, spec: AttackSpec, ctx: AttackContext) -> int:
 
 static func spawn(w: World, pi: int, at: int) -> void:
 	var p := w.projectiles
+	var meta := KeeperVolley.lane(w, pi)
+	var recipe := w.fusions[at]
+	if not meta.is_empty() and recipe in [R.FAULT_STAR, R.RETURN_STROKE]:
+		if not meta.primary or meta.last != w.tick:
+			return
 	if RangedFusions.ours(w.fusions[at]):
 		RangedFusions.track(w, pi, at)
 		return
@@ -43,9 +48,20 @@ static func spawn(w: World, pi: int, at: int) -> void:
 		return
 	var origin := Vector2(p.pos_x[pi], p.pos_y[pi])
 	var m := w.forge.add(w.fusions[at], &"flight", origin, origin, 1800, p.damage[pi], p.radius[pi])
+	if not meta.is_empty():
+		m.dmg = meta.base
 	m.target = p.ids[pi]
 	if m.recipe == R.FURNACE_CHOIR:
 		FurnaceChoir.launch(w, pi, m)
+		if not meta.is_empty():
+			var pool := KeeperVolley.pool(w, meta)
+			if not pool.has("fed"):
+				pool.fed = m.n
+			m.n = pool.fed
+			meta.velocity *= (610 - mini(190, 32 * m.n)) / 1000.0
+			if meta.shotgun and not meta.primary:
+				meta.radius *= 0.62
+				p.radius[pi] = meta.radius * meta.size
 	if m.recipe == R.EVENT_HORIZON:
 		m.kind = &"well"
 	m.hits = PackedInt32Array(
@@ -56,6 +72,8 @@ static func spawn(w: World, pi: int, at: int) -> void:
 	if m.recipe == R.HARVEST_MOON:
 		# Distances, not ticks. Orbit's lap doesn't plant the whole belt at the muzzle.
 		m.radius = p.speed[pi] * maxi(1, p.life0[pi] / 2)
+		if not meta.is_empty():
+			m.radius = meta.meters
 		m.points = PackedVector2Array([Vector2.ZERO])
 
 
@@ -87,11 +105,23 @@ static func step(w: World, m: Dictionary) -> void:
 ## The actual clipped endpoint after a bounce or a last pierce, never the projected range.
 static func finish(w: World, pi: int, at: Vector2) -> void:
 	var p := w.projectiles
+	var meta := KeeperVolley.lane(w, pi)
 	for m in w.forge.marks:
-		if m.target != p.ids[pi] or m.kind not in [&"flight", &"well", &"ember_ball"]:
+		if (
+			m.left <= 0
+			or m.target != p.ids[pi]
+			or m.kind not in [&"flight", &"well", &"ember_ball"]
+		):
 			continue
+		if not meta.is_empty() and m.recipe in [R.FAULT_STAR, R.RETURN_STROKE]:
+			if meta.shotgun and meta.lanes % 2 == 0:
+				var launch: Vector2 = meta.path[0]
+				var center := launch + Kin.dir(meta.angle) * Kin.length(at - launch)
+				at = FusionStrike.clip(w, launch, center, p.radius[pi])
+				m.b = at
+			m.radius = p.radius[pi]
 		if RangedFusions.ours(m.recipe):
-			RangedFusions.finish(w, m, at)
+			RangedFusions.finish(w, m, at, meta)
 			m.left = 0
 			return
 		match int(m.recipe):
@@ -100,16 +130,23 @@ static func finish(w: World, pi: int, at: Vector2) -> void:
 			R.SUNWHEEL:
 				FusionWeave.revolve(w, m, pi, at)
 			R.FURNACE_CHOIR:
+				if not meta.is_empty():
+					m.dmg = p.damage[pi]
+					m.radius = p.radius[pi]
 				FurnaceChoir.burst(w, m, at)
 			R.EVENT_HORIZON:
-				FusionFields.collapse(w, m, at)
+				FusionFields.collapse(w, m, at, meta)
 			R.RETURN_STROKE:
 				var share := 630 + 60 * maxi(0, int(m.hits[0]) - 1)
 				var damage := maxi(1, m.dmg * share / 1000)
 				var half: float = 0.42 + m.radius * 0.6 + m.hits[1] * 0.1
-				w.forge.add(
+				if not meta.is_empty():
+					damage += roundi(meta.base * meta.rewind / 1000.0)
+				var spike := w.forge.add(
 					R.RETURN_STROKE, &"spike", at, w.player_pos(), RECALL_DELAY, damage, half
 				)
+				if not meta.is_empty():
+					spike.n = meta.reverse
 		m.left = 0
 		return
 
@@ -119,7 +156,7 @@ static func recall(w: World, m: Dictionary) -> void:
 	if m.left > 0:
 		return
 	var end := FusionStrike.clip(w, m.a, m.b)
-	FusionStrike.launch(w, m, &"crest", m.a, end, 0.36)
+	FusionStrike.launch(w, m, &"crest", m.a, end, 0.36 * (m.n / 1000.0 if m.n else 1.0))
 
 
 static func _glaive(w: World, m: Dictionary, pi: int, here: Vector2) -> void:
@@ -140,7 +177,8 @@ static func _glaive(w: World, m: Dictionary, pi: int, here: Vector2) -> void:
 			break
 		var point := (m.a as Vector2).lerp(here, clampf((step - prev) / delta, 0, 1))
 		m.n += 1
-		_plant(w, m, point, here - m.a)
+		if WandAllowance.trail(KeeperVolley.lane(w, pi), int(m.n) - 1):
+			_plant(w, m, point, here - m.a)
 
 
 static func _plant(w: World, m: Dictionary, at: Vector2, axis: Vector2) -> void:

@@ -226,6 +226,7 @@ func test_extreme_mixed_volley_only_sheds_decoration() -> void:
 	var reader := Volley.new(w)
 	var initial := _view.get_child_count()
 	for n in [1, 18, 72, 128, 72, 13, 0]:
+		await get_tree().physics_frame
 		reader.rows.clear()
 		for i in n:
 			reader.rows.append(

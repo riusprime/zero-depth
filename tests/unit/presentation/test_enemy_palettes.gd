@@ -301,6 +301,11 @@ func test_the_avatars_build_from_the_active_palette() -> void:
 		for k in KINDS.size():
 			var node := views.actor_node(w.actors.ids[k + 1])
 			var got := _colours(node)
+			if KINDS[k] == WorldReader.KIND_MENDER:
+				var a := node.get_meta(&"enemy_avatar") as HordeAvatar
+				assert_eq(a.body_looks()[0].get_shader_parameter("albedo"), Color.WHITE)
+				assert_not_null(a.body_looks()[0].get_shader_parameter("texture_albedo"))
+				continue
 			if KINDS[k] == WorldReader.KIND_ARC_CASTER:  # the owner's model in the request's violet
 				var role: Color = ArcCasterAvatar.COLOR
 				assert_true(
@@ -366,5 +371,9 @@ func test_a_colour_blind_mode_still_recolours_the_ring_not_the_palette() -> void
 		if KINDS[k] == WorldReader.KIND_ARC_CASTER:  # the owner's model: its own colour
 			continue
 		var got := _colours(node)
+		if KINDS[k] == WorldReader.KIND_MENDER:
+			var a := node.get_meta(&"enemy_avatar") as HordeAvatar
+			assert_eq(a.body_looks()[0].get_shader_parameter("albedo"), Color.WHITE)
+			continue
 		var body := EnemyPalettes.color(KINDS[k], &"body").to_html(false)
 		assert_true(got.has(body), "kind %d: the palette body is unchanged" % KINDS[k])

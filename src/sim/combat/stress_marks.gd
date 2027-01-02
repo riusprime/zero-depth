@@ -99,7 +99,14 @@ static func advance(w: World) -> void:
 ## multiplier, and that side breaks (STRESS_BREAK, amount = the extra damage, amount_applied = the side). `from` is
 ## where the attack came from, `at` where it landed. Returns `amount` unchanged when nothing is struck.
 static func on_hit(
-	w: World, target: int, amount: int, tags: int, from: Vector2, at: Vector2, effect_id: StringName
+	w: World,
+	target: int,
+	amount: int,
+	tags: int,
+	from: Vector2,
+	at: Vector2,
+	effect_id: StringName,
+	units_per_hp := 1
 ) -> int:
 	var s := w.stress
 	if s == null or amount <= 0 or tags & IGNORED_TAGS or effect_id == Stats.EFFECT_OVERKILL:
@@ -129,7 +136,7 @@ static func on_hit(
 		var ev := w.emit_event(
 			SimEvent.Kind.STRESS_BREAK, a.ids[0], a.ids[0], a.ids[target], a.pos(target)
 		)
-		ev.amount = boosted - amount
+		ev.amount = (boosted - amount) / units_per_hp
 		ev.amount_applied = side
 		return boosted
 	return amount

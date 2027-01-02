@@ -81,12 +81,14 @@ static func _launch(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 		Remnants.imprint(w, spec, ctx)  # Dodge Imprint, from where the dash began
 	if spec.homing > 0 and spec.form == AttackSpec.Form.ARC:
 		ctx.angle = ProjectileMoves.snap_angle(w, ctx.origin, ctx.angle, arc_reach_m(w, spec) + 2.0)
-	var landed := _shared_form(w, spec, ctx)
+	var landed := KeeperVolley.fire(w, spec, ctx) if ctx.keeper else _shared_form(w, spec, ctx)
 	if landed and not w.fusions.is_empty():
 		RangedFusions.cast(w, spec, ctx)
 	Breakables.on_attack(w, spec, ctx)  # A container or an explosive barrel it reaches
 	if not spec.hooks.is_empty():
 		_run(w, spec, AttackSpec.Trigger.ON_LAUNCH, ctx, ctx.origin, -1, 0)
+	if ctx.keeper:
+		return landed
 	if ctx.depth == 0 and not ctx.back and spec.back_permille > 0:
 		_back(w, spec, ctx)
 	if (
@@ -605,6 +607,8 @@ static func _burst(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 			continue
 		if not AttackShapes.disc_touches(ctx.origin, r, a.pos(i), a.radius[i]):
 			continue
+		if ctx.wand.get("blast", false):
+			ctx.damage = KeeperVolley.damage(w, ctx.wand, a.ids[i], ctx.wand.base)
 		if _hit(w, i, ctx, ctx.origin, a.pos(i)) > 0:
 			landed = true
 			hits += 1
@@ -766,11 +770,17 @@ static func land(
 	w: World, spec: AttackSpec, ctx: AttackContext, i: int, from: Vector2, at: Vector2
 ) -> int:
 	var before := w.hit_spec
+	var previous := w.wand_hit
+	var credit := w.wand_credit
+	w.wand_hit = ctx.wand
+	w.wand_credit = 0
 	w.hit_spec = spec
 	var got := _hit(w, i, ctx, from, at)
 	w.hit_spec = before
 	if got > 0:
 		_landed(w, spec, ctx, i, at, 1)
+	w.wand_hit = previous
+	w.wand_credit = credit
 	return got
 
 
@@ -882,16 +892,18 @@ static func _landed(
 		or spec.form == AttackSpec.Form.BOLT
 		or spec.form == AttackSpec.Form.BEAM
 	)
-	if not spec.status_ids.is_empty() and (ctx.depth > 0 or not direct):
+	if ctx.wand.is_empty() and not spec.status_ids.is_empty() and (ctx.depth > 0 or not direct):
 		_feed(w, spec, ctx, i)  # An ability's own attack (not a projectile) feeds here; MX4: any
 		# root attack in a lingering or round form too (Shock Circles' rings, Vent's blast)
 	if spec.hooks.is_empty():
 		return
-	_run(w, spec, AttackSpec.Trigger.ON_HIT, ctx, at, i, nth)
+	if ctx.wand.is_empty() or WandAllowance.hook(w, ctx.wand, w.actors.ids[i]):
+		_run(w, spec, AttackSpec.Trigger.ON_HIT, ctx, at, i, nth)
 	if w.actors.dead[i] == 1:
 		_run(w, spec, AttackSpec.Trigger.ON_KILL, ctx, at, i, nth)
-	if crit:  # The wand's On Crit (the Gun's T4)
-		_run(w, spec, AttackSpec.Trigger.ON_CRIT, ctx, at, i, nth)
+	if crit:
+		for charge in WandAllowance.critical_count(w, ctx.wand, "crit_hook:"):
+			_run(w, spec, AttackSpec.Trigger.ON_CRIT, ctx, at, i, nth)
 
 
 ## A hook attack's own statuses: stacks × its proc coefficient (rounded down; none at 0; a trigger's cast
@@ -994,6 +1006,19 @@ static func run_hook(
 	if k.child.form == AttackSpec.Form.WEAPON and k.damage <= 0:  # A share of the weapon's
 		dmg = maxi(1, Modifiers.weapon_damage(w) * k.damage_permille / 1000)
 	var c := parent.child(at, dmg, tags_of(k.child), k.child.effect_id)
+	if not parent.wand.is_empty() and k.child.effect_id == &"gun_mine" and parent.wand.returning:
+		return false  # A recovered, unspent mine does not explode at the muzzle.
+	if not parent.wand.is_empty() and k.child.effect_id == &"chain_blast":
+		if parent.wand.get("blast", false):
+			return false
+		var lane := parent.wand
+		var excess := maxf(0.0, lane.size - 1.0)
+		c.radius_m = k.child.radius_m * minf(1.5, 1.0 + excess * 0.5)
+		if lane.shotgun:
+			c.radius_m *= 0.75
+		c.wand = lane.duplicate()
+		c.wand.blast = true
+		c.wand.share = int(lane.share) * k.damage_permille / 1000
 	if parent.secondary:  # O91; SecondaryProc: a secondary's hook at its proc, its cast at its damage
 		var pm := SecondaryProc.permille(w)
 		c.proc_pct = maxi(1, c.proc_pct * pm / 1000)
@@ -1011,7 +1036,11 @@ static func run_hook(
 		return false
 	WandCasts.note(w, k, at, c.angle)  # The views draw the small spell where it is cast
 	w.hook_chain.append(String(k.id))
-	var landed := launch(w, k.child, c)
+	var landed := false
+	if not parent.wand.is_empty() and k.child.effect_id == &"split_shot":
+		landed = KeeperPatterns.split(w, k, parent.wand, c)
+	else:
+		landed = launch(w, k.child, c)
 	w.hook_chain.remove_at(w.hook_chain.size() - 1)
 	ElementLevelsFsf.overcharge(w, k, parent, exclude)  # Lightning Lv 3, the strike
 	return landed
@@ -1126,6 +1155,12 @@ static func on_projectile_hit(w: World, i: int, pi: int, at: Vector2) -> void:
 	ctx.depth = spec.depth
 	ctx.proc_pct = maxi(1, 100 >> spec.depth)
 	_second_of(w, pi, ctx)  # v0.8.0 MR
+	ctx.wand = KeeperVolley.lane(w, pi)
+	if not ctx.wand.is_empty() and not WandAllowance.hook(w, ctx.wand, w.actors.ids[i]):
+		hooks = hooks.filter(
+			func(k: AttackHook) -> bool:
+				return k.child != null and k.child.effect_id == &"split_shot"
+		)
 	_run_contact_hooks(w, i, hooks, at, ctx)
 
 
@@ -1198,6 +1233,7 @@ static func on_projectile_end(w: World, pi: int, at: Vector2) -> void:
 		ctx.depth = spec.depth
 		ctx.proc_pct = maxi(1, 100 >> spec.depth)
 		_second_of(w, pi, ctx)  # v0.8.0 MR
+		ctx.wand = KeeperVolley.lane(w, pi)
 		_run(w, spec, AttackSpec.Trigger.ON_END, ctx, at, -1, 0)
 		Remnants.on_bolt_end(w, spec, pi, at)  # Double Exposure's path
 

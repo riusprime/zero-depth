@@ -293,7 +293,7 @@ static func resolve(w: World, i: int, e: EliteTable) -> void:
 			EliteAi._hit(w, i, e.damage, SimEvent.TAG_AREA, a.pos(i), cause)
 		return
 	if kind == K.IRON_DUELIST and not special:
-		var angle := (a.lock_a[i] + SWEEP_TURN) & 4095
+		var angle := (a.lock_a[i] + sweep_turn(w, i)) & 4095
 		if (
 			age == 0
 			and AttackShapes.arc_touches(
@@ -323,7 +323,14 @@ static func lane(a: ActorStore, i: int, e: EliteTable) -> Obb:
 	return AttackShapes.lane(origin(a, i), a.lock_a[i], length, e.half_width_m)
 
 
-static func warning(a: ActorStore, i: int, e: EliteTable, base: Dictionary) -> Dictionary:
+static func sweep_turn(w: World, i: int) -> int:
+	if w.elites != null and w.elites.left_sweeps.has(w.actors.ids[i]):
+		return -SWEEP_TURN
+	return SWEEP_TURN
+
+
+static func warning(w: World, i: int, e: EliteTable, base: Dictionary) -> Dictionary:
+	var a := w.actors
 	base.ground = true
 	base.tracked = true
 	base.locked = true
@@ -337,7 +344,7 @@ static func warning(a: ActorStore, i: int, e: EliteTable, base: Dictionary) -> D
 						"center": origin(a, i),
 						"own_r": 0.0,
 						"reach": e.basic_range_m,
-						"angle": (a.lock_a[i] + SWEEP_TURN) & 4095,
+						"angle": (a.lock_a[i] + sweep_turn(w, i)) & 4095,
 						"half_arc": SWEEP_HALF,
 					}
 				)

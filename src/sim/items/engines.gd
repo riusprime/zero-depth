@@ -160,6 +160,9 @@ static func on_hit(w: World, i: int, root: int, tags: int, effect_id: StringName
 			var b_frost := b.stacks_of(&"frost")
 			var b_poison := b.stacks_of(&"poison")
 			if b_burn + b_shock + b_bleed + b_frost + b_poison > 0:
+				if not w.wand_hit.is_empty() and effect_id == &"":
+					WandAllowance.feed(w, i, root, b, w.hit_proc_permille)
+					return
 				w.engine_bolt_hits += 1
 				var n := w.engine_bolt_hits
 				burn = b_burn if _every(n, b.every_of(&"burn")) else 0

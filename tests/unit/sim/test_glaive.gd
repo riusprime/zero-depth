@@ -8,6 +8,8 @@ extends GutTest
 const W := preload("res://tests/support/mx4_world.gd")
 const HP := 1000000
 const GLAIVE_ON: Array[StringName] = [
+	&"gun_shotgun",
+	&"gun_rewind",
 	&"gun_twin",
 	&"gun_swirl",
 	&"halo_shot",  # v0.9.5 FC6: the eleven cards of GlaiveMods

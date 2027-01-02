@@ -630,6 +630,8 @@ func beams() -> Array[Dictionary]:
 			"impact": f & LaserMods.F_IMPACT != 0,
 			"end": f & LaserMods.F_END != 0,
 			"wall": f & LaserMods.F_WALL != 0,
+			"front": f & LaserMods.F_FRONT != 0,
+			"returning": f & LaserMods.F_RETURN != 0,
 			"hits": PackedInt32Array(),
 			"age": age,
 			"glow": LANCE_GLOW_TICKS,
@@ -785,6 +787,11 @@ func projectile_is_void(i: int) -> bool:
 
 func void_active() -> bool:
 	return VoidShots.active(_w)
+
+
+## Read-only flight values for an approved wand pattern. Unmodified shots have no lane.
+func keeper_lane(i: int) -> Dictionary:
+	return KeeperVolley.lane(_w, i)
 
 
 ## Player projectile `i` is a Wave shot (WaveView draws it, not the pulses) or the Blade finisher's slash wave
@@ -1608,12 +1615,22 @@ func rings_live() -> Array[Dictionary]:
 				}
 			)
 		)
+		if moving and k < st.ring_root.size():
+			var meta := KeeperRings.get_ring(_w, k)
+			if not meta.is_empty():
+				var row := out[-1]
+				row.current_radius = ModifierAbilities.ring_radius(_w, k, _w.tick)
+				row.root = st.ring_root[k]
+				row.returning = meta.returning
+				row.size = meta.size
 	return out
 
 
 ## A travelling ring of rings_live() at moment `t` (ticks, fractional): [centre, radius], by the sim's own
 ## formulas (ModifierAbilities.travel_centre and travel_radius), so the ring drawn is the ring that hits.
 static func ring_place(r: Dictionary, t: float) -> Array:
+	if r.has("current_radius"):
+		return [r.pos, r.current_radius]
 	var age := t - float(r["start"])
 	var life := int(r["end"]) - int(r["start"])
 	return [
@@ -5470,6 +5487,20 @@ func harpoon_tip(i: int, reel_to := Vector2.INF) -> Vector2:
 	return Vector2.INF
 
 
+## Signed turn from the locked lunge to the follow-up. Read the same value
+## during windup, contact and recovery so an offscreen approach cannot flip it.
+func duel_sweep_turn(i: int) -> int:
+	return ElitePatterns.sweep_turn(_w, i)
+
+
+func duel_travel_ticks(i: int) -> int:
+	var a := _w.actors
+	var total := ceili(maxf(a.lock_len[i], 0) / ElitePatterns.LUNGE)
+	if a.state[i] == STATE_ACTIVE:
+		total -= a.state_t[i] + 1
+	return maxi(0, total)
+
+
 ## A wide cut only hits on entry. Its original warning gives the contact
 ## shape even on Continue and if a renderer skipped that single active tick.
 func elite_sweep(i: int) -> Dictionary:
@@ -5481,7 +5512,7 @@ func elite_sweep(i: int) -> Dictionary:
 	var recovering := a.state[i] == STATE_RECOVER and a.state_t[i] < 3
 	if a.state[i] != STATE_ACTIVE and not recovering:
 		return {}
-	return ElitePatterns.warning(a, i, EliteAi.table_of(_w, i), {})
+	return ElitePatterns.warning(_w, i, EliteAi.table_of(_w, i), {})
 
 
 func guard_radius(i: int) -> float:

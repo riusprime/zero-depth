@@ -235,17 +235,29 @@ func _sync_bolts(reader: WorldReader) -> void:
 		seen[id] = true
 		var p := reader.projectile_pos(i)
 		var trail: PackedVector2Array = _trails.get(id, PackedVector2Array())
+		var lane := reader.keeper_lane(i)
+		# Don't leave an outbound streak in front of a reversing shot.
+		var velocity := reader.projectile_vel(i)
+		if lane.get("returning", false) and trail.size() >= 2:
+			if (trail[-1] - trail[-2]).dot(velocity) < 0.0:
+				trail.clear()
 		if trail.is_empty() or trail[trail.size() - 1] != p:
 			trail.append(p)
 		while trail.size() > STREAK_SEGMENTS + 1:
 			trail.remove_at(0)
 		_trails[id] = trail
-		var b := {"id": id, "pos": p, "vel": reader.projectile_vel(i), "look": look, "trail": trail}
-		b["scale"] = live_scale(look, reader.projectile_radius(i))  # A charged shot
+		var b := {"id": id, "pos": p, "vel": velocity, "look": look, "trail": trail}
+		var radius := reader.projectile_radius(i)
+		var base := float(look.get("radius", 0.0))
+		if not lane.is_empty() and base > 0.0:
+			b["scale"] = radius / base  # Small growing pellets can be below the charge minimum.
+		else:
+			b["scale"] = live_scale(look, radius)
 		_live.append(b)
 		var bt := reader.projectile_bounce_tick(i)
 		if bt >= 0 and _bounce_ticks.get(id, -1) != bt:
-			flash(p, (look["edge"] as Color).lerp(Color.WHITE, 0.5), 0.55, -1.0, &"bounce")
+			var flash_size := 0.55 * float(lane.get("size", 1.0))
+			flash(p, (look["edge"] as Color).lerp(Color.WHITE, 0.5), flash_size, -1.0, &"bounce")
 		_bounce_ticks[id] = bt
 	for d: Dictionary in [_trails, _bounce_ticks]:
 		for id in d.keys():
@@ -298,6 +310,14 @@ func _sync_mx2_forms(reader: WorldReader) -> void:
 		# Where it left and its heading: the rings of one launch that leave one point stay apart (FormRing.draw holds a
 		# travelling ring's effects by this seed)
 		f["seed"] = _seed_at(r["from"], int(r["start"])) + _seed_at(r["vel"] * 50.0, 0)
+		if r.has("current_radius"):
+			f.seed = r.root
+			# Never mutate the shared look. Simultaneous beats have different sizes.
+			f.look = look.duplicate()
+			f.look.live_ring = true
+			f.look.width = float(look.width) * float(r.size)
+			if r.returning:
+				f.look.edge = (look.edge as Color).lerp(Color.WHITE, 0.4)
 		_live_forms.append(f)
 		if int(look.get("ring_layout", 0)) > 0 and look["elements"].has("storm"):
 			order_rings.append(f)
@@ -373,11 +393,23 @@ func _sync_ring_arcs(rings: Array[Dictionary]) -> void:
 		var age := float(_tick - start)
 		if age < 0.0:
 			continue
-		if bool(look.get("thrown", false)) and age < RING_THROW_TICKS and arcs < RING_ARCS_MAX:
+		if (
+			bool(look.get("thrown", false))
+			and not f.get("returning", false)
+			and age < RING_THROW_TICKS
+			and arcs < RING_ARCS_MAX
+		):
 			arcs += 1
 			ring_arcs_drawn += 1
 			_live_forms.append(
-				_ring_arc(_player, f["pos"], start, RING_THROW_TICKS, look, f["seed"])
+				_ring_arc(
+					f.from if f.has("current_radius") else _player,
+					f["pos"],
+					start,
+					RING_THROW_TICKS,
+					look,
+					f["seed"]
+				)
 			)
 		var gk := "%s@%d" % [f["key"], start]
 		if not groups.has(gk):

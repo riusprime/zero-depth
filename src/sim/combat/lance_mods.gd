@@ -329,7 +329,7 @@ static func steer(w: World, pi: int) -> void:
 	var p := w.projectiles
 	if row_of(s, p.ids[pi]) < 0:
 		return
-	if mask(Attacks.projectile_spec(w, pi)) & HOMING == 0:
+	if mask(Attacks.projectile_spec(w, pi)) & HOMING == 0 or not KeeperFlight.can_home(w, pi):
 		return
 	var v := Vector2(p.vel_x[pi], p.vel_y[pi])
 	var sp := Kin.length(v)
@@ -378,14 +378,22 @@ static func on_hit(w: World, pi: int, target: int) -> void:
 	var ang := Kin.angle_of(Vector2(p.vel_x[pi], p.vel_y[pi]))
 	var dmg := share(p.damage[pi], spec.split_value(param(w, "split_share")))
 	var n := 2 + spec.split_extra
-	for side in n:
-		_shard(w, spec, from, (ang + 1024 - 2048 * side / (n - 1)) & 4095, dmg, target)
+	var parent := KeeperVolley.lane(w, pi)
+	var fit := n if parent.is_empty() else KeeperVolley.children(w, parent, n)
+	for side in fit:
+		var offset := 1024 - 2048 * side / (fit - 1) if fit > 1 else 0
+		var child := (
+			{}
+			if parent.is_empty()
+			else KeeperPatterns.fragment(parent, spec.split_value(param(w, "split_share")), n, fit)
+		)
+		_shard(w, spec, from, (ang + offset) & 4095, dmg, target, child)
 
 
 ## One shard from `from` along `ang`: every enemy but `skip` along its line (split_len_mm, stopped by a wall) takes
 ## `dmg` once, now; a row keeps its line for the view.
 static func _shard(
-	w: World, spec: AttackSpec, from: Vector2, ang: int, dmg: int, skip: int
+	w: World, spec: AttackSpec, from: Vector2, ang: int, dmg: int, skip: int, child := {}
 ) -> void:
 	var dir := Kin.dir(ang)
 	var to := BombMods.clear_point(w, from, dir, mm(param(w, "split_len_mm")))
@@ -403,6 +411,9 @@ static func _shard(
 		var t := clampf((at - from).dot(seg) / len2, 0.0, 1.0) if len2 > 0.0 else 0.0
 		if (from + seg * t).distance_to(at) > rr + w.actors.radius[i]:
 			continue
+		if not child.is_empty():
+			c.wand = child
+			c.damage = KeeperVolley.damage(w, child, w.actors.ids[i], child.base)
 		Attacks.land(w, spec, c, i, from, at)
 	var j := _add(w, K_SHARD, 0, from, w.tick + maxi(1, param(w, "split_ticks")), 0, ang, 0)
 	if j >= 0:

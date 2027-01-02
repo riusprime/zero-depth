@@ -65,7 +65,10 @@ static func active(w: World) -> bool:
 ## The aura's radius of void projectile `sid` now (m): its own (Big Shot's, Rapid Fire's, a mini's), the
 ## area stat on it.
 static func aura_of(w: World, s: AttackSpec, sid: int) -> float:
-	return Stats.area(w, VoidMods.aura_mm(w, s, sid) / 1000.0)
+	return (
+		Stats.area(w, VoidMods.aura_mm(w, s, sid) / 1000.0)
+		* w.wand_lanes.get(sid, {}).get("size", 1.0)
+	)
 
 
 ## The share of the aura's hits that feed statuses and hooks, per mille (Laser.feed_permille's rule on the aura tick).
@@ -156,10 +159,13 @@ static func _aura(w: World, pi: int, waiting: Dictionary[Vector2i, bool]) -> voi
 	var at := Vector2(p.pos_x[pi], p.pos_y[pi])
 	var sid := p.ids[pi]
 	var wait := maxi(1, spec.void_tick_ticks)
+	var meta := KeeperVolley.lane(w, pi)
 	var pm := feed_permille(w, spec)
 	var ctx: AttackContext = null
 	for i in w.enemies_near(at, aura_of(w, spec, sid)):
 		var aid := w.actors.ids[i]
+		if not meta.is_empty() and WaveShots._walled(w, at, w.actors.pos(i)):
+			continue
 		if waiting.has(Vector2i(sid, aid)):
 			continue
 		s.void_shot.append(sid)
@@ -173,6 +179,10 @@ static func _aura(w: World, pi: int, waiting: Dictionary[Vector2i, bool]) -> voi
 			ctx.depth = spec.depth
 			ctx.proc_pct = maxi(1, 100 >> spec.depth)
 			ctx.secondary = (p.second_of(pi) & ProjectileStore.SECONDARY) != 0
+		if not meta.is_empty():
+			ctx.wand = meta
+			meta.window = (w.tick - meta.born) / wait
+			ctx.damage = KeeperVolley.damage(w, meta, aid, meta.base)
 		var pos := w.actors.pos(i)
 		if Laser.feeds(ModifierRuntime.count(w, COUNT_KEY), pm):
 			Attacks.land(w, spec, ctx, i, at, pos)
@@ -204,7 +214,8 @@ static func steps(w: World, shots: PackedInt32Array) -> Array:
 		var at := Vector2(p.pos_x[pi], p.pos_y[pi])
 		var v := Vector2(p.vel_x[pi], p.vel_y[pi])
 		var speed := Kin.length(v)
-		var reach := VoidMods.pull_mm(w, spec, p.ids[pi]) / 1000.0
+		var meta := KeeperVolley.lane(w, pi)
+		var reach: float = VoidMods.pull_mm(w, spec, p.ids[pi]) * meta.get("size", 1.0) / 1000.0
 		var most := spec.void_pull_mmps / 1000.0 / SimTick.TICKS_PER_SECOND
 		if reach <= 0.0 or most <= 0.0:
 			continue
@@ -222,6 +233,8 @@ static func steps(w: World, shots: PackedInt32Array) -> Array:
 				continue
 			var cap := most * f / 1000.0
 			var near := clampf(1.0 - Kin.length(off) / (reach + a.radius[i]), 0.0, 1.0)
+			if not meta.is_empty():
+				near *= minf(1.0, meta.credit / 1000000.0)
 			var step := minf(cap * near, d - PATH_GAP_M)
 			sum[i] = (sum.get(i, Vector2.ZERO) as Vector2) + to_path * (step / d)
 			top[i] = maxf(float(top.get(i, 0.0)), cap)
@@ -273,6 +286,7 @@ static func read(w: World) -> Array[Dictionary]:
 			spec = Attacks.projectile_spec(w, pi)
 		var v := Vector2(p.vel_x[pi], p.vel_y[pi])
 		var sp := Kin.length(v)
+		var lane := KeeperVolley.lane(w, pi)
 		(
 			out
 			. append(
@@ -283,7 +297,11 @@ static func read(w: World) -> Array[Dictionary]:
 					"aura": aura_of(w, spec, p.ids[pi]),
 					"hit_age":
 					w.tick + maxi(1, spec.void_tick_ticks) - int(latest.get(p.ids[pi], -60)),
-					"pull": VoidMods.pull_mm(w, spec, p.ids[pi]) / 1000.0,
+					"pull": VoidMods.pull_mm(w, spec, p.ids[pi]) * lane.get("size", 1.0) / 1000.0,
+					"size": lane.get("size", 1.0),
+					"modified": not lane.is_empty(),
+					"returning": lane.get("returning", false),
+					"tempo": lane.get("speed", 0.0) if lane.get("accelerator", 0) > 0 else 0.0,
 				}
 			)
 		)

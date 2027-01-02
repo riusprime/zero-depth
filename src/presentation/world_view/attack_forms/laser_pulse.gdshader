@@ -31,7 +31,8 @@ void vertex() {
 		coord = UV2;
 	} else {
 		// The luminous body ends at the hit radius. Soft bloom falls off outside.
-		p.xy += side*UV.y*shape.x*thin*2.35;
+		float radius = UV2.x > 0.0 ? UV2.x : shape.x;
+		p.xy += side*UV.y*radius*thin*2.35;
 		coord = vec2(min(UV.x, tip.w), UV.y*2.35);
 	}
 	POSITION = PROJECTION_MATRIX * p;

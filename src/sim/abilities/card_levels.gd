@@ -66,7 +66,10 @@ static func cap(w: World, idx: int) -> int:
 		return max_level(w, idx)
 	if ONE_SHOT.has(w.item_tables[idx].id):
 		return 1
-	return max_level(w, idx) + overlevel_room(w)
+	var room := overlevel_room(w)
+	if room > 0 and KeeperWandCards.IDS.has(w.item_tables[idx].id):
+		room = mini(room, KeeperWandCards.extra_cap(w, idx))
+	return max_level(w, idx) + room
 
 
 ## The level of item `idx` (1 for an item that never levelled, and for one not held). W3-P3: overlevels included (the
@@ -132,6 +135,7 @@ static func weapon_overlevel_permille(w: World) -> int:
 			continue
 		if (
 			LootPacing.category(w, code) == LootPacing.Category.ELEMENT
+			or KeeperWandCards.IDS.has(w.item_tables[code].id)
 			or not AttackSlots.compiles(w, code)
 			or WandLock.off(w, code)
 		):

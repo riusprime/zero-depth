@@ -43,7 +43,11 @@ static func sweep(w: World) -> void:
 		w.seek_memo_on = true  # The darts of one rank share their target while the shots steer
 		var turned := _turn_direct(w)
 		for i in n:
-			var held := (turned.is_empty() or turned[i] < 0) and ProjectileMoves.steer(w, i)  # Orbit first, homing, the way back
+			var held := false
+			if not w.wand_lanes.is_empty() and w.wand_lanes.has(p.ids[i]):
+				held = KeeperFlight.steer(w, i, w.wand_lanes[p.ids[i]])
+			else:
+				held = (turned.is_empty() or turned[i] < 0) and ProjectileMoves.steer(w, i)
 			if not pull.is_empty() and not held:  # A Gravity Node bends it (after its form's steering)
 				StarfallKinds.bend_projectile(w, i, pull)
 		w.seek_memo_on = false
@@ -55,6 +59,12 @@ static func sweep(w: World) -> void:
 		skip.resize(n)
 		for i in n:
 			skip[i] = 1 if GlaiveMods.held(w, i) else 0
+	if not w.wand_lanes.is_empty():
+		skip.resize(n)
+		for i in n:
+			var meta: Dictionary = w.wand_lanes.get(p.ids[i], {})
+			if not meta.is_empty() and meta.returning and not meta.disc:
+				skip[i] = 1
 	var crawl := BossShotFields.slow(w, skip)  # A boss's fields slow the hero's shots inside them
 	var rooms := {}
 	var modes := _modes(w, rooms)
@@ -76,11 +86,18 @@ static func sweep(w: World) -> void:
 		var code := ev[e * 4]
 		var i := ev[e * 4 + 1]
 		if code == HOLD:
-			GlaiveMods.hold(w, i)  # A Mine disc spins in place (no sweep), hitting
+			var meta: Dictionary = w.wand_lanes.get(p.ids[i], {})
+			if not meta.is_empty() and meta.returning and not meta.disc:
+				if KeeperFlight.retrace(w, i, meta):
+					dead.append(i)
+			else:
+				GlaiveMods.hold(w, i)
 			continue
 		var at := Vector2(p.pos_x[i], p.pos_y[i])
 		if code == END:
 			if rooms.has(i):  # Out of range past its room's edge: it ends at the edge
+				continue
+			if KeeperFlight.turn(w, i, at):
 				continue
 			ProjectileContacts.range_end(w, i, at)
 			dead.append(i)
@@ -116,6 +133,7 @@ static func _turn_direct(w: World) -> PackedInt32Array:
 	var n := p.size()
 	if (
 		n < 4
+		or not w.wand_lanes.is_empty()
 		or w.native == null
 		or not p.moves
 		or not w.native_dart_search
@@ -207,6 +225,8 @@ static func _modes(w: World, rooms: Dictionary) -> PackedByteArray:
 					if LanceMods.crosses_walls(spec):
 						mode |= MODE_CROSS_WALLS
 			seen[key] = mode
+		if mode & MODE_CROSS_WALLS and w.wand_lanes.get(p.ids[i], {}).get("returning", false):
+			continue
 		if mode == MODE_PLAIN:
 			continue
 		if mode & MODE_CROSS_WALLS:
@@ -243,6 +263,8 @@ static func _end_at_room_edge(
 			continue
 		p.pos_x[i] = at.x
 		p.pos_y[i] = at.y
+		if KeeperFlight.turn(w, i, at):
+			continue
 		ProjectileContacts.range_end(w, i, at)
 		dead.append(i)
 		ended = true

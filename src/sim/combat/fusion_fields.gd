@@ -40,9 +40,14 @@ static func swallow(w: World, m: Dictionary, pi: int, center: Vector2) -> void:
 	if spec == null:
 		return
 	var radius := VoidShots.aura_of(w, spec, p.ids[pi])
+	var meta := KeeperVolley.lane(w, pi)
+	var pool := KeeperVolley.pool(w, meta)
+	var captured := int(pool.get("swallowed", m.n))
 	m.radius = radius
 	for k in p.size():
-		if m.n >= CAPTURE_LIMIT:
+		if captured >= CAPTURE_LIMIT:
+			break
+		if not meta.is_empty() and m.n == 0 and pool.get("owners", 0) >= pool.spare:
 			break
 		if p.team[k] != ActorStore.TEAM_ENEMY:
 			continue
@@ -61,17 +66,26 @@ static func swallow(w: World, m: Dictionary, pi: int, center: Vector2) -> void:
 		):
 			continue
 		removed.append(k)
+		if not meta.is_empty() and m.n == 0:
+			pool.owners = int(pool.get("owners", 0)) + 1
+		captured += 1
 		m.n += 1
 		m.points.append(-vel)
 		w.forge.add(R.EVENT_HORIZON, &"swallow", point, center, 11, 0, radius)
 	if not removed.is_empty():
+		if not meta.is_empty():
+			pool.swallowed = captured
 		p.remove_sorted(removed)
 
 
 ## The Split investment provides independent shards even in a room with no projectiles. Each
 ## swallowed shot also sends a shard back against its original heading.
-static func collapse(w: World, m: Dictionary, center: Vector2) -> void:
+static func collapse(w: World, m: Dictionary, center: Vector2, meta := {}) -> void:
 	var count := 2 + int(m.hits[0]) + 2 * int(m.hits[1])
+	if not meta.is_empty() and not WandAllowance.once(w, meta, "eclipse"):
+		count = 0
+		if m.n == 0:
+			return
 	var shard := w.forge.add(R.EVENT_HORIZON, &"eclipse", center, center, 19, 0, 1.38)
 	shard.n = m.n
 	var power := maxi(1, int(m.dmg) * 295 / 1000)
@@ -85,8 +99,19 @@ static func collapse(w: World, m: Dictionary, center: Vector2) -> void:
 		if reach > 0.001 and reach < distance and w.sees(center, w.actors.pos(i)):
 			spin = Kin.angle_of(d)
 			distance = reach
-	for k in count + int(m.n):
-		var angle := (spin + k * 4096 / count) & 4095
+	var wanted := count + int(m.n)
+	var fit := wanted
+	if not meta.is_empty():
+		# Preserve at least one launch for each other well with swallowed fire.
+		var pool := KeeperVolley.pool(w, meta)
+		var reserve := maxi(0, int(pool.get("owners", 0)) - int(m.n > 0))
+		pool.owners = reserve
+		var room := maxi(0, int(pool.get("spare", 0)) - reserve)
+		fit = KeeperVolley.spend(w, meta, mini(wanted, room))
+	for j in fit:
+		var k := j * wanted / fit
+		var weight := (j + 1) * wanted / fit - k
+		var angle := (spin + k * 4096 / maxi(1, count)) & 4095
 		if k >= count:
 			angle = Kin.angle_of(m.points[k - count])
 		var end := FusionStrike.clip(w, center, center + Kin.dir(angle) * SHARD_RANGE)
@@ -95,7 +120,7 @@ static func collapse(w: World, m: Dictionary, center: Vector2) -> void:
 			continue
 		var from := center + Kin.dir(angle) * minf(free * 0.5, 0.31)
 		var ticks := maxi(1, ceili(Kin.length(end - from) / 0.235))
-		var ray := w.forge.add(R.EVENT_HORIZON, &"shard", from, end, ticks, power, 0.146)
+		var ray := w.forge.add(R.EVENT_HORIZON, &"shard", from, end, ticks, power * weight, 0.146)
 		ray.n = 1 if k >= count else 0
 
 
@@ -108,12 +133,16 @@ static func tide(w: World, m: Dictionary, pi: int, here: Vector2) -> void:
 	var side := Vector2(-dir.y, dir.x)
 	var half := WaveShots.half_of(w, pi)
 	var born := w.tick - int(m.span - m.left)
+	var meta := KeeperVolley.lane(w, pi)
+	if not meta.is_empty():
+		born = meta.start
 	var travel: Vector2 = m.points[0]
 	travel.x += Kin.length(m.a - here)
 	if travel.x >= FIN_GAP * (travel.y + 0.58):
 		var off := half * (0.54 if int(travel.y) % 2 == 0 else -0.54)
 		var point := FusionStrike.clip(w, here, here + side * off)
-		_plant_fin(w, m, point, dir, born)
+		if WandAllowance.trail(meta, int(travel.y)):
+			_plant_fin(w, m, point, dir, born)
 		travel.y += 1
 	m.points[0] = travel
 	if int(m.n) >= 2 + int(m.hits[1]):
@@ -190,6 +219,9 @@ static func rune_cast(w: World, ctx: AttackContext, k: int, pulse: int, ticks: i
 	var at := Fusions.active(w, R.SEAL_OF_RUIN)
 	if at < 0:
 		return
+	var meta := ctx.wand
+	if not meta.is_empty() and (not WandAllowance.lead(meta) or meta.beat != 0):
+		return
 	var s := w.mx
 	var uid := s.rune_uid[k]
 	var center := RuneMods.centre_of(s, uid, w.player_pos())
@@ -206,6 +238,9 @@ static func rune_cast(w: World, ctx: AttackContext, k: int, pulse: int, ticks: i
 	m.target = uid
 	m.n = (ctx.angle + pulse * 341) & 4095
 	m.hits = PackedInt32Array([count])
+	if not meta.is_empty() and meta.shotgun:
+		m.n = meta.angle
+		m.hits.append(meta.arc)
 
 
 static func _gather(w: World, center: Vector2, ticks: int, radius: float) -> int:
@@ -237,7 +272,10 @@ static func rune_full(w: World, uid: int, center: Vector2, radius: float) -> voi
 	pending.left = 0
 	var count := int(pending.hits[0])
 	for k in count:
-		var dir := Kin.dir((pending.n + k * 4096 / count) & 4095)
+		var turn := k * 4096 / count
+		if pending.hits.size() > 1:
+			turn = int(pending.hits[1]) * k / maxi(1, count - 1) - int(pending.hits[1]) / 2
+		var dir := Kin.dir((pending.n + turn) & 4095)
 		var point := FusionStrike.clip(w, center, center + dir * radius)
 		if Kin.length(point - center) < radius * 0.58:
 			continue

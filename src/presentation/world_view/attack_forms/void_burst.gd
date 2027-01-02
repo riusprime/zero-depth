@@ -48,10 +48,11 @@ func put(
 	phase: float,
 	impact: float,
 	fresh: bool,
-	before: Variant
+	before: Variant,
+	flight := Vector2.ZERO
 ) -> void:
 	var xf := Transform3D(Basis.IDENTITY, SimPlane.to_3d(pos, SimPlane.CORE_HEIGHT))
-	disk.set_instance_custom_data(k, Color(phase, impact, 0.0, 0.0))
+	disk.set_instance_custom_data(k, Color(phase, impact, flight.x, flight.y))
 	if before != null and before != pos:
 		var old := Transform3D(Basis.IDENTITY, SimPlane.to_3d(before, SimPlane.CORE_HEIGHT))
 		_place(k, old, dimensions)

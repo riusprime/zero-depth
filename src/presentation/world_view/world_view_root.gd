@@ -551,6 +551,7 @@ func _setup_status() -> void:
 
 
 func _setup_events() -> void:
+	horde_fx.actors = actors
 	add_child(horde_fx)  # v0.4.0 EN
 	variant_fx.actors = actors
 	add_child(variant_fx)
@@ -562,6 +563,7 @@ func _setup_events() -> void:
 	events.setup(reader)
 	add_child(cores)  # v0.6.0 CU
 	add_child(elite_fx)  # v0.9.0 EL
+	elite_fx.actors = actors
 	elite_fx.impacts = strikes.slams
 	elite_fx.prepare()  # Its rings and sigil made now, not at the first elite
 	add_child(attack_forms)  # v0.6.0 MX3
