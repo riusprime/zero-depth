@@ -6,6 +6,8 @@ S03 refreshed the [StageView](../src/presentation/world_view/stage_view.gd#L676)
 
 S17 refreshed the 23 symbols and 34 location entries across 29 source lines for [EventPedestalViews](../src/presentation/world_view/event_pedestal_views.gd#L137). Its state stays inside the existing view. The graph keeps its original edges, including the independent view sync and reward paths. [See the measured results](RESOURCE_INVESTIGATION.md#s17-completed-pedestals).
 
+S04 refreshed the 12 symbols and 127 location entries across 74 source lines for [FloorPlan](../src/app/floor_plan.gd#L147). Only [arena builds](../src/app/floor_plan.gd#L167) now compile the final bodies. The compiler, encounter and save relationships remain. [See the measured results](RESOURCE_INVESTIGATION.md#s04-final-boss-setup).
+
 ## Corpus Check
 - Selected scope covers 2,422 files, including eight updated and three newly indexed files. The initial scan skipped 11 sensitive files.
 

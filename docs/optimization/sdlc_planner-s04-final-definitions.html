@@ -132,7 +132,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
     "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
     "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
-    "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+    "C5": "Review S03, S17 and S04 one at a time in this order. Freeze a matched control before edits and compare with both the previous verified game and 4db5a65b4. Report gains and losses plainly. Keep audio and responsiveness intact."
   },
   "title": "S04 · Compile final bodies only in the arena",
   "objective": "Build final boss tables only for campaign worlds that resolve a final arena.",
@@ -142,14 +142,14 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   "cause": "The call precedes the only branch that passes its result into a World.",
   "path": "Main._next_floor commits Ascension via MetaHooks. RunState sets final_fight without advancing the floor number. CoverLoads builds the plan. Hollow Arena appends bodies after floor bosses, then the pylons start combat. RunSaver records the final flag and phase snapshot. Continue rebuilds tables before restoring the active actor.",
   "strategy": "Move two calls under the existing resolved arena guard. Carry only the compiled count across loadout setup for legacy saves.",
-  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Low impact · Low risk. Planning only until execution is authorized. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Consult existing samples first. Limit future captures to matched private routes. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md for GUT. Verify each live build separately.",
+  "constraints": "Shared · Mac Metal and Windows Boost · P1 · Low impact · Low risk. Authorized on 1 January for this low-risk change only. No speculative loading, external submission or edits to other optimizations. From the project root use Godot 4.8. Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md. Consult existing samples first. Limit future captures to matched private routes. Set GODOT to the matching editor per docs/macos/README.md or docs/boost/GODOT_4_8.md for GUT. Verify each live build separately.",
   "exclusions": "No global compiler gate, mutable cache, renderer edits, save migration or scheduling changes.",
-  "dependencies": "Use S00 timings and gameplay references. Reconcile S05 arena warmup and S24 ordinary layout reuse if present.",
+  "dependencies": "Use S00 timings and gameplay references. Reconcile S05 arena warmup and S24 ordinary layout reuse if present. Original game 8d00d4414 has the runtime at 4db5a65b4. The verified predecessor b6ef9d6a3 includes S03 and S17. Neither introduced ordinary layout reuse or changed the final arena boundary. S05 and S24 are absent. Keep both out of scope.",
   "risks": "A floor-number test activates too early. Reusing an already scaled table compounds damage.",
   "recovery": "Restore the previous call site and late size expression together. Recheck the same save and route.",
   "notes": "The estimate concerns temporary simulation work. Asset imports and model residency are separate. Earlier estimate · P1 · Medium impact · Low risk. The new estimate weighs resource use during play. Priority does not authorize implementation.",
   "metadata": {
-    "baseline": "4ab06365b · v0.15.1 · feature/macos-native · main fbeb1081b · includes Mac setup and incremental first-floor preparation",
+    "baseline": "b6ef9d6a3 · feature/macos-native · v0.15.1 · original game 4db5a65b4 · origin/main fbeb1081b",
     "platform": "Shared · Mac Metal and Windows Boost",
     "setup": "Use the patched arm64 Metal build with a private HOME and the matching six-patch x64 Windows Boost export with private APPDATA and LOCALAPPDATA. Separate Play Safe. Confirm the resolved user:// and cache roots are disposable before testing. Use synthetic saves or authorized test copies. Keep temp private and avoid personal launchers and junctions per docs/boost/PLAYTESTS.md.",
     "review": "4db5a65b4 · v0.15.1 · same runtime as the original plan. Refresh the control on the current checkout."
@@ -169,7 +169,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "constraints": "Leave ordinary BossOrder compilation and scaling unconditional. Keep begin after CatchUp, before snapshot application. Preserve approach_of, navigation, tuning, loadout and error returns.",
       "edges": "A missing arena definition retains ordinary fallback. A missing body ID changes the compiled count. After refusal or restart, rebuild from current definitions. Never publish a partial world or rescale a prior one.",
       "fallback": "Revert only this move on value drift, repeatable slowdown or unproven work removal. Repeat the failing branch against its parent.",
-      "shared": "Required input from S00. Use S00 world and input windows. If S24 bypasses table setup on a layout hit, restrict reuse to ordinary base generation and retest hit and miss. If S05 suppresses encounter jobs with surface reads, narrow its filter and recheck all three kinds before first sync. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S04, record finalMs, finalCount, world and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task.",
+      "shared": "Required input from S00. Use S00 world and input windows. If S24 bypasses table setup on a layout hit, restrict reuse to ordinary base generation and retest hit and miss. If S05 suppresses encounter jobs with surface reads, narrow its filter and recheck all three kinds before first sync. Find peers in docs/optimization/index.html. Before starting, compare the actual peer diff, tests and delivered contract with this brief. Verify and reuse completed work. If a conflict appears, revise the owning implementation and its consumers together. Have the coordinator use plan.py revise to update dependencies and retire obsolete steps in every affected plan. Invalidate stale evidence, preview revised briefs, repeat affected checks on the combined build and update the overview. For S04, record finalMs, finalCount, world and applicable common guardrails in the tracker. Use metal, boost and safe separately. The coordinator writes results. The runtime checkout stays unchanged during a measurement-only task. Original game 8d00d4414 has the runtime at 4db5a65b4. The verified predecessor b6ef9d6a3 includes S03 and S17. Neither introduced ordinary layout reuse or changed the final arena boundary. S05 and S24 are absent. Keep both out of scope. Compare each ordinary build separately with the original and the verified parent. Keep direct attribution separate from clean Metal play. Check equal simulation outcomes and actual attacks, saves, sound, visuals, energy and window response with disposable profiles. Leave Windows pending while unavailable.",
       "downstream": "Preserve WorldReader.floor_boss_kinds for both queued and active bodies, including on cold Continue.",
       "regression": "The worker test covers floors 1–3. Compare floor five and Ascension at the same floor index on the worker and main thread. Legacy tests use FinalLab directly, so exercise ring Continue through FloorPlan.",
       "observations": "Distinguish elapsed world milliseconds including worker polling from compiler CPU time. Separate diagnostic counters from clean timings.",
@@ -201,19 +201,19 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/app/floor_plan.gd",
-          "line": 165,
-          "anchor": "var finals := ContentCompiler.compile_final_bosses(repo, run.table)  # The final boss's bodies",
+          "line": 168,
+          "anchor": "var finals := ContentCompiler.compile_final_bosses(repo, run.table)",
           "why": "Unused ordinary work begins here."
         },
         {
           "file": "src/app/floor_plan.gd",
-          "line": 168,
+          "line": 167,
           "anchor": "if arena_def != null:  # FB1; P2: the Ascension portal brought the hero here",
           "why": "Move both calls inside this branch."
         },
         {
           "file": "src/app/floor_plan.gd",
-          "line": 183,
+          "line": 185,
           "anchor": "w = _floor_world(table, enemies, bosses, biome.id)",
           "why": "Ordinary arguments exclude finals."
         },
@@ -255,13 +255,13 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/app/floor_plan.gd",
-          "line": 232,
-          "anchor": "FinalArenaScenario.begin(w, run, finals.size())  # catch-up counts); the approach begins it later",
+          "line": 234,
+          "anchor": "FinalArenaScenario.begin(w, run, final_count)",
           "why": "Late legacy count consumer."
         },
         {
           "file": "src/app/floor_plan.gd",
-          "line": 309,
+          "line": 311,
           "anchor": "return d.get(&\"approach\", d.get(\"approach\")) != null",
           "why": "Ring versus approach restore."
         },
@@ -285,7 +285,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
         },
         {
           "file": "src/app/floor_plan.gd",
-          "line": 242,
+          "line": 244,
           "anchor": "err = WorldSnapshot.apply(w, resume[\"world\"])",
           "why": "Restore on the rebuilt world."
         },
@@ -504,8 +504,221 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
       "id": "T001",
       "phase": 1,
       "priority": "P1",
-      "status": "[]",
-      "record": [],
+      "status": "[blocked]",
+      "record": [
+        {
+          "changes": "Trace FloorPlan and freeze matched controls before any edit. Original and S17 remain runnable as private copies. Preserve the existing S01 draft.",
+          "results": [
+            "S05 and S24 have not delivered layout caching or arena preparation gates. No speculative loading. S03 releases scenery after reading. S17 affects completed event views only.",
+            "FloorPlan currently compiles and scales finals before checking whether the arena definition exists. Ordinary generation installs the ordinary tables only. A resolved approach retains body indices and a legacy arena begins after catch-up. Playground and rehearsal have independent calls."
+          ],
+          "issues": "The compiler cost and temporary objects need direct measurements. The two Windows modes are unmeasured.",
+          "next": "Measure ordinary and arena paths and existing gameplay. Stop without game edits if the cost cannot be proven.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T20:19:17.140545+00:00",
+          "to": "[wip]",
+          "from": "[]"
+        },
+        {
+          "changes": "Frozen Mac Metal pre-change control before editing FloorPlan. Work on verified b6ef9d6a3, original runtime 8d00d4414. S04 is the only remaining authorized change. The executor owns only src/app/floor_plan.gd. Coordinator owns comparisons, scene probes, tracker, dependency links, acceptance and commit handling.",
+          "results": [
+            "84 measured Metal launches, AB BA AB on 14 separate workloads. Saved 42 control pairs and 3,300 readings in the tracker and build/macos/verification/S04/frozen-controls.json. Reopened Compare at 1280 and 390. S04-d-first-fa and S04-d-first-fb read 1.106 and 1.243 ms, one compilation, 65.495 and 66.174 ms world. Ordinary calls plus scaling on every build. Current medians 0.551–1.242 ms of worker CPU. Compiling three bodies and 33 attacks allocated 144,756 temporary bytes in isolation.",
+            "Both references passed 9 tests and 950 assertions. S04/old-replay, base-replay and live Loop, Ascension and fresh Prism checks preserve all five phase definitions and distinguish entering an approach from restoring a ring. Confirmed no S05 or S24."
+          ],
+          "issues": "Existing Playground UI orphan notice on both builds. A roughly half-second Colossus attack pause and one-second Prism arrival pause predate S04. One UI cue could not be tied to a voice on each build. Window samples verify changing images only. Windows Boost and Safe hardware unavailable. No speculative loading.",
+          "next": "Apply the resolved-arena guard only and run the five-file focused suite. Return the patch for independent verification against the frozen and repeated controls.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-01T22:04:38.499889+00:00",
+          "to": "[wip]",
+          "from": "[wip]"
+        },
+        {
+          "changes": "FloorPlan._build_world now compiles and scales the final boss tables only after resolving arena_def. The ring still starts after CatchUp and before applying a save. It receives the number of tables actually compiled. Ordinary bosses, approach, error handling and all other callers are unchanged. Tested copy s04-code at b6ef9d6a3 plus Git diff blob c66a1c847a36cb40ff52bb10d9a3644ad3e1568f.",
+          "results": [
+            "Checked both pre-edit replays on main and worker in ten scenarios. The original and S17 built and scaled finals once in all cases. Candidate confines the pair to the resolved arena.",
+            "Patched 4.8 6b1d9928d, native module and disposable paths passed all 9 tests in 5 scripts with 950 assertions in 62.823 s, no skips or engine errors. Covered floors 1 through 3 for 120 ticks, legacy indices, approach, Prism, Continue, victory and Playground phase two. See build/macos/verification/S04/trial-nine.",
+            "No S03 or S17 overlap with floor generation. S05 and S24 absent. Queued and live bodies still reach boss_plan before first_sync. Studio and Playground compile independently.",
+            "Read original and preceding tracker records and raw controls before editing. First floor 1.106 and 1.243 ms finalMs, one call, 65.495 and 66.174 ms world. Tested snapshot and working file agree. Git diff check clean."
+          ],
+          "issues": "All three runs reported seven Playground UI orphans. The GUT victory uses forced kills. Real attacks, performance and quality require separate verification. Windows Boost and Safe unavailable.",
+          "next": "Coordinator to verify replay, compare against both references on Metal and assess tracker evidence.",
+          "metrics": {
+            "model": "GPT-6",
+            "seconds": 138
+          },
+          "actor": "executor",
+          "at": "2027-01-01T22:07:41.084455+00:00",
+          "to": "[verify]",
+          "from": "[wip]",
+          "snapshot": {
+            "contract": "1c49e69a0dc7245d9a282a0bb78118cec9ac584f6d016459e4237ed47b21bc1b",
+            "files": {
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/sim/run/run_state.gd": "6a408107946007b836afc21b06eff6394b86743fc5ca6223621192d42f6ecad3",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "src/app/floor_plan.gd": "a1b3724c00ad329dda74b178d98292ac2c169d703d14bf006c69bf2404f9e501",
+              "src/application/content_compiler.gd": "a970e37ba7bd83a724781d31310fc19262c43b4996fc3a3dacb124552eb1b277",
+              "src/app/final_arena_scenario.gd": "8639a61e9506c2ff58da0f3d8a0005cfc8311336053b5e8ab95c93b8f3bb6028",
+              "src/sim/world/final_approach.gd": "a599e6256f5104608267c1c5048ef416b1c3983e7a20adbadcd117dec4998797",
+              "src/application/run_saver.gd": "cb198df89bd2cbd607dfd87197d531714f8b327dcc5c8c5680026e1e733da917",
+              "src/sim/core/world_snapshot.gd": "a85d3c2790650e223d0ecbb24f39c4b671687a4fa4c7e5af83c6896f06097034",
+              "src/app/playground_scenario.gd": "6a2fed42b23f4dd5a642472543b04415f8192c479e77d4f130657902c0a4aebc",
+              "src/app/studio/rehearsal.gd": "215641e83bda331d122c429be5bb8f491e65ee47c07b2d5c3e7144c9254ccd21",
+              "src/app/floor_scenario.gd": "c934760bb88735773c6a94821c1fcb83b36b7d87958ebd7c7e8cce7ac4727ad6",
+              "src/sim/world/world_reader.gd": "e97bcc9247283b52ec4e84eeed22b09d75d1ce673fd8be4cca595b10e21abe26",
+              "src/presentation/world_view/world_view_root.gd": "744ab6313f81213d0c73f07b224683cfe0d5de8d017d45e2e43c5dd56ada2791",
+              "tests/unit/app/test_floor_plan.gd": "1f79bb68d40546e069e39f1fb5c9fe84d879c72e1219876bc00e7daef8cd2d3c",
+              "tests/unit/app/test_region_save_compatibility.gd": "44ba17f43805d82cd8aee4d0c2e96e089eecb792e6531930c32c732baa5ca17c",
+              "tests/e2e/test_e2e_first_encounter.gd": "51e21a0c23a11172fb6be768539feb4cb4708b07d2aa5872ca8de3a10ed77476",
+              "tests/e2e/test_e2e_final_boss.gd": "e6c752c80ec43b59e29218423b8cd9e302845f8d70fe6474d4a60bf2de460d3c",
+              "tests/e2e/test_e2e_prism.gd": "91072ef029f91fd37468c464cc250e1304f5390b392d83e4621611ea677c6cb1",
+              "tests/support/final_lab.gd": "ee0a7866fd53ab82fa52d4368773c0721d3b4cf23a421d83b4cf7e53a02b2079",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "src/app/meta_hooks.gd": "fe76d6eac46a7ef4d3a2c64927a07560eb54d86788a5bac8117bc972afd3687f",
+              "src/application/final_body_compiler.gd": "976d3f424b5113ff1cc12fc26794c1b9c16e20a65b817050d0069b2ffc75ce90",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "data/run/five_floors.tres": "f33d057cd29cb1cc92572db98841d7c3fdc493695a5a84270822a0adbddbc6c0",
+              "data/run/three_floors.tres": "805081dbcd9a81b01334e8086505a071180096e043741df4dc45148b641bd010",
+              "data/final_boss/colossus.tres": "bc5f412861766be94bea9d6d0a4cf6563e4d2bc673d9b244ce2806ca81649878",
+              "data/final_boss/prism.tres": "ce9617ccfb4528a9b4549f60b6f19cb27c78ad5fbbd39a276865157c0dae40e7",
+              "data/final_boss/nemesis.tres": "d1fe2bd9063783785ea3cac9e48bb416a993f774e4b9e5230f9bbb76ebc3ebc0",
+              "data/final_boss/hollow_arena.tres": "5bfe01f956efd3668f331234ed44b2f6be32686c97516bd638965290de49f177",
+              "project.godot": "612527f45f9983a451c4873f61b657906a7a1bf41680b606ba367533d197f167",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7"
+            }
+          }
+        },
+        {
+          "changes": "Prior evidence expired",
+          "results": [
+            "Assignment revised",
+            "Task or shared requirements changed"
+          ],
+          "issues": "Acceptance pending",
+          "next": "Check candidate and repeat verification",
+          "metrics": {},
+          "actor": "system",
+          "at": "2027-01-01T22:07:50.199164+00:00",
+          "to": "[verify]",
+          "from": "[verify]",
+          "snapshot": {
+            "contract": "cf21fece7e53f7f77afdfa9fbdd344e34fa0ee571a614b6663b6ebeff8ec5a31",
+            "files": {
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/sim/run/run_state.gd": "6a408107946007b836afc21b06eff6394b86743fc5ca6223621192d42f6ecad3",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "src/app/floor_plan.gd": "a1b3724c00ad329dda74b178d98292ac2c169d703d14bf006c69bf2404f9e501",
+              "src/application/content_compiler.gd": "a970e37ba7bd83a724781d31310fc19262c43b4996fc3a3dacb124552eb1b277",
+              "src/app/final_arena_scenario.gd": "8639a61e9506c2ff58da0f3d8a0005cfc8311336053b5e8ab95c93b8f3bb6028",
+              "src/sim/world/final_approach.gd": "a599e6256f5104608267c1c5048ef416b1c3983e7a20adbadcd117dec4998797",
+              "src/application/run_saver.gd": "cb198df89bd2cbd607dfd87197d531714f8b327dcc5c8c5680026e1e733da917",
+              "src/sim/core/world_snapshot.gd": "a85d3c2790650e223d0ecbb24f39c4b671687a4fa4c7e5af83c6896f06097034",
+              "src/app/playground_scenario.gd": "6a2fed42b23f4dd5a642472543b04415f8192c479e77d4f130657902c0a4aebc",
+              "src/app/studio/rehearsal.gd": "215641e83bda331d122c429be5bb8f491e65ee47c07b2d5c3e7144c9254ccd21",
+              "src/app/floor_scenario.gd": "c934760bb88735773c6a94821c1fcb83b36b7d87958ebd7c7e8cce7ac4727ad6",
+              "src/sim/world/world_reader.gd": "e97bcc9247283b52ec4e84eeed22b09d75d1ce673fd8be4cca595b10e21abe26",
+              "src/presentation/world_view/world_view_root.gd": "744ab6313f81213d0c73f07b224683cfe0d5de8d017d45e2e43c5dd56ada2791",
+              "tests/unit/app/test_floor_plan.gd": "1f79bb68d40546e069e39f1fb5c9fe84d879c72e1219876bc00e7daef8cd2d3c",
+              "tests/unit/app/test_region_save_compatibility.gd": "44ba17f43805d82cd8aee4d0c2e96e089eecb792e6531930c32c732baa5ca17c",
+              "tests/e2e/test_e2e_first_encounter.gd": "51e21a0c23a11172fb6be768539feb4cb4708b07d2aa5872ca8de3a10ed77476",
+              "tests/e2e/test_e2e_final_boss.gd": "e6c752c80ec43b59e29218423b8cd9e302845f8d70fe6474d4a60bf2de460d3c",
+              "tests/e2e/test_e2e_prism.gd": "91072ef029f91fd37468c464cc250e1304f5390b392d83e4621611ea677c6cb1",
+              "tests/support/final_lab.gd": "ee0a7866fd53ab82fa52d4368773c0721d3b4cf23a421d83b4cf7e53a02b2079",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "src/app/meta_hooks.gd": "fe76d6eac46a7ef4d3a2c64927a07560eb54d86788a5bac8117bc972afd3687f",
+              "src/application/final_body_compiler.gd": "976d3f424b5113ff1cc12fc26794c1b9c16e20a65b817050d0069b2ffc75ce90",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "data/run/five_floors.tres": "f33d057cd29cb1cc92572db98841d7c3fdc493695a5a84270822a0adbddbc6c0",
+              "data/run/three_floors.tres": "805081dbcd9a81b01334e8086505a071180096e043741df4dc45148b641bd010",
+              "data/final_boss/colossus.tres": "bc5f412861766be94bea9d6d0a4cf6563e4d2bc673d9b244ce2806ca81649878",
+              "data/final_boss/prism.tres": "ce9617ccfb4528a9b4549f60b6f19cb27c78ad5fbbd39a276865157c0dae40e7",
+              "data/final_boss/nemesis.tres": "d1fe2bd9063783785ea3cac9e48bb416a993f774e4b9e5230f9bbb76ebc3ebc0",
+              "data/final_boss/hollow_arena.tres": "5bfe01f956efd3668f331234ed44b2f6be32686c97516bd638965290de49f177",
+              "project.godot": "612527f45f9983a451c4873f61b657906a7a1bf41680b606ba367533d197f167",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7"
+            }
+          }
+        },
+        {
+          "changes": "Rechecked the isolated FloorPlan change against the refreshed anchors. The tracker distinguishes captured window intervals from clean updates. Both Metal evidence slots name S04-d-first-trial. Updated the resource report and graph locations. No speculative loading.",
+          "results": [
+            "The original at 8d00d4414 and S17 at b6ef9d6a3 ran 84 controls before editing. The recheck used 69 matched trios across 14 conditions. One whole trio was replaced after a different aim at tick 228 in the original. See build/macos/verification/S04/frozen-controls.json, matched.json and rechecks.json.",
+            "All 30 ordinary builds per control compiled and scaled once. S04 skipped all 30. All nine arena builds per version still ran once. Each ordinary build saved 0.54–1.15 ms of worker CPU versus S17 and 0.59–1.16 ms versus the original. Isolated handoff cost was 144,756 bytes. No proven overall performance or energy gain.",
+            "All nine tests and 950 assertions passed per build. Both build paths matched on ten cases including all attack tables, scaling, invalid saves and replay through victory. Checked real attacks, Loop, Ascension and Continue, two portals and two restarts, visuals, 44.1 kHz mix, a 659-tick wave and visible Tab response.",
+            "426 tracker records verified. Offline at widths 1280 and 390 checked the primary deltas and controls. All 37 plans and 1,601 source references resolve. Rechecked 177 graph locations. See graphify-out/RESOURCE_INVESTIGATION.md and build/macos/verification/S04."
+          ],
+          "issues": "Initial arena update p95 increase was inside the control range after rotating all six orders. Existing pauses at Loop, Colossus and Prism remain. Seven orphaned Playground objects, one unconfirmed menu sound and a small wall overlap in crowds also occur in controls. Physical input, panel and speakers untested. No Windows Boost or Play Safe evidence.",
+          "next": "Get an independent review of the Mac result and commit scope. Leave both Windows targets pending.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-02T01:38:53.906246+00:00",
+          "to": "[verify]",
+          "from": "[verify]",
+          "snapshot": {
+            "contract": "cf21fece7e53f7f77afdfa9fbdd344e34fa0ee571a614b6663b6ebeff8ec5a31",
+            "files": {
+              "src/app/main.gd": "ff5b21a48a533292ea49776536868e5fe97c3bc12266e7f8ba5c73c84b7dee65",
+              "src/sim/run/run_state.gd": "6a408107946007b836afc21b06eff6394b86743fc5ca6223621192d42f6ecad3",
+              "src/app/cover_loads.gd": "0a90170cc9788d3f60d09aac381db3ac39f1e22cdd04411d17611fc67e4aa8ad",
+              "src/app/floor_plan.gd": "a1b3724c00ad329dda74b178d98292ac2c169d703d14bf006c69bf2404f9e501",
+              "src/application/content_compiler.gd": "a970e37ba7bd83a724781d31310fc19262c43b4996fc3a3dacb124552eb1b277",
+              "src/app/final_arena_scenario.gd": "8639a61e9506c2ff58da0f3d8a0005cfc8311336053b5e8ab95c93b8f3bb6028",
+              "src/sim/world/final_approach.gd": "a599e6256f5104608267c1c5048ef416b1c3983e7a20adbadcd117dec4998797",
+              "src/application/run_saver.gd": "cb198df89bd2cbd607dfd87197d531714f8b327dcc5c8c5680026e1e733da917",
+              "src/sim/core/world_snapshot.gd": "a85d3c2790650e223d0ecbb24f39c4b671687a4fa4c7e5af83c6896f06097034",
+              "src/app/playground_scenario.gd": "6a2fed42b23f4dd5a642472543b04415f8192c479e77d4f130657902c0a4aebc",
+              "src/app/studio/rehearsal.gd": "215641e83bda331d122c429be5bb8f491e65ee47c07b2d5c3e7144c9254ccd21",
+              "src/app/floor_scenario.gd": "c934760bb88735773c6a94821c1fcb83b36b7d87958ebd7c7e8cce7ac4727ad6",
+              "src/sim/world/world_reader.gd": "e97bcc9247283b52ec4e84eeed22b09d75d1ce673fd8be4cca595b10e21abe26",
+              "src/presentation/world_view/world_view_root.gd": "744ab6313f81213d0c73f07b224683cfe0d5de8d017d45e2e43c5dd56ada2791",
+              "tests/unit/app/test_floor_plan.gd": "1f79bb68d40546e069e39f1fb5c9fe84d879c72e1219876bc00e7daef8cd2d3c",
+              "tests/unit/app/test_region_save_compatibility.gd": "44ba17f43805d82cd8aee4d0c2e96e089eecb792e6531930c32c732baa5ca17c",
+              "tests/e2e/test_e2e_first_encounter.gd": "51e21a0c23a11172fb6be768539feb4cb4708b07d2aa5872ca8de3a10ed77476",
+              "tests/e2e/test_e2e_final_boss.gd": "e6c752c80ec43b59e29218423b8cd9e302845f8d70fe6474d4a60bf2de460d3c",
+              "tests/e2e/test_e2e_prism.gd": "91072ef029f91fd37468c464cc250e1304f5390b392d83e4621611ea677c6cb1",
+              "tests/support/final_lab.gd": "ee0a7866fd53ab82fa52d4368773c0721d3b4cf23a421d83b4cf7e53a02b2079",
+              "scripts/ci/gut_shard.sh": "df8e56784a123f4012a8d0f407a3cf6557d605780b24d771a6a04b39bf91aa90",
+              "src/app/meta_hooks.gd": "fe76d6eac46a7ef4d3a2c64927a07560eb54d86788a5bac8117bc972afd3687f",
+              "src/application/final_body_compiler.gd": "976d3f424b5113ff1cc12fc26794c1b9c16e20a65b817050d0069b2ffc75ce90",
+              "src/presentation/world_view/view_warmup.gd": "6023e16b62646310147a5784ac0d7b487036d4d05ac7c3cab08fb883fcb2a9e5",
+              "data/run/five_floors.tres": "f33d057cd29cb1cc92572db98841d7c3fdc493695a5a84270822a0adbddbc6c0",
+              "data/run/three_floors.tres": "805081dbcd9a81b01334e8086505a071180096e043741df4dc45148b641bd010",
+              "data/final_boss/colossus.tres": "bc5f412861766be94bea9d6d0a4cf6563e4d2bc673d9b244ce2806ca81649878",
+              "data/final_boss/prism.tres": "ce9617ccfb4528a9b4549f60b6f19cb27c78ad5fbbd39a276865157c0dae40e7",
+              "data/final_boss/nemesis.tres": "d1fe2bd9063783785ea3cac9e48bb416a993f774e4b9e5230f9bbb76ebc3ebc0",
+              "data/final_boss/hollow_arena.tres": "5bfe01f956efd3668f331234ed44b2f6be32686c97516bd638965290de49f177",
+              "project.godot": "612527f45f9983a451c4873f61b657906a7a1bf41680b606ba367533d197f167",
+              "docs/boost/PLAYTESTS.md": "1f14fcb43fe441a443b514632568d2e034d9a48450755eeadb5db7a7714d9b93",
+              "docs/macos/README.md": "e168d0271ab1b8fde6e05359872c7cbc33aa3c6917c1be30079918c559f3067c",
+              "docs/optimization/measure.py": "3f9b1fc78a08d7aa724067ef606400da25cadb55a7be719ec7b310b50fdd57bd",
+              "docs/process/PERF_LOG.md": "8ebe468bbc90aba108f2c1ada419218135b10489cfbca42996c7feb745fb43a7"
+            }
+          }
+        },
+        {
+          "changes": "Retain the Mac change. Independent review passed for the isolated FloorPlan patch, tracker, report, graph and moved source references. Original 8d00d4414, previous b6ef9d6a3, tested game diff c66a1c847. Both Mac checks name S04-d-first-trial. Local commit details belong in build/macos/verification/S04/verified-commit.txt.",
+          "results": [
+            "The reviewer independently checked all 30 ordinary and nine arena diagnostic builds per revision and 144 isolated calls. Wispwood worker CPU fell by a paired 1.146 ms versus S17, exceeding the 0.247 ms control range in both orders. No proven change in whole-game resources or time to movement.",
+            "The 84 pre-edit controls, 207 matched recheck launches, replacement trio, six-order rotation, replays, captures, game mix and 950 assertions per revision were independently checked. The longest Prism gap on S04 was 1,135 ms versus 1,151 ms on S17 and 1,136 ms originally. The paired arena update p95 increase of 0.685 ms was within 1.264 ms of variation.",
+            "The tracker preserves 216 older records and adds 210 for S04. Both working and isolated pages passed offline comparison tests at widths 390 and 1280. All 37 plan files and 1,601 source references resolve. See graphify-out/RESOURCE_INVESTIGATION.md and build/macos/verification/S04."
+          ],
+          "issues": "Windows coverage remains open. This Mac cannot supply matched runs of the current six-patch Windows Boost and Play Safe builds. Leave their evidence slots empty. Physical keys, panel and speakers remain unverified. Existing Loop, Colossus and Prism pauses remain.",
+          "next": "A Windows tester with the original, S17 and S04 builds, matching Vulkan archives and private profiles can repeat the controls, timings and quality checks for Boost and Play Safe separately. Resume verification when those routes are available. No further implementation is authorized.",
+          "metrics": {},
+          "actor": "coordinator",
+          "at": "2027-01-02T01:42:59.484910+00:00",
+          "to": "[blocked]",
+          "from": "[verify]"
+        }
+      ],
       "depends": []
     }
   ],
@@ -538,7 +751,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
   ],
   "checks": [
     {
-      "command": "manual On Metal, Boost and Safe separately repeat S00 with matching seed, hero, settings, cache and saves. Alternate combined candidate and immediate parent for at least three pairs. Compare original reference too. Measure worker CPU, temporary allocations, world and action-to-control ms, peak MiB and presented p95, p99 and worst frame ms across portals, restart, arena and first attack.",
+      "command": "manual On Metal, Boost and Safe separately repeat S00 with matching seed, hero, settings, cache and saves. Alternate combined candidate and immediate parent for at least three pairs. Compare original reference too. Measure worker CPU, temporary allocations, world and action-to-control ms, peak MiB and presented p95, p99 and worst frame ms across portals, restart, arena and first attack. Compare each ordinary build separately with the original and the verified parent. Keep direct attribution separate from clean Metal play. Check equal simulation outcomes and actual attacks, saves, sound, visuals, energy and window response with disposable profiles. Leave Windows pending while unavailable.",
       "expect": "Verify removed constructions per ordinary build. Require no repeatable regression beyond matched spread. Claim faster loads only for repeatable exposed savings.",
       "false_pass": "Retirement or frame polling hides the difference.",
       "control": "Compare clean audio-on runs with scoped attribution. Keep arena builds as unchanged controls.",
@@ -557,7 +770,7 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
     },
     {
       "command": "manual For each matched S04 trial use python3 docs/optimization/measure.py template S04 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
-      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+      "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone. Review active energy when available and include the limits of audio, input and real fight coverage. Never infer a pass on an untested device.",
       "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
       "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
       "covers": [
@@ -945,6 +1158,79 @@ img{width:100%}figcaption{color:var(--muted);font-size:14px}figure{margin-top:20
               "control": "Verify the actual build, device, route, settings, clocks and sample counts. Preserve prior evidence. If only a refusal or a baseline is justified, record the observed scope without inventing a trial.",
               "covers": [
                 4
+              ]
+            }
+          ]
+        }
+      },
+      "retired": []
+    },
+    {
+      "at": "2027-01-01T20:19:17.003536+00:00",
+      "reason": "Alex authorized S03 then S17 then S04 only in docs/optimization/NEXT_SESSION.md and the 1 January request. Compare both baselines and preserve audio and response. Scope and prior checks retained.",
+      "previous": {
+        "requirements": {
+          "R1": "Reduce ordinary floor construction work by avoiding unused final boss compilation and scaling.",
+          "C1": "Preserve performance, quality and the experience during play and floor changes. Verify both performance and quality on the affected platforms.",
+          "C2": "Revisit work delivered by other plans and revise dependencies or obsolete steps before proceeding.",
+          "C3": "Find and preserve the existing performance baseline before changes. During verification update the same metrics in the optimization tracker so each improvement can be compared.",
+          "C4": "Prioritize lower resource use across play at equal or better graphics and performance. About 33 seconds to start on Mac is acceptable.",
+          "C5": "Review one change at a time. Report measured gains, trade-offs and unknowns in plain English against a matched baseline."
+        },
+        "project": {
+          "acceptance": [
+            {
+              "text": "Ordinary builds remove measurable work without shifting cost to control or combat.",
+              "refs": [
+                "R1",
+                "C1",
+                "C2",
+                "C4"
+              ]
+            },
+            {
+              "text": "Player response, simulation, rendering and audio match on every target.",
+              "refs": [
+                "R1",
+                "C1"
+              ]
+            },
+            {
+              "text": "Verification updates the same performance values in the overview and links them to the quality result, build and source evidence. Explain the change, unchanged quality or regressions, and any gaps in plain English.",
+              "refs": [
+                "R1",
+                "C1",
+                "C3",
+                "C5"
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "command": "manual On Metal, Boost and Safe separately repeat S00 with matching seed, hero, settings, cache and saves. Alternate combined candidate and immediate parent for at least three pairs. Compare original reference too. Measure worker CPU, temporary allocations, world and action-to-control ms, peak MiB and presented p95, p99 and worst frame ms across portals, restart, arena and first attack.",
+              "expect": "Verify removed constructions per ordinary build. Require no repeatable regression beyond matched spread. Claim faster loads only for repeatable exposed savings.",
+              "false_pass": "Retirement or frame polling hides the difference.",
+              "control": "Compare clean audio-on runs with scoped attribution. Keep arena builds as unchanged controls.",
+              "covers": [
+                1
+              ]
+            },
+            {
+              "command": "manual On each target leave spawn after consecutive portals, death and two restarts. Compare walls against collision and minimap. Take Loop and Ascension from matched saves. Light pylons, fight all bodies and Continue at Prism.",
+              "expect": "Match first legal input, telegraphs, cues, shatters, health bars and victory. No missing geometry or late models.",
+              "false_pass": "Developer kills bypass attacks.",
+              "control": "Observe actual attacks and sound. Separately replay identical ticks and compare RNG, actor order, events, damage, loot and restored phase.",
+              "covers": [
+                2
+              ]
+            },
+            {
+              "command": "manual For each matched S04 trial use python3 docs/optimization/measure.py template S04 TARGET --after CONTROL_ID and fill the same arrays in paired order. Use the preceding measured build for CONTROL_ID. Record the original control if it is the first change. Have the coordinator run python3 docs/optimization/measure.py add FILE then python3 docs/optimization/measure.py check. Reopen Compare values. For a baseline-only decision verify the control row instead. Check the plain English report in docs/optimization/index.html against the trial, previous build and original baseline for this target and route.",
+              "expect": "Confirm updated numbers and deltas against the previous and original controls in the same units. Include failed cases. During review enter run IDs, outcome and evidence location in the matching performance and quality slots of the tracker. Keep acceptance pending until supported. No gain for unmeasured or declined changes. State what changed in memory, processing time, smoothness and quality where measured. Label unknowns and costs. Credit no savings for a check alone.",
+              "false_pass": "A summary badge passes with the wrong denominator, no primary reading or a missing quality check.",
+              "control": "Recalculate one delta and inspect the worst sample from source. Check the named metric, matched ordering, original control and quality evidence. Never interpret a null as zero or reuse incompatible history. Re-establish a control if input, measurement method or dependency behavior changes.",
+              "covers": [
+                3
               ]
             }
           ]
