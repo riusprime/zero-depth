@@ -91,6 +91,8 @@ static func candidates(f: FloorLayout, taken: PackedInt32Array) -> PackedInt32Ar
 	var out := PackedInt32Array()
 	var never := [f.start_room, f.boss_room, f.boss_host_room, f.portal_room, f.overrun_room]
 	never.append_array([f.shop_room, f.curse_room])
+	# A required chamber is off limits on both sides of any secret door.
+	never.append_array(f.pillar_rooms)
 	for room in f.room_count():
 		if room in never or f.arena_rooms.has(room) or taken.has(room):
 			continue

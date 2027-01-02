@@ -17,11 +17,15 @@ static func door_ticks(flow: BossFlow) -> int:
 static func reserve(f: FloorLayout) -> void:
 	var rng := RngStream.derive(f.seed_value, "map:void_pillars")
 	var pool := Events._shuffled(rng, ArenaRooms.candidates(f))
+	# The old Overrun rule only protects a path to the boss. A multi-door
+	# Overrun can still cut off a whole side branch. Leave that fight optional.
+	var shut := PackedInt32Array([f.boss_room, f.overrun_room])
+	var reached := LockdownRooms.reached(f, shut)
 	# Keep the arrival hall, shop, exit and boss host intact. Prefer different
 	# branches so the route through the three chambers belongs to the player.
 	for spread in [true, false]:
 		for room in pool:
-			if f.pillar_rooms.has(room):
+			if reached[room] == 0 or f.pillar_rooms.has(room):
 				continue
 			if spread and _adjacent(f, room):
 				continue

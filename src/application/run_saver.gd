@@ -271,6 +271,7 @@ static func run_from(payload: Dictionary, run_table: RunTable) -> RunState:
 	)
 	run.final_fight = bool(r["final"])
 	run.purple_floors = PackedInt32Array(r["purple_floors"])
+	run.layout_variant = clampi(int(r.get("layout_variant", 0)), 0, PurpleRooms.MAX_LAYOUTS - 1)
 	run.exploration_from = int(r.get("exploration_from", run.run_floor() + 1))
 	run.pact_floors = PackedInt32Array(r.get("pact_floors", []))
 	# Never change the current legacy layout. A run still before the old
@@ -345,6 +346,7 @@ static func payload_of(
 			"fusion_floor": run.fusion_floor,
 			"fusion_site": run.fusion_site,
 			"fusion_room": run.fusion_room,
+			"layout_variant": run.layout_variant,
 			"purple_floors": run.purple_floors.duplicate(),  # The floors that held purple runes
 			"run_id": String(run.table.id),  # The run's shape (saved_run_id)
 			"affinity": String(run.affinity) if Wardrobe.has_affinity(run.affinity) else "",  # "": None

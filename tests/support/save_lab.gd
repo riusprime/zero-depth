@@ -126,7 +126,8 @@ static func build_floor(
 		w.boss_flow.set_transit(false, run.floor_index > 1)
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))
 	EventCompiler.setup(w, repo, run)  # As Main: event rooms and curses after the heat
-	FloorPlan.add_secrets(w, repo, run, table.move_speed, has_forge)
+	if not FloorPlan.add_secrets(w, repo, run, table.move_speed, has_forge, not legacy_rooms):
+		return build_floor(run, biome_id, repo, eager_nav, legacy_rooms, has_forge)
 	CollectibleBook.arm(w, run, CollectibleBook.defs(repo), biome.id)  # v0.9.0 CL, as Main
 	w.catch_up_table = ContentCompiler.compile_catch_up(repo.get_def(&"scaling", &"catch_up"))  # v0.5.5 DS
 	CatchUp.start_floor(w)

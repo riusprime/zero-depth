@@ -44,6 +44,9 @@ var loop_floors := 0
 var final_fight := false
 ## Absolute floors with a rune room, including any reawakenings in the Void (PurpleRunes.chance).
 var purple_floors := PackedInt32Array()
+## The saved map stream for this floor. A successful Void roll can need an
+## alternate layout to leave its side room clear of all other objectives.
+var layout_variant := 0
 ## Keep pre-Keeper rooms intact until the next floor. Fusion is rolled once,
 ## in absolute floor numbers (-1 unrolled, 0 absent), and never reset by Loop.
 var exploration_from := 1
@@ -324,6 +327,7 @@ func _hp_bonus() -> int:
 ## when the Loop device took it (v0.7.5's Ascend), the next floor is floor 1 of the next loop (new biomes drawn).
 func finish_floor(w: World) -> void:
 	var leaving_void := is_void()
+	layout_variant = 0
 	ticks_done += w.run_ticks
 	kills_done += w.kills
 	threat_by_floor.append(Curses.threat(w))

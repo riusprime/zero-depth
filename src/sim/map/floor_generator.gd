@@ -63,9 +63,12 @@ class Plan:
 		return m
 
 
-static func generate(seed_value: int, params: FloorParams = null) -> FloorLayout:
+static func generate(seed_value: int, params: FloorParams = null, variant: int = 0) -> FloorLayout:
 	var p := params if params != null else FloorParams.defaults()
-	var rng := RngStream.derive(seed_value, "map")
+	# Fallbacks change the room layout alone. The offer roll, biome, boss
+	# and every independent stream still use the original floor seed.
+	var stream := "map" if variant == 0 else "map:side_room:%d" % variant
+	var rng := RngStream.derive(seed_value, stream)
 	var f := FloorLayout.new()
 	f.seed_value = seed_value
 	f.cell_size = Vector2(

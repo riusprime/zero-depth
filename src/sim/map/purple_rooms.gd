@@ -16,6 +16,9 @@ extends RefCounted
 ## Pure sim code: integers, the doorway graph and the reach grid.
 
 const STREAM := "map:purple_runes"
+## A successful roll with no legal side room is distinct from a failed roll.
+const NO_SPACE := -2
+const MAX_LAYOUTS := 8
 ## "In a big room": at least 2 x 2 grid cells.
 const MIN_CELLS := 4
 const DAIS_CLEAR_M := 1.2
@@ -24,7 +27,7 @@ const DOOR_GAP_M := 2.0
 const REACH_CLEARANCE_M := 0.5
 
 
-## Marks `f`'s purple-rune room and its dais (FloorLayout.purple_*). Returns the room, or -1.
+## A room index, -1 if undrawn, or NO_SPACE if the layout could not fit the rolled site.
 static func mark(
 	f: FloorLayout, chance_permille: int, taken: PackedInt32Array, avoid: PackedVector2Array
 ) -> int:
@@ -44,7 +47,7 @@ static func mark(
 			f.purple_room = room
 			f.purple_pos = at[0]
 			return room
-	return -1
+	return NO_SPACE
 
 
 ## No purple-rune room (the fields' defaults).

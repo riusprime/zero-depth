@@ -57,7 +57,9 @@ static func build(
 		params = FloorShape.size_floor(
 			run, map if map != null else FloorParams.defaults(), floor_index
 		)
-	var layout := FloorGenerator.generate(seed_value, params)
+	var layout := FloorGenerator.generate(
+		seed_value, params, run.layout_variant if run != null else 0
+	)
 	var spec := arena if arena != null else BossArenaSpec.new()
 	BossRoomBuilder.attach(layout, spec)
 	# The floor's optional Overrun room (no wall or draw changes); never a small room

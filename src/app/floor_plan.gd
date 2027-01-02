@@ -145,10 +145,15 @@ func build() -> void:
 			stage_seed = int(resume["run"]["stage_seed"])
 			run = RunSaver.run_from(resume, ContentCompiler.compile_run(run_def))
 		run.fragment_table = MetaProgress.compile_table(repo)  # How the run earns Rune Fragments
-	_build_world()
+	for _layout in PurpleRooms.MAX_LAYOUTS:
+		if _build_world():
+			return
+	err = "The floor could not be built."
 
 
-func _build_world() -> void:
+## Return false to request another room layout before installing any saved
+## devices. A Continue uses the exact variant it saved, including variant 0.
+func _build_world() -> bool:
 	var def: PlayerDefinition = repo.get_def(&"player", &"runner")
 	biome = repo.get_def(&"biomes", run.biome_id(run_biomes))
 	arena_def = null  # The final arena (P2: the Ascension portal), its own biome
@@ -230,7 +235,8 @@ func _build_world() -> void:
 		# A pre-shrine snapshot must regenerate its original collision and navigation.
 		var forge: Dictionary = resume.get("world", {}).get("world", {}).get(&"forge", {})
 		var has_forge := resume.is_empty() or int(forge.get(&"entry", -1)) >= 0
-		add_secrets(w, repo, run, table.move_speed, has_forge)
+		if not add_secrets(w, repo, run, table.move_speed, has_forge, resume.is_empty()):
+			return false
 	# The hidden catch-up, read from the whole build once everything above is set up.
 	w.catch_up_table = ContentCompiler.compile_catch_up(repo.get_def(&"scaling", &"catch_up"))
 	CatchUp.start_floor(w)
@@ -252,7 +258,7 @@ func _build_world() -> void:
 			Roster.upgrade_snapshot(w, resume["world"])
 		err = WorldSnapshot.apply(w, resume["world"])
 		if err != "":
-			return
+			return true
 		# Older saves can contain an awakened dais inside the Void.
 		if run.is_void() and w.boss_flow != null:
 			w.boss_flow.routes = false
@@ -265,6 +271,7 @@ func _build_world() -> void:
 			if w is Roster.Hero:
 				w.refresh_forms()
 	world = w
+	return true
 
 
 ## The run's rune affinity's definition (null for None or an id the content no longer has).
@@ -281,8 +288,13 @@ static func affinity_def(repo: ContentRepository, run: RunState) -> AffinityDefi
 ## right after the arenas and the Overrun room (every kind here keeps out of them): here they only begin
 ## (Lockdowns.begin). The elite rooms come after the Lockdowns (never one, never next to an Elite Lockdown).
 static func add_secrets(
-	w: World, repo: ContentRepository, run: RunState, move_speed: float, forge := true
-) -> void:
+	w: World,
+	repo: ContentRepository,
+	run: RunState,
+	move_speed: float,
+	forge := true,
+	fresh := false
+) -> bool:
 	var shrines := RunContentCompiler.compile_shrines(repo.get_def(&"shrines", &"shrines"))
 	var map := RunContentCompiler.compile_map(repo.get_def(&"map", &"floor"))
 	Shrines.setup(w, shrines, run.floor_index, map)
@@ -303,13 +315,21 @@ static func add_secrets(
 	var chances := secrets.purple_floor_permille if secrets != null else PackedInt32Array()
 	if legacy:
 		chances = PackedInt32Array([0, 500, 1000, 0, 0])
-	PurpleRunes.setup(w, PurpleRunes.chance(run, chances), Shrines.site_rooms(w))
+	var room := PurpleRunes.setup(w, PurpleRunes.chance(run, chances), Shrines.site_rooms(w))
+	# The purple draw belongs to the floor seed, so a different map cannot
+	# turn a miss into a hit. Keep the final playable layout for custom maps
+	# that cannot host a side room even after exhausting the alternatives.
+	if fresh and not legacy and room == PurpleRooms.NO_SPACE:
+		if run.layout_variant + 1 < PurpleRooms.MAX_LAYOUTS:
+			run.layout_variant += 1
+			return false
 	if not legacy and forge:
 		FusionShrine.setup(w, run, map.nav_clearance)
 	Lockdowns.begin(w, RunSaver.lockdown_table(repo))
 	# The rules are set on every floor (an elite's 30 % core drop)
 	var elite_rules := EliteCompiler.compile_rules(repo.get_def(&"elite_rules", &"rules"))
 	Elites.setup(w, elite_rules, LoopRules.elite_floor(run))  # ELITE_HUNT
+	return true
 
 
 ## The destructibles' numbers from the data (SecretRules' defaults without it).

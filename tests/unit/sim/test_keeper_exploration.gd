@@ -56,6 +56,71 @@ func test_void_chambers_keep_the_clear_circle_and_epic_reward() -> void:
 				assert_false(kind in [Breakables.Kind.BARREL, Breakables.Kind.EXPLOSIVE])
 
 
+func test_a_winning_roll_survives_a_full_map_and_the_variant_stays_on_its_floor() -> void:
+	for pair in [[372194, 2], [380113, 3]]:
+		var run := SaveLab.run_state(pair[0], 1, &"gun")
+		var floor_no: int = pair[1]
+		for earlier in range(1, floor_no):
+			var normal := _floor(run)
+			assert_null(normal.world.purple)
+			assert_eq(run.layout_variant, 0)
+			run.finish_floor(normal.world)
+		var seed_before := run.floor_seed()
+		var expected := RngStream.derive(seed_before, PurpleRooms.STREAM)
+		assert_true(expected.chance_permille(350 if floor_no == 2 else 600))
+		var plan := _floor(run)
+		var f := plan.world.floor_layout
+		assert_eq(f.seed_value, seed_before)
+		assert_gt(run.layout_variant, 0, "the first map had no vacant side room")
+		assert_not_null(plan.world.purple)
+		assert_true(PurpleRooms.main_path_open(f, f.purple_room))
+		var back := _resume(plan)
+		assert_eq(back.run.layout_variant, run.layout_variant)
+		assert_eq(back.world.floor_layout.purple_pos, f.purple_pos)
+		back.run.finish_floor(back.world)
+		assert_eq(back.run.layout_variant, 0)
+		assert_eq(back.run.purple_floors, PackedInt32Array([floor_no]))
+		assert_null(_floor(back.run).world.purple, "a declined offer also counts")
+
+
+func test_all_pillars_are_reached_with_a_multi_door_overrun_shut() -> void:
+	for pair in [[126705, 2], [324680, 3], [324680, 4]]:
+		var run := SaveLab.run_state(pair[0], pair[1], &"gun")
+		run.routes[run.floor_index - 1] = DEEP
+		var plan := _floor(run)
+		var w := plan.world
+		var f := w.floor_layout
+		assert_gt(f.overrun_doors.size(), 1, "preserve the optional fight")
+		var shut := PackedInt32Array([f.boss_room, f.overrun_room])
+		shut.append_array(Secrets.hidden_rooms(w))
+		shut.append_array(f.arena_rooms)
+		shut.append_array(f.lockdown_rooms)
+		var reached := LockdownRooms.reached(f, shut)
+		assert_eq(f.pillar_rooms.size(), 3)
+		for room in f.pillar_rooms:
+			assert_eq(reached[room], 1, "the route cannot require Overrun")
+		_resume(plan)
+
+
+func test_timed_secrets_never_claim_a_required_pillar_or_its_host() -> void:
+	# Both floors used to hide one chamber at the end of a timed switch puzzle.
+	for pair in [[174219, 3], [300923, 4]]:
+		var run := SaveLab.run_state(pair[0], pair[1], &"gun")
+		run.routes[run.floor_index - 1] = DEEP
+		var plan := _floor(run)
+		var w := plan.world
+		var f := w.floor_layout
+		assert_eq(f.pillar_rooms.size(), 3)
+		var rooms := TimedDoorRooms.candidates(f, PackedInt32Array())
+		for room in f.pillar_rooms:
+			assert_false(rooms.has(room), "a pillar cannot be selected as a secret dead end")
+			assert_false(Secrets.hidden_rooms(w).has(room), "every required chamber is open")
+			assert_false(f.timed_switch_rooms.has(room))
+			assert_ne(f.timed_host, room)
+			assert_ne(f.rune_host, room)
+		_resume(plan)
+
+
 func test_pause_resume_light_once_and_release_only_after_the_third_charge() -> void:
 	var plan := _floor(SaveLab.run_state(42, 2, &"blade", DEEP))
 	var w := plan.world

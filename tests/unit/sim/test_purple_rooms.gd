@@ -1,12 +1,12 @@
 extends GutTest
 ## v0.9.0 DP (owner Q26b: "one of the event rooms, in a big room, has activation purple runes"): the generator side of
-## the purple-rune room, over 1,000 floor seeds of floors 2 and 3 (the floors that may hold it), built as the run
+## the purple-rune room, on source floors 1 through 3, built as the run
 ## builds them (sized for the floor, the boss room, the Overrun room, the arenas, the Deep gate's spot, the timed door,
 ## the rune puzzle and the cracked wall at the data's chances), the chance forced to 1,000: the room is never the start
 ## hall, the boss room, the portal room, the Overrun room, an arena, a secret room or a secret's host; the main path
 ## never needs it (the boss room is reached from the start hall without crossing it); its dais is always reached from
 ## the start hall on the floor's open ground and keeps clear of every wall; it is a big room (2 x 2 cells or more)
-## whenever the floor has a big room that fits, and it is placed on (nearly) every floor, so floor 3's warranty holds.
+## whenever the floor has a big room that fits, and a forced roll finds a site on nearly every generated floor.
 
 const FULL_SEEDS := 1000
 
@@ -31,11 +31,11 @@ func _map(floor_index: int) -> FloorParams:
 	return _maps[floor_index]
 
 
-func _layout(seed_value: int, run: RunState, floor_index: int) -> FloorLayout:
+func _layout(seed_value: int, run: RunState, floor_index: int, variant := 0) -> FloorLayout:
 	var map := _map(floor_index)
 	var secrets: SecretsDefinition = _repo.get_def(&"secrets", &"secrets")
 	var p := FloorShape.size_floor(run, map, floor_index)
-	var f := FloorGenerator.generate(seed_value, p)
+	var f := FloorGenerator.generate(seed_value, p, variant)
 	BossRoomBuilder.attach(f, BossArenaSpec.make(Vector2i(4, 4), FloorLayout.Template.OPEN))
 	OverrunRooms.mark(f)
 	ArenaRooms.mark(f, _arenas.share_permille)
@@ -65,6 +65,14 @@ func _main_path_without(f: FloorLayout, shut: int) -> bool:
 
 
 func test_the_purple_room_is_big_off_the_main_path_and_always_reached() -> void:
+	_check_sites(false)
+
+
+func test_the_first_floor_also_has_space_for_the_early_void_offer() -> void:
+	_check_sites(true)
+
+
+func _check_sites(first: bool) -> void:
 	var run := RunState.start(
 		1, ContentCompiler.compile_run(_repo.get_def(&"run", RunSaver.RUN_ID))
 	)
@@ -73,12 +81,20 @@ func test_the_purple_room_is_big_off_the_main_path_and_always_reached() -> void:
 	var could_be_big := 0
 	var bad := 0
 	var tried := 0
+	var changed := 0
 	for s in _seeds:
-		var floor_index := 2 + s % 2
+		var floor_index := 1 if first else 2 + s % 2
 		var seed_value := 9001 + s * 7919
 		var f := _layout(seed_value, run, floor_index)
 		tried += 1
 		var room := PurpleRooms.mark(f, 1000, PackedInt32Array(), PackedVector2Array())
+		if first and room == PurpleRooms.NO_SPACE:
+			changed += 1
+			for variant in range(1, PurpleRooms.MAX_LAYOUTS):
+				f = _layout(seed_value, run, floor_index, variant)
+				room = PurpleRooms.mark(f, 1000, PackedInt32Array(), PackedVector2Array())
+				if room != PurpleRooms.NO_SPACE:
+					break
 		if room < 0:
 			continue
 		placed += 1
@@ -120,10 +136,11 @@ func test_the_purple_room_is_big_off_the_main_path_and_always_reached() -> void:
 			% [tried, placed, big, could_be_big, bad]
 		)
 	)
+	if first:
+		gut.p("First-floor layout changes: %d of %d" % [changed, tried])
+		assert_eq(placed, tried, "every forced early roll led to a real site")
 	assert_eq(bad, 0, "never a special room, off the main path, its dais reached and clear")
-	assert_gte(
-		placed, _seeds * 99 / 100, "placed on (nearly) every floor: floor 3's warranty holds"
-	)
+	assert_gte(placed, _seeds * 99 / 100, "a successful roll usually fits on its source floor")
 	assert_gte(
 		big,
 		could_be_big * 9 / 10,
