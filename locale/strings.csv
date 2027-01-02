@@ -1249,6 +1249,7 @@ CAUSE_PRISM_BOLT,The Prism's bolt struck you.,Un proyectil de The Prism te alcan
 CAUSE_PRISM_LANCE,The Prism's facet lances pierced you.,Las lanzas de faceta de The Prism te atravesaron.
 CAUSE_FALLEN_SEVERANCE,The Fallen split your shadow.,The Fallen partió tu sombra.
 CAUSE_FALLEN_RETURN,The Crown reclaimed your shadow.,La Corona reclamó tu sombra.
+CAUSE_FALLEN_RECALL,A shard of the broken Crown pierced you.,Un fragmento de la Corona rota te atravesó.
 CAUSE_NEMESIS_SLASH,The Fallen cut you down.,The Fallen te abatió de un tajo.
 CAUSE_NEMESIS_CRESCENTS,The Fallen's crescents caught you.,Las medialunas de The Fallen te alcanzaron.
 CAUSE_NEMESIS_CARD,The Fallen used your own card.,The Fallen usó tu propia carta.
@@ -1374,6 +1375,20 @@ HUB_RUNIC_STONE,Runic Stone,Piedra rúnica
 HUB_PROMPT_RUNIC_READ,Read,Leer
 HUB_EMPTY_PEDESTAL,Empty pedestal,Pedestal vacío
 HUB_KNOCK,Knock,Llamar
+ELITE_IRON_DUELIST,The Iron Duelist,El Duelista de Hierro
+ELITE_IRON_DUELIST_DESC,"After two steps it guards and lunges. Slip past the sword arm to avoid the shield-side sweep and hit its back.","Tras dos pasos se cubre y arremete. Pasa por el lado de la espada para esquivar el barrido hacia el escudo y golpear por detrás."
+ELITE_RAMPART,The Rampart,El Baluarte
+ELITE_RAMPART_DESC,"Dodge both marked charges. Bait it into a wall to expose its flanks.","Esquiva las dos embestidas marcadas. Haz que choque contra un muro para exponer los flancos."
+ELITE_STANDARD_BEARER,The Standard Bearer,El Abanderado
+ELITE_STANDARD_BEARER_DESC,"Break the planted banner to stagger its bearer or draw allies outside its guard. Alone it sweeps with the pole.","Rompe el estandarte para aturdir al abanderado o aleja a sus aliados del círculo. Si se queda solo hace un barrido con el asta."
+ELITE_HARPOONER,The Harpooner,El Arponero
+ELITE_HARPOONER_DESC,"Dodge the hook or break the line with cover or a sideways dash before it tightens. Punish a miss.","Esquiva el arpón o rompe la cuerda con cobertura o un impulso lateral antes de que se tense. Contraataca si falla."
+CAUSE_ELITE_IRON_DUELIST_LUNGE,The Iron Duelist ran you through.,El Duelista de Hierro te atravesó con su espada.
+CAUSE_ELITE_IRON_DUELIST_SWEEP,The Iron Duelist caught you with the backswing.,Te alcanzó el barrido del Duelista de Hierro.
+CAUSE_ELITE_RAMPART_CHARGE,The Rampart trampled you.,El Baluarte te arrolló.
+CAUSE_ELITE_RAMPART_BANK,The Rampart caught you on the turn.,El Baluarte te alcanzó al girar.
+CAUSE_ELITE_STANDARD_BEARER_SWEEP,The Standard Bearer swept you off your feet.,El Abanderado te derribó con el asta.
+CAUSE_ELITE_HARPOONER_HOOK,The Harpooner hauled you in.,El Arponero te atrapó con su arpón.
 ELITE_BREAKER,The Breaker,El Quebrantador
 ELITE_BREAKER_DESC,"Sidestep the shoulder charge and slip through the gaps in both shockwaves. Strike while it recovers.","Esquiva la embestida de lado y cruza los huecos de ambas ondas de choque. Ataca mientras se recupera."
 ELITE_RIFT_HUNTER,The Rift Hunter,El Cazador de Grietas
@@ -2064,7 +2079,7 @@ ENEMY_WIRE_WEAVER,Wire Weaver,Tejedor de Cables
 ENEMY_WIRE_WEAVER_DESC,"Plants two posts and strings a live cable between them that hurts and blocks your way. Break a post to drop its cable, or kill the Weaver.","Clava dos postes y tiende entre ellos un cable vivo que hiere y te corta el paso. Rompe un poste para tirar su cable, o mata al Tejedor."
 ENEMY_WIRE_POST,Cable Post,Poste de Cable
 ENEMY_SCRAP_HOUND,Scrap Hound,Sabueso de Chatarra
-ENEMY_SCRAP_HOUND_DESC,"Circles you and darts in from behind while you attack something else. Its eyes flash as it turns in: turn and hit it, and it stops.","Te rodea y se lanza por la espalda mientras atacas a otro. Sus ojos destellan al girarse: date la vuelta y golpéalo, y se detiene."
+ENEMY_SCRAP_HOUND_DESC,"Circles and feints away before pouncing. Sidestep the marked lane. A hit can interrupt an early ambush from behind.","Te rodea y amaga con alejarse antes de saltar. Esquiva la trayectoria marcada. Un golpe puede interrumpir una emboscada temprana por la espalda."
 ENEMY_ROCK_LURKER,Rock Lurker,Acechador de Roca
 ENEMY_ROCK_LURKER_DESC,"Waits disguised as a boulder, cover for both sides. A faint glow in its cracks and a rumble give it away: shoot glowing boulders before you walk past.","Espera disfrazado de roca, cobertura para ambos bandos. Un leve brillo en sus grietas y un retumbo lo delatan: dispara a las rocas que brillan antes de pasar."
 ENEMY_STONE_THROWER,Stone Thrower,Lanzapiedras
@@ -2531,6 +2546,10 @@ UI_RECAP_PARTIAL,Damage recorded since this run was resumed.,Daño registrado de
 UI_RECAP_ROUTE_TITLE,Your route,Tu recorrido
 UI_RECAP_BUILD_TITLE,Final build,Equipo final
 UI_RECAP_STOP,Last,Último
+UI_ROUTE_WISPWOOD,Wispwood,Ánimas
+UI_ROUTE_BELFRY,Belfry,Campanario
+UI_ROUTE_HANGING_MARKET,Market,Mercado
+UI_ROUTE_NIGHT_ROCKS,Night Rocks,Rocas
 UI_RECAP_PREV,Earlier,Anteriores
 UI_RECAP_NEXT,Later,Siguientes
 UI_RECAP_WAND,Weapons,Armas
@@ -2553,8 +2572,11 @@ CAUSE_VOID_STALKER,An Obsidian Stalker pounced on you.,Un acechador de obsidiana
 CAUSE_VOID_SENTRY,A Rift Sentry pierced you.,Un centinela de la grieta te atravesó.
 CAUSE_VOID_KNIGHT,An Abyssal Knight crushed you.,Un caballero abisal te aplastó.
 CAUSE_VOID_MOTE,Abyss Motes swarmed you.,Las motas del abismo te rodearon.
-FUSION_PROMPT,"Use the Fusion Shrine","Usar el altar de fusión"
-FUSION_TITLE,"Fusion Shrine","Altar de fusión"
+HUD_VOID_PILLARS,Find and charge the pillars   %d/3,Encuentra y carga los pilares   %d/3
+HUD_VOID_OPENING,The barrier is dissolving   3/3,La barrera se disuelve   3/3
+HUD_VOID_OPEN,The path to the Heart is open   3/3,El camino al Corazón está abierto   3/3
+FUSION_PROMPT,"Use the Fusion Altar","Usar el altar de fusión"
+FUSION_TITLE,"Fusion Altar","Altar de fusión"
 FUSION_INTRO,"One free fusion. Keep both levels and free one slot.","Una fusión gratis. Conserva ambos niveles y libera un hueco."
 FUSION_BOOK,"Your card pairs","Tus parejas de cartas"
 FUSION_READY,"%d ready","%d disponibles"
@@ -2869,4 +2891,11 @@ UI_PILLAR_SE,Defend the lower-right pillar,Defiende el pilar inferior derecho
 UI_PILLAR_NE,Defend the upper-right pillar,Defiende el pilar superior derecho
 UI_PILLAR_NW,Defend the upper-left pillar,Defiende el pilar superior izquierdo
 UI_PILLAR_SW,Defend the lower-left pillar,Defiende el pilar inferior izquierdo
+UI_NEXT_SE,Next lower right,Luego abajo derecha
+UI_NEXT_NE,Next upper right,Luego arriba derecha
+UI_NEXT_NW,Next upper left,Luego arriba izquierda
+UI_NEXT_SW,Next lower left,Luego abajo izquierda
 UI_PILLAR_KEEP,%d standing  ·  Keep at least %d,%d en pie  ·  Conserva al menos %d
+HUD_SHARD_RECEIPT,Shards   +%d gathered   −%d lost   %d kept,Fragmentos   +%d recogidos   −%d perdidos   %d guardados
+UI_ABYSS_BONUS,Heart defeated · +1 boss altar pick,Corazón vencido · +1 elección en el altar del jefe
+UI_ABYSS_FINISH,Shell broken · Finish the Heart,Coraza rota · Acaba con el Corazón
