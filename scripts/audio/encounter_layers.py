@@ -296,26 +296,26 @@ ENEMIES = {
         ("~stage_cloth", .47, 1.38, .021, 90, 2800, .167, .378),
     ]),
     "guard_windup": (.321, [
-        (GEAR, .64, .93, 0, 157, 4930), ("armor-light", .75, .96, .04, 109, 5570),
-        ("stage_plate", .57, .97, .119, 90, 3400), (FABRIC, .53, 1.07),
+        (FABRIC, .72, .87), ("stage_cloth", .71, .91, .04, 100, 3080),
+        ("woodheavy0", .48, .85, .119, 90, 1960), ("~stage_air", .48, 1.21, .033, 120, 2360),
     ]),
     "needle_windup": (.289, [
         (("stage_click", "woodlight1", "stage_clicks"), .61, 1.16),
-        ("~stage_string", .67, 1.46, .034, 170, 3930, .0, .291),
+        ("~stage_cloth", .67, 1.46, .034, 170, 2930, .0, .291),
         ("stage_dry", .37, 1.59, .079), ("stage_click", .46, 1.05, .06),
     ]),
     "spell_windup": (.387, [
         ("~stage_air", .63, 1.64, .026, 103, 3470, .36, .542),
-        (SHARD, .43, .89, .044, 420, 6180), ("~spellMist", .66, 1.34, .037, 132, 4010, .0, .39),
-        ("stage_chime", .32, .94, .181),
+        ("stage_wings", .43, .89, .044, 420, 3700), ("~spellMist", .66, 1.34, .037, 132, 4010, .0, .39),
+        ("stage_breath", .52, 1.36, .181, 120, 2470),
     ]),
     "insect_windup": (.291, [
         ("stage_clicks", .71, 1.26), ("stage_wings", .59, .81, .035),
         ("bite-small2", .61, .82, .069),
     ]),
     "sniper_lock": (.709, [
-        ("stage_mechanism", .73, .91), ("~stage_string", .62, .94, .048, 190, 3250, 0, .488),
-        ("stage_click", .49, .85, .179), ("stage_chime", .37, .76, .436),
+        ("woodmedium1", .73, .91), ("~stage_air", .62, .94, .048, 190, 3250, 0, .488),
+        ("stage_click", .49, .85, .179), ("bookClose", .53, 1.53, .436, 133, 3250),
     ]),
     "fire_windup": (.344, [
         ("stage_dry", .56, 1.21), ("stage_flame", .8, 1.52, .024),
@@ -326,19 +326,19 @@ ENEMIES = {
         ("~stage_air", .53, 1.21, .051, 120, 2680, .36, .511), ("stage_clicks", .53, .84, .123),
     ]),
     "wire_windup": (.517, [
-        ("stage_wind_key", .48, 1.65), ("~stage_string", .74, 1.15, .043, 97, 3070, 0, .468),
-        ("stage_mechanism", .48, 1.18, .115),
+        ("stage_wings", .52, 1.65), ("~stage_air", .74, 1.15, .043, 97, 3070, 0, .468),
+        ("stage_clicks", .41, 1.18, .115), ("~stage_cloth", .5, 1.18, .021, 150, 2440),
     ]),
     "wraith_windup": (.564, [
-        ("stage_links", .48, .89), ("stage_winch", .67, 1.19, .035, 142, 3600, .245),
-        ("~shade2", .53, .71, .062, 180, 2920, 0, .311),
+        ("field_slide", .5, 1.08), ("~stage_breath", .66, 1.19, .035, 142, 2350, .046),
+        ("~shade2", .53, .71, .062, 180, 1930, 0, .311),
     ]),
     "warp_windup": (.669, [
         ("stage_vortex", .79, 1.65, 0, 97, 3140, .141, 1.061),
-        ("~stage_chime", .43, 1.18, .021), ("stage_ice", .35, 1.9, .007),
+        ("~stage_wings", .43, 1.18, .021), ("stage_ice", .35, 1.9, .007),
     ]),
     "bomb_lob": (.491, [
-        (GEAR, .69, .93), ("stage_cloth", .67, 1.37, .109, 97, 2640),
+        (PUNCH, .69, .93), ("stage_cloth", .67, 1.37, .109, 97, 2640),
         ("stage_dry", .49, .97, .114), ("stage_lash", .57, .91, .153),
     ]),
     "enemy_fire": (.171, [
@@ -347,10 +347,11 @@ ENEMIES = {
     ]),
     "sniper_shot": (.571, [
         ("field_rifle", 1, .99), ("stage_lash", .48, 1.29),
-        ("stage_blade", .37, 1.3, .022, 371, 5770), ("stage_mechanism", .39, 1.13, .135),
+        ("swish_2", .37, 1.3, .022, 371, 3770), ("woodlight0", .39, 1.13, .135),
     ]),
     "enemy_rush": (.256, [
-        (EDGE, .71, 1.06), (FABRIC, .56, 1.53), ("stage_cloth", .63, 1.6, .001, 87, 2300, .184),
+        (("swish_2", "swish_3", "stage_air"), .81, 1.06, 0, 114, 3060),
+        (FABRIC, .56, 1.53), ("stage_cloth", .63, 1.6, .001, 87, 2300, .184),
     ]),
     "enemy_bite": (.153, [
         (("bite-small", "bite-small2", "stage_clicks"), .73, 1.12),
@@ -358,11 +359,11 @@ ENEMIES = {
     ]),
     "enemy_crush": (.38, [
         (THUD, .71, .94), (CHIP, .64, .96, .007), (FALL, .47, 1.31, .035),
-        ("stage_strike", .62, 1.23),
+        ("woodheavy0", .64, .93, .004, 71, 1990),
     ]),
     "shield_bash": (.39, [
-        ("stage_plate", .85, .87), ("metalheavy0", .58, .84, .011),
-        ("stage_strike", .74, .91), ("chainmail1", .4, 1.04, .058),
+        (PUNCH, .91, .74, 0, 40, 2110), ("woodheavy0", .86, .86, .008, 64, 2300),
+        ("stage_crunch", .53, .78, .015, 174, 3150), ("cloth-heavy", .56, .93, .052),
     ]),
     "arc_bolt": (.284, [
         ("stage_arc", .72, 1.3, 0, 360, 6400), (EDGE, .67, 1.43),
@@ -382,23 +383,23 @@ ENEMIES = {
     ]),
     "rune_erupt": (.619, [
         (CRACK, .77, .84), (FALL, .58, .87, .013), ("stage_flame", .63, 1.63, .022),
-        (SHARD, .34, .69, .057, 245, 4670), ("stage_chime", .37, .67, .097),
+        (CHIP, .34, .69, .057, 245, 3570), ("field_crack", .37, .67, .097),
     ]),
     "mine_arm": (.288, [
-        ("stage_latch", .64, 1.61), ("stage_wind_key", .49, 1.62, .029),
-        ("stage_click", .72, .91, .119), ("stage_chime", .29, 1.39, .142),
+        ("woodlight1", .68, 1.72), ("stage_clicks", .57, 1.5, .029),
+        ("stage_click", .72, .91, .119), ("woodlight0", .59, 1.63, .142, 330, 3500),
     ]),
     "mine_blast": (.694, [
-        ("field_blast2", .89, 1.14, 0, 54, 4370), ("stage_latch", .59, .87),
-        ("stage_crack", .61, 1.29, .017), ("stage_links", .37, 1.35, .105),
+        ("field_blast2", .89, 1.14, 0, 54, 4370), ("bookClose", .59, .87),
+        ("stage_crack", .61, 1.29, .017), ("stage_splinters", .37, 1.35, .105),
     ]),
     "drone_blast": (1.097, [
         ("field_blast3", .96, .87), ("stage_crack", .84, 1.03, .006),
-        ("stage_plate", .47, .77, .045), ("field_rubble", .38, .93, .154, 83, 3440, .512),
+        ("field_thud2", .47, .77, .045), ("field_rubble", .38, .93, .154, 83, 3440, .512),
         ("stage_dry", .38, .67, .184),
     ]),
     "hound_call": (.355, [
-        ("stage_snarl", .84, .87), ("stage_links", .46, 1.27, .036),
+        ("stage_snarl", .84, .87), ("clothBelt", .46, 1.27, .036),
         ("stage_hound", .54, .96, .112, 130, 2700),
     ]),
     "shell_rattle": (.38, [
@@ -406,12 +407,12 @@ ENEMIES = {
         ("stage_insect", .45, 1.46, .022, 120, 3120, .324),
     ]),
     "drone_lock": (.362, [
-        ("stage_wind_key", .57, 1.59), ("stage_string", .44, 1.37, .054),
-        ("stage_arc", .26, 1.61, .083, 397, 4130), ("stage_click", .68, 1.04, .173),
+        ("stage_wings", .63, 1.59), ("~stage_air", .56, 1.37, .054, 110, 2110),
+        ("stage_arc", .26, 1.61, .083, 397, 2640), ("stage_click", .68, 1.04, .173),
     ]),
     "ice_charge": (.391, [
         ("~stage_ice", .64, 1.45, 0, 410, 7210, .661, .51),
-        ("stage_chime", .38, .76, .041), ("~stage_cloth", .48, 1.51, .027, 107, 3040, .07, .47),
+        ("field_pebble2", .38, .76, .041), ("~stage_cloth", .48, 1.51, .027, 107, 3040, .07, .47),
     ]),
     "ice_crush": (.486, [
         ("stage_ice", .76, 1.37, 0, 185, 7150, .739), ("stage_crunch", .74, .78),

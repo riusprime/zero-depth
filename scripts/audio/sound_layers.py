@@ -180,6 +180,15 @@ def strike(m, material, size=1):
         p(("stone01", "woodmedium0", "plankmedium1"), .54, .69 / size, .002)
         p("gravel", .42, 1.38 / size, .005, 410, 6500, .147)
         m.debris(GRIT, .34, round(4 * size), .175 * size)
+    elif material == "shell":
+        # A stopped, heavy knock. Reserve the hollow two taps for a block.
+        p(HIT, .79, .84, hi=1500)
+        p(("plankmedium1", "woodmedium1", "woodheavy0"), .63, 1.07, .002, 154, 3160)
+        form_sounds.weight(m, .94, 103, .144, .003)
+    elif material == "frost":
+        p("stage_crunch", .73, 1.34, hi=3940)
+        p("stage_ice", .38, 1.37, .007, 240, 3810, .739)
+        m.debris(["gravel", "leaves01", "field_pebble1"], .35, 6, .124)
     elif material == "iron":
         p(RING, .64, .77 / size)
         p("metalheavy0", .9, .8 / size, .003)
@@ -208,12 +217,12 @@ def strike(m, material, size=1):
 
 # Duration, contact, weight, individual detail.
 IMPACTS = {
-    "hit_taken": (.365, "hide", 1.28, "dropLeather"),
+    "hit_taken": (.365, "hide", 1.28, "cloth-heavy"),
     "enemy_hit": (.164, "hide", .88, "cloth1"),
-    "armor_hit": (.157, "iron", .95, "armor-light"),
-    "ice_hit": (.164, "ice", .91, "stone01"),
+    "armor_hit": (.157, "shell", .95, "dropLeather"),
+    "ice_hit": (.164, "frost", .91, "stone01"),
     "container_break": (.414, "wood", .96, "woodmedium1"),
-    "stress_break": (.396, "iron", .77, "metalLatch"),
+    "stress_break": (.396, "wood", .77, "field_crack"),
     "boss_door_seal": (.89, "iron", 1.9, "world_door"),
     "barrel_blast": (.83, "blast", .95, "plankmedium1"),
     "bomb_blast": (.97, "blast", 1.27, "woodheavy0"),
@@ -364,6 +373,10 @@ def soft_cue(cue, take):
         p = tau * (f * t + 1.8 * (1 - np.exp(-56*t)))
         body = np.sin(p) + .28 * np.sin(1.5*p)
         x = 1.2 * air * np.exp(-53*t) + .67 * body * np.exp(-(17 if ward else 26)*t)
+        if not ward:
+            # Distinct stop and rebound. No sustained pitched tail.
+            u = np.maximum(0., t - .058)
+            x += .39 * (np.sin(tau * 183 * u) + .48 * air) * (1 - np.exp(-920*u)) * np.exp(-61*u)
     fade = np.minimum(1., np.minimum(i / 96, (len(t) - 1 - i) / 800))
     return (30000. / 32767.) * fade * np.tanh(x)
 
@@ -419,13 +432,11 @@ def render(cue, rng, take=0):
         if cue == "enemy_hit":
             m.play(("woodheavy0", "plankmedium1", "stone01"), .59, .87, .001, 310, 5800)
             m.air(.52, 0, .058, 1620, 7100, .001)
-        if cue == "armor_hit":
-            m.play(("stone01", "metalmedium0", "mining1"), .57, 1.27, .001, 420, 8100)
         if cue == "hit_taken":
-            m.play("bookClose", .75, .68, .002)
+            m.play("field_thud2", .73, .81, .002, hi=1300)
             m.air(.73, .013, .22, 130, 570)
-            m.play("clothBelt", .42, .69, .012, 240, 6500, .45)
-            m.play("armor-light", .28, .68, .018)
+            m.play("stage_breath", .42, .82, .012, 180, 1930, .06)
+            m.play("stage_cloth", .28, .83, .018, hi=2100)
         elif seconds > .5:
             m.air(.76, .012, seconds * .71, 48, 204)
         return m.finish(.27 if seconds > .35 else .13)
