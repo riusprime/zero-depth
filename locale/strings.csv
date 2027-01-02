@@ -2159,6 +2159,8 @@ UI_OPTIONS_DISCARD,Discard,Descartar
 UI_OPTIONS_STAY,Keep editing,Seguir editando
 CAPTION_TELEGRAPH_COLOSSUS,[Colossus winds up with a deep rumble],[El Coloso se prepara con un retumbo grave]
 CAPTION_TELEGRAPH_PRISM,[Prism charges with a rising chime],[El Prisma carga con un tintineo ascendente]
+CAPTION_TELEGRAPH_CROWN,[A gap opens in the Crown],[Se abre un hueco en la Corona]
+CAPTION_FALLEN_TURN,[Crown shards turn inward],[Los fragmentos apuntan hacia dentro]
 CAPTION_TELEGRAPH_NEMESIS,[Nemesis prepares to strike],[Némesis se prepara para atacar]
 CAPTION_TELEGRAPH_GRAFTHEART,[Graftheart's roots crack],[Crujen las raíces del Corazón Injertado]
 CAPTION_TELEGRAPH_TOLLMASTER,[The Tollmaster's bell swings],[Oscila la campana del Campanero]

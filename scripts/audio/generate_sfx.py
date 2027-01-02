@@ -23,7 +23,7 @@ import power_layers
 import sound_layers
 from form_sounds import ORB_REPEATS
 
-GENERATOR_VERSION = 17
+GENERATOR_VERSION = 18
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)

@@ -61,6 +61,9 @@ func add(reader: WorldReader, i: int, id: int, kind: int, entering: bool, out: A
 	):
 		_combo(reader, i, move, out)
 		return
+	if move == WorldReader.MOVE_CROWN_RECALL and reader.crown_turns_now(i):
+		out.append([&"fallen_turn", reader.actor_pos(i), 1.0])
+		return
 	if reader.boss_strike_index(i) < 0:
 		return
 	if move == WorldReader.MOVE_BURROW and reader.boss_hidden(i):
@@ -190,6 +193,10 @@ static func _material(reader: WorldReader, i: int, kind: int, move: int) -> Stri
 				cue = &"prism_lance"
 		WorldReader.KIND_NEMESIS:
 			match reader.boss_attack_id(i):
+				&"fallen_recall":
+					cue = (
+						&"fallen_scatter" if reader.actor_state_ticks(i) == 0 else &"fallen_recall"
+					)
 				&"fallen_severance":
 					cue = &"fallen_sever"
 				&"fallen_return":

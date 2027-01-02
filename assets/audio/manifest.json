@@ -1,6 +1,6 @@
 {
   "generator": "scripts/audio/generate_sfx.py",
-  "generator_version": 17,
+  "generator_version": 18,
   "format": "wav mono 44100 Hz 16-bit",
   "licence": "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem, Assetsmith and the field recordists (scripts/audio/foley/README.md). New encounter layers from Zero Depth's original Sound Room recordings and CC0 field recordings (scripts/audio/foley/encounter_sources.json). Boss door opening and impact supplied by Rius. Original score recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition. The Heart arrangements use original synthesis and local stage recordings.",
   "sounds": [
@@ -2347,6 +2347,36 @@
       "loop": false
     },
     {
+      "id": "fallen_scatter",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/fallen_scatter.wav",
+      "sha256": "43549052816b07b88ba2d8a383c3cc1499657b216dcf8dd60a908808970fe885",
+      "seconds": 0.862,
+      "peak_dbfs": -2.58,
+      "rms_dbfs": -17.15,
+      "loop": false
+    },
+    {
+      "id": "fallen_turn",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/fallen_turn.wav",
+      "sha256": "142287f4f1a2a5ba9088a032eb374a2de3ac967b86fa1225ab0bd093207c9e3e",
+      "seconds": 0.781,
+      "peak_dbfs": -3.4,
+      "rms_dbfs": -15.94,
+      "loop": false
+    },
+    {
+      "id": "fallen_recall",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/fallen_recall.wav",
+      "sha256": "34ff2f84268eaf71a0082ed6fefad34988b874374ab06c2cb53273720fb77e68",
+      "seconds": 1.217,
+      "peak_dbfs": -2.42,
+      "rms_dbfs": -17.8,
+      "loop": false
+    },
+    {
       "id": "fallen_cut",
       "kind": "sfx",
       "path": "assets/audio/sfx/fallen_cut.wav",
@@ -3322,6 +3352,16 @@
       "seconds": 0.69,
       "peak_dbfs": -1.0,
       "rms_dbfs": -17.67,
+      "loop": false
+    },
+    {
+      "id": "boss_telegraph_crown",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/boss_telegraph_crown.wav",
+      "sha256": "40d9cc0ffcb6a40479fc76c3fce1d821f47313698cc976721c063769c191987b",
+      "seconds": 1.021,
+      "peak_dbfs": -2.51,
+      "rms_dbfs": -16.73,
       "loop": false
     },
     {

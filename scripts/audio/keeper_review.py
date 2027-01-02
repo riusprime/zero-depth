@@ -19,7 +19,8 @@ import encounter_layers
 ROOT = Path(__file__).resolve().parents[2]
 BANK = ROOT / "assets/audio"
 RATE = 44100
-NEW = set("""
+CROWN = {"boss_telegraph_crown", "fallen_turn", "fallen_scatter", "fallen_recall"}
+NEW = CROWN | set("""
 elite_shoulder elite_brace elite_stamp elite_banner elite_sweep elite_draw elite_hook
 enemy_death_iron_duelist enemy_death_rampart enemy_death_standard_bearer enemy_death_harpooner
 """.split())
@@ -131,7 +132,8 @@ def compare(baseline, output):
         for row in sounds:
             key = row["id"]
             cue = row.get("cue_id", key)
-            if cue not in CUES and (previous is None or not cue.startswith(("enemy_death_", "elite_"))):
+            extended = previous is not None and (cue in CROWN or cue.startswith(("enemy_death_", "elite_")))
+            if cue not in CUES and not extended:
                 continue
             after = load(BANK, key)
             assert after[0] == after[-1] == 0 and 0 < np.max(abs(after)) < .945, key

@@ -84,6 +84,14 @@ WARNINGS = {
         ("stage_chime", .46, .63, .117), ("stage_chime", .43, .947, .263),
         ("stage_chime", .31, 1.255, .399), ("~stage_fragments", .48, 1.61, .014, 470, 7190, .024, .97),
     ]),
+    "crown": (1.021, [
+        ("stage_growl", .47, .69, .031, 68, 1090),
+        ("~stage_breath", .53, .88, .055, 97, 2270, 0, .701),
+        ("field_pebble3", .55, .81, .279, 108, 2300),
+        ("field_pebble2", .52, .94, .442, 122, 2450),
+        ("field_pebble1", .49, 1.16, .559, 143, 2570),
+        ("stage_wings", .38, 1.77, .614, 84, 1930, .031, .559),
+    ]),
     "nemesis": (.7, [
         ("stage_breath", .63, .67, .012), ("drawKnife3", .52, .65, .074),
         ("stage_vortex", .64, 1.28, .091, 72, 1740, .235, .741),
@@ -95,6 +103,7 @@ WARNINGS = {
 # higher to survive smaller speakers. Each timed print still uses one player.
 # Tuple = level, playback speed, aftershock contribution.
 WEIGHT = {
+    "fallen_scatter": (.74, .94, .36), "fallen_recall": (.62, .81, .33),
     "gate_slam": (.81, .99, .61), "boss_slam": (.86, 1.07, .72),
     "boss_floor_burst": (.81, .94, .46), "boss_mortar": (.59, 1.41, .15),
     "colossus_fist": (.59, 1.51, 0.), "colossus_slam": (.98, .93, .89),
@@ -258,6 +267,26 @@ BOSSES = {
     "twin_cut": (.318, [
         (EDGE, .79, 1.14), ("stage_blade", .51, .84, .009, 260, 4830),
         ("stage_strike", .58, 1.16), (FABRIC, .41, .84, .022),
+    ]),
+    # A low crack fans out in three fragments. The air draws back through
+    # the ring during its 48-tick pause, then the fragments converge.
+    "fallen_scatter": (.862, [
+        ("stage_crunch", .93, .73, 0, 72, 2540), ("stage_drum", .50, .79),
+        ("stage_wings", .78, 1.26, .012, 80, 2980), ("field_pebble1", .38, 1.12, .029, 196, 3560),
+        ("field_pebble2", .35, .97, .076, 176, 2870), ("field_pebble3", .26, .84, .131, 135, 2500),
+        ("stage_vortex", .47, 1.28, .056, 69, 1730, .089, .823),
+    ]),
+    "fallen_turn": (.781, [
+        ("field_crack", .38, .69, 0, 139, 2210), ("~stage_wings", .44, .98, .024, 82, 1660, 0, .597),
+        ("~stage_breath", .73, .93, .047, 110, 2280, 0, .612),
+        ("~stage_vortex", .66, 1.08, .088, 58, 1140, 0, .667),
+    ]),
+    "fallen_recall": (1.217, [
+        ("field_thud2", .77, .85, 0, 60, 1760), ("swish_3", .81, .78, 0, 85, 2660),
+        ("stage_lash", .43, .73, .026, 101, 2740), ("stage_bellow", .39, .87, .081, 61, 1190),
+        ("~field_fall1", .43, .98, .359, 80, 2000, 0, .497),
+        ("~stage_wings", .48, 1.09, .509, 102, 2330, 0, .479),
+        ("stage_crunch", .70, .83, .963, 84, 2360), ("stage_pressure", .57, 1.42, .968, 40, 208),
     ]),
     "fallen_cut": (.372, [
         (EDGE, .88, .86), ("stage_cloth", .49, 1.3, .003, 110, 1890, .104),
@@ -569,6 +598,10 @@ DEFEATS = {
 # Centre frequency moves up under a warning and down after release. These
 # are accents under the recorded motion, gated to the same fixed window.
 MOTION = {
+    "boss_telegraph_crown": (.41, .059, .859, 152, 916, .64),
+    "fallen_scatter": (.48, .001, .643, 2180, 214, .18),
+    "fallen_turn": (.51, .039, .715, 127, 1230, .79),
+    "fallen_recall": (.54, .004, .912, 1400, 114, .14),
     "boss_telegraph_hive_lens": (.35, .074, .516, 323, 1460, .74),
     "boss_telegraph_siege_engine": (.38, .041, .72, 179, 1200, .77),
     "boss_telegraph_prism": (.26, .04, .56, 371, 2800, .72),
@@ -655,9 +688,11 @@ def render(mix, cue, rng, take):
         wet = .044
     lifting = (
         cue.startswith("boss_telegraph") or cue.endswith("_windup")
-        or cue in {"elite_brace", "elite_stamp", "elite_banner", "elite_draw", "elite_shoulder",
+        or cue in {"fallen_turn", "elite_brace", "elite_stamp", "elite_banner", "elite_draw", "elite_shoulder",
                    "elite_rift", "elite_raise", "elite_charge", "sniper_lock",
                    "boss_shade_snuff", "drone_lock", "ice_charge", "bomb_lob"}
     )
-    release(m.x, .29 if lifting else (.63 if duration > .62 else .5))
+    # Leave room for the returning shards to meet near the end of the flight.
+    tail = .29 if lifting or cue == "fallen_recall" else (.63 if duration > .62 else .5)
+    release(m.x, tail)
     return m.finish(wet, saturate=False)

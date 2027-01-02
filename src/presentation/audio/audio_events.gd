@@ -680,7 +680,10 @@ func _scan_actors(reader: WorldReader, out: Array) -> void:
 				_last_brass = reader.tick()
 			if BOSS_FLAVOUR.has(kind):
 				sources[out.size()] = SfxMixer.BOSS
-				out.append([BOSS_FLAVOUR[kind], at, 1.0])
+				var call: StringName = BOSS_FLAVOUR[kind]
+				if reader.boss_move(i) == WorldReader.MOVE_CROWN_RECALL:
+					call = &"boss_telegraph_crown"
+				out.append([call, at, 1.0])
 		if phase > was_phase:
 			out.append([&"boss_phase", null, 1.0])
 

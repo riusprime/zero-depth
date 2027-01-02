@@ -2556,12 +2556,16 @@ func boss_strike_index(i: int) -> int:
 		return -1
 	var st := actor_state_ticks(i)
 	var gap := maxi(1, atk.mark_gap_ticks)
+	var strike := 0 if st == 0 else -1
 	match atk.move:
 		MOVE_PATTERN:
 			return maxi(
 				BulletPatterns.wave_at(atk.pattern, st),
 				BulletPatterns.cross_wave_at(atk.pattern, st)
 			)
+		MOVE_CROWN_RECALL:
+			if st == CrownRecall.recall_tick(atk):
+				strike = 1
 		MOVE_LEAP:
 			return 0 if st == atk.active_ticks - 1 else -1
 		MOVE_LANCES:
@@ -2575,7 +2579,18 @@ func boss_strike_index(i: int) -> int:
 			elif atk.move == MOVE_SPIKE_BURST or atk.move == MOVE_SPIKE_CHASE:
 				strikes = atk.steps
 			return st / gap if st % gap == 0 and st / gap < strikes else -1
-	return 0 if st == 0 else -1
+	return strike
+
+
+## The turn is a warning between the two releases. It deals no damage.
+func crown_turns_now(i: int) -> bool:
+	var atk := BossAi.attack_of(_w, i)
+	return (
+		atk != null
+		and atk.move == MOVE_CROWN_RECALL
+		and actor_state(i) == STATE_ACTIVE
+		and actor_state_ticks(i) == CrownRecall.recall_tick(atk) - atk.gap_ticks
+	)
 
 
 func _lance_striking(atk: BossAttackTable, st: int) -> int:
