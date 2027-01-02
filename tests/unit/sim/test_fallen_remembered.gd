@@ -287,14 +287,29 @@ func test_the_quake_pillars_and_the_dash_that_shatters_one() -> void:
 	w.actors.set_pos(0, hero)
 	w.boss_fight.fl_dash_at = w.tick
 	var stunned := -1
+	var contact := Vector2.ZERO
+	var lock := -1
 	for k in 120:
 		w.step(InputFrame.new())
 		w.actors.set_pos(0, hero)
 		w.actors.hp[0] = w.actors.max_hp[0]
+		var dash := FallenQuake.dash_state(w, i)
+		if not dash.is_empty() and dash.through:
+			contact = dash.contact
+			assert_almost_eq((dash.pillar as Vector2).distance_to(c0), 0.0, 0.001)
+			if lock < 0:
+				lock = w.tick
 		if w.actors.state[i] == BossAi.STAGGERED:
 			stunned = w.tick - 1
 			break
 	assert_gt(stunned, -1, "the dash shatters the pillar and stuns it")
+	assert_gt(lock, -1, "the dash advertised the same pillar")
+	assert_almost_eq(w.actors.pos(i).distance_to(contact), 0.0, 0.015, "stun at the bright mark")
+	assert_gte(stunned - lock + 1, BossAi.table_of(w, i).reposition.dash_telegraph_ticks)
+	var pid := w.actors.ids[0]
+	var before := w.actors.hp[i]
+	Damage.hit(w, i, 20, pid, pid, w.take_root(), 0, hero, w.actors.pos(i))
+	assert_eq(before - w.actors.hp[i], 30, "one and only one 150% multiplier")
 	assert_eq(L.events(w, BossQuake.SHATTER, seq).size(), 1, "one pillar shattered")
 	assert_eq(L.events(w, BossQuake.STUN, seq).size(), 1)
 	assert_eq(L.events(w, BossQuake.STUN, seq)[0].amount, 180, "a 3 s stun")
@@ -309,6 +324,39 @@ func test_the_quake_pillars_and_the_dash_that_shatters_one() -> void:
 			break
 	assert_eq(ended, began + 900, "15 s of pillars")
 	assert_eq(BossQuake.pillars_of(w, id).size(), 0, "they sink with it")
+
+
+func test_a_baited_dash_stays_locked_if_the_hero_moves_or_resumes() -> void:
+	for seed_value in [811, 843, 853, 863]:
+		var w := L.world(seed_value, &"blade", [], true, true)
+		var i := L.body(w)
+		var ip := BossAi.table_of(w, i).reposition
+		var q := BossAi.table_of(w, i).quake
+		assert_gt(L.run(w, R.QUAKE), -1)
+		var mine := BossQuake.pillars_of(w, w.actors.ids[i])
+		assert_eq(mine.size(), 3)
+		var c := BossQuake.center(w.bosses, mine[0])
+		var way := _pillar_way(w, c, q.half_m, 4.0)
+		assert_ne(way, Vector2.ZERO)
+		w.actors.set_pos(i, c + way * (q.half_m + w.actors.radius[i] + 2.8))
+		w.actors.set_pos(0, c - way * (q.half_m + w.player.radius_m + 0.2))
+		w.boss_fight.fl_dash_at = w.tick
+		CombatLab.idle(w, 3)
+		var dash := FallenQuake.dash_state(w, i)
+		assert_true(dash.get("through", false))
+		if dash.is_empty():
+			continue
+		var copy := FinalLab.arena(FinalLab.run_state(seed_value, &"blade"), false)
+		assert_eq(WorldSnapshot.apply(copy, w.to_snapshot()), "")
+		assert_eq(dash, FallenQuake.dash_state(copy, i))
+		var goal := w.player_pos() + way.orthogonal() * 4.0
+		for k in ip.dash_telegraph_ticks + ip.dash_ticks:
+			var frame := FinalLab.walk(w, goal)
+			w.step(frame)
+			copy.step(frame)
+		assert_eq(w.state_hash(), copy.state_hash())
+		assert_eq(w.actors.state[i], BossAi.STAGGERED)
+		assert_almost_eq(w.actors.pos(i).distance_to(dash.contact), 0.0, 0.02)
 
 
 func test_at_most_two_stuns_a_quake() -> void:

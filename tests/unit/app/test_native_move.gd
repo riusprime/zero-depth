@@ -80,7 +80,8 @@ func test_the_kind_table_agrees_with_enemy_ai_for_every_kind() -> void:
 	var ints: PackedInt32Array = built[0]
 	assert_eq(ints.size(), T.kind_count() * T.KI)
 	assert_eq((built[1] as PackedFloat32Array).size(), T.kind_count() * T.KF)
-	assert_eq(T.kind_count(), 78, "all kinds including the Void roster, elite and Heart")
+	assert_eq(T.kind_count(), 82, "78 original kinds and the four Keeper elites")
+	assert_eq([K.IRON_DUELIST, K.RAMPART, K.STANDARD_BEARER, K.HARPOONER], [78, 79, 80, 81])
 	for kind in T.kind_count():
 		var r := kind * T.KI
 		var name: String = K.keys()[kind]

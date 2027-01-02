@@ -191,3 +191,53 @@ func test_pre_void_deep_save_preserves_current_biome_and_upgrades_at_exit() -> v
 	again.run.finish_floor(again.world)
 	assert_true(again.run.is_void())
 	assert_eq(_floor(again.run).biome.id, &"void")
+
+
+func test_conditional_routes_cover_early_middle_late_declined_and_absent_sites() -> void:
+	for pair in [[305, 1], [304, 2], [300, 3], [301, 0]]:
+		var source: int = pair[1]
+		var run := SaveLab.run_state(pair[0], 1)
+		var plan := _floor(run)
+		for n in range(1, 5):
+			var w := plan.world
+			assert_eq(w.purple != null, n == source)
+			assert_false(w.boss_flow.routes)
+			if n == source:
+				var copy := _restore(_save(plan))
+				PurpleRunes.press(copy.world, copy.world.purple.entry)
+				var awake := _restore(_save(copy))
+				assert_true(PurpleRunes.earned(awake.world))
+				assert_eq(awake.world.boss_flow.route_taken, -1)
+				_enter(awake, NORMAL)
+				var declined := _floor(awake.run)
+				assert_false(declined.run.is_void())
+				assert_null(declined.world.purple)
+				assert_eq(declined.run.purple_floors, PackedInt32Array([source]))
+				_enter(plan, DEEP)
+			else:
+				_enter(plan, NORMAL)
+			plan = _floor(run)
+			assert_eq(run.is_void(), n == source)
+		assert_eq(run.floor_index, 5)
+		assert_false(run.is_void())
+		assert_true(plan.world.boss_flow.ascension)
+		assert_null(plan.world.purple)
+		assert_eq(run.routes.count(DEEP), int(source > 0))
+
+
+func test_pre_keeper_void_and_fixed_shrine_continue_without_new_blockers() -> void:
+	var run := SaveLab.run_state(42, 3)
+	run.routes[2] = DEEP
+	run.exploration_from = 4
+	var plan := _floor(run)
+	var payload := _save(plan)
+	for key in ["exploration_from", "fusion_floor", "fusion_site", "fusion_room", "pact_floors"]:
+		payload.run.erase(key)
+	for key in [&"pillar_ticks", &"pillar_lit_tick", &"pillar_pan"]:
+		payload.world.world.boss_flow.erase(key)
+	var copy := _restore(payload)
+	assert_eq(copy.world.state_hash(), plan.world.state_hash())
+	assert_true(copy.world.floor_layout.pillar_rooms.is_empty())
+	assert_gte(copy.world.forge.entry, 0)
+	assert_eq(copy.run.fusion_floor, 0)
+	assert_eq(_restore(_save(copy)).world.state_hash(), copy.world.state_hash())

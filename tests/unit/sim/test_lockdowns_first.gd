@@ -53,13 +53,9 @@ func test_lockdowns_take_their_rooms_first_and_keep_their_rules() -> void:
 	var with_now := 0
 	var bad := PackedStringArray()
 	for s in range(1, RUNS + 1):
-		var purple := PackedInt32Array()
+		var run := _run(s, 1)
 		for floor_index in range(1, FLOORS + 1):
-			var run := _run(s, floor_index)
-			run.purple_floors = purple.duplicate()
-			var w := SaveLab.build_floor(run, &"", _repo)
-			if w.purple != null and not purple.has(run.run_floor()):
-				purple.append(run.run_floor())
+			var w := SaveLab.sample_floor(run, _repo)
 			var f := w.floor_layout
 			with_now += 1 if not f.lockdown_rooms.is_empty() else 0
 			var others := _others(w)

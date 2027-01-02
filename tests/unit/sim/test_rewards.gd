@@ -79,6 +79,10 @@ func test_the_shipped_data() -> void:
 			KIND.RIFT_HUNTER: 12,
 			KIND.CONDUIT: 12,
 			KIND.FAULT_REGENT: 12,
+			KIND.IRON_DUELIST: 12,
+			KIND.RAMPART: 12,
+			KIND.STANDARD_BEARER: 12,
+			KIND.HARPOONER: 12,
 			KIND.DUST_MITE: 1,  # v0.11.0 O9: the horde critters, 1 each (as the Swarmer)
 			KIND.CAVE_BAT: 1,
 			KIND.EMBER_FLEA: 1,

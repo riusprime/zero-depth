@@ -12,10 +12,10 @@ func _arena(phase := 0, cycle := 1) -> World:
 	w.loop = cycle
 	w.actors.set_pos(0, Vector2(6, 0))
 	w.spawn_boss(BossLab.table_index(w, ID), Vector2.ZERO)
+	w.boss_fight.abyss.cycle = 0  # Exercise the original director and overlapping wells.
 	CombatLab.idle(w, w.tuning.boss_intro_ticks + 1)
 	w.bosses.phase[0] = phase
 	w.boss_fight.abyss.phase = phase
-	w.boss_fight.abyss.cycle = 0  # Exercise the original director and overlapping wells.
 	return w
 
 

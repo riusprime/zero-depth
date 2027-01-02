@@ -12,6 +12,8 @@ func _room(ready := true) -> World:
 	w.actors.set_pos(0, Vector2(7.5, 6.0))
 	w.actors.invuln[0] = 100000
 	w.spawn_boss(BossLab.table_index(w, &"heart_of_the_abyss"), Vector2.ZERO)
+	# Exercise the saved pre-combined encounter. Fresh courts are covered by test_abyss_waves.
+	w.boss_fight.abyss.defense_ticks = -1
 	if ready:
 		CombatLab.idle(w, w.tuning.boss_intro_ticks + 2)
 	return w
