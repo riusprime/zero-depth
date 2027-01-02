@@ -95,7 +95,59 @@ func test_the_panel_shows_every_event_with_costs_rewards_curses_and_leave() -> v
 		gut.p("%s: %s / %s" % [id, panel.card_text(0, "Cost"), panel.card_text(0, "Reward")])
 
 
-func test_a_cursed_chest_card_is_marked_and_the_others_are_clean() -> void:
+func test_a_crown_offer_puts_the_gain_left_and_the_red_curse_right() -> void:
+	for id in [&"wound_spiral", &"wraith_pact", &"whispering_deep", &"echo_mirror"]:
+		var w := EventLab.world(4242, 1, &"gun")
+		Stats.add_card(w, Stats.Stat.DAMAGE, 1)
+		EventLab.set_event(w, id)
+		EventLab.open(w)
+		var panel := EventPanel.new()
+		add_child_autofree(panel)
+		panel.sync(WorldReader.new(w))
+		await wait_process_frames(4)
+		assert_eq(panel.card_count(), 2)
+		assert_true(panel.card_fits(0))
+		assert_null(panel._beacon)
+		assert_true(panel._trade.pact)
+		var gain := panel._trade.find_child("RewardHead", true, false) as Label
+		var price := panel._trade.find_child("CursedHead", true, false) as Label
+		assert_lt(gain.global_position.x, price.global_position.x)
+		var curse := panel._trade.find_child("Curse", true, false) as Label
+		assert_not_null(curse)
+		if curse:
+			var red := curse.get_theme_color("font_color")
+			assert_gt(red.r, red.g * 2)
+			assert_gt(red.r, red.b * 2)
+		assert_eq(panel.card_text(0, "Title"), tr("UI_PACT_SEAL"))
+		assert_true(panel.card_box(0).focused)
+		panel._set_focus(1)
+		assert_true(panel.card_box(1).focused)
+		assert_false(panel.card_box(0).focused)
+
+
+func test_the_power_beacon_has_its_own_short_charge_prompt() -> void:
+	var w := EventLab.world(4242, 1, &"gun")
+	EventLab.set_event(w, &"wandering_drone")
+	EventLab.open(w)
+	var reader := WorldReader.new(w)
+	var panel := EventPanel.new()
+	add_child_autofree(panel)
+	panel.sync(reader)
+	await wait_process_frames(4)
+	assert_null(panel._trade)
+	assert_not_null(panel._beacon)
+	assert_false(panel._head.visible or panel._desc.visible or panel._hint.visible)
+	assert_eq(panel.card_count(), 2)
+	assert_eq(panel.title_text(), tr("UI_BEACON_TIME") % 20)
+	var face := PickPanel.card_face(panel, reader, reader.event_choice_card(0, 0))
+	assert_eq(panel.card_text(0, "Reward"), face.title)
+	assert_eq(panel.card_text(0, "Title"), tr("EVENT_WANDERING_DRONE_DEFEND"))
+	assert_eq(panel.card_text(1, "Title"), tr("UI_EVENT_LEAVE"))
+	assert_lte(panel._row.size.y, 240.0)
+	assert_lte(panel._row.size.x, 560.0)
+
+
+func test_a_cursed_chest_shows_both_effects_on_the_card_in_both_languages() -> void:
 	var w := EventLab.world(4242)
 	var chest := E2e.nearest_reward(w, RewardStore.Kind.CHEST)
 	w.ev.force_curse = true
@@ -105,16 +157,53 @@ func test_a_cursed_chest_card_is_marked_and_the_others_are_clean() -> void:
 	f.pressed = InputFrame.INTERACT
 	w.step(f)
 	var reader := WorldReader.new(w)
-	var panel := PickPanel.new()
-	add_child_autofree(panel)
-	panel.sync(reader)
-	var curse := reader.choice_curse(0)
-	assert_gte(curse, 0)
-	# v0.6.0 CU: the card is the trade-off curse (its face the upside); the line under it is the drawback
-	assert_eq(panel.slot(0).curse_text(), CurseLook.down_line(panel, reader, curse))
-	assert_eq(panel.slot(0).card.desc_text(), CurseLook.up_sentence(panel, reader, curse))
-	for k in range(1, panel.card_count()):
-		assert_eq(panel.slot(k).curse_text(), "", "card %d is clean" % k)
+	var curse := EventLab.curse_index(w, &"glass_heart")
+	w.ev.cursed_curse[0] = curse
+	var offer := w.rewards.offer_of(chest)
+	offer[0] = Offers.curse_code(curse)
+	w.rewards.set_offer(chest, offer)
+	var old_locale := TranslationServer.get_locale()
+	for lang in ["en", "es"]:
+		TranslationServer.set_locale(lang)
+		var panel := PickPanel.new()
+		add_child_autofree(panel)
+		panel.sync(reader)
+		panel.skip_deal()
+		await wait_process_frames(3)
+		assert_eq(panel.card_count(), 2)
+		var slot := panel.slot(0)
+		var stone := slot.card
+		var drawback := stone.fx.face.get_node("Curse") as Label
+		assert_eq(slot.get_child_count(), 1, "no elements below the card")
+		assert_eq(drawback.text, CurseLook.sentence(panel, reader, curse))
+		assert_eq(stone.desc_text(), CurseLook.up_sentence(panel, reader, curse))
+		assert_string_contains(drawback.text, "−30%")
+		assert_string_contains(stone.desc_text(), "+15%")
+		assert_true(stone.text_fits())
+		assert_gt(drawback.position.y, stone._desc.position.y)
+		assert_lte(drawback.position.y + drawback.size.y, stone.gem.position.y)
+		assert_true(drawback.is_visible_in_tree())
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_2
+		key.pressed = true
+		panel._input(key)
+		assert_true(panel.slot(1).focused, "keyboard shortcuts still select")
+		assert_true(drawback.is_visible_in_tree(), "unfocused cards still show the curse")
+		for k in range(1, panel.card_count()):
+			assert_eq(panel.slot(k).curse_text(), "", "card %d is clean" % k)
+		var pad := InputEventJoypadButton.new()
+		pad.button_index = JOY_BUTTON_DPAD_LEFT
+		pad.pressed = true
+		panel._input(pad)
+		assert_true(slot.focused, "the D-pad still selects")
+		watch_signals(panel)
+		var take := InputEventJoypadButton.new()
+		take.button_index = JOY_BUTTON_A
+		take.pressed = true
+		panel._input(take)
+		assert_signal_emitted_with_parameters(panel, "picked", [1])
+		panel.hide()
+	TranslationServer.set_locale(old_locale)
 
 
 func test_the_threat_line_has_no_window_a_red_tier_and_one_icon_per_curse() -> void:
@@ -165,7 +254,7 @@ func test_every_event_and_curse_string_is_in_both_languages() -> void:
 			keys.append(String(d.up_desc_key))  # v0.6.0 CU: the upside's sentence
 	# v0.5.5 DS: Whispering Deep and its two choices; v0.6.0 CU: 13 curses, 8 of them with an upside
 	# v0.9.0 EL: the Ambush Cache (2 keys and its choice) and Marked (3) deleted; v0.10.5 O1: the five plain curses
-	assert_eq(keys.size(), 8 * 2 + 13 + 7 * 2 + 7)
+	assert_eq(keys.size(), 10 * 2 + 12 + 8 * 3)
 	for k in keys:
 		assert_true(rows.has(k), "%s is in strings.csv" % k)
 		if rows.has(k):

@@ -270,11 +270,13 @@ static func fountain(parent: Node3D, biome: StringName) -> MeshInstance3D:
 			bowl.pole(point * 0.891, point * 0.722 + Y * 0.691, 0.139, OAK, 0.061)
 			bowl.oval(point * 0.749 + Y * 0.744, 0.445, 0.082, LEAF, (Y + point).normalized())
 		elif biome == &"hanging_market":
+			# Inset the tiles in the sloped faces between the bowl's corners.
+			var face := Basis(Y, a + PI / 12)
 			bowl.block(
-				point * 0.73 + Y * 0.423,
-				Vector3(0.092, 0.233, 0.233),
+				face.x * 0.704 + Y * 0.423,
+				Vector3(0.060, 0.198, 0.198),
 				TEAL,
-				Basis(Y, a) * Basis(X, PI / 4)
+				face * Basis(Z, -0.29) * Basis(X, PI / 4)
 			)
 		else:
 			bowl.disc(point * 0.737 + Y * 0.447, 0.065, 0.083, BRONZE, point, 0.58)

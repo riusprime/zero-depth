@@ -145,8 +145,7 @@ func test_a_third_secondary_opens_the_swap_to_choose_which_goes() -> void:
 	assert_eq(Array(w.mod_slots), [pierce, echo], "in Homing's slot")
 
 
-## v0.9.5 TX: with the Laser held, an altar's Ring card says what Ring does on the Laser (FORMCARD_LASER_RING) under its
-## generic sentence, and a Homing card its own line; with no Form card (the Orbs) neither shows a form line.
+## With Laser held, a Ring replaces it. Only a modifier describes its interaction with Laser.
 func test_an_altar_card_shows_what_it_does_on_the_held_form() -> void:
 	var e := E2e.new(self)
 	var main: Main = await e.boot()
@@ -170,8 +169,8 @@ func test_an_altar_card_shows_what_it_does_on_the_held_form() -> void:
 			break
 		await e.frames(1)
 	assert_eq(main.driver.reader.attack_form_id(), &"laser")
-	assert_eq(panel.slot(0).card.form_text(), tr("FORMCARD_LASER_RING"), "Ring's line on the Laser")
-	assert_ne(panel.slot(0).card.form_text(), "")
+	assert_eq(panel.slot(0).card.form_text(), "", "Ring replaces Laser")
+	assert_ne(panel.slot(0).replaces_text(), "")
 	assert_eq(panel.slot(1).card.form_text(), tr("FORMCARD_LASER_HOMING"), "Homing's line")
 	assert_eq(panel.slot(2).card.form_text(), "", "an element core has no form line")
 	assert_ne(

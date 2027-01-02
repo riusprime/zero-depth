@@ -20,9 +20,16 @@ const TIME_FIELDS: Array[StringName] = [
 	&"time_bell_due",
 	&"time_bell_from",
 	&"time_bell_at",
-	&"time_tolls",
 	&"time_back",
-	&"time_bv_at"
+]
+## Absent in snapshots that predate the Judge's reversible attack patterns.
+const JUDGE_PATTERN_FIELDS: Array[StringName] = [
+	&"time_bell_pattern",
+	&"time_bell_angle",
+	&"time_bell_hits",
+	&"time_bell_x",
+	&"time_bell_y",
+	&"time_bell_reach",
 ]
 ## The dance's clocks (BossDance, BossMaelstrom).
 const DANCE_FIELDS: Array[StringName] = [
@@ -184,31 +191,22 @@ const GLASS_FLOAT_FIELDS: Array[StringName] = [&"hl_s_x", &"hl_s_y", &"hl_s_len"
 
 ## The Clockwork Judge's time mechanics (BossTime, BossRewind). time_boss is the Judge that runs them (-1 = none);
 ## time_wave_due the tick its next Time Wave may be cast (-1 = not set yet) and time_field_due its next slow field's
-## (-1 = not in its phase yet). The Bell: time_bell_due the tick its next cast begins (-1 = no Rewind yet),
-## time_bell_from the tick the wait for the toll pending began and time_bell_at the tick it tolls (-1 = none
-## pending), time_tolls the tolls that follow it. time_back is 1 once the Judge has returned to its own past.
-## The Bell's Verdict locked at a toll: time_bv_at the tick it drops (-1 = none), time_bv_x/time_bv_y its centre.
-## The landing, fixed as the wait for a toll begins (BossRewind.fix_landing): time_land 1 with the spot at
-## time_land_x/time_land_y, 0 when no spot is free (the hero stays where it is), -1 with no toll awaited; hashed only
-## while a toll is awaited.
-## time_px/time_py: where the hero stood, oldest first, one point every BossTimeTable.step_ticks (the pale copy's
-## trail); time_bx/time_by the Judge's own. Hashed only while a Judge runs them or a gear stands.
+## (-1 = not in its phase yet). The Bell holds a fixed pivot and aim from the start of its
+## warning until time_bell_at (exclusive). time_bell_hits has one bit per stroke. Only
+## the Judge records a trail for its own return. No player position is replayed.
 var time_boss := -1
 var time_wave_due := -1
 var time_field_due := -1
 var time_bell_due := -1
 var time_bell_from := -1
 var time_bell_at := -1
-var time_tolls := 0
 var time_back := 0
-var time_bv_at := -1
-var time_bv_x := 0.0
-var time_bv_y := 0.0
-var time_land := -1
-var time_land_x := 0.0
-var time_land_y := 0.0
-var time_px := PackedFloat32Array()
-var time_py := PackedFloat32Array()
+var time_bell_pattern := -1
+var time_bell_angle := 0
+var time_bell_hits := 0
+var time_bell_x := 0.0
+var time_bell_y := 0.0
+var time_bell_reach := 0.0
 var time_bx := PackedFloat32Array()
 var time_by := PackedFloat32Array()
 ## The stopped gears, oldest first (BossGears): each a wall while it stands (World.walls, as a barrier): its centre,
@@ -476,12 +474,11 @@ func hash_into(h: StateHasher) -> void:
 			h.add_int(get(f))
 		for f: StringName in GEAR_INT_FIELDS:
 			h.add_ints(get(f))
-		for f: StringName in GEAR_FLOAT_FIELDS + [&"time_px", &"time_py", &"time_bx", &"time_by"]:
+		for f: StringName in GEAR_FLOAT_FIELDS + [&"time_bx", &"time_by"]:
 			h.add_f32s(get(f))
-		h.add_f32s(PackedFloat32Array([time_bv_x, time_bv_y]))
 		if time_bell_at >= 0:
-			h.add_int(time_land)
-			h.add_f32s(PackedFloat32Array([time_land_x, time_land_y]))
+			h.add_ints(PackedInt32Array([time_bell_pattern, time_bell_angle, time_bell_hits]))
+			h.add_f32s(PackedFloat32Array([time_bell_x, time_bell_y, time_bell_reach]))
 	if dance_boss >= 0:  # Only while a boss runs its dance
 		h.add_int(-14)
 		for f: StringName in DANCE_FIELDS:
@@ -563,15 +560,15 @@ func remove_gear(k: int) -> void:
 func clear_time() -> void:
 	for f: StringName in TIME_FIELDS:
 		set(f, -1)
-	time_tolls = 0
 	time_back = 0
-	time_bv_x = 0.0
-	time_bv_y = 0.0
-	time_land = -1
-	time_land_x = 0.0
-	time_land_y = 0.0
-	for f: StringName in [&"time_px", &"time_py", &"time_bx", &"time_by"]:
-		set(f, PackedFloat32Array())
+	time_bell_pattern = -1
+	time_bell_angle = 0
+	time_bell_hits = 0
+	time_bell_x = 0.0
+	time_bell_y = 0.0
+	time_bell_reach = 0.0
+	time_bx = PackedFloat32Array()
+	time_by = PackedFloat32Array()
 
 
 ## Removes pending charge burst k (the arrays stay oldest first).

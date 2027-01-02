@@ -209,7 +209,7 @@ func test_the_deep_gate_opening_has_its_sound() -> void:
 
 
 func test_late_awakening_has_its_own_cue_without_replaying_the_blue_gate() -> void:
-	var w := SaveLab.build_floor(SaveLab.run_state(42, 3, &"blade", Routes.Route.DEEP))
+	var w := SaveLab.build_floor(SaveLab.run_state(42, 3, &"blade", Routes.Route.NORMAL))
 	assert_not_null(w.purple)
 	if w.purple == null:
 		return

@@ -210,13 +210,24 @@ func test_pre_heart_void_save_keeps_the_old_live_body_and_next_void_is_upgraded(
 	CombatLab.idle(w, 45)
 	CombatLab.idle(twice.world, 45)
 	assert_eq(twice.world.state_hash(), w.state_hash())
+	# An exit committed in an older save cannot chain a second Void.
 	twice.world.boss_flow.route_taken = Routes.Route.DEEP
 	twice.run.finish_floor(twice.world)
 	var next := FloorPlan.next_floor(twice.run, twice.run_biomes, {}, false)
 	next.repo = _repo
 	next.build()
 	assert_eq(next.err, "")
-	assert_not_null(next.world.boss_fight.abyss)
+	assert_false(next.run.is_void())
+	assert_null(next.world.boss_fight.abyss)
+	# A later visit still uses the updated boss.
+	next.world.boss_flow.route_taken = Routes.Route.DEEP
+	next.run.finish_floor(next.world)
+	var later := FloorPlan.next_floor(next.run, next.run_biomes, {}, false)
+	later.repo = _repo
+	later.build()
+	assert_eq(later.err, "")
+	assert_true(later.run.is_void())
+	assert_not_null(later.world.boss_fight.abyss)
 
 
 func test_room_and_anchor_checkpoint_then_exact_close_and_continue_in_flight() -> void:

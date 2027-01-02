@@ -13,6 +13,13 @@ static func advance(w: World) -> void:
 	for k in range(marks.size() - 1, -1, -1):
 		var m := marks[k]
 		m.left -= 1
+		if RangedFusions.ours(m.recipe) and m.kind != &"flight":
+			RangedFusions.advance(w, m)
+			if m.left <= 0:
+				marks.remove_at(k)
+			continue
+		if int(m.recipe) >= R.IRON_WAKE and int(m.recipe) <= R.BLADE_STITCH:
+			BladeFusions.advance(w, m)
 		match m.kind:
 			&"flight", &"well", &"ember_ball":
 				FusionFlight.step(w, m)
@@ -56,6 +63,7 @@ static func advance(w: World) -> void:
 
 ## Only the actual swing carves a crack. Echoes and secondary slashes never double the combo.
 static func swing(w: World, ctx: AttackContext) -> void:
+	BladeFusions.swing(w, ctx)
 	var at := Fusions.active(w, R.EARTHBREAKER)
 	if at >= 0:
 		_earthbreaker(w, ctx, at)

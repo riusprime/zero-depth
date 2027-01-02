@@ -19,6 +19,7 @@ extends Node3D
 ## Effects density Low halves the filings and glints; reduced motion slows the turning and the sway. Nothing here
 ## decides an outcome.
 
+const Trim := preload("judge_regalia.gd")
 const MAX_POINTS := BossSchemas.ECHO_MAX_POINTS
 const GOLD := Color(1.0, 0.78, 0.3)
 const HOT := Color(1.0, 0.95, 0.72)
@@ -108,6 +109,8 @@ var _verdict := {}
 var _verdict_at := Vector3.ZERO
 var _swing := 0.0
 var _drop_t := 1.0
+var _crowns: Array[MeshInstance3D] = []
+var _impact: MeshInstance3D
 var _shock := MeshInstance3D.new()
 var _shock_mat := StandardMaterial3D.new()
 
@@ -129,6 +132,9 @@ func _init() -> void:
 		add_child(m)
 		_markers.append(m)
 		_marker_mats.append(mat)
+		_crowns.append(Trim.mount(m, &"corona"))
+		if k == 0:
+			m.set_meta(ShaderWarmup.WARM_META, true)
 	_ribbon.multimesh = _segments(0.06, _glow_mat(GOLD, 0.8, 0.8))
 	_halo.multimesh = _segments(0.24, _glow_mat(GOLD, 0.45, 0.2))
 	for mmi: MultiMeshInstance3D in [_ribbon, _halo]:
@@ -300,6 +306,7 @@ func _build_pendulum() -> void:
 	_shock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shock.visible = false
 	add_child(_shock)
+	_impact = Trim.mount(_shock, &"burst")
 
 
 func sync(reader: WorldReader) -> void:
@@ -409,6 +416,12 @@ func _draw_path(phase: int) -> void:
 		mark.visible = true
 		mark.position = SimPlane.to_3d(p["pos"], 0.04 + 0.002 * m)
 		mark.scale = Vector3.ONE * radius
+		var crown := _crowns[m]
+		crown.visible = heat > 0.0
+		if crown.visible:
+			crown.rotation.y = 0.0 if ViewPrefs.reduced_motion else _clock * 2.0
+			crown.scale.y = 0.28 + 0.95 * heat
+			Trim.tint(crown, GOLD.lerp(HOT, heat), _show * heat)
 		var mat := _marker_mats[m]
 		mat.set_shader_parameter("heat", heat)
 		mat.set_shader_parameter("alpha", _show * (0.55 + 0.45 * heat))
@@ -524,6 +537,9 @@ func _draw_pendulum(delta: float, calm: float) -> void:
 		var r := lerpf(0.8, 2.4, ease(st, 0.5))
 		_shock.position = _verdict_at + Vector3(0, 0.1, 0)
 		_shock.scale = Vector3(r, 0.35, r)
+		_impact.visible = not ViewPrefs.reduced_motion
+		_impact.scale.y = 2.0 + st
+		Trim.tint(_impact, GOLD, 0.8 * (1.0 - st))
 		_shock_mat.albedo_color.a = 0.35 * (1.0 - st)
 
 

@@ -2,12 +2,8 @@ class_name JudgeTimeViews
 extends Node3D
 ## The Clockwork Judge's Time Wave and what it leaves in the room, drawn from WorldReader.boss_time, boss_pickups and
 ## boss_shot_fields (EI-07: it reads; the cut, the walls and the slowed shots are the sim's).
-## - The cast: a clock dial drawn in dull gold and ink lines on the floor under the Judge whose hand goes round once
-##   through the cast, a thin gold ring closing on it, and the pack's rising area (cj_cast: lift_area_vfx_04) held on
-##   it, pressed flat so its light stays on the floor and off the Judge.
-## - The wave: when it lands (the `time_wave` event) a thin gold line ringed in ink, with a clock's ticks inside it,
-##   runs out from the Judge across the whole room, and the pack's pulse (cj_pulse: pulse_area_vfx_04) bursts on the
-##   hero it has just slowed.
+## - The cast draws a raised brass clock and turns the crown inward. Its energy
+##   breaks into two rotating crests as Time Wave crosses the room.
 ## - The hour orbs: each is the pack's Basic Area 04 (cj_orb) sized to the disc the hero must touch, over a clock dial
 ##   of that exact radius, with a small brass clock standing above it (the owner's `hour_clock`, BossPieceModels, its
 ##   minute hand a part of its own; a code-made clock without it; matte, lit by the sun, outlined by the ink pass).
@@ -24,6 +20,7 @@ extends Node3D
 ## their materials are drawn once before the fight. Reduced motion
 ## stills the roll, the bob and the ripples. Nothing here decides an outcome.
 
+const Trim := preload("judge_regalia.gd")
 const GOLD := JudgeViews.GOLD
 const HOT := JudgeViews.HOT
 const BRASS := Color("#B8862E")
@@ -84,31 +81,6 @@ const GEAR_SUNK := 0.4
 const FIELD_FADE_TICKS := 60.0
 const FIELD_IN_TICKS := 18.0
 const FIELD_SPEED := 0.45
-const WAVE_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-
-uniform vec4 gold : source_color = vec4(1.0, 0.78, 0.3, 1.0);
-uniform vec4 hot : source_color = vec4(1.0, 0.95, 0.72, 1.0);
-uniform float alpha = 0.0;
-uniform float band = 0.1;
-uniform float clock = 0.0;
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-
-void fragment() {
-	vec2 q = UV * 2.0 - 1.0;
-	float r = length(q);
-	float turns = atan(q.y, q.x) / 6.2831853;
-	float n = texture(noise_tex, vec2(turns * 3.0, r * 0.6 - clock * 0.2)).r;
-	float edge = 1.0 - band;
-	float front = smoothstep(band, 0.0, abs(r - edge));
-	float wake = smoothstep(edge - band * 5.0, edge, r) * step(r, edge) * (0.2 + 0.6 * n);
-	float ticks = step(0.7, fract(turns * 60.0)) * smoothstep(band * 1.5, 0.0, abs(r - (edge - band * 2.5)));
-	float lit = max(front, max(wake * 0.6, ticks * 0.5));
-	ALBEDO = mix(gold.rgb, hot.rgb, front) * (0.4 + 1.8 * lit);
-	ALPHA = clamp(alpha * lit, 0.0, 1.0) * smoothstep(1.0, 0.97, r);
-}
-"""
 ## The Time Wave's ring and the cast's closing ring: a thin gold line edged in ink with a clock's ticks just inside,
 ## drawn over the floor without light of its own.
 const TIME_RING_SHADER := """
@@ -203,10 +175,16 @@ var _cast_ring := MeshInstance3D.new()
 var _cast_ring_mat := ShaderMaterial.new()
 var _cast_dial := MeshInstance3D.new()
 var _cast_dial_mat := ShaderMaterial.new()
+var _crest: MeshInstance3D
+var _cast_crown: MeshInstance3D
+var _orb_lights: Array[MeshInstance3D] = []
+var _field_lights: Array[MeshInstance3D] = []
 
 
 func _init() -> void:
 	name = "JudgeTimeViews"
+	# These positions are already sampled on the render clock.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(slams)
 	var ring := FxTextures.shader(TIME_RING_SHADER)
 	var dial := FxTextures.shader(JudgeViews.ECHO_MARKER_SHADER)
@@ -217,6 +195,11 @@ func _init() -> void:
 		(pair[1] as ShaderMaterial).set_shader_parameter("ink", INK)
 	_floor_quad(_cast_dial, _cast_dial_mat, dial)
 	JudgeViews.dial_colours(_cast_dial_mat)
+	_crest = Trim.mount(_wave, &"tide")
+	_cast_crown = Trim.mount(_cast_ring, &"corona")
+	Trim.mount(_cast_dial, &"bezel", false)
+	for node in [_cast_ring, _cast_dial, _wave]:
+		node.set_meta(ShaderWarmup.WARM_META, true)
 	for k in ORBS:
 		_build_orb(dial)
 	for k in GEARS:
@@ -231,6 +214,10 @@ func _init() -> void:
 		mat.set_shader_parameter("pale", PALE)
 		_field_nodes.append(mi)
 		_field_mats.append(mat)
+		var drift := Trim.mount(mi, &"tide")
+		_field_lights.append(drift)
+		if k == 0:
+			mi.set_meta(ShaderWarmup.WARM_META, true)
 
 
 ## A hidden 2 m floor quad on its own material of `shader` (scaled to a radius when drawn).
@@ -278,6 +265,11 @@ func _build_orb(dial: Shader) -> void:
 	var clock := Node3D.new()
 	clock.rotation = Vector3(-0.6, 0.0, 0.0)
 	node.add_child(clock)
+	_orb_lights.append(Trim.mount(mi, &"corona"))
+	var halo := Trim.mount(clock, &"orbit")
+	halo.rotation.x = PI * 0.5
+	halo.scale = Vector3.ONE * 0.56
+	Trim.tint(halo, HOT, 0.92)
 	var hand := Node3D.new()
 	clock.add_child(hand)
 	var piece := BossPieceModels.get_piece(&"hour_clock", ["clock", "minute_hand"])
@@ -470,9 +462,12 @@ func _draw_cast() -> void:
 	_cast_dial_mat.set_shader_parameter("heat", p)
 	_cast_dial_mat.set_shader_parameter("alpha", 0.5 + 0.5 * p)
 	_cast_dial_mat.set_shader_parameter("clock", _clock)
+	_cast_crown.rotation.y = -_clock * 1.6
+	_cast_crown.scale.y = 0.55 + p * 1.3
+	Trim.tint(_cast_crown, GOLD, 0.55 + p * 0.45)
 	var r := lerpf(CAST_RING_FROM_M, 1.4, p)
 	_cast_ring.position = _boss_at + Vector3(0, 0.07, 0)
-	_cast_ring.scale = Vector3.ONE * r
+	_cast_ring.scale = Vector3(r, 1.0, r)
 	_cast_ring_mat.set_shader_parameter("alpha", 0.25 + 0.6 * p)
 	_cast_ring_mat.set_shader_parameter("band", clampf(0.16 / r, 0.004, 0.12))
 	_cast_ring_mat.set_shader_parameter("clock", _clock)
@@ -489,8 +484,11 @@ func _draw_wave(delta: float) -> void:
 	var u := _wave_t / WAVE_S
 	var r := wave_radius()
 	_wave.position = _wave_at + Vector3(0, 0.09, 0)
-	_wave.scale = Vector3.ONE * r
-	_wave_mat.set_shader_parameter("alpha", 1.0 - u * u)
+	_wave.scale = Vector3(r, 1.0, r)
+	_crest.rotation.y = _clock * 0.65
+	_crest.scale.y = (0.25 if ViewPrefs.reduced_motion else 1.95) * (1.0 - u * 0.7)
+	Trim.tint(_crest, Color(1.0, 0.57, 0.13), 1.0 - u * u)
+	_wave_mat.set_shader_parameter("alpha", 0.72 * (1.0 - u * u))
 	_wave_mat.set_shader_parameter("band", clampf(WAVE_BAND_M / r, 0.004, 0.1))
 	_wave_mat.set_shader_parameter("clock", _clock)
 
@@ -528,9 +526,13 @@ func _draw_orbs() -> void:
 		mat.set_shader_parameter("heat", 1.0 - share if runs else 0.0)
 		mat.set_shader_parameter("alpha", 0.75 * grow)
 		mat.set_shader_parameter("clock", _clock + 0.37 * k)
+		var light := _orb_lights[k]
+		light.rotation.y = _clock * 1.8 + k
+		light.scale.y = (0.38 + share) * grow
+		Trim.tint(light, Color(1, 0.8, 0.36), grow * (0.45 + 0.55 * share))
 		var clock := _orb_clocks[k]
 		clock.position = Vector3(0, CLOCK_H + CLOCK_BOB * sin(_clock * 2.4 + k), 0)
-		clock.scale = Vector3.ONE * (0.4 + 0.6 * grow)
+		clock.scale = Vector3.ONE * (0.52 + 0.84 * grow)
 		if cam != null:  # turned to the camera and tipped back to the sky, so the room's light falls on its face
 			var back := cam.global_basis.z
 			var face := Basis(Vector3.UP, atan2(back.x, back.z)) * Basis(Vector3.RIGHT, -CLOCK_TIP)
@@ -586,6 +588,10 @@ func _draw_fields() -> void:
 		mi.scale = Vector3.ONE * radius
 		_field_mats[k].set_shader_parameter("alpha", 0.7 * fade)
 		_field_mats[k].set_shader_parameter("clock", _clock)
+		var drift := _field_lights[k]
+		drift.scale.y = 0.77 * fade / maxf(radius, 0.01)
+		drift.rotation.y = -_clock * 0.32
+		Trim.tint(drift, Color(0.17, 0.53, 1.0), 0.78 * fade)
 		var size := radius * FIELD_PER_M * (0.6 + 0.4 * fade)
 		var n := hold.put(
 			[&"field", f["id"]], FIELD_ID, &"area", _at(at + Vector3(0, 0.06, 0), size)

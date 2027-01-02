@@ -25,7 +25,7 @@ The Laser is now a lance. While you hold fire it shoots an instant lance every 3
 
 ### Elemental spells
 Holding an element card (Fire, Frost, Lightning, Venom, Bleed) adds that element's three spells to your card picks. The element of your Wardrobe rune makes its spells show up more often.
-- You have 4 spell slots, apart from the wand. Each spell casts by itself on its own cooldown (about 12 s) and aims at the thickest group of enemies near you. When the slots are full, a new spell replaces your lowest one.
+- You have 4 spell slots separate from your build. Each spell casts by itself on its own cooldown (about 12 s) and aims at the thickest group of enemies near you. When the slots are full, a new spell replaces your lowest one.
 - Taking a spell you hold levels it up (Lv 1–3, Lv 4–5 from loop 2), and every level changes something you can see.
 - 15 spells: Blizzard, Frost Nova, Ice Lances; Fireball, Burning Ground, Meteor; Sky Strike, Ball Lightning, Static Field; Venom Orb, Toxic Cloud, Spitter Vine; Blood Thorns, Hemorrhage, Leech (the only one that heals).
 - Four squares above the ability bar show each spell's cooldown and flash when it casts.
@@ -53,7 +53,7 @@ The Runic Stone's lines now tell one short story, and they lead somewhere.
 - **Void:** with Twin and Split, voids no longer jump or vanish mid-flight. At the void limit the extra small voids are dropped quietly, and Mine stops each Twin void on its own lane.
 - **The Lantern Shade's wisps** are hidden in the dark again (they show inside a light or within 4 m), and its dense wisp patterns leave wider gaps to dodge through.
 - **The Siege Engine's** second volley stays hidden until the first lands, then shows for 1.2 s. Its blasts no longer leave smoke over the next telegraph.
-- **Pierce:** a held card your current attack form doesn't use now says \"Does nothing with this form\" on the wand screen.
+- **Pierce:** a held card your current attack form doesn't use now says \"Does nothing with this form\" on the Build screen.
 - The Lens Drone is drawn from baked animations like the other regular enemies.
 "
 body_es = "# Zero Depth v0.11.0 — Combates que se aprenden
@@ -76,7 +76,7 @@ El Láser es ahora una lanza. Mientras mantienes el disparo, lanza una lanza ins
 
 ### Hechizos elementales
 Llevar una carta de elemento (Fuego, Escarcha, Rayo, Veneno, Sangrado) añade los tres hechizos de ese elemento a tus elecciones de cartas. El elemento de tu runa del Vestidor hace que sus hechizos salgan más a menudo.
-- Tienes 4 huecos de hechizo, aparte de la varita. Cada hechizo se lanza solo con su propia recarga (unos 12 s) y apunta al grupo de enemigos más denso cerca de ti. Con los huecos llenos, un hechizo nuevo sustituye al de nivel más bajo.
+- Tienes 4 huecos de hechizo aparte de los de la construcción. Cada hechizo se lanza solo con su propia recarga (unos 12 s) y apunta al grupo de enemigos más denso cerca de ti. Con los huecos llenos, un hechizo nuevo sustituye al de nivel más bajo.
 - Coger un hechizo que ya tienes lo sube de nivel (Nv 1–3, Nv 4–5 desde el ciclo 2), y cada nivel cambia algo que se ve.
 - 15 hechizos: Ventisca, Nova de escarcha, Lanzas de hielo; Bola de fuego, Suelo ardiente, Meteoro; Rayo celeste, Bola de rayos, Campo estático; Orbe venenoso, Nube tóxica, Enredadera escupidora; Espinas de sangre, Hemorragia, Sanguijuela (el único que cura).
 - Cuatro cuadros sobre la barra de habilidades muestran la recarga de cada hechizo y destellan cuando se lanza.
@@ -104,7 +104,7 @@ Las líneas de la Piedra rúnica cuentan ahora una pequeña historia, y llevan a
 - **Vacío:** con Gemelo y División, los vacíos ya no saltan ni desaparecen en pleno vuelo. Al llegar al límite de vacíos, los pequeños que sobran se descartan sin más, y Mina detiene cada vacío de Gemelo en su propio carril.
 - **Los fuegos fatuos de The Lantern Shade** vuelven a ocultarse en la oscuridad (se ven dentro de una luz o a menos de 4 m), y sus patrones más densos dejan huecos más anchos para esquivar.
 - **La segunda ráfaga de The Siege Engine** queda oculta hasta que cae la primera y luego se ve 1,2 s. Sus explosiones ya no dejan humo sobre el siguiente aviso.
-- **Perforación:** una carta que tu forma de ataque actual no usa dice ahora \"No hace nada con esta forma\" en la pantalla de la varita.
+- **Perforación:** una carta que tu forma de ataque actual no usa dice ahora \"No hace nada con esta forma\" en la pantalla de Construcción.
 - El Dron Lente se dibuja con animaciones horneadas, como los demás enemigos normales.
 "
 id = &"v0_11_0"

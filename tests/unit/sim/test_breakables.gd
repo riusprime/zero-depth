@@ -43,12 +43,13 @@ func test_one_dash_opens_the_room_once_with_its_reward() -> void:
 	assert_eq(w.rewards.size(), count)
 
 
-func test_weapons_including_reshaped_blast_cannot_open_rooms() -> void:
+func test_weapons_and_the_unchanged_secondary_blast_cannot_open_rooms() -> void:
 	for loadout: StringName in [&"blade", &"gun", &"gun_ring"]:
 		var w := CrackLab.world(&"blade" if loadout == &"blade" else &"gun")
 		if loadout == &"gun_ring":
 			assert_true(w.add_item(AttackScenario.item_index(w.item_tables, loadout)))
-			assert_eq(Modifiers.skill(w).form, AttackSpec.Form.RING)
+			assert_eq(Modifiers.bolt(w).form, AttackSpec.Form.RING)
+			assert_eq(Modifiers.skill(w).form, AttackSpec.Form.BEAM)
 		w.step(InputFrame.new())
 		for k in 3:
 			CrackLab.skill(w, 1.2 + k * 0.6)

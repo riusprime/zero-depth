@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"glass_arsenal"
+name_key = &"ACH_GLASS_ARSENAL_NAME"
+desc_key = &"ACH_GLASS_ARSENAL_DESC"
+glyph = &"shard"
+group = &"challenges"
+order = 34
+stat = &"challenge:glass_arsenal"
+target = 1

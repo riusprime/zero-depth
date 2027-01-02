@@ -82,6 +82,8 @@ static func _launch(w: World, spec: AttackSpec, ctx: AttackContext) -> bool:
 	if spec.homing > 0 and spec.form == AttackSpec.Form.ARC:
 		ctx.angle = ProjectileMoves.snap_angle(w, ctx.origin, ctx.angle, arc_reach_m(w, spec) + 2.0)
 	var landed := _shared_form(w, spec, ctx)
+	if landed and not w.fusions.is_empty():
+		RangedFusions.cast(w, spec, ctx)
 	Breakables.on_attack(w, spec, ctx)  # A container or an explosive barrel it reaches
 	if not spec.hooks.is_empty():
 		_run(w, spec, AttackSpec.Trigger.ON_LAUNCH, ctx, ctx.origin, -1, 0)
@@ -531,7 +533,7 @@ static func _bolts(w: World, spec: AttackSpec, ctx: AttackContext, lane_milli :=
 				primary = picked == (fit + 1) / 2
 			if spec.share_permille > 0 and not primary:
 				kind |= ProjectileStore.SECONDARY
-			if fusion_slot >= 0:
+			if fusion_slot >= 0 and (primary or not RangedFusions.ours(w.fusions[fusion_slot])):
 				w.set_pending_fusion(fusion_slot)
 			if extra_pierce > 0:
 				w.set_pending_pierce(extra_pierce)
@@ -740,7 +742,18 @@ static func _hit(w: World, i: int, ctx: AttackContext, from: Vector2, at: Vector
 	w.hit_proc_permille = SecondaryProc.of_ctx(w, ctx)
 	Matchups.arm(w, i, w.hit_spec, w.strike_spec)  # The landing spec's and the launch's
 	var got := Damage.hit(
-		w, i, ctx.damage, pid, pid, ctx.root, ctx.tags, from, at, ctx.effect_id, ctx.proc_pct
+		w,
+		i,
+		ctx.damage,
+		pid,
+		pid,
+		ctx.root,
+		ctx.tags,
+		from,
+		at,
+		ctx.effect_id,
+		ctx.proc_pct,
+		ctx.sink_id
 	)
 	w.hit_proc_permille = pm0
 	return got

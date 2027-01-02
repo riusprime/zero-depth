@@ -4,8 +4,8 @@ extends Control
 ##  over the blurred game or the menu's own ember scene: the title and how much you've found, four
 ## pages (Cards, Enemies, Bosses, Biomes), the page's entries as tiles in sections (CodexTile; the Cards page by pool:
 ## Gun, Blade, shared, triggers, legendary, then stat cards, utilities and passives), and beside them the focused entry:
-## a card as its stone tablet (StoneCard, as in a pick) with its name and sentence (the game's own keys), or an emblem /
-## a landscape with its line, and your counts from the profile (CodexStore). An entry you haven't met is a silhouette,
+## a card as its stone tablet (StoneCard, as in a pick) with its name and description, a creature's
+## model or a biome's scenery, and counts from CodexStore. An entry you haven't met is a silhouette,
 ## "???". Keyboard: arrows move, Q / E change the page, Esc goes back. Pad: d-pad or stick, LB / RB, B. Mouse: hover a
 ## tile, click a page, Back. It reads the catalog (the content) and the profile's counters; it changes nothing. v0.7.5
 ## AC: given an AchievementBook, a fifth page, Achievements (AchievementsPage), follows the four. the last
@@ -18,6 +18,7 @@ extends Control
 
 signal back_pressed
 
+const Exhibit := preload("codex_preview.gd")
 const TAB_KEYS := {
 	&"cards": "UI_CODEX_TAB_CARDS",
 	&"enemies": "UI_CODEX_TAB_ENEMIES",
@@ -92,12 +93,15 @@ var counts_label := Label.new()
 ## An enemy's "Weak to / Resists" on lines of their own, in Astral's accent.
 var matchup_label := Label.new()
 var back := Button.new()
+var preview := Exhibit.new()
 var _scroll := ScrollContainer.new()
 var _list := VBoxContainer.new()
 var _body: HBoxContainer
+var _detail_row := BoxContainer.new()
 var _visual := Control.new()
 var _emblem_box := PanelContainer.new()
 var _shown := {}
+var _page_locale := ""
 
 
 func _init(
@@ -231,13 +235,14 @@ func _detail() -> Control:
 	panel.add_theme_stylebox_override("panel", AstralUi.PanelBox.new(Vector2(24, 32)))  # v0.10.5 W3-O19
 	panel.custom_minimum_size = Vector2(DETAIL_W, 0)
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var row := HBoxContainer.new()
+	var row := _detail_row
 	row.add_theme_constant_override("separation", 24)
 	panel.add_child(row)
 	_visual.custom_minimum_size = StoneCard.SIZE
 	_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_visual)
 	_visual.add_child(card)
+	_visual.add_child(preview)
 	_emblem_box.name = "Emblem"
 	_emblem_box.add_theme_stylebox_override(
 		"panel", AstralChrome.FrameBox.new(0.0, 1.0, Vector2(14, 14))  # v0.10.5 W3-O19
@@ -365,6 +370,8 @@ func _shelves() -> Dictionary:
 
 
 func _build_page() -> void:
+	_page_locale = TranslationServer.get_locale()
+	preview.clear()
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
@@ -581,11 +588,22 @@ func _show(e: Dictionary) -> void:
 	if e.has("ingredients"):
 		locked = not store.knows_fusion(e.id)
 	var is_card := page == &"cards"
+	var exhibit := page in [&"enemies", &"bosses", &"biomes"]
 	card.visible = is_card
-	_emblem_box.visible = not is_card
-	_visual.custom_minimum_size = (
-		StoneCard.SIZE if is_card else Vector2(StoneCard.SIZE.x, EMBLEM + 28.0)
-	)
+	_emblem_box.visible = not is_card and not exhibit
+	_detail_row.vertical = exhibit
+	_detail_row.add_theme_constant_override("separation", 16 if exhibit else 24)
+	for label: Label in [name_label, section_label, desc_label, matchup_label, counts_label]:
+		label.horizontal_alignment = (
+			HORIZONTAL_ALIGNMENT_CENTER if exhibit else HORIZONTAL_ALIGNMENT_LEFT
+		)
+	if exhibit:
+		_visual.custom_minimum_size = Exhibit.STAGE
+		preview.show_entry(e, locked)
+	else:
+		_visual.custom_minimum_size = (
+			StoneCard.SIZE if is_card else Vector2(StoneCard.SIZE.x, EMBLEM + 28.0)
+		)
 	var section_text: String = tr(SECTION_KEYS.get(e["section"], "UI_CODEX_TITLE"))
 	if is_card:
 		var fam := CardFrames.family(e["id"], int(e["type"]))
@@ -615,7 +633,7 @@ func _show(e: Dictionary) -> void:
 			)
 			card.show_role(role_word, CardRoles.color(role, e["id"]))
 			card.modulate = Color(1, 1, 1, card.modulate.a)
-	else:
+	elif not exhibit:
 		emblem.show_entry(e, locked)
 	name_label.text = "???" if locked else title_of(self, e)
 	section_label.text = section_text
@@ -658,6 +676,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and catalog != null and is_inside_tree():
+		# Entering the tree already has a translated page from _init or start_on.
+		if not is_node_ready() and _page_locale == TranslationServer.get_locale():
+			return
 		var at := tiles.find(get_viewport().gui_get_focus_owner() as CodexTile)
 		var shelf_at := -1  # v0.9.0 CL
 		if archive_page != null:

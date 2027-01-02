@@ -153,6 +153,8 @@ static func compatible(w: World, idx: int) -> bool:
 ## Item `idx` may be offered (ItemPool.usable, C66): it works with the form, its category's limit isn't 0, and the
 ## form doesn't prune it (a card that measured no gain with the form; held, it still compiles).
 static func usable(w: World, idx: int) -> bool:
+	if w.challenge_id == &"overdrive" and ChallengeRules.blocked(w, idx):
+		return false
 	if not compatible(w, idx) or limit(w, category(w, idx)) == 0:
 		return false
 	var r := form_row(w)
@@ -162,6 +164,44 @@ static func usable(w: World, idx: int) -> bool:
 ## Held card `code` is compiled (Modifiers.build_modifiers): every card but an item the form can't use.
 static func compiles(w: World, code: int) -> bool:
 	return Offers.type_of(code) != Offers.MOD or compatible(w, code)
+
+
+## Legacy saves could pair Ring (then a Pattern) with an actual Form. Keep the equipped
+## Form and exchange the old pattern in place. A lone Ring becomes the new Form directly.
+static func restore_ring(w: World) -> void:
+	if w.slot_table == null or not gun(w):
+		return
+	var ring := -1
+	var other := -1
+	for s in held_of(w, FORM):
+		var code := w.mod_slots[s]
+		if w.item_tables[code].id == &"gun_ring":
+			ring = code
+		else:
+			other = w.slot_table.row_of_card(code)
+	if ring < 0:
+		return
+	if other >= 0:
+		var level := CardLevels.level(w, ring)
+		var replacement := -1
+		for id: StringName in [&"gun_twin", &"halo_shot", &"gun_backfire"]:
+			for i in w.item_tables.size():
+				if w.item_tables[i].id == id and w.slot_table.cell(other, i) != SlotTable.CELL_OFF:
+					replacement = i
+					break
+			if replacement >= 0:
+				break
+		if replacement >= 0 and held_of(w, PATTERN).is_empty() and w.items_owned.has(ring):
+			w.items_owned[w.items_owned.find(ring)] = replacement
+			w.mod_slots[w.mod_slots.find(ring)] = replacement
+			CardLevels.reset(w, ring)
+			if level > 1:
+				CardLevels.set_level(w, replacement, level)
+			w.combos_owned = Engines.combos_for(w.combo_tables, w.items_owned)
+		else:
+			BuildSlots.drop(w, w.mod_slots.find(ring))
+	# Older snapshots persisted Ring's innate shock engine as part of ItemMods.
+	w.refresh_build(false)
 
 
 ## The slot counts the Build page shows (WorldReader.wand): per limited category in order, [category, held, limit].

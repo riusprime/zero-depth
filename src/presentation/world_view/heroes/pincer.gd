@@ -274,6 +274,7 @@ func _animate(_dt: float) -> void:
 		var light := _beat(gesture, 0.33, 0.68, 1.33, 1.62)
 		if _in_combat:
 			light = maxf(light, channel * 0.69)
+		var was_lit := gem.visible
 		gem.visible = light > 0.01 and lead and not _dead
 		if gem.visible:
 			var palm: Transform3D = sockets[i].transform * elbows[i].transform * wrists[i].transform
@@ -281,6 +282,8 @@ func _animate(_dt: float) -> void:
 			gem.position.x += 0.16 * set_down
 			gem.rotation.y = PI * 0.25 if calm else PI * 0.25 + 0.485 * sin(_t * 2.91)
 			gem.scale = Vector3.ONE * light
+			if not was_lit and gem.is_inside_tree():
+				gem.reset_physics_interpolation()
 
 
 func _build_cloak_rest() -> void:

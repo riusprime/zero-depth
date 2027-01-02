@@ -157,6 +157,9 @@ func test_a_floor_draws_its_ice_where_the_sim_has_it_and_the_frozen_sea() -> voi
 			assert_not_null(v.stage.ice, "the ice is drawn")
 			assert_eq(v.stage.ice.patch_count, reader.ice_patch_count(), "every patch, no more")
 			var sheet := v.stage.ice.get_node("IceSheet") as MeshInstance3D
+			var surface := sheet.material_override as StandardMaterial3D
+			assert_eq(surface.albedo_texture, IceViews.ICE)
+			assert_eq(v.stage.ice.get_child_count(), 1, "one batch for all ice detail")
 			var box := sheet.get_aabb()
 			var lo := Vector2.INF
 			var hi := -Vector2.INF

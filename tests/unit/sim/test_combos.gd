@@ -164,6 +164,10 @@ func test_blood_harvest_an_execution_bursts_and_heals_once() -> void:
 		[K.VAMPIRIC_CORE, K.EXECUTIONER], [Vector2(1.2, 0), Vector2(2.4, 0.5), Vector2(8, 0)]
 	)
 	var a := w.actors
+	# Both kills succeed on this stream at the new 5% base chance.
+	w.seed_value = 20
+	assert_true(ItemProcs.vampiric_roll(w, a.ids[1]))
+	assert_true(ItemProcs.vampiric_roll(w, a.ids[2]))
 	a.hp[0] = 50
 	a.hp[1] = 10
 	a.hp[2] = 5

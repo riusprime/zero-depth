@@ -143,7 +143,7 @@ static func of(w: World, code: int, _reward: int = -1) -> Dictionary:
 			if fusion >= 0:
 				out["kind"] = KIND_LEVEL
 				out["old"] = Fusions.level(w, fusion)
-				out["new"] = mini(int(out["old"]) + 1, Fusions.cap(w, fusion))
+				out["new"] = CardLevels.level_after(w, code)
 				out["fusion"] = Fusions.read(w, fusion)
 				return out
 			if CardLevels.ranks(w, code):

@@ -93,6 +93,16 @@ func test_a_full_family_answers_no_and_a_one_shot_remembers_it() -> void:
 	_fill(&"beam", &"bx_beam_01")
 	beams.begin()
 	assert_null(beams.hold(1, &"bx_beam_05", Vector3.ZERO), "no beam slot: the old cylinders")
+	beams.end()
+	_fx.release(_fx.spawn(&"bx_beam_01", Vector3.ZERO, 1.0, {}, 0.0))
+	beams.begin()
+	assert_null(beams.hold(1, &"bx_beam_05", Vector3.ZERO), "no shape change mid-sweep")
+	beams.end()
+	beams.begin()
+	beams.end()
+	beams.begin()
+	assert_not_null(beams.hold(1, &"bx_beam_05", Vector3.ZERO), "a new cast can take the slot")
+	beams.end()
 
 
 func test_a_one_shot_starts_once_per_key_across_frames() -> void:

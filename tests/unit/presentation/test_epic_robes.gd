@@ -101,6 +101,30 @@ func test_a_colour_robe_brings_the_poncho_and_visor_back() -> void:
 	assert_false(a.visor.visible)
 
 
+func test_unlocking_epic_robes_restores_their_shaders_without_an_opaque_floor() -> void:
+	var stage := RobePreview.new()
+	add_child_autofree(stage)
+	for style: StringName in EpicRobeView.STYLES:
+		stage.show_robe(_look(style), true, RobePreview.Slot.LOCKED)
+		stage._process(0.13)
+		assert_false(stage.avatar.runes.circle.is_visible_in_tree(), "%s: no solid floor" % style)
+		assert_false(stage.avatar.runes.halo.is_visible_in_tree())
+		assert_false(stage.avatar.epic.trail.is_visible_in_tree())
+		assert_true(stage.avatar.epic.cape.is_visible_in_tree())
+		stage.show_robe(_look(style), false, RobePreview.Slot.OPEN)
+		stage._process(0.19)
+		var aura := stage.avatar.runes
+		assert_true(aura.circle.is_visible_in_tree(), "%s: affinity restored" % style)
+		for card: MeshInstance3D in [aura.circle, aura.halo, aura.flash_ring, aura.back]:
+			assert_is(card.material_override, ShaderMaterial, "%s: alpha preserved" % card.name)
+		assert_true(stage.avatar.epic.cape.is_visible_in_tree())
+		assert_ne(stage.avatar.epic.cape.material_override, stage._black)
+		assert_eq(stage.avatar.epic.trail.multimesh.visible_instance_count, 0)
+		stage.show_robe(_look(style), false, RobePreview.Slot.WORN)
+		stage._process(0.15)
+		assert_same(aura, stage.avatar.runes)
+
+
 func test_low_density_keeps_the_shapes_and_drops_the_effects() -> void:
 	ViewPrefs.effects_density = "low"
 	var f := _avatar(&"fallen")

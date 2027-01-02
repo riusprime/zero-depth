@@ -139,6 +139,12 @@ static func make_world(id: StringName) -> GDScript:
 	return Hero if enabled(id) else World
 
 
+static func bind_controls(controls: PlayerInput, world: World) -> void:
+	var hero := world as Hero
+	if hero != null and hero.mode == Hero.Kit.CRESCENT:
+		controls.order_reach = hero.hunt.order_reach
+
+
 static func install(w: Hero, id: StringName) -> void:
 	w.campaign = true
 	w.hero_id = id

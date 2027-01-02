@@ -53,14 +53,19 @@ func test_challenge_rewards_are_once_and_never_appear_in_challenges() -> void:
 	w.final_fight.phase = w.final_fight.tables.size() - 1
 	w.final_fight.won = true
 	for id in Book.IDS:
-		var prize: StringName = Rewards.PRIZES[id][0]
-		var bit := 1 << RunPowers.IDS.find(prize)
+		var bit := 0
+		if Rewards.PRIZES.has(id):
+			bit = 1 << RunPowers.IDS.find(Rewards.PRIZES[id][0])
+		var before := Rewards.available(Rewards.locked(profile))
 		assert_eq(Rewards.available(Rewards.locked(profile)) & bit, 0)
 		run.challenge_id = id
 		assert_false(Book.record_win(profile, run, w), "Mismatched worlds")
 		w.challenge_id = id
 		assert_true(Book.record_win(profile, run, w))
 		assert_true(Book.completed(profile, id))
+		assert_eq(Rewards.available(Rewards.locked(profile)), before | bit)
+		if id == &"three_of_a_kind":
+			assert_true(profile.section("unlocks").get("robes", []).has("trinity"))
 		assert_eq(Rewards.available(Rewards.locked(profile)) & bit, bit)
 		assert_eq(Rewards.available(Rewards.locked(null)), 0)
 		var saved := var_to_bytes(profile.data)
@@ -125,9 +130,11 @@ func _weapon_interval(id: StringName, boosted: bool) -> int:
 	var hero := w as Hero
 	var spirit := id == &"summoner"
 	var kind := int(SummonerPack.Form.STAMPEDE) if spirit else int(WorkshopParts.Form.PRESS)
-	assert_true(BuildSlots.take(hero, hero.card_base + kind))
+	assert_false(BuildSlots.take(hero, hero.card_base + kind), "Only the base form in Overdrive")
 	hero.refresh_forms()
 	hero.player.crit_chance_permille = 0
+	if not spirit:
+		hero.add_dummy(hero.player_pos() + Vector2(2, 0), 0.35, 1000000)
 	var start := hero.tick
 	hero.step(InputFrame.make(Vector2i.ZERO, 0, 180, InputFrame.PRIMARY, InputFrame.PRIMARY))
 	if spirit:
@@ -233,3 +240,40 @@ func test_older_saves_keep_their_own_void_and_power_pool() -> void:
 	trial.build()
 	assert_false(trial.run.locked_cards.has(&"gun_void"))
 	assert_eq(trial.world.reward_powers, 0)
+
+
+func test_trinity_requires_the_worn_reward_and_keeps_its_threshold_on_resume() -> void:
+	var profile := ProfileStore.new("")
+	var repo := SharedContent.repo()
+	Wardrobe.set_robe(profile, &"trinity")
+	var unearned := FloorPlan.of_profile(RunSaver.RUN_ID, SEED, profile, true)
+	assert_false(
+		unearned.locked_challenge_cards.has(&"robe_trinity"),
+		"an unearthed loadout is not an unlock"
+	)
+	Rewards.grant(profile, &"three_of_a_kind")
+	Wardrobe.set_affinity(profile, &"guardian")
+	var plan := FloorPlan.of_profile(RunSaver.RUN_ID, SEED, profile, true)
+	plan.repo = repo
+	plan.build()
+	var w := plan.world
+	assert_true(w.trinity_robe)
+	assert_eq(w.affinity.table.id, &"guardian", "the robe leaves the seal alone")
+	var payload := RunSaver.payload_of(w, plan.run, SEED, PackedByteArray())
+	var high := Stats.damage_bucket(w, false)
+	w.actors.hp[0] = w.actors.max_hp[0] / 3 + 1
+	assert_eq(Stats.damage_bucket(w, false), high)
+	w.actors.hp[0] -= 1
+	assert_eq(Stats.damage_bucket(w, false), high + 330)
+	var trial := FloorPlan.of_profile(RunSaver.RUN_ID, SEED, profile, true, &"last_breath")
+	assert_false(trial.locked_challenge_cards.has(&"robe_trinity"))
+	Wardrobe.set_robe(profile, &"cream")
+	var fresh := FloorPlan.of_profile(RunSaver.RUN_ID, SEED, profile, true)
+	assert_false(fresh.locked_challenge_cards.has(&"robe_trinity"))
+	var resumed := FloorPlan.continued(RunSaver.RUN_ID, payload, true)
+	resumed.repo = repo
+	resumed.build()
+	assert_eq(resumed.err, "")
+	assert_true(resumed.world.trinity_robe, "the current run retains its chosen robe")
+	resumed.world.actors.hp[0] = 1
+	assert_eq(Stats.damage_bucket(resumed.world, false), high + 330)

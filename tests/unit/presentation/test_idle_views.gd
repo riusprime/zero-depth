@@ -70,9 +70,15 @@ func test_a_void_wakes_its_view_and_its_collapse_plays_out_before_quiet() -> voi
 	view.sync(r)
 	assert_false(view.quiet, "a shot wakes it")
 	assert_eq(view.voids, 1)
-	W.run(w, 90, 0, 0)
-	view.sync(r)
+	# Follow the live projectile across its final tick, including the longer Void lifetime.
+	for k in 150:
+		W.run(w, 1, 0, 0)
+		view.sync(r)
+		if r.void_shots().is_empty():
+			break
 	assert_eq(view.voids, 0, "gone with the shot")
+	assert_eq(view.collapses, 1, "the spent shot owns one collapse")
+	assert_false(view.quiet, "the collapse keeps the view awake")
 	for k in 60:
 		W.run(w, 1, 0, 0)
 		view.sync(r)

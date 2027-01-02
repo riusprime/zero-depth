@@ -4,13 +4,17 @@ extends RefCounted
 ## lanes. Disposable arcs and dust are admitted afterwards with the remaining budget.
 
 const MESH := preload("fusion_meshes.gd")
+const BladeGeometry := preload("blade_fusion_meshes.gd")
+const BladeEffects := preload("blade_fusion_fx.gd")
+const RangedGeometry := preload("ranged_fusion_meshes.gd")
+const RangedEffects := preload("ranged_fusion_fx.gd")
 const ICE := Color("#67D9FF")
 const FIRE := Color("#FF6B27")
 const ASH := Color("#534857")
 const SHADOW := Color("#080818", 0.9)
 const LIGHT := Color("#BCF9FF")
 const CAP := 320
-const SHARED := [&"glow", &"shade", &"spark", &"chip"]
+const SHARED := [&"glow", &"shade", &"spark", &"chip", &"wake"]
 const LAYERS := {
 	&"fusion_live_rail": [&"rail", &"arc"],
 	&"fusion_harvest_moon": [&"mine", &"teeth", &"plume"],
@@ -26,6 +30,30 @@ const LAYERS := {
 	&"fusion_briar_tide": [&"thorn"],
 	&"fusion_thunderhead": [&"cloud", &"arc"],
 	&"fusion_glass_lance": [&"icicle"],
+	&"fusion_iron_wake": [&"breaker"],
+	&"fusion_counterweight": [&"weight", &"clasp"],
+	&"fusion_scissor_blades": [&"sabre"],
+	&"fusion_blade_halo": [&"sabre"],
+	&"fusion_undertow": [&"sabre"],
+	&"fusion_outer_edge": [&"sabre"],
+	&"fusion_harpoon": [&"barb", &"clasp"],
+	&"fusion_piston": [&"needle"],
+	&"fusion_backswing": [&"sabre"],
+	&"fusion_fault_fan": [&"breaker"],
+	&"fusion_crosscut": [&"sabre"],
+	&"fusion_blade_stitch": [&"needle"],
+	&"fusion_orrery": [&"astrolabe", &"votive"],
+	&"fusion_crownfall": [&"coronet", &"votive", &"astrolabe"],
+	&"fusion_starcrusher": [&"votive", &"facet_ray", &"astrolabe"],
+	&"fusion_prism_bloom": [&"votive", &"facet_ray"],
+	&"fusion_afterimage": [&"facet_ray", &"astrolabe"],
+	&"fusion_relay_sigil": [&"astrolabe", &"seal", &"votive"],
+	&"fusion_murmuration": [&"feather"],
+	&"fusion_comet_nest": [&"votive", &"facet_ray"],
+	&"fusion_twin_reap": [&"sickle"],
+	&"fusion_riptide": [&"crest"],
+	&"fusion_fault_star": [&"votive", &"facet_ray"],
+	&"fusion_fireflies": [&"scarab", &"leaf"],
 }
 
 var _host: AttackFormCanvas
@@ -107,6 +135,12 @@ func draw(host: AttackFormCanvas, marks: Array[Dictionary]) -> void:
 				continue
 			if _host._off_screen((m.a + m.b) * 0.5, (m.b as Vector2).distance_to(m.a) + 2.5):
 				continue
+			if m.kind in RangedEffects.KINDS:
+				RangedEffects.draw(self, m)
+				continue
+			if m.kind in BladeEffects.KINDS:
+				BladeEffects.draw(self, m)
+				continue
 			match m.kind:
 				&"rail", &"rail_pulse":
 					_rail(m)
@@ -164,16 +198,25 @@ func draw(host: AttackFormCanvas, marks: Array[Dictionary]) -> void:
 	_host = null
 
 
+## Warmup and the live renderer must resolve a layer using the same builder.
+static func geometry(layer: StringName) -> ArrayMesh:
+	if layer in BladeGeometry.PARTS:
+		return BladeGeometry.new().build(layer)
+	if layer in RangedGeometry.PARTS:
+		return RangedGeometry.new().build(layer)
+	return MESH.new().mesh(layer)
+
+
 func _pool(layer: StringName) -> AttackFormPool:
 	if _pools.has(layer):
 		return _pools[layer]
 	var mat: Material = MESH.matter()
 	var mesh: Mesh
-	if layer in [&"shade", &"glow"]:
-		mesh = MESH.feather()
+	if layer in [&"shade", &"glow", &"wake"]:
+		mesh = MESH.wake() if layer == &"wake" else MESH.feather()
 		mat = MESH.shadow() if layer == &"shade" else AttackFormMeshes.glow()
 	else:
-		mesh = MESH.new().mesh(layer)
+		mesh = geometry(layer)
 	var pool := AttackFormPool.new(StringName("Forged_" + String(layer)), mesh, mat, CAP)
 	_host.add_child(pool)
 	_pools[layer] = pool

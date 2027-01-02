@@ -6,8 +6,8 @@ extends GutTest
 
 const LONG := 1 << 20
 const MIN_TICKS := 33
-## The test world has no sealed room: the Shade's lanterns stand 5.5 m north, east, south and west of it.
-const LAMPS := [Vector2(0, -5.5), Vector2(5.5, 0), Vector2(0, 5.5), Vector2(-5.5, 0)]
+## The Shade's circuit stands close enough to walk before the first lantern expires.
+const LAMPS := [Vector2(0, -4.75), Vector2(4.75, 0), Vector2(0, 4.75), Vector2(-4.75, 0)]
 
 
 func _table(id: StringName) -> BossTable:
@@ -413,11 +413,15 @@ func test_lanterns_burn_6_s_the_dark_lasts_9_s_and_each_snuff_puts_out_two() -> 
 		assert_gte(_atk(t, id).windup_ticks, MIN_TICKS)
 
 
-func test_a_snuff_leaves_the_two_farthest_lanterns_lit_and_you_can_relight_the_rest() -> void:
+func test_snuff_respects_the_dark_circuit_and_keeps_its_full_light_behavior() -> void:
 	var p := LAMPS[1] + Vector2(-1.5, 0.5)
 	var s := _dark(Vector2(-1.5, -1.5))
 	var w: World = s[0]
 	var t := BossAi.table_of(w, _i(w, s[1]))
+	w.bosses.lamp_t = PackedInt32Array([100, 100, 100, 0])
+	BossShade.snuff(w, _atk(t, &"snuff"), p)
+	assert_eq(w.bosses.lamp_t, PackedInt32Array([100, 0, 100, 0]), "only the marked post")
+	w.bosses.shade_dark = 0
 	var lit0 := w.bosses.lamp_t
 	lit0.fill(360)  # v0.11.0 O4: the lanterns start out; all four lit for this
 	w.bosses.lamp_t = lit0

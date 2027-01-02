@@ -1,8 +1,7 @@
 class_name ArchiveTile
 extends Button
-## COLLECTIBLES.md P4: one collectible's niche on the Rune Archive's shelves (ArchivePage). Found: its gem
-## in its own colour, drawn in layers (a soft glow behind, the faceted stone with a lit and a shaded side, a white-hot
-## glint, a ring of light under it); not found: a dark silhouette of the same stone with a "?". It changes nothing.
+## A collectible set into a seal. The archive uses the floor pickup's colour,
+## faceted six-sided cut, white core and halo. Unfound tiles hide the colour and inscription.
 
 const SIZE := Vector2(112, 112)
 
@@ -31,36 +30,84 @@ func show_entry(p_def: CollectibleDefinition, p_found: bool) -> void:
 
 
 func _draw() -> void:
-	var c := SIZE * 0.5
-	var focus := has_focus()
-	var col := def.color if def != null and found else Color(0.16, 0.17, 0.2)
-	# An Astral frame (the focus its brighter frame and outer contour), the rune keeps its colour
 	draw_style_box(
-		AstralChrome.FrameBox.new(1.0 if focus else 0.0, 1.0 if found else 0.6),
+		AstralChrome.FrameBox.new(1.0 if has_focus() else 0.0, 1.0 if found else 0.6),
 		Rect2(Vector2.ZERO, SIZE)
 	)
-	if found:  # the glow behind: wide and faint, then tight and bright
-		for k in 6:
-			var r := 46.0 - k * 6.0
-			draw_circle(c, r, Color(col.r, col.g, col.b, 0.05 + k * 0.03))
-		draw_arc(c + Vector2(0, 30), 26.0, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.5), 3.0)
-	var top := c + Vector2(0, -32)
-	var bot := c + Vector2(0, 30)
-	var l := c + Vector2(-24, -4)
-	var r2 := c + Vector2(24, -4)
-	var mid := c + Vector2(0, -6)
-	var lit := col.lerp(Color.WHITE, 0.35) if found else col.lerp(Color.WHITE, 0.08)
-	var shade := col.darkened(0.35)
-	draw_colored_polygon(PackedVector2Array([top, l, mid]), lit)
-	draw_colored_polygon(PackedVector2Array([top, mid, r2]), col)
-	draw_colored_polygon(PackedVector2Array([l, bot, mid]), col.darkened(0.15))
-	draw_colored_polygon(PackedVector2Array([mid, bot, r2]), shade)
-	var edge := Color(1, 1, 1, 0.55) if found else Color(0.4, 0.42, 0.48, 0.6)
-	draw_polyline(PackedVector2Array([top, r2, bot, l, top]), edge, 1.5, true)
+	draw_seal(self, SIZE * 0.5, 43.0)
+
+
+## Use the same geometry in the enlarged inspection and the shelves. Each shelf uses
+## a different set of engraved stops around the socket.
+func draw_seal(canvas: Control, c: Vector2, radius: float) -> void:
+	var gem := def.color if found else Color("#657085")
+	var metal := Color("#ebd1a0").lerp(gem, 0.18) if found else Color("#56657c")
+	var unit := radius / 43.0
+	canvas.draw_circle(c, radius, Color("#10192a"), true, -1.0, true)
 	if found:
-		draw_circle(top.lerp(l, 0.4) + Vector2(4, 4), 3.5, Color(1, 1, 1, 0.9))
+		for i in range(12, 0, -1):
+			canvas.draw_circle(c, radius * i / 12.0, Color(gem, 0.065))
+	for ring: float in [1.0, 0.93, 0.77]:
+		canvas.draw_arc(c, radius * ring, 0, TAU, 96, Color(metal, 0.75), unit, true)
+	var count := 4
+	if found:
+		count = 4 + CollectibleDefinition.SHELVES.find(def.shelf)
+	for i in count:
+		var angle := -PI * 0.5 + TAU * i / count
+		var ray := Vector2.from_angle(angle)
+		var d := ray.orthogonal()
+		var p := c + ray * radius * 0.86
+		var notch := PackedVector2Array(
+			[p + ray * 5 * unit, p + d * 3 * unit, p - ray * 5 * unit, p - d * 3 * unit]
+		)
+		canvas.draw_colored_polygon(notch, metal)
+		for j in range(1, 6):
+			var tick := Vector2.from_angle(angle + TAU * j / (6.0 * count))
+			var a := c + tick * radius * 0.8
+			var b := c + tick * radius * (0.9 if j == 3 else 0.845)
+			canvas.draw_line(a, b, Color(metal, 0.76), unit, true)
+	if found:
+		_draw_gem(canvas, c, radius * 1.16, gem)
 	else:
 		var font := HudStyle.font(true)
-		draw_string(
-			font, c + Vector2(-10, 12), "?", HORIZONTAL_ALIGNMENT_CENTER, 20, 34, AstralCardArt.DIM
+		canvas.draw_string(
+			font,
+			c + Vector2(-radius, 12 * unit),
+			"?",
+			HORIZONTAL_ALIGNMENT_CENTER,
+			radius * 2,
+			roundi(34 * unit),
+			AstralCardArt.DIM
 		)
+
+
+func _draw_gem(canvas: Control, c: Vector2, h: float, gem: Color) -> void:
+	var top := c + Vector2.UP * h * 0.51
+	var bottom := c + Vector2.DOWN * h * 0.49
+	var lit := gem.lerp(Color.WHITE, 0.86)
+	var base := gem.darkened(0.58)
+	var rim := PackedVector2Array()
+	# Project the visible half of CollectibleLooks' hexagonal waist into the face of the seal.
+	for i in range((CollectibleLooks.SIDES >> 1) + 1):
+		var angle := PI - TAU * i / CollectibleLooks.SIDES
+		rim.append(c + Vector2(cos(angle) * 0.42, 0.04 + sin(angle) * 0.1) * h)
+	for i in range(rim.size() - 1):
+		var a := rim[i]
+		var b := rim[i + 1]
+		var shine := [lit, gem.lightened(0.22), gem.darkened(0.21)]
+		var shade := [gem, gem.darkened(0.22), base]
+		canvas.draw_polygon(PackedVector2Array([top, a, b]), PackedColorArray([lit, shine[i], gem]))
+		canvas.draw_polygon(
+			PackedVector2Array([a, b, bottom]), PackedColorArray([shade[i], base, gem])
+		)
+	for point in rim:
+		canvas.draw_polyline(
+			PackedVector2Array([top, point, bottom]), Color(lit, 0.67), h * 0.019, true
+		)
+	canvas.draw_polyline(rim, lit, h * 0.018, true)
+	for i in range(7, 0, -1):
+		canvas.draw_circle(c, i * h * 0.027, Color(lit, 0.115))
+	var core := PackedVector2Array()
+	for i in 8:
+		core.append(c + Vector2.from_angle(i * TAU / 8) * h * (0.14 if i % 2 == 0 else 0.048))
+	canvas.draw_colored_polygon(core, Color.WHITE)

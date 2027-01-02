@@ -35,10 +35,11 @@ static func build() -> void:
 	# one pool per unowned card. Cached duplicates only cost a dictionary lookup.
 	for group: Array in Forge.LAYERS.values():
 		for layer: StringName in group:
-			Forge.MESH.new().mesh(layer)
+			Forge.geometry(layer)
 	for layer: StringName in [&"spark", &"chip"]:
 		Forge.MESH.new().mesh(layer)
 	Forge.MESH.feather()
+	Forge.MESH.wake()
 	for group: Array in Impacts.LAYERS.values():
 		for layer: StringName in group:
 			Impacts.Meshes.new().shape(layer)
@@ -75,6 +76,7 @@ static func samples() -> Array[MultiMeshInstance3D]:
 		out.append(_single(FigureMesh.new().shape(id), FigureMesh.material_for(id)))
 	out.append(_single(Forge.MESH.feather(), Forge.MESH.shadow()))
 	out.append(_single(Forge.MESH.feather(), AttackFormMeshes.glow()))
+	out.append(_single(Forge.MESH.wake(), AttackFormMeshes.glow()))
 	return out
 
 

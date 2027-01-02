@@ -11,9 +11,12 @@ const PRIZES := {
 
 
 static func grant(profile: ProfileStore, id: StringName) -> void:
-	if not PRIZES.has(id):
+	if not preload("res://src/app/challenge_book.gd").IDS.has(id):
 		return
-	Wardrobe.unlock_robe(profile, PRIZES[id][1])
+	if PRIZES.has(id):
+		Wardrobe.unlock_robe(profile, PRIZES[id][1])
+	elif id == &"three_of_a_kind":
+		Wardrobe.unlock_robe(profile, &"trinity")
 	var store := AchievementStore.new(profile)
 	store.raise_stat(StringName("challenge:%s" % id), 1)
 	if not store.is_unlocked(id):

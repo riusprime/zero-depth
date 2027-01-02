@@ -61,7 +61,7 @@ const F_SPLIT := 16
 const F_HELD := 32
 const F_MINED := 64
 const F_ORBITED := 128
-const ROWS_MAX := 64
+const ROWS_MAX := 128
 const HZ := 60
 ## A small disc pierces everything on its 4 m (it has no return rule to carry it through).
 const SMALL_PIERCE := 99
@@ -96,7 +96,7 @@ const DEFAULTS := {
 	"mine_gap_ticks": 30,
 	"orbit_mm": 2500,
 	"orbit_ms": 1000,
-	"live_max": 8,
+	"live_max": 64,
 }
 
 

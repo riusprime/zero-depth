@@ -1,17 +1,10 @@
 class_name Affinities
 extends RefCounted
-## The run's rune affinity in
-## play. FloorPlan builds World.affinity from the run's locked choice (RunState.affinity) on every floor; None builds
-## nothing (World.affinity stays null), so every hook here is a no-op and the world hashes as before RB.
-## - A1 Ember: the burns the hero applies last burn_duration_permille of their duration (burn_ticks).
-## - A2 Storm: the dash shocks each enemy within dash_shock_radius_m of its path once (dash_shock; it needs a shock
-##   card on the wand, Engines.add_shock); the longer cooldown is in the compiled PlayerTable (FloorPlan).
-## - A3 Venom: a poisoned enemy that dies passes its stacks to the nearest enemy within poison_jump_m (on_poison_kill).
-## - A4 Astral: no sim effect (the presentation reads secret_sense_m and map_secrets).
-## - A5 Guardian: a ward blocks the next hit that would damage the hero (ward_blocks), ward_charges a floor; the run
-##   shards picked up (kills, containers, the Overrun's bonus) times shard_permille (shards).
-## Offers: each card's weight times its card_permille (ItemPool.card_weight).
+## The selected seal travels independently of the robe. It is locked for the run.
+## None adds no state. The floor builds the other seals from their compiled tables.
 
+const EMBER_RADIUS_M := 1.0
+const ASTRAL_DASH_M := 5.0
 const EFFECT_WARD := &"guardian_ward"
 const EFFECT_JUMP := &"venom_jump"
 ## ProcLedger code of a poison jump (after Venom's spread, 70).
@@ -27,6 +20,54 @@ static func setup(w: World, table: AffinityTable) -> void:
 	s.table = table
 	s.ward = table.ward_charges
 	w.affinity = s
+	prepare_status(w)
+
+
+## A seal works from the very first room. Learned engines supply their own numbers.
+## Only the seal's action applies the status, so a plain shot stays plain.
+static func prepare_status(w: World) -> void:
+	if w.affinity == null:
+		return
+	var m := w.item_mods
+	match w.affinity.table.id:
+		&"ember":
+			if m.burn_max_stacks <= 0:
+				m.burn_max_stacks = 3
+				m.burn_damage = 2
+				m.burn_period_ticks = 30
+				m.burn_duration_ticks = 120
+		&"storm":
+			if m.shock_threshold <= 0:
+				m.shock_threshold = 2
+				# Keep the charge through a full dash cooldown, even for slower heroes.
+				m.shock_ticks = maxi(240, w.player.dash_cooldown_ticks + 90)
+				m.shock_damage = 20
+				m.shock_jumps = 2
+				m.shock_range_m = 4.0
+		&"venom":
+			if m.poison_max_stacks <= 0:
+				m.poison_max_stacks = 4
+				m.poison_damage = 1
+				m.poison_period_ticks = 30
+				m.poison_ticks = 180
+
+
+## Poison the opening hit before on_kill, even on a one-hit kill.
+static func opening_hit(w: World, i: int, root: int) -> void:
+	var a := w.actors
+	if w.affinity.table.id == &"venom" and a.hp[i] == a.max_hp[i] and a.poison_stacks[i] == 0:
+		Venom.add(w, i, 1, root)
+
+
+static func shard_reach(w: World, reach: float) -> float:
+	if w.affinity == null or w.affinity.table.id != &"astral":
+		return reach
+	return reach + ASTRAL_DASH_M if w.is_dashing() else reach * 0.8
+
+
+static func clear_arena(w: World) -> void:
+	if w.affinity != null and w.affinity.table.ward_charges > 0:
+		w.affinity.ward = w.affinity.table.ward_charges
 
 
 ## A1 Ember: a burn's duration in ticks.
@@ -44,11 +85,14 @@ static func card_permille(w: World, idx: int) -> int:
 	return p[idx] if idx < p.size() else 1000
 
 
-## A2 Storm, tick phase 6 (after Kinetic Dash): the dash swept from `before` to the hero's position this tick; each
-## enemy within the reach of that path gains the stacks, once a dash.
-static func dash_shock(w: World, before: Vector2) -> void:
+## Ember and Storm use the full swept path. A given target is grazed once per dash.
+static func dash_hit(w: World, before: Vector2) -> void:
 	var s := w.affinity
-	if s == null or s.table.dash_shock_radius_m <= 0.0 or not w.is_dashing() or w.player_dead():
+	if s == null or not w.is_dashing() or w.player_dead():
+		return
+	var ember := s.table.id == &"ember"
+	var reach := EMBER_RADIUS_M if ember else s.table.dash_shock_radius_m
+	if reach <= 0.0:
 		return
 	if w.dash_ticks_left == w.player.dash_ticks:  # the dash began this tick
 		s.dash_tick = w.tick
@@ -59,15 +103,16 @@ static func dash_shock(w: World, before: Vector2) -> void:
 		if a.teams[i] == ActorStore.TEAM_PLAYER or a.dead[i] == 1 or s.dash_shocked.has(a.ids[i]):
 			continue
 		if (
-			Collide.sweep_vs_circle(before, now, s.table.dash_shock_radius_m, a.pos(i), a.radius[i])
-			< 0.0
+			Collide.sweep_vs_circle(before, now, reach, a.pos(i), a.radius[i]) < 0.0
+			or not w.sees(now, a.pos(i))
 		):
 			continue
 		s.dash_shocked.append(a.ids[i])
-		if w.item_mods.shock_threshold <= 0:
-			continue  # no shock on the wand: the crackle has nothing to hold it
 		if w.dash_root == 0:
 			w.dash_root = w.take_root()
+		if ember:
+			ItemEffects.on_melee_hit(w, i, w.dash_root)
+			continue
 		s.shocks += 1
 		Engines.add_shock(w, i, s.table.dash_shock_stacks, w.dash_root)
 

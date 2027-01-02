@@ -315,6 +315,7 @@ func _hp_bonus() -> int:
 ## Closes the floor `w` (its portal taken): adds its totals, takes the carry and moves to the next floor.
 ## when the Loop device took it (v0.7.5's Ascend), the next floor is floor 1 of the next loop (new biomes drawn).
 func finish_floor(w: World) -> void:
+	var leaving_void := is_void()
 	ticks_done += w.run_ticks
 	kills_done += w.kills
 	threat_by_floor.append(Curses.threat(w))
@@ -339,10 +340,14 @@ func finish_floor(w: World) -> void:
 	else:
 		floor_index += 1
 	RunCarry.grow(w, carry, grown_from, _hp_bonus())  # The new max HP arrives filled
+	if challenge_id != &"":
+		ChallengeRules.depart(w, carry, final_fight)
 	# The final arena is part of the last floor. Its entry device does not overwrite that
 	# floor's route, including a Void visit. A loop does start a new scheduled floor.
 	if not final_fight:
 		var taken := w.boss_flow.route_taken if w.boss_flow != null else -1
+		if leaving_void:
+			taken = Routes.Route.NORMAL
 		routes.resize(run_floor() - 1)
 		routes.append(taken if taken >= 0 else Routes.Route.NORMAL)
 

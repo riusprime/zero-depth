@@ -3,13 +3,8 @@ extends GutTest
 ## builds, no items; the real compiled Judge in a 24 m walled room, JudgeLab; no floor scaling). The hero never dies
 ## (its HP is refilled each tick), so a fight always runs to the Judge's death and the HP it would have lost is
 ## counted.
-## - "plays": while it has attack speed to win back it walks to the nearest hour orb (round the stopped gears), and
-##   it steps out of a locked Bell's Verdict square it stands in (the square the Bell threw it onto). Otherwise it
-##   holds its weapon's distance and attacks.
-## - "ignores": holds its weapon's distance and attacks; it never walks to an orb and never leaves a square on
-##   purpose.
-## Neither dodges anything else (the Gavel Slam, the echo and the spirals hit both), so the difference between them
-## is the new mechanics. Prints every fight's numbers (raw) for docs/roadmap/v0.12.0/evidence/JUDGE_BOTS.md.
+## The active bot pursues the nearest hour orb while slowed. The passive bot holds its
+## attack distance. Neither attempts to dodge attacks, isolating the cost of the slowdown.
 
 const S := EnemyAi.State
 const CAP := 60 * 900
@@ -18,12 +13,6 @@ const SEEDS: Array[int] = [5, 6, 7]
 const BASE_HP := 100
 
 
-## Plays the fight. Returns its numbers: "ticks", "dead" (the Judge died), "hp_lost" (the damage the hero took),
-## "biggest" (the most in one tick) and "biggest_in" (the Judge's attack then), "waves", "orbs" (taken), "snaps" (Bell
-## throws), "snaps_in_verdict" (throws that landed inside a Verdict's square while it wound up), "verdict_hits",
-## "verdict_hits_after_snap" (those in a Verdict the hero was thrown during), "verdict_cost" (the most HP the tick
-## of a Verdict's hit cost), "bell_verdicts" (the Bell's Verdicts that dropped), "bell_hits" (those that hit) and
-## "bell_cost" (the most one cost: what one miss of the signature costs), "hash".
 func _fight(weapon: StringName, plays: bool, seed_value: int) -> Dictionary:
 	var w := JudgeLab.world(seed_value)
 	ContentCompiler.apply_build(w.player, SharedContent.repo().get_def(&"build", weapon))
@@ -34,18 +23,10 @@ func _fight(weapon: StringName, plays: bool, seed_value: int) -> Dictionary:
 	var out := {"ticks": 0, "dead": false, "hp_lost": 0, "biggest": 0, "waves": 0, "orbs": 0}
 	out["biggest_in"] = &""
 	for k: String in [
-		"snaps",
-		"snaps_in_verdict",
-		"verdict_hits",
-		"verdict_hits_after_snap",
-		"verdict_cost",
-		"bell_verdicts",
-		"bell_hits",
-		"bell_cost"
+		"snaps", "verdict_hits", "verdict_cost", "bell_verdicts", "bell_hits", "bell_cost"
 	]:
 		out[k] = 0
 	var seq := 0
-	var thrown := false
 	var verdict := BossAi.table_of(w, w.actors.index_of(aid)).attack_index(&"verdict")
 	for k in CAP:
 		var i := w.actors.index_of(aid)
@@ -64,8 +45,6 @@ func _fight(weapon: StringName, plays: bool, seed_value: int) -> Dictionary:
 			var now := BossAi.attack_of(w, i) if i >= 0 else null
 			out["biggest_in"] = now.id if now != null else &"none"
 		var in_verdict := b >= 0 and w.bosses.attack[b] == verdict
-		if not in_verdict or w.actors.state[i] == S.RECOVER:
-			thrown = false
 		for e in w.events_since(seq):
 			seq = e.seq
 			if e.kind == SimEvent.Kind.BOSS_PICKUP_TAKEN:
@@ -80,23 +59,13 @@ func _fight(weapon: StringName, plays: bool, seed_value: int) -> Dictionary:
 				out["bell_cost"] = maxi(out["bell_cost"], e.amount)
 			elif e.effect_id == BossRewind.SNAP:
 				out["snaps"] += 1
-				if in_verdict and w.actors.state[i] == S.WINDUP and _in_square(w, i):
-					out["snaps_in_verdict"] += 1
-					thrown = true
 		# The tick the pendulum hit (the hit-stop's frozen ticks after it lose nothing, so it counts once)
 		if in_verdict and w.actors.state[i] == S.ACTIVE and w.actors.state_t[i] == 0:
 			if w.bosses.hit[b] == 1 and lost > 0:
 				out["verdict_hits"] += 1
-				out["verdict_hits_after_snap"] += 1 if thrown else 0
 				out["verdict_cost"] = maxi(out["verdict_cost"], lost)
 	out["hash"] = w.state_hash()
 	return out
-
-
-## True while the hero touches the Verdict square of boss i.
-func _in_square(w: World, i: int) -> bool:
-	var sq := BossJudge.verdict_square(w, i, BossAi.attack_of(w, i))
-	return Collide.circle_vs_obb(w.player_pos(), w.player.radius_m, sq) != Vector2.ZERO
 
 
 ## The bot's input this tick.
@@ -127,21 +96,7 @@ func _frame(w: World, i: int, weapon: StringName, plays: bool, k: int) -> InputF
 	return InputFrame.make(mv, Kin.angle_of(to), int(dist * 100.0), held, pressed)
 
 
-## Where the bot that plays the mechanics walks: out of a locked Bell's Verdict square it stands in; else to the
-## nearest hour orb (round a gear in the way) while it has attack speed to win back; else `band` (its distance).
 func _plays_goal(w: World, hero: Vector2, band: Vector2) -> Vector2:
-	for sq: Dictionary in WorldReader.new(w).boss_time().get("bell_squares", []):
-		var c: Vector2 = sq["center"]
-		var square := BossJudge.square_of(c, sq["half"])
-		if (
-			not sq["locked"]
-			or Collide.circle_vs_obb(hero, w.player.radius_m, square) == Vector2.ZERO
-		):
-			continue
-		var away := hero - c
-		if Kin.length(away) > 0.01:
-			return hero + away
-		return hero + (band - hero if Kin.length(band - hero) > 0.01 else Vector2.RIGHT)
 	if BossSlow.cut(w) <= 0:
 		return band
 	var best := band
@@ -186,8 +141,8 @@ func _report(weapon: StringName, plays: bool, seed_value: int, r: Dictionary) ->
 		(
 			(
 				"JUDGEBOT| weapon=%s bot=%s seed=%d dead=%s ticks=%d seconds=%.1f hp_lost=%d biggest=%d"
-				+ " biggest_in=%s waves=%d orbs=%d snaps=%d snaps_in_verdict=%d verdict_hits=%d"
-				+ " verdict_hits_after_snap=%d verdict_cost=%d bell_verdicts=%d bell_hits=%d bell_cost=%d"
+				+ " biggest_in=%s waves=%d orbs=%d snaps=%d verdict_hits=%d"
+				+ " verdict_cost=%d bell_verdicts=%d bell_hits=%d bell_cost=%d"
 			)
 			% [
 				weapon,
@@ -202,9 +157,7 @@ func _report(weapon: StringName, plays: bool, seed_value: int, r: Dictionary) ->
 				r["waves"],
 				r["orbs"],
 				r["snaps"],
-				r["snaps_in_verdict"],
 				r["verdict_hits"],
-				r["verdict_hits_after_snap"],
 				r["verdict_cost"],
 				r["bell_verdicts"],
 				r["bell_hits"],
@@ -225,15 +178,13 @@ func test_ignoring_the_time_mechanics_costs_clearly_more() -> void:
 				var r := _fight(weapon, plays, sv)
 				_report(weapon, plays, sv, r)
 				assert_true(r["dead"], "%s seed %d: the Judge dies" % [weapon, sv])
+				assert_eq(int(r["snaps"]), 0, "the Bell never teleports the player")
 				assert_gt(int(r["waves"]), 0, "a Time Wave landed")
 				assert_lte(
 					maxi(int(r["verdict_cost"]), int(r["bell_cost"])),
 					BASE_HP * 40 / 100,
 					(
-						(
-							"%s seed %d: a Verdict's hit (what a missed Rewind costs) is at most 40 %% of"
-							% [weapon, sv]
-						)
+						("%s seed %d: a Verdict's hit is at most 40 %% of" % [weapon, sv])
 						+ " the base hero's HP"
 					)
 				)

@@ -3,7 +3,7 @@ extends RefCounted
 ## How a curse reads on screen: one colour (a sick magenta, apart from every rarity and the shards'
 ## gold) and one line, its name and its sentence with the number, translated through the caller. a
 ## trade-off curse's line adds its upside after a dot ("Rooted: You can't dash · 25 % chance to dodge a hit"); the
-## cursed chest card shows the upside on its face and the drawback (down_line) under it.
+## cursed chest card shows the upside and drawback on its face.
 
 const COLOR := Color("#E0457B")
 
@@ -16,7 +16,7 @@ static func line(ci: Object, reader: WorldReader, c: int) -> String:
 	return out
 
 
-## "Name: drawback" (the cursed chest card's line under the card).
+## "Name: drawback" for a curse attached to a different award.
 static func down_line(ci: Object, reader: WorldReader, c: int) -> String:
 	return "%s: %s" % [ci.tr(reader.curse_name_key(c)), sentence(ci, reader, c)]
 
@@ -34,4 +34,7 @@ static func up_sentence(ci: Object, reader: WorldReader, c: int) -> String:
 
 ## `text` with its one %s filled by `value` (an on/off sentence has none and stays as it is).
 static func fill(text: String, value: String) -> String:
-	return text % value if text.contains("%s") else text
+	var localized := (
+		value.replace(".", ",") if TranslationServer.get_locale().begins_with("es") else value
+	)
+	return text % localized if text.contains("%s") else text

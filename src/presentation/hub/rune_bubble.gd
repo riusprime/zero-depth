@@ -5,6 +5,8 @@ extends Control
 ## violet glow, each glyph fading in FADE_GAP_S after the one before it. It never shows the English. `anchor_px` is
 ## the bubble's tail, where the stone's top is on the screen (HubRunic moves it every frame). Reads and draws only.
 
+signal letter_shown(index: int)
+
 enum Mode { CLOSED, DOTS, LINE }
 
 const VIOLET := Color("#9B6BFF")
@@ -50,6 +52,8 @@ func show_line(glyphs: Array[int]) -> void:
 	mode = Mode.LINE
 	rows = RuneCipher.wrap(glyphs, 14)
 	_t = 0.0
+	if shown_count() > 0:
+		letter_shown.emit(0)
 	visible = true
 	queue_redraw()
 
@@ -77,7 +81,11 @@ func shown_count() -> int:
 func _process(delta: float) -> void:
 	if mode == Mode.CLOSED:
 		return
+	var before := shown_count()
 	_t += delta
+	var now := shown_count()
+	if now > before:
+		letter_shown.emit(now - 1)
 	queue_redraw()
 
 

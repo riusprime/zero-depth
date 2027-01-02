@@ -87,18 +87,27 @@ static func pull_permille(w: World, i: int) -> int:
 ## Tick phase 6 (ModifierRuntime.advance): the waits that are over leave; each Void shot's aura hits, then the pull.
 static func advance(w: World) -> void:
 	var s := w.mx
-	for k in range(s.void_shot.size() - 1, -1, -1):
+	var kept := 0
+	for k in s.void_shot.size():
 		if s.void_next[k] <= w.tick:
-			s.void_shot.remove_at(k)
-			s.void_foe.remove_at(k)
-			s.void_next.remove_at(k)
+			continue
+		if kept != k:
+			s.void_shot[kept] = s.void_shot[k]
+			s.void_foe[kept] = s.void_foe[k]
+			s.void_next[kept] = s.void_next[k]
+		kept += 1
+	if kept < s.void_shot.size():
+		s.void_shot.resize(kept)
+		s.void_foe.resize(kept)
+		s.void_next.resize(kept)
 	if w.player_dead() or not active(w):
 		return
 	var shots := _shots(w)
 	if shots.is_empty():
 		return
+	var waiting := hit_index(s)
 	for pi in shots:
-		_aura(w, pi)
+		_aura(w, pi, waiting)
 	var moves := steps(w, shots)
 	var idx: PackedInt32Array = moves[0]
 	var by: PackedVector2Array = moves[1]
@@ -116,15 +125,17 @@ static func _shots(w: World) -> PackedInt32Array:
 	return out
 
 
-static func _waiting(s: ModifierState, shot: int, foe: int) -> bool:
+## One index for the pass. Each shot sees a target at most once in the pass.
+## The ordered columns remain the only state used for hashing and saves.
+static func hit_index(s: ModifierState) -> Dictionary[Vector2i, bool]:
+	var pairs: Dictionary[Vector2i, bool] = {}
 	for k in s.void_shot.size():
-		if s.void_shot[k] == shot and s.void_foe[k] == foe:
-			return true
-	return false
+		pairs[Vector2i(s.void_shot[k], s.void_foe[k])] = true
+	return pairs
 
 
 ## Shot `pi`'s aura: every enemy in it that isn't waiting on this shot takes its hit (the class doc).
-static func _aura(w: World, pi: int) -> void:
+static func _aura(w: World, pi: int, waiting: Dictionary[Vector2i, bool]) -> void:
 	var spec := Attacks.projectile_spec(w, pi)
 	var p := w.projectiles
 	var s := w.mx
@@ -135,7 +146,7 @@ static func _aura(w: World, pi: int) -> void:
 	var ctx: AttackContext = null
 	for i in w.enemies_near(at, aura_of(w, spec, sid)):
 		var aid := w.actors.ids[i]
-		if _waiting(s, sid, aid):
+		if waiting.has(Vector2i(sid, aid)):
 			continue
 		s.void_shot.append(sid)
 		s.void_foe.append(aid)
@@ -144,6 +155,7 @@ static func _aura(w: World, pi: int) -> void:
 			var ang := Kin.angle_of(Vector2(p.vel_x[pi], p.vel_y[pi]))
 			var tags := SimEvent.TAG_AREA | SimEvent.TAG_PROJECTILE
 			ctx = AttackContext.make(at, ang, p.damage[pi], w.take_root(), tags, &"")
+			ctx.sink_id = sid
 			ctx.depth = spec.depth
 			ctx.proc_pct = maxi(1, 100 >> spec.depth)
 			ctx.secondary = (p.second_of(pi) & ProjectileStore.SECONDARY) != 0

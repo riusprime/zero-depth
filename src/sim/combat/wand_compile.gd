@@ -42,11 +42,7 @@ extends RefCounted
 ## - v0.8.0 BL: a spec a once-per-line hook made (WandTable.once_per_line: Split's splits, Explosive's blast, and
 ##   anything built from them: its lineage holds one) takes none of those hooks again: the first shot splits and
 ##   explodes, its splits neither split nor explode (the lineage guard alone stopped only the same card).
-## - v0.8.0 AO (owner O37: "make the order of the attacks be more important"; evidence/ATTACK_ORDER.md): a SHAPE card
-##   (ModifierTable.OrderKind; Ring) takes in what is left of it when it sets the form (take_in): a count becomes the
-##   ring's pulses, a motion throws the whole ring group; COUNT and MOTION cards to its right then multiply and move
-##   the rings (a count beside the Ring is gone with the one-Pattern rule). the ring
-##   is the shot, flying the shot's flight (ring_flight); a motion left of it makes it wobble as it flies (WandRings).
+## - Ring inherits the primary shot's flight. Its Swirl order determines how the rings travel (WandRings).
 ##   Stat-like cards stay order-free. A bolt child built on such a ring (a card to the Ring's right: Split's shards,
 ##   a trigger's cast) keeps at most WandRings.RING_CHILD_ALIVE_MAX alive (WandRings.cap_child): every ring of a
 ##   launch hits, and each hit would throw its own.
@@ -232,11 +228,7 @@ func apply(s: AttackSpec, m: ModifierTable, op: ModifierOp, i: int) -> void:
 			Modifiers.numeric(s, op)
 
 
-## A SHAPE card (Ring) turning `s` into `form` takes in what is left
-## of it: v0.8.0 N3 the bolt's flight becomes the ring's (ring_flight), and a Swirl left of it makes the ring wobble
-## round its line as it flies (Swirl · Ring). a count can't stand beside the Ring any more (one
-## Pattern), so the count's pulses and the spinning group of several rings are gone. Only a ring has a layout; another
-## form keeps the old meaning.
+## Preserve a preceding Swirl as an aimed wobble when compiling the Ring form.
 static func take_in(s: AttackSpec, form: int) -> void:
 	if form != AttackSpec.Form.RING:
 		return

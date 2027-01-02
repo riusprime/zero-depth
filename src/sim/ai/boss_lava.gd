@@ -95,7 +95,20 @@ static func lay(w: World, i: int, atk: BossAttackTable) -> int:
 	var pieces: Array[Rect2] = []
 	for k in atk.count:
 		var r := BossDodge.row_flood_of(w, i, k).bounds()
-		pieces.append_array(_cut(r, _fords(w, i, r.get_center().y), atk.ford_m * 0.5))
+		var cuts := _cut(r, _fords(w, i, r.get_center().y), atk.ford_m * 0.5)
+		var fs := w.boss_fight
+		for slab in fs.slab_id.size():
+			if fs.slab_boss[slab] != w.actors.ids[i] or fs.slab_broke[slab] != 0:
+				continue
+			var c := BossSlag.slab_centre(fs, slab)
+			var radius := fs.slab_r[slab] + w.player.radius_m
+			if not r.grow(radius).has_point(c):
+				continue
+			var clear: Array[Rect2] = []
+			for piece in cuts:
+				clear.append_array(_cut(piece, PackedFloat32Array([c.x]), radius))
+			cuts = clear
+		pieces.append_array(cuts)
 	if pieces.is_empty() or not fair(w, i, pieces):
 		return 0
 	var bs := w.bosses

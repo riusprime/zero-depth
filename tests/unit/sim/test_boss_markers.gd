@@ -157,7 +157,7 @@ func test_the_warlords_lunge_and_spears_lock_on_your_exact_position() -> void:
 
 
 func test_the_signature_pattern_shields_the_boss_and_it_opens_between_patterns() -> void:
-	for spec in [[&"gatekeeper", &"rock_rings"], [&"warlord", &"shield_wall"]]:
+	for spec in [[&"gatekeeper", &"rock_rings"], [&"gatekeeper", &"rock_rings_4"]]:
 		var s := _fight(spec[0], Vector2(0, 4))
 		var w: World = s[0]
 		var aid: int = s[1]
@@ -189,6 +189,38 @@ func test_the_signature_pattern_shields_the_boss_and_it_opens_between_patterns()
 		assert_gt(w.bosses.exposed_t[BossAi.entry_of(w, i)], 0, "and its weak point with it")
 		assert_gt(Damage.hit(w, i, 100, 1, 1, 1, 0, w.player_pos(), w.actors.pos(i)), 0)
 		assert_lt(w.actors.hp[i], hp)
+
+
+func test_warlord_wall_casts_keep_only_the_directional_shield() -> void:
+	for key in [&"shield_wall", &"shield_wall_cross"]:
+		var s := _fight(&"warlord", Vector2(4, 0))
+		var w: World = s[0]
+		var i := w.actors.index_of(s[1])
+		var reader := WorldReader.new(w)
+		BossLab.start(w, i, key)
+		for stage in [S.WINDUP, S.ACTIVE]:
+			assert_eq(w.actors.state[i], stage)
+			assert_false(reader.boss_invulnerable(i))
+			assert_false(reader.boss_pattern(i)["shielded"])
+			var front := Kin.dir(w.actors.facing[i]) * 3.0
+			var at := w.actors.pos(i)
+			assert_eq(Damage.hit(w, i, 20, 1, 1, w.take_root(), 0, at + front, at), 0)
+			assert_gt(Damage.hit(w, i, 20, 1, 1, w.take_root(), 0, at - front, at), 0)
+			assert_gt(Damage.tick_dot(w, i, 10, 1, 1, &"burn"), 0)
+			if stage == S.WINDUP:
+				CombatLab.idle(w, BossAi.attack_of(w, i).windup_ticks)
+
+
+func test_warlord_bash_recovery_drops_the_directional_shield() -> void:
+	var s := _fight(&"warlord", Vector2(3, 0))
+	var w: World = s[0]
+	var i := w.actors.index_of(s[1])
+	BossLab.start(w, i, &"shield_bash")
+	CombatLab.until(w, func(x: World) -> bool: return x.actors.state[i] == S.RECOVER)
+	assert_gt(w.bosses.exposed_t[BossAi.entry_of(w, i)], 0)
+	var at := w.actors.pos(i)
+	var front := at + Kin.dir(w.actors.facing[i]) * 3.0
+	assert_gt(Damage.hit(w, i, 20, 1, 1, w.take_root(), 0, front, at), 0)
 
 
 func test_the_dev_panels_kill_passes_the_shield() -> void:
@@ -229,9 +261,11 @@ func test_the_gatekeepers_phase_script() -> void:
 	# v0.8.0 BS1 (owner O5, S1): Cross Quake trimmed (the Siege Engine owns the cross); the shock lanes' pillars
 	# are its signature now, and phase 3 opens with two of their crosses.
 	assert_eq(ids.call(0), [&"rock_rings", &"fist_slam", &"shock_lanes", &"sweep"])
-	assert_eq(ids.call(1), [&"rock_rings_4", &"fist_slam_2", &"shock_lanes_follow", &"sweep"])
+	assert_eq(ids.call(1), [&"rock_rings_open", &"fist_slam_2", &"shock_lanes_follow", &"sweep"])
 	assert_eq(ids.call(2), [&"rock_rings_4", &"fist_slam_3", &"shock_lanes_2", &"sweep"])
-	assert_eq(t.attacks[t.phase_entry[1]].id, &"rock_rings_4", "phase 2 opens with four rings")
+	assert_eq(
+		t.attacks[t.phase_entry[1]].id, &"shock_lanes_brace", "phase 2 charges its stone spikes"
+	)
 	assert_eq(t.attacks[t.phase_entry[2]].id, &"shock_lanes_2", "phase 3 with two pillar crosses")
 	var rings := t.attacks[t.attack_index(&"rock_rings")].pattern
 	var rings_4 := t.attacks[t.attack_index(&"rock_rings_4")].pattern

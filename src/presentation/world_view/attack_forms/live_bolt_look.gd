@@ -91,6 +91,9 @@ static func draw(c: AttackFormCanvas, b: Dictionary, info: LiveBoltLook, now: fl
 	var cap := AttackFormCanvas.STREAK_SEGMENTS if long else AttackFormCanvas.TAIL_SEGMENTS
 	# A shot the pack draws (HeroPulseViews) has its own trail and body: no segments, no rim here.
 	var id := int(b["id"])
+	var pos: Vector2 = b["pos"]
+	if id >= 0 and c.pulse_views != null:
+		pos = c.pulse_views.position_at(id, pos, clampf(now - float(c._tick), 0.0, 1.0))
 	var packed := c.pulse_views != null and c.pulse_views.hold.has(id)
 	# Keep long and curved modifier trails but don't stamp a dart and segmented tail on a tracer.
 	var seeker := c.pulse_views != null and c.pulse_views.has_seeker_bolt(id)
@@ -100,7 +103,7 @@ static func draw(c: AttackFormCanvas, b: Dictionary, info: LiveBoltLook, now: fl
 	var w: float = info.thick * 2.2 * size
 	var n := trail.size()
 	for j in segs:
-		var a := SimPlane.to_3d(trail[n - 1 - j], h)
+		var a := SimPlane.to_3d(pos if j == 0 else trail[n - 1 - j], h)
 		var t := SimPlane.to_3d(trail[n - 2 - j], h)
 		var f := 1.0 - float(j) / maxi(segs, 1)
 		c._put_in(
@@ -108,7 +111,7 @@ static func draw(c: AttackFormCanvas, b: Dictionary, info: LiveBoltLook, now: fl
 			AttackFormCanvas.segment(t, a, w * (0.5 + 0.5 * f)),
 			AttackFormCanvas.lit_color(info.edge, 0.6 * f, info.energy)
 		)
-	var at := SimPlane.to_3d(b["pos"], h)
+	var at := SimPlane.to_3d(pos, h)
 	var heading := (b["vel"] as Vector2).angle()
 	var scl := Vector3(info.length * 1.25, info.thick * 1.8, info.thick * 1.8) * size
 	if not packed and not seeker:

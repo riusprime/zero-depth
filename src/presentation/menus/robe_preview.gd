@@ -139,7 +139,19 @@ func _blacken() -> void:
 	var stack: Array[Node] = [avatar]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n is GeometryInstance3D:
+		# Keep the whole floor effect off. The rig advances its circle every frame
+		# and otherwise restores the opaque square as soon as the hero moves.
+		if n is AffinityRunes:
+			n.visible = false
+			continue
+		# Glow cards, trail sprites and motes have no place in the silhouette.
+		if (
+			n is MultiMeshInstance3D
+			or n is CPUParticles3D
+			or (n is MeshInstance3D and n.mesh is QuadMesh)
+		):
+			(n as Node3D).visible = false
+		elif n is GeometryInstance3D:
 			(n as GeometryInstance3D).material_override = _black
 		elif n is Light3D:
 			(n as Light3D).visible = false

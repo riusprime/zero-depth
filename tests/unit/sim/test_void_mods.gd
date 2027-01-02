@@ -1,7 +1,7 @@
 # gdlint: disable=max-public-methods
 extends GutTest
 ## v0.9.5 FC3 (FORM_COMBOS.md V1-V10): what ten cards do to the Void form (VoidMods), one test a row with the table's
-## numbers. The plain void deals 20 a tick every 24 ticks (one orb hit x 4.0), flies 0.162 m a tick for 67 ticks
+## numbers. The plain void deals 20 every 18 ticks, flies 0.09 m a tick for 120 ticks
 ## from 0.86 m out, one every 36 ticks; aim 0 is +x, the hero stands at the origin and the aim point is 3.0 m out.
 
 const W := preload("res://tests/support/mx4_world.gd")
@@ -70,7 +70,7 @@ func test_each_card_sets_its_bit_and_a_plain_void_has_none() -> void:
 		var s := Modifiers.bolt(w)
 		assert_eq(
 			[s.void_mm, s.period_ticks, s.damage, s.life_ticks],
-			[1000, 36, 20, 67],
+			[1000, 36, 20, 120],
 			"its generic ops are skipped"
 		)
 		assert_true(s.hooks.is_empty(), "no hook from %s" % VoidMods.CARD_IDS[k])
@@ -115,7 +115,7 @@ func test_v1_ring_collapses_in_a_3_m_lightning_ring_over_0_3_s_hitting_each_enem
 	W.run(w, 1, 0, W.S)
 	var id := w.projectiles.ids[_voids(w)[0]]
 	var gone := _until_gone(w, id)
-	assert_between(gone, 66, 70, "the void ends after its 67 ticks")
+	assert_eq(gone, 121, "the void ends after its 120 ticks")
 	W.run(w, 1, 0, W.S)
 	assert_eq(_rows(w, VoidMods.K_RING), 1, "it left a ring")
 	var k := -1
@@ -157,8 +157,8 @@ func test_v3_ricochet_bounces_off_a_wall_and_keeps_drifting_with_its_life_unchan
 	var id := w.projectiles.ids[_voids(w)[0]]
 	var plain_id := plain.projectiles.ids[0]
 	var free_id := free.projectiles.ids[0]
-	W.run(plain, 49, 0, W.S)
-	W.run(w, 49, 0, W.S)
+	W.run(plain, 72, 0, W.S)
+	W.run(w, 72, 0, W.S)
 	assert_eq(_index_of(plain, plain_id), -1, "a plain void ends on the wall")
 	var i := _index_of(w, id)
 	assert_gte(i, 0, "the ricochet void is still drifting")
@@ -214,7 +214,7 @@ func test_v5_echo_opens_a_smaller_void_where_it_ended_at_60_percent_half_the_lif
 	W.run(w, 1, 0, W.S)
 	var id := w.projectiles.ids[_voids(w)[0]]
 	var gone := _until_gone(w, id, 400, 0)
-	var end_x := 0.86 + 0.162 * 66.0
+	var end_x := 0.86 + 0.09 * 119.0
 	W.run(w, 2, 0, 0)
 	var echo := -1
 	for i in _voids(w):
@@ -226,7 +226,7 @@ func test_v5_echo_opens_a_smaller_void_where_it_ended_at_60_percent_half_the_lif
 	var p := w.projectiles
 	assert_almost_eq(p.pos_x[echo], end_x, 0.35, "where the first ended")
 	assert_eq(p.damage[echo], 12, "60 % of 20")
-	assert_between(p.life[echo], 31, 33, "half the 67 ticks")
+	assert_between(p.life[echo], 58, 60, "half the 120 ticks")
 	var seen := VoidShots.read(w)
 	var aura := 0.0
 	var pull := 0.0
@@ -250,11 +250,11 @@ func test_v6_big_shot_has_a_1_3_m_aura_pulls_from_4_m_flies_30_percent_slower_fo
 	var i := _voids(w)[0]
 	var p := w.projectiles
 	assert_eq(p.damage[i], 24, "+20 % a tick")
-	assert_almost_eq(Vector2(p.vel_x[i], p.vel_y[i]).length(), 0.162 * 0.7, 0.0001, "30 % slower")
+	assert_almost_eq(Vector2(p.vel_x[i], p.vel_y[i]).length(), 0.09 * 0.7, 0.0001, "30 % slower")
 	var v := VoidShots.read(w)[0]
 	assert_almost_eq(v["aura"], 1.3, 0.001)
 	assert_almost_eq(v["pull"], 4.0, 0.001)
-	assert_eq(p.life[i], 66, "its life is unchanged")
+	assert_eq(p.life[i], 119, "its life is unchanged")
 	_big_shots_pull_reaches_4_m_and_never_a_boss()
 
 
@@ -275,7 +275,7 @@ func test_v7_rapid_fire_throws_every_0_4_s_smaller_voids_with_half_the_life_at_7
 	W.run(w, 2, 0, W.S)
 	var i := _voids(w)[0]
 	assert_eq(w.projectiles.damage[i], 14, "x 0.7 a tick")
-	assert_between(w.projectiles.life[i], 32, 33, "half the life")
+	assert_between(w.projectiles.life[i], 58, 60, "half the life")
 	assert_almost_eq(VoidShots.read(w)[0]["aura"], 0.7, 0.001, "0.7 m")
 	assert_almost_eq(VoidShots.read(w)[0]["pull"], 3.0, 0.001, "the pull is unchanged")
 	var plain := _world([])
@@ -355,7 +355,7 @@ func test_v9_mine_stops_at_the_aim_point_holds_3_s_its_aura_ticking_then_ends() 
 	var w := _world([&"gun_mine"], [Vector2(3.0, 0.8)])
 	W.run(w, 1, 0, W.S)
 	var id := w.projectiles.ids[_voids(w)[0]]
-	W.run(w, 25, 0, W.S)
+	W.run(w, 34, 0, W.S)
 	var i := _index_of(w, id)
 	assert_gte(i, 0)
 	assert_almost_eq(w.projectiles.pos_x[i], 3.0, 0.001, "the aim point: 300 cm out")
@@ -368,7 +368,7 @@ func test_v9_mine_stops_at_the_aim_point_holds_3_s_its_aura_ticking_then_ends() 
 	var hits_a: int = _dealt(w, 1)[0]
 	W.run(w, 120, 0, 0)
 	var hits_b: int = _dealt(w, 1)[0]
-	assert_gte(hits_b - hits_a, 4, "its aura ticks the whole time (every 24 ticks)")
+	assert_gte(hits_b - hits_a, 6, "its aura ticks the whole time (every 18 ticks)")
 	assert_gte(_index_of(w, id), 0, "still there 2.5 s on")
 	var gone := _until_gone(w, id, 120)
 	assert_between(gone, 195, 215, "gone 3 s after it stopped")
@@ -376,7 +376,7 @@ func test_v9_mine_stops_at_the_aim_point_holds_3_s_its_aura_ticking_then_ends() 
 
 func test_v9_mine_stops_short_of_an_aim_point_beyond_its_reach() -> void:
 	var w := _world([&"gun_mine"])
-	for k in 75:
+	for k in 130:
 		w.step(InputFrame.make(Vector2i.ZERO, 0, 2000, W.S, 0))
 	var i := _voids(w)[0]
 	assert_almost_eq(w.projectiles.vel_x[i], 0.0, 0.0001)
@@ -405,12 +405,11 @@ func test_v10_orbit_circles_the_hero_once_at_2_5_m_in_1_s_then_flies_out_along_t
 	assert_gt(w.projectiles.vel_x[i], 0.0, "out along the aim")
 	assert_almost_eq(w.projectiles.vel_y[i], 0.0, 0.001)
 	assert_gt(w.projectiles.pos_x[i], 2.5)
-	assert_eq(_until_gone(w, id), 1 + 127, "one extra second of life: 67 + 60 ticks")
+	assert_eq(_until_gone(w, id), 1 + 180, "one extra second of life: 120 + 60 ticks")
 
 
 # --- The bounds -------------------------------------------------------------------------------------------------------
-## v0.10.5 W3-P7: ten (was six), so Split's minis no longer end the void in flight.
-func test_no_hero_has_more_than_ten_live_voids_the_oldest_ending_first() -> void:
+func test_high_speed_void_volleys_can_exceed_the_old_ten_shot_limit() -> void:
 	var w := _world(
 		[&"gun_rapid_fire", &"gun_backfire", &"split_shot", &"gun_echo", &"gun_ring", &"gun_twin"],
 		[Vector2(4.0, 0.5)]
@@ -424,8 +423,8 @@ func test_no_hero_has_more_than_ten_live_voids_the_oldest_ending_first() -> void
 		var ids := []
 		for i in _voids(w):
 			ids.append(w.projectiles.ids[i])
-		assert_lte(ids.size(), 10, "tick %d" % w.tick)
-	assert_eq(most, 10, "the cap was reached")
+		assert_lte(ids.size(), VoidMods.param(w, "live_max"), "tick %d" % w.tick)
+	assert_gt(most, 10, "the old limit no longer truncates Twin / Echo / Split")
 	assert_lte(rows, VoidMods.ROWS_MAX)
 
 
@@ -434,6 +433,9 @@ func test_the_cap_ends_the_minis_first_then_the_oldest() -> void:
 	var w := _world(
 		[&"gun_rapid_fire", &"gun_backfire", &"split_shot", &"gun_echo", &"gun_ring", &"gun_twin"]
 	)
+	# Force a small budget to exercise safety eviction even on a low-rate build.
+	w.slot_table = SlotTable.new()
+	w.slot_table.params[&"void"] = {"live_max": 10}
 	var prev := {}  # id -> [its life left a tick ago, a mini or echo]
 	var cut := 0
 	for k in 300:
@@ -497,8 +499,8 @@ func test_s1_twin_and_split_at_the_cap_never_jump_or_cut_a_thrown_void() -> void
 				continue
 			assert_lte(prev[id][1], 1, "tick %d: thrown void %d ended early" % [w.tick, id])
 			ended += 1
-		assert_lte(now.size(), 10, "tick %d: live voids" % w.tick)
-		if now.size() >= 10:
+		assert_lte(now.size(), VoidMods.param(w, "live_max"), "tick %d: live voids" % w.tick)
+		if now.size() >= VoidMods.param(w, "live_max"):
 			full += 1
 		else:
 			assert_eq(fresh, n * ended, "tick %d: minis = mini_count x natural ends" % w.tick)
@@ -508,6 +510,7 @@ func test_s1_twin_and_split_at_the_cap_never_jump_or_cut_a_thrown_void() -> void
 		prev = now
 	assert_gt(ends, 10, "thrown voids ended over 6 s")
 	assert_gt(minis, 0, "minis opened")
+	assert_eq(full, 0, "ordinary Twin 5 + Split 4 never reaches the safety limit")
 	gut.p(
 		(
 			"S1: %d natural ends, %d minis opened (of %d), cap full on %d ticks"

@@ -74,6 +74,10 @@ static func prepare(profile: ProfileStore, w: World, calm: bool, record := true)
 	flow.enter_ticks = BossFlow.ENTER_TICKS_CALM if calm else BossFlow.ENTER_TICKS
 	if calm and flow.reveal_tick >= 0:
 		Ascension.finish(w)
+	if flow.reveal_tick >= 0 or not flow.portal_active():
+		w.solids.remove(w, Solids.Kind.ASCENSION, 0)
+	else:
+		Ascension.install_portal(w)
 	if not flow.loop_unlocked or flow.reveal_tick >= 0 or not flow.portal_active():
 		w.solids.remove(w, Solids.Kind.LOOP_DEVICE, 0)
 	else:

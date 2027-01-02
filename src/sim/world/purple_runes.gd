@@ -59,14 +59,10 @@ static func avoid_spots(w: World) -> PackedVector2Array:
 
 
 ## The first dais per loop follows SecretsDefinition.purple_floor_permille.
-## A non-final Void room supplies another dais so a second entry can be
-## earned. Returning through blue resumes the ordinary once-per-loop rule.
+## The Void itself must always lead back to the ordinary route.
 static func chance(run: RunState, per_floor: PackedInt32Array) -> int:
-	if not Routes.offers_choice(run):
+	if not Routes.offers_choice(run) or run.is_void():
 		return 0
-	# Inside the Void every non-final floor offers a fresh chance to earn the next entry.
-	if run.is_void():
-		return 1000
 	for f in run.purple_floors:
 		if f > run.loop_floors:
 			return 0

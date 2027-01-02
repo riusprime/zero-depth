@@ -8,8 +8,8 @@ script = ExtResource("1_ch")
 label_key = &"EVENT_WANDERING_DRONE_DEFEND"
 cost = &"defend"
 cost_amount = 20
-reward = &"shards"
-reward_amount = 45
+reward = &"power"
+reward_amount = 0
 curse = &""
 
 [resource]

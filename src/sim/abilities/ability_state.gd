@@ -134,6 +134,8 @@ var ring_proc := PackedInt32Array()
 var ring_vel := PackedVector2Array()
 var ring_orb := PackedFloat32Array()
 var ring_orb_a := PackedInt32Array()
+## Launch-time Spiral deflection. Older saves and ordinary volleys leave this empty.
+var ring_curve := PackedInt32Array()
 var ring_pulse := PackedInt32Array()
 var ring_k := PackedInt32Array()
 var ring_seen := PackedInt32Array()
@@ -299,6 +301,8 @@ func hash_into(h: StateHasher) -> void:
 		h.add_ints(ring_pulse)
 		h.add_ints(ring_k)
 		h.add_ints(ring_seen)
+		if ring_curve.count(0) < ring_curve.size():
+			h.add_ints(ring_curve)
 	for v in [lob_count, streak_n, streak_last]:
 		h.add_int(v)
 

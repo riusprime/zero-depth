@@ -210,6 +210,11 @@ static func _prepare_materials(codes: Array[String]) -> void:
 
 
 func prepare(kinds: PackedInt32Array) -> void:
+	if kinds.has(WorldReader.KIND_FOUNDRY):
+		# Five lanes, each split by up to two fords. Keep the actual meshes and
+		# textured materials through the hidden draw, including phase three's ring.
+		_sync_lava_nodes(15)
+		_sync_melt_nodes(1)
 	if kinds.has(WorldReader.KIND_BROOD_MOTHER):
 		while _idle.size() + _eggs.size() < PREPARED_EGGS:
 			var egg := _make_egg()
@@ -609,6 +614,7 @@ func _init_bs2() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = false
 		mi.extra_cull_margin = 64.0
+		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(mi)
 	_beam.name = "GazeBeam"
 	_beam_glow.name = "GazeGlow"
@@ -625,6 +631,7 @@ func _init_bs2() -> void:
 	_beam_floor.material_override = fm
 	_beam_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam_floor.visible = false
+	_beam_floor.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_beam_floor)
 	var flare := SphereMesh.new()
 	flare.radius = 0.5
@@ -898,21 +905,32 @@ func _draw_sparks(now: float) -> void:
 	mm.visible_instance_count = n
 
 
-func _sync_lava_nodes() -> void:
-	while _lava_nodes.size() < _lava_rows.size():
-		var mi := MeshInstance3D.new()
-		mi.name = "Lava"
-		var q := QuadMesh.new()
-		q.size = Vector2.ONE
-		q.orientation = PlaneMesh.FACE_Y
-		mi.mesh = q
-		var m := ShaderMaterial.new()
-		m.shader = _lava_shader
-		m.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
-		BossStrikeMeshes.set_ground_textures(m, LAVA_SLOTS)  # The owner's lava and crust
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+func _molten_surface(label: String, shader: Shader) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = label
+	mi.visible = false
+	# Slots are re-used for disjoint pieces. Never interpolate from an old
+	# lane, or from the origin to the arena on the first frame of a cast.
+	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	q.orientation = PlaneMesh.FACE_Y
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	m.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
+	BossStrikeMeshes.set_ground_textures(m, LAVA_SLOTS)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+func _sync_lava_nodes(reserve := 0) -> void:
+	while _lava_nodes.size() < maxi(reserve, _lava_rows.size()):
+		var mi := _molten_surface("Lava", _lava_shader)
+		if _lava_nodes.is_empty():
+			mi.set_meta(ShaderWarmup.WARM_META, true)
 		_lava_nodes.append(mi)
 	for k in _lava_nodes.size():
 		var mi := _lava_nodes[k]
@@ -937,22 +955,11 @@ func _draw_lava(now: float) -> void:
 		m.set_shader_parameter("cool", clampf(1.0 - left / LAVA_CRUST_TICKS, 0.0, 1.0))
 
 
-func _sync_melt_nodes() -> void:
-	while _melt_nodes.size() < _melt_rows.size():
-		var mi := MeshInstance3D.new()
-		mi.name = "Meltdown"
-		var q := QuadMesh.new()
-		q.size = Vector2.ONE
-		q.orientation = PlaneMesh.FACE_Y
-		mi.mesh = q
-		var m := ShaderMaterial.new()
-		m.shader = _melt_shader
-		m.set_shader_parameter("noise_tex", ProjectileMeshes.noise())
-		BossStrikeMeshes.set_ground_textures(m, LAVA_SLOTS)  # The owner's lava and crust
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+func _sync_melt_nodes(reserve := 0) -> void:
+	while _melt_nodes.size() < maxi(reserve, _melt_rows.size()):
+		var mi := _molten_surface("Meltdown", _melt_shader)
+		mi.set_meta(ShaderWarmup.WARM_META, true)
 		mi.extra_cull_margin = 64.0
-		add_child(mi)
 		_melt_nodes.append(mi)
 	for k in _melt_nodes.size():
 		_melt_nodes[k].visible = k < _melt_rows.size()

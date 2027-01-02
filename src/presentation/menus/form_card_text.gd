@@ -14,7 +14,6 @@ const SLOTS_PATH := "res://data/wand/attack_slots.tres"
 const CARDS := {
 	&"gun_twin": "twin",
 	&"halo_shot": "halo",
-	&"gun_ring": "ring",
 	&"gun_backfire": "backfire",
 	&"gun_pierce": "pierce",
 	&"gun_ricochet": "ricochet",
@@ -54,7 +53,19 @@ static func row_of(form_id: StringName) -> AttackFormRow:
 	return null
 
 
-## The translation key of the (form, card) cell: "FORMCARD_LASER_RING" ("" for a card with no line).
+## Gun forms use their item names. The Summoner and Engineer use their personal card or base ability names.
+static func name_key_of(form_id: StringName) -> StringName:
+	if form_id == &"":
+		return &""
+	var row := row_of(form_id)
+	if row != null and row.card != &"":
+		return StringName("ITEM_" + String(row.card).to_upper())
+	var suffix := String(form_id).to_upper()
+	var key := StringName(("UI_FORM_" if row != null else "HERO_") + suffix)
+	return key if TranslationServer.translate(key) != key else &""
+
+
+## The translation key of the (form, card) cell: "FORMCARD_RING_TWIN" ("" for a card with no line).
 static func key_for(form_id: StringName, card_id: StringName) -> String:
 	if not CARDS.has(card_id) or String(form_id).is_empty():
 		return ""

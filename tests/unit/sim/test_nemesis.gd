@@ -593,13 +593,38 @@ func test_the_fallen_alternates_shadow_attacks_and_respects_the_mimic_window() -
 	var w := NemesisLab.world(725, &"gun", [], true, false)
 	var seen: Array[StringName] = []
 	var n := 0
-	for k in 1600:
+	var ready := -1
+	for k in 2400:
 		w.step(InputFrame.new())
 		if w.final_fight.shadow_casts == n:
 			continue
 		n = w.final_fight.shadow_casts
 		assert_eq(FinalPace.window(w), FinalPace.Mimic.OFF)
-		seen.append(BossAi.attack_of(w, _body(w)).id)
+		var atk := BossAi.attack_of(w, _body(w))
+		assert_gte(w.tick, ready, "a full single-charge Dash and reaction time after the last hit")
+		ready = w.tick + atk.windup_ticks + w.player.dash_cooldown_ticks + 24
+		seen.append(atk.id)
 		if seen.size() >= 2:
 			break
 	assert_eq(seen, [&"fallen_severance", &"fallen_return"])
+
+
+func test_a_shadow_cross_is_followed_by_a_walkable_line_instead_of_a_dash_and_slice() -> void:
+	for build: StringName in [&"gun", &"blade"]:
+		var w := NemesisLab.world(726, build, [], true, false)
+		var i := _body(w)
+		var atk := NemesisLab.start(w, &"fallen_severance")
+		CombatLab.idle(w, atk.windup_ticks - 1)
+		w.step(NemesisLab.dash(Kin.dir(w.actors.lock_a[i] + 512)))
+		var next: BossAttackTable
+		for k in 160:
+			w.step(InputFrame.new())
+			if w.actors.state[i] == EnemyAi.State.WINDUP:
+				next = BossAi.attack_of(w, i)
+				break
+			assert_eq(w.final_fight.rd_t, 0)
+		assert_not_null(next)
+		if next != null:
+			assert_eq(next.move, BossAttackTable.Move.MIMIC_SHOTS)
+			assert_gte(next.lock_ticks, 24)
+			assert_gt(w.dash_cooldown_left, 0)

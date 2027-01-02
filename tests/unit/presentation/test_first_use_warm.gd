@@ -343,10 +343,12 @@ func test_idle_pool_entries_wait_outside_the_tree_after_the_load() -> void:
 	assert_eq(tv.get_child_count(), 0, "no idle telegraph in the tree")
 	assert_eq(fx.get_child_count(), 0, "no idle status piece in the tree")
 	assert_eq(fb.get_child_count(), 0, "no idle fireball set in the tree")
-	for c in ev.get_children():
-		assert_true(
-			c.is_inside_tree() and (c as Node3D).visible, "only what shows is in the elite view"
-		)
+	# The permanent eight-lane slam renderer is separate from the idle effect pools.
+	assert_eq(ev._waves.size(), 1)
+	assert_eq(ev.get_child_count(), 1)
+	assert_same(ev.get_child(0), ev._waves[0])
+	assert_true(ev._waves[0].is_inside_tree())
+	assert_false(ev._waves[0].visible)
 	# a spawn takes an instance into the tree; its release lets it rest there hidden (the next spawn takes it without
 	# moving it in again), and once rested it waits outside
 	var id := &"vx1_hit_frost"

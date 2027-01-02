@@ -3,15 +3,10 @@ extends RefCounted
 ## Boss plans run in tick phase 3, movement in 5 and hits in 6. The view and damage
 ## share shapes. The Heart has its own stationary arena controller and live clock.
 
-## Appended after EnemyAi.State (SPAWN, MOVE, WINDUP, ACTIVE, RECOVER).
 const STAGGERED := 5
-## A phase gate's transition (BossGates): still, the adds rising. the boss kneels.
 const GATE := 6
-## A boss rises for this long before it acts (invulnerable meanwhile; starting value, 1.0 s).
 const INTRO_TICKS := 60
-## After a stagger, a short pause before it attacks again.
 const AFTER_STAGGER_CD := 30
-## A spawned egg or turret keeps this far from walls.
 const SPOT_CLEARANCE := 0.45
 
 const S := EnemyAi.State
@@ -291,6 +286,9 @@ static func _choose(w: World, i: int, b: int, t: BossTable, dist: float) -> int:
 		var shadow := FallenShadow.due(w, t)
 		if shadow >= 0:
 			return shadow
+		var follow := FallenShadow.follow_up(w, b, t, dist)
+		if follow >= 0:
+			return follow
 	var open := PackedInt32Array()
 	for k in t.phase_attacks[bs.phase[b]]:
 		var atk := t.attacks[k]
@@ -471,6 +469,8 @@ static func spot(w: World, at: Vector2, angle: int, dist: float) -> Vector2:
 
 
 static func move(w: World, i: int) -> void:
+	if w.boss_fight.time_bell_at >= 0 and w.boss_fight.time_boss == w.actors.ids[i]:
+		return  # Hold the clock's pivot through the entire outward and return stroke.
 	if w.actors.kinds[i] == ActorStore.Kind.HEART_OF_THE_ABYSS:
 		w.actors.set_pos(i, w.boss_fight.abyss.center)
 		return
@@ -582,6 +582,9 @@ static func resolve(w: World, i: int) -> void:
 	var p := w.player_pos()
 	var pr := w.player.radius_m
 	var st := a.state_t[i]
+	if atk.id in RegionalBoss.SEQUENCES:
+		RegionalBoss.strike(w, i, atk)
+		return
 	match atk.move:
 		M.SLAM_RING, M.PULL:
 			var r := ring_of(w, i)
@@ -846,7 +849,8 @@ static func telegraph(w: World, i: int) -> Dictionary:
 	var progress := clampi(a.state_t[i] * 1000 / maxi(1, atk.windup_ticks), 0, 1000)
 	var out := {}
 	if (
-		(a.kinds[i] == ActorStore.Kind.TOLLMASTER and atk.id == &"resonance")
+		atk.id in RegionalBoss.SEQUENCES
+		or (a.kinds[i] == ActorStore.Kind.TOLLMASTER and atk.id == &"resonance")
 		or a.kinds[i] == ActorStore.Kind.HEART_OF_THE_ABYSS
 	):
 		# The signature itself carries the complete attack warning.

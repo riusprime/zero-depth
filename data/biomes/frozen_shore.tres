@@ -73,7 +73,7 @@ size_min_m = 2.5
 size_max_m = 5.0
 clearance_m = 1.2
 accel_seconds = 0.35
-stop_seconds = 0.6
+stop_seconds = 0.7
 
 [sub_resource type="Resource" id="Resource_look"]
 script = ExtResource("4_look")

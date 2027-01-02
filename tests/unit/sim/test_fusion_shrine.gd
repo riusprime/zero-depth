@@ -36,7 +36,8 @@ func test_commit_unlocks_a_real_element_slot_and_preserves_every_other_card() ->
 	w.step(W.frame(InputFrame.INTERACT))
 	assert_true(reader.fusion_open())
 	var rows := reader.fusion_recipes()
-	assert_eq(rows.size(), 1)
+	assert_eq(rows.size(), 2)
+	assert_eq(rows[1].id, &"fusion_afterimage")
 	assert_eq(rows[0].id, LIVE_RAIL)
 	assert_eq(rows[0].reason, &"")
 	assert_eq(rows[0].secondary.level, 3)
@@ -110,7 +111,11 @@ func test_can_reorder_before_fusing_but_not_steal_a_trigger_payload() -> void:
 	w.item_tables[code].modifiers = [WandLab.mod(&"test_cut", [], [op])]
 	F.fuse(w, R.LIVE_RAIL)
 	assert_true(w.fusions.is_empty())
-	assert_eq(FusionShrine.recipes(w)[0].reason, &"FUSION_REORDER")
+	var rail := FusionShrine.recipes(w).filter(
+		func(row: Dictionary) -> bool: return row.id == LIVE_RAIL
+	)
+	assert_eq(rail.size(), 1)
+	assert_eq(rail[0].reason, &"FUSION_REORDER")
 	F.pick(w, InputFrame.PICK_CANCEL)
 	F.pick(w, InputFrame.wand_move(2, 1))
 	F.fuse(w, R.LIVE_RAIL)

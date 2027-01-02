@@ -252,7 +252,8 @@ static func _final_bodies(repo: ContentRepository) -> Array:
 
 ## The ids `data/wand/migration.tres` retires (never offered again, so never listed).
 static func retired_ids(repo: ContentRepository) -> Dictionary:
-	var out := {}
+	# Spiral's card remains loadable in pre-pact runs, but cannot be found as a card.
+	var out := {&"gun_spiral": true}
 	for d: ContentDef in repo.all_of(&"wand"):
 		if d is WandMigrationDefinition:
 			for id in (d as WandMigrationDefinition).old_ids:

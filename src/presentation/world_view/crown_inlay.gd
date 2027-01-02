@@ -58,6 +58,16 @@ func tread(at: float, depth: float, height: float, rise: float) -> void:
 		Vector3(x - depth, high - SEAM - rise, 0)
 	]
 	_cloth(path, [0.48, 0.76, 1.05, 1.24, 0.48])
+	# Bevelled brass nosings catch light on either side of the folded cloth.
+	# Keep them on the stone shoulders so each tread reads at game zoom.
+	for side: int in [-1, 1]:
+		var inner := Vector3(x - depth + 0.085, height + 0.006, (RUNNER_HALF + 0.035) * side)
+		var pin := inner + Vector3.BACK * 0.24 * side
+		var tip := pin + Vector3.BACK * side * 0.57
+		_trim(inner, pin, Vector3.RIGHT * 0.022)
+		_trim(pin, tip, Vector3.RIGHT * 0.014)
+		_lozenge(pin, 0.073, 0.108, 0.023, BRONZE)
+		_lozenge(tip, 0.029, 0.128, 0.012, BRONZE)
 
 
 func _cloth(path: Array, fold: Array) -> void:

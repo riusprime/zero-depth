@@ -46,6 +46,7 @@ var _held := {}  # key -> {node, id}
 var _seen := {}
 var _once := {}  # key -> true when the pack took it
 var _once_seen := {}
+var _fallback_beams := {}  # key -> id, until the current cast leaves the screen
 
 
 func _init(p: PackFx = null) -> void:
@@ -104,6 +105,9 @@ func begin() -> void:
 
 ## Ends a frame: held effects not asked for this frame go back to the pool; one-shot keys not seen are forgotten.
 func end() -> void:
+	for key in _fallback_beams.keys():
+		if not _seen.has(key):
+			_fallback_beams.erase(key)
 	for key in _held.keys():
 		if not _seen.has(key):
 			_drop(key)
@@ -117,6 +121,7 @@ func release_all() -> void:
 	for key in _held.keys():
 		_drop(key)
 	_once.clear()
+	_fallback_beams.clear()
 
 
 func held_count() -> int:
@@ -135,15 +140,20 @@ func hold(
 	if pack == null:
 		return null
 	_seen[key] = true
+	# A beam first drawn by the fallback must keep that shape for the entire
+	# cast even when a pack slot opens mid-sweep (e.g. the Hive Lens's Gaze).
+	if _fallback_beams.get(key) == id:
+		return null
+	_fallback_beams.erase(key)
 	var e: Dictionary = _held.get(key, {})
 	if not e.is_empty() and (e["id"] != id or not _live(e["node"], id)):
 		_drop(key)
 		e = {}
 	if e.is_empty():
-		if not pack.has_room(FAMILY[id]):
-			return null
-		var n := pack.spawn(id, pos, scale, colors, 0.0)
+		var n := pack.spawn(id, pos, scale, colors, 0.0) if pack.has_room(FAMILY[id]) else null
 		if n == null:
+			if FAMILY[id] == &"beam":
+				_fallback_beams[key] = id
 			return null
 		_held[key] = {"node": n, "id": id}
 		for c in n.get_children():  # a held effect burns until it is let go (PackFx plays a pooled one once)

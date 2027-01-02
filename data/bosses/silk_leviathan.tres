@@ -102,6 +102,30 @@ cooldown_seconds = 0.75
 cause_key = &"CAUSE_CROSSWIND"
 lock_seconds = 0.63
 
+[sub_resource type="Resource" id="A_silk_chord"]
+script = ExtResource("1_atk")
+id = &"silk_chord"
+shape = 2
+shape_params = {
+"count": 5,
+"spread_degrees": 25,
+"length_m": 35,
+"width_m": 1.4
+}
+telegraph_seconds = 2.0
+active_seconds = 2.0
+recovery_seconds = 0.9
+damage = 27
+hit_class = &"medium"
+move = &"lanes"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_SILK_CHORD"
+opens_weak_point = true
+lock_seconds = 1.8
+
 [sub_resource type="Resource" id="P_0"]
 script = ExtResource("2_ph")
 hp_threshold_permille = 1000
@@ -113,7 +137,7 @@ cooldown_permille = 1000
 [sub_resource type="Resource" id="P_1"]
 script = ExtResource("2_ph")
 hp_threshold_permille = 660
-attack_ids = PackedStringArray("mooring", "broadside", "cargo_rain")
+attack_ids = PackedStringArray("mooring", "broadside", "silk_chord", "cargo_rain")
 entry_attack = &"mooring"
 speed_permille = 1150
 cooldown_permille = 650
@@ -121,7 +145,7 @@ cooldown_permille = 650
 [sub_resource type="Resource" id="P_2"]
 script = ExtResource("2_ph")
 hp_threshold_permille = 330
-attack_ids = PackedStringArray("mooring", "crosswind", "cargo_rain", "broadside")
+attack_ids = PackedStringArray("mooring", "crosswind", "cargo_rain", "silk_chord", "broadside")
 entry_attack = &"mooring"
 speed_permille = 1250
 cooldown_permille = 490
@@ -137,7 +161,7 @@ radius_m = 1.55
 move_speed_mps = 3
 keep_distance_m = 4.75
 stagger_seconds = 2.8
-attacks = Array[ExtResource("1_atk")]([SubResource("A_broadside"), SubResource("A_cargo_rain"), SubResource("A_mooring"), SubResource("A_crosswind")])
+attacks = Array[ExtResource("1_atk")]([SubResource("A_broadside"), SubResource("A_cargo_rain"), SubResource("A_mooring"), SubResource("A_crosswind"), SubResource("A_silk_chord")])
 phases = Array[ExtResource("2_ph")]([SubResource("P_0"), SubResource("P_1"), SubResource("P_2")])
 arena_cells = Vector2i(4, 4)
 arena_template = 0

@@ -278,18 +278,23 @@ func _build_bars(room: int, door: Dictionary) -> Node3D:
 	bars.name = "Bars"
 	root.add_child(bars)
 	var width: float = door["width"]
-	if biome in InteractionLooks.REGIONS:
-		Fittings.rails(bars, biome, width, 0.21, SEAL_H, true)
+	uses_model = attach_bars(bars, biome, width, _iron) or uses_model
+	return root
+
+
+## The Crown's curved doorway uses the same ironwork as a sealed combat room.
+static func attach_bars(bars: Node3D, style: StringName, width: float, iron: Material) -> bool:
+	if style in InteractionLooks.REGIONS:
+		Fittings.rails(bars, style, width, 0.21, SEAL_H, true)
 	var model := ShopModels.get_model(MODEL_SEAL)
 	if not model.is_empty():
-		uses_model = true
 		var mi := MeshInstance3D.new()
 		mi.name = "Model"
 		mi.mesh = model["mesh"]
-		mi.set_surface_override_material(0, InteractionLooks.tinted(model["material"], biome))
+		mi.set_surface_override_material(0, InteractionLooks.tinted(model["material"], style))
 		mi.scale = Vector3(1.0, 1.0, width / 3.0)
 		bars.add_child(mi)
-		return root
+		return true
 	var rods := maxi(2, int(width / ROD_GAP))
 	for k in rods:
 		var z := -width * 0.5 + (float(k) + 0.5) * width / float(rods)
@@ -300,7 +305,7 @@ func _build_bars(room: int, door: Dictionary) -> Node3D:
 		c.radial_segments = 6
 		var rod := MeshInstance3D.new()
 		rod.mesh = c
-		rod.material_override = _iron
+		rod.material_override = iron
 		rod.position = Vector3(0.0, SEAL_H * 0.5, z)
 		bars.add_child(rod)
 	for y in [0.35, SEAL_H - 0.3]:
@@ -308,10 +313,10 @@ func _build_bars(room: int, door: Dictionary) -> Node3D:
 		b.size = Vector3(0.14, 0.12, width)
 		var bar := MeshInstance3D.new()
 		bar.mesh = b
-		bar.material_override = _iron
+		bar.material_override = iron
 		bar.position = Vector3(0.0, y, 0.0)
 		bars.add_child(bar)
-	return root
+	return false
 
 
 ## The warnings' pool and the biome's hazard prop (its model, else a stand-in).

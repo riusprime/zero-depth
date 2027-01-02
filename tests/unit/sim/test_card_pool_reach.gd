@@ -33,6 +33,8 @@ func test_every_card_in_the_pool_is_offered_from_some_reachable_state() -> void:
 	for build in CardPoolSurvey.BUILDS:
 		var counts := CardPoolSurvey.survey(_repo, build, SEEDS)
 		var keys: PackedStringArray = CardPoolSurvey.pool(_repo, build)[0]
+		assert_false(keys.has("mod:gun_spiral"), "the Spiral pact is outside the card pool")
+		assert_false(counts.has("mod:gun_spiral"), "legacy Spiral never rolls in new runs")
 		for actual: String in counts:
 			if actual != "_rolls":
 				assert_true(keys.has(actual), "%s: %s belongs to this pool" % [build, actual])

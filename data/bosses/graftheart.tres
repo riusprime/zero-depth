@@ -103,6 +103,31 @@ cooldown_seconds = 0.75
 cause_key = &"CAUSE_ROOT_FORK"
 lock_seconds = 0.67
 
+[sub_resource type="Resource" id="A_root_bloom"]
+script = ExtResource("1_atk")
+id = &"root_bloom"
+shape = 2
+shape_params = {
+"count": 5,
+"gap_m": 3.8,
+"length_m": 35,
+"width_m": 1.4,
+"burn_seconds": 2.0
+}
+telegraph_seconds = 1.35
+active_seconds = 2.0
+recovery_seconds = 0.9
+damage = 28
+hit_class = &"medium"
+move = &"flood"
+min_range_m = 0.0
+max_range_m = 99.0
+weight = 1
+cooldown_seconds = 0.75
+cause_key = &"CAUSE_ROOT_BLOOM"
+opens_weak_point = true
+lock_seconds = 1.0
+
 [sub_resource type="Resource" id="P_0"]
 script = ExtResource("2_ph")
 hp_threshold_permille = 1000
@@ -114,7 +139,7 @@ cooldown_permille = 1000
 [sub_resource type="Resource" id="P_1"]
 script = ExtResource("2_ph")
 hp_threshold_permille = 660
-attack_ids = PackedStringArray("seed_snare", "thorn_lance", "petal_fan")
+attack_ids = PackedStringArray("seed_snare", "thorn_lance", "root_bloom", "petal_fan")
 entry_attack = &"seed_snare"
 speed_permille = 1150
 cooldown_permille = 650
@@ -122,7 +147,7 @@ cooldown_permille = 650
 [sub_resource type="Resource" id="P_2"]
 script = ExtResource("2_ph")
 hp_threshold_permille = 330
-attack_ids = PackedStringArray("seed_snare", "root_fork", "petal_fan", "thorn_lance")
+attack_ids = PackedStringArray("seed_snare", "root_fork", "petal_fan", "root_bloom", "thorn_lance")
 entry_attack = &"seed_snare"
 speed_permille = 1250
 cooldown_permille = 490
@@ -138,7 +163,7 @@ radius_m = 1.63
 move_speed_mps = 2.1
 keep_distance_m = 3.8
 stagger_seconds = 2.5
-attacks = Array[ExtResource("1_atk")]([SubResource("A_thorn_lance"), SubResource("A_petal_fan"), SubResource("A_seed_snare"), SubResource("A_root_fork")])
+attacks = Array[ExtResource("1_atk")]([SubResource("A_thorn_lance"), SubResource("A_petal_fan"), SubResource("A_seed_snare"), SubResource("A_root_fork"), SubResource("A_root_bloom")])
 phases = Array[ExtResource("2_ph")]([SubResource("P_0"), SubResource("P_1"), SubResource("P_2")])
 arena_cells = Vector2i(4, 4)
 arena_template = 0

@@ -1,13 +1,7 @@
 extends GutTest
-## v0.8.0 AO (owner O37: "make the order of the attacks be more important"; docs/roadmap/v0.8.0/evidence/
-## ATTACK_ORDER.md): a Gun run takes Ring and Swirl and their order changes the attack in play, through main.tscn and
-## real input only. The dev panel (real clicks; TEST HELPER, as test_e2e_gun_pool.gd) grants them in that order:
-## Ring · Swirl throws the ring off its own random way; holding Shoot lays it and AttackFormView strikes lightning to
-## it. The Build page shows each card's slot, order mark and slot tag; moving Swirl from slot 2 to slot 1 (the
-## keyboard: 2, Enter, ←, Enter) makes Swirl · Ring, one ring flying the aim and wobbling round its line, once the move
-## reaches the sim. v0.8.0 N3 (owner O47): the ring is the shot itself and flies. v0.9.0 AS (owner Q3: "Ring + Swirl
-## allowed; the old Ring · Spread · Swirl storm goes"): Ring is a Pattern, Swirl a Secondary riding on it; granting
-## Halo (a Pattern too) replaces the Ring, so no wand holds the storm.
+## Use real input to grant Ring and Swirl, then change their order on the Build page.
+## Swirl after Ring scatters shots. Moving it before the form keeps them on aim.
+## A Halo pattern can accompany either order. The form has no innate lightning.
 
 
 func after_each() -> void:
@@ -76,7 +70,7 @@ func test_ring_swirl_throws_the_ring_and_moving_swirl_first_flies_it_along_the_a
 	var thrown: Array = await _shoot(e, 40)
 	assert_gte(int(thrown[0]), 1, "the rings are in play (%d at most)" % thrown[0])
 	assert_gt(float(thrown[2]), 3.0, "they fly out (%.1f m)" % thrown[2])
-	assert_gt(forms.ring_arcs_drawn, arcs, "lightning strikes to the thrown rings")
+	assert_eq(forms.ring_arcs_drawn, arcs, "the ring has no innate lightning")
 	# The Build page: each card's slot, order mark and slot tag; Swirl moves from slot 2 to slot 1.
 	await e.tap(KEY_ESCAPE)
 	await e.tap(KEY_DOWN)
@@ -89,12 +83,9 @@ func test_ring_swirl_throws_the_ring_and_moving_swirl_first_flies_it_along_the_a
 	var texts := _tile_texts(page.row)
 	assert_true(texts.has("1 · %s" % tr("UI_WAND_ORDER_SHAPE")), "Ring: %s" % str(texts))
 	assert_true(texts.has("2 · %s" % tr("UI_WAND_ORDER_MOTION")), "Swirl")
-	assert_true(
-		texts.has(tr("UI_SLOT_PATTERN")), "Ring's slot tag (v0.9.5 CLV: Ring doesn't level, no Lv)"
-	)
+	assert_true(texts.has(tr("UI_SLOT_FORM")), "Ring's slot tag")
 	assert_true(texts.has(tr("UI_SLOT_SECONDARY")), "Swirl's")
-	# v0.9.0 AS2 (G2 AS = B): the slot counts are the pips over the wand (the Pattern's one, lit).
-	assert_string_contains(page.pips.text(), "%s ●" % tr("UI_SLOT_PATTERN"), "the slot pips")
+	assert_string_contains(page.pips.text(), "%s ○" % tr("UI_SLOT_PATTERN"), "free Pattern pip")
 	await e.tap(KEY_2)
 	for key: Key in [KEY_ENTER, KEY_LEFT, KEY_ENTER]:  # slot 2 → 1
 		await e.tap(key)
@@ -121,16 +112,17 @@ func test_ring_swirl_throws_the_ring_and_moving_swirl_first_flies_it_along_the_a
 			by_start[t] = int(by_start.get(t, 0)) + 1
 	for n: int in by_start.values():
 		assert_eq(n, 1, "one ring a shot: %s" % str(by_start))
-	# v0.9.0 AS: Halo is a Pattern too: taking it replaces the Ring, so the old storm can't be built.
+	# A volley can now shape the Ring.
 	await e.tap(KEY_QUOTELEFT)
 	await _grant(e, main, &"halo_shot")
 	await e.tap(KEY_QUOTELEFT)
 	ids.clear()
 	for c in w.mod_slots:
 		ids.append(w.item_tables[c].id)
-	assert_eq(ids, [&"gun_swirl", &"halo_shot"], "Halo took the Ring's slot")
+	assert_eq(ids, [&"gun_swirl", &"gun_ring", &"halo_shot"], "Halo occupies the Pattern slot")
 	spec = reader.attack_spec(WorldReader.ATTACK_BOLT)
-	assert_eq(int(spec["form"]), AttackSpec.Form.BOLT, "no ring left")
+	assert_eq(int(spec["form"]), AttackSpec.Form.RING)
+	assert_eq(int(spec["count"]), 4)
 	assert_false(w.player_dead())
 
 

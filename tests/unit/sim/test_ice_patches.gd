@@ -75,10 +75,12 @@ func test_patches_keep_their_rules_over_1000_seeds() -> void:
 
 
 ## A world with one patch under the hero (or none), the hero run right for 30 ticks and then released.
-func _slide(on_ice: bool) -> Array:
+func _slide(on_ice: bool, old_drag := 0) -> Array:
 	var w := World.new(1, PlayerTable.starting_values())
 	if on_ice:
 		var field := _fresh()
+		if old_drag > 0:
+			field.decel_permille = old_drag
 		field.rects.append(Rect2(-20, -20, 40, 40))
 		w.ice = field
 	var top := w.player.move_speed
@@ -96,6 +98,10 @@ func _slide(on_ice: bool) -> Array:
 func test_on_ice_the_hero_slides() -> void:
 	var dry := _slide(false)
 	var ice := _slide(true)
+	var old := _slide(true, ContentCompiler.ease_permille(0.6))
+	gut.p("ice coast %.3f m, previously %.3f m" % [ice[1], old[1]])
+	assert_gt(ice[1], old[1] * 1.10)
+	assert_lt(ice[1], old[1] * 1.22)
 	assert_lt(ice[0], dry[0] * 0.6, "a slower start on ice")
 	assert_gt(ice[1], dry[1] * 3.0, "a much longer stop on ice")
 	assert_lt(ice[1], 3.5, "but it still stops within a few metres")

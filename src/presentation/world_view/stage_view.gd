@@ -19,6 +19,7 @@ const ROOM_GROUND_MARGIN := 0.8
 const Banks := preload("shore_banks.gd")
 const DressPlan := preload("stage_dress_plan.gd")
 const District := preload("regional_stage.gd")
+const Foundation := preload("floor_foundation.gd")
 const StoryScenery := preload("region_scenery.gd")
 const StoryDetails := preload("region_details.gd")
 ## Shared fallback and regional variations, in world metres.
@@ -217,9 +218,17 @@ func _build_ice(reader: WorldReader) -> void:
 
 ## The biome's edge past the floor (BiomeLook.edge; Frozen Shore's frozen sea), on generated floors.
 func _build_edge(reader: WorldReader) -> void:
-	if look == null or not BiomeEdge.has_style(look.edge) or _ground_rects.is_empty():
+	if _ground_rects.is_empty():
+		return
+	# Frozen Shore has its own snow bank and the Void folds into its own basement.
+	var base: MeshInstance3D
+	if kit != null and kit.masonry != null and prop_style not in [&"frozen_shore", &"void"]:
+		base = Foundation.queue(_queue, self, _ground_rects, _hidden_ground, kit, _hide)
+	if look == null or not BiomeEdge.has_style(look.edge):
 		return
 	edge = BiomeEdge.new()
+	if look.edge == &"stars":
+		edge.underside = base
 	edge.name = "Edge"
 	add_child(edge)
 	edge.queue_build(
@@ -710,6 +719,8 @@ func _build_kit_nodes(reader: WorldReader) -> void:
 	_queue.add_next("atmosphere", _build_atmosphere.bind(rooms, reader.hidden_rooms()))
 	if prop_style in BiomeBackdrop.VISTAS:
 		District.queue(self, _queue, reader, prop_style, rooms, doors)
+		if prop_style == &"hanging_market":
+			_build_shards(reader, walls, rooms, doors, keep, _placements)
 	elif prop_style != &"void":
 		_build_shards(reader, walls, rooms, doors, keep, _placements)
 		if District.has_outposts(prop_style) and not rooms.is_empty():

@@ -1,18 +1,7 @@
 class_name EnemyAi
 extends RefCounted
-## The normal enemies' rules that stay in GDScript, and the shapes every attack is drawn and hit with. The table kinds
-## (the horde, the critters, the biome variants: NativeKindTable's NATIVE and HOOKED kinds) think, steer and strike in
-## the native library (NativeAi, NativeStrike; native/src/zd_ai.cpp, zd_strike.cpp); what they hand back runs here:
-## the random draws (_plan_relocation, the windup's length in NativeAi), the Mender's heal (_mend), the bolts and
-## pattern waves (_fire, fire_wave), the hooked kinds' active rules (_resolve_horde), the Arc Caster's aim (_aim).
-## think() / move() / resolve() run the rows the table leaves to GDScript (ZdWorld.rows_for_script): elites (EliteAi),
-## the Ruins and Night Rocks signatures (RuinsRocks), the Cinder Priest (its plain state machine; its vent is
-## CanyonShore's) and eggs (BossSignatures); their walk is plan()'s, every PLAN_PERIOD ticks.
-## Every attack's area comes from one function here, which the telegraph view also draws (EI-07): charge_lane,
-## locked_disc, burst_lines, bolt_lanes, rune_disc, bash_lane, snipe_lanes. The per-kind lookups (behaviour_of,
-## flags_of, role_of) are what NativeKindTable builds the native side's table from.
-## The Warden's slam disc, the Arc Caster's rune and the Mine Layer's mines are drawn on the ground; the other
-## normal enemies' windups are told by their bodies ("ground": false).
+## NativeAi and NativeStrike handle table-driven actors. These hooks run scripted enemies,
+## elites and shared geometry for warnings and damage. Movement plans refresh every PLAN_PERIOD.
 
 enum State { SPAWN, MOVE, WINDUP, ACTIVE, RECOVER }
 
@@ -407,6 +396,10 @@ static func move(w: World, i: int) -> void:
 		return
 	var a := w.actors
 	var kind := a.kinds[i]  # Read once: an actor's kind never changes
+	if kind == ActorStore.Kind.BREAKER and a.state[i] == State.ACTIVE:
+		if Breaker.charging(a, i):
+			Breaker.advance_charge(w, i)
+		return
 	var f := flags_of(kind)
 	var t := w.enemy_table(kind)
 	var at := a.pos(i)

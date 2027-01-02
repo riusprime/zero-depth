@@ -25,6 +25,8 @@ enum Counter {
 const K := ActorStore.Kind
 const S := EnemyAi.State
 const SPECIAL := [&"seed_snare", &"resonance", &"mooring"]
+const SEQUENCES := [&"root_bloom", &"silk_chord"]
+const PLUCK_TICKS := 8
 const STUN_MULT := 1650
 const STATES := [&"spawn", &"move", &"windup", &"active", &"recover", &"stunned", &"gate"]
 const C := Counter
@@ -74,11 +76,79 @@ static func start(w: World, i: int, b: int, atk: BossAttackTable) -> void:
 	w.boss_fight.regional = PackedFloat32Array()
 	if atk.id in SPECIAL:
 		counter(w, i, b, atk)
+	elif atk.id == &"silk_chord":
+		# Use the native mooring placement, radius and saved row. Neither the
+		# hanging puzzle's current nor its volleys accompany this shorter cast.
+		var native: Object = w.native
+		var args := PackedInt32Array(
+			[
+				K.SILK_LEVIATHAN - K.GRAFTHEART,
+				0,
+				0,
+				atk.windup_ticks,
+				atk.lock_ticks,
+				w.actors.lock_a[i],
+				w.tick
+			]
+		)
+		var row: PackedFloat32Array = native.regional_counter(
+			args, w.actors.pos(i), w.player_pos(), _arena(w, i), atk.length_m, PackedFloat32Array()
+		)
+		row[C.WIND_X] = 0
+		row[C.WIND_Y] = 0
+		w.boss_fight.regional = row
+
+
+static func _cut(w: World, atk: BossAttackTable, k: int) -> bool:
+	return atk.id == &"silk_chord" and k == atk.count / 2 and w.boss_fight.regional[C.SOLVED] != 0
+
+
+static func _lane(w: World, i: int, atk: BossAttackTable, k: int) -> Obb:
+	if atk.id == &"root_bloom":
+		return BossAi.flood_lane_of(w, i, k)
+	return BossAi.lane_of(w, i, k)
+
+
+## One line at a time. Leave the normal hit latch set throughout the cast.
+static func strike(w: World, i: int, atk: BossAttackTable) -> void:
+	var age := w.actors.state_t[i]
+	var gap := atk.active_ticks / atk.count
+	var k := age / gap
+	if k >= atk.count or age % gap >= PLUCK_TICKS or _cut(w, atk, k):
+		return
+	var lane := _lane(w, i, atk, k)
+	if Collide.circle_vs_obb(w.player_pos(), w.player.radius_m, lane) != Vector2.ZERO:
+		BossAi.hit_player(w, i, atk, SimEvent.TAG_AREA, w.actors.pos(i))
+
+
+## The view gets the exact saved boxes and clock used for damage.
+static func sequence(w: World, i: int, atk: BossAttackTable) -> Array[Dictionary]:
+	var age := w.actors.state_t[i]
+	if w.actors.state[i] == S.WINDUP:
+		age -= atk.windup_ticks
+	var result: Array[Dictionary] = []
+	for k in atk.count:
+		var left := k * (atk.active_ticks / atk.count) - age
+		if left <= -PLUCK_TICKS or _cut(w, atk, k):
+			continue
+		result.append({"lane": _lane(w, i, atk, k), "left": left, "index": k})
+	return result
 
 
 ## Remember the last muzzle direction while the separate ground lane can
 ## still track. Leave a successful counter live during the stagger.
 static func windup(w: World, i: int, b: int, atk: BossAttackTable, head: int) -> bool:
+	if atk.id == &"silk_chord":
+		var row := w.boss_fight.regional
+		if row[C.SOLVED] == 0:
+			for k in 2:
+				var pos := Vector2(row[2 * k], row[2 * k + 1])
+				if Kin.length(w.player_pos() - pos) <= row[C.RADIUS]:
+					row[C.SOLVED] = 1 << k
+					row[C.PULSE_TICK] = w.tick
+					row[C.WINDOW] = 0
+					break
+		return false
 	if atk.id not in SPECIAL:
 		return false
 	var a := w.actors
@@ -251,7 +321,10 @@ static func read(w: World, i: int) -> Dictionary:
 	elif state == S.SPAWN:
 		duration = w.tuning.boss_intro_ticks
 	var row := w.boss_fight.regional
-	var live := row.size() == C.SIZE and attack in SPECIAL
+	var live := (
+		row.size() == C.SIZE
+		and (attack in SPECIAL or (attack == &"silk_chord" and state == S.WINDUP))
+	)
 	var spots := PackedVector2Array()
 	if live:
 		spots.append(Vector2(row[C.AX], row[C.AY]))
@@ -270,11 +343,13 @@ static func read(w: World, i: int) -> Dictionary:
 		"volley":
 		(
 			_warning(w, i, t, duration)
-			if live and state == S.WINDUP and w.bosses.phase[b] == 2
+			if live and attack in SPECIAL and state == S.WINDUP and w.bosses.phase[b] == 2
 			else {}
 		),
 		"state": STATES[state],
 		"attack": attack,
+		"sequence":
+		sequence(w, i, atk) if attack in SEQUENCES and state in [S.WINDUP, S.ACTIVE] else [],
 		"age": a.state_t[i],
 		"duration": duration,
 		"spots": spots,

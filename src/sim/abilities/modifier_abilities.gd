@@ -47,6 +47,9 @@ static func add_ring(
 	st.ring_orb_a.append(int(travel[2]) if not travel.is_empty() else 0)
 	st.ring_pulse.append(maxi(1, int(travel[3])) if not travel.is_empty() else 0)
 	st.ring_k.append(int(travel[5]) if not travel.is_empty() else 0)
+	if not st.ring_curve.is_empty() or (not travel.is_empty() and spec.spiral > 0):
+		st.ring_curve.resize(st.ring_pos.size())
+		st.ring_curve[-1] = spec.spiral if not travel.is_empty() else 0
 
 
 ## The radius ring k has grown to at tick `t` (a plain ring: linear from 0 over its life).
@@ -66,7 +69,12 @@ static func ring_centre(w: World, k: int, t: int) -> Vector2:
 	if k >= st.ring_pulse.size() or st.ring_pulse[k] <= 0:
 		return st.ring_pos[k]
 	return travel_centre(
-		st.ring_pos[k], st.ring_vel[k], st.ring_orb[k], st.ring_orb_a[k], t - st.ring_start[k]
+		st.ring_pos[k],
+		st.ring_vel[k],
+		st.ring_orb[k],
+		st.ring_orb_a[k],
+		t - st.ring_start[k],
+		st.ring_curve[k] if k < st.ring_curve.size() else 0
 	)
 
 
@@ -86,10 +94,14 @@ static func travel_radius(full: float, pulses: int, life: int, age: float) -> fl
 ## A travelling ring's centre `age` ticks after it left from `from` at `vel` per tick, circling its own
 ## travelling centre at `orb` metres (Swirl left of the Ring: the group spins as it flies), from angle `orb_a`.
 static func travel_centre(
-	from: Vector2, vel: Vector2, orb: float, orb_a: int, age: float
+	from: Vector2, vel: Vector2, orb: float, orb_a: int, age: float, curve := 0
 ) -> Vector2:
 	var a := maxf(0.0, age)
 	var c := from + vel * a
+	if curve > 0:
+		var phase := int(a * SimTick.ANGLE_UNITS / GunForms.SPIRAL_TICKS) & 4095
+		var bend := Kin.dir(curve).y * (GunForms.SPIRAL_TICKS / TAU)
+		c += vel.orthogonal() * (bend * Kin.dir(phase).y)
 	if orb > 0.0:
 		c += Kin.dir((orb_a + int(a * WandRings.SPIN_PER_TICK)) & 4095) * orb
 	return c
@@ -232,6 +244,8 @@ static func _remove_ring(st: AbilityState, k: int) -> void:
 	st.ring_orb_a.remove_at(k)
 	st.ring_pulse.remove_at(k)
 	st.ring_k.remove_at(k)
+	if k < st.ring_curve.size():
+		st.ring_curve.remove_at(k)
 
 
 ## The rings growing now, for the view: [centre, radius now] each (a travelling ring's centre now).

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AchievementDefinition" format=3]
+
+[ext_resource type="Script" path="res://src/content/defs/achievement_definition.gd" id="1_ach"]
+
+[resource]
+script = ExtResource("1_ach")
+id = &"stillwater"
+name_key = &"ACH_STILLWATER_NAME"
+desc_key = &"ACH_STILLWATER_DESC"
+glyph = &"wave"
+group = &"challenges"
+order = 35
+stat = &"challenge:stillwater"
+target = 1

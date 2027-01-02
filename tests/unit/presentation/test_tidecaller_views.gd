@@ -251,6 +251,48 @@ func test_the_tide_view_follows_the_reader() -> void:
 	assert_lt(view.strength(), 0.05, "gone after the tide")
 
 
+func test_breakwater_positions_flow_safety_and_cleanup_come_from_the_sim() -> void:
+	var s := TideLab.fight(Vector2(3.0, -2.0), Vector2(-2.5, 2.0))
+	var w: World = s[0]
+	var i := w.actors.index_of(s[1])
+	TideLab.hush(w, s[1])
+	BossLab.start(w, i, &"the_pull")
+	var view := TideViews.new()
+	add_child_autofree(view)
+	view.set_process(false)
+	var r := WorldReader.new(w)
+	var columns := view.shelters
+	CombatLab.idle(w, 30)
+	view.sync(r)
+	view.advance(0.3)
+	var slots: Array = r.boss_tide(i)["shelters"]
+	assert_eq(slots.size(), 4)
+	for k in slots.size():
+		assert_eq(columns._posts[k].position, SimPlane.to_3d(slots[k]["post"]))
+		assert_true(columns._pads[k].visible)
+		assert_almost_eq(columns._water[k].get_shader_parameter("remaining"), 0.5, 0.01)
+		var pad: MeshInstance3D = columns._pads[k]
+		var centre := pad.position + pad.basis.x * TideShelter.OFFSET - Vector3.UP * 0.095
+		assert_almost_eq(centre, SimPlane.to_3d(slots[k]["centre"]), Vector3.ONE * 0.01)
+	CombatLab.idle(w, 145)
+	var outward: Array = r.boss_tide(i)["shelters"]
+	w.actors.set_pos(0, outward[0]["centre"])
+	var motion := ViewPrefs.reduced_motion
+	ViewPrefs.reduced_motion = true
+	var time := columns._time
+	view.sync(r)
+	view.advance(0.1)
+	ViewPrefs.reduced_motion = motion
+	assert_eq(columns._time, time)
+	assert_eq(columns._water[0].get_shader_parameter("inside"), 1.0, "safe")
+	assert_eq(columns._water[0].get_shader_parameter("reversal"), 1.0)
+	CombatLab.idle(w, 100)
+	view.sync(r)
+	for k in slots.size():
+		assert_false(columns._posts[k].visible)
+		assert_false(columns._pads[k].visible)
+
+
 func test_tide_rings_fade_independently_across_views() -> void:
 	var first := TideViews.new()
 	var next := TideViews.new()

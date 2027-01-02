@@ -2,16 +2,14 @@ class_name BossShade
 extends RefCounted
 ## v0.9.0 NB4 (owner Q24, "ok go for those"; docs/roadmap/v0.9.0/BOSSES_4_5.md row N4; PLAN NB "Keep the empty hood";
 ## SIM_CONTRACTS §10m): the Lantern Shade's signature, Lights out, and its Snuff.
-## - The lanterns: while a Shade lives its room has lamp_count lanterns on its edge (lamp_inset_m in from the middle of
-##   each wall of the sealed room, BossStore.arena; without one, round where the Shade stood, FALLBACK_HALF_M each way).
-##   They start out.
+## - Four lanterns form a short circuit around the Shade. A new blackout anchors them again, then they stay put
+##   while the Shade moves. Completing the circuit in the dark immediately opens a vulnerable stretch of light.
 ## - Lights Out (a `pattern` with dark_ticks, on the boss's cadence: BossTide.due): dark_ticks after the first
 ##   one starts the room goes dark. In the dark only light_m round the player and lamp_m round each lit lantern are lit.
 ## - v0.11.0 O4 (owner Q10 a, PLAN L6: "40 % damage in the dark, 150 % inside a lit pool; a lantern stays lit 6 s;
 ##   dark 9 s / light 4 s"): from that first dark the dark and the light alternate on their own clock (the table's
 ##   dark_hold_ticks, then light_hold_ticks, repeating); a Lights Out starting while that cycle runs only plays its
-##   wisps. A table with no light_hold_ticks keeps the light until its next Lights Out's dark; one with no
-##   dark_hold_ticks keeps the dark until the Shade dies.
+##   wisps. Completing all four lanterns cuts the dark short and starts the full light stretch at once.
 ## - The lanterns are the player's lever: passing within relight_m (plus their radius) lights one for lamp_ticks, dark
 ##   or light, and it burns down after; a Snuff puts lit ones out.
 ## - v0.11.0 O4: never immune. A hit on the Shade is scaled by light_permille: lit_mult_permille (150 %) while its body
@@ -21,13 +19,14 @@ extends RefCounted
 ##   cleared in the light and when the Shade is gone.
 ## - v0.10.5 O2a: Lights Out is shielded only through its telegraph (shield_seconds 0); the wisps fly open.
 ##   Kept; every other moment the Shade is never immune.
-## - The Snuff (a `marks` attack with snuff): each struck circle puts out the lit lantern nearest its centre.
+## - In the dark, baiting Snuff away from a lantern saves it. The mark must actually touch the lamp.
 ## - The dark is sim state (BossStore.shade_* and lamp_*, snapshotted and hashed while a Shade lives); the darkness
 ##   drawn is the view reading it (WorldReader.boss_light). The Shade gone, the room relights.
 ## Pure: no stream is drawn here; everything follows from the clock and positions.
 
-## The room's half-size used round the Shade when there is no sealed boss room (a test world).
-const FALLBACK_HALF_M := 7.0
+## Three adjacent legs total just over 20 m before cutting corners. At 6 m/s the six-second flame
+## leaves time to evade a sweep or a Snuff. Keep the unlit boss just outside each 3 m pool.
+const CIRCUIT_RADIUS_M := 4.75
 
 
 ## True for the boss table of a Lantern Shade.
@@ -74,26 +73,52 @@ static func advance(w: World) -> void:
 		w.objectives.clear(ObjectiveMarkers.SHADE_LANTERN)
 		return
 	var t := BossAi.table_of(w, i)
-	if bs.arena.has_area():
-		_place(w, t, bs.arena)  # the sealed room's walls (its lanterns follow them)
+	var b := BossAi.entry_of(w, i)
+	# A final lantern touched during a phase gate must not cancel the gate or waste the reward.
+	if bs.stagger_t[b] > 0 and w.actors.state[i] == EnemyAi.State.MOVE:
+		_expose(w, i, t)
 	if bs.shade_at >= 0 and w.tick >= bs.shade_at:
-		_fall(w, t)
-	elif bs.shade_until >= 0 and w.tick >= bs.shade_until:
+		_fall(w, i, t)
+	elif bs.shade_until >= 0 and w.tick >= bs.shade_until and bs.stagger_t[b] <= 0:
 		if bs.shade_dark == 1:
 			bs.shade_dark = 0  # The dark's stretch is over
 			bs.shade_until = w.tick + t.light_hold_ticks if t.light_hold_ticks > 0 else -1
 		else:
-			_fall(w, t)  # The light's stretch is over
+			_fall(w, i, t)  # The light's stretch is over
 	_burn(w, t)
+	if bs.shade_dark == 1 and not bs.lamp_t.is_empty() and not bs.lamp_t.has(0):
+		_expose(w, i, t)
 	_hint(w)
 
 
-## The dark falls for the table's dark_hold_ticks (the lanterns keep what they had left).
-static func _fall(w: World, t: BossTable) -> void:
+## Each blackout has its own circuit. Flames from the previous victory cannot solve it again.
+static func _fall(w: World, i: int, t: BossTable) -> void:
 	var bs := w.bosses
+	_place(w, i, t)
 	bs.shade_dark = 1
 	bs.shade_at = -1
 	bs.shade_until = w.tick + t.dark_hold_ticks if t.dark_hold_ticks > 0 else -1
+
+
+## Use the regular stagger state and its saved timer. The last light breaks an active shield,
+## stops the cast, and grants the pool multiplier anywhere until the next blackout or phase gate.
+static func _expose(w: World, i: int, t: BossTable) -> void:
+	var bs := w.bosses
+	var b := BossAi.entry_of(w, i)
+	bs.shade_dark = 0
+	bs.shade_until = w.tick + t.light_hold_ticks
+	bs.stagger_t[b] = t.light_hold_ticks
+	bs.lamp_t.fill(t.lamp_ticks)
+	if w.actors.state[i] == BossAi.GATE:
+		return
+	bs.attack[b] = -1
+	bs.exposed_t[b] = 0
+	w.actors.lock_len[i] = 0.0
+	EnemyAi.enter_state(w.actors, i, BossAi.STAGGERED)
+
+
+static func stunned(w: World, i: int) -> bool:
+	return w.bosses.shade_boss == w.actors.ids[i] and w.actors.state[i] == BossAi.STAGGERED
 
 
 ## Every lantern burns a tick down; one the player stands within reach of is lit to lamp_ticks.
@@ -131,36 +156,39 @@ static func _own(w: World, i: int) -> void:
 		return
 	bs.clear_shade()
 	bs.shade_boss = id
-	var t := BossAi.table_of(w, i)
-	var half := Vector2(FALLBACK_HALF_M, FALLBACK_HALF_M)
-	var room := bs.arena if bs.arena.has_area() else Rect2(w.actors.pos(i) - half, half * 2.0)
-	_place(w, t, room)
-	var out := PackedInt32Array()
-	out.resize(bs.lamp_x.size())
-	out.fill(0)
-	bs.lamp_t = out
+	_place(w, i, BossAi.table_of(w, i))
 
 
-## The lanterns' spots: lamp_inset_m in from the middle of each wall of `room` (north, east, south, west), then more
-## round the room's middle if a table asks for more than four.
-static func _place(w: World, t: BossTable, room: Rect2) -> void:
-	var c := room.get_center()
-	var hx := maxf(0.0, room.size.x * 0.5 - t.lamp_inset_m)
-	var hy := maxf(0.0, room.size.y * 0.5 - t.lamp_inset_m)
-	var spots: Array[Vector2] = [
-		Vector2(c.x, c.y - hy),
-		Vector2(c.x + hx, c.y),
-		Vector2(c.x, c.y + hy),
-		Vector2(c.x - hx, c.y)
-	]
+## The boss room is open. Shift the whole circuit inside its wall margin instead of clamping
+## individual lamps on top of each other. At a wall, turn the square if a post would be under it.
+static func _place(w: World, i: int, t: BossTable) -> void:
+	var boss := w.actors.pos(i)
+	var c := boss
+	var r := CIRCUIT_RADIUS_M
+	var room := w.bosses.arena
+	if room.has_area():
+		var free := room.size * 0.5 - Vector2.ONE * t.lamp_inset_m
+		r = clampf(minf(free.x, free.y), 0.0, CIRCUIT_RADIUS_M)
+		var limit := (free - Vector2.ONE * r).max(Vector2.ZERO)
+		c = boss.clamp(room.get_center() - limit, room.get_center() + limit)
+	var turn := 0
+	for k in t.lamp_count:
+		var post := c + Kin.dir(3072 + k * 4096 / t.lamp_count) * r
+		if Kin.length(post - boss) < w.actors.radius[i] + w.player.radius_m + 0.35:
+			# Put the boss midway between adjacent posts, even when it hugs a corner.
+			turn = Kin.angle_of(boss - c) - 3072 + 2048 / t.lamp_count
+			break
 	var xs := PackedFloat32Array()
 	var ys := PackedFloat32Array()
 	for k in t.lamp_count:
-		var s: Vector2 = spots[k % 4] if k < 4 else c.lerp(spots[k % 4], 0.5)
+		var angle := (3072 + turn + k * 4096 / t.lamp_count) & 4095
+		var s := c + Kin.dir(angle) * r
 		xs.append(s.x)
 		ys.append(s.y)
 	w.bosses.lamp_x = xs
 	w.bosses.lamp_y = ys
+	w.bosses.lamp_t.resize(t.lamp_count)
+	w.bosses.lamp_t.fill(0)
 
 
 ## True when a disc of radius r at p touches the light: always before the dark (or with no Shade); in the dark, within
@@ -200,7 +228,7 @@ static func light_permille(w: World, i: int) -> int:
 	var t := BossAi.table_of(w, i)
 	var p := w.actors.pos(i)
 	var r := w.actors.radius[i]
-	if in_pool(w, p, r):
+	if stunned(w, i) or in_pool(w, p, r):
 		return maxi(1, t.lit_mult_permille)
 	if lit(w, p, r):
 		return 1000
@@ -232,6 +260,8 @@ static func snuff(w: World, atk: BossAttackTable, c: Vector2) -> void:
 			if lt[k] <= 0:
 				continue
 			var d := Kin.length(Vector2(bs.lamp_x[k], bs.lamp_y[k]) - c)
+			if bs.shade_dark == 1 and d > atk.radius_m:
+				continue
 			if d < best_d:
 				best_d = d
 				best = k
@@ -284,10 +314,12 @@ static func state(w: World) -> Dictionary:
 	var until := maxi(0, bs.shade_until - w.tick) if bs.shade_until >= 0 else -1
 	return {
 		"dark": bs.shade_dark == 1,
+		"exposed": bs.stagger_t[BossAi.entry_of(w, i)] > 0,
 		"falling": falling,
 		"dark_left": until if bs.shade_dark == 1 else -1,
 		"light_left": until if bs.shade_dark == 0 else -1,
 		"light_m": t.light_m,
+		"relight_m": t.relight_m + w.player.radius_m,
 		"lamp_m": t.lamp_m,
 		"lamp_ticks": t.lamp_ticks,
 		"lamps": lamps,

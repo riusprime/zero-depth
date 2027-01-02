@@ -9,12 +9,8 @@ extends RefCounted
 ##   loses wave_cut per mille (BossSlow.apply). It cannot be dodged or dashed through and deals no damage. A cast a
 ##   phase gate cut short is cast again after the gate.
 ## - The hour orbs: with the wave the last wave's orbs go and orb_count new ones are placed (BossPickups), each
-##   giving part of the cut back. Each spot is drawn from the ai stream inside the boss room, the first that is
-##   orb_gap_m from the hero and from this wave's other orbs, clear of walls and of the Judge's body; when no spot
-##   is that far apart the gap is halved, twice at most. Until orb_late_phase an orb stays until taken or the next
-##   wave; from it on it runs out (the late table's life). The objective markers point at them (ObjectiveMarkers
-##   JUDGE_ORB).
-## - The stopped gears: from gear_phase the wave also raises walls across the lines to the orbs (BossGears).
+##   giving part of the cut back. Mark a short clear route, then raise gears alongside it.
+##   Late orbs have a limited lifetime. Objective markers track the remaining pickups.
 ## - The slow fields: from field_phase one is laid every field_every_ticks half-way between the hero and the Judge
 ##   (BossShotFields). While a hero's shot crawls inside one toward the Judge and the Judge is between two attacks,
 ##   it steps sideways out of the shot's line at `dodge` (never into a wall, never out of its room).
@@ -113,14 +109,71 @@ static func resolve_wave(w: World, i: int, b: int, atk: BossAttackTable) -> void
 	BossPickups.on_boss_gone(w, id)  # The last wave's orbs go
 	BossGears.drop(w, id)  # And its gears
 	var phase := bs.phase[b]
-	var orbs := place_orbs(w, i, tt, phase)
+	var orbs := nearby_orbs(w, i, tt, phase)
 	if phase >= tt.gear_phase:
 		BossGears.raise(w, i, tt, orbs)
 	point_at_orbs(w)
 
 
-## Places the wave's orbs for boss i in `phase` (the class comment's rule) inside `room` (none: room_of). Returns
-## where they lie.
+## A short walk at the current base speed even for slow heroes. Test complete routes
+## before spawning anything. The second and third steps curl away from the first.
+## Try both turns and progressively tighter arcs around room edges and the Judge.
+static func nearby_orbs(w: World, i: int, tt: BossTimeTable, phase: int) -> PackedVector2Array:
+	var table := tt.orb_late if phase >= tt.orb_late_phase else tt.orb
+	var area := room_of(w, i).grow(-(table.radius_m + EDGE_M))
+	var start := w.rng_ai.range_int(0, 4095)
+	var gap := minf(tt.orb_gap_m, maxf(2.6, w.player.move_speed * SimTick.TICKS_PER_SECOND))
+	var best := PackedVector2Array()
+	for bend: int in [384, -384, 768, -768, 0]:
+		for n in 32:
+			var p := w.player_pos()
+			var route := PackedVector2Array()
+			for k in tt.orb_count:
+				var dir := Kin.dir(start + n * 128 + k * bend)
+				var q := p + dir * gap
+				if not _walkable(w, i, table, area, p, q, route):
+					break
+				route.append(q)
+				p = q
+			if route.size() > best.size():
+				best = route
+			if best.size() == tt.orb_count:
+				break
+		if best.size() == tt.orb_count:
+			break
+	for p: Vector2 in best:
+		BossPickups.place(w, w.actors.ids[i], table, p)
+	# If custom room geometry rules out a full route, return the missing shares now.
+	# There must never be more speed to recover than the pickups can give back.
+	if best.size() < tt.orb_count:
+		BossSlow.give_back(w, (tt.orb_count - best.size()) * table.amount)
+	return best
+
+
+static func _walkable(
+	w: World,
+	i: int,
+	table: BossPickupTable,
+	area: Rect2,
+	p: Vector2,
+	q: Vector2,
+	route: PackedVector2Array
+) -> bool:
+	if not area.has_point(q) or Kin.length(q - w.player_pos()) < 2.45:
+		return false
+	var body := w.actors.pos(i)
+	var pr := w.player.radius_m
+	if Kin.length(q - body) < w.actors.radius[i] + table.radius_m + pr:
+		return false
+	if BossGears.seg_dist(body, p, q) < minf(Kin.length(p - body), w.actors.radius[i] + pr):
+		return false
+	for other: Vector2 in route:
+		if Kin.length(q - other) < table.radius_m * 2.0:
+			return false
+	return EnemyAi.clear_of_walls(w, q, table.radius_m) and w.wall_entry(p, q, pr - 0.01) < 0.0
+
+
+## The Fallen's remembered wave uses its own room and scatter rules.
 static func place_orbs(
 	w: World, i: int, tt: BossTimeTable, phase: int, room: Rect2 = Rect2()
 ) -> PackedVector2Array:
@@ -201,7 +254,8 @@ static func advance(w: World) -> void:
 		var t := BossAi.table_of(w, i)
 		BossRewind.advance(w, i, t)
 		_lay_field(w, i, t.time)
-		_sidestep(w, i, t)
+		if fs.time_bell_at < 0:
+			_sidestep(w, i, t)
 	if (
 		w.objectives.reasons.count(String(ObjectiveMarkers.JUDGE_ORB))
 		!= bs.pk_boss.count(fs.time_boss)

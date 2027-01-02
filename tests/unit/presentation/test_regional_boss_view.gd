@@ -313,6 +313,48 @@ func test_live_guardian_counters_signals_and_vulnerability() -> void:
 		assert_true(audio.collect(r).is_empty(), "a resumed stagger does not sound twice")
 
 
+func test_sequential_lanes_match_live_boxes_and_play_each_beat_once() -> void:
+	for roots in [true, false]:
+		var w := BossLab.world()
+		var i := BossLab.ready_boss(w, &"graftheart" if roots else &"silk_leviathan")
+		w.bosses.phase[0] = 1
+		w.actors.set_pos(0, Vector2(6, 0))
+		w.actors.invuln[0] = 500
+		var r := WorldReader.new(w)
+		var view := _build()
+		var audio := AudioEvents.new()
+		audio.prime(r)
+		BossLab.start(w, i, &"root_bloom" if roots else &"silk_chord")
+		var d := r.regional_boss()
+		view.show_state(d, w.player_pos(), w.tick)
+		var line := view.get_node("Lanes/Line2") as MeshInstance3D
+		var lane: Obb = d.sequence[2].lane
+		assert_eq(line.position, SimPlane.to_3d(lane.center, .053))
+		assert_eq(line.scale.z, lane.half.y)
+		assert_true(view.get_node("Lanes/Wisp").visible)
+		var heard := 0
+		var active_ticks := PackedInt32Array([0, 0, 0, 0, 0])
+		for j in d.duration + 121:
+			w.step(InputFrame.new())
+			var state := r.regional_boss()
+			view.show_state(state, w.player_pos(), w.tick)
+			for row: Dictionary in state.get("sequence", []):
+				var marker := view.get_node("Lanes/Line%d" % row.index) as MeshInstance3D
+				var shader := marker.material_override as ShaderMaterial
+				assert_true(marker.is_visible_in_tree())
+				assert_eq(marker.position, SimPlane.to_3d(row.lane.center, .053))
+				assert_eq(shader.get_shader_parameter("live"), row.left <= 0)
+				if row.left <= 0:
+					active_ticks[row.index] += 1
+			for cue: Array in audio.collect(r):
+				if cue[0] == (&"rune_erupt" if roots else &"silk_sweep"):
+					heard += 1
+		assert_eq(heard, 5)
+		for ticks in active_ticks:
+			assert_eq(ticks, RegionalBoss.PLUCK_TICKS, "each strike lasts for its damage window")
+		assert_false(view.get_node("Lanes").visible)
+
+
 func test_attacks_use_their_own_release_and_do_not_use_the_default_laser() -> void:
 	for row in [
 		[&"graftheart", &"thorn_lance", &"rune_erupt", &"gh_thorns"],

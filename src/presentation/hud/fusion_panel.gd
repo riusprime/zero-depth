@@ -62,7 +62,7 @@ func _input(event: InputEvent) -> void:
 	var d := PanelInput.decode(event, 9, PanelInput.Echo.ARROWS)
 	match d.kind:
 		PanelInput.Kind.DIGIT:
-			_focus_row(d.digit, _side)
+			_focus_row(_book.first_row + d.digit, _side)
 		PanelInput.Kind.CONFIRM:
 			_take()
 		PanelInput.Kind.CANCEL:
@@ -74,7 +74,7 @@ func _input(event: InputEvent) -> void:
 		PanelInput.Kind.KEY:
 			if d.code != KEY_0:
 				return
-			_focus_row(9, _side)
+			_focus_row(_book.first_row + 9, _side)
 		_:
 			return
 	get_viewport().set_input_as_handled()
@@ -151,7 +151,7 @@ func _mouse(event: InputEvent) -> void:
 	_book.hover(p)
 	if _confirm or not BOOK.LIST.has_point(p):
 		return
-	var k := int((p.y - BOOK.LIST.position.y) / BOOK.PITCH)
+	var k := _book.first_row + int((p.y - BOOK.LIST.position.y) / BOOK.PITCH)
 	var side := 0 if p.x < BOOK.LIST.get_center().x else 1
 	if _focus_row(k, side) and click and side == _side:
 		_take()

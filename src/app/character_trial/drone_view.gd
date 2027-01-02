@@ -1,7 +1,7 @@
 extends Node3D
-## Airborne constructs share the Mason's runic alphabet. Shape and accent color
-## identify burst fire, healing and the suspended bomb at the gameplay camera.
+## Rigid flight controls with separate joints for fins, rotor and payload.
 
+const Surface := preload("summon_surface.gd")
 const Cut := preload("mason_cut.gd")
 const Wing := preload("drone_wing.gd")
 const P := WorkshopParts.Part
@@ -14,119 +14,68 @@ var _pool := {}
 
 
 func _build(d: Dictionary) -> Dictionary:
-	var hull := Node3D.new()
-	hull.name = "Drone%d" % d.id
-	add_child(hull)
-	var cut := Cut.new()
+	var drone := Skeleton3D.new()
+	drone.name = "Drone%d" % d.id
+	drone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	add_child(drone)
 	var pod: MeshInstance3D
+	var focus: MeshInstance3D
+	var bones := ["Hull", "Port", "Starboard"]
 	match d.kind:
 		P.GUN_DRONE:
-			_bolt(cut)
-		P.MEDIC:
-			_mender(cut)
-		P.BOMBER:
-			cut.key(Vector3.UP * 0.047, 0.209, 0.165, Cut.BASALT, 6)
-			cut.orbit(Vector3.UP * 0.048, Vector3.UP, 0.256, 0.048, Cut.GOLD, 0.2, 0, TAU, 6)
-			cut.mark(
-				Vector3(-0.096, 0.209, 0),
-				Vector3.RIGHT * 0.181,
-				Vector3.BACK * 0.099,
-				0.039,
-				RED,
-				1.22
+			focus = Surface.attach(
+				drone,
+				"Focus",
+				preload("res://assets/models/summons/bolt.res"),
+				preload("res://assets/models/summons/bolt.jpg")
 			)
-			var payload := Cut.new()
-			payload.gem(Vector3.ZERO, Vector3(0.165, 0.235, 0.165), RED, 1.12, 6)
-			payload.orbit(Vector3.ZERO, Vector3.UP, 0.169, 0.048, Cut.GOLD, 0.28, 0, TAU, 6)
-			payload.gem(Vector3.DOWN * 0.184, Vector3(0.046, 0.084, 0.046), Cut.BONE, 0.91, 4)
-			pod = payload.finish(self, "FallingEmber")
-	cut.finish(hull, "Focus")
-	var leaves := []
-	for side: float in [-1, 1]:
-		leaves.append(_leaf(hull, d.kind, side))
-	return {"hull": hull, "leaves": leaves, "pod": pod}
-
-
-func _bolt(cut: Cut) -> void:
-	cut.sweep(
-		[Vector3.LEFT * 0.222, Vector3.ZERO, Vector3.RIGHT * 0.318],
-		[0.012, Vector2(0.135, 0.16), 0.004],
-		Cut.JADE,
-		0.04,
-		4
-	)
-	cut.gem(Vector3.UP * 0.111, Vector3(0.192, 0.092, 0.081), BLUE, 0.9, 4)
-	for s: float in [-1, 1]:
-		var p := Vector3(0.04, -0.063, s * 0.091)
-		cut.sweep(
-			[p - Vector3.RIGHT * 0.185, p, p + Vector3.RIGHT * 0.336],
-			[0.003, Vector2(0.081, 0.069), 0.002],
-			Cut.GOLD,
-			0.09,
-			4
-		)
-		cut.sweep(
-			[p + Vector3.RIGHT * 0.139, p + Vector3.RIGHT * 0.347], [0.052, 0.002], BLUE, 1.31, 4
-		)
-
-
-func _mender(cut: Cut) -> void:
-	cut.key(Vector3.DOWN * 0.039, 0.219, 0.202, Cut.PINE)
-	cut.orbit(Vector3.UP * 0.107, Vector3.UP, 0.211, 0.032, Cut.GOLD, 0.15, 0, TAU, 8)
-	for axis: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
-		var at := Vector3.UP * 0.194
-		cut.line(at - axis * 0.114, at + axis * 0.114, 0.098, GREEN, 1.32)
-	var front := Vector3.RIGHT * 0.191
-	cut.gem(front, Vector3(0.055, 0.094, 0.072), GREEN, 1.12, 4)
-
-
-func _leaf(parent: Node3D, kind: int, side: float) -> Node3D:
-	var leaf := Cut.new()
-	var root := Vector3(0, 0, 0.175 * side)
-	var p: Vector3
-	var tip: Vector3
-	var glow: Color
-	match kind:
-		P.GUN_DRONE:
-			p = Vector3(-0.096, 0.045, side * 0.146)
-			tip = Vector3(-0.333, 0.15, side * 0.287)
-			glow = BLUE
+			drone.scale = Vector3.ONE * 0.86
 		P.MEDIC:
-			p = Vector3(0, 0.02, side * 0.156)
-			tip = Vector3(-0.065, 0.291, side * 0.076)
-			glow = GREEN
-		_:
-			p = Vector3(0, -0.068, side * 0.149)
-			tip = Vector3(0.015, -0.297, side * 0.035)
-			glow = RED
-	leaf.sweep(
-		[Vector3.ZERO, p, tip], [0.026, Vector2(0.097, 0.132), 0.004], Cut.BONE, 0, 4, Vector3.RIGHT
-	)
-	leaf.sweep(
-		[p, p.lerp(tip, 0.19)],
-		[Vector2(0.109, 0.14), Vector2(0.09, 0.112)],
-		Cut.GOLD,
-		0.15,
-		4,
-		Vector3.RIGHT
-	)
-	leaf.gem(p + Vector3.RIGHT * 0.089, Vector3(0.047, 0.053, 0.05), glow, 0.99, 4)
-	if kind == P.GUN_DRONE:
-		var rear := p + Vector3(0.078, -0.043, 0)
-		leaf.sweep(
-			[rear, rear + Vector3(-0.187, -0.051, side * 0.171)], [0.084, 0.001], Cut.GOLD, 0.11, 4
+			focus = Surface.attach(
+				drone,
+				"Focus",
+				preload("res://assets/models/summons/medic.res"),
+				preload("res://assets/models/summons/medic.jpg")
+			)
+			bones.append("Rotor")
+			drone.scale = Vector3.ONE * 0.87
+		P.BOMBER:
+			var Paint := preload("res://assets/models/summons/bomber.jpg")
+			focus = Surface.attach(
+				drone, "Focus", preload("res://assets/models/summons/bomber.res"), Paint
+			)
+			pod = Surface.attach(
+				self, "FallingEmber", preload("res://assets/models/summons/payload.res"), Paint
+			)
+			pod.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	Surface.bind(drone, focus, bones)
+	return {"hull": drone, "kind": d.kind, "pod": pod, "paint": focus.material_override}
+
+
+func _flutter(body: Dictionary, bob: float, age: int, tick := 0) -> void:
+	var calm := ViewPrefs.reduced_motion
+	var kick := 0.0 if calm else 1.0 - smoothstep(0, 11, age)
+	var drone := body.hull as Skeleton3D
+	var recoil := Vector3.UP * 0.056 if body.kind == P.BOMBER else Vector3.LEFT * 0.044
+	var base := Transform3D(Basis.IDENTITY, recoil * kick)
+	drone.set_bone_pose(0, base)
+	body.paint.emission_energy_multiplier = 0.18 + kick * 0.26
+	for j in 2:
+		var side := 1.0 if j == 0 else -1.0
+		var pin := Vector3(-0.02, 0.008, 0.174 * side)
+		var angles := Vector3(0, side * (0.095 * bob + 0.28 * kick), -0.18 * kick)
+		if body.kind == P.MEDIC:
+			pin = Vector3(0.0, -0.13, 0.22 * side)
+			angles = Vector3(side * (0.21 * bob - 0.44 * kick), 0, 0.12 * bob)
+		elif body.kind == P.BOMBER:
+			angles = Vector3(side * (0.12 * bob + 0.29 * kick), side * 0.058 * bob, 0)
+		drone.set_bone_pose(
+			j + 1, base * Transform3D(Basis.from_euler(angles), pin).translated_local(-pin)
 		)
-	return leaf.finish(parent, "Wing", root)
-
-
-func _flutter(body: Dictionary, bob: float, age: int) -> void:
-	var kick := 0.0 if ViewPrefs.reduced_motion else 1.0 - smoothstep(0, 11, age)
-	for i in 2:
-		var side := 2.0 * i - 1.0
-		var leaf: Node3D = body.leaves[i]
-		leaf.rotation.x = side * (0.18 * bob - 0.45 * kick)
-		leaf.rotation.y = side * 0.37 * kick
-		leaf.position.y = bob * 0.026
+	if body.kind == P.MEDIC:
+		var hub := Vector3(0.018, 0.286, 0)
+		var rotor := Basis(Vector3.UP, 0.0 if calm else tick * 0.23)
+		drone.set_bone_pose(3, base * Transform3D(rotor, hub).translated_local(-hub))
 
 
 func sync(host) -> void:
@@ -138,21 +87,29 @@ func sync(host) -> void:
 		if old.pod:
 			old.pod.hide()
 	for d: Dictionary in w.machine.drones:
-		if not _pool.has(d.id):
+		var fresh := not _pool.has(d.id)
+		if fresh:
 			_pool[d.id] = _build(d)
 		var body: Dictionary = _pool[d.id]
 		var hull: Node3D = body.hull
 		var age: int = tick - d.fired
-		var bob := 0.0 if calm else sin(tick * 0.083 + d.id * 2.4)
+		var bob := 0.0 if calm else sin(tick * 0.055 + d.id * 2.4)
 		var y: float = host._ground_height(d.pos) + 1.19 + 0.069 * bob
-		hull.position = SimPlane.to_3d(d.pos, y)
+		var next := SimPlane.to_3d(d.pos, y)
+		var snap := fresh or hull.position.distance_squared_to(next) > 4.0
+		hull.position = next
 		hull.rotation = Vector3(0.07 * bob, SimPlane.yaw_of(d.aim), -0.07)
 		hull.show()
 		host._shadow(d.pos, 0.28)
-		_flutter(body, bob, age)
+		_flutter(body, bob, age, tick)
+		if snap and is_inside_tree():
+			hull.reset_physics_interpolation()
 		match d.kind:
 			P.BOMBER:
-				_bomb(host, body.pod, hull.position, d, age)
+				_bomb(host, body.pod, hull.transform, d, age)
+				# After detonation the next pod appears at the drone, never across the room.
+				if is_inside_tree() and (snap or (d.due < 0 and age <= Wing.FLIGHT + 1)):
+					body.pod.reset_physics_interpolation()
 			P.MEDIC:
 				if age < 22:
 					var end := SimPlane.to_3d(
@@ -161,22 +118,25 @@ func sync(host) -> void:
 					_ray(host, hull.position, end, GREEN, 0.078 * (1.0 - age / 22.0))
 			P.GUN_DRONE:
 				if age < 4:
-					var a := hull.position + hull.basis.x * 0.375 - Vector3.UP * 0.073
-					a += hull.basis.z * (0.091 if d.rounds == 1 else -0.091)
+					var a := hull.transform * Vector3(0.49, -0.062, 0)
 					var b := SimPlane.to_3d(d.goal, host._ground_height(d.goal) + 0.49)
 					var t := (age + 1) / 4.0
 					_ray(host, a.lerp(b, maxf(0, t - 0.42)), a.lerp(b, t), BLUE, 0.043)
 
 
-func _bomb(host, pod: MeshInstance3D, at: Vector3, d: Dictionary, age: int) -> void:
+func _bomb(host, pod: MeshInstance3D, at: Transform3D, d: Dictionary, age: int) -> void:
 	pod.show()
 	if d.due < 0:
-		pod.position = at - Vector3.UP * 0.219
-		pod.scale = Vector3.ONE * clampf((age - Wing.FLIGHT) / 15.0, 0.01, 1.0)
+		var loaded := smoothstep(0, 15, age - Wing.FLIGHT)
+		pod.transform = at.translated_local(Vector3(0.125, -0.185 - 0.13 * loaded, 0))
+		pod.scale = Vector3.ONE * maxf(0.01, loaded)
 		return
 	pod.scale = Vector3.ONE
+	pod.rotation = Vector3(
+		0, SimPlane.yaw_of(d.aim), 0.0 if ViewPrefs.reduced_motion else age * 0.12
+	)
 	var t := float(age) / Wing.FLIGHT
-	var start := SimPlane.to_3d(d.launch, host._ground_height(d.launch) + 0.98)
+	var start := SimPlane.to_3d(d.launch, host._ground_height(d.launch) + 0.88) + at.basis.x * 0.125
 	var ground: float = host._ground_height(d.goal)
 	var end := SimPlane.to_3d(d.goal, ground + 0.125)
 	pod.position = start.lerp(end, t) + Vector3.UP * 4.7 * t * (1.0 - t)

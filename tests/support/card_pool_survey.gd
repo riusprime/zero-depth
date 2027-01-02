@@ -94,6 +94,8 @@ static func pool(repo: ContentRepository, build: StringName) -> Array[PackedStri
 		if t != null and t.weight > 0:
 			have.append("stat:%s" % t.id)
 	for t in w.item_tables:
+		if t.id == &"gun_spiral":
+			continue  # Legacy saves keep the item. New runs only get the Wound Spiral pact.
 		if t.rarity == ItemTable.LEGENDARY:
 			continue  # v0.6.0 MX4: the boss's legendary tier only, never an altar's or a chest's
 		# v0.6.5 WN5a: the wand's trigger cards are offered now (both weapons), so they count

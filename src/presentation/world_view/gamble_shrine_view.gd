@@ -25,6 +25,7 @@ const PRICE_OK := Color("#F4F1EA")
 const PRICE_POOR := Color("#FF4A3D")
 ## The price shows within this distance (m): from across the start hall.
 const PRICE_NEAR_M := 9.0
+const PRICE_Y := 3.3
 const CORE_Y := 1.58
 const CORE_ENERGY := 2.4
 const LIGHT_ENERGY := 1.1
@@ -81,6 +82,7 @@ var price_label: Label3D
 var kit_model := false
 ## The floor's biome (set before setup; WorldViewRoot sets it).
 var biome := &""
+var _price_gem: MeshInstance3D
 var _body: Node3D
 var _core: Node3D
 var _light: OmniLight3D
@@ -145,16 +147,15 @@ func sync(reader: WorldReader) -> void:
 	var p := reader.player_pos()
 	_hot = reader.gamble_in_reach()
 	_spent = reader.gamble_spent()  # Dimmed, "Spent" above it
-	var gem := price_label.get_child(0) as Node3D
 	if _spent:
 		price_label.text = tr("UI_GAMBLE_SPENT_TAG")
 		price_label.modulate = PRICE_SPENT
-		gem.visible = false
+		_price_gem.visible = false
 	else:
 		price_label.text = str(reader.gamble_price())
 		var ok := reader.gamble_affordable() and not reader.gamble_exhausted()
 		price_label.modulate = PRICE_OK if ok else PRICE_POOR
-		gem.visible = true
+		_price_gem.visible = true
 	price_label.visible = (
 		reader.gamble_pos().distance_to(p) <= PRICE_NEAR_M
 		and (_spent or not reader.gamble_exhausted())
@@ -241,6 +242,12 @@ func _process(delta: float) -> void:
 	if root == null:
 		return
 	_t += delta
+	# The world-space price is independent of the reel. Keep it alive across
+	# approach, return visits and Continue without replaying an old payout.
+	if price_label.visible:
+		var rest := _spent or ViewPrefs.reduced_motion
+		price_label.position.y = PRICE_Y if rest else PRICE_Y + 0.075 * sin(_t * 2.8)
+		_price_gem.rotation.y = 0.0 if rest else _t * 2.2
 	_core_col = _glow
 	var energy := CORE_ENERGY * (1.35 if _hot else 1.0)
 	var turn := 0.8 if not _hot else 1.4
@@ -571,12 +578,12 @@ func _add_price(n: Node3D) -> void:
 	price_label.font_size = 80
 	price_label.outline_size = 18
 	price_label.pixel_size = 0.008
-	price_label.position.y = 3.3
+	price_label.position.y = PRICE_Y
 	price_label.visible = false
 	n.add_child(price_label)
-	var gem := _mesh(RewardViews.bipyramid(4, 0.08, 0.12, 0.12), ShardViews.shared_material())
-	gem.position = Vector3(-0.55, 0.0, 0)
-	price_label.add_child(gem)
+	_price_gem = _mesh(RewardViews.bipyramid(4, 0.08, 0.12, 0.12), ShardViews.shared_material())
+	_price_gem.position = Vector3(-0.55, 0.0, 0)
+	price_label.add_child(_price_gem)
 
 
 func _metal(c: Color) -> StandardMaterial3D:

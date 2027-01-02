@@ -77,6 +77,7 @@ var swell_packed := false
 ## True once a frame with no tide and every fade done drew it all hidden: later frames return at once.
 var quiet := false
 var pops := 0
+var shelters := preload("tide_shelter_views.gd").new()
 var _swell_due := false
 var _pop_owed := 0.0
 var _disc_packed := false
@@ -100,6 +101,7 @@ var _last_phase := WorldReader.TIDE_NONE
 
 func _init() -> void:
 	name = "TideViews"
+	add_child(shelters)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * RADIUS * 2.0
 	_disc.mesh = plane
@@ -171,6 +173,7 @@ func _init() -> void:
 func sync(reader: WorldReader) -> void:
 	var boss := reader.boss_index()
 	_tide = reader.boss_tide(boss) if boss >= 0 else {}
+	shelters.sync(_tide)
 	if _tide.is_empty():
 		_last_phase = WorldReader.TIDE_NONE
 		return
@@ -196,12 +199,14 @@ func advance(delta: float) -> void:
 	else:
 		quiet = false
 	var phase := int(_tide.get("phase", WorldReader.TIDE_NONE))
+	shelters.advance(delta)
 	var tolling := bool(_tide.get("windup", false))
 	var running := phase != WorldReader.TIDE_NONE
 	var speed := float(_tide.get("speed", 0.0))
 	var target := clampf(speed / WorldReader.TIDE_MAX_MPS, 0.0, 1.0) if running else 0.0
 	_strength = move_toward(_strength, target, delta * 2.5)
-	_flow = move_toward(_flow, -1.0 if phase == WorldReader.TIDE_PUSH else 1.0, delta * 4.0)
+	var outward := _tide.get("outward", phase == WorldReader.TIDE_PUSH) as bool
+	_flow = move_toward(_flow, -1.0 if outward else 1.0, delta * 4.0)
 	_clock += delta * (0.4 if ViewPrefs.reduced_motion else 1.0) * (0.5 + _strength)
 	_toll = move_toward(_toll, 1.0 if tolling else 0.0, delta * 3.0)
 	_swell_t = minf(1.0, _swell_t + delta / 1.2)

@@ -117,6 +117,45 @@ func test_shots_in_flight_are_pack_projectiles_that_end_with_the_shot() -> void:
 	assert_eq(_fx.live_count(&"projectile"), 0)
 
 
+func test_spinning_ember_shots_share_a_single_interpolated_pose_on_reuse() -> void:
+	var view: HeroPulseViews = add_child_autofree(HeroPulseViews.new())
+	var forms: AttackFormView = add_child_autofree(AttackFormView.new())
+	view.forms = forms
+	forms.pulse_views = view
+	view.pack_fx = _fx
+	view.draw_on_sync = false
+	assert_gt(forms.process_priority, view.process_priority)
+	var w := W.world(&"gun", [&"ember_core"])
+	var r := LatchedReader.new(WorldReader.new(w))
+	var occupants := {}
+	var reused := false
+	for tick in 150:
+		w.step(InputFrame.make(Vector2i.ZERO, (tick * 203) & 4095, 400, InputFrame.SHOOT, 0))
+		r.note()
+		if tick % 3 != 2:
+			continue
+		r.settle()
+		view.sync(r)
+		forms.sync(r)
+		view._draw(0.35)
+		forms.draw_at(float(r.tick()) + 0.35)
+		for i in LatchedReader.shots(r, 0):
+			var id := r.projectile_id(i)
+			var scene := view.hold.node(id)
+			assert_not_null(scene)
+			if scene == null:
+				return
+			var key := scene.get_instance_id()
+			if occupants.has(key) and occupants[key] != id:
+				reused = true
+			occupants[key] = id
+			var at := view.position_at(id, r.projectile_pos(i), 0.35)
+			assert_eq(scene.global_position, SimPlane.to_3d(at, HeroPulseViews.HEIGHT))
+			assert_eq(scene.physics_interpolation_mode, Node.PHYSICS_INTERPOLATION_MODE_OFF)
+	assert_true(reused, "exercise the same pooled effect across different headings")
+	view.hold.clear()
+
+
 func test_shots_keep_the_pulse_when_the_family_is_full() -> void:
 	var view: HeroPulseViews = add_child_autofree(HeroPulseViews.new())
 	view.pack_fx = _fx

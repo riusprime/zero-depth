@@ -132,7 +132,8 @@ static func cap(w: World) -> int:
 
 
 static func level_after(w: World, k: int) -> int:
-	return mini(level(w, k) + 1, cap(w))
+	var held_level := level(w, k)
+	return mini(held_level + ChallengeRules.rank_step(w), cap(w)) if held_level > 0 else 1
 
 
 static func slots(w: World) -> int:
@@ -265,7 +266,7 @@ static func take(w: World, k: int) -> void:
 	pad(w)
 	var s := slot_of(w, k)
 	if s >= 0:
-		w.spell_levels[s] = mini(w.spell_levels[s] + 1, cap(w))
+		w.spell_levels[s] = level_after(w, k)
 		return
 	var r := replaces(w, k)
 	if r >= 0:

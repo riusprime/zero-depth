@@ -11,19 +11,11 @@ func test_the_shipped_events_curses_and_rules_compile() -> void:
 	var repo := EventLab.repo()
 	assert_eq(repo.errors().size(), 0, "content validates")
 	# v0.9.0 EL (owner Q25): the Ambush Cache and Marked deleted
-	assert_eq(
-		repo.count(&"events"),
-		8,
-		"eight events (v0.5.5 DS: Whispering Deep; v0.9.0 EL: no Ambush Cache)"
-	)
-	assert_eq(
-		repo.count(&"curses"),
-		7,
-		"seven trade-offs (v0.9.0 EL: no Marked; v0.10.5 O1: no plain curse)"
-	)
+	assert_eq(repo.count(&"events"), 10, "the eight saved event types plus two single-offer pacts")
+	assert_eq(repo.count(&"curses"), 8, "seven rollable trade-offs and one exclusive pact")
 	var events := EventCompiler.compile_events(repo)
-	assert_eq(events.size(), 9, "and the retired event's place kept")
-	assert_eq(EventCompiler.compile_curses(repo).size(), 13, "and the retired curse's")
+	assert_eq(events.size(), 11, "and the retired event's place kept")
+	assert_eq(EventCompiler.compile_curses(repo).size(), 14, "and the retired curse's")
 	for t in events:
 		if t.retired:
 			assert_eq([t.weight, t.choice_count()], [0, 0], "%s retired: never drawn" % t.id)

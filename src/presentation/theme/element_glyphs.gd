@@ -34,7 +34,6 @@ const ELEMENT_OF := {
 	&"chain_blast": &"ember",
 	&"ember_core": &"ember",
 	&"frost_core": &"frost",
-	&"gun_ring": &"storm",
 	&"shared_bleed": &"bleed",
 	&"storm_core": &"storm",
 	&"venom_core": &"venom",

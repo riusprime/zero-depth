@@ -36,12 +36,18 @@ func setup(p_session: HubSession, stores: Array) -> void:
 	if not stone.sync_from(stores[1], stores[0]).is_empty():
 		session.profile.save_file()
 	session.ui.add_child(bubble)
+	bubble.letter_shown.connect(_letter)
 	session.view.set_runic(stone.is_awake())
 	session.view.set_runic_full(stone.is_full())  # v0.9.5 RS2
 	_locale = TranslationServer.get_locale()
 	if stone.pending_pulse:  # A line learned since the last visit: the stone pulses once on entry
 		stone.pending_pulse = false
 		session.view.pulse_runic()
+
+
+func _letter(index: int) -> void:
+	const NOTES := [0, 7, 3, 5, 0, -5, 3, 7]
+	cue_requested.emit(&"rune_letter", null, pow(2.0, NOTES[index % NOTES.size()] / 12.0))
 
 
 func _exit_tree() -> void:

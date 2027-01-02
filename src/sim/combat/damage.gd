@@ -68,7 +68,8 @@ static func hit(
 	from: Vector2,
 	at: Vector2,
 	effect_id: StringName = &"",
-	proc_pct: int = 100
+	proc_pct: int = 100,
+	sink_id: int = -1
 ) -> int:
 	var a := w.actors
 	var mu := Matchups.take(w)  # This hit's matchup (armed by its caller), never a nested one's
@@ -236,7 +237,18 @@ static func hit(
 		if outgoing and not w.boss_fight.fl_tk_code.is_empty():
 			FallenTheft.on_hit(w, target, from)
 		got = _apply(
-			w, target, scaled, source_id, owner_id, root_id, h.tags, at, h.seq, 1, effect_id
+			w,
+			target,
+			scaled,
+			source_id,
+			owner_id,
+			root_id,
+			h.tags,
+			at,
+			h.seq,
+			1,
+			effect_id,
+			sink_id
 		)
 		if h.tags & SimEvent.TAG_CRIT and outgoing and not splash:
 			Starfall.on_crit(w, target, carried, root_id)  # Every 5th crit calls a star
@@ -368,12 +380,17 @@ static func _apply(
 	at: Vector2,
 	parent_seq: int,
 	depth: int,
-	effect_id: StringName
+	effect_id: StringName,
+	sink_id: int = -1
 ) -> int:
 	var a := w.actors
 	var target_id := a.ids[target]
 	if w.challenge_id == &"double_edge" and target == 0:
 		scaled *= 2  # Double the actual post-armour hit before lethal saves.
+	if w.challenge_id != &"" and target != 0 and owner_id == a.ids[0]:
+		scaled = ChallengeCombat.damage(w, target, scaled, root_id, tags)
+		if scaled <= 0:
+			return 0
 	# A boss's HP stops at its next phase gate (BossGates).
 	var heart := a.kinds[target] == ActorStore.Kind.HEART_OF_THE_ABYSS
 	if heart:
@@ -390,6 +407,15 @@ static func _apply(
 			applied = maxi(0, a.hp[0] - left)
 			saved = true
 
+	if (
+		w.affinity != null
+		and target != 0
+		and owner_id == a.ids[0]
+		and applied > 0
+		and depth == 1
+		and not (tags & (SimEvent.TAG_DOT | SimEvent.TAG_CHAIN))
+	):
+		Affinities.opening_hit(w, target, root_id)
 	a.hp[target] -= applied
 	if heart:
 		AbyssGuard.landed(w, target)
@@ -420,6 +446,8 @@ static func _apply(
 		w.add_freeze(w.player.hurt_freeze_ticks)
 	if a.hp[target] <= 0:
 		a.dead[target] = 0 if heart else 1  # The Heart holds its last frame through the victory.
+		if w.challenge_id == &"kings_guard" and target != 0:
+			ChallengeCombat.on_death(w, target)
 		if target == 0:
 			var k := a.index_of(owner_id)
 			w.killer_kind = a.kinds[k] if k >= 0 else -1
@@ -429,6 +457,7 @@ static func _apply(
 		k.parent_seq = d.seq
 		k.depth = depth + 1
 		k.effect_id = effect_id
+		k.sink_id = sink_id
 		if target != 0 and owner_id == a.ids[0]:
 			ItemProcs.on_kill(w, k)  # Items: Vampiric Core.
 			Engines.on_kill(w, k, target, tags)  # Engines: Wildfire, Blood Harvest.

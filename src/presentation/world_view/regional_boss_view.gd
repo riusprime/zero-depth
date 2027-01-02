@@ -4,6 +4,7 @@ extends Node3D
 const Targets := preload("res://src/presentation/world_view/regional_boss_targets.gd")
 const Fx := preload("res://src/presentation/world_view/regional_boss_fx.gd")
 const Beacon := preload("guardian_beacon.gd")
+const Lanes := preload("guardian_lanes.gd")
 const TREE := &"graftheart"
 const BELL := &"tollmaster"
 const MANTA := &"silk_leviathan"
@@ -24,6 +25,7 @@ var _flights: Array[MeshInstance3D] = []
 var _bundles: Array[MeshInstance3D] = []
 var _contacts: MultiMesh
 var _prints := 0
+var _lanes: Lanes
 
 
 func _init() -> void:
@@ -53,6 +55,7 @@ static func shader_sources() -> Array[String]:
 		Fx.GROUND + Fx.RING,
 		Fx.CABLE,
 		Fx.GROUND + Fx.VOLLEY,
+		Fx.GROUND + Lanes.LINE,
 	]
 
 
@@ -85,6 +88,10 @@ func _reset(id: StringName) -> void:
 		"noise_tex", ProjectileMeshes.noise()
 	)
 	_contacts = Fx.footing(self)
+	_lanes = null
+	if id != BELL:
+		_lanes = Lanes.new(id == TREE)
+		add_child(_lanes)
 
 
 func _model(parent: Node3D, label: String, mesh: Mesh) -> MeshInstance3D:
@@ -137,10 +144,13 @@ func show_state(d: Dictionary, player: Vector2, tick: int, telegraph: Dictionary
 	_wind.visible = false
 	_room.visible = false
 	_prints = 0
-	var live: bool = d.attack == ACTION[_id] and d.state == &"windup"
+	var chord: bool = d.attack == &"silk_chord"
+	var live: bool = (chord or d.attack == ACTION[_id]) and d.state == &"windup"
 	var stunned: bool = d.stun > 0 or d.state == &"stunned"
 	var points: PackedVector2Array = d.spots
 	var still := ViewPrefs.reduced_motion
+	if _lanes != null:
+		_lanes.draw_lines(d.get("sequence", []), player, still)
 	var beat := 0.0 if still else sin(tick * 0.153)
 	_warn_shots(d, still)
 	var progress := clampf(float(d.age) / maxi(1, d.duration), 0.0, 1.0)
@@ -158,7 +168,7 @@ func show_state(d: Dictionary, player: Vector2, tick: int, telegraph: Dictionary
 		site.base.position = SimPlane.to_3d(pos)
 		_contact(pos, 0.0, clampf(radius * 0.80, 0.55, 1.05), 0.0, 0.62, 0.71)
 		var done: bool = (d.solved & (1 << k)) != 0 and (live or stunned)
-		var next: bool = live and k == d.active
+		var next: bool = live and (d.window if chord else k == d.active)
 		var candidate: bool = next or (live and _id == TREE and d.window)
 		var open: bool = next and (_id == TREE or d.window)
 		var over := player.distance_to(pos) <= radius
@@ -201,7 +211,7 @@ func show_state(d: Dictionary, player: Vector2, tick: int, telegraph: Dictionary
 			if _id == MANTA:
 				to = _wing_harness(d, points, k, to)
 			Fx.tie(site.cable, Y * start, to, _id == TREE)
-		if next and _id != TREE and not over:
+		if next and _id != TREE and not over and (not chord or k == d.active):
 			_guide(player, pos, radius, tint, tick, still)
 	_contacts.visible_instance_count = _prints
 	if _id == BELL and d.attack == &"resonance" and not stunned:

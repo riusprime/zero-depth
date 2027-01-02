@@ -11,6 +11,7 @@ extends RefCounted
 
 var pack: PackFx = null
 var batch_projectiles := false
+var frame_driven := false
 var trail_share := 1.0
 var _nodes := {}
 var _seen := {}
@@ -89,6 +90,8 @@ func put(
 	else:
 		n.transform = xf
 	PackFx.settle(n, was, xf.origin)
+	if fresh and frame_driven:
+		PackFx.frame_pose(pack, n)
 	if fresh and batch_projectiles and family == &"projectile":
 		PackFx.group_projectile(n, colors)
 	return n

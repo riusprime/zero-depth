@@ -103,7 +103,8 @@ var _overrun := [false, false]  # The Overrun room's last state (inside, cleared
 var _arena := [-1, 0]  # The sealed arena's last state (sealed room, arenas cleared).
 ## The boss door's last opening progress (-1 when it isn't opening), for the impact cue's edge.
 var _door_progress := -1.0
-var _arrive_progress := -1.0  # The arrival's last progress (-1 when none plays), for the altar cue's edge.
+var _arrive_progress := -1.0  # The arrival's last progress (-1 when none plays), for the landing cue's edge.
+var _arrival_heard := false
 var _pylons := 0  # The final approach's last lit pylons (bits) and buildup progress.
 var _buildup := -1.0
 var _timed := -1  # The timed door's last state, beeps heard and switches on (bits), for their cues' edges.
@@ -154,6 +155,7 @@ func prime(reader: WorldReader) -> void:
 	_arena = [int(a["sealed"]), (a["cleared"] as PackedInt32Array).size()]
 	_door_progress = reader.boss_door_progress()
 	_arrive_progress = reader.arrival_progress()
+	_arrival_heard = false
 	_pylons = pylon_mask(reader)
 	_buildup = reader.approach_buildup_progress()
 	_timed = reader.timed_door_state()
@@ -386,17 +388,18 @@ static func final_cue_at(reader: WorldReader) -> float:
 	return 1.0 - lead if lead <= 1.0 else -1.0
 
 
-## Floor 1's altar hum and pop
-## start so the file's peak (AltarStage.Look.cue_peak_s in) lands on the altar's pop (C18: "synchronized with the main
-## audio cue"). An arrival shorter than the hum (reduced motion's fade-in) plays none.
-## The cue's start is worked out only while an arrival plays (progress 0 or more): it is never negative when it
-## plays, so a progress below 0 never reaches it.
+## The full altar sequence starts its swell before the reveal. Other arrivals sound at the landing.
 func _arrival(reader: WorldReader, out: Array) -> void:
 	var p := reader.arrival_progress()
-	if p >= 0.0 and reader.arrival_altar():
-		var at := arrival_cue_at(reader)
-		if at >= 0.0 and p >= at and _arrive_progress < at:
-			out.append([AltarStage.arrival().cue, null, 1.0])
+	if p >= 0.0 and reader.floor_receiver() and not _arrival_heard:
+		var first := reader.arrival_altar()
+		var calm := ViewPrefs.reduced_motion
+		var buildup := arrival_cue_at(reader) if first and not calm else -1.0
+		var at := buildup if buildup >= 0.0 else PortalTransitView.arrival_landing_at(first, calm)
+		if p >= at and _arrive_progress <= at:
+			var cue := AltarStage.arrival().cue if buildup >= 0.0 else &"platform_land"
+			out.append([cue, null, 1.0])
+			_arrival_heard = true
 	_arrive_progress = p
 
 
@@ -476,7 +479,13 @@ func _events(reader: WorldReader, out: Array) -> void:
 					out.append([hit, e.pos, p, CRIT_DB if crit else 0.0])
 			SimEvent.Kind.HIT:
 				if e.tags & (SimEvent.TAG_GUARDED | SimEvent.TAG_BLOCKED):
-					out.append([&"guard_block", e.pos, 1.0])
+					if e.target_id == player_id:
+						out.append([&"hospital_block", e.pos, 0.96])
+					elif (
+						e.target_id != reader.boss_id()
+						and not WorldReader.is_boss_kind(_kinds.get(e.target_id, -1))
+					):
+						out.append([&"guard_block", e.pos, 1.0])
 			SimEvent.Kind.KILL:
 				if e.target_id == player_id:
 					out.append([&"player_death", null, 1.0])
@@ -670,6 +679,8 @@ func _shade_light(reader: WorldReader, out: Array) -> void:
 	var lamps: Array = l["lamps"]
 	if dark and not _shade_dark:
 		out.append([&"boss_shade_snuff", null, 1.0])
+	elif _shade_dark and not dark and bool(l.get("exposed", false)):
+		out.append([&"boss_shade_relight", null, 0.9])  # One chord for the completed circuit.
 	elif dark:
 		for k in mini(lamps.size(), _shade_lit.size()):
 			var lit := bool(lamps[k]["lit"])

@@ -65,7 +65,8 @@ func test_the_data_holds_the_owners_limits_caps_and_the_orbs_row() -> void:
 				&"glaive",
 				&"seekers",
 				&"wave",
-				&"wisps"
+				&"wisps",
+				&"ring"
 			]
 			as Array[StringName]
 		),
@@ -85,11 +86,11 @@ func test_the_data_holds_the_owners_limits_caps_and_the_orbs_row() -> void:
 func test_every_live_card_has_the_slot_the_owner_gave_it() -> void:
 	var w := _world()
 	var want := {
+		AttackSlots.FORM: [&"gun_ring"],
 		AttackSlots.PATTERN:
 		[
 			&"gun_twin",
 			&"halo_shot",
-			&"gun_ring",
 			&"gun_backfire",
 			&"wide_arc",
 			&"double_slash",
@@ -157,15 +158,49 @@ func test_a_held_pattern_levels_up_and_replaces_nothing() -> void:
 
 func test_ring_and_swirl_ride_together() -> void:
 	var w := _world()
-	_take(w, [&"gun_ring", &"gun_swirl", &"gun_spiral"])
-	assert_eq(
-		_ids(w), [&"gun_ring", &"gun_swirl", &"gun_spiral"], "Q3: Spiral and Swirl are Secondaries"
-	)
+	_take(w, [&"gun_ring", &"gun_swirl"])
+	assert_eq(_ids(w), [&"gun_ring", &"gun_swirl"])
 	var s := Modifiers.bolt(w)
 	assert_eq(
 		[s.form, s.swirl, s.count], [AttackSpec.Form.RING, 1, 1], "Ring · Swirl: one ring, thrown"
 	)
-	assert_eq(int(Offers.info(w, W.item(w, &"halo_shot"))["replaces"]), W.item(w, &"gun_ring"))
+	assert_eq(int(Offers.info(w, W.item(w, &"halo_shot"))["replaces"]), -1)
+	_take(w, [&"halo_shot"])
+	assert_eq(Modifiers.bolt(w).count, 4)
+
+
+func test_ring_replaces_another_form_leaves_lt_alone_and_supports_twin() -> void:
+	var w := _world()
+	var skill := Modifiers.skill(w)
+	_take(w, [&"gun_laser", &"gun_ring"])
+	assert_eq(_ids(w), [&"gun_ring"])
+	assert_eq(AttackSlots.form_id(w), &"ring")
+	assert_eq(Modifiers.skill(w).form, skill.form)
+	assert_eq(Modifiers.skill(w).damage, skill.damage)
+	assert_false(Modifiers.skill(w).modifier_ids.has("gun_ring"))
+	_take(w, [&"gun_twin"])
+	assert_eq(ShotCap.shots(Modifiers.bolt(w)), 2)
+	W.run(w, 1, 0, W.S)
+	assert_eq(w.ab.ring_pos.size(), 2)
+	assert_ne(w.ab.ring_pos[0], w.ab.ring_pos[1])
+	_take(w, [&"gun_void"])
+	assert_eq(_ids(w), [&"gun_void", &"gun_twin"])
+	assert_eq(AttackSlots.form_id(w), &"void")
+	assert_false(Modifiers.bolt(w).modifier_ids.has("gun_ring"))
+
+
+func test_legacy_ring_pattern_restores_in_place_as_a_compatible_volley() -> void:
+	for ids: Array in [[&"gun_ring", &"gun_void"], [&"gun_laser", &"gun_ring"]]:
+		var w := _world()
+		for id: StringName in ids:
+			w.add_item(W.item(w, id))  # Recreate an old save's mixed slots.
+		var restored := _world()
+		assert_eq(WorldSnapshot.apply(restored, WorldSnapshot.take(w)), "")
+		var expected := ids.duplicate()
+		expected[expected.find(&"gun_ring")] = &"gun_twin"
+		assert_eq(_ids(restored), expected)
+		assert_eq(AttackSlots.held_of(restored, AttackSlots.FORM).size(), 1)
+		assert_false(Modifiers.bolt(restored).modifier_ids.has("gun_ring"))
 
 
 func test_a_full_secondary_or_element_slot_asks_which_card_goes() -> void:
@@ -460,6 +495,28 @@ func test_the_worst_legal_builds_launch_at_most_forty_projectiles_a_second() -> 
 		assert_lte(most, 40, "%s: at most 40 a second (%d)" % [name, most])
 		assert_gt(most, 0, "%s fires" % name)
 	gut.p("AS shots a second: " + "; ".join(report))
+
+
+func test_overdrive_keeps_extra_lanes_throughout_sustained_fire() -> void:
+	var w := _world()
+	w.challenge_id = &"overdrive"
+	_take(w, [&"gun_twin", &"gun_echo", &"gun_big_shot"])
+	for idx in w.mod_slots:
+		if CardLevels.is_card(w, idx):
+			CardLevels.set_level(w, idx, CardLevels.MAX_LEVEL)
+	Stats.add_amount(w, Stats.Stat.ATTACK_SPEED, 30000)
+	Modifiers.invalidate(w)
+	assert_eq(ShotCap.reserve(w), 60)
+	var births := _launches(w, 240)
+	var peak := _most_in_a_second(births)
+	assert_between(peak, 120, ShotCap.OVERDRIVE_LIMIT)
+	for block in range(0, births.size(), ShotCap.OVERDRIVE_SLICE):
+		var count := 0
+		for tick in range(block, block + ShotCap.OVERDRIVE_SLICE):
+			assert_gte(births[tick], 1, "the player's own shot always fires")
+			count += births[tick]
+		assert_gt(count, ShotCap.OVERDRIVE_SLICE, "Twin still has room beyond the root volley")
+	assert_lt(w.player_projectiles(), w.tuning.player_shots_max)
 
 
 func test_the_shot_budget_keeps_the_players_own_shot_and_the_damage() -> void:

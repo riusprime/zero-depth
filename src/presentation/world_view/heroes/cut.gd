@@ -186,7 +186,9 @@ static func mirror(edge: Array) -> Array:
 	return rim
 
 
-static func cowl(actor, profiles: Array, lens_at: Vector3, size: Vector2) -> void:
+static func cowl(
+	actor, profiles: Array, lens_at: Vector3, size: Vector2, flat_back := false
+) -> void:
 	var cloth := new()
 	var rim := mirror(profiles[0])
 	var inner := []
@@ -218,9 +220,16 @@ static func cowl(actor, profiles: Array, lens_at: Vector3, size: Vector2) -> voi
 		else:
 			cloth.stitch(rim, end, Color.WHITE)
 		rim = end
-	cloth.cap(
-		rim, Vector3.ZERO, Color("#D9D5E1") if ArtLayers.has(ArtLayers.ACTORS) else Color.WHITE
-	)
+	var lining := Color("#D9D5E1") if ArtLayers.has(ArtLayers.ACTORS) else Color.WHITE
+	if flat_back:
+		# Join matching left and right seams directly. Both tips are single points.
+		var half := rim.size() / 2
+		cloth.tri(rim[0], rim[1], rim[-1], Z, lining)
+		for i in range(1, half - 1):
+			cloth.quad(rim[i], rim[i + 1], rim[-i - 1], rim[-i], Z, lining)
+		cloth.tri(rim[half - 1], rim[half], rim[half + 1], Z, lining)
+	else:
+		cloth.cap(rim, Z, lining)
 	var hood: MeshInstance3D = actor.hood.get_child(0)
 	hood.mesh = cloth.mesh()
 	actor._hood_mat.vertex_color_use_as_albedo = true

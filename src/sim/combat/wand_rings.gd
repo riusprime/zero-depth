@@ -1,30 +1,10 @@
 class_name WandRings
 extends RefCounted
-## v0.8.0 AO (owner O37: "a modifier of the basic attack makes the attack … a circle of lightning, and then 3 attacks
-## make a triple circle … and then … a swirl card that makes the circle go out randomly making it a 'storm'"):
-## the order rule's rings (AttackSpec.ring_layout, set by a SHAPE card: WandCompile.take_in) and Swirl's thrown shots.
-## Attacks._ring hands a ring_layout spec here; Attacks._bolts asks for a swirled bolt's angle.
-##
-## v0.8.0 N3 (owner O47: "the circle should substitute the fireball not be a circle that spawns where you aim"; "maybe
-## substituting the fireball for a shooting ring is better balanced"; docs/roadmap/v0.8.0/evidence/
-## N3_RING_AND_LOADING.md): the Ring is the shot itself. Each ring leaves the hero's edge along its aim at the bolt's
-## speed for the bolt's flight (AttackSpec.ring_flight; cut short by the first wall on its line), expanding from
-## START_PERMILLE of its radius to the whole over GROW_TICKS, and hits every enemy its disc passes over (once per pass:
-## ModifierAbilities._travel_step) and shocks (the card's status). The order rule:
-## - a Swirl RIGHT of the Ring (Ring · Swirl): the ring flies off in its own random direction (the only randomness:
-##   the named stream below);
-## - a Swirl LEFT of the Ring (Swirl · Ring): it flies along the aim, wobbling round its line WOBBLE_PERMILLE of its
-##   radius out, SPIN_PER_TICK a tick. No draw: the spin is fixed.
-## v0.9.0 AS (owner Q3 "Spiral/Swirl ride along": Twin, Halo, Ring and Backfire are Patterns, one at a time; "D45's
-## Ring · Spread · Swirl storm goes"): no legal wand holds a count beside the Ring any more, so v0.8.0 AO's several
-## ring shots, the pulses of a count left of the Ring (Spread · Ring), the storm's one-after-another rings and the
-## spinning group are gone. A ring spec with a count (a lab's) still lays that many rings round the aim.
-## Every ring deals the card's ring_share_permille of the shot's hit (the retune: a ring hits everything it passes, so
-## it hits for less than the bolt it replaces), and hits each enemy once (ModifierAbilities._travel_step).
-## The rings of one launch share one root (N3 retune; AO gave each its own), so a launch feeds an enemy's shock once
-## and discharges it once, however many of its rings pass over it. A cast ring (a trigger's, a hook's: depth > 0)
-## leaves from where it was cast, in its cast's root.
-##
+## Ring replaces the primary projectile and inherits the equipped element. Twin, Halo
+## and Backfire supply its pattern. Each ring grows as it travels, stops at the first
+## wall and hits each enemy once per pass. The rings from one launch share a root.
+## Swirl before Ring moves the volley around its aim. Swirl after Ring sends each
+## ring along its own deterministic direction.
 ## Randomness only from a named stream (EI-05): "wand:swirl:<tick>:<launch>", derived from the run's seed for this one
 ## launch (no saved state; replays exactly); drawn only for a Swirl right of the rings and a swirled bolt. Caps (owner
 ## O9's frame budget, evidence/PERF.md): at most RINGS_MAX rings alive (every ring of every spec); a launch past it lays
@@ -60,7 +40,10 @@ static func stream(w: World) -> RngStream:
 static func launch(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 	var r := Attacks.area_radius(w, spec)
 	var offsets := Attacks.shot_offsets(spec)
-	var n := offsets.size()
+	# A pair starts inside the growing disc so both reach targets on the aiming line.
+	var lanes := GunForms.lanes(spec, minf(r * 0.30, 0.55))
+	var turns := GunForms.lane_turns(spec)
+	var n := offsets.size() * lanes.size()
 	var own := ctx.depth == 0 and not ctx.repeat and not ctx.back  # the player's own shot (ShotCap)
 	var fit := ShotCap.room(w, n, own)
 	if fit <= 0:
@@ -84,18 +67,22 @@ static func launch(w: World, spec: AttackSpec, ctx: AttackContext) -> void:
 		if not _room(w):
 			return
 		var k := (2 * j + 1) * n / (2 * fit)  # evenly picked, the centre first (all of them when they fit)
-		var ang := (ctx.angle + offsets[k]) & 4095
+		var lane := k % lanes.size()
+		var ang := (ctx.angle + offsets[k / lanes.size()] + turns[lane]) & 4095
 		var orb := 0.0
 		var a0 := 0
 		if spec.swirl_group > 0:  # Swirl left of the Ring: it flies the aim, wobbling round its line
-			ang = ctx.angle & 4095
 			orb = r * WOBBLE_PERMILLE / 1000.0
 			a0 = (ctx.angle + j * SimTick.ANGLE_UNITS / fit) & 4095
 		elif rng != null:  # Swirl right of the Ring: it flies off its own random way
 			ang = rng.range_int(0, SimTick.ANGLE_UNITS - 1)
 		var dir := Kin.dir(ang)
-		var from := ctx.origin + dir * edge
-		var ticks := _clear_ticks(w, from, dir, speed, flight)
+		var from := ctx.origin + dir * edge + dir.orthogonal() * lanes[lane]
+		var ticks := (
+			_curved_ticks(w, from, dir * speed, flight, orb, a0, spec.spiral)
+			if spec.spiral > 0
+			else _clear_ticks(w, from, dir, speed, flight)
+		)
 		ModifierAbilities.add_ring(w, from, r, spec, c, 0, [dir * speed, orb, a0, 1, ticks, j])
 		if not own or j > 0:
 			ShotCap.spend(w, 1)  # an extra (ShotCap)
@@ -107,6 +94,25 @@ static func ring_damage(spec: AttackSpec, hit: int) -> int:
 	if spec.ring_share_permille > 0:
 		d = d * spec.ring_share_permille / 1000
 	return maxi(1, d)
+
+
+## A straight sweep can miss the corner crossed by a curved ring. Query the
+## expanded lane once, then stop before the first occupied segment of the path.
+static func _curved_ticks(
+	w: World, from: Vector2, vel: Vector2, flight: int, orb: float, a0: int, curve: int
+) -> int:
+	var reach := WALL_GAP_M + orb + Kin.length(vel) * GunForms.SPIRAL_TICKS / TAU
+	var walls := w.walls_along(from, from + vel * flight, reach)
+	if walls.is_empty():
+		return flight
+	var last := ModifierAbilities.travel_centre(from, vel, orb, a0, 0, curve)
+	for step in range(1, flight + 1):
+		var next := ModifierAbilities.travel_centre(from, vel, orb, a0, step, curve)
+		for k in walls:
+			if Collide.sweep_vs_obb(last, next, WALL_GAP_M, w.walls[k]) >= 0.0:
+				return step
+		last = next
+	return flight
 
 
 ## The ticks a ring may fly from `from` along `dir` before its centre meets a wall (at most `flight`; at least 1).

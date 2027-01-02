@@ -261,6 +261,8 @@ static func muzzle_at(pk: PackFx, p: Vector3, dir: Vector3, hot: Color, col: Col
 	)
 	if node != null and dir.length_squared() > 1e-6:
 		node.rotation.y = yaw_of(dir)
+		if node.is_physics_interpolated_and_enabled():
+			node.reset_physics_interpolation()
 	return node
 
 

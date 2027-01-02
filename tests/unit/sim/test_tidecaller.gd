@@ -169,7 +169,7 @@ func test_the_push_never_drives_you_into_a_corner_or_onto_a_wall() -> void:
 		assert_lte(worst, before + 0.0001, "%s: never pressed closer to a wall" % start)
 
 
-func test_the_stream_stops_for_the_pull_and_the_rings_in_flight_bend_toward_it() -> void:
+func test_the_bell_clears_the_rings_and_stops_the_stream_until_recovery() -> void:
 	var s := _fight(Vector2(-9, 0))
 	var w: World = s[0]
 	var aid: int = s[1]
@@ -183,8 +183,7 @@ func test_the_stream_stops_for_the_pull_and_the_rings_in_flight_bend_toward_it()
 	var span := atk.windup_ticks + atk.tide_pull_ticks + atk.tide_push_ticks
 	var fired_in_pull := 0
 	var fired_after := 0
-	var turned := 0
-	var headings := {}
+	assert_eq(_shots_of(w, id), 0, "the current will never pull the hero into an old ring")
 	var resume := BossAi.table_of(w, i).dance.resume_ticks
 	for k in span + resume + 240:
 		var before := w.bosses.str_ring_n[0]
@@ -194,18 +193,8 @@ func test_the_stream_stops_for_the_pull_and_the_rings_in_flight_bend_toward_it()
 			fired_in_pull += born
 		else:
 			fired_after += born
-		if k >= atk.windup_ticks and k < atk.windup_ticks + atk.tide_pull_ticks:
-			for j in w.projectiles.size():
-				if w.projectiles.owner[j] != id:
-					continue
-				var key := w.projectiles.ids[j]
-				var a := Kin.angle_of(Vector2(w.projectiles.vel_x[j], w.projectiles.vel_y[j]))
-				if headings.has(key) and headings[key] != a:
-					turned += 1
-				headings[key] = a
 	assert_eq(fired_in_pull, 0, "no ring leaves from the bell to 1.5 s after the push")
 	assert_gt(fired_after, 0, "then the stream resumes")
-	assert_gt(turned, 0, "the rings already flying bend toward it in the pull")
 
 
 func _shots_of(w: World, id: int) -> int:
@@ -379,7 +368,7 @@ func test_the_death_lines_name_the_tide() -> void:
 		String(
 			TranslationServer.get_translation_object("en").get_message(&"CAUSE_TIDECALLER_PULL")
 		),
-		"The Tidecaller's tide dragged you into its rings."
+		"The Tidecaller's surge caught you outside cover."
 	)
 	w.killer_attack = t.attack_index(&"undertow")
 	assert_eq(BossAi.cause_key(w), &"CAUSE_TIDECALLER_UNDERTOW")

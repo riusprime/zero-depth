@@ -65,8 +65,12 @@ func test_the_pair_badge_and_ticker_line_draw_the_medallion() -> void:
 	_grant(w, &"ember_core", 1)
 	_grant(w, &"frost_core", 1)
 	Modifiers.book(w)
+	# The combo row now draws inside the Select / Tab inspection panel.
+	InputDefaults.apply()
+	Input.action_press(&"map")
 	hud.sync(reader)
 	await wait_process_frames(2)
+	Input.action_release(&"map")
 	var badge := hud.find_child("PairBadge0", true, false)
 	assert_not_null(badge, "Thermal Shock has a badge")
 	var cards := reader.pair_card_ids(0)

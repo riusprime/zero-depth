@@ -1,12 +1,8 @@
 class_name BossGears
 extends RefCounted
-## The Clockwork Judge's stopped gears: with a Time Wave, walls across the straight lines from the hero to the hour
-## orbs, so the way to an orb goes round (BossFightStore.gear_*; BossTimeTable.gear_*).
-## - Each is a wall while it stands (World.add_barrier: bodies, both sides' shots, sight; the flow field goes round
-##   it, BossSignatures.set_nav_extra), long across its line and thin along it.
-## - Where: gear g crosses the line to orb g (the fourth, the first orb's line again), half-way along it or, when it
-##   does not fit there, at the next spot of SPOTS (SPOTS_2 for a line's second gear); one that fits nowhere is left
-##   out.
+## The Clockwork Judge's stopped gears are solid cover flanking the hour-orb route.
+## Their walls block both sides' shots and bodies. An unobstructed walk through all
+## three orbs is reserved before raising any of them (including beside corners).
 ## - Fair (fits): it keeps the hero's width plus PASS_SLACK_M from every wall and every other gear, so each is an
 ##   island in the free floor and none closes a way or seals an orb in; it keeps BODY_MARGIN_M from every living
 ##   body (never on the hero or the Judge) and never covers an orb.
@@ -21,10 +17,6 @@ const PASS_SLACK_M := 0.15
 ## between two of them.
 const SAMPLE_M := 0.5
 const SCALLOP_M := 0.05
-## Where along the line from the hero to an orb a gear may cross it, per mille, tried in order: a line's first gear,
-## then its second.
-const SPOTS: Array[int] = [500, 400, 600, 300, 700]
-const SPOTS_2: Array[int] = [250, 750, 350, 650]
 ## drop(): the gears whose time is up, or every gear.
 const DUE := -1
 const ALL := -2
@@ -45,22 +37,26 @@ static func obbs(w: World) -> Array[Obb]:
 	return out
 
 
-## BossTime.resolve_wave: boss i's wave has placed `orbs`; its gears rise across the hero's lines to them. Returns
-## how many rose.
+## Probe the flanks first. Rotate around the route if either flank touches a wall.
 static func raise(w: World, i: int, tt: BossTimeTable, orbs: PackedVector2Array) -> int:
 	if orbs.is_empty() or tt.gear_count <= 0:
 		return 0
 	var hero := w.player_pos()
+	var centre := (hero + orbs[-1]) * 0.5
+	var heading := Kin.angle_of(orbs[-1] - hero)
 	var n := 0
-	for g in tt.gear_count:
-		var orb := orbs[g % orbs.size()]
-		var along := (Kin.angle_of(orb - hero) + 1024) & 4095
-		for s: int in SPOTS if g < orbs.size() else SPOTS_2:
-			var c := hero + (orb - hero) * (s / 1000.0)
+	for r: float in [5.0, 8.0, 3.5]:
+		for k in 16:
+			var angle := (heading + 1024 + (k * 7 % 16) * 256) & 4095
+			var along := (angle + 1024) & 4095
+			var c := centre + Kin.dir(angle) * r
 			if fits(w, c, tt.gear_half, along, orbs):
 				_add(w, w.actors.ids[i], c, tt.gear_half, along, tt.gear_ticks)
 				n += 1
-				break
+				if n == tt.gear_count:
+					break
+		if n == tt.gear_count:
+			break
 	if n > 0:
 		BossSignatures.set_nav_extra(w)
 	return n
@@ -86,9 +82,14 @@ static func fits(w: World, c: Vector2, half: Vector2, along: int, orbs: PackedVe
 	for k in bs.pk_x.size():
 		if seg_dist(Vector2(bs.pk_x[k], bs.pk_y[k]), a, b) < half.y + maxf(bs.pk_r[k], pr * 2.0):
 			return false
+	var candidate := Obb.make(c, half, along)
+	var previous := w.player_pos()
 	for p: Vector2 in orbs:
 		if seg_dist(p, a, b) < half.y + pr * 2.0:
 			return false
+		if Collide.sweep_vs_obb(previous, p, pr + PASS_SLACK_M, candidate) >= 0.0:
+			return false
+		previous = p
 	var reach := half.y + pr * 2.0 + PASS_SLACK_M + SCALLOP_M
 	var steps := int(half.x * 2.0 / SAMPLE_M) + 1
 	for s in steps + 1:

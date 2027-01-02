@@ -5,7 +5,7 @@ extends RefCounted
 
 const M := BossAttackTable.Move
 const OPEN_TICKS := 3 * SimTick.TICKS_PER_SECOND
-const GAP_TICKS := 6 * SimTick.TICKS_PER_SECOND
+const REACTION_TICKS := 24
 const TRAIL_TICKS := 18
 
 
@@ -33,9 +33,26 @@ static func due(w: World, table: BossTable) -> int:
 	return k
 
 
+## Severance and Return have a fixed, readable follow-up. The Fallen backs
+## off and fires a line which locks in place, so sidestepping works even if
+## the one available dash was used at the last instant. Preserve mimic windows.
+static func follow_up(w: World, b: int, table: BossTable, distance: float) -> int:
+	var last := w.bosses.last_attack[b]
+	if last < 0 or not is_cast(table.attacks[last].move) or FinalPace.copies(w):
+		return -1
+	var id := &"nemesis_point_blank" if distance < 3.0 else &"nemesis_volley"
+	var k := table.attack_index(id)
+	if k < 0 or not table.phase_attacks[w.bosses.phase[b]].has(k):
+		return -1
+	return k
+
+
 static func begin(w: World, i: int, b: int, atk: BossAttackTable) -> void:
 	if w.final_fight != null:
-		w.final_fight.shadow_next = w.tick + GAP_TICKS
+		# Measure from the actual strike, not from its warning. Never require a
+		# cooldown reduction, a second charge, or the separate utility Blink.
+		var recharge := maxi(w.player.dash_cooldown_ticks, ItemProcs.dash_cooldown_ticks(w))
+		w.final_fight.shadow_next = w.tick + atk.windup_ticks + recharge + REACTION_TICKS
 		w.final_fight.shadow_casts += 1
 	track(w, i, b, atk)
 

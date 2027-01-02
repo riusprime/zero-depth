@@ -100,7 +100,9 @@ func _process(_delta: float) -> void:
 	for node in members:
 		if not node.is_visible_in_tree():
 			continue
-		var xf := node.get_global_transform_interpolated()
+		var xf := node.global_transform
+		if node.is_physics_interpolated_and_enabled():
+			xf = node.get_global_transform_interpolated()
 		for k in _layers.size():
 			_layers[k].set_instance_transform(count, xf * _offsets[k])
 		count += 1

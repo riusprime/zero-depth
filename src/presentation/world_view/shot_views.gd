@@ -48,7 +48,10 @@ func sync(reader: WorldReader, nearby := 0) -> void:
 	var latched := reader as LatchedReader
 	var looks := reader.projectile_look_column()
 	var teams := reader.projectile_team_column()
+	var dark := reader.shade_dark()
 	for i in teams.size():
+		if dark and teams[i] != 0 and not reader.shade_lit(reader.projectile_pos(i)):
+			continue
 		if protecting and teams[i] != 0:  # Includes custom, needle and fireball shots.
 			protecting = contrast.protect(reader, i)
 		if i < looks.size() and looks[i] != "":

@@ -159,3 +159,5 @@ var tags := 0
 var effect_id := &""
 var ancestry := PackedStringArray()
 var pos := Vector2.ZERO
+## On a direct Void kill, the projectile that receives this enemy's death fragments.
+var sink_id := -1

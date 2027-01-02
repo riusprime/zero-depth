@@ -20,6 +20,8 @@ shard_collect container_break bomb_blast skill_scatter_blast""".split())
 MULTI.update(encounter_layers.MULTI)
 MULTI.update(power_layers.MULTI)
 MULTI.update(abyss_layers.MULTI)
+MULTI.add("hospital_block")
+SOFT = {"guard_block": .22, "hospital_block": .32, "rune_letter": .19}
 
 
 def frames(seconds):
@@ -211,7 +213,6 @@ IMPACTS = {
     "armor_hit": (.157, "iron", .95, "armor-light"),
     "ice_hit": (.164, "ice", .91, "stone01"),
     "container_break": (.414, "wood", .96, "woodmedium1"),
-    "guard_block": (.48, "iron", 1.06, "sword-unsheathe2"),
     "stress_break": (.396, "iron", .77, "metalLatch"),
     "boss_door_seal": (.89, "iron", 1.9, "world_door"),
     "barrel_blast": (.83, "blast", .95, "plankmedium1"),
@@ -339,10 +340,37 @@ def classic(cue, take):
 
 
 CUES = [*CLASSIC, *PHYSICAL, *form_sounds.DURATIONS, "rune_eclipse", "bomb_throw",
-        *IMPACTS, *MOVEMENT, *DETAIL, *AURAS, *encounter_layers.CUES, *power_layers.CUES, *abyss_layers.CUES]
+        *IMPACTS, *MOVEMENT, *DETAIL, *AURAS, *encounter_layers.CUES, *power_layers.CUES, *abyss_layers.CUES,
+        *SOFT]
+
+
+def soft_cue(cue, take):
+    """Leave headroom for repeated blocks and the rapid typing of the runic stone."""
+    i = np.arange(frames(SOFT[cue]))
+    t = i / RATE
+    tau = 2 * np.pi
+    if cue == "rune_letter":
+        p = tau * 587.33 * t
+        x = (.56 * np.sin(p) + .25 * np.sin(2*p) * np.exp(-26*t) + .10 * np.sin(3*p)) * np.exp(-23*t)
+    else:
+        ward = cue == "hospital_block"
+        seed, noise = 539 + 67 * (take + 1), 0.
+        air = np.empty_like(t)
+        for k in range(len(t)):
+            seed = (seed * 1664525 + 1013904223) & 0xFFFFFFFF
+            noise += .18 * (seed / 2147483648 - 1 - noise)
+            air[k] = noise
+        f = (207 if ward else 121) + 6 * (take + 1)
+        p = tau * (f * t + 1.8 * (1 - np.exp(-56*t)))
+        body = np.sin(p) + .28 * np.sin(1.5*p)
+        x = 1.2 * air * np.exp(-53*t) + .67 * body * np.exp(-(17 if ward else 26)*t)
+    fade = np.minimum(1., np.minimum(i / 96, (len(t) - 1 - i) / 800))
+    return (30000. / 32767.) * fade * np.tanh(x)
 
 
 def render(cue, rng, take=0):
+    if cue in SOFT:
+        return soft_cue(cue, take)
     if cue in CLASSIC:
         return classic(cue, take)
     if cue in PHYSICAL:

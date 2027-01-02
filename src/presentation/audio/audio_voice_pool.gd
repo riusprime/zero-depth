@@ -8,8 +8,9 @@ extends RefCounted
 
 ## Players of each kind, at most (starting values): the sum of every cue's voice limit is far more than ever sounds
 ## together, and an idle player still costs a node.
-const MAX_FLAT := 32
-const MAX_PANNED := 48
+const MAX_ACTIVE := 10
+const MAX_FLAT := MAX_ACTIVE
+const MAX_PANNED := MAX_ACTIVE
 ## A voice is held this much past its sound's length (a pitched-down tail).
 const TAIL_S := 0.05
 
@@ -103,6 +104,31 @@ func busy(now: float) -> int:
 	for t in _panned_end:
 		n += 1 if t > now else 0
 	return n
+
+
+## Reclaim the shortest remaining tail for a held loop or an important warning.
+func make_room(now: float, held: int) -> void:
+	while busy(now) + held >= MAX_ACTIVE:
+		var best := INF
+		var idx := -1
+		var spatial := false
+		for i in _flat_end.size():
+			if _flat_end[i] > now and _flat_end[i] < best:
+				best = _flat_end[i]
+				idx = i
+		for i in _panned_end.size():
+			if _panned_end[i] > now and _panned_end[i] < best:
+				best = _panned_end[i]
+				idx = i
+				spatial = true
+		if idx < 0:
+			return
+		if spatial:
+			_panned[idx].stop()
+			_panned_end[idx] = 0.0
+		else:
+			_flat[idx].stop()
+			_flat_end[idx] = 0.0
 
 
 func size() -> int:

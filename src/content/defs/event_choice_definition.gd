@@ -24,6 +24,8 @@ const REWARDS: Array[StringName] = [
 	&"ability_level",
 	&"shards",
 	&"cleanse",
+	&"power",
+	&"pact",
 ]
 
 @export var label_key: StringName

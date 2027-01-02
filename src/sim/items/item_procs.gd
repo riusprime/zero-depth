@@ -14,7 +14,7 @@ const EFFECT_PHASE_STRIKE := &"phase_strike"
 
 # --- Vampiric Core ------------------------------------------------------------------------------------------
 static func heal_chance(rank: int) -> int:
-	return 120 + 60 * clampi(rank - 1, 0, 3)
+	return 50 + 5 * clampi(rank - 1, 0, 3)
 
 
 ## Separate stream per victim. A burst can kill several enemies on the same tick.

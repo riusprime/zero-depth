@@ -7,7 +7,8 @@ extends Node3D
 enum Look { ORIGINAL, SEALBREAK, RIFTGLASS, ECLIPSE, STORMCALL }
 
 const Nova := preload("rune_nova.gd")
-const BURSTS_MAX := 6
+const BURSTS_MAX := WorldReader.RUNE_BURSTS_MAX
+const WARM_BURSTS := 6
 ## The cards' floor rings (a held Ring, a shrinking shield, a trap, an Echo glyph) and Split's shards.
 const EXTRAS_MAX := 12
 const SHARDS_MAX := 24
@@ -147,7 +148,7 @@ func _init() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * 2.0
 	var tex := glyph_texture()
-	for k in BURSTS_MAX:
+	for k in WARM_BURSTS:
 		var dm := ShaderMaterial.new()
 		dm.shader = _dome_shader
 		var d := MeshInstance3D.new()
@@ -244,6 +245,22 @@ static func fade_of(age: int, grow: int, fade: int) -> float:
 
 
 ## Each tick: the bursts the sim has.
+func _grow_original(count: int) -> void:
+	while _domes.size() < count:
+		var dome := _domes[0].duplicate(0) as MeshInstance3D
+		var ring := _rings[0].duplicate(0) as MeshInstance3D
+		var dm := _dome_mat[0].duplicate() as ShaderMaterial
+		var rm := _ring_mat[0].duplicate() as ShaderMaterial
+		dome.material_override = dm
+		ring.material_override = rm
+		add_child(dome)
+		add_child(ring)
+		_domes.append(dome)
+		_dome_mat.append(dm)
+		_rings.append(ring)
+		_ring_mat.append(rm)
+
+
 func sync(reader: WorldReader) -> void:
 	_tick = float(reader.tick())
 	var list: Array[Dictionary] = []
@@ -254,8 +271,10 @@ func sync(reader: WorldReader) -> void:
 	# Prepare on equip so unrelated builds never allocate the burst meshes.
 	if style != Look.ORIGINAL and _nova == null and (bursts > 0 or reader.rune_active()):
 		_nova = Nova.new()
-		_nova.setup(glyph_texture(), BURSTS_MAX)
+		_nova.setup(glyph_texture(), WARM_BURSTS)
 		add_child(_nova)
+	if style == Look.ORIGINAL:
+		_grow_original(bursts)
 	if _nova != null:
 		_nova.trim(bursts if style != Look.ORIGINAL else 0)
 	edges.clear()
@@ -264,9 +283,10 @@ func sync(reader: WorldReader) -> void:
 	var low := ViewPrefs.effects_density == "low"
 	var live := {}
 	hold.begin()
-	for k in BURSTS_MAX:
-		_domes[k].visible = false
-		_rings[k].visible = false
+	for k in maxi(bursts, _domes.size()):
+		if k < _domes.size():
+			_domes[k].visible = false
+			_rings[k].visible = false
 		if k >= bursts:
 			continue
 		var b: Dictionary = list[k]

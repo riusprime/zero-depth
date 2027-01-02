@@ -42,6 +42,8 @@ const EFFECTS: Array[StringName] = [
 	&"move_speed",
 	&"elite_hunt",
 	&"elite_rare_drop",
+	&"curved_shots",
+	&"spiral_damage",
 ]
 ## The Marked curse's effects, retired with it (their places above stay; no curse may use them).
 ## The five flat curses' effects, retired with them.

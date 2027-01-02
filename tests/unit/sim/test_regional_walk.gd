@@ -140,15 +140,20 @@ func test_walk_from_the_entry_to_an_earned_route_in_each_region() -> void:
 		var b := w.boss_flow
 		w.actors.invuln[0] = 60000
 		CombatLab.idle(w, b.arrive_left + 1)
-		assert_not_null(w.purple, id)
-		if w.purple == null:
-			continue
-		var there := _move(w, f.purple_pos, 1.38)
-		assert_true(there, "%s dais" % id)
-		if not there:
-			continue
-		_use(w)
-		assert_true(PurpleRunes.earned(w), id)
+		var there := false
+		if id == &"void":
+			assert_null(w.purple)
+			assert_false(WorldReader.new(w).has_deep_portal())
+		else:
+			assert_not_null(w.purple, id)
+			if w.purple == null:
+				continue
+			there = _move(w, f.purple_pos, 1.38)
+			assert_true(there, "%s dais" % id)
+			if not there:
+				continue
+			_use(w)
+			assert_true(PurpleRunes.earned(w), id)
 		assert_eq(b.route_taken, -1)
 		there = _move(w, f.boss_door_outside(0.9), 0.53)
 		assert_true(there, "%s door" % id)
@@ -162,9 +167,9 @@ func test_walk_from_the_entry_to_an_earned_route_in_each_region() -> void:
 		if not there:
 			continue
 		_clear_boss(w)
-		assert_true(b.gate_open(VOID))
+		assert_eq(b.gate_open(VOID), id != &"void")
 		assert_true(b.gate_open(BLUE))
-		var route := VOID if i % 2 == 1 else BLUE
+		var route := VOID if id != &"void" and i % 2 == 1 else BLUE
 		var gate := f.deep_portal_pos if route == VOID else f.portal_pos
 		var at_gate := func() -> bool: return b.state == BossFlow.State.ENTERING
 		assert_true(_move(w, gate, 0.0, at_gate), "%s exit" % id)

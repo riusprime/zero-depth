@@ -105,7 +105,7 @@ func plinth(pedestal := 1.0) -> void:
 ## Keep all parts in this mesh so the Splitter echo is an exact scaled copy.
 func sphere(radius: float, glow := MINT) -> void:
 	var rows := [-1.0, -0.83, -0.5, 0.0, 0.49, 0.82, 1.0]
-	var colors := [PINE, Color("#12877E"), Color("#1BCFB0"), glow, FOAM, BONE]
+	var colors := [PINE, Color("#12877E"), Color("#1BCFB0"), glow, Color("#9BF7CB"), FOAM]
 	var prev := PackedVector3Array()
 	var centre := Vector3.UP * 0.055 * radius
 	for k in rows.size():
@@ -124,17 +124,9 @@ func sphere(radius: float, glow := MINT) -> void:
 				face(row[i], prev[j], row[j], tint.darkened(shade), 0.43)
 		prev = row
 	var slant := Vector3(0.49, 1, 0.65).normalized()
-	orbit(centre, slant, radius * 1.25, radius * 0.117, GOLD, 0.23, 0.31, PI * 1.51, 12)
+	orbit(centre, slant, radius * 1.14, radius * 0.164, GOLD, 0.10, 0, TAU, 20)
 	orbit(
-		centre,
-		Vector3(-0.2, 1, -0.74),
-		radius * 1.36,
-		radius * 0.064,
-		FOAM,
-		0.82,
-		PI * 1.1,
-		PI * 1.35,
-		10
+		centre, Vector3(-0.2, 0.12, -0.94), radius * 1.22, radius * 0.159, OCHRE, 0.11, 0, TAU, 20
 	)
 	for s: float in [-1, 1]:
 		var at := centre + Vector3(1, -0.49, 0).normalized() * radius * 1.25 * s

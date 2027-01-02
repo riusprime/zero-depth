@@ -4,7 +4,7 @@ extends Node3D
 ## Local +X is travel, Z spans the hit band. The sim owns both the position
 ## and the half width. All surface motion runs from the shot's tick age.
 
-const WAVES_MAX := 12
+const WAVES_MAX := 128
 const LIFT := 0.045
 const UNROLL_TICKS := 4.0
 const SURFACE := preload("res://src/presentation/world_view/attack_forms/wave_surface.gdshader")
@@ -59,8 +59,14 @@ var _mat := ShaderMaterial.new()
 func _init() -> void:
 	name = "WaveView"
 	_mat.shader = SURFACE
-	var mesh := crest_mesh()
-	for k in WAVES_MAX:
+	_grow(12)
+
+
+func _grow(count: int) -> void:
+	if count <= _crests.size():
+		return
+	var mesh := crest_mesh() if _crests.is_empty() else _crests[0].mesh
+	for k in range(_crests.size(), count):
 		var c := MeshInstance3D.new()
 		c.mesh = mesh
 		c.material_override = _mat
@@ -113,6 +119,7 @@ func sync(reader: WorldReader) -> void:
 		_mat.set_shader_parameter(&"deep", _form.deep)
 	var previous := waves
 	waves = mini(shots.size(), WAVES_MAX)
+	_grow(waves)
 	for k in range(waves, previous):
 		_crests[k].visible = false
 	widths.clear()

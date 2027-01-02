@@ -13,6 +13,9 @@ const MINE_LIMIT := 64
 static func slot(w: World, spec: AttackSpec, ctx: AttackContext) -> int:
 	if w.fusions.is_empty() or ctx.secondary or ctx.depth != 0 or ctx.repeat or ctx.back:
 		return -1
+	var special := RangedFusions.slot(w, spec)
+	if special >= 0:
+		return special
 	if spec.seekers > 0:
 		return Fusions.active(w, R.STORM_ROOST)
 	if spec.wisps > 0:
@@ -32,6 +35,9 @@ static func slot(w: World, spec: AttackSpec, ctx: AttackContext) -> int:
 
 static func spawn(w: World, pi: int, at: int) -> void:
 	var p := w.projectiles
+	if RangedFusions.ours(w.fusions[at]):
+		RangedFusions.track(w, pi, at)
+		return
 	if w.fusions[at] == R.STORM_ROOST:
 		FusionArsenal.volley(w, pi, at)
 		return
@@ -61,6 +67,9 @@ static func step(w: World, m: Dictionary) -> void:
 		m.left = 0
 		return
 	var here := Vector2(w.projectiles.pos_x[pi], w.projectiles.pos_y[pi])
+	if RangedFusions.ours(m.recipe):
+		RangedFusions.flight_step(w, m, here)
+		return
 	match int(m.recipe):
 		R.HARVEST_MOON:
 			_glaive(w, m, pi, here)
@@ -81,6 +90,10 @@ static func finish(w: World, pi: int, at: Vector2) -> void:
 	for m in w.forge.marks:
 		if m.target != p.ids[pi] or m.kind not in [&"flight", &"well", &"ember_ball"]:
 			continue
+		if RangedFusions.ours(m.recipe):
+			RangedFusions.finish(w, m, at)
+			m.left = 0
+			return
 		match int(m.recipe):
 			R.HARVEST_MOON:
 				_glaive(w, m, pi, at)
