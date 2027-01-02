@@ -72,6 +72,13 @@ static func build_model(holder: Node3D) -> float:
 	return Sword.install(holder)
 
 
+## A mirror duelist uses the same model and two-hand rig with its own pose.
+func pose_reflection(at: Vector3, yaw_radians: float, reach: float) -> void:
+	if _has_model:
+		_holder.visible = true
+		_place(at, yaw_radians, reach, 0.18)
+
+
 func has_model() -> bool:
 	return _has_model
 

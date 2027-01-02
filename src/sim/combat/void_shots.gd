@@ -82,7 +82,7 @@ static func pull_permille(w: World, i: int) -> int:
 	var a := w.actors
 	if a.invuln[i] > 0 or BossAi.is_boss_kind(a.kinds[i]):
 		return 0
-	if EliteAi.is_elite_kind(a.kinds[i]):  # An elite archetype
+	if EliteAi.is_elite_kind(a.kinds[i]) or ForgottenState.owns(a.kinds[i]):  # Committed tells
 		return 0
 	return HEAVY_PERMILLE if a.radius[i] >= HEAVY_RADIUS_M else 1000
 

@@ -192,6 +192,18 @@ func _build_world() -> bool:
 		)
 	else:
 		w = _floor_world(table, enemies, bosses, biome.id)
+		if (
+			w.floor_layout.forgotten_floor
+			and w.floor_layout.forgotten_room < 0
+			and resume.is_empty()
+		):
+			if run.layout_variant + 1 < PurpleRooms.MAX_LAYOUTS:
+				run.layout_variant += 1
+				return false
+			if OS.is_debug_build():
+				push_warning(
+					"No safe Forgotten room for seed %d, floor %d" % [run.run_seed, run.run_floor()]
+				)
 		IcePatches.place(w, BiomeCompiler.compile_surface(biome))  # v0.7.5 NB1/NB2: ice or starglow
 		w.critter_kind = critter_kind_of(repo, biome)  # Its surges' critter
 		w.roster_kinds = VariantCompiler.roster_kinds(repo, biome)  # Its own kinds
@@ -227,6 +239,8 @@ func _build_world() -> bool:
 		w.refresh_forms(true)
 	Heat.enable(w, ContentCompiler.compile_heat(repo.get_def(&"heat", &"overclock")))  # v0.3.0 L18
 	EventCompiler.setup(w, repo, run)  # Event rooms and curses, after the carry and the heat
+	if resume.is_empty() and not run.final_fight and run.carry.has(RunCarry.HP):
+		BoundSoul.recover(w)
 	if w.challenge_id != &"" and resume.is_empty():
 		ChallengeRules.enter(w, run.final_fight)
 		if w.challenge_id in [&"glass_arsenal", &"reshuffle", &"overdrive"]:

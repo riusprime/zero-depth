@@ -541,6 +541,24 @@ func _events(reader: WorldReader, out: Array) -> void:
 					out.append([&"fountain_heal", e.pos, 1.0])
 			SimEvent.Kind.STATUS_APPLY:  # The Nemesis dashes with the hero's dash cue, lower
 				var start := out.size()
+				if (
+					e.effect_id
+					in [
+						&"forgotten_seal",
+						&"forgotten_breath",
+						&"forgotten_rise",
+						&"forgotten_tell",
+						&"forgotten_strike",
+						&"forgotten_fall",
+						&"forgotten_awake",
+						&"forgotten_bind",
+						&"soul_devour",
+						&"soul_fallen"
+					]
+				):
+					out.append([e.effect_id, e.pos, 1.0])
+					_boss_requests(start, out)
+					continue
 				if _abyss.add(e, out):
 					_boss_requests(start, out)
 					continue

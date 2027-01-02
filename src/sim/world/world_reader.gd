@@ -77,6 +77,26 @@ const KIND_IRON_DUELIST := ActorStore.Kind.IRON_DUELIST
 const KIND_RAMPART := ActorStore.Kind.RAMPART
 const KIND_STANDARD_BEARER := ActorStore.Kind.STANDARD_BEARER
 const KIND_HARPOONER := ActorStore.Kind.HARPOONER
+const FORGOTTEN_PHASE := ForgottenState.Phase
+const FORGOTTEN_MOVE := ForgottenState.Move
+const FORGOTTEN_INTRO := ForgottenState.INTRO_TICKS
+const SOUL_RISE := ForgottenState.RISE
+const SOUL_IGNITE := ForgottenState.IGNITE
+const SOUL_REVEAL := ForgottenState.REVEAL_TICKS
+const SOUL_BANNER := ForgottenState.BANNER_TICKS
+const DOUBLE_TELL := ForgottenDuel.TELL
+const DOUBLE_CUT_SWING := ForgottenDuel.CUT_SWING
+const DOUBLE_CUT_BACK := ForgottenDuel.CUT_BACK
+const DOUBLE_CUT_ARC := ForgottenDuel.CUT_ARC
+const DOUBLE_CUT_REACH := ForgottenDuel.CUT_REACH
+const DOUBLE_LANE := ForgottenDuel.LANE_WIDTH
+const DOUBLE_MINE := ForgottenDuel.MINE_FIRE
+const DOUBLE_CONE := ForgottenDuel.TURRET_CONE
+const DOUBLE_BEAM := ForgottenDuel.BEAM_SWEEP
+const DOUBLE_BEAM_WIDTH := ForgottenDuel.BEAM_WIDTH
+const DOUBLE_ECHO_WIDTH := ForgottenDuel.ECHO_WIDTH
+const KIND_FORGOTTEN := ActorStore.Kind.FORGOTTEN_SELF
+const KIND_FORGOTTEN_ECHO := ActorStore.Kind.FORGOTTEN_ECHO
 const KIND_FAULT_REGENT := ActorStore.Kind.FAULT_REGENT
 const ELITE_BASIC := EliteAi.Attack.BASIC
 const ELITE_ABILITY := EliteAi.Attack.ABILITY
@@ -3287,7 +3307,55 @@ func shards() -> int:
 	return _w.shards
 
 
-## Shards the portal left behind on the way to this floor (half of the unspent ones).
+func has_soul() -> bool:
+	return _w.soul != null
+
+
+func bound_soul() -> Dictionary:
+	return _w.soul.read(_w) if _w.soul != null else {}
+
+
+func devour_quote(code: int, slot: int) -> Dictionary:
+	return SoulDevour.quote(_w, code, slot)
+
+
+func forgotten_cinematic() -> bool:
+	return _w.forgotten != null and _w.forgotten.cinematic()
+
+
+func forgotten_room() -> int:
+	return _w.forgotten.room if _w.forgotten != null else -1
+
+
+## HUD cues do not need to rebuild door geometry and attack warnings.
+func forgotten_cue() -> Dictionary:
+	var z := _w.forgotten
+	if z == null or not z.sealed():
+		return {}
+	var a := _w.actors
+	var i := a.index_of(z.actor_id) if z.phase == FORGOTTEN_PHASE.DUEL else -1
+	return {
+		"phase": z.phase,
+		"elapsed": _w.tick - z.phase_tick,
+		"move": z.move,
+		"age": z.age,
+		"hp": a.hp[i] if i > 0 else 0,
+		"max_hp": a.max_hp[i] if i > 0 else 1,
+	}
+
+
+func forgotten() -> Dictionary:
+	return ForgottenDuel.read(_w) if _w.forgotten != null else {}
+
+
+## Keep the shoulder light on the same side of collision walls as its hero.
+func follower_path(goal: Vector2) -> Vector2:
+	var p := _w.player_pos()
+	var hit := _w.wall_entry(p, goal, 0.18)
+	return goal if hit < 0.0 else p.lerp(goal, maxf(0.0, hit - 0.06))
+
+
+## Shards the portal left behind on the way to this floor.
 func shards_left_behind() -> int:
 	return _w.shards_left_behind
 
@@ -3926,7 +3994,12 @@ func minimap_flags() -> PackedInt64Array:
 
 func room_sealed(room: int) -> bool:
 	return (
-		room >= 0 and (_w.arenas.room == room or (_w.lockdown != null and _w.lockdown.room == room))
+		room >= 0
+		and (
+			_w.arenas.room == room
+			or (_w.lockdown != null and _w.lockdown.room == room)
+			or (_w.forgotten != null and _w.forgotten.room == room and _w.forgotten.sealed())
+		)
 	)
 
 
@@ -5365,6 +5438,10 @@ func affinity_sense_m() -> float:
 	return _w.affinity.table.secret_sense_m if _w.affinity != null else 0.0
 
 
+func cartographer() -> bool:
+	return _w.soul != null and _w.soul.id == BoundSoul.CARTOGRAPHER
+
+
 func affinity_maps_secrets() -> bool:
 	return _w.affinity != null and _w.affinity.table.map_secrets
 
@@ -5376,7 +5453,11 @@ func secret_spots() -> Array[Dictionary]:
 	var f := _w.floor_layout
 	if has_timed_door():
 		out.append(
-			{"pos": f.door_centers[f.timed_door], "room": timed_host(), "found": timed_opened() > 0}
+			{
+				"pos": f.door_centers[f.timed_door],
+				"room": timed_host(),
+				"found": timed_opened() > 0 or timed_shut_tick() >= 0
+			}
 		)
 	if has_rune_puzzle():
 		out.append(

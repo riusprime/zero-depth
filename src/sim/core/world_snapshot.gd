@@ -216,6 +216,8 @@ const STATE_CLASSES: Array[StringName] = [
 	&"RuneAlignment",  # The rune puzzle (its pillars, solved, slab and reward)
 	&"Breakables",  # The cracked wall, the containers and the explosive barrels
 	&"PurpleRunes",  # The purple-rune dais (awakened, the Deep gate's footprint)
+	&"BoundSoul",
+	&"ForgottenState",
 	&"LockdownState",  # The Lockdown sealed, its formations, the safety, the strikes; those opened
 	&"PowerState",
 	&"ForgeState",
@@ -328,6 +330,8 @@ static func apply(base: World, snap: Dictionary) -> String:
 	barriers += base.boss_fight.sg_b_x.size()  # The Siege Engine's boulders
 	barriers += Secrets.slabs_up(base)  # v0.9.0 TD, RA: the secret rooms' slabs while they stand
 	barriers += base.ruins_rocks.rock_count() + base.ruins_rocks.hide_count()  # Rocks, boulders
+	if base.forgotten != null:
+		barriers += base.forgotten.barriers.size()
 	if base.lockdown != null:  # A sealed Lockdown's bars, as an arena's
 		barriers += base.lockdown.barriers.size()
 	if base.walls.size() == walls_before + barriers and barriers > 0:
@@ -543,6 +547,10 @@ static func _copy(v: Variant) -> Variant:
 static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bool:
 	if obj is World:
 		match f:
+			&"forgotten":
+				return obj.forgotten == null
+			&"soul":
+				return obj.soul == null
 			&"wand_cycles", &"wand_queue", &"wand_lanes", &"wand_fields", &"wand_hit", &"wand_credit":
 				pass  # Pre-modifier shots have no pending beats or flight metadata.
 			&"starbound_crit_ticks", &"starbound_kill_ticks":
@@ -718,6 +726,10 @@ static func _make(cls: StringName) -> Object:
 			return Breakables.new()
 		&"PurpleRunes":  # v0.9.0 DP
 			return PurpleRunes.new()
+		&"ForgottenState":
+			return ForgottenState.new()
+		&"BoundSoul":
+			return BoundSoul.new()
 		&"LockdownState":  # v0.9.0 LK
 			return LockdownState.new()
 		&"PowerState":

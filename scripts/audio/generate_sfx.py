@@ -19,11 +19,12 @@ import numpy as np
 import abyss_beds
 import abyss_layers
 import encounter_layers
+import forgotten_layers
 import power_layers
 import sound_layers
 from form_sounds import ORB_REPEATS
 
-GENERATOR_VERSION = 18
+GENERATOR_VERSION = 19
 RATE = 44100
 SFX_PEAK = 10 ** (-1.0 / 20.0)
 AMB_PEAK = 10 ** (-6.0 / 20.0)
@@ -492,7 +493,8 @@ def render_all():
             if sid not in sound_layers.SOFT:
                 x = sound_layers.level(x) * SFX_PEAK
             if sid not in sound_layers.SOFT and (sid in sound_layers.MULTI or sid in encounter_layers.TRACKS
-                                                  or sid in power_layers.CUES or sid in abyss_layers.CUES):
+                                                  or sid in power_layers.CUES or sid in abyss_layers.CUES
+                                                  or sid in forgotten_layers.CUES):
                 power = np.cumsum(np.r_[0., x * x])
                 width = n_of(.04)
                 hot = np.sqrt(np.max(power[width:] - power[:-width]) / width)

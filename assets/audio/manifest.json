@@ -1,6 +1,6 @@
 {
   "generator": "scripts/audio/generate_sfx.py",
-  "generator_version": 18,
+  "generator_version": 19,
   "format": "wav mono 44100 Hz 16-bit",
   "licence": "Effects mixed by scripts/audio/generate_sfx.py with CC0 sources by Kenney, artisticdude, TinyWorlds, spookymodem, Assetsmith and the field recordists (scripts/audio/foley/README.md). New encounter layers from Zero Depth's original Sound Room recordings and CC0 field recordings (scripts/audio/foley/encounter_sources.json). Boss door opening and impact supplied by Rius. Original score recorded with CC0 samples from Versilian Studios Chamber Orchestra 2 Community Edition. The Heart arrangements use original synthesis and local stage recordings.",
   "sounds": [
@@ -6588,6 +6588,106 @@
       "seconds": 0.42,
       "peak_dbfs": -1.72,
       "rms_dbfs": -15.5,
+      "loop": false
+    },
+    {
+      "id": "forgotten_seal",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/forgotten_seal.wav",
+      "sha256": "39282b4185a1f4d926489a098830820a72cbe8357ee26dace34fd7a69f787c43",
+      "seconds": 0.59,
+      "peak_dbfs": -7.44,
+      "rms_dbfs": -18.04,
+      "loop": false
+    },
+    {
+      "id": "forgotten_breath",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/forgotten_breath.wav",
+      "sha256": "8c48ca0dc444ea7536817236331963d2fd398a17d43891988537b8a5b4837464",
+      "seconds": 1.02,
+      "peak_dbfs": -5.09,
+      "rms_dbfs": -17.62,
+      "loop": false
+    },
+    {
+      "id": "forgotten_rise",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/forgotten_rise.wav",
+      "sha256": "c864dd9d960d3458f023c3a99c6f4270348e58dabe54370198e588bd8b38286b",
+      "seconds": 1.31,
+      "peak_dbfs": -6.38,
+      "rms_dbfs": -19.81,
+      "loop": false
+    },
+    {
+      "id": "forgotten_tell",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/forgotten_tell.wav",
+      "sha256": "cf58dbe3cc04f2cfc7b59de4e2c426ca0faebb1b6aed48a2dc5243a2f3138fd3",
+      "seconds": 0.61,
+      "peak_dbfs": -5.1,
+      "rms_dbfs": -15.85,
+      "loop": false
+    },
+    {
+      "id": "forgotten_strike",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/forgotten_strike.wav",
+      "sha256": "48e16d63836afca943b6732fe69b8a6eb31301b7b3d98d124835039ef97ada8b",
+      "seconds": 0.52,
+      "peak_dbfs": -5.22,
+      "rms_dbfs": -16.56,
+      "loop": false
+    },
+    {
+      "id": "forgotten_fall",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/forgotten_fall.wav",
+      "sha256": "20aec36f3c86251cb8ef8cf09c3d6ff0b09a2cec2e9da417306265d2fe48cf59",
+      "seconds": 0.84,
+      "peak_dbfs": -5.32,
+      "rms_dbfs": -16.11,
+      "loop": false
+    },
+    {
+      "id": "forgotten_awake",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/forgotten_awake.wav",
+      "sha256": "b8529705b854b534a5bf6d9f1545538d9204b160fb12e12ddfa7cb3538333f70",
+      "seconds": 0.82,
+      "peak_dbfs": -3.24,
+      "rms_dbfs": -15.02,
+      "loop": false
+    },
+    {
+      "id": "forgotten_bind",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/forgotten_bind.wav",
+      "sha256": "0b951cad214761ebe378b4272f1647dc1c43959588319bb71ad0a1af63b027ea",
+      "seconds": 1.13,
+      "peak_dbfs": -8.44,
+      "rms_dbfs": -17.8,
+      "loop": false
+    },
+    {
+      "id": "soul_devour",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/soul_devour.wav",
+      "sha256": "99050505b9252032819f83e66e5badccd830f62d843d3285b2cc83d71637ca09",
+      "seconds": 0.61,
+      "peak_dbfs": -5.34,
+      "rms_dbfs": -19.0,
+      "loop": false
+    },
+    {
+      "id": "soul_fallen",
+      "kind": "sfx",
+      "path": "assets/audio/sfx/soul_fallen.wav",
+      "sha256": "1848670169626d4d4fcf0a97f4ae693a3b278fde85056dd9f277a258646f6f71",
+      "seconds": 0.94,
+      "peak_dbfs": -7.56,
+      "rms_dbfs": -17.2,
       "loop": false
     },
     {

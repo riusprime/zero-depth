@@ -68,6 +68,10 @@ static func take(w: World, heal_permille: int, shard_carry_permille: int = 1000)
 			stock[RunPowers.ROCKET_BANK] += w.powers.rockets
 			stock[RunPowers.DIE_BANK] += w.powers.die_left
 			out[&"power_bank"] = stock
+	if w.soul != null:
+		out[&"bound_soul"] = w.soul.carry()
+		if w.soul.id == BoundSoul.COLLECTOR:
+			shard_carry_permille = BoundSoul.KEEP
 	if out.has(&"shards"):
 		var kept := int(out[&"shards"]) * clampi(shard_carry_permille, 0, 1000) / 1000
 		out[LEFT] = int(out[&"shards"]) - kept
@@ -83,6 +87,8 @@ static func take(w: World, heal_permille: int, shard_carry_permille: int = 1000)
 static func apply(w: World, carry: Dictionary) -> void:
 	if carry.has(HP) and not carry.has(&"damage_dealt"):
 		w.partial_tally = true
+	if carry.has(&"bound_soul"):
+		w.soul = BoundSoul.restore(carry[&"bound_soul"])
 	if carry.has(&"items_owned"):
 		w.set_items_owned(carry[&"items_owned"])
 	for field: StringName in carry:

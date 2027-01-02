@@ -66,6 +66,8 @@ static func build(
 	OverrunRooms.mark(layout, overrun.min_cells if overrun != null else 0)
 	if run != null and run.is_void() and run.run_floor() >= run.exploration_from:
 		VoidPillars.reserve(layout)
+		if ForgottenRoom.eligible(run):
+			ForgottenRoom.reserve(layout)
 	if arenas != null:  # The sealed arenas, before the rewards that fill them first
 		ArenaRooms.mark(layout, arenas.share_permille, arenas.min_cells)
 	if lockdown_first != null:  # The Lockdowns next, before the shrine, events and secrets
@@ -112,6 +114,8 @@ static func build(
 	w.floor_index = floor_index
 	if run != null:
 		run.prepare(w)
+		if layout.forgotten_room >= 0:
+			w.forgotten = ForgottenState.create(run, w)
 	Rewards.place(w, layout)  # after the carry, so no card offers an item you hold
 	if gamble != null:  # The gamble shrine; on the floors site() gives one
 		w.gamble_table = gamble
@@ -137,7 +141,12 @@ static func add_shop(
 	w: World, shop: ShopTable, biome: StringName = &"", map: FloorParams = null
 ) -> void:
 	var layout := w.floor_layout
-	if shop == null or layout == null or not shop.on_floor(w.run_floor_index()):  # AP: across loops
+	if shop == null or layout == null:
+		return
+	# Devourer needs ordinary base prices even on floors without a vendor.
+	if layout.forgotten_floor or (w.soul != null and w.soul.id == BoundSoul.DEVOURER):
+		w.shop_table = shop
+	if layout.forgotten_floor or not shop.on_floor(w.run_floor_index()):
 		return
 	if ShopPlacement.pick(layout) < 0:
 		return
@@ -176,6 +185,8 @@ static func add_purposes(
 		return
 	var p := map if map != null else FloorParams.defaults()
 	var taken := layout.pillar_rooms.duplicate()
+	if layout.forgotten_room >= 0:
+		taken.append(layout.forgotten_room)
 	if Gamble.present(w):
 		taken.append(layout.room_of(w.gamble_pos))
 	var before := layout.walls.size()

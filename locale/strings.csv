@@ -2941,3 +2941,58 @@ UI_PILLAR_KEEP,%d standing  ·  Keep at least %d,%d en pie  ·  Conserva al meno
 HUD_SHARD_RECEIPT,Shards   +%d gathered   −%d lost   %d kept,Fragmentos   +%d recogidos   −%d perdidos   %d guardados
 UI_ABYSS_BONUS,Heart defeated · +1 boss altar pick,Corazón vencido · +1 elección en el altar del jefe
 UI_ABYSS_FINISH,Shell broken · Finish the Heart,Coraza rota · Acaba con el Corazón
+CAPTION_FORGOTTEN_TELL,The double draws back,El doble se prepara para atacar
+FORGOTTEN_NAME,The Forgotten Self,El Yo Olvidado
+FORGOTTEN_SEAL,The tomb seals,La tumba se cierra
+FORGOTTEN_RISE,A breath in the ashes,Un suspiro entre las cenizas
+FORGOTTEN_VOLLEY,Volley · Sidestep,Ráfaga · Esquiva hacia un lado
+FORGOTTEN_ORB,Void orb · Sidestep,Orbe del Vacío · Esquiva hacia un lado
+FORGOTTEN_BEAM,Sweeping beam · Cross behind,Barrido de rayo · Pasa por detrás
+FORGOTTEN_CUT,Dash · Avoid the blade,Embestida · Evita la hoja
+FORGOTTEN_RETURN,Return cut · Leave the line,Tajo de vuelta · Sal de la trayectoria
+FORGOTTEN_RECALL,Recall · Break the echoes,Retorno · Destruye los ecos
+FORGOTTEN_MINE,Turret · Avoid the mine,Torreta · Evita la mina
+FORGOTTEN_UNRAVEL,The threads unravel,Los hilos se deshacen
+FORGOTTEN_LIGHTS,Three lights rise,Tres luces se alzan
+FORGOTTEN_AWAKE,One awakens,Una despierta
+SOUL_BOUND,Soulbound,Alma vinculada
+SOUL_FALLEN_NAME,Soul of the Fallen,Alma del Caído
+SOUL_FALLEN_DESC,Survive one lethal hit at 35% health. The soul is consumed.,Sobrevives a un golpe mortal con un 35 % de vida. El alma se consume.
+SOUL_COLLECTOR_NAME,Soul of the Collector,Alma del Coleccionista
+SOUL_COLLECTOR_DESC,Keep 75% of your shards between floors.,Conservas el 75 % de tus fragmentos al cambiar de piso.
+SOUL_FORSAKEN_NAME,Soul of the Forsaken,Alma del Desamparado
+SOUL_FORSAKEN_DESC,"After normal floor healing, recover half your remaining missing health.","Tras la curación de cada piso, recuperas la mitad de la vida que aún te falta."
+SOUL_DEVOURER_NAME,Soul of the Devourer,Alma del Devorador
+SOUL_DEVOURER_DESC,"Once per floor, consume an eligible card for shards.","Una vez por piso, consume una carta válida a cambio de fragmentos."
+SOUL_CARTOGRAPHER_NAME,Soul of the Cartographer,Alma del Cartógrafo
+SOUL_CARTOGRAPHER_DESC,Reveal secret entrances on the map on every new floor.,El mapa muestra las entradas secretas de cada piso.
+SOUL_SACRIFICED,Fallen sacrificed itself,El Caído se sacrificó
+SOUL_SPENT,Sacrificed,Sacrificada
+SOUL_HEALED,Forsaken restored %d HP,El Desamparado te devolvió %d de vida
+DEVOUR_ACTION,Devour,Devorar
+DEVOUR_SHORT_READY,Devour ready,Devorar disponible
+DEVOUR_SHORT_SPENT,Devour used,Devorar usado
+DEVOUR_READY,Ready this floor,Disponible en este piso
+DEVOUR_SPENT,Already used this floor,Ya lo usaste en este piso
+DEVOUR_INACTIVE,The Devourer is absent.,El Devorador está ausente.
+DEVOUR_CHOICE,Finish the open choice first.,Termina la elección pendiente.
+DEVOUR_SEALED,Leave the sealed area or finish travelling first.,Sal de la zona cerrada o termina el viaje.
+DEVOUR_COMBAT,Finish combat and move away from enemies.,Termina el combate y aléjate de los enemigos.
+DEVOUR_EMPTY,You need a removable modifier card.,Necesitas una carta de modificador extraíble.
+DEVOUR_PROTECTED,This card must stay in your build.,Esta carta debe permanecer en tu equipo.
+DEVOUR_FUSED,Fused cards and their components are protected.,Las cartas fusionadas y sus componentes están protegidos.
+DEVOUR_STALE,The card has changed. Check your build again.,La carta ha cambiado. Revisa tu equipo.
+DEVOUR_HOLD,Put down the card first.,Suelta la carta primero.
+DEVOUR_ASK,Consume %s for %d shards?,¿Consumir %s por %d fragmentos?
+DEVOUR_LOSE,You will lose this effect,Perderás este efecto
+DEVOUR_HELD_MULT,Power %s,Potencia %s
+DEVOUR_HELD_SHARE,Effect %s,Efecto %s
+DEVOUR_HELD_RADIUS,Trap radius %s,Radio de trampa %s
+DEVOUR_HELD_DURATION,Duration %s,Duración %s
+DEVOUR_HELD_ELEMENT,Element %s,Elemento %s
+DEVOUR_COMBOS,Combos lost · %s,Combos perdidos · %s
+DEVOUR_NONE,No combos will break.,No se perderá ningún combo.
+DEVOUR_PERMANENT,The whole card and all its levels will be lost permanently.,Perderás la carta y todos sus niveles para siempre.
+DEVOUR_CANCEL,Cancel,Cancelar
+DEVOUR_CONFIRM,Consume card,Consumir carta
+DEVOUR_CREDIT,Devoured · +%d shards,Devorada · +%d fragmentos

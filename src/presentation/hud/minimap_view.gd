@@ -320,6 +320,8 @@ func _draw() -> void:
 		_draw_rooms()
 		_draw_doors()
 		_draw_icons()
+	if not full:
+		_draw_pin_directions()
 	_draw_player()
 
 
@@ -354,6 +356,9 @@ func _place() -> Rect2:
 			var t := _turn(c)
 			lo = lo.min(t)
 			hi = hi.max(t)
+	for p in state.soul_pins:
+		lo = lo.min(_turn(p))
+		hi = hi.max(_turn(p))
 	var avail := size * MinimapStyle.FULL_SHARE
 	var extent := (hi - lo).max(Vector2.ONE)
 	_scale = minf(avail.x / extent.x, avail.y / extent.y)
@@ -580,12 +585,32 @@ func _draw_icons() -> void:
 				to_map(reader.deep_portal_pos()),
 				k
 			)
-	if reader.affinity_maps_secrets():  # A4 Astral marks a room holding a secret once entered
+	if reader.cartographer():
+		for point in state.soul_pins:
+			draw_icon(&"soul_secret", to_map(point), k)
+	elif reader.affinity_maps_secrets():  # A4 Astral marks a room holding a secret once entered
 		for s: Dictionary in reader.secret_spots():
 			var room := int(s["room"])
 			if state.is_discovered(room) and not bool(s["found"]):
 				var at := to_map(reader.floor_room(room).get_center()) + Vector2(9, -9) * k
 				draw_icon(&"secret", at, k)
+
+
+## The corner map scrolls. A distant pin has a bearing until its true centre
+## enters the viewport. The full map always shows the actual doorway instead.
+func _draw_pin_directions() -> void:
+	var half := size * 0.5
+	for point in state.soul_pins:
+		var d := to_map(point) - half
+		var ratio := maxf(absf(d.x) / maxf(1, half.x - 8), absf(d.y) / maxf(1, half.y - 8))
+		if ratio <= 1.0:
+			continue
+		var tip := half + d / ratio
+		var axis := d.normalized() * 6
+		var side := axis.orthogonal() * 0.75
+		var chevron := PackedVector2Array([tip - axis + side, tip, tip - axis - side])
+		draw_polyline(chevron, Color("#10223C"), 4.0, true)
+		draw_polyline(chevron, Color("#5CE7FA"), 2.0, true)
 
 
 ## The boss skull, just past the boss door once the door is known.
@@ -644,6 +669,17 @@ func draw_icon(kind: StringName, p: Vector2, k: float = 1.0) -> void:
 		MapIcons.draw(_ci, kind, p, s)
 		return
 	match kind:
+		&"soul_secret":
+			var cyan := Color("#5CE7FA")
+			var r := maxf(5, s * 1.32)
+			var x := Vector2(r, 0)
+			var y := Vector2(0, r)
+			_ci.draw_circle(p, r * 1.45, Color(cyan, 0.2))
+			_ci.draw_circle(p, r, Color("#0D1D32"))
+			_ci.draw_polyline(
+				PackedVector2Array([p - x, p - y, p + x, p + y, p - x]), cyan, 1.8, true
+			)
+			_ci.draw_circle(p, r * 0.34, Color("#D9FDFF"))
 		&"secret":  # A4 Astral's mark, a violet four-point star in a glow
 			var star := PackedVector2Array()
 			for j in 8:

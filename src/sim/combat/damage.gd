@@ -105,6 +105,9 @@ static func hit(
 	var mu := Matchups.take(w)  # This hit's matchup (armed by its caller), never a nested one's
 	if a.dead[target] == 1:
 		return 0
+	if w.forgotten != null and ForgottenEncounter.blocked(w, target, owner_id):
+		w.last_hit_crit = false
+		return 0
 	if w.boss_fight.abyss != null and AbyssGuard.blocked(w, target, at):
 		w.last_hit_crit = false
 		return 0
@@ -366,6 +369,8 @@ static func tick_dot(
 	element: StringName = &""
 ) -> int:
 	var a := w.actors
+	if w.forgotten != null and ForgottenEncounter.blocked(w, target, owner_id):
+		return 0
 	if a.dead[target] == 1 or a.invuln[target] > 0 or amount <= 0:
 		return 0
 	if w.boss_fight.abyss != null and AbyssGuard.blocked(w, target, a.pos(target)):
@@ -414,6 +419,8 @@ static func share(
 	w: World, target: int, amount: int, owner_id: int, at: Vector2, effect_id: StringName
 ) -> int:
 	var a := w.actors
+	if w.forgotten != null and ForgottenEncounter.blocked(w, target, owner_id):
+		return 0
 	if a.dead[target] == 1 or a.invuln[target] > 0 or amount <= 0:
 		return 0
 	if w.boss_fight.abyss != null and AbyssGuard.blocked(w, target, at):
@@ -478,12 +485,23 @@ static func _apply(
 	var applied := mini(BossGates.clamp_damage(w, target, scaled, owner_id), a.hp[target])
 	if target == 0 and w.player_hp_floor > 0:  # The Training Room's hero can't die
 		applied = mini(applied, maxi(0, a.hp[0] - w.player_hp_floor))
+	var restore := 0
 	var saved := false  # The City's Heart catches the first killing blow of the run
 	if target == 0 and applied >= a.hp[0] and not w.relics.is_empty():
 		var left := Relics.save(w)
 		if left >= 0:
 			applied = maxi(0, a.hp[0] - left)
 			saved = true
+	if (
+		target == 0
+		and not saved
+		and applied >= a.hp[0]
+		and w.soul != null
+		and w.soul.can_sacrifice(w)
+	):
+		var left := w.soul.sacrifice(w)
+		applied = maxi(0, a.hp[0] - left)
+		restore = maxi(0, left - a.hp[0])
 
 	if (
 		w.affinity != null
@@ -495,6 +513,8 @@ static func _apply(
 	):
 		Affinities.opening_hit(w, target, root_id)
 	a.hp[target] -= applied
+	if restore > 0:
+		a.hp[target] += restore
 	if heart:
 		AbyssGuard.landed(w, target)
 	# A single accounting point covers direct hits, damage over time and shared boss pools.
@@ -521,9 +541,22 @@ static func _apply(
 	d.proc_pct = 0 if tags & SimEvent.TAG_DOT else 100
 	if target == 0:
 		a.invuln[0] = w.player.hurt_iframe_ticks
+		if w.soul != null and w.soul.sacrifice_tick == w.tick:
+			a.invuln[0] = maxi(a.invuln[0], BoundSoul.GRACE)
+			var shell := w.emit_event(
+				SimEvent.Kind.STATUS_APPLY, target_id, target_id, target_id, at
+			)
+			shell.effect_id = &"soul_fallen"
+			if restore > 0:
+				var heal := w.emit_event(SimEvent.Kind.HEAL, target_id, target_id, target_id, at)
+				heal.effect_id = &"fallen"
+				heal.amount = restore
+				heal.amount_applied = restore
 		w.add_freeze(w.player.hurt_freeze_ticks)
 	if a.hp[target] <= 0:
 		a.dead[target] = 0 if heart else 1  # The Heart holds its last frame through the victory.
+		if ForgottenState.owns(a.kinds[target]):
+			return applied  # No kill chains or rewards from the double or its echoes.
 		if w.challenge_id == &"kings_guard" and target != 0:
 			ChallengeCombat.on_death(w, target)
 		if target == 0:

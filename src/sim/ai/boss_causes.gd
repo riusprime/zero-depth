@@ -8,6 +8,8 @@ extends RefCounted
 ## The death recap line for a boss kill: the attack that landed it (World.killer_attack), else the boss's projectile
 ## attack for a bolt, else &"".
 static func key(w: World) -> StringName:  # gdlint: ignore=max-returns
+	if w.killer_kind == ActorStore.Kind.FORGOTTEN_SELF:
+		return &"FORGOTTEN_NAME"
 	if w.killer_attack == Breakables.KILL_CAUSE:  # An explosive barrel's blast (no actor's attack)
 		return Breakables.CAUSE_KEY
 	if w.killer_attack == Lockdowns.KILL_CAUSE:  # A Hazard Lockdown's strike (no actor's attack)

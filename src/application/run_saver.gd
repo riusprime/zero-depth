@@ -79,7 +79,9 @@ func begin_floor(
 	w: World, run: RunState, stage_seed: int, p_rooms: PackedByteArray = PackedByteArray()
 ) -> void:
 	_active = true
-	_floor_world = w if w.boss_fight.abyss != null or w.ev.size() > 0 else null
+	_floor_world = (
+		w if w.boss_fight.abyss != null or w.ev.size() > 0 or w.forgotten != null else null
+	)
 	_floor_run = run if _floor_world != null else null
 	_floor_seed = stage_seed
 	_revealing = w.boss_flow != null and w.boss_flow.reveal_tick >= 0
@@ -124,11 +126,16 @@ func after_tick(w: World, run: RunState, stage_seed: int) -> bool:
 		previous >= 0
 		and (
 			(z != null and z.checkpoint_tick == previous)
+			or (w.forgotten != null and w.forgotten.checkpoint_tick == previous)
 			or (flow != null and flow.pillar_lit_tick == previous)
 			or (w.purple != null and w.purple.lit_tick == previous)
 			or w.ev.done_tick == previous
 			or (w.ev.result_tick == previous and Events.is_curse_altar(w, w.ev.result_pedestal))
 			or w.forge.used_tick == previous
+			or (
+				w.soul != null
+				and previous in [w.soul.bound_tick, w.soul.sacrifice_tick, w.soul.devour_tick]
+			)
 		)
 	)
 	if room >= 0 and room < rooms.size() and rooms[room] == 0:
@@ -154,6 +161,7 @@ func close() -> void:
 		if (
 			_floor_world.ev.defend >= 0
 			or charging
+			or (_floor_world.forgotten != null and _floor_world.forgotten.sealed())
 			or (z != null and (z.sealed() or z.state == AbyssState.Mode.VICTORY))
 		):
 			_save(_floor_world, _floor_run, _floor_seed)
@@ -273,6 +281,7 @@ static func run_from(payload: Dictionary, run_table: RunTable) -> RunState:
 	run.purple_floors = PackedInt32Array(r["purple_floors"])
 	run.layout_variant = clampi(int(r.get("layout_variant", 0)), 0, PurpleRooms.MAX_LAYOUTS - 1)
 	run.exploration_from = int(r.get("exploration_from", run.run_floor() + 1))
+	run.forgotten_from = int(r.get("forgotten_from", run.run_floor() + 1))
 	run.pact_floors = PackedInt32Array(r.get("pact_floors", []))
 	# Never change the current legacy layout. A run still before the old
 	# fixed altar gets the same single roll on the remaining eligible floors.
@@ -342,6 +351,7 @@ static func payload_of(
 			"loop_floors": run.loop_floors,
 			"final": run.final_fight,  # The final arena
 			"exploration_from": run.exploration_from,
+			"forgotten_from": run.forgotten_from,
 			"pact_floors": run.pact_floors.duplicate(),
 			"fusion_floor": run.fusion_floor,
 			"fusion_site": run.fusion_site,

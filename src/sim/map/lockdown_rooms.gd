@@ -63,6 +63,8 @@ static func mark(
 		trial.append_array(f.lockdown_rooms)
 		trial.append(r)
 		if _keeps(f, before, reached(f, trial), trial):
+			if f.forgotten_room >= 0 and not ForgottenRoom.accessible(f, f.forgotten_room, trial):
+				continue
 			f.lockdown_rooms.append(r)
 	var weights := kind_weights(t, floor_index)
 	for r in f.lockdown_rooms:
@@ -143,7 +145,9 @@ static func candidates(
 ) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var never := [f.start_room, f.boss_room, f.boss_host_room, f.portal_room, f.overrun_room]
-	never.append_array([f.shop_room, Routes.shop_room_of(f), f.curse_room, f.purple_room])
+	never.append_array(
+		[f.shop_room, Routes.shop_room_of(f), f.curse_room, f.purple_room, f.forgotten_room]
+	)
 	never.append_array(
 		[f.timed_room, f.timed_host, f.rune_room, f.rune_host, f.crack_room, f.crack_host]
 	)

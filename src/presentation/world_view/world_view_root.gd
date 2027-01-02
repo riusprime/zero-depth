@@ -129,6 +129,7 @@ var altar: AltarStage
 var approach_view: FinalApproachView
 var boss_door: BossDoorView
 var void_barrier: VoidBarrier
+var forgotten: ForgottenView
 ## The doorway signposts (null on a floor with no floor layout).
 var door_runes: DoorRuneViews
 var timed_door: TimedDoorView
@@ -708,6 +709,10 @@ func _setup_boss_effects() -> void:
 
 ## The floor's devices (FloorDevices), then the ink and hit feel.
 func _setup_devices() -> void:
+	if reader.forgotten_room() >= 0 or reader.has_soul():
+		forgotten = ForgottenView.new()
+		add_child(forgotten)
+		forgotten.setup(reader, actors)
 	rig.camera.add_child(ink)
 	ink.position = Vector3(0, 0, -1)
 	hit_feel = HitFeel.new(actors, rig)
@@ -933,6 +938,8 @@ func sync() -> void:
 		void_barrier.sync(reader, rig)
 	if ending != null:
 		ending.sync(reader, rig)
+	if forgotten != null:
+		forgotten.sync(reader, rig)
 	if occlusion_enabled:
 		var props := stage.props
 		if occlusion_stale(_occlusion_index, props.boxes.size(), rig.pitch_deg):

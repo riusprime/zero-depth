@@ -32,6 +32,7 @@ var row := WandRow.new()
 var forecast := WandForecastView.new()
 ## G2 AS = B: the slot categories' pips over the wand.
 var pips := SlotPips.new()
+var soul := preload("soul_panel.gd").new()
 var _title := Label.new()
 var _note := Label.new()
 ## The held Constellations ("Constellation: Prism ×2 · Glass Sky"; hidden while none).
@@ -99,6 +100,8 @@ func _init() -> void:
 	_detail.add_theme_color_override("font_color", AstralCardArt.ACCENT)
 	_detail.hide()
 	col.add_child(_detail)
+	col.add_child(soul)
+	soul.attach(self)
 	_back.name = "Back"
 	_back.text = "UI_BACK"
 	_back.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -114,9 +117,20 @@ func _init() -> void:
 	row.tile_drag_cancelled.connect(_put_back)
 
 
+static func preview(reader: WorldReader, picks: PackedInt32Array) -> Dictionary:
+	var wand := reader.wand()
+	for v in picks:
+		var n := v - WorldReader.PICK_WAND_MOVE_BASE
+		var stride := WorldReader.WAND_MOVE_STRIDE
+		if n >= 0 and n < stride * stride:
+			wand = WorldReader.wand_moved(wand, n / stride, n % stride)
+	return wand
+
+
 ## Shows `wand` (WorldReader.wand(), with any moves still waiting for a tick applied) over its `slots`; `reader`
 ## gives the held Constellations.
 func open(wand: Dictionary, slots: int, reader: WorldReader = null) -> void:
+	soul.open(reader)
 	_read = wand
 	_slots = slots
 	_start = order()
@@ -201,6 +215,7 @@ func _refresh() -> void:
 
 func _personal_details() -> void:
 	var cards: Array = _read.get("cards", [])
+	soul.inspect(cards, row)
 	var active: bool = _read.get("weapon", &"") in [&"summoner", &"engineer"]
 	if row.focus >= 0 and row.focus < cards.size() and cards[row.focus].has("fusion"):
 		_fusion_details(cards[row.focus])
@@ -372,6 +387,9 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	var d := PanelInput.decode(event, 8, ECHO)
+	if soul.handle(event, d):
+		get_viewport().set_input_as_handled()
+		return
 	match d.kind:
 		PanelInput.Kind.SWALLOW:
 			pass

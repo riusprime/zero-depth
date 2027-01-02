@@ -174,6 +174,49 @@ func _ram(w, unit: Device) -> void:
 	_drive(w, unit)
 
 
+## Bring deployed allies through the closing doors without refilling charges,
+## plating or cooldowns. Old paths and shells must never cross the seal.
+func recall(w: World, at: Vector2) -> void:
+	drawing = false
+	held_from = -1
+	focus = false
+	anchor = at
+	for d in drones:
+		d.pos = at
+		d.launch = at
+		d.goal = at
+		d.due = -1
+		d.rounds = 0
+	for k in devices.size():
+		var unit := devices[k]
+		var offset := Kin.dir(4096 * k / devices.size()) * 0.94
+		unit.pos = ForgottenEncounter.fit(w, at + offset, 0.47)
+		unit.end = ForgottenEncounter.fit(w, unit.pos + Kin.dir(w.aim_angle) * 2.0, 0.47)
+		unit.echo_at = -1
+		unit.queued_echoes.clear()
+		_cancel_path(unit)
+
+
+func _cancel_path(unit: Device) -> void:
+	unit.start = unit.pos
+	unit.finish = unit.pos
+	unit.active = false
+	unit.direction = 1
+	unit.landing = -1
+	unit.chain_at = -1
+	unit.chain_root = 0
+	unit.root = 0
+	unit.next_root = 0
+	unit.split = {}
+	unit.preview = {}
+	unit.rail = Vector2.INF
+	unit.used_rails.clear()
+	unit.armed = false
+	unit.surge_until = 0
+	unit.salvo = false
+	unit.manual = false
+
+
 func configure(row: Array, kind := -1) -> void:
 	if kind >= 0 and form != kind:
 		form = kind
@@ -182,23 +225,7 @@ func configure(row: Array, kind := -1) -> void:
 		held_from = -1
 		focus = false
 		for unit in devices:
-			unit.start = unit.pos
-			unit.finish = unit.pos
-			unit.active = false
-			unit.direction = 1
-			unit.landing = -1
-			unit.chain_at = -1
-			unit.chain_root = 0
-			unit.root = 0
-			unit.next_root = 0
-			unit.split = {}
-			unit.preview = {}
-			unit.rail = Vector2.INF
-			unit.used_rails.clear()
-			unit.armed = false
-			unit.surge_until = 0
-			unit.salvo = false
-			unit.manual = false
+			_cancel_path(unit)
 			unit.next = 0
 	upgrades.set_parts(row)
 	if PART.COOLANT not in row:

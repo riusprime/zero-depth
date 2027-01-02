@@ -16,6 +16,8 @@ var preset := PackedByteArray()
 ## The rooms the map doesn't show at all yet (WorldReader.hidden_rooms; every
 ## secret room still unseen): no fill, no doorway, no stub into them, and the full map is fitted without them.
 var hidden := PackedInt32Array()
+## Door centres only. Never change discovery, hidden rooms or door visibility.
+var soul_pins := PackedVector2Array()
 
 var _floor_key := ""
 var _rewards_key := PackedInt64Array()
@@ -145,9 +147,13 @@ func _rewards_signature(reader: WorldReader) -> PackedInt64Array:
 	parts.append(events)
 	for e in events:
 		parts.append(reader.event_state(e))
-	if reader.affinity_maps_secrets():
-		var found := 0
-		for s: Dictionary in reader.secret_spots():
-			found += 1 if bool(s["found"]) else 0
-		parts.append(found)
+	soul_pins.clear()
+	var guide := reader.cartographer()
+	if guide or reader.affinity_maps_secrets():
+		var flags := 1 if guide else 0
+		for spot: Dictionary in reader.secret_spots():
+			flags = flags * 2 + int(spot.found)
+			if guide and not spot.found:
+				soul_pins.append(spot.pos)
+		parts.append(flags)
 	return parts

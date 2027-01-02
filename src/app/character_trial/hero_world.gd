@@ -58,7 +58,7 @@ func step(frame: InputFrame) -> void:
 	)
 	input.pick = frame.pick
 	super.step(input)
-	if shards > before:
+	if shards > before and (soul == null or soul.devour_tick != tick - 1):
 		skill.pickup(self, shards - before)
 	if campaign:
 		refresh_forms()
@@ -192,6 +192,42 @@ func _action_total(spirit: bool, kind: int) -> int:
 		return Machines.REFILL
 	var base: int = [5, 52, 1, 12, 43, 48, 1][kind]
 	return base if base <= 12 else Stats.period(self, base)
+
+
+func recall_followers() -> void:
+	super.recall_followers()
+	_queued = 0
+	pending.clear()
+	repeats.clear()
+	var at := player_pos()
+	if mode == Kit.CRESCENT:
+		hunt.reset(at)
+		hunt.history.clear()
+		hunt.trail.clear()
+		hunt.outbound.clear()
+		hunt.detached.clear()
+		hunt.lines.clear()
+		hunt.past.clear()
+		hunt.embers.clear()
+		hunt.flight = 0
+		hunt.returning = 0
+		hunt.aimed = -1
+		hunt.guard_target = -1
+		hunt.guard_velocity = Vector2.ZERO
+		hunt.pouncing = false
+		hunt.closing = false
+		hunt.guard_pos = at
+		for spirit in hunt.pair:
+			spirit.target = -1
+			spirit.anchor = at
+			spirit.homeward = at
+		for s in hunt.host:
+			s.pos = at
+			s.to = at
+		for s in hunt.brood:
+			s.pos = at
+	else:
+		machine.recall(self, at)
 
 
 func _advance_actions() -> void:

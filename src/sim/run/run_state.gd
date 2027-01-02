@@ -50,6 +50,8 @@ var layout_variant := 0
 ## Keep pre-Keeper rooms intact until the next floor. Fusion is rolled once,
 ## in absolute floor numbers (-1 unrolled, 0 absent), and never reset by Loop.
 var exploration_from := 1
+## First absolute floor with the Forgotten Self in place of a Void shop.
+var forgotten_from := 1
 var fusion_floor := -1
 var fusion_site := Vector2.ZERO
 var fusion_room := -1

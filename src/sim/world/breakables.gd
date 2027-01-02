@@ -102,6 +102,7 @@ static func _place_props(w: World, b: Breakables, rules: SecretRules) -> void:
 	var never := [f.start_room, f.boss_room, f.portal_room, f.shop_room, f.curse_room]
 	never.append_array([f.timed_room, f.rune_room, f.crack_room])
 	never.append_array(f.pillar_rooms)
+	never.append(f.forgotten_room)
 	var void_floor := not f.pillar_rooms.is_empty()
 	for r in mini(f.room_count(), f.spawn_points.size()):
 		if r in never:

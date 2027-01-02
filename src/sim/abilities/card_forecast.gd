@@ -162,6 +162,20 @@ static func of(w: World, code: int, _reward: int = -1) -> Dictionary:
 	return out
 
 
+## Describe the actual held modifier, without forecasting another purchase.
+## An upgrade preview shows old → new. A loss only shows the held value.
+static func held_detail(w: World, idx: int) -> Dictionary:
+	var rank := CardLevels.level(w, idx)
+	var base := CardLevels.max_level(w, idx)
+	var over := CardLevels.overlevel_now(w, idx)
+	var out := {"old": rank - 1, "new": rank, "over_old": 1000, "over_new": over}
+	_wand_detail(w, idx, out, base)
+	if out.has("factors"):
+		out["factors"] = [out["factors"].back()]
+		out["detail"] = StringName(String(out["detail"]).replace("UI_NEXT_", "DEVOUR_HELD_"))
+	return out
+
+
 ## Base card values before form and lane limits. Percents are in basis points.
 static func _keeper_detail(id: StringName, rank: int, over: int, out: Dictionary) -> void:
 	var bonus := KeeperWandCards.bonus_bp(id, rank, over)

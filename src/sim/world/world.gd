@@ -345,6 +345,8 @@ var heart: HeartRoom
 var purple: PurpleRunes
 ## The floor's Lockdowns in play; null on a floor without any.
 var lockdown: LockdownState
+var soul: BoundSoul
+var forgotten: ForgottenState
 ## v0.9.0 SH, HF (owner Q29b, W36; Shrines): the floor's Blood or Chaos shrine and its healing fountain; null without
 ## either (a Fortune shrine is the gamble shrine below).
 var shrine: ShrineState
@@ -911,6 +913,8 @@ func step(frame: InputFrame) -> void:
 func _step(frame: InputFrame) -> void:
 	if _nav_deferred:  # A floor whose build left its flow fields (FloorPlan builds them first)
 		build_nav()
+	var scene := forgotten != null and forgotten.cinematic()
+	var devour := frame.pick >= SoulDevour.PICK and soul != null
 	var panning := boss_flow != null and boss_flow.pillar_pan
 	# Story beats and the fusion book take exclusive input. A wand drag
 	# cannot move either ingredient or dismiss a reveal by accident.
@@ -919,8 +923,13 @@ func _step(frame: InputFrame) -> void:
 		boss_fight.abyss != null and boss_fight.abyss.trial == AbyssState.Trial.COLLAPSE
 	)
 	var victory := boss_fight.abyss != null and boss_fight.abyss.state == AbyssState.Mode.VICTORY
-	if victory or collapsing or revealing or forge.open or panning:
-		if panning:
+	if scene or victory or collapsing or revealing or forge.open or panning or devour:
+		if scene:
+			tick_seq0 = _event_seq
+			# Pause → Build stays available through both beats. Apply its
+			# queued moves while the scene continues to suppress attacks.
+			ForgottenEncounter.cinematic(self, Wand.take_move(self, frame))
+		elif panning:
 			tick_seq0 = _event_seq
 			if tick - boss_flow.door_press_tick >= VoidPillars.PAN_TICKS:
 				boss_flow.pillar_pan = false
@@ -934,6 +943,9 @@ func _step(frame: InputFrame) -> void:
 		elif revealing:
 			tick_seq0 = _event_seq
 			Ascension.step_reveal(self, frame)
+		elif devour:
+			tick_seq0 = _event_seq
+			SoulDevour.consume(self, frame.pick)
 		else:
 			FusionShrine.choose(self, frame)
 		tick += 1
@@ -1016,6 +1028,8 @@ func _step(frame: InputFrame) -> void:
 		pp.begin(&"ai")
 	if powers != null:
 		PowerCombat.advance(self)
+	if forgotten != null and forgotten.phase == ForgottenState.Phase.DUEL:
+		ForgottenDuel.advance(self, forgotten)
 	_run_ai()
 	if pp != null:
 		pp.end(&"ai")
@@ -1034,6 +1048,8 @@ func _step(frame: InputFrame) -> void:
 	# 5. Move and collide.
 	var before_move := player_pos()  # Items: the Kinetic Dash sweep starts here.
 	_move_and_collide()
+	if forgotten != null:
+		ForgottenEncounter.contain(self)
 	if pp != null:
 		pp.end(&"move")
 		pp.begin(&"resolve")
@@ -1041,6 +1057,8 @@ func _step(frame: InputFrame) -> void:
 	if powers != null and not power_counts.is_empty():
 		PowerGuard.sidestep(self, before_move)
 	NativeStrike.resolve(self)  # The table kinds strike natively, then the script rows and the critters' touches
+	if forgotten != null and forgotten.phase == ForgottenState.Phase.DUEL:
+		ForgottenDuel.strike(self, forgotten)
 	Mines.advance(self)  # Mines arm and blow.
 	Variants.advance(self)  # The variants' trails burn and melt (after the mines)
 	RuinsRocks.advance(self)  # The cables drop or hurt, the rocks go, the Lurkers hold still
@@ -1108,6 +1126,8 @@ func _step(frame: InputFrame) -> void:
 			or (abyss.state == AbyssState.Mode.CONSUME and not abyss.traversing())
 		):
 			AbyssGuard.clear_danger(self)
+	if forgotten != null:
+		ForgottenEncounter.resolve_end(self)
 	_remove_dead()
 	if pp != null:
 		pp.end(&"remove_dead")
@@ -1129,9 +1149,11 @@ func _step(frame: InputFrame) -> void:
 	ItemEffects.collect_pickups(self)  # Items: walking over a pickup takes it.
 	HealOrbs.advance(self)  # Walking over a heal orb heals
 	ShardDrops.advance(self)  # Walking near kill shards takes them
-	WaveDirector.advance(self)
+	var sealed := forgotten != null and forgotten.sealed()
+	if not sealed:
+		WaveDirector.advance(self)
 	if spawner != null:
-		if Arenas.holds_spawns(self) or Lockdowns.holds_spawns(self):  # A Lockdown too
+		if sealed or Arenas.holds_spawns(self) or Lockdowns.holds_spawns(self):
 			Arenas.count_time(self)  # Sealed in an arena, the horde waits; the clock runs on
 		elif boss_flow == null or boss_flow.spawns_open(self):
 			SpawnDirector.advance(self)
@@ -1141,6 +1163,8 @@ func _step(frame: InputFrame) -> void:
 		boss_flow.advance(self)
 	BossReward.advance(self)  # The boss's legendary altar
 	_apply_spawns()
+	if forgotten != null and forgotten.cinematic():
+		ForgottenEncounter.clear_shots(self)
 	if pp != null:
 		pp.end(&"after")
 	# 10. Cues are already in the event log. 11. Hashing is on demand (state_hash).
@@ -1280,6 +1304,12 @@ func blink_may_land(from: Vector2, at: Vector2) -> bool:
 	):
 		return false
 	if approach != null and approach.crosses_rim(self, from, at):
+		return false
+	if (
+		forgotten != null
+		and forgotten.sealed()
+		and not ForgottenEncounter.inside(self, at, player.radius_m)
+	):
 		return false
 	if not Arenas.blink_may_land(self, at):  # Never out of a sealed arena
 		return false
@@ -1851,6 +1881,10 @@ func state_hash() -> String:
 		Relics.hash_into(self, h)
 	if purple != null:  # Only floors with a purple-rune room
 		purple.hash_into(h)
+	if soul != null:
+		soul.hash_into(h)
+	if forgotten != null:
+		forgotten.hash_into(h)
 	if lockdown != null:  # Only floors with a Lockdown
 		lockdown.hash_into(h)
 	if shrine != null:  # v0.9.0 SH, HF: only floors with a Blood or Chaos shrine or a fountain
@@ -1978,6 +2012,13 @@ func _buffer_presses(pressed: int) -> void:
 		if pressed & BUTTON_BITS[i]:
 			input_buffer[i] = SimTick.INPUT_BUFFER_TICKS
 	PlayerSkill.buffer(self, pressed)  # Kit
+
+
+## A sealed chamber brings friendly followers through with the hero.
+func recall_followers() -> void:
+	for i in range(1, actors.size()):
+		if actors.teams[i] == ActorStore.TEAM_PLAYER:
+			actors.set_pos(i, player_pos())
 
 
 ## Phase 3: the table kinds think natively (NativeAi.think), then the rows GDScript runs (bosses, elites, the
@@ -2185,6 +2226,8 @@ func _remove_dead() -> void:
 	for i in range(first, actors.size()):
 		if actors.dead[i] == 1:
 			gone.append(i)
+			if ForgottenState.owns(actors.kinds[i]):
+				continue  # Never a kill credit, split, shard or boss drop.
 			if boss_fight.abyss != null and boss_fight.abyss.invaders.has(actors.ids[i]):
 				continue  # Repeating Heart waves never pay loose shards or advance the floor quota.
 			if (

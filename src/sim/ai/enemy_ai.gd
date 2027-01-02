@@ -241,10 +241,10 @@ static func is_priority(kind: int) -> bool:
 	return kind == ActorStore.Kind.MENDER
 
 
-## Phase 3 for a row GDScript runs (ZdWorld.rows_for_script: the table kinds think natively, NativeAi): an elite's
-## own (EliteAi), else the staggered plan, the clocks, and a signature's (RuinsRocks), an egg's (BossSignatures) or the
-## plain state machine (the Cinder Priest: its vent is CanyonShore's).
+## Phase 3 for script rows. NativeAi handles the table kinds.
 static func think(w: World, i: int) -> void:
+	if ForgottenState.owns(w.actors.kinds[i]):
+		return  # ForgottenDuel owns movement and attacks.
 	if w.actors.state[i] >= AbyssSiege.ARRIVE and w.actors.kinds[i] == ActorStore.Kind.VOID_STALKER:
 		return  # Heart core assault, advanced by move() after the hero's input.
 	var a := w.actors
@@ -392,6 +392,8 @@ static func on_death(w: World, i: int) -> void:
 ## Phase 5 for a row GDScript runs (the table kinds steer natively, NativeAi): a signature's own walk (RuinsRocks),
 ## else the walk along its last plan; a melee walker stops the tick it touches the player.
 static func move(w: World, i: int) -> void:
+	if ForgottenState.owns(w.actors.kinds[i]):
+		return  # ForgottenDuel owns movement and attacks.
 	if w.actors.state[i] >= AbyssSiege.ARRIVE and w.actors.kinds[i] == ActorStore.Kind.VOID_STALKER:
 		AbyssSiege.move(w, i)
 		return

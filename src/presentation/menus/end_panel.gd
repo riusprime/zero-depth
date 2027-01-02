@@ -159,6 +159,12 @@ func recap_line(line_name: String) -> String:
 
 
 func _add_recap() -> void:
+	if recap.has("soul"):
+		var soul: Dictionary = recap.soul
+		var text := tr(SoulStyle.title(soul.id))
+		if soul.spent:
+			text += "   ·   " + tr("SOUL_SPENT")
+		HudStyle.font_color(_line("Soul", text, 20), SoulStyle.color(soul.id))
 	if bool(recap.get("true_ending", false)):  # The final boss beaten
 		_line("TrueEnding", tr("UI_RECAP_TRUE_ENDING"), 24)
 	if recap.has("floor"):

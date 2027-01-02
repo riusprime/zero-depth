@@ -84,6 +84,8 @@ static func place(
 		placed = w.events_seen.duplicate()  # never the same event twice in a run
 	var shut := taken.duplicate()
 	shut.append_array(layout.pillar_rooms)
+	if layout.forgotten_room >= 0:
+		shut.append(layout.forgotten_room)
 	if Gamble.present(w):  # The shrine's room (a no-op for the start hall, never a candidate)
 		shut.append(layout.room_of(w.gamble_pos))
 	shut.append_array(layout.purpose_rooms())  # A purpose room is no event's room

@@ -9,6 +9,7 @@ import numpy as np
 import abyss_layers
 import encounter_layers
 import form_sounds
+import forgotten_layers
 import power_layers
 
 RATE = form_sounds.RATE
@@ -350,7 +351,7 @@ def classic(cue, take):
 
 CUES = [*CLASSIC, *PHYSICAL, *form_sounds.DURATIONS, "rune_eclipse", "bomb_throw",
         *IMPACTS, *MOVEMENT, *DETAIL, *AURAS, *encounter_layers.CUES, *power_layers.CUES, *abyss_layers.CUES,
-        *SOFT]
+        *forgotten_layers.CUES, *SOFT]
 
 
 def soft_cue(cue, take):
@@ -388,6 +389,8 @@ def render(cue, rng, take=0):
         return classic(cue, take)
     if cue in PHYSICAL:
         return physical(Mix(rng, PHYSICAL[cue], take), cue)
+    if cue in forgotten_layers.CUES:
+        return forgotten_layers.render(Mix, cue, rng, take)
     if cue in abyss_layers.CUES:
         return abyss_layers.render(Mix, cue, rng, take)
     if cue in power_layers.CUES:

@@ -30,6 +30,8 @@ static func of(run: RunState, driver: SimDriver, biomes: Array[StringName] = [])
 		"threat": driver.reader.threat(),
 		"threat_peak": driver.reader.threat_peak(),
 	}
+	if driver.reader.has_soul():
+		out["soul"] = driver.reader.bound_soul()
 	if &"shards" in w:
 		out["shards"] = int(w.get(&"shards"))
 	if not biomes.is_empty():
