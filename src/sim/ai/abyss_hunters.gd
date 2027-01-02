@@ -1,7 +1,7 @@
 class_name AbyssHunters
 extends RefCounted
-## Eight waves during a 45-second defense. Each arrives in two groups from
-## different rifts. One place stays free for the independent crystal attacker.
+## The eight main waves have their own clock. Each can send one more
+## squad when the fight thins out. The pillar Stalker has the last place.
 ## The Heart, player and allies never count against the twelve opponents.
 
 const K := ActorStore.Kind
@@ -10,13 +10,31 @@ const FIRST := 4
 const SLOTS := FIRST + LIMIT - 1
 # Gaps in seconds: 5, 5.5, 6, 5, 7, 5.5, 6, 5. The final value is the end.
 const START := [0, 300, 630, 990, 1290, 1710, 2040, 2400, 2700]
+const SURGES := [1, 4, 6]
+# Front line, flanking pair on a surge, reinforcements after losses.
 const TEAMS := [
-	[[K.VOID_MOTE, K.VOID_MOTE, K.VOID_WEAVER], [K.VOID_MOTE, K.VOID_MOTE]],
-	[[K.VOID_MOTE, K.VOID_MOTE, K.VOID_SENTRY], [K.VOID_MOTE, K.VOID_SENTRY]],
-	[[K.VOID_MOTE, K.VOID_MOTE, K.VOID_KNIGHT], [K.VOID_MOTE, K.VOID_MOTE]],
-	[[K.VOID_MOTE, K.VOID_MOTE, K.VOID_RAY], [K.VOID_MOTE, K.VOID_MOTE]],
+	[
+		[K.VOID_KNIGHT, K.VOID_STALKER, K.VOID_MOTE],
+		[K.VOID_RAY, K.VOID_SENTRY],
+		[K.VOID_BLOOM, K.VOID_STALKER]
+	],
+	[
+		[K.VOID_BLOOM, K.VOID_STALKER, K.VOID_SENTRY],
+		[K.VOID_KNIGHT, K.VOID_MOTE],
+		[K.VOID_RAY, K.VOID_WEAVER]
+	],
+	[
+		[K.VOID_RAY, K.VOID_WEAVER, K.VOID_STALKER],
+		[K.VOID_BLOOM, K.VOID_MOTE],
+		[K.VOID_KNIGHT, K.VOID_MOTE]
+	],
+	[
+		[K.VOID_KNIGHT, K.VOID_WEAVER, K.VOID_STALKER],
+		[K.VOID_STALKER, K.VOID_SENTRY],
+		[K.VOID_RAY, K.VOID_SENTRY]
+	],
 ]
-const CROSSING := [K.VOID_MOTE, K.VOID_MOTE]
+const CROSSING := [K.VOID_STALKER, K.VOID_MOTE]
 const FLANK := [534, -804, 786, -496, 655, -945, 478, -672]
 
 
@@ -27,27 +45,26 @@ static func wave(ticks: int) -> int:
 	return START.size() - 2
 
 
-static func _second(n: int) -> int:
-	return (START[n] + START[n + 1]) / 2
-
-
 static func age(z: AbyssState) -> int:
-	if z.traversing():
-		return (z.defense_ticks - AbyssWaves.DURATION) % AbyssWaves.DASH_WAVE
+	return z.defense_ticks - z.hunter_since if z.hunter_since >= 0 else AbyssWaves.TELL
+
+
+static func _surge(z: AbyssState) -> bool:
+	if not z.defending():
+		return false
 	var n := wave(z.defense_ticks)
-	var split := _second(n)
-	return z.defense_ticks - (split if z.defense_ticks >= split else int(START[n]))
+	return n in SURGES and z.hunter_since == START[n]
 
 
-static func _team(z: AbyssState) -> Array:
+static func _team(z: AbyssState, flank: int) -> Array:
 	if z.traversing():
 		return CROSSING
 	var n := wave(z.defense_ticks)
-	return TEAMS[(n + z.phase) % TEAMS.size()][int(z.defense_ticks >= _second(n))]
+	var squad := 2 if z.hunter_since > START[n] else flank
+	return TEAMS[(n + z.phase) % TEAMS.size()][squad]
 
 
-## A slot is promised for the full tell. Reserve once and never top up a
-## warning if the player frees more space while the tear is already visible.
+## Reserve once. A kill during the warning cannot increase its payload.
 static func count(z: AbyssState) -> int:
 	var bits := z.hunter_mask
 	var total := 0
@@ -57,23 +74,33 @@ static func count(z: AbyssState) -> int:
 	return total
 
 
-static func mouth(z: AbyssState) -> Vector2:
-	return z.center + Kin.dir(z.hunter_bearing & 4095) * (z.arena_radius * 0.76)
+static func first_group(z: AbyssState, total: int) -> int:
+	return (total + 1) / 2 if _surge(z) else total
 
 
-## Pick the flank once, relative to the hero at the start of the tell.
-## Moving can evade the arrival. Never slide a portal along behind the player.
-static func _bearing(w: World, z: AbyssState) -> int:
+static func _offset(z: AbyssState) -> int:
 	var n := wave(z.defense_ticks)
-	var turn := n * 2 + int(z.defense_ticks >= _second(n))
+	var turn := n * 2 + int(z.hunter_since > START[n])
 	if z.traversing():
 		turn = (z.defense_ticks - AbyssWaves.DURATION) / AbyssWaves.DASH_WAVE
-	var offset := int(FLANK[(turn + z.phase * 3) % FLANK.size()])
+	return FLANK[(turn + z.phase * 3) % FLANK.size()]
+
+
+static func _angle(z: AbyssState, flank: int) -> int:
+	return (z.hunter_bearing - flank * signi(_offset(z)) * 1550) & 4095
+
+
+static func mouth(z: AbyssState, flank := 0) -> Vector2:
+	return z.center + Kin.dir(_angle(z, flank)) * (z.arena_radius * 0.76)
+
+
+## Pick both flanks once relative to the hero at the start of the tell.
+## Moving can evade the arrival. Never slide a portal behind the player.
+static func _bearing(w: World, z: AbyssState) -> int:
+	var offset := _offset(z)
 	var here := Kin.angle_of(z.walker(w) - z.center)
 	var angle := (here + offset) & 4095
 	if z.hunter_bearing >= 0 and absi(((angle - z.hunter_bearing + 2048) & 4095) - 2048) < 704:
-		# A fixed angle on the opposite flank separates the two candidates
-		# by at least 1,460 units. One is always clear of the last opening.
 		angle = (here - signi(offset) * 982) & 4095
 	return angle
 
@@ -96,7 +123,11 @@ static func warn(w: World, z: AbyssState) -> void:
 	if z.invaders.size() < SLOTS:
 		z.invaders.resize(SLOTS)
 	z.hunter_mask = 0
-	var left := mini(space(w, z), _team(z).size())
+	z.hunter_since = z.defense_ticks
+	var size := _team(z, 0).size()
+	if _surge(z):
+		size += _team(z, 1).size()
+	var left := mini(space(w, z), size)
 	if left == 0:
 		return
 	for slot in range(FIRST, SLOTS):
@@ -110,32 +141,52 @@ static func warn(w: World, z: AbyssState) -> void:
 	z.hunter_bearing = _bearing(w, z)
 
 
+## After a quick clear a new rift opens 2.5 seconds into the wave.
+## In a crowd, wait for a few kills. Leave the next wave a full 90-tick tell.
+static func _reinforce(w: World, z: AbyssState, n: int, elapsed: int) -> bool:
+	if z.hunter_since > START[n] or elapsed < 150:
+		return false
+	if z.defense_ticks + AbyssWaves.TELL >= START[n + 1]:
+		return false
+	var hunters := LIMIT - 1 - space(w, z)
+	return hunters <= (4 if elapsed < 180 else 7)
+
+
 static func advance(w: World, z: AbyssState) -> void:
-	var elapsed := age(z)
-	if elapsed == 0:
+	var n := wave(z.defense_ticks)
+	var elapsed := z.defense_ticks - int(START[n])
+	if z.traversing():
+		if (z.defense_ticks - AbyssWaves.DURATION) % AbyssWaves.DASH_WAVE == 0:
+			warn(w, z)
+	elif elapsed == 0 or _reinforce(w, z, n, elapsed):
 		warn(w, z)
-	elif elapsed == AbyssWaves.TELL and z.hunter_mask:
-		if z.hunter_bearing >= 0:
+	if age(z) == AbyssWaves.TELL and z.hunter_mask:
+		if z.hunter_bearing >= 0 and z.hunter_since >= 0:
 			_release(w, z)
 		z.hunter_mask = 0
 
 
 static func _release(w: World, z: AbyssState) -> void:
-	var team := _team(z)
-	var size := mini(count(z), mini(space(w, z), team.size()))
-	var tangent := Kin.dir((z.hunter_bearing + 1024) & 4095)
-	var at := mouth(z)
+	var size := mini(count(z), space(w, z))
+	var split := first_group(z, size)
 	var spawned := 0
 	for slot in range(FIRST, SLOTS):
 		if spawned >= size:
 			break
 		if not (z.hunter_mask & (1 << (slot - FIRST))):
 			continue
-		var kind: int = team[spawned]
-		if w.enemy_table(kind) == null or w.actors.index_of(z.invaders[slot]) >= 0:
+		var flank := int(spawned >= split)
+		var index := spawned - split * flank
+		var team := _team(z, flank)
+		if index >= team.size() or w.actors.index_of(z.invaders[slot]) >= 0:
 			continue
-		var offset := (spawned - (size - 1) * 0.5) * 1.05
-		var id := w.add_enemy(kind, at + tangent * offset)
+		var kind: int = team[index]
+		if w.enemy_table(kind) == null:
+			continue
+		var width := split if flank == 0 else size - split
+		var offset := (index - (width - 1) * 0.5) * 1.10
+		var tangent := Kin.dir((_angle(z, flank) + 1024) & 4095)
+		var id := w.add_enemy(kind, mouth(z, flank) + tangent * offset)
 		z.invaders[slot] = id
 		SpawnDirector.scale_arrival(w, w.actors.index_of(id), w.run_ticks)
 		spawned += 1

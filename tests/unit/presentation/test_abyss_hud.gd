@@ -319,6 +319,7 @@ func test_hidden_rift_still_shows_its_bearing_and_reserved_count_until_release()
 			assert_eq(cue._hunters, 0)
 	_heart.defense_ticks = AbyssWaves.DURATION
 	AbyssAnchors.begin(_w, _i, _heart)
+	_heart.hunter_since = _heart.defense_ticks
 	_heart.hunter_mask = 3
 	for code in ["en", "es"]:
 		TranslationServer.set_locale(code)
@@ -332,11 +333,35 @@ func test_hidden_rift_still_shows_its_bearing_and_reserved_count_until_release()
 			assert_lt(cue.timer.get_rect().end.x, cue.flank.position.x)
 
 
+func test_surge_displays_both_bearings_and_reservations_then_clears_the_pair() -> void:
+	AbyssWaves.begin(_w, _heart)
+	_heart.defense_ticks = 300
+	AbyssHunters.warn(_w, _heart)
+	var cue := _bar.heart
+	for locale in ["en", "es"]:
+		TranslationServer.set_locale(locale)
+		for side in 4:
+			_heart.lane = side
+			_bar.sync(_reader)
+			assert_eq(cue._hunters, 3)
+			assert_eq(cue._second_count, 2)
+			assert_eq(cue.flank.size, Vector2(52.0, 32.0))
+			assert_lte(cue.flank.get_rect().end.y, BossBar.HeartObjective.TALL)
+			assert_lt(cue._bearing.dot(cue._second_bearing), 0.0)
+			assert_lte(cue._used, BossBar.BAR.x)
+			assert_lt(cue.timer.get_rect().end.x, cue.flank.position.x)
+	_heart.defense_ticks += AbyssWaves.TELL
+	_bar.sync(_reader)
+	assert_false(cue.flank.visible)
+	assert_eq(cue._second_count, 0)
+
+
 func test_long_dash_binding_keeps_all_crystal_and_rift_cues_inside_the_bar() -> void:
 	TranslationServer.set_locale("es")
 	AbyssWaves.begin(_w, _heart)
 	_heart.defense_ticks = AbyssWaves.DURATION
 	AbyssAnchors.begin(_w, _i, _heart)
+	_heart.hunter_since = _heart.defense_ticks
 	_heart.hunter_mask = 3
 	var cue := _bar.heart
 	cue.pad_active = false

@@ -24,6 +24,8 @@ var joy_name := ""
 var urgent := false
 var _warning := 0
 var _hunters := 0
+var _second_count := 0
+var _second_bearing := Vector2.ZERO
 var _bearing := Vector2.ZERO
 var _cracked := 0
 var _lost := 0
@@ -252,7 +254,14 @@ func _draw() -> void:
 	if compass.visible:
 		_pillars(compass.get_rect().get_center())
 	if flank.visible:
-		_flank(flank.get_rect().get_center())
+		var at := flank.get_rect().get_center()
+		if _second_count > 0:
+			# Stack the two warnings in the existing column. The longest
+			# translated objective can use every other pixel in the bar.
+			_flank(at - Vector2(0, 8), _bearing, _hunters, 0.66)
+			_flank(at + Vector2(0, 8), _second_bearing, _second_count, 0.66)
+		else:
+			_flank(at, _bearing, _hunters)
 	if _amount > 0.0:
 		var span := r * clampf(_amount, 0, 1)
 		draw_rect(Rect2(center - r, TALL, r * 2.0, 2), Color(GOLD, 0.18))
@@ -264,29 +273,39 @@ func _draw() -> void:
 func _hunter_warning(info: Dictionary) -> void:
 	var count := 0
 	var direction := Vector2.ZERO
+	var other := 0
+	var second := Vector2.ZERO
 	for mark: Dictionary in info.get("incursions", []):
 		if mark.get("hunters", 0) > 0 and mark.age < mark.tell:
+			if count > 0:
+				other = mark.hunters
+				second = MinimapView.turn(mark.mouth - info.center).normalized()
+				break
 			count = mark.hunters
 			direction = MinimapView.turn(mark.mouth - info.center).normalized()
-			break
 	flank.visible = count > 0
+	if other != _second_count or second != _second_bearing:
+		_second_count = other
+		_second_bearing = second
+		flank.custom_minimum_size.y = 32 if other else 26
+		queue_redraw()
 	if count != _hunters or direction != _bearing:
 		_hunters = count
 		_bearing = direction
 		queue_redraw()
 
 
-func _flank(at: Vector2) -> void:
+func _flank(at: Vector2, bearing: Vector2, amount: int, factor := 1.0) -> void:
 	var center := at - Vector2(15, 0)
-	var wing := _bearing.orthogonal() * 6.5
-	var tail := center - _bearing * 6.0
-	var tip := center + _bearing * 9.0
-	draw_circle(center, 11, Color("#7136AB", 0.55), true, -1.0, true)
+	var wing := bearing.orthogonal() * (6.5 * factor)
+	var tail := center - bearing * (6.0 * factor)
+	var tip := center + bearing * (9.0 * factor)
+	draw_circle(center, 11 * factor, Color("#7136AB", 0.55), true, -1.0, true)
 	draw_colored_polygon(PackedVector2Array([tip, tail + wing, center, tail - wing]), LILAC)
-	for k in _hunters:
-		var point := at + Vector2(12 + (k - (_hunters - 1) * 0.5) * 7.5, 0)
-		var base := point + Vector2.DOWN * 7.5
-		var apex := point - Vector2.DOWN * 7.5
+	for k in amount:
+		var point := at + Vector2(12 + (k - (amount - 1) * 0.5) * 7.5, 0)
+		var base := point + Vector2.DOWN * (7.5 * factor)
+		var apex := point - Vector2.DOWN * (7.5 * factor)
 		var dx := Vector2.RIGHT * 3.0
 		draw_colored_polygon(PackedVector2Array([base, point - dx, apex]), LILAC)
 		draw_colored_polygon(PackedVector2Array([base, point + dx, apex]), Color("#AE72FF"))

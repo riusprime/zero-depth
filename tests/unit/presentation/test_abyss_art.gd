@@ -712,6 +712,9 @@ func test_core_defense_rifts_and_exposed_disk_read_in_both_effect_modes() -> voi
 	for calm in [false, true]:
 		ViewPrefs.reduced_motion = calm
 		ViewPrefs.effects_density = "low" if calm else "high"
+		# Each density starts with four intact anchors, as in AbyssSiege.reset.
+		z.consumed = 0
+		z.broken = 0
 		AbyssSiege.begin(w, z)
 		z.age = 44
 		var stage := AbyssReader.read(w)
@@ -737,6 +740,10 @@ func test_core_defense_rifts_and_exposed_disk_read_in_both_effect_modes() -> voi
 		actor.feed(stage, HERO)
 		assert_eq(rifts.mouths.multimesh.visible_instance_count, 0)
 		assert_eq(tethers.keys.multimesh.visible_instance_count, 2)
+		if DisplayServer.get_name() != "headless":
+			for i in 4:
+				var broken := tethers.stones.multimesh.get_instance_custom_data(i).g
+				assert_eq(broken, 1.0 if i < 2 else 0.0)
 		assert_eq(actor._gas.get_shader_parameter(&"breach"), 1.0)
 
 
@@ -749,8 +756,8 @@ func _check_live_facets() -> void:
 	AbyssWaves.begin(w, z)
 	z.defense_ticks = AbyssWaves.TELL
 	AbyssWaves.resolve(w, z)
-	var first := w.actors.index_of(z.invaders[4])
-	var other := w.actors.index_of(z.invaders[5])
+	var first := w.actors.index_of(z.invaders[6])
+	var other := w.actors.index_of(w.add_enemy(ActorStore.Kind.VOID_MOTE, Vector2(3, -2)))
 	assert_gt(first, 0)
 	assert_gt(other, 0)
 	for calm in [false, true]:
@@ -813,6 +820,25 @@ func _check_combined_tells() -> void:
 		assert_eq(view.scene.gravity, 0.0)
 		body.feed(view.scene, HERO)
 		assert_gt(view.shots.tell.multimesh.visible_instance_count, 0)
+	z.defense_ticks = 1290
+	AbyssHunters.warn(w, z)
+	z.defense_ticks = 1368
+	for reduced in [false, true]:
+		ViewPrefs.reduced_motion = reduced
+		ViewPrefs.effects_density = "low" if reduced else "high"
+		view.sync(reader)
+		var mouths := view.rifts.mouths.multimesh
+		assert_eq(mouths.visible_instance_count, 3, "gold lane and two flank warnings")
+		assert_lte(mouths.visible_instance_count, mouths.instance_count)
+		assert_eq(view.scene.incursions[1].hunters, 3)
+		assert_eq(view.scene.incursions[2].hunters, 2)
+		var left: Vector2 = view.scene.incursions[1].mouth
+		var right: Vector2 = view.scene.incursions[2].mouth
+		assert_gt(left.distance_to(right), 20.0)
+		# The headless dummy renderer returns identity for every instance.
+		if DisplayServer.get_name() != "headless":
+			var origin := mouths.get_instance_transform(1).origin
+			assert_gt(origin.distance_to(mouths.get_instance_transform(2).origin), 20.0)
 	ViewPrefs.reduced_motion = false
 	ViewPrefs.effects_density = "high"
 	z.quiet()

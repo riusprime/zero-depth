@@ -231,11 +231,14 @@ static func _waves(w: World, z: AbyssState) -> Array:
 	if age >= tell or z.hunter_bearing < 0:
 		return entries
 	var missing := AbyssHunters.count(z)
-	if missing:
-		var warning := _incursion(w, z, z.lane, -1, age, tell)
-		warning.mouth = AbyssHunters.mouth(z)
-		warning.hunters = missing
-		entries.append(warning)
+	var front := AbyssHunters.first_group(z, missing)
+	for flank in 2:
+		var amount := front if flank == 0 else missing - front
+		if amount > 0:
+			var warning := _incursion(w, z, z.lane, -1, age, tell)
+			warning.mouth = AbyssHunters.mouth(z, flank)
+			warning.hunters = amount
+			entries.append(warning)
 	return entries
 
 

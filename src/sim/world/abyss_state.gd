@@ -69,6 +69,8 @@ var lane := 0
 # the next rift so a move or Continue cannot relocate a warning.
 var hunter_mask := 0
 var hunter_bearing := -1
+# The second opening can move earlier when the player clears the room.
+var hunter_since := -1
 var cycle := 0
 var trial := Trial.PATTERNS
 var shattered := 0
@@ -263,6 +265,9 @@ func hash_into(h: StateHasher) -> void:
 			if hunter_bearing >= 0:
 				h.add_int(-93)
 				h.add_int(hunter_bearing)
+			if hunter_since >= 0:
+				h.add_int(-94)
+				h.add_int(hunter_since)
 		h.add_int(-63)
 		for value: int in [cycle, trial, shattered, cracked]:
 			h.add_int(value)

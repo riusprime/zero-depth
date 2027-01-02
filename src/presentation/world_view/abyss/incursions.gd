@@ -15,13 +15,13 @@ var _motes := PackedVector3Array()
 func build(host: Node3D) -> void:
 	_flow = Art.optical(preload("rift.gdshader"), 0, true)
 	_flow.set_shader_parameter(&"clouds", FxTextures.texture_at(Art.GRAIN))
-	mouths = Art.batch(host, "Incursions", Art.ball(), _flow, 2, BOUNDS)
+	mouths = Art.batch(host, "Incursions", Art.ball(), _flow, 3, BOUNDS)
 	var chip := Stone.new()
 	chip.seed_crystal(Vector3.ZERO, 0.42, 1.0, Stone.SUN)
 	_lit = Art.optical(preload("cinder.gdshader"), 0, true)
 	# Reserve both facets on every Mote even during a gravity lift with
-	# two open rifts, a lit lane and all eight integrity studs.
-	shards = Art.batch(host, "CoreGuard", chip.mesh(), _lit, 112, BOUNDS)
+	# three open rifts, a lit lane and all eight integrity studs.
+	shards = Art.batch(host, "CoreGuard", chip.mesh(), _lit, 128, BOUNDS)
 
 
 func sample(reader: WorldReader, scene: Dictionary) -> void:

@@ -180,7 +180,7 @@ func test_dash_late_kill_waits_for_a_complete_tear_even_on_continue() -> void:
 	assert_true(z.traversing())
 	assert_eq(_warned_hunters(w), 0)
 	CombatLab.idle(w, AbyssWaves.TELL - 2)
-	_hit(w, w.actors.index_of(z.invaders[4]))
+	_hit(w, w.actors.index_of(z.invaders[5]))
 	w.step(InputFrame.new())
 	assert_eq(_warned_hunters(w), 0)
 	_resume(w, 1)
@@ -386,26 +386,71 @@ func test_an_uncleared_flank_accumulates_to_twelve_without_replacing_survivors()
 	assert_eq(w.shards, 0)
 
 
+func test_freeing_space_invites_a_new_squad_without_replacing_the_double_wave() -> void:
+	var w := _room()
+	var z := w.boss_fight.abyss
+	CombatLab.idle(w, 300)
+	var mouths := []
+	for mark: Dictionary in AbyssReader.read(w).incursions:
+		if mark.has("hunters"):
+			mouths.append(mark.mouth)
+			assert_eq(mark.hunters, 4 - mouths.size())
+	assert_eq(mouths.size(), 2)
+	if mouths.size() < 2:
+		return
+	assert_gt(mouths[0].distance_to(mouths[1]), 20.0)
+	w.actors.set_pos(0, -w.actors.pos(0))
+	_resume(w, 89)
+	var mask := z.hunter_mask
+	_resume(w, 1)
+	var sides := [0, 0]
+	for k in 11:
+		if not mask & (1 << k):
+			continue
+		var point := w.actors.pos(w.actors.index_of(z.invaders[4 + k]))
+		for flank in 2:
+			if point.distance_to(mouths[flank]) < 1.15:
+				sides[flank] += 1
+	assert_eq(sides, [3, 2])
+	CombatLab.idle(w, 106)
+	assert_eq(_warned_hunters(w), 0, "ten hunters can keep fighting")
+	for slot in [4, 5, 6]:
+		_hit(w, w.actors.index_of(z.invaders[slot]))
+	w.step(InputFrame.new())
+	assert_eq(_warned_hunters(w), 2, "falling to seven invites a replacement squad")
+	_resume(w, 89)
+	assert_eq(_warned_hunters(w), 2)
+	_resume(w, 1)
+	assert_eq(_warned_hunters(w), 0)
+	assert_eq(w.actors.size() - 2, 10)
+	CombatLab.idle(w, 630 - z.defense_ticks)
+	assert_eq(_warned_hunters(w), 2, "two places left for the next main wave")
+
+
 func test_eight_hunting_waves_give_each_flank_a_full_tell_and_separate_bearing() -> void:
 	var w := _room()
 	var z := w.boss_fight.abyss
 	var previous := Vector2.ZERO
 	var ticks := PackedInt32Array()
-	var last := -1
-	var total := 0
-	var small := 0
+	var totals := {}
+	var groups := 0
 	var seen := {}
 	var promised := 0
 	var delay := 0
-	var unmarked := 0
+	var mouths := []
 	for tick in AbyssWaves.DURATION:
 		if _warned_hunters(w) > 0:
 			delay += 1
 			if delay == 1:
-				promised = _warned_hunters(w)
+				promised = AbyssHunters.count(z)
 				var fixed := AbyssHunters.mouth(z) - z.center
 				assert_gt(previous.distance_to(fixed), 9.0, "approach from a different direction")
 				previous = fixed
+				mouths.clear()
+				for mark: Dictionary in AbyssReader.read(w).incursions:
+					if mark.has("hunters"):
+						mouths.append(mark.mouth)
+				groups += mouths.size()
 		w.step(InputFrame.new())
 		var arrivals := 0
 		for i in range(2, w.actors.size()):
@@ -414,28 +459,31 @@ func test_eight_hunting_waves_give_each_flank_a_full_tell_and_separate_bearing()
 				seen[id] = true
 				if z.invaders.find(id) >= 4:
 					arrivals += 1
-					if w.actors.kinds[i] == ActorStore.Kind.VOID_MOTE:
-						small += 1
-					assert_lt((w.actors.pos(i) - z.center).distance_to(previous), 1.15)
+					var kind := w.actors.kinds[i]
+					totals[kind] = totals.get(kind, 0) + 1
+					var close := false
+					for at: Vector2 in mouths:
+						close = close or w.actors.pos(i).distance_to(at) < 1.15
+					assert_true(close)
 			if not w.actors.invuln[i]:
 				_hit(w, i)
 		if arrivals == 0:
 			continue
-		if delay != 90 or arrivals != promised:
-			unmarked += 1
+		assert_eq(delay, 90)
+		assert_eq(arrivals, promised)
 		delay = 0
-		if ticks.size() % 2 == 0:
-			if last >= 0:
-				assert_between(z.defense_ticks - last, 300, 480, "five to eight seconds")
-			last = z.defense_ticks
+		if arrivals >= 3:
+			if not ticks.is_empty():
+				assert_between(z.defense_ticks - ticks[-1], 300, 480, "five to eight seconds")
+			ticks.append(z.defense_ticks)
 		else:
-			assert_between(z.defense_ticks - last, 120, 240, "second flank between waves")
-		ticks.append(z.defense_ticks)
-		total += arrivals
-	assert_eq(ticks.size(), 16, "eight waves with a second flank")
-	assert_eq(unmarked, 0)
-	assert_eq(total, 40)
-	assert_eq(small, 30)
+			assert_between(z.defense_ticks - ticks[-1], 150, 210, "replacement between waves")
+	assert_eq(ticks.size(), 8)
+	assert_eq(groups, 19, "eight main waves, three double arrivals and eight refills")
+	assert_eq(totals.size(), 7)
+	assert_gte(totals.get(ActorStore.Kind.VOID_KNIGHT, 0), 6)
+	assert_gte(totals.get(ActorStore.Kind.VOID_BLOOM, 0), 4)
+	assert_lte(totals.get(ActorStore.Kind.VOID_MOTE, 0), 7)
 	assert_true(z.traversing())
 	assert_eq(w.kills, 0)
 	assert_eq(w.shards, 0)
@@ -475,9 +523,11 @@ func test_old_four_hunter_save_waits_for_the_next_new_warning() -> void:
 	CombatLab.idle(w, 85)
 	z.invaders.resize(8)
 	z.hunter_bearing = -1
+	z.hunter_since = -1
 	var snap := w.to_snapshot()
 	var data: Dictionary = snap.world[&"boss_fight"][&"abyss"]
 	data.erase(&"hunter_bearing")
+	data.erase(&"hunter_since")
 	var copy := World.from_snapshot(snap, _room())
 	assert_not_null(copy)
 	if copy == null:

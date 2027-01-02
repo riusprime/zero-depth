@@ -598,6 +598,8 @@ static func _restore_default(obj: Object, f: StringName, data: Dictionary) -> bo
 		if not due is PackedInt32Array:
 			return false
 		obj.lz_echo_lane.resize(due.size())
+	elif obj is AbyssState and f == &"hunter_since":
+		obj.hunter_since = -1  # Wait for the next complete group warning.
 	elif obj is AbyssState and f == &"hunter_bearing":
 		# Four-slot previews had no fixed direction. Start on the next full tell.
 		obj.hunter_bearing = -1

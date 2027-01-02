@@ -88,10 +88,11 @@ static func resolve(w: World, z: AbyssState) -> void:
 
 
 ## Foes from the approach and mixed practice rooms can still be present
-## when the court seals. Keep at most two Motes for the crossing. Retain
+## when the court seals. Keep two light melee pursuers for the crossing. Retain
 ## IDs through phase 9 so none of the dismissed enemies can pay out.
-static func retire(w: World, z: AbyssState, keep_motes := 0) -> void:
+static func retire(w: World, z: AbyssState, keep_light := 0) -> void:
 	z.hunter_mask = 0
+	z.hunter_since = -1
 	var a := w.actors
 	for i in range(1, a.size()):
 		if a.ids[i] == z.actor_id or BossAi.is_boss_kind(a.kinds[i]):
@@ -100,8 +101,9 @@ static func retire(w: World, z: AbyssState, keep_motes := 0) -> void:
 			continue
 		if not z.invaders.has(a.ids[i]):
 			z.invaders.append(a.ids[i])
-		if keep_motes > 0 and a.kinds[i] == ActorStore.Kind.VOID_MOTE and not a.dead[i]:
-			keep_motes -= 1
+		var light := a.kinds[i] in [ActorStore.Kind.VOID_STALKER, ActorStore.Kind.VOID_MOTE]
+		if keep_light > 0 and light and not a.dead[i]:
+			keep_light -= 1
 			continue
 		a.dead[i] = 1
 
