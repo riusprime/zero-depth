@@ -109,6 +109,7 @@ var _form_box := Vector2.ZERO
 ## A trade-off's drawback, displayed alongside the benefit on the animated face.
 var _curse := Label.new()
 var _curse_box := Vector2.ZERO
+var _curse_rule := ColorRect.new()
 ## The boxes the layout gave the title and the sentence (a Label grows past its box to hold its text, so
 ## the fit is checked against these).
 var _title_box := Vector2.ZERO
@@ -186,6 +187,7 @@ func _init(p_scale: float = 1.0, p_astral: bool = false) -> void:
 	_form.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_form.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_form.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_form.add_theme_constant_override("line_spacing", 0)
 	_form.add_theme_font_override("font", HudStyle.font(true))
 	_form.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	_form.add_theme_constant_override("outline_size", 3)
@@ -202,6 +204,10 @@ func _init(p_scale: float = 1.0, p_astral: bool = false) -> void:
 	_curse.add_theme_constant_override("line_spacing", 0)
 	_curse.visible = false
 	_root.add_child(_curse)
+	_curse_rule.name = "TradeDivider"
+	_curse_rule.color = Color(CurseLook.COLOR.lerp(Color.WHITE, 0.22), 0.55)
+	_curse_rule.visible = false
+	_root.add_child(_curse_rule)
 	_root.add_child(ribbon)
 	_role = RoleMark.new(self)
 	_root.add_child(_role)
@@ -354,6 +360,7 @@ func form_text() -> String:
 func show_curse_line(text: String) -> void:
 	_curse.text = text
 	_curse.visible = not text.is_empty()
+	_curse_rule.visible = _curse.visible
 	_layout()
 
 
@@ -461,7 +468,18 @@ func text_fits() -> bool:
 	return (
 		_fits(_title, _title_box)
 		and _fits(_desc, _desc_box)
-		and (not _curse.visible or _fits(_curse, _curse_box))
+		and (not _form.visible or _fits(_form, _form_box))
+		and (not _curse.visible or _trade_fits())
+	)
+
+
+func _trade_fits() -> bool:
+	var bottom := ribbon.position.y if ribbon.visible else gem.position.y
+	var benefit := _form if _form.visible else _desc
+	return (
+		_fits(_curse, _curse_box)
+		and benefit.position.y + benefit.size.y + 4.0 * scale_factor <= _curse.position.y
+		and _curse.position.y + _curse.size.y <= bottom
 	)
 
 
@@ -542,10 +560,14 @@ func _layout() -> void:
 	if not text_fits():
 		compact = true
 		_place(SOCKET_COMPACT, TITLE_TOP_COMPACT)
+		if _curse.visible and not text_fits():
+			# The smallest translated cards can have a form, a swap ribbon
+			# and a multi-line trade. Move the icon beside the title.
+			_place(SOCKET_COMPACT, TITLE_TOP_COMPACT, true)
 	_role.queue_redraw()
 
 
-func _place(socket_px: float, title_top: float) -> void:
+func _place(socket_px: float, title_top: float, side_icon := false) -> void:
 	var s := scale_factor
 	var full := SIZE * s
 	_slab.position = Vector2.ZERO
@@ -557,7 +579,6 @@ func _place(socket_px: float, title_top: float) -> void:
 		w = inner_width()
 		x = (full.x - w) * 0.5
 	var bold := HudStyle.font(true)
-	var regular := HudStyle.font(false)
 	var serif: Font = _title.get_theme_font("font") if astral else bold
 	if astral:  # The owner's frame, its corners scaled with the card (k), its glow round it
 		var k := full.x / AstralCardArt.BODY_W
@@ -604,32 +625,37 @@ func _place(socket_px: float, title_top: float) -> void:
 	gem.position.y = minf(gem.position.y, _tier.position.y - 2.0 * s - g)
 	# The title on top: one line if it fits at a readable size, else two.
 	var y := title_top * s
+	var side := socket_px * s
+	var inset := side + 6.0 * s if side_icon else 0.0
+	var tw := w - inset
 	var t := _title.text.to_upper()
 	var sizes := _scaled(TITLE_SIZES)
 	var one: Array = sizes.slice(0, 5)
-	title_size = TextFit.fit_size(serif, t, w, serif.get_height(one[0]) + 1.0, one, 1)
-	if TextFit.text_height(serif, t, w, title_size) > serif.get_height(title_size) + 1.0:
+	title_size = TextFit.fit_size(serif, t, tw, serif.get_height(one[0]) + 1.0, one, 1)
+	if TextFit.text_height(serif, t, tw, title_size) > serif.get_height(title_size) + 1.0:
 		title_size = TextFit.fit_size(
-			serif, t, w, serif.get_height(sizes[0]) * 2.0 + 1.0, sizes, TITLE_MAX_LINES
+			serif, t, tw, serif.get_height(sizes[0]) * 2.0 + 1.0, sizes, TITLE_MAX_LINES
 		)
-	title_size = mini(title_size, TextFit.word_fit_size(serif, t, w, title_size))  # A long word shrinks
-	var th := maxf(TextFit.text_height(serif, t, w, title_size), serif.get_height(title_size))
+	title_size = mini(title_size, TextFit.word_fit_size(serif, t, tw, title_size))
+	var th := maxf(TextFit.text_height(serif, t, tw, title_size), serif.get_height(title_size))
+	if side_icon:
+		th = maxf(th, side)
+		socket.position = Vector2(x, y + (th - side) * 0.5)
 	_title.add_theme_font_size_override("font_size", title_size)
-	_title.position = Vector2(x, y)
-	_title.size = Vector2(w, th)
-	_title_box = Vector2(w, th)
+	_title.position = Vector2(x + inset, y)
+	_title.size = Vector2(tw, th)
+	_title_box = Vector2(tw, th)
 	y += th + 6.0 * s
-	_box.inlay_y = full.y - y  # the glowing groove under the title
+	_box.inlay_y = full.y - y
 	y += 8.0 * s
-	# The big icon in the middle.
-	var side := socket_px * s
-	socket.position = Vector2((full.x - side) * 0.5, y)
+	if not side_icon:
+		socket.position = Vector2((full.x - side) * 0.5, y)
+		y += side + 8.0 * s
 	socket.size = Vector2(side, side)
 	if astral:
 		medallion.position = socket.position
 		medallion.size = socket.size
 		medallion.fit()
-	y += side + 8.0 * s
 	# What gets better (old → new), when the card has a number.
 	if _gain.visible:
 		var gs := maxi(11, roundi(GAIN_SIZE * s))
@@ -648,39 +674,10 @@ func _place(socket_px: float, title_top: float) -> void:
 		ribbon.size = Vector2(full.x + 2.0 * RIBBON_OVERHANG * s, rh)
 		ribbon.position = Vector2(-RIBBON_OVERHANG * s, bottom - rh)
 		bottom -= rh + 8.0 * s
-	var dsizes := _scaled(DESC_SIZES)
 	if _curse.visible:
-		var cs := TextFit.fit_size(
-			regular, _curse.text, w, regular.get_height(dsizes[0]) * 2.0, dsizes, 2
-		)
-		var ch := TextFit.text_height(regular, _curse.text, w, cs)
-		_curse.add_theme_font_size_override("font_size", cs)
-		_curse.size = Vector2(w, ch)
-		_curse_box = Vector2(w, ch)
-		bottom -= ch + 8.0 * s
-	if _form.visible:  # The form line takes the foot of the text area; the sentence keeps the rest
-		var fsizes := _scaled(FORM_SIZES)
-		var fs := TextFit.fit_size(
-			regular, _form.text, w, regular.get_height(fsizes[0]) * 3.0, fsizes, 3
-		)
-		var fh := TextFit.text_height(regular, _form.text, w, fs)
-		_form.add_theme_font_size_override("font_size", fs)
-		_form.position = Vector2(x, bottom - fh)
-		_form.size = Vector2(w, fh)
-		_form_box = Vector2(w, fh)
-		bottom -= fh + 8.0 * s
-	var desc_h := maxf(bottom - y, 0.0)
-	desc_size = TextFit.fit_size(regular, _desc.text, w, desc_h, dsizes)
-	_desc.add_theme_font_size_override("font_size", desc_size)
-	_desc.position = Vector2(x, y)
-	_desc.size = Vector2(w, desc_h)
-	_desc_box = Vector2(w, desc_h)
-	var next_line := y + minf(desc_h, TextFit.text_height(regular, _desc.text, w, desc_size))
-	if _form.visible:
-		_form.position.y = next_line + 8.0 * s
-		next_line = _form.position.y + _form_box.y
-	if _curse.visible:
-		_curse.position = Vector2(x, next_line + 8.0 * s)
+		_place_trade(x, y, w, bottom)
+	else:
+		_place_sentence(x, y, w, bottom)
 	# The level badge top right, above the title.
 	_level.add_theme_font_size_override("font_size", maxi(10, roundi(LEVEL_SIZE * s)))
 	_level.reset_size()
@@ -690,6 +687,74 @@ func _place(socket_px: float, title_top: float) -> void:
 		return
 	_level.size = ls
 	_level.position = Vector2(full.x - ls.x - 16.0 * s, 9.0 * s)
+
+
+## Budget both blocks together. The Label wraps to device pixels. Leave a
+## guard pixel for fractional card scales and fit the form line in its bold face.
+func _place_trade(x: float, y: float, w: float, bottom: float) -> void:
+	var width := floorf(w)
+	var measure := width - 1.0
+	var gap := ceilf(12.0 * scale_factor)
+	var form_gap := ceilf(6.0 * scale_factor) if _form.visible else 0.0
+	var body_font := _desc.get_theme_font("font")
+	var cost_font := _curse.get_theme_font("font")
+	var form_font := _form.get_theme_font("font")
+	var form_size := 0
+	var benefit_h := 0.0
+	var cost_h := 0.0
+	var form_h := 0.0
+	for px: int in _scaled(DESC_SIZES):
+		desc_size = px
+		form_size = mini(px, maxi(10, roundi(FORM_SIZES[0] * scale_factor)))
+		benefit_h = ceilf(TextFit.text_height(body_font, _desc.text, measure, px)) + 2.0
+		cost_h = ceilf(TextFit.text_height(cost_font, _curse.text, measure, px)) + 2.0
+		if _form.visible:
+			form_h = ceilf(TextFit.text_height(form_font, _form.text, measure, form_size)) + 2.0
+		if y + benefit_h + form_gap + form_h + gap + cost_h <= bottom:
+			break
+	var cost_y := floorf(bottom - cost_h)
+	var free := cost_y - gap - form_gap - form_h - y
+	_desc_box = Vector2(width, maxf(0.0, minf(benefit_h, free)))
+	_desc.add_theme_font_size_override("font_size", desc_size)
+	_desc.position = Vector2(x, y)
+	_desc.size = _desc_box
+	if _form.visible:
+		_form_box = Vector2(width, form_h)
+		_form.add_theme_font_size_override("font_size", form_size)
+		_form.position = Vector2(x, y + _desc_box.y + form_gap)
+		_form.size = _form_box
+	_curse_box = Vector2(width, cost_h)
+	_curse.add_theme_font_size_override("font_size", desc_size)
+	_curse.position = Vector2(x, cost_y)
+	_curse.size = _curse_box
+	_curse_rule.position = Vector2(x + width * 0.2, cost_y - gap * 0.5)
+	_curse_rule.size = Vector2(width * 0.6, maxf(1.0, scale_factor))
+
+
+func _place_sentence(x: float, y: float, w: float, bottom: float) -> void:
+	var s := scale_factor
+	var regular := _desc.get_theme_font("font")
+	var dsizes := _scaled(DESC_SIZES)
+	if _form.visible:
+		var form_font := _form.get_theme_font("font")
+		var fsizes := _scaled(FORM_SIZES)
+		var fs := TextFit.fit_size(
+			form_font, _form.text, w, form_font.get_height(fsizes[0]) * 3.0, fsizes, 3
+		)
+		var fh := TextFit.text_height(form_font, _form.text, w, fs)
+		_form.add_theme_font_size_override("font_size", fs)
+		_form.size = Vector2(w, fh)
+		_form_box = Vector2(w, fh)
+		bottom -= fh + 8.0 * s
+	var desc_h := maxf(bottom - y, 0.0)
+	desc_size = TextFit.fit_size(regular, _desc.text, w, desc_h, dsizes)
+	_desc.add_theme_font_size_override("font_size", desc_size)
+	_desc.position = Vector2(x, y)
+	_desc.size = Vector2(w, desc_h)
+	_desc_box = Vector2(w, desc_h)
+	if _form.visible:
+		var used := minf(desc_h, TextFit.text_height(regular, _desc.text, w, desc_size))
+		_form.position = Vector2(x, y + used + 8.0 * s)
 
 
 ## Lead: the loop-2 overlevel badge "Lv 3 → 4 + overlevel" overhung the card's top-right corner: an
