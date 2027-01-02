@@ -23,6 +23,7 @@
     "godot-loading.patch": "bb6d4972fb24aed6d8c04448d123ba10f217aa720023ef23bd738046d51a7bb2"
   },
   "sha256": "5a60ad5f60d951690cabac17b0d96cd805671edcaab7577d04a753e305250591",
+  "exported_exe_sha256": "cd06f76a959da3fe321f61135f6721486444e28d624ef6388d8ab32ffae2a316",
   "size": 63733248,
   "seconds": 67.96,
   "date": "2026-12-28T22:28:00.4706590Z",
